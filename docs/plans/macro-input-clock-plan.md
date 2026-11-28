@@ -175,9 +175,14 @@ ELIMINATE a class of nondeterminism, not make it rarer: **an under-window hold b
   comparison of an event time with a wall time.
 - A due event sets `WorldWdgt.timeOfEventBeingProcessed = event.time` (:2276) and is processed.
 - The first event not yet due ends the pass (`removeEventsUpTo`), and every event behind it waits too: the queue is FIFO.
+- A DUE event can end the pass the same way: one whose `waitsBeforeProcessing()` answers yes (a release, or a press while
+  the hand carries something, that would stamp the carried text on a drawing before its glyph atlas is in:
+  `ActivePointerWdgt.landingWouldBakeColdText`, DETERMINISM.md §3q) stays queued with every event behind it, and is
+  asked again next cycle. So a held release keeps the queue NON-EMPTY: a drain (`waitNoInputsOngoing`) waits behind it,
+  and under §4.1 the anchor does not move while it is held.
 - The loop is CoffeeScript's `for event in @inputEventsQueue`, which reads the length ONCE.
 - `timeOfEventBeingProcessed` is cleared at the world's teardown (`WorldWdgt` :3402), not at each cycle's tail.
-  input-and-gestures.md :53–54 says otherwise (§7).
+  input-and-gestures.md :66–67 says otherwise (§7).
 - A real browser event gets `time = Date.now()` (InputEvent.coffee:13): the same epoch as the cycle clock.
 
 ### 1.4 Every reader of time (2026-11-28)
@@ -217,11 +222,12 @@ The off-test branches run whenever `aTestIsPlaying()` is false. That includes th
 synthetic event still queued when its test stops is judged by them (§4.1).
 
 ### 1.5 Wall-clock stamps written into test macro sources (2026-11-28)
-**30 sites in 15 tests** write `WorldWdgt.dateOfCurrentCycleStart.getTime()` as an explicit event time:
+**31 sites in 16 tests** write `WorldWdgt.dateOfCurrentCycleStart.getTime()` as an explicit event time:
 
 | test | sites |
 |---|---|
 | `macroAltGrTypesOnAPC` | 1 |
+| `macroColdTextDroppedOnADrawingStampsItsLetters` | 1 (`− 60000`: a whole drag already due, so it drains in one cycle — the test's subject) |
 | `macroCutWithNothingSelectedCutsNothing` | 1 (a `fromBrowserEvent` time, never queued) |
 | `macroEditMarkAndMenuRowOpenTheSameMember` | 1 |
 | `macroEveryPressIsToldItsEnding` | 7 |
@@ -339,6 +345,14 @@ one more `clock-read`, a stink at its ceiling of 5.
   - If events are still queued, the anchor stays and D keeps running. Then `B' > D` is guaranteed: B' ≥ lastQueued + ε,
     and the event the last drain stopped at has a time > D. So the new step's events queue behind the pending ones and
     are delivered in their turn, paced as today. Nothing is flushed, and nothing is stamped in the past.
+  - ⚠ A HELD event breaks that guarantee: the drain stopped at a release whose `waitsBeforeProcessing()` said wait
+    (§1.3), and that release is DUE (its time ≤ D), so D runs on past it while it waits, and a step queued after a bare
+    `yield` or a `yield N` could be stamped ≤ D and drain in one burst once the release goes through. So D must not run
+    while an event is held: the drain reports the hold to the clock, the clock FREEZES D at the held event's time
+    (keeping A, and moving W with the wall for every cycle it holds), and when the release goes through D resumes from
+    there, so every event behind it drains over its own span of real time, never as one burst. U2 builds this with the
+    anchor rule and its self-test plants a hold (today a drop of cold text on a drawing:
+    `SystemTest_macroColdTextDroppedOnADrawingStampsItsLetters`, which stamps its own gesture all due at once by design).
   - Re-anchoring with events still queued would jump D past them and deliver them all in one cycle: the defect §8 rejects
     under "stamping in the past". The prototype did exactly that (§4.3). Its exposure in phase B is unknown, and is
     likely nil: the 5 sites that queue input and then wait without draining are `macroListWdgtAutoScrollsNearDraggedEdge`
@@ -579,12 +593,14 @@ The armed dwells of 600 ms and more are the crossing `yield 600` holds.
   - `@` in a default argument IS the toolkit here, which is what is wanted (macros/CLAUDE.md rule 1 warns of the opposite
     case).
 - **The six private callers of `queueInputEvent`** (§1.1) → `@_queueInputEvent` (U2).
-- **Test macro sources: the 30 sites of §1.5** → `@stepTimeNow()`:
+- **Test macro sources: the 31 sites of §1.5** → `@stepTimeNow()`:
   - `t = WorldWdgt.dateOfCurrentCycleStart.getTime() + 50` → `t = @stepTimeNow() + 50`;
-  - the `− 100` idiom keeps its `− 100` (§9 risk 3).
+  - the `− 100` idiom keeps its `− 100` (§9 risk 3), and the `− 60000` its `− 60000`: at the step that queues the drag
+    the queue is empty, so D = B' and every event of the drag is due at once, as today. It is the same "already due"
+    idiom, used on purpose, not §8's "stamping in the past": the test's SUBJECT is a drag drained in one cycle.
 
   Inside a fat-arrow helper (`=>`) `@` is still the toolkit; inside a thin arrow (`->`) it is NOT. Checked 2026-11-28:
-  - 29 of the 30 sites sit in the macro body itself or in a fat-arrow helper (`ctrlAlt`, `hoverOnGlass`, `stroke`,
+  - 30 of the 31 sites sit in the macro body itself or in a fat-arrow helper (`ctrlAlt`, `hoverOnGlass`, `stroke`,
     `pressAlone`, `hoverOn`, `clickBareDesktopAtPressPoint`), so `@stepTimeNow()` is right.
   - The ONE exception is `macroCutWithNothingSelectedCutsNothing`'s `throughTheDoor = (eventClass) ->`. Spell it
     `world.macroToolkit.stepTimeNow()` there, or make the helper `=>`.
@@ -615,7 +631,7 @@ The predicted failing set of every unit is EMPTY, from phase B.
 **U1 — The stamping time as a PURE REFACTOR.**
 - Add `MacroToolkit.stepTimeNow()` returning `WorldWdgt.dateOfCurrentCycleStart.getTime()`: today's value, so ZERO
   behaviour change.
-- Migrate all 58 toolkit sites and the 30 macro-source sites to it.
+- Migrate all 58 toolkit sites and the 31 macro-source sites to it.
 - Gates:
   - `fg build` (every static gate: call arguments, call separation, dead methods, layering [D] over macro sources,
     stinks);
@@ -715,10 +731,10 @@ The predicted failing set of every unit is EMPTY, from phase B.
     and the Tell kept as case law;
   - §4: the virtual-clock lever shapes the drain, and a cross-step hold is the schedule's.
 - **`Fizzygum/docs/architecture/input-and-gestures.md`:**
-  - :50–56, the queue drains against `WorldWdgt.dateOfCurrentCycleStart`: name the input clock and the seam. :53–54 is
+  - :50–74, the queue drains against `WorldWdgt.dateOfCurrentCycleStart`: name the input clock and the seam. :66–67 is
     STALE already: `timeOfEventBeingProcessed` is cleared at the world's teardown, not at each cycle's tail.
-  - :224, `_holdDecisionTime` "may also consult `WorldWdgt.dateOfCurrentCycleStart`": it consults the seam.
-  - :236–242, the suppression idiom.
+  - :236–240, `_holdDecisionTime` "may also consult `WorldWdgt.dateOfCurrentCycleStart`": it consults the seam.
+  - :253–259, the suppression idiom.
 - **`Fizzygum/docs/architecture/lint-and-static-checks.md`:** the "macro source discipline" row (three rules → four, rule
   D `WALL_CLOCK_STAMP`, with its blind spot: macro sources only, while the chokepoint refusal covers class code), and the
   §3b class-table row.
@@ -764,6 +780,9 @@ The predicted failing set of every unit is EMPTY, from phase B.
    - Today it does too whenever the waits were under 100 ms; with the clock it does so always, by a fixed 84 ms.
    - Both tests passed under the prototype, which fed them B.
    - If a recognizer ever reads that gap, respell the idiom as `@stepTimeNow()`: due at once, and never backwards.
+   - `macroColdTextDroppedOnADrawingStampsItsLetters`'s `− 60000` (§1.5) runs further back, on purpose, and no
+     recognizer reads across it: a plain payload arms no dwell, a press-drag-release is no click, and the finger's hold
+     is crossed within the drag's own times.
 4. **A `yield` exactly equal to a window** (450, 500, 300) becomes exact and decides deterministically, perhaps unlike
    today. None found.
 5. **Held-swipe gaps snap**, so translated finger wheels drain on a new schedule. Their travel has been exact since §3l;

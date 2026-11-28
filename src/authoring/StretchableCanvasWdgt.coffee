@@ -185,12 +185,17 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # widget in me. Asked through ?() by the container holding me
   # (StretchableWidgetContainerWdgt.acceptsSmartPlacedWidgets): a creator's click ends in the same
   # kind of result a drop would, so a drawing takes no click-placed widget and the click passes over
-  # it (CreatorWdgt.activated).
+  # it (CreatorWdgt.activated). Asked by the hand too: a stamp keeps its pixels for good, so a release
+  # whose drop would land on me a widget whose own text's glyph atlas is not in yet waits until it is
+  # (ActivePointerWdgt.landingWouldBakeColdText): a drop made through the input queue stamps the letters.
   stampsDroppedWidgets: -> true
 
   # Runs inside the drop's single settle: re-home the dropped widget through the non-settling add core.
+  # A stamp is a picture of what shows: a widget not shown -- one whose paint threw and was banned and
+  # hidden (WorldWdgt.notePaintError) -- is handed back unstamped, and its paint is never run again here.
   _reactToChildDropped: (droppedWidget) ->
-    @_paintImage droppedWidget.position(), droppedWidget.fullImage(forceShadow: true)
+    if droppedWidget.visibleBasedOnIsVisibleProperty()
+      @_paintImage droppedWidget.position(), droppedWidget.fullImage(forceShadow: true)
     world._addNoSettle droppedWidget, beingDropped: true
   
   _reLayout: (newBoundsForThisLayout) ->

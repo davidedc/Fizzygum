@@ -50,7 +50,20 @@ Two construction boundaries build these events, and nothing else does:
 Every constructed event lands on `world.inputEventsQueue`, and the queue drains by EVENT TIME, not
 arrival order or wall clock: `WorldWdgt._playQueuedEvents` walks the queue and stops the moment it
 meets an event whose `.time` is later than `WorldWdgt.dateOfCurrentCycleStart` — the rest waits for
-a later cycle. While an event is being dispatched, `WorldWdgt.timeOfEventBeingProcessed` holds
+a later cycle. It stops the same way at an event that must WAIT (`InputEvent.waitsBeforeProcessing`): a
+release, or a press while the hand carries something, whose drop would land the carried widget ON one
+that stamps what is dropped on it (a drawing: `StretchableCanvasWdgt.stampsDroppedWidgets`) — the drop's
+own resolved destination (`ActivePointerWdgt._releaseTargetFor`, with the dwell's verdicts and the event's
+own time and place), not any widget under the pointer — while that widget's OWN text is not in yet
+(`ActivePointerWdgt.landingWouldBakeColdText`: a trial picture of the payload, then the SWCanvas seam's
+record of what drew placeholder glyphs, `swCanvasAnyDrewColdGlyphs`, joined with `world.anyTextDirty()`).
+That event and everything behind it stay queued, in order, each with its own time, and it is asked again
+next cycle until the letters are in, because a stamp keeps its pixels for good and must never keep
+placeholder boxes. The wait lasts until the payload's atlases SETTLE: a load that fails ends it (the stamp
+then keeps the boxes every text of that size shows on the page), and a load that never settles holds
+every input behind it until the browser gives the load up. The trial is a paint, and one that throws is
+a paint error like any other (`WorldWdgt.notePaintError`: reported, its widget banned and hidden); a hidden
+widget is never stamped. While an event is being dispatched, `WorldWdgt.timeOfEventBeingProcessed` holds
 *that* event's own `.time` (cleared to `undefined` at the tail of every cycle, so anything reading
 it between cycles — a probe, page-side tooling — must not mistake the gap for a live value); this
 is the ONE clock every deterministic recognizer in the hand reads. **This is the determinism law
@@ -220,8 +233,11 @@ at every drained pointer event of a live press **and** at the per-cycle hover re
 (`WorldWdgt.doOneCycle` → `@hand.reCheckMouseEntersAndMouseLeavesAfterPotentialGeometryChanges()`
 → `_dispatchEventsFollowingMouseMove` → the recognizer's own tail) — the same seat the dwell
 machine uses, so a moving finger and a motionless one are both advanced. The between-events check
-reads `_holdDecisionTime`: at a drained event that IS the event's own time; between events it may
-also consult `WorldWdgt.dateOfCurrentCycleStart`, but that consultation is SUPPRESSED whenever
+reads `_holdDecisionTime`: at a drained event that IS the event's own time, and only that — an
+event processed late, behind a release the world held (above), still says when the finger did what it
+did, so a tap replayed a second late is still a tap. Between events (the per-cycle re-sync) it may
+also consult `WorldWdgt.dateOfCurrentCycleStart`, never past the time of input already queued (that is
+news from the finger, which the clock may not overrule), and that consultation is SUPPRESSED whenever
 a test is playing (`aTestIsPlaying()`, the boot's one answer to that question) — the momentum glide's
 own idiom (see `viewports-and-planes.md`) — so a replayed macro stroke stays purely
 event-determined and its screenshots reproduce, while a real finger holding perfectly still off

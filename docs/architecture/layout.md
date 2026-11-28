@@ -29,7 +29,8 @@ the whole cycle:
   every catch (a settle's, a paint's, a step's, an input event's) writes its gated line where it catches, so a
   consumer that never sees another cycle still sees it.
 - **(b) input + stepping** — `_playQueuedEvents` drains the *whole* event backlog this frame, returning only at a
-  future-timed event; then the test replay, `progressFramePacedActions` (the frame-paced source-batch fetch that
+  future-timed event or at one that must wait (`InputEvent.waitsBeforeProcessing`: a drop that would stamp text whose
+  glyph atlas is not in yet), which it keeps, with every event behind it, for a later cycle; then the test replay, `progressFramePacedActions` (the frame-paced source-batch fetch that
   brings a lazy part in) and `_runChildrensStepFunction` (animation: each stepping widget on the world or the hand); then
   `_keepEditingOnScreenNoSettle`, which keeps editing true to what the events and steps left on screen (an edit
   whose text left the screen ends, and a move of where the editor focus stands is announced, for the dataflow

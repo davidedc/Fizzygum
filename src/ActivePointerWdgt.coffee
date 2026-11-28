@@ -319,15 +319,17 @@ class ActivePointerWdgt extends Widget
     result
 
   # ActivePointerWdgt navigation:
-  topWdgtUnderPointer: ->
+  # The widget the pointer is on -- where it is now, or at `screenPoint`, a place an event states that I
+  # have not been moved to yet (landingWouldBakeColdText asks it of a queued release).
+  topWdgtUnderPointer: (screenPoint = @position()) ->
     result = world.topWdgtSuchThat (m) =>
       # Affine transforms (§4.6): test each candidate against the pointer mapped INTO
       # that candidate's plane. For a widget inside a non-identity island this is the
       # inverse-mapped (virtual) point — where the candidate's virtual bounds/pixels
       # live; the exact rotated-quad / per-pixel test then falls out for free. For any
       # widget NOT inside an island (⇒ always, when dormant) mappedPointerPosition IS
-      # @position(), so this is byte-identical.
-      mappedPointerPosition = m.screenPointToMyPlane @position()
+      # screenPoint, so this is byte-identical.
+      mappedPointerPosition = m.screenPointToMyPlane screenPoint
       m.isPointerTargetAt mappedPointerPosition
     if result?
       return result
@@ -373,13 +375,14 @@ class ActivePointerWdgt extends Widget
   #   _reactToBeingDropped(whereIn) -> droppedWdgt
   #   _reactToChildDropped(droppedWdgt, activePointerWdgt) -> newParent
   #
-  dropTargetFor: (aWdgt) ->
+  dropTargetFor: (aWdgt, screenPoint = @position()) ->
     # §6 4D-2b: a container decides acceptance by the payload's real class, not the transient sugar wrapper's
     # (a tilted window must still resolve to a window-accepting container). Climb by the payload-policy proxy;
     # the returned target is used by the caller for GEOMETRY on the figure itself (off any sugar figure the
-    # proxy is the widget unchanged ⇒ byte-identical dormant).
+    # proxy is the widget unchanged ⇒ byte-identical dormant). Asked where I am, or where a queued release
+    # states it happens (landingWouldBakeColdText).
     payloadPolicy = aWdgt._dropPolicyProxy()
-    target = @_dropClimbStart()
+    target = @_dropClimbStart screenPoint
     until target.wantsDropOfChild payloadPolicy
       target = target.parent
     target
@@ -397,10 +400,48 @@ class ActivePointerWdgt extends Widget
   # hand-off covers its own body alone. The dock offer (_dockBandUnderPointerFor) climbs from the
   # top widget itself, so a host's edge bands stay ahead of the hand-off; and a press never asks
   # this (the grab resolves its own root), so a press-drag in a window's gutter still moves the
-  # window.
-  _dropClimbStart: ->
-    top = @topWdgtUnderPointer()
+  # window. A release that states its own place starts the same climb from there
+  # (landingWouldBakeColdText asks before the release has moved me).
+  _dropClimbStart: (screenPoint = @position()) ->
+    top = @topWdgtUnderPointer screenPoint
     top.dropReceiverForPointsOnMyBody?() ? top
+
+  # WOULD LANDING WHAT I CARRY NOW KEEP TEXT THAT IS NOT IN YET? Asked by an event that would drop it (a
+  # release, a press while I carry: PointerupInputEvent / PointerdownInputEvent.waitsBeforeProcessing)
+  # before the world processes it. A widget that STAMPS what is dropped on it (a drawing:
+  # StretchableCanvasWdgt.stampsDroppedWidgets) keeps its picture as pixels for good, and on a SWCanvas
+  # page a text's letters come from glyph atlases loaded on first use: a picture taken before they arrive
+  # keeps placeholder boxes where the letters should be, and no repaint mends a stamp. So when the drop
+  # this event makes would land my payload ON such a widget (_releaseTargetFor, the drop's own question,
+  # asked with the dwell's verdicts as they stand and the event's own time and place), the event waits,
+  # and every input after it with it, in order, until my payload's own text is in; then the drop happens
+  # as it would have, once, with the letters.
+  #   "Its own text is in" is asked of a TRIAL picture of my payload, so a payload never painted yet (a
+  # whole drag drained in one cycle) is asked truthfully: drawing its text asks for any atlas it lacks,
+  # and its cold draws -- or its blits of a cached picture of them -- are recorded against it
+  # (swCanvasAnyDrewColdGlyphs), which the warm-up repaints where I carry it
+  # (WorldWdgt.noteColdGlyphRegionsWarm). A payload with no text records nothing and never waits. The
+  # record is joined with the screenshot gate's readiness (world.anyTextDirty: an atlas in flight, or one
+  # landed whose repaint is not applied), so a wait ends when every requested atlas has SETTLED: one that
+  # fails to load settles too, and the stamp then keeps what every text of that size shows on this page,
+  # since no atlas will ever come.
+  #   The trial is a paint, and a paint may throw: its throw is a paint error like any other
+  # (WorldWdgt.notePaintError: reported, the widget whose paint threw banned and hidden), and the event
+  # looks again next cycle -- a payload now hidden has no picture to wait for, and a hidden widget is not
+  # stamped (StretchableCanvasWdgt._reactToChildDropped).
+  landingWouldBakeColdText: (pointerEvent) ->
+    return false unless window.FIZZYGUM_USE_SWCANVAS and @isThisPointerFloatDraggingSomething()
+    payload = @children[0]
+    at = if pointerEvent.worldX? then new Point pointerEvent.worldX, pointerEvent.worldY else @position()
+    armed = @dragEmbedArmed or (@dragEmbedCandidate? and @_dwellHasArmedBy pointerEvent.time)
+    {target} = @_releaseTargetFor payload, armed, @dragEmbedReluctant?, @dragEmbedDockBand, at
+    return false unless target.stampsDroppedWidgets?() and payload.visibleBasedOnIsVisibleProperty()
+    try
+      payload.fullImage noShadow: true
+    catch err
+      world.notePaintError err
+      return true
+    world.anyTextDirty() and window.swCanvasAnyDrewColdGlyphs payload.allChildrenBottomToTop()
 
   # Did the climb that resolved `target` start at the receiver the top widget under the pointer
   # names for its own body (_dropClimbStart) and stop BELOW that widget? Then the release fell on
@@ -485,6 +526,13 @@ class ActivePointerWdgt extends Widget
     @dragEmbedLingerOriginEventTime = eventTime
     @dragEmbedLingerOriginWallTime = WorldWdgt.dateOfCurrentCycleStart
 
+  # Has the dwell lingered long enough to ARM by `eventTime` (elapsed EVENT time since the linger's origin)?
+  # The state machine's one arm test, and the one a queued release is judged by before it is processed
+  # (landingWouldBakeColdText).
+  _dwellHasArmedBy: (eventTime) ->
+    eventTime? and @dragEmbedLingerOriginEventTime? and
+      (eventTime - @dragEmbedLingerOriginEventTime >= WorldWdgt.preferencesAndSettings.dwellToArmMs)
+
   _updateDragEmbedStateMachine: ->
     payload = @children[0]
     return unless payload?
@@ -509,9 +557,7 @@ class ActivePointerWdgt extends Widget
          (@dragEmbedLingerOriginPoint.distanceTo(@position()) > WorldWdgt.preferencesAndSettings.grabDragThreshold)
           @_reAnchorDragEmbedLinger eventTime
         # ARM = elapsed EVENT-time >= dwellToArmMs, evaluated at THIS event (incl. the release)
-        if eventTime? and @dragEmbedLingerOriginEventTime? and
-         (eventTime - @dragEmbedLingerOriginEventTime >= WorldWdgt.preferencesAndSettings.dwellToArmMs)
-          @dragEmbedArmed = true
+        @dragEmbedArmed = true  if @_dwellHasArmedBy eventTime
     else
       @dragEmbedArmed = false          # plain payloads have no armed state; free/reluctant never arm
 
@@ -685,6 +731,49 @@ class ActivePointerWdgt extends Widget
   isThisPointerNonFloatDraggingSomething: ->
     return @nonFloatDraggedWdgt?
 
+  # WHERE A RELEASE LANDS what I carry, given the release's dwell verdicts -- whether it armed, whether it
+  # was over a view-mode destination only, the dock band it was over -- and where it happens: the
+  # destination and, for a dock, the side. drop() asks it with the verdicts it has just re-evaluated at the
+  # release; landingWouldBakeColdText asks it of a release still queued, so the question a held release is
+  # judged by is the drop's own. Reads nothing it changes.
+  _releaseTargetFor: (wdgtToDrop, armed, overReluctantOnly, releasedOverBand, screenPoint = @position()) ->
+    # §6 4D-2b: the window-vs-plain drop decision keys off the payload's real class -- a tilted window rides
+    # the hand as a sugar TransformFrameWdgt, so look THROUGH it (dropPolicy) for requiresDeliberateEmbedding /
+    # wantsToBeDropped. Geometry + add still use wdgtToDrop (the figure); the @grabOrigin.origin sticky check
+    # below compares the figure's pre-grab parent, which composes for a sole-content window figure (§7.5 brief).
+    dropPolicy = wdgtToDrop._dropPolicyProxy()
+    if overReluctantOnly
+      # LOCKED_CUE (spec §7): the destination is in view mode — it never accepts a mid-drag drop, so the
+      # payload lands on the WORLD at the release point (a plain move-over, NO offset). Applies to BOTH
+      # window and plain payloads.
+      return {target: world}
+    if dropPolicy.requiresDeliberateEmbedding()
+      # WINDOW payload over an eager/willing candidate (or nothing): the internal/external gate is GONE
+      # — the dwell alone decides (spec §7). Armed → embed at the resolved candidate (the SAME climb
+      # the preview used, so preview and outcome cannot disagree); not armed → plain move-over, lands
+      # on the world at the release point (this IS the common gesture — no bounce, no scold).
+      if armed and releasedOverBand?
+        # DOCK: the armed release was over an edge band, so the frame takes that slot. The side
+        # is the DROP's, never the payload's own default — you docked it there.
+        return {target: releasedOverBand.host, dockSide: releasedOverBand.side}
+      return {target: (@dropTargetFor wdgtToDrop, screenPoint)}  if armed
+      # STICKY RE-EMBED (spec §7, Phase 3.5): an unarmed window normally lands on the world, but
+      # merely REPOSITIONING a window within its OWN container must not require a dwell. If the
+      # release resolves (the SAME climb dropTargetFor uses) to the very container the window was
+      # grabbed from, keep it nested there — no dwell, no offset. Embedding into a DIFFERENT
+      # container still needs arming; a release over the world / a non-container still lands on the
+      # world. @grabOrigin.origin is the PRE-GRAB parent (situation() recorded it at grab time,
+      # before @add reparented the payload to the hand — so it is NOT wdgtToDrop.parent, which is
+      # the hand while float-dragging).
+      stickyTarget = @dropTargetFor wdgtToDrop, screenPoint
+      return {target: (if stickyTarget isnt world and stickyTarget is @grabOrigin?.origin then stickyTarget else world)}
+    # Plain payload, not over a view-mode-only target: unchanged accept behavior. Base
+    # wantsToBeDropped is true (instant embed over an eager/willing target via the climb);
+    # BinOpenerWdgt keeps its override that forces itself onto the world. (dropPolicy = the payload's
+    # real class through any sugar wrapper, §6 4D-2b.)
+    return {target: world}  unless dropPolicy.wantsToBeDropped()
+    {target: (@dropTargetFor wdgtToDrop, screenPoint)}
+
 
   # `forcedTarget`, when given, IS the destination and the release's own verdict is not consulted
   # at all — not the dwell, not the dock band, not the sticky re-embed. Its one caller is
@@ -714,57 +803,13 @@ class ActivePointerWdgt extends Widget
         releasedOverBand = @dragEmbedDockBand
         @_endDragEmbedInteraction()
 
-        # §6 4D-2b: the window-vs-plain drop decision keys off the payload's real class -- a tilted window rides
-        # the hand as a sugar TransformFrameWdgt, so look THROUGH it (dropPolicy) for requiresDeliberateEmbedding /
-        # wantsToBeDropped. Geometry + add still use wdgtToDrop (the figure); the @grabOrigin.origin sticky check
-        # below compares the figure's pre-grab parent, which composes for a sole-content window figure (§7.5 brief).
-        dropPolicy = wdgtToDrop._dropPolicyProxy()
-        if overReluctantOnly
-          # LOCKED_CUE (spec §7): the destination is in view mode — it never accepts a mid-drag drop, so the
-          # payload lands on the WORLD at the release point (a plain move-over, NO offset). Applies to BOTH
-          # window and plain payloads.
-          target = world
-        else if dropPolicy.requiresDeliberateEmbedding()
-          # WINDOW payload over an eager/willing candidate (or nothing): the internal/external gate is GONE
-          # — the dwell alone decides (spec §7). Armed → embed at the resolved candidate (the SAME climb
-          # the preview used, so preview and outcome cannot disagree); not armed → plain move-over, lands
-          # on the world at the release point (this IS the common gesture — no bounce, no scold).
-          if wasArmed and releasedOverBand?
-            # DOCK: the armed release was over an edge band, so the frame takes that slot. The side
-            # is the DROP's, never the payload's own default — you docked it there.
-            target = releasedOverBand.host
-            dockSide = releasedOverBand.side
-          else if wasArmed
-            target = @dropTargetFor wdgtToDrop
-          else
-            # STICKY RE-EMBED (spec §7, Phase 3.5): an unarmed window normally lands on the world, but
-            # merely REPOSITIONING a window within its OWN container must not require a dwell. If the
-            # release resolves (the SAME climb dropTargetFor uses) to the very container the window was
-            # grabbed from, keep it nested there — no dwell, no offset. Embedding into a DIFFERENT
-            # container still needs arming; a release over the world / a non-container still lands on the
-            # world. @grabOrigin.origin is the PRE-GRAB parent (situation() recorded it at grab time,
-            # before @add reparented the payload to the hand — so it is NOT wdgtToDrop.parent, which is
-            # the hand while float-dragging).
-            stickyTarget = @dropTargetFor wdgtToDrop
-            if stickyTarget isnt world and stickyTarget is @grabOrigin?.origin
-              target = stickyTarget
-            else
-              target = world
-        else
-          # Plain payload, not over a view-mode-only target: unchanged accept behavior. Base
-          # wantsToBeDropped is true (instant embed over an eager/willing target via the climb);
-          # BinOpenerWdgt keeps its override that forces itself onto the world. (dropPolicy = the payload's
-          # real class through any sugar wrapper, §6 4D-2b.)
-          if not dropPolicy.wantsToBeDropped()
-            target = world
-          else
-            target = @dropTargetFor wdgtToDrop
+        {target, dockSide} = @_releaseTargetFor wdgtToDrop, wasArmed, overReluctantOnly, releasedOverBand
 
       # read while the tree under the pointer is still the one the release resolved against: the
       # steps below re-parent (_beforeChildDropped, the add). A forced target is taken as it is.
       releasedInAGutter = !forcedTarget? and @_targetReachedThroughAGutter target
 
-      # The grab's origin has answered the one question it was kept for (the sticky re-embed above).
+      # The grab's origin has answered the one question it was kept for (the sticky re-embed, _releaseTargetFor).
       # Kept past here it would hold the window the grab came from until the next grab — a widget
       # the user may destroy meanwhile. Cleared before the steps below, any of which may begin a grab
       # of its own.
@@ -1009,18 +1054,24 @@ class ActivePointerWdgt extends Widget
       ancestorOrHit = ancestorOrHit.parent
     not aScrollSurfaceWouldClaimIt
 
-  # The time the hold decides against. At a drained event it is that EVENT's own time, and under
-  # the harness that is the WHOLE decision: while a test plays the between-events consultation below
-  # is suppressed — the viewport momentum glide's own idiom — so a replayed stroke is purely
-  # event-determined and its screenshots reproduce. Off the harness the per-cycle re-entry may also
-  # consult the cycle clock, so a real finger holding PERFECTLY still, emitting no events at all,
-  # still gets its menu on time.
-  _holdDecisionTime: ->
+  # The time the hold decides against. At a drained event it is that EVENT's own time, and that is the
+  # whole decision there: an event processed late (behind a release the world held: WorldWdgt._playQueuedEvents,
+  # InputEvent.waitsBeforeProcessing) still says when the finger did what it did, so a tap replayed a second
+  # late is still a tap. Under the harness it is the whole decision everywhere: while a test plays the
+  # between-events consultation below is suppressed — the viewport momentum glide's own idiom — so a
+  # replayed stroke is purely event-determined and its screenshots reproduce. Off the harness the per-cycle
+  # re-entry (`atDrainedEvent` false) also consults the cycle clock, so a real finger holding PERFECTLY
+  # still, emitting no events at all, still gets its menu on time -- but never past input already received
+  # and still queued: that is news from the finger (its release, waiting behind a held drop), which the
+  # clock may not overrule.
+  _holdDecisionTime: (atDrainedEvent) ->
     eventTime = WorldWdgt.timeOfEventBeingProcessed
-    betweenEventsCheckSuppressed = aTestIsPlaying()
+    betweenEventsCheckSuppressed = atDrainedEvent or aTestIsPlaying()
     return eventTime if betweenEventsCheckSuppressed
     cycleTime = WorldWdgt.dateOfCurrentCycleStart?.getTime()
     return eventTime unless cycleTime? and eventTime?
+    queued = world.inputEventsQueue[0]
+    cycleTime = Math.min cycleTime, queued.time  if queued?
     Math.max eventTime, cycleTime
 
   # Advance the recognizer. Runs at every drained pointer event of a live press AND at the per-cycle
@@ -1028,7 +1079,9 @@ class ActivePointerWdgt extends Widget
   # motionless one both reach it. The travel fact is the same comparison on every pointer, read
   # where the pointer stands; the pointer only moves at a drained event, so the per-cycle re-entry
   # re-reads the position the last event left and the fact stays a function of the event stream.
-  _advancePressAndHoldRecognition: ->
+  # `atDrainedEvent` names the seat, as _dispatchEventsFollowingMouseMove's does: it decides which time
+  # the hold is measured against (_holdDecisionTime).
+  _advancePressAndHoldRecognition: (atDrainedEvent = true) ->
     return unless @mouseButton? and @pressOriginPoint?
     pressTravelled = @pressOriginPoint.distanceTo(@position()) > WorldWdgt.preferencesAndSettings.grabDragThreshold
 
@@ -1074,7 +1127,7 @@ class ActivePointerWdgt extends Widget
     # suppresses it unconditionally, because that one IS already carrying something.
     return if @nonFloatDraggedWdgt?.nonFloatDragging? and not @pressOriginPoint.equals @position()
 
-    decisionTime = @_holdDecisionTime()
+    decisionTime = @_holdDecisionTime atDrainedEvent
     return unless decisionTime?
     return if (decisionTime - @pressOriginEventTime) < WorldWdgt.preferencesAndSettings.pressAndHoldMs
 
@@ -2133,4 +2186,4 @@ class ActivePointerWdgt extends Widget
 
     # press-and-hold recognizer, on the same seat and for the same reason: a finger that travels and
     # one that holds perfectly still must both be advanced, and only this method sees both.
-    @_advancePressAndHoldRecognition()
+    @_advancePressAndHoldRecognition atDrainedEvent

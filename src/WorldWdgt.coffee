@@ -194,7 +194,10 @@ class WorldWdgt extends IconGridPanelWdgt
   # text-back-buffer cache is RESET so the text re-renders — and an island buffer is a FURTHER cache
   # downstream of those, so it must invalidate too (else a plain composite re-blits the frozen block
   # glyphs). This counter bumps on every immutable-cache reset (via resetImmutableBackBuffersCache
-  # below); a TransformFrameWdgt full-rebuilds when its stored epoch is stale. Class property (survives
+  # below), which also repaints the whole world: a bump without that repaint would have every island
+  # rebuild while the screen repaints only what was damaged, and the two would disagree wherever a fresh
+  # rasterization differs from the buffer an island kept. A TransformFrameWdgt full-rebuilds when its
+  # stored epoch is stale. Class property (survives
   # world-snapshot serialization; matched to islandBufferCacheEnabled). See docs/archive/island-buffer-cache-plan.md §6.
   @immutableBackBufferGeneration: 0
 
@@ -254,9 +257,10 @@ class WorldWdgt extends IconGridPanelWdgt
   # cold window (they may embed placeholder pixels, and entries are shared content-keyed across
   # widgets, so a kept entry would re-blit placeholders on the next hit) and repaint exactly
   # the affected widgets, through their shadow owners. The island-buffer epoch stays put: each
-  # widget's own damage deposits into its island buffer through the exact flesh-out lanes.
-  # resetImmutableBackBuffersCache above remains the whole-world verb (test oracles; the
-  # unattributed-cold-draw fallback).
+  # widget's own damage deposits into its island buffer through the exact flesh-out lanes, at the next
+  # repaint -- and a picture taken before that repaint never reads an island's buffer
+  # (TransformFrameWdgt._compositeIslandBuffer rasterises it fresh for a picture). resetImmutableBackBuffersCache
+  # above remains the whole-world verb (test oracles; the unattributed-cold-draw fallback).
   #   Every widget ON SCREEN is repainted, and a widget the hand carries is on screen: its root is the
   # hand, not me (isOrphan asks for neither). Nothing else would heal it -- a carried widget is painted
   # again only when it moves -- so an atlas landing after a drag's last move would leave its boxes up
@@ -432,7 +436,7 @@ class WorldWdgt extends IconGridPanelWdgt
 
   errorsWhileRepainting: undefined
   # each distinct report of a paint throw this world has written to the console -> how many times it
-  # was thrown (_queueErrorForLaterReporting writes each one once); made at the first paint throw
+  # was thrown (notePaintError writes each one once); made at the first paint throw
   paintErrorReportsWritten: undefined
   paintingWidget: undefined
   widgetsGivingErrorWhileRepainting: undefined
@@ -1562,7 +1566,9 @@ class WorldWdgt extends IconGridPanelWdgt
 
     @healingRectanglesPhase = true
 
-    @errorsWhileRepainting = []
+    # the errors THIS repaint adds are the ones after these (the list keeps, until shown next cycle, any a
+    # picture taken earlier in the cycle recorded: notePaintError)
+    errorsBeforeThisRepaint = @errorsWhileRepainting.length
 
     # the phase flag clears in `finally`: the per-rect catch below contains widget paint
     # errors, but a throw from the whole-screen error recovery (or any other escape) would
@@ -1579,7 +1585,7 @@ class WorldWdgt extends IconGridPanelWdgt
             @fullPaintIntoAreaOrBlitFromBackBuffer @worldCanvasContext, rect
           catch err
             @resetWorldCanvasContext()
-            @_queueErrorForLaterReporting err
+            @notePaintError err
             @_softResetWorld()
 
       # IF we got errors while repainting, the
@@ -1590,7 +1596,7 @@ class WorldWdgt extends IconGridPanelWdgt
       # further offending widgets until there are no more errors
       # (i.e. the offending widgets are progressively hidden so eventually
       # we should repaint the whole screen without errors, hopefully)
-      if @errorsWhileRepainting.length != 0
+      if @errorsWhileRepainting.length > errorsBeforeThisRepaint
         @_findOutAllOtherOffendingWidgetsAndPaintWholeScreen()
 
       if @showRedraws
@@ -1691,7 +1697,7 @@ class WorldWdgt extends IconGridPanelWdgt
         @fullPaintIntoAreaOrBlitFromBackBuffer @worldCanvasContext, @bounds
       catch err
         @resetWorldCanvasContext()
-        @_queueErrorForLaterReporting err
+        @notePaintError err
         @_softResetWorld()
 
       previousBannedCount = currentBannedCount
@@ -1712,10 +1718,13 @@ class WorldWdgt extends IconGridPanelWdgt
     for j in [1...2000]
       @worldCanvasContext.restore()
 
-  _queueErrorForLaterReporting: (err) ->
-    # now record the error so we can report it in the
-    # next cycle, and add the offending widget to a
-    # "banned" list
+  # PUBLIC notification: a paint threw. Recorded to be reported in the next cycle, and the offending widget
+  # banned. Called by both paint catches here, and by a picture taken outside the repaint whose paint threw
+  # (ActivePointerWdgt.landingWouldBakeColdText's trial picture of what the hand carries): the throw of a
+  # picture is a paint error like any other, so it is reported, its offender banned and hidden, and the
+  # in-world log shows it next cycle -- the list is emptied only once shown, never by a repaint, so a
+  # picture's error recorded before this cycle's repaint survives it.
+  notePaintError: (err) ->
     @errorsWhileRepainting.push err
     # The console hears it at once, here, the one home both paint catches go through -- ONCE per
     # world for each distinct report: a throw no widget is blamed for (the world's own paint, its
@@ -2319,6 +2328,13 @@ class WorldWdgt extends IconGridPanelWdgt
           @inputEventsQueue.removeEventsUpTo event
           return
 
+        # an event that must wait (a release that would stamp text whose letters are not in yet:
+        # InputEvent.waitsBeforeProcessing) stays queued the same way, with every event after it, in
+        # order: it is asked again next cycle, and what follows it never overtakes it
+        if event.waitsBeforeProcessing()
+          @inputEventsQueue.removeEventsUpTo event
+          return
+
         # Expose THIS event's own timestamp to its handlers (see
         # WorldWdgt.timeOfEventBeingProcessed): the hand's multi-click recognition
         # reads it to forget a stale double/triple-click candidate on an event-time
@@ -2366,6 +2382,8 @@ class WorldWdgt extends IconGridPanelWdgt
     for eachErr in @errorsWhileRepainting
       if !@errorConsole? then @createErrorConsole()
       @errorConsole.contents.showUpWithError eachErr
+    # shown, so emptied: here, and only here (notePaintError)
+    @errorsWhileRepainting = []
 
   # Shows IN THE WORLD the layout errors stashed during the previous cycle's recalculateLayouts
   # flush (see the catch in __reLayoutOneSettleNode, which has already written each one's

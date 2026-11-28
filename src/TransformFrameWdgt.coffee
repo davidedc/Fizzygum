@@ -598,14 +598,14 @@ class TransformFrameWdgt extends PanelWdgt
     return undefined if physExtent.x < 1 or physExtent.y < 1
 
     if !@_islandBufferCacheActive()
-      return @_rasterizeIslandContent slot, physExtent, undefined
+      return @_rasterizeIslandContent slot, physExtent
 
     # A full rebuild is forced by: no buffer yet; a slot EXTENT change (realloc); OR a stale
     # text-back-buffer epoch -- the one non-event async glyph-atlas invalidation the cache needs
     # (native never loads an atlas, so this never fires there). See docs/architecture/transforms.md §8.1.
     slotExtent = slot.extent()
     if !@_islandBuffer? or !(@_islandBufferSlotExtent? and @_islandBufferSlotExtent.equals slotExtent) or @_islandBufferGeneration != WorldWdgt.immutableBackBufferGeneration
-      @_islandBuffer = @_rasterizeIslandContent slot, physExtent, undefined
+      @_islandBuffer = @_rasterizeIslandContent slot, physExtent
       @_islandBufferSlotExtent = slotExtent
       @_islandBufferGeneration = WorldWdgt.immutableBackBufferGeneration
     else if @_islandBufferDamageRects?
@@ -613,16 +613,24 @@ class TransformFrameWdgt extends PanelWdgt
       # reuses the same per-rect path that is already byte-identical to a full rebuild). N is capped by
       # _coalesceDamageList so this never costs more than one bbox walk.
       if @_islandBufferDamageRects == "all"
-        @_rasterizeIslandContent slot, physExtent, slot
+        @_rasterizeIslandContent slot, physExtent, clip: slot
       else
         for damageRect in @_islandBufferDamageRects
           clip = damageRect.intersect slot
-          @_rasterizeIslandContent slot, physExtent, clip if clip.isNotEmpty()
+          @_rasterizeIslandContent slot, physExtent, {clip: clip}  if clip.isNotEmpty()
     # else: clean -> reuse @_islandBuffer as-is.
     @_islandBufferDamageRects = undefined
     @_islandBuffer
 
-  # Rasterise the content subtree into the buffer, UN-transformed at device resolution. clip undefined =>
+  # A whole raster of my content for a PICTURE of me (_compositeIslandBuffer), made fresh: my buffer and its
+  # bookkeeping are left exactly as they were. undefined for a slot under a device pixel, as for the buffer.
+  _freshRasterForAPicture: ->
+    slot = @bounds
+    physExtent = slot.extent().scaleBy ceilPixelRatio
+    return undefined if physExtent.x < 1 or physExtent.y < 1
+    @_rasterizeIslandContent slot, physExtent, forAPicture: true
+
+  # Rasterise the content subtree into the buffer, UN-transformed at device resolution. No `clip` (opts) =>
   # a FULL build into a FRESH canvas (returned); a sub-rect => a PARTIAL rebuild INTO the kept canvas
   # (@_islandBuffer), clearing the region first — the island background is TRANSPARENT, so an
   # un-cleared region would ghost the old pixels under alpha. The buffer context is a SINGLETON per
@@ -630,10 +638,15 @@ class TransformFrameWdgt extends PanelWdgt
   # keep the -slotOrigin translate from accumulating across composites. While the subtree paints, the
   # world is flagged so descendants record their (virtual) last-painted bounds (§4.5) — save/restore
   # for nested islands.
-  _rasterizeIslandContent: (slot, physExtent, clip) ->
+  #   `forAPicture` (opts) rasterises for a PICTURE instead (_compositeIslandBuffer): a fresh canvas that is not
+  # my buffer, so my buffer's silhouette twin stays valid, and with the world NOT flagged, so no descendant records a
+  # last-painted bound -- a picture is not the screen, and a bound recorded off it would misplace the next repaint.
+  _rasterizeIslandContent: (slot, physExtent, opts = {}) ->
+    clip = opts.clip
+    forAPicture = opts.forAPicture ? false
     # every change to the buffer's pixels funnels through here, so this is the one
     # invalidation point the shadow-silhouette twin needs.
-    @_islandShadowSilhouette = undefined
+    @_islandShadowSilhouette = undefined  unless forAPicture
     if clip?
       buffer = @_islandBuffer
       clipRect = clip
@@ -655,7 +668,7 @@ class TransformFrameWdgt extends PanelWdgt
       # rect, so it is byte-identical to a full rebuild there and leaves the rest of the buffer intact.
       bctx.clipToRectangle clipRect.left() * ceilPixelRatio, clipRect.top() * ceilPixelRatio, clipRect.width() * ceilPixelRatio, clipRect.height() * ceilPixelRatio
     prevIslandBuffer = world.paintingIntoIslandBuffer
-    world.paintingIntoIslandBuffer = @
+    world.paintingIntoIslandBuffer = @  unless forAPicture
     try
       @children.forEach (child) =>
         child.fullPaintIntoAreaOrBlitFromBackBuffer bctx, clipRect, undefined
@@ -670,15 +683,23 @@ class TransformFrameWdgt extends PanelWdgt
 
   # Dispatch the non-identity composite (identity is handled by the caller). A pure uniform
   # scale takes the axis-aligned fast path; any rotation takes the general warp path (§4.2).
+  #   A PICTURE never reads my buffer. A composite into a context that is neither the world canvas nor a parent
+  # island's buffer is a picture of me (Widget.fullImage: a drawing's stamp, the hand's trial of what it carries, a
+  # menu row's miniature), and my buffer is a cache of what the SCREEN last showed: a widget's damage reaches it
+  # only at the next repaint, so a picture taken before then -- in the input that follows an atlas's arrival --
+  # would copy the placeholder boxes the arrival just retired. A picture rasterises me fresh instead, outside the
+  # cache (_rasterizeIslandContent forAPicture), so it shows what I am now.
   _compositeIslandBuffer: (aContext, clippingRectangle, appliedShadow) ->
-    buffer = @_refreshIslandBuffer()
+    forAPicture = aContext isnt world.worldCanvasContext and !world.paintingIntoIslandBuffer?
+    buffer = if forAPicture then @_freshRasterForAPicture() else @_refreshIslandBuffer()
     return if !buffer?
     # The shadow pass must composite a BLACK SILHOUETTE of the content — the same thing the
     # recursive shadow paint produces widget-by-widget (every appearance swaps its fill to
     # Theme.shadowColor). Compositing the buffer's own colours at shadow alpha would cast a faint
     # COPY instead, which over a light background LIGHTENS where a shadow must darken (the
-    # tilted-window faint-shadow bug).
-    buffer = @_shadowSilhouetteOfIslandBuffer buffer if appliedShadow?
+    # tilted-window faint-shadow bug). A picture's fresh raster takes its own silhouette, uncached.
+    if appliedShadow?
+      buffer = if forAPicture then HTMLCanvasElement.blackSilhouetteOf(buffer, WorldWdgt.theme.shadowColor) else @_shadowSilhouetteOfIslandBuffer buffer
     if @transformSpec.rotationDegrees % 360 == 0
       @_compositeScaleOnly aContext, clippingRectangle, appliedShadow, buffer
     else

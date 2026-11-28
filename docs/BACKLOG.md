@@ -67,10 +67,6 @@ items whose arc never had a plan file are collected in `archive/backlog-closed-i
 CLOSED 2026-08-02, executed in full (residue in `architecture/build-and-packaging.md` §2/§5); open: the two classes it could not move. → "The backlog's note on this plan"
 - [ ] **The last two stay in core: `CanvasWdgt` + `PatchNodeWdgt` (4.3 KB)** — a decision, not a gap: the eager `patch-programming-experimental` part extends `PatchNodeWdgt`. Do not re-attempt for the bytes. → "CanvasWdgt and PatchNodeWdgt stay in core: a decision, not a gap"
 
-### `archive/stroke-flip-and-fracplane-coverage-plan.md`
-CLOSED 2026-08-12 — executed in full the day it was authored; residue in `architecture/appearance-paint-convention.md` (stroke + overlay bullets) and the archive stamp. P1–P3 and the thin-stroke finding are in that plan's § "BACKLOG ledger". What remains open is one of the pre-existing defects the arc FOUND:
-- [ ] ⛔ **A hand-carried window's pixels are not refreshed when a pending glyph atlas arrives mid-drag** — user-visible (drag a window before fonts settle), invisible to the screenshot gate; owner-gated; a test-side wait landed. → "A hand-carried window is not refreshed when a glyph atlas arrives mid-drag"
-
 ### `archive/widget-practices-convergence-plan.md` — ✅ **CLOSED 2026-08-17 (W0–W10), two residuals below**
 Acted on the 2026-08-14 widget-practices survey to reach `architecture/widget-authoring-guidelines.md`; per-phase log in the plan's "As landed" blocks. → "The backlog's note on this plan"
 - [ ] ⛔ **RESIDUAL W6b — idempotence guards on the B/C/D pin setters** (owner-gated, D3) — independent of P2; it would suppress an equal write's setter side effects (repaint, onward fire): its own commit and evidence. → "RESIDUAL W6b (owner-gated, D3) — idempotence guards on the B/C/D pin setters."
@@ -302,7 +298,11 @@ AUTHORED 2026-11-26 after five prototype rounds on the real build and four spike
 - [ ] Filed by U6: Widget's `step: noOperation` FIELD takes the category of the marker above it, "layout", while every real `step` is lifecycle (a field cannot open a category alone: EMPTY_CATEGORY) — move the field into Widget's lifecycle run (method-categories.md §4).
 - [ ] Filed by U7: core's list of classes in the code browser shows a scroll handle about 4 × 7 px, too small to see or to grab by a finger (the touch rule): a viewport's thumb has no least length, the root of the overhaul section's 1000-row dot (viewports-and-planes.md, "Scroll indicators") — reachable, low-medium.
 - [ ] Filed by U7: a multi-line class member's recorded source ends with a line break, so its editor shows an empty last line — the line break the member cut leaves on it (`Class.getSourceOfAllProperties`, as before U5); a Save re-records the same text — reachable on every multi-line member, cosmetic.
-- [ ] Filed by U7's gauntlet: a text stamped into a drawing during a slow cycle can keep block glyphs for good (SWCanvas: the stamp bakes the atlas's placeholders; `macroDrawingTakesNoClickPlacedWidget` image_1 under the settle leg) — medium, a flake and reachable on the SWCanvas page (§6 U7).
+- [ ] Filed by US: a programmatic drop is not held for cold text — a script's `hand.drop` and `_softResetWorld`'s recovery `hand.drop()` skip the input queue, so on a drawing they can still stamp placeholder boxes (a widget whose paint threw is hidden and never stamped) — low (DETERMINISM.md §3q).
+- [ ] Filed by US: a drop on a drawing can wait for an atlas its text does not use — the seam records as cold every cached text picture built while any atlas is in flight, so a payload re-pictured then waits until that atlas lands, a few frames — low (DETERMINISM.md §3q).
+- [ ] Filed by US: a held drop has no bound but the load's own end — on an http-served SW page, an atlas load that stalls freezes every input behind a drop of its text on a drawing until the browser gives the load up, then all of it replays at once — low (DETERMINISM.md §3q).
+- [ ] Filed by US: a TILTED widget dropped on a drawing is stamped cut to its unrotated box — the corners its rotation reaches outside that box are lost from the drawing (older than US, seen in its probe of the tilted stamp) — medium, reachable (rotate a text, drop it on a drawing).
+- [ ] Filed by US: a picture of a widget (a stamp, a miniature) paints the collapsed pieces the screen hides — a scratch render applies no live-tree visibility gate (`Widget.preliminaryCheckNothingToDraw`); a tilted picture now agrees with an untilted one — low, reachable (a narrow window stamped on a drawing).
 - [ ] Filed by U6's and U7's gauntlets: in the parallel wave 3 self-tests fail that pass alone — run-sequence reads a selection its 20-s wait never saw as "NOT RUN: cannot play", and the smoke's and parts-snapshot's pass 480 s — medium, a rig flake (§6 U7).
 - [ ] U8: the verbs of categories (add, rename, remove an empty one) and a method moved to another category (§5.14).
 - [ ] U9: the verbs of classes: add, and remove of a class made at run time, with the snapshot record that carries such a class (§5.14, decision D2).
@@ -322,10 +322,10 @@ AUTHORED 2026-11-26 after five prototype rounds on the real build and four spike
 ### `plans/macro-input-clock-plan.md`
 AUTHORED 2026-11-28 after a reproduction, a suite-wide census and a prototype measured on the real build (14 suite configurations, 6 860 executions, 0 failures); NOT STARTED; the owner (2026-11-28): run after the inspector-browser loop, both asks granted. Event time from the macro's own schedule, never from the cycle a wait ended in: ends DETERMINISM.md §3k's class.
 - [ ] U0: preconditions — §1.5's counts re-checked, the investigation's instruments present, the control (the unfixed drop under a 250 ms stall) still FAILS
-- [ ] U1: the stamping time as a pure refactor — the 58 toolkit sites and the 30 macro-source sites (15 tests) read `stepTimeNow()`; suite green under both pointers
+- [ ] U1: the stamping time as a pure refactor — the 58 toolkit sites and the 31 macro-source sites (16 tests) read `stepTimeNow()`; suite green under both pointers
 - [ ] U2: the input clock — step-base snapping, the due clock anchored only on an empty queue, fixed epoch, ε 16, the seam `WorldWdgt.inputClockNow`, the mixers routed, the macro ends once drained; WorldWdgt's method ceiling 136 → 137 (owner)
 - [ ] U3: enforcement — the chokepoint refusal under a new `WALL_CLOCK_STAMP` gate token, and a `WALL_CLOCK_STAMP` rule in `check-macro-source-discipline.js` (owner's grant: a change to an existing gate)
-- [ ] U4: docs and in-code comments — macros/CLAUDE.md, MACRO-PATTERNS, DETERMINISM §1/§3k/§4, input-and-gestures (:53–54 already stale), the lint index, Fizzygum-tests/CLAUDE.md
+- [ ] U4: docs and in-code comments — macros/CLAUDE.md, MACRO-PATTERNS, DETERMINISM §1/§3k/§4, input-and-gestures (:66–67 already stale), the lint index, Fizzygum-tests/CLAUDE.md
 - [ ] U5: the standing witness — a SystemTest that writes the class's shape on purpose, and a headless self-test that plays it under a stall, with a clock plant and a refusal plant
 - [ ] U6: `fg gauntlet` and `fg homepage`; close the arc and archive the plan
 
@@ -379,7 +379,7 @@ The arc that closed the residue arc's five items (the image widget's back-buffer
 ### Save/restore-fidelity arc 2026-10-25 — residue (no plan doc; closed items in `archive/backlog-closed-items-ledger.md`)
 The arc that closed five save/restore and scroll items (a frame's placeholder exists only while shown; an element the page loads is derived from its holder's path, gate #30; a menu re-takes its width at a lifetime change; a viewport's frame covers its own box) measured these on the way and left them open:
 - [ ] **A demo `PointerWdgt` holds its `target` only through a field** — the inventory reads the target as ESCAPED, a single-widget save of a pointer is refused (`→ .target`), and a world snapshot captures it off-tree.
-- [ ] **The overflow (») menu's miniature of a text tool races the glyph atlas on SWCanvas pages** — a plain text widget pictured cold keeps placeholder boxes for good (no shipped toolbar reaches it now). → "The overflow menu's miniature of a text tool races the glyph atlas"
+- [ ] **The overflow (») menu's miniature of a text tool races the glyph atlas on SWCanvas pages** — a plain text widget pictured cold keeps placeholder boxes for good (no shipped toolbar reaches it now); not a drop, so the hold misses it. → "The overflow menu's miniature of a text tool races the glyph atlas"
 - [ ] **On `index-sw.html` outside the harness, SWCanvas's `drawImage` of a `file://` image throws `SecurityError`** — an image widget cannot paint there; nothing shipped draws an `HTMLImageElement` today. → "SWCanvas drawImage of a file:// image throws SecurityError"
 
 ### SWCanvas correctness arc 2026-10-27 — residue (no plan doc; closed items in `archive/backlog-closed-items-ledger.md`)

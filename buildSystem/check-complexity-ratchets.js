@@ -110,8 +110,16 @@ const METHOD_CEILINGS = {
   // inspector-browser plan's U4): a gesture whose first click opened a thing apart consumes its later clicks, and the hand
   // is where presses and releases are decided — noteClickActsForItsGesture (a button's opening click tells the hand),
   // _pointerContinuesAnActedGesture (the one event-time measure, read at the press and the release) and
-  // _releaseGoesOnWithAnActedGesture (the record carried on or ended at each release)
-  ActivePointerWdgt: { file: 'ActivePointerWdgt.coffee', ceiling: 77 },
+  // _releaseGoesOnWithAnActedGesture (the record carried on or ended at each release). Raised 77 -> 78 on 2026-11-28
+  // under the orchestrator's grant 3 (the right shape over the count): landingWouldBakeColdText, the question a release
+  // or a press asks before the world processes it -- would landing what the hand carries on a widget that stamps it keep
+  // text whose glyph atlas is not in yet -- so the release waits in the input queue; the hand is the one widget that
+  // knows what a release would land and where. Raised 78 -> 80 on 2026-11-28 under the same grant, for that question to
+  // be asked of the drop's RESOLVED destination rather than of any widget under the pointer: _releaseTargetFor, the
+  // drop's own choice of destination from the release's dwell verdicts, cut out of drop() so a queued release is judged
+  // by the very branch that will land it, and _dwellHasArmedBy, the dwell's one arm test, which the state machine and
+  // that judgement share
+  ActivePointerWdgt: { file: 'ActivePointerWdgt.coffee', ceiling: 80 },
   // raised 170 -> 171 on 2026-11-17 under the owner's standing ruling of 2026-11-16 (the right shape over the count): a
   // window is a holder of a paint tool and answers the person's pair (armedDrawingTool / armDrawingTool), offers its
   // docked payloads (dockedPayloads) and the window whose edge slot it occupies (dockHost) as generic queries, so a
@@ -169,13 +177,16 @@ const RECORDED = {
   'ActivePointerWdgt#_advancePressAndHoldRecognition': 32,
   'ActivePointerWdgt#_declareDragEmbedEphemerals': 19,
   'ActivePointerWdgt#_dispatchEventsFollowingMouseMove': 30,
-  'ActivePointerWdgt#_updateDragEmbedStateMachine': 17,
+  // 17 -> 16 on 2026-11-28, a gain locked: its arm test became _dwellHasArmedBy, shared with a queued release's judgement
+  'ActivePointerWdgt#_updateDragEmbedStateMachine': 16,
   // raised 37 -> 41 on 2026-11-23 under the owner's standing ruling of 2026-11-16 (the right shape over the count):
   // the creator arm's guard for a creator that makes nothing (a tool cell's copy refused, and the person told), the
   // twin of the Template arm's own guard beside it, at its arm's nesting depth; the lid of a tool cell drags through
   // this arm (toolbar-template-one-size plan, Phase 2)
   'ActivePointerWdgt#determineGrabs': 41,
-  'ActivePointerWdgt#drop': 42,
+  // 42 -> 18 on 2026-11-28, a gain locked: its choice of destination became _releaseTargetFor, which a queued release
+  // is judged by too (ActivePointerWdgt.landingWouldBakeColdText)
+  'ActivePointerWdgt#drop': 18,
   // 17 -> 19 on 2026-11-27 (U4): the press that continues an opened-apart gesture takes no audience, its own branch
   'ActivePointerWdgt#processPointerDown': 19,
   // 76 -> 77 on 2026-11-27 (U4): the no-click branch also takes a later release of an opened-apart gesture

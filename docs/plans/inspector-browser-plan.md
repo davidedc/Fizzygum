@@ -1387,9 +1387,9 @@ rig and doc it touches before any edit (§7 is the starting list).
 | U2 | The body below, the where-you-are band, the default window, the class button | U1 | 2–3 | ✓ 2026-11-27 |
 | U3 | Every list its own footer of drawn icon buttons, each verb absent, disabled or enabled by one rule | U2 | 1–1.5 | ✓ 2026-11-27 (U3.2 parked, then ruled: ✓ 2026-11-27, its own section below) |
 | U4 | "Open in a new inspector": the menu row and Cmd-click | U2 | 1–1.5 | ✓ 2026-11-27 |
-| U5 | The meta-object keeps comments and method categories; edits and snapshots keep them; the marker gate | — | 2 | |
-| U6 | The first classes get their categories (comment-only edits, D1) | U5 | 1–2 | |
-| U7 | The code browser: packages, classes, categories, a class's comment, comments above code, its door | U2, U3, U5, U6 | 2–3 | |
+| U5 | The meta-object keeps comments and method categories; edits and snapshots keep them; the marker gate | — | 2 | ✓ 2026-11-28 |
+| U6 | The first classes get their categories (comment-only edits, D1) | U5 | 1–2 | ✓ 2026-11-28 |
+| U7 | The code browser: packages, classes, categories, a class's comment, comments above code, its door | U2, U3, U5, U6 | 2–3 | ✓ 2026-11-28 |
 | U8 | The verbs of categories; a method moved to a category | U7 | 1.5 | |
 | U9 | The verbs of classes: add, and remove of a class made at run time (D2) | U7 | 2–3 | |
 | U10 | Finding by name: candidates on a review page, parked for the owner (D7) | U7 | 0.5 | |
@@ -2546,6 +2546,9 @@ way; the list's rebuild already reads both only while the list is their parent (
 - [x] The build's shared method-header matcher misses 7 real methods (fizzytiles: `name:(…) ->` with no space; a header continued by a backslash): the ten gates grouping code into methods never read those bodies — RULED 2026-11-27 (L19): fixed in its own change, before U5 (plan §6 U5). — CLOSED 2026-11-27 (inspector-browser loop, UM): both matchers read `: *`, the guard four shapes, its self-test, the six steps it revealed `_`-tiered (§0.4 L19, lint §6b).
 - [x] U5: the meta-object keeps a class's comments and its methods' categories, edits and snapshots keep them, and a build gate holds the `#:` marker (§5.9, §5.10). — CLOSED 2026-11-28 (inspector-browser loop, U5): the parse, the edits, the records, the marker gate (§6 U5, its Landed paragraph).
 - [x] U6: the 64 classes a person opens first get their categories, as marker comments only (decision D1). — CLOSED 2026-11-28 (inspector-browser loop, U6): 87 classes by D1's own words, every instance method categorised, the budget 520 → 433 (§6 U6, its Landed paragraph).
+- [x] U7: the code browser: packages, classes, method categories, a class's comment, a member's comment above its code, and its door in the Dev tools menu (§5.11, §5.12). — CLOSED 2026-11-28 (inspector-browser loop, U7): Fizzygum 1aa3a706, Fizzygum-tests 9489689a4; as built in §6 U7's status paragraph.
+- [x] L20 (granted 2026-11-28): the production smoke refuses a world file whose class record names a malformed category, at the load's re-entry on a production tree, with its plant. — CLOSED 2026-11-28 with U7: the smoke's `MALFORMED_CATEGORY_REFUSED`, planted by `CATEGORY_REFUSAL_OFF`.
+- [x] Filed by U7's gauntlet: a text stamped into a drawing during a slow cycle can keep block glyphs for good (SWCanvas). — CLOSED 2026-11-28 (the loop's unit US, the owner's instruction "reproduce, investigate, root cause, fix"): the release that would stamp cold text waits for its letters (`Fizzygum-tests/DETERMINISM.md` §3q).
 - Noted, not queued (U5, low and reached by no gesture): a malformed category on a LEAN tree is not refused (no meta-system there) and rides the registry into a later save, which a dev page then refuses whole — reached only by a hand-made file.
 - Noted, not queued (U5): a record the replay refuses stays in the loaded world's registry, so every later save carries it and every load says it "cannot re-apply", blaming the build — reached only by a hand-made or older file.
 - Noted, not queued (U5): the notice for a member still running after a load (`pageMembersStillRunning`, `_lastRecordSays`) judges sources only, so it says the member "did not return to its source" when only its notes stayed away.

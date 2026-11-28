@@ -446,12 +446,27 @@ dirty sub-rect. Fields on `TransformFrameWdgt` (all **derived render state**, li
 
 `_refreshIslandBuffer` forces a full rebuild when there is no buffer, on a slot-extent change, or
 when `_islandBufferGeneration != WorldWdgt.immutableBackBufferGeneration` — the **async glyph-
-atlas invalidation**: SWCanvas warms text atlases asynchronously, and when one warms the immutable
-text-back-buffer epoch bumps, so this downstream cache must rebuild from the now-warm text (a
-render change with no `_changed()` event — the one non-event invalidation the cache needs; native
-never loads an atlas, so the epoch never bumps). The cache is active only when both the global
-kill-switch (`WorldWdgt.islandBufferCacheEnabled`) and the per-island opt-in (`cachesBuffer`) are
-on; the OFF path is byte-identical to the pre-cache rebuild-every-time.
+atlas invalidation**: SWCanvas warms text atlases asynchronously; when one warms with no record of
+who drew it cold, the whole-world reset (`resetImmutableBackBuffersCache`) bumps the epoch AND
+repaints the whole world, so this downstream cache rebuilds from the now-warm text (a render change
+with no `_changed()` event — the one non-event invalidation the cache needs; native never loads an
+atlas, so the epoch never bumps). An ATTRIBUTED warm-up (`WorldWdgt.noteColdGlyphRegionsWarm`) leaves
+the epoch alone: the warmed widgets' own damage reaches the buffer through the flesh-out lanes at the
+next repaint. The epoch never moves without that whole repaint — a bump has every island rebuild
+while the screen repaints only what was damaged, and incremental and full repaints then disagree.
+The cache is active only when both the global kill-switch (`WorldWdgt.islandBufferCacheEnabled`) and
+the per-island opt-in (`cachesBuffer`) are on; the OFF path is byte-identical to the pre-cache
+rebuild-every-time.
+
+**A picture never reads the buffer.** A composite into a context that is neither the world canvas
+nor a parent island's buffer is a PICTURE of the island (`Widget.fullImage`: a drawing's stamp, the
+hand's trial of what it carries before a stamp, a menu row's miniature). The buffer is a cache of
+what the screen last showed, and a widget's damage reaches it only at the next repaint, so a picture
+taken before then would copy pixels the next repaint replaces (placeholder glyph boxes an atlas's
+arrival has just retired). `_compositeIslandBuffer` therefore rasterises a fresh, uncached raster for
+a picture (`_freshRasterForAPicture`, `_rasterizeIslandContent` with `forAPicture`): the world is not
+flagged as painting an island, so no descendant records a last-painted bound off it; the buffer and
+its silhouette twin stay as they were, and the shadow pass takes the fresh raster's own silhouette.
 
 **A transform change never dirties the buffer** (`_transformChangedNoSettle` — the §4.5
 invariant: buffer content depends only on virtual content; the matrix affects only compositing).
