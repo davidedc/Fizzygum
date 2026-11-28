@@ -105,6 +105,16 @@ Keeping this in one doc is what stops the two walkers from drifting silently.
   (A class FUNCTION rides a copy uncopied, as every function does but a widget's injected method,
   which the copy compiles afresh — §5's Functions — and a save names it by its class too.) An inspector on a class has one as its subject, whichever door opened it (a class button, a
   `__super__` row, a row of a class's Subclasses list, Inspect selection), and a class member's reference holds one (`ClassMemberRef.holder`).
+  The code browser's VALUES are no class's prototype and no widget: the packages (`PackagesRef`), a package
+  (`PackageRef`, its `name`), a category of a class (`CategoryRef`, its `holder` and its `name`, "all" `undefined`,
+  which JSON drops and the class's default gives back) and a class's comment (`ClassCommentRef`, its `holder`) are
+  ORDINARY records of their class, as a member's reference is, each `holder` the class's prototype by its well-known
+  key (§4a); their classes are `meta-tools`', so a file holding one needs that lazy part first, which the pre-scan
+  finds by the record's class name as for any lazy class (§9), a package's record then naming its own part for the
+  same trip (`PackageRef.partsNeededByARecord`, §9), and the inspector holding one, or a list on its own,
+  brings the reflective layer by its class's declaration (`readsClassMemberMaps`, §9). A restored packages, classes or categories list derives its rows
+  at its first press (`ObjectListWdgt.objects` is transient, below), and a subject made afresh names the same thing
+  as the one carried (`sameSubjectAs`).
 - A `Widget` NOT in the **in-structure set** is **external**: duplication keeps the live
   reference (so a duplicate can stay wired to an outside widget); serialization cannot
   keep a live pointer, so this is where the well-known / error policy applies (§4). That is
@@ -730,11 +740,20 @@ for the next thing, for the door to RE-ENTER its load on, one thing per trip:
    an edit of a lazy part's code rides a file that holds none of that part's widgets, and the replay
    (§12) edits only what is there. An edit whose code no part provides refuses nothing — the restore does
    not need it — and is counted by the load's notice instead (§11). A part an edit alone needs that fails to load
-   fails the load, as one a widget needs does;
+   fails the load, as one a widget needs does. With them, the parts the file names as DATA
+   (`Deserializer._partNamesIn`: each record whose RESIDENT class answers `partsNeededByARecord`, the code browser's
+   package, `PackageRef`, naming its own part, so a browser restored on a package stands on it loaded as one a
+   person opens does; a lazy part's record class, not resident yet, names its parts on the re-entry its own part's
+   trip makes), the two lists filtered as one to the parts still to load (`PartsRegistry.partsStillToLoadAmong`, the
+   filter `partsNeededFor` shares);
 2. then the reflective layer, when `Deserializer._needsTheReflectiveLayer` says the file needs it: it
    is absent but can load, and the file carries class-scope source edits (§12) or holds a
-   widget whose class declares `readsClassMemberMaps` — an inspector and its member views (`InspectorWdgt`,
-   `MemberListWdgt`, `MemberEditorWdgt`; an object list reads no member map and declares none), which show and edit a member's recorded source, and before the layer would show compiled JS. That declaration is read off
+   widget whose class declares `readsClassMemberMaps` — an inspector and its views (`InspectorWdgt`,
+   `MemberListWdgt`, `MemberEditorWdgt`, which show and edit a member's recorded source, and before the layer would
+   show compiled JS; and `ObjectListWdgt`, since a class's categories list reads the categories the member maps
+   record, so one saved APART from its inspector, picked out of it and saved alone, still brings the layer before its
+   first press reads them — a Children, Instances or Subclasses list asks for a layer it never reads, the declaration
+   being one per class). That declaration is read off
    the resident class, which is why it is asked on the trip after the parts.
 A failed load rejects with a load `SerializationError` naming what did not arrive, which the file door
 reports (§10). `parts-snapshot-load-headless.js` holds the parts half on the dev `index.html`
@@ -901,8 +920,9 @@ source-edit notice):
    - **Pre-load what the file needs** — `Deserializer.loadWhatItNeeds` (§9, the step the widget door
      takes too), one bail-out-then-re-enter per thing: the LAZY PARTS owning the classes
      `Deserializer.classNamesIn` lists and the classes its class-scope source edits name
-     (`SourceEditsRegistry.namesOfTheCodeEditedIn`), then the reflective layer when the file carries
-     class-scope source edits or holds an inspector or one of its member views (`readsClassMemberMaps`). It sits after the confirm
+     (`SourceEditsRegistry.namesOfTheCodeEditedIn`), and the parts its records name as data
+     (`Deserializer._partNamesIn`: a code browser's package), then the reflective layer when the file carries
+     class-scope source edits or holds an inspector or one of its views (`readsClassMemberMaps`: a member list, a member editor, an object list). It sits after the confirm
      so the user is asked exactly once (the re-entry passes `skipConfirm` for that reason and no
      other). A part that fails to load rejects with a load `SerializationError`, the desktop as it was,
      and the file door reports it (§10). A build that can NEVER load the layer (`sources: "none"`) does
@@ -1040,11 +1060,17 @@ recorded as that member's edit would have been (`recordMembersStillRunning`, §1
   (`Class.applyMemberEdit`), and its record gets the carried notes, each only where there is one. ⚠ A stated
   limit: a carried comment the comment rule would refuse (a class made at run time whose text holds a `###` block or
   code above a member, which the parse keeps as that member's comment) is recorded as it stands, and a replay of
-  that record judges it as a file's note and refuses the whole record, its source included. No gesture sets a
-  member's comment or category, a class's comment or its category list yet, so a registry holds the two class-level
-  kinds only from a file.
+  that record judges it as a file's note and refuses the whole record, its source included. Three gestures set
+  notes: a Save in a member's editor, whose text shows the member's comment above its recorded source, splits the
+  two (`ClassMemberRef.save`, `Class.splitLeadingComment`) and hands the comment on, and so into its record, only
+  where it differs from the member's own (a code-only Save's record carries no `comment`); an Add… in a category's
+  list (`ClassMemberRef.addMethodIn`) edits a method stub under that `category`, recorded with it; and a Save of a
+  class's comment in the browser's body (`ClassCommentRef.save`, after `setClassComment`) records
+  `recordClassComment(prototype, text)`, `{scope: "class", className, classComment}`. No gesture sets a class's
+  category list, so a registry holds that kind only from a file.
 
-In the class scope an ADD is an edit whose source is `"undefined"`, a DUPLICATE one edit under the new
+In the class scope an ADD is an edit whose source is `"undefined"` (an Add… in a category's list one whose source is
+`"->"`, filed under the category), a DUPLICATE one edit under the new
 name of the member's recorded source, and a RENAME is two records — an edit under the new name, then a removal of
 the old — so a renamed member is recompiled under its new name on replay as it was live. Each step makes the edit
 AND its record (`ClassMemberRef`, one step per operation), so no gesture changes a prototype unrecorded. And no
@@ -1130,4 +1156,7 @@ with both cleared, a class's comment and a cleared one, a category list and an e
 sources beside code already running, `fg homepage`'s production smoke loads a world file carrying the
 class-scope edits of a core class (with the member's comment and category, beside a record of the class's own
 comment) and of a lazy part's class, and holds them all in force after the load — or, on a tree with no
-meta-system, holds that it says once that it cannot re-apply every one of the class records (`CLASS_EDIT_FILE_LOADS`).
+meta-system, holds that it says once that it cannot re-apply every one of the class records (`CLASS_EDIT_FILE_LOADS`);
+and it loads a world file whose class record names a malformed method category and holds that the file is refused,
+once, before anything changes — on a `sources: "lazy"` tree at the load's re-entry, once the reflective layer has
+come, its meta-system holding the rule a category's name is judged by (`MALFORMED_CATEGORY_REFUSED`).

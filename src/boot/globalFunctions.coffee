@@ -549,7 +549,8 @@ boot = ->
     #                 rather than by an empty parts manifest, because the Class source is fetched BY
     #                 NAME, not through the manifest, and would 404.
     #   "lazy"        not now: the first consumer calls ensureReflectiveLayerLoaded() and waits.
-    #                 Today that is opening an inspector (Widget.spawnInspector) or restoring a
+    #                 Today that is opening an inspector or the code browser
+    #                 (Widget.spawnInspector, MenusHelper.openCodeBrowser) or restoring a
     #                 file that holds one or carries class-level source edits
     #                 (Deserializer.loadWhatItNeeds, which both file doors ask).
     #   "background"  now, behind the running world -- the historical behaviour.

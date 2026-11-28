@@ -206,6 +206,19 @@ class Deserializer
       add (WellKnownObjects.appNameInAppKey(key) ? WellKnownObjects.classNameInClassKey(key))
     names
 
+  # Every PART an envelope names as DATA, each once: the parts a record's value needs in before it is
+  # shown, read off the record by its RESIDENT class (partsNeededByARecord, a class-side question only a
+  # value that names a part answers: a code browser's package, PackageRef), so a browser restored on a
+  # package stands on it loaded, as one a person opens does (InspectorWdgt.partsNeededToShow). A record
+  # whose class is not resident yet names none: a lazy part's class is read once its part has arrived,
+  # on the re-entry that part's own trip makes (loadWhatItNeeds). A pure read of the envelope.
+  @_partNamesIn: (envelope) ->
+    names = []
+    for record in (envelope?.objects ? []) when record? and typeof record.class is "string" and !@_tagBuilderFor(record.class)?
+      for name in (classNamed(record.class)?.partsNeededByARecord?(record.props) ? [])
+        names.push name  if typeof name is "string" and name not in names
+    names
+
   # WHAT THIS ENVELOPE NEEDS BEFORE IT CAN BE RESTORED, loaded. Answers undefined when it is all
   # resident -- every build the suite runs, so there the restore goes on INLINE, a world cycle no later
   # -- else a promise that resolves once the next thing has arrived, for the caller to RE-ENTER its
@@ -216,7 +229,10 @@ class Deserializer
   #      an edit of a lazy part's code rides a file that holds none of that part's widgets. An edit
   #      whose code no part provides is no reason to refuse the file (its restore does not need it):
   #      the load tells the person the edits its replay did not apply (WorldWdgt.loadWorldSnapshot).
-  #      A part an edit alone needs that FAILS to load fails the load, as one a widget needs does;
+  #      A part an edit alone needs that FAILS to load fails the load, as one a widget needs does.
+  #      With them, the parts the file names as DATA (@_partNamesIn: a code browser's package, whose
+  #      Classes list reads the part's sources), read off its records by their RESIDENT classes, so a
+  #      record of a lazy part's class names its parts on the re-entry its own part's trip makes;
   #   2. the REFLECTIVE LAYER, when the file needs it (_needsTheReflectiveLayer), which reads a
   #      declaration off the classes step 1 brought in.
   # Both file doors ask it before anything changes -- WorldWdgt.loadWorldSnapshot before its teardown,
@@ -226,7 +242,8 @@ class Deserializer
   # here is it known that a file being restored needed it. Any other rejection is a bug in loading the
   # code, and stays one (the door rethrows it).
   @loadWhatItNeeds: (envelope) ->
-    missingParts = world.parts.partsNeededFor @classNamesIn(envelope).concat SourceEditsRegistry.namesOfTheCodeEditedIn envelope?.world?.sourceEdits
+    ofTheCode = world.parts.partsNeededFor @classNamesIn(envelope).concat SourceEditsRegistry.namesOfTheCodeEditedIn envelope?.world?.sourceEdits
+    missingParts = world.parts.partsStillToLoadAmong ofTheCode.concat @_partNamesIn envelope
     if missingParts.length
       return world.parts.ensureAllLoaded(missingParts).catch (reason) ->
         throw reason unless typeof reason is "string"

@@ -179,12 +179,22 @@ class ListWdgt extends ViewportWdgt
   # handed the row's LABEL and its PLACE (its element's index in my elements, fixed at my build:
   # argumentToAction1), undefined for a row that carries none (a hand-made row a rig hands me); a
   # target that resolves by label takes the label alone. My rows read the selection as they paint
-  # (CommandPanelWdgt.showsAsItsSelection), so my rows panel is told it moved.
+  # (CommandPanelWdgt.showsAsItsSelection), so my rows panel is told it moved (markSelected).
   select: (row) ->
-    @selected = row
-    @listContents.noteShownSelectionChanged()
+    @markSelected row
     if @action? and @action != ""
       @target[@action].call @target, row.labelString, row.argumentToAction1
+    return
+
+  # MY ROW `row` SELECTED, DISPATCHING NOTHING: my selection moved to it, as a click moves it (select's
+  # first half), and my target told nothing. For a choice made for the person by something that shows
+  # it itself, in a settle of its own (an object list's lone choice, which its inspector's browser
+  # shows: ObjectListWdgt.markMyLoneChoice): my selected row then reads as a clicked one would, to
+  # every reader of my selection. My rows read the selection as they paint, so my rows panel is told it
+  # moved. Paint only.
+  markSelected: (row) ->
+    @selected = row
+    @listContents.noteShownSelectionChanged()
     return
 
   # NO ROW OF MINE IS SELECTED any more: my target says so when what it chose through me stopped being
@@ -200,6 +210,13 @@ class ListWdgt extends ViewportWdgt
   # list's door asks for its member's row: MemberListWdgt.chooseMember).
   rowLabelled: (label) ->
     (row for row in @listContents.children when row.labelString is label)[0]
+
+  # MY ROW AT `place`, or undefined: the row of my rows panel built for my element of that index (its
+  # argumentToAction1, the place select hands my target), so of two rows that read alike the one asked
+  # for (a class's categories list choosing a category for the door on a member, where a category may
+  # read as its "all" row does: ObjectListWdgt.chooseTheCategoryOfMember).
+  rowAt: (place) ->
+    (row for row in @listContents.children when row.argumentToAction1 is place)[0]
 
   #: scrolling
 

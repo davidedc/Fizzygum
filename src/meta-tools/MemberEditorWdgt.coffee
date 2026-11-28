@@ -39,7 +39,9 @@ class MemberEditorWdgt extends CodeAreaWdgt
   # member is its recorded source (Deserializer._needsTheReflectiveLayer, which both file doors consult)
   readsClassMemberMaps: true
 
-  # the member I show and edit (a MemberRef: an object's member, or a ClassMemberRef: a class's)
+  # the member I show and edit (a MemberRef: an object's member, or a ClassMemberRef: a class's), or a
+  # class's comment (a ClassCommentRef), which answers what I ask of a member's reference: its holder,
+  # its text (shownText) and its Save (save)
   memberRef: undefined
   # my Save -- the primary action, at my footer band's right -- or undefined while my member is
   # edited by no Save. Enabled exactly while my code area holds an edit to save (textContentModified);

@@ -5105,8 +5105,9 @@ class Widget extends TreeNode
   # through the class's meta-object), so no door picks a kind of inspector. A browser
   # stands with no window too (`world.add new InspectorBrowserWdgt target`), and is
   # then resized by the halo, as any widget.
-  # The inspector is the LAZY `meta-tools` part, and these two methods are the only places core
-  # reaches it. Two consequences, both deliberate:
+  # The inspector is the LAZY `meta-tools` part, and these two methods and the code browser's door
+  # (MenusHelper.openCodeBrowser, under the same law) are the only places core reaches it. Two
+  # consequences, both deliberate:
   #
   # ⚠⚠ 1. `if InspectorBrowserWdgt?` must never stand here. For an eager part that guard reads
   # "this artifact does not have it, do nothing"; for a lazy one the class is equally undefined
@@ -5122,10 +5123,14 @@ class Widget extends TreeNode
   # unguarded -- which is why each door builds its widget under the await.
   #
   # An inspector also reads class MEMBER MAPS, which exist only once the class source text has been
-  # ingested -- and on a `sources: "lazy"` build that has deliberately not happened yet. So the part
-  # and the reflective layer are both awaited here, in that order.
-  # ⚠ Both already-loaded cases stay SYNCHRONOUS (whenAllLoaded runs its callback inline, and the
-  # layer keeps its own `if loaded then ... else ...` branch): every build the suite runs has both
+  # ingested -- and on a `sources: "lazy"` build that has deliberately not happened yet. And a subject
+  # can name PARTS it needs in before it is shown: a package of the code browser its own, whose classes
+  # the source vault holds only once that part is in (InspectorWdgt.partsNeededToShow: a value of the
+  # tool's partsNeededToShowMe, the parts this artifact ships) -- "Open in a new inspector" on a package
+  # not loaded yet, as a press on its row loads it (ObjectListWdgt.chooseRow, decision D15). So the
+  # part, the subject's parts and the reflective layer are all awaited here, in that order.
+  # ⚠ Every already-loaded case stays SYNCHRONOUS (whenAllLoaded runs its callback inline, and the
+  # layer keeps its own `if loaded then ... else ...` branch): every build the suite runs has all of them
   # long before anything asks, and deferring the open by even a microtask would move the inspector's
   # appearance a world cycle later -- which the SystemTest suite measures (it drives the world cycle
   # by cycle, ../Fizzygum-tests/DETERMINISM.md), across the ~15 tests that open one.
@@ -5141,13 +5146,15 @@ class Widget extends TreeNode
     return unless world.parts.isAvailable "meta-tools"
     world.parts.whenAllLoaded ["meta-tools"], ->
       openTheInspector = ->
-        # door-callback law (PartsRegistry's header), guarding here rather than at the
-        # whenAllLoaded hop because this closure runs after a SECOND await (the reflective
-        # layer) — one guard at the acting site covers both waits
+        # door-callback law (PartsRegistry's header), guarding here rather than at each
+        # whenAllLoaded hop because this closure runs after two more awaits (the subject's parts,
+        # the reflective layer) — one guard at the acting site covers every wait
         return if inspectee.destroyed
         browser = InspectorBrowserWdgt.openInAWindowOn inspectee, beside: opts.beside
         browser.chooseMember opts.member  if opts.member?
-      if reflectiveLayerIsLoaded() then openTheInspector() else ensureReflectiveLayerLoaded().then openTheInspector
+      openOnceTheLayerIsIn = ->
+        if reflectiveLayerIsLoaded() then openTheInspector() else ensureReflectiveLayerLoaded().then openTheInspector
+      world.parts.whenAllLoaded (InspectorWdgt.partsNeededToShow inspectee), openOnceTheLayerIsIn
 
   # The console does NOT read the class member maps, so it needs the part but not the reflective
   # layer. See spawnInspector above for why the guard is part-level and the console is built under
@@ -5996,7 +6003,9 @@ class Widget extends TreeNode
   # person typed is `typedLocation`, absent when that place is not in it or the compiler gave none
   # (a paint tool's refusal of a member it cannot keep: DrawingToolBase.injectProperty), and a line
   # with no column when the fault is the whole line (a statement after a method's function:
-  # refuseCodeAfterAFunction).
+  # refuseCodeAfterAFunction). What the text was to be is "code", unless the refusal names another kind
+  # of text as `typedAs` (a class's comment saved that is no lines of comment: ClassCommentRef.save,
+  # "a comment"), so the words follow what was saved.
   _informOfCompileErrorOrRethrow: (error, verb) ->
     throw error unless error?.isCompileError
     compilerError = error.cause
@@ -6005,7 +6014,8 @@ class Widget extends TreeNode
     if where?
       place.push "line #{where.line + 1}" + (if where.column? then ", column #{where.column + 1}" else "")
     placeText = if place.length then " (" + place.join(", ") + ")" else ""
-    @inform "Cannot #{verb} this as code" + placeText + ": " + compilerError.message
+    textKind = error.typedAs ? "code"
+    @inform "Cannot #{verb} this as #{textKind}" + placeText + ": " + compilerError.message
     return
 
 

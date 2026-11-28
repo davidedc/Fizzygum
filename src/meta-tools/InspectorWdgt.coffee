@@ -14,21 +14,32 @@
 # made by (SimpleButtonWdgt, the house's "press me"), whose press chooses that class --, my CHOOSER band
 # when my subject offers more than one view, and my VIEW, which takes the rest. The views my subject
 # offers are _views(), by what it holds or answers, never by its type: a member's editor (MemberEditorWdgt) when my subject is shown as one text
-# (showsOneText: it answers editsAsText, as a MemberRef does), and nothing else; for anything else its
-# MEMBERS (MemberListWdgt), first, then the objects it holds (ObjectListWdgt): a widget's CHILDREN; a
-# class's INSTANCES, where instances register, and its SUBCLASSES. HOW a member is edited is never mine
+# (showsOneText: it answers editsAsText, as a MemberRef does), and nothing else; a VALUE of the code
+# browser one list, of what it names: the packages a row per part (PackagesRef, an ObjectListWdgt), a
+# package its classes (PackageRef, an ObjectListWdgt), and a category its class's members (CategoryRef,
+# a MemberListWdgt); a
+# class's prototype its CATEGORIES first, then its INSTANCES, where instances register, and its
+# SUBCLASSES (ObjectListWdgt); anything else its MEMBERS (MemberListWdgt), first, then, a widget, its
+# CHILDREN (ObjectListWdgt). HOW a member is edited is never mine
 # to know: my views ask the member's reference (MemberRef.of), so an object, a class's prototype and a
 # value are each shown the one way.
 #   My CHOOSER is a band of toggles (LabelledToggleWdgt), one per view, the shown one ON: a press on
 # another shows that view in place of mine, a press on the lit one has my view read its list again,
-# and either then closes what follows me in my browser's sequence (showViewNamed). A switch writes no
-# width of mine: a width a person stated stands as it is, and with none I take my natural width, my new
-# view in it. Chosen in a list of objects, I show the view of the title I was chosen in, when my
-# subject offers it and it lists something (a walk keeps its view: _keepTheWalksViewNoSettle says how).
+# and either then closes what follows me in my browser's sequence (showViewNamed). One toggle may stand
+# for a CHOICE instead of a view (a class's Comment: _viewsOfAClass): its press chooses a subject, shown
+# after me (in my browser's body: the class's comment), my view staying as it is; it is ON exactly
+# while what follows me shows that subject, as my browser tells me at its one seat
+# (reflectWhatFollowsMe), so two toggles may be lit at once, my view's and the choice's. A switch
+# writes no width of mine: a width a person stated stands as it is, and with none I take my natural
+# width, my new view in it. Chosen in a list of objects that states their relation to its subject, I
+# show the view of the title I was chosen in, when my subject offers it and it lists something (a walk
+# keeps its view: _keepTheWalksViewNoSettle says how).
 #   I name the choice made in me as my browser's TRAIL names that step (nameOfMyChoice): "Class
 # RectangleWdgt" for my class button's, the relation my view lists and the row's label for a row of a
-# list of objects ("Child Rectangle 2"); a member, or a value a member holds, names itself, and my own
-# step names itself so too (trailNameOfMySubject: "Rectangle", "Point", "color", "RectangleWdgt").
+# list of objects that states one ("Child Rectangle 2"); a member, a value a member holds, and what a
+# row of the code browser's lists chose (a package, a class, a category) name themselves, and my own
+# step names itself so too (trailNameOfMySubject: "Rectangle", "Point", "color", "RectangleWdgt",
+# "meta-tools").
 #   A view a person takes OUT of me leaves its PLACE in me (viewsPlace): a spring of my stack that
 # paints nothing (BandSpaceWdgt), 1 px each way, as a band's spring is. A division stack hands ALL
 # its spare room to its cells, by their margins of most over desired, and by their desired sizes
@@ -100,6 +111,33 @@ class InspectorWdgt extends Widget
   # a copy and a save carry it, and a switch of my view, a reload and a "Pick up" out of my set leave it
   # as it is.
   statedWidth: undefined
+
+  # IS `subject` A VALUE OF THE TOOL -- a member (MemberRef), the packages (PackagesRef), a package
+  # (PackageRef), a category of a class (CategoryRef), a class's comment (ClassCommentRef)? The ONE
+  # answer, which every question of the values' protocol is asked behind -- editsAsText, sameSubjectAs,
+  # partsNeededToShowMe and each value's question of its own kind (namesPackage, namesCategory, ...) --
+  # in my views, the object lists, my browser and the values themselves. A value answers sameSubjectAs,
+  # the question every value answers by its own kind; but its CLASS'S PROTOTYPE answers every method of
+  # the protocol too, since they are prototype methods, and a class's prototype is a CLASS
+  # (isAClassPrototype), asked first: it shows its categories, its comment and its subclasses as every
+  # class's prototype does, and is never read as a value of its class, which would build an editor on no
+  # holder, list the parts of no package, or await a part named undefined.
+  @isAValueOfTheTool: (subject) ->
+    !isAClassPrototype(subject) and subject?.sameSubjectAs?
+
+  # THE PARTS `subject` NEEDS IN BEFORE IT IS SHOWN, of those this artifact ships: what a VALUE of the
+  # tool names (isAValueOfTheTool, then its partsNeededToShowMe: a package its own part, whose classes
+  # the source vault holds only once that part is in), each one world.parts.isAvailable answers for --
+  # a part this artifact never shipped can never arrive, so it is no wait, and its package rightly lists
+  # nothing -- else none. Asked where a person's gesture brings a package into a browser: a press on its
+  # row (ObjectListWdgt.chooseRow) and the door that opens a browser on it (Widget.spawnInspector: "Open
+  # in a new inspector" on that row), each showing it once they are in (PartsRegistry.whenAllLoaded:
+  # inline where they are, as every part is on the suite's pages). A file that holds a browser on a
+  # package loads its part before it is restored (PackageRef.partsNeededByARecord, which the file doors'
+  # pre-scan asks: Deserializer.loadWhatItNeeds).
+  @partsNeededToShow: (subject) ->
+    return []  unless InspectorWdgt.isAValueOfTheTool subject
+    (part for part in (subject.partsNeededToShowMe?() ? []) when world.parts.isAvailable part)
 
   #: initialization
 
@@ -216,10 +254,10 @@ class InspectorWdgt extends Widget
   # the error log opened on it). When the view it shows LISTS NOTHING (ObjectListWdgt.listsNothing), my
   # first takes its place again, the same way: only a list built from my subject knows it is empty. So
   # a subclass chosen in Subclasses shows its own Subclasses, a child chosen in Children its Children,
-  # either one holding none its Members, and an instance chosen in Instances its Members (a widget
-  # offers no Instances). Where a walk shows another view, my first is built and then replaced: the
-  # price of a switch that can fail and leave me whole. A core: my browser's choice runs it inside its
-  # own settle.
+  # either one holding none its first view (a class's Categories, a widget's Members), and an instance
+  # chosen in Instances its Members (a widget offers no Instances). Where a walk shows another view, my
+  # first is built and then replaced: the price of a switch that can fail and leave me whole. A core: my
+  # browser's choice runs it inside its own settle.
   _keepTheWalksViewNoSettle: (title) ->
     return unless title? and title isnt @shownViewTitle and @_viewRowTitled(title)?
     @_showViewNoSettle title
@@ -231,39 +269,73 @@ class InspectorWdgt extends Widget
   # and, for a list of objects, the name of the DERIVATION that list lists (one of ObjectListWdgt's) and
   # the RELATION its objects stand in to my subject, the singular of the title, in sentence case: the
   # word my browser's trail names a choice in that list by (nameOfMyChoice: "Child Rectangle 2").
+  # A row that names NO builder is a CHOICE, not a view: its third item names my method that answers
+  # the SUBJECT a press on its toggle chooses (_subjectChosenBy), shown after me, never in me.
   # Which rows my subject gets is asked of what it holds or answers, never of its type.
   #   No subject (an empty body) offers NOTHING, an empty pane (_newEmptyPane).
-  #   A subject shown as one text (showsOneText: a member) offers its SOURCE alone, in a member's
-  #   editor. Anything else offers its MEMBERS first, then:
-  #     CHILDREN -- a widget: it holds a children array and answers the parts copies and saves carry
-  #       (childrenCarriedByCopiesAndSaves); a class's prototype reads no array there, and a plain object
-  #       holding one answers no such parts;
-  #     INSTANCES -- a class's prototype (isAClassPrototype) whose instances register
-  #       (registerThisInstance): only a widget class's do, so no other class offers a list that could
-  #       only stay empty;
-  #     SUBCLASSES -- any class's prototype.
+  #   A class's prototype (isAClassPrototype) offers its CLASS'S views (_viewsOfAClass), asked before any
+  #   question of a value: a value class's prototype answers the values' protocol too, and is a class.
+  #   A subject shown as one text (showsOneText: a member, a class's comment) offers its SOURCE alone,
+  #   in a member's editor.
+  #   A VALUE of the code browser (isAValueOfTheTool) offers ONE list, asked by the question of its own
+  #   kind it answers (each value's sameSubjectAs asks the same): the packages (namesThePackages:
+  #   PackagesRef) one row per PACKAGE, a package (namesPackage: PackageRef) its CLASSES, and a category
+  #   (namesCategory: CategoryRef) its MEMBERS, in a member list on its class (_newCategoryMemberList).
+  #   None of these rows states a relation: a row of such a list names its value itself, so my browser's
+  #   trail names the step chosen there by its subject, and no walk keeps the view.
+  #   Anything else offers its MEMBERS first, then CHILDREN -- a widget: it holds a children array and
+  #   answers the parts copies and saves carry (childrenCarriedByCopiesAndSaves); a plain object holding
+  #   one answers no such parts.
   #   The table's names are strings, held true both ways: the dead-method gate (check-dead-methods.js)
   # reads a string that is a whole method name as a reference to that method, so a builder or a
   # derivation no row names reads dead and fails the build; and a row naming a method that is not
-  # there throws at the press of its toggle (the tests that press each toggle are named on its row).
+  # there throws as its view is built (the tests that press each toggle are named on its row).
   _views: ->
     s = @inspectedObject
     return [["Nothing", "_newEmptyPane"]]  unless s?
+    return @_viewsOfAClass()  if isAClassPrototype s
     return [["Source", "_newMemberEditor"]]  if @showsOneText()
+    if InspectorWdgt.isAValueOfTheTool s
+      # hand-list-sanctioned: a view's title, its builder and its derivation; a stale name throws as the
+      # view is built, an unnamed method reads dead (check-dead-methods.js)
+      return [["Packages", "_newObjectList", "_packagesOfMySubject"]]  if s.namesThePackages?() is true
+      # hand-list-sanctioned: a view's title, its builder and its derivation; a stale name throws as the
+      # view is built, an unnamed method reads dead (check-dead-methods.js)
+      return [["Classes", "_newObjectList", "_classesOfMySubject"]]  if s.namesPackage?
+      return [["Members", "_newCategoryMemberList"]]  if s.namesCategory?
     views = [["Members", "_newMemberList"]]
     # hand-list-sanctioned: a view's title, its builder, its derivation and its relation; a stale name
     # throws at this toggle's press (SystemTest_macroInspectorChildrenViewWalksTheWidgetTree), an
     # unnamed method reads dead (check-dead-methods.js)
-    views.push ["Children", "_newObjectList", "_childrenOfMySubject", "Child"]  if Array.isArray(s?.children) and s.childrenCarriedByCopiesAndSaves?
-    if isAClassPrototype s
-      # hand-list-sanctioned: a view's title, its builder, its derivation and its relation; a stale
-      # name throws at this toggle's press (SystemTest_macroInspectorClassViewsListInstancesAndSubclasses),
-      # an unnamed method reads dead (check-dead-methods.js)
-      views.push ["Instances", "_newObjectList", "_instancesOfMySubject", "Instance"]  if s.registerThisInstance?
-      # hand-list-sanctioned: a view's title, its builder, its derivation and its relation; a stale
-      # name throws at this toggle's press (SystemTest_macroInspectorClassViewsListInstancesAndSubclasses),
-      # an unnamed method reads dead (check-dead-methods.js)
-      views.push ["Subclasses", "_newObjectList", "_subclassesOfMySubject", "Subclass"]
+    views.push ["Children", "_newObjectList", "_childrenOfMySubject", "Child"]  if Array.isArray(s.children) and s.childrenCarriedByCopiesAndSaves?
+    views
+
+  # A CLASS'S VIEWS, my subject a class's prototype, the rows of my views' table (_views says what a row
+  # holds), in my chooser's order:
+  #   CATEGORIES -- the class's method categories, "all" first (ObjectListWdgt._categoriesOfMySubject: a
+  #     CategoryRef each, chosen to show that category's members in the inspector after me);
+  #   COMMENT -- a CHOICE row (it names no builder): a press on its toggle chooses the class's comment
+  #     (_classCommentOfMySubject: a ClassCommentRef, shown as one text, in my browser's body), switching
+  #     no view of mine, so my view stays the one shown and lit (showViewNamed);
+  #   INSTANCES -- where the class's instances register (registerThisInstance): only a widget class's
+  #     do, so no other class offers a list that could only stay empty;
+  #   SUBCLASSES -- any class's.
+  # A class's prototype reads no children array, so it offers no Children, and its members are what
+  # its "all" category lists.
+  _viewsOfAClass: ->
+    s = @inspectedObject
+    # hand-list-sanctioned: a view's title, its builder and its derivation; a stale name throws as the
+    # view is built, an unnamed method reads dead (check-dead-methods.js)
+    views = [["Categories", "_newObjectList", "_categoriesOfMySubject"]]
+    views.push ["Comment", undefined, "_classCommentOfMySubject"]
+    # hand-list-sanctioned: a view's title, its builder, its derivation and its relation; a stale
+    # name throws at this toggle's press (SystemTest_macroInspectorClassViewsListInstancesAndSubclasses),
+    # an unnamed method reads dead (check-dead-methods.js)
+    views.push ["Instances", "_newObjectList", "_instancesOfMySubject", "Instance"]  if s.registerThisInstance?
+    # hand-list-sanctioned: a view's title, its builder, its derivation and its relation; a stale
+    # name throws at this toggle's press (SystemTest_macroInspectorClassViewsListInstancesAndSubclasses),
+    # an unnamed method reads dead (check-dead-methods.js)
+    views.push ["Subclasses", "_newObjectList", "_subclassesOfMySubject", "Subclass"]
     views
 
   # THE ROW OF MY VIEWS' TABLE TITLED `title`, or undefined: the view a switch shows (_showViewNoSettle),
@@ -276,14 +348,27 @@ class InspectorWdgt extends Widget
   _relationOfMyView: ->
     @_viewRowTitled(@shownViewTitle)?[3]
 
+  # Does the row of my views' table titled `title` stand for a CHOICE, not a view? It names no builder
+  # (_views: a class's Comment). Read by my toggles' press (showViewNamed) and by their reflections: a
+  # view's toggle shows my view (_reflectViewOnToggles), a choice's what follows me
+  # (reflectWhatFollowsMe).
+  _isAChoice: (title) ->
+    (row = @_viewRowTitled title)? and !row[1]?
+
+  # THE SUBJECT the choice row titled `title` chooses, made afresh by the method its third item names (a
+  # class's comment: _classCommentOfMySubject), or undefined for a title no choice row holds
+  _subjectChosenBy: (title) ->
+    @[@_viewRowTitled(title)[2]]()  if @_isAChoice title
+
   #: testing
 
-  # IS MY SUBJECT SHOWN AS ONE TEXT -- am I a BODY? It answers editsAsText (a member: MemberRef). The
-  # one question that decides what such a subject offers (_views: its source alone), that it stands
-  # below no class of its own (_classAbove), and where my browser stands me (its body's place:
+  # IS MY SUBJECT SHOWN AS ONE TEXT -- am I a BODY? It is a value of the tool (isAValueOfTheTool: never
+  # a class's prototype, which answers editsAsText too) that answers editsAsText (a member: MemberRef; a
+  # class's comment: ClassCommentRef). The one question that decides what such a subject offers (_views:
+  # its source alone), and where my browser stands me (its body's place:
   # InspectorBrowserWdgt._placeNoSettle), asked of me, never of my subject, by my browser.
   showsOneText: ->
-    @inspectedObject?.editsAsText?() is true
+    InspectorWdgt.isAValueOfTheTool(@inspectedObject) and @inspectedObject.editsAsText?() is true
 
   #: views
 
@@ -302,6 +387,13 @@ class InspectorWdgt extends Widget
 
   _newMemberList: ->
     new MemberListWdgt @inspectedObject
+
+  # A CATEGORY'S MEMBERS, my subject a category of a class (CategoryRef): a member list on the class's
+  # prototype it names (its holder), so a member chosen there is the class's (MemberRef.of), listing the
+  # METHODS of that category (MemberListWdgt's opts.category: the category's name), or, for "all" (no
+  # name), every member, as a class's member list lists them.
+  _newCategoryMemberList: ->
+    new MemberListWdgt @inspectedObject.holder, category: @inspectedObject.name
 
   # a LIST OF OBJECTS my subject holds in one way: the ones `derivationName` (an ObjectListWdgt method,
   # named by a row of my views' table) lists
@@ -328,23 +420,37 @@ class InspectorWdgt extends Widget
 
   #: views
 
-  # My chooser shows my view: the toggle of the view I show ON, every other OFF. My build and every
-  # switch end here, and nothing else sets a toggle of mine, so a toggle and my view cannot disagree.
+  # My chooser shows my view: the toggle of the view I show ON, every other view's OFF. My build and
+  # every switch end here, and nothing else sets a view's toggle of mine, so a toggle and my view cannot
+  # disagree. A CHOICE's toggle (_isAChoice) shows what follows me, never my view, and only my browser
+  # sets it (reflectWhatFollowsMe): built OFF, as nothing follows a fresh inspector.
   _reflectViewOnToggles: ->
-    toggle.setOn (toggle.argumentToAction1 is @shownViewTitle) for toggle in (@viewToggles ? [])
+    for toggle in (@viewToggles ? []) when !@_isAChoice toggle.argumentToAction1
+      toggle.setOn (toggle.argumentToAction1 is @shownViewTitle)
     return
 
   # A TOGGLE OF MY CHOOSER PRESSED (slot 3 is its argument, the view's title; slots 1 and 2, the toggle
-  # and its subject, carry nothing I need): the view of that title in place of mine, or, the lit one
-  # pressed, my view's list read again, in ONE settle (_showViewNoSettle); then, after that settle, what
-  # followed me goes, as after any choice of no subject in me (InspectorBrowserWdgt.showChoice)
-  # -- after a switch that threw too, which leaves me showing my first view (_showViewNoSettle says
-  # how): the browser's settle then lays that out before the error goes on.
+  # and its subject, carry nothing I need).
+  #   A CHOICE's toggle (_isAChoice: a class's Comment) chooses its subject (_subjectChosenBy), as a press
+  # on a row of my view chooses one: what follows me shows it (InspectorBrowserWdgt.showChoice: a class's
+  # comment in my browser's body), everything after me going, and my view stays as it stands, still my
+  # shown one, its toggle still lit. My view drops its own choice first, as my class button's press has
+  # it drop it (chooseMyClass): what follows me shows that choice no more.
+  #   A view's toggle: the view of that title in place of mine, or, the lit one pressed, my view's list
+  # read again, in ONE settle (_showViewNoSettle); then, after that settle, what followed me goes, as after
+  # any choice of no subject in me (InspectorBrowserWdgt.showChoice) -- after a switch that threw too,
+  # which leaves me showing my first view (_showViewNoSettle says how): the browser's settle then lays
+  # that out before the error goes on.
   showViewNamed: (ignored, ignored2, title) ->
-    try
-      @_settleLayoutsAfter => @_showViewNoSettle title
-    finally
-      InspectorBrowserWdgt.showChoice @, undefined
+    if @_isAChoice title
+      @view?.clearChoice?()
+      InspectorBrowserWdgt.showChoice @, @_subjectChosenBy title
+    else
+      try
+        @_settleLayoutsAfter => @_showViewNoSettle title
+      finally
+        InspectorBrowserWdgt.showChoice @, undefined
+    return
 
   # DOES MY VIEW STAND IN ME? It does while a child of mine holds it: my view itself, or a transform
   # island that wraps it in place, having taken its slot and its spec (_childHoldingMyView). The one
@@ -380,10 +486,12 @@ class InspectorWdgt extends Widget
   #   threw IS my first, nothing more is tried, and the error goes on as it is.
   #   No width of mine is written: a width a person stated (statedWidth) stands, and with none I take
   #   my natural width, the fresh view in it.
+  #   A title no row of my table holds, and a CHOICE row (it names no builder: a class's Comment, which
+  #   a press chooses instead, showViewNamed), show no view: nothing changes in me.
   _showViewNoSettle: (title) ->
     rereads = title is @shownViewTitle and @_myViewStandsInMe()
     row = @_viewRowTitled title
-    return unless rereads or row?
+    return unless rereads or row?[1]?
     try
       if rereads
         @_removeMyPlaceNoSettle()
@@ -466,15 +574,17 @@ class InspectorWdgt extends Widget
 
   #: testing
 
-  # Do I show `subject`? It is my subject, or -- a member chosen again, made again as a new
-  # reference -- it names the same member as mine (MemberRef.sameMemberAs); and my view stands in me
-  # to show it (_myViewStandsInMe: itself, or wrapped in place). A view a person took out of me shows
-  # my subject elsewhere, and I am left a header over its empty place: I show no subject then, so a
-  # choice of it replaces me with a fresh inspector, as a choice of another subject does, rather than
-  # reloading a view I do not hold.
+  # Do I show `subject`? It is my subject, or -- a value chosen again, made again as a new one (a
+  # member's reference, a package, a category) -- my subject is a value of the tool
+  # (isAValueOfTheTool: never a class's prototype, which answers the question too) naming the same thing
+  # (sameSubjectAs, which every value of the tool answers by its own kind: MemberRef.sameSubjectAs); and
+  # my view stands in me to show it (_myViewStandsInMe: itself, or wrapped in place). A view a person
+  # took out of me shows my subject elsewhere, and I am left a header over its empty place: I show no
+  # subject then, so a choice of it replaces me with a fresh inspector, as a choice of another subject
+  # does, rather than reloading a view I do not hold.
   showsSubject: (subject) ->
     return false unless @_myViewStandsInMe()
-    subject is @inspectedObject or (@inspectedObject?.sameMemberAs? subject) is true
+    subject is @inspectedObject or (InspectorWdgt.isAValueOfTheTool(@inspectedObject) and @inspectedObject.sameSubjectAs(subject) is true)
 
   #: notifications
 
@@ -490,12 +600,30 @@ class InspectorWdgt extends Widget
   # (_removeWhatShowsMyViewNoSettle), so I have none then. Not once I am destroyed, nor while I am torn
   # down whole (the flag): nothing is built into a dying inspector. Cores only: a space settles nothing
   # as it is made, and the verb that took my view owns the settle.
+  #   With my view gone I show my subject no more (showsSubject), and nothing of my browser's sequence
+  # changed for its reconciles to hear, so my browser is told (InspectorBrowserWdgt.
+  # noteWhatAStepShowsMayHaveChanged, while I stand in one): the step before me, a class's column, lights
+  # its Comment only while I, its body, show that comment. Paint only.
   _reactToChildRemoved: (child) ->
     return if @destroyed or @_beingFullDestroyed
     return if !@view? or @viewsPlace? or @_myViewStandsInMe()
     return unless child.isAncestorOf @view
     @viewsPlace = new BandSpaceWdgt 1, 1, springs: true
     @_addNoSettle @viewsPlace, atIndex: @_indexAfterMyBands(), layoutSpec: @viewsPlace.divisionBox('y')
+    InspectorBrowserWdgt.holding(@)?.noteWhatAStepShowsMayHaveChanged()
+    return
+
+  # MY VIEW CAME BACK TO ME -- a view a person took out of me, attached to me again (or the island that
+  # wraps it): heard as it is added (Widget._addNoSettle tells the holder each child it adds). While my
+  # place stands (viewsPlace: my view left me since my last switch), a child that holds my view is my
+  # view come back, so I show my subject again (showsSubject), and my browser is told, as when it left
+  # (_reactToChildRemoved): the Comment of the step before me is lit again while I show that comment. My
+  # own adds are none of these: a switch removes my place before it adds its fresh view, and my place
+  # holds no view. Not once I am destroyed, nor while I am torn down whole. Paint only.
+  _reactToChildAdded: (child) ->
+    return if @destroyed or @_beingFullDestroyed
+    return unless @viewsPlace? and @view? and child.isAncestorOf @view
+    InspectorBrowserWdgt.holding(@)?.noteWhatAStepShowsMayHaveChanged()
     return
 
   #: lifecycle
@@ -511,8 +639,9 @@ class InspectorWdgt extends Widget
   # MY SUBJECT CHOSEN AGAIN (InspectorBrowserWdgt.showChoice, which asks only while I show it, my view
   # standing in me): my view takes it back -- a member editor puts its member's text back over what is
   # typed, as one step of its undo history; a member list chooses no row of its own any more, since
-  # what followed it for its choice has gone. A core: the browser calls it inside its one
-  # settle.
+  # what followed it for its choice has gone; and a list of objects, which drops its choice too, opens
+  # again, so a class's lone "all" is chosen again (ObjectListWdgt._reloadNoSettle). A core: the browser
+  # calls it inside its one settle.
   _reloadNoSettle: ->
     @view._reloadNoSettle()
     return
@@ -526,9 +655,10 @@ class InspectorWdgt extends Widget
   # My subject's name: a class's PROTOTYPE by its class's name, as DATA ("AnalogClockWdgt": my subject
   # IS that class, and the name is how a person finds it); anything else through the service, never by
   # asking it -- an inspector is handed whatever the user asked to inspect, a number, a string, a Point
-  # among it, and the service names those from their class (Utils.colloquialNameOf). A member names
-  # itself (MemberRef.colloquialName). No subject (an empty body) reads "(nothing chosen)". My header's
-  # title and my window's title read it, and so does my browser's trail for my step
+  # among it, and the service names those from their class (Utils.colloquialNameOf). A member, and
+  # every value of the tool, names itself (MemberRef.colloquialName: "color"; the packages "Packages", a
+  # package "meta-tools", a category "all"). No subject (an empty body) reads "(nothing chosen)". My
+  # header's title and my window's title read it, and so does my browser's trail for my step
   # (trailNameOfMySubject).
   _subjectName: ->
     return "(nothing chosen)"  unless @inspectedObject?
@@ -541,22 +671,24 @@ class InspectorWdgt extends Widget
   # OURS -- a widget's or a value's colloquial name, the name of its kind ("Rectangle", "Point"),
   # capitalised by the house's reading for a row that names a widget (StringWdgt.inDisplayCase, as
   # Widget.rowName reads it) -- and as it is where they are DATA, never re-cased (visual-design-system
-  # §4.9): a class's name (my subject a class's prototype) and a member's name (my subject shown as one
-  # text: showsOneText).
+  # §4.9): a class's name (my subject a class's prototype) and a VALUE's name (isAValueOfTheTool: a
+  # member's, a package's, a category's, "all").
   trailNameOfMySubject: ->
     name = String @_subjectName()
-    return name  if isAClassPrototype(@inspectedObject) or @showsOneText()
+    return name  if isAClassPrototype(@inspectedObject) or InspectorWdgt.isAValueOfTheTool(@inspectedObject)
     StringWdgt.inDisplayCase name, "sentence"
 
   #: choosing
 
   # The class my subject is made by: the first link ABOVE it on its prototype chain that is a
   # class's own prototype (it owns a `constructor` that is a function), unless that is Object. An
-  # object's is its class; a class's prototype's is its superclass; a number's is Number. A subject
-  # shown as one text has none (showsOneText: a member's holder's class is the inspector's before
-  # mine), and no subject has none either (its link is Object's). undefined when there is none.
+  # object's is its class; a class's prototype's is its superclass (a value class's too: it is a class,
+  # never a value); a number's is Number. A VALUE of the tool has none (isAValueOfTheTool: a member's
+  # holder's class is the inspector's before mine, and the packages, a package, a category or a class's
+  # comment is no object a person made of a class), so my header has no class button on one; and no
+  # subject has none either (its link is Object's). undefined when there is none.
   _classAbove: ->
-    return undefined  if @showsOneText()
+    return undefined  if InspectorWdgt.isAValueOfTheTool @inspectedObject
     link = Object.getPrototypeOf Object @inspectedObject
     until !link? or ((Object::hasOwnProperty.call link, "constructor") and Utils.isFunction link.constructor)
       link = Object.getPrototypeOf link
@@ -626,6 +758,31 @@ class InspectorWdgt extends Widget
     row = @_myChosenRow()
     @view.list.scrollRowIntoView row  if row?
     return
+
+  # THE CLASS'S COMMENT, my subject a class's prototype: a fresh ClassCommentRef on it, what a press on
+  # my Comment toggle chooses (its choice row names me: _viewsOfAClass)
+  _classCommentOfMySubject: ->
+    new ClassCommentRef @inspectedObject
+
+  # WHAT FOLLOWS ME SHOWN ON MY CHOOSER: `next` is the inspector following me in my browser's sequence
+  # (undefined: none follows me), and each CHOICE's toggle of mine (_isAChoice: a class's Comment) is ON
+  # exactly while `next` shows that choice's subject (showsSubject: a fresh one, made for the question,
+  # names the same thing as the one shown), OFF otherwise. Told by my browser at its ONE seat
+  # (InspectorBrowserWdgt._noteMySequenceMayHaveChangedNoSettle), whenever its sequence may have
+  # changed, and whenever a step's view left it or came back (noteWhatAStepShowsMayHaveChanged), never
+  # asked of the browser by me. Paint only (LabelledToggleWdgt.setOn).
+  reflectWhatFollowsMe: (next) ->
+    for toggle in (@viewToggles ? []) when @_isAChoice toggle.argumentToAction1
+      toggle.setOn (next?.showsSubject(@_subjectChosenBy toggle.argumentToAction1) is true)
+    return
+
+  # MY VIEW'S LONE CHOICE, marked chosen in it and answered (ObjectListWdgt.markMyLoneChoice: a class's
+  # categories list whose one row is "all", as it opens and only then), while my view stands in me
+  # (_myViewStandsInMe); undefined otherwise, and from every view that has none. Asked by my browser at
+  # its one seat (InspectorBrowserWdgt._chooseALoneChoiceNoSettle), which shows the answer after me: my
+  # browser never reaches into my view itself. Paint only.
+  markMyViewsLoneChoice: ->
+    @view.markMyLoneChoice?()  if @_myViewStandsInMe()
 
   #: splitting
 

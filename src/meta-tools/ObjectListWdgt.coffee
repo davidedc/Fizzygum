@@ -1,15 +1,25 @@
 # AN OBJECT LIST: an inspector's view of the OBJECTS its subject holds in one way, one row per object
 # -- a widget's CHILDREN (the parts copies and saves carry), a class's INSTANCES (its subclasses'
-# included, as its class's instances set holds them), or a class's direct SUBCLASSES (sorted by name).
+# included, as its class's instances set holds them), or a class's direct SUBCLASSES (sorted by name);
+# and the code browser's lists of VALUES and of what they name: the PACKAGES (a PackageRef per part this
+# artifact ships), a package's CLASSES (their prototypes, sorted by name), a class's CATEGORIES (a
+# CategoryRef each, "all" first). A value is made afresh at each read, so a row's value is found again
+# by what it names, never by identity (_objectOfRow).
 # A row chosen is a CHOICE (InspectorBrowserWdgt.showChoice): the inspector after mine shows that
 # object, on the view of my own title when the object offers one that lists something (a walk keeps
 # its view: InspectorWdgt._keepTheWalksViewNoSettle), and its browser's trail names it by my relation
-# and the row's label (chosenRowLabelFor, InspectorWdgt.nameOfMyChoice). I stand in an inspector
-# (InspectorWdgt), whose chooser builds me; picked out of it, I still list and choose.
+# and the row's label (chosenRowLabelFor, InspectorWdgt.nameOfMyChoice) -- a list of the code browser's
+# states no relation, so what a row of it chose names itself there. A class's categories list whose one
+# row is "all" (a class that names no category) has that row chosen as it opens, and only then, by its
+# browser (markMyLoneChoice); and a categories list chooses, for the door on a member, the category
+# that member stands in (chooseTheCategoryOfMember). A package whose part is not loaded yet is chosen
+# once its part has arrived (_chooseOnceItsPartsAreIn). I stand in an inspector (InspectorWdgt), whose
+# chooser builds me; picked out of it, I still list and choose.
 #   WHICH objects I list is my derivation, named as my inspector builds me (derivationName: one of my
-# three methods below), so a copy or a restore of me knows it. A row READS by the house rule for rows
-# that name widgets (CommandPanelWdgt.rowLabelsNaming: "Rectangle", "Rectangle 2"), and a class by its
-# class's name, in a member row's look with its tag column empty (objectRowFactsOf). My list holds
+# six methods below), so a copy or a restore of me knows it. A row READS by the house rule for rows
+# that name widgets (CommandPanelWdgt.rowLabelsNaming: "Rectangle", "Rectangle 2"), a class by its
+# class's name, and a value by its own name, as data ("meta-tools", "all", "choosing"), in a member
+# row's look with its tag column empty (objectRowFactsOf). My list holds
 # LABELS, strings, as every list does, and I hold the objects, in an array built with those labels in
 # one derivation (_derivedRows); a pressed row is resolved by the PLACE it carries (its element's index
 # in my list, which the list hands me with the label: ListWdgt.select), and honoured only while my
@@ -28,18 +38,33 @@
 # points at the child -- the storage drain's rule, as for the menu's Delete --, from where a person
 # takes it back), each on a child that menu acts on as itself (verbApplies). An INSTANCES list spans
 # the whole world -- the hand, the bin and the shelf, menus, this tool's own parts -- and a SUBCLASSES
-# list lists classes, which no widget verb acts on: neither offers a verb.
+# list lists classes, which no widget verb acts on: neither offers a verb, nor does a list of the code
+# browser's (packages, classes, categories), whose objects are no widgets.
 #   Top to bottom, the elements of a vertical DIVISION stack (StackLayoutEngine): my LIST, which takes
-# the slack, dressed as every view's list is (MemberListWdgt.dressAsAViewsList), my CUT-NOTICE band
-# when I list only the first MemberListWdgt.MOST_ITEMS_LISTED, and my VERBS band (ListVerbsBandWdgt: a
-# drawn icon button per verb I offer) while I offer one. In an inspector I paint nothing; standing
-# anywhere else I paint the inspector's body (InspectorBodyAppearance).
+# the slack, dressed as every view's list is (MemberListWdgt.dressAsAViewsList) and, on a value's
+# subject, at a value list's width (_standAsAValuesListNoSettle), my CUT-NOTICE band when I list only the
+# first MemberListWdgt.MOST_ITEMS_LISTED, and my VERBS band (ListVerbsBandWdgt: a drawn icon button per
+# verb I offer) while I offer one. In an inspector I paint nothing; standing anywhere else I paint the
+# inspector's body (InspectorBodyAppearance).
 class ObjectListWdgt extends Widget
+
+  # A class's CATEGORIES list reads what the class MEMBER MAPS record (the categories its members are
+  # filed under, _categoriesOfMySubject), and they exist only once the reflective layer has arrived. In
+  # an inspector, the inspector's own declaration brings the layer before I am restored; restoring me
+  # from a file APART from it (picked out of it and saved alone) asks because of this one
+  # (Deserializer._needsTheReflectiveLayer, which both file doors consult) -- as MemberListWdgt says.
+  # A package's CLASSES list needs the layer as much, for the core package: it reads the source vault
+  # (_classesOfMySubject), and on a pre-compiled tree the vault holds no core class's source until the
+  # layer has brought it (a lazy part's sources arrive with its part), so a list of core's classes
+  # restored alone, before the layer, would list nothing. A Children, Instances, Subclasses or Packages
+  # list reads neither, and asks for a layer it then never reads: one declaration per class, and the
+  # class is one.
+  readsClassMemberMaps: true
 
   # the object whose objects I list, and deliberately not called `target` (MemberListWdgt says why)
   inspectedObject: undefined
-  # the name of my method that derives my objects: "_childrenOfMySubject", "_instancesOfMySubject" or
-  # "_subclassesOfMySubject"
+  # the name of my method that derives my objects: "_childrenOfMySubject", "_instancesOfMySubject",
+  # "_subclassesOfMySubject", "_packagesOfMySubject", "_classesOfMySubject" or "_categoriesOfMySubject"
   derivationName: undefined
   # my list (a ListWdgt in member mode, holding my labels), built again whenever my list is read again
   list: undefined
@@ -54,10 +79,19 @@ class ObjectListWdgt extends Widget
   # the labels my list was built from, in its rows' order (possibly none: my list then shows its
   # placeholder row, "(empty)"). Carried by copies and files: a copy's first press compares them
   labels: undefined
+  # MY LONE CHOICE NOT ASKED FOR YET: true from each OPENING of mine -- every read of my list (my build's,
+  # and the re-reads a person's gesture asks: my inspector's lit chooser toggle, a copy's first press that
+  # finds me stale) and my reload (my subject chosen again: _reloadNoSettle) -- until my inspector's
+  # browser next asks me for it (markMyLoneChoice), whatever I answer then; so a lone choice is made as
+  # I open and as a person opens me again, never after a departure, which opens nothing. A moment of my
+  # opening, which neither a copy nor a file of me carries: a copy or a restore of me, shown as it was
+  # carried, makes no lone choice until a press reads it again.
+  _loneChoiceUnasked: false
 
-  # my objects, in the array parallel to my labels: derived, never carried (my header says why)
-  @serializationTransients: ["objects"]
-  @copyTransients: ["objects"]
+  # my objects, in the array parallel to my labels: derived, never carried (my header says why); and
+  # the moment of my opening (_loneChoiceUnasked)
+  @serializationTransients: ["objects", "_loneChoiceUnasked"]
+  @copyTransients: ["objects", "_loneChoiceUnasked"]
 
   #: initialization
 
@@ -111,7 +145,9 @@ class ObjectListWdgt extends Widget
   # instances include my old list's own rows and labels), though they are destroyed a moment later.
   # At my build, at my inspector's lit chooser toggle (InspectorWdgt._showViewNoSettle, which asks
   # every view this by this name), at a copy's first press that finds my list stale (chooseRow), and
-  # after each of my verbs. A fresh list selects nothing.
+  # after each of my verbs. A fresh list selects nothing, and each read OPENS me: my lone choice is to
+  # be asked for again (_loneChoiceUnasked), so a class's lone "all" is chosen again as its list is read
+  # again, as when it first opened.
   _rereadNoSettle: ->
     if @list?.parent is @
       at = @children.indexOf @list
@@ -126,6 +162,7 @@ class ObjectListWdgt extends Widget
     @labels = labels
     @_buildListNoSettle at
     @_buildCutNoticeNoSettle objects.length, count
+    @_loneChoiceUnasked = true
     @_reconcileMyVerbsBandNoSettle()
     @_invalidateLayout()
 
@@ -252,16 +289,21 @@ class ObjectListWdgt extends Widget
     objects = all[...MemberListWdgt.MOST_ITEMS_LISTED]
     {objects, labels: (@_labelsOf objects), count: all.length}
 
-  # How my rows read: a class's prototype by its class's name (data, unique to its class, and a
-  # prototype is never asked a widget's question); a widget by the house rule for rows that name
+  # How my rows read: a VALUE of the tool (InspectorWdgt.isAValueOfTheTool: a package, a category) by
+  # its own name, as DATA, never re-cased ("meta-tools", "all", "choosing"), and never asked a widget's
+  # question; a class's prototype by its class's name (data, unique to its class, and a prototype is
+  # never asked a widget's question) -- a value class's too, which is a class, never a value of its class
+  # (a Subclasses list of MemberRef reads "ClassMemberRef"); a widget by the house rule for rows that name
   # widgets, all of them at once, since a row's wording depends on its neighbours.
   _labelsOf: (objects) ->
-    if objects.every((each) -> isAClassPrototype each)
+    if objects.every((each) -> InspectorWdgt.isAValueOfTheTool each)
+      (String each.colloquialName() for each in objects)
+    else if objects.every((each) -> isAClassPrototype each)
       (each.constructor.name for each in objects)
     else
       CommandPanelWdgt.rowLabelsNaming objects
 
-  # MY THREE DERIVATIONS, each a FRESH array, never my subject's own (a children array is live, an
+  # MY SIX DERIVATIONS, each a FRESH array, never my subject's own (a children array is live, an
   # instances set is no array): the parts of my subject copies and saves carry; the instances of its
   # class, its subclasses' included; the prototypes of the classes whose superclass is my subject's
   # class, sorted by class name (the page's own order of its classes is the engine's).
@@ -275,10 +317,38 @@ class ObjectListWdgt extends Widget
     names = (each.name for each in allClassFunctions() when each.__super__ is @inspectedObject)
     (classNamed(name).prototype for name in names.sort())
 
+  # ... and the code browser's three, each made afresh at every read, so a row's value is found again by
+  # what it names (_objectOfRow). The PACKAGES, my subject the packages (PackagesRef): a PackageRef per
+  # part this artifact ships, in the order the page's manifest names them (PartsRegistry.partNames), a
+  # part not loaded yet among them.
+  _packagesOfMySubject: ->
+    (new PackageRef name for name in world.parts.partNames())
+
+  # A package's CLASSES, my subject a package (PackageRef): the prototypes of the classes whose source
+  # the source vault tags with its part (SourceVault.namesForPart), sorted by class name as Subclasses
+  # are, each through boot's name lookup (classNamed), kept only where it is a class's prototype
+  # (isAClassPrototype), so neither a source whose class this page has not defined yet (a lazy part's,
+  # as it arrives) nor the meta-system's own Class, which is no Fizzygum class, is listed. A lazy part
+  # not loaded yet has no source in the vault: its list is empty.
+  _classesOfMySubject: ->
+    names = SourceVault.namesForPart(@inspectedObject.name).sort()
+    prototypes = (classNamed(name)?.prototype for name in names)
+    (each for each in prototypes when isAClassPrototype each)
+
+  # A class's CATEGORIES, my subject a class's prototype: "all" first (a CategoryRef with no name: every
+  # member of the class), then a CategoryRef per category of the class's record, in the order a reader
+  # meets them (Class.categories: its markers' names, then any other category a member stands in). A
+  # class that names no category lists "all" alone.
+  _categoriesOfMySubject: ->
+    holder = @inspectedObject
+    named = (new CategoryRef holder, name for name in holder.constructor.class.categories())
+    [new CategoryRef holder].concat named
+
   # MY LIST, built from my labels and added at `atIndex` among my children (_rereadNoSettle says where,
   # and has removed what it replaces). A member list's look, its tag column empty (objectRowFactsOf); a
   # click dispatches chooseRow; no double-click of its own (a click already opens the object); a row
-  # asked what it opens in a new inspector asks objectToOpenInANewInspector. Dressed as a view's list.
+  # asked what it opens in a new inspector asks objectToOpenInANewInspector. Dressed as a view's list,
+  # and, on a value's subject, as a value's list (_standAsAValuesListNoSettle).
   _buildListNoSettle: (atIndex) ->
     @list = new ListWdgt @labels.slice(),
       target: @
@@ -286,7 +356,26 @@ class ObjectListWdgt extends Widget
       memberFactsQuery: "objectRowFactsOf"
       newInspectorQuery: "objectToOpenInANewInspector"
     MemberListWdgt.dressAsAViewsList @list
+    @_standAsAValuesListNoSettle()
     @_addNoSettle @list, atIndex: atIndex, layoutSpec: @list.divisionBox('y')
+
+  # A VALUE'S LIST STANDS AT ONE WIDTH. My subject a value of the tool (InspectorWdgt.isAValueOfTheTool:
+  # the packages, a package), I am its inspector's one view (InspectorWdgt._views), so no chooser band and no
+  # toggles band stands in my column, and a view's list is dressed to a chrome target's square
+  # (MemberListWdgt.dressAsAViewsList): my column would desire about that square's 44 px. So my list
+  # desires inspectorValueListWidth across instead, a theme metric and never its labels' width, so the
+  # longest name widens no column, and a longer label is cut off with "…" in its row, as a member row's
+  # name is (ListWdgt: its member rows are as wide as it is). Its least stays the square, so a drag of the
+  # column divider narrows my column as it narrows any. Every other list of mine stands in a column whose
+  # chooser gives it its width. A core on my fresh list, before I add it (an orphan's box setter
+  # schedules nothing).
+  _standAsAValuesListNoSettle: ->
+    return unless InspectorWdgt.isAValueOfTheTool @inspectedObject
+    theme = WorldWdgt.theme
+    side = theme.minimumTargetSize
+    least = new Point side, side
+    desired = new Point theme.inspectorValueListWidth, side
+    @list.setMinAndMaxBoundsAndSpreadability least, desired, DivisionStackLayoutSpec.SPREADABILITY_SPACERS
 
   # my cut-notice band in step with my list (_rereadNoSettle has removed the one standing in me): a
   # fresh one after my list, before my verbs band (else at my end), when I list `listed` of `count`
@@ -323,7 +412,9 @@ class ObjectListWdgt extends Widget
   # the first rule's derivation, which labels every object again and so runs a person's code (a listed
   # widget's injected colloquialName), is the press's alone, as holding the objects and building my list
   # again are. My verbs follow the row chosen, once I hold my objects (a stale list read again reflects
-  # them itself).
+  # them itself). An object that names PARTS it needs before it can be shown (a package, its own:
+  # InspectorWdgt.partsNeededToShow, which asks a value of the tool alone, never a class's prototype) is
+  # chosen once they are in (_chooseOnceItsPartsAreIn).
   chooseRow: (label, place) ->
     unless @objects?
       {objects, labels} = @_derivedRows()
@@ -334,14 +425,50 @@ class ObjectListWdgt extends Widget
         InspectorBrowserWdgt.showChoice @, undefined
         return
     @verbsBand?.reflectVerbs()
-    InspectorBrowserWdgt.showChoice @, @_objectOfRow(@objects, label, place)
+    object = @_objectOfRow @objects, label, place
+    parts = InspectorWdgt.partsNeededToShow object
+    if parts.length then @_chooseOnceItsPartsAreIn object, parts else InspectorBrowserWdgt.showChoice @, object
+    return
+
+  # A CHOICE OF `object` ONCE THE PARTS IT NAMES ARE IN (`parts`: a package's own, which on index.html
+  # and on a production tree may be a lazy part not loaded yet, whose classes the source vault holds
+  # none of -- decision D15: a package not loaded yet is listed, a plain row like any other, and its
+  # choice loads it). They are awaited the house's one way (PartsRegistry.whenAllLoaded), which runs its
+  # callback INLINE when they are in already, so there -- every part of the suite's all-eager pages --
+  # the choice is made at the press, as any other row's. Otherwise what followed my inspector goes at
+  # the press, as after a choice of no subject (InspectorBrowserWdgt.showChoice: nothing follows me while
+  # the parts load), and the choice is made as they arrive, only while I am not destroyed and while the
+  # row pressed is still my list's choice, standing for that very object (_chosenObject): a person may
+  # destroy me, or what holds me, during the wait (the door-callback law, PartsRegistry's header), press
+  # another row of mine, or have my list read again, whose fresh list chooses nothing -- and then nothing
+  # is chosen. A window CLOSED during the wait is filed whole, not destroyed (Widget.close: into the bin,
+  # from where a person takes it back), so the choice is made in it there, and it comes back showing the
+  # package chosen.
+  _chooseOnceItsPartsAreIn: (object, parts) ->
+    atThePress = true
+    chosenAtThePress = false
+    world.parts.whenAllLoaded parts, =>
+      # door-callback law (PartsRegistry's header): I can die while the parts are in flight
+      return if @destroyed
+      if atThePress
+        chosenAtThePress = true
+      else
+        return unless @_chosenObject() is object
+      InspectorBrowserWdgt.showChoice @, object
+    atThePress = false
+    InspectorBrowserWdgt.showChoice @, undefined  unless chosenAtThePress
+    return
 
   # THE OBJECT A PRESSED ROW STANDS FOR among `objects` (mine, parallel to my labels), or undefined:
   # the object at the row's `place` while my label there is the row's `label`, and only while it is
-  # still in my derivation as it stands now (chooseRow's second and third rules). A query.
+  # still in my derivation as it stands now (chooseRow's second and third rules): some object the
+  # derivation answers IS it, or, a value of the tool made afresh at that read (InspectorWdgt.
+  # isAValueOfTheTool: a package, a category; never a class's prototype), names the same thing
+  # (sameSubjectAs). A query.
   _objectOfRow: (objects, label, place) ->
     object = objects[place]  if @labels[place] is label
-    object  if object? and object in @[@derivationName]()
+    return undefined  unless object?
+    object  if @[@derivationName]().some (each) -> each is object or (InspectorWdgt.isAValueOfTheTool(each) and each.sameSubjectAs(object) is true)
 
   # WHAT A ROW OF MINE OPENS IN A NEW INSPECTOR (my list's newInspectorQuery:
   # ListWdgt.toOpenInANewInspectorBy hands me the row's label and place): the object its press would
@@ -359,6 +486,64 @@ class ObjectListWdgt extends Widget
   objectToOpenInANewInspector: (label, place) ->
     object = @_objectOfRow @objects, label, place  if @objects?
     {subject: object, name: label}  if object?
+
+  # THE CATEGORY OF MY SUBJECT'S MEMBER `name` CHOSEN, as a person's click on its row chooses it: I am a
+  # class's CATEGORIES list, the first view of an inspector on a class's prototype, and the door on a
+  # member goes through me (InspectorBrowserWdgt.chooseMember: the member is chosen next in the list my
+  # choice opens). A METHOD goes through the category it stands in as the class that holds it files it
+  # (MemberListWdgt.categoryOfMember, the rule a category's list filters by, so the method is in the
+  # list that opens), where a row of mine stands for that category; every other member through "all",
+  # my first row, which lists them all: a method in no category, one filed under a name my subject's
+  # class names nowhere (a superclass's method, under a category of the superclass's own), and a FIELD,
+  # which no category's list holds (decision D8). Its row, found by its place, since a category may read
+  # as "all" does (ListWdgt.rowAt), is pressed (my list's select, which hands me the row: chooseRow, so
+  # what follows my inspector shows the category, and the browser brings it into view) -- unless it is
+  # my list's choice already (a class's lone "all", chosen as I opened: markMyLoneChoice), whose list
+  # already follows my inspector, so nothing is pressed again, nothing reloaded and nothing settled --
+  # then scrolled whole into my list's view, read off the geometry that choice's settle left, as a member
+  # list's door scrolls its member's row (MemberListWdgt.chooseMember). Answers whether the category
+  # stands chosen: false, nothing pressed, from any list of mine but a categories one, for a name my
+  # subject does not answer, and while I hold no objects or my list stands in no child of mine.
+  chooseTheCategoryOfMember: (name) ->
+    return false  unless @derivationName is "_categoriesOfMySubject" and @objects? and @list?.parent is @
+    holder = @inspectedObject
+    return false  unless name? and name of Object holder
+    category = MemberListWdgt.categoryOfMember holder, name  if Utils.isFunction holder[name]
+    place = (k for each, k in @objects when category and each.name is category)[0] ? 0
+    row = @list.rowAt place
+    return false  unless row?
+    @list.select row  unless @list.selected is row
+    @list.scrollRowIntoView row
+    true
+
+  # MY LONE CHOICE, MARKED AND ANSWERED: a LIST OF ONE NEEDS NO CHOICE where its one row is the whole of
+  # my subject -- a class's CATEGORIES list of a class that names no category, its one row "all", every
+  # member of the class (decision D13) -- so that row is chosen as I open, by my inspector's browser,
+  # never by me on my own: a choice adds an inspector after mine, which is the browser's to place, in
+  # its own settle (InspectorBrowserWdgt._chooseALoneChoiceNoSettle, through my inspector:
+  # InspectorWdgt.markMyViewsLoneChoice). Here my row is marked chosen, dispatching nothing
+  # (ListWdgt.markSelected), so it reads as a pressed row would to every reader of my choice
+  # (chosenRowLabelFor, my inspector's trail and its reveal of my chosen row), and the object it stands
+  # for is answered, for the browser to show. AS I OPEN (decision D13's words: "chosen as the list
+  # opens"): only at the first time my browser asks after an opening of mine (_loneChoiceUnasked, set by
+  # every read of my list and by my reload, cleared by that ask, whatever it answers) -- so a person's
+  # gesture that opens me again (my inspector's lit Categories toggle, my class chosen again) chooses
+  # "all" again as my first opening did, while a departure that leaves my inspector its browser's last
+  # step with my row unchosen -- a column after mine destroyed, a body picked up -- opens nothing and
+  # chooses nothing; a copy or a restore of me, shown as carried, makes none before a press reads it.
+  # Nothing is marked, and undefined answered, while any row of mine is chosen already, while my list
+  # stands in no child of mine (a person took it out of me), and while I hold no objects. Only a
+  # categories list has such a row: a list of one child, one class or one package is a list a person
+  # chooses in.
+  markMyLoneChoice: ->
+    opening = @_loneChoiceUnasked
+    @_loneChoiceUnasked = false
+    return undefined  unless opening and @derivationName is "_categoriesOfMySubject" and @objects?.length is 1
+    return undefined  unless @list?.parent is @ and !@list.selected?
+    row = @list.rowLabelled @labels[0]
+    return undefined  unless row?
+    @list.markSelected row
+    @objects[0]
 
   #: testing
 
@@ -385,13 +570,25 @@ class ObjectListWdgt extends Widget
     return undefined  unless row? and @labels[row.argumentToAction1] is row.labelString
     row.labelString  unless @objects? and @objects[row.argumentToAction1] isnt subject
 
-  # NO ROW OF MINE IS CHOSEN any more (my inspector's class button pressed: InspectorWdgt.chooseMyClass;
-  # or my subject chosen again: my inspector's reload). My list drops its selection, and my verbs follow;
-  # nothing is derived again. Paint only, so a core both doors reach.
+  # NO ROW OF MINE IS CHOSEN any more: my inspector chose something else after itself (its class button
+  # pressed, InspectorWdgt.chooseMyClass; a class's Comment chosen, InspectorWdgt.showViewNamed). My
+  # choice is dropped (_dropMyChoice); nothing is derived again, and no lone choice is offered again: what
+  # follows my inspector shows its other choice. Paint only.
   clearChoice: ->
-    @_reloadNoSettle()
+    @_dropMyChoice()
 
+  # MY SUBJECT CHOSEN AGAIN (my inspector's reload, InspectorWdgt._reloadNoSettle, inside its browser's
+  # settle, which removed what followed it): my choice dropped, and my LONE CHOICE offered again
+  # (_loneChoiceUnasked), a person's choice of my subject again opening me again, so my browser's seat
+  # chooses a class's lone "all" again, as when I first opened. Paint only, and a field of my opening.
   _reloadNoSettle: ->
+    @_dropMyChoice()
+    @_loneChoiceUnasked = true
+    return
+
+  # my list's selection dropped (ListWdgt.clearSelection) and my verbs following it: the one statement
+  # clearChoice and my reload share. Paint only.
+  _dropMyChoice: ->
     @list?.clearSelection()
     @verbsBand?.reflectVerbs()
     return

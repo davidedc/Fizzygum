@@ -2507,6 +2507,14 @@ class MacroToolkit
   # and a widget's children before itself (topWdgtSuchThat), so this is the RIGHTMOST member list of
   # the frontmost window holding one (a browser with no window is found the same way), or a member
   # list picked out of its browser that stands in front of it.
+  #   A class's CATEGORIES list is never one (an object list: it answers chooseRow), and it is the
+  # first view of an inspector on a class's prototype, so ON A CLASS THAT CARRIES CATEGORIES NO MEMBER
+  # LIST STANDS until a category is chosen in that list: the member list is the category's, in the
+  # column after the class's. Until then this answers ANOTHER window's member list, or undefined, so
+  # the `…FromTopInspector…` verbs act on that other window's list and editor, or, with none, fail
+  # (the code-pane verbs with NO MEMBER EDITOR): choose the category first
+  # (chooseRowOfColumn_InputEvents_Macro on the class's column; "all" lists every member). A class
+  # that names no category opens with its lone "all" chosen, its member list already beside it.
   topMemberList: ->
     world.topWdgtSuchThat (w) -> w.selectionFromList? and w.list?
 
@@ -2535,6 +2543,12 @@ class MacroToolkit
   #   An editor exists only once a member is chosen, and a choice of ANOTHER member replaces its
   # inspector with a new one holding a new editor (the same member chosen again reloads the editor
   # in place): ask again after every choice rather than keep an editor from before it.
+  #   On a class that carries categories the list that feeds an editor is a CATEGORY's member list,
+  # in the column after the class's (the class's categories list is no member list and feeds none:
+  # topMemberList says why), and this reads it as it reads any: that list's subject is the class's
+  # prototype, the holder its editor's memberRef names, and the editor stands next after the
+  # category's inspector in the sequence. Until a category is chosen no member list stands in that
+  # browser, so there is no list to hand here and no editor is fed.
   memberEditorFedBy: (memberList) ->
     inspector = memberList?.parent
     return undefined  unless inspector?.showsSubject?
@@ -2910,12 +2924,16 @@ class MacroToolkit
 
     # THE INSPECTOR VERBS. bringUpInspector opens a widget's inspector as a person does, its menu's
     # "Dev" then "Inspect": a window whose content is an inspector browser, its one inspector on the
-    # widget, its view a member list. bringInViewAndClickOnListItemFromTopInspector chooses a member in
-    # the top member list (topInspectorList), which puts an inspector on that member next in the
-    # browser's sequence (its body, below the lists), its view the member editor the code-pane verbs act
-    # on (topMemberEditor); bringUpInspectorAndSelectListItem is the two, one after the other. Below the
-    # list verbs, bringColumnIntoView scrolls a browser's set to a column of it its viewport does not
-    # show whole, clickViewToggle shows another view of an inspector's subject (its chooser's toggle, by
+    # widget, its view a member list; bringUpCodeBrowser, its twin, opens the CODE BROWSER the same way,
+    # "Dev" then "Code browser": a window whose browser's one inspector is on the packages, its view
+    # their list. bringInViewAndClickOnListItemFromTopInspector chooses a member in the top member list
+    # (topInspectorList), which puts an inspector on that member next in the browser's sequence (its
+    # body, below the lists), its view the member editor the code-pane verbs act on (topMemberEditor);
+    # bringUpInspectorAndSelectListItem is the two, one after the other. Below the list verbs,
+    # bringColumnIntoView scrolls a browser's set to a column of it its viewport does not show whole,
+    # chooseRowOfColumn chooses a row of a column's list wherever the column stands (a package, a
+    # class, a category, a member: the column brought into view, then its row brought into view and
+    # clicked), clickViewToggle shows another view of an inspector's subject (its chooser's toggle, by
     # the face it shows), clickListVerb presses one of a list's verbs (its band's button, by the verb) and
     # answerListVerbPrompt answers the prompt such a press opens, and dragSplitControlBy sizes what a
     # divider sizes -- the column on its left, or the strip of lists above the body -- by the divider or
@@ -2926,6 +2944,25 @@ class MacroToolkit
         devMenu = @getMostRecentlyOpenedMenu()
         bringMenuRowIntoView_InputEvents_Macro (@getTextMenuItemFromMenu devMenu, "Inspect")
         @moveToItemOfMenuAndClick_InputEvents devMenu, "Inspect"
+        yield "waitNoInputsOngoing"
+    """
+
+    # THE CODE BROWSER BROUGHT UP, as a person brings it up -- bringUpInspector's twin:
+    # bringUpCodeBrowser_InputEvents_Macro(whichWidget) opens `whichWidget`'s menu (a right-click on
+    # it, a hold under a finger, the press verified to meet it), presses its "Dev" row, then the "Code
+    # browser" row of the Dev tools menu that opens (MenusHelper.popUpDevToolsMenu), each row brought
+    # into view before its press (bringMenuRowIntoView, on the menu held from before it) and each press
+    # verified to land on its row, and drains the queue. The row opens a browser on the PACKAGES
+    # (MenusHelper.openCodeBrowser: a row per part the artifact ships) in a window of its own, whatever
+    # widget the menu was opened on: the widget is where the menu opens, never the browser's subject.
+    # `whichWidget` is one whose menu offers "Dev" (any widget's in dev mode, every harness world's:
+    # finishWorldSetup); the desktop's own menu has no "Dev" row.
+    macroSubroutines.add Macro.fromString """
+      bringUpCodeBrowser_InputEvents_Macro = (whichWidget) ->
+        clickMenuItemOfWidget_InputEvents_Macro whichWidget, "Dev"
+        devMenu = @getMostRecentlyOpenedMenu()
+        bringMenuRowIntoView_InputEvents_Macro (@getTextMenuItemFromMenu devMenu, "Code browser")
+        @moveToItemOfMenuAndClick_InputEvents devMenu, "Code browser"
         yield "waitNoInputsOngoing"
     """
 
@@ -2987,6 +3024,29 @@ class MacroToolkit
           yield "waitNoInputsOngoing"
           wheelsLeft--
         @assertColumnInView column
+    """
+
+    # A ROW OF A COLUMN CHOSEN, wherever the column stands, as a person chooses it, in two gestures:
+    # chooseRowOfColumn_InputEvents_Macro(column, label) brings `column` -- a column of a
+    # browser's set, an inspector of its sequence (browser.inspectors()) -- into view
+    # (bringColumnIntoView: a sideways wheel at a time, a swipe under a finger; a column that shows
+    # whole takes none), then brings the row of its view's list that stands for `label` into view,
+    # whole, and clicks it (bringInViewAndClickOnListItem: the row found by its labelString, the press
+    # verified to meet it), and drains the queue. ONE verb for every level of the code browser -- a
+    # package, a class, a category, a member -- and for any list a column's view holds (a member
+    # list's, an object list's), since a row is found by its label whatever the list; what the choice
+    # opens is the list's to say (an object list's row its object in the column after it, a member
+    # row its member in the body). Handed what is no column of a set, it raises bringColumnIntoView's
+    # fault (COLUMN MISSING, NOT A COLUMN); a column whose view holds no list standing in it (an
+    # editor's, a view picked out of its inspector) is a fault too, NO LIST IN COLUMN, raised naming
+    # the column and the label: a press is never placed elsewhere.
+    macroSubroutines.add Macro.fromString """
+      chooseRowOfColumn_InputEvents_Macro = (column, label) ->
+        bringColumnIntoView_InputEvents_Macro column
+        list = column.view?.list  if column.view?.parent is column
+        unless list?
+          throw new Error "NO LIST IN COLUMN: chooseRowOfColumn chooses the row '" + label + "' of the list of " + column + "'s view, and no list stands in that view"
+        bringInViewAndClickOnListItem_InputEvents_Macro list, label
     """
 
     # AN INSPECTOR'S VIEW TOGGLE CLICKED, as a person clicks it (a tap under a finger): the toggle of the

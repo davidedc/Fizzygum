@@ -27,7 +27,8 @@
 # THE API GROWS WITH ITS CONSUMERS, and only with them -- twice over, here. `namesForPart` and a
 # `partOf` were both written in the phase that introduced this registry, had no callers, and were
 # correctly REJECTED by the dead-method build gate. `namesForPart` is here now because PartsRegistry
-# walks a part's sources to ingest them. `partOf` came back and went away AGAIN: PartsRegistry needs
+# walks a part's sources to ingest them, and the code browser's Classes list (ObjectListWdgt) lists a
+# package's classes from it. `partOf` came back and went away AGAIN: PartsRegistry needs
 # the class->part map BEFORE a lazy part loads, and the vault by definition cannot know about
 # sources it has not been given yet -- so that map is build manifest data (window.FIZZYGUM_PARTS),
 # and the entry's `part` tag is now just a label the vault carries for whoever inspects it. A
@@ -52,7 +53,8 @@ window.SourceVault =
   names: ->
     Array.from @_entries.keys()
 
-  # The names belonging to one part -- what loading a part walks (PartsRegistry).
+  # The names belonging to one part -- what loading a part walks (PartsRegistry), and what a package's
+  # Classes list shows (ObjectListWdgt).
   namesForPart: (part) ->
     found = []
     @_entries.forEach (entry, name) ->

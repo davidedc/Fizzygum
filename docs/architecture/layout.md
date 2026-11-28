@@ -442,7 +442,7 @@ while a choice that removed columns HOLDS the viewport's scroll (`InspectorRowWd
 measure reads, honoured only at the viewport width it was written at), the set is at least that offset plus the view's
 width, so the clamp leaves the offset standing until the viewport's next scroll lets go of it (a stroke, where it comes to
 rest) (`viewports-and-planes.md`, "The scrolled-content contract"). Each inspector (`InspectorWdgt`) is a 'y' division stack of its header band, its
-chooser band when its subject offers more than one view, and one view at a time (a member list or an object list, each a 'y' stack in turn: its list with its bands; or, when its subject is one member, a member editor, a code area that lays out its own pane and footer band); each band (`BandWdgt`) an 'x' row of controls fixed at their own sizes, centred down it, with gaps
+chooser band when its subject offers more than one view, and one view at a time (a member list or an object list, each a 'y' stack in turn: its list with its bands; or, when its subject is one member or a class's comment, a member editor, a code area that lays out its own pane and footer band); each band (`BandWdgt`) an 'x' row of controls fixed at their own sizes, centred down it, with gaps
 (`BandSpaceWdgt`) and ONE piece that takes the slack, a spring or a text that gives. None of them, the browser included, has a
 `_reLayout`: every cell is sized by its division box, and a holder's least width is its cells' (`getRecursiveMinDim`).
 Three rules such a row keeps: a piece meant to stay FIXED pins least = desired = max with spreadability 0

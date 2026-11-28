@@ -1123,9 +1123,14 @@ class Theme
     @toggleBandHeight = 48
     @toggleBandInset = 12
     @toggleBandGap = 8
-    # ... and the least width of a member editor (MemberEditorWdgt), its code area's floor: in a row of
-    # inspectors an editor with one button would derive almost no width of its own.
+    # ... the least width of a member editor (MemberEditorWdgt), its code area's floor: in a row of
+    # inspectors an editor with one button would derive almost no width of its own ...
     @inspectorEditorLeastWidth = 280
+    # ... and the width a VALUE's list desires (ObjectListWdgt: the packages' list, a package's list of
+    # classes), its inspector's one view, which no chooser band and no toggles band widen: one width,
+    # never its labels', so the longest name widens no column, and a longer label is cut off with "…" in
+    # its row.
+    @inspectorValueListWidth = 236
 
     # a CODE PANE (a TextAreaWdgt in the code role, with fonts.code and codeText: a member editor's,
     # a script's, a code prompt's, a console's, an error log's; and Fizzytiles' code pane, a bordered

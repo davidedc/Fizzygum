@@ -105,17 +105,29 @@ class MemberRef
 
   # Do I name the same member as `other` -- the same holder's, under the same name? Two references
   # made for one member at two clicks are two objects, and an inspector showing one shows the other
-  # (InspectorWdgt.showsSubject), so a member chosen again reloads the editor already showing it. Only a
-  # member reference answers the question this compares by, so nothing else that holds a `holder` and a
-  # `name` (another subject shown as one text) is ever the same member as I am.
-  sameMemberAs: (other) ->
-    other?.sameMemberAs? and other.holder is @holder and other.name is @name
+  # (InspectorWdgt.showsSubject), so a member chosen again reloads the editor already showing it. The
+  # question every value of the tool answers (PackagesRef, PackageRef, CategoryRef, ClassCommentRef
+  # answer it too): I ask `other` the question of my own kind (namesMember), never its type, and only a
+  # member reference answers it, so nothing else that holds a `holder` and a `name` (a category of a
+  # class) is ever the same subject as I am -- asked of a value alone (InspectorWdgt.isAValueOfTheTool):
+  # my class's prototype, and ClassMemberRef's, answer it too, and each is a class, no member.
+  sameSubjectAs: (other) ->
+    InspectorWdgt.isAValueOfTheTool(other) and other.namesMember?(@holder, @name) is true
+
+  # Do I name the member `name` of `holder`? What a member reference answers, asked by sameSubjectAs of
+  # the other value; a class's member reference (ClassMemberRef) answers it as I do.
+  namesMember: (holder, name) ->
+    holder is @holder and name is @name
 
   #: printing
 
   # What an inspector shows of my member, which its member editor shows (MemberEditorWdgt: its build,
   # its reload when the member is chosen again, and after a Save of a value): a function's source,
-  # read where my holder holds it, or a field's recorded source, else its value as code.
+  # read where my holder holds it, or a field's recorded source, else its value as code. Where that
+  # text IS a class's recorded source (_recordingClass), my member's comment in that class stands above
+  # it, as the class's file has it (Class.withLeadingComment: the comment, a line break, the source;
+  # the source alone where the member has none), so the editor shows what the class says of the member
+  # beside its code -- on a class's prototype and on an object that inherits the member alike.
   shownText: ->
     val = @holder[@name]
 
@@ -133,8 +145,7 @@ class MemberRef
     # the `constructor` row of a class that writes no constructor -- and any other function as its
     # compiled text.
     if Utils.isFunction(val)
-      holder = @holder
-      holder = Object.getPrototypeOf holder until !holder? or Object::hasOwnProperty.call holder, @name
+      holder = @_linkHoldingMyMember()
       source =
         if holder? and !isAClassPrototype holder
           Widget.keptSourceOf(val) ? MemberRef._recordedStaticSourceOf holder, @name
@@ -148,13 +159,48 @@ class MemberRef
       # string escaped -- and its printed form where it has none (a widget's debug name). An
       # undefined field reads "undefined", whatever my holder's constructor holds under the same name.
       txt = @_fieldSource() ? Utils.printedFormOf val
-    txt
+    recordingClass = @_recordingClass()
+    if recordingClass? then Class.withLeadingComment recordingClass.commentOf(@name), txt else txt
 
-  # the recorded SOURCE of my member when it is no function, or undefined to show its VALUE.
-  # ClassMemberRef overrides this with the prototype-level truth (the source its class chain
-  # records); an OBJECT's member keeps showing the instance's VALUE -- per-instance state is its own
-  # truth.
+  # The first link of my holder's prototype chain that OWNS my member's name -- my holder itself, an
+  # object it was made from, a class's prototype -- or undefined where no link does. Where a function
+  # my holder answers is held, which decides the source it shows (shownText) and whether that source
+  # is a class's record (_recordingClass).
+  _linkHoldingMyMember: ->
+    link = @holder
+    link = Object.getPrototypeOf link until !link? or Object::hasOwnProperty.call link, @name
+    link ? undefined
+
+  # THE CLASS WHOSE RECORD THE TEXT I SHOW IS (shownText), or undefined where that text is no class's
+  # recorded source: the one answer my text and a class member's Save both read (ClassMemberRef.save),
+  # so the comment an editor shows above my member's code and the comment its Save splits off cannot
+  # disagree. A FUNCTION is a class's record where a Fizzygum class's prototype holds it
+  # (_linkHoldingMyMember: on an object or a class's prototype alike; `constructor` too, whose function
+  # is the class, its record the class's constructor source) and that class records under my name the
+  # very source kept with the function (Class.memberRecordOf): a member whose source names a function
+  # made elsewhere (`foo: Bar::baz`) shows that function's source, which is no record of my name's, and
+  # so no comment of my name's. An object's own function shows the source it keeps, no class's. A
+  # FIELD is a class's record where its recorded source is shown, the class _fieldSource reads it from
+  # (_fieldRecordingClass); an object's field shows its value, no class's record.
+  _recordingClass: ->
+    val = @holder[@name]
+    return @_fieldRecordingClass() unless Utils.isFunction val
+    link = @_linkHoldingMyMember()
+    return undefined unless isAClassPrototype link
+    theClass = link.constructor.class
+    record = Class.memberRecordOf val
+    theClass if record? and theClass?.nonStaticPropertiesSources[@name] is record
+
+  # the recorded SOURCE of my member when it is no function -- the one the class that records it keeps
+  # (_fieldRecordingClass) -- or undefined to show its VALUE.
   _fieldSource: ->
+    @_fieldRecordingClass()?.nonStaticPropertiesSources[@name]
+
+  # the class whose record of my member is shown when it is no function (_fieldSource), or undefined
+  # to show its VALUE: an OBJECT's member keeps showing the instance's value -- per-instance state is
+  # its own truth. ClassMemberRef overrides this with the prototype-level truth (the class up its
+  # chain that records the field, while its value holds).
+  _fieldRecordingClass: ->
     undefined
 
   #: testing

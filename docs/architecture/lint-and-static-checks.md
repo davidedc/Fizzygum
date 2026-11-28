@@ -437,9 +437,13 @@ blind spot is structural:
   (`ELLIPSIS_EXCEPTIONS`, `SENTENCE_CASE_EXCEPTIONS`) and a vacuity guard (`ELLIPSIS_CHECK_VACUOUS`,
   `SENTENCE_CASE_CHECK_VACUOUS`).
   ⚠ Its coverage model is REPRESENTATIVES, not exhaustion: its roots (its summary's `roots` line counts them) are two
-  world roots, representative widget classes, the two inspector browsers (`InspectorBrowserWdgt[widget]`,
-  `InspectorBrowserWdgt[class]`; their member lists' prompts open from the buttons of a band of verbs no menu walk can
-  reach, which a section of their own finds by verb and presses), a Children list in developer mode
+  world roots, representative widget classes, three inspector browsers (`InspectorBrowserWdgt[widget]`,
+  `InspectorBrowserWdgt[class]`, `InspectorBrowserWdgt[a category]`; each fixture's member list is the one on its
+  browser's first subject — a class's lone "all" list, a chosen category's —, and their prompts open from the buttons
+  of a band of verbs no menu walk can reach, which a section of their own finds by verb and presses), the editor on a
+  class's comment (a browser on the sweep's own class, its Comment toggle pressed: its text offers no run row), the
+  code browser opened through its door (the Dev tools menu's "Code browser" row: a row of each of its lists,
+  packages, classes and categories), a Children list in developer mode
   (`ObjectListWdgt[a children list in developer mode]`: a panel holding two rectangles, so both of its band's verbs act,
   every button of the band pressed and its words judged), a `MenuWdgt`/`PromptWdgt` pair, each popped up and right-clicked on ITSELF, since no other
   root stands in a pop-up and so nothing else walks a transient frame's own entries, the P5 docking pair
@@ -450,7 +454,8 @@ blind spot is structural:
   an object list, the trail band, a split button and the body's turned tab, a column divider and the divider between the
   lists and the body), and the menus of rows no contributor adds (below): the user-mode one-row menus a widget builds
   itself (`Widget.buildContextMenu`'s user branch — a tool button's "Edit code", and "Open in a new inspector" on each
-  kind of thing an inspector names: an object list's row, a member list's row on a value worth a list and on any other
+  kind of thing an inspector names: an object list's row (a code browser's package row and category row among them,
+  each opening its value alone), a member list's row on a value worth a list and on any other
   member, an inspector's class button, the body's step of the trail and a plain step, one root for each shape of an
   answer) and the developer's hierarchy menu over a member row's name, which that row LEADS, then a line
   (`Widget.buildHierarchyMenu`). Each "Open in a new inspector" builder checks the menu's whole shape AND what the thing

@@ -104,13 +104,22 @@ class PartsRegistry
   # Is this part in this artifact at all? A production build ships no fizzytiles, so asking for it
   # is not an error to throw at the user -- it is a feature that is not in this product.
   #
-  # PUBLIC: the lazy doors ask it (Widget.spawnInspector, Widget.createConsole). A class-existence
-  # test cannot answer this question for a LAZY part, which is why those doors ask a PART instead: an
-  # undefined class means BOTH "this artifact does not ship it" and "nobody has fetched it yet", and
-  # those two want opposite responses -- do nothing, versus go and get it. Only a part-level question
-  # separates them. So a lazy door asks this first, and then awaits.
+  # PUBLIC: the lazy doors ask it (Widget.spawnInspector, Widget.createConsole,
+  # MenusHelper.openCodeBrowser). A class-existence test cannot answer this question for a LAZY part,
+  # which is why those doors ask a PART instead: an undefined class means BOTH "this artifact does not
+  # ship it" and "nobody has fetched it yet", and those two want opposite responses -- do nothing,
+  # versus go and get it. Only a part-level question separates them. So a lazy door asks this first,
+  # and then awaits.
   isAvailable: (partName) ->
     @_state[partName]?
+
+  # THE PARTS THIS ARTIFACT SHIPS, by name: every part the build put in it, core included, loaded or
+  # not -- the parts isAvailable answers for -- in the order the page's manifest names them
+  # (window.FIZZYGUM_PARTS, written in code point order by the build), as a fresh array.
+  # PUBLIC: the code browser's list of packages reads it (ObjectListWdgt._packagesOfMySubject), which
+  # lists a part not loaded yet as any other.
+  partNames: ->
+    Object.keys @_state
 
   # The part a class belongs to, or undefined for a core class (or a name we know nothing about).
   # _-tier: only this class asks (launch + partsNeededFor).
@@ -216,14 +225,16 @@ class PartsRegistry
   #
   # ⚠⚠ THE DOOR-CALLBACK LAW: a callback that acts ON A WIDGET must open with a
   # destroyed-check (`return if theWidget.destroyed`) — the wait is exactly when the subject
-  # can die (the user closes the window while the part is in flight), and acting anyway
+  # can die (the user destroys it, or the window it stands in, while the part is in flight; a
+  # window CLOSED is filed whole into the bin, not destroyed, so what it holds lives on, and a
+  # callback acting on it there acts on a living widget), and acting anyway
   # silently mutates a corpse: measured on index.html, editLayout + destroy-mid-load BUILT
   # fresh chrome on the destroyed widget — an escaped widget no destroy cascade can ever
   # reach, pinning its corpse parent, with no error anywhere
   # (docs/archive/world-vm-truth-riders-plan.md §5 S3; the runtime gate is the
   # destroy-mid-load race in ../Fizzygum-tests/scripts/parts-lazy-load-headless.js). The
   # guard lives at the CALLBACK head, not here: only the call site knows its subject (some
-  # have two, spawnInspector's acts after a second await), and on the all-eager pages the
+  # have two, spawnInspector's acts after two more awaits), and on the all-eager pages the
   # inline fast path makes the check dead weight this funnel would pay on every door.
   whenAllLoaded: (partNames, thenDo) ->
     for eachName in partNames
@@ -289,15 +300,20 @@ class PartsRegistry
     return unless part?
     @whenAllLoaded [part], callback
 
-  # Which not-yet-loaded parts a set of class names needs. Used by both file doors, through
+  # Which not-yet-loaded parts a set of class names needs: the parts that own them, those still to load
+  # (partsStillToLoadAmong; a core class's, owned by no part, none). Used by both file doors, through
   # Deserializer.loadWhatItNeeds: a saved world or widget can name classes this page has never loaded.
   partsNeededFor: (classNames) ->
+    @partsStillToLoadAmong (@_partOf eachName for eachName in classNames)
+
+  # THE PARTS AMONG `partNames` STILL TO LOAD, each once, in order: each one this artifact ships
+  # (isAvailable: a name that is no part of it, undefined among them, is none) that is not in the page
+  # yet. The one filter partsNeededFor reads too, asked directly by both file doors for the parts a file
+  # names as DATA (Deserializer._partNamesIn: a code browser's package), through
+  # Deserializer.loadWhatItNeeds.
+  partsStillToLoadAmong: (partNames) ->
     needed = []
-    for eachName in classNames
-      part = @_partOf eachName
-      continue unless part?
-      continue if @_state[part] is @LOADED
-      continue unless @isAvailable part
+    for part in partNames when @isAvailable(part) and @_state[part] isnt @LOADED
       needed.push part unless part in needed
     needed
 

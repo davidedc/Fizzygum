@@ -45,8 +45,9 @@
 # layout" slot, an inspector attached to me free-floating, a widget attached to me that is neither) is
 # left where it is. Every reconcile ends by
 # telling my browser that its sequence may have changed (InspectorBrowserWdgt.
-# _noteMySequenceMayHaveChangedNoSettle: its name is its first inspector's, and its trail names every
-# step of it): a person's "Pick up" of a column of mine reaches only me.
+# _noteMySequenceMayHaveChangedNoSettle: its name is its first inspector's, its trail names its steps,
+# and its steps' choice toggles show what follows each): a person's "Pick up" of a column of mine
+# reaches only me.
 class InspectorRowWdgt extends Widget
 
   # am I being destroyed as a whole (_fullDestroyNoSettle)? Then a child of mine leaving me is my

@@ -7,7 +7,8 @@
 #   I am made for a Fizzygum class's PROTOTYPE and nothing else (MemberRef.of), and my steps need
 # that prototype. What I SHOW (shownText): a field reads as the source the first class up its chain
 # records, while my holder reads the value that source made, and as its value otherwise
-# (_fieldSource).
+# (_fieldRecordingClass); a text that is a class's recorded source reads with my member's comment in
+# that class above it (MemberRef._recordingClass), and my Save splits the two apart again (save).
 #
 # My edit steps: ONE per operation. Each makes the meta-object's edit AND its registry record
 # (SourceEditsRegistry, through _editClassMember / _removeClassMember), so no step of mine can change
@@ -54,21 +55,21 @@ class ClassMemberRef extends MemberRef
 
   #: printing
 
-  # Prototype-level truth for a FIELD: its recorded SOURCE, the first class up the chain that
-  # records one -- its current source (its body's, or an edit's since: Class.applyMemberEdit
-  # keeps it) -- but only while my holder still reads the VALUE that source made there
-  # (Class.fieldRecordHolds): a value has no identity to key a record by, so a run's write (or
-  # one shadowing it further down) is told by the value it left, which I then show, as an object's
-  # member is shown. undefined when no source is recorded, or its value is gone (the base then
-  # falls back to showing the VALUE).
-  _fieldSource: ->
+  # Prototype-level truth for a FIELD: the class whose recorded SOURCE it shows (MemberRef._fieldSource
+  # reads the source off it), the first class up the chain that records one -- its current source (its
+  # body's, or an edit's since: Class.applyMemberEdit keeps it) -- but only while my holder still reads
+  # the VALUE that source made there (Class.fieldRecordHolds): a value has no identity to key a record
+  # by, so a run's write (or one shadowing it further down) is told by the value it left, which I then
+  # show, as an object's member is shown. undefined when no source is recorded, or its value is gone
+  # (the base then falls back to showing the VALUE, and shows no comment above it).
+  _fieldRecordingClass: ->
     value = @holder[@name]
     goingUpTargetProtChain = @holder
     while goingUpTargetProtChain?.constructor?.class?
       theClass = goingUpTargetProtChain.constructor.class
       if theClass.nonStaticPropertiesSources[@name]?
         return undefined unless Class.fieldRecordHolds goingUpTargetProtChain, @name, value
-        return theClass.nonStaticPropertiesSources[@name]
+        return theClass
       goingUpTargetProtChain = goingUpTargetProtChain.__proto__
     undefined
 
@@ -80,18 +81,49 @@ class ClassMemberRef extends MemberRef
     @_notifyOfEdit()
     true
 
+  # A METHOD added to my class IN `category` (a category's name, as my class's record keeps one: a
+  # category's member list adds there, MemberListWdgt.addProperty): an edit of my member to a stub, `->`,
+  # its category set to `category` (Class.applyMemberEdit's opts.category), recorded with it, then the one
+  # notification. A stub, never "undefined": a field stands in no category's list, so the member a person
+  # just added would show nowhere in the list they added it in. Answers true.
+  addMethodIn: (category) ->
+    @_editClassMember @name, "->", category: category
+    @_notifyOfEdit()
+    true
+
   # The shared save scaffolding lives in MemberEditorWdgt.save; a class's member differs only in HOW
   # the edit is applied: through the meta-object that owns the member, which compiles it and keeps
   # its source so CoffeeScript stays editable. Its failure is any save's (MemberEditorWdgt.save runs me
   # through Widget._savingTypedCode): an edit that does not compile changes nothing and is reported;
   # any other throw reaches the Error log.
+  #   THROUGH THE SPLIT: the typed text is my member's comment and its source where my editor shows the
+  # one above the other (_typedCommentAndSource). The source is edited; the comment is handed only where
+  # it differs from the one my member has as it stands, which is the one the edit keeps when none is
+  # handed: a Save that leaves the comment as shown records none, and one whose comment lines the person
+  # deleted hands "", clearing it. A compile error's place (typedLocation: the compiler's, and
+  # Widget.refuseCodeAfterAFunction's) is counted in the source handed on, so its line is shifted down
+  # by the comment's lines, and the refusal names the line the person sees.
   save: (txt) ->
+    {comment, source} = @_typedCommentAndSource txt
+    opts = if comment? and comment isnt @holder.constructor.class.commentOf(@name) then {comment} else {}
     # my class's own member, method or field: the Class meta-object owns the edit mechanics
     # (Class.applyMemberEdit -- super rewritten exactly as at boot). Unlike an instance edit,
     # nothing but the record remembers a prototype edit -- the registry's essential case (§12).
-    @_editClassMember @name, txt
+    try
+      @_editClassMember @name, source, opts
+    catch error
+      error.typedLocation.line += comment.split("\n").length if comment and error?.typedLocation?
+      throw error
     @_notifyOfEdit()
     true
+
+  # The text typed in my editor as my Save hands it on, {comment, source}: split apart at its leading
+  # comment (Class.splitLeadingComment: "" for a text opening on code) where my editor shows my member's
+  # comment above its code -- the text I show is a class's recorded source (MemberRef._recordingClass,
+  # the answer my text reads too) -- else the text whole as the source and no comment (undefined: the
+  # edit keeps my member's), as where my editor shows a field's value.
+  _typedCommentAndSource: (txt) ->
+    if @_recordingClass()? then Class.splitLeadingComment txt else {comment: undefined, source: txt}
 
   # THE COPY a duplicate and a rename share, which tells no one: an edit under newName of my member's
   # recorded SOURCE, so the copy is recompiled and its `super` calls the new name. The copy carries

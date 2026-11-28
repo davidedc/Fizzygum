@@ -1,11 +1,15 @@
-# THE BROWSER: the inspector as a TOOL. "Inspect" opens me (Widget.spawnInspector), in a window of my
+# THE BROWSER: the inspector as a TOOL. "Inspect" opens me (Widget.spawnInspector), and the Dev tools
+# menu's "Code browser" opens me on the packages (MenusHelper.openCodeBrowser), in a window of my
 # default extent (openInAWindowOn), and I stand with no window too (`world.add new InspectorBrowserWdgt
 # target`), resized then by the halo, as any widget.
 #   I hold a SEQUENCE of inspectors (InspectorWdgt; inspectors): the first on the subject a person asked
 # to inspect, each next one on a subject chosen in the one before it (showChoice). A CHOICE replaces
 # whatever follows the inspector it was made in, in ONE settle: the subject the next inspector already
 # shows is reloaded there, any other subject gets a new inspector, and no subject only removes what
-# follows the chooser (showNextTo). Nothing else of mine ever removes an inspector.
+# follows the chooser (showNextTo). Nothing else of mine ever removes an inspector. One choice I make
+# myself, as a person's press would: where my last inspector's list holds one row that is the whole of
+# its subject (a class that names no category: its "all"), that row is chosen as the list opens, at my
+# one seat (_chooseALoneChoiceNoSettle).
 #   WHERE each inspector stands is mine to say, never the sequence's (_placeNoSettle). My LISTS stand in
 # my SET (InspectorRowWdgt, my `row`), a row of columns, each new one at its end. My BODY -- the
 # inspector of my sequence that shows one thing as text (InspectorWdgt.showsOneText: its subject a
@@ -25,8 +29,9 @@
 # set changed), and the set's next scroll lets go of it -- the reveal of a column a choice adds, or of a
 # step of my trail, when it moves the set; a stroke, as it comes to rest --, and the room it kept then
 # closes, as it does once the set's viewport stands at another width than the hold was made at.
-#   MY TRAIL, the where-you-are band, names my sequence: one plain button per step of it
-# (SimpleButtonWdgt, in order), a drawn chevron between two (MenuRowIndicatorWdgt), each step named as
+#   MY TRAIL, the where-you-are band, names my sequence: one plain button per step of it but a first
+# step on the packages, the code browser's root, which nobody chose (_trailSteps) (SimpleButtonWdgt, in
+# order), a drawn chevron between two (MenuRowIndicatorWdgt), each step named as
 # the inspector before it names the choice made in it ("Class RectangleWdgt", "Child Rectangle 2":
 # InspectorWdgt.nameOfMyChoice), else by its own subject, in sentence case where the words are ours and
 # as it is where they are data ("Rectangle", "Point", "color", "RectangleWdgt":
@@ -353,7 +358,9 @@ class InspectorBrowserWdgt extends ClippingWdgt
   # (InspectorRowViewportWdgt.revealColumn: its scroll lands on the set that settle laid out, and it
   # returns with the set laid out again where it rests). It is the fresh inspector or the
   # reloaded one -- a column of the set, or the body below it, which is no column and moves nothing --
-  # or, after a choice of no subject, the chooser itself. So a member chosen in a column partly in view
+  # or, after a choice of no subject, the chooser itself; or, where my lone choice followed it in that
+  # settle (a class's lone "all": _chooseALoneChoiceNoSettle), the column that choice added, as any
+  # choice's column is revealed. So a member chosen in a column partly in view
   # shows in the body and scrolls nothing, and the column stands still under the pointer for a second
   # click (a double-click opens the member's value: MemberListWdgt.inspectMemberValue).
   @showChoice: (chooser, subject) ->
@@ -369,11 +376,16 @@ class InspectorBrowserWdgt extends ClippingWdgt
 
   # A BROWSER ON `subject` IN A WINDOW of its own, at my default extent (the browser states it, and its
   # window opens at it), its body where my class puts it (bodyPlace's default): the ONE statement of
-  # that opening, for the door (Widget.spawnInspector) and for a choice made under no browser
-  # (showChoice). It opens by the hand -- or, opened APART from what `opts.beside` (a widget) stands in,
-  # beside the window holding it: the top widget on the desktop that holds it (rootForFocus), its box
-  # read once, as the window opens, and nothing of it kept (_landingBeside says where). One that stands
-  # on no desktop -- carried, held by nothing, gone -- leaves the window by the hand. Answers the browser.
+  # that opening, for the doors (Widget.spawnInspector, MenusHelper.openCodeBrowser) and for a choice
+  # made under no browser (showChoice). It opens by the hand -- or, opened APART from what
+  # `opts.beside` (a widget) stands in, beside the window holding it: the top widget on the desktop
+  # that holds it (rootForFocus), its box read once, as the window opens, and nothing of it kept
+  # (_landingBeside says where). One that stands on no desktop -- carried, held by nothing, gone --
+  # leaves the window by the hand. Once the window stands, the column the browser's BUILD added by its
+  # lone choice (a class that names no category: its "all" column, the step after its first) is brought
+  # whole into view, the least way, as any choice's column is (showChoice: the set laid out in the window
+  # is what its reveal reads), so a set built on such a class shows its members; a build that made no
+  # such choice has one step and moves nothing. Answers the browser.
   @openInAWindowOn: (subject, opts = {}) ->
     browser = new InspectorBrowserWdgt subject
     original = opts.beside?.rootForFocus()
@@ -383,19 +395,34 @@ class InspectorBrowserWdgt extends ClippingWdgt
       else
         world.hand.position().subtract new Point 50, 100
     world.openFrameWith browser, browser.extent(), position
+    steps = browser.inspectors()
+    browser.viewport.revealColumn steps[steps.length - 1]  if steps.length > 1
     browser
 
-  # THE MEMBER `name` CHOSEN IN MY FIRST INSPECTOR, as a person's click on its row chooses it: the
-  # door that opens me ON a member (Widget.spawnInspector's opts.member). My first inspector's view
-  # chooses it when it lists members (MemberListWdgt.chooseMember); an inspector on one member (a
-  # MemberRef subject: a lone editor) lists none and chooses nothing. No settle of my own: each step
+  # THE MEMBER `name` CHOSEN THROUGH MY FIRST INSPECTOR, as a person's clicks would choose it: the
+  # door that opens me ON a member (Widget.spawnInspector's opts.member: "Open in a new inspector" on a
+  # member's row or on my body's step of my trail, an edit mark's door, the paint tools' "Edit code").
+  # My first inspector's view chooses it when it lists members (MemberListWdgt.chooseMember: the
+  # members of an object, a tool among them). When it lists a CLASS'S CATEGORIES (my first subject a
+  # class's prototype), the member's category is chosen there first, as a click on its row chooses it
+  # (ObjectListWdgt.chooseTheCategoryOfMember: a method's own category, "all" for a method in none and
+  # for a field; a category already chosen there, a lone "all" my build chose, is not pressed again),
+  # and the member is then chosen in that category's list, the inspector following my first; a name
+  # that class's prototype does not answer chooses nothing. An inspector on one member
+  # (a MemberRef subject: a lone editor) lists none and chooses nothing. No settle of my own: each step
   # the choice takes settles itself, one after the other.
   chooseMember: (name) ->
-    @inspectors()[0]?.view?.chooseMember? name
+    first = @inspectors()[0]
+    lister = first?.view
+    if lister?.chooseTheCategoryOfMember?
+      return  unless lister.chooseTheCategoryOfMember name
+      lister = @_inspectorsAfter(first)[0]?.view
+    lister?.chooseMember? name
     return
 
   # `subject` shown after `inspector`, mine, as one settle (showChoice says what that means); answers
-  # the inspector that shows it (the core's answer, which the settle hands back).
+  # the inspector that shows it, or the one a lone choice of mine showed after it (the core's answer,
+  # which the settle hands back).
   showNextTo: (inspector, subject) ->
     @_settleLayoutsAfter => @_showNextToNoSettle inspector, subject
 
@@ -418,14 +445,20 @@ class InspectorBrowserWdgt extends ClippingWdgt
   # trail of mine. My structure is reconciled ONCE, after (_reconcileMyStructureNoSettle): the body the
   # choice placed, or an empty one where it left none; my strip shown or hidden as my set holds a column
   # or none, with its divider and its tab while it shows; and my trail, reconciled there once.
-  #   LAST, A WALK KEEPS ITS VIEW: the fresh inspector shows the view of the title `inspector` names for
-  # the choice (InspectorWdgt.titleOfMyChoice: the title of a list of objects the choice was made in,
-  # read as the choice finds it), when its subject offers that view
-  # (InspectorWdgt._keepTheWalksViewNoSettle), through its switch: a view that cannot be built leaves its
-  # first in its place, and the error goes on out of this choice, which by then has placed and
-  # reconciled everything it changes.
+  #   BEFORE that reconcile, A WALK KEEPS ITS VIEW: the fresh inspector shows the view of the title
+  # `inspector` names for the choice (InspectorWdgt.titleOfMyChoice: the title of a list of objects the
+  # choice was made in, read as the choice finds it), when its subject offers that view
+  # (InspectorWdgt._keepTheWalksViewNoSettle), through its switch -- so the reconcile, which may make a
+  # LONE CHOICE in my last inspector's view (_noteMySequenceMayHaveChangedNoSettle), finds the view the
+  # walk keeps, never the first one it replaces. A view that cannot be built leaves its first in its
+  # place, and the error goes on out of this choice once the reconcile has run (in a finally), so by
+  # then the choice has placed and reconciled everything it changes.
   #   ANSWERS the inspector the choice shows: the reloaded one, the fresh one, or, for a choice of no
-  # subject, `inspector` itself, the chooser.
+  # subject, `inspector` itself, the chooser -- unless my reconcile made a LONE CHOICE after it (a class
+  # chosen whose list opens on its lone "all", or a class's Categories shown again: the choice removed
+  # everything after the inspector it shows, so whatever follows that one now is the lone choice's), and
+  # then the inspector THAT shows, my last: the one a choice's reveal brings into view (showChoice), so the
+  # column a lone choice adds is revealed as any choice's is.
   _showNextToNoSettle: (inspector, subject) ->
     @_changingMyCells = true
     try
@@ -442,9 +475,12 @@ class InspectorBrowserWdgt extends ClippingWdgt
       @row._reconcileSplittersNoSettle()
     finally
       @_changingMyCells = false
-    @_reconcileMyStructureNoSettle()
-    fresh?._keepTheWalksViewNoSettle walksView
-    reloaded ? fresh ? inspector
+    try
+      fresh?._keepTheWalksViewNoSettle walksView
+    finally
+      @_reconcileMyStructureNoSettle()
+    shown = reloaded ? fresh ? inspector
+    @_inspectorsAfter(shown).pop() ? shown
 
   # A CHOICE THAT REMOVES COLUMNS LEAVES MY SET'S SCROLL WHERE IT FOUND IT. Asked by every choice, once,
   # before `leaving` -- what that choice removes -- goes: when a column of my set is among them, my set
@@ -507,8 +543,9 @@ class InspectorBrowserWdgt extends ClippingWdgt
   # place), MY BODY'S PLACE is never empty: an EMPTY body is built when no body stands. Then, my body
   # below or beside, WHAT FOLLOWS FROM MY SEQUENCE, which may have changed (a body I was opened on may
   # have gone, a choice may have placed one, or a column), mine to judge
-  # (_noteMySequenceMayHaveChangedNoSettle): my window's title, my strip and its divider, and my trail,
-  # once for my build and once for each choice. Builds nothing when nothing is out of place. Cores only:
+  # (_noteMySequenceMayHaveChangedNoSettle): my window's title, a lone choice, my strip and its divider,
+  # my trail and my steps' choice toggles, once for my build and once for each choice. Builds nothing
+  # when nothing is out of place. Cores only:
   # my build, a choice and a child's departure run it inside their own settle.
   _reconcileMyStructureNoSettle: ->
     @_addEmptyBodyNoSettle()  if @bodyPlace is "below" and !@_bodyStanding()?
@@ -589,13 +626,11 @@ class InspectorBrowserWdgt extends ClippingWdgt
   # MY SEQUENCE MAY HAVE CHANGED: the ONE seat of what follows from it, told by my set at the end of
   # every reconcile of it (a choice's, and a person's "Pick up" or "Destroy" of a column's, which reaches
   # only my set) and by the reconcile of my structure (my build's, a choice's, and a child's departure
-  # from me). Three things follow:
+  # from me). What follows:
   #   MY NAME: when my first inspector is another than the one my name was last taken from, the window
   # whose content I am re-derives its title from my name, through its label's NoSettle cores, settling
   # nothing; while it is the same, that window's title is left as it stands.
-  #   MY STRIP AND ITS DIVIDER, with my body below: shown while my set holds a column, hidden while it
-  # holds none (_reconcileMyStripNoSettle), and MY TRAIL (_reconcileMyTrailNoSettle), each reconciled --
-  # but not while I am changing my cells (my build and a choice each reconcile them once, at their end,
+  #   The rest not while I am changing my cells (my build and a choice each run it once, at their end,
   # in the reconcile of my structure), not once I am destroyed or while I am torn down whole (nothing is
   # built into a dying browser), and not inside a layout pass (an "Edit layout" slot the pass takes away
   # tells my set a child left, and a band built there would schedule layout mid-pass). There I change
@@ -603,14 +638,75 @@ class InspectorBrowserWdgt extends ClippingWdgt
   # rebuild leaves my band as it stood until my next reconcile outside a pass, naming the levels it was
   # built for; a press on it derives my levels again (revealTrailLevel), so its index meets a real level
   # or reveals nothing. A slot leaves my set's columns as they stood, so my strip has nothing to follow.
+  #   A LONE CHOICE first (_chooseALoneChoiceNoSettle): my last inspector's view chooses its one row when
+  # a list of one needs no choice (a class that names no category: its "all"), as that list opens, and
+  # the choice, a choice of mine like any other, reconciles everything below for the sequence it leaves,
+  # so nothing more is done here. Else:
+  #   MY STRIP AND ITS DIVIDER, with my body below: shown while my set holds a column, hidden while it
+  # holds none (_reconcileMyStripNoSettle); MY TRAIL (_reconcileMyTrailNoSettle); and each step's CHOICE
+  # TOGGLES, lit exactly while the step after it shows their choice (_reflectWhatFollowsEachStep).
   _noteMySequenceMayHaveChangedNoSettle: ->
     first = @inspectors()[0]
     unless first is @_inspectorNamingMe
       @_inspectorNamingMe = first
       @parent.noteContentsNameMayHaveChanged()  if @parent?.isMyContents?(@) and @parent.noteContentsNameMayHaveChanged?
     return if @_changingMyCells or @destroyed or @_beingFullDestroyed or world?._recalculatingLayouts
+    return if @_chooseALoneChoiceNoSettle()
     @_reconcileMyStripNoSettle()
     @_reconcileMyTrailNoSettle()
+    @_reflectWhatFollowsEachStep()
+    return
+
+  # A LIST OF ONE NEEDS NO CHOICE (decision D13): when my LAST inspector -- the step nothing follows --
+  # shows a view whose one row stands for the whole of its subject (a class's categories list of a class
+  # that names no category, its one row "all": ObjectListWdgt.markMyLoneChoice), that row is chosen, as
+  # a person's press on it would choose it, and HERE, at my one seat, never by the list on its own: the
+  # inspector asks its view to mark its row chosen, dispatching nothing
+  # (InspectorWdgt.markMyViewsLoneChoice), and I show the object it answers after that inspector
+  # (_showNextToNoSettle), in the settle my note runs in. ONLY AS THE LIST OPENS (D13's words): a list
+  # answers its lone choice the first time it is asked after it opens -- its every read, the first and
+  # those a person's gesture asks, and its reload, its subject chosen again -- and never otherwise
+  # (ObjectListWdgt.markMyLoneChoice), so a departure that leaves a class's column my last step with its
+  # "all" unchosen -- a person's Destroy of the column after it, a "Pick up" of the comment my body shows
+  # -- chooses nothing, and neither does a copy or a restore of a list before a press reads it; a row
+  # chosen already stands, and a view a person took out chooses nothing. So a class chosen opens on "all"
+  # chosen, its members in the column after it, and so does a class whose walk shows no other view (a
+  # choice keeps a walk's view before its reconcile reaches me: _showNextToNoSettle), a class's
+  # Categories shown again or its lit toggle pressed, and the class chosen again. The column the choice
+  # adds is REVEALED as any choice's column is, after the choice that made it: that choice's own answer
+  # names it (_showNextToNoSettle), and its reveal brings it whole into view (showChoice); my build's,
+  # once my window stands (openInAWindowOn). Answers whether I chose. A core, inside the settle of what
+  # told my note.
+  _chooseALoneChoiceNoSettle: ->
+    sequence = @inspectors()
+    last = sequence[sequence.length - 1]
+    choice = last?.markMyViewsLoneChoice()
+    return false  unless choice?
+    @_showNextToNoSettle last, choice
+    true
+
+  # EACH STEP'S CHOICE TOGGLES (a class's Comment) SHOW WHAT FOLLOWS IT: every inspector of my sequence
+  # is handed the one following it (undefined for my last), and lights a choice's toggle exactly while
+  # that one shows the choice's subject (InspectorWdgt.reflectWhatFollowsMe: a class's column lights
+  # Comment while my body shows that class's comment). Read off my sequence as it stands, at my one
+  # seat, and whenever a step's view left it or came back to it (noteWhatAStepShowsMayHaveChanged), so
+  # a toggle is lit only while what follows it shows its choice. Paint only.
+  _reflectWhatFollowsEachStep: ->
+    sequence = @inspectors()
+    each.reflectWhatFollowsMe sequence[k + 1]  for each, k in sequence
+    return
+
+  # WHAT A STEP OF MINE SHOWS MAY HAVE CHANGED, my sequence the same: an inspector of mine
+  # whose view a person took out of it, or attached to it again (InspectorWdgt._reactToChildRemoved,
+  # _reactToChildAdded), shows its subject no more, or again (InspectorWdgt.showsSubject), which no
+  # reconcile of mine hears -- the steps are the same. So each step's choice toggles show what follows
+  # them again (_reflectWhatFollowsEachStep): a class's Comment is lit exactly while my body shows that
+  # class's comment, never over the empty place its editor left. Not once I am destroyed or while I am
+  # torn down whole, nor while I am changing my cells (my build and a choice reflect them once, at their
+  # end). Paint only.
+  noteWhatAStepShowsMayHaveChanged: ->
+    return if @destroyed or @_beingFullDestroyed or @_changingMyCells
+    @_reflectWhatFollowsEachStep()
     return
 
   #: trail
@@ -685,15 +781,26 @@ class InspectorBrowserWdgt extends ClippingWdgt
       items.push new SimpleButtonWdgt target: @, action: "revealTrailLevel", arg1: k, face: level.name
     items.concat [BandWdgt.SPRING, theme.footerInset]
 
+  # MY TRAIL'S STEPS: the steps of my sequence (inspectors) that name a level, in order -- every one but
+  # a first step on THE PACKAGES (its subject a value of the tool, InspectorWdgt.isAValueOfTheTool, that
+  # answers namesThePackages: PackagesRef; never PackagesRef's own prototype, a class), the root every
+  # path of the code browser starts from, which nobody chose and so names no level. An empty body is no
+  # step. Read by my levels (_trailLevels) and by what a level's button opens apart
+  # (toOpenInANewInspectorBy), so a level's index names one step for both.
+  _trailSteps: ->
+    sequence = @inspectors()
+    first = sequence[0]?.inspectedObject
+    if InspectorWdgt.isAValueOfTheTool(first) and first.namesThePackages?() is true then sequence[1..] else sequence
+
   # MY TRAIL'S LEVELS, derived from my sequence each time they are asked, never stored: one per step of
-  # it (inspectors), in order, each its NAME (_nameOfLevel) and the COLUMN a press on it brings into
-  # view -- the step before it, where it was chosen (with my body below, the body's level is my set's
-  # last column, the list it was chosen in), and, for my first step, which nobody chose, its own. An
-  # empty body is no step, and names no level.
+  # my trail (_trailSteps), in order, each its NAME (_nameOfLevel) and the COLUMN a press on it brings
+  # into view -- the step before it in my sequence, where it was chosen (with my body below, the body's
+  # level is my set's last column, the list it was chosen in; a package's, the packages' column, which
+  # names no level of its own), and, for my first step, which nobody chose, its own.
   _trailLevels: ->
     sequence = @inspectors()
-    for inspector, k in sequence
-      chooser = sequence[k - 1]
+    for inspector in @_trailSteps()
+      chooser = sequence[sequence.indexOf(inspector) - 1]
       {name: (@_nameOfLevel inspector, chooser), column: (chooser ? inspector)}
 
   # HOW MY TRAIL NAMES `inspector`, a step of my sequence, `chooser` the step before it (undefined for my
@@ -727,10 +834,14 @@ class InspectorBrowserWdgt extends ClippingWdgt
   #: choosing
 
   # WHAT A STEP OF MY TRAIL OPENS IN A NEW INSPECTOR (ButtonWdgt.toOpenInANewInspector asks me, the
-  # button's target): the subject of the step its index names, as my sequence stands now -- the
-  # sequence a press on it reveals in (revealTrailLevel) -- and a step showing one MEMBER (my body: its
-  # inspector showsOneText) as the door on a member opens it, the member's holder with the member chosen
-  # in it (its reference's holder and name: MemberRef), as a member row of a list opens one; named by
+  # button's target): the subject of the step its index names among my trail's steps (_trailSteps), as
+  # my sequence stands now -- the sequence a press on it reveals in (revealTrailLevel) -- and a step
+  # showing one MEMBER (my body: its inspector showsOneText, its subject a member's reference, which
+  # answers namesMember: MemberRef) as the door on a member opens it, the member's holder with the member
+  # chosen in it (its reference's holder and name), as a member row of a list opens one, since a member
+  # alone has no list to be chosen in; any other step that shows one text (a class's comment:
+  # ClassCommentRef) opens ALONE, its subject itself, a browser whose first inspector is that body, its
+  # strip hidden, as a browser opened on a member is; named by
   # the words its button SHOWS, its face's text, read off the button rather than derived again
   # (_trailLevels): naming a step reads its subject's name, a person's code where the subject is their
   # widget (an injected colloquialName, which can throw), and a menu that offers the row is built on this
@@ -738,8 +849,11 @@ class InspectorBrowserWdgt extends ClippingWdgt
   # steps, opens nothing apart.
   toOpenInANewInspectorBy: (button) ->
     return undefined  unless button.action is "revealTrailLevel"
-    step = @inspectors()[button.argumentToAction1]
+    step = @_trailSteps()[button.argumentToAction1]
     return undefined  unless step?
     name = button.faceWidget?.text
     shown = step.inspectedObject
-    if step.showsOneText() then {subject: shown.holder, member: shown.name, name: name} else {subject: shown, name: name}
+    if step.showsOneText() and shown.namesMember?
+      {subject: shown.holder, member: shown.name, name: name}
+    else
+      {subject: shown, name: name}

@@ -23,8 +23,19 @@ names one gives one to every instance method it holds (§5, `MARKED_CLASS_UNMARK
 field or a class-side member under a marker is kept in that category by the record (§3) but is never counted or
 required by the gate.
 
-Nothing in the product SHOWS a category yet: the readers today are the meta-object's accessors, a world snapshot's
-records (`serialization-duplication-reference.md` §12) and the gate.
+The CODE BROWSER shows them (the Dev tools menu's "Code browser" row, `MenusHelper.openCodeBrowser`): an inspector on
+a class's prototype opens on its CATEGORIES list (`ObjectListWdgt._categoriesOfMySubject`), a `CategoryRef` per row,
+"all" first (its name `undefined`), then the class's `categories()` in their order, nothing chosen; a class that
+names none lists "all" alone, chosen as the list opens, so its members stand beside it at once. A category chosen
+opens, in the next column, a member list on the class's prototype (`MemberListWdgt` with `opts.category`) listing
+the METHODS whose category, as their OWN class gives it, is that name (the first link of the chain owning the name,
+then that class's `categoryOf`: `MemberListWdgt.categoryOfMember`), so a field kept under a marker is never listed and
+Inherited on adds a superclass's methods only where that superclass files them under the same name; its toggles are
+Methods and Inherited, no Fields; "all" lists every member, as a class's member list does. Add… in a category adds a
+method stub `->` filed there (`ClassMemberRef.addMethodIn`). The door on a member of a class
+(`Widget.spawnInspector subject, member: name`) chooses that member's category first, "all" for a method in none and
+for a field (`ObjectListWdgt.chooseTheCategoryOfMember`). The other readers are the meta-object's accessors, a world
+snapshot's records (`serialization-duplication-reference.md` §12) and the gate.
 
 ## 2. The marker
 
@@ -105,6 +116,13 @@ and where the statics stand among the instance members (two stores, each in the 
 writes INSIDE its body before its first member is that member's comment, as the parse reads every stash. A `###`
 block comment is no comment by `Class.isAComment` (its inner lines open with no `#`), so the gate reads one between
 members as code (§5): write a comment as `#` lines.
+
+**Where the comments show.** The code browser shows both kinds, each as the text a person edits: a class's comment in
+the browser's body, chosen by its column's Comment toggle (`ClassCommentRef`: its Save refuses a text holding a line
+that is no comment, naming that line, and otherwise sets it, `setClassComment`, and records it,
+`SourceEditsRegistry.recordClassComment`); a member's comment above its recorded source in its editor, wherever that
+text IS a class's record (`MemberRef.shownText`, `withLeadingComment`, below), and a Save splits the two back
+(`ClassMemberRef.save`, `splitLeadingComment`), handing the comment on only when it differs from the member's own.
 
 **The pure rules**, each in one place on `Class`: `isACategoryName name` (§2); `isAComment text` (every line blank or
 opening, past its indent, with `#`); `splitLeadingComment text` — a member's text as an editor shows it split into
@@ -279,5 +297,5 @@ markers; what it adds is a name the record keeps.
   markers), §6b (why it reads members off the parse, not the shared matcher).
 - `serialization-duplication-reference.md` §12 — the records that carry a member's comment and category, a class's
   comment and its category list, and a world load's return to boot.
-- `docs/plans/inspector-browser-plan.md` §5.9, §5.10 and §6 U5–U8 — the arc that built this and the browser that
-  will show it.
+- `docs/plans/inspector-browser-plan.md` §5.9–§5.12 and §6 U5–U8 — the arc that built this, the code browser that
+  shows it, and the verbs that will edit categories.

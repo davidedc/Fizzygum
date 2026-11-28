@@ -242,7 +242,7 @@
   <table>
     <tr><th><code>sources</code></th><th>Behaviour</th><th>Who ships it</th></tr>
     <tr><td class="k">background</td><td>fetch it once the world is up, off the critical path</td><td>the historical default</td></tr>
-    <tr><td class="k">lazy</td><td>fetch on first demand — opening an inspector, or restoring a snapshot with class-level edits</td><td><strong>production</strong> (≈2.5 MB, roughly 72% of the tree, that a normal visit never downloads)</td></tr>
+    <tr><td class="k">lazy</td><td>fetch on first demand — opening an inspector or the code browser, or restoring a snapshot with class-level edits</td><td><strong>production</strong> (≈2.5 MB, roughly 72% of the tree, that a normal visit never downloads)</td></tr>
     <tr><td class="k">none</td><td>never; ship none of it. No inspectors; a snapshot's class-level edits are not re-applied, and the load says so once</td><td>the <code>lean</code> appliance</td></tr>
   </table>
   </div>

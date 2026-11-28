@@ -2117,6 +2117,34 @@ beside round 5's `c5-icons-*` pictures.
 **Docs.** `src/macros/CLAUDE.md` (the tool's levels, the door), `build-and-packaging.md` §2 (the third door),
 `visual-design-system.md` where it pictures the inspector, `method-categories.md` (how the browser reads them).
 
+**Status: LANDED 2026-11-28.** As built (the loop's rulings N1–N12 on the plan's defaults): a value list stands at one
+width, `Theme.inspectorValueListWidth` (236 px), a long name cropped; the Comment toggle is lit exactly while the body
+shows the class's comment (N3), and a class comment's Save refuses anything but comment lines (N4), tells once and is
+recorded (`SourceEditsRegistry.recordClassComment`, N12); a member's Save hands its comment only when it changed (N7);
+a not-yet-loaded package's row is plain (N9); "Open in a new inspector" on a comment's trail level opens the comment
+alone (N10). D13's lone "all" is chosen at the browser's one seat as the list opens — every read of the list re-arms
+it, a departure (a column destroyed, a body picked up) never does — and its column is revealed as any choice's is. The
+walk test's reference path runs through Point (N6). Three seats wait for a package's part, through one question,
+`InspectorWdgt.partsNeededToShow`: a row press, the door (`Widget.spawnInspector`: meta-tools, then the subject's parts,
+then the reflective layer), and a file load (`Deserializer._partNamesIn`: the parts a record names as data). One
+predicate answers "is this subject one of the tool's values?" — `InspectorWdgt.isAValueOfTheTool`, which a class's
+prototype never satisfies (Review A found the value classes' own prototypes answering the value protocol: choosing
+MemberRef, ClassCommentRef, PackageRef … in the code browser threw or showed the wrong view). `ObjectListWdgt` declares
+`readsClassMemberMaps` (a categories list saved apart from its inspector brings the layer). The suite's example inspector
+lands 17 px right: the Dev tools menu is as wide as its widest row, "Code browser", and the click on "Inspect" lands in
+its middle. **Not built**: no desktop row on the production page reaches the code browser (the desktop reaches Dev tools
+only through the demo Test menu) — on the review page for the owner, with the window's default width, its title, the
+lists' height and the empty trail on the packages. **Filed**: a long list's scroll handle shrinks to a dot; a multi-line
+member's editor shows an empty last line (as before U5); the self-tests that flake under the gauntlet's parallel wave
+(run-sequence reads a selection its 20-s wait never saw as "NOT RUN"; the smoke's and parts-snapshot's alarms); and the
+gauntlet's settle leg failed one shot, `macroDrawingTakesNoClickPlacedWidget` image_1: the text a drawing STAMPED drawn
+as solid block glyphs — SWCanvas bakes a stamped text into the canvas once, so an atlas still pending at the stamp is
+kept for good (a hypothesis the loop's next investigation measures, the owner's instruction); its path is in none of
+this unit's files, and the settle gate passed alone over the whole suite after it. **Evidence**: both suites after each
+checkpoint failing exactly the predicted set (CP5: 11 tests, 22 shots a pointer, no assertion); the recapture of exactly
+that set, mouse and finger, each gated GREEN; `fg gauntlet` 3666 s — every leg PASS but settle (selftests, paint, refs
+passing alone); the settle gate alone PASSED (502 tests); `fg homepage` OK.
+
 ### U8. The verbs of categories; a method moved to a category (1.5 days)
 
 **Goal.** §5.14's first half, and the categories list's band (add, rename, remove). Tests:

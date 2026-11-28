@@ -295,7 +295,7 @@
     <div class="seg">native bundle</div>
     <div class="seg">pre-compiled image</div>
     <div class="seg world">world — immediately</div>
-    <div class="seg">nothing else is fetched… until an inspector opens (the meta-tools part and the reflective layer, once) or a map is asked for (the maps part)</div>
+    <div class="seg">nothing else is fetched… until an inspector or the code browser opens (the meta-tools part and the reflective layer, once) or a map is asked for (the maps part)</div>
   </div>
 
   <div class="tl-label">lean (precompiled + sources: none): 10 files, ≈0.9 MB, sources never</div>
@@ -305,7 +305,7 @@
     <div class="seg world">world — immediately (no inspectors; runtime compiler still present)</div>
   </div>
   <figure style="padding:10px 18px"><figcaption>Production's source text — roughly 70% of its bytes —
-  reaches a page load only when someone opens an inspector, and the map artwork inside it is absent
+  reaches a page load only when someone opens an inspector or the code browser, and the map artwork inside it is absent
   from the pre-compiled image entirely.</figcaption></figure>
 
   <h2>The reflective layer</h2>
@@ -313,7 +313,7 @@
   lets Fizzygum <em>show and rewrite its own code</em>. On a precompiled tree it is not needed to
   run the world, so it becomes a policy (<code>sources</code>): <strong>background</strong> —
   fetch it once the world is up; <strong>lazy</strong> — fetch it on first demand (opening an
-  inspector, or opening a file (either kind) that holds one or carries class-level source edits); <strong>none</strong> —
+  inspector or the code browser, or opening a file (either kind) that holds one or carries class-level source edits); <strong>none</strong> —
   ship none of it (no inspectors; a snapshot's class-level source edits are not re-applied, and the
   load says so once while it restores the rest). What never varies: the runtime <em>compiler</em> and <code>compileFGCode</code>
   ship in every profile — runtime compilation is product behaviour, not a dev affordance.</p>

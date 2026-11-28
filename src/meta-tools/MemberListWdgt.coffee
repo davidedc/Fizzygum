@@ -13,8 +13,12 @@
 # own. In an inspector I paint nothing -- my bands paint their rules, and the browser paints the body
 # under all of us -- and standing anywhere else I paint that body myself (InspectorBodyAppearance):
 # one body under my bands, one shadow.
-#   My TOGGLES (LabelledToggleWdgt) show my member FILTER -- Methods, Fields, Inherited, Own props
-# only (none for a class's prototype, whose every member is its class's) -- whose one truth is my
+#   A CATEGORY'S LIST (my category: an inspector on one method category of a class, CategoryRef) lists
+# that class's METHODS filed under the category, with Inherited the superclasses' methods each of them
+# files under the same name (_filteredMemberNames); an Add… there adds a method in it (addProperty).
+#   My TOGGLES (LabelledToggleWdgt) show my member FILTER -- Methods, Fields (none in a category's
+# list), Inherited, Own props only (none for a class's prototype, whose every member is its class's)
+# -- whose one truth is my
 # showing* fields. A click on a toggle runs its action (toggleShowing*), which flips that field and
 # RE-FILTERS me (_refilterMembers): my member list is rebuilt from the filter as it stands,
 # every other child of mine stays the same widget, and every toggle is shown its field. Adding,
@@ -43,6 +47,13 @@ class MemberListWdgt extends Widget
   # information flow (a dataflow consumer, a dispatch receiver) or a tracked reference edge, and
   # reading one as the other is the hazard this name exists to remove
   inspectedObject: undefined
+  # the METHOD CATEGORY I list, a category's name as my subject's class's record keeps it
+  # (Class.categories), or undefined to list every member: a CATEGORY's list, on a class's prototype
+  # (InspectorWdgt._newCategoryMemberList), lists only the methods of that category (_filteredMemberNames),
+  # has no Fields toggle (fields stand in no category) and adds a METHOD there (addProperty). A
+  # configuration given as I am built (opts.category), an own field only then, never written after, so a
+  # copy and a save carry it
+  category: undefined
   # my member list (a ListWdgt in member mode), built again at every re-filter
   list: undefined
   # my band saying my list cuts an indexed subject's items, built only when it does
@@ -53,8 +64,8 @@ class MemberListWdgt extends Widget
   verbsBand: undefined
 
   # my filter's TOGGLES (LabelledToggleWdgt), each ON exactly while the showing* field it stands for
-  # is true (_reflectFiltersOnToggles). A class's prototype gets no own-props toggle, so that field
-  # stays undefined there.
+  # is true (_reflectFiltersOnToggles). A class's prototype gets no own-props toggle, and a category's
+  # list no fields toggle, so that field stays undefined there.
   showMethodsToggle: undefined
   showFieldsToggle: undefined
   showInheritedToggle: undefined
@@ -98,11 +109,13 @@ class MemberListWdgt extends Widget
 
   #: initialization
 
-  # The subject is my identity, my one positional parameter. My own division box takes my
-  # inspector's slack: its most size is large, while my least and desired sizes are my bands' and my
+  # The subject is my identity, my one positional parameter; opts.category, the method category I list
+  # (my field says what it is), my one configuration, assigned only when given. My own division box takes
+  # my inspector's slack: its most size is large, while my least and desired sizes are my bands' and my
   # list's, which the stack derives.
-  constructor: (@inspectedObject) ->
+  constructor: (@inspectedObject, opts = {}) ->
     super()
+    @category = opts.category  if opts.category?
     @appearance = new InspectorBodyAppearance @
     @setMinAndMaxBoundsAndSpreadability (new Point 1, 1), (new Point 1, 1), DivisionStackLayoutSpec.SPREADABILITY_SPACERS
     @_buildAndConnectChildren()
@@ -132,9 +145,14 @@ class MemberListWdgt extends Widget
     # toggleBandInset at each end of their band (after its spring at the right end); the state each
     # shows is set from my filter once they all exist (_reflectFiltersOnToggles, below)
     @showMethodsToggle = new LabelledToggleWdgt target: @, action: "toggleShowingMethods", face: "Methods"
-    @showFieldsToggle = new LabelledToggleWdgt target: @, action: "toggleShowingFields", face: "Fields"
+    toggles = [theme.toggleBandInset, @showMethodsToggle]
+    # a category's list gets no fields toggle: a category groups methods, and no field stands in one
+    # (decision D8), so a toggle there could only change nothing
+    unless @category?
+      @showFieldsToggle = new LabelledToggleWdgt target: @, action: "toggleShowingFields", face: "Fields"
+      toggles.push theme.toggleBandGap, @showFieldsToggle
     @showInheritedToggle = new LabelledToggleWdgt target: @, action: "toggleShowingInherited", face: "Inherited"
-    toggles = [theme.toggleBandInset, @showMethodsToggle, theme.toggleBandGap, @showFieldsToggle, theme.toggleBandGap, @showInheritedToggle]
+    toggles.push theme.toggleBandGap, @showInheritedToggle
     # a class's prototype gets no own-props toggle: every member it lists is its class's
     unless isAClassPrototype @inspectedObject
       @showOwnPropsOnlyToggle = new LabelledToggleWdgt target: @, action: "toggleShowingOwnPropsOnly", face: "Own props only"
@@ -309,7 +327,7 @@ class MemberListWdgt extends Widget
   # its field cannot disagree; a toggle taken out of me still stands for my field and follows it.
   _reflectFiltersOnToggles: ->
     @showMethodsToggle.setOn @showingMethods
-    @showFieldsToggle.setOn @showingFields
+    @showFieldsToggle?.setOn @showingFields
     @showInheritedToggle.setOn @showingInherited
     @showOwnPropsOnlyToggle?.setOn @showingOwnPropsOnly
 
@@ -342,6 +360,9 @@ class MemberListWdgt extends Widget
   # The names of the members my filter lets through, in the order my list shows them. It starts
   # from every enumerable property of my subject and of its whole prototype chain (a Fizzygum
   # class's members are enumerable, its methods included) and keeps:
+  #   a category   in a category's list (my category), only the METHODS that stand in it, each as the
+  #                class that holds it files it (categoryOfMember): with inherited, a superclass's method
+  #                is listed where its own class files it under the same name
   #   methods      only while showingMethods
   #   fields       only while showingFields
   #   inherited    while showingInherited; otherwise only the members my subject's own class
@@ -352,6 +373,10 @@ class MemberListWdgt extends Widget
   _filteredMemberNames: ->
     {items, named} = @_subjectsItemsAndNames()
     attribs = (property for property in named when property)
+
+    if @category?
+      attribs = attribs.filter (prop) =>
+        Utils.isFunction(@inspectedObject[prop]) and MemberListWdgt.categoryOfMember(@inspectedObject, prop) is @category
 
     if !@showingMethods
       attribs = attribs.filter (prop) => !Utils.isFunction @inspectedObject[prop]
@@ -377,6 +402,19 @@ class MemberListWdgt extends Widget
     items = items.filter((i) => !Utils.isFunction @inspectedObject[i]) if !@showingMethods
     items = items.filter((i) => Utils.isFunction @inspectedObject[i]) if !@showingFields
     items.concat attribs
+
+  # THE CATEGORY THE MEMBER `name` OF `holder` STANDS IN, as the class that HOLDS it files it: the first
+  # link of `holder`'s prototype chain that owns the name -- a class's prototype for its own member, a
+  # superclass's for one it inherits -- and that link's class's record (Class.categoryOf: "" for none,
+  # and for a link that is no class's prototype). So an inherited method is filed where its own class
+  # files it, and a method a class writes over its superclass's is filed where that class files it. The
+  # ONE statement of the rule: a category's list filters by it (_filteredMemberNames, `holder` my
+  # subject), and the door on a member chooses the category it names, so the member stands in the list
+  # that opens (ObjectListWdgt.chooseTheCategoryOfMember).
+  @categoryOfMember: (holder, name) ->
+    link = holder
+    link = Object.getPrototypeOf link  until !link? or Object::hasOwnProperty.call link, name
+    link?.constructor?.class?.categoryOf(name) ? ""
 
   #: listing
 
@@ -526,10 +564,14 @@ class MemberListWdgt extends Widget
   # (_refusesAsAnAnsweredName) -- an add never overwrites a member nor stands over one my subject
   # inherits, so I say so, as a duplicate and a rename do. My subject's own version of an inherited
   # member is made by choosing that member and pressing Save.
+  #   In a CATEGORY's list (my category) the member added is a METHOD in that category
+  # (ClassMemberRef.addMethodIn: a stub, `->`), so it stands in the list it was added in, which lists that
+  # category's methods only; anywhere else the member added holds nothing (MemberRef.add).
   addProperty: (prop) ->
     return unless prop? and (MemberRef.canEdit @inspectedObject)
     return if @_refusesAsANewMemberName(prop) or @_refusesAsAnAnsweredName(prop, "a new member")
-    return unless MemberRef.of(@inspectedObject, prop).add()
+    member = MemberRef.of @inspectedObject, prop
+    return unless (if @category? then member.addMethodIn @category else member.add())
     @_refilterMembers()
     InspectorBrowserWdgt.showChoice @, undefined
 

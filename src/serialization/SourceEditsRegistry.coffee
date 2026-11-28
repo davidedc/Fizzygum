@@ -17,7 +17,8 @@
 #     embeds it and REPLAYS it against the destination prototypes BEFORE deserialization, so
 #     restored shells (Object.create(prototype)) already see the edited methods. A class's own
 #     comment and its category list are class records too (Class.setClassComment, setCategories),
-#     replayed in the same order; a registry holds one only from a file, as no gesture records either.
+#     replayed in the same order: a class's comment recorded by a person's Save of it
+#     (ClassCommentRef.save), a category list held only from a file, as no gesture records one.
 # In the class scope, an ADD is an edit whose source is "undefined", and a RENAME is two records: an
 # edit under the new name, then a removal of the old. A class's member sources are its CURRENT ones
 # and its prototype follows from them (Class.coffee, "live member editing"), so replaying the
@@ -75,6 +76,17 @@ class SourceEditsRegistry
       className: classPrototype.constructor?.name
       propertyName: propertyName
       deleted: true
+    return
+
+  # record a class's COMMENT replaced whole (from a person's Save of it, ClassCommentRef.save, once the
+  # meta-object took it: Class.setClassComment; the prototype names the class, as above): its text, ""
+  # for none.
+  recordClassComment: (classPrototype, text) ->
+    return unless classPrototype? and typeof text is "string"
+    @records.push
+      scope: "class"
+      className: classPrototype.constructor?.name
+      classComment: text
     return
 
   # the plain-JSON records embedded in a world snapshot (copies, so a later live edit can't mutate

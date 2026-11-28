@@ -335,13 +335,19 @@ Full signatures + behaviour are the **doc-comments in `MacroToolkit.coffee`**; u
   asserted through `assertValuesEqual`. All `…_InputEvents`.
 - **L3 verbs** (generators, `…_InputEvents_Macro`): `takeScreenshot`, `clickMenuItemOfWidget`, `clickMenuItemOfWindow
   win, item` (its twin for a window, whose content answers a press on it: a right-click on its title, the hierarchy
-  menu's row standing for the window, then its own row), `bringUpInspector`,
+  menu's row standing for the window, then its own row), `bringUpInspector`, `bringUpCodeBrowser widget` (its
+  twin: the widget's menu's "Dev", then the Dev tools menu's "Code browser", each row brought into view and each press
+  verified — a browser on the PACKAGES, whatever widget the menu opened on; the desktop's own menu has no "Dev" row),
   `bringUpInspectorAndSelectListItem`, `bringInViewAndClickOnListItemFromTopInspector`,
   `bringListItemInView` (a list's named row brought in view WHOLE: the bar's thumb for reach, then one wheel for
   precision only if the row does not show whole, then `assertListItemInView` — a fault, never a retry),
   `bringInViewAndClickOnListItem` (that, then the click, on a list you NAME — a test holding two member lists passes
   the one it means; the top-inspector verb is this one applied to `topInspectorList()`, the `list` of the
   `topMemberList()` locator: the inspector entry below has both locators),
+  `chooseRowOfColumn column, label` (a row of a browser's column chosen wherever the column stands: the column
+  brought into view, `bringColumnIntoView`, then its view's list's row by label, `bringInViewAndClickOnListItem` — one
+  verb for every level of the code browser, a package, a class, a category, a member; NO LIST IN COLUMN where no list
+  stands in the column's view, a press never placed elsewhere),
   `clickViewToggle inspector, face` (the inspector's chooser toggle that shows `face`, found by what it shows and
   answers, never through `viewToggles`/`shownViewTitle`, clicked and verified; NO VIEW TOGGLE, naming the faces
   shown, where none shows it), `clickListVerb listView, verb` and `answerListVerbPrompt listView, verb, typed,
@@ -437,11 +443,14 @@ Full signatures + behaviour are the **doc-comments in `MacroToolkit.coffee`**; u
   `StringWdgt` face centred in its box and cropped on `setText`) — but for an editable-label or flat-centred-label button use `MenuItemWdgt` (its `TextWdgt` label re-measures
   on `setText`); see `macroBareButtonFloatDragsWithoutTriggering` / `macroEditButtonLabelText`.
 - **One inspector tool — a BROWSER of inspectors, in a window by default, and a widget like any other with none:** "Dev →
-  Inspect" (`inspect` → `Widget.spawnInspector`, the one door; `spawnInspector subject, member: name` opens it with that
-  member chosen as a click on its row chooses it, its row scrolled whole into view and Inherited turned on where only that
-  hid it — `InspectorBrowserWdgt.chooseMember` — which is what an edit mark and an "Edit code" row open; `beside: widget`
-  lands the window beside the one holding that widget instead of by the hand, "Open in a new inspector" below) opens a
-  window at
+  Inspect" (`inspect` → `Widget.spawnInspector`, the door on a subject; `spawnInspector subject, member: name` opens it
+  with that member chosen as a click on its row chooses it, its row scrolled whole into view and Inherited turned on where
+  only that hid it — `InspectorBrowserWdgt.chooseMember`; on a class's prototype the member's CATEGORY is chosen first in
+  the class's categories list, a method's own, "all" for a method in none and for a field, then the member in the list
+  that opens — which is what an edit mark and an "Edit code" row open; `beside: widget` lands the window beside the one
+  holding that widget instead of by the hand, "Open in a new inspector" below), and "Dev → Code browser"
+  (`MenusHelper.openCodeBrowser`, the CODE BROWSER: the same browser on the PACKAGES, `PackagesRef`, whatever widget the
+  menu opened on, titled "Inspector — Packages") each open a window at
   `InspectorBrowserWdgt.defaultExtent()`, `(new Point 1000, 808).min world.extent()` — in the test world 1000 × 808, its
   browser 998 × 719 — whose content is an `InspectorBrowserWdgt` (a `ClippingWdgt`), titled by its first inspector
   ("Inspector — analog clock"). Its cells, top to bottom: the TRAIL `browser.trail` (a `BandWdgt`, 52 tall); the
@@ -454,19 +463,31 @@ Full signatures + behaviour are the **doc-comments in `MacroToolkit.coffee`**; u
   `browser.viewport`, still the browser's child, collapsed, `isInCollapsedSubtree()`; no divider, so no tab on the body),
   and the body stands right under the trail down to the browser's foot; once a column stands the strip shows again, at
   the height it had. `browser.inspectors()` is its SEQUENCE: the set's columns left to right (a divider, `InspectorDividerWdgt`,
-  between two), then the body while it shows a member; while none is chosen the body is an EMPTY one ("(nothing
+  between two), then the body while it shows a member (or a class's comment); while none is chosen the body is an EMPTY one ("(nothing
   chosen)", an inspector on no subject), no step of the sequence. Each step has its `inspectedObject`,
   a `header` (`headerTitle`, and a `classButton`, a plain `SimpleButtonWdgt` whose face is the name of the class its
   subject is made by), a `chooser` band when its
   subject offers more than one VIEW (`viewToggles`, one `LabelledToggleWdgt` per view, the shown one ON: a widget
-  offers Members and Children, a class's prototype Members, Instances where instances register, and Subclasses), and
-  ONE `view`. The first view is always the **member list** (`MemberListWdgt`: `.list`, the four `show…Toggle`s,
+  offers Members and Children; a class's prototype Categories, Comment, Instances where instances register, and
+  Subclasses — Comment a CHOICE, not a view: its press shows the class's comment in the BODY, `ClassCommentRef`, the
+  columns after the class's going and Categories staying lit, and it is lit exactly while the body shows that comment;
+  a value of the code browser offers one view and stands no chooser and no class button: the packages their list, a
+  package its classes, a category its members), and ONE `view`. An OBJECT's first view is its **member list**
+  (`MemberListWdgt`: `.list`, the four `show…Toggle`s,
   `cutNoticeBand`, and `verbsBand`, its BAND OF VERBS, a `ListVerbsBandWdgt` of drawn icon buttons — add, duplicate,
   rename, remove, always in that order, each button's words its tooltip, `toolTipMessage` ("Add…", "Duplicate…",
   "Rename…", "Remove") — built only while its subject's members are edited, `MemberRef.canEdit`: a value's list has
-  none), so `inspectors()[0].view` read right after the build is a member list; on a
+  none), so `inspectors()[0].view` read right after a build on an object is a member list; on a
   subject with a chooser it stands 48 px lower (header 44, chooser 48, then its toggles 48, its list 120, its band of
-  verbs 52 in the strip's 312: two whole member rows). **Reach a verb by the toolkit, never by a field or a place**:
+  verbs 52 in the strip's 312: two whole member rows). A CLASS'S PROTOTYPE's first view is its **categories list** (an
+  `ObjectListWdgt` of `CategoryRef`s: "all" first, unchosen, then each category the class names, as its
+  `categories()` gives them), so `inspectors()[0].view` right after a build on a class's prototype is that list, never a
+  member list; a class that names NO category lists "all" alone, chosen as the list opens (the browser's choice, made
+  at each opening: its build, a re-read by the lit toggle, the class chosen again; never after a departure, nor in a
+  copy or a restore until a press reads it), so its member list stands in the SECOND column, `inspectors()[1].view`.
+  The class's members are a CATEGORY's member list, in the column after the class's (`MemberListWdgt` with `category`: under "all" every member, as an object's list lists them; under a named category
+  only the METHODS each one's own class files there, its toggles Methods and Inherited, no Fields, its "Add…" adding a
+  method stub `->` in that category). **Reach a verb by the toolkit, never by a field or a place**:
   `@listVerbButtonOf memberList, verb` is the LOCATOR (the band's button that performs `verb`, found by what it answers,
   `ListVerbsBandWdgt.buttonFor`; undefined where the list offers no such verb — absence is a fact a test asserts), its
   `isEnabled` the verb's state (`MemberListWdgt.verbApplies`: add always; duplicate, rename and remove while a member
@@ -480,13 +501,18 @@ Full signatures + behaviour are the **doc-comments in `MacroToolkit.coffee`**; u
   `answerListVerbPrompt_InputEvents_Macro memberList, verb, typed, options = {}` presses one and answers the prompt it
   opens (Add…, Duplicate…, Rename…): `typed` after the name the prompt holds, or, with `replacing: true`, in place of
   it (all of it selected first), then its OK; NO PROMPT where the press opens none. A press on another toggle (`clickViewToggle_InputEvents_Macro inspector, face`) shows that view in the same inspector (an `ObjectListWdgt`
-  for Children, Instances, Subclasses: rows of objects, a press on one opens THAT object in the column after it, on
-  the view of the same title when the object offers one that lists something: a walk keeps its view), a press on
-  the lit toggle has the view read its list again, and either closes what followed it. A CHILDREN list in DEVELOPER mode
+  for Children, Instances, Subclasses, a class's Categories: rows of objects, a press on one opens THAT object in the
+  column after it, on the view of the same title when the object offers one that lists something: a walk keeps its
+  view), a press on the lit toggle has the view read its list again, and either closes what followed it. The code
+  browser's lists are object lists too — the packages, a package's classes, a class's categories, each row its value
+  as DATA ("core", "Point", "arithmetic", "all"), stating no relation, so no walk keeps a view there (a class chosen
+  among a package's classes opens on its Categories); a package not loaded yet loads on its choice, nothing following
+  it until the part is in (only on a lazy tree: on the harness page every part is eager, so the choice is
+  immediate). A CHILDREN list in DEVELOPER mode
   (every harness world's: `finishWorldSetup`) ends in a band of verbs too, `verbsBand`, the widget menu's own two,
   duplicate then remove (`ObjectListWdgt.verbsOffered`), their words "Duplicate" and "Remove" (no "…": neither asks
-  anything), reached by the same locators and verbs as a member list's; in user mode, and on an Instances or a
-  Subclasses list, there is none. Both act on the child the chosen row stands for, enabled only where the widget menu acts on that child as itself
+  anything), reached by the same locators and verbs as a member list's; in user mode, and on an Instances, a
+  Subclasses or a code browser's list, there is none. Both act on the child the chosen row stands for, enabled only where the widget menu acts on that child as itself
   (`ObjectListWdgt.verbApplies`, through `Widget.developerMenuReachesMe`), so never on a window's part (its Delete closes
   the window in its place, `Widget.windowClosedInMyPlace`, and a window holds no place for a copy); Duplicate only on a
   child that refuses no copy (`refusesDuplication`: the bin's opener) whose parent has a place for one beside it
@@ -503,12 +529,15 @@ Full signatures + behaviour are the **doc-comments in `MacroToolkit.coffee`**; u
   `.memberRef`, the code area `.tempPromptEntryField`, its `.textWidget`, `.saveButton`; an editor's inspector offers
   one view and stands no chooser, and its header no class button); a double-click on a row whose value has members to
   show -- an object, or a Fizzygum class (a function
-  carrying the class marker, a `constructor` row's) -- (`inspectMemberValue`) puts one on the value, a column, while a
-  plain method's row keeps its editor; the class button puts one on the class it names (its prototype), a column, each
-  a member list.
+  carrying the class marker, a `constructor` row's) -- (`inspectMemberValue`) puts one on the value, a column on the
+  value's member list, while a plain method's row keeps its editor; the class button puts one on the class it names
+  (its prototype), a column on its categories.
   Nothing widens the window: every column stands at its NATURAL width (what its cells desire: a widget's member list
-  365, its band of filter toggles, least 364; a class prototype's column 286, its chooser band, least 285, its own list
-  246; the band of verbs, four 44 × 36 buttons 8 apart, 225, least 224, is never the widest)
+  365, its band of filter toggles, least 364; a widget class's column 383, its chooser band of four, least 382, a
+  non-widget class's 296, no Instances, least 295; a category's column, its member list on the class, 246 under "all"
+  (its toggles band, Fields among it) and 225 under a named category (no Fields: its band of verbs, four 44 × 36
+  buttons 8 apart, 225, least 224, the widest there and nowhere else); a list of VALUES, the packages or a package's
+  classes, `theme.inspectorValueListWidth`, 236, whatever its labels, a longer one cut off with "…")
   until a drag on the divider at its right, or on the split button joined to it, STATES its width;
   the set's last column takes the spare room, and a set wider than its viewport SCROLLS — never squeezes a column —,
   its scroll resting on a column's left edge (a sideways wheel notch moves one column; a stroke rests at its end). A
@@ -524,14 +553,17 @@ Full signatures + behaviour are the **doc-comments in `MacroToolkit.coffee`**; u
   step (`action` `"revealTrailLevel"`, `argumentToAction1` the step's index, `faceWidget.text` its words), a drawn
   chevron (`MenuRowIndicatorWdgt`) between two: each step named as the step before it names the choice made in it
   ("Class RectangleWdgt", "Child Rectangle 2", "Instance Rectangle"), else by its own subject's name ("Rectangle",
-  "color", "RectangleWdgt"); a press on a step brings the column it was chosen in whole into view and the row chosen
-  there into its list's view. **"Open in a new inspector"**: each thing a press adds a column for names what it opens
+  "color", "RectangleWdgt"; a value of the code browser by its name as DATA, never re-cased: "core › Point ›
+  arithmetic › add", a class's comment "Comment"); a first step on the PACKAGES names no level (nobody chose it), so
+  a code browser's trail stands EMPTY at its open; a press on a step brings the column it was chosen in whole into
+  view and the row chosen there into its list's view. **"Open in a new inspector"**: each thing a press adds a column for names what it opens
   apart, `thing.toOpenInANewInspector()` (`{subject, member, name}`, or undefined; asked of the button's TARGET: the
   list for its row, the inspector for its class button, the browser for a trail step) — a row of an object list its
   object; a member row its member's VALUE when that is worth a list of its own (what a double click adds as a column,
   `MemberListWdgt._valueWithMembersToShow`), else the MEMBER as the door on a member opens it (its holder, the member
-  chosen in it); the class button its class; a trail step its subject (the body's step the member it shows, in its
-  holder). Three ways open it in a browser of its OWN and leave the original EXACTLY as it was: in USER mode a
+  chosen in it, through its category on a class's prototype); the class button its class; a trail step its subject
+  (the body's step the member it shows, in its holder; a class's comment's step that comment alone, a browser whose
+  one step is its body). Three ways open it in a browser of its OWN and leave the original EXACTLY as it was: in USER mode a
   right-click on it (a hold under a finger) builds a one-row menu of its own, `target` the thing, `title` the words it
   shows (a row's label, a button's face) AS WRITTEN, data and never re-cased (`titleKind: "value"`: the menu over a member
   row named `color` shows "color", not "COLOR"), its row "Open in a new inspector"; in DEVELOPER mode that row LEADS the
@@ -576,8 +608,14 @@ Full signatures + behaviour are the **doc-comments in `MacroToolkit.coffee`**; u
   undefined) — with
   `@topMemberEditor()` that of `topMemberList()`. The `*FromTopInspector*` verbs ride them: `topInspectorList()` is
   `topMemberList()`'s `list`, and the three code-pane verbs act on `topMemberEditor()`, throwing NO MEMBER EDITOR when
-  no member is chosen (NO SAVE BUTTON for a member no Save edits). A test holding a list of its own (a copied window's,
-  the second of two) hands THAT list to `memberEditorFedBy`. A column's `parent` is its set, the set's its
+  no member is chosen (NO SAVE BUTTON for a member no Save edits). ⚠ A class's categories list is never a member list
+  (it answers `chooseRow`), so on a class that NAMES categories no member list stands in its browser until a category
+  is chosen: until then `topMemberList()` answers ANOTHER window's list, or none, and the `*FromTopInspector*` verbs act
+  there or throw NO MEMBER EDITOR — choose the category first (`chooseRowOfColumn_InputEvents_Macro classColumn,
+  "all"`); a class naming none opens with its lone "all" chosen, its member list already beside it.
+  `memberEditorFedBy` reads a category's list as any (its subject is the class's prototype, the holder the editor
+  names). A test holding a list of its own (a copied window's, the second of two) hands THAT list to
+  `memberEditorFedBy`. A column's `parent` is its set, the set's its
   viewport, the viewport's its browser, and the body's `parent` is the browser itself, the browser's the window: find
   the window by `enclosingFrame()`, never a `.parent` chain, and move the WINDOW, never an inspector (a cell of a
   division). A part picked out of its
@@ -609,7 +647,14 @@ Full signatures + behaviour are the **doc-comments in `MacroToolkit.coffee`**; u
   never typed into, and so is `constructor`'s code; a value shows as CODE wherever it has a code form
   (`Utils.printedFormOf`: `Color.create 80, 80, 80`, `new Point 12, 68.5`, a string escaped, a class by its name), a
   widget by its printed name, still editable, and a Save of a value reads back what it stored (MACRO-PATTERNS.md, "A
-  member editor shows a value as CODE"); the list HIDES inherited members by
+  member editor shows a value as CODE"); where the text IS a class's recorded source (a method a class's prototype
+  holds, on a class or inherited by an object; a class's field shown by its record) the member's COMMENT stands above
+  it, `Class.withLeadingComment comment, source` (`MemberRef.shownText`), so expect those lines first in
+  `textWidget.text`; a Save splits the two (`Class.splitLeadingComment`), hands the comment only when it changed, and
+  places a compile error on the line as TYPED, comment lines counted; an object's own field shows its value and no
+  comment. A class's COMMENT in the body (its Comment toggle) is edited the same way, and its Save refuses a line that
+  is neither blank nor `#`, beside the hand ("Cannot save this as a comment (line N): …"), keeps nothing then, and is
+  recorded otherwise (`SourceEditsRegistry.recordClassComment`). The list HIDES inherited members by
   default (toggle `showInheritedToggle`, and scroll the list to a row by name since e.g. `alpha` sorts below the first
   rows); members are edited by the list's band of verbs (add, duplicate, rename, remove: "Add…"/"Duplicate…"/"Rename…"
   /"Remove", its buttons' tooltips) and the editor's "Save" (`save` → `MemberRef.save`: an object's member through

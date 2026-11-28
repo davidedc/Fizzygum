@@ -485,9 +485,13 @@ assertion a recapture after a regression silently stores two different hashes an
   `constructor`, whose editor is read-only), find its editor (`@memberEditorFedBy memberList`), type code over the shown source
   and select it. The editor of a CLASS's member offers NO run row (`MemberEditorWdgt.codeReceiver`: it holds no instance): the
   header's class button (`browser.inspectors()[0].classButton`) puts an inspector on the class's prototype beside the list,
-  a second column in the same window, the member's editor gone (the body empty again), and a member chosen there opens a
-  third inspector of the sequence, the browser's body below the two lists; nothing scrolls (the set 365 + 12 + 286 = 663 in
-  its 998 viewport: the string's member list, then the class prototype's column, its chooser band's width). A long line of a member's source can run past what its pane shows (the pane does not wrap it), putting
+  a second column in the same window, on the class's CATEGORIES, the member's editor gone (the body empty again); the
+  member is reached through its category, as a person reaches it (`chooseRowOfColumn_InputEvents_Macro classColumn,
+  "selecting"`, the category StringWdgt files `selectAll` under: read `StringWdgt.class.categoryOf "selectAll"` as the
+  fixture's premise), a third column, the category's member list, and the member chosen there opens the browser's body
+  below the three lists, its text the member's comment above its code; nothing scrolls (the set 365 + 12 + 383 + 12 + 225
+  = 997 in its 998 viewport: the string's member list, the class's column at its chooser band's width, the named
+  category's list at its band of verbs' width — no Fields toggle there —, the last column taking the 1 px left). A long line of a member's source can run past what its pane shows (the pane does not wrap it), putting
   the text's CENTRE where no source shows, so press where the text shows (`@clickOnTextSlot_InputEvents text, text.text.length, "right
   button"`: the end of its last line), never `openMenuOf` the text.
 - **Add an indented paragraph to a document via its layout menu** (`macroSimpleDocumentCanAddIndentedParagraph`): a
@@ -1724,22 +1728,25 @@ assertion a recapture after a regression silently stores two different hashes an
   aims): the list, the set's one column, stays where it stands, since the first click's choice shows in the body below it, so both
   clicks meet the row: still one column and the body, on that method, its editor's text the source. No new verb.
 - **The set SCROLLS and stops on a column; nothing widens** (`macroInspectorColumnsScrollAndStopOnAColumn`, one shot): in a
-  window the test states 900 wide at the default height (the default 1000 leaves a 998 viewport, which holds the drill's three
-  columns whole) a drill (a member, whose editor stands in the body below the set, no column; the first column's class button; the
-  second column's class button) adds a THIRD column, the member list of the class's superclass; the window keeps its 900 × 808 at
+  window the test states 900 wide at the default height (its set's viewport 898, which the drill's three columns pass) a
+  drill (a member, whose editor stands in the body below the set, no column; the first column's class button; the
+  second column's class button) adds a THIRD column, the column of the class's superclass; the window keeps its 900 × 808 at
   every choice, and the new column stands WHOLE in the set's viewport, the set scrolled the least way to a rest point
-  (`InspectorRowViewportWdgt.revealColumn`). Hold every number to a WRITTEN value with its arithmetic, from the cells' own
-  widths (the rectangle's member list 365, its band of filter toggles; each class prototype's column 286, its chooser band):
-  365 + 12 + 286 + 12 + 286 = 961 against an 898 viewport overflows by 63, the set is widened so its scroll's end is the
-  first column edge at or past 63 (377), and the reveal rests there; the lit Members toggle of the second column removes what
+  (`InspectorRowViewportWdgt.revealColumn`). Each class column opens on its CATEGORIES (an object list, "all" first, the
+  Categories toggle lit, nothing chosen: RectangleWdgt and Widget each name categories, so nothing follows the third).
+  Hold every number to a WRITTEN value with its arithmetic, from the cells' own
+  widths (the rectangle's member list 365, its band of filter toggles; each widget class's column 383, its chooser band):
+  365 + 12 + 383 + 12 + 383 = 1155 against an 898 viewport overflows by 257, the set is widened so its scroll's end is the
+  first column edge at or past 257 (377), and the reveal rests there; the lit Categories toggle of the second column removes what
   follows it, and the set HOLDS the offset it found (`row._heldScrollOffset`: the set at least 377 + 898 = 1275 wide, its last
-  column lying across the rest, so the clamp has nothing to slide, though 663 fits — and only while the viewport keeps the
+  column lying across the rest, so the clamp has nothing to slide, though 760 fits — and only while the viewport keeps the
   width it had then, `row._heldAtViewWidth`); the set's next scroll lets go of it (a stroke where it comes to rest), and the
   clamp closes the gap, the offset 0. Then a browser with no window 450 wide on the plane of a
-  plain viewport that has room to scroll: three lists (left edges 0, 377, 675; the scroll's end 675), sideways wheels of 200 px aimed at a COLUMN's list ROW
-  (the first widget that takes the scroll; never aimed at the set's viewport; 200 because a finger's swipe stays inside the
-  list it starts on, a class column's list shows 262 px, and a longer wheel arrives as two shorter swipes, each resting back
-  on the rest point it left) move ONE rest point each whatever their size — a
+  plain viewport that has room to scroll: three lists (left edges 0, 377, 772; the scroll's end 772), sideways wheels of 200 px aimed at a COLUMN's list ROW
+  (the first widget that takes the scroll; never aimed at the set's viewport; 200 because it is no column's width and no
+  rest point's distance, and a finger's swipe stays inside the list it starts on — a class's categories list shows 359 px,
+  the rectangle's member list 341 —, so it arrives whole; a 200 px swipe from 772 leaves 572, 195 from 377 and 200 from
+  772) move ONE rest point each whatever their size — a
   notch under a mouse, a swipe that rests on the nearest rest point at its end under a finger —, a removal leaves the offset on
   the new end, and at the end a wheel toward it passes on to the PANE OUTSIDE (it moves by the wheel's travel; the set and the
   browser's extent do not). A plain wheel, not the toolkit's column verb, so a plant that scrolls by pixels or rests nowhere
@@ -1772,22 +1779,27 @@ assertion a recapture after a regression silently stores two different hashes an
   scrolls that list and not the set (the direction latch); its stroke on a column's header title scrolls the set; a
   mouse's sideways drag on a row scrolls the set as a finger's does; a mouse's drag on a header title moves the WINDOW
   and lifts no column (the set's viewport holds the tool's own columns, never loose content); a tap chooses, and the
-  choice brings its column whole into view. Hold each rest to its arithmetic from the lefts (0, 377, 675) and the
-  stroke's travel. No new verb.
+  choice brings its column whole into view (here a tap on a class's CATEGORY row, whose member list then stands as the
+  column after it: a member shown in the body with the offset held is `macroInspectorBodyStandsBelowItsLists`'s, and the
+  offset held after a choice of no subject `macroInspectorColumnsScrollAndStopOnAColumn`'s). Hold each rest to its arithmetic from the lefts (0, 377, 772: the
+  rectangle's member list 365, then two class columns on their categories, 383 each) and the stroke's travel. No new
+  verb.
 - **The same drill in every holder** (`macroInspectorBehavesTheSameInEveryHolder`, assertion-only, both pointers): one
   drill (a member, its editor in the body below the set; the first column's class button; the second column's class button: three
   columns) in a window on the desktop, a window
   dwell-dropped into a Docs document, the browser standing with no window, a window dwell-dropped into a plain panel,
   and a window docked on another window's band (found by `dockSideAt`); in each, nothing resizes the holder, no column
-  is narrower than its natural width, and the new column stands whole in view at the same offset (the columns 365, 286
-  and 286, lefts 0, 377, 675: for any viewport 663 to 960 wide the 961 of content passes it by at most 298, so the
-  reveal rests at 377; the drill throws a fixture error outside that range rather than assert a different case). On
-  the desktop the window and the browser with none stand at an extent the test states, 900 × 808 (the default 1000
-  holds all three columns, and the reveal would have nothing to do); a window a holder holds opens at a stated
-  780 × 600, which fits a document's 784 column and stands every cell of its browser at its desired height. No new verb.
+  is narrower than its natural width, and the new column stands whole in view at the same offset (the columns 365, 383
+  and 383 — the rectangle's member list, then two class columns on their categories —, lefts 0, 377, 772: for any
+  viewport 778 to 1154 wide the 1155 of content passes it by at most 377, so the reveal rests at 377; the drill throws
+  a fixture error outside its stated range rather than assert a different case). On the desktop the window and the
+  browser with none stand at an extent the test states, 900 × 808; a window a holder holds opens at a stated 780 × 600
+  (its set's viewport 778, the range's floor), which fits a document's 784 column and stands every cell of its browser
+  at its desired height. No new verb.
 - **A divider sizes ONE column, by mouse and by finger, at the set's start, middle and far end**
-  (`macroInspectorDividerSizesOneColumn`, three shots): a set holding two member lists (the first column's class button pressed:
-  a member's editor stands in the browser's body, below the set, never a column) has a divider between them
+  (`macroInspectorDividerSizesOneColumn`, three shots): a set holding two list columns (the first column's class button pressed:
+  the rectangle's member list, then the class's column on its categories; a member's editor stands in the browser's body,
+  below the set, never a column) has a divider between them
   (`InspectorDividerWdgt`, a kind of `StackElementsSizeAdjustingWdgt`) and, first in the SECOND header only, a
   `SplitGripWdgt`: a TAB joined to the divider, `theme.splitButtonWidth` (32) wide and a chrome target's side
   (`theme.minimumTargetSize`, 44) tall, so the divider (12) and the tab make ONE flat grey piece a target's side across at the
@@ -1804,14 +1816,16 @@ assertion a recapture after a regression silently stores two different hashes an
   list's natural 365, the divider 12, the viewport 998: the second list, the last column, 998 - 365 - 12 = 621). "Nothing else" = the divider 12, the window's bounds, the
   cells by class, the same widgets, `world.hand.isThisPointerFloatDraggingSomething()` false — read the baseline BEFORE the first
   drag. The stated width is the column's OWN: a member chosen in the list (shown in the body; the class's column goes), the same
-  member again and a filter toggle leave it, and the class button again stands the class's list beside it at that width. A drag of
+  member again and a filter toggle leave it, and the class button again stands the class's column beside it at that width. A drag of
   300 on the divider widens the list by the whole travel, the set then OVERFLOWS its viewport rather than squeeze a
-  column (its travel chosen so the set passes the viewport: 744 + 12 + 286 = 1042 past the 998), and the window keeps its
+  column (its travel chosen so the set passes the viewport: 744 + 12 + 383 = 1139 past the 998), and the window keeps its
   width. A stray split button (put after its header's title, by code: `header.add grip,
   layoutSpec: grip.divisionBox()`) moves no column. Then a 450-wide window with three lists (the class button twice; lefts 0, 377,
-  675): a drag in the middle, read MID-STROKE (the set's offset where the press found it: the divider KEEPS the press, so the
+  772): a drag in the middle, read MID-STROKE (the set's offset where the press found it: the divider KEEPS the press, so the
   viewport the set scrolls in does not scroll under it — a short drag that scrolled the set looks normal once it ends, since the set
-  rests on a column at the release), and at the FAR END (scrolled to the end, where only the second divider's tab shows) a
+  rests on a column at the release; and a mid-stroke read only tells while the pointer stays INSIDE the viewport, since a
+  viewport's stroke scrolls only while the pointer is in it: derive each travel so the press point plus the travel ends
+  inside the view, as the second divider's 30 px does, ending at 439 of the 448), and at the FAR END (scrolled to the end, where only the second divider's tab shows) a
   narrowing drag on the tab, the column narrowing by the travel to its least and the offset stepping with the end of the scroll,
   staying a rest point — assert the column's width and that the offset is a rest point, never that it is unchanged. A plant that
   makes a control GRAB TO ITS PARENT must also take its `nonFloatDragging` away: a widget that has one is its own grab root
@@ -1829,8 +1843,9 @@ assertion a recapture after a regression silently stores two different hashes an
   splitter`, then `@moveToAndMouseDown_InputEvents (new Point splitter.center().x, tab.center().y)` and the same legs; it sizes the
   column as a drag on the tab does. Three shots: image_1 parked, image_2 resting on the divider, image_3 a held press. No new verb.
 - **A WHOLE inspector taken out of its row, and a split button out of its header** (`macroInspectorTakenOutLeavesNoStraySplitter`,
-  assertion-only): the two inspectors are two COLUMNS of the set, two member lists (the subject's, and its class's by the first
-  column's class button), a column divider between them — a member's editor stands in the browser's body, never a column. An
+  assertion-only): the two inspectors are two COLUMNS of the set, two lists (the subject's member list, and its class's
+  categories list by the first column's class button), a column divider between them — a member's editor stands in the
+  browser's body, never a column. An
   inspector's own menu is
   reached by the hierarchy menu's row standing for it — `openOwnMenuAtFractionOf_InputEvents_Macro inspector, [0.5, 0.5]` right-clicks
   (holds, under a finger) a part of its view and steps into the inspector's row — then "Pick up" and `@dropCarriedWidgetAt_InputEvents`
@@ -1889,6 +1904,10 @@ assertion a recapture after a regression silently stores two different hashes an
   take any `color` off RectangleWdgt in the `finally`); the refusal records nothing and tells no one. The way that STAYS to make an
   own version of an inherited member: press the Inherited toggle (`showInheritedToggle`), choose the member, set its editor's text and
   press Save -- the subject owns it, the class's default as it was; take it off again in the `finally`.
+  A browser on a class's prototype opens on its CATEGORIES, so reach the class's member list as a person does: "all" chosen
+  in the class's column by real input (`chooseRowOfColumn_InputEvents_Macro classColumn, "all"`), the member list then the
+  second column (a test-local `openOnAClass` macro opens the window, keeps it among what the test built before any
+  press, and answers the window, that list and the browser).
   On a class use Point's prototype, make the member through `Point.class.applyMemberEdit` (recorded nowhere, so every record read is a
   gesture's) and take every probe off in a `finally`; read records as the slice `world.sourceEditsRegistry.records` gained across the
   gesture, and count `WorldWdgt::noteCodeChanged` by wrapping it (restored in the `finally`). To compare a rename with a duplicate and a
@@ -1915,7 +1934,10 @@ assertion a recapture after a regression silently stores two different hashes an
   rename fails it, since all three answer a name prompt and a new name listed proves none of them. TWO member lists on
   one subject: a member step through one list's verb shows in the other list's verbs at once, with no choice made there
   (every step's one tail tells every member list on the holder, `MemberListWdgt.noteMembersMayHaveChanged`). The same band
-  and rule on the class's PROTOTYPE (as built, on a member the class defines, on `constructor`). The lists with NO band: a value's member list (a Point's, built by
+  and rule on the class's PROTOTYPE, in its member list (as built, on a member the class defines, on `constructor`): a
+  browser on the prototype opens on its CATEGORIES list, an object list with no band (the test's class names no marker,
+  so its one row, "all", is chosen as the list opens), and the class's member list is the view of the second
+  inspector. The lists with NO band: a class's categories list, a value's member list (a Point's, built by
   code and never shown, `verbsBand` undefined and its list its last cell), an Instances and a Subclasses list (each pressed by
   `clickViewToggle_InputEvents_Macro` and read by `@listVerbsOf`). A CHILDREN list offers exactly the widget menu's two verbs,
   duplicate and remove, in developer mode: read `world.isDevMode` in the same line, so a world in the other mode cannot pass
@@ -2000,8 +2022,12 @@ assertion a recapture after a regression silently stores two different hashes an
   made, and `delete window[eachClass.name]` in the `finally` after the instances are destroyed. Make the direct subclasses in an order
   other than their names' (zed before alpha) so "sorted by name" bites, and a subclass of a subclass so "direct only" does. Instances need
   no mounting (an instances set holds every live widget); destroy each in the `finally`. A widget class's prototype offers
-  Members|Instances|Subclasses; a class that is no widget class (no `extends`: its prototype inspected, never instantiated) offers
-  Members|Subclasses — read that chooser off a row built by code and never shown, then `fullDestroy` it. Instances read by the house rule
+  Categories|Comment|Instances|Subclasses; a class that is no widget class (no `extends`: its prototype inspected, never instantiated) offers
+  Categories|Comment|Subclasses — read that chooser off a row built by code and never shown, then `fullDestroy` it. A
+  class of the test's own names no category marker, so its categories list holds "all" alone, chosen as it opens: the
+  class's member list (its own members and `constructor`, by name) stands as the SECOND inspector until a toggle's
+  press takes it away, and a subclass the walk opens on its first view (it holds no subclass) brings a lone "all" column
+  of its own. Instances read by the house rule
   ("Class views base" … "Class views base 2"), subclasses by class name; an instance destroyed by code is gone at a press on the LIT
   toggle; a subclass's row opens its PROTOTYPE (`inspectedObject is SomeClass.prototype`, titled with its class's name); an empty list's
   placeholder row "(empty)" is pressed by the list verb and opens nothing. Toggles by `clickViewToggle_InputEvents_Macro`.
@@ -2059,7 +2085,10 @@ assertion a recapture after a regression silently stores two different hashes an
 - **The door ON a member, read as values** (`macroInspectorDoorOpensOnAMember`, one shot): `world.spawnInspector subject,
   member: name` opens the window with that member chosen as a click on its row chooses it (`InspectorBrowserWdgt.chooseMember`).
   Call it BY CODE — the claim is the door's, and no gesture calls it but through its callers (the next entry) — then find the
-  window as after "Inspect" (`memberList = @topMemberList()`, `memberList.enclosingFrame()`). Read the choice off the
+  window as after "Inspect" (`memberList = @topMemberList()`, `memberList.enclosingFrame()`). On an OBJECT (here a clock)
+  the first view is the member list itself, its chooser Members and Children, and no step stands on a class's prototype
+  or a category: say so in a line of its own, since on a class's prototype the door goes through the member's category
+  first (`macroCodeBrowserDoorOnAMemberGoesThroughItsCategory`). Read the choice off the
   list: `memberList.list.selected.labelString`, the editor below it, in the browser's body (`@memberEditorFedBy memberList`, its `memberRef.name`),
   the scroll (`memberList.list.scrollOffsetY > 0`), and "WHOLE in view" in the ROW's plane — the list's box mapped into it
   (`row.screenPointToMyPlane new Point list.left(), list.top()`), the arithmetic the list verbs aim by, since a row of a
@@ -2092,7 +2121,9 @@ assertion a recapture after a regression silently stores two different hashes an
   (`ButtonWdgt.toOpenInANewInspector`, asked of the button's target) — column 1's object row (it opens that object), column
   2's member row on a Point (a value worth a list: it opens the VALUE), column 2's member row on a number (it opens the
   MEMBER, as the door on a member opens it: its holder, the member chosen, its row selected and its editor below the list on
-  it), column 2's class button (the class's prototype), a trail level (its step's subject) and the body's trail level (the
+  it), column 2's class button (the class's prototype: the new window on its CATEGORIES, a class of the test's own naming
+  none, so its lone "all" is chosen and its member list stands beside — the one case whose chosen row is no member, while
+  no member is chosen), a trail level (its step's subject) and the body's trail level (the
   member it shows, in its holder) — opened SEVENTEEN times beside a first original: once by the developer's hierarchy menu
   (over the Point's row: its FIRST row "Open in a new inspector", standing for no widget — no `representedWidget` — and
   opening no submenu, a line second, then still one row standing for the member row and one for the window,
@@ -2161,6 +2192,69 @@ assertion a recapture after a regression silently stores two different hashes an
   window holding a browser on `RectangleWdgt.prototype`, '1000x808', at the top-left the rule gives, the original's box
   unchanged; each original and its window destroyed before the next, so each placing reads its own original alone. Every
   expected value a written string, its arithmetic in the macro. No new verb.
+- **The CODE BROWSER walked as a person walks it: a package, a class, a category, a method**
+  (`macroCodeBrowserWalksPackageClassCategoryMethod`, one shot, both pointers, `testScreenExtent` 1366 × 768): open it
+  through its door, the Dev tools menu's "Code browser" row (`MenusHelper.openCodeBrowser`), twice — from a widget's
+  menu by the toolkit's `bringUpCodeBrowser_InputEvents_Macro widget` ("Dev", then "Code browser"), and from the
+  DESKTOP's menu, which has no "Dev" row: a right-click at bare desktop, then "Test menu", "Others 2" (its menu titled
+  "others"), "Dev tools", each row brought into view (`bringMenuRowIntoView_InputEvents_Macro`) and pressed in the menu
+  the press before it opened. Each way opens ONE window whose browser has one step, on the packages, its rows the
+  page's parts in the manifest's order (read `Object.keys(window.FIZZYGUM_PARTS)`, the record the list reads), titled
+  "Inspector — Packages", its trail EMPTY (the packages name no level). The window opens at the browser's default extent
+  clamped to the desktop (1000 × 768 here, never the desktop's 1366): hold that as a fixture, then carry it by its
+  title to (0, 0) and size it by its grip (`@dragWindowByTitleTo_InputEvents`, `@resizeWindowTo_InputEvents`) for the
+  picture, so the four columns stand whole. Walk with `chooseRowOfColumn_InputEvents_Macro column, label` at every
+  level — "core" in the packages' column, "Point" in core's classes, "arithmetic" in Point's categories, "add" in its
+  methods — and read after each choice the trail's faces as DATA ("core › Point › arithmetic › add", never re-cased),
+  the sequence's subjects, and every column's width with its arithmetic: a list of values 236
+  (`inspectorValueListWidth`), Point's column its chooser band's 296 (Categories, Comment, Subclasses: no Instances), a
+  named category's 225 (its band of verbs), the last the rest. The body's text is the method's COMMENT above its code,
+  held to `Class.withLeadingComment Point.class.commentOf("add"), Point.class.nonStaticPropertiesSources.add`. Read
+  the class's members through a LOCAL name for its prototype (`pointPrototype[name]`): `Point.prototype[name]`, a computed
+  key on a capitalised class, reads to `check-dead-methods.js` as a dispatch reaching every Point method, and wakes an
+  allowlisted dead one. The path runs through a class the tool's own edits never touch (Point, in core), so the picture
+  moves only with the tool; park the pointer on the trail band's bare right end before the shot (the picture is the
+  same under both pointers). New verbs: `bringUpCodeBrowser_InputEvents_Macro`, `chooseRowOfColumn_InputEvents_Macro`.
+- **A class's CATEGORIES list and a CATEGORY's member list, on classes of the test's OWN**
+  (`macroCodeBrowserCategoriesListAndFilter`, assertion-only, both pointers): make the classes from BLOCK STRINGS inside
+  the `try` and delete them in the `finally`, as `macroClassKeepsItsCommentsAndCategories` does (a base filing a method
+  and a FIELD under one marker and a method under another; a subclass filing two methods out of name order and a field
+  under that same marker, and a method under a second; a bare class with no marker), and open the door BY CODE,
+  `world.spawnInspector K.prototype` (a class made at run time belongs to no package, so no walk reaches it), every step
+  after it by real input. Read the class's column: "all" FIRST, then the class's categories in the order its markers are
+  first met, NOTHING chosen. `chooseRowOfColumn_InputEvents_Macro` a category: the next column on that category (a
+  member list on the class's prototype) lists only the METHODS the class files there, by name — never the field written
+  under its marker —, its toggles Methods and Inherited, no Fields; Inherited pressed adds the superclass's methods its
+  OWN class files under the same name, never its field there nor its other categories. Add… in the category
+  (`answerListVerbPrompt_InputEvents_Macro list, "add", name, replacing: true`) makes a METHOD stub `->` filed there,
+  which the list shows. The bare class opens with "all" alone and CHOSEN, its member list already in the second column,
+  its toggles Methods, Fields, Inherited. Every expected value is read off the test's own texts by the rule under test.
+  No new verb.
+- **A class's COMMENT shown in the body and saved; a member's comment edited above its code**
+  (`macroCodeBrowserClassCommentShowsAndSaves`, assertion-only, both pointers): on a class of the test's own (a two-line
+  class comment; methods under one- and two-line comments), choose a category, then press the class column's Comment
+  (`clickViewToggle_InputEvents_Macro classColumn, "Comment"`): two steps, the second the BODY on the class's comment,
+  the category's column gone, the LIT toggles "Categories,Comment" (read each toggle's `isOn` off the chooser, the
+  choice's toggle lit exactly while the body shows its subject). Type as a person types (`@clickOnTextSlot_InputEvents`,
+  Meta+a, `@syntheticEventsStringKeys_InputEvents`), press the editor's `saveButton`, then read the class's
+  `classComment`, the records the gesture added (the slice of `world.sourceEditsRegistry.records` it grew: ONE `{scope:
+  "class", className, classComment}`) and the body. A text with a line of code is refused beside the hand, the FIRST
+  such line named ("Cannot save this as a comment (line 2): each line of a class's comment is blank or opens with #"),
+  nothing changed and nothing recorded; dismiss it by its "OK". A member's comment edited in its editor and Saved is the
+  member's (`commentOf`), its code unchanged, its edit record carrying the comment, and it shows again when the member is
+  chosen again after another. A compile error typed under a two-line comment is placed on the line AS TYPED (the shown
+  text's line, comment lines counted). ⚠ A multi-line member's recorded source ENDS WITH A LINE BREAK (an empty last line
+  in its editor): type an error right after the body's last character, never at the text's end, and hold the refusal's
+  PLACE, not the compiler's words. No new verb.
+- **The door on a member of a CLASS goes through its category** (`macroCodeBrowserDoorOnAMemberGoesThroughItsCategory`,
+  assertion-only, both pointers): `world.spawnInspector K.prototype, member: name`, by code as its product callers call it,
+  on classes of the test's own; read each browser's choices off its sequence as ONE string — its steps, the class
+  column's chosen row, the category column's category and chosen row, its Inherited, the body's member, the trail. A
+  method goes through the category its class files it under; a method in no category, a field written under a marker
+  (a category lists methods only) and an inherited method filed under a category the class names nowhere go through
+  "all", the inherited one with Inherited turned on. A Cmd-click on a member's row of a category's list
+  (`bringListItemInView_InputEvents_Macro` first, then `@cmdClickOn_InputEvents row`, a Cmd-tap under a finger) opens ONE
+  new window through the same door — the original read as one string before and after, unchanged. No new verb.
 - **Resizing a button via its handle does NOT trigger it** (`macroResizingButtonDoesntCauseItToClick`): dragging a widget's resize
   handle runs `HandleWdgt.nonFloatDragging → @target.setExtent`, never a click — `HandleWdgt.activated` is EMPTY and its
   `pressBegan` doesn't propagate ("otherwise the handle on a button will trigger the button when resizing"), so resizing a
@@ -3057,7 +3151,10 @@ assertion a recapture after a regression silently stores two different hashes an
   inspector: whether its subject's members are edited, and how, is the member reference's to say (`MemberRef.of` / `MemberRef.canEdit`, by
   the HOLDER), so a class's prototype shows the edit row (the member list's band of verbs, `verbsBand`: add, duplicate, rename,
   remove) however it was reached — a `__super__` row, Inspect, a row built by code — and a class FUNCTION (a `constructor` row's
-  value) shows none. Read the row both ways it can stand, the view's own record of it (`view.verbsBand?`) and the verbs a cell of the
+  value) shows none. A class's prototype opens on its CATEGORIES (an object list: no edit row there), so the edit row is
+  read on the member list "all" opens in the next column (`chooseRowOfColumn_InputEvents_Macro classColumn, "all"`, a
+  test-local `chooseAllIn` answering that inspector; a class naming no category has its lone "all" chosen at the build,
+  its member list `inspectors()[1]`), and the window is stated wide enough for the class columns' 383 beside the lists. Read the row both ways it can stand, the view's own record of it (`view.verbsBand?`) and the verbs a cell of the
   view answering as such a band offers (`@listVerbsOf view`, "add duplicate rename remove"), so a band that the record forgets or
   that stands where it must not still shows; nor does a
   member chosen in its list (`memberList.list.select row`, the dispatch a click on the row makes): that member's editor has no Save and no
@@ -3090,8 +3187,9 @@ assertion a recapture after a regression silently stores two different hashes an
   reset compares a class's record to its boot, so an edit of a product class's notes would leak unseen. Make ONE class inside the
   `try`, `klass = classNamed (new Class ownClassText, false, true).name`, extending nothing, and `delete window[klass.name] if klass?`
   in the `finally` (a class the page did not boot with reads, at the next reset, as page state that drifted). The meta-object's verbs
-  are called directly — no gesture sets a comment or a category yet — and record nothing (the gesture records), so the test leaves
-  no record. (2) The text is a CoffeeScript block string (`"""`), which keeps its lines as they stand less the indentation of its
+  are called directly and record nothing (the gestures record: a class's comment Saved in its body, a member's comment Saved
+  above its code, Add… in a category; `macroCodeBrowserClassCommentShowsAndSaves` holds the records of the first two,
+  and `macroCodeBrowserCategoriesListAndFilter` that the third's method lands in its category), so the test leaves no record. (2) The text is a CoffeeScript block string (`"""`), which keeps its lines as they stand less the indentation of its
   least indented one: the class comment and the `class` line at the first column, the members at the member column, blank lines
   and `#` lines as typed (a `#` inside it is text; only `#{` interpolates). ⚠ A QUOTED text — one `\\n`-escaped string, as
   `macroClassEditShowsOnTheNextFrame` writes classes whose members override methods the tree already defines, or a list of quoted
