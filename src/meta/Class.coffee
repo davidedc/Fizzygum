@@ -334,9 +334,10 @@ class Class
   # (Class.isACategoryName) or "" (none). A note not handed (undefined) refuses nothing: the edit
   # keeps the member's, or carries the ones of the member opts.notesOf names, as they stand. So a
   # note is judged only as it comes in from outside my stores, never one my text gave a member: a
-  # class made at run time, whose text may hold a `###` block or code between two members (the
-  # parse keeps those lines as the next member's comment), keeps what its parse read there, and
-  # each of its members is still edited, duplicated and renamed.
+  # class my constructor alone made, from a text of its own (a test's class), whose text may hold a
+  # `###` block or code between two members (the parse keeps those lines as the next member's
+  # comment), keeps what its parse read there, and each of its members is still edited, duplicated
+  # and renamed.
   @_refuseNotes: (comment, category) ->
     if comment? and !Class.isAComment comment
       throw new Error "a member's comment is lines of comment: each one blank or opening with #"
@@ -465,6 +466,50 @@ class Class
   # prototype: an inherited `constructor` is no entry of it.)
   definesMember: (memberName) ->
     memberName of @nonStaticPropertiesSources
+
+  # DOES MY CURRENT CODE NAME `name`: a member of mine, instance or static, whose CURRENT source (the one
+  # that runs: my text's, or the edit's that gave it since) names it, by the one rule of what code names
+  # (_sourceNames). Its notes (a member's comment, my class's comment) are no code, and are not read; a
+  # source that holds the name nowhere is never lexed. Asked of every other class before a class made
+  # here is removed (aClassWhoseCurrentCodeNames). A query.
+  codeNames: (name) ->
+    for store in [@nonStaticPropertiesSources, @staticPropertiesSources]
+      for own memberName, source of store when typeof source is "string" and source.indexOf(name) >= 0
+        return true  if Class._sourceNames source, name
+    false
+
+  # DOES THE CODE `source` NAME `name` -- a member's source, as the lexer reads it (_tokensOf: the
+  # compiler's own reading, which every profile ships): as an IDENTIFIER (`new Foo`, `Foo?`, `{Foo}`), or
+  # as a STRING literal whose whole content is the name (`classNamed "Foo"`: a class looked up by its
+  # name). Never as a word inside a longer string ("Foo Doc", a label), a piece of an interpolated string,
+  # a comment, a property (`x.Foo`, `@Foo`, an object's key), a regex or embedded JavaScript. A source the
+  # lexer refuses counts as naming it: the removal it would block is the safe answer. The one rule of what
+  # code names (codeNames). A query.
+  @_sourceNames: (source, name) ->
+    tokens = Class._tokensOf Class._textTheLexerReads source
+    return true  unless tokens?
+    # one count per string being read, innermost last -- the parentheses its interpolations hold open --
+    # over a first count for the code around every string, which never falls to 0: a STRING at 0 is a
+    # piece of the string being read, and any other a literal of its own
+    open = [1]
+    for [tag, value] in tokens
+      switch tag
+        when "STRING_START" then open.push 0
+        when "STRING_END" then open.pop()
+        when "(" then open[open.length - 1]++
+        when ")" then open[open.length - 1]--
+        when "IDENTIFIER" then return true  if value is name
+        when "STRING" then return true  if value.slice(1, -1) is name and open[open.length - 1] isnt 0
+    false
+
+  # THE FIRST CLASS WHOSE CURRENT CODE NAMES `name` (codeNames: its members' sources as they run, the
+  # build's text or an edit's since), the page's class of that name itself left out, in the page's order
+  # of its classes (allClassFunctions), or undefined where none does. Asked of a class made here before it
+  # is removed (PackageRef.whyClassCannotBeRemoved), and so of the code as it RUNS, whoever wrote it: a
+  # removal must never leave a live reference naming a class gone. A query.
+  @aClassWhoseCurrentCodeNames: (name) ->
+    itself = classNamed name
+    allClassFunctions().find (each) -> each isnt itself and each.class?.codeNames(name)
 
   # My instance member `memberName`'s comment: the one my text writes above it, as the parse keeps it
   # (_commentAndMarkersOf), or the one an edit gave it since (applyMemberEdit); "" where it has none, or where I define
@@ -715,8 +760,10 @@ class Class
   # categories, my class's comment and category list, each under the name I hold it by, so one
   # comparison reads me and my boot alike (Class.membersAwayFrom, classNotesAwayFrom). What a
   # world-snapshot load returns me to before it replays a file's edits
-  # (SourceEditsRegistry.returnThePageToBootSources). Undefined for a class the vault holds no text
-  # for: one made at run time has no boot.
+  # (SourceEditsRegistry.returnThePageToBootSources). A class made at run time (makeAtRunTime) has
+  # its defining text there, so its boot is the class as it was made, with no member. Undefined for
+  # a class the vault holds no text for -- one my constructor alone made, from a text of its own (a
+  # test's class) --, which has no boot.
   bootRecord: ->
     source = SourceVault.get @name
     return undefined unless source?
@@ -1001,4 +1048,103 @@ class Class
     boot = @bootRecord()
     return [] unless boot?
     Class.membersAwayFrom(@, boot).concat Class.classNotesAwayFrom @, boot
+
+  # ===== classes made at run time =====
+  # A person adds a class to a package (PackageRef.addClassNamed): a class with no superclass, or a
+  # subclass of one, made from a ONE-LINE TEXT, its defining text (SourceEditsRegistry.definingText),
+  # which holds no member -- a class made here gets its members by edits (applyMemberEdit), each
+  # recorded as any class's are -- so its one line is the whole of what it is made from. A text is
+  # held to that one grammar wherever it comes from, a person's name or a file's record
+  # (SourceEditsRegistry.namesInADefiningText), and nothing else is ever made into a class here: a
+  # file's text is untrusted, and a class's text runs code as the class is made (its statics'
+  # values). The grammar and the name rule are the definition record's, with it in the registry,
+  # since a load reads a file's definitions where no meta-system is yet; the make, the make of several
+  # and the forgetting of a class made here are mine (makeAtRunTime, makeEachAtRunTime,
+  # forgetMadeAtRunTime).
+
+  # EACH OF `definitions` -- each {source, part}, makeAtRunTime's two arguments -- A CLASS MADE AT
+  # RUN TIME, in their order (a superclass before its subclass), ALL OR NONE: a make that throws
+  # leaves none of the classes made before it (forgetMadeAtRunTime), and its throw goes on. Answers
+  # the classes. What a world load makes of the classes its file defines before it changes anything
+  # (SourceEditsRegistry.defineTheClassesStillAbsent).
+  @makeEachAtRunTime: (definitions) ->
+    made = []
+    try
+      made.push Class.makeAtRunTime(each.source, each.part) for each in definitions
+    catch error
+      Class.forgetMadeAtRunTime eachClass.name for eachClass in made
+      throw error
+    made
+
+  # A CLASS MADE AT RUN TIME FORGOTTEN, as if it had never been made: its text in the source vault
+  # (SourceVault.forgetMadeHere), its global -- and with it its meta-object, its members' records and
+  # its place in every enumeration of the page's classes (allClassFunctions, classNamed) --, its line
+  # count, where a load order found since its make holds one, the singleton a load keeps for it where
+  # it is an app (WellKnownObjects.forgetAppSingletonOf: a subclass of one), so a class made under its
+  # name later is handed no object of it, and every record of it the page's world holds
+  # (SourceEditsRegistry.forgetRecordsOfClass: its definition among them, so no save carries a class
+  # the page does not have, and a class made under its name later is defined once). The ONE forget, so no
+  # path leaves any of these behind. A name the vault holds no text made here under (a class the build
+  # ships, one my constructor alone made) is left as it is. Whatever stands on the class is my caller's
+  # to have taken away first: a person's Remove of it destroys every tool on it, once nothing else
+  # stands on it (PackageRef.removeClass); a world load forgets one once its teardown has destroyed
+  # every widget (SourceEditsRegistry.returnThePageToBootSources) -- whether or not its restore goes
+  # on to install the file's registry --, or before it has built any
+  # (SourceEditsRegistry.forgetClassesMadeFor); the make forgets what it could not make whole
+  # (makeAtRunTime, makeEachAtRunTime).
+  @forgetMadeAtRunTime: (name) ->
+    return unless SourceVault.isMadeHere name
+    SourceVault.forgetMadeHere name
+    delete window[name]
+    window.sourceLineCounts?.delete name
+    WellKnownObjects.forgetAppSingletonOf name
+    world?.sourceEditsRegistry?.forgetRecordsOfClass? name
+    return
+
+  # A CLASS MADE AT RUN TIME from its defining text `source` (SourceEditsRegistry.namesInADefiningText),
+  # in the part `part` (its package's name), by the boot's own path for one class: the text stored in
+  # the source vault, MARKED as made here (SourceVault.storeMadeHere), then made from there as boot
+  # makes every class (storeSourceAndPotentiallyCompileItAndExecuteIt: my constructor, which makes the
+  # class, its meta-object and its members' records), then held to what it must be -- the class the
+  # page answers under its name (classNamed), its meta-object of that name, its superclass the one its
+  # text names (none: Object's prototype). Refused, having changed nothing, as _whatAClassMadeHereIs
+  # refuses; a class that does not stand as made leaves nothing either -- it is forgotten
+  # (forgetMadeAtRunTime: its vault entry, its global) -- and is refused. Nothing else is compiled:
+  # the one line holds no member. Answers the class. Its record
+  # (SourceEditsRegistry.recordClassDefinition) and the world's notice (WorldWdgt.noteCodeChanged)
+  # are my caller's, as an edit's are (live member editing, above).
+  @makeAtRunTime: (source, part) ->
+    {name, superclass} = Class._whatAClassMadeHereIs source, part
+    SourceVault.storeMadeHere name, source, part
+    try
+      storeSourceAndPotentiallyCompileItAndExecuteIt name, false
+    catch error
+      failure = error
+    made = classNamed name
+    return made  if !failure? and made?.class?.name is name and made.__super__ is (superclass ? Object).prototype
+    Class.forgetMadeAtRunTime name
+    reason = if failure? then ": " + (failure.message ? textOfThrownValue failure) else ""
+    throw new Error "class " + name + " could not be made from " + JSON.stringify(source) + reason
+
+  # What a class made here from `source` in `part` is (makeAtRunTime's arguments): its name, and its
+  # superclass, the page's class of the name its text gives (classNamed), undefined for none.
+  # Refused, thrown: a text that is no defining text (SourceEditsRegistry.namesInADefiningText), a
+  # name that is taken (SourceEditsRegistry.nameIsTaken: a class made here never replaces anything,
+  # and never takes the name of a class of the build's partition, so it never changes what the
+  # build's code means -- a guard's `if Automator?` on a build without that part), a superclass the
+  # page has no class of (a browser's global included), and a part that is no name. Every make passes
+  # here, a person's Add and a world load's alike (SourceEditsRegistry.defineTheClassesStillAbsent),
+  # so none skips a rule.
+  @_whatAClassMadeHereIs: (source, part) ->
+    names = SourceEditsRegistry.namesInADefiningText source
+    unless names?
+      throw new Error JSON.stringify(source) + " is no class's defining text: \"class\" and a class's name, then, for a subclass, \"extends\" and its superclass's name, one space between two"
+    if SourceEditsRegistry.nameIsTaken names.name
+      throw new Error names.name + " is a class or a name of the page already"
+    superclass = classNamed names.superclassName  if names.superclassName?
+    if names.superclassName? and !superclass?
+      throw new Error names.name + "'s superclass " + names.superclassName + " is no class of this page"
+    unless typeof part is "string" and part.length > 0
+      throw new Error names.name + "'s package is no name: " + JSON.stringify part
+    {name: names.name, superclass}
 

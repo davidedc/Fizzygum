@@ -24,18 +24,26 @@
 # keyed by name, a plain object answers a name like `constructor` or `toString` from
 # Object.prototype.
 #
-# THE API GROWS WITH ITS CONSUMERS, and only with them -- twice over, here. `namesForPart` and a
-# `partOf` were both written in the phase that introduced this registry, had no callers, and were
-# correctly REJECTED by the dead-method build gate. `namesForPart` is here now because PartsRegistry
-# walks a part's sources to ingest them, and the code browser's Classes list (ObjectListWdgt) lists a
-# package's classes from it. `partOf` came back and went away AGAIN: PartsRegistry needs
-# the class->part map BEFORE a lazy part loads, and the vault by definition cannot know about
-# sources it has not been given yet -- so that map is build manifest data (window.FIZZYGUM_PARTS),
-# and the entry's `part` tag is now just a label the vault carries for whoever inspects it. A
-# `forgetPart` for a part hot-reload is absent for the same reason: nothing asks.
+# THE API GROWS WITH ITS CONSUMERS, and only with them: a member here has a caller, or the dead-method
+# build gate rejects it. `namesForPart` is here because PartsRegistry walks a part's sources to ingest
+# them, and the code browser's Classes list (ObjectListWdgt) lists a package's classes from it.
+# `partOf` answers the part the text I hold under a class's name is tagged with, for the code
+# browser's Subclasses list, whose Add puts a subclass in its superclass's package (ObjectListWdgt).
+# Neither answers what a part system asks BEFORE a lazy part loads -- which part provides a class --
+# since I know no source I have not been given yet: that class->part map is build manifest data
+# (window.FIZZYGUM_PARTS, which PartsRegistry reads), and a text's `part` tag is the part it arrived
+# in, or, for a text made here, its package. A `forgetPart` for a part hot-reload is absent: nothing
+# asks.
+#
+# A TEXT MADE HERE. A class a person adds at run time (Class.makeAtRunTime) is made from a
+# one-line text the page writes, its defining text, stored here as a batch stores a class's, in
+# the part of its package, and MARKED as made here (storeMadeHere): what tells it from a text the
+# build ships (isMadeHere), and the only kind of entry that is ever forgotten (forgetMadeHere). To
+# whatever reads a class's text at boot (Class.bootRecord), it is that class's: the class as it was
+# made, with no member.
 window.SourceVault =
 
-  # name -> {text, part}
+  # name -> {text, part}, with `madeHere: true` on a text made here (storeMadeHere)
   _entries: new Map
 
   # Called once per class by the generated sources_batch_*.js files (and Class-source.js), with
@@ -44,9 +52,37 @@ window.SourceVault =
     @_entries.set name, {text: text, part: part}
     return
 
+  # The defining text of a class made at run time, stored under its name in the part of its
+  # package, MARKED as made here (Class.makeAtRunTime, which has made sure the vault holds nothing
+  # under that name).
+  storeMadeHere: (name, text, part) ->
+    @_entries.set name, {text: text, part: part, madeHere: true}
+    return
+
+  # Is the text I hold under `name` one made here (storeMadeHere) -- the defining text of a class
+  # made at run time? False for a text the build gave and for a name I hold nothing under. What a
+  # world load keeps or forgets a class by (SourceEditsRegistry: a class made here stands after it
+  # only where the loaded world defines it), and what the make's forgetter forgets
+  # (Class.forgetMadeAtRunTime).
+  isMadeHere: (name) ->
+    @_entries.get(name)?.madeHere is true
+
+  # The text made here under `name` forgotten, its entry with it (Class.forgetMadeAtRunTime). An
+  # entry the build gave, and a name the vault holds nothing under, are left as they are.
+  forgetMadeHere: (name) ->
+    @_entries.delete name  if @isMadeHere name
+    return
+
   # The source text for a class name, or undefined if we hold no such source.
   get: (name) ->
     @_entries.get(name)?.text
+
+  # The part the text I hold under `name` is tagged with -- the part it arrived in, or, for a text made
+  # here, its package -- or undefined where I hold none (a class the meta-system's constructor alone
+  # made, a test's). The package a subclass added under that class stands in (ObjectListWdgt, a
+  # Subclasses list's Add).
+  partOf: (name) ->
+    @_entries.get(name)?.part
 
   # Every name we hold, in insertion order (which is the build's emission order -- NOT a load
   # order; dependencies-finding derives that separately).

@@ -131,6 +131,20 @@ words win):
 | L18 | No second shortcut for "Open in a new inspector" on PC keyboards (Ctrl+click opens the context menu, which carries the row); revisit if PC users ask (2026-11-27; §5.8) |
 | L19 | The build's shared method-header matcher is fixed in its OWN change (it misses 7 real methods: a header with no space after the colon, one continued by a backslash; ten gates never read those bodies) — before U5, its own gauntlet and commit (2026-11-27). **Built** the same day: both matchers read `: *`, the guard four shapes on either side, a self-test judged by the product's parse, the continued header joined, the six steps it revealed `_`-tiered (lint §6b) |
 | L20 | The production smoke gains ONE rule: a world file whose class record carries a malformed category is refused on a production tree at the load's re-entry (after the reflective layer arrives, before anything changes) — GRANTED (a change to an existing check), with its plant; lands with U7 or the next unit (2026-11-28) |
+| L21 | The production smoke gains a rule: on a production tree, a world file that DEFINES a class (and holds an instance of it) loads — the layer arrives, the class is made before anything changes, the instance stands, nothing is said; on lean it is refused by name — GRANTED (a change to an existing check), with its plant (2026-11-29; UR1) |
+| L22 | The object-lifetime check gains a rule: a class added in the page (a made-here vault text) must not outlive the test that added it — GRANTED (a change to what that check judges), narrowly, with its plant (2026-11-29; UR1) |
+| L23 | Pressing a greyed band button shows its reason in a bubble, for mouse and finger alike (every control works by touch) — reverses U8's silent greyed press (M5) (2026-11-29; UR1) |
+| L24 | A class added here shows no constructor row for the constructor the page generates; a constructor the person writes shows (2026-11-29; UR1) |
+| L25 | A refused new class name says "is a class already" when it is a class, and the sentence is the bubble's main text, not its faint title (2026-11-29; UR1) |
+| L26 | A greyed button's tooltip shows its words on top and the reason below, kept inside its column — low priority (2026-11-29; UR1) |
+| L27 | The code browser opens as wide as its columns need, when the desktop allows (2026-11-29; UR2) |
+| L28 | The code browser's title reads "Code browser — <where you are>" (2026-11-29; UR2) |
+| L29 | The code browser's lists get more height by default than L13's 312 px; a dragged height still sticks (2026-11-29; UR2) |
+| L30 | The empty where-you-are band stays before any choice (hiding it would make the layout jump at the first click) (2026-11-29; no change) |
+| L31 | A standing check for the fixed categories-list bug: a third file under the production smoke's existing "a restored inspector waits for the code it reads" rule — GRANTED (a change to what that rule checks), with its plant (2026-11-29; UR2) |
+| L32 | The production page's desktop gains a Code browser row, as §5.12 intended (2026-11-29; UR2) |
+| L33 | Every submenu opens beside its row, not at the pointer over its parent (general behaviour, 2026-11-29; UR3) |
+| L34 | A text prompt opens with its default selected, so typing replaces it (general behaviour, 2026-11-29; UR3) |
 | L21 | The category name "colour roles" is KEPT as written (the house's prose spells "colour"); the comment rubric's marker line is pushed (2026-11-28) |
 
 **OPEN: ask the owner at the start. On "use the defaults", run on the default of each row.** D1 and D2 decide the
@@ -824,7 +838,7 @@ what is chosen, as a member list does through `MemberRef` today.
 | children of a widget | — | a child chosen | — | a child chosen, not a window's content |
 | instances of a class | — | an instance chosen | — | an instance chosen, not a window's content |
 | packages | — | — | — | — |
-| classes of a package; subclasses of a class | §0.4 D2 | §0.4 D2 | §0.4 D2 | §0.4 D2 |
+| classes of a package; subclasses of a class (every mode; §5.14) | where a class added there has a package: a package's list always; a Subclasses list while its class's text has one (none for a test's own class) | — | — | a class chosen that was made here, with no instance, no subclass, and no other class's current code naming it; disabled, its tooltip says why |
 | method categories | always | — | a category chosen, not "all" | an EMPTY category chosen, not "all" |
 
 "—" is absent. The first row is the product's rule today, unchanged. Children and instances follow the widget
@@ -1357,18 +1371,38 @@ world. On a 1366 × 768 screen the window is 768 tall: ten lines.
   (only an empty one). **A method moves to another category** by a row of the member row's menu, "Move to
   category", opening a menu of the class's categories (decision D14): the same right-click or hold that offers
   "Open in a new inspector", finger-sized rows, no drag needed.
-- **Classes** (U9, decision D2), through one new step in `meta-tools` and one new record:
+- **Classes** (U9, decision D2), through one new step in `meta-tools` (`PackageRef.addClassNamed`, its other half
+  `removeClass`) and one new record, pressed on the band of add and remove a package's Classes list and a class's
+  Subclasses list end in, in every mode:
   - **add** in a package's class list (a class with no superclass named, in that package) and in a class's
-    Subclasses list (a subclass of it, in its package): a prompt for a name, refused unless it is a capitalised
-    identifier, no reserved word, and nothing `window` already answers; the class made from a one-line text by the
-    boot's own path; its text stored in the vault under the package; **one record**, `{scope: "class", className,
-    defines: {source, part}}`, written before any edit of its members, validated by `isARecord`, counted by the
-    load's pre-teardown checks as a class that can still arrive, and replayed at the load's FIRST step
-    (`Deserializer.loadWhatItNeeds`), before the teardown (§4.4);
-  - **remove**, enabled only for a class made at run time that has no instance, no subclass, and that no other
-    class's source names; it closes every inspector on the class first (§4.4's worst outcome), then forgets the
-    global, the vault's entry and its records;
-  - **duplicate and rename are ABSENT**: neither can be honoured yet (§4.4), and each is filed with what it needs.
+    Subclasses list (a subclass of it, in its package, the part the vault tags its text with: none, and no Add, for a
+    class the vault holds no text of): a prompt offering the first of NewClass1, NewClass2, … the rule takes, and the
+    name refused, beside the hand, unless it is a class's name (a capital, then letters and digits: every reserved
+    word opens lower-case) and is not taken (`SourceEditsRegistry.nameIsTaken`): nothing `window` answers, no class
+    of the build's PARTITION — every part of it, shipped by this profile or not (`PartsRegistry.canEverProvideClass`,
+    `isAClassOfAPartNotShipped`, reading the build data `window.FIZZYGUM_CLASSES_NOT_SHIPPED`: core's existence
+    guards name such classes) — and no name the vault holds a text under. The rule is build data and the page
+    alone, never what any code names, so a person writes `new Foo` into a method first and then adds Foo. The class
+    made from its one-line text (`class X` / `class X extends K`) by the boot's own path (`Class.makeAtRunTime`);
+    its text stored in the vault in its package's part, MARKED as made here; **one record**, `{scope: "class",
+    className, defines: {source, part}}`, written before any edit of its members, held by `isARecord` to the one
+    grammar (a file's text is untrusted: nothing else is ever compiled from it); after it nothing is chosen;
+  - **a world's load** of such a file vets its definitions before the confirm (a class defined twice; a name taken
+    otherwise, the page's own class made here excepted where its text AND package are the file's; a package this
+    build lacks; a superclass that will not stand), and makes the ones the page lacks at its THIRD trip
+    (`Deserializer.loadWhatItNeeds`, after the parts and the reflective layer), all or none, BEFORE the teardown,
+    then re-enters (§4.4); a refusal there, or a later trip that fails, forgets what it made. A page that made
+    classes and loads a world that does not define them FORGETS them at the return to boot, and the confirm says so
+    ("forgets N classes made in this page");
+  - **remove**, enabled only for a class made here that has no instance (where its instances register: a class with
+    no superclass registers none, so its PRESS asks a save of the world instead, and refuses while one would write an
+    object of it), no subclass, and that no other class's CURRENT code names (`Class.aClassWhoseCurrentCodeNames`:
+    as an identifier, or as a string literal that is its name whole, read by the lexer — never a word of a longer
+    string or a comment); disabled, its button's tooltip says why. It DESTROYS every tool on the class first —
+    the desktop's, the bin's, the shelf's, a browser's columns from its first step on it — (§4.4's worst
+    outcome), then forgets the global, the vault's entry, its app singleton and its records, in the one forget
+    (`Class.forgetMadeAtRunTime`), and tells once; no confirm;
+  - **duplicate and rename are ABSENT**: neither can be honoured yet (§4.4), and each is filed with what it needs (§11).
   - A class the build ships offers add only (remove is disabled there, with its reason as the button's tooltip).
 
 ---
@@ -1391,7 +1425,10 @@ rig and doc it touches before any edit (§7 is the starting list).
 | U6 | The first classes get their categories (comment-only edits, D1) | U5 | 1–2 | ✓ 2026-11-28 |
 | U7 | The code browser: packages, classes, categories, a class's comment, comments above code, its door | U2, U3, U5, U6 | 2–3 | ✓ 2026-11-28 |
 | U8 | The verbs of categories; a method moved to a category | U7 | 1.5 | ✓ 2026-11-29 |
-| U9 | The verbs of classes: add, and remove of a class made at run time (D2) | U7 | 2–3 | |
+| U9 | The verbs of classes: add, and remove of a class made at run time (D2) | U7 | 2–3 | ✓ 2026-11-29 |
+| UR1 | The owner's rulings on the class verbs: the smoke and lifetime rules, a greyed press says why, the generated constructor hidden, the refusal's words, the tooltip (L21–L26) | U9 | 1–1.5 | |
+| UR2 | The owner's rulings on the code browser: its width, its title, its lists' height, the categories-list check, the desktop door (L27–L32) | UR1 | 1–1.5 | |
+| UR3 | The owner's general rulings: submenus beside their row, prompts with their default selected (L33, L34) | UR2 | 1–2 | |
 | U10 | Finding by name: candidates on a review page, parked for the owner (D7) | U7 | 0.5 | |
 | U11 | Close: docs, BACKLOG, the churn set, the review page | all CLOSED or PARKED | 0.5 | |
 
@@ -2203,6 +2240,66 @@ teardown; `parts-snapshot-load-headless.js` where a defined class's superclass i
 must refuse before it changes anything). A class whose removal leaves any registry of §4.4's table naming it: PARK
 remove, land add.
 
+**Status: LANDED 2026-11-29.** As built (the loop's rulings P1–P14 on the research's defaults, refined by Review A's
+R1–R8): a class is made at run time by the boot's own path from its ONE-LINE text — `class X`, or `class X extends K`
+in K's package — stored in the source vault MARKED made here (`Class.makeAtRunTime`; `SourceVault.storeMadeHere`,
+`isMadeHere`, `partOf`); its one record `{scope: "class", className, defines: {source, part}}`. The name rule
+(`SourceEditsRegistry.nameIsTaken`): a capitalised name of letters and digits, nothing `window` answers, no name the
+vault holds, and no class of ANY part of the partition, shipped or not (`window.FIZZYGUM_CLASSES_NOT_SHIPPED`, read by
+`PartsRegistry.isAClassOfAPartNotShipped`) — so a name core's existence guards test (`Automator`) is refused where its
+part is not shipped; writing `new Foo` first and adding Foo after is accepted. A world file's define is UNTRUSTED: only
+the one-line grammar is accepted, vetted before anything changes (a class defined twice, a taken name, the page's own
+class under another text or package, a package the build lacks, a superclass that will not stand), made at the load's
+THIRD trip — after the parts and the reflective layer, before the teardown, all or none — and the load re-enters; a
+refusal after it forgets what it made (P5); a page loading a world that does not define its made classes forgets them,
+its confirm says so (P1); a define counts as applied when its class stands as made. Remove (`PackageRef.removeClass`)
+is refused, its reason a greyed button's tooltip (`whyVerbDoesNotApply`, "<words>\n<reason>"), while the build ships
+the class, while it has an instance (a widget class's `instances`; a root class's by a world save at the press),
+a subclass, or while another class's code names it as an identifier or a whole string (`Class.codeNames`, the lexer's
+tokens); otherwise every tool standing on it is destroyed first, bin and shelf included
+(`InspectorBrowserWdgt.destroyEveryToolOn`), then the one forget drops the global, the vault entry, its records and an
+app singleton. Both a package's Classes list and a class's Subclasses list carry Add… (a prompt whose default is the
+first free `NewClassN`) and Remove; nothing is chosen after either (P8). A member list now reads its rows again at a
+code change (a field saved as a method reads "fn"), and `WorldWdgt.noteCodeChanged` walks the widgets STANDING when it
+begins, each once (a row a list makes in the walk is not told; one it destroys before its turn is skipped). A
+prompt's text field keeps its text's sideways scroll (`StringFieldWdgt.textScrollX`, the caret's clamp asking it): a
+code change re-laid a field a long name had scrolled back to its edge, and the caret was laid out twice in one flush
+(the revisits gate, at U9's first gauntlet; older than U9, reached by its test).
+**Reviews**: Review A found the first name rule judged by what had LOADED (a person's own save refused on a fresh page
+once a lazy example loaded), a package named `constructor` passing a check, a load that threw after its teardown
+keeping a forgotten class's records, the package uncompared — all fixed (R1–R8); Review B found the new test failing
+the build's unresolved-sends gate and four rulings with no check in a page — each now has one, every plant re-run on
+the final build. **Filed**: duplicate and rename of a class (§11); a widget field holding a removed class makes every
+save refuse; a removed app class's `world.appWindows` entry; an object's own member saved as a method re-reads only
+its holder's list. **Evidence**: the suites after the final build failed
+exactly the predicted picture, the new test's missing references and one test the walk's fix ported
+(`macroInspectorEditTellsOnce`, its plant restoring the live-set walk); the recapture of exactly that set, mouse and
+finger; the gauntlet and `fg homepage` (the landing line names them).
+
+### UR1. The owner's rulings on the class verbs (1–1.5 days; L21–L26)
+
+The owner's rulings of 2026-11-29, on the review page's part 10. (1) L21: the production smoke's new rule and its
+plant. (2) L22: the object-lifetime check's new rule (a made-here vault text outliving its test) and its plant; the
+inventory's `sourceVault.entries` exemption made true. (3) L23: a greyed band button's press shows its reason in a
+bubble (every band, mouse and finger); U8's "silent" lines (its test, the menu sweep's disabled presses) ported. (4)
+L24: a class made here lists no generated constructor. (5) L25: the refusal's words and its bubble's main text. (6)
+L26: the tooltip's layout. Its research names every test and rig each item moves; the recapture is the predicted set.
+
+### UR2. The owner's rulings on the code browser (1–1.5 days; L27–L32)
+
+(1) L27: the code browser's window opens as wide as its columns need, within the desktop. (2) L28: its title. (3) L29:
+its lists' default height (L13's 312 px stays for every other browser). (4) L31: the production smoke's third file
+under its existing restored-inspector rule, with its plant. (5) L32: a desktop row for the code browser on the
+production page (the desktop menu's parts and dev-mode questions as §5.12 reads them). L30 changes nothing. Every code
+browser picture moves: the research names them.
+
+### UR3. The owner's general rulings (1–2 days; L33, L34)
+
+(1) L33: a submenu opens beside the row that opened it (the menu's own placement, every submenu of the system). (2)
+L34: a text prompt opens with its default text selected, so typing replaces it. Both are general: the research names
+every test that pictures a submenu or types into a prompt, and the macro verbs that answer a prompt (`replacing:`) are
+re-read against the new default. The recapture is the predicted set, the difference page looked at first.
+
 ### U10. Finding by name: candidates for the owner (0.5 day, D7)
 
 Two candidates on the real build patched at load (no source change), on the tasks round 4 found costly (a class in
@@ -2552,6 +2649,14 @@ with no pointer on the glass, and stays until the next press. It is reached by a
 world: a member list's Remove, any disabled verb (a disabled button does nothing with its press), and every other
 tooltipped control of that kind. The band of verbs says its words only by tooltips (§5.7), so it shows there most.
 
+Logged beside it by U9 (its ruling P3): a disabled verb's REASON is said only by its tooltip, on the lines below its
+words (`ListVerbsBandWdgt.reflectVerbs` writes it from the view's `whyVerbDoesNotApply`: a list of classes' Remove —
+the build ships the class, it has an instance, a subclass, another class's code names it; §5.14). A mouse reads it by
+resting on the button. A finger reads it only by the tap this item describes: its tip opens about 500 ms after a tap on
+the disabled button, with no pointer on the glass, and stays until the next press. A fix of this item that takes the
+tip away from a tap must give a finger the reason another way, or a finger can no longer learn why a Remove does not
+apply; nothing else says it (a press of a disabled verb does nothing).
+
 ### A member list keeps a band a dev-mode Destroy destroyed
 
 Filed by U3 (2026-11-27; Review A's B3, verified in the code). In developer mode a click for a menu on a verb button
@@ -2576,6 +2681,7 @@ way; the list's rebuild already reads both only while the list is their parent (
 - [x] L20 (granted 2026-11-28): the production smoke refuses a world file whose class record names a malformed category, at the load's re-entry on a production tree, with its plant. — CLOSED 2026-11-28 with U7: the smoke's `MALFORMED_CATEGORY_REFUSED`, planted by `CATEGORY_REFUSAL_OFF`.
 - [x] Filed by U7's gauntlet: a text stamped into a drawing during a slow cycle can keep block glyphs for good (SWCanvas). — CLOSED 2026-11-28 (the loop's unit US, the owner's instruction "reproduce, investigate, root cause, fix"): the release that would stamp cold text waits for its letters (`Fizzygum-tests/DETERMINISM.md` §3q).
 - [x] U8: the verbs of categories (add, rename, remove an empty one) and a method moved to another category (§5.14). — CLOSED 2026-11-29 (inspector-browser loop, U8); as built in §6 U8's status paragraph.
+- [x] U9: the verbs of classes: add a class or a subclass, remove a class made at run time, and a world's load defining the classes its file made before anything is torn down (§5.14, decision D2). — CLOSED 2026-11-29 (inspector-browser loop, U9); as built in §6 U9's status paragraph.
 - Noted, not queued (U5, low and reached by no gesture): a malformed category on a LEAN tree is not refused (no meta-system there) and rides the registry into a later save, which a dev page then refuses whole — reached only by a hand-made file.
 - Noted, not queued (U5): a record the replay refuses stays in the loaded world's registry, so every later save carries it and every load says it "cannot re-apply", blaming the build — reached only by a hand-made or older file.
 - Noted, not queued (U5): the notice for a member still running after a load (`pageMembersStillRunning`, `_lastRecordSays`) judges sources only, so it says the member "did not return to its source" when only its notes stayed away.

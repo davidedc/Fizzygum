@@ -45,9 +45,11 @@ or in "all" (§3). What stands on a category another list's step changed follows
 categories list re-reads its rows, a choice of a renamed category stays chosen under the new name — the inspector
 opened on it and its member list following, the chosen row brought into view once the change has settled
 (`noteCodeChangeSettled`) — and a choice of a removed one departs, closing what followed it
-(`CategoryRef.asItStandsNow`); a category's member list re-filters whenever the methods standing in its category
-change, wherever the step was taken (a move in another browser), a chosen member that left it departing, and on a
-category gone its Add… turns off (`MemberListWdgt._followMyCategoryNoSettle`). The door on a member of a class
+(`CategoryRef.asItStandsNow`); a category's member list follows its category's rename, listing it under the new name
+(`MemberListWdgt._followMyCategoryNoSettle`), and on a category gone its Add… turns off; and at every code change
+every member list re-filters where what it lists changed, wherever the step was taken — the methods standing in its
+category (a move in another browser), or what a member it lists IS, its row's kind and dimming (a Save that makes a
+class's field a method) — a chosen member that left it departing (`_followMyMembersNoSettle`). The door on a member of a class
 (`Widget.spawnInspector subject, member: name`) chooses that member's category first, "all" for a method in none and
 for a field (`ObjectListWdgt.chooseTheCategoryOfMember`). The other readers are the meta-object's accessors, a world
 snapshot's records (`serialization-duplication-reference.md` §12) and the gate.
@@ -126,7 +128,9 @@ where there is something to say of it (`Class._keepIn`: `""` is no entry).
 Statics are read by the same pass into their own two stores (`staticPropertiesComments`,
 `staticPropertiesCategories`), which no accessor reads. A member written twice keeps what its LAST writing says, as
 its source does. `bootRecord` is the whole record as the class's text at boot gives it (the `SourceVault`'s text,
-parsed again by `_parsedSource`), or `undefined` for a class made at run time.
+parsed again by `_parsedSource`): for a class made at run time (`Class.makeAtRunTime`) that text is its one-line
+defining text, so its boot is the class as it was made, no member, no category; `undefined` for a class the vault
+holds no text for, one the meta-system's constructor alone made from a text of its own (a test's class).
 
 **What the record does NOT keep** (the vault holds the whole text, and nothing reads these): the blank lines at a
 comment's ends (between a member's comment and its line, around a marker, around the class's comment); the spaces
@@ -162,8 +166,9 @@ and tells, serialization §12).
   refused before the compile (`Class._refuseNotes`), having changed nothing. A copy hands none: `opts.notesOf` names
   the member whose comment and category the edit CARRIES, as the stores hold them, unjudged (a duplicate's or a
   rename's copy, `ClassMemberRef._editCopyUnder`); a note handed beside it is set instead. So a note is judged only as
-  it comes in from outside the stores, never one a class's text gave a member: a class made at run time, whose text
-  may hold a `###` block or code between two members (the parse keeps those lines as the next member's comment),
+  it comes in from outside the stores, never one a class's text gave a member: a class the meta-system's constructor
+  alone made from a text of its own (a test's class), whose text may hold a `###` block or code between two members
+  (the parse keeps those lines as the next member's comment),
   keeps what its parse read there, and each of its members is still edited, duplicated and renamed.
 - `removeMember memberName` drops the member's comment and category with its source.
 - `setClassComment text` replaces the class's comment whole (lines of comment, `""` for none); `setCategories names`
@@ -322,8 +327,10 @@ one UNDER its budget — one counted class taken out of the copy, since no plant
 0, `-- UNDER` and the NOTE naming the lower number, firing no rule. Each fired rule prints its advice
 (`lib/gate-advice.js`); the control and the run under its budget print none.
 
-**What it cannot see**: a class made at run time (it has no file; its record keeps whatever its text says, and an
-edit's category is judged by `applyMemberEdit`); a class a test or a rig makes from its own text; a member that is a
+**What it cannot see**: a class made at run time (it has no file: its one-line text holds no member and no marker,
+and every member and category it comes to hold is an edit's, judged as it is made — a member's category by
+`applyMemberEdit`, a category's name by the category verbs, `Class.isACategoryName`); a class a test or a rig makes
+from its own text (its record keeps whatever its text says); a member that is a
 function only at run time (`foo: someFunctionMadeElsewhere` is no method by its source's reading); whether a
 category's NAME fits the methods under it, which is a reader's judgment, by §4.
 

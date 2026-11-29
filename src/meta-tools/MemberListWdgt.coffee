@@ -81,8 +81,8 @@ class MemberListWdgt extends Widget
   showingInherited: false
   showingOwnPropsOnly: false
 
-  # MY CHOSEN MEMBER FOLLOWED A CODE CHANGE AND STANDS UNSEEN YET: true from a re-filter that followed my
-  # category's rename and marked the member chosen in me again (_followMyCategoryNoSettle) -- a fresh list
+  # MY CHOSEN MEMBER FOLLOWED A CODE CHANGE AND STANDS UNSEEN YET: true from a re-filter that followed the
+  # members I list and marked the member chosen in me again (_followMyMembersNoSettle) -- a fresh list
   # shows its first rows, and the row can stand below them -- until the change's settle is done and the
   # row is brought into view (noteCodeChangeSettled). A moment of one notification, which neither a copy
   # nor a file carries.
@@ -576,36 +576,44 @@ class MemberListWdgt extends Widget
   #: notifications
 
   # CODE CHANGED (WorldWdgt.noteCodeChanged, under every widget): my base's step
-  # (Widget._codeChangedNoSettle), then a category's list follows its category (_followMyCategoryNoSettle),
+  # (Widget._codeChangedNoSettle), then a category's list follows its category's name
+  # (_followMyCategoryNoSettle), then every list follows the members it lists (_followMyMembersNoSettle),
   # and my verbs band reflects my verbs again: whether my Add… applies is read off code (_myCategoryStands),
   # so a category a Remove took away disables it at once. A core, inside the world's one settle.
   _codeChangedNoSettle: ->
     super
     @_followMyCategoryNoSettle()
+    @_followMyMembersNoSettle()
     @verbsBand?.reflectVerbs()
     return
 
-  # MY CATEGORY FOLLOWS THE CODE, a category's list's (my category), at a code change. First its NAME: when
-  # it is no category of my subject's class any more (_myCategoryStands) and the step that told this RENAMED
-  # it (CategoryRef.asItStandsNow: the one lookup every widget on a category asks), I list the category
-  # under its new name, my category written; a category that is GONE (a Remove, which only an empty category
+  # MY CATEGORY'S NAME FOLLOWS THE CODE, a category's list's (my category), at a code change: when it is no
+  # category of my subject's class any more (_myCategoryStands) and the step that told this RENAMED it
+  # (CategoryRef.asItStandsNow: the one lookup every widget on a category asks), I list the category under
+  # its new name, my category written; a category that is GONE (a Remove, which only an empty category
   # takes) leaves me as I stand -- my list empty, and my Add… applying no more (verbApplies) -- and the list
-  # I was chosen from lets go of me (ObjectListWdgt._followMyClassesCategoriesNoSettle). Then its METHODS:
-  # any step, in any list or in none, can change which methods stand in it -- a method moved in or out in
-  # another browser, a rename, an add, a remove -- so while my list shows what my filter lets through as it
-  # stands (_myListShowsMyFilter: a rename refiles the very methods I list), nothing more changes, and
-  # otherwise my member list is re-filtered (_refilterMembersNoSettle), the member chosen in me marked
-  # chosen again, dispatching nothing (ListWdgt.markSelected), so what follows me for it, its editor, stays,
+  # I was chosen from lets go of me (ObjectListWdgt._followTheCodeNoSettle). A core.
+  _followMyCategoryNoSettle: ->
+    return  unless @category? and !@_myCategoryStands()
+    now = (new CategoryRef @inspectedObject, @category).asItStandsNow()
+    @category = now.name  if now?
+    return
+
+  # THE MEMBERS I LIST FOLLOW THE CODE, every member list's, at a code change, once my category's name has
+  # followed it (_followMyCategoryNoSettle; a category gone leaves me as I stand). Any step, in any list or
+  # in none, can change what I list -- a method moved in or out of my category in another browser, a
+  # rename, an add, a remove -- or what a member I list IS: a Save that makes a field a method, or a
+  # member my subject inherited its own, changes its row's words and look (memberFactsOf). So while my
+  # list shows what my filter lets through as it stands, each row as it would read now
+  # (_myListShowsMyFilter: a rename refiles the very methods I list), nothing more changes, and otherwise
+  # my member list is re-filtered (_refilterMembersNoSettle), the member chosen in me marked chosen
+  # again, dispatching nothing (ListWdgt.markSelected), so what follows me for it, its editor, stays,
   # and its row is brought into view once the change's settle has laid my fresh list out
   # (noteCodeChangeSettled). A chosen member my filter lets through no more -- moved out, removed, or a
   # superclass's filed under a name the rename took away, my Inherited toggle on -- is a departed choice,
   # and what followed it goes (InspectorBrowserWdgt.noteAChoiceDepartedNoSettle). A core.
-  _followMyCategoryNoSettle: ->
-    return  unless @category?
-    unless @_myCategoryStands()
-      now = (new CategoryRef @inspectedObject, @category).asItStandsNow()
-      return  unless now?
-      @category = now.name
+  _followMyMembersNoSettle: ->
+    return  unless @_myCategoryStands()
     return  if @_myListShowsMyFilter()
     chosen = @_selectedMemberName()
     @_refilterMembersNoSettle()
@@ -633,19 +641,30 @@ class MemberListWdgt extends Widget
 
   # Does the category I list stand -- one of my subject's class's categories as it stands
   # (Class.categories)? Always, for a list of every member (no category of mine). Asked by my Add… and
-  # its verb (addProperty, verbApplies) and at a code change (_followMyCategoryNoSettle).
+  # its verb (addProperty, verbApplies) and at a code change (_followMyCategoryNoSettle,
+  # _followMyMembersNoSettle).
   _myCategoryStands: ->
     !@category? or @category in @inspectedObject.constructor.class.categories()
 
   # Does my list show what my filter lets through as it stands (_filteredMemberNames): the elements it was
-  # built from, which a list built from no names holds as its one placeholder row (ListWdgt: "(empty)")?
-  # Asked at a code change, so a category's list is built again only where its rows would differ
-  # (_followMyCategoryNoSettle). A query.
+  # built from, which a list built from no names holds as its one placeholder row (ListWdgt: "(empty)"),
+  # and each member's row reading as it would now -- its kind tag and its dimming, as memberFactsOf says
+  # them (MemberRowWdgt.showsFacts; a row of my list's element `i` is its row at `i`, ListWdgt.rowAt)?
+  # Asked at a code change, so my list is built again only where its rows would differ
+  # (_followMyMembersNoSettle). A query.
   _myListShowsMyFilter: ->
     names = @_filteredMemberNames()
-    names = ["(empty)"]  if names.length is 0
     shown = @list?.elements ? []
-    shown.length is names.length and shown.every (each, i) -> each is names[i]
+    return shown.length is 1 and shown[0] is "(empty)"  if names.length is 0
+    shown.length is names.length and names.every (each, i) =>
+      shown[i] is each and @list.rowAt(i)?.showsFacts?(@memberFactsOf each) isnt false
+
+  # DO I STAND ON THE CLASS `klass`: is my subject, the holder whose members I list, the class or its
+  # prototype (InspectorWdgt.isASubjectOfTheClass)? Asked of every live widget before a class made here
+  # is removed, which destroys each that does (InspectorBrowserWdgt.destroyEveryToolOn, asked by
+  # PackageRef.removeClass).
+  standsOnTheClass: (klass) ->
+    InspectorWdgt.isASubjectOfTheClass @inspectedObject, klass
 
   #: member editing
 
@@ -659,7 +678,7 @@ class MemberListWdgt extends Widget
   # the world's notification (WorldWdgt.noteCodeChanged) has every list on my subject's class follow the
   # change, and a categories list whose chosen category the step emptied of the one method that kept it
   # (a category off its class's list) lets go of that choice, the column of mine with it
-  # (ObjectListWdgt._followMyClassesCategoriesNoSettle). The one rule every gesture that takes a step
+  # (ObjectListWdgt._followTheCodeNoSettle). The one rule every gesture that takes a step
   # keeps, whichever list or editor it stands in (MemberEditorWdgt.save, ObjectListWdgt's category verbs):
   # nothing is built into, nor asked of, a widget its own step destroyed.
 

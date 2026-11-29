@@ -476,7 +476,10 @@ Full signatures + behaviour are the **doc-comments in `MacroToolkit.coffee`**; u
   (`MemberListWdgt`: `.list`, the four `show…Toggle`s,
   `cutNoticeBand`, and `verbsBand`, its BAND OF VERBS, a `ListVerbsBandWdgt` of drawn icon buttons — add, duplicate,
   rename, remove, always in that order, each button's words its tooltip, `toolTipMessage` ("Add…", "Duplicate…",
-  "Rename…", "Remove") — built only while its subject's members are edited, `MemberRef.canEdit`: a value's list has
+  "Rename…", "Remove") — its FIRST line: while a verb does not apply and its view says why
+  (`whyVerbDoesNotApply`, which `ListVerbsBandWdgt.reflectVerbs` asks: a list of classes' Remove), the reason
+  stands on the lines below, so a button's words are `toolTipMessage.split("\n")[0]` and the whole is
+  "<words>\n<reason>" — built only while its subject's members are edited, `MemberRef.canEdit`: a value's list has
   none), so `inspectors()[0].view` read right after a build on an object is a member list; on a
   subject with a chooser it stands 48 px lower (header 44, chooser 48, then its toggles 48, its list 120, its band of
   verbs 52 in the strip's 312: two whole member rows). A CLASS'S PROTOTYPE's first view is its **categories list** (an
@@ -500,9 +503,12 @@ Full signatures + behaviour are the **doc-comments in `MacroToolkit.coffee`**; u
   category stays chosen under the new name, its column's header and member list with it, and the row it stays chosen
   on (and the member chosen there) is brought whole into its list's view once the change's settle is done
   (`WorldWdgt.noteCodeChanged` → `noteCodeChangeSettled`); a removed one is a departed choice, its column gone
-  (`CategoryRef.asItStandsNow`); and a category's member list re-filters whenever the methods in its category change,
-  wherever the step was taken (a move in another browser), a chosen member that left departing, its Add… turned off
-  on a category gone (`MemberListWdgt._followMyCategoryNoSettle`). Reach the band as a member list's, by the
+  (`CategoryRef.asItStandsNow`); a category's member list follows its category's rename
+  (`MemberListWdgt._followMyCategoryNoSettle`), its Add… turned off on a category gone; and at every code change
+  (`WorldWdgt.noteCodeChanged`) EVERY member list re-filters where what it lists changed, wherever the step was taken
+  — the methods in its category (a move in another browser), or a row's kind and dimming (a class member's Save that
+  makes a field a method reads "fn" at once; an object's own member's Save tells only its holder, so its row reads
+  as it was until the list re-filters) — a chosen member that left departing (`_followMyMembersNoSettle`). Reach the band as a member list's, by the
   toolkit's list-verb locators and verbs below.
   The class's members are a CATEGORY's member list, in the column after the class's (`MemberListWdgt` with `category`: under "all" every member, as an object's list lists them; under a named category
   only the METHODS each one's own class files there, its toggles Methods and Inherited, no Fields, its "Add…" adding a
@@ -532,8 +538,8 @@ Full signatures + behaviour are the **doc-comments in `MacroToolkit.coffee`**; u
   immediate). A CHILDREN list in DEVELOPER mode
   (every harness world's: `finishWorldSetup`) ends in a band of verbs too, `verbsBand`, the widget menu's own two,
   duplicate then remove (`ObjectListWdgt.verbsOffered`), their words "Duplicate" and "Remove" (no "…": neither asks
-  anything), reached by the same locators and verbs as a member list's; in user mode, and on an Instances, a
-  Subclasses or a code browser's list of packages or of a package's classes, there is none. Both act on the child the chosen row stands for, enabled only where the widget menu acts on that child as itself
+  anything), reached by the same locators and verbs as a member list's; in user mode, and on an Instances or a
+  code browser's list of packages, there is none (a list of CLASSES has its own, below). Both act on the child the chosen row stands for, enabled only where the widget menu acts on that child as itself
   (`ObjectListWdgt.verbApplies`, through `Widget.developerMenuReachesMe`), so never on a window's part (its Delete closes
   the window in its place, `Widget.windowClosedInMyPlace`, and a window holds no place for a copy); Duplicate only on a
   child that refuses no copy (`refusesDuplication`: the bin's opener) whose parent has a place for one beside it
@@ -544,7 +550,23 @@ Full signatures + behaviour are the **doc-comments in `MacroToolkit.coffee`**; u
   bin, or onto the shelf when a shortcut or a wire points at the child). After either the list is read again and
   chooses nothing. The desktop's "Switch to user mode" takes the band away at once and "Switch to dev mode" builds it
   back (`WorldWdgt.toggleDevMode` tells every widget that answers `_devModeChangedNoSettle`); a write of
-  `world.isDevMode` itself tells no list. A
+  `world.isDevMode` itself tells no list. A list of CLASSES — a package's Classes list, a class's Subclasses list —
+  ends in a band of verbs in EVERY mode (`ObjectListWdgt.verbsOffered`), add then remove, "Add…" and "Remove", each a
+  step of a package (`PackageRef`), reached by the same locators and verbs. Add… applies where a class added there has
+  a package (`_packageOfANewClass`: a package's list, its own; a Subclasses list, its class's, the part the vault tags
+  that class's text with — none for a class of a test's own, which the vault holds no text of); its prompt offers the
+  first of NewClass1, NewClass2, … the rule takes (`PackageRef.aNameANewClassCanTake`), and it makes a class with no
+  superclass in a package's list, a subclass of the list's class in a Subclasses list (`addClassNamed`: one record of
+  its definition, one `noteCodeChanged`), refusing beside the hand, changing nothing, a name that is no class's (a
+  capital, then letters and digits) or one that is taken (`SourceEditsRegistry.nameIsTaken`: a class or anything else
+  `window` answers, a class of the build's partition, a text the vault holds). Remove applies on a chosen class
+  `PackageRef.whyClassCannotBeRemoved` gives no reason against — made here, no instance where its instances register,
+  no subclass, no other class's current code naming it — and its disabled button's tooltip carries that reason; a
+  class with no superclass registers no instances, so its Remove may stand enabled and its PRESS refuse, beside the
+  hand, while a save of the world would write an object of it. A Remove destroys every tool on the class first (a
+  browser's columns from its first step on it, a window on it, one in the bin), then forgets the class and its records.
+  After either the list is read again, nothing chosen, and every list of classes the class belongs in follows at the
+  step's one notification (`ObjectListWdgt._followTheCodeNoSettle`). A
   CHOICE in an inspector replaces whatever follows it in the sequence: a click on a member row (`selectionFromList`)
   puts an inspector on THAT member in the BODY, below the lists, its view a **member editor** (`MemberEditorWdgt`:
   `.memberRef`, the code area `.tempPromptEntryField`, its `.textWidget`, `.saveButton`; an editor's inspector offers

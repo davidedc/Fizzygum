@@ -223,22 +223,25 @@ its own children: an inspector browser does, in a window or with none).
 
 **A list's verbs** (`ListVerbsBandWdgt`, a band of controls, §4.1) are the band an inspector's member list ends in
 while its subject's members are edited (`MemberRef.canEdit`: a widget, a Fizzygum class's prototype), the band a
-CHILDREN list ends in while the world is in developer mode, and the band a class's CATEGORIES list ends in, in every
-mode, at the footer band's metrics: `footerBandHeight` (52) tall, its rule along its TOP, the line between it and the list above it;
+CHILDREN list ends in while the world is in developer mode, and the bands a class's CATEGORIES list and a list of
+CLASSES (a package's Classes list, a class's Subclasses list) end in, in every mode, at the footer band's metrics: `footerBandHeight` (52) tall, its rule along its TOP, the line between it and the list above it;
 `footerInset` in, one button per verb the list offers, `footerGap` between two, then a spring and `footerInset` again;
 the buttons centred down it. The verbs stand in ONE order, add, duplicate, rename, remove. Each is THE button (above)
 faced by a drawn mark (§4.6) in an `inspectorVerbMarkSize` (16) square, so 44 × 36, the mark 14 px in from its sides
 and 10 from its top and bottom: the button meets the 44 rule across, and the 52 band meets it down (§4.2). Four
 buttons 8 px apart make the band desire 12 + 4 × 44 + 3 × 8 + 1 + 12 = 225 (its spring desires 1), its least 224 (the
 spring's least is 0). And since a mark alone does not say its verb, its TOOLTIP carries the words the list gives it
-("Add…", "Duplicate…", "Rename…", "Remove": sentence case, "…" where a prompt follows, §4.9). A verb a list can never offer is ABSENT, leaving no gap, and a list that offers none
-builds no band: a value's member list (a number's, a string's, a Point's, an Array's), an Instances and a Subclasses
-list, the code browser's lists of packages and of a package's classes, and a Children list in user mode. A Children list offers the widget menu's own two verbs (`ObjectListWdgt.verbsOffered`),
+("Add…", "Duplicate…", "Rename…", "Remove": sentence case, "…" where a prompt follows, §4.9) as its first line; while
+a verb does not apply and its list says why (`whyVerbDoesNotApply`: a list of classes' Remove), the reason stands on
+the lines below (`ListVerbsBandWdgt.reflectVerbs`), and goes again as the verb applies. A verb a list can never offer is ABSENT, leaving no gap, and a list that offers none
+builds no band: a value's member list (a number's, a string's, a Point's, an Array's), an Instances list, the code
+browser's list of packages, and a Children list in user mode. A Children list offers the widget menu's own two verbs (`ObjectListWdgt.verbsOffered`),
 duplicate then remove, their words "Duplicate" and "Remove" — neither asks anything, so neither ends in "…" — two
 buttons that make the band desire 12 + 2 × 44 + 8 + 1 + 12 = 121; the band stands, and goes, as the mode switches
 (`WorldWdgt.toggleDevMode` tells the list, `ObjectListWdgt._devModeChangedNoSettle`). A categories list offers the
 verbs of its class's categories, add, rename and remove, their words "Add…", "Rename…" and "Remove", three buttons
-that make the band desire 12 + 3 × 44 + 2 × 8 + 1 + 12 = 173. A verb that does not apply NOW is DISABLED, in the button's own disabled look, and catches a
+that make the band desire 12 + 3 × 44 + 2 × 8 + 1 + 12 = 173. A list of classes offers the verbs of classes, add and
+remove, "Add…" and "Remove", two buttons, desiring 121 as a Children list's band does. A verb that does not apply NOW is DISABLED, in the button's own disabled look, and catches a
 press that does nothing: add always applies (in a category's member list, while that category stands); duplicate,
 rename and remove apply while the chosen member is one the
 subject itself holds, other than `constructor`; a Children list's duplicate and remove apply while the chosen child is
@@ -252,7 +255,10 @@ list's add always applies, its rename while the chosen row is a category the cla
 while that category is also EMPTY, no method standing in it as its member list shows them (`CategoryRef.canBeRenamed`,
 `canBeRemoved`, `Class.isAListedMethod`), reflected
 at the same seats, so a method added in a category or moved out of it, in any list, shows in every categories list
-on the class at once. A member list answers that (`MemberListWdgt.verbApplies`) and has its band
+on the class at once; a list of classes' add applies where a class added there has a package (a package's list,
+always; a Subclasses list, while its class's text has one), its remove while the chosen class is one
+`PackageRef.whyClassCannotBeRemoved` gives no reason against (made here, no instance, no subclass, no other class's
+current code naming it), reflected at the same seats. A member list answers that (`MemberListWdgt.verbApplies`) and has its band
 reflect it (`ListVerbsBandWdgt.reflectVerbs`) where the list's own state moves — its build and every re-filter, whose
 fresh list chooses nothing; a row's choice; a reload — and where what its subject OWNS moves, at ONE seat: the tail
 every member step ends in (`_notifyOfEdit`) tells every member list on the step's holder

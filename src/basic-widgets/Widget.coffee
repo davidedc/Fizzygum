@@ -2496,9 +2496,6 @@ class Widget extends TreeNode
   
   _moveLeftSideTo: (x) ->
     @_applyMoveTo new Point x, @top()
-  
-  _moveRightSideTo: (x) ->
-    @_applyMoveTo new Point x - @width(), @top()
 
   _moveToSideOf: (aWidget) ->
     @_applyMoveTo aWidget.topRight().add new Point 10, -Math.round((@height() - aWidget.height())/2)

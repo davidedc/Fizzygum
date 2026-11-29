@@ -468,10 +468,10 @@ class CaretWdgt extends BlinkerWdgt
       if @parent and @target.isScrollable and !@_amIDirectlyInsideViewport()
         # THE HORIZONTAL CLAMP keeps the caret's WHOLE box -- its gap past its slot's boundary and its width,
         # not the boundary alone -- inside its parent less viewPadding at each side: left <= the caret's left,
-        # and the caret's right <= right. Where it would not be, the TARGET moves (it scrolls in its field) and
-        # the caret moves with it, so a caret at either edge of a clipping field (a prompt's entry, a cell's
-        # editor) shows in full, clear of the field's 1 px border; anywhere else nothing moves and the caret
-        # stands where its slot puts it. The width is read at the size the slot geometry above is read at (the
+        # and the caret's right <= right. Where it would not be, the TARGET slides (_slideTargetBy: it scrolls in
+        # its field) and the caret moves with it, so a caret at either edge of a clipping field (a prompt's entry,
+        # a cell's editor) shows in full, clear of the field's 1 px border; anywhere else nothing moves and the
+        # caret stands where its slot puts it. The width is read at the size the slot geometry above is read at (the
         # re-fitted one). Every StringWdgt is isScrollable, so a text that does not scroll moves too, when a
         # caret at a line's end would leave its parent.
         #   A VIEWPORT'S PLANE is no band to clamp to: the viewport scrolls the caret into view itself (below)
@@ -481,10 +481,10 @@ class CaretWdgt extends BlinkerWdgt
         right = @parent.right() - @viewPadding
         left = @parent.left() + @viewPadding
         if pos.x + width > right
-          @target._moveLeftSideTo @target.left() + right - (pos.x + width)
+          @_slideTargetBy right - (pos.x + width)
           pos = new Point right - width, pos.y
         if pos.x < left
-          @target._moveLeftSideTo @target.left() + left - pos.x
+          @_slideTargetBy left - pos.x
           pos = new Point left, pos.y
         # a target wider than that band whose right edge has come short of the band's (scrolled too far
         # left) slides back right: up to that edge, and no further than keeps the caret's box inside the
@@ -493,7 +493,7 @@ class CaretWdgt extends BlinkerWdgt
         if @target.right() < right and right - @target.width() < left
           slide = Math.min right - @target.right(), right - (pos.x + width)
           if slide > 0
-            @target._moveRightSideTo @target.right() + slide
+            @_slideTargetBy slide
             pos = new Point pos.x + slide, pos.y
       # public-call-sanctioned: show is the heavily-public visibility verb (settle-free one-liner);
       # consciously reused by this core.
@@ -503,7 +503,18 @@ class CaretWdgt extends BlinkerWdgt
       if @_amIDirectlyInsideViewport() and @target.isScrollable
         @parent.parent.scrollCaretIntoView @
 
-  
+  # MY TARGET SLID SIDEWAYS by dx whole pixels: the horizontal clamp's one move of it. A parent that keeps my
+  # target's scroll (StringFieldWdgt.keepsTheScrollOf -- a field places its text by a scroll of its own, as a
+  # viewport places its plane by its offset) is asked to scroll it, so that parent's every later re-lay places the
+  # text where I left it; a text moved behind its back would be put back at the field's edge by the next one, and my
+  # follow would have to slide it again. Any other parent's target moves itself.
+  _slideTargetBy: (dx) ->
+    if @parent.keepsTheScrollOf?(@target)
+      @parent.scrollTextByNoSettle dx
+    else
+      @target._moveLeftSideTo @target.left() + dx
+
+
   # Navigation keystrokes SELF-SETTLE (one flush per arrow press, during the event) -- caret navigation is not a
   # high-traffic stream, so it does not defer its settle (see the comment on gotoSlot). The caret's moves inside an
   # edit (insert advancing past what it typed, deleteLeft stepping back over what it deleted) must NOT self-settle

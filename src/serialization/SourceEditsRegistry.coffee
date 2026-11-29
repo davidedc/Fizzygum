@@ -22,7 +22,11 @@
 #     person's Add… or Remove of a category, as the meta-object's verb leaves it (Class.addCategory,
 #     removeCategory), and a category's rename by a person's Rename… of it, ONE record, applied in
 #     the class's stores alone as the rename was (Class.renameCategory: every member filed under the
-#     old name refiled under the new, none recompiled).
+#     old name refiled under the new, none recompiled). A class made at run time is a class record
+#     too: its DEFINITION, recorded by a person's Add… of the class (PackageRef.addClassNamed, once
+#     Class.makeAtRunTime made it), ONE record before any edit of its members, which can be made only
+#     once the class is; such a class forgotten -- a person's Remove of it, a load whose world does
+#     not define it -- leaves no record of it at all (forgetRecordsOfClass).
 # In the class scope, an ADD is an edit whose source is "undefined", and a member's RENAME is two records: an
 # edit under the new name, then a removal of the old. A class's member sources are its CURRENT ones
 # and its prototype follows from them (Class.coffee, "live member editing"), so replaying the
@@ -36,7 +40,14 @@
 #     none): an edit that kept them carries neither, and its replay keeps them too;
 #   - a class's comment: {scope: "class", className, classComment} ("" for none);
 #   - a class's category list: {scope: "class", className, categories: [names]};
-#   - a rename of a class's category: {scope: "class", className, renamesCategory: name, to: name}.
+#   - a rename of a class's category: {scope: "class", className, renamesCategory: name, to: name};
+#   - a class's definition: {scope: "class", className, defines: {source, part}} -- its defining text
+#     (definingText, the one line a class made at run time is made from) and the part of its package.
+# A world LOAD reads a file's definitions before it changes anything: it vets them as a whole
+# (whyItsDefinitionsCanNeverBeMade), makes the classes this page does not have before its teardown
+# (defineTheClassesStillAbsent), and forgets every class made here that the loaded world does not
+# define (returnThePageToBootSources) -- or, refused once it made them, the ones it made
+# (forgetClassesMadeFor): a class made here stands while the world's registry defines it.
 class SourceEditsRegistry
 
   constructor: ->
@@ -119,6 +130,28 @@ class SourceEditsRegistry
       to: to
     return
 
+  # record a class's DEFINITION (from a person's Add… of a class, PackageRef.addClassNamed, once
+  # Class.makeAtRunTime made it; the prototype names the class, as above): its defining text
+  # (definingText) and the part of its package, which it was made in. ONE record for the gesture,
+  # before any record of the class's members.
+  recordClassDefinition: (classPrototype, source, part) ->
+    return unless classPrototype? and typeof source is "string" and typeof part is "string"
+    @records.push
+      scope: "class"
+      className: classPrototype.constructor?.name
+      defines: {source: source, part: part}
+    return
+
+  # EVERY RECORD OF THE CLASS NAMED `name` FORGOTTEN -- its definition, every edit of its members, of its
+  # comment and of its category list, and every edit of a widget of it: a class made here that is
+  # forgotten, on any path (Class.forgetMadeAtRunTime, the one forget: a person's Remove, a load's return
+  # to boot or its refusal), is as if it had never been made, so no save carries a record of it and no
+  # replay from boot makes it again. Forgotten, never answered by a record of the removal: the records
+  # replayed from boot make exactly the classes they define.
+  forgetRecordsOfClass: (name) ->
+    @records = (r for r in @records when r.className isnt name)
+    return
+
   # THE NAME A RENAME JUST GAVE the category `name` of the class whose prototype is `classPrototype`: my
   # LAST record's new name, when that record is the rename of that very category of that class, else
   # undefined. A person's Rename… records its one record, then tells every widget once (CategoryRef.renameTo,
@@ -132,12 +165,13 @@ class SourceEditsRegistry
     last.to  if last?.scope is "class" and last.className is classPrototype?.constructor?.name and last.renamesCategory is name
 
   # the plain-JSON records embedded in a world snapshot (copies, so a later live edit can't mutate
-  # an already-serialized array: a record's fields are primitives but a category list, which is
-  # copied with it).
+  # an already-serialized array: a record's fields are primitives but a category list and a
+  # definition, each copied with it).
   serializableRecords: ->
     for r in @records
       copy = Object.assign {}, r
       copy.categories = r.categories.slice() if r.categories?
+      copy.defines = Object.assign {}, r.defines if r.defines?
       copy
 
   # CAN THIS BUILD REPLAY class-scope edits at all? (arc 5)
@@ -156,15 +190,69 @@ class SourceEditsRegistry
   # bring the eager classes' member maps.
   @canReplaySourceEdits: -> Class?
 
+  # ===== a class's definition: its one line, and the name it gives =====
+  # A class a person adds at run time (PackageRef.addClassNamed) is made (Class.makeAtRunTime) from ONE
+  # LINE, its defining text (definingText), which holds no member -- a class made here gets its
+  # members by edits, each recorded as any class's are -- and its definition record carries that line
+  # (recordClassDefinition). A file's text is untrusted, and a class's text runs code as the class is
+  # made (its statics' values), so nothing but this one line is ever made into a class, wherever the
+  # text comes from: a person's name, or a file's record (isARecord). The grammar and the name rule
+  # live HERE, with the record, and ask nothing of the meta-system: a load reads a file's definitions
+  # before it changes anything on every build -- on one with no meta-system, and on a pre-compiled one
+  # before the reflective layer brings Class (isARecord; namesOfTheCodeEditedIn, for the superclass
+  # whose part comes first; whyItsDefinitionsCanNeverBeMade) -- and the make holds its text to the same
+  # two rules (Class._whatAClassMadeHereIs).
+
+  # IS `name` A CLASS'S NAME, as a class made here is named: a capital letter, then letters and
+  # digits. Every reserved word of JavaScript and CoffeeScript opens with a lower-case letter, so
+  # none is one. A query of the text alone: whether the page holds a class or anything else under
+  # it is nameIsTaken's question.
+  @isAClassName: (name) ->
+    typeof name is "string" and /^[A-Z][A-Za-z0-9]*$/.test name
+
+  # IS `name` TAKEN, so that no class made here may be named by it: anything the page's `window`
+  # answers under it -- a class, a browser's global (`Audio`), an inherited name (`toString`), an
+  # accessor (`location`) --, a class of the build's PARTITION, every part of it, shipped here or not
+  # -- one a part this build ships can provide (PartsRegistry.canEverProvideClass: a lazy part's not
+  # loaded yet among them, whose batch would store its own text over a class made here under its
+  # name), and one of a part this build does not ship (PartsRegistry.isAClassOfAPartNotShipped: core's
+  # code names it behind an existence guard, `if Automator?`, which a class made under its name would
+  # turn true) --, or a name the source vault holds a text under (a part's batch arrived, its classes
+  # not made yet). Build data and the page alone, never what any code names: the same answer at an
+  # Add, at the make, and at a load's first look, on every build, before any part or meta-system
+  # arrives. A query.
+  @nameIsTaken: (name) ->
+    name of window or world.parts.canEverProvideClass(name) or world.parts.isAClassOfAPartNotShipped(name) or SourceVault.get(name)?
+
+  # THE DEFINING TEXT of a class named `name` (isAClassName): `class <name>`, a class with no
+  # superclass, or, where `superclassName` names one, that line with its `extends` clause naming
+  # it. The one text a class made here is made from (Class.makeAtRunTime) and a file records
+  # (recordClassDefinition).
+  @definingText: (name, superclassName) ->
+    if superclassName? then "class " + name + " extends " + superclassName else "class " + name
+
+  # THE NAMES A DEFINING TEXT GIVES, {name, superclassName} (superclassName undefined for a class
+  # with no superclass), or undefined where `text` is no defining text, exactly as definingText
+  # writes one: one line, `class`, one space, a class's name (isAClassName), and, for a subclass,
+  # one space, `extends`, one space, its superclass's name, nothing before or after. Pure: it reads
+  # the text alone.
+  @namesInADefiningText: (text) ->
+    match = /^class (\S+)(?: extends (\S+))?$/.exec text  if typeof text is "string"
+    return undefined  unless match? and SourceEditsRegistry.isAClassName(match[1]) and (!match[2]? or SourceEditsRegistry.isAClassName match[2])
+    {name: match[1], superclassName: match[2]}
+
   # Is `r` a record as the header above writes one (and serializableRecords hands a save), by its
   # SHAPE: a plain object with its scope and the code it names -- a class's name, an instance edit's
   # class (with the widget's unique id where it had one) -- and then an instance edit's member and
-  # source, or one of a class record's four kinds (_isAClassRecordsBody). Asked of every record a
-  # world file carries, before the load changes anything (Deserializer._worldSectionProblem), on every
-  # build, the ones with no meta-system included -- so it reads shape alone, and asks nothing of
-  # Class. What a record's note SAYS is judged where its rule lives: a category's name as the load
-  # vets the file (malformedCategoryIn); a comment's lines, and a list's names being distinct, by
-  # the meta-object as the replay applies the record, as a source's code is.
+  # source, or one of a class record's five kinds (_isAClassRecordsBody), a definition's text held to
+  # its one grammar (namesInADefiningText). Asked of every record a world file carries, before the
+  # load changes anything (Deserializer._worldSectionProblem), on every build, the ones with no
+  # meta-system included -- so it reads shape alone, and asks nothing of Class. What a record's note
+  # SAYS is judged where its rule lives: a category's name as the load vets the file
+  # (malformedCategoryIn); whether the classes a file defines can be made here, by what the page and
+  # the build hold, as the load vets it too (whyItsDefinitionsCanNeverBeMade); a comment's lines, and
+  # a list's names being distinct, by the meta-object as the replay applies the record, as a source's
+  # code is.
   @isARecord: (r) ->
     return false unless r? and typeof r is "object" and !Array.isArray(r) and SourceEditsRegistry._isAName r.className
     switch r.scope
@@ -180,22 +268,35 @@ class SourceEditsRegistry
   @_isAMembersEdit: (r) ->
     SourceEditsRegistry._isAName(r.propertyName) and (r.deleted is true or typeof r.source is "string")
 
-  # A class record is ONE of four kinds, by the field it carries -- exactly one of the four fields
+  # A class record is ONE of five kinds, by the field it carries -- exactly one of the five fields
   # below, never two: a member's edit or removal (`propertyName`, with its comment and its category,
   # where it carries them, texts: "" is none), the class's comment (`classComment`, a text), the
-  # class's category list (`categories`, a list of texts), or a rename of one of its categories
-  # (`renamesCategory`, the name it renames, a text, with `to`, the name it gives, a text).
+  # class's category list (`categories`, a list of texts), a rename of one of its categories
+  # (`renamesCategory`, the name it renames, a text, with `to`, the name it gives, a text), or the
+  # class's definition (`defines`, _isADefinition).
   @_isAClassRecordsBody: (r) ->
     isATextOrAbsent = (value) -> !value? or typeof value is "string"
-    return false unless [r.propertyName, r.classComment, r.categories, r.renamesCategory].filter((field) -> field?).length is 1
+    return false unless [r.propertyName, r.classComment, r.categories, r.renamesCategory, r.defines].filter((field) -> field?).length is 1
     if r.propertyName?
       SourceEditsRegistry._isAMembersEdit(r) and isATextOrAbsent(r.comment) and isATextOrAbsent(r.category)
     else if r.classComment?
       typeof r.classComment is "string"
     else if r.categories?
       Array.isArray(r.categories) and r.categories.every (name) -> typeof name is "string"
-    else
+    else if r.renamesCategory?
       typeof r.renamesCategory is "string" and typeof r.to is "string"
+    else
+      SourceEditsRegistry._isADefinition r
+
+  # A class's definition as its record carries it: `defines` an object holding the class's defining
+  # text, `source` -- the one line of its grammar (namesInADefiningText) giving the record's class's
+  # name, and nothing else --, and the part of its package, `part`, a name. Which package this build
+  # has, and whether the class can be made here, the load judges by the page
+  # (whyItsDefinitionsCanNeverBeMade).
+  @_isADefinition: (r) ->
+    typeof r.defines is "object" and !Array.isArray(r.defines) and
+      SourceEditsRegistry.namesInADefiningText(r.defines.source)?.name is r.className and
+      SourceEditsRegistry._isAName r.defines.part
 
   # The first METHOD CATEGORY a class record names that is no category's name, or undefined: a
   # member's category ("" names none: it clears the member's), a name in a class's category list, or
@@ -225,15 +326,121 @@ class SourceEditsRegistry
     (r for r in @records when SourceEditsRegistry.isClassLevel r).length
 
   # The code the class-level records of a world file name, by the names the build's part manifest
-  # holds them by: each class's name (a name no part holds is passed over). What the parts pre-load
-  # brings in before the replay (Deserializer.loadWhatItNeeds), so an edit of a lazy part's code finds
-  # its class even when the file holds none of that part's widgets.
+  # holds them by: each class's name, and the superclass a class's definition names (a name no part
+  # holds is passed over: a class made here is in no manifest). What the parts pre-load brings in
+  # before the replay (Deserializer.loadWhatItNeeds), so an edit of a lazy part's code finds its class
+  # even when the file holds none of that part's widgets, and a class the file defines as a subclass
+  # of a lazy part's class finds its superclass when it is made. (The package a definition makes its
+  # class in is a part, not a class: Deserializer._partNamesIn reads it.)
   @namesOfTheCodeEditedIn: (records) ->
     names = []
     add = (name) -> names.push name if typeof name is "string" and name not in names
     for r in (records ? []) when r?.scope is "class"
       add r.className
+      add SourceEditsRegistry.namesInADefiningText(r.defines?.source)?.superclassName
     names
+
+  # THE DEFINITION RECORDS among `records` (a world file's, or a registry's), in their order: the
+  # class records that carry a class's definition.
+  @definitionsIn: (records) ->
+    (r for r in (records ? []) when r?.scope is "class" and r.defines?)
+
+  # The names of the classes `records` define (definitionsIn), in their order.
+  @classesDefinedIn: (records) ->
+    (r.className for r in SourceEditsRegistry.definitionsIn records)
+
+  # THE CLASSES MADE HERE THAT A LOAD OF A WORLD WHOSE RECORDS ARE `records` FORGETS, by name: each
+  # class this page made at run time (the source vault's mark, SourceVault.isMadeHere) that no
+  # definition among them makes. A world load returns the page to how it booted
+  # (returnThePageToBootSources), and no class made here stands in the page as it booted: one stands
+  # after the load only where the loaded world defines it. A query.
+  @classesMadeHereNotDefinedIn: (records) ->
+    defined = SourceEditsRegistry.classesDefinedIn records
+    (eachClass.name for eachClass in allClassFunctions() when SourceVault.isMadeHere(eachClass.name) and eachClass.name not in defined)
+
+  # WILL A CLASS NAMED `name` STAND once a load has made what it needs, for a file whose restore asks
+  # for it: one the load makes before it is asked for (`made`, the names of those definitions), or
+  # one that stands or can still arrive (`canStillArrive`: a lazy part's) and that the load does not
+  # forget (`forgotten`: a world load's, classesMadeHereNotDefinedIn). Asked before anything changes,
+  # of each class a file uses (Deserializer._classesItUsesThatCanNeverStand) and of each superclass a
+  # definition names (whyItsDefinitionsCanNeverBeMade). A query.
+  @willStand: (name, made, forgotten, canStillArrive) ->
+    name in made or (name not in forgotten and (classNamed(name)? or canStillArrive name))
+
+  # WHY THE CLASSES `records` DEFINE CAN NEVER BE MADE HERE, as a clause in the form of
+  # Deserializer.whyItCanNeverBeRestored, which asks it, or undefined: a world file's definitions
+  # vetted as a whole before its load changes anything, each by what the page and this build hold, in
+  # the file's order -- the order its load makes them in (defineTheClassesStillAbsent). Asked of records
+  # isARecord passed, on every build: it reads the page, and asks nothing of the meta-system. Refused, a
+  # definition of
+  #   - a class the file defines already (no save writes two definitions of one class);
+  #   - a name that is taken (nameIsTaken: a class this page has, a class of the build's partition,
+  #     anything else the page answers under it, a text the source vault holds) -- the page's own class
+  #     made here from exactly this text in exactly this package excepted (_standsAsDefined: a page
+  #     loading its own save), so a class the page made under ANOTHER text or in another package is
+  #     refused, in words that say what to do: the page has its own;
+  #   - a class in a package this build does not have (PartsRegistry.isAvailable);
+  #   - a subclass of a class that will not stand when it is made (willStand): neither one the page has
+  #     and the load keeps, nor one that can still arrive (`canStillArrive`: a lazy part's), nor one an
+  #     EARLIER definition of the file makes.
+  @whyItsDefinitionsCanNeverBeMade: (records, canStillArrive) ->
+    definitions = SourceEditsRegistry.definitionsIn records
+    return undefined unless definitions.length
+    forgotten = SourceEditsRegistry.classesMadeHereNotDefinedIn records
+    made = []
+    for r in definitions
+      {name, superclassName} = SourceEditsRegistry.namesInADefiningText r.defines.source
+      return "it defines " + name + " twice" if name in made
+      unless SourceEditsRegistry._standsAsDefined(r) or !SourceEditsRegistry.nameIsTaken name
+        return "it defines " + name + ", and this page has its own " + name + ": remove it, or load the file in a fresh page"  if SourceVault.isMadeHere name
+        return "it defines " + name + ", a class or a name this build has already"
+      unless world.parts.isAvailable r.defines.part
+        return "it defines " + name + " in the package " + JSON.stringify(r.defines.part) + ", which this build does not have"
+      if superclassName? and !SourceEditsRegistry.willStand(superclassName, made, forgotten, canStillArrive)
+        return "it defines " + name + " as a subclass of " + superclassName + ", which neither this build provides nor the file defines before it"
+      made.push name
+    undefined
+
+  # Does the page's class of the name `r` defines stand made here as its definition makes it -- from
+  # exactly its text, in exactly its package (the part the source vault tags its text with,
+  # SourceVault.partOf) -- the class a load of a world defining it keeps (whyItsDefinitionsCanNeverBeMade,
+  # a page loading its own save) and its definition's replay finds (_holdsToItsDefinition)? A class
+  # made here in another package is defined differently, as one made from another text is. A query.
+  @_standsAsDefined: (r) ->
+    classNamed(r.className)? and SourceVault.isMadeHere(r.className) and SourceVault.get(r.className) is r.defines.source and
+      SourceVault.partOf(r.className) is r.defines.part
+
+  # A WORLD LOAD'S THIRD TRIP (Deserializer.loadWhatItNeeds, after the parts and the reflective
+  # layer): the classes `records` define that this page does not have, made in their order -- a
+  # superclass before its subclass, as whyItsDefinitionsCanNeverBeMade holds a file to -- all or none
+  # (Class.makeEachAtRunTime), BEFORE the load changes anything. A make that throws leaves none of
+  # them, and the load fails as a load SerializationError in the make's words (its own rules,
+  # Class._whatAClassMadeHereIs, or a class that does not stand as made). Answers undefined where
+  # there is none to make, or where this build has no meta-system (canReplaySourceEdits: its replay
+  # applies no class record, and its load says how many), else a promise, settled once they are made,
+  # for the load to RE-ENTER on: its every check is asked again, of a page that has them, still before
+  # its teardown -- and a refusal there forgets them (forgetClassesMadeFor).
+  @defineTheClassesStillAbsent: (records) ->
+    return undefined unless SourceEditsRegistry.canReplaySourceEdits()
+    absent = (r.defines for r in SourceEditsRegistry.definitionsIn(records) when !classNamed(r.className)?)
+    return undefined unless absent.length
+    try
+      Class.makeEachAtRunTime absent
+    catch error
+      return Promise.reject new SerializationError ("a class it defines could not be made: " + (error?.message ? textOfThrownValue error)), direction: "load"
+    Promise.resolve()
+
+  # A WORLD LOAD THAT STOPS BEFORE IT REPLACES ANYTHING leaves this page no class it made for itself:
+  # each class `records` define (the file's) that the load's third trip made (defineTheClassesStillAbsent)
+  # -- one made here that no definition of mine makes -- forgotten (Class.forgetMadeAtRunTime). A class
+  # made here stands while the world's registry defines it, which is what a save of the world carries;
+  # the load that made these installs no registry. I am the page's registry, asked by its world's load
+  # as it refuses the file (WorldWdgt.loadWorldSnapshot).
+  forgetClassesMadeFor: (records) ->
+    mine = SourceEditsRegistry.classesDefinedIn @records
+    for name in SourceEditsRegistry.classesDefinedIn(records) when SourceVault.isMadeHere(name) and name not in mine
+      Class.forgetMadeAtRunTime name
+    return
 
   # THE PAGE AS IT BOOTED, which a replay starts from: the records reproduce a session's members from
   # boot (above), so a world-snapshot load first returns every class's meta-object to its boot record.
@@ -243,8 +450,15 @@ class SourceEditsRegistry
   # boot made them (_returnMember); then the class's own comment and category list, each where it is
   # away (_returnClassNotes). What the page edited is read from the STORES, never from a registry: a
   # world's registry lists the edits made under it, while the prototypes are the page's, and a world
-  # built on an edited page (the harness's resetWorld) starts with none. A class the vault holds no
-  # source text for (one made at run time) has no boot and is left as it is. An edit that cannot be
+  # built on an edited page (the harness's resetWorld) starts with none. No class made at run time
+  # stands in the page as it booted: one the loaded world defines (a definition among `records`, the
+  # records of the world being loaded) has its defining text as its boot (Class.makeAtRunTime) and
+  # goes back to the class it was made as, with no member, for the replay to give it its edits
+  # again; every other is FORGOTTEN first (classesMadeHereNotDefinedIn, Class.forgetMadeAtRunTime)
+  # -- the load's teardown has destroyed every widget, so no instance of one stands, and its confirm
+  # said so (whatALoadDoesToThisPagesCode). A class the vault holds no source text for (one the
+  # meta-system's constructor alone made, from a text of its own: a test's class) has no boot and is
+  # left as it is. An edit that cannot be
   # returned is logged and left, as a record that cannot be replayed is: the load has already torn the
   # desktop down, so nothing here throws past it, and the load tells the user how many members still
   # run as the page edited them once the replay is done (pageMembersStillRunning,
@@ -254,7 +468,8 @@ class SourceEditsRegistry
   # that shares a name with one of Object.prototype's is too) and its comment and category ("" for
   # none), so it can be recorded as the record a session's edit of it would be
   # (recordMembersStillRunning); 0 and none where this build has no meta-system (canReplaySourceEdits).
-  @returnThePageToBootSources: ->
+  @returnThePageToBootSources: (records) ->
+    Class.forgetMadeAtRunTime name for name in SourceEditsRegistry.classesMadeHereNotDefinedIn records
     returned = 0
     unreturned = []
     for metaObject in SourceEditsRegistry._metaObjectsInBootOrder()
@@ -333,13 +548,43 @@ class SourceEditsRegistry
       @records.push record
     stillRunning.length
 
-  # How many edits returnThePageToBootSources would return, changing nothing -- members, and a class's own
-  # comment and category list (Class.editsAwayFromBoot): a load's confirm says so before it replaces
-  # anything.
-  @editsAwayFromBootCount: ->
+  # How many edits returnThePageToBootSources would return for a load of a world whose records are
+  # `records`, changing nothing -- members, and a class's own comment and category list
+  # (Class.editsAwayFromBoot) -- of every class but the ones made here that the load forgets, whose
+  # edits go with them (classesMadeHereNotDefinedIn): a load's confirm says so before it replaces
+  # anything (whatALoadDoesToThisPagesCode).
+  @editsAwayFromBootCount: (records) ->
+    forgotten = SourceEditsRegistry.classesMadeHereNotDefinedIn records
     count = 0
-    count += metaObject.editsAwayFromBoot().length for metaObject in SourceEditsRegistry._metaObjectsInBootOrder()
+    count += metaObject.editsAwayFromBoot().length for metaObject in SourceEditsRegistry._metaObjectsInBootOrder() when metaObject.name not in forgotten
     count
+
+  # WHAT A LOAD OF A WORLD WHOSE RECORDS ARE `records` DOES TO THIS PAGE'S CODE beyond replacing its
+  # desktop, as the load's confirm says it before it replaces anything (WorldWdgt.loadWorldSnapshot):
+  # the class edits it returns to how they stood at boot (editsAwayFromBootCount), and the classes made
+  # here that it forgets (classesMadeHereNotDefinedIn) -- ", returns 2 class edits to how they stood at
+  # boot, forgets 1 class made in this page", each clause only where its count is not 0, "" where both
+  # are. A query.
+  @whatALoadDoesToThisPagesCode: (records) ->
+    edited = SourceEditsRegistry.editsAwayFromBootCount records
+    forgotten = SourceEditsRegistry.classesMadeHereNotDefinedIn(records).length
+    (if edited is 1 then ", returns 1 class edit to how it stood at boot" else "") +
+      (if edited > 1 then ", returns " + edited + " class edits to how they stood at boot" else "") +
+      (if forgotten is 1 then ", forgets 1 class made in this page" else "") +
+      (if forgotten > 1 then ", forgets " + forgotten + " classes made in this page" else "")
+
+  # WHAT A LOAD DID NOT DO TO THIS PAGE'S CODE, as the load's notice says it once the rest is restored
+  # (WorldWdgt.loadWorldSnapshot, its step 2b): from the two counts of it -- the class-level records
+  # its replay did not apply (`unreplayedCount`), and the members of this page the loaded world still
+  # runs as the page edited them (`stillEditedCount`) -- each line only where its count is not 0, or
+  # undefined where both are 0. The words of what a load does to the page's code have this one home,
+  # its confirm's beside them (whatALoadDoesToThisPagesCode). Pure: the load decides when it is said.
+  @whatALoadDidNotDoToThisPagesCode: (unreplayedCount, stillEditedCount) ->
+    return undefined unless unreplayedCount > 0 or stillEditedCount > 0
+    plural = (n) -> if n is 1 then "" else "s"
+    (if unreplayedCount > 0 then "This build cannot re-apply the " + unreplayedCount + " class-level source edit" + plural(unreplayedCount) + " this file carries.\n" else "") +
+      (if stillEditedCount is 1 then "The loaded world still runs 1 edited class member of this page: it did not return to its source at boot.\n" else "") +
+      (if stillEditedCount > 1 then "The loaded world still runs " + stillEditedCount + " edited class members of this page: they did not return to their source at boot.\n" else "")
 
   # Every class's meta-object -- none where this build has no meta-system.
   @_metaObjectsInBootOrder: ->
@@ -350,13 +595,14 @@ class SourceEditsRegistry
   # (_applyClassRecord): an edit re-runs Class.applyMemberEdit, a removal (deleted: true)
   # Class.removeMember — the same choke points ClassMemberRef's live steps use, so the replay
   # compiles exactly what the session compiled (incl. the super rewrite) — a class's comment and
-  # category list their two verbs, and a category's rename Class.renameCategory, which compiles
-  # nothing. Called by loadWorldSnapshot BEFORE deserialization, so a restored
+  # category list their two verbs, a category's rename Class.renameCategory, which compiles
+  # nothing, and a class's definition holds by the class the load made before anything changed
+  # (_holdsToItsDefinition). Called by loadWorldSnapshot BEFORE deserialization, so a restored
   # shell already sees the edited methods. Instance-scope edits are NOT replayed
   # here — they ride the normal {"$src"} path on their own widget. A class edit the meta-object
   # refuses (a source that no longer compiles -- the class changed, a typo --, a note it does not
-  # take, or a rename of a category the class lacks, or to one it has) is logged, not fatal,
-  # and counted by the load as one it did not apply.
+  # take, a rename of a category the class lacks, or to one it has, or a definition its class does
+  # not stand as) is logged, not fatal, and counted by the load as one it did not apply.
   # Answers how many records it applied: the load tells the world its code changed when any did
   # (WorldWdgt.noteCodeChanged), as an inspector's edit of a class's member does.
   replayClassEdits: ->
@@ -372,23 +618,35 @@ class SourceEditsRegistry
         console?.log "world snapshot: class-scope source edit " + SourceEditsRegistry._whatItEdits(r) + " could not be replayed: " + (error?.message ? textOfThrownValue error)
     applied
 
-  # One class record applied to `metaObject` by its kind (_isAClassRecordsBody): the class's comment,
-  # its category list, a rename of one of its categories, a member's removal, or a member's edit with
-  # the comment and category it carries (one it does not carry is undefined, which keeps the member's).
+  # One class record applied to `metaObject` by its kind (_isAClassRecordsBody): the class's
+  # definition, which applies by holding (_holdsToItsDefinition: the load made the class before
+  # anything changed, or found it made), the class's comment, its category list, a rename of one of
+  # its categories, a member's removal, or a member's edit with the comment and category it carries
+  # (one it does not carry is undefined, which keeps the member's).
   @_applyClassRecord: (metaObject, r) ->
-    if r.classComment? then metaObject.setClassComment r.classComment
+    if r.defines? then SourceEditsRegistry._holdsToItsDefinition r
+    else if r.classComment? then metaObject.setClassComment r.classComment
     else if r.categories? then metaObject.setCategories r.categories
     else if r.renamesCategory? then metaObject.renameCategory r.renamesCategory, r.to
     else if r.deleted then metaObject.removeMember r.propertyName
     else metaObject.applyMemberEdit r.propertyName, r.source, comment: r.comment, category: r.category
     return
 
+  # A class's definition replayed (_applyClassRecord): it holds where the page's class of its name
+  # stands made here from exactly its text in its package (_standsAsDefined), and is refused, thrown,
+  # otherwise -- a
+  # record the replay does not apply, counted as any other.
+  @_holdsToItsDefinition: (r) ->
+    throw new Error r.className + " does not stand as made from " + JSON.stringify(r.defines.source) + " in " + JSON.stringify(r.defines.part)  unless SourceEditsRegistry._standsAsDefined r
+    return
+
   # What a class record edits, as a log line names it: `<class>.<member>`, the class's comment, the
-  # category a rename renames, or the class's category list.
+  # category a rename renames, the class's definition, or the class's category list.
   @_whatItEdits: (r) ->
     if r.propertyName? then r.className + "." + r.propertyName
     else if r.classComment? then r.className + "'s comment"
     else if r.renamesCategory? then r.className + "'s category " + r.renamesCategory
+    else if r.defines? then r.className + "'s definition"
     else r.className + "'s category list"
 
   # rebuild a registry from the records embedded in a loaded snapshot.

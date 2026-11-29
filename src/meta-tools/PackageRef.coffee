@@ -8,6 +8,13 @@
 # construction, and a copy and a save of an inspector on me carry me as an ordinary object of my class.
 # A list of packages makes a fresh one of me at each read, so two of me naming one part are one subject
 # (sameSubjectAs).
+#   My STEP adds a class to my package, a person's gesture: a class with no superclass, or a subclass of
+# a class, made at run time from its one-line text (Class.makeAtRunTime), recorded, told once
+# (addClassNamed). Its other half REMOVES a class made so, from whichever package it stands in -- a
+# package's Classes list and a class's Subclasses list both reach it with the class alone -- once
+# nothing stands on it: no instance of it, no subclass of it, no other class's code naming it
+# (whyClassCannotBeRemoved, the one statement a list's band and the step share); every tool on it
+# destroyed, the class forgotten, its records with it, told once (removeClass).
 class PackageRef
 
   # my part's name, as the manifest names it ("meta-tools")
@@ -56,3 +63,132 @@ class PackageRef
   # Asked by the packages list as my row is chosen, which chooses me once they are in
   # (ObjectListWdgt.chooseRow, decision D15: a package not loaded yet is listed, and its choice loads it).
   partsNeededToShowMe: -> [@name]
+
+  #: class editing
+
+  # MY STEP, ONE of a person's gestures: A CLASS NAMED `name` MADE IN MY PACKAGE -- a class with no
+  # superclass, or, where opts.extending is a class, a subclass of it -- from its defining text
+  # (SourceEditsRegistry.definingText), by the meta-system's make (Class.makeAtRunTime: the boot's
+  # own path for one class, my part its package), its ONE record where a world snapshot needs it
+  # (SourceEditsRegistry.recordClassDefinition) and ONE notification (WorldWdgt.noteCodeChanged,
+  # which every widget hears, every list of classes and of subclasses among them:
+  # ObjectListWdgt._codeChangedNoSettle). Refused, said beside the hand, a name that can be no new
+  # class's (_whyANewClassCannotBeNamed). Answers whether it made the class: a step that makes none
+  # changes nothing, records nothing and tells no one.
+  addClassNamed: (name, opts = {}) ->
+    refusal = PackageRef._whyANewClassCannotBeNamed name
+    if refusal?
+      world.inform refusal
+      return false
+    source = SourceEditsRegistry.definingText name, opts.extending?.name
+    madeClass = Class.makeAtRunTime source, @name
+    world?.sourceEditsRegistry?.recordClassDefinition? madeClass.prototype, source, @name
+    world.noteCodeChanged()
+    true
+
+  # WHY NO NEW CLASS CAN BE NAMED `name`, a name a person gave, in words placed for a bubble, or
+  # undefined where one can: no class's name (SourceEditsRegistry.isAClassName: a capital letter, then
+  # letters and digits -- which every reserved word fails, each opening lower-case), or a name taken
+  # (SourceEditsRegistry.nameIsTaken: a class or anything else the page holds under it, a class of the
+  # build's partition -- one a part this build ships can provide, one of a part it does not ship, whose
+  # name core's existence guards test (`if Automator?`) --, a text the source vault holds). The two
+  # rules the meta-system's make asks too (Class._whatAClassMadeHereIs), asked before it is, so its
+  # refusal and mine cannot disagree, the name quoted, as a message that starts with a member's name
+  # quotes it (MemberListWdgt._refusesAsAnAnsweredName says why: a pop-up capitalises its first
+  # character). The one statement of the rule a new class's name meets, which my step and the name it
+  # offers ask (addClassNamed, aNameANewClassCanTake). A query.
+  @_whyANewClassCannotBeNamed: (name) ->
+    if !SourceEditsRegistry.isAClassName name
+      '"' + name + '" is no class\nname: a class\'s name\nopens with a capital\nletter, then letters\nand digits'
+    else if SourceEditsRegistry.nameIsTaken name
+      '"' + name + '" is a class\nor a name of the\npage already'
+
+  # A NAME A NEW CLASS CAN TAKE, the one an Add offers (ObjectListWdgt.addClassPopout): the first of
+  # NewClass1, NewClass2, … that no rule refuses (_whyANewClassCannotBeNamed), so a second Add offers
+  # the next one free, and the name offered is never one the Add would refuse. A query.
+  @aNameANewClassCanTake: ->
+    n = 1
+    n++  while PackageRef._whyANewClassCannotBeNamed("NewClass" + n)?
+    "NewClass" + n
+
+  # WHY THE CLASS `klass` CANNOT BE REMOVED, in words placed for a tooltip and a bubble, or undefined
+  # where my step would remove it (removeClass): the ONE statement a list's verbs band and the step ask,
+  # so a Remove stands enabled exactly where its press acts. Cheap enough for every reflect of a band: it
+  # walks no world. The first reason that holds, each naming what blocks:
+  #   - no class of this page (gone, or another class made under its name since);
+  #   - not made here (SourceVault.isMadeHere): the build ships it, or no step of a person's made it (a
+  #     class the meta-system's constructor alone made, a test's) -- only a class added here goes;
+  #   - an instance of it standing anywhere -- the desktop, the bin, the shelf, the hand, held by nothing
+  #     -- where its instances register (registerThisInstance: a widget class's, its instances set holding
+  #     its subclasses' too); one whose instances do not register is asked at the press instead
+  #     (_whyItCannotBeRemovedAtThePress), since only a walk of the world can tell;
+  #   - a subclass of it (ObjectListWdgt.subclassesOf, the Subclasses list's own derivation);
+  #   - another class's code as it RUNS naming it, the build's or an edit's -- as an identifier, or as a
+  #     string that is its name whole, never a word of a label (Class.aClassWhoseCurrentCodeNames: a
+  #     removal leaves no live reference naming a class gone) --, the first class found named.
+  @whyClassCannotBeRemoved: (klass) ->
+    name = klass?.name
+    return String(name ? "it") + " is no class\nof this page"  unless typeof klass is "function" and classNamed(name) is klass
+    unless SourceVault.isMadeHere name
+      return (if SourceVault.get(name)? then "the build ships " + name else name + " was not added here") + ":\nonly a class added here\ncan be removed"
+    return PackageRef._hasInstancesWords name, klass.instances.size  if klass.prototype.registerThisInstance? and klass.instances.size > 0
+    subclass = ObjectListWdgt.subclassesOf(klass.prototype)[0]
+    return subclass.constructor.name + " is a subclass of " + name + ":\nonly a class with no\nsubclass can be removed"  if subclass?
+    namer = Class.aClassWhoseCurrentCodeNames name
+    return namer.name + "'s code names " + name + ":\nonly a class no other\nclass's code names\ncan be removed"  if namer?
+    undefined
+
+  # the words of a class `name` with `count` instances, which no Remove takes
+  @_hasInstancesWords: (name, count) ->
+    name + " has " + count + (if count is 1 then " instance" else " instances") + ":\nonly a class with none\ncan be removed"
+
+  # WHY `klass` CANNOT BE REMOVED AT THE PRESS of a Remove: the band's reasons (whyClassCannotBeRemoved),
+  # then, for a class whose instances do not register -- a class with no superclass, what a package's
+  # Add makes; a subclass of a class that is no widget's -- the objects of it a SAVE of this world would write
+  # (_objectsOfItASaveHolds): an object of a forgotten class standing where a save walks would make every
+  # later save of the world refuse it. That walk is the world's whole, too dear for a band's every
+  # reflect, so it is asked here alone. A world that cannot be saved as it stands cannot tell, and the
+  # class stays.
+  @_whyItCannotBeRemovedAtThePress: (klass) ->
+    reason = PackageRef.whyClassCannotBeRemoved klass
+    return reason  if reason? or klass.prototype.registerThisInstance?
+    try
+      count = PackageRef._objectsOfItASaveHolds klass
+    catch
+      return "whether this world holds\nan object of " + klass.name + "\ncannot be told: it cannot\nbe saved as it stands"
+    PackageRef._hasInstancesWords klass.name, count  if count > 0
+
+  # HOW MANY OBJECTS OF `klass` A SAVE OF THIS WORLD WRITES (WorldWdgt.serializeWorldSnapshot: the one walk
+  # a save makes, of the desktop, the bin, the shelf and the app windows, and of every object their
+  # widgets hold where a save carries it): a record of its class for each, and its app singleton, which a
+  # save writes as its key wherever it is held ("app:<name>", Deserializer.wellKnownKeysIn), one object
+  # however many hold it. The class and its prototype, which a save writes by their class keys (a tool
+  # on the class holds them), are no objects of it. Throws where the world cannot be saved as it stands.
+  @_objectsOfItASaveHolds: (klass) ->
+    envelope = JSON.parse world.serializeWorldSnapshot()
+    records = (each for each in envelope.objects when each?.class is klass.name)
+    singletons = (key for key in Deserializer.wellKnownKeysIn(envelope) when WellKnownObjects.appNameInAppKey(key) is klass.name)
+    records.length + (if singletons.length > 0 then 1 else 0)
+
+  # THE OTHER HALF OF MY STEP, ONE of a person's gestures: THE CLASS `klass`, made here, REMOVED, as if
+  # it had never been made -- from whichever list a person presses its Remove in, a package's Classes or
+  # a class's Subclasses: the class alone says what goes. In this order: refused, said beside the hand,
+  # where it cannot be removed (_whyItCannotBeRemovedAtThePress); every tool standing on it DESTROYED
+  # (InspectorBrowserWdgt.destroyEveryToolOn), while the class still answers what their teardown reads,
+  # each in its own settle, none open at a press; the class forgotten by the one forget
+  # (Class.forgetMadeAtRunTime: its global, its text in the source vault, its line count, an app
+  # singleton kept for it, and every record of it the world's registry holds, so no save carries it
+  # and no replay makes it); and ONE
+  # notification (WorldWdgt.noteCodeChanged, which every widget hears: each list that listed the class
+  # reads its rows again, ObjectListWdgt._followTheCodeNoSettle). Nothing asks to confirm: the three
+  # guards are the safety, and the methods a person wrote in the class go with it. Answers whether it
+  # removed the class: a step that removes none changes nothing, records nothing and tells no one.
+  @removeClass: (klass) ->
+    reason = PackageRef._whyItCannotBeRemovedAtThePress klass
+    if reason?
+      world.inform reason
+      return false
+    InspectorBrowserWdgt.destroyEveryToolOn klass
+    Class.forgetMadeAtRunTime klass.name
+    world.noteCodeChanged()
+    true

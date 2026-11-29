@@ -42,6 +42,14 @@ class MemberRowWdgt extends MenuItemWdgt
     @kindTag = new StringWdgt (commandSpec.kindTag ? ""), fontRole: theme.fonts.memberKindTag
     super commandSpec, opts
 
+  # DO I SHOW `facts` -- what my member list says of my member as it stands ({kindTag, dimmed}, its
+  # memberFactsQuery's answer: MemberListWdgt.memberFactsOf) -- my kind tag's words and my dimming
+  # exactly as they say? Asked by a member list at a code change, reading whether its rows still show
+  # what its members are (MemberListWdgt._myListShowsMyFilter): a Save can make a field a method. A
+  # query.
+  showsFacts: (facts) ->
+    @kindTag.text is (facts.kindTag ? "") and @dimmed is (facts.dimmed is true)
+
   # MY LOOK (MenuItemWdgt reads it before super): my name in fonts.memberName, in ink or, dimmed, in
   # muted; no fill at rest; ONE plate while I am selected and while I am pressed, the accent tint,
   # memberRowPlateHeight tall at memberRowPlateRadius; and my rhythm -- memberRowSideInset at my

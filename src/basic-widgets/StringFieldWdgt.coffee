@@ -31,6 +31,11 @@ class StringFieldWdgt extends PanelWdgt
   # my as-built width, frozen at the first menuEntryPreferredWidth ask (see
   # that method); declared so Duplicator duplication carries it.
   menuEntryNaturalWidth: undefined
+  # MY TEXT'S SCROLL: how far, in whole pixels, my text stands right of where I pin it -- 0 until a caret
+  # at the end of a line longer than my well scrolls it left (CaretWdgt's horizontal clamp, through
+  # scrollTextByNoSettle). The scroll is mine, as a viewport's offset is its own: every placement of my
+  # text reads it (_reLayoutChildren), so no re-lay of mine puts a scrolled text back at my edge.
+  textScrollX: 0
 
   # The entry text's font is a ROLE, as StringWdgt's is: `fontRole` gives its family, size and
   # weight, and an explicit fontStyle / fontSize / isBold overrides that member. Without a role the
@@ -62,17 +67,36 @@ class StringFieldWdgt extends PanelWdgt
   menuEntryPreferredWidth: -> @menuEntryNaturalWidth ?= @width()
 
   # I am a size-tracking container of my one child: the inner text tracks my
-  # frame -- pinned at my origin +(5,2), at the generous fixed 300x18 (see the
-  # header comment: SCALEDOWN keeps StringWdgt.edit on its INLINE branch).
+  # frame -- pinned at my origin +(5,2), shifted sideways by its scroll
+  # (textScrollX), at the generous fixed 300x18 (see the header comment:
+  # SCALEDOWN keeps StringWdgt.edit on its INLINE branch).
   # Conforming to the engine's child contract (menu-row-conformance plan,
   # Phase 2d) replaces the old bespoke `_applyWidth` hook (whose
   # `@text._applyWidth 300` duplicated the 300 sizing _reLayoutSelf applies):
   # a rows-panel arrange sizes me via _setWidthSizeHeightAccordingly (virtual
   # _applyWidth + synchronous _reLayout since I now defer), and any base
   # _applyExtent resize schedules my _reLayout via the valve -- both end HERE.
+  # A re-lay keeps the scroll, so a caret editing my text finds it where its
+  # clamp left it. A re-lay that put the text back at my edge would have the
+  # caret's follow slide it back and visit again to confirm, in the same flush --
+  # and a code change re-lays every widget while a prompt still stands
+  # (WorldWdgt.noteCodeChanged, from an Add… prompt's OK).
   _reLayoutChildren: ->
     return unless @text?
-    @text._applyBounds (@position().add new Point 5,2), new Point 300, 18
+    @text._applyBounds (@position().add new Point 5 + @textScrollX, 2), new Point 300, 18
+
+  # whether I keep the scroll of aWidget: of my text, which a caret's clamp then
+  # scrolls through me (scrollTextByNoSettle) rather than moving it itself
+  keepsTheScrollOf: (aWidget) ->
+    aWidget is @text
+
+  # MY TEXT SCROLLED SIDEWAYS by dx whole pixels -- a caret's clamp keeping its
+  # box inside my well (CaretWdgt._slideTargetBy): the scroll noted and the text
+  # placed by it. Settles nothing: the caret's pass runs in a flush, or inline in
+  # the event that moved it.
+  scrollTextByNoSettle: (dx) ->
+    @textScrollX += dx
+    @_reLayoutChildren()
 
   _reLayout: (newBoundsForThisLayout) ->
     super

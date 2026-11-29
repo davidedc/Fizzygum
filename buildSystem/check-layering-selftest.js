@@ -111,7 +111,7 @@ proveGate({
       // [C] judges a soak call, an inline if as its argument included
       'BiteProofCWdgt.coffee': cls('BiteProofCWdgt', '  setWidth: (w) ->', '    super', '    @setExtent new Point w, 10',
         '  setHeight: (h) ->', '    super', '    @setExtent? new Point 10, h', '    @setExtent? if h then new Point 10, h'),
-      'BiteProofEWdgt.coffee': cls('BiteProofEWdgt', '  _moveLeftSideTo: (x) ->', '    @_invalidateLayout()', '  _moveRightSideTo: (x) ->', '    @_scheduleRelayoutRespectingPhase()'),
+      'BiteProofEWdgt.coffee': cls('BiteProofEWdgt', '  _moveLeftSideTo: (x) ->', '    @_invalidateLayout()', '  _moveToSideOf: (x) ->', '    @_scheduleRelayoutRespectingPhase()'),
       'BiteProofFWdgt.coffee': cls('BiteProofFWdgt', '  biteProofHandler: ->', '    @_reLayoutChildren()'),
       'BiteProofGWdgt.coffee': cls('BiteProofGWdgt',
         '  biteProofSettlingWrapper: ->', '    @_settleLayoutsAfter => @_biteProofCoreNoSettle()',
@@ -158,7 +158,7 @@ proveGate({
       C_SETTER_CALLS_SETTER: line('[C] public setter setWidth() calls another public setter .setExtent()', 'BiteProofCWdgt', 4),
       D_MACRO_PRIVATE_CALL: /^  \[D\] macro calls private\/low-level \._biteProofPrivateVerb\(\) — \S*\/macros\/MacroToolkit\.coffee:\d+ /m,
       E_MUTATOR_INVALIDATES: line('[E] immediate mutator _moveLeftSideTo() calls _invalidateLayout()', 'BiteProofEWdgt', 3),
-      E_MUTATOR_VALVE: line('[E] immediate mutator _moveRightSideTo() calls _scheduleRelayoutRespectingPhase()', 'BiteProofEWdgt', 5),
+      E_MUTATOR_VALVE: line('[E] immediate mutator _moveToSideOf() calls _scheduleRelayoutRespectingPhase()', 'BiteProofEWdgt', 5),
       F_OFF_SETTLE_APPLY: line('[F] off-settle synchronous layout apply ._reLayoutChildren() in biteProofHandler()', 'BiteProofFWdgt', 3),
       G_SETTLING_WRAPPER: line('[G] low-level _biteProofLowLevelWrapper() calls self-settling wrapper @biteProofSettlingWrapper()', 'BiteProofGWdgt', 9),
       G_SELF_ADD: line('[G] low-level _biteProofLowLevelAdd() calls @add (self == Widget.add)', 'BiteProofGWdgt', 13),

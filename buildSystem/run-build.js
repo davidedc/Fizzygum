@@ -424,8 +424,9 @@ function runGates(argv, noSyntaxCheck, profile) {
 // agree. Then WHEN (or whether) the reflective layer loads -- the class source text plus the meta-system that parses
 // it. globalFunctions reads this; lib/profile.js's SOURCES_POLICIES documents the values. "none" ships no source text
 // at all, so the boot must not go looking for it.
-// The parts manifest (window.FIZZYGUM_PARTS: per part, its batch files, eagerness and vendor payloads) goes IN the
-// bundle rather than being fetched: the batch loader needs it immediately. build.js writes it from
+// The parts manifest (window.FIZZYGUM_PARTS: per part, its batch files, eagerness and vendor payloads; and beside it
+// window.FIZZYGUM_CLASSES_NOT_SHIPPED, the classes of the parts this profile leaves out) goes IN the bundle rather than
+// being fetched: the batch loader needs it immediately. build.js writes it from
 // buildSystem/parts.json. It is data nothing reads until boot runs, so it sits with the build flags in the bundle's
 // generated head.
 // Then the boot itself: every shipping part's `bootPrelude` pieces (buildSystem/parts.json), in the partition's order

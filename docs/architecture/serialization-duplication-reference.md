@@ -341,6 +341,13 @@ it carries, `AppLauncherWdgt`), `new`s the named app — a `WindowedApp` subclas
 and MEMOIZES one instance per class
 (`@_appSingletons`), which is safe because such an app is a stateless config holder — its one
 window lives in the world's app-window registry (`world.appWindows`, keyed by class name), not on the app (§11).
+A class made at run time that is forgotten (§12: a person's Remove of it, a load whose world does not define it) has
+its singleton let go of (`WellKnownObjects.forgetAppSingletonOf`, asked by the one forget, `Class.forgetMadeAtRunTime`),
+so a class made under its name later is handed one of its own. ⚠ A person's Remove leaves `world.appWindows` as it
+is (a load's teardown has cleared it before any forget): a window an app class made here opened as its one window —
+where nothing a save writes holds the app object itself, which the Remove's press would count — stays registered
+under the class's name, a storage root a save still carries, and the window a class made under that name later would
+bring forward at its launch (`WindowedApp._launchNow`) instead of building its own.
 
 **The class keys.** A class, and its own prototype, belong to the PAGE rather than to the
 world: every page holding the class has them. A widget pointing at one (an inspector on a class
@@ -728,38 +735,59 @@ and `idCountersRestoreOnlyClasses` hold it; `boot.classNamedIsTheOneDefinition` 
 
 **What a file needs is loaded before anything is built, at both file doors.** Restoring a file
 needs every class it names to be defined, and on a `sources: "lazy"` build some files need the
-reflective layer too. `Deserializer.loadWhatItNeeds envelope` answers `undefined` when everything is
-resident — every build the suite runs, so there the restore goes on inline — and otherwise a promise
-for the next thing, for the door to RE-ENTER its load on, one thing per trip:
+reflective layer too, and a world file that DEFINES a class this page lacks needs that class made (§12).
+`Deserializer.loadWhatItNeeds envelope` answers `undefined` when everything is
+resident — every build the suite runs, for every file but a world file defining a class the page does not have, so
+there the restore goes on inline — and otherwise a promise
+for the next thing, for the door to RE-ENTER its load on, one thing per trip, each asked on the re-entry the one
+before it makes:
 1. the LAZY PARTS owning the classes `Deserializer.classNamesIn` lists (record classes that are no
    native-type tag, `app:` keys, class keys — the same list the refusal reads, so a class no part can
    provide is refused before any fetch; what a part's arrival can still refuse is a method's source on
    one of its classes, or an `app:` key naming one of them that is not an app, judged on the re-entry),
    and the parts owning the classes a world file's class-scope source edits name
-   (`SourceEditsRegistry.namesOfTheCodeEditedIn` — each record's class name):
+   (`SourceEditsRegistry.namesOfTheCodeEditedIn` — each record's class name, and the superclass a class's
+   definition names; a class made here is in no manifest, so its own name brings no part):
    an edit of a lazy part's code rides a file that holds none of that part's widgets, and the replay
-   (§12) edits only what is there. An edit whose code no part provides refuses nothing — the restore does
+   (§12) edits only what is there; a class the file defines as a subclass of a lazy part's class is made only once
+   its superclass is there. An edit whose code no part provides refuses nothing — the restore does
    not need it — and is counted by the load's notice instead (§11). A part an edit alone needs that fails to load
    fails the load, as one a widget needs does. With them, the parts the file names as DATA
    (`Deserializer._partNamesIn`: each record whose RESIDENT class answers `partsNeededByARecord`, the code browser's
    package, `PackageRef`, naming its own part, so a browser restored on a package stands on it loaded as one a
    person opens does; a lazy part's record class, not resident yet, names its parts on the re-entry its own part's
-   trip makes), the two lists filtered as one to the parts still to load (`PartsRegistry.partsStillToLoadAmong`, the
-   filter `partsNeededFor` shares);
+   trip makes; and the package each class a world file defines is made in, so a class made here stands in its package
+   loaded, beside its package's own classes, as it was made), the two lists filtered as one to the parts still to load
+   (`PartsRegistry.partsStillToLoadAmong`, the filter `partsNeededFor` shares);
 2. then the reflective layer, when `Deserializer._needsTheReflectiveLayer` says the file needs it: it
    is absent but can load, and the file carries class-scope source edits (§12) or holds a
    widget whose class declares `readsClassMemberMaps` — an inspector and its views (`InspectorWdgt`,
    `MemberListWdgt`, `MemberEditorWdgt`, which show and edit a member's recorded source, and before the layer would
    show compiled JS; and `ObjectListWdgt`, since a class's categories list reads the categories the member maps
    record, so one saved APART from its inspector, picked out of it and saved alone, still brings the layer before its
-   first press reads them — a Children, Instances or Subclasses list asks for a layer it never reads, the declaration
-   being one per class). That declaration is read off
-   the resident class, which is why it is asked on the trip after the parts.
+   first press reads them; a package's Classes list reads the vault, which on a pre-compiled tree holds core's texts
+   only once the layer has brought them; and a Subclasses list's verbs read what the layer brings, the package its
+   Add puts a subclass in and whether another class's code names a class made here — a Children, Instances or
+   Packages list asks for a layer it never reads, the declaration being one per class). That declaration is read off
+   the resident class, which is why it is asked on the trip after the parts;
+3. then the CLASSES A WORLD FILE DEFINES that this page does not have, made at run time from their one-line texts
+   (`SourceEditsRegistry.defineTheClassesStillAbsent`, through `Class.makeEachAtRunTime`: in the file's order, all
+   or none), once the first two trips have brought in what they extend and the meta-system that makes them — BEFORE
+   anything changes, so the re-entry asks every check of a page that has them and the restore finds every class its
+   records name. A make that fails fails the load ("a class it defines could not be made: …"), leaving none of them;
+   a build with no meta-system makes none, and its replay counts each definition among the records it did not apply.
+   A widget file defines none.
 A failed load rejects with a load `SerializationError` naming what did not arrive, which the file door
 reports (§10). `parts-snapshot-load-headless.js` holds the parts half on the dev `index.html`
 (`WIDGET_FILE_LOADS_ITS_PARTS`, `WIDGET_FILE_REFUSED_UP_FRONT`, `FILE_DOOR_REPORTS_A_FAILED_PART`,
-beside the world door's sections); the production boot smoke (`fg homepage`) holds the layer half on a
-`sources: "lazy"` tree.
+beside the world door's sections, among them `CLASS_DEFINITION_LOADS_ITS_PART`: a world file defining a subclass of a
+lazy part's class, loaded on a fresh page where no class the file names needs that part, brings the part in for the
+definition and makes the class before its teardown; each of the first trip's two readers of a definition brings it
+alone — the superclass, the definition standing in an eager package, and the package, a class with no superclass
+defined in the lazy part's —; and a file defining a name a lazy part provides, that part absent, is refused at the
+load's first look, before its confirm and its teardown, no class made and no part fetched, as an Add of that name
+is); the production boot smoke (`fg homepage`) holds the layer half on a `sources: "lazy"` tree. ⚠ No rig loads a file that
+defines a class on a production tree: the third trip is proven on the dev pages alone.
 
 A `{"$src"}` stands only as a property of a record whose class takes injected methods (a widget's, a paint
 tool's), since the load compiles it with that object's `injectProperty` and a save writes no other (§5; both
@@ -872,8 +900,9 @@ the static `WorldWdgt.preferencesAndSettings`), `idCounters` (per-class
 `resetWorld`), so its `setColor`/`_settleLayoutsAfter` calls are the sanctioned public path. Its guards, its settles (the
 `inform`s among them) and its one `try` stay in it; each step that restores one part of the file, settles nothing
 and hands no local on is a private core it calls in order (`_restoreSnapshotIdCounters`, `_restoreSnapshotPreferences`, `_restoreSnapshotWorldState`,
-`_installSnapshotStorageAndAppWindows`, `_attachSnapshotChildrenNoSettle`; `_sourceEditsNoticeFor` words the
-source-edit notice):
+`_installSnapshotStorageAndAppWindows`, `_attachSnapshotChildrenNoSettle`), and the words of what it does to the
+page's code are the registry's, its confirm's clause and its notice side by side (`SourceEditsRegistry.whatALoadDoesToThisPagesCode`,
+`whatALoadDidNotDoToThisPagesCode`, §12):
 1. **Everything that can stop the load happens before anything changes**, because step 2 destroys
    the desktop and a load that fails after it leaves the user an empty one. In order:
    - **The format check** (`format` + `kind:"world"`) — not a snapshot: one `inform`, stop.
@@ -894,16 +923,31 @@ source-edit notice):
      to widgets' records, the bin a `BinWdgt`'s, the shelf a `ShelfWdgt`'s, the preferences the
      `PreferencesAndSettings` record, the desktop colour a `Color`'s; its plain fields of their type; an info-doc flag
      only under an `infoDoc_…` name (`WorldWdgt.isInfoDocFlagName`); the source-edit list record by record, as `SourceEditsRegistry.isARecord` reads
-     one, no record's code a function with a statement after it, which every load replaying it would run, and — where
+     one — a class's definition its one-line text naming the record's class, and a package that is a name —, no
+     record's code a function with a statement after it, which every load replaying it would run, and — where
      `Class` is — no class record naming a method category that is none (§12)),
      a widget file carrying a world section (no widget save writes one; its source edits would be fetched for
      and never replayed), a widget file's `root` not a widget's record, `memberships` that are no list or stand on a record that is
      no widget's, a `{"$src"}` on a record of a class that cannot
-     inject a method (§9), or a class the file names — a record's class, an `app:` key's, a class
-     key's (`Deserializer.classNamesIn`, a record's only when it is no tag — an own-property `TAG_BUILDERS` lookup)
-     and no class boot's `classNamed` answers, and that this artifact can never provide
-     (`world.parts.canEverProvideClass` — resident, or owned by a part this build ships, so a class
-     a LAZY part provides is not a reason), or an `app:` key naming a class that is not an app
+     inject a method (§9), a class a world file DEFINES (§12) that can never be made here — its definitions vetted as
+     a whole, in the file's order, by what the page and this build hold, asking nothing of the meta-system
+     (`SourceEditsRegistry.whyItsDefinitionsCanNeverBeMade`): one class defined twice; a name that is taken
+     (`SourceEditsRegistry.nameIsTaken`: anything `window` answers, a class of the build's partition — shipped by this
+     profile or not, so the first look refuses it on every profile —, a text the source vault holds), the page's own
+     class made here from exactly that text in exactly that package excepted (a page loading its own save), so one the
+     page made under another text or in another package is refused in words that say what to do ("…this page has its
+     own X: remove it, or load the file in a fresh page"); a package this build does not have
+     (`PartsRegistry.isAvailable`, which answers its own parts only, so a package named `constructor` is none); a
+     subclass of a class that will not stand when it is made — neither one the page has and the load keeps, nor one a
+     lazy part can still bring, nor one an EARLIER definition of the file makes —, or a class the file names — a
+     record's class, an `app:` key's, a class key's (`Deserializer.classNamesIn`, a record's only when it is no tag — an
+     own-property `TAG_BUILDERS` lookup) — that will not stand once the load has made what it needs
+     (`Deserializer._classesItUsesThatCanNeverStand`, `SourceEditsRegistry.willStand`): one that is neither resident
+     (boot's `classNamed`), nor one this artifact can still provide (`world.parts.canEverProvideClass` — owned by a
+     part this build ships, so a class a LAZY part provides is not a reason), nor one the world file defines where the
+     meta-system that makes it can come (`reflectiveLayerCanLoad()`: a `sources: "none"` build refuses a file holding
+     an object of a class it defines, by the class's name) — or, at a world load, one made in this page that the file
+     does not define, which the load forgets (§12); or an `app:` key naming a class that is not an app
      (`WellKnownObjects.isAppClass`, §4a). One `inform` ("…Your desktop has been left as it
      was."), stop. It mirrors exactly the throws a restore would hit — `Deserializer.deserialize`
      raises its envelope-level ones through the same two helpers (`_envelopeShapeProblem`,
@@ -914,20 +958,33 @@ source-edit notice):
      class it provides: whether that class can take a method's source, whether an `app:` key naming
      it names an app, and its records' two `iid` rules — judged once the part has loaded, when the loader re-enters, after the
      confirm and the part's fetch and still before the teardown, so that file too leaves the desktop
-     as it was.
+     as it was. The same four wait for a class the world file DEFINES, judged on the re-entry once the pre-load's
+     third trip has made it; a refusal there leaves the page none of the classes that trip made
+     (`SourceEditsRegistry.forgetClassesMadeFor`, asked of the page's registry: each class the file defines, made
+     here, that the page's own registry does not define — before the third trip, none).
    - **The confirm** (a file/menu load warns it replaces the desktop AND can run code — §4.12; the
-     rig / a macro pass `skipConfirm`).
+     rig / a macro pass `skipConfirm`). It names what the load does to the page's code too
+     (`SourceEditsRegistry.whatALoadDoesToThisPagesCode`, §12): the class edits its return to boot gives back
+     ("returns N class edits to how they stood at boot") and the classes made in this page that the file does not
+     define, which that return forgets ("forgets N classes made in this page"); a decline keeps them.
    - **Pre-load what the file needs** — `Deserializer.loadWhatItNeeds` (§9, the step the widget door
      takes too), one bail-out-then-re-enter per thing: the LAZY PARTS owning the classes
      `Deserializer.classNamesIn` lists and the classes its class-scope source edits name
      (`SourceEditsRegistry.namesOfTheCodeEditedIn`), and the parts its records name as data
-     (`Deserializer._partNamesIn`: a code browser's package), then the reflective layer when the file carries
-     class-scope source edits or holds an inspector or one of its views (`readsClassMemberMaps`: a member list, a member editor, an object list). It sits after the confirm
+     (`Deserializer._partNamesIn`: a code browser's package, the package a class the file defines is made in), then
+     the reflective layer when the file carries
+     class-scope source edits or holds an inspector or one of its views (`readsClassMemberMaps`: a member list, a member editor, an object list),
+     then — the THIRD trip — the classes the file defines that this page does not have, made at run time
+     (`SourceEditsRegistry.defineTheClassesStillAbsent`, §12), so the re-entry judges each as any class the page
+     has and the restore finds every class its records name. It sits after the confirm
      so the user is asked exactly once (the re-entry passes `skipConfirm` for that reason and no
      other). A part that fails to load rejects with a load `SerializationError`, the desktop as it was,
-     and the file door reports it (§10). A build that can NEVER load the layer (`sources: "none"`) does
-     not wait for it: its replay applies none of the file's class-level edits, and the load's notice
-     says how many.
+     and the file door reports it (§10); so does a class that cannot be made ("a class it defines could not be
+     made: …"), leaving none of the classes the trip made, and a trip that fails on a re-entry after the third made
+     them leaves none either (the re-entry's rejection handler, `forgetClassesMadeFor`: it hears that trip's promise
+     alone, which settles before any teardown, never the re-entered load). A build that can NEVER load the layer
+     (`sources: "none"`) does not wait for it and makes no class: its replay applies none of the file's class-level
+     edits, and the load's notice says how many.
    The load's ONE notice (composed where the counts are known, §12, and said once the rest has loaded, with
    "everything else in the file loaded normally" — or, if the restore throws, before its error and without that
    promise) tells the user what the return to
@@ -1012,7 +1069,7 @@ wallpaper): `serialization-roundtrip-headless.js`'s world leg.
 `SourceEditsRegistry.coffee` at `world.sourceEditsRegistry` (constructed in the WorldWdgt
 ctor; a PRODUCT collaborator in the `core` part, so every profile ships it). It logs in-world SOURCE edits so a
 whole-world snapshot can carry and replay them. A record is plain JSON, embedded verbatim in `world.sourceEdits`
-(§11), of one of five shapes (the registry's header states them):
+(§11), of one of six shapes (the registry's header states them):
 
 - an instance edit, `{scope: "instance", className, uniqueID?, propertyName, source}`;
 - a class member's edit or removal, `{scope: "class", className, propertyName, source | deleted: true, comment?,
@@ -1022,12 +1079,19 @@ whole-world snapshot can carry and replay them. A record is plain JSON, embedded
 - a class's category list, `{scope: "class", className, categories: [names]}` (an empty list included), the WHOLE
   list, which a replay sets as it is;
 - a rename of one of a class's categories, `{scope: "class", className, renamesCategory: name, to: name}` — ONE
-  record for the gesture, none for the members it refiles.
+  record for the gesture, none for the members it refiles;
+- a class's DEFINITION, `{scope: "class", className, defines: {source, part}}` — a class made at run time: its
+  defining text, ONE line (`class X`, or `class X extends K` for a subclass: `SourceEditsRegistry.definingText`), and
+  the part of its package, ONE record for the gesture, before any record of its members.
 
 A record of any other shape — a scope other than `"instance"` or `"class"`, a class record of two kinds at once, a
-note that is no text, a rename either of whose names is no text or that gives none — is no record
+note that is no text, a rename either of whose names is no text or that gives none, a definition whose text is not
+exactly that one line naming the record's class (each name a class's name: a capital, then letters and digits;
+`SourceEditsRegistry.namesInADefiningText`) or whose package is no name — is no record
 (`SourceEditsRegistry.isARecord`, which reads SHAPE alone and asks nothing of `Class`, so it judges alike on every
-build), and a file carrying one is refused whole as a malformed world section (§11). What a record's note SAYS is
+build), and a file carrying one is refused whole as a malformed world section (§11). A file's text is UNTRUSTED, and
+a class's text runs code as the class is made (its statics' values), so the one line is all a load ever makes a class
+from. What a record's note SAYS is
 judged by the rule that owns it: a METHOD CATEGORY that is no category's name (in a member's record, in a category
 list, or either name of a rename; `docs/architecture/method-categories.md`) makes the file refused before
 anything changes (`SourceEditsRegistry.malformedCategoryIn`, by `Class.isACategoryName`, asked by
@@ -1036,7 +1100,8 @@ load's re-entry once the reflective layer has come on a production tree (its fir
 with no meta-system applies no class record at all and says how many (below). A comment that is not lines of comment,
 or a category list naming one category twice, is refused by the meta-object as the replay applies it, as a source
 that does not compile is, and so is a rename of a category the class lacks, or to a name one of its categories has
-(`Class.renameCategory`).
+(`Class.renameCategory`). Whether the classes a file defines can be made HERE is judged by what the page and this
+build hold, on every build and before anything changes (`SourceEditsRegistry.whyItsDefinitionsCanNeverBeMade`, §11).
 
 Two scopes, each recorded by the person's GESTURE that makes it, never by the edit verb the
 gesture drives (a meta-object or a meta-verb edits, telling no one and recording nothing; the gesture tells and records) — and,
@@ -1064,8 +1129,9 @@ recorded as that member's edit would have been (`recordMembersStillRunning`, §1
   each only then). A COPY (a duplicate's, a rename's, `ClassMemberRef._editCopyUnder`) hands the edit `notesOf`
   instead, the member whose comment and category the copy CARRIES, as the class's stores hold them and unjudged
   (`Class.applyMemberEdit`), and its record gets the carried notes, each only where there is one. ⚠ A stated
-  limit: a carried comment the comment rule would refuse (a class made at run time whose text holds a `###` block or
-  code above a member, which the parse keeps as that member's comment) is recorded as it stands, and a replay of
+  limit: a carried comment the comment rule would refuse (a class the meta-system's constructor alone made from a text
+  of its own, a test's, whose text holds a `###` block or code above a member, which the parse keeps as that member's
+  comment) is recorded as it stands, and a replay of
   that record judges it as a file's note and refuses the whole record, its source included. Five gestures set
   notes: a Save in a member's editor, whose text shows the member's comment above its recorded source, splits the
   two (`ClassMemberRef.save`, `Class.splitLeadingComment`) and hands the comment on, and so into its record, only
@@ -1083,6 +1149,19 @@ recorded as that member's edit would have been (`recordMembersStillRunning`, §1
   (`addCategoryNamed`, `remove`, after `Class.addCategory` / `removeCategory`) records `recordCategories(prototype,
   names)`, the `{categories}` kind holding the list as the step leaves it; a Rename… (`renameTo`, after
   `Class.renameCategory`) records `recordCategoryRename(prototype, from, to)`, the `{renamesCategory, to}` kind.
+  A list of classes' band (a package's Classes list, a class's Subclasses list) records the definition kind: a
+  person's Add… of a class (`PackageRef.addClassNamed`, once `Class.makeAtRunTime` has made it, its text in the vault
+  MARKED as made here) records `recordClassDefinition(prototype, source, part)`, ONE record, ONE notification. A
+  Remove of a class made here records NOTHING: the class is forgotten with EVERY record of it
+  (`SourceEditsRegistry.forgetRecordsOfClass`, asked by the one forget, `Class.forgetMadeAtRunTime`) — its
+  definition, its members', its comment's, its category list's, every instance edit of a widget of it — so no save
+  carries a record of a class the page does not have, no replay from boot makes it again, and a class made under its
+  name later is defined once. Every path that forgets such a class prunes so, through the same forget: a person's
+  Remove, a load whose world does not define it (below), a load refused once its third trip made it (§11), a make
+  that does not stand. ⚠ A stated limit: the class FUNCTION held in a widget's field outside any tool (set there by a
+  person's code) is no object of the class to the Remove's press, which counts what a save writes as the class's
+  records and its app key, never its class key (what a tool on the class holds too); after the Remove every save of
+  the world refuses that field, a function with no source, naming its path, until the field lets go of it.
 
 In the class scope an ADD is an edit whose source is `"undefined"` (an Add… in a category's list one whose source is
 `"->"`, filed under the category), a DUPLICATE one edit under the new
@@ -1118,19 +1197,30 @@ a rename, the list and each member it refiled, so each of those members is given
 its boot source — the return RECOMPILES it, a field's value written from its source again, where the rename itself
 compiled nothing. What the page edited is read from
 the STORES against the vault, not from a registry: a world's
-registry lists the edits made under it, while the prototypes are the page's. A class the
-vault holds no text for (one made at run time) has no boot and is left as it is. A member whose boot
+registry lists the edits made under it, while the prototypes are the page's. No class MADE AT RUN TIME stands in
+the page as it booted, so the return passes over none: one the loaded world defines (a definition among the file's
+records) has its one-line defining text in the vault, and so a BOOT — the class as it was made, no member, no
+category (`Class.bootRecord`) — and goes back to it, for the replay to give it its edits again; every other is
+FORGOTTEN first (`SourceEditsRegistry.classesMadeHereNotDefinedIn`, `Class.forgetMadeAtRunTime`: its global, its
+vault text, its app singleton, every record of it) — the teardown has destroyed every widget, so no instance of one
+stands, and the confirm said so. A class the vault holds no text for — one the meta-system's constructor alone made
+from a text of its own, a test's — has no boot and is left as it is. A member whose boot
 source fails to apply is logged and left, and the return answers it among the ones it LEFT, with the
 source, comment and category it was left running. The load's confirm names how many CLASS EDITS it would return —
 a member once, however many of its three are away, and a class's comment and its category list one each, so a
 category's rename counts as each member it refiled and the list ("returns N class edits to how they stood at boot",
-`SourceEditsRegistry.editsAwayFromBootCount` over each meta-object's `editsAwayFromBoot`). Then the registry is
+`SourceEditsRegistry.editsAwayFromBootCount` over each meta-object's `editsAwayFromBoot`, the classes it forgets
+left out: their edits go with them) — and how many classes made in this page it forgets ("forgets N classes made in
+this page"), both in one clause (`whatALoadDoesToThisPagesCode`). Then the registry is
 rebuilt from
 `world.sourceEdits` (`SourceEditsRegistry.fromRecords`) and its **class-scope edits are replayed
 BEFORE deserialization** (`replayClassEdits`, each record applied by its kind), so a shell
-(`Object.create(prototype)`) already sees the edited methods; a record the meta-object refuses (a source that no
-longer compiles, a note it does not take, a rename of a category the class lacks or to one it has) is logged, not
-fatal, and counted as one the replay did not apply. The return answers how many edits it returned and which members
+(`Object.create(prototype)`) already sees the edited methods; a definition makes nothing there — it HOLDS, applied,
+where the page's class of its name stands made here from exactly its text in exactly its package, as the load's
+third trip made it before anything changed or found it made (`SourceEditsRegistry._holdsToItsDefinition`,
+`_standsAsDefined`). A record the meta-object refuses (a source that no
+longer compiles, a note it does not take, a rename of a category the class lacks or to one it has), and a definition
+its class does not stand as, is logged, not fatal, and counted as one the replay did not apply. The return answers how many edits it returned and which members
 it left; the replay answers how many records it
 applied; and when any edit returned or any record applied, the load tells the world its code changed
 (`WorldWdgt.noteCodeChanged`, a class member edit's own notification): a load KEEPS its world, and
@@ -1195,3 +1285,37 @@ meta-system, holds that it says once that it cannot re-apply every one of the cl
 and it loads a world file whose class record names a malformed method category and holds that the file is refused,
 once, before anything changes — on a `sources: "lazy"` tree at the load's re-entry, once the reflective layer has
 come, its meta-system holding the rule a category's name is judged by (`MALFORMED_CATEGORY_REFUSED`).
+
+Classes MADE AT RUN TIME, each through its list's Add… and removed through its Remove (the real steps,
+`PackageRef.addClassNamed` / `removeClass`, on `index-sw.html`): a package's class with an object of it held in a
+desktop widget's field; a widget subclass made in `RectangleWdgt`'s Subclasses list, given a member edit, a category,
+a method moved into it and the category renamed, an instance, and an inspector on its prototype; and a subclass of
+that with an instance. A fresh page holding none of them loads their save to every fact the making page read —
+each class's text, package, superclass and own methods, the edits, the objects (each instance by its id), the
+inspector —, the
+file carrying their three definitions in order, and the load says nothing
+(`sourceEdits.classMadeAtRunTimeLoadsInAFreshPage`); that load waits, and every class answers when its one teardown
+begins (`sourceEdits.classDefinedBeforeTheTeardown`); the making page, a method added to EACH class after its save,
+loads that save inline, saying nothing, the same class objects holding every fact as the save had them, that method
+gone from each — the class with no superclass as from the two subclasses, since a replay over a class the return to
+boot passed over would say nothing either, and only the method the save does not carry tells the two apart
+(`sourceEdits.classMadeAtRunTimeWarmLoadReappliesEverything`); a class made, edited and removed leaves no record,
+no class and no text, the page's save names it nowhere, and a fresh page loading that save makes no such class and
+says nothing (`sourceEdits.removedClassLeavesNoRecord`); and a page that made classes and loads a world defining
+none of them hears at the confirm that it forgets them, by number — a decline keeps them — and the load forgets
+each: its global, its text, its place among the page's classes and under its superclass
+(`sourceEdits.loadForgetsClassesTheFileDoesNotDefine`). The vetting of definitions: a text that is not the one line
+or that names another class, a package that is no name or not this build's (`constructor` among them), a superclass
+no part provides or one the file defines only after it, one class defined twice — each refused before the confirm
+and the teardown, saying why, the desktop, the classes and the vault's texts kept
+(`world.loadGuard.malformedDefineRefused`); and a definition of a shipped class, of the page's own class made here
+under another superclass or from its very text in another package this build has, or of a browser global's name,
+refused the same way, the page's own class in the words that say what to do
+(`world.loadGuard.defineOfAClassThePageHasRefused`; a file defining a name a LAZY part provides is the parts rig's,
+on `index.html`, where that part is absent — §9). Through the FILE door (`serialization-file-roundtrip-headless.js`,
+`FileLoading` on a fresh page): a world file holding a class made here makes it, as a subclass of its superclass, its
+instance keeping its id (`file.madeHereClassWorldLoads`); a WIDGET file holding an instance of one, which carries no
+definition, is refused as a person sees it — one inform naming the class, nothing added, the desktop kept
+(`file.madeHereWidgetFileRefused`, which pins that outcome alone: the door's up-front refusal and the deserialize's
+own refusal of a class the page lacks give it alike, so that the widget door refuses UP FRONT is the parts rig's
+`WIDGET_FILE_REFUSED_UP_FRONT`, §9).

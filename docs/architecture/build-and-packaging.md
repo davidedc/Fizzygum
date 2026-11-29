@@ -180,8 +180,10 @@ conditional copied into each door because one rule in two places is how arc 4 pr
 one shape.
 
 ⚠ **Two different questions, two different methods.** `isAvailable` asks "did this artifact ship this
-part at all" — a `lean` build did not ship the inspectors, and there is genuinely nothing to open.
-`_isLoaded` (private; `whenAllLoaded` is its only caller) asks "is it here YET". A class-existence
+part at all" — a `lean` build did not ship the inspectors, and there is genuinely nothing to open. A
+name read out of a FILE reaches it too (the package a file's record names, the package a class a file defines is
+made in), so it answers only a part its map holds as its OWN: `constructor`, `toString` and `__proto__` are names
+every plain object answers from `Object.prototype`, and no part. `_isLoaded` (private; `whenAllLoaded` is its only caller) asks "is it here YET". A class-existence
 test answers NEITHER for a lazy part: an undefined class means both at once, and they want opposite
 responses. That is why each of core's three doors into `meta-tools` — `Widget.spawnInspector` (the
 inspector), `Widget.createConsole` (the console) and `MenusHelper.openCodeBrowser` (the code browser,
@@ -206,6 +208,17 @@ such a package awaits its part the same way first: the inspector's door (`Widget
 (`InspectorWdgt.partsNeededToShow`) between the part and the reflective layer, and a file holding a
 browser on the package loads that part before it is restored (`Deserializer.loadWhatItNeeds`, the
 parts a file's records name as data: `PackageRef.partsNeededByARecord`).
+
+A package's Classes list also lists the classes a person ADDED to it. The code browser's Add… makes a class at run
+time (`Class.makeAtRunTime`, the boot's own per-class path) from a one-line text, its defining text, which the vault
+stores under the class's name in the part of its package, MARKED as made here (`SourceVault.storeMadeHere`): the
+mark is what tells it from a text the build ships (`isMadeHere`), and such an entry is the only kind the vault ever
+forgets (`forgetMadeHere`, when the class is: a person's Remove of it, a world load that does not define it or that
+is refused once it made it, a make that does not stand —
+[`serialization-duplication-reference.md`](serialization-duplication-reference.md) §12). A text's part tag is the
+part it arrived in, or a made-here text's package, and `SourceVault.partOf` answers it: the package a Subclasses
+list's Add puts a subclass in, its superclass's. Neither tag nor vault answers which part PROVIDES a class before
+that part loads — a lazy part's texts are not there yet — so that stays build data (the manifest, §5).
 
 ⚠⚠ **REQUIRED versus OPTIONAL is a real decision at every door, and getting it wrong is SILENT.**
 Two await idioms, and the difference is what should happen on a profile that ships none of the parts
@@ -470,12 +483,18 @@ Facts worth knowing before touching any of this:
   run compile-at-boot where the meta-system is present anyway. `fg homepage` now asserts it (§8).
 - Its entire runtime consumer surface is **the inspector** (`meta-tools`: its member lists and member editors,
   through the member references they edit by, `MemberRef` and `ClassMemberRef`, each class's meta-object and `Class`'s
-  member records; and the code browser's lists, which read the vault's class names per part, a class's `categories()`
-  and `categoryOf`, and its `classComment` through `ClassCommentRef`) and core's `SourceEditsRegistry` (`Class?`, `Class.membersAwayFrom` /
-  `classNotesAwayFrom` / `isACategoryName`, and each meta-object's `bootRecord` / `editsAwayFromBoot` /
-  `applyMemberEdit` / `removeMember` / `setClassComment` / `setCategories` / `commentOf` / `categoryOf`: a snapshot
-  load's vetting of the method categories a file names, its confirm's count, its return to boot and its replay).
-  There is no runtime `new Class` anywhere outside boot.
+  member records; the code browser's lists, which read the vault's class names per part, a class's `categories()`
+  and `categoryOf`, and its `classComment` through `ClassCommentRef`; and the verbs of classes, which make a class at
+  run time and forget one made so, `Class.makeAtRunTime` / `forgetMadeAtRunTime`, and ask whether another class's
+  current code names one, `Class.aClassWhoseCurrentCodeNames`) and core's `SourceEditsRegistry` (`Class?`, `Class.membersAwayFrom` /
+  `classNotesAwayFrom` / `isACategoryName`, `Class.makeEachAtRunTime` / `forgetMadeAtRunTime`, and each meta-object's
+  `bootRecord` / `editsAwayFromBoot` / `applyMemberEdit` / `removeMember` / `setClassComment` / `setCategories` /
+  `commentOf` / `categoryOf`: a snapshot load's vetting of the method categories a file names, its making of the
+  classes a file defines, its confirm's count, its return to boot — which forgets the classes made here the file does
+  not define — and its replay). Outside boot and a lazy part's load, the product makes a class at run time in ONE
+  place, `Class.makeAtRunTime`, by the boot's own per-class path, from a one-line defining text held to one grammar
+  wherever it comes from (`class X` / `class X extends K`: a file's text never carries code into a make): a person's
+  Add… in the code browser, and a world load's making of the classes its file defines.
 - **`compileFGCode` is NOT part of it.** It is defined in the same file the layer fetches
   (`js/src/loading-and-compiling-coffeescript-sources-min.js`) but `ScriptWdgt`, `Widget.evaluateString` and
   the spreadsheet's `FormulaCompiler` all call it at runtime, in core, in every profile — runtime compilation is
@@ -600,6 +619,18 @@ the thing that arrives next: a good trade at this size, but one that scales with
 partition of very many tiny classes would eventually spend more on the manifest than it saves. The
 per-part overhead is only a name and a batch list. (Figures:
 `docs/measurements/partition-slices-2026-08.md`.)
+
+⚠ **Beside the manifest, the bundle names the classes the artifact does NOT ship:
+`window.FIZZYGUM_CLASSES_NOT_SHIPPED`** (`build.js`, the second line of the generated head), every class of every
+part of the partition the profile leaves out, in code point order — `[]` where every part ships. It is build data for
+the reason `classes` is: the source text of a part the artifact does not ship is nowhere in it. Its one reader is
+`PartsRegistry.isAClassOfAPartNotShipped`, beside `canEverProvideClass`, and between them they answer every class the
+partition gives, the same on every page of the artifact whatever has loaded; both are asked by
+`SourceEditsRegistry.nameIsTaken`, the name rule a class made at run time meets — at the code browser's Add…, at the
+make, and at a world load's first look at a file that defines one. Core names such classes behind existence guards
+(`if Automator?`, which `check-part-edges.js` requires of every reference into a part), so a class made under one of
+those names on a build without its part would turn the guard true. Its cost on the critical path is one name per class
+left out, which falls to nothing on a profile that ships every part.
 
 ⭐ **Production's eager image is now exactly core** — the slices took `js/pre-compiled.js` down by
 more than a quarter cumulatively — **with nothing left in it that no boot path reaches except the two

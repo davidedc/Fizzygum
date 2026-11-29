@@ -152,27 +152,30 @@ class Deserializer
   # wrong: each record's shape, each reference's form, memberships, a second record of one widget with
   # one id, a world file's section and its widgets' ids against their classes' counts, a widget file's
   # world section, a widget file's root), and
-  # a method's source on a class that cannot take one -- and the throws that resolve a NAME read out of
+  # a method's source on a class that cannot take one -- then the classes a world file DEFINES, vetted
+  # as a whole by what the page and this build hold (SourceEditsRegistry.whyItsDefinitionsCanNeverBeMade:
+  # a class defined twice, a name taken otherwise -- another text, another package, a class of the
+  # build's partition --, a package this build lacks, a superclass
+  # that will not stand) -- and the throws that resolve a NAME read out of
   # the file -- @instantiate's per-record one, and
   # WellKnownObjects.resolve's for a class key or an app key. The names are @classNamesIn, the one list
   # of the classes a file needs, which the parts pre-load reads too (loadWhatItNeeds), so a file is
   # refused for exactly the names its restore would fail on: each is tested as the restore resolves it,
-  # through classNamed, so it either passes, and resolves, or must be one that can still arrive; and an
-  # app key's class, once resident, must be an app (WellKnownObjects.isAppClass), as resolveApp asks. WHAT
-  # can still arrive is the caller's to say: both file doors pass PartsRegistry.canEverProvideClass, so
-  # a class a LAZY part provides is not a reason (that file loads the part first). The format check stays
-  # with each caller (the world loader's also wants kind:"world"), so the envelope is taken to be a
-  # Fizzygum one.
+  # by whether it will stand once the load has made what it needs (@_classesItUsesThatCanNeverStand) --
+  # resident, one that can still arrive, or one the world file defines where the meta-system can make
+  # it --; and an app key's class, once resident, must be an app (WellKnownObjects.isAppClass), as
+  # resolveApp asks. WHAT can still arrive is the caller's to say: both file doors pass
+  # PartsRegistry.canEverProvideClass, so a class a LAZY part provides is not a reason (that file loads
+  # the part first). The format check stays with each caller (the world loader's also wants
+  # kind:"world"), so the envelope is taken to be a Fizzygum one.
   @whyItCanNeverBeRestored: (envelope, canStillArrive) ->
     shapeProblem = @_envelopeShapeProblem envelope
     return shapeProblem if shapeProblem?
     functionSourceProblem = @_functionSourceOnANonWidget envelope
     return functionSourceProblem if functionSourceProblem?
-    unbuildable = []
-    for className in @classNamesIn envelope
-      continue if classNamed(className)?
-      continue if canStillArrive className
-      unbuildable.push className
+    definitionsProblem = SourceEditsRegistry.whyItsDefinitionsCanNeverBeMade envelope.world?.sourceEdits, canStillArrive
+    return definitionsProblem if definitionsProblem?
+    unbuildable = @_classesItUsesThatCanNeverStand envelope, canStillArrive
     return "it uses " + unbuildable.join(", ") + ", which this build does not have" if unbuildable.length
     # an app key must name a class of the app kind (WellKnownObjects.isAppClass); one still to arrive
     # with a lazy part is judged on the door's re-entry, once it has
@@ -183,6 +186,19 @@ class Deserializer
       notApps.push appName unless WellKnownObjects.isAppClass(appClass) or appName in notApps
     return WellKnownObjects.notAnAppReason notApps if notApps.length
     undefined
+
+  # The classes an envelope uses (@classNamesIn) that will never stand when it is restored, by name, in
+  # its order: each that will not stand once its load has made what it needs
+  # (SourceEditsRegistry.willStand) -- neither one here nor one `canStillArrive` answers (a lazy part's),
+  # where a WORLD load does not forget it (a class made here that the file does not define:
+  # SourceEditsRegistry.classesMadeHereNotDefinedIn; a widget file's load forgets none), nor one the
+  # world file defines where the meta-system that makes it can come (reflectiveLayerCanLoad: a build
+  # that ships no class source text makes none, so it refuses a file holding one by the class's name).
+  @_classesItUsesThatCanNeverStand: (envelope, canStillArrive) ->
+    records = envelope.world?.sourceEdits
+    made = if reflectiveLayerCanLoad() then SourceEditsRegistry.classesDefinedIn(records) else []
+    forgotten = if envelope.kind is "world" then SourceEditsRegistry.classesMadeHereNotDefinedIn(records) else []
+    (className for className in @classNamesIn(envelope) when !SourceEditsRegistry.willStand(className, made, forgotten, canStillArrive))
 
   # Every class name an envelope references, each once: THE list of what restoring it NEEDS, read before
   # anything is changed. Three sources, because a file names classes in three ways, and the restore
@@ -211,30 +227,41 @@ class Deserializer
   # value that names a part answers: a code browser's package, PackageRef), so a browser restored on a
   # package stands on it loaded, as one a person opens does (InspectorWdgt.partsNeededToShow). A record
   # whose class is not resident yet names none: a lazy part's class is read once its part has arrived,
-  # on the re-entry that part's own trip makes (loadWhatItNeeds). A pure read of the envelope.
+  # on the re-entry that part's own trip makes (loadWhatItNeeds). With them, the package each class a
+  # world file defines is made in (SourceEditsRegistry.definitionsIn), so a class made here stands in
+  # its package loaded, beside its package's own classes, as it was made. A pure read of the envelope.
   @_partNamesIn: (envelope) ->
     names = []
+    add = (name) -> names.push name  if typeof name is "string" and name not in names
     for record in (envelope?.objects ? []) when record? and typeof record.class is "string" and !@_tagBuilderFor(record.class)?
-      for name in (classNamed(record.class)?.partsNeededByARecord?(record.props) ? [])
-        names.push name  if typeof name is "string" and name not in names
+      add name for name in (classNamed(record.class)?.partsNeededByARecord?(record.props) ? [])
+    add r.defines.part for r in SourceEditsRegistry.definitionsIn envelope?.world?.sourceEdits
     names
 
   # WHAT THIS ENVELOPE NEEDS BEFORE IT CAN BE RESTORED, loaded. Answers undefined when it is all
-  # resident -- every build the suite runs, so there the restore goes on INLINE, a world cycle no later
-  # -- else a promise that resolves once the next thing has arrived, for the caller to RE-ENTER its
-  # load on. One thing per trip, in this order, so the second is asked on the re-entry:
+  # resident -- every build the suite runs, for every file but a world file defining a class this page
+  # does not have, so there the restore goes on INLINE, a world cycle no later -- else a promise that
+  # resolves once the next thing has arrived, for the caller to RE-ENTER its load on. One thing per
+  # trip, in this order, each asked on the re-entry the one before it makes:
   #   1. the LAZY PARTS that own the classes it names (@classNamesIn), which are not defined until their
   #      part loads, and the code its class-scope source edits name
   #      (SourceEditsRegistry.namesOfTheCodeEditedIn), which the replay edits only once it is there --
-  #      an edit of a lazy part's code rides a file that holds none of that part's widgets. An edit
+  #      an edit of a lazy part's code rides a file that holds none of that part's widgets, and a class
+  #      a world file defines extends its superclass only once it is there. An edit
   #      whose code no part provides is no reason to refuse the file (its restore does not need it):
   #      the load tells the person the edits its replay did not apply (WorldWdgt.loadWorldSnapshot).
   #      A part an edit alone needs that FAILS to load fails the load, as one a widget needs does.
   #      With them, the parts the file names as DATA (@_partNamesIn: a code browser's package, whose
-  #      Classes list reads the part's sources), read off its records by their RESIDENT classes, so a
-  #      record of a lazy part's class names its parts on the re-entry its own part's trip makes;
+  #      Classes list reads the part's sources, and the package a class the file defines is made in),
+  #      read off its records by their RESIDENT classes, so a record of a lazy part's class names its
+  #      parts on the re-entry its own part's trip makes;
   #   2. the REFLECTIVE LAYER, when the file needs it (_needsTheReflectiveLayer), which reads a
-  #      declaration off the classes step 1 brought in.
+  #      declaration off the classes step 1 brought in;
+  #   3. the CLASSES A WORLD FILE DEFINES that this page does not have, made at run time from their
+  #      one-line texts (SourceEditsRegistry.defineTheClassesStillAbsent), once steps 1 and 2 have brought
+  #      in what they extend and the meta-system that makes them: made BEFORE anything changes, so the
+  #      re-entry asks every check of a page that has them, and the restore finds every class its records
+  #      name. A make that fails fails the load, leaving none of them. A widget file defines none.
   # Both file doors ask it before anything changes -- WorldWdgt.loadWorldSnapshot before its teardown,
   # FileLoading's widget door before the first shell -- so a load that fails here leaves everything as
   # it was. A FILE THAT DID NOT ARRIVE is that load failing, and becomes a load SerializationError the
@@ -252,7 +279,7 @@ class Deserializer
       return ensureReflectiveLayerLoaded().catch (reason) ->
         throw reason unless typeof reason is "string"
         throw new SerializationError ("the class sources it needs did not load: " + reason), direction: "load"
-    undefined
+    SourceEditsRegistry.defineTheClassesStillAbsent envelope?.world?.sourceEdits
 
   # Does restoring this envelope need the reflective layer -- the class source text, and the member
   # maps the meta-system registers from it -- which has NOT loaded but still could? False wherever it

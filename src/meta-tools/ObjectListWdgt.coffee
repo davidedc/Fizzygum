@@ -30,9 +30,10 @@
 # (chooseRow): a copy or a restore of me, holding no objects, derives them at its first press; and an
 # object that is not in my subject's list as it stands is no choice. Nothing refreshes my list but my
 # inspector's lit chooser toggle (_rereadNoSettle), a copy's first press that finds it stale, my own
-# verbs, each of which reads it again once it has acted, and, for a class's categories, a code change
-# that changed them (_followMyClassesCategoriesNoSettle: my choice follows its category's rename, and a
-# removal of it is a departed choice).
+# verbs, each of which reads it again once it has acted, and, for a list read off code -- a class's
+# categories, a package's classes, a class's subclasses --, a code change that changed it
+# (_followTheCodeNoSettle: my choice follows its category's rename, and what it stood for gone is a
+# departed choice).
 #   MY VERBS are the widget menu's own, where that menu offers them: a CHILDREN list, in developer mode,
 # offers DUPLICATE -- a copy of the chosen child beside it, in the same parent (Widget.duplicateBesideMe),
 # so my list, read again, shows it, offered only where the parent has a place for that copy -- and
@@ -41,10 +42,14 @@
 # takes it back), each on a child that menu acts on as itself (verbApplies). A class's CATEGORIES list
 # offers the verbs of the class's categories, in every mode: ADD… a category, RENAME… the chosen one,
 # REMOVE it while no method stands in it, each a step of the category's value (CategoryRef), as a member
-# list's verbs are steps of its members' references. An INSTANCES list spans the whole world -- the
-# hand, the bin and the shelf, menus, this tool's own parts -- and a SUBCLASSES list lists classes,
-# which no widget verb acts on: neither offers a verb, nor do the code browser's lists of packages and
-# of a package's classes, whose objects are no widgets.
+# list's verbs are steps of its members' references. A list of CLASSES -- a package's CLASSES, a class's
+# SUBCLASSES -- offers the verbs of classes, in every mode, each a step of the package's value
+# (PackageRef): ADD… a class, in that package with no superclass, or, in a class's Subclasses list, a
+# subclass of that class in its package; and REMOVE the chosen class, while it is one a person added
+# here that nothing stands on, its button saying why while it is not (whyVerbDoesNotApply); no
+# duplicate and no rename of a class are offered. An INSTANCES list spans the whole world -- the hand,
+# the bin and the shelf, menus, this tool's own parts -- and offers no verb, nor does the code
+# browser's list of packages.
 #   Top to bottom, the elements of a vertical DIVISION stack (StackLayoutEngine): my LIST, which takes
 # the slack, dressed as every view's list is (MemberListWdgt.dressAsAViewsList) and, on a value's
 # subject, at a value list's width (_standAsAValuesListNoSettle), my CUT-NOTICE band when I list only the
@@ -61,9 +66,11 @@ class ObjectListWdgt extends Widget
   # A package's CLASSES list needs the layer as much, for the core package: it reads the source vault
   # (_classesOfMySubject), and on a pre-compiled tree the vault holds no core class's source until the
   # layer has brought it (a lazy part's sources arrive with its part), so a list of core's classes
-  # restored alone, before the layer, would list nothing. A Children, Instances, Subclasses or Packages
-  # list reads neither, and asks for a layer it then never reads: one declaration per class, and the
-  # class is one.
+  # restored alone, before the layer, would list nothing. A Subclasses list's VERBS read what the layer
+  # brings as much -- the package its Add puts a subclass in (the vault's tag of its class's text), and
+  # whether another class's code names a class made here (the member maps) --; a Children, Instances
+  # or Packages list reads neither, and asks for a layer it then never reads: one declaration per
+  # class, and the class is one.
   readsClassMemberMaps: true
 
   # the object whose objects I list, and deliberately not called `target` (MemberListWdgt says why)
@@ -77,7 +84,7 @@ class ObjectListWdgt extends Widget
   cutNoticeBand: undefined
   # my VERBS band (ListVerbsBandWdgt), my last cell, standing exactly while I offer a verb (verbsOffered):
   # built and taken away by its reconcile (_reconcileMyVerbsBandNoSettle), its buttons following my
-  # chosen row's child or category (verbApplies) whenever I ask it to reflect them
+  # chosen row's child, category or class (verbApplies) whenever I ask it to reflect them
   verbsBand: undefined
   # my objects, in my list's rows' order, parallel to my labels: transient for both walkers (below)
   objects: undefined
@@ -89,12 +96,12 @@ class ObjectListWdgt extends Widget
   # finds me stale, my verbs) and my reload (my subject chosen again: _reloadNoSettle) -- until my
   # inspector's browser next asks me for it (markMyLoneChoice), whatever I answer then; so a lone choice is
   # made as I open and as a person opens me again, never after a departure, which opens nothing, nor after
-  # a read a code change made (_followMyClassesCategoriesNoSettle), which no gesture asked. A moment of my
+  # a read a code change made (_followTheCodeNoSettle), which no gesture asked. A moment of my
   # opening, which neither a copy nor a file of me carries: a copy or a restore of me, shown as it was
   # carried, makes no lone choice until a press reads it again.
   _loneChoiceUnasked: false
   # MY CHOICE FOLLOWED A CODE CHANGE AND STANDS UNSEEN YET: true from a code change's read of my list that
-  # marked my chosen row again (_followMyClassesCategoriesNoSettle) -- a fresh list shows its first rows,
+  # marked my chosen row again (_followTheCodeNoSettle) -- a fresh list shows its first rows,
   # and the row can stand below them -- until the change's settle is done and the row is brought into
   # view (noteCodeChangeSettled). A moment of one notification, which neither a copy nor a file carries.
   _followedChoiceUnrevealed: false
@@ -156,8 +163,8 @@ class ObjectListWdgt extends Widget
   # instances include my old list's own rows and labels), though they are destroyed a moment later.
   # At my build, at my inspector's lit chooser toggle (InspectorWdgt._showViewNoSettle, which asks
   # every view this by this name), at a copy's first press that finds my list stale (chooseRow), after
-  # each of my verbs, and at a code change that changed my class's categories
-  # (_followMyClassesCategoriesNoSettle, which then takes back the opening below). A fresh list selects
+  # each of my verbs, and at a code change that changed what I read off code
+  # (_followTheCodeNoSettle, which then takes back the opening below). A fresh list selects
   # nothing, and each read OPENS me: my lone choice is to be asked for again (_loneChoiceUnasked), so a
   # class's lone "all" is chosen again as its list is read again, as when it first opened.
   _rereadNoSettle: ->
@@ -214,50 +221,60 @@ class ObjectListWdgt extends Widget
     @_reconcileMyVerbsBandNoSettle()
 
   # CODE CHANGED that I may run or read (my base's two callers: WorldWdgt.noteCodeChanged, under every
-  # widget -- a person's step edited a class's member, comment or categories, or a load replayed a
-  # file's edits -- and an edit made under me, Widget.sourceChanged): my base's step
-  # (Widget._codeChangedNoSettle); a categories list's rows follow its class's categories
-  # (_followMyClassesCategoriesNoSettle); then my verbs band, while one stands, reflects my verbs again
-  # (ListVerbsBandWdgt.reflectVerbs), since what they act on may be read off code -- a widget's own
-  # answers to the menu's questions, a class's categories and whether a method stands in one -- and such
-  # an edit is made in any list on its subject, mine or another's, or in none. A core, inside the settle
-  # of whichever caller tells me.
+  # widget -- a person's step edited a class's member, comment or categories, or made a class, or a load
+  # replayed a file's edits -- and an edit made under me, Widget.sourceChanged): my base's step
+  # (Widget._codeChangedNoSettle); a list whose rows are read off code follows it (_followTheCodeNoSettle:
+  # a class's categories, a package's classes, a class's subclasses); then my verbs band, while one
+  # stands, reflects my verbs again (ListVerbsBandWdgt.reflectVerbs), since what they act on may be read
+  # off code -- a widget's own answers to the menu's questions, a class's categories and whether a method
+  # stands in one, whether another class's code names a class made here -- and such an edit is made in
+  # any list on its subject, mine or another's, or in none. A core, inside the settle of whichever
+  # caller tells me.
   _codeChangedNoSettle: ->
     super
-    @_followMyClassesCategoriesNoSettle()
+    @_followTheCodeNoSettle()
     @verbsBand?.reflectVerbs()
 
-  # MY ROWS FOLLOW MY CLASS'S CATEGORIES, a categories list's, at a code change, while I hold my objects
-  # and my list stands in me (a copy or a restore of me derives them at its first press, and a list a
-  # person took out of me is theirs): while my class's categories read as my labels do, nothing changes;
-  # else a step in another list, or in none, changed them -- an add, a rename, a remove, a method moved out
-  # of a category only it stood in -- and my list is read again (_rereadNoSettle), which OPENS nothing (no
-  # gesture of a person's asked it, so my lone choice stays unasked: _loneChoiceUnasked). Then the category
-  # my chosen row stood for, as I held it (_heldChoice), is followed where it stands now
-  # (CategoryRef.asItStandsNow): one that stands -- under its name, or under the name a rename just gave it
-  # -- is my chosen row again, marked chosen, dispatching nothing (ListWdgt.markSelected), so what follows
-  # me for it stays, following the rename itself (InspectorWdgt._codeChangedNoSettle), and the row is
-  # brought into view once the change's settle has laid my fresh list out (_followedChoiceUnrevealed,
-  # noteCodeChangeSettled: a fresh list shows its first rows); one that is gone (a
-  # Remove, which only an empty category takes) is a DEPARTED choice, and what followed it goes
-  # (InspectorBrowserWdgt.noteAChoiceDepartedNoSettle). The list a person's verb was pressed in reads its
-  # categories again after its step and chooses nothing (my verbs' actions), whatever this kept. A core.
-  _followMyClassesCategoriesNoSettle: ->
-    return  unless @_listsCategories() and @objects? and @list?.parent is @
-    labels = @_labelsOf @_categoriesOfMySubject()
+  # MY ROWS FOLLOW THE CODE, a list's whose rows are read off code (_readsMyRowsOffCode: a class's
+  # categories, a package's classes, a class's subclasses), at a code change, while I hold my objects and
+  # my list stands in me (a copy or a restore of me derives them at its first press, and a list a person
+  # took out of me is theirs): while my derivation reads as my labels do, nothing changes; else a step in
+  # another list, or in none, changed them -- a category added, renamed or removed, a method moved out of a
+  # category only it stood in, a class made in my package or under my subject's class -- and my list is
+  # read again (_rereadNoSettle), which OPENS nothing (no gesture of a person's asked it, so my lone choice
+  # stays unasked: _loneChoiceUnasked). Then what my chosen row stood for, as I held it (_heldChoice), is
+  # followed where it stands now: a category where its value says it stands (CategoryRef.asItStandsNow:
+  # under its name, or under the name a rename just gave it), a class's prototype as itself while it is
+  # one (isAClassPrototype: its class still the page's). One that stands is my chosen row again, marked
+  # chosen, dispatching nothing (ListWdgt.markSelected), so what follows me for it stays, following a
+  # rename itself (InspectorWdgt._codeChangedNoSettle), and the row is brought into view once the change's
+  # settle has laid my fresh list out (_followedChoiceUnrevealed, noteCodeChangeSettled: a fresh list
+  # shows its first rows); one that is gone (a category's Remove, which only an empty category takes) is a
+  # DEPARTED choice, and what followed it goes (InspectorBrowserWdgt.noteAChoiceDepartedNoSettle). The
+  # list a person's verb was pressed in reads its rows again after its step and chooses nothing (my verbs'
+  # actions), whatever this kept. A core.
+  _followTheCodeNoSettle: ->
+    return  unless @_readsMyRowsOffCode() and @objects? and @list?.parent is @
+    {labels} = @_derivedRows()
     return  if labels.length is @labels.length and labels.every((each, i) => each is @labels[i])
     chosen = @_heldChoice()
     @_rereadNoSettle()
     @_loneChoiceUnasked = false
     return  unless chosen?
-    now = chosen.asItStandsNow()
-    place = (k for each, k in @objects when now? and each.sameSubjectAs(now) is true)[0]
+    now = if InspectorWdgt.isAValueOfTheTool chosen then chosen.asItStandsNow() else (chosen  if isAClassPrototype chosen)
+    place = (k for each, k in @objects when now? and ObjectListWdgt._standsFor each, now)[0]
     if place?
       @list.markSelected @list.rowAt place
       @_followedChoiceUnrevealed = true
     else
       InspectorBrowserWdgt.noteAChoiceDepartedNoSettle @
     return
+
+  # Are my rows read off CODE, so that a code change can change them: a class's categories
+  # (_listsCategories), a package's classes, or a class's subclasses? Asked where my following a code
+  # change is such a list's own (_followTheCodeNoSettle).
+  _readsMyRowsOffCode: ->
+    @_listsCategories() or @_listsClasses()
 
   # A CODE CHANGE'S SETTLE IS DONE (WorldWdgt.noteCodeChanged asks every widget that answers this, once its
   # settle has laid the world out): a choice of mine that followed the change (_followedChoiceUnrevealed)
@@ -279,8 +296,10 @@ class ObjectListWdgt extends Widget
   # since user mode builds no widget's menu (Widget.buildContextMenu); neither asks anything, so neither's
   # words end in "…". A class's CATEGORIES list offers the verbs of its class's categories in every mode,
   # as a member list offers its subject's members' (MemberListWdgt.verbsOffered): ADD a category, RENAME
-  # the chosen one -- each past a prompt, so its words end in "…" -- and REMOVE it, at once. Any other
-  # list of mine offers none, and then I have no band (my header says why). Read as my band is
+  # the chosen one -- each past a prompt, so its words end in "…" -- and REMOVE it, at once. A list of
+  # CLASSES, a package's or a class's subclasses (_listsClasses), offers the verbs of classes in every
+  # mode, as a categories list does: ADD a class, past a prompt, and REMOVE the chosen one, at once. Any
+  # other list of mine offers none, and then I have no band (my header says why). Read as my band is
   # reconciled, and as every verb is asked whether it applies.
   verbsOffered: ->
     if @_listsCategories()
@@ -289,16 +308,27 @@ class ObjectListWdgt extends Widget
         rename: {action: "renameCategoryPopout", words: "Rename…"}
         remove: {action: "removeChosenCategory", words: "Remove"}
       }
+    if @_listsClasses()
+      return {
+        add: {action: "addClassPopout", words: "Add…"}
+        remove: {action: "removeChosenClass", words: "Remove"}
+      }
     return {}  unless @derivationName is "_childrenOfMySubject" and world.isDevMode
     {
       duplicate: {action: "duplicateChosenChild", words: "Duplicate"}
       remove: {action: "removeChosenChild", words: "Remove"}
     }
 
-  # Am I a class's CATEGORIES list (my derivation _categoriesOfMySubject)? Asked where my verbs and my
-  # following a code change are a categories list's own.
+  # Am I a class's CATEGORIES list (my derivation _categoriesOfMySubject)? Asked where my verbs are a
+  # categories list's own, and among the lists read off code (_readsMyRowsOffCode).
   _listsCategories: ->
     @derivationName is "_categoriesOfMySubject"
+
+  # Am I a list of CLASSES: a package's (_classesOfMySubject) or a class's subclasses
+  # (_subclassesOfMySubject)? Asked where my verbs are a list of classes' own, and among the lists read
+  # off code (_readsMyRowsOffCode).
+  _listsClasses: ->
+    @derivationName is "_classesOfMySubject" or @derivationName is "_subclassesOfMySubject"
 
   # DOES `verb` APPLY NOW? Both act on the CHILD my chosen row stands for (_chosenObject), so they apply
   # only while I offer them (verbsOffered) and that row names a child of my subject still, one the
@@ -312,17 +342,21 @@ class ObjectListWdgt extends Widget
   #   content slot, a docked band, a viewport's bars, where an add would land the copy elsewhere);
   #   REMOVE, a child the menu's Delete removes as itself, not a part of a window, whose Delete closes the
   #   window in its place (Widget.windowClosedInMyPlace).
-  # A CATEGORIES list's verbs ask the CATEGORY my chosen row stands for instead (_categoryVerbApplies).
+  # A CATEGORIES list's verbs ask the CATEGORY my chosen row stands for instead (_categoryVerbApplies),
+  # and a list of CLASSES' verbs the CLASS (_classVerbApplies).
   # My verbs band asks it at each seat I know of where that changes: every read of my list, whose fresh
   # list selects nothing (_rereadNoSettle); each choice of a row (chooseRow); my choice dropped
   # (clearChoice, and my reload: _reloadNoSettle); the developer mode switched; code changed
-  # (_codeChangedNoSettle: a class's categories, and whether a method stands in one, change only by code
-  # changing). A change to the child that none of them sees -- moved, closed or wrapped by another gesture
-  # -- shows at my next seat; my actions ask again when pressed, so a button that shows a stale state
-  # never acts on a child the menu would not act on, nor on a category its step would not act on.
+  # (_codeChangedNoSettle: a class's categories, whether a method stands in one, the classes of a
+  # package and whether another class's code names one change only by code changing). A change to the
+  # child that none of them sees -- moved, closed or wrapped by another gesture -- or to a class's
+  # instances shows at my next seat; my actions ask again when pressed, so a button that shows a stale
+  # state never acts on a child the menu would not act on, nor on a category or a class its step would
+  # not act on.
   verbApplies: (verb) ->
     return false  unless @verbsOffered()[verb]?
     return @_categoryVerbApplies verb  if @_listsCategories()
+    return @_classVerbApplies verb  if @_listsClasses()
     child = @_chosenObject()
     return false  unless child?.developerMenuReachesMe()
     if verb is "duplicate"
@@ -342,6 +376,37 @@ class ObjectListWdgt extends Widget
     return false  unless chosen?
     if verb is "rename" then chosen.canBeRenamed() else chosen.canBeRemoved()
 
+  # A list of CLASSES' verb, applying now: ADD while a class added in me has a package to stand in
+  # (_packageOfANewClass: always in a package's list; in a Subclasses list, while my class stands and
+  # its text has a package); REMOVE while my chosen row stands for a class and nothing says it cannot
+  # be removed (whyVerbDoesNotApply, the step's own statement: PackageRef.whyClassCannotBeRemoved), so
+  # its button is enabled exactly where its step acts -- but for a class whose instances do not
+  # register, which its press alone asks the world about (a walk too dear for every reflect: PackageRef
+  # says why), whose Remove may stand enabled and its press refuse it, saying why.
+  _classVerbApplies: (verb) ->
+    return @_packageOfANewClass()?  if verb is "add"
+    @_chosenObject()? and !@whyVerbDoesNotApply(verb)?
+
+  # WHY `verb` DOES NOT APPLY NOW (my verbs band's optional question, ListVerbsBandWdgt.reflectVerbs,
+  # which writes the answer in the verb's button's tooltip, below the verb's words), or undefined: a
+  # list of classes' REMOVE, of the class my chosen row stands for, by the step's own statement
+  # (PackageRef.whyClassCannotBeRemoved: the build ships it, it has an instance, a subclass, another
+  # class's code names it, …). Nothing for any other verb, nor while no row of mine is chosen: a Remove
+  # with nothing to remove needs no reason.
+  whyVerbDoesNotApply: (verb) ->
+    return undefined  unless verb is "remove" and @_listsClasses()
+    chosen = @_chosenObject()
+    PackageRef.whyClassCannotBeRemoved chosen.constructor  if chosen?
+
+  # THE PACKAGE A CLASS ADDED IN ME STANDS IN, its part's name, or undefined where none can: a
+  # package's Classes list's own package; a Subclasses list's, its class's package -- the part the
+  # source vault tags that class's text with (SourceVault.partOf) -- while that class is the page's
+  # (isAClassPrototype: no subclass is made under a class gone), none for a class the vault holds no
+  # text of (one the meta-system's constructor alone made: a test's).
+  _packageOfANewClass: ->
+    return @inspectedObject.name  if @derivationName is "_classesOfMySubject"
+    SourceVault.partOf @inspectedObject.constructor.name  if isAClassPrototype @inspectedObject
+
   #: choosing
 
   # THE OBJECT MY CHOSEN ROW STANDS FOR, or undefined: my list's selected row (ListWdgt.selected),
@@ -355,7 +420,7 @@ class ObjectListWdgt extends Widget
   # THE OBJECT MY CHOSEN ROW STOOD FOR AS I HOLD IT, or undefined: my label at the row's place the row's
   # own, the object there among the objects I hold -- whether or not my derivation still answers it, which
   # _chosenObject asks too -- so a code change finds what my choice stood for before my list is read again
-  # (_followMyClassesCategoriesNoSettle).
+  # (_followTheCodeNoSettle).
   _heldChoice: ->
     row = @list?.selected
     @objects[row.argumentToAction1]  if row? and @objects? and @labels[row.argumentToAction1] is row.labelString
@@ -433,6 +498,41 @@ class ObjectListWdgt extends Widget
       InspectorBrowserWdgt.showChoice @, undefined
     return
 
+  # A list of CLASSES' verbs' actions, each a STEP of a package's value (PackageRef: the class made or
+  # forgotten, its one record or its records gone, one notification), taken only while its verb
+  # applies (verbApplies) and only where the step acts, which it answers: a step that refuses -- a name
+  # that can be no new class's, a class something stands on, each said beside the hand by the step --
+  # changes nothing, and my list and its choice stay as they are. A step that acted is followed as my
+  # category verbs are: my list read again (_rereadNoSettle: a fresh list selects nothing, so the class
+  # an Add made is not chosen either), then what followed my inspector goes
+  # (InspectorBrowserWdgt.showChoice, with no subject), after that settle; all of it only while I am not
+  # destroyed, the step's own notice having been heard by every list that lists the class
+  # (_followTheCodeNoSettle).
+  #   ADD…: a prompt for the new class's name, its default a name the Add takes (a prompt is never
+  # opened empty, as the member list's Add… says: MemberListWdgt.addPropertyPopout), the first free
+  # one of a numbered row (PackageRef.aNameANewClassCanTake), so a second Add offers the next. Then the
+  # class, in my package (_packageOfANewClass) -- a class with no superclass in a package's list, a
+  # subclass of my class in a Subclasses list (PackageRef.addClassNamed, extending it).
+  addClassPopout: ->
+    return unless @verbApplies "add"
+    @prompt "new class name:", @, "addNewClass", defaultContents: PackageRef.aNameANewClassCanTake()
+
+  addNewClass: (name) ->
+    superclass = @inspectedObject.constructor  if @derivationName is "_subclassesOfMySubject"
+    if @verbApplies("add") and (new PackageRef @_packageOfANewClass()).addClassNamed(name, extending: superclass) and !@destroyed
+      @_settleLayoutsAfter => @_rereadNoSettle()
+      InspectorBrowserWdgt.showChoice @, undefined
+    return
+
+  #   REMOVE: the class my chosen row stands for forgotten, every tool on it first destroyed, its records
+  # with it (PackageRef.removeClass, which asks again at the press whether it can be removed: for a class
+  # whose instances do not register, whether a save of this world would write an object of it).
+  removeChosenClass: ->
+    if @verbApplies("remove") and PackageRef.removeClass(@_chosenObject().constructor) and !@destroyed
+      @_settleLayoutsAfter => @_rereadNoSettle()
+      InspectorBrowserWdgt.showChoice @, undefined
+    return
+
   #: listing
 
   # THE ONE DERIVATION, objects and labels together: every object my derivation answers, the first
@@ -467,7 +567,14 @@ class ObjectListWdgt extends Widget
     Array.from @inspectedObject.constructor.instances
 
   _subclassesOfMySubject: ->
-    names = (each.name for each in allClassFunctions() when each.__super__ is @inspectedObject)
+    ObjectListWdgt.subclassesOf @inspectedObject
+
+  # THE DIRECT SUBCLASSES of the class whose prototype is `prototype`, their prototypes, sorted by class
+  # name: every class of the page (allClassFunctions) whose superclass is that class. The one derivation
+  # of a class's subclasses, a Subclasses list's (_subclassesOfMySubject) and a Remove's guard that a
+  # class made here has none (PackageRef.whyClassCannotBeRemoved). A query.
+  @subclassesOf: (prototype) ->
+    names = (each.name for each in allClassFunctions() when each.__super__ is prototype)
     (classNamed(name).prototype for name in names.sort())
 
   # ... and the code browser's three, each made afresh at every read, so a row's value is found again by
@@ -615,13 +722,19 @@ class ObjectListWdgt extends Widget
   # THE OBJECT A PRESSED ROW STANDS FOR among `objects` (mine, parallel to my labels), or undefined:
   # the object at the row's `place` while my label there is the row's `label`, and only while it is
   # still in my derivation as it stands now (chooseRow's second and third rules): some object the
-  # derivation answers IS it, or, a value of the tool made afresh at that read (InspectorWdgt.
-  # isAValueOfTheTool: a package, a category; never a class's prototype), names the same thing
-  # (sameSubjectAs). A query.
+  # derivation answers stands for it (_standsFor). A query.
   _objectOfRow: (objects, label, place) ->
     object = objects[place]  if @labels[place] is label
     return undefined  unless object?
-    object  if @[@derivationName]().some (each) -> each is object or (InspectorWdgt.isAValueOfTheTool(each) and each.sameSubjectAs(object) is true)
+    object  if @[@derivationName]().some (each) -> ObjectListWdgt._standsFor each, object
+
+  # Does `each`, an object a derivation of mine answers, stand for `object`: IS it, or, a value of the
+  # tool made afresh at that read (InspectorWdgt.isAValueOfTheTool: a package, a category; never a
+  # class's prototype, which is never asked a value's question), names the same thing (sameSubjectAs)?
+  # The one statement of a row's object found again in a fresh read: a press's (_objectOfRow) and a code
+  # change's (_followTheCodeNoSettle). A query.
+  @_standsFor: (each, object) ->
+    each is object or (InspectorWdgt.isAValueOfTheTool(each) and each.sameSubjectAs(object) is true)
 
   # WHAT A ROW OF MINE OPENS IN A NEW INSPECTOR (my list's newInspectorQuery:
   # ListWdgt.toOpenInANewInspectorBy hands me the row's label and place): the object its press would
@@ -707,6 +820,15 @@ class ObjectListWdgt extends Widget
   # walk whose view lists nothing shows its first view instead).
   listsNothing: ->
     @labels.length is 0
+
+  # DO I STAND ON THE CLASS `klass`: is my subject the class, its prototype -- my Categories, Instances
+  # or Subclasses list of it -- or a value of the tool held by either (InspectorWdgt.isASubjectOfTheClass)?
+  # Asked of every live widget before a class made here is removed, which destroys each that does
+  # (InspectorBrowserWdgt.destroyEveryToolOn, asked by PackageRef.removeClass): a list of a package's
+  # classes stands on no class, and reads its rows again
+  # at the code change the Remove tells (_followTheCodeNoSettle).
+  standsOnTheClass: (klass) ->
+    InspectorWdgt.isASubjectOfTheClass @inspectedObject, klass
 
   #: choosing
 

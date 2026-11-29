@@ -89,8 +89,9 @@ const METHOD_CEILINGS = {
   // right-click asks), developerMenuReachesMe (does the right-click reach my own menu), windowClosedInMyPlace (the close
   // redirect, three inline copies made one) — and Duplicate asks its OWN question: copyPlaceBesideMe (the next place,
   // free, or none) with duplicateBesideMe (a copy beside its original) and _standCopyFreeIn (a free copy's treatment, one
-  // statement the menu's Duplicate shares)
-  Widget: { file: 'basic-widgets/Widget.coffee', ceiling: 401 },
+  // statement the menu's Duplicate shares). Lowered 401 -> 400 on 2026-11-29 (the inspector-browser plan's U9): the caret's
+  // clamp asks a string field to scroll its text, so _moveRightSideTo, its one caller gone, is deleted
+  Widget: { file: 'basic-widgets/Widget.coffee', ceiling: 400 },
   // raised 126 -> 128 on 2026-11-16, owner-approved (the right shape over the count): content in view mode refuses
   // restyling through one public door, editableEditorFocus, and the edit-mode flip is announced by its own
   // intent-named notification, noteEditModeChanged. Raised 128 -> 129 on 2026-11-18 for the toolbar residue's U3, on
@@ -103,9 +104,11 @@ const METHOD_CEILINGS = {
   // (the right shape over the count): loadWorldSnapshot is its phases — each step that settles nothing and leaves no
   // local for a later one is a private core it calls in order (_restoreSnapshotIdCounters,
   // _restoreSnapshotPreferences, _restoreSnapshotWorldState and _installSnapshotStorageAndAppWindows inside its one try,
-  // _attachSnapshotChildrenNoSettle inside the attach's settle after it), and its notice's text is composed by _sourceEditsNoticeFor,
-  // pure; the guards, every settle and the try that guarantees a bin and a shelf stay in the public method
-  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 136 },
+  // _attachSnapshotChildrenNoSettle inside the attach's settle after it); the guards, every settle and the try that
+  // guarantees a bin and a shelf stay in the public method. Lowered 136 -> 135 on 2026-11-29 (the inspector-browser
+  // plan's U9): its notice's text, pure, is composed beside the load's confirm in SourceEditsRegistry
+  // (whatALoadDidNotDoToThisPagesCode), one home for the words of what a load does to the page's code
+  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 135 },
   // raised 74 -> 77 on 2026-11-27 under the owner's standing ruling of 2026-11-16 (the right shape over the count; the
   // inspector-browser plan's U4): a gesture whose first click opened a thing apart consumes its later clicks, and the hand
   // is where presses and releases are decided — noteClickActsForItsGesture (a button's opening click tells the hand),
@@ -202,7 +205,6 @@ const RECORDED = {
   'DashboardsIconAppearance#_dashboardSpreadDots': 38,
   'DataflowEngine#_orderTopologically': 41,
   'DegreesConverterIconAppearance#_thermoMetrics': 34,
-  'Deserializer.whyItCanNeverBeRestored': 16,
   'DiffingPatchNodeWdgt#diff': 23,
   'Duplicator#_duplicate': 16,
   'Example3DPlotWdgt#drawPlot': 18,
@@ -289,8 +291,9 @@ const RECORDED = {
   'WorldWdgt#addDragAffordanceWidgets': 21,
   // lowered 67 -> 23 on 2026-11-22: its phases that settle nothing and hand no local on are private cores it calls
   // (each at or under the ceiling); what remains is the four guards, the load-then-re-enter step, every settle (the
-  // informs among them), the steps that hand their locals past the try, and the try round the restore
-  'WorldWdgt#loadWorldSnapshot': 23,
+  // informs among them), the steps that hand their locals past the try, and the try round the restore;
+  // lowered 23 -> 19 on 2026-11-29: the classes a file defines are vetted and made by Deserializer helpers it calls
+  'WorldWdgt#loadWorldSnapshot': 19,
   'boot/dependencies-finding.coffee#extractDependenciesFromSource': 35,
   'boot/extensions/SWCanvasElement-extensions.coffee#swCanvasEnsureAtlasForFont': 22,
   'boot/extensions/SWCanvasElement-extensions.coffee#swCanvasInstallPoisonedKeyRecorder': 18,

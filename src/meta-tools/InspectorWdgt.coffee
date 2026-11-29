@@ -126,6 +126,16 @@ class InspectorWdgt extends Widget
   @isAValueOfTheTool: (subject) ->
     !isAClassPrototype(subject) and subject?.sameSubjectAs?
 
+  # IS `subject` A SUBJECT OF THE CLASS `klass`: the class itself, its prototype, or a value of the tool
+  # (isAValueOfTheTool) whose holder is either -- a member of it, a category of it, its comment; the
+  # packages and a package hold none. The one statement of what a tool on a class shows, which every tool
+  # asks of its own subject (standsOnTheClass: an inspector, a member list, an object list, a member's
+  # editor), so a Remove of a class made here destroys every tool on it before it forgets the class
+  # (InspectorBrowserWdgt.destroyEveryToolOn, asked by PackageRef.removeClass). A query.
+  @isASubjectOfTheClass: (subject, klass) ->
+    held = if InspectorWdgt.isAValueOfTheTool(subject) then subject.holder else subject
+    held? and klass? and (held is klass or held is klass.prototype)
+
   # THE PARTS `subject` NEEDS IN BEFORE IT IS SHOWN, of those this artifact ships: what a VALUE of the
   # tool names (isAValueOfTheTool, then its partsNeededToShowMe: a package its own part, whose classes
   # the source vault holds only once that part is in), each one world.parts.isAvailable answers for --
@@ -587,6 +597,14 @@ class InspectorWdgt extends Widget
     return false unless @_myViewStandsInMe()
     subject is @inspectedObject or (InspectorWdgt.isAValueOfTheTool(@inspectedObject) and @inspectedObject.sameSubjectAs(subject) is true)
 
+  # DO I STAND ON THE CLASS `klass`: is my subject the class, its prototype, or a member, a category or
+  # the comment of it (isASubjectOfTheClass)? Asked of every live widget before a class made here is
+  # removed, which destroys each that does, my browser's steps from the first on the class
+  # (InspectorBrowserWdgt.destroyEveryToolOn, asked by PackageRef.removeClass). An empty body, on no
+  # subject, stands on none.
+  standsOnTheClass: (klass) ->
+    InspectorWdgt.isASubjectOfTheClass @inspectedObject, klass
+
   #: notifications
 
   # MY VIEW LEFT ME -- picked out, carried off by a drag, deleted into the bin, attached elsewhere,
@@ -635,7 +653,7 @@ class InspectorWdgt extends Widget
   # renamed with it), and my browser names my step anew (InspectorBrowserWdgt.noteAStepsNameChangedNoSettle:
   # its trail, and its window's title where I am its first). A subject that stands as it was, one that
   # answers no such question, and one that is gone (a category removed, which only the list I was chosen
-  # in lets go of: ObjectListWdgt._followMyClassesCategoriesNoSettle) stay as they are. A core, inside the
+  # in lets go of: ObjectListWdgt._followTheCodeNoSettle) stay as they are. A core, inside the
   # world's one settle.
   _codeChangedNoSettle: ->
     super

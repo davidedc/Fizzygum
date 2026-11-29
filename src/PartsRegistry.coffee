@@ -110,8 +110,13 @@ class PartsRegistry
   # ship it" and "nobody has fetched it yet", and those two want opposite responses -- do nothing,
   # versus go and get it. Only a part-level question separates them. So a lazy door asks this first,
   # and then awaits.
+  #   A name read out of a FILE reaches here too -- a package a file's record names, the package a
+  # class it defines is made in (Deserializer._partNamesIn, SourceEditsRegistry.whyItsDefinitionsCanNeverBeMade)
+  # -- so only a part my map holds as its OWN is one: `constructor`, `toString` and `__proto__` are
+  # names every plain object answers from Object.prototype, and no part of this artifact. Every other
+  # reader of my map by such a name asks here first (ensureLoaded, partsStillToLoadAmong).
   isAvailable: (partName) ->
-    @_state[partName]?
+    Object::hasOwnProperty.call @_state, partName
 
   # THE PARTS THIS ARTIFACT SHIPS, by name: every part the build put in it, core included, loaded or
   # not -- the parts isAvailable answers for -- in the order the page's manifest names them
@@ -285,6 +290,17 @@ class PartsRegistry
     return true if classNamed(className)?
     part = @_partOf className
     part? and @isAvailable part
+
+  # Is this the name of a class of a part this artifact does NOT ship -- a class of the build's
+  # partition (buildSystem/parts.json) that no page of it can ever have? canEverProvideClass's other
+  # half: between them, every class the partition gives (core's stand from boot). Read off build data,
+  # window.FIZZYGUM_CLASSES_NOT_SHIPPED (written beside the manifest: none where every part ships),
+  # so the answer is the same on every page of the artifact whatever has loaded. Asked by the name rule
+  # a class made at run time meets (SourceEditsRegistry.nameIsTaken): core's code names such a class
+  # behind an existence guard (`if Automator?`, which buildSystem/check-part-edges.js requires of every
+  # reference into a part), and a class made under its name would turn the guard true.
+  isAClassOfAPartNotShipped: (className) ->
+    className in (window.FIZZYGUM_CLASSES_NOT_SHIPPED ? [])
 
   # Run `callback` with this class present, fetching whatever part owns it if need be. The caller
   # names a CLASS, never a part: which slice of the partition holds it is not its business, and

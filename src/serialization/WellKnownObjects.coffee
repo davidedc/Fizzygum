@@ -168,3 +168,10 @@ class WellKnownObjects
     @_appSingletons ?= {}
     @_appSingletons[className] ?= new appClass
     @_appSingletons[className]
+
+  # THE SINGLETON resolveApp keeps for the app class named `className`, let go of: a class made at run
+  # time is forgotten (Class.forgetMadeAtRunTime), and a class made under its name later is another class,
+  # whose singleton is its own, never the forgotten class's. A name none is kept for is left as it is.
+  @forgetAppSingletonOf: (className) ->
+    delete @_appSingletons[className]  if @_appSingletons?
+    return

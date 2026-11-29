@@ -5,11 +5,13 @@
 # target's least, the 44 rule every button meets; down, the house's one button height, my 52 meeting
 # the 44 rule (visual-design-system §4.2) -- whose face is a drawn MARK (MenuRowIndicatorWdgt, inked
 # in the button's own text roles, enabled and disabled alike) and whose TOOLTIP is my view's words
-# for the verb, since a mark alone does not say it. With all four verbs my least width is
-# footerInset + 4 x 44 + 3 x footerGap + footerInset = 224, my spring's least being 0, and my desired
-# width 225, my spring's desired 1. A press runs my view's method for the verb, at my view, the verb
-# its argument (the button's arg1: a name, never a closure), so a copy of a view is reached by its own
-# band. A verb that does not apply NOW stands disabled, in the button's own disabled look: it still
+# for the verb, since a mark alone does not say it -- its first line always, and, while the verb does
+# not apply, the reason my view gives for that on the lines below (whyVerbDoesNotApply, below), as a
+# disabled button still shows its tooltip under a pointer resting on it. With all four verbs my least
+# width is footerInset + 4 x 44 + 3 x footerGap + footerInset = 224, my spring's least being 0, and my
+# desired width 225, my spring's desired 1. A press runs my view's method for the verb, at my view, the
+# verb its argument (the button's arg1: a name, never a closure), so a copy of a view is reached by its
+# own band. A verb that does not apply NOW stands disabled, in the button's own disabled look: it still
 # catches a press, and does nothing with it.
 #   THE PROTOCOL I ask of my view, by these fixed names:
 #     verbsOffered()     a TABLE keyed by verb, an entry for each verb the view can ever offer, each
@@ -21,6 +23,11 @@
 #     verbApplies(verb)  whether the verb applies now, asked at every reflectVerbs, which my view asks
 #                        of me at the seats it knows of where what its verbs act on changes (its
 #                        verbApplies names them, and what they do not see).
+#     whyVerbDoesNotApply(verb)  OPTIONAL: why a verb that does not apply now does not, in words
+#                        placed for a tooltip, or undefined where it has nothing to say; asked by
+#                        reflectVerbs of a verb that does not apply, its answer then the lines of the
+#                        verb's button's tooltip below the verb's words (a view that answers none keeps
+#                        its words alone, as one that answers undefined does).
 #   And I answer my verbs (verbs, in the order my buttons stand) and my button for a verb (buttonFor)
 # to whoever reads them: a reader outside me asks these, and none reads my pieces.
 #   A CLASS, not a builder: reflecting my view's answers onto my buttons is mine, so every list view
@@ -69,13 +76,22 @@ class ListVerbsBandWdgt extends BandWdgt
   #: verbs
 
   # EACH OF MY BUTTONS ENABLED exactly while its verb applies now, as its target, my view, answers
-  # (verbApplies: a connection by method name on a target). My view asks this at the seats where it
-  # knows what its verbs act on changes (its verbApplies names them: MemberListWdgt's, ObjectListWdgt's).
-  # A button a person took out of me is not mine to reflect. Paint only: a button's enabled flag
-  # changes nothing's size.
+  # (verbApplies: a connection by method name on a target), and its TOOLTIP the verb's words -- its
+  # first line, as my build wrote it, and nothing else of it is ever words -- then, while the verb does
+  # not apply, on the lines below them the reason my view gives (whyVerbDoesNotApply, where it answers
+  # one), taken away again as the verb applies or the view has no reason to give. My view asks this at
+  # the seats where it knows what its verbs act on changes (its verbApplies names them:
+  # MemberListWdgt's, ObjectListWdgt's). A button a person took out of me is not mine to reflect. Paint
+  # only: a button's enabled flag changes nothing's size, and its tooltip is read as a pointer comes to
+  # rest on it.
   reflectVerbs: ->
     for each in @children when each.argumentToAction1?
-      each.setEnabled each.target.verbApplies each.argumentToAction1
+      verb = each.argumentToAction1
+      applies = each.target.verbApplies verb
+      each.setEnabled applies
+      reason = if applies then undefined else each.target.whyVerbDoesNotApply?(verb)
+      words = (each.toolTipMessage ? "").split("\n")[0]
+      each.toolTipMessage = if reason? then words + "\n" + reason else words
     return
 
   # MY VERBS, in the order my buttons stand in me, left to right -- a band's pieces stand in the order

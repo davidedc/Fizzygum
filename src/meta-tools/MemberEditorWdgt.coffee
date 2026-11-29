@@ -114,6 +114,15 @@ class MemberEditorWdgt extends CodeAreaWdgt
   codeReceiver: ->
     MemberRef.codeReceiverOf @memberRef.holder
 
+  #: testing
+
+  # DO I STAND ON THE CLASS `klass`: is the member I edit one of the class's or of its prototype's, or the
+  # comment I edit the class's (InspectorWdgt.isASubjectOfTheClass, asked of my memberRef)? Asked of every
+  # live widget before a class made here is removed, which destroys each that does
+  # (InspectorBrowserWdgt.destroyEveryToolOn, asked by PackageRef.removeClass).
+  standsOnTheClass: (klass) ->
+    InspectorWdgt.isASubjectOfTheClass @memberRef, klass
+
   #: member editing
 
   # My Save: my text written back as my member (my memberRef's save), which makes the edit, records it

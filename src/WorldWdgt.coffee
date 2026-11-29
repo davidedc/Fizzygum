@@ -229,9 +229,12 @@ class WorldWdgt extends IconGridPanelWdgt
   #     and word splits, wrapping, line breaks) and the immutable back buffers
   #     (resetImmutableBackBuffersCache, which also repaints everything). Each is keyed by CONTENT,
   #     never by the code that filled it, so an entry from before the edit would come back;
-  #   - every live widget but me, off-tree ones included, runs the step of a code change
-  #     (Widget._codeChangedNoSettle: its re-layout hook, its layout invalidated, its style noted), in
-  #     one settle (my own repaint is the buffer reset's);
+  #   - every widget but me that stands when the change is noted, off-tree ones included, runs the step
+  #     of a code change once (Widget._codeChangedNoSettle: its re-layout hook, its layout invalidated,
+  #     its style noted), in one settle (my own repaint is the buffer reset's). A step may read a list
+  #     again: a row it makes is made from the code as it now stands and is not told, a row it destroys
+  #     before that row's turn is not told -- so each walk goes over the widgets standing when it
+  #     begins, never over the live set it changes;
   #   - then, on the geometry that settle left, every widget that answers it is told the settle is done
   #     (noteCodeChangeSettled): what its step changed that a person must SEE and that reads laid-out
   #     geometry is done there -- a list whose chosen row followed the change, in a list read again,
@@ -255,10 +258,11 @@ class WorldWdgt extends IconGridPanelWdgt
     @cacheForTextBreakingIntoLinesTopLevel.reset()
     @resetImmutableBackBuffersCache()
     @_settleLayoutsAfter =>
-      Widget.instances.forEach (eachWidget) =>
-        eachWidget._codeChangedNoSettle() unless eachWidget is @
-    Widget.instances.forEach (eachWidget) =>
-      eachWidget.noteCodeChangeSettled?() unless eachWidget is @
+      for eachWidget in Array.from(Widget.instances) when eachWidget isnt @ and !eachWidget.destroyed
+        eachWidget._codeChangedNoSettle()
+      return
+    for eachWidget in Array.from(Widget.instances) when eachWidget isnt @ and !eachWidget.destroyed
+      eachWidget.noteCodeChangeSettled?()
     return
 
   # PUBLIC notification (SWCanvas pages only — the fillText seam in SWCanvasElement-extensions
@@ -2907,10 +2911,10 @@ class WorldWdgt extends IconGridPanelWdgt
   loadWorldSnapshot: (envelopeOrString, opts = {}) ->
     # early-return-sanctioned: every guard below MUST precede the settle, and none of them can live
     # in a core that only runs after the teardown they exist to prevent — a format check that informs
-    # and stops, a refusal of a file this build can never restore (it informs and stops too), a user
-    # confirm that may decline, and the branch that loads what the file needs (lazy parts, the
-    # reflective layer), which RE-ENTERS this same public method once that arrives rather than
-    # continuing.
+    # and stops, a refusal of a file this build can never restore (it informs and stops too, leaving
+    # no class step 0 made for the file), a user confirm that may decline, and the branch that loads
+    # what the file needs (lazy parts, the reflective layer, the classes it defines), which RE-ENTERS
+    # this same public method once that arrives rather than continuing.
     envelope = if typeof envelopeOrString is "string" then JSON.parse(envelopeOrString) else envelopeOrString
     unless envelope? and envelope.format is Serializer.FORMAT and envelope.kind is "world"
       world.inform "This is not a Fizzygum world snapshot file."
@@ -2919,16 +2923,21 @@ class WorldWdgt extends IconGridPanelWdgt
     # version, a malformed object table or world section (a record's shape, a reference's form, a
     # section field), a method's source where no widget can take it, a record, an
     # app key or a class key naming a class that is neither here nor owned by a part this build ships
-    # (Deserializer.classNamesIn, the one list of the classes a file needs), or an app key naming a
+    # nor defined by the file where a class can be made (Deserializer.classNamesIn, the one list of
+    # the classes a file needs), a class the file defines that can never be made here (defined twice,
+    # a name the page or this build holds otherwise -- another text, another package, a class of the
+    # build's partition --, a package this build lacks, a superclass
+    # that will not stand: SourceEditsRegistry.whyItsDefinitionsCanNeverBeMade), or an app key naming a
     # class that is not an app. Each would make the restore throw AFTER step 1 has destroyed the
     # whole desktop, leaving the user an empty one.
     # Like the format check it is a fact about the file, so it precedes the confirm — nobody is
     # asked to replace their desktop with a file that cannot load — and it precedes step 0, so a
-    # file refused anyway costs no part fetch. A class a LAZY part provides is not refused: that
-    # file takes step 0's load-then-re-enter path, and the re-entry runs this pure check again —
-    # which is also when a method's source on such a class, an app key naming it, and its records' ids
-    # (a second record with one id, an id above its class's count) are judged, after the confirm and the
-    # part's fetch, still before step 1. A source edit's method category is judged where Class is
+    # file refused anyway costs no part fetch. A class a LAZY part provides is not refused, nor one
+    # the file defines: that file takes step 0's load-then-re-enter path, and the re-entry runs this
+    # pure check again — which is also when a method's source on such a class, an app key naming it,
+    # and its records' ids (a second record with one id, an id above its class's count) are judged,
+    # after the confirm and the part's fetch or the class's make, still before step 1. A source edit's
+    # method category is judged where Class is
     # loaded, its rule being the meta-system's (SourceEditsRegistry.malformedCategoryIn): on a page that
     # compiles at boot (or wherever Class has come already), here; on a pre-compiled tree before the
     # reflective layer arrives, at the re-entry once step 0 has brought it, after the confirm and still
@@ -2936,17 +2945,19 @@ class WorldWdgt extends IconGridPanelWdgt
     # and each rides the restored registry as the file wrote it.
     whyNot = Deserializer.whyItCanNeverBeRestored envelope, (className) => @parts.canEverProvideClass className
     if whyNot?
+      # a refusal on the re-entry that step 0's third trip makes leaves none of the classes that trip
+      # made for the file (no registry of the page defines them); before it, the trip made none
+      @sourceEditsRegistry.forgetClassesMadeFor envelope.world?.sourceEdits
       @inform "This world snapshot cannot be loaded here: " + whyNot + ".\nYour desktop has been left as it was."
       return
-    # The confirm names everything the load replaces: the desktop, and every class edit this page
-    # holds (by a person here, or by an earlier load) -- a member's source, comment or category, a
-    # class's own comment or category list -- which step 2b returns to how it stood at boot
-    # (SourceEditsRegistry).
+    # The confirm names everything the load replaces: the desktop, every class edit this page holds
+    # (by a person here, or by an earlier load) -- a member's source, comment or category, a class's
+    # own comment or category list -- which step 2b returns to how it stood at boot, and every class
+    # made in this page that the file does not define, which step 2b forgets
+    # (SourceEditsRegistry.whatALoadDoesToThisPagesCode).
     unless opts.skipConfirm
-      edited = SourceEditsRegistry.editsAwayFromBootCount()
       msg = "Load this world snapshot?\n\nIt REPLACES everything on your desktop" +
-        (if edited is 1 then ", returns 1 class edit to how it stood at boot" else "") +
-        (if edited > 1 then ", returns " + edited + " class edits to how they stood at boot" else "") +
+        SourceEditsRegistry.whatALoadDoesToThisPagesCode(envelope.world?.sourceEdits) +
         ", and can run code the snapshot carries."
       return unless (typeof window.confirm is "function") and window.confirm msg
     # 0. WHAT THE FILE NEEDS, LOADED FIRST, then re-enter (Deserializer.loadWhatItNeeds, the step the
@@ -2955,10 +2966,13 @@ class WorldWdgt extends IconGridPanelWdgt
     #    source edits can name such a part's code with none of its widgets in the file; and on a
     #    `sources: "lazy"` build it can need the reflective layer, which nothing has asked for yet --
     #    for its CLASS-level source edits, replayed against the meta-system, or for an inspector it
-    #    holds, which reads the class member maps. One thing per trip, then re-enter: it cannot loop,
-    #    because each trip's predicate requires its thing to be absent, and the re-entry runs with it
-    #    present. A build that can NEVER load the layer (`sources: "none"`) does not wait for it; its
-    #    replay applies nothing, and the load's notice says so.
+    #    holds, which reads the class member maps; and, last, the classes the file DEFINES that this
+    #    page does not have are made, at run time, so the re-entry judges each of them as it judges
+    #    any class the page has, and a load that tears down cannot then fail for want of one. One
+    #    thing per trip, then re-enter: it cannot loop, because each trip's predicate requires its
+    #    thing to be absent, and the re-entry runs with it present. A build that can NEVER load the
+    #    layer (`sources: "none"`) does not wait for it and makes no class; its replay applies
+    #    nothing, and the load's notice says so.
     #
     #    ⚠ THE POSITION OF THIS BLOCK IS THE WHOLE CORRECTNESS ARGUMENT. Step 1 below destroys the
     #    entire desktop, so the bail-out has to happen before ANY mutation: the re-entry then runs
@@ -2974,9 +2988,16 @@ class WorldWdgt extends IconGridPanelWdgt
       # double-settle-sanctioned: BRANCH-EXCLUSIVE, and that is the whole design. This branch
       # RETURNS before reaching any of the settling body below, so the re-entered call performs the
       # one and only flush; the two never run in one pass. It is a tail re-entry precisely so that
-      # nothing is mutated twice (or, worse, torn down twice).
-      return arriving.then =>
+      # nothing is mutated twice (or, worse, torn down twice). A trip that FAILS -- the third's make, or
+      # a later trip on a re-entry after the third made the classes the file defines (a part the made
+      # classes' records ask for) -- leaves none of those classes, as a refusal there does
+      # (forgetClassesMadeFor, above): the second handler hears this trip's promise alone, which settles
+      # before any teardown, never the re-entered load, which may throw after its own.
+      return arriving.then (=>
         @loadWorldSnapshot envelope, Object.assign {}, opts, skipConfirm: true
+      ), (error) =>
+        @sourceEditsRegistry.forgetClassesMadeFor envelope.world?.sourceEdits
+        throw error
     section = envelope.world or {}
     # 1. tear the current world down — one settle over the shared NoSettle core, which also zeroes
     #    every per-class lastBuiltInstanceNumericID, giving the clean id space the restored iids need.
@@ -3004,17 +3025,20 @@ class WorldWdgt extends IconGridPanelWdgt
       restoredRegistry = SourceEditsRegistry.fromRecords section.sourceEdits
       # The file's records reproduce its class edits from boot, so the page goes back to boot first:
       # every class edit here -- a member's source, comment or category, a class's own comment or
-      # category list -- returns to how it stood at boot (SourceEditsRegistry.returnThePageToBootSources),
-      # and the loaded world is the file's, not the file's edits laid over this page's. Code changed
-      # under every widget when any edit returned or any record replayed (noteCodeChanged): a load keeps
-      # its world, and with it the caches the code before the replay filled.
-      {returned, unreturned} = SourceEditsRegistry.returnThePageToBootSources()
+      # category list -- returns to how it stood at boot, and every class made in this page that the
+      # file does not define is forgotten, as none stands in the page as it booted
+      # (SourceEditsRegistry.returnThePageToBootSources), so the loaded world is the file's, not the
+      # file's edits laid over this page's. Code changed under every widget when any edit returned or
+      # any record replayed (noteCodeChanged): a load keeps its world, and with it the caches the code
+      # before the replay filled.
+      {returned, unreturned} = SourceEditsRegistry.returnThePageToBootSources section.sourceEdits
       replayed = restoredRegistry.replayClassEdits()
       @noteCodeChanged() if returned + replayed > 0
       # What either step did NOT do is said ONCE, to the user, once the rest is restored -- counted,
       # never predicted. The class-level records the replay did not apply: an artifact that ships no
       # class source text has no meta-system and applies none (arc 5's lean profile); a build that lacks
-      # the class a record names (step 0 brought in every part that holds one) skips it; a record the
+      # the class a record names (step 0 brought in every part that holds one, and made every class
+      # the file defines) skips it; a record the
       # meta-object refuses -- a source this build does not compile, or a note it does not take -- is
       # caught and logged. And the members this page
       # had edited that still run its edited version: each one the return could not give back (its boot
@@ -3025,10 +3049,11 @@ class WorldWdgt extends IconGridPanelWdgt
       # the members it still runs as the page edited them are the loaded world's code now, so its registry
       # records them (a save of it carries them) -- and the notice counts them
       stillEditedCount = restoredRegistry.recordMembersStillRunning unreturned
-      # composed here, where the counts are known; SAID once the rest has loaded (after step 9), with the
-      # promise that everything else did -- or, if the restore throws, before its error, without it (the
-      # return and the replay changed the page's code either way)
-      sourceEditsNotice = @_sourceEditsNoticeFor unreplayedCount, stillEditedCount
+      # composed here, where the counts are known, in the registry's words of what a load does to the
+      # page's code; SAID once the rest has loaded (after step 9), with the promise that everything else
+      # did -- or, if the restore throws, before its error, without it (the return and the replay changed
+      # the page's code either way)
+      sourceEditsNotice = SourceEditsRegistry.whatALoadDidNotDoToThisPagesCode unreplayedCount, stillEditedCount
       # 3. deserialize the object table (kind:"world" preserves each widget's iid).
       result = Deserializer.deserialize envelope
       # the section's references resolve through the Deserializer's own reader (the refusal above vetted
@@ -3082,17 +3107,6 @@ class WorldWdgt extends IconGridPanelWdgt
         klass = classNamed className
         klass.lastBuiltInstanceNumericID = n if klass?
     return
-
-  # loadWorldSnapshot's step 2b, the text of its notice: reads the two counts of what the return to
-  # boot and the replay did NOT do (the class-level records the replay did not apply, and the
-  # members of this page the loaded world still runs as the page edited them) and returns the
-  # notice telling them, or undefined when both are zero. Pure: the load decides when it is said.
-  _sourceEditsNoticeFor: (unreplayedCount, stillEditedCount) ->
-    return undefined unless unreplayedCount > 0 or stillEditedCount > 0
-    plural = (n) -> if n is 1 then "" else "s"
-    (if unreplayedCount > 0 then "This build cannot re-apply the " + unreplayedCount + " class-level source edit" + plural(unreplayedCount) + " this file carries.\n" else "") +
-      (if stillEditedCount is 1 then "The loaded world still runs 1 edited class member of this page: it did not return to its source at boot.\n" else "") +
-      (if stillEditedCount > 1 then "The loaded world still runs " + stillEditedCount + " edited class members of this page: they did not return to their source at boot.\n" else "")
 
   # loadWorldSnapshot's step 4: reads the file's preferences record (section.preferences, through
   # the deserialized result's reader) and writes its values into the static preferences bag,

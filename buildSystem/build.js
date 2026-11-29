@@ -474,7 +474,18 @@ function main(args, sink) {
     if (eachPart !== 'core') entry.set('classes', [...(classesOfPart.get(eachPart) || [])].sort(byCodePoint));
     manifest.set(eachPart, entry);
   }
-  writeFile('../Fizzygum-builds/latest/delete_me/partsManifest.coffee', 'window.FIZZYGUM_PARTS = ' + manifestJson(manifest) + '\n');
+  // BESIDE IT, THE CLASSES THIS ARTIFACT DOES NOT SHIP: the name of every class of every part of the partition this
+  // profile leaves out, in code point order -- none on a profile that ships every part. The manifest names the classes
+  // a shipped part can provide; these are the rest of the partition's, which core's code still names behind an
+  // existence guard (`if Automator?`: buildSystem/check-part-edges.js holds every reference into a part to one), so a
+  // class made at run time under one of them would turn that guard true. The name rule a class made at run time meets
+  // reads both (PartsRegistry.isAClassOfAPartNotShipped, beside canEverProvideClass, asked by
+  // SourceEditsRegistry.nameIsTaken), the same on every page of the artifact whatever has loaded. Build data for the
+  // same reason `classes` is: the source text of a part this artifact does not ship is nowhere in it.
+  const classesNotShipped = allFilenames.filter((f) => !profile.selectsPart(partOfFile.get(f)) && IS_CLASS.test(readText(f)))
+    .map((f) => path.basename(f).split('.coffee').join('')).sort(byCodePoint);
+  writeFile('../Fizzygum-builds/latest/delete_me/partsManifest.coffee', 'window.FIZZYGUM_PARTS = ' + manifestJson(manifest) + '\n'
+    + 'window.FIZZYGUM_CLASSES_NOT_SHIPPED = ' + manifestJson(classesNotShipped) + '\n');
 
   // 4) each SHIPPING part's non-source assets. These used to be unconditional `cp`s in
   // build_it_please.sh followed by a per-flavour prune list in its --homepage block: the harness's

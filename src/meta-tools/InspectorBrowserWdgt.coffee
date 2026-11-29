@@ -385,13 +385,37 @@ class InspectorBrowserWdgt extends ClippingWdgt
   # gesture made in my sequence (a category another list's Remove took off its class, which the categories
   # list it was chosen in hears at the code change the Remove tells: ObjectListWdgt._codeChangedNoSettle;
   # a method a category's list stood chosen on, which that list, following a rename, lists no more:
-  # MemberListWdgt._followMyCategoryNoSettle). What followed it goes, as after a choice of no subject
+  # MemberListWdgt._followMyMembersNoSettle). What followed it goes, as after a choice of no subject
   # (_showNextToNoSettle, the choice's own core, which reconciles my structure), and nothing is revealed:
   # no press of the person's made it, so nothing of mine scrolls under their pointer. A chooser in no
   # browser's sequence has nothing following it to take away. A core.
   @noteAChoiceDepartedNoSettle: (chooser) ->
     {inspector, browser} = InspectorBrowserWdgt._stepOf chooser
     browser?._showNextToNoSettle inspector, undefined
+    return
+
+  # EVERY TOOL STANDING ON THE CLASS `klass` DESTROYED -- never closed: a closed window goes into the bin,
+  # which a save carries with the world, and a tool left on a class that is then forgotten would make
+  # every save of the world refuse it -- wherever it stands: the desktop, the bin, the shelf, the hand,
+  # picked out of its window, held by nothing. A tool is a live widget that answers it stands on the class
+  # (standsOnTheClass: an inspector, a member list, an object list or a member's editor whose subject is
+  # the class, its prototype, or a member, a category or the comment of it). Each goes by where it stands:
+  # in a browser (holding) whose SEQUENCE has a step on the class (inspectors), the browser loses it from
+  # its FIRST such step -- a later step goes with every step after it, as a choice of nothing in the step
+  # before it takes them (showNextTo, which reveals nothing: no press of the person's was made there), and
+  # the first step takes the whole browser; then whatever is still doomed -- that browser, or a tool its
+  # steps do not hold (a lone inspector, a view picked out of its inspector, one attached elsewhere) -- is
+  # destroyed with the window it is the content of (windowClosedInMyPlace). Each in its own settle, at the
+  # event time of the gesture that asks, while the class still answers whatever a tool's teardown reads: a
+  # person's Remove of a class made here, before it forgets the class (PackageRef.removeClass).
+  @destroyEveryToolOn: (klass) ->
+    for tool in Array.from(Widget.instances) when !tool.destroyed and tool.standsOnTheClass?(klass)
+      browser = InspectorBrowserWdgt.holding tool
+      steps = browser?.inspectors() ? []
+      first = steps.findIndex (each) -> each.standsOnTheClass klass
+      browser.showNextTo steps[first - 1], undefined  if first > 0
+      doomed = if first is 0 then browser else tool
+      (doomed.windowClosedInMyPlace() ? doomed).fullDestroy()  unless doomed.destroyed
     return
 
   # A BROWSER ON `subject` IN A WINDOW of its own, at my default extent (the browser states it, and its

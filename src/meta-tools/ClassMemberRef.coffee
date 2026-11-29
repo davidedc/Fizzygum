@@ -160,8 +160,9 @@ class ClassMemberRef extends MemberRef
   # THE COPY a duplicate and a rename share, which tells no one: an edit under newName of my member's
   # recorded SOURCE (_sourceToRecompileFor), so the copy is recompiled and its `super` calls the new
   # name. The copy carries my member's comment and category with its source, as my class's stores hold
-  # them (opts.notesOf): carried, never judged, so the member of a class made at run time, whose text
-  # may hold a `###` block or code above a member (Class._refuseNotes), copies as any other. Its record
+  # them (opts.notesOf): carried, never judged, so the member of a class the meta-system's constructor
+  # alone made, from a text of its own (a test's class), whose text may hold a `###` block or code above
+  # a member (Class._refuseNotes), copies as any other. Its record
   # carries only the notes there are, and a replay keeps newName's for one it does not carry: none,
   # since newName is a name my holder does not answer, by my callers' guard below
   # (Class.applyMemberEdit, SourceEditsRegistry.recordClassEdit). A member with no source to recompile

@@ -1940,8 +1940,11 @@ assertion a recapture after a regression silently stores two different hashes an
   "Rename…", "Remove", only add enabled on its one row, "all" (the test's class names no marker, so "all" is chosen as
   the list opens; what the three do is `macroCodeBrowserCategoryVerbs`'s), and the class's member list is the view of
   the second inspector. The lists with NO band: a value's member list (a Point's, built by
-  code and never shown, `verbsBand` undefined and its list its last cell), an Instances and a Subclasses list (each pressed by
-  `clickViewToggle_InputEvents_Macro` and read by `@listVerbsOf`). A CHILDREN list offers exactly the widget menu's two verbs,
+  code and never shown, `verbsBand` undefined and its list its last cell) and an Instances list (pressed by
+  `clickViewToggle_InputEvents_Macro` and read by `@listVerbsOf`). A SUBCLASSES list, pressed the same way, offers the verbs of
+  classes, add and remove, and on the test's own class neither applies: the vault holds no text of a class the meta-system's
+  constructor alone made, so a subclass added there has no package to stand in (`ObjectListWdgt._packageOfANewClass`), and
+  nothing is chosen (what the two do is `macroCodeBrowserMakesAndRemovesAClass`'s). A CHILDREN list offers exactly the widget menu's two verbs,
   duplicate and remove, in developer mode: read `world.isDevMode` in the same line, so a world in the other mode cannot pass
   for the rule; what the two do is the next entry's. Its verbs are the toolkit's list-verb pair and
   locators (`src/macros/CLAUDE.md`, the inspector entry); no test-local verb.
@@ -2222,7 +2225,8 @@ assertion a recapture after a regression silently stores two different hashes an
   the `try` and delete them in the `finally`, as `macroClassKeepsItsCommentsAndCategories` does (a base filing a method
   and a FIELD under one marker and a method under another; a subclass filing two methods out of name order and a field
   under that same marker, and a method under a second; a bare class with no marker), and open the door BY CODE,
-  `world.spawnInspector K.prototype` (a class made at run time belongs to no package, so no walk reaches it), every step
+  `world.spawnInspector K.prototype` (a class the meta-system's constructor alone makes from the test's own text belongs to
+  no package, so no walk reaches it), every step
   after it by real input. Read the class's column: "all" FIRST, then the class's categories in the order its markers are
   first met, NOTHING chosen. `chooseRowOfColumn_InputEvents_Macro` a category: the next column on that category (a
   member list on the class's prototype) lists only the METHODS the class files there, by name — never the field written
@@ -2288,6 +2292,48 @@ assertion a recapture after a regression silently stores two different hashes an
   three enabled, the pointer parked on bare desktop first (a tooltip stands wherever a pointer rests on a widget that
   carries one); image_2 the Move to category menu open, the pointer kept where its opening press left it, on the menu,
   read before the shot to raise no tooltip (`world.toolTipsList.size` 0 in the line before it). No new verb.
+- **The VERBS of CLASSES: a class added and removed, in a package's Classes list and a class's Subclasses list**
+  (`macroCodeBrowserMakesAndRemovesAClass`, two shots, both pointers): the classes are the PRODUCT's own, made by its
+  Add… and removed by its Remove, never by `new Class`; build the code browser on the packages BY CODE in a window at a
+  stated place (`new InspectorBrowserWdgt new PackagesRef()`, `world.openFrameWith`), every gesture after that by real
+  input, and walk to a SHORT package (dev-tools) so its rows stay in view. A list of classes offers its verbs in every
+  mode, so read its band in USER mode too, switched as a person switches it: the desktop's own "Switch to user mode"
+  row (a right-click on bare desktop at the park point, a hold under a finger), then its "Switch to dev mode". Read
+  every expected value off the record that holds the truth, never the step under test: a package's classes off the
+  parts manifest the build writes (`window.FIZZYGUM_PARTS[part].classes`, code point order), a shipped class's text
+  off the vault (`SourceVault.get`, `isMadeHere` false), a shipped class's SUBCLASSES off the vault's texts too (each
+  class whose text writes its class line extending it, read before anything is made — never off the class graph the
+  Subclasses list reads), the name an Add offers off a test-local "is it free" (nothing `window` answers, no vault
+  text, no class the manifest gives a part: the first such NewClassN), the refusals' and reasons' words written out
+  from the rules. Read the band as the entries above read one (`@listVerbsOf`, `@listVerbButtonOf`, each `isEnabled`, the band
+  the list's last cell), a button's WORDS as its tooltip's first line and its whole tooltip apart (a disabled Remove's
+  reason stands on the lines below: "Remove\nthe build ships PinoutsOverlay:\n…"). Bring a column into view before each
+  press of its band (`bringColumnIntoView_InputEvents_Macro`: a choice may have scrolled the set past it), answer an
+  Add… by `clickListVerb` then its prompt — the name it offers read off `tempPromptEntryField`, then typed over (Meta+a)
+  or left as offered — and its OK; read a refusal (a class's name, a browser's global, a lower-case name, a reserved
+  word, `toString`, a name every object answers) as the desktop's NEW pop-ups that carry a title (a tooltip carries
+  none), then press each one's "OK". Count the world's notifications by wrapping `WorldWdgt::noteCodeChanged` and read
+  each step's records as the slice it grew (ONE `{defines: {source, part}}` per Add), as `macroCodeBrowserCategoryVerbs`
+  does. A class made here takes member edits as any class does: a member added through a member list's Add… is a
+  field until its Save makes it a method, so read its row's kind tag and dimming before and after that Save, the member
+  still chosen (every member list follows the members it lists at a code change,
+  `MemberListWdgt._followMyMembersNoSettle`). A Remove's guards each from its own fixture: a class the build ships; an
+  instance put on the desktop (a widget subclass made in RectangleWdgt's Subclasses list, its instances registering),
+  its row chosen again after it is placed and after it is destroyed (an instance made or destroyed is no code change,
+  so a choice asks the band again); a subclass made through the class's own Subclasses list; a method of another class
+  saved to name it — `-> new LaterMadeProbe`, written BEFORE that class is added, which the Add accepts; then a string
+  holding the name as a WORD of it, which names no class, and a string that is the name WHOLE
+  (`-> classNamed "LaterMadeProbe"`), which does, as the lexer reads code (`Class._sourceNames`), the row chosen again
+  after each so a choice asks the band —, then saved back, the band following at the code change itself, no choice
+  made; and, for a class with no superclass, whose instances register nowhere, an object of it held in a desktop widget's field, so its band
+  shows Remove ENABLED and its PRESS is refused beside the hand. A Remove's reach: a second browser on the class in a
+  window and a third closed into the bin, both DESTROYED by the Remove, the bin holding the third no more, and a world
+  save after it a string that names the class nowhere. Every class made is removed by the product's Remove; the
+  `finally` puts `noteCodeChanged` back, destroys the windows and fixtures, then forgets any class still made here
+  (`SourceVault.isMadeHere`) by the one forget, `Class.forgetMadeAtRunTime`, which takes the class's records with it,
+  and puts back the mode the test began in where a failure left the world in the other, so the page ends as it began
+  (its follower proves it). Shots: image_1 the Classes list on the class made, image_2 the Subclasses list on the subclass made, the
+  pointer parked on bare desktop before each. No new verb.
 - **Resizing a button via its handle does NOT trigger it** (`macroResizingButtonDoesntCauseItToClick`): dragging a widget's resize
   handle runs `HandleWdgt.nonFloatDragging → @target.setExtent`, never a click — `HandleWdgt.activated` is EMPTY and its
   `pressBegan` doesn't propagate ("otherwise the handle on a button will trigger the button when resizing"), so resizing a
