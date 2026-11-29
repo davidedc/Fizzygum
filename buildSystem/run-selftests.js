@@ -286,9 +286,12 @@ async function main(argv) {
   let cases = 0;
   const t0 = Date.now();
   const env = HEADLESS ? { ...process.env, FIZZYGUM_KEEP_STALE_BROWSERS: '1' } : process.env;
-  // the headless limit sits under the gauntlet leg's own alarm (900 s), so this runner always reports before it is killed
+  // the headless limit sits under the gauntlet leg's own alarm (900 s), so this runner always reports before it is killed.
+  // Raised 480 -> 600 s on 2026-11-29 (the inspector-browser plan's UR1, the owner's L21/L31): the boot smoke's proof
+  // plants a class-defining world file and a fourth restored-inspector page (359 s alone, unloaded), which a loaded wave
+  // could stretch past 480
   const durations = readDurations(), took = {};
-  await runAll(tests, HEADLESS ? HEADLESS_POOL : NODE_POOL, { timeoutSecs: HEADLESS ? 480 : 120, env }, (f, r) => {
+  await runAll(tests, HEADLESS ? HEADLESS_POOL : NODE_POOL, { timeoutSecs: HEADLESS ? 600 : 120, env }, (f, r) => {
     took[f] = +r.secs;
     const secs = r.secs;
     const { token, cases: n } = judge(r);

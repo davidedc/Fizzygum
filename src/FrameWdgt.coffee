@@ -379,6 +379,8 @@ class FrameWdgt extends ClippingWdgt
   # runs in my constructor -- the window title's own height stands in.
   #   A titled band is floored at menuRowHeight: the tap that pins me lands on it, so it is a
   # target of the same size as a row (G3/G5), and it is one of my rows in every other respect.
+  #   Its title's font is its TYPE's (_popUpTitleType), decided by what my title is, as its ink, which
+  # my look names, is.
   _transientBarSpec: ->
     theme = WorldWdgt.theme
     titled = !!@_titleForContents @contents
@@ -398,7 +400,7 @@ class FrameWdgt extends ClippingWdgt
     titleInset: theme.menuHeaderTitleInset
     ruleWidth: theme.menuHeaderRuleWidth
     textHeight: textHeight
-    fontRole: theme.fonts.menuHeader
+    fontRole: @_popUpTitleType().fontRole
     titleStyle: "menuHeader"
 
   # What my title contributes to my payload's OWN row width: a pop-up's rows all equalize to the
@@ -985,6 +987,20 @@ class FrameWdgt extends ClippingWdgt
       when "value" then undefined
       when "name" then (if @isTransientPopUp() then "upper" else "sentence")
       else "sentence"
+
+  # MY TITLE'S TYPE WHILE I AM A POP-UP, {fontRole, ink}: decided by what my title is (_titleKind), as
+  # its display case is (_titleDisplayCase). A MESSAGE -- an inform's words, a refusal, a question --
+  # is what the pop-up SAYS, so it wears my rows' type (fonts.menuRow, menuRowText) and reads as the
+  # pop-up's main text, before the row that answers it; a name or a value heads my rows in the
+  # header's small type (fonts.menuHeader, menuHeaderText). The ONE statement of it: my header band's
+  # spec takes its font (_transientBarSpec), my look its ink and weight (_frameLook). A pinned pop-up
+  # is a window, its title the window strip's.
+  _popUpTitleType: ->
+    theme = WorldWdgt.theme
+    if @_titleKind() is "message"
+      {fontRole: theme.fonts.menuRow, ink: theme.menuRowText}
+    else
+      {fontRole: theme.fonts.menuHeader, ink: theme.menuHeaderText}
 
   # What my title is, as a menu's opener states it (MenuWdgt.titleKind): "name", "message" or
   # "value". A plain frame states none (a window's title, a prompt's question): undefined, which
@@ -2290,15 +2306,13 @@ class FrameWdgt extends ClippingWdgt
   # without moving. Deliberately never the strip itself: a tap there PINS me, which is the
   # opposite of dismissing me.
   #   Both coordinates are the LAYOUT's own, read before the add that lays me out runs it (my
-  # composer adds my rows after I am built, and that add is where I take their size): down, where
-  # my arrange seats my payload (_payloadOffset) plus how far below its top my payload seats its
-  # first row, plus the one pixel that lands the pointer INSIDE the row rather than on its edge;
-  # across, the middle of the width my first placement will give me (_widthAtFirstPlacement). So
-  # it holds for an untitled pop-up (no strip) exactly as for a titled one, and cannot drift from
-  # where the row really lands.
+  # composer adds my rows after I am built, and that add is where I take their size): down, how far
+  # below my top my first row stands (_depthOfMyFirstRow), plus the one pixel that lands the pointer
+  # INSIDE the row rather than on its edge; across, the middle of the width my first placement will
+  # give me (_widthAtFirstPlacement). So it holds for an untitled pop-up (no strip) exactly as for a
+  # titled one, and cannot drift from where the row really lands.
   popUpCenteredAtHand: (world) ->
-    firstRowTop = @_payloadOffset().y + (@contents?.firstRowTopInset?() ? 0)
-    offset = new Point (Math.floor @_widthAtFirstPlacement() / 2), (firstRowTop + 1)
+    offset = new Point (Math.floor @_widthAtFirstPlacement() / 2), (@_depthOfMyFirstRow() + 1)
     @popUp (world.hand.position().subtract offset), world
 
   # The width my next FIRST PLACEMENT lays me out at: the arrange's own hug (my payload's
@@ -2308,6 +2322,16 @@ class FrameWdgt extends ClippingWdgt
   _widthAtFirstPlacement: ->
     @_negotiatedContentWidth(@width()) + @_chromeWidth()
 
+  # How far below my top my FIRST ROW stands, its twin down: where my arrange seats my payload
+  # (_payloadOffset) plus how far below its top my payload seats its first row (firstRowTopInset), the
+  # layout's own numbers, read before the add that lays me out. The ONE statement of it, for the two
+  # placements that put my first row somewhere: under the pointer (popUpCenteredAtHand) and level
+  # with the row that opened me (MenuWdgt.popUpAtHand).
+  _depthOfMyFirstRow: ->
+    @_payloadOffset().y + (@contents?.firstRowTopInset?() ? 0)
+
+  # By the hand: my top-left at the pointer. A menu a submenu row opens stands beside that row
+  # instead (MenuWdgt.popUpAtHand).
   popUpAtHand: ->
     @popUp world.hand.position(), world
 
@@ -2505,6 +2529,8 @@ class FrameWdgt extends ClippingWdgt
   _frameLook: ->
     theme = WorldWdgt.theme
     if @isTransientPopUp()
+      # my title in its type's ink and its font's weight (_popUpTitleType: the font its spec gives it)
+      titleType = @_popUpTitleType()
       return {
         manifestation: "menu"
         bodyAppearance: MenuAppearance
@@ -2528,9 +2554,9 @@ class FrameWdgt extends ClippingWdgt
         barToggleKnob: undefined
         barToggleKnobGlyph: undefined
         barToggleGlyph: undefined
-        titleText: theme.menuHeaderText
-        titleBold: theme.fonts.menuHeader.bold
-        titleFitBold: theme.fonts.menuHeader.bold
+        titleText: titleType.ink
+        titleBold: titleType.fontRole.bold
+        titleFitBold: titleType.fontRole.bold
         shadowOffset: theme.desktopShadowOffset
         shadowAlpha: theme.desktopShadowAlpha
       }

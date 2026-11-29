@@ -163,8 +163,13 @@ const METHOD_CEILINGS = {
   // one band asks of my extent (_floorKeepingBandUsable), lifted out of smallestExtentKeepingMyControlsUsable now
   // that it runs per band. Raised 181 -> 182 on 2026-11-24, the same ruling, for a band's strip: _offersCollapse
   // (whether my strip offers its collapse piece: a band only where collapsing gives room back), the one question
-  // _barSpec's roster asks
-  FrameWdgt: { file: 'FrameWdgt.coffee', ceiling: 182 },
+  // _barSpec's roster asks. Raised 182 -> 183 on 2026-11-29, the same ruling (the inspector-browser plan's UR1, the
+  // owner's L25): _popUpTitleType (a pop-up title's type by what the title is: a message wears the rows' type), the
+  // one question _transientBarSpec's font and _frameLook's ink and weight ask — inline, it states the rule twice and
+  // takes _frameLook past its record. Raised 183 -> 184 on 2026-11-29, the same ruling (UR3, the owner's L33):
+  // _depthOfMyFirstRow (how far below its top a pop-up's first row stands), the one statement of that depth for the two
+  // placements that read it, popUpCenteredAtHand and a submenu's beside its row
+  FrameWdgt: { file: 'FrameWdgt.coffee', ceiling: 184 },
 };
 
 const COMPLEXITY_CEILING = 15;

@@ -8,7 +8,7 @@
 # stands where its body goes, and its view is a member editor (MemberEditorWdgt) on me, which asks me
 # what it asks a member's reference -- my holder (whose members are edited: MemberRef.canEdit), my
 # text (shownText) and my Save (save) -- and gets no run rows (MemberRef.codeReceiverOf answers none for
-# a class's prototype). A class's column chooses me by its Comment toggle (InspectorWdgt._viewsOfAClass).
+# a class's prototype). A class's column chooses me by its Comment toggle (InspectorWdgt.viewsOfAClass).
 class ClassCommentRef
 
   # the prototype of the class whose comment I am: a live object, read where it is

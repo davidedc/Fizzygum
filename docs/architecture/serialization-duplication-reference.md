@@ -786,8 +786,12 @@ definition and makes the class before its teardown; each of the first trip's two
 alone — the superclass, the definition standing in an eager package, and the package, a class with no superclass
 defined in the lazy part's —; and a file defining a name a lazy part provides, that part absent, is refused at the
 load's first look, before its confirm and its teardown, no class made and no part fetched, as an Add of that name
-is); the production boot smoke (`fg homepage`) holds the layer half on a `sources: "lazy"` tree. ⚠ No rig loads a file that
-defines a class on a production tree: the third trip is proven on the dev pages alone.
+is); the production boot smoke (`fg homepage`) holds the layer half on a `sources: "lazy"` tree (an inspector's widget
+file, its world file, and a class's categories list saved alone, each restored only once the layer has come:
+`RESTORED_INSPECTOR_WAITS`), and the third trip there for a class of core's: a world file defining a subclass of a core
+class, an instance of it held, brings the layer in and makes the class before its teardown, the instance standing as
+saved, nothing said — and on a tree with no meta-system is refused, once, by the class's name, before anything changes
+(`CLASS_DEFINITION_FILE_LOADS`). ⚠ A definition that needs a lazy part is proven on the dev `index.html` alone.
 
 A `{"$src"}` stands only as a property of a record whose class takes injected methods (a widget's, a paint
 tool's), since the load compiles it with that object's `injectProperty` and a save writes no other (§5; both
@@ -1284,7 +1288,11 @@ comment) and of a lazy part's class, and holds them all in force after the load 
 meta-system, holds that it says once that it cannot re-apply every one of the class records (`CLASS_EDIT_FILE_LOADS`);
 and it loads a world file whose class record names a malformed method category and holds that the file is refused,
 once, before anything changes — on a `sources: "lazy"` tree at the load's re-entry, once the reflective layer has
-come, its meta-system holding the rule a category's name is judged by (`MALFORMED_CATEGORY_REFUSED`).
+come, its meta-system holding the rule a category's name is judged by (`MALFORMED_CATEGORY_REFUSED`); and it loads a
+world file DEFINING a class (`SmokeMadeWdgt`, a subclass of `RectangleWdgt`) and holding an instance of it, and holds,
+on a `sources: "lazy"` tree, that the load brings the reflective layer in and makes the class before its teardown,
+the saved instance its one instance, nothing said — or, on a tree with no meta-system, that the file is refused, once,
+by the class's name, the desktop left as it was (`CLASS_DEFINITION_FILE_LOADS`).
 
 Classes MADE AT RUN TIME, each through its list's Add… and removed through its Remove (the real steps,
 `PackageRef.addClassNamed` / `removeClass`, on `index-sw.html`): a package's class with an object of it held in a

@@ -24,9 +24,12 @@ names one gives one to every instance method it holds (§5, `MARKED_CLASS_UNMARK
 field or a class-side member under a marker is kept in that category by the record (§3) but is never counted or
 required by the gate, and keeps no category alive: a category holding fields alone is empty, listed only while the
 class's list names it (`categories()`, §3). In a running page a METHOD is one a list of the class's members shows
-(§3, `isAListedMethod`), so a root class's default `constructor`, which no list shows, is none either.
+(§3, `isAListedMethod`), so a root class's default `constructor`, which no list shows, is none either, nor is the
+constructor the page generates for a class made here (`Class._myConstructorIsGenerated`: made here, its record holding
+no constructor source), which no person wrote and no list shows.
 
-The CODE BROWSER shows them (the Dev tools menu's "Code browser" row, `MenusHelper.openCodeBrowser`): an inspector on
+The CODE BROWSER shows them (the Dev tools menu's "Code browser" row, and in developer mode the desktop menu's own,
+both `MenusHelper.openCodeBrowser`): an inspector on
 a class's prototype opens on its CATEGORIES list (`ObjectListWdgt._categoriesOfMySubject`), a `CategoryRef` per row,
 "all" first (its name `undefined`), then the class's `categories()` in their order, nothing chosen; a class that names
 none lists "all" alone, chosen as the list opens, so its members stand beside it at once. A category chosen opens, in
@@ -38,8 +41,11 @@ Inherited, no Fields; "all" lists every member, as a class's member list does. A
 `->` filed there (`ClassMemberRef.addMethodIn`). The categories list ends in a band of verbs in every mode
 (`ObjectListWdgt.verbsOffered`), each a step of a `CategoryRef` (§3's category verbs): Add… a category, whatever is
 chosen (a step of a fresh "all" of the class, since it reads the class alone); Rename… the chosen one, never "all";
-and Remove it while it is EMPTY, no METHOD standing in it — those two the chosen row's own steps, and a press on a
-disabled button saying nothing, wherever one does (`CategoryRef.canBeRenamed`, `canBeRemoved`). A METHOD the class
+and Remove it while it is EMPTY, no METHOD standing in it (`Class.methodsFiledUnder`, the methods a category's list
+lists) — those two the chosen row's own steps, each asking its category's one statement of why it cannot act
+(`CategoryRef.whyItCannotBeRenamed`, `whyItCannotBeRemoved`: "all", a category the class has no more, a category
+holding methods, counted), which the band's buttons read: a disabled one's tooltip gives that reason as its second
+paragraph, and a press on it says it in a bubble beside the hand, acting on nothing. A METHOD the class
 itself holds moves to another of its categories by "Move to category" on the menu over its row, in a category's list
 or in "all" (§3). What stands on a category another list's step changed follows it at that step's notification: a
 categories list re-reads its rows, a choice of a renamed category stays chosen under the new name — the inspector
@@ -122,8 +128,9 @@ where there is something to say of it (`Class._keepIn`: `""` is no entry).
 | a member's category | the name of the last marker at or above it; none above the first marker | `categoryOf name` (`""` for none) |
 | the class's category list | its markers' names, each once, in the order first met | `categoryNames` |
 | the class's categories | the category list, then each other category a METHOD stands in, once, in the store's order: a field filed under a name off the list keeps it in no list; none for a class gone from the page (its global deleted or another class's) | `categories()` |
-| whether a member is a METHOD | a function the class's prototype, as the page holds it, OWNS and ENUMERATES — what a list of its members shows (it walks a subject's enumerable names), so a root class's default `constructor` is none: the one rule the categories, the empty test, a category's member list and the door on a member all read | `isAListedMethod name` |
-| whether a category is empty | no METHOD of the class stands in it, as the category's member list shows none: a field filed there leaves it empty, and so does a root class's default `constructor` filed there alone (such a category is offered to Remove); never, for a class gone from the page | `isAnEmptyCategory name` |
+| whether a member is a METHOD | a function the class's prototype, as the page holds it, OWNS and ENUMERATES — what a list of its members shows (it walks a subject's enumerable names), so a root class's default `constructor` is none, nor the constructor the page generates for a class made here (`_myConstructorIsGenerated`): the one rule the categories, the empty test, a category's member list, the door on a member and whether a member list shows a `constructor` row (`MemberListWdgt._showsTheConstructorOf`) all read | `isAListedMethod name` |
+| the methods standing in a category | the class's members filed under it that `isAListedMethod` answers, in the category store's order: what a category's member list lists of the class's own, and what a refused Remove counts (`CategoryRef.whyItCannotBeRemoved`) | `methodsFiledUnder name` |
+| whether a category is empty | no METHOD of the class stands in it (`methodsFiledUnder` answers none), as the category's member list shows none: a field filed there leaves it empty, and so does a constructor no list shows filed there alone (such a category is offered to Remove); never, for a class gone from the page | `isAnEmptyCategory name` |
 
 Statics are read by the same pass into their own two stores (`staticPropertiesComments`,
 `staticPropertiesCategories`), which no accessor reads. A member written twice keeps what its LAST writing says, as

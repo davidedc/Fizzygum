@@ -427,7 +427,8 @@ the viewport of its SET (`InspectorRowViewportWdgt`) and, with its body below (`
 is), which takes every pixel the other cells leave; the browser reconciles that structure itself
 (`InspectorBrowserWdgt._reconcileMyStructureNoSettle`). There the viewport is the STRIP OF LISTS, a cell whose height is
 STATED: its division box holds its least and a desired its most equals (spreadability 0), 312 as the browser is built
-(`InspectorBrowserWdgt._stateMyStripNoSettle`) and then wherever a drag of that divider states it, so the person's split
+(362, five whole member rows, for the code browser: `InspectorBrowserWdgt._stateMyStripNoSettle`, by the subject it is
+built on) and then wherever a drag of that divider states it, so the person's split
 stands when the window is resized and only a browser too short for every cell's desired size takes some of it, the
 engine's own way. While the set holds no column (a browser opened on a member) the strip is COLLAPSED, taking no room,
 and no divider stands, so the body takes every pixel the trail leaves; the strip shows again at its stated height once a
@@ -445,7 +446,9 @@ width, so the clamp leaves the offset standing until the viewport's next scroll 
 rest) (`viewports-and-planes.md`, "The scrolled-content contract"). Each inspector (`InspectorWdgt`) is a 'y' division stack of its header band, its
 chooser band when its subject offers more than one view, and one view at a time (a member list or an object list, each a 'y' stack in turn: its list with its bands; or, when its subject is one member or a class's comment, a member editor, a code area that lays out its own pane and footer band); each band (`BandWdgt`) an 'x' row of controls fixed at their own sizes, centred down it, with gaps
 (`BandSpaceWdgt`) and ONE piece that takes the slack, a spring or a text that gives. None of them, the browser included, has a
-`_reLayout`: every cell is sized by its division box, and a holder's least width is its cells' (`getRecursiveMinDim`).
+`_reLayout`: every cell is sized by its division box, and a holder's least width is its cells' (`getRecursiveMinDim`);
+a band's desired width is its pieces' desired widths summed by the one statement that a band not yet built is read
+through too (`BandWdgt.getRecursiveDesiredDim`, `desiredWidthOf`: the code browser's opening width).
 Three rules such a row keeps: a piece meant to stay FIXED pins least = desired = max with spreadability 0
 (`SPREADABILITY_NONE` still leaves a tenth of the desired size to take slack, and a "fixed" piece would wobble a
 pixel as the row's width changes); a row whose cells all desire 0 along its axis divides by

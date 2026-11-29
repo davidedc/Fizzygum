@@ -1404,9 +1404,11 @@ class Widget extends TreeNode
   # to check that we don't consider overlaps with
   # widgets contained in a clipping widget that are clipped and
   # hence *actually* not overlapping).
-  # The 5-clause "is THIS widget itself a plausible attach/set-target for theWidget" predicate — shared
+  # The 4-clause "is THIS widget itself a plausible attach/set-target for theWidget" predicate — shared
   # verbatim by plausibleTargetAndDestinationWidgets below and by its clipping variant in
-  # ClippingWdgt (the two differ only in whether they recurse into the children).
+  # ClippingWdgt (the two differ only in whether they recurse into the children). A pop-up and what it
+  # holds never reach it: the clipping variant prunes a transient pop-up whole, marked for closure or
+  # standing.
   # Pure query, no side effects.
   # The overlap test runs in the SCREEN plane: either side can live on a mapped plane (a scrolled
   # pane's residents, an island's), where its @bounds are plane-local and a raw cross-plane
@@ -1420,8 +1422,7 @@ class Widget extends TreeNode
     @visibleBasedOnIsVisibleProperty() and
       !@isInCollapsedSubtree() and
       !theWidget.isAncestorOf(@) and
-      ((@mapRectToScreen @clippedThroughBounds()).isIntersecting theWidget.screenBounds()) and
-      !@anyParentPopUpMarkedForClosure()
+      ((@mapRectToScreen @clippedThroughBounds()).isIntersecting theWidget.screenBounds())
 
   plausibleTargetAndDestinationWidgets: (theWidget) ->
     # find if I intersect theWidget,
@@ -5057,7 +5058,11 @@ class Widget extends TreeNode
   # The door to the Text/Number prompts. msg/callback are operands HERE — every
   # caller of this method supplies all three — but options on the constructors,
   # where SaveShortcutPromptWdgt supplies neither; this is the one place that
-  # translates. opts: defaultContents, intendedWidth, floorNum, ceilingNum, isRounded.
+  # translates. opts: defaultContents, intendedWidth, floorNum, ceilingNum, isRounded, and
+  # continuesTyping. The prompt opens by the hand with its default selected, so typing replaces it --
+  # unless it takes over typing in progress (continuesTyping, said by the one caller that hands typing
+  # over: StringWdgt.handOffToPopoutEditorIfOverflowing): then its caret stands at the end, nothing
+  # selected (PromptWdgt.editMyFieldAsIOpen).
   prompt: (msg, target, callback, opts = {}) ->
 
     promptOpts = Object.assign {}, opts, msg: msg, callback: callback
@@ -5070,7 +5075,7 @@ class Widget extends TreeNode
       prompt = new TextPromptWdgt @, target, promptOpts
 
     prompt.popUpAtHand()
-    prompt.tempPromptEntryField.text.edit()
+    prompt.editMyFieldAsIOpen continuesTyping: opts.continuesTyping
 
 
   # E5-exempt: three operands, no hole — no caller skips one to reach a later one.
@@ -5353,7 +5358,7 @@ class Widget extends TreeNode
     menu.addMenuItem "Save to file…", @, "saveToFile", toolTip: "save this widget\nto a *.fzw.json file"
     menu.addMenuItem "Create shortcut", @, "createReferenceFromMenu", toolTip: "creates a reference to this wdgt and leaves it on the desktop"
     menu.addMenuItem "Pick up", @, "pickUpMenuAction", toolTip: "disattach and put \ninto the hand"
-    menu.addMenuItem "Attach", @, "attach", opensSubmenu: true, toolTip: "stick this widget\nto another one"
+    menu.addMenuItem "Attach", @, "attach", closesUnpinnedPopUps: false, opensSubmenu: true, toolTip: "stick this widget\nto another one"
     menu.addMenuItem "Inspect", @, "inspect", toolTip: "open a window\non all properties"
     @_addEditCodeMenuEntry menu
     menu.addLine()
@@ -5555,8 +5560,9 @@ class Widget extends TreeNode
   # parent); each item invokes `newParentActionName` on the chosen widget. The two entry points differ ONLY
   # in that action name. Ordinary widget behaviour, so a Widget method (not a global). attachWithHorizLayout
   # keeps its homepage-exclusion markers -- this shared helper is included (attach ships), the excluded caller
-  # is stripped.
-  _attachToChosenParent: (newParentActionName) ->
+  # is stripped. `menuItem` is the row that asked (slot 1 of its dispatch), the menu's opener, so the menu
+  # stands beside that row (MenuWdgt.popUpAtHand).
+  _attachToChosenParent: (menuItem, newParentActionName) ->
     choices = world.plausibleTargetAndDestinationWidgets @
 
     # my direct parent might be in the
@@ -5568,7 +5574,7 @@ class Widget extends TreeNode
 
     if choicesExcludingParent.length > 0
       # a chooser's header NAMES what its rows offer; each row names its widget
-      menu = new MenuWdgt @, target: @, title: "new parent"
+      menu = new MenuWdgt menuItem, target: @, title: "new parent"
       labels = CommandPanelWdgt.rowLabelsNaming choicesExcludingParent
       choicesExcludingParent.forEach (each, i) =>
         menu.addMenuItem labels[i], each, newParentActionName, representsAWidget: true
@@ -5581,14 +5587,14 @@ class Widget extends TreeNode
       # this list if the user invokes the
       # command, and if there are no good
       # widgets then show some kind of message.
-      menu = new MenuWdgt @, target: @, title: "no widgets to attach to", titleKind: "message"
+      menu = new MenuWdgt menuItem, target: @, title: "no widgets to attach to", titleKind: "message"
     menu.popUpAtHand()
 
-  attach: ->
-    @_attachToChosenParent "newParentChoice"
+  attach: (menuItem) ->
+    @_attachToChosenParent menuItem, "newParentChoice"
 
-  attachWithHorizLayout: ->
-    @_attachToChosenParent "newParentChoiceWithHorizLayout"
+  attachWithHorizLayout: (menuItem) ->
+    @_attachToChosenParent menuItem, "newParentChoiceWithHorizLayout"
   
   #: drag and drop
 
@@ -5836,19 +5842,20 @@ class Widget extends TreeNode
   # from the inspector's default own-props view, so the controllers' inspected member lists do not
   # show it. (It DOES surface in the rarer inherited-props inspector view.)
   # A row shows its pin's label capitalised ("Alpha 0-100"); the pin keeps its label as it is, its
-  # identity (pinLabelled, principalPinLabel, a wire's describeConnection).
-  _popUpTargetPropertyMenu: (theTarget, pins) ->
-    menu = new MenuWdgt @, target: @, title: "target property"
+  # identity (pinLabelled, principalPinLabel, a wire's describeConnection). `menuItem` is the target's
+  # row in the "target" chooser, the menu's opener, so the menu stands beside it (MenuWdgt.popUpAtHand).
+  _popUpTargetPropertyMenu: (menuItem, theTarget, pins) ->
+    menu = new MenuWdgt menuItem, target: @, title: "target property"
     for pin in pins
       menu.addMenuItem (CommandPanelWdgt.rowLabelOfValue pin.label), @, "setTargetAndActionWithOnesPickedFromMenu", arg1: theTarget, arg2: pin.setterName
     if pins.length == 0
-      menu = new MenuWdgt @, target: @, title: "no target properties available", titleKind: "message"
+      menu = new MenuWdgt menuItem, target: @, title: "no target properties available", titleKind: "message"
     menu.popUpAtHand()
 
-  # Menu-dispatched, and now shared by every controller: the per-class stubs differed ONLY by which
-  # of the four setter tables they passed, which `producesPinKind` now states as data instead.
-  openTargetPropertySelector: (ignored, ignored2, theTarget) ->
-    @_popUpTargetPropertyMenu theTarget, theTarget.pinsOfKind @producesPinKind
+  # Menu-dispatched, and shared by every controller: the per-class stubs differed ONLY by which
+  # of the four setter tables they passed, which `producesPinKind` states as data instead.
+  openTargetPropertySelector: (menuItem, ignored2, theTarget) ->
+    @_popUpTargetPropertyMenu menuItem, theTarget, theTarget.pinsOfKind @producesPinKind
 
   #: event handling
   

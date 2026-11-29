@@ -2587,7 +2587,8 @@ class MacroToolkit
   # its band answers it (buttonFor), or undefined when the view's band offers no such verb or the view
   # has no band. Absence is a fact a test asserts, so it is answered, never thrown; a press asked of
   # an absent verb throws instead (clickListVerb_InputEvents_Macro). Its enabled state is its
-  # isEnabled: a disabled button still catches a press and does nothing with it.
+  # isEnabled: a disabled button still catches a press, runs nothing, and says why beside the hand
+  # (its view's whyVerbDoesNotApply, the reason its tooltip's second paragraph shows too).
   listVerbButtonOf: (listView, verb) ->
     @_listVerbsBandOf(listView)?.buttonFor verb
 
@@ -3077,8 +3078,9 @@ class MacroToolkit
     # A LIST'S VERB PRESSED, as a person presses it (a tap under a finger): the button of `listView`'s band
     # of verbs that performs `verb` ("add", "duplicate", "rename", "remove"), found by the verb it answers
     # (listVerbButtonOf), never by its mark, its place or its class; the press is verified to land on it,
-    # and the queue drained. A disabled button is pressed all the same -- it catches the press and does
-    # nothing with it, as a person's press on it does. A view whose band offers no such verb, or that has no
+    # and the queue drained. A disabled button is pressed all the same -- it acts on nothing and says its
+    # reason in a bubble (SimpleButtonWdgt's whyDisabledQuery), as a person's press on it does; that bubble
+    # stands until answered, so a macro answers it before its next aim. A view whose band offers no such verb, or that has no
     # band, is a fault, raised naming the verbs it offers (listVerbsOf): a press is never placed elsewhere.
     macroSubroutines.add Macro.fromString """
       clickListVerb_InputEvents_Macro = (listView, verb) ->
@@ -3092,21 +3094,22 @@ class MacroToolkit
 
     # A LIST VERB'S PROMPT ANSWERED, as a person answers it: the verb pressed (clickListVerb; Add…,
     # Duplicate… and Rename… each open a prompt asking for a name), the prompt held from right after it
-    # opens, `typed` typed into its field -- which opens editing, the caret after the name it holds, so the
-    # typing is added after that name, or REPLACES it with `replacing: true` (all of it selected first) --
-    # and its OK pressed (a real button: clickPromptButton). How the typing meets the name is
-    # configuration, so it rides `options`, never a bare positional flag. A press that opens no prompt (a
-    # verb that asks for no name, a disabled button, a refusal said instead) is a fault, raised naming the
-    # verb and the list: the typing is never sent elsewhere. A prompt is the pop-up that ends in a row of
-    # buttons (buttonsRow), asked by what it answers, as clickPromptButton finds its OK.
+    # opens, `typed` typed into its field -- which opens editing with the name it holds SELECTED
+    # (PromptWdgt.editMyFieldAsIOpen), so the typing REPLACES that name, or, with `appending:
+    # true`, is added after it (an ArrowRight first, which ends the selection at the name's end, as a
+    # person's does) -- and its OK pressed (a real button: clickPromptButton). How the typing meets the
+    # name is configuration, so it rides `options`, never a bare positional flag. A press that opens no
+    # prompt (a verb that asks for no name, a disabled button, a refusal said instead) is a fault, raised
+    # naming the verb and the list: the typing is never sent elsewhere. A prompt is the pop-up that ends
+    # in a row of buttons (buttonsRow), asked by what it answers, as clickPromptButton finds its OK.
     macroSubroutines.add Macro.fromString """
       answerListVerbPrompt_InputEvents_Macro = (listView, verb, typed, options = {}) ->
         clickListVerb_InputEvents_Macro listView, verb
         prompt = @getMostRecentlyOpenedMenu()
         unless prompt?.buttonsRow?
           throw new Error "NO PROMPT: answerListVerbPrompt answers the prompt the '" + verb + "' button of " + listView + " opens, and its press opened none"
-        if options.replacing
-          @syntheticEventsShortcutsAndSpecialKeys_InputEvents "Meta+a"
+        if options.appending
+          @syntheticEventsShortcutsAndSpecialKeys_InputEvents "ArrowRight"
           yield "waitNoInputsOngoing"
         @syntheticEventsStringKeys_InputEvents typed
         yield "waitNoInputsOngoing"

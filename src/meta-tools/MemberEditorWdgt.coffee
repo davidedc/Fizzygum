@@ -45,7 +45,7 @@ class MemberEditorWdgt extends CodeAreaWdgt
   memberRef: undefined
   # my Save -- the primary action, at my footer band's right -- or undefined while my member is
   # edited by no Save. Enabled exactly while my code area holds an edit to save (textContentModified);
-  # a disabled button still catches a press and does nothing.
+  # disabled, it still catches a press, saves nothing and says why (whySaveDoesNotApply).
   saveButton: undefined
 
   #: initialization
@@ -84,7 +84,7 @@ class MemberEditorWdgt extends CodeAreaWdgt
     # and my member is not `constructor`, my member's holder's class itself
     @textWidget.isEditable = (MemberRef.canEdit @memberRef.holder) and @memberRef.name isnt "constructor"
     if MemberRef.canEdit @memberRef.holder
-      @saveButton = new SimpleButtonWdgt target: @, action: "save", face: "Save", primary: true
+      @saveButton = new SimpleButtonWdgt target: @, action: "save", face: "Save", primary: true, whyDisabledQuery: "whySaveDoesNotApply"
       @_addNoSettle @saveButton
     @tempPromptEntryField.checkIfTextContentWasModifiedFromTextAtStart()
     @_invalidateLayout()
@@ -153,6 +153,17 @@ class MemberEditorWdgt extends CodeAreaWdgt
     else
       @_settleLayoutsAfter => @_reloadNoSettle()
     true
+
+  # WHY MY SAVE DOES NOT APPLY NOW, in words placed for a bubble, said by my Save at a press while it
+  # is disabled (its whyDisabledQuery), in the words a list's verbs say theirs in: what blocks it, then
+  # the rule. `constructor`'s code takes no typing, being my holder's class itself, in the words my
+  # member's reference says that in (MemberRef.whyItCannotBe); any other member's text holds no edit
+  # to save. Undefined while my Save is enabled: my code area holds an edit, which is what enables it
+  # (textContentModified). A query.
+  whySaveDoesNotApply: ->
+    return @memberRef.whyItCannotBe "saved"  if @memberRef.name is "constructor"
+    return undefined  if @saveButton?.isEnabled
+    "nothing is edited:\nedit the text to\nsave it"
 
   #: choosing
 

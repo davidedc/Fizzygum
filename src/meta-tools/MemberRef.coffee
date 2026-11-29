@@ -205,13 +205,31 @@ class MemberRef
 
   #: testing
 
-  # Can a rename, a removal or a duplicate act on my member? Only on a member my holder OWNS. One up
-  # its prototype chain belongs to a class, and is edited as that class's member: removed here it
-  # would delete nothing, and renamed or duplicated here it would become a copy of the class's member
-  # on my holder with no source of its own, which no world snapshot can save. Nor `constructor`, which
-  # is my holder's class itself (Class.refuseTheConstructor).
-  canBeRenamedOrRemoved: ->
-    @name isnt "constructor" and Object::hasOwnProperty.call @holder, @name
+  # Can a rename, a removal or a duplicate act on my member? Where nothing says it cannot
+  # (whyItCannotBe: the participle it is asked with shapes only its words, never whether it answers).
+  # Asked by a class member's move to a category and its list of categories (ClassMemberRef), which
+  # act only on a member my holder's class itself holds.
+  _canBeRenamedOrRemoved: ->
+    !@whyItCannotBe("renamed")?
+
+  # WHY A RENAME, A REMOVAL OR A DUPLICATE CANNOT ACT ON MY MEMBER, in words placed for a tooltip and a
+  # bubble that say what my member cannot be (`done`: "duplicated", "renamed", "removed"), or undefined
+  # where they can: only a member my holder OWNS can. One up its prototype chain belongs to a class,
+  # and is edited as that class's member: removed here it would delete nothing, and renamed or
+  # duplicated here it would become a copy of the class's member on my holder with no source of its
+  # own, which no world snapshot can save -- so its words name the class whose prototype holds it
+  # (_linkHoldingMyMember; a link that is no class's prototype is named for what it is, an object).
+  # Nor `constructor`, which is my holder's class itself (Class.refuseTheConstructor). The one
+  # statement of the rule, which _canBeRenamedOrRemoved derives and a member list's verbs read
+  # (MemberListWdgt.whyVerbDoesNotApply). My member's name quoted, as a message that starts with a
+  # member's name quotes it (MemberListWdgt._refusesAsAnAnsweredName says why). A query.
+  whyItCannotBe: (done) ->
+    if @name is "constructor"
+      return '"constructor" is the\nclass itself: it cannot\nbe ' + done
+    return undefined  if Object::hasOwnProperty.call @holder, @name
+    link = @_linkHoldingMyMember()
+    from = if isAClassPrototype link then link.constructor.name else "an object"
+    '"' + @name + '" is inherited\nfrom ' + from + ": only a\nmember of its own can\nbe " + done + " here"
 
   #: member editing
 

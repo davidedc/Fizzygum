@@ -151,7 +151,7 @@ a pane reused elsewhere carries no stray line.
   (`ruledEdge`, `ruleColor`, `ruleWidth`), painted after the fill and under the stroke; a frame's strip
   draws the `barRule` role along its content-facing edge. A menu's group divider is such a band too: 9 px
   with no fill of its own, painting its own centred 1 px rule (`DividerWdgt`, `DividerAppearance`). A row of
-  controls (`BandWdgt`: an inspector browser's trail, an inspector's header and chooser, a member list's toggles and cut-notice bands and its band of verbs (`ListVerbsBandWdgt`, a kind of band, §4.3), an object list's cut-notice band and a Children list's and a categories list's band of verbs) is a band with no
+  controls (`BandWdgt`: an inspector browser's trail, an inspector's header and chooser, a member list's toggles and cut-notice bands and its band of verbs (`ListVerbsBandWdgt`, a kind of band, §4.3), an object list's cut-notice band and a Children list's, a categories list's and a list of classes' band of verbs) is a band with no
   fill either: it paints its rule as a container paints its seams (`SeamRulesAppearance` over its `_seamRects`),
   `inspectorRuleWidth` thick INSIDE its height along its `ruleEdge` and under its pieces, so a control as tall as the
   band (the split button beside a column divider, 44 px tall in a 44 px header) stands over it.
@@ -191,7 +191,10 @@ halo's split adjusters, which stand in no band, have no such button.
 Anything pressable has a border and rounded corners; anything that is not drops the border and changes
 shape (the clock: a round face, no border). A disabled control keeps its shape and loses contrast: no
 fill, a `chrome` outline, `disabledText` text — never a dashed outline or a grey fill. A disabled
-button (`SimpleButtonWdgt.setEnabled false`) still catches a press, and does nothing with it. A disabled MENU
+button (`SimpleButtonWdgt.setEnabled false`) still catches a press and runs no action with it; where its target
+answers why it is disabled (`whyDisabledQuery`: a list's verb, a member editor's Save), the press says that reason in
+a bubble beside the hand (`world.inform`), for a mouse and a finger alike, a finger resting on no button to read its
+tooltip. A disabled MENU
 ROW, which has no border, keeps its shape and loses contrast the same way: on its usual rest fill, everything it
 draws in one ink (§5, "Rows"), and its press caught and dropped. A SPLIT'S PIECE — a divider and the split button
 joined to it as a tab (§5) — is chrome a person drags, not presses, and is flat: one grey plate with no border, its
@@ -232,8 +235,14 @@ and 10 from its top and bottom: the button meets the 44 rule across, and the 52 
 buttons 8 px apart make the band desire 12 + 4 × 44 + 3 × 8 + 1 + 12 = 225 (its spring desires 1), its least 224 (the
 spring's least is 0). And since a mark alone does not say its verb, its TOOLTIP carries the words the list gives it
 ("Add…", "Duplicate…", "Rename…", "Remove": sentence case, "…" where a prompt follows, §4.9) as its first line; while
-a verb does not apply and its list says why (`whyVerbDoesNotApply`: a list of classes' Remove), the reason stands on
-the lines below (`ListVerbsBandWdgt.reflectVerbs`), and goes again as the verb applies. A verb a list can never offer is ABSENT, leaving no gap, and a list that offers none
+a verb does not apply, the reason its list gives (`whyVerbDoesNotApply`, the list's one statement of its verbs' state)
+stands below as a SECOND PARAGRAPH, an empty line between (`ListVerbsBandWdgt.reflectVerbs`), and goes again as the
+verb applies; a press on the disabled button says the same reason in a bubble (above). A tooltip of one paragraph
+centres its lines; one of several sets every line left, each paragraph a block of its own half a line box below the
+one before it (`ToolTipWdgt._buildLinesOfTextNoSettle`), and a verb's tooltip is kept within the band's span across
+the screen — moved left until its right edge is at most the band's, never left of the band's left edge, so a tip
+wider than the band overflows its right — and so stands over the list it ends (`ToolTipWdgt` asks the raiser's
+parent, `ListVerbsBandWdgt.keepsMyPiecesToolTipsAcrossMe`). A verb a list can never offer is ABSENT, leaving no gap, and a list that offers none
 builds no band: a value's member list (a number's, a string's, a Point's, an Array's), an Instances list, the code
 browser's list of packages, and a Children list in user mode. A Children list offers the widget menu's own two verbs (`ObjectListWdgt.verbsOffered`),
 duplicate then remove, their words "Duplicate" and "Remove" — neither asks anything, so neither ends in "…" — two
@@ -252,13 +261,16 @@ so not in a window's content slot, a docked band or a viewport's bars
 (`ObjectListWdgt.verbApplies`, reflected at every read of its list, a row's choice, a choice dropped, the mode's
 switch and every code change: `ObjectListWdgt._codeChangedNoSettle` reflects every object list's band); a categories
 list's add always applies, its rename while the chosen row is a category the class names (never "all"), its remove
-while that category is also EMPTY, no method standing in it as its member list shows them (`CategoryRef.canBeRenamed`,
-`canBeRemoved`, `Class.isAListedMethod`), reflected
+while that category is also EMPTY, no method standing in it as its member list shows them (`CategoryRef.whyItCannotBeRenamed`,
+`whyItCannotBeRemoved`, `Class.methodsFiledUnder`), reflected
 at the same seats, so a method added in a category or moved out of it, in any list, shows in every categories list
 on the class at once; a list of classes' add applies where a class added there has a package (a package's list,
 always; a Subclasses list, while its class's text has one), its remove while the chosen class is one
 `PackageRef.whyClassCannotBeRemoved` gives no reason against (made here, no instance, no subclass, no other class's
-current code naming it), reflected at the same seats. A member list answers that (`MemberListWdgt.verbApplies`) and has its band
+current code naming it), reflected at the same seats. Each list states it ONCE, as the reason a verb does not apply,
+undefined while it does (`whyVerbDoesNotApply`), and derives `verbApplies` from it, so a button's state, its
+tooltip's reason and its press's bubble cannot disagree. A press finding no reason any more (what the verb acts on
+changed at no seat, so the band is stale) has the band reflect at once. A member list answers that (`MemberListWdgt.verbApplies`) and has its band
 reflect it (`ListVerbsBandWdgt.reflectVerbs`) where the list's own state moves — its build and every re-filter, whose
 fresh list chooses nothing; a row's choice; a reload — and where what its subject OWNS moves, at ONE seat: the tail
 every member step ends in (`_notifyOfEdit`) tells every member list on the step's holder
@@ -501,13 +513,18 @@ actions and error states only.
   what an inspector names ("Open in a new inspector", and over a class's method "Move to category",
   `Widget.buildContextMenu`) is titled by the words its row or button shows, a member's name, a class's, a step of the
   trail ("color", "RectangleWdgt", "Child Rectangle 2"), never re-cased, and so is the menu "Move to category" opens,
-  by the method's name.
+  by the method's name. The kind decides a pop-up title's TYPE too: a message, being what the pop-up says, wears
+  the rows' type and wraps where the desktop is too narrow for it, while a name and a value head the rows in the
+  header's small type (§5, a pop-up's Header).
 - **Human names, never class names.** A widget's menu is headed by its `colloquialName()` ("RECTANGLE", "DESKTOP"); a
   chooser's header names what its rows offer ("NEW PARENT", "TARGET", "TARGET PROPERTY", "CONNECT", "BIND WITH").
   `colloquialName` answers lowercase words by contract (they go mid-sentence too); a proper name keeps its capitals; a
   name derived from a class that reads like a programmer's word is overridden where it shows ("text", "slider knob",
   "list"). Titles that carry a name put it after a dash, as stored: "Inspector — analog clock", "Console — Docs
-  Maker"; an inspector on a class names its class as the data it is, "Inspector — RectangleWdgt".
+  Maker"; an inspector on a class names its class as the data it is, "Inspector — RectangleWdgt". The code browser
+  names where a person stands in it instead: "Code browser" before any choice names a level, then "Code browser — "
+  and its trail's last level as the trail shows it, data never re-cased ("Code browser — add",
+  `InspectorBrowserWdgt.colloquialName`).
 - **A row, a button and a toggle are in sentence case** ("Duplicate", "Pick up", "Own props only", "OK"). A row whose
   label is a VALUE is capitalised where the row is built and the value stays as it is (`CommandPanelWdgt.rowLabelOfValue`:
   the dock sides, the wallpapers, the property chooser's pin names, an overflow row built from a tool's tooltip) — never
@@ -612,8 +629,8 @@ exactly one owning widget:
 | Document paragraph items | `SimpleTextWdgt` paragraphs in `DocumentViewportWdgt`, a borderless `documentPageFill` page whose stack keeps `documentItemSpacing` between items (asked through the plane, `interElementGapOfPlane`) and from its viewport's edges, its viewport keeping that spacing as its plane margin (§4.10), windowed or bare, read at every arrange. Every paragraph a document builds comes from `getNormalParagraph`: `fonts.document` (15 px on 22 px lines; a title at its own size keeps that line height scaled with its em box) in `documentText`, on `editableItemFill` (= `item`); in view mode an item melts into the page it sits on (`blendInWithPanelColor`, both colours read live), and a background the user set stays. Every text standing on the page (a template excepted) wears the ITEM SHAPE, asked at every measure, paint and point mapping and never stored (`StringWdgt._itemShape` → its stack → `DocumentViewportWdgt.itemShapeOfTextOnPlane`): its fill rounded at `documentItemCornerRadius`, its text inset `documentItemHorizontalPadding` from the sides and `documentItemVerticalPadding` from top and bottom, so a one-line paragraph is 34 tall and wraps at its width less 20; a press in the padding picks the nearest slot of the nearest line, and the hit shape is the rounded fill. Off the page (dragged to the desk, in the hand) the same text is plain. A widget dropped into the stack goes before the first item whose middle is below the drop point |
 | Menu container, header, rows, group rules | `MenuWdgt` (a transient `FrameWdgt`) → bar (header) → `PopUpRowsViewportWdgt` → `CommandPanelWdgt` → `MenuItemWdgt` rows + `DividerWdgt` |
 | An inspector browser | `InspectorBrowserWdgt` (a `ClippingWdgt`, in a window or with none) paints the body under all its parts (`inspectorBodyFill`); top to bottom its trail (§4.3, "The trail"), its set's viewport and, with its body below (`bodyPlace`, the default), a divider and the body at its full width, the viewport then the STRIP OF LISTS above them (with the body beside, the body is the set's last column). The viewport (`InspectorRowViewportWdgt`) adds no look of its own (no border, no fill, a thin scroll bar while the set overflows), and its set (`InspectorRowWdgt`, that viewport's plane) paints nothing; the inspectors (`InspectorWdgt`) paint nothing, their views' panes wear the inspector's pane roles (`inspectorPaneFill`, `inspectorPaneStroke`: none), and a divider (layout chrome, above) stands between two columns and between the strip and a body below it. While nothing shown as one text is chosen the body is an EMPTY one, an inspector on no subject whose header reads "(nothing chosen)" over a view that paints nothing. A part of the tool standing anywhere else (an inspector picked out of its set, a view taken out of its inspector) paints that body itself, its box filled in `inspectorBodyFill` under its seam rules, and casts one box of shadow, its parts' silhouettes left out (`InspectorBodyAppearance`, which asks at paint whether its holder answers `laysTheInspectorBodyUnderItsParts`) |
-| An inspector's bands | `BandWdgt`s, rows of controls at their own sizes centred down the band, each painting only its 1 px rule (`inspectorRuleWidth`) inside its height (`SeamRulesAppearance`, §4.1): a browser's trail (`footerBandHeight`, its rule at its bottom) holds a button per step and a chevron between two (§4.3); the header (`inspectorHeaderHeight`, its rule at its bottom) holds the split button while a divider stands before the inspector (beside a column divider, or turned under the divider above a body), the subject's name (`fonts.buttonLabel` in `inspectorHeaderTitle`, cropped with "…" where it runs long) and the class button (§4.3); the chooser band under it (`toggleBandHeight`, its rule at its bottom), only while the subject offers more than one view, holds a toggle per view; a member list's toggles band has its rule at its bottom, its cut-notice band and its band of verbs (§4.3) at their top, and an object list's cut-notice band and a Children list's and a categories list's band of verbs too |
-| A window content's row of buttons | its footer band (`FooterBandLayout`, the geometry); the rule is the host's seam, painted by its appearance (`SeamRulesAppearance` for a host with no look of its own); a list's band of verbs (a member list's, a Children list's, a categories list's) is a band of its own (`ListVerbsBandWdgt`, a `BandWdgt`, above) at the footer's height, inset and gap, its buttons faced by drawn marks (§4.3) |
+| An inspector's bands | `BandWdgt`s, rows of controls at their own sizes centred down the band, each painting only its 1 px rule (`inspectorRuleWidth`) inside its height (`SeamRulesAppearance`, §4.1): a browser's trail (`footerBandHeight`, its rule at its bottom) holds a button per step and a chevron between two (§4.3); the header (`inspectorHeaderHeight`, its rule at its bottom) holds the split button while a divider stands before the inspector (beside a column divider, or turned under the divider above a body), the subject's name (`fonts.buttonLabel` in `inspectorHeaderTitle`, cropped with "…" where it runs long) and the class button (§4.3); the chooser band under it (`toggleBandHeight`, its rule at its bottom), only while the subject offers more than one view, holds a toggle per view; a member list's toggles band has its rule at its bottom, its cut-notice band and its band of verbs (§4.3) at their top, and an object list's cut-notice band and a Children list's, a categories list's and a list of classes' band of verbs too |
+| A window content's row of buttons | its footer band (`FooterBandLayout`, the geometry); the rule is the host's seam, painted by its appearance (`SeamRulesAppearance` for a host with no look of its own); a list's band of verbs (a member list's, a Children list's, a categories list's, a list of classes') is a band of its own (`ListVerbsBandWdgt`, a `BandWdgt`, above) at the footer's height, inset and gap, its buttons faced by drawn marks (§4.3) |
 | Desktop icon tile, glyph and label plate | `WidgetHolderWithCaptionWdgt` and its appearance `DesktopIconAppearance` (the tile and the plate are paint; its hit shape and its silhouette are the two shapes); the glyph is its `icon` child in the glyph square, the caption its `label` `TextWdgt` on the plate (§4.3) |
 | Spreadsheet grid | `SimpleSpreadsheetWdgt` (a PAGE, §4.10) and its children: the formula bar (`SheetFormulaBarWdgt` + `SheetFormulaBarAppearance`), the header cells (`SheetHeaderCellWdgt` + `SheetHeaderCellAppearance`) and the data cells (`CellWdgt` + `CellAppearance`); the sheet's own paint is its page edge, 1 px of `stretchablePageEdge` (`line`) on all four sides, over its children (`SheetAppearance`). At 100% a row is 36 tall, a column 104 wide, the number column 48, the letter row 36; the sheet's ZOOM (60–200%) multiplies those, the text and its 4 px inset, never a hairline. The formula bar, `spreadsheetFormulaBarHeight` (44) and unzoomed: the selected cell's address in `spreadsheetHeaderText`, its source in a text field's well (`textFieldFill`, `textFieldCornerRadius`), an error's message in `spreadsheetErrorText`, the zoom button ("100%") at its right end, all in `fonts.spreadsheetFormulaBar` (16); a 1 px `spreadsheetHeaderRule` under it. A header: `spreadsheetHeaderFill` (`desk`), its letter or number `fonts.spreadsheetHeader` in `spreadsheetHeaderText` (`muted2`), centred on its height; the line under the letter row and right of the number column `spreadsheetHeaderRule` (`line`), every other edge `spreadsheetGridline` (`chrome`), each a 1 px edge a cell or header strokes along its own top or left (`SimpleSpreadsheetWdgt.paintGridEdges`); none along the sheet's outer left (the page edge is the line) or under the formula bar (its rule is), nor where a neighbour's text spills over a cell; the selected cell a 2 px `spreadsheetSelectionRing` (`accent`) inside its edges; a cell's fill, when its format sets one, under its edges; a value `fonts.spreadsheetCell` (16) in `spreadsheetValueText` (`ink`), centred on its row, numbers at the cell's right and everything else at its left unless the format says otherwise, an error value in `spreadsheetErrorText` (`danger`). In VIEW mode (the sheet's own, its window's eye) it is a sheet to read and use: the headers are put away and the cells take their room (`showsHeaders`), a gridline is the fainter `spreadsheetGridlineViewing` (`item`), the first column's left edge and the first row's top edge are none (the page edge and the formula bar's rule are the lines there), and the formula bar's field loses its well, its source reading as plain text on the paper, as a document's item melts into its page; the selected cell keeps its ring, which says whose source the bar shows. Every colour is read at paint or build time, so a saved or duplicated sheet wears the current look |
 | Plot | `GraphsPlotsChartsWdgt` and its examples: the area `plotBackgroundFill` (`paper`), the box `plotFrameStroke` (`line`, the crisp spelling), a `PlotWithAxesWdgt`'s surround `plotSurroundFill` (`paper`, read at paint), its axes' line, ticks and labels `plotAxisInk` / `plotAxisLabelText` (`muted2`, applied at every arrange), a 3D plot's ground grid `plotGroundGridInk` (`muted2`, read at paint, at the mesh's alpha); the series are content |
@@ -668,9 +685,19 @@ lifetime.
   indicator therefore stop at the outline, and nothing catches a press in its notches.
 - **Content box:** inside the border, `menuContentPadding` in on every side. The rows panel
   (`CommandPanelWdgt`, alpha 0) lays its rows, dividers and editors out across it.
-- **Header** (titled only): a band across the content box, 44 tall plus its own 1 px `chrome` rule
-  along its bottom edge. Its title sits `menuHeaderTitleInset` in, 11 px `muted2`, left-aligned, in capitals when it
-  names something and as a sentence when it is a message or a prompt's question (§4.9). A pop-up is at least as
+- **Header** (titled only): a band across the content box, its title's height plus a pixel above and below, never
+  less than 44 (`menuRowHeight`), plus its own 1 px `chrome` rule along its bottom edge. Its title sits
+  `menuHeaderTitleInset` in, left-aligned, in capitals when it names something and as a sentence when it is a message
+  or a prompt's question (§4.9), and in the TYPE of what it is (`FrameWdgt._popUpTitleType`, the one statement the
+  band's font and the look's ink and weight both read): a title that names something, a value and a prompt's question
+  head the rows in 11 px `muted2` (`fonts.menuHeader`, `menuHeaderText`); a MESSAGE (`titleKind: "message"`: an
+  inform's words, a refusal, an empty chooser's "no targets available") is what the pop-up SAYS, so it wears the rows'
+  type, 15 px `ink` (`fonts.menuRow`, `menuRowText`), the pop-up's main text above the row that answers it. A message
+  stands whole on its screen, a phone's included: where its longest line would make the pop-up wider than the
+  desktop, its title wraps at the desktop's width less the pop-up's chrome across — its border, the band's inset and
+  the title's, at both ends (`FrameBarWdgt.widthMyHuggingTextWrapsAt`, which the title's hug asks,
+  `TextWdgt._sizeToTextAndDisableFittingInMyParentsArrangeNoSettle`) — and the pop-up is then exactly as wide as the
+  desktop; a message that fits, and every other title, hugs its text, one line per line it holds. A pop-up is at least as
   wide as its title (`CommandPanelWdgt.maxWidthOfMenuEntries` counts it, `FrameWdgt._titleEntryWidth`). Pinned,
   it is a window: it takes its rows' width, re-taken at the lifetime change itself (`FrameWdgt._setLifetimeNoSettle`;
   `fullCopy` for a copy born furniture), and its strip crops or hides a title that does not fit — so a menu's

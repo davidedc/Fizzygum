@@ -2,7 +2,8 @@
 # DemoMenus: the four actions that SHIP. `binIconAndText` builds the Bin desktop icon
 # (WorldWdgt.createDesktop calls it), `popUpDevToolsMenu` is the "Dev" submenu reachable
 # from any widget's context menu on the index page, `openCodeBrowser` its "Code browser"
-# row, and `newScriptWindow` opens a script frame. Everything demo-shaped lives in DemoMenus
+# row's action (and the desktop menu's own "Code browser" row's, in developer mode), and
+# `newScriptWindow` opens a script frame. Everything demo-shaped lives in DemoMenus
 # (reached as `demoMenus`), which a production build does not ship at all.
 #
 # Keeping actions off the widgets themselves is still the point: a varying number of helper
@@ -21,7 +22,9 @@ class MenusHelper
   # THE CODE BROWSER, opened: an inspector browser on the PACKAGES (PackagesRef: a row per part this
   # artifact ships), in a window of its own, opened as the inspector is
   # (InspectorBrowserWdgt.openInAWindowOn). The action of my Dev tools menu's "Code browser" row,
-  # which is about no widget: the browser opens on the code, whatever widget the menu was opened on.
+  # which is about no widget: the browser opens on the code, whatever widget the menu was opened on;
+  # and of the desktop menu's own row (WorldWdgt.buildContextMenu, in developer mode, where this
+  # artifact ships the part), the door a production desktop has, with no demos part to reach Dev tools.
   #   The THIRD door through which core reaches the lazy `meta-tools` part, under the law of the other
   # two (Widget.spawnInspector, whose comment has it whole, and Widget.createConsole): the part asked
   # for at the PART level (world.parts.isAvailable: a `lean` build ships none, and nothing opens), then

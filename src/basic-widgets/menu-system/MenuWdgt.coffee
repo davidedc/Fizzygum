@@ -30,8 +30,10 @@ class MenuWdgt extends FrameWdgt
   # shows it, a member's or a class's among them (the one-row menu over what an inspector names,
   # Widget.buildContextMenu). A name shows in capitals while I am a pop-up, a message reads as a
   # sentence, and a value as it is, in either lifetime: data is never re-cased
-  # (FrameWdgt._titleDisplayCase). Its opener says which, through the `titleKind` option: a title is
-  # a name unless its opener says otherwise.
+  # (FrameWdgt._titleDisplayCase). While I am a pop-up a message also wears my rows' type, being what
+  # I say, where a name or a value heads my rows in the header's small type (FrameWdgt._transientBarSpec).
+  # Its opener says which, through the `titleKind` option: a title is a name unless its opener says
+  # otherwise.
   titleKind: "name"
   fontSize: undefined
   # the CommandPanelWdgt that is my rows' whole visible body, and the viewport it lives
@@ -134,6 +136,56 @@ class MenuWdgt extends FrameWdgt
   _reactToBeingAdded: (whereTo, beingDropped) ->
     super
     @rowsViewport._reLayOutAfterContainedPanelChange()
+
+  # ===== where I open =====
+
+  # A SUBMENU OPENS BESIDE ITS ROW. Opened by a row that opens a submenu, standing in a menu on the
+  # desktop (_rowOpeningMe), I stand against a side of that menu with my first row level with that row
+  # (_besideTheRow says which side and where, from my first placement's own width and first-row depth,
+  # _widthAtFirstPlacement and _depthOfMyFirstRow), and popUp keeps me on the desktop. So the menu the
+  # row stands in stays in sight beside me, and the pointer that pressed the row has my rows next to it.
+  # Opened by anything else -- a press on a widget, a row that opens no submenu, a row whose menu is
+  # closing or stands off the desktop -- I open by the hand, as every pop-up does (FrameWdgt.popUpAtHand).
+  popUpAtHand: ->
+    row = @_rowOpeningMe()
+    return super() unless row?
+    place = MenuWdgt._besideTheRow row.screenBounds(), row.enclosingFrame().screenBounds(), world.bounds, @_widthAtFirstPlacement(), @_depthOfMyFirstRow()
+    @popUp place, world
+
+  # The row I open beside, or undefined: my opener (widgetOpeningThePopUp -- every submenu's builder
+  # hands it the row whose press opened me) while it is a living row that opens a submenu
+  # (MenuItemWdgt.opensSubmenu, its builder's statement) standing in a menu on the desktop, and I am
+  # not a menu ABOUT that row: a right-click on a row builds the row's own menu, its subject the row
+  # (Widget.buildHierarchyMenu, target: the row), and a menu about a widget opens where the pointer
+  # pressed it. A menu marked for closure is no menu a row stands in: its rows' enclosingFrame passes
+  # through it (FrameWdgt.enclosingFrame), so a row that closed its own menu as it opened me is not one.
+  _rowOpeningMe: ->
+    row = @widgetOpeningThePopUp
+    return undefined unless row?.opensSubmenu is true and not row.destroyed and @target isnt row
+    rowsMenu = row.enclosingFrame()
+    return undefined unless rowsMenu.isMenu?() and rowsMenu.root() is world
+    row
+
+  # WHERE A SUBMENU OPENS, its top-left, read from five values alone: `row`, the screen box of the row
+  # that opens it; `rowsMenu`, the screen box of the menu that row stands in; `desktop`, the world's box;
+  # `width`, the submenu's width; `firstRowDepth`, how far below its top its first row stands. Its first
+  # row LEVEL with the row; across, its left side against the menu's right side -- else, with no room
+  # for it there, its right side against the menu's left side -- else, with room on neither side (a
+  # desktop too narrow for the two menus side by side, a phone's), on the side with more room, where
+  # popUp's clamp keeps it on the desktop, over the menu (FrameWdgt.popUp, _moveWithin). Room is the
+  # desktop's alone: no other pop-up is read. A screen box under a turned or scaled island can be
+  # fractional, so its edges are rounded: a whole point out.
+  @_besideTheRow: (row, rowsMenu, desktop, width, firstRowDepth) ->
+    menuLeft = Math.round rowsMenu.left()
+    menuRight = Math.round rowsMenu.right()
+    roomOnTheRight = desktop.right() - menuRight
+    roomOnTheLeft = menuLeft - desktop.left()
+    left =
+      if roomOnTheRight >= width then menuRight
+      else if roomOnTheLeft >= width then menuLeft - width
+      else if roomOnTheRight >= roomOnTheLeft then menuRight
+      else menuLeft - width
+    new Point (Math.round left), (Math.round row.top() - firstRowDepth)
 
   # ===== row API -- delegated to the rows-panel =====
   # The opener composes a menu by calling these on the MENU (dozens of MenusHelper

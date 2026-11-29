@@ -14,12 +14,12 @@
 # walk is an InventoryWalker, one instance per inventory (that class says why).
 #
 # THE WALK IS READ-ONLY AND SIDE-EFFECT-FREE: it never calls methods on visited objects
-# (the named accessor portholes and SourceVault.names() are the deliberate exceptions --
-# all pure reads), skips accessor properties (a getter may compute), and reads widget
-# identity passively (@instanceNumericID, assigned at construction). Typed arrays are
-# LEAVES: Object.keys on one yields every INDEX as a key (the world canvas's pixel
-# buffer alone is 1.69M keys, ~40x the whole rest of the walk), so they are counted by
-# byteLength and never enumerated.
+# (the named accessor portholes, SourceVault.names() and SourceVault.isMadeHere() are the
+# deliberate exceptions -- all pure reads), skips accessor properties (a getter may
+# compute), and reads widget identity passively (@instanceNumericID, assigned at
+# construction). Typed arrays are LEAVES: Object.keys on one yields every INDEX as a key
+# (the world canvas's pixel buffer alone is 1.69M keys, ~40x the whole rest of the walk),
+# so they are counted by byteLength and never enumerated.
 class WorldInventory
 
   baselineReport: undefined
@@ -42,7 +42,7 @@ class WorldInventory
     {match: /\.instancesCounter$/, policy: "monotonic-ok", reason: "lifetime allocation counter, never reset by design"}
     {match: /\.lastBuiltInstanceNumericID$/, policy: "monotonic-ok", reason: "zeroed by fullDestroyChildren's sweep, re-advanced by teardown-time re-construction"}
     {match: /^statics\.WorldWdgt\.(frameCount|geometryVersion|structureVersion|visibilityVersion|immutableBackBufferGeneration)$/, policy: "monotonic-ok", reason: "world cycle/version/generation counters"}
-    {match: /^sourceVault\.entries$/, policy: "monotonic-ok", reason: "grows only when a lazy part loads"}
+    {match: /^sourceVault\.entries$/, policy: "monotonic-ok", reason: "grows as a lazy part's sources arrive; a class made at run time adds its text and its removal takes it away -- that text is judged on its own row, sourceVault.madeHere.<name>"}
     {match: /^dom\.headScripts$/, policy: "monotonic-ok", reason: "the test loader appends per-test script tags; spent tags are page-lifetime residue by current design"}
   ]
   # (harness-owned stores -- the runner's own state machine -- are declared by the harness
@@ -96,6 +96,8 @@ class WorldInventory
       "a world container field changed size across resetWorld -- what it holds past a teardown is let go by the teardown that owns it" + declaration
     else if /^dom\./.test key
       "the page DOM changed -- something appends elements per test, and whatever appends them removes them" + declaration
+    else if /^sourceVault\.madeHere\./.test key
+      "a class made at run time (a text the source vault marks made here) outlived the test that made it -- a test removes every class it adds (a class list's Remove: PackageRef.removeClass), or every later Add of its name is refused"
     else
       "an undeclared store changed across resetWorld -- fix the leak at the teardown that owns it" + declaration
 
@@ -183,8 +185,13 @@ class WorldInventory
       # walking it would zombie-report a race that is benign by design
       report["swCanvasText.coldGlyphWidgets"] = textState.coldGlyphWidgets.length
       report["swCanvasText.poisonedCacheKeys"] = textState.poisonedCacheKeys.length
-    # the vault holds every class's source text
-    report["sourceVault.entries"] = SourceVault.names().length if SourceVault?
+    # the vault holds every class's source text, its count never gated; a text made here -- a class
+    # made at run time (SourceVault.isMadeHere) -- has a row of its own besides, NAMED and gated
+    # (declared nowhere), so a class standing past the test that made it fails by its name
+    if SourceVault?
+      report["sourceVault.entries"] = SourceVault.names().length
+      for name in SourceVault.names() when SourceVault.isMadeHere name
+        report["sourceVault.madeHere." + name] = 1
     report["dom.headScripts"] = document.head.querySelectorAll("script").length
     report["dom.bodyChildren"] = document.body.children.length
     return

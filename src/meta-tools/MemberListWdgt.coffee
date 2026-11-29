@@ -155,24 +155,13 @@ class MemberListWdgt extends Widget
   _buildAndConnectChildrenNoSettle: ->
     theme = WorldWdgt.theme
 
-    # my filter's toggles, each with its fixed label and the one action that flips its field, between
-    # toggleBandInset at each end of their band (after its spring at the right end); the state each
-    # shows is set from my filter once they all exist (_reflectFiltersOnToggles, below)
-    @showMethodsToggle = new LabelledToggleWdgt target: @, action: "toggleShowingMethods", face: "Methods"
-    toggles = [theme.toggleBandInset, @showMethodsToggle]
-    # a category's list gets no fields toggle: a category groups methods, and no field stands in one
-    # (decision D8), so a toggle there could only change nothing
-    unless @category?
-      @showFieldsToggle = new LabelledToggleWdgt target: @, action: "toggleShowingFields", face: "Fields"
-      toggles.push theme.toggleBandGap, @showFieldsToggle
-    @showInheritedToggle = new LabelledToggleWdgt target: @, action: "toggleShowingInherited", face: "Inherited"
-    toggles.push theme.toggleBandGap, @showInheritedToggle
-    # a class's prototype gets no own-props toggle: every member it lists is its class's
-    unless isAClassPrototype @inspectedObject
-      @showOwnPropsOnlyToggle = new LabelledToggleWdgt target: @, action: "toggleShowingOwnPropsOnly", face: "Own props only"
-      toggles.push theme.toggleBandGap, @showOwnPropsOnlyToggle
-    toggles.push BandWdgt.SPRING, theme.toggleBandInset
-    @_addCellNoSettle new BandWdgt theme.toggleBandHeight, toggles, rule: "bottom"
+    # my filter's toggles, the ones my class says a list like me shows (filterTogglesFor), each with its
+    # fixed face and the one action that flips its field, held in its field, in a band of toggles
+    # (BandWdgt.toggleBandItems); the state each shows is set from my filter once they all exist
+    # (_reflectFiltersOnToggles, below)
+    toggles = for [face, action, field] in MemberListWdgt.filterTogglesFor @inspectedObject, @category
+      @[field] = new LabelledToggleWdgt target: @, action: action, face: face
+    @_addCellNoSettle new BandWdgt theme.toggleBandHeight, (BandWdgt.toggleBandItems toggles), rule: "bottom"
     @_reflectFiltersOnToggles()
 
     @_buildAndConnectMemberList()
@@ -191,6 +180,32 @@ class MemberListWdgt extends Widget
       @_addCellNoSettle @verbsBand
     @verbsBand?.reflectVerbs()
     @_invalidateLayout()
+
+  # MY FILTER'S TOGGLES for a list on `subject` listing `category` (undefined: every member), in my
+  # toggles band's order, each a row: its FACE, the ACTION that flips the showing* field it stands for,
+  # and the FIELD of mine that holds it. A question of my class, so the code browser reads the toggles a
+  # class's list shows before one stands (InspectorBrowserWdgt._codePathWidth: their band's width), from
+  # these rows, never from a copy of them; my build reads them as it builds them. Methods; Fields, but
+  # in a CATEGORY's list (a category groups methods, and no field stands in one: decision D8, so a
+  # toggle there could only change nothing); Inherited; Own props only, but on a CLASS'S PROTOTYPE
+  # (every member it lists is its class's).
+  @filterTogglesFor: (subject, category) ->
+    # hand-list-sanctioned: a toggle's face, its action and its field; an unnamed action reads dead
+    # (check-dead-methods.js), and a stale field throws as every list builds (_reflectFiltersOnToggles
+    # reads it unguarded: SystemTest_macroCodeBrowserCategoriesListAndFilter)
+    toggles = [["Methods", "toggleShowingMethods", "showMethodsToggle"]]
+    # hand-list-sanctioned: a toggle's face, its action and its field; an unnamed action reads dead
+    # (check-dead-methods.js), and a stale field drops the toggle from a list's toggles read by name
+    # (SystemTest_macroCodeBrowserCategoriesListAndFilter, under "all")
+    toggles.push ["Fields", "toggleShowingFields", "showFieldsToggle"]  unless category?
+    # hand-list-sanctioned: a toggle's face, its action and its field; an unnamed action reads dead
+    # (check-dead-methods.js), and a stale field throws as every list builds (_reflectFiltersOnToggles
+    # reads it unguarded: SystemTest_macroCodeBrowserCategoriesListAndFilter)
+    toggles.push ["Inherited", "toggleShowingInherited", "showInheritedToggle"]
+    # hand-list-sanctioned: a toggle's face, its action and its field; an unnamed action reads dead
+    # (check-dead-methods.js)
+    toggles.push ["Own props only", "toggleShowingOwnPropsOnly", "showOwnPropsOnlyToggle"]  unless isAClassPrototype subject
+    toggles
 
   # a child of mine added as the next element of my vertical division stack
   _addCellNoSettle: (cell) ->
@@ -215,23 +230,45 @@ class MemberListWdgt extends Widget
       remove: {action: "removeProperty", words: "Remove"}
     }
 
-  # DOES `verb` APPLY NOW? Add always. Duplicate, rename and remove act on the SELECTED member, so they
-  # apply exactly while my list has a selection they can act on (_selectedMemberCanBeRenamedOrRemoved).
-  # My verbs band asks it at each seat I know of where that changes: my build, whose fresh list
-  # selects nothing; each selection (selectionFromList, a row that names no member included); each
-  # re-filter, whose fresh list selects nothing; my choice dropped (clearChoice, and my reload:
-  # _reloadNoSettle); and every STEP taken on a member of my subject -- an add, a duplicate, a rename or
-  # a remove in any member list on it, mine or another's, and a member editor's Save -- each of which
-  # ends in one notification (MemberRef._notifyOfEdit, which asks noteMembersMayHaveChanged).
+  # DOES `verb` APPLY NOW? While I offer it (verbsOffered) and nothing says it does not
+  # (whyVerbDoesNotApply, my one statement of my verbs' state, which my verbs band reads too), so a
+  # button stands enabled exactly where its press acts, and its tooltip and the bubble a press on it
+  # raises say why where it does not.
+  # My verbs band reflects me (ListVerbsBandWdgt.reflectVerbs, which asks my whyVerbDoesNotApply) at
+  # each seat I know of where that changes: my build, whose fresh list selects nothing; each selection
+  # (selectionFromList, a row that names no member included); each re-filter, whose fresh list selects
+  # nothing; my choice dropped (clearChoice, and my reload: _reloadNoSettle); and every STEP taken on
+  # a member of my subject -- an add, a duplicate, a rename or a remove in any member list on it, mine
+  # or another's, and a member editor's Save -- each of which ends in one notification
+  # (MemberRef._notifyOfEdit, which asks noteMembersMayHaveChanged).
   #   What no step makes is NOT seen: a run of typed code (a member editor's run rows) and a write of
   # the product's own (a menu's colour written onto my subject) can make an inherited member its own
   # or take one away, and my buttons then show what they showed until my next seat -- the next choice
-  # asks again. The actions ask the same question when pressed, since other callers reach them
+  # asks again, and so does a press on a button left disabled, which finds no reason and has my band
+  # reflect again. The actions ask the same question when pressed, since other callers reach them
   # directly, so a button that shows a stale state never acts on a member it cannot.
-  #   Add applies while the category I list stands (_myCategoryStands: always, for a list of every
-  # member), so no method is filed under a name my subject's class lists no more.
   verbApplies: (verb) ->
-    if verb is "add" then @_myCategoryStands() else @_selectedMemberCanBeRenamedOrRemoved()
+    @verbsOffered()[verb]? and !@whyVerbDoesNotApply(verb)?
+
+  # WHY `verb`, one I offer, DOES NOT APPLY NOW, in words placed for a tooltip and a bubble, or undefined
+  # EXACTLY while it applies: the ONE statement of my verbs' state (my verbs band's protocol,
+  # ListVerbsBandWdgt), read by my verbApplies, by my band as it reflects my buttons (the reason its
+  # button's tooltip's second paragraph) and by a press on a disabled button, which says it beside the
+  # hand. ADD applies while the category I list stands (_myCategoryStands: always, for a list of every
+  # member), so no method is filed under a name my subject's class lists no more. DUPLICATE, RENAME and
+  # REMOVE act on the SELECTED member, so they apply only while my list's selection names one
+  # (_selectedMemberName: not with nothing selected, nor on my placeholder row), and then only where my
+  # member reference can act on it (MemberRef.whyItCannotBe: a member my subject OWNS, never
+  # `constructor`). A name of data (a category's) quoted, as a message that starts with a member's
+  # name quotes it (_refusesAsAnAnsweredName says why).
+  whyVerbDoesNotApply: (verb) ->
+    if verb is "add"
+      return undefined  if @_myCategoryStands()
+      return '"' + @category + '" is no category\nof ' + @inspectedObject.constructor.name + " now: nothing\ncan be added in it"
+    name = @_selectedMemberName()
+    return ListVerbsBandWdgt.nothingChosenWords "a member", verb  unless name?
+    done = {duplicate: "duplicated", rename: "renamed", remove: "removed"}[verb]
+    MemberRef.of(@inspectedObject, name).whyItCannotBe done
 
   # A STEP WAS TAKEN ON A MEMBER OF `holder` (MemberRef._notifyOfEdit, the one notification every step
   # ends in: an add, a duplicate, a rename, a remove, a Save, a class method's move to a category,
@@ -310,15 +347,6 @@ class MemberListWdgt extends Widget
   @_isAnIndex: (name) ->
     /^(0|[1-9]\d*)$/.test(name) and Number(name) < 4294967295
 
-  #: testing
-
-  # Duplicate, rename and remove act only on a member my member reference can act on: one my subject
-  # OWNS, and never `constructor` (MemberRef.canBeRenamedOrRemoved says why). Nor on anything, while
-  # my subject's members are edited by no step (MemberRef.canEdit).
-  _selectedMemberCanBeRenamedOrRemoved: ->
-    name = @_selectedMemberName()
-    name? and (MemberRef.canEdit @inspectedObject) and MemberRef.of(@inspectedObject, name).canBeRenamedOrRemoved()
-
   #: choosing
 
   # THE MEMBER A LABEL OF MY LIST NAMES, or undefined: a label that names no member of my subject is
@@ -386,11 +414,13 @@ class MemberListWdgt extends Widget
   #   inherited    while showingInherited; otherwise only the members my subject's own class
   #                declares, and those stitched onto my subject that no class of its chain has
   #   own props    while showingOwnPropsOnly, only my subject's own properties
-  # sorted -- after an INDEXED subject's items (an Array's, a typed array's), which come first in index
-  # order, whose order is their meaning, and at most MOST_ITEMS_LISTED of them.
+  # and never a `constructor` no list shows (_showsTheConstructorOf: a class made here lists none the
+  # page generated for it), sorted -- after an INDEXED subject's items (an Array's, a typed array's),
+  # which come first in index order, whose order is their meaning, and at most MOST_ITEMS_LISTED of them.
   _filteredMemberNames: ->
     {items, named} = @_subjectsItemsAndNames()
     attribs = (property for property in named when property)
+    attribs = attribs.filter (prop) => prop isnt "constructor" or MemberListWdgt._showsTheConstructorOf @inspectedObject
 
     if @category?
       attribs = attribs.filter (prop) => MemberListWdgt.categoryOfMember(@inspectedObject, prop) is @category
@@ -432,10 +462,28 @@ class MemberListWdgt extends Widget
   # door on a member chooses the category it names, so the member stands in the list that opens
   # (ObjectListWdgt.chooseTheCategoryOfMember).
   @categoryOfMember: (holder, name) ->
+    theClass = MemberListWdgt._linkHolding(holder, name)?.constructor?.class
+    if theClass?.isAListedMethod?(name) then theClass.categoryOf(name) else ""
+
+  # DOES A MEMBER LIST SHOW `holder`'s `constructor` ROW: unless the link of its prototype chain that
+  # holds it (_linkHolding) is a class's prototype whose class lists it as no method (Class.isAListedMethod:
+  # the constructor the page generated for a class made here, which no person wrote) -- so a class made
+  # here and an instance of it list no such row, while every class the build ships lists its
+  # `constructor` as it always has. The one rule of that row in a list (_filteredMemberNames), from the
+  # class's own record. A query.
+  @_showsTheConstructorOf: (holder) ->
+    link = MemberListWdgt._linkHolding holder, "constructor"
+    return true  unless isAClassPrototype link
+    link.constructor.class?.isAListedMethod?("constructor") isnt false
+
+  # THE FIRST LINK OF `holder`'s PROTOTYPE CHAIN THAT OWNS `name` -- `holder` itself, an object it was
+  # made from, a class's prototype -- or undefined where none does: where a member a list shows is
+  # held, whose class files it (categoryOfMember) and says whether its `constructor` is listed
+  # (_showsTheConstructorOf). A query.
+  @_linkHolding: (holder, name) ->
     link = holder
     link = Object.getPrototypeOf link  until !link? or Object::hasOwnProperty.call link, name
-    theClass = link?.constructor?.class
-    if theClass?.isAListedMethod?(name) then theClass.categoryOf(name) else ""
+    link ? undefined
 
   #: listing
 
@@ -689,10 +737,10 @@ class MemberListWdgt extends Widget
   # member is made by choosing that member and pressing Save.
   #   In a CATEGORY's list (my category) the member added is a METHOD in that category
   # (ClassMemberRef.addMethodIn: a stub, `->`), so it stands in the list it was added in, which lists that
-  # category's methods only -- and only while that category stands (_myCategoryStands: one a Remove took
+  # category's methods only -- and only while that category stands (verbApplies: one a Remove took
   # away is no place to file a method); anywhere else the member added holds nothing (MemberRef.add).
   addProperty: (prop) ->
-    return unless prop? and (MemberRef.canEdit @inspectedObject) and @_myCategoryStands()
+    return unless prop? and @verbApplies "add"
     return if @_refusesAsANewMemberName(prop) or @_refusesAsAnAnsweredName(prop, "a new member")
     member = MemberRef.of @inspectedObject, prop
     return unless (if @category? then member.addMethodIn @category else member.add())
@@ -736,20 +784,20 @@ class MemberListWdgt extends Widget
     true
 
   addPropertyPopout: ->
-    # an Add… that does not apply (a category's list whose category is gone) asks nothing, as a press on
-    # my disabled button does nothing
+    # an Add… that does not apply (a category's list whose category is gone) asks nothing: my disabled
+    # button runs no action (its press says why instead), and a call another caller makes says nothing
     return unless @verbApplies "add"
     # Chrome cannot handle empty strings (others do), hence the "property" default
     @prompt "new property name:", @, "addProperty", defaultContents: "property"
 
   # A duplicate, past the prompt (duplicatePropertyPopout): the selected member, kept, and a copy of it
-  # under the name given. A duplicate of a member I do not offer to duplicate does nothing
-  # (_selectedMemberCanBeRenamedOrRemoved), as a click on my disabled button does. Refused: the name
+  # under the name given. A duplicate of a member I do not offer to duplicate does nothing and says
+  # nothing (verbApplies), as my disabled button runs nothing. Refused: the name
   # `constructor` (_refusesAsANewMemberName), and a name my subject already ANSWERS, its own or one it
   # inherits, the selected member's own included (_refusesAsAnAnsweredName) -- a copy never overwrites
   # a member nor stands over one my subject inherits, so I say so.
   duplicateProperty: (newName) ->
-    return unless newName? and @_selectedMemberCanBeRenamedOrRemoved()
+    return unless newName? and @verbApplies "duplicate"
     propertyName = @_selectedMemberName()
     return if @_refusesAsANewMemberName(newName) or @_refusesAsAnAnsweredName(newName, "a duplicate")
     return unless MemberRef.of(@inspectedObject, propertyName).duplicate newName
@@ -757,26 +805,25 @@ class MemberListWdgt extends Widget
     @_refilterMembers()
     InspectorBrowserWdgt.showChoice @, undefined
 
+  # The prompt of a duplicate, the selected member's name its default, opened only while the verb
+  # applies (verbApplies): with no member selected -- a fresh list has NO default selection, and its
+  # placeholder row names no member (_selectedMemberName) -- or one I do not offer to duplicate, it
+  # opens nothing and says nothing, as my disabled button runs nothing (its press says why instead).
   duplicatePropertyPopout: ->
-    # no member selected = nothing to duplicate: a fresh list has NO default selection, and its
-    # placeholder row names no member (_selectedMemberName)
-    unless @_selectedMemberName()?
-      world.inform "select a\nproperty first"
-      return
-    return unless @_selectedMemberCanBeRenamedOrRemoved()
+    return unless @verbApplies "duplicate"
     propertyName = @_selectedMemberName()
     @prompt "name of the copy:", @, "duplicateProperty", defaultContents: propertyName
 
   # A rename to the name the member already has changes nothing, so it does nothing, and says
   # nothing, before any refusal is asked (each step's move would otherwise drop the member it moves
   # onto itself); so does a rename handed no name (a prompt cancelled), as an add and a duplicate do,
-  # and a rename of a member I do not offer to rename (_selectedMemberCanBeRenamedOrRemoved), as a
-  # click on my disabled button does. Refused: the name
+  # and a rename of a member I do not offer to rename (verbApplies), as my disabled button runs
+  # nothing. Refused: the name
   # `constructor` (_refusesAsANewMemberName), and any other name my subject already ANSWERS, its own or
   # one it inherits (_refusesAsAnAnsweredName) -- a rename never overwrites another member nor stands
   # over one my subject inherits, so I say so.
   renameProperty: (prop) ->
-    return unless prop? and @_selectedMemberCanBeRenamedOrRemoved()
+    return unless prop? and @verbApplies "rename"
     propertyName = @_selectedMemberName()
     return if prop is propertyName
     return if @_refusesAsANewMemberName(prop) or @_refusesAsAnAnsweredName(prop, "a rename")
@@ -785,22 +832,17 @@ class MemberListWdgt extends Widget
     @_refilterMembers()
     InspectorBrowserWdgt.showChoice @, undefined
 
+  # The prompt of a rename, opened only while the verb applies, as a duplicate's is
+  # (duplicatePropertyPopout says when it does not).
   renamePropertyPopout: ->
-    # no member selected = nothing to rename (see duplicatePropertyPopout)
-    unless @_selectedMemberName()?
-      world.inform "select a\nproperty first"
-      return
-    return unless @_selectedMemberCanBeRenamedOrRemoved()
+    return unless @verbApplies "rename"
     propertyName = @_selectedMemberName()
     @prompt "property name:", @, "renameProperty", defaultContents: propertyName
 
+  # The remove of the selected member, at once, only while the verb applies, as a duplicate's prompt
+  # opens (duplicatePropertyPopout says when it does not): a member I do not offer to remove stays.
   removeProperty: ->
-    # no member selected = nothing to remove (see duplicatePropertyPopout), and a member I do not
-    # offer to remove stays (_selectedMemberCanBeRenamedOrRemoved)
-    unless @_selectedMemberName()?
-      world.inform "select a\nproperty first"
-      return
-    return unless @_selectedMemberCanBeRenamedOrRemoved()
+    return unless @verbApplies "remove"
     propertyName = @_selectedMemberName()
     return unless MemberRef.of(@inspectedObject, propertyName).remove()
     return if @destroyed

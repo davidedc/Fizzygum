@@ -1,5 +1,6 @@
-# THE BROWSER: the inspector as a TOOL. "Inspect" opens me (Widget.spawnInspector), and the Dev tools
-# menu's "Code browser" opens me on the packages (MenusHelper.openCodeBrowser), in a window of my
+# THE BROWSER: the inspector as a TOOL. "Inspect" opens me (Widget.spawnInspector), and "Code browser"
+# -- the Dev tools menu's row, and the desktop menu's in developer mode -- opens me on the packages
+# (MenusHelper.openCodeBrowser), as THE CODE BROWSER (_isTheCodeBrowsersRoot), in a window of my
 # default extent (openInAWindowOn), and I stand with no window too (`world.add new InspectorBrowserWdgt
 # target`), resized then by the halo, as any widget.
 #   I hold a SEQUENCE of inspectors (InspectorWdgt; inspectors): the first on the subject a person asked
@@ -72,12 +73,15 @@
 #   I paint the BODY every part of the tool in me stands on (inspectorBodyFill), and say so to my parts
 # (laysTheInspectorBodyUnderItsParts); a part of the tool standing anywhere else paints a body of its
 # own (InspectorBodyAppearance).
-#   My NAME is my first inspector's (colloquialName), and the window whose content I am takes its
-# title from it: when my first inspector is another one than the one my name was last taken from --
-# my first column gone from my set, by a person's "Pick up", "Destroy" or "Attach" of it, which reaches
-# only my set, or the body I was opened on gone (a choice never makes it: it removes only inspectors
-# after the one it was made in) -- that window re-titles itself (FrameWdgt.noteContentsNameMayHaveChanged);
-# a title something else gave that window (a shortcut's) stands until then.
+#   My NAME (colloquialName) is my first inspector's ("Inspector — RectangleWdgt"); the code browser's
+# names where a person stands in it instead: "Code browser — " and my trail's LAST level ("Code
+# browser — add"), "Code browser" alone while my trail names no level (before any choice). The
+# window whose content I am takes its title from it, and whenever my name is another than the one that
+# window was last given -- my first column gone from my set (a person's "Pick up", "Destroy" or
+# "Attach" of it, which reaches only my set), the body I was opened on gone, a step renamed, and in the
+# code browser nearly every choice -- that window re-titles itself
+# (FrameWdgt.noteContentsNameMayHaveChanged); a title something else gave that window (a shortcut's)
+# stands until then.
 class InspectorBrowserWdgt extends ClippingWdgt
 
   # I CLIP my children -- their paint and their pointer targeting -- to my rectangle, the house way
@@ -103,11 +107,11 @@ class InspectorBrowserWdgt extends ClippingWdgt
   # the levels it names are not my sequence's (_reconcileMyTrailNoSettle). One a person took out
   # of me is theirs, and stays where they put it; the fresh one stands first in me, and this names it.
   trail: undefined
-  # the inspector my name was last taken from (my first: colloquialName), so my window re-titles itself
-  # only when my first inspector is another one (_noteMySequenceMayHaveChangedNoSettle). Set as my
-  # build places my first inspector, which tells no one: I stand in no window yet, and a window reads my
-  # name itself as it opens me.
-  _inspectorNamingMe: undefined
+  # the NAME my window's title was last given (colloquialName, as it read then), so my window re-titles
+  # itself only when my name is another one (_retitleMyWindowWhenMyNameChangedNoSettle). Set first as my
+  # build ends, which tells no one: I stand in no window yet, and a window reads my name itself as it
+  # opens me. Text, never a widget, so it names nothing a later change could leave stale.
+  _nameGiven: undefined
   # am I being destroyed as a whole (_fullDestroyNoSettle)? Then a child of mine leaving me is my
   # teardown, and nothing of mine is rebuilt on the way out (as my set's flag, InspectorRowWdgt)
   _beingFullDestroyed: undefined
@@ -118,16 +122,44 @@ class InspectorBrowserWdgt extends ClippingWdgt
   # reconciles them once. True only inside one synchronous call, so no copy or save carries it true.
   _changingMyCells: false
 
-  # THE DEFAULT EXTENT, its one statement: a browser built with no window gives itself this extent, and
-  # a window opened on a fresh browser opens at it (openInAWindowOn, which hands it to the window).
-  # 1000 x 808: in a window that tall, under my trail band and my strip of lists at its natural 312, my
-  # body shows twelve lines of code; on a desktop 768 tall, where the clamp below makes the window 768,
-  # still ten. CLAMPED to the desktop's extent (the world's), so a window never opens wider or taller
-  # than the desktop it opens on: opening keeps a window's top-left inside the desktop and never
-  # shrinks it (WorldWdgt.openFrameWith), so a window larger than the desktop would run past its edges.
-  # A method, never a class-level Point: a class constant may not name another class.
-  @defaultExtent: ->
-    (new Point 1000, 808).min world.extent()
+  # THE DEFAULT EXTENT of a browser on `subject`, its one statement: a browser built with no window
+  # gives itself this extent, and a window opened on a fresh browser opens at it (openInAWindowOn, which
+  # hands it to the window). 808 tall: in a window that tall, under my trail band and my strip of lists
+  # at its natural 312, my body shows twelve lines of code; on a desktop 768 tall, where the clamp below
+  # makes the window 768, still ten (the code browser's body shows fewer, under its taller strip:
+  # _stateMyStripNoSettle). 1000 wide; the CODE BROWSER (`subject` the packages: _isTheCodeBrowsersRoot)
+  # as wide as the four columns of its code path need (_codePathWidth), so a walk from a package to a
+  # member stands whole in it. CLAMPED to the desktop's extent (the world's), so a window never opens
+  # wider or taller than the desktop it opens on: opening keeps a window's top-left inside the desktop
+  # and never shrinks it (WorldWdgt.openFrameWith), so a window larger than the desktop would run past
+  # its edges. A method, never a class-level Point: a class constant may not name another class.
+  @defaultExtent: (subject) ->
+    width = if InspectorBrowserWdgt._isTheCodeBrowsersRoot(subject) then InspectorBrowserWdgt._codePathWidth() else 1000
+    (new Point width, 808).min world.extent()
+
+  # THE WIDTH THE CODE BROWSER'S CODE PATH NEEDS, its window's: its four columns, each at the width it
+  # stands at, three column dividers between them (layoutAdjusterThickness each), and the window's
+  # chrome across, its border and its body margin at each side (FrameWdgt._chromeWidth of a window whose
+  # strips run across its top and its bottom, which take nothing across), so the browser in that window
+  # holds the four whole. The columns: the packages' and a package's classes', lists of VALUES, at the
+  # width such a list desires (inspectorValueListWidth: ObjectListWdgt._standAsAValuesListNoSettle);
+  # a class's, at its widest cell, its CHOOSER, for a class whose instances register (Widget's, and so
+  # every widget class's: its chooser holds every view a class offers); a member list's under "all",
+  # at its widest cell, its band of TOGGLES on a class's prototype (its band of verbs, buttons a chrome
+  # target wide that hold no text, is narrower). Each band's toggles are the ones its builder's class
+  # says it shows (InspectorWdgt.viewsOfAClass, MemberListWdgt.filterTogglesFor), each as wide as the
+  # toggle's class says a toggle on its label is (LabelledToggleWdgt.widthForLabel: a label's width,
+  # which each backend measures its own way), the band written as a band of toggles is and its width
+  # the width such a band desires, the question the band's own desired size asks of its pieces
+  # (BandWdgt.toggleBandItems, desiredWidthOf): every number asked, nothing built.
+  @_codePathWidth: ->
+    theme = WorldWdgt.theme
+    divider = theme.layoutAdjusterThickness
+    bandOf = (faces) -> BandWdgt.desiredWidthOf BandWdgt.toggleBandItems (LabelledToggleWdgt.widthForLabel face for face in faces)
+    classColumn = bandOf (view[0] for view in InspectorWdgt.viewsOfAClass Widget.prototype)
+    memberColumn = bandOf (toggle[0] for toggle in MemberListWdgt.filterTogglesFor Widget.prototype)
+    chrome = 2 * (theme.frameBorderWidth + theme.frameBodyMargin)
+    2 * (theme.inspectorValueListWidth + divider) + classColumn + divider + memberColumn + chrome
 
   # WHERE A WINDOW OPENED APART LANDS, this tool's own two numbers (_landingBeside): the gap between it
   # and the window it was opened apart from, and how far it cascades from that window's corner when no
@@ -163,7 +195,7 @@ class InspectorBrowserWdgt extends ClippingWdgt
   constructor: (subject, opts = {}) ->
     super()
     @bodyPlace = opts.bodyPlace  if opts.bodyPlace?
-    @__commitExtent InspectorBrowserWdgt.defaultExtent()
+    @__commitExtent InspectorBrowserWdgt.defaultExtent subject
     @color = WorldWdgt.theme.inspectorBodyFill
     @appearance = new RectangularAppearance @
     @_buildAndConnectChildren subject
@@ -178,10 +210,10 @@ class InspectorBrowserWdgt extends ClippingWdgt
 
   # Build via the NoSettle core, settle ONCE at the end (orphan-settledness: `new X()` returns
   # settled): my set, empty, then its viewport around it, a cell of mine (its division box stated
-  # first, by my setting: with my body below, the strip's height, _stateMyStripNoSettle; beside, a box
-  # whose most is unbounded, _stateMyViewportBesideNoSettle), then my first inspector, placed where I
-  # place one, while I am changing my cells (the flag: my set's reconcile, which the placing runs,
-  # reconciles no strip and builds no trail of mine yet), then my structure reconciled
+  # first, by my setting: with my body below, the strip's height, by my subject, _stateMyStripNoSettle;
+  # beside, a box whose most is unbounded, _stateMyViewportBesideNoSettle), then my first inspector,
+  # placed where I place one, while I am changing my cells (the flag: my set's reconcile, which the
+  # placing runs, reconciles no strip and builds no trail of mine yet), then my structure reconciled
   # (_reconcileMyStructureNoSettle): with my body below, an empty body when my first inspector is no
   # body, then my strip shown with my divider before the body while my set holds a column, hidden while
   # it holds none (a browser opened on a member); and either way my trail, built there once, my first
@@ -195,7 +227,7 @@ class InspectorBrowserWdgt extends ClippingWdgt
   _buildAndConnectChildrenNoSettle: (subject) ->
     @row = new InspectorRowWdgt()
     @viewport = new InspectorRowViewportWdgt @row
-    if @bodyPlace is "below" then @_stateMyStripNoSettle() else @_stateMyViewportBesideNoSettle()
+    if @bodyPlace is "below" then @_stateMyStripNoSettle subject else @_stateMyViewportBesideNoSettle()
     @_addNoSettle @viewport, layoutSpec: @viewport.divisionBox('y')
     @_changingMyCells = true
     try
@@ -221,14 +253,21 @@ class InspectorBrowserWdgt extends ClippingWdgt
   # 52) -- is 396 while such a column stands, 350 while none does, and 148 while my set holds no column
   # at all, my strip hidden and no divider standing (_reconcileMyStripNoSettle); given less, my division
   # stack squeezes every cell (its first regime).
-  #   NATURAL, the height I am built with: the bands' 144 and four rows' 168, 312, which the rows'
-  # panel's padding cuts to THREE whole member rows and 38 px of a fourth; in a column with a chooser
-  # (48 more) two whole rows and 32 px of a third.
-  _stateMyStripNoSettle: ->
+  #   NATURAL, the height I am built with, by my `subject`: the bands' 144 and four rows' 168, 312,
+  # which the rows' panel's padding cuts to THREE whole member rows and 38 px of a fourth; in a column
+  # with a chooser (48 more) two whole rows and 32 px of a third. The CODE BROWSER's (`subject` the
+  # packages: _isTheCodeBrowsersRoot), whose lists are where a person reads a class, FIVE whole member
+  # rows: the bands', the rows' panel's padding above and below them and five rows, 362. A drag of my
+  # divider states the height after that, and it stays.
+  _stateMyStripNoSettle: (subject) ->
     theme = WorldWdgt.theme
     bands = theme.inspectorHeaderHeight + theme.toggleBandHeight + theme.footerBandHeight
     least = bands + theme.memberRowsPanelPadding + theme.memberRowHeight
-    natural = bands + 4 * theme.memberRowHeight
+    natural =
+      if InspectorBrowserWdgt._isTheCodeBrowsersRoot subject
+        bands + 2 * theme.memberRowsPanelPadding + 5 * theme.memberRowHeight
+      else
+        bands + 4 * theme.memberRowHeight
     @viewport.setMinAndMaxBoundsAndSpreadability (new Point 0, least), (new Point 0, natural), 0
 
   # MY SET'S VIEWPORT, with my body beside: the rest of my box under my trail, every spare px of mine,
@@ -324,9 +363,17 @@ class InspectorBrowserWdgt extends ClippingWdgt
 
   #: printing
 
-  # my window's title: my first inspector's
+  # MY NAME, my window's title (my header says when it re-titles): my first inspector's, or, for the
+  # code browser (my first step on the packages: _isTheCodeBrowsersRoot), "Code browser — " and the
+  # name of my trail's LAST level, as my trail names it (_trailLevels), "Code browser" alone while my
+  # trail names no level -- before any choice, the packages naming none. Our words lead, as the
+  # inspector's do ("Inspector — " and its subject's name), and the level's name follows as it reads.
   colloquialName: ->
-    @inspectors()[0]?.colloquialName() ? "Inspector"
+    first = @inspectors()[0]
+    return first?.colloquialName() ? "Inspector"  unless InspectorBrowserWdgt._isTheCodeBrowsersRoot first?.inspectedObject
+    levels = @_trailLevels()
+    return "Code browser"  unless levels.length > 0
+    "Code browser — " + levels[levels.length - 1].name
 
   #: choosing
 
@@ -671,34 +718,43 @@ class InspectorBrowserWdgt extends ClippingWdgt
   # every reconcile of it (a choice's, and a person's "Pick up" or "Destroy" of a column's, which reaches
   # only my set) and by the reconcile of my structure (my build's, a choice's, and a child's departure
   # from me). What follows:
-  #   MY NAME: when my first inspector is another than the one my name was last taken from, the window
-  # whose content I am re-derives its title from my name, through its label's NoSettle cores, settling
-  # nothing; while it is the same, that window's title is left as it stands.
-  #   The rest not while I am changing my cells (my build and a choice each run it once, at their end,
-  # in the reconcile of my structure), not once I am destroyed or while I am torn down whole (nothing is
-  # built into a dying browser), and not inside a layout pass (an "Edit layout" slot the pass takes away
-  # tells my set a child left, and a band built there would schedule layout mid-pass). There I change
-  # nothing, as an inspector's split button waits (InspectorWdgt._reconcileSplitGripNoSettle): a skipped
-  # rebuild leaves my band as it stood until my next reconcile outside a pass, naming the levels it was
-  # built for; a press on it derives my levels again (revealTrailLevel), so its index meets a real level
-  # or reveals nothing. A slot leaves my set's columns as they stood, so my strip has nothing to follow.
+  #   Nothing while I am changing my cells (my build and a choice each run it once, at their end, in the
+  # reconcile of my structure), once I am destroyed or while I am torn down whole (nothing is built into
+  # a dying browser), or inside a layout pass (an "Edit layout" slot the pass takes away tells my set a
+  # child left, and a band built there would schedule layout mid-pass). There I change nothing, as an
+  # inspector's split button waits (InspectorWdgt._reconcileSplitGripNoSettle): a skipped rebuild leaves
+  # my band as it stood until my next reconcile outside a pass, naming the levels it was built for; a
+  # press on it derives my levels again (revealTrailLevel), so its index meets a real level or reveals
+  # nothing. A slot leaves my set's columns as they stood, so my strip and my name have nothing to follow.
   #   A LONE CHOICE first (_chooseALoneChoiceNoSettle): my last inspector's view chooses its one row when
   # a list of one needs no choice (a class that names no category: its "all"), as that list opens, and
   # the choice, a choice of mine like any other, reconciles everything below for the sequence it leaves,
   # so nothing more is done here. Else:
   #   MY STRIP AND ITS DIVIDER, with my body below: shown while my set holds a column, hidden while it
-  # holds none (_reconcileMyStripNoSettle); MY TRAIL (_reconcileMyTrailNoSettle); and each step's CHOICE
-  # TOGGLES, lit exactly while the step after it shows their choice (_reflectWhatFollowsEachStep).
+  # holds none (_reconcileMyStripNoSettle); MY TRAIL (_reconcileMyTrailNoSettle); each step's CHOICE
+  # TOGGLES, lit exactly while the step after it shows their choice (_reflectWhatFollowsEachStep); and,
+  # last, MY NAME, read off the sequence they followed: my window re-titled when my name is another than
+  # the one it was last given (_retitleMyWindowWhenMyNameChangedNoSettle).
   _noteMySequenceMayHaveChangedNoSettle: ->
-    first = @inspectors()[0]
-    unless first is @_inspectorNamingMe
-      @_inspectorNamingMe = first
-      @parent.noteContentsNameMayHaveChanged()  if @parent?.isMyContents?(@) and @parent.noteContentsNameMayHaveChanged?
     return if @_changingMyCells or @destroyed or @_beingFullDestroyed or world?._recalculatingLayouts
     return if @_chooseALoneChoiceNoSettle()
     @_reconcileMyStripNoSettle()
     @_reconcileMyTrailNoSettle()
     @_reflectWhatFollowsEachStep()
+    @_retitleMyWindowWhenMyNameChangedNoSettle()
+    return
+
+  # MY WINDOW RE-TITLED WHEN MY NAME IS ANOTHER than the one it was last given (_nameGiven): my name
+  # read (colloquialName) and kept, and the window whose content I am re-derives its title from it
+  # (FrameWdgt.noteContentsNameMayHaveChanged), through its label's NoSettle cores, settling nothing.
+  # With my name the same, that window's title is left as it stands, so a title something else gave it
+  # stands until my name changes. Asked by my sequence's note and by a step's rename
+  # (noteAStepsNameChangedNoSettle). A core, inside the settle of what told them.
+  _retitleMyWindowWhenMyNameChangedNoSettle: ->
+    name = @colloquialName()
+    return if name is @_nameGiven
+    @_nameGiven = name
+    @parent.noteContentsNameMayHaveChanged()  if @parent?.isMyContents?(@) and @parent.noteContentsNameMayHaveChanged?
     return
 
   # A LIST OF ONE NEEDS NO CHOICE (decision D13): when my LAST inspector -- the step nothing follows --
@@ -756,16 +812,17 @@ class InspectorBrowserWdgt extends ClippingWdgt
   # A STEP OF MINE, `inspector`, NAMES ITS SUBJECT ANEW, my sequence the same: its subject followed a
   # rename (InspectorWdgt._codeChangedNoSettle: a category another list renamed), which no reconcile of
   # mine hears -- the steps are the same. So my trail is reconciled (_reconcileMyTrailNoSettle, which
-  # builds nothing while it names my levels as they stand), and, the step my first, the window whose
-  # content I am re-derives its title from my name, as when my first step is another. Not once I am
-  # destroyed or while I am torn down whole, not while I am changing my cells, and not inside a layout
-  # pass, as my sequence's note (_noteMySequenceMayHaveChangedNoSettle). A core, inside the settle of what
-  # told the step.
+  # builds nothing while it names my levels as they stand), and my window re-titled when my name is
+  # another (_retitleMyWindowWhenMyNameChangedNoSettle): my first step renamed, or, in the code browser,
+  # the step my trail's last level names. An inspector that is no step of my sequence (inspectors: one a
+  # person attached into a column) names nothing of mine. Not once I am destroyed or while I am torn down
+  # whole, not while I am changing my cells, and not inside a layout pass, as my sequence's note
+  # (_noteMySequenceMayHaveChangedNoSettle). A core, inside the settle of what told the step.
   noteAStepsNameChangedNoSettle: (inspector) ->
     return if @destroyed or @_beingFullDestroyed or @_changingMyCells or world?._recalculatingLayouts
-    if inspector is @inspectors()[0] and @parent?.isMyContents?(@) and @parent.noteContentsNameMayHaveChanged?
-      @parent.noteContentsNameMayHaveChanged()
+    return unless inspector in @inspectors()
     @_reconcileMyTrailNoSettle()
+    @_retitleMyWindowWhenMyNameChangedNoSettle()
     return
 
   #: trail
@@ -840,16 +897,24 @@ class InspectorBrowserWdgt extends ClippingWdgt
       items.push new SimpleButtonWdgt target: @, action: "revealTrailLevel", arg1: k, face: level.name
     items.concat [BandWdgt.SPRING, theme.footerInset]
 
+  # IS `subject` THE CODE BROWSER'S ROOT -- THE PACKAGES: a value of the tool
+  # (InspectorWdgt.isAValueOfTheTool) that answers namesThePackages (PackagesRef; never PackagesRef's own
+  # prototype, a class)? The root every path of the code browser starts from, which nobody chose. The ONE
+  # statement of what makes a browser THE CODE BROWSER -- a browser whose first step is on the packages
+  # (MenusHelper.openCodeBrowser builds one; a browser on a package, a class or a member opened apart is
+  # none) -- asked of the subject a browser is built on, for its width (defaultExtent) and its strip's
+  # height (_stateMyStripNoSettle), and of my first step's subject, for my name (colloquialName) and for
+  # my trail's steps (_trailSteps).
+  @_isTheCodeBrowsersRoot: (subject) ->
+    InspectorWdgt.isAValueOfTheTool(subject) and subject.namesThePackages?() is true
+
   # MY TRAIL'S STEPS: the steps of my sequence (inspectors) that name a level, in order -- every one but
-  # a first step on THE PACKAGES (its subject a value of the tool, InspectorWdgt.isAValueOfTheTool, that
-  # answers namesThePackages: PackagesRef; never PackagesRef's own prototype, a class), the root every
-  # path of the code browser starts from, which nobody chose and so names no level. An empty body is no
-  # step. Read by my levels (_trailLevels) and by what a level's button opens apart
+  # a first step on THE PACKAGES (_isTheCodeBrowsersRoot), which nobody chose and so names no level. An
+  # empty body is no step. Read by my levels (_trailLevels) and by what a level's button opens apart
   # (toOpenInANewInspectorBy), so a level's index names one step for both.
   _trailSteps: ->
     sequence = @inspectors()
-    first = sequence[0]?.inspectedObject
-    if InspectorWdgt.isAValueOfTheTool(first) and first.namesThePackages?() is true then sequence[1..] else sequence
+    if InspectorBrowserWdgt._isTheCodeBrowsersRoot sequence[0]?.inspectedObject then sequence[1..] else sequence
 
   # MY TRAIL'S LEVELS, derived from my sequence each time they are asked, never stored: one per step of
   # my trail (_trailSteps), in order, each its NAME (_nameOfLevel) and the COLUMN a press on it brings

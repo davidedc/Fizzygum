@@ -682,7 +682,12 @@ mark after `add` + `setExtent` adds nothing.
   [convention] A row's label is its plain wording — no trailing arrow, no tick prefix. A row that opens
   a submenu passes `opensSubmenu: true` (what an action does cannot be read off its name, so its
   builder states it); the row then draws its chevron, and `fg menusweep` checks the statement against
-  the act (`SUBMENU_FLAG_MISMATCH`). A row that ticks passes a `reflection:` (next bullet) — the ONE
+  the act (`SUBMENU_FLAG_MISMATCH`). It also passes `closesUnpinnedPopUps: false`, so its menu stays
+  open under the submenu, and its action builds that submenu with the ROW as its opener — the row
+  arrives as the action's slot 1 (`attach: (menuItem) -> … new MenuWdgt menuItem, target: @, …`),
+  never `@` or `world` — because a submenu stands BESIDE the row that opened it, its first row level
+  with that row (`MenuWdgt.popUpAtHand` reads the opener: `_rowOpeningMe`), and opens at the pointer
+  only when its opener is no such row. A row that ticks passes a `reflection:` (next bullet) — the ONE
   door to a tick, since a tick always shows somebody's state. Both travel `addMenuItem` opts →
   `CommandSpec` → own fields of `MenuItemWdgt`, so a duplicated, lifted-out or saved row keeps them; a
   menu holding any ticking row reserves the leading tick column in every row, so its labels align.

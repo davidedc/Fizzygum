@@ -705,7 +705,7 @@ class DemoMenus
       menu.addMenuItem "Serialise widget to memory", targetWidget, "serialiseToMemory"
       menu.addMenuItem "Deserialize from memory and attach to world", targetWidget, "deserialiseFromMemoryAndAttachToWorld"
       menu.addMenuItem "Deserialize from memory and attach to hand", targetWidget, "deserialiseFromMemoryAndAttachToHand"
-    menu.addMenuItem "Attach with horizontal layout", targetWidget, "attachWithHorizLayout", opensSubmenu: true
+    menu.addMenuItem "Attach with horizontal layout", targetWidget, "attachWithHorizLayout", closesUnpinnedPopUps: false, opensSubmenu: true
     if WidgetTestSupport?
       menu.addMenuItem "Make spacers transparent", targetWidget, "makeSpacersTransparent"
       menu.addMenuItem "Make spacers opaque", targetWidget, "makeSpacersOpaque"

@@ -359,6 +359,12 @@ class TextWdgt extends StringWdgt
   # un-soft-wrapped text — the widest hard-newline-separated line × the line
   # count (width = maxLineWidth, height = lines × linePitch). softWrap is turned
   # OFF so the text never re-wraps to the container; the box just hugs the text.
+  # A parent may BOUND the hug (widthMyHuggingTextWrapsAt, asked through ?(): a pop-up's message
+  # title, FrameBarWdgt): where the natural text would make my box wider than that bound, the box is
+  # the bound instead, softWrap ON, and the height the line count of my text wrapped at the bound
+  # less my inset -- the width every later break of my text wraps at (breakTextIntoLines reads my
+  # width), so the reflow below and each repaint break the very lines measured here. A text within
+  # the bound, and every text whose parent states none, hugs exactly as above.
   # See StringWdgt::sizeToTextAndDisableFitting for the full rationale — only the HUG is overridden here:
   # StringWdgt's core (_sizeToTextAndDisableFittingNoSettle: this hug, then the managing parent told
   # through the phase-valve) and its public settle-wrap dispatch straight to it, so a menu item's or a
@@ -369,22 +375,29 @@ class TextWdgt extends StringWdgt
     # remember the box-hug, as StringWdgt's core does: a later setFontSize / setText re-hugs the text
     # instead of fitting the new size into the box sized for the old one
     @autoSizeBoxToText = true
-    # my soft wrap and fitting, which my menu's rows tick on, are announced where they change (as every writer
-    # of them does)
-    tickedStateChanges = @softWrap or @fittingSpecWhenBoundsTooLarge isnt FittingSpecTextInLargerBounds.FLOAT or @fittingSpecWhenBoundsTooSmall isnt FittingSpecTextInSmallerBounds.SCALEDOWN
+    softWrapBefore = @softWrap
+    fittingChanges = @fittingSpecWhenBoundsTooLarge isnt FittingSpecTextInLargerBounds.FLOAT or @fittingSpecWhenBoundsTooSmall isnt FittingSpecTextInSmallerBounds.SCALEDOWN
     @softWrap = false
     @fittingSpecWhenBoundsTooLarge = FittingSpecTextInLargerBounds.FLOAT
     @fittingSpecWhenBoundsTooSmall = FittingSpecTextInSmallerBounds.SCALEDOWN
-    world.dataflow?.markNonValueChange @ if tickedStateChanges
     # softWrap == false → breakTextIntoLines uses an unbounded width, so lines
     # split only on hard "\n" and maxLineWidth is the natural text width.
-    [lines, lineSlots, naturalWidth, naturalHeight] =
-      @breakTextIntoLines (@transformTextOneToOne @text), @originallySetFontSize
-    widthOfText = Math.max naturalWidth, 1
-    heightOfText = Math.max naturalHeight, (@linePitch @originallySetFontSize)
-    # the box is the text plus my item inset at each side (none when I wear no item shape)
+    text = @transformTextOneToOne @text
+    [lines, lineSlots, naturalWidth, heightOfLines] = @breakTextIntoLines text, @originallySetFontSize
+    # the box is the text plus my item inset at each side (none when I wear no item shape) -- or my
+    # parent's bound, my text wrapped at it less that inset, when the text would make me wider
     inset = @_textInset()
-    @__commitExtent new Point widthOfText + 2 * inset.x, heightOfText + 2 * inset.y
+    widthOfBox = (Math.max naturalWidth, 1) + 2 * inset.x
+    bound = @parent?.widthMyHuggingTextWrapsAt?()
+    if bound? and widthOfBox > bound
+      @softWrap = true
+      widthOfBox = bound
+      heightOfLines = (@getTextWrappingData @originallySetFontSize, bound - 2 * inset.x, text, @getParagraphs text)[3]
+    # my soft wrap and fitting, which my menu's rows tick on, are announced where they change (as every writer
+    # of them does)
+    world.dataflow?.markNonValueChange @ if fittingChanges or @softWrap isnt softWrapBefore
+    heightOfText = Math.max heightOfLines, (@linePitch @originallySetFontSize)
+    @__commitExtent new Point widthOfBox, heightOfText + 2 * inset.y
     @reflowText()
 
   #: layout

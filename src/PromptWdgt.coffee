@@ -146,6 +146,23 @@ class PromptWdgt extends FrameWdgt
     # menuEntryPreferredWidth); run it explicitly.
     @tempPromptEntryField.calculateAndUpdateExtent()
 
+  # MY FIELD'S EDITING AS I OPEN: the one step both doors take as I open, Widget.prompt and
+  # SaveShortcutPromptWdgt's constructor, and only then. My entry field's editing begins
+  # (StringWdgt.edit), its caret at the end of what the field holds. A prompt a person OPENS -- a verb,
+  # a menu row, a click on a text that does not show whole -- opens with its default SELECTED, all the
+  # field shows, what Cmd+A does there (CaretWdgt.selectAll), so what they type replaces it. A prompt
+  # that takes over typing in progress (`continuesTyping`: a text's hand-off of a run that stopped
+  # fitting, StringWdgt.handOffToPopoutEditorIfOverflowing) selects nothing: what was typed is never
+  # under a selection the next key replaces, and that key adds to it. A later click into the field
+  # places its caret, and my slider's re-edit (NumberPromptWdgt._takeSliderValueNoSettle) selects
+  # nothing. A field whose text does not fit hands its editing to a prompt of its own
+  # (StringWdgt.editPopout), which opens through the same door; no caret stands in my field then, and
+  # nothing of mine is selected.
+  editMyFieldAsIOpen: (opts = {}) ->
+    field = @tempPromptEntryField.text
+    field.edit()
+    world.caret.selectAll()  if world.caret?.target is field and not opts.continuesTyping
+
   # The everyday buttons: a divider, then one row holding [Close] (dismisses this prompt) and
   # [OK], the primary action (delivers the composed value to the caller's callback, via
   # deliverValue below). Both are ordinary buttons, dispatched through ButtonWdgt's four slots

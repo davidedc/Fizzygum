@@ -89,10 +89,11 @@ class PackageRef
   # WHY NO NEW CLASS CAN BE NAMED `name`, a name a person gave, in words placed for a bubble, or
   # undefined where one can: no class's name (SourceEditsRegistry.isAClassName: a capital letter, then
   # letters and digits -- which every reserved word fails, each opening lower-case), or a name taken
-  # (SourceEditsRegistry.nameIsTaken: a class or anything else the page holds under it, a class of the
-  # build's partition -- one a part this build ships can provide, one of a part it does not ship, whose
-  # name core's existence guards test (`if Automator?`) --, a text the source vault holds). The two
-  # rules the meta-system's make asks too (Class._whatAClassMadeHereIs), asked before it is, so its
+  # (SourceEditsRegistry.nameIsTaken), said as what takes it: a CLASS (isTakenByAClass: a class the
+  # page has, a class of the build's partition -- one a part this build ships can provide, one of a
+  # part it does not ship, whose name core's existence guards test (`if Automator?`) --, a text the
+  # source vault holds), or any other name the page holds under it (a browser's global, `Audio`). The
+  # two rules the meta-system's make asks too (Class._whatAClassMadeHereIs), asked before it is, so its
   # refusal and mine cannot disagree, the name quoted, as a message that starts with a member's name
   # quotes it (MemberListWdgt._refusesAsAnAnsweredName says why: a pop-up capitalises its first
   # character). The one statement of the rule a new class's name meets, which my step and the name it
@@ -100,8 +101,10 @@ class PackageRef
   @_whyANewClassCannotBeNamed: (name) ->
     if !SourceEditsRegistry.isAClassName name
       '"' + name + '" is no class\nname: a class\'s name\nopens with a capital\nletter, then letters\nand digits'
+    else if SourceEditsRegistry.isTakenByAClass name
+      '"' + name + '" is a\nclass already'
     else if SourceEditsRegistry.nameIsTaken name
-      '"' + name + '" is a class\nor a name of the\npage already'
+      '"' + name + '" is a name\nof the page already'
 
   # A NAME A NEW CLASS CAN TAKE, the one an Add offers (ObjectListWdgt.addClassPopout): the first of
   # NewClass1, NewClass2, … that no rule refuses (_whyANewClassCannotBeNamed), so a second Add offers

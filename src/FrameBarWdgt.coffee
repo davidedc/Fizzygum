@@ -48,6 +48,10 @@ class FrameBarWdgt extends Widget
   # every test whose frames carry a roster piece this order does not name: a piece renamed, or added
   @PIECE_DROP_ORDER: ["edit", "collapse", "close"]
 
+  # the room a wrapped MESSAGE leaves at each side of its screen (widthMyHuggingTextWrapsAt): such a
+  # pop-up never stands edge to edge, its shadow cut by the desktop's border
+  @messageScreenMargin: 16
+
   frame: undefined
   titlebarBackground: undefined
   label: undefined
@@ -246,6 +250,21 @@ class FrameBarWdgt extends Widget
     title.alignCenter()
     @_addNoSettle title
     title
+
+  # THE WIDTH PAST WHICH MY TITLE WRAPS, asked by my title piece each time it hugs its text (TextWdgt's
+  # hug, through ?(): no other parent of a hugging text answers it). A pop-up's MESSAGE -- an inform's
+  # words, a refusal -- is what the pop-up says, and it stands whole on its screen, a phone's included:
+  # its title may take the room my band gives it (_layOutTitleBox) in a pop-up as wide as the desktop
+  # less a margin at each side (messageScreenMargin: a wrapped message never stands edge to edge, its
+  # shadow cut), the pop-up's chrome across taken off too -- its border, the band's inset past it and the
+  # title's inset into the band, at both ends -- and past that its lines wrap. My band spans exactly
+  # what my frame's rows span (FrameWdgt._transientBarSpec), so a title within that room never widens
+  # the pop-up past the desktop. A message that fits stays one line, its hug unchanged; every other
+  # title -- a name, a value, a window's -- hugs its text whatever its length: undefined.
+  widthMyHuggingTextWrapsAt: ->
+    spec = @frame._barSpec()
+    return undefined unless spec.titleStyle is "menuHeader" and @frame._titleKind() is "message"
+    world.width() - 2 * (FrameBarWdgt.messageScreenMargin + @_bandSideInset(spec) + spec.titleInset)
 
   # Build the button pieces the frame's CURRENT bar spec names, and retire the
   # ones it drops -- the edit button's build/retire idiom, generalized to the
@@ -760,7 +779,7 @@ class FrameBarWdgt extends Widget
   # to place.
   _layOutTitleBox: (spec) ->
     return unless @titlebarBackground? and @label?
-    sideInset = spec.padding + spec.bandInset
+    sideInset = @_bandSideInset spec
     bandHeight = spec.thickness - spec.padding
     @titlebarBackground._applyBounds (@position().add new Point sideInset, spec.padding),
       (new Point (@width() - 2 * sideInset), bandHeight)
@@ -769,6 +788,12 @@ class FrameBarWdgt extends Widget
     # the title, so round the centring offset to commit an integer @bounds.
     titleTopInBand = Math.round (bandHeight - spec.ruleWidth - @label.height()) / 2
     @label._applyMoveTo @titlebarBackground.position().add new Point spec.titleInset, titleTopInBand
+
+  # How far in from each of my ends a pop-up header's band stands: the spec's padding (the frame's
+  # border) and the band inset past it. The ONE statement of it, for the arrange that lays the band
+  # (above) and the room it leaves a message title (widthMyHuggingTextWrapsAt).
+  _bandSideInset: (spec) ->
+    spec.padding + spec.bandInset
 
   # MY STRIP'S OWN GESTURES. The pieces escalate their clicks to me (they are shaped where they
   # are drawn; I am not a hit target), so this one handler covers the whole strip — and so it must

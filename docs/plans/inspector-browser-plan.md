@@ -145,7 +145,8 @@ words win):
 | L32 | The production page's desktop gains a Code browser row, as §5.12 intended (2026-11-29; UR2) |
 | L33 | Every submenu opens beside its row, not at the pointer over its parent (general behaviour, 2026-11-29; UR3) |
 | L34 | A text prompt opens with its default selected, so typing replaces it (general behaviour, 2026-11-29; UR3) |
-| L21 | The category name "colour roles" is KEPT as written (the house's prose spells "colour"); the comment rubric's marker line is pushed (2026-11-28) |
+| L35 | The category name "colour roles" is KEPT as written (the house's prose spells "colour"); the comment rubric's marker line is pushed (2026-11-28) |
+| L36 | Finding by name (D7, U10's choice): build B, the "Find…" prompt — a button at the end of a browser's where-you-are band, a prompt for a name, the browser walking to the class or the member; names matched by PREFIX, case-insensitive, a menu where several match; and Enter presses OK in every ONE-LINE prompt. The filter line (A) is not built (2026-11-29; U12) |
 
 **OPEN: ask the owner at the start. On "use the defaults", run on the default of each row.** D1 and D2 decide the
 arc's size; the rest are a pass of yes or no.
@@ -595,6 +596,9 @@ scrolled out and the last two stand whole, the body 7 lines. On a phone held upr
 body has 14 lines; held sideways this shape gives the body no room (known, and chosen: the owner ruled "always
 below" after seeing it).
 
+As built in UR2 the code browser's title bar reads "Code browser — showNextTo" there (the trail's last level, L28), and
+its window opens as wide as its four columns, within the desktop (L27; §5.13).
+
 ### 5.3 The set that scrolls (U1)
 
 **The measure.** A column's width is a FIELD: its NATURAL width (what its cells desire: its header's, its
@@ -806,7 +810,9 @@ chevron's INK (`ChevronRightIconAppearance.inkSpanX` gives the ink's span; `comp
   rebuilt only when its faces would change; a press reveals level k's column (the one it was chosen in, k − 1; level
   0 its own) and that column's chosen row. A trail longer than its browser squeezes its buttons (filed).
 - A level's button offers "Open in a new inspector" as every such thing does (§5.8).
-- The window's title stays the first inspector's ("Inspector — Packages", "Inspector — rectangle").
+- The window's title stays the first inspector's ("Inspector — rectangle"); the code browser's, by the owner's
+  ruling L28 (UR2), names where a person stands in it: "Code browser" before any choice, then "Code browser — " and the
+  trail's last level (§5.13).
 
 ### 5.6 The header and the class button (U2)
 
@@ -951,6 +957,38 @@ open and their refusals (`addPropertyPopout` and its twins) stay as they are.
     mode's switch: `WorldWdgt.toggleDevMode` tells every widget that answers `_devModeChangedNoSettle`, in ONE settle, as
     `noteCodeChanged` tells every widget; a write of the flag itself (boot's, a world snapshot's, a test's) tells no
     one. A change to the child that no seat sees (moved, closed or wrapped by another gesture) shows at the next seat.
+    The switch tells the widgets standing as it begins (`Array.from Widget.instances`, the destroyed passed over), never
+    the live set an answer changes.
+- **As built in UR1** (the owner's rulings L23 and L26):
+  - **ONE statement per list of why a verb does not apply.** Every list view answers `whyVerbDoesNotApply(verb)` for
+    every verb it offers — words placed for a tooltip and a bubble, undefined EXACTLY while the verb applies — and its
+    `verbApplies` is DERIVED (`offered and no reason`), so a button's state, its tooltip and its bubble cannot disagree.
+    The band asks only the reason (`ListVerbsBandWdgt.reflectVerbs`). The reasons, each what blocks the verb and then
+    the rule: a member list's (`MemberListWdgt`; `MemberRef.whyItCannotBe`: `constructor`, an inherited member, naming
+    the class whose prototype holds it), a Children list's (`ObjectListWdgt._whyAChildVerbDoesNotApply`, naming the
+    child by its row's label: no menu of its own, the only one of its kind, no place beside it, a window's part), a
+    categories list's (`CategoryRef.whyItCannotBeRenamed`, `whyItCannotBeRemoved`: "all", a category
+    holding methods, counted by `Class.methodsFiledUnder`; "a category gone" guards only the steps themselves — a row
+    standing for a category that is gone counts as no choice, so its band says "nothing is chosen"), a list of classes' (`_whyAClassVerbDoesNotApply`: no
+    package for a subclass; `PackageRef.whyClassCannotBeRemoved`), and one "nothing is chosen" sentence shared by them
+    all (`ListVerbsBandWdgt.nothingChosenWords`). `CategoryRef.canBeRenamed`/`canBeRemoved`, the member list's
+    `_selectedMemberCanBeRenamedOrRemoved` and its three "select a property first" informs are gone (an action called
+    while its verb does not apply is silent; the BUTTON says why); `MemberRef.canBeRenamedOrRemoved` is the private
+    `_canBeRenamedOrRemoved`, derived from `whyItCannotBe`, for `ClassMemberRef`'s move to a category.
+  - **A press on a greyed button says why** (L23, reversing U8's silent press): `SimpleButtonWdgt` takes a
+    `whyDisabledQuery` option, the NAME of its target's method that answers why it is disabled; a press while disabled
+    runs no action, dismisses no pop-up, escalates nothing, and asks that question afresh, saying the answer with
+    `world.inform` (`_answerMyDisabledPress`), for the mouse and the finger alike. A press finding NO reason — the band
+    stale, what the verb acts on changed at no seat its view knows of (an instance destroyed) — has the button's holder
+    reflect (`reflectVerbs`, through `?()`), so the button wakes and the next press acts. A click that continues a
+    double or a triple says nothing. Every verbs band's buttons name `whyVerbDoesNotApply`; the member editor's Save
+    names `MemberEditorWdgt.whySaveDoesNotApply` ("nothing is edited:\nedit the text to\nsave it"; `constructor`'s,
+    MemberRef's words). The menu sweep dispatches actions directly, and is unchanged by it.
+  - **The tooltip** (L26): a greyed verb's tooltip is "<words>\n\n<reason>", the reason a SECOND PARAGRAPH;
+    `ToolTipWdgt` centres a one-paragraph text as before and sets a text of several paragraphs LEFT, each a block of
+    its own half a line box (rounded) below the one before, and keeps a tip within the screen span of its raiser's
+    parent where that parent asks it (`keepsMyPiecesToolTipsAcrossMe`: a verbs band), so a verb's tip stands over its
+    list's column (moved left to the band's right edge, never left of its left edge).
 
 ### 5.8 "Open in a new inspector" (U4)
 
@@ -1350,6 +1388,10 @@ there" ask one question of every value).
   third site where core reaches `meta-tools`, under the same two awaits and the same guard law as the other two
   (the part, then the reflective layer; the class named inside the `whenAllLoaded` callback:
   `buildSystem/check-part-edges.js` reads line by line). No desktop icon (decision D6).
+- **As built in UR2** (the owner's ruling L32): the DESKTOP menu has a "Code browser" row of its own, right after
+  "Inspect", in developer mode and only where the inspector's part ships (`world.parts.isAvailable "meta-tools"`: a
+  `lean` build shows none), running the Dev tools row's own action (`menusHelper`, `openCodeBrowser`), so a production
+  desktop, which ships no demos part to reach Dev tools through, reaches the code browser.
 - **The door on a member** (`spawnInspector subject, member: name`, the paint tools' "Edit code", a trail level
   that names a member opened separately): `InspectorBrowserWdgt.chooseMember name`. Where the first inspector's
   view lists members, as today. Where it lists a class's CATEGORIES, the member's own category is chosen first
@@ -1362,6 +1404,26 @@ lines of code (the round-4 prototype's 808 was the least height for five rows a 
 the owner ruled, ten lines need only 765) — **clamped to the desktop's extent** when the desktop is smaller. The window
 opens where it does today (at the hand, less 50 and 100 px) and `WorldWdgt.openFrameWith` keeps it within the
 world. On a 1366 × 768 screen the window is 768 tall: ten lines.
+
+- **As built in UR2** (the owner's rulings L27, L28, L29): the extent is asked BY SUBJECT
+  (`InspectorBrowserWdgt.defaultExtent subject`), and THE CODE BROWSER — a browser whose first step is on the packages,
+  one named predicate, `_isTheCodeBrowsersRoot` (what `_trailSteps` asks too) — differs from every other browser in
+  three things:
+  - **Its width** is what its four columns need (`_codePathWidth`): two lists of values at `inspectorValueListWidth`,
+    a widget class's column at its chooser band's desired width, a member list under "all" at its toggles band's, three
+    column dividers and the window's border across; 1139 on the SWCanvas harness, clamped to the desktop as before.
+    Nothing is built to measure it: each band's toggles are the ones their builder's class says it shows
+    (`InspectorWdgt.viewsOfAClass`, `MemberListWdgt.filterTogglesFor`, read by the builders too), each toggle as wide
+    as its class says a toggle on that label is (`LabelledToggleWdgt.widthForLabel`, over the one text measure
+    `StringWdgt.widthOfTextIn`), the band's items written by the one statement (`BandWdgt.toggleBandItems`) and summed
+    by the one statement a band's own desired size asks (`BandWdgt.desiredWidthOf`). Every other browser stays 1000.
+  - **Its title** names where a person stands: "Code browser" while the trail names no level, then "Code browser — "
+    and the trail's LAST level ("Code browser — add"); the window re-titles whenever the browser's name differs from
+    the one it last gave (`_retitleMyWindowWhenMyNameChangedNoSettle`, the last step of the sequence's note and of a
+    step's rename, comparing NAMES: `_nameGiven`).
+  - **Its strip** stands 362 tall as built: the bands, the rows panel's padding above and below, FIVE whole member rows
+    (L13's 312 stays for every other browser); a dragged height still sticks. The default height stays 808, so its body
+    shows fewer lines under the taller strip (293 px in a window 808 tall).
 
 ### 5.14 The verbs of categories and of classes (U8, U9)
 
@@ -1404,6 +1466,24 @@ world. On a 1366 × 768 screen the window is 768 tall: ten lines.
     (`Class.forgetMadeAtRunTime`), and tells once; no confirm;
   - **duplicate and rename are ABSENT**: neither can be honoured yet (§4.4), and each is filed with what it needs (§11).
   - A class the build ships offers add only (remove is disabled there, with its reason as the button's tooltip).
+- **As built in UR1** (the owner's rulings L23, L24, L25):
+  - Every disabled verb of both lists says its reason in its tooltip's second paragraph and in a bubble at a press
+    (§5.7, "As built in UR1"); a categories list's Remove of a category holding methods names how many
+    ('"accessing" holds 1 method:\nonly an empty category\ncan be removed').
+  - **A class made here lists no constructor row for the constructor the page generates** (L24): its prototype's own
+    enumerable `constructor`, which no person wrote and no step lets a person edit, is no listed method
+    (`Class.isAListedMethod`, `_myConstructorIsGenerated`: made here, `SourceVault.isMadeHere`, and its record holding
+    no constructor source), and a member list shows a `constructor` row only where the prototype link holding it lists
+    it (`MemberListWdgt._showsTheConstructorOf`), so the class and its instances show none, while every class the build
+    ships, and a test's own `new Class`, keep theirs; a constructor whose source the record holds would show.
+  - **The refusal says what takes the name** (L25): '"RectangleWdgt" is a\nclass already' where a CLASS takes it
+    (`SourceEditsRegistry.isTakenByAClass`: a class the page has, a class of the build's partition, shipped or not, a
+    name the vault holds a text under), '"Audio" is a name\nof the page already' for any other name `window` answers;
+    `nameIsTaken` is `name of window or isTakenByAClass`. The make's own thrown words and a load's vetting words are
+    unchanged. And a refusal's bubble — every MESSAGE pop-up (`titleKind: "message"`) — wears the rows' type, its words
+    the pop-up's main text, no longer the header's small faint title (`FrameWdgt._popUpTitleType`); a message whose
+    longest line would run past the desktop wraps at the desktop's width less the pop-up's chrome
+    (`FrameBarWdgt.widthMyHuggingTextWrapsAt`), so it stands whole on any screen.
 
 ---
 
@@ -1426,11 +1506,12 @@ rig and doc it touches before any edit (§7 is the starting list).
 | U7 | The code browser: packages, classes, categories, a class's comment, comments above code, its door | U2, U3, U5, U6 | 2–3 | ✓ 2026-11-28 |
 | U8 | The verbs of categories; a method moved to a category | U7 | 1.5 | ✓ 2026-11-29 |
 | U9 | The verbs of classes: add, and remove of a class made at run time (D2) | U7 | 2–3 | ✓ 2026-11-29 |
-| UR1 | The owner's rulings on the class verbs: the smoke and lifetime rules, a greyed press says why, the generated constructor hidden, the refusal's words, the tooltip (L21–L26) | U9 | 1–1.5 | |
-| UR2 | The owner's rulings on the code browser: its width, its title, its lists' height, the categories-list check, the desktop door (L27–L32) | UR1 | 1–1.5 | |
-| UR3 | The owner's general rulings: submenus beside their row, prompts with their default selected (L33, L34) | UR2 | 1–2 | |
-| U10 | Finding by name: candidates on a review page, parked for the owner (D7) | U7 | 0.5 | |
-| U11 | Close: docs, BACKLOG, the churn set, the review page | all CLOSED or PARKED | 0.5 | |
+| UR1 | The owner's rulings on the class verbs: the smoke and lifetime rules, a greyed press says why, the generated constructor hidden, the refusal's words, the tooltip (L21–L26) | U9 | 1–1.5 | ✓ 2026-11-29 (one landing) |
+| UR2 | The owner's rulings on the code browser: its width, its title, its lists' height, the categories-list check, the desktop door (L27–L32) | UR1 | 1–1.5 | ✓ 2026-11-29 (one landing) |
+| UR3 | The owner's general rulings: submenus beside their row, prompts with their default selected (L33, L34) | UR2 | 1–2 | ✓ 2026-11-29 (one landing) |
+| U10 | Finding by name: candidates on a review page, parked for the owner (D7) | U7 | 0.5 | PARKED 2026-11-29 (by design) |
+| U11 | Close: docs, BACKLOG, the churn set, the review page | all CLOSED or PARKED | 0.5 | ✓ 2026-11-29 (with UR1–UR3) |
+| U12 | Finding by name: the "Find…" prompt, prefix matching, Enter on one-line prompts (L36) | U10 PARKED → ruled | 1–1.5 | |
 
 U5 and U6 touch no file the shell units touch (`src/meta/`, `src/serialization/`, `buildSystem/`, comment lines),
 so their RESEARCH may run beside U1 to U4's; their edits take their turn like any unit's.
@@ -2253,7 +2334,8 @@ class under another text or package, a package the build lacks, a superclass tha
 THIRD trip — after the parts and the reflective layer, before the teardown, all or none — and the load re-enters; a
 refusal after it forgets what it made (P5); a page loading a world that does not define its made classes forgets them,
 its confirm says so (P1); a define counts as applied when its class stands as made. Remove (`PackageRef.removeClass`)
-is refused, its reason a greyed button's tooltip (`whyVerbDoesNotApply`, "<words>\n<reason>"), while the build ships
+is refused, its reason a greyed button's tooltip (`whyVerbDoesNotApply`, "<words>\n<reason>"; as built in UR1,
+"<words>\n\n<reason>", said in a bubble at a press too: §5.7), while the build ships
 the class, while it has an instance (a widget class's `instances`; a root class's by a world save at the press),
 a subclass, or while another class's code names it as an identifier or a whole string (`Class.codeNames`, the lexer's
 tokens); otherwise every tool standing on it is destroyed first, bin and shelf included
@@ -2300,12 +2382,53 @@ L34: a text prompt opens with its default text selected, so typing replaces it. 
 every test that pictures a submenu or types into a prompt, and the macro verbs that answer a prompt (`replacing:`) are
 re-read against the new default. The recapture is the predicted set, the difference page looked at first.
 
+**Status (UR1, UR2, UR3): LANDED 2026-11-29, as ONE landing with U11 (the owner asked for fewer full checks).** As
+built, by the loop's rulings Q1–Q17 (`Fizzygum-tests/.scratch/inspector-browser-loop/ur/PREP.md`) on the research's
+defaults: every list states its verbs' state ONCE (`whyVerbDoesNotApply`; `verbApplies` derived), a greyed band
+button's press says its reason in a bubble and runs nothing (`SimpleButtonWdgt`'s `whyDisabledQuery`; a stale band
+reflects instead), the member editor's greyed Save too, and a greyed button's tooltip carries the reason as a second
+paragraph within its column; a made class lists no generated constructor; "is a class already"; a message's sentence in
+the rows' type, wrapping past its screen less a margin. The code browser opens as wide as its columns (measured from the
+classes that build them, one label list per class), titled "Code browser — <last level>", five member rows tall, with
+a desktop row in developer mode; submenus beside their row (flipped without room; the chooser rows keep their menu
+open, and a chooser never offers a transient pop-up — a regression the first build had); a prompt opens selected, a
+hand-off mid-typing does not. The production smoke loads a class-defining file and a fourth restored-inspector page;
+the object-lifetime inventory catches a made class outliving its test. **Reviews**: Review A bent no shape for a
+number; its items fixed (a stale band, one width statement, a lazy measure, the Save's reason); Review B found the lone
+"all" not reflecting its band (fixed) and the desktop row unpressed on a lazy page (now a rig rule). **Evidence**: the
+suites after the fixes failed on pixels only (44 tests, every one its ruled cause on the difference page); the
+recapture of exactly that set, mouse and finger; the gauntlet and `fg homepage` (the landing line names them).
+
 ### U10. Finding by name: candidates for the owner (0.5 day, D7)
 
 Two candidates on the real build patched at load (no source change), on the tasks round 4 found costly (a class in
 another package; a widget's own `color`), gestures counted, at a desk and on a phone, by mouse and by finger: a
 filter line at the top of a long list; a "Find…" prompt that jumps to a class or a member by name. On the review
 page, then PARKED: the owner chooses, and the build is a unit of its own afterwards. Nothing is committed.
+
+**Status: RULED 2026-11-29 (L36): B, "Find…", with prefix matching and Enter on one-line prompts — built as U12.** Was PARKED for the owner, 2026-11-29: Both candidates built on the real page as load-time patches and
+measured: "open the class Point from the packages" (its 148th of 240) and "open a widget's own `color`" (its 252nd of
+510 with Inherited) take 62 / 107 gestures at a desk today (28 / 117 on a phone), 8 with a filter line over the list
+(a band of 52 px on every list; an inspector's member list then shows a row and a half; the field 18 px tall, under
+the touch rule), and 7 with a "Find…" button at the end of the where-you-are band (a prompt for a name: a class, a
+class and a member, or a member of the inspected object; a name shared by several classes opens a menu). On the
+review page, part 12, with the owner's question: which, if either — and, if the filter, where the strip's room comes
+from; if Find…, whether Enter presses a prompt's OK. Nothing committed; the patches stay in the loop's scratch.
+
+### U12. Finding by name: "Find…" (1–1.5 days; L36)
+
+The owner's ruling of 2026-11-29 on U10's two candidates (`Fizzygum-tests/.scratch/inspector-browser-loop/u10/`:
+RESULTS.md, the prelude `candidate-find-prelude.js`, its pictures): build B. (1) A "Find…" button at the right end of
+every browser's where-you-are band (a finger-sized piece, the touch rule), opening a text prompt for a name: in the
+code browser a class name walks to its package › class, "Class member" on to › all › member; a bare member name with
+no class chosen offers the classes that have it; in an object's inspector the name chooses a member, Inherited turned on
+where only that hid it. (2) Names matched by PREFIX, case-insensitive: one match walks there; several open a menu of
+them (each row a class, or a class and its member); none says so in a bubble. (3) Enter presses OK in every ONE-LINE
+prompt (a prompt whose field holds one line: `PromptWdgt` and the save-as prompt), never in a multi-line one. Its
+research names every test the band's new piece moves (every browser picture), every prompt test Enter reaches, the
+macro verbs that answer a prompt, and the menu sweep's new rows; one new test (both pointers) for the walks, the menu
+and the refusal, and one for Enter; the recapture is the predicted set. L17's folding trail is NOT part of it (a later
+pass): on a phone the band then shows about two levels of the trail beside the button.
 
 ### U11. Close (0.5 day)
 
@@ -2320,6 +2443,15 @@ page, then PARKED: the owner chooses, and the build is a unit of its own afterwa
    row"; "A row whose only inspector was picked up") and closed, re-worded or left, each by what is true now.
 4. The review page finished and opened; the memory note; the final digest.
 5. The plan STAYS in `docs/plans/` with its units ticked: the owner closes the arc.
+
+**Status: LANDED 2026-11-29, with UR1–UR3.** (1) The churn-set derivation ran on the final build and still ends
+INVALID on its known no-picture test (`macroEditMarkAndMenuRowOpenTheSameMember`, which fails the plant by design — the
+BACKLOG item the owner holds), so `scripts/inspector-churn-set.json` is LEFT as it was; the run confirmed four tests to
+add (`macroInspectorBodyStandsBelowItsLists`, `macroInspectorGreyedVerbsSayWhy`, `macroInspectorOpensInsideAPhoneDesktop`,
+`macroInspectorOpensInsideATabletDesktop`) and one to drop (`macroInspectorColumnsScrollAndStopOnAColumn`), for whoever
+next writes the file. (2) The docs of §7.4 true; `check-doc-narration` green. (3) BACKLOG: this plan's lines closed or
+re-worded true, the overhaul plan's six re-read (two left, four re-worded), three filed. (4) The review page finished,
+the memory note, the digest. (5) The plan stays here: the owner closes the arc.
 
 ---
 
@@ -2646,16 +2778,16 @@ down the tips SHOWN (`world.destroyToolTips`) and leaves the pending one. When i
 `ToolTipWdgt.createBubbleHelpIfHandStillOnWidget` asks only whether the widget is in the world and the hand's LAST
 position inside it, which a lifted finger leaves there, so the tip opens over the control about 500 ms after the tap,
 with no pointer on the glass, and stays until the next press. It is reached by a tap whose press adds nothing to the
-world: a member list's Remove, any disabled verb (a disabled button does nothing with its press), and every other
-tooltipped control of that kind. The band of verbs says its words only by tooltips (§5.7), so it shows there most.
+world: a member list's Remove, a disabled button that names no `whyDisabledQuery` or whose press finds no reason (a
+stale band, which it has reflect), and every other tooltipped control of that kind. The band of verbs says its words
+only by tooltips (§5.7), so it shows there most.
 
-Logged beside it by U9 (its ruling P3): a disabled verb's REASON is said only by its tooltip, on the lines below its
-words (`ListVerbsBandWdgt.reflectVerbs` writes it from the view's `whyVerbDoesNotApply`: a list of classes' Remove —
-the build ships the class, it has an instance, a subclass, another class's code names it; §5.14). A mouse reads it by
-resting on the button. A finger reads it only by the tap this item describes: its tip opens about 500 ms after a tap on
-the disabled button, with no pointer on the glass, and stays until the next press. A fix of this item that takes the
-tip away from a tap must give a finger the reason another way, or a finger can no longer learn why a Remove does not
-apply; nothing else says it (a press of a disabled verb does nothing).
+Logged beside it by U9 (its ruling P3), and settled by UR1 (L23): a disabled verb's REASON was said only by its tooltip,
+so a finger read it only by the late tip this item describes. As built in UR1 a press on a disabled verb says that
+reason in a bubble beside the hand (`SimpleButtonWdgt._answerMyDisabledPress`, §5.7), so a finger's tap reads it, and
+the bubble, a widget added to the world, cancels the pending tip (`Widget._addNoSettle` →
+`ToolTipWdgt.cancelAllScheduledToolTips`): a tap on a greyed verb that says why raises no late tip. A fix of this item
+takes nothing from a finger that the bubble does not give it.
 
 ### A member list keeps a band a dev-mode Destroy destroyed
 
@@ -2682,6 +2814,8 @@ way; the list's rebuild already reads both only while the list is their parent (
 - [x] Filed by U7's gauntlet: a text stamped into a drawing during a slow cycle can keep block glyphs for good (SWCanvas). — CLOSED 2026-11-28 (the loop's unit US, the owner's instruction "reproduce, investigate, root cause, fix"): the release that would stamp cold text waits for its letters (`Fizzygum-tests/DETERMINISM.md` §3q).
 - [x] U8: the verbs of categories (add, rename, remove an empty one) and a method moved to another category (§5.14). — CLOSED 2026-11-29 (inspector-browser loop, U8); as built in §6 U8's status paragraph.
 - [x] U9: the verbs of classes: add a class or a subclass, remove a class made at run time, and a world's load defining the classes its file made before anything is torn down (§5.14, decision D2). — CLOSED 2026-11-29 (inspector-browser loop, U9); as built in §6 U9's status paragraph.
+- [x] UR1–UR3: the owner's rulings of 2026-11-29 (L21–L34) — the class verbs' follow-ups, the code browser, submenus beside their row and prompts selected. — CLOSED 2026-11-29 (inspector-browser loop, one landing with U11); as built in §6 UR3's status paragraph.
+- [x] U11: close — the churn set re-derived, the docs true, this file's lines re-read, the review page. — CLOSED 2026-11-29 (inspector-browser loop, with UR1–UR3).
 - Noted, not queued (U5, low and reached by no gesture): a malformed category on a LEAN tree is not refused (no meta-system there) and rides the registry into a later save, which a dev page then refuses whole — reached only by a hand-made file.
 - Noted, not queued (U5): a record the replay refuses stays in the loaded world's registry, so every later save carries it and every load says it "cannot re-apply", blaming the build — reached only by a hand-made or older file.
 - Noted, not queued (U5): the notice for a member still running after a load (`pageMembersStillRunning`, `_lastRecordSays`) judges sources only, so it says the member "did not return to its source" when only its notes stayed away.

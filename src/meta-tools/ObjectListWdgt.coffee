@@ -46,10 +46,11 @@
 # SUBCLASSES -- offers the verbs of classes, in every mode, each a step of the package's value
 # (PackageRef): ADD… a class, in that package with no superclass, or, in a class's Subclasses list, a
 # subclass of that class in its package; and REMOVE the chosen class, while it is one a person added
-# here that nothing stands on, its button saying why while it is not (whyVerbDoesNotApply); no
-# duplicate and no rename of a class are offered. An INSTANCES list spans the whole world -- the hand,
-# the bin and the shelf, menus, this tool's own parts -- and offers no verb, nor does the code
-# browser's list of packages.
+# here that nothing stands on; no duplicate and no rename of a class are offered. Every verb's button
+# says why while its verb does not apply, in its tooltip and in a bubble at a press on it
+# (whyVerbDoesNotApply, the one statement of my verbs' state). An INSTANCES list spans the whole world
+# -- the hand, the bin and the shelf, menus, this tool's own parts -- and offers no verb, nor does the
+# code browser's list of packages.
 #   Top to bottom, the elements of a vertical DIVISION stack (StackLayoutEngine): my LIST, which takes
 # the slack, dressed as every view's list is (MemberListWdgt.dressAsAViewsList) and, on a value's
 # subject, at a value list's width (_standAsAValuesListNoSettle), my CUT-NOTICE band when I list only the
@@ -330,73 +331,94 @@ class ObjectListWdgt extends Widget
   _listsClasses: ->
     @derivationName is "_classesOfMySubject" or @derivationName is "_subclassesOfMySubject"
 
-  # DOES `verb` APPLY NOW? Both act on the CHILD my chosen row stands for (_chosenObject), so they apply
-  # only while I offer them (verbsOffered) and that row names a child of my subject still, one the
-  # widget menu reaches and acts on as itself (Widget.developerMenuReachesMe: a right-click reaches its
-  # own menu -- not a construct's internal structure, nor a widget whose container takes its menu over --
-  # and the figure both its rows act on is the child, not a transform island it is the sole content of).
-  # Then each verb asks its own row's guards:
+  # DOES `verb` APPLY NOW? While I offer it (verbsOffered) and nothing says it does not
+  # (whyVerbDoesNotApply, my one statement of my verbs' state, which my verbs band reads too), so a
+  # button stands enabled exactly where its press acts, and its tooltip and the bubble a press on it
+  # raises say why where it does not.
+  # My verbs band reflects me (ListVerbsBandWdgt.reflectVerbs, which asks my whyVerbDoesNotApply) at
+  # each seat I know of where that changes: every read of my list, whose fresh list selects nothing
+  # (_rereadNoSettle); each choice of a row (chooseRow); my choice dropped (clearChoice, and my reload:
+  # _reloadNoSettle); the developer mode switched; code changed (_codeChangedNoSettle: a class's
+  # categories, whether a method stands in one, the classes of a package and whether another class's
+  # code names one change only by code changing). A change to the child that none of them sees --
+  # moved, closed or wrapped by another gesture -- or to a class's instances shows at my next seat, or
+  # at a press on a button it left disabled, which finds no reason and has my band reflect again; my
+  # actions ask again when pressed, so a button that shows a stale state never acts on a child the
+  # menu would not act on, nor on a category or a class its step would not act on.
+  verbApplies: (verb) ->
+    @verbsOffered()[verb]? and !@whyVerbDoesNotApply(verb)?
+
+  # WHY `verb`, one I offer, DOES NOT APPLY NOW, in words placed for a tooltip and a bubble, or undefined
+  # EXACTLY while it applies: the ONE statement of my verbs' state (my verbs band's protocol,
+  # ListVerbsBandWdgt), read by my verbApplies, by my band as it reflects my buttons (the reason its
+  # button's tooltip's second paragraph) and by a press on a disabled button, which says it beside the
+  # hand. Each list's verbs ask their own subject's questions: a CATEGORIES list's the category's
+  # (_whyACategoryVerbDoesNotApply), a list of CLASSES' the class's (_whyAClassVerbDoesNotApply), a
+  # CHILDREN list's the child's (_whyAChildVerbDoesNotApply). Each reason says what blocks the verb,
+  # then the rule it meets, a name of data (a category's) quoted, as a message that starts with a
+  # member's name quotes it (MemberListWdgt._refusesAsAnAnsweredName says why). A verb that acts on
+  # my chosen row's object says "nothing is chosen" (ListVerbsBandWdgt.nothingChosenWords) while no
+  # row of mine stands for one (_chosenObject: none selected, the placeholder row, a row of a stale
+  # list, or a copy or a restore of me before its first press, which holds no objects).
+  whyVerbDoesNotApply: (verb) ->
+    return @_whyACategoryVerbDoesNotApply verb  if @_listsCategories()
+    return @_whyAClassVerbDoesNotApply verb  if @_listsClasses()
+    @_whyAChildVerbDoesNotApply verb
+
+  # A CHILDREN list's verb: both act on the CHILD my chosen row stands for (_chosenObject), so neither
+  # applies while no row is chosen, nor on a child the widget menu does not reach and act on as itself
+  # (Widget.developerMenuReachesMe: a right-click reaches its own menu -- not a construct's internal
+  # structure, nor a widget whose container takes its menu over -- and the figure both its rows act on
+  # is the child, not a transform island it is the sole content of: one reason for the three, which
+  # tell apart only by Widget's own private questions). Then each verb asks its own row's guards:
   #   DUPLICATE, a child that does not refuse a copy, as the menu's Duplicate row asks (refusesDuplication:
   #   the bin's opener), and whose parent has a place for a copy beside it (Widget.copyPlaceBesideMe: the
   #   next cell of a stack, or free on a surface that places its children freely; none in a window's
   #   content slot, a docked band, a viewport's bars, where an add would land the copy elsewhere);
   #   REMOVE, a child the menu's Delete removes as itself, not a part of a window, whose Delete closes the
   #   window in its place (Widget.windowClosedInMyPlace).
-  # A CATEGORIES list's verbs ask the CATEGORY my chosen row stands for instead (_categoryVerbApplies),
-  # and a list of CLASSES' verbs the CLASS (_classVerbApplies).
-  # My verbs band asks it at each seat I know of where that changes: every read of my list, whose fresh
-  # list selects nothing (_rereadNoSettle); each choice of a row (chooseRow); my choice dropped
-  # (clearChoice, and my reload: _reloadNoSettle); the developer mode switched; code changed
-  # (_codeChangedNoSettle: a class's categories, whether a method stands in one, the classes of a
-  # package and whether another class's code names one change only by code changing). A change to the
-  # child that none of them sees -- moved, closed or wrapped by another gesture -- or to a class's
-  # instances shows at my next seat; my actions ask again when pressed, so a button that shows a stale
-  # state never acts on a child the menu would not act on, nor on a category or a class its step would
-  # not act on.
-  verbApplies: (verb) ->
-    return false  unless @verbsOffered()[verb]?
-    return @_categoryVerbApplies verb  if @_listsCategories()
-    return @_classVerbApplies verb  if @_listsClasses()
+  # The child is named by its row's own label, the words my list shows for it.
+  _whyAChildVerbDoesNotApply: (verb) ->
     child = @_chosenObject()
-    return false  unless child?.developerMenuReachesMe()
+    return ListVerbsBandWdgt.nothingChosenWords "a child", verb  unless child?
+    label = @list.selected.labelString
+    done = if verb is "duplicate" then "duplicated" else "removed"
+    unless child.developerMenuReachesMe()
+      return label + " has no menu\nof its own: only a child\nits own menu reaches\ncan be " + done + " here"
     if verb is "duplicate"
-      !child.refusesDuplication?() and child.copyPlaceBesideMe()?
-    else
-      !child.windowClosedInMyPlace()?
+      return label + " is the only\none of its kind: it\ncannot be duplicated"  if child.refusesDuplication?()
+      return label + " has no place\nbeside it for a copy\nwhere it stands"  unless child.copyPlaceBesideMe()?
+    else if child.windowClosedInMyPlace()?
+      return label + " is part of a\nwindow: removing it\nwould close the window"
+    undefined
 
-  # A CATEGORIES list's verb, applying now: ADD always -- a category is added to the class, whatever is
-  # chosen, "all" or nothing included; RENAME while my chosen row stands for one of the class's categories
-  # (CategoryRef.canBeRenamed: never "all"); REMOVE while that category is EMPTY too, no method standing
-  # in it (CategoryRef.canBeRemoved) -- a category a method stands in offers its Remove disabled, saying
-  # nothing, as every verb that does not apply. Each asks the category's own step's question, so a button
-  # is enabled exactly where its step acts.
-  _categoryVerbApplies: (verb) ->
-    return true  if verb is "add"
+  # A CATEGORIES list's verb: ADD never refused -- a category is added to the class, whatever is chosen,
+  # "all" or nothing included; RENAME and REMOVE act on the category my chosen row stands for, so neither
+  # applies while no row is chosen, and then each asks the category's own step's question
+  # (CategoryRef.whyItCannotBeRenamed, whyItCannotBeRemoved: "all", a category the class has no more, a
+  # category a method stands in), so a button is enabled exactly where its step acts.
+  _whyACategoryVerbDoesNotApply: (verb) ->
+    return undefined  if verb is "add"
     chosen = @_chosenObject()
-    return false  unless chosen?
-    if verb is "rename" then chosen.canBeRenamed() else chosen.canBeRemoved()
+    return ListVerbsBandWdgt.nothingChosenWords "a category", verb  unless chosen?
+    if verb is "rename" then chosen.whyItCannotBeRenamed() else chosen.whyItCannotBeRemoved()
 
-  # A list of CLASSES' verb, applying now: ADD while a class added in me has a package to stand in
+  # A list of CLASSES' verb: ADD while a class added in me has a package to stand in
   # (_packageOfANewClass: always in a package's list; in a Subclasses list, while my class stands and
-  # its text has a package); REMOVE while my chosen row stands for a class and nothing says it cannot
-  # be removed (whyVerbDoesNotApply, the step's own statement: PackageRef.whyClassCannotBeRemoved), so
-  # its button is enabled exactly where its step acts -- but for a class whose instances do not
-  # register, which its press alone asks the world about (a walk too dear for every reflect: PackageRef
-  # says why), whose Remove may stand enabled and its press refuse it, saying why.
-  _classVerbApplies: (verb) ->
-    return @_packageOfANewClass()?  if verb is "add"
-    @_chosenObject()? and !@whyVerbDoesNotApply(verb)?
-
-  # WHY `verb` DOES NOT APPLY NOW (my verbs band's optional question, ListVerbsBandWdgt.reflectVerbs,
-  # which writes the answer in the verb's button's tooltip, below the verb's words), or undefined: a
-  # list of classes' REMOVE, of the class my chosen row stands for, by the step's own statement
+  # its text has a package -- none for a class the vault holds no text of, a test's own); REMOVE while
+  # my chosen row stands for a class and nothing says it cannot be removed, by the step's own statement
   # (PackageRef.whyClassCannotBeRemoved: the build ships it, it has an instance, a subclass, another
-  # class's code names it, …). Nothing for any other verb, nor while no row of mine is chosen: a Remove
-  # with nothing to remove needs no reason.
-  whyVerbDoesNotApply: (verb) ->
-    return undefined  unless verb is "remove" and @_listsClasses()
+  # class's code names it, …), so its button is enabled exactly where its step acts -- but for a class
+  # whose instances do not register, which its press alone asks the world about (a walk too dear for
+  # every reflect: PackageRef says why), whose Remove may stand enabled and its press refuse it, saying
+  # why.
+  _whyAClassVerbDoesNotApply: (verb) ->
+    if verb is "add"
+      return undefined  if @_packageOfANewClass()?
+      return @inspectedObject.constructor.name + " stands in no\npackage: no subclass\nof it can be added here"
     chosen = @_chosenObject()
-    PackageRef.whyClassCannotBeRemoved chosen.constructor  if chosen?
+    return ListVerbsBandWdgt.nothingChosenWords "a class", verb  unless chosen?
+    PackageRef.whyClassCannotBeRemoved chosen.constructor
 
   # THE PACKAGE A CLASS ADDED IN ME STANDS IN, its part's name, or undefined where none can: a
   # package's Classes list's own package; a Subclasses list's, its class's package -- the part the
@@ -428,8 +450,9 @@ class ObjectListWdgt extends Widget
   #: verbs
 
   # MY VERBS' ACTIONS, my verbs band's buttons' (each hands me its verb, which names nothing more I
-  # need). Each acts only while its verb applies (verbApplies): a press on a disabled button, or a call
-  # another caller makes, on a child the widget menu would not act on, does nothing. It acts through the
+  # need). Each acts only while its verb applies (verbApplies): a disabled button runs none (its press
+  # says why instead, SimpleButtonWdgt), and a call another caller makes on a child the widget menu
+  # would not act on does nothing and says nothing. It acts through the
   # widget's own verb, as the menu's row does; then my list is read again from my subject as it stands,
   # in one settle (_rereadNoSettle: a fresh list selects nothing), and what followed my inspector for my
   # old list's choice goes (InspectorBrowserWdgt.showChoice, with no subject), after that settle.
@@ -810,6 +833,8 @@ class ObjectListWdgt extends Widget
     row = @list.rowLabelled @labels[0]
     return undefined  unless row?
     @list.markSelected row
+    # a row chosen is a state my verbs read: the band reflects it, as every other choice of mine does
+    @verbsBand?.reflectVerbs()
     @objects[0]
 
   #: testing

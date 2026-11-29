@@ -187,7 +187,8 @@ every plain object answers from `Object.prototype`, and no part. `_isLoaded` (pr
 test answers NEITHER for a lazy part: an undefined class means both at once, and they want opposite
 responses. That is why each of core's three doors into `meta-tools` — `Widget.spawnInspector` (the
 inspector), `Widget.createConsole` (the console) and `MenusHelper.openCodeBrowser` (the code browser,
-the Dev tools menu's "Code browser" row) — asks `world.parts.isAvailable "meta-tools"` and then awaits
+the Dev tools menu's "Code browser" row, and in developer mode the desktop menu's own — the door a production
+desktop has, with no demos part to reach Dev tools) — asks `world.parts.isAvailable "meta-tools"` and then awaits
 the part (the inspector and the code browser the reflective layer after it, §5), rather than guarding on
 `InspectorBrowserWdgt?`; each names the
 part's classes only inside the awaited callback, which is what `check-part-edges.js` reads as their
@@ -626,7 +627,7 @@ part of the partition the profile leaves out, in code point order — `[]` where
 the reason `classes` is: the source text of a part the artifact does not ship is nowhere in it. Its one reader is
 `PartsRegistry.isAClassOfAPartNotShipped`, beside `canEverProvideClass`, and between them they answer every class the
 partition gives, the same on every page of the artifact whatever has loaded; both are asked by
-`SourceEditsRegistry.nameIsTaken`, the name rule a class made at run time meets — at the code browser's Add…, at the
+`SourceEditsRegistry.isTakenByAClass`, the class half of `nameIsTaken`, the name rule a class made at run time meets — at the code browser's Add…, at the
 make, and at a world load's first look at a file that defines one. Core names such classes behind existence guards
 (`if Automator?`, which `check-part-edges.js` requires of every reference into a part), so a class made under one of
 those names on a build without its part would turn the guard true. Its cost on the critical path is one name per class

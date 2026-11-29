@@ -666,13 +666,19 @@ class StringWdgt extends ControllerWdgt
 
   #: measuring
 
-  # in the weight I draw in, or in `bold` when given (my fit measures in fitBold)
+  # in the weight I draw in, or in `bold` when given (my fit measures in fitBold): my font's canvas
+  # font string (canvasFontOf)
   buildCanvasFontProperty: (overrideFontSize = @fittingFontSize, bold = @isBold) ->
-    # answer a font string, e.g. 'bold italic 12px Arial'
+    StringWdgt.canvasFontOf @fontName, overrideFontSize, bold, @isItalic
+
+  # THE CANVAS FONT STRING of a font, e.g. 'bold italic 12px Arial': its weight and slant when
+  # given, its size in px, its family. The ONE composition of it: a text's own (buildCanvasFontProperty)
+  # and a control's that sizes itself by a label it has not built yet (LabelledToggleWdgt.widthForLabel).
+  @canvasFontOf: (fontName, fontSize, bold, italic) ->
     font = ""
     font = font + "bold "  if bold
-    font = font + "italic "  if @isItalic
-    font + overrideFontSize + "px " + @fontName
+    font = font + "italic "  if italic
+    font + fontSize + "px " + fontName
 
   #: fitting
 
@@ -895,19 +901,29 @@ class StringWdgt extends ControllerWdgt
   # the font size here because is the one we are going to
   # change when we do the binary search for trying to
   # see the largest fitting size. The weight is mine unless `bold` is given: my fit passes the
-  # weight it is measured in (doesTextFitInExtent).
+  # weight it is measured in (doesTextFitInExtent). Measured by the one measure (widthOfTextIn), keyed
+  # by my own code too and, where it measures, without the invisible character as my code leaves it out.
   measureText: (text, overrideFontSize = @fittingFontSize, bold = @isBold) ->
-    cacheKey =  @buildCanvasFontProperty(overrideFontSize, bold) + "-" + text.length + ":" + text + @_ownCodeKeySuffix
+    StringWdgt.widthOfTextIn (@buildCanvasFontProperty overrideFontSize, bold), text, cacheKeySuffix: @_ownCodeKeySuffix, holder: @
+
+  # THE WIDTH OF `text` IN `font` (a canvas font string: canvasFontOf), on the widgets' shared measuring
+  # context, cached per font and text, and per opts.cacheKeySuffix (a text's own code, which can be a
+  # step of its measure: Widget._ownCodeKeySuffix). What is measured, on a miss only, is `text` with
+  # the invisible character left out as opts.holder, the text measuring itself, leaves it out (its
+  # eliminateInvisibleCharacter, asked then and only then, so a hit leaves nothing out: you'd think it
+  # needs no leaving out, being of zero length, but some fonts do draw it), else `text` itself, a label
+  # a control writes, which holds none. The ONE measure of a text's width: a text's own (measureText)
+  # and a control's that sizes itself by a label it has not built (LabelledToggleWdgt.widthForLabel),
+  # so the two cannot disagree.
+  @widthOfTextIn: (font, text, opts = {}) ->
+    cacheKey = font + "-" + text.length + ":" + text + (opts.cacheKeySuffix ? "")
     cacheHit = world.cacheForTextMeasurements.get cacheKey
     if cacheHit? then return cacheHit
-    world.canvasContextForTextMeasurements.font = @buildCanvasFontProperty overrideFontSize, bold
-    # you'd think that we don't need to eliminate the invisible character
-    # to measure the text, as it's supposed to be of zero length.
-    # Unfortunately some fonts do draw it, so we indeed have to eliminate
-    # it.
-    cacheEntry = world.canvasContextForTextMeasurements.measureText(@eliminateInvisibleCharacter text).width
+    world.canvasContextForTextMeasurements.font = font
+    measured = if opts.holder? then opts.holder.eliminateInvisibleCharacter text else text
+    cacheEntry = world.canvasContextForTextMeasurements.measureText(measured).width
     world.cacheForTextMeasurements.set cacheKey, cacheEntry
-    return cacheEntry
+    cacheEntry
 
   #: accessing
 
@@ -1383,16 +1399,25 @@ class StringWdgt extends ControllerWdgt
       ceilingNum: 500
       isRounded: true
 
+  # My text in a prompt of its own, opened by a person (the "Edit…" row, and an edit of me while I do
+  # not show whole: edit), opening with all of it selected, as a prompt a person opens does
+  # (Widget.prompt), so typing replaces it.
   editPopout: (menuItem)->
     if menuItem?
       title = menuItem.parent.promptTitleAsking "edit:"
     else
       title = "edit:"
+    @prompt title, @, "setText", @_myTextPromptOptions()
 
-    @prompt title, @, "setText",
-      defaultContents: @text
-      floorNum: 6
-      isRounded: true
+  # THE OPTIONS OF MY TEXT'S PROMPT, whose OK sets my text (setText): the one statement of them, for a
+  # person's opening of it (editPopout) and for the hand-off of typing that stopped fitting
+  # (handOffToPopoutEditorIfOverflowing), which says so (opts.continuesTyping, Widget.prompt's: the
+  # prompt's caret at the end of my text, nothing selected).
+  _myTextPromptOptions: (opts = {}) ->
+    defaultContents: @text
+    floorNum: 6
+    isRounded: true
+    continuesTyping: opts.continuesTyping
 
   #: style
 
@@ -1458,8 +1483,10 @@ class StringWdgt extends ControllerWdgt
       [ @::monoFontStack,      "Mono"    ]
     ]
 
-  fontsMenu: (ignored,targetWidget)->
-    menu = new MenuWdgt @, target: targetWidget, title: "Fonts"
+  # My text menu's "Font" submenu, opened by that row (slot 1), beside which it stands
+  # (MenuWdgt.popUpAtHand).
+  fontsMenu: (menuItem, targetWidget)->
+    menu = new MenuWdgt menuItem, target: targetWidget, title: "Fonts"
 
     # Each row DECLARES that it shows my current font; it is born with the right tick and re-derives
     # it whenever I announce a change, here and in every other open copy of this menu. Nothing
@@ -1937,18 +1964,22 @@ class StringWdgt extends ControllerWdgt
       return undefined
 
   # When inline editing and the just-grown text no longer fits a CROP-overflow field, abandon inline
-  # editing and hand off to the pop-out editor (stopEditing tears down the inline caret; edit() then
-  # routes to editPopout() because the text no longer fits). Returns true if it handed off. PURE
-  # PREDICATE, OFF the layout flush: called from CaretWdgt.insert (the only place editing can GROW
-  # the text) right after setText, at event time -- edit() on an already-overflowing field goes
-  # straight to editPopout(), so insert is the only way to exceed CROP inline. History (why this
-  # moved off slotCoordinates): see docs/archive/layout-system-architecture-assessment.md.
+  # editing and hand off to my text's prompt (stopEditing tears down the inline caret; the text does not
+  # fit, so that prompt is the edit there is -- the one editPopout opens, _myTextPromptOptions). The
+  # ONE place that knows it hands over typing in progress, and it says so (continuesTyping): the
+  # prompt's caret stands at the end of what the person typed, nothing selected, so the rest of their
+  # run and their next key add to it -- what they typed is never under a selection a key replaces (a
+  # prompt a person opens has its default selected instead, Widget.prompt). Returns true if it handed
+  # off. OFF the layout flush: called from CaretWdgt.insert (the only place editing can GROW the text)
+  # right after setText, at event time -- edit() on an already-overflowing field goes straight to
+  # editPopout(), so insert is the only way to exceed CROP inline. History (why this moved off
+  # slotCoordinates): see docs/archive/layout-system-architecture-assessment.md.
   handOffToPopoutEditorIfOverflowing: ->
     return false if @alwaysEditsInline
     return false unless @fittingSpecWhenBoundsTooSmall == FittingSpecTextInSmallerBounds.CROP
     return false if @textPossiblyCroppedToFit == @transformTextOneToOne @text
     world.stopEditing()
-    @edit()
+    @prompt "edit:", @, "setText", @_myTextPromptOptions continuesTyping: true
     return true
 
   #: selecting

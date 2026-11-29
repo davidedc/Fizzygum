@@ -26,7 +26,7 @@
 #   My CHOOSER is a band of toggles (LabelledToggleWdgt), one per view, the shown one ON: a press on
 # another shows that view in place of mine, a press on the lit one has my view read its list again,
 # and either then closes what follows me in my browser's sequence (showViewNamed). One toggle may stand
-# for a CHOICE instead of a view (a class's Comment: _viewsOfAClass): its press chooses a subject, shown
+# for a CHOICE instead of a view (a class's Comment: viewsOfAClass): its press chooses a subject, shown
 # after me (in my browser's body: the class's comment), my view staying as it is; it is ON exactly
 # while what follows me shows that subject, as my browser tells me at its one seat
 # (reflectWhatFollowsMe), so two toggles may be lit at once, my view's and the choice's. A switch
@@ -284,7 +284,7 @@ class InspectorWdgt extends Widget
   # the SUBJECT a press on its toggle chooses (_subjectChosenBy), shown after me, never in me.
   # Which rows my subject gets is asked of what it holds or answers, never of its type.
   #   No subject (an empty body) offers NOTHING, an empty pane (_newEmptyPane).
-  #   A class's prototype (isAClassPrototype) offers its CLASS'S views (_viewsOfAClass), asked before any
+  #   A class's prototype (isAClassPrototype) offers its CLASS'S views (viewsOfAClass), asked before any
   #   question of a value: a value class's prototype answers the values' protocol too, and is a class.
   #   A subject shown as one text (showsOneText: a member, a class's comment) offers its SOURCE alone,
   #   in a member's editor.
@@ -304,7 +304,7 @@ class InspectorWdgt extends Widget
   _views: ->
     s = @inspectedObject
     return [["Nothing", "_newEmptyPane"]]  unless s?
-    return @_viewsOfAClass()  if isAClassPrototype s
+    return InspectorWdgt.viewsOfAClass s  if isAClassPrototype s
     return [["Source", "_newMemberEditor"]]  if @showsOneText()
     if InspectorWdgt.isAValueOfTheTool s
       # hand-list-sanctioned: a view's title, its builder and its derivation; a stale name throws as the
@@ -321,8 +321,10 @@ class InspectorWdgt extends Widget
     views.push ["Children", "_newObjectList", "_childrenOfMySubject", "Child"]  if Array.isArray(s.children) and s.childrenCarriedByCopiesAndSaves?
     views
 
-  # A CLASS'S VIEWS, my subject a class's prototype, the rows of my views' table (_views says what a row
-  # holds), in my chooser's order:
+  # A CLASS'S VIEWS, `prototype` a class's prototype, the rows of my views' table (_views says what a row
+  # holds) for an inspector on it, in its chooser's order -- a question of my class, so the code browser
+  # reads the views a class's column offers before one stands (InspectorBrowserWdgt._codePathWidth: its
+  # chooser's width), from these rows, never from a copy of them:
   #   CATEGORIES -- the class's method categories, "all" first (ObjectListWdgt._categoriesOfMySubject: a
   #     CategoryRef each, chosen to show that category's members in the inspector after me);
   #   COMMENT -- a CHOICE row (it names no builder): a press on its toggle chooses the class's comment
@@ -333,8 +335,7 @@ class InspectorWdgt extends Widget
   #   SUBCLASSES -- any class's.
   # A class's prototype reads no children array, so it offers no Children, and its members are what
   # its "all" category lists.
-  _viewsOfAClass: ->
-    s = @inspectedObject
+  @viewsOfAClass: (prototype) ->
     # hand-list-sanctioned: a view's title, its builder and its derivation; a stale name throws as the
     # view is built, an unnamed method reads dead (check-dead-methods.js)
     views = [["Categories", "_newObjectList", "_categoriesOfMySubject"]]
@@ -342,7 +343,7 @@ class InspectorWdgt extends Widget
     # hand-list-sanctioned: a view's title, its builder, its derivation and its relation; a stale
     # name throws at this toggle's press (SystemTest_macroInspectorClassViewsListInstancesAndSubclasses),
     # an unnamed method reads dead (check-dead-methods.js)
-    views.push ["Instances", "_newObjectList", "_instancesOfMySubject", "Instance"]  if s.registerThisInstance?
+    views.push ["Instances", "_newObjectList", "_instancesOfMySubject", "Instance"]  if prototype.registerThisInstance?
     # hand-list-sanctioned: a view's title, its builder, its derivation and its relation; a stale
     # name throws at this toggle's press (SystemTest_macroInspectorClassViewsListInstancesAndSubclasses),
     # an unnamed method reads dead (check-dead-methods.js)
@@ -413,20 +414,16 @@ class InspectorWdgt extends Widget
 
   #: initialization
 
-  # MY CHOOSER BAND, written as a member list's toggles band is: toggleBandInset in, one toggle per view
-  # (its face and its argument the view's title, its action showViewNamed), toggleBandGap between them,
-  # a spring, toggleBandInset again; its rule along its bottom. The toggles are shown my view
+  # MY CHOOSER BAND, a band of toggles written as a member list's toggles band is
+  # (BandWdgt.toggleBandItems: toggleBandInset in, the toggles toggleBandGap apart, a spring,
+  # toggleBandInset again), one toggle per view (its face and its argument the view's title, its action
+  # showViewNamed), at toggleBandHeight, its rule along its bottom. The toggles are shown my view
   # (_reflectViewOnToggles) once it exists.
   _buildChooserNoSettle: (views) ->
     theme = WorldWdgt.theme
     @viewToggles = for view in views
       new LabelledToggleWdgt target: @, action: "showViewNamed", arg1: view[0], face: view[0]
-    items = [theme.toggleBandInset]
-    for toggle, i in @viewToggles
-      items.push theme.toggleBandGap  if i > 0
-      items.push toggle
-    items.push BandWdgt.SPRING, theme.toggleBandInset
-    @chooser = new BandWdgt theme.toggleBandHeight, items, rule: "bottom"
+    @chooser = new BandWdgt theme.toggleBandHeight, (BandWdgt.toggleBandItems @viewToggles), rule: "bottom"
     @_addNoSettle @chooser, layoutSpec: @chooser.divisionBox('y')
 
   #: views
@@ -798,7 +795,7 @@ class InspectorWdgt extends Widget
     return
 
   # THE CLASS'S COMMENT, my subject a class's prototype: a fresh ClassCommentRef on it, what a press on
-  # my Comment toggle chooses (its choice row names me: _viewsOfAClass)
+  # my Comment toggle chooses (its choice row names me: viewsOfAClass)
   _classCommentOfMySubject: ->
     new ClassCommentRef @inspectedObject
 

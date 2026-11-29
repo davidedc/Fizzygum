@@ -306,11 +306,12 @@ class HandleWdgt extends Widget
     widgetAttachedTo?.add @
 
     
-  # HandleWdgt menu:
-  attach: ->
+  # HandleWdgt menu: its "Attach" row's chooser, opened by that row (slot 1), beside which it stands
+  # (MenuWdgt.popUpAtHand).
+  attach: (menuItem) ->
     choices = world.plausibleTargetAndDestinationWidgets @
     if choices.length > 0
-      menu = new MenuWdgt @, target: @, title: "target"
+      menu = new MenuWdgt menuItem, target: @, title: "target"
       # each row names its widget (CommandPanelWdgt.rowLabelsNaming)
       labels = CommandPanelWdgt.rowLabelsNaming choices
       choices.forEach (each, i) =>
@@ -318,5 +319,5 @@ class HandleWdgt extends Widget
     else
       # Not pre-computed: finding eligible widgets is costly, so the list is calculated lazily
       # here, on menu-open; if none are found, show a message instead of hiding the entry.
-      menu = new MenuWdgt @, target: @, title: "no widgets to attach to", titleKind: "message"
+      menu = new MenuWdgt menuItem, target: @, title: "no widgets to attach to", titleKind: "message"
     menu.popUpAtHand()

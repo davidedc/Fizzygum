@@ -26,8 +26,9 @@
 # centred in a box one line tall (SimpleButtonWdgt._faceBoundsIn).
 #
 # MY SIZE (preferredExtent): toggleHeight tall, and as wide as my label plus togglePaddingX at each
-# side plus my 1 px border at each side, never narrower than a chrome target (§4.2). My label never
-# changes, so my size never does.
+# side plus my 1 px border at each side, never narrower than a chrome target (§4.2): a question of my
+# label's text alone, which my class answers (widthForLabel), so a toggle not built yet is as wide as
+# the one built on that label. My label never changes, so my size never does.
 #
 # I declare no pins: a toggle whose state is its host's has no value of its own to export.
 class LabelledToggleWdgt extends SimpleButtonWdgt
@@ -80,12 +81,23 @@ class LabelledToggleWdgt extends SimpleButtonWdgt
     theme = WorldWdgt.theme
     @faceWidget.setColor (if @isOn then theme.toggleOnText else theme.toggleOffText)
 
-  # The extent I would take given my druthers (see the header). A pure measure, as the button's: my
+  # The extent I would take given my druthers (see the header): toggleHeight tall, as wide as my class
+  # says a toggle on my label is (widthForLabel, of my face's text). A pure measure, as the button's: my
   # construction extent stays the generic one, and a set extent is never clamped to this. For a face
   # that is not a line of text, the button's answer.
   preferredExtent: ->
     return super() unless @_faceIsALineOfText()
+    new Point (LabelledToggleWdgt.widthForLabel @faceWidget.text), WorldWdgt.theme.toggleHeight
+
+  # THE WIDTH OF A TOGGLE ON `label`, a question of the label's text alone: the label as my face shows
+  # it, in the button label's font (fonts.buttonLabel, the role my face is built in: ButtonWdgt), its
+  # width rounded up (StringWdgt.widthOfTextIn, the one measure of a text, which my face's own measure
+  # asks too), plus togglePaddingX at each side and my 1 px border at each side, never narrower than a
+  # chrome target. My own size asks it (preferredExtent), and so does a holder that must know a band of
+  # toggles' width before it builds one (InspectorBrowserWdgt._codePathWidth).
+  @widthForLabel: (label) ->
     theme = WorldWdgt.theme
-    face = @faceWidget
-    labelWidth = Math.ceil face.measureText (face.transformTextOneToOne face.text), face.originallySetFontSize
-    new Point (Math.max theme.minimumTargetSize, labelWidth + 2 * theme.togglePaddingX + 2), theme.toggleHeight
+    role = theme.fonts.buttonLabel
+    font = StringWdgt.canvasFontOf role.family, role.size, role.bold, role.italic
+    labelWidth = Math.ceil StringWdgt.widthOfTextIn font, label
+    Math.max theme.minimumTargetSize, labelWidth + 2 * theme.togglePaddingX + 2

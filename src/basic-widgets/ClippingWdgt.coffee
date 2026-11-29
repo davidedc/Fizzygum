@@ -25,6 +25,12 @@ class ClippingWdgt extends Widget
   # Note that this method has a slightly different
   # version in Widget (because it doesn't clip)
   plausibleTargetAndDestinationWidgets: (theWidget) ->
+    # A TRANSIENT pop-up -- a menu, a prompt: mid-gesture UI, gone at the next click elsewhere -- is
+    # never a target, nor is anything it holds: not the chooser's own chain of menus, which stands
+    # while the chooser opens beside its row (a row opening a chooser keeps its menu open), nor any
+    # other. Every pop-up is a frame, so this recursion is the one that meets it, and the walk prunes
+    # it whole (isTransientPopUp, ?-dispatched: nothing on Widget).
+    return [] if @isTransientPopUp?()
     # find if I intersect theWidget,
     # then check my children recursively
     # exclude me if I'm a child of theWidget

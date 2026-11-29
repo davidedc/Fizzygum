@@ -222,7 +222,15 @@ class SourceEditsRegistry
   # Add, at the make, and at a load's first look, on every build, before any part or meta-system
   # arrives. A query.
   @nameIsTaken: (name) ->
-    name of window or world.parts.canEverProvideClass(name) or world.parts.isAClassOfAPartNotShipped(name) or SourceVault.get(name)?
+    name of window or SourceEditsRegistry.isTakenByAClass name
+
+  # IS `name` TAKEN BY A CLASS -- the part of nameIsTaken's answer that is a class's, which a refusal
+  # tells from any other name the page holds (PackageRef._whyANewClassCannotBeNamed: "is a class
+  # already", where any other name is the page's): a class the page has (classNamed), a class of the
+  # build's partition, shipped here or not, or a name the source vault holds a text under. Build data
+  # and the page alone, as nameIsTaken. A query.
+  @isTakenByAClass: (name) ->
+    classNamed(name)? or world.parts.canEverProvideClass(name) or world.parts.isAClassOfAPartNotShipped(name) or SourceVault.get(name)?
 
   # THE DEFINING TEXT of a class named `name` (isAClassName): `class <name>`, a class with no
   # superclass, or, where `superclassName` names one, that line with its `extends` clause naming

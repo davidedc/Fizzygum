@@ -337,7 +337,8 @@ Full signatures + behaviour are the **doc-comments in `MacroToolkit.coffee`**; u
   win, item` (its twin for a window, whose content answers a press on it: a right-click on its title, the hierarchy
   menu's row standing for the window, then its own row), `bringUpInspector`, `bringUpCodeBrowser widget` (its
   twin: the widget's menu's "Dev", then the Dev tools menu's "Code browser", each row brought into view and each press
-  verified — a browser on the PACKAGES, whatever widget the menu opened on; the desktop's own menu has no "Dev" row),
+  verified — a browser on the PACKAGES, whatever widget the menu opened on; the desktop's own menu has no "Dev" row,
+  and in developer mode its own "Code browser" row runs the same action, `MenusHelper.openCodeBrowser`),
   `bringUpInspectorAndSelectListItem`, `bringInViewAndClickOnListItemFromTopInspector`,
   `bringListItemInView` (a list's named row brought in view WHOLE: the bar's thumb for reach, then one wheel for
   precision only if the row does not show whole, then `assertListItemInView` — a fault, never a retry),
@@ -426,7 +427,11 @@ Full signatures + behaviour are the **doc-comments in `MacroToolkit.coffee`**; u
   by the widget it STANDS FOR (`rowOfMenuStandingFor` and the `moveToRowOf…StandingForAndClick` pair) and asserts the
   wording itself (`assertTopMenuItemStrings ["Desktop"]`) only where the wording is the point. A label carries no mark
   of where its row leads either: a row that opens a submenu states it (`opensSubmenu: true`) and DRAWS a chevron, so a
-  test reads the row's `opensSubmenu`, never a typed arrow. `findTopWidgetByClassNameOrClass` and `instanceof`, by
+  test reads the row's `opensSubmenu`, never a typed arrow. Such a row keeps its menu open, and the submenu it opens
+  stands BESIDE it, not at the pointer (`MenuWdgt.popUpAtHand`): against the menu's right side, its first row level
+  with the row — against the left side where the right has no room for it, the side with more room where neither
+  does, kept on the desktop; no other pop-up is read, so a submenu flipped left can stand over a menu further up the
+  chain. `findTopWidgetByClassNameOrClass` and `instanceof`, by
   contrast, use the REAL class name (`"TextWdgt"`); and an inspector's class button shows the real name too.
 - **Menu items and magnets are label buttons** — their base is **`LabelButtonWdgt`** (a flat label-bearing button):
   `Widget → ButtonWdgt → LabelButtonWdgt → {MenuItemWdgt, MagnetWdgt}`. `LabelButtonWdgt` inherits the
@@ -448,15 +453,21 @@ Full signatures + behaviour are the **doc-comments in `MacroToolkit.coffee`**; u
   only that hid it — `InspectorBrowserWdgt.chooseMember`; on a class's prototype the member's CATEGORY is chosen first in
   the class's categories list, a method's own, "all" for a method in none and for a field, then the member in the list
   that opens — which is what an edit mark and an "Edit code" row open; `beside: widget` lands the window beside the one
-  holding that widget instead of by the hand, "Open in a new inspector" below), and "Dev → Code browser"
+  holding that widget instead of by the hand, "Open in a new inspector" below), and "Dev → Code browser" — and, in
+  developer mode, the desktop menu's own "Code browser" row, right after its "Inspect"
   (`MenusHelper.openCodeBrowser`, the CODE BROWSER: the same browser on the PACKAGES, `PackagesRef`, whatever widget the
-  menu opened on, titled "Inspector — Packages") each open a window at
-  `InspectorBrowserWdgt.defaultExtent()`, `(new Point 1000, 808).min world.extent()` — in the test world 1000 × 808, its
-  browser 998 × 719 — whose content is an `InspectorBrowserWdgt` (a `ClippingWdgt`), titled by its first inspector
-  ("Inspector — analog clock"). Its cells, top to bottom: the TRAIL `browser.trail` (a `BandWdgt`, 52 tall); the
-  STRIP OF LISTS `browser.viewport` (`InspectorRowViewportWdgt`, 998 × 312 as built), which scrolls sideways its plane,
-  the SET `browser.row` (`InspectorRowWdgt`, `row.columns()`); a divider (`InspectorDividerWdgt`, 12); and the BODY,
-  every pixel left (343), at the browser's full width — the setting `bodyPlace: "below"`, the default (`new
+  menu opened on) each open a window at `InspectorBrowserWdgt.defaultExtent subject`, `(new Point 1000, 808).min
+  world.extent()` — in the test world 1000 × 808, its browser 998 × 719 — whose content is an `InspectorBrowserWdgt` (a
+  `ClippingWdgt`), titled by its first inspector ("Inspector — analog clock"). The CODE BROWSER (a browser whose first
+  step is on the packages, `InspectorBrowserWdgt._isTheCodeBrowsersRoot`) opens as wide as its four columns need
+  instead (`_codePathWidth`: two lists of values, a widget class's column, a member list under "all", the three
+  dividers and the window's border, every width asked of the class that builds it; 1139 in the test world, its browser
+  1137 wide, clamped to the desktop like every browser), its strip 362 tall (five whole member rows, its body 293),
+  and is titled "Code browser" until a choice names a level, then "Code browser — " and its trail's LAST level ("Code
+  browser — add"), re-titled as that level changes. Its cells, top to bottom: the TRAIL `browser.trail` (a `BandWdgt`,
+  52 tall); the STRIP OF LISTS `browser.viewport` (`InspectorRowViewportWdgt`, 998 × 312 as built), which scrolls
+  sideways its plane, the SET `browser.row` (`InspectorRowWdgt`, `row.columns()`); a divider (`InspectorDividerWdgt`,
+  12); and the BODY, every pixel left (343), at the browser's full width — the setting `bodyPlace: "below"`, the default (`new
   InspectorBrowserWdgt target, bodyPlace: "beside"` keeps the body as the set's last column, with no divider below the
   set). While its set holds NO column — a browser opened straight on a member (a choice in a list standing in no
   browser), one whose last column a person took out — its strip HIDES (`InspectorBrowserWdgt._reconcileMyStripNoSettle`:
@@ -476,10 +487,14 @@ Full signatures + behaviour are the **doc-comments in `MacroToolkit.coffee`**; u
   (`MemberListWdgt`: `.list`, the four `show…Toggle`s,
   `cutNoticeBand`, and `verbsBand`, its BAND OF VERBS, a `ListVerbsBandWdgt` of drawn icon buttons — add, duplicate,
   rename, remove, always in that order, each button's words its tooltip, `toolTipMessage` ("Add…", "Duplicate…",
-  "Rename…", "Remove") — its FIRST line: while a verb does not apply and its view says why
-  (`whyVerbDoesNotApply`, which `ListVerbsBandWdgt.reflectVerbs` asks: a list of classes' Remove), the reason
-  stands on the lines below, so a button's words are `toolTipMessage.split("\n")[0]` and the whole is
-  "<words>\n<reason>" — built only while its subject's members are edited, `MemberRef.canEdit`: a value's list has
+  "Rename…", "Remove") — its FIRST line: while a verb does not apply, the reason its view gives
+  (`whyVerbDoesNotApply`, every list's ONE statement of its verbs' state, which `verbApplies` derives from and
+  `ListVerbsBandWdgt.reflectVerbs` reads) stands below as a SECOND PARAGRAPH, so a button's words are
+  `toolTipMessage.split("\n")[0]` and the whole is "<words>\n\n<reason>" (the tooltip sets a text of two paragraphs
+  left-aligned, half a line apart, kept inside the list's column: `ToolTipWdgt`); a PRESS on a disabled verb runs
+  nothing and says that reason, asked afresh, in a bubble beside the hand (`SimpleButtonWdgt._answerMyDisabledPress`,
+  through the button's `whyDisabledQuery`; a press finding no reason — the band stale — has the band reflect, so the
+  button wakes up for the next press; a double click's later clicks say nothing) — built only while its subject's members are edited, `MemberRef.canEdit`: a value's list has
   none), so `inspectors()[0].view` read right after a build on an object is a member list; on a
   subject with a chooser it stands 48 px lower (header 44, chooser 48, then its toggles 48, its list 120, its band of
   verbs 52 in the strip's 312: two whole member rows). A CLASS'S PROTOTYPE's first view is its **categories list** (an
@@ -491,9 +506,10 @@ Full signatures + behaviour are the **doc-comments in `MacroToolkit.coffee`**; u
   A categories list ends in a BAND OF VERBS in every mode, `verbsBand` (`ObjectListWdgt.verbsOffered`: header 44,
   chooser 48, its list 168, its band 52 in the strip's 312): add, rename, remove, their words "Add…", "Rename…",
   "Remove" — add always; rename while a category the class names is chosen, never "all"; remove while that category
-  is also EMPTY, no METHOD standing in it as its member list shows them (`Class.isAListedMethod`: a field filed there
-  neither keeps it from a removal nor keeps it listed, nor does a root class's default `constructor`), a press on its
-  disabled button saying nothing. Each is a step of a `CategoryRef` (Add… of a fresh "all" of the class, which the
+  is also EMPTY, no METHOD standing in it as its member list shows them (`Class.isAListedMethod`, `methodsFiledUnder`:
+  a field filed there neither keeps it from a removal nor keeps it listed, nor does a constructor no list shows), a
+  press on its disabled button saying why (`CategoryRef.whyItCannotBeRenamed`, `whyItCannotBeRemoved`: '"accessing"
+  holds 1 method:\nonly an empty category\ncan be removed'). Each is a step of a `CategoryRef` (Add… of a fresh "all" of the class, which the
   step reads alone; Rename… and Remove of the chosen row's), one record and one `WorldWdgt.noteCodeChanged`; Add… and
   Rename… refuse beside the hand, changing nothing, a name the class's categories hold already and a name that is no
   category's: a capital, a word opening with "extends", or "all" (`Class.isACategoryName`); a verb that acted reads
@@ -521,13 +537,18 @@ Full signatures + behaviour are the **doc-comments in `MacroToolkit.coffee`**; u
   member step changes what it owns, an add, duplicate, rename or remove in any list, a Save or a method's move to a
   category, since the steps' one
   tail, `_notifyOfEdit`, tells them all, `MemberListWdgt.noteMembersMayHaveChanged`; a run in an editor and a
-  product write show at the list's next choice); `@listVerbsOf memberList` reads the verbs the band offers, as the
+  product write show at the list's next choice; the reason otherwise, `MemberListWdgt.whyVerbDoesNotApply`: "nothing
+  is chosen", '"constructor" is the class itself', '"<name>" is inherited from <Class>', a category gone);
+  `@listVerbsOf memberList` reads the verbs the band offers, as the
   band answers them in its one order (`ListVerbsBandWdgt.verbs()`; `[]` with no band);
   `clickListVerb_InputEvents_Macro memberList, verb` presses one (the press verified on its button; a disabled one is
-  pressed all the same and does nothing; NO LIST VERB, naming the verbs offered, where the band offers none); and
+  pressed all the same, runs nothing and raises its reason's bubble, a message pop-up dismissed by its "OK"; NO LIST
+  VERB, naming the verbs offered, where the band offers none); and
   `answerListVerbPrompt_InputEvents_Macro memberList, verb, typed, options = {}` presses one and answers the prompt it
-  opens (Add…, Duplicate…, Rename…): `typed` after the name the prompt holds, or, with `replacing: true`, in place of
-  it (all of it selected first), then its OK; NO PROMPT where the press opens none. A press on another toggle (`clickViewToggle_InputEvents_Macro inspector, face`) shows that view in the same inspector (an `ObjectListWdgt`
+  opens (Add…, Duplicate…, Rename…): `typed` in place of the name the prompt holds (a prompt opens with its default
+  selected, `PromptWdgt.editMyFieldAsIOpen`), or, with `appending: true`, after it (an ArrowRight first, ending the
+  selection at the name's end), then its OK; NO PROMPT where the press opens none (a disabled button's bubble is no
+  prompt). A press on another toggle (`clickViewToggle_InputEvents_Macro inspector, face`) shows that view in the same inspector (an `ObjectListWdgt`
   for Children, Instances, Subclasses, a class's Categories: rows of objects, a press on one opens THAT object in the
   column after it, on the view of the same title when the object offers one that lists something: a walk keeps its
   view), a press on the lit toggle has the view read its list again, and either closes what followed it. The code
@@ -540,7 +561,8 @@ Full signatures + behaviour are the **doc-comments in `MacroToolkit.coffee`**; u
   duplicate then remove (`ObjectListWdgt.verbsOffered`), their words "Duplicate" and "Remove" (no "…": neither asks
   anything), reached by the same locators and verbs as a member list's; in user mode, and on an Instances or a
   code browser's list of packages, there is none (a list of CLASSES has its own, below). Both act on the child the chosen row stands for, enabled only where the widget menu acts on that child as itself
-  (`ObjectListWdgt.verbApplies`, through `Widget.developerMenuReachesMe`), so never on a window's part (its Delete closes
+  (`ObjectListWdgt.verbApplies`, through `Widget.developerMenuReachesMe`; each reason names the child by its row's
+  label, `_whyAChildVerbDoesNotApply`), so never on a window's part (its Delete closes
   the window in its place, `Widget.windowClosedInMyPlace`, and a window holds no place for a copy); Duplicate only on a
   child that refuses no copy (`refusesDuplication`: the bin's opener) whose parent has a place for one beside it
   (`Widget.copyPlaceBesideMe`: the NEXT place in a division or content stack, by the copy's own copy of
@@ -558,10 +580,15 @@ Full signatures + behaviour are the **doc-comments in `MacroToolkit.coffee`**; u
   first of NewClass1, NewClass2, … the rule takes (`PackageRef.aNameANewClassCanTake`), and it makes a class with no
   superclass in a package's list, a subclass of the list's class in a Subclasses list (`addClassNamed`: one record of
   its definition, one `noteCodeChanged`), refusing beside the hand, changing nothing, a name that is no class's (a
-  capital, then letters and digits) or one that is taken (`SourceEditsRegistry.nameIsTaken`: a class or anything else
-  `window` answers, a class of the build's partition, a text the vault holds). Remove applies on a chosen class
+  capital, then letters and digits) or one that is taken (`SourceEditsRegistry.nameIsTaken`), in words that say what
+  takes it: '"RectangleWdgt" is a\nclass already' for a CLASS (`isTakenByAClass`: a class the page has, a class of the
+  build's partition, a text the vault holds), '"Audio" is a name\nof the page already' for anything else `window`
+  answers. A class made here lists no `constructor` row for the constructor the page generates for it
+  (`Class.isAListedMethod`, `MemberListWdgt._showsTheConstructorOf`); one its record holds the source of shows. Remove
+  applies on a chosen class
   `PackageRef.whyClassCannotBeRemoved` gives no reason against — made here, no instance where its instances register,
-  no subclass, no other class's current code naming it — and its disabled button's tooltip carries that reason; a
+  no subclass, no other class's current code naming it — and its disabled button's tooltip carries that reason, as
+  its press's bubble does; a
   class with no superclass registers no instances, so its Remove may stand enabled and its PRESS refuse, beside the
   hand, while a save of the world would write an object of it. A Remove destroys every tool on the class first (a
   browser's columns from its first step on it, a window on it, one in the bin), then forgets the class and its records.

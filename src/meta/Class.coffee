@@ -422,24 +422,43 @@ class Class
     @setCategories (each for each in @categoryNames when each isnt name)
     return
 
-  # Does no METHOD of mine stand in category `name` (isAListedMethod), as the category's member list shows none? A field
-  # filed there leaves it empty, and so does a root class's default `constructor`, which no list shows. A class gone
-  # from the page (_myLivePrototype) answers that it is not, so nothing offers to take a category of it away.
+  # Does no METHOD of mine stand in category `name` (methodsFiledUnder), as the category's member list shows none? A
+  # field filed there leaves it empty, and so does a constructor no list shows (isAListedMethod). A class gone from the
+  # page (_myLivePrototype) answers that it is not, so nothing offers to take a category of it away.
   isAnEmptyCategory: (name) ->
     return false  unless @_myLivePrototype()?
-    !Object.keys(@nonStaticPropertiesCategories).some (memberName) =>
-      @nonStaticPropertiesCategories[memberName] is name and @isAListedMethod memberName
+    @methodsFiledUnder(name).length is 0
+
+  # THE METHODS OF MINE THAT STAND IN category `name`: my members filed under it that a list of my members shows as
+  # methods (isAListedMethod), in my category store's order -- what a category's member list lists of my own, and what
+  # keeps the category from being empty (isAnEmptyCategory), counted where a removal of it is refused
+  # (CategoryRef.whyItCannotBeRemoved). A class gone from the page has none (isAListedMethod). A query.
+  methodsFiledUnder: (name) ->
+    filed = (memberName for own memberName, category of @nonStaticPropertiesCategories when category is name)
+    (memberName for memberName in filed when @isAListedMethod memberName)
 
   # IS MY INSTANCE MEMBER `memberName` A METHOD A LIST OF MY MEMBERS SHOWS: one my prototype OWNS and ENUMERATES -- a
   # list walks a subject's enumerable names (MemberListWdgt._subjectsItemsAndNames), so a root class's default
-  # `constructor`, which no source of mine wrote and no list shows, is none -- holding a function, now? The ONE rule of
-  # what stands in a category: what my categories are (categories), what is empty (isAnEmptyCategory), what a
-  # category's member list lists, and the category the door on a member chooses (MemberListWdgt.categoryOfMember) all
-  # read it, so a category means the same methods to my record as to the list that shows it. A class gone from the
-  # page has none (_myLivePrototype).
+  # `constructor`, which no source of mine wrote and no list shows, is none -- holding a function, now, and no
+  # constructor the page GENERATED for a class made here (_myConstructorIsGenerated)? The ONE rule of what stands in a
+  # category and of which constructor a list shows: what my categories are (categories), what is empty
+  # (isAnEmptyCategory, methodsFiledUnder), what a category's member list lists, the category the door on a member
+  # chooses (MemberListWdgt.categoryOfMember), and whether a member list shows my `constructor` row at all
+  # (MemberListWdgt._showsTheConstructorOf) all read it, so a category means the same methods to my record as to the
+  # list that shows it. A class gone from the page has none (_myLivePrototype).
   isAListedMethod: (memberName) ->
     proto = @_myLivePrototype()
-    proto? and Object::propertyIsEnumerable.call(proto, memberName) and typeof proto[memberName] is "function"
+    return false  unless proto? and Object::propertyIsEnumerable.call(proto, memberName) and typeof proto[memberName] is "function"
+    !(memberName is "constructor" and @_myConstructorIsGenerated())
+
+  # IS MY CONSTRUCTOR ONE THE PAGE GENERATED, for a class MADE HERE (SourceVault.isMadeHere: a person's Add, a world
+  # file's define) whose record holds no constructor source: a subclass made here gets the forwarding one my build
+  # compiles where my text writes none (`->` calling super, as my constructor gives every such class), as its
+  # prototype's own enumerable `constructor`, which no person wrote and no step lets a person edit
+  # (refuseTheConstructor). A list of my members shows no row for it (isAListedMethod). Keyed on my record holding
+  # none, so a constructor a person writes into a class made here shows; a class the build ships keeps its every row.
+  _myConstructorIsGenerated: ->
+    SourceVault.isMadeHere(@name) and "constructor" not of @nonStaticPropertiesSources
 
   # MY PROTOTYPE AS THE PAGE HOLDS IT, or undefined once my class is gone from it: its global deleted (a class made at
   # run time, deleted once its windows are), or another class made under my name since. The safe read of what the

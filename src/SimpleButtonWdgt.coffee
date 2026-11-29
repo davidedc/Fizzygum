@@ -48,21 +48,35 @@ class SimpleButtonWdgt extends ButtonWdgt
     @actsAsEditorChrome
 
   # Do I act? A disabled button still CATCHES the press -- its shape does not change, so a press
-  # aimed at it lands on it and goes no further -- and then does nothing at all: no action, no
-  # pop-up dismissal, no escalation of the activation. The constructor sets it from opts.enabled
-  # and setEnabled changes it, so it is an own field a copy and a saved world keep.
+  # aimed at it lands on it and goes no further -- and then runs no action, dismisses no pop-up and
+  # escalates no activation: at most it SAYS WHY it is disabled, where my target answers that
+  # (whyDisabledQuery), or has my holder reflect me where that answer finds my state stale
+  # (_answerMyDisabledPress). The constructor sets it from opts.enabled and setEnabled changes it, so it
+  # is an own field a copy and a saved world keep.
   isEnabled: true
+
+  # The NAME of my target's method that says why I am disabled now -- words placed for a bubble, or
+  # undefined where it has nothing to say -- asked with my argument (my arg1) at a press while I am
+  # disabled (_answerMyDisabledPress): a connection by method name on my target, as my action is, so a
+  # copy and a saved world keep it. A list's verbs band names its view's whyVerbDoesNotApply
+  # (ListVerbsBandWdgt), a member editor its Save's (MemberEditorWdgt.whySaveDoesNotApply).
+  # Undefined, from no opts.whyDisabledQuery, for every other button: a press on it while disabled
+  # says nothing.
+  whyDisabledQuery: undefined
 
   # Am I a primary action? It decides only my horizontal padding (preferredExtent). Set by the
   # constructor from opts.primary, so a copy keeps it.
   isPrimaryAction: false
 
-  # ButtonWdgt's opts (`target:` / `action:` among them), plus two keys of my own, each read guarded:
-  #   enabled  (default true)   the initial isEnabled
-  #   primary  (default false)  isPrimaryAction
+  # ButtonWdgt's opts (`target:` / `action:` among them), plus three keys of my own, each read
+  # guarded:
+  #   enabled           (default true)       the initial isEnabled
+  #   primary           (default false)      isPrimaryAction
+  #   whyDisabledQuery  (default undefined)  whyDisabledQuery
   constructor: (opts = {}) ->
     @isEnabled = opts.enabled ? true
     @isPrimaryAction = opts.primary ? false
+    @whyDisabledQuery = opts.whyDisabledQuery  if opts.whyDisabledQuery?
 
     super opts
 
@@ -80,14 +94,39 @@ class SimpleButtonWdgt extends ButtonWdgt
     @_inkMyFace()
     @_changed()
 
-  # A disabled button swallows the activation (see isEnabled).
-  activated: ->
-    return unless @isEnabled
+  # A disabled button swallows the activation (see isEnabled), saying why it is disabled where my
+  # target answers that (_answerMyDisabledPress). The hand hands me the release's facts, the eighth and
+  # ninth whether this click continues a double or a triple click (ButtonWdgt.activated).
+  activated: (arg1, arg2, arg3, arg4, arg5, arg6, arg7, partOfDoubleClick, partOfTripleClick) ->
+    unless @isEnabled
+      @_answerMyDisabledPress partOfDoubleClick, partOfTripleClick
+      return
     super
 
+  # A disabled button's double click does nothing more: its first click answered (_answerMyDisabledPress).
   doubleActivated: ->
     return unless @isEnabled
     super
+
+  # A PRESS WHILE I AM DISABLED: WHY I AM, said beside the hand (world.inform, the bubble every
+  # refusal is said in) -- my target's answer to my whyDisabledQuery, asked AFRESH with my argument,
+  # so it says what holds now, whatever my tooltip read when it was written. Where that answer is
+  # undefined, my target's question would let me act now: my disabled state is STALE, my holder not
+  # having reflected me since what I act on changed (a list's verbs band reflects at the seats its
+  # view knows of, ListVerbsBandWdgt), so my holder reflects me now, where it is one that does
+  # (reflectVerbs, through ?()), and I stand as my target's answers have me -- enabled, my tooltip's
+  # reason gone -- for the next press to act. This press itself never acts. Nothing is said or
+  # reflected for a click that continues a double or a triple click (the first click of the gesture
+  # answered), nor by a button that names no query. Nothing else follows: no action, no pop-up
+  # dismissal, no escalation.
+  _answerMyDisabledPress: (partOfDoubleClick, partOfTripleClick) ->
+    return  if partOfDoubleClick or partOfTripleClick or !@whyDisabledQuery?
+    reason = @target?[@whyDisabledQuery]?(@argumentToAction1)
+    if reason?
+      world.inform reason
+    else
+      @parent?.reflectVerbs?()
+    return
 
   # MY BOX'S LOOK for the state I show now, which my BoxyAppearance reads as it paints me (its
   # _fillColor and _borderColor ask these first), so the look is decided here and nowhere else.

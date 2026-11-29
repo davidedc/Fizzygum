@@ -129,9 +129,9 @@ class PopUpRowsViewportWdgt extends ViewportWdgt
   offersScrollPolicyToggle: false
 
   # How far below my top my FIRST ROW sits while I am unscrolled: my rows panel lies at my
-  # top-left, and its stack seats its first row its own padding in. The placement that lands the
-  # pointer on a pop-up's first row reads it (FrameWdgt.popUpCenteredAtHand), so the landing is the
-  # layout's own number.
+  # top-left, and its stack seats its first row its own padding in. The placements that put a
+  # pop-up's first row somewhere -- under the pointer, level with the row that opened a submenu --
+  # read it (FrameWdgt._depthOfMyFirstRow), so where the row lands is the layout's own number.
   firstRowTopInset: ->
     @contents.padding
 

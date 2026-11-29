@@ -97,12 +97,12 @@ class ClassMemberRef extends MemberRef
   # recorded with it -- then the one notification. Guarded as the copy is (_sourceToRecompileFor: a
   # method a run replaced has no source to recompile, and is refused, said through the world, rather
   # than put back to its recorded source). Only a METHOD my class itself holds moves, as a list of its
-  # members shows it (Class.isAListedMethod), never `constructor` (canBeRenamedOrRemoved: my class's own
+  # members shows it (Class.isAListedMethod), never `constructor` (_canBeRenamedOrRemoved: my class's own
   # member), since a category groups methods; any
   # other member, and a move to the category my method stands in already, changes nothing and says
   # nothing. Answers whether it moved my method.
   moveToCategory: (category) ->
-    return false unless @canBeRenamedOrRemoved() and @holder.constructor.class.isAListedMethod @name
+    return false unless @_canBeRenamedOrRemoved() and @holder.constructor.class.isAListedMethod @name
     return false if category is @holder.constructor.class.categoryOf @name
     source = @_sourceToRecompileFor "move"
     return false unless source?
@@ -113,12 +113,12 @@ class ClassMemberRef extends MemberRef
   # THE CATEGORIES MY METHOD CAN MOVE TO, in my class's order (Class.categories): each but the one it
   # stands in, where my move would make the move (moveToCategory) -- a METHOD my class itself holds as a
   # list of its members shows it (Class.isAListedMethod, the one rule of what stands in a category), never
-  # `constructor` (canBeRenamedOrRemoved), whose function keeps its recorded source (_sourceToRecompile,
+  # `constructor` (_canBeRenamedOrRemoved), whose function keeps its recorded source (_sourceToRecompile,
   # the move's guard asked without a word) -- and none anywhere else: a field, an inherited member, a
   # method a run replaced. A query, saying nothing: what a menu over my member's row offers is built on it
   # (MemberListWdgt.addMenuEntriesForMemberRow), and its press asks it again (moveMemberToCategory).
   categoriesToMoveTo: ->
-    return []  unless @canBeRenamedOrRemoved() and @holder.constructor.class.isAListedMethod(@name) and @_sourceToRecompile()?
+    return []  unless @_canBeRenamedOrRemoved() and @holder.constructor.class.isAListedMethod(@name) and @_sourceToRecompile()?
     theClass = @holder.constructor.class
     own = theClass.categoryOf @name
     (each for each in theClass.categories() when each isnt own)
@@ -217,7 +217,7 @@ class ClassMemberRef extends MemberRef
   # none of three names -- my member's own name, which is nothing to do, so it does nothing and says
   # nothing; `constructor`, refused; and a name my holder already answers, my class's own or inherited,
   # refused (_refusesAsAnAnsweredName). (`constructor` is never my member either: a member list offers
-  # no rename of it, MemberRef.canBeRenamedOrRemoved.)
+  # no rename of it, MemberRef.whyItCannotBe.)
   rename: (newName) ->
     return false unless @_editCopyUnder newName, "rename"
     @_removeClassMember @name

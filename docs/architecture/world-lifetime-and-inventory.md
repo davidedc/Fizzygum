@@ -60,7 +60,8 @@ never walked. It returns:
   (`containers.*`), `canvases.count/pixels`, `strings.count/chars`, `typedArrays.count/bytes`
   (typed arrays are LEAVES — enumerating one visits every index), `dom.*`,
   `instances.<Class>` (the live-registry sizes), `statics.<Class>.<field>` and
-  `world.<field>` store sizes, `sourceVault.entries`, `classes.count`;
+  `world.<field>` store sizes, `sourceVault.entries`, one `sourceVault.madeHere.<Name>` row per text the vault
+  marks MADE HERE (a class made at run time, `SourceVault.isMadeHere`), `classes.count`;
 - two **identity lists**: `escapedWidgets` — widgets in `Widget.instances`, not destroyed,
   yet unreachable by containment from `graphLivenessRoots()` + the bin/shelf containers
   (such a widget left the tree without being destroyed, and the registry pins it forever).
@@ -123,6 +124,12 @@ green suite):
   Either the teardown forgot to reset it (fix it there), or it is genuinely page-lifetime —
   then declare it in `WorldInventory.pageLifetimeStores` with its reason and the tightest
   honest policy.
+- `WORLD_INVENTORY_DRIFT sourceVault.madeHere.<Name> baseline=0 now=1`: a class made at run time (a list's Add…, a
+  world file's define) outlived the test that made it. The vault's COUNT is declared `monotonic-ok` (it grows as a
+  lazy part's sources arrive), but each made-here text has a row of its own, gated and declared nowhere — an exemption
+  is never right for it — so the class is named: the test removes every class it adds (a list's Remove,
+  `PackageRef.removeClass`, or the one forget, `Class.forgetMadeAtRunTime`), or every later Add of its name is
+  refused. The reset never forgets a made-here class; only a world load returns the page to its boot sources.
 - `WORLD_INVENTORY_DRIFT dom.*`: something appends DOM per test (`dom.headScripts` is
   declared monotonic-ok — the test loader's per-test script tags are page-lifetime residue
   by current design).

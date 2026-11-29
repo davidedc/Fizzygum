@@ -75,12 +75,13 @@ class CategoryRef
   # stands, and every member filed under it refiled under `name`, none recompiled. A rename to my own
   # name changes nothing, so it does nothing and says nothing, as a member's rename to its own name
   # does (MemberListWdgt.renameProperty); so does a rename of "all", or of a category my class has no
-  # more (canBeRenamed), as a press on a disabled button does. Refused, said beside the hand, a name
+  # more (whyItCannotBeRenamed), which no button runs: a disabled one says why instead (through
+  # ObjectListWdgt.whyVerbDoesNotApply). Refused, said beside the hand, a name
   # that can be no category of my class's (_refusesAsANewCategoryName). I still name the old category,
   # being a value: a list reads its categories again after the step, a fresh one of me naming the new,
   # and what stands on the old one follows to the new (asItStandsNow).
   renameTo: (name) ->
-    return false unless @canBeRenamed() and name isnt @name
+    return false if @whyItCannotBeRenamed()? or name is @name
     return false if @_refusesAsANewCategoryName name, "a rename"
     @holder.constructor.class.renameCategory @name, name
     world?.sourceEditsRegistry?.recordCategoryRename? @holder, @name, name
@@ -88,11 +89,12 @@ class CategoryRef
     true
 
   # My category taken off my class's list (Class.removeCategory), only while it is EMPTY: no method of my
-  # class stands in it (canBeRemoved; a field filed there stays filed, and keeps it in no list). A
-  # category a method stands in, "all", and a category my class has no more stay as they are, and
-  # nothing is said, as a press on a disabled button says nothing.
+  # class stands in it (whyItCannotBeRemoved; a field filed there stays filed, and keeps it in no list).
+  # A category a method stands in, "all", and a category my class has no more stay as they are, and
+  # this step says nothing: no button runs it then, and a disabled one says why instead (through
+  # ObjectListWdgt.whyVerbDoesNotApply).
   remove: ->
-    return false unless @canBeRemoved()
+    return false if @whyItCannotBeRemoved()?
     theClass = @holder.constructor.class
     theClass.removeCategory @name
     world?.sourceEditsRegistry?.recordCategories? @holder, theClass.categoryNames
@@ -123,16 +125,35 @@ class CategoryRef
   _namesACategoryOfMyClass: ->
     @name? and @name in @holder.constructor.class.categories()
 
-  # CAN MY STEPS ACT ON ME NOW? A rename, while I name one of my class's categories as it stands
-  # (_namesACategoryOfMyClass: never "all"); a removal, while that category is also EMPTY, no method of my
-  # class standing in it (Class.isAnEmptyCategory). The one statement of each, which my step asks before
-  # it acts (renameTo, remove) and a categories list's verbs band asks as it reflects its buttons
-  # (ObjectListWdgt.verbApplies), so a button stands enabled exactly where its press would act. Queries.
-  canBeRenamed: ->
-    @_namesACategoryOfMyClass()
+  # WHY MY STEPS CANNOT ACT ON ME NOW, in words placed for a tooltip and a bubble, or undefined where
+  # they can: a rename, while I name one of my class's categories as it stands -- never "all", every
+  # member of my class, nor a category a step renamed or removed since a list read me
+  # (_namesACategoryOfMyClass); a removal, while that category is also EMPTY, no method of my class
+  # standing in it (Class.methodsFiledUnder, the methods a category's list lists). The one statement of
+  # each, which my step asks before it acts (renameTo, remove) and a categories list's verbs
+  # band asks as it reflects its buttons and at a press on a disabled one
+  # (ObjectListWdgt.whyVerbDoesNotApply), so a button stands enabled exactly where its press would act,
+  # and says why where it would not. My category's name quoted, as a message that starts with a
+  # member's name quotes it (_refusesAsANewCategoryName says why). Queries.
+  whyItCannotBeRenamed: ->
+    @_whyIAmNoCategoryToChange "renamed"
 
-  canBeRemoved: ->
-    @_namesACategoryOfMyClass() and @holder.constructor.class.isAnEmptyCategory @name
+  whyItCannotBeRemoved: ->
+    reason = @_whyIAmNoCategoryToChange "removed"
+    return reason  if reason?
+    count = @holder.constructor.class.methodsFiledUnder(@name).length
+    return undefined  if count is 0
+    '"' + @name + '" holds ' + count + (if count is 1 then " method" else " methods") + ":\nonly an empty category\ncan be removed"
+
+  # why I name no category of my class a step could change (`done`: "renamed", "removed"), or undefined
+  # where I name one (_namesACategoryOfMyClass): "all", or a category my class has no more
+  _whyIAmNoCategoryToChange: (done) ->
+    className = @holder.constructor.name
+    unless @name?
+      return '"all" is every member\nof ' + className + ": it cannot\nbe " + done
+    unless @_namesACategoryOfMyClass()
+      return '"' + @name + '" is no category\nof ' + className + " now"
+    undefined
 
   #: comparing
 

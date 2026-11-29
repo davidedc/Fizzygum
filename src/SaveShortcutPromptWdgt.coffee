@@ -1,7 +1,7 @@
 # The "Save as…" prompt: a text field for the shortcut name over a row of three buttons,
 # [Don't save] [Cancel] [OK]. A member of the prompt family (it shares PromptWdgt's framed
 # pop-up behaviour + composed rows panel, and its buttons row); it only swaps in its own three
-# buttons (no leading divider) and edits the field at once.
+# buttons (no leading divider) and edits the field at once, the name it offers selected.
 
 class SaveShortcutPromptWdgt extends PromptWdgt
 
@@ -37,7 +37,8 @@ class SaveShortcutPromptWdgt extends PromptWdgt
     # next arrange hug back over it would buy nothing. Set minTextWidth on the entry field
     # (below) if this prompt ever needs to be wider; the hug then follows it, which is the
     # mechanism the rows panel already has rather than a value fighting it.
-    @tempPromptEntryField.text.edit()
+    # The name I offer opens selected, so typing replaces it (PromptWdgt.editMyFieldAsIOpen).
+    @editMyFieldAsIOpen()
 
   _buildAndAddValueEditorInto: (panel) ->
     @tempPromptEntryField = new StringFieldWdgt @defaultValue,

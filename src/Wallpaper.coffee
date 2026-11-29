@@ -45,8 +45,10 @@ class Wallpaper
   # pattern instead of being fixed up by whoever happened to change it.
   dataflowValue: -> @patternName
 
-  wallpapersMenu: (ignored,targetWidget)->
-    menu = new MenuWdgt world, target: targetWidget, title: "Wallpapers"
+  # The desktop menu's "Wallpapers" submenu, opened by that row (slot 1), beside which it stands
+  # (MenuWdgt.popUpAtHand).
+  wallpapersMenu: (menuItem, targetWidget)->
+    menu = new MenuWdgt menuItem, target: targetWidget, title: "Wallpapers"
 
     # Each row DECLARES that it shows my current pattern; the row is born with the right tick and
     # re-derives it whenever I announce a change, in this menu and in every other open copy

@@ -6,7 +6,9 @@
 # or a text that gives, in its place -- takes the slack.
 #   I have no layout of my own: every piece of mine is an element of a horizontal DIVISION row
 # (StackLayoutEngine). So my least width is my pieces' together, which the stack derives
-# (Widget.getRecursiveMinDim), and the least width of whatever holds me follows from it.
+# (Widget.getRecursiveMinDim), and the least width of whatever holds me follows from it; my desired
+# width is my pieces' together too, in the one statement a band read before it is built asks as well
+# (desiredWidthOf).
 #   An item is a widget (a CONTROL, fixed at its own preferredExtent, centred down me or where it
 # says), a number (a GAP that many px wide), BandWdgt.SPRING (BandSpaceWdgt makes a gap and a spring),
 # or `{gives: aText}`, a line of text that GIVES WAY. A gap is as tall as I am, and that is what makes
@@ -43,6 +45,10 @@ class BandWdgt extends Widget
 
   # the item that stands for my spring
   @SPRING: "spring"
+  # my spring's desired width (BandSpaceWdgt's header says why never 0), the one statement of it: the
+  # piece my build makes for my spring (_pieceFor) and a band's width read before it is built
+  # (desiredWidthOf)
+  @SPRING_WIDTH: 1
 
   # the edge my rule lies along, "top" or "bottom", or undefined for none
   ruleEdge: undefined
@@ -108,7 +114,7 @@ class BandWdgt extends Widget
   # a band (crossAlignInABand: "start", "center" or "end"), through the spec's NoSettle core (its public
   # setter settles)
   _pieceFor: (item) ->
-    return new BandSpaceWdgt 1, @bandHeight, springs: true  if item is BandWdgt.SPRING
+    return new BandSpaceWdgt BandWdgt.SPRING_WIDTH, @bandHeight, springs: true  if item is BandWdgt.SPRING
     return new BandSpaceWdgt item, @bandHeight  if typeof item is "number"
     if item.gives?
       piece = item.gives
@@ -120,6 +126,40 @@ class BandWdgt extends Widget
       piece.setMinAndMaxBoundsAndSpreadability extent, extent, 0
     piece.divisionBox()._setCrossAlignNoSettle (piece.crossAlignInABand?() ? "center")
     piece
+
+  # A BAND OF TOGGLES' ITEMS, the ONE statement of how such a band is written: toggleBandInset in,
+  # `pieces` toggleBandGap apart, a spring, toggleBandInset after it -- a class's chooser
+  # (InspectorWdgt._buildChooserNoSettle) and a member list's filter (MemberListWdgt), both at
+  # toggleBandHeight, its pieces their toggles; and, its pieces those toggles' widths, a band of
+  # toggles read before it is built (desiredWidthOf: InspectorBrowserWdgt._codePathWidth).
+  @toggleBandItems: (pieces) ->
+    theme = WorldWdgt.theme
+    items = [theme.toggleBandInset]
+    for piece, k in pieces
+      items.push theme.toggleBandGap  if k > 0
+      items.push piece
+    items.concat [BandWdgt.SPRING, theme.toggleBandInset]
+
+  # THE WIDTH A BAND OF `items` DESIRES, the ONE statement of it: every item's desired width summed --
+  # a number its own (a gap, a control given as its width, a built piece's desired width), my spring
+  # SPRING_WIDTH (_pieceFor). A band's own desired size asks it of its pieces (getRecursiveDesiredDim),
+  # and a band read before it is built of its items (InspectorBrowserWdgt._codePathWidth), so the two
+  # cannot disagree. Whole px in, whole px out.
+  @desiredWidthOf: (items) ->
+    width = 0
+    width += (if item is BandWdgt.SPRING then BandWdgt.SPRING_WIDTH else item)  for item in items
+    width
+
+  # MY DESIRED SIZE, which my own arrange reads (StackLayoutEngine: its regime) and so does whatever
+  # holds me (getDesiredDim asks it): down, my division row's (its tallest piece: my gaps stand as tall
+  # as I am); across, the width a band of my pieces desires, each piece's own desired width
+  # (desiredWidthOf), never above my most, each piece's most being at least its desired
+  # (Widget.getMaxDim). Collapsed, I desire nothing (my base's answer).
+  getRecursiveDesiredDim: ->
+    natural = super()
+    return natural  if @isInCollapsedSubtree()
+    pieceWidths = (each.getDesiredDim().x for each in @children when each.layoutSpec?.isDivisionElement?())
+    new Point (BandWdgt.desiredWidthOf pieceWidths), natural.y
 
   #: drawing
 

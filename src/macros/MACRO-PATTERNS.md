@@ -504,10 +504,11 @@ assertion a recapture after a regression silently stores two different hashes an
   spaces of `"  some code"` typed as literal space keys so the indent round-trips (Enter → `CaretWdgt` inserts `"\n"`). TWO gotchas make
   base-width actually bite — both were initially mistaken for "the layout menu doesn't work under synthetic input"; it DOES: (1) the
   prompt's value lives in a `StringFieldWdgt` (the single prompt entry field — was `StringFieldMorph`, now `StringWdgt`-backed)
-  that DEFAULTS to the current width, so CLICK the field to focus it
-  (`StringFieldWdgt.activated → @text.edit()`; reach it as `basePrompt.tempPromptEntryField`), `Meta+a`, type "300", then "OK"
+  that DEFAULTS to the current width, opening with it selected (`Widget.prompt` → `PromptWdgt.editMyFieldAsIOpen`); the
+  test CLICKS the field to focus it (`StringFieldWdgt.activated → @text.edit()`, the caret placed; reach it as
+  `basePrompt.tempPromptEntryField`), `Meta+a`, type "300", then "OK"
   (`@clickPromptButton_InputEvents basePrompt, "OK"`) — which reads the field's `getValue()` into `setDesiredWidth` (pre-U4 name:
-  `setWidthOfElementWhenAdded`; the prompt still says "base width"). Typing WITHOUT focusing the field leaves the default, so OK
+  `setWidthOfElementWhenAdded`; the prompt still says "base width"). An OK that finds the default still in the field
   re-applies the current width = no visible change.
   (If instead you drive the prompt's `SliderWdgt` via `@clickOnSliderTrackAtFraction_InputEvents`, pass a `[fx,fy]` POINT, NOT a
   scalar — a scalar indexes as `fraction[0]`=undefined → a NaN click point → a non-finite base-width → a "Point x must be finite"
@@ -574,12 +575,18 @@ assertion a recapture after a regression silently stores two different hashes an
   rect).opensSubmenu is true)` per row — the labels are plain, so that each row LEADS ON is its own assertion) — same gesture, opposite menu. Build the panel directly:
   `new TextAreaWdgt "text", false, 5` (ctor `(textAsString, wraps, padding, opts = {})` auto-builds the inner blurb; `opts.fontRole` / `opts.textColor` reach it).
   image_1 (the panel's own merged menu) vs image_2 (the 2-item hierarchy menu) is the proof.
-- **Submenu hopping — keep the common chain open** (`macroHoppingBetweenSubMenus`): an arrow item opens a submenu AT the
-  clicked point on click (the menu item's `trigger`, inherited from the `ButtonWdgt` family). Clicking ANY item KEEPS the menus in its ASCENDING hierarchy
+- **Submenu hopping — keep the common chain open** (`macroHoppingBetweenSubMenus`): a submenu row (`opensSubmenu: true`,
+  drawn with its chevron) opens its submenu on click (the menu item's `trigger`, inherited from the `ButtonWdgt` family),
+  keeping its own menu open, and the submenu stands BESIDE the row (`MenuWdgt.popUpAtHand`, from the row each submenu's
+  builder hands as its opener): its left side against the menu's right side, its first row level with the row; against
+  the menu's left side where the right has no room for it; on the side with more room, kept on the desktop by
+  `popUp`'s clamp, where neither has. Clicking ANY item KEEPS the menus in its ASCENDING hierarchy
   (`FrameWdgt.hierarchyOfPopUps`) and DISMISSES the DOWNSTREAM submenus — so re-click a world-menu sibling IN THE CHAIN to
-  swap the branch under it; the world menu survives every hop until one final desktop click. **OCCLUSION:** a submenu pops at
-  the clicked point and covers the sibling triggers, so click each world-menu sibling at its LEFT
-  (`@moveToAndClickAtFractionOf_InputEvents sibling, [0.3,0.5]`, further left `[0.1,0.5]` for deeper hops); descend with a
+  swap the branch under it; the world menu survives every hop until one final desktop click. **OCCLUSION:** a submenu
+  reads the desktop's room alone, never another pop-up, so one flipped left of its row's menu can stand over a menu
+  further up the chain, and one with room on neither side over its own; a click at a sibling's LEFT
+  (`@moveToAndClickAtFractionOf_InputEvents sibling, [0.3,0.5]`, further left `[0.1,0.5]` for deeper hops) stays
+  clear of a submenu standing on the right; descend with a
   centre click. Do NOT re-grab a hopped-to submenu via `getMostRecentlyOpenedMenu()` — a hop's deferred auto-close re-clears
   the fresh-popup set; capture each menu while it is fresh and find its items by their exact label in THAT menu
   (`@getTextMenuItemFromMenu worldMenu, "Demo"`), never by a whole-world tree hunt; the make-a-widget menu is taller than
@@ -596,7 +603,8 @@ assertion a recapture after a regression silently stores two different hashes an
   while "Others 2" + "Icons" close; the SAME right-click also opens the item's own hierarchy context menu (rows naming the
   item's text, the item and its menu, `Widget.buildContextMenu`/`buildHierarchyMenu`). Descend by each row's EXACT labelString
   (reuse the hopping pattern), then
-  `@moveToAndClickAtFractionOf_InputEvents item, [0.35,0.5], "right button"` (LEFT-ish fraction — submenus pop at the clicked point).
+  `@moveToAndClickAtFractionOf_InputEvents item, [0.35,0.5], "right button"` (LEFT-ish fraction — clear of a submenu
+  standing against the right side of the item's menu, where the desktop has room for one).
   Screenshot only; do NOT re-grab `getMostRecentlyOpenedMenu()` after the auto-close (deferred cleanup re-clears the fresh set).
 - **Dragging MENUS keeps the cascade open; only a non-menu press closes it**
   (`macroMenusAndSubMenusRemainOpenWhileDraggingMenusOnly`): the drag-side complement of cascade auto-close above. The
@@ -1883,9 +1891,9 @@ assertion a recapture after a regression silently stores two different hashes an
   verb.
 - **Duplicate… on a widget and on a class, through its prompt** (`macroInspectorDuplicateCopiesAMember`, assertion-only): press the
   list's duplicate button and answer its prompt with the toolkit's `answerListVerbPrompt_InputEvents_Macro memberList, "duplicate",
-  typed, options` (the band's button found by its verb, the prompt held from right after it opens, the typing either after the
-  name it holds — the caret stands at its end: "Copy" makes `probeMethodCopy` — or, with `replacing: true`, in place of it, all
-  of it selected first, then its OK, a real button); Add… and Rename… are answered the same way, by their verbs, and Remove pressed by
+  typed, options` (the band's button found by its verb, the prompt held from right after it opens, the typing either in place
+  of the name it holds — the prompt opens with it selected — or, with `appending: true`, after it — an ArrowRight first
+  ends the selection at the name's end: "Copy" makes `probeMethodCopy` — then its OK, a real button); Add… and Rename… are answered the same way, by their verbs, and Remove pressed by
   `clickListVerb_InputEvents_Macro memberList, "remove"`. Make a method by the editor's own Save (`editor.textWidget.setText`, then its `saveButton`): its copy is a function of its own
   with the same `Widget.keptSourceOf`. A NEW name the subject already ANSWERS -- its own member's, or one it inherits -- is refused by an
   inform: diff `world.children` across the gesture and read the new pop-ups' `title` ('"probeField" is a member\nalready: a
@@ -1928,7 +1936,9 @@ assertion a recapture after a regression silently stores two different hashes an
   the own member, after a filter toggle (a re-filter: a fresh list chooses nothing), on the inherited member with Inherited on,
   and after a Save that makes it own (its editor's text set by code, a real press of its Save: the verbs follow at once, with no
   new choice). A press on a DISABLED button is a real press too (`clickListVerb_InputEvents_Macro`): diff `world.children`
-  across it for a pop-up with words (a tooltip carries none) and the subject's own names, so "nothing happened" is a value. Each
+  across it for the pop-up with words it raises (a tooltip carries none) — ONE bubble, its words the reason the verb's
+  tooltip gives below its first line ("nothing is chosen:\nchoose a member to\nremove it") — and the subject's own
+  names, so "nothing changed" is a value; press the bubble's "OK" before the next step. Each
   enabled verb then does what its text button did, read off the subject's own members and the list's rows (`answerListVerbPrompt`
   for add, duplicate and rename, `clickListVerb` for remove); the ADD line is read so that a press wired to duplicate or
   rename fails it, since all three answer a name prompt and a new name listed proves none of them. TWO member lists on
@@ -1985,7 +1995,8 @@ assertion a recapture after a regression silently stores two different hashes an
   after a Save the editor shows what its member shows (`MemberEditorWdgt.save`), so a value is read back as stored (`1 + 1`
   saved reads `2`, `Color.GRAY` reads `Color.create 128, 128, 128`), and where what it shows is the text typed (a function
   literal, a value typed in its code form) nothing moves. GOTCHAS: the Save is disabled while the text is as loaded, so a
-  Save of an UNCHANGED text does nothing -- "saved unchanged" is a Save of the shown text with one space typed before it
+  Save of an UNCHANGED text saves nothing and raises a bubble saying why ("nothing is edited:…",
+  `MemberEditorWdgt.whySaveDoesNotApply`) -- "saved unchanged" is a Save of the shown text with one space typed before it
   (another text, the same value; the read-back drops the space) -- and a key typed and deleted leaves the Save disabled, the
   claim vacuous. A string holding `"`, `\`, `#{x}` and a line break: build it, and its expected form, from `String.fromCharCode
   34` / `92` / `10` and a single-quoted `'#{x}'`, never through the template literal's escapes, and never write `#{` in a
@@ -2203,10 +2214,12 @@ assertion a recapture after a regression silently stores two different hashes an
   menu by the toolkit's `bringUpCodeBrowser_InputEvents_Macro widget` ("Dev", then "Code browser"), and from the
   DESKTOP's menu, which has no "Dev" row: a right-click at bare desktop, then "Test menu", "Others 2" (its menu titled
   "others"), "Dev tools", each row brought into view (`bringMenuRowIntoView_InputEvents_Macro`) and pressed in the menu
-  the press before it opened. Each way opens ONE window whose browser has one step, on the packages, its rows the
+  the press before it opened (the desktop menu's own "Code browser" row, in developer mode, runs the same action). Each
+  way opens ONE window whose browser has one step, on the packages, its rows the
   page's parts in the manifest's order (read `Object.keys(window.FIZZYGUM_PARTS)`, the record the list reads), titled
-  "Inspector — Packages", its trail EMPTY (the packages name no level). The window opens at the browser's default extent
-  clamped to the desktop (1000 × 768 here, never the desktop's 1366): hold that as a fixture, then carry it by its
+  "Code browser" (no level named yet; "Code browser — " and the trail's last level after each choice), its trail EMPTY
+  (the packages name no level). The window opens at the code browser's default extent, as wide as its four columns
+  need (`InspectorBrowserWdgt._codePathWidth`), clamped to the desktop (1139 × 768 here): hold that as a fixture, then carry it by its
   title to (0, 0) and size it by its grip (`@dragWindowByTitleTo_InputEvents`, `@resizeWindowTo_InputEvents`) for the
   picture, so the four columns stand whole. Walk with `chooseRowOfColumn_InputEvents_Macro column, label` at every
   level — "core" in the packages' column, "Point" in core's classes, "arithmetic" in Point's categories, "add" in its
@@ -2232,7 +2245,8 @@ assertion a recapture after a regression silently stores two different hashes an
   member list on the class's prototype) lists only the METHODS the class files there, by name — never the field written
   under its marker —, its toggles Methods and Inherited, no Fields; Inherited pressed adds the superclass's methods its
   OWN class files under the same name, never its field there nor its other categories. Add… in the category
-  (`answerListVerbPrompt_InputEvents_Macro list, "add", name, replacing: true`) makes a METHOD stub `->` filed there,
+  (`answerListVerbPrompt_InputEvents_Macro list, "add", name`, the name typed over the one the prompt offers, selected as it
+  opens) makes a METHOD stub `->` filed there,
   which the list shows. The bare class opens with "all" alone and CHOSEN, its member list already in the second column,
   its toggles Methods, Fields, Inherited. Every expected value is read off the test's own texts by the rule under test.
   No new verb.
@@ -2268,13 +2282,15 @@ assertion a recapture after a regression silently stores two different hashes an
   value is read off the test's own text; build the product's browser on the prototype BY CODE in windows at stated places
   (`world.openFrameWith browser, extent, topLeft`: 1000 × 808 at (100, 80), a second 780 wide at (1120, 80), so neither
   covers the other), every gesture after that by real input — rows by `chooseRowOfColumn_InputEvents_Macro`, the band's
-  buttons by their verb (`clickListVerb_InputEvents_Macro`; `answerListVerbPrompt_InputEvents_Macro list, verb, name,
-  replacing: true` for Add… and Rename…). Read the categories list's band AS IT STANDS, as
+  buttons by their verb (`clickListVerb_InputEvents_Macro`; `answerListVerbPrompt_InputEvents_Macro list, verb, name`
+  for Add… and Rename…, the name typed over the one each prompt offers, selected as it opens). Read the categories list's band AS IT STANDS, as
   `macroInspectorListFootersOfferOnlyTheirVerbs` reads a band (`@listVerbsOf`, each verb's `@listVerbButtonOf`, its
   `isEnabled`, its words, its place, the band the list's last cell), the three states folded into one string, add,
   rename, remove, "none" for a verb not offered: nothing chosen and "all" read `true,false,false`, a category a method
   stands in `true,true,false`, an EMPTY one — no method; a field filed there counts for nothing — `true,true,true`; a
-  press on the disabled Remove says nothing. Count the world's notifications by wrapping `WorldWdgt::noteCodeChanged`
+  press on the disabled Remove runs nothing and says why in a bubble beside the hand ('"<category>" holds 1
+  method:\nonly an empty category\ncan be removed', `CategoryRef.whyItCannotBeRemoved`), the same words as its
+  tooltip's second paragraph; dismiss it by its "OK". Count the world's notifications by wrapping `WorldWdgt::noteCodeChanged`
   (put back in the `finally`, as `macroInspectorDuplicateCopiesAMember` counts them) and read each verb's records as the
   slice of `world.sourceEditsRegistry.records` it grew: ONE `{categories}` per Add… or Remove, the WHOLE list it left,
   ONE `{renamesCategory, to}` per Rename…, ONE member record carrying `category` per move, each told once; after each
@@ -2307,14 +2323,16 @@ assertion a recapture after a regression silently stores two different hashes an
   text, no class the manifest gives a part: the first such NewClassN), the refusals' and reasons' words written out
   from the rules. Read the band as the entries above read one (`@listVerbsOf`, `@listVerbButtonOf`, each `isEnabled`, the band
   the list's last cell), a button's WORDS as its tooltip's first line and its whole tooltip apart (a disabled Remove's
-  reason stands on the lines below: "Remove\nthe build ships PinoutsOverlay:\n…"). Bring a column into view before each
+  reason stands below as a second paragraph, an empty line between: "Remove\n\nthe build ships PinoutsOverlay:\n…", and a
+  press on it raises that reason in a bubble). Bring a column into view before each
   press of its band (`bringColumnIntoView_InputEvents_Macro`: a choice may have scrolled the set past it), answer an
-  Add… by `clickListVerb` then its prompt — the name it offers read off `tempPromptEntryField`, then typed over (Meta+a)
-  or left as offered — and its OK; read a refusal (a class's name, a browser's global, a lower-case name, a reserved
+  Add… by `clickListVerb` then its prompt — the name it offers read off `tempPromptEntryField`, then typed over (it opens
+  selected) or left as offered — and its OK; read a refusal (a class's name, a browser's global, a lower-case name, a reserved
   word, `toString`, a name every object answers) as the desktop's NEW pop-ups that carry a title (a tooltip carries
   none), then press each one's "OK". Count the world's notifications by wrapping `WorldWdgt::noteCodeChanged` and read
   each step's records as the slice it grew (ONE `{defines: {source, part}}` per Add), as `macroCodeBrowserCategoryVerbs`
-  does. A class made here takes member edits as any class does: a member added through a member list's Add… is a
+  does. A class made here lists no `constructor` row for the constructor the page generates for it
+  (`Class.isAListedMethod`). It takes member edits as any class does: a member added through a member list's Add… is a
   field until its Save makes it a method, so read its row's kind tag and dimming before and after that Save, the member
   still chosen (every member list follows the members it lists at a code change,
   `MemberListWdgt._followMyMembersNoSettle`). A Remove's guards each from its own fixture: a class the build ships; an
@@ -2501,8 +2519,10 @@ assertion a recapture after a regression silently stores two different hashes an
   WIDGET or a plain string (a string is wrapped into a centred `StringWdgt` for you,
   `ButtonWdgt._buildAndConnectChildrenNoSettle`). A positional argument is silently taken AS the options object — a
   string yields a button with no face, a widget's own fields are read as options — with no throw.
-  ⚠ A prompt opens with an edit already on its entry field and the CURRENT value in it, so
-  `@syntheticEventsShortcutsAndSpecialKeys_InputEvents "Meta+a"` before typing, or the new digits join the old.
+  ⚠ A prompt opens with an edit already on its entry field and the CURRENT value in it, all of it SELECTED
+  (`PromptWdgt.editMyFieldAsIOpen`, what Cmd+A does there), so typed digits replace it; a click into the field first
+  places the caret instead, and then `@syntheticEventsShortcutsAndSpecialKeys_InputEvents "Meta+a"` before typing, or
+  the new digits join the old.
 - **PROMOTE a wire to two-way — "Follows it too"** (`macroSliderPromotedToFollowAScrollPanel`, connector §A2): the SAME row,
   one item further down. A wire only DRIVES; this makes the controller follow the pin it drives as well, so a slider wired onto
   a `ViewportWdgt`'s `scroll y` becomes a scrollbar for it. Navigate exactly as for "Fires per event" — the wire row by its
@@ -2539,10 +2559,13 @@ assertion a recapture after a regression silently stores two different hashes an
   before the wheel, which under a finger is swipes ending in pointer-ups) — because the row is located by a tree walk
   (which finds it wherever it is) but PRESSED at its centre, and a press at a row that does not show whole is refused
   (MENU ROW OUT OF VIEW); the shared verbs do this at every row they press. See `macroOverTallMenuScrollsToReachItsLastRow` and
-  `macroAMenuRowPastTheFoldIsPressedOnlyOnceInView`. ⚠ The `"Connect"` row deliberately does NOT pass
-  `closesUnpinnedPopUps: false`, i.e. it REPLACES its parent menu rather than stacking on it: `openTargetSelector`
-  enumerates world widgets, so a menu left standing would list its own `MenuItem`/`Text` children as plausible targets
-  (caught only because three tests assert the chooser's contents BY STRING).
+  `macroAMenuRowPastTheFoldIsPressedOnlyOnceInView`. ⚠ The `"Connect"` row, like every submenu row,
+  passes `closesUnpinnedPopUps: false`: the chain of menus STANDS while each chooser opens beside its row. The candidate
+  walk keeps it out all the same: `world.plausibleTargetAndDestinationWidgets` (every chooser's gather —
+  attach, a handle's attach, connect, bind) prunes a TRANSIENT pop-up whole, standing or closing
+  (`ClippingWdgt.plausibleTargetAndDestinationWidgets`, `isTransientPopUp`), so no menu, prompt or bubble, nor any of
+  their `MenuItem`/`Text` parts, is offered as a target (three tests assert the chooser's contents BY STRING). A PINNED
+  menu is a window, not a pop-up, and is offered like any widget.
 - **BIND two widgets so each drives the other** (`macroBindTwoSlidersAndUnbind`): `bindControllerTo_InputEvents_Macro
   controller, target` — connector §P2's "Bind ⇄", which makes BOTH wires in one gesture and so takes **no property
   argument**: a wire delivers its producer's PRINCIPAL value, so each side's pin is forced to be its principal one. Same
@@ -2878,8 +2901,9 @@ assertion a recapture after a regression silently stores two different hashes an
   (`macroSliderFloorPromptTakesTypedValue`): drive a "…" property prompt end-to-end and ASSERT what it stored.
   `clickMenuItemOfWidget_InputEvents_Macro` / `@moveToItemOfTopMenuAndClick_InputEvents "Floor…"` opens a
   `NumberPromptWdgt` (`SliderWdgt.floorPopout` → `Widget.prompt msg, target, "setStart", opts`); `Widget.prompt`
-  already puts the caret in the entry field, so `Meta+a` then `@syntheticEventsStringKeys_InputEvents "25"` replaces
-  the default contents; then `@clickPromptButton_InputEvents prompt, "OK"` and
+  already puts the caret in the entry field with the default contents selected (`PromptWdgt.editMyFieldAsIOpen`), so
+  `@syntheticEventsStringKeys_InputEvents "25"` replaces them (a `Meta+a` before it selects the same, changing
+  nothing); then `@clickPromptButton_InputEvents prompt, "OK"` and
   `@assertValuesEqual "…", 25, slider.start`. ⚠ CAPTURE the prompt with `@getMostRecentlyOpenedMenu()` the moment it
   opens — every mouseUp clears `world.freshlyCreatedPopUps`, and its "OK" is clicked several steps later.
   ⭐ **THE MECHANIC WORTH KNOWING: the prompt delivers the VALUE.** The prompt's "OK" button targets the PROMPT itself:
@@ -3506,8 +3530,8 @@ filters it out; an UNdeclared test that fails to translate is a finding, not a s
   press) — and the member EDITOR's `saveButton` ("Save" → `MemberEditorWdgt.save`
   → `MemberRef.save` → `injectProperty`), the editor a choice opens in the browser's body below the list, found after that choice
   (`@memberEditorFedBy memberList`). Rename and Remove are enabled only while the selected row is a member the subject OWNS and is not
-  `constructor` (`MemberListWdgt.verbApplies`, which asks `_selectedMemberCanBeRenamedOrRemoved`; their actions refuse the same
-  rows, so a direct call is no way round it): an object's default member list is its widget's CLASS's members, so rename an own one (a field the widget sets
+  `constructor` (`MemberListWdgt.verbApplies`, derived from `whyVerbDoesNotApply`, which asks `MemberRef.whyItCannotBe`; their
+  actions refuse the same rows, so a direct call is no way round it): an object's default member list is its widget's CLASS's members, so rename an own one (a field the widget sets
   on itself, or one added with "Add…", as this test does). An injected method carries no companion row: its function keeps its source (`Widget.keptSourceOf`). INSPECTOR gotchas: the member list HIDES inherited props by default and a property like `alpha`/`autoSizeBoxToText`
   sorts below the first rows, so SCROLL the list to the row by name before clicking it
   (`bringInViewAndClickOnListItemFromTopInspector_InputEvents_Macro`); the editor's text is a `TextWdgt` in its code area — set it with

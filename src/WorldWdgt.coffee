@@ -3608,8 +3608,8 @@ class WorldWdgt extends IconGridPanelWdgt
   # fork's early return, so a product desktop offered four rows, gained nothing from dev mode, and
   # had no row with which to turn dev mode on in the first place.
   #   ⚠ The per-item guards are deliberate rather than one contributor list appended at the end,
-  # because the items INTERLEAVE (the demo tree before inspect, the test menu straight after it)
-  # and a single append point cannot reproduce that order.
+  # because the items INTERLEAVE (the demo tree before inspect, the code browser and the test menu
+  # straight after it) and a single append point cannot reproduce that order.
   buildContextMenu: ->
 
     # titled with my human name in every mode ("Desktop"), which my header shows in capitals
@@ -3628,6 +3628,11 @@ class WorldWdgt extends IconGridPanelWdgt
     # EVERY DESKTOP — look at it, size it, colour it, paper it, and say how you are driving it.
     # None of these is a developer's tool: they are what owning a desktop means.
     menu.addMenuItem "Inspect", @, "inspect", toolTip: "open a window on\nall properties"
+    # DEV ONLY, as the Dev tools menu holding the same row is, and only where the inspector's part
+    # SHIPPED (a `lean` build ships none, so no row is offered there): the code browser, opened by the
+    # Dev tools row's own action, which awaits that part and then the reflective layer
+    # (MenusHelper.openCodeBrowser), so the production desktop reaches it without the demos part
+    menu.addMenuItem "Code browser", menusHelper, "openCodeBrowser", toolTip: "open a window\non all the code"  if @isDevMode and world.parts.isAvailable "meta-tools"
     menu.addMenuItem "Test menu", @, "popUpDemoTestMenu", closesUnpinnedPopUps: false, opensSubmenu: true, toolTip: "debugging and testing operations"  if @isDevMode and world.parts.isAvailable "demos"
     menu.addLine()
     menu.addMenuItem "Fit whole page", @, "stretchWorldToFillEntirePage", toolTip: "let the World automatically\nadjust to browser resizings"
@@ -3791,12 +3796,16 @@ class WorldWdgt extends IconGridPanelWdgt
   # built after the switch is the new mode's by itself. A widget already SHOWING something by the mode is
   # told, in ONE settle, as a code change tells every widget (noteCodeChanged): every widget that answers
   # _devModeChangedNoSettle (an inspector's Children list, whose verbs band stands in developer mode
-  # only: ObjectListWdgt). A write of the flag itself (boot's, a world snapshot's, a test's) tells no
-  # one.
+  # only: ObjectListWdgt). As there, the walk goes over the widgets standing when it BEGINS, never over
+  # the live set an answer changes: a widget an answer builds is built in the new mode and is not told,
+  # and one an answer destroys before its turn is not told. A write of the flag itself (boot's, a world
+  # snapshot's, a test's) tells no one.
   toggleDevMode: ->
     @isDevMode = not @isDevMode
     @_settleLayoutsAfter =>
-      Widget.instances.forEach (eachWidget) -> eachWidget._devModeChangedNoSettle?()
+      for eachWidget in Array.from(Widget.instances) when !eachWidget.destroyed
+        eachWidget._devModeChangedNoSettle?()
+      return
     return
 
 
