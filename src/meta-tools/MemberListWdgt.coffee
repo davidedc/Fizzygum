@@ -15,7 +15,10 @@
 # one body under my bands, one shadow.
 #   A CATEGORY'S LIST (my category: an inspector on one method category of a class, CategoryRef) lists
 # that class's METHODS filed under the category, with Inherited the superclasses' methods each of them
-# files under the same name (_filteredMemberNames); an Add… there adds a method in it (addProperty).
+# files under the same name (_filteredMemberNames); an Add… there adds a method in it (addProperty); and
+# it follows its category's rename (_followMyCategoryNoSettle). On a class's prototype, a menu over a
+# row of a method the class itself holds offers "Move to category" (addMenuEntriesForMemberRow), a
+# submenu of the class's other categories, whose press moves the method (moveMemberToCategory).
 #   My TOGGLES (LabelledToggleWdgt) show my member FILTER -- Methods, Fields (none in a category's
 # list), Inherited, Own props only (none for a class's prototype, whose every member is its class's)
 # -- whose one truth is my
@@ -51,8 +54,8 @@ class MemberListWdgt extends Widget
   # (Class.categories), or undefined to list every member: a CATEGORY's list, on a class's prototype
   # (InspectorWdgt._newCategoryMemberList), lists only the methods of that category (_filteredMemberNames),
   # has no Fields toggle (fields stand in no category) and adds a METHOD there (addProperty). A
-  # configuration given as I am built (opts.category), an own field only then, never written after, so a
-  # copy and a save carry it
+  # configuration given as I am built (opts.category), an own field only then, so a copy and a save
+  # carry it, written again only where it follows its category's rename (_followMyCategoryNoSettle)
   category: undefined
   # my member list (a ListWdgt in member mode), built again at every re-filter
   list: undefined
@@ -77,6 +80,17 @@ class MemberListWdgt extends Widget
   showingMethods: true
   showingInherited: false
   showingOwnPropsOnly: false
+
+  # MY CHOSEN MEMBER FOLLOWED A CODE CHANGE AND STANDS UNSEEN YET: true from a re-filter that followed my
+  # category's rename and marked the member chosen in me again (_followMyCategoryNoSettle) -- a fresh list
+  # shows its first rows, and the row can stand below them -- until the change's settle is done and the
+  # row is brought into view (noteCodeChangeSettled). A moment of one notification, which neither a copy
+  # nor a file carries.
+  _followedChoiceUnrevealed: false
+
+  # the moment of a code change (_followedChoiceUnrevealed), never carried
+  @serializationTransients: ["_followedChoiceUnrevealed"]
+  @copyTransients: ["_followedChoiceUnrevealed"]
 
   # At most this many ITEMS of an indexed subject are listed, and at most this many objects in an
   # object list (ObjectListWdgt): a person scrolls a list, and no list of a million rows is one -- a
@@ -214,16 +228,20 @@ class MemberListWdgt extends Widget
   # or take one away, and my buttons then show what they showed until my next seat -- the next choice
   # asks again. The actions ask the same question when pressed, since other callers reach them
   # directly, so a button that shows a stale state never acts on a member it cannot.
+  #   Add applies while the category I list stands (_myCategoryStands: always, for a list of every
+  # member), so no method is filed under a name my subject's class lists no more.
   verbApplies: (verb) ->
-    verb is "add" or @_selectedMemberCanBeRenamedOrRemoved()
+    if verb is "add" then @_myCategoryStands() else @_selectedMemberCanBeRenamedOrRemoved()
 
   # A STEP WAS TAKEN ON A MEMBER OF `holder` (MemberRef._notifyOfEdit, the one notification every step
-  # ends in: an add, a duplicate, a rename, a remove, a Save): which members it has, or which of them
-  # it owns, may have changed, so every member list on it asks its verbs again -- the member chosen in
-  # one may be the member another list's step removed, added back or duplicated, or the member a Save
-  # made its own. Every one there is, wherever it stands (my class's instances, the registry every
-  # widget class keeps): a step knows no list it was taken in. The list a step was taken in re-filters
-  # too (_refilterMembers), which asks again once its fresh list stands. Paint only.
+  # ends in: an add, a duplicate, a rename, a remove, a Save, a class method's move to a category,
+  # ClassMemberRef.moveToCategory): which members it has, or which of them it owns, may have changed, so
+  # every member list on it asks its verbs again -- the member chosen in one may be the member another
+  # list's step removed, added back or duplicated, or the member a Save made its own. Every one there
+  # is, wherever it stands (my class's instances, the registry every widget class keeps): a step knows
+  # no list it was taken in. The list a step was taken in re-filters too (_refilterMembers), which asks
+  # again once its fresh list stands. Paint only. (A class's categories lists hear a step on the class
+  # through the step's other part, the world's notification: ObjectListWdgt._codeChangedNoSettle.)
   @noteMembersMayHaveChanged: (holder) ->
     MemberListWdgt.instances.forEach (each) ->
       each.verbsBand?.reflectVerbs()  if each.inspectedObject is holder
@@ -375,8 +393,7 @@ class MemberListWdgt extends Widget
     attribs = (property for property in named when property)
 
     if @category?
-      attribs = attribs.filter (prop) =>
-        Utils.isFunction(@inspectedObject[prop]) and MemberListWdgt.categoryOfMember(@inspectedObject, prop) is @category
+      attribs = attribs.filter (prop) => MemberListWdgt.categoryOfMember(@inspectedObject, prop) is @category
 
     if !@showingMethods
       attribs = attribs.filter (prop) => !Utils.isFunction @inspectedObject[prop]
@@ -405,16 +422,20 @@ class MemberListWdgt extends Widget
 
   # THE CATEGORY THE MEMBER `name` OF `holder` STANDS IN, as the class that HOLDS it files it: the first
   # link of `holder`'s prototype chain that owns the name -- a class's prototype for its own member, a
-  # superclass's for one it inherits -- and that link's class's record (Class.categoryOf: "" for none,
-  # and for a link that is no class's prototype). So an inherited method is filed where its own class
-  # files it, and a method a class writes over its superclass's is filed where that class files it. The
-  # ONE statement of the rule: a category's list filters by it (_filteredMemberNames, `holder` my
-  # subject), and the door on a member chooses the category it names, so the member stands in the list
-  # that opens (ObjectListWdgt.chooseTheCategoryOfMember).
+  # superclass's for one it inherits -- and that link's class's record (Class.categoryOf), while the
+  # member is a METHOD that class's members list shows (Class.isAListedMethod: the one rule of what
+  # stands in a category, which the class's own answers -- its categories, what is empty -- read too);
+  # "" for none, for any other member (a field, a root class's default `constructor`), and for a link
+  # that is no class's prototype. So an inherited method is filed where its own class files it, and a
+  # method a class writes over its superclass's is filed where that class files it. The ONE statement of
+  # the rule here: a category's list filters by it (_filteredMemberNames, `holder` my subject), and the
+  # door on a member chooses the category it names, so the member stands in the list that opens
+  # (ObjectListWdgt.chooseTheCategoryOfMember).
   @categoryOfMember: (holder, name) ->
     link = holder
     link = Object.getPrototypeOf link  until !link? or Object::hasOwnProperty.call link, name
-    link?.constructor?.class?.categoryOf(name) ? ""
+    theClass = link?.constructor?.class
+    if theClass?.isAListedMethod?(name) then theClass.categoryOf(name) else ""
 
   #: listing
 
@@ -427,7 +448,8 @@ class MemberListWdgt extends Widget
   # told what each member is by my memberFactsOf. Everything the list reaches me through is a method
   # NAME -- a click selects a member (selectionFromList), a double-click opens its value
   # (inspectMemberValue), a row asked what it opens in a new inspector asks me
-  # (memberToOpenInANewInspector) -- so a copy of me is reached by its own list, and the list holds no
+  # (memberToOpenInANewInspector), and a menu over a row asks me for the rows I add to it
+  # (addMenuEntriesForMemberRow) -- so a copy of me is reached by its own list, and the list holds no
   # closure. It is dressed as a view's list (dressAsAViewsList): no drops, the inspector's pane roles,
   # kept by name, so the body and my bands' rules show through it and a list taken out of me keeps
   # them, and a division box a chrome target's side square at least, growing to any size: the slack of
@@ -445,6 +467,7 @@ class MemberListWdgt extends Widget
       doubleClickAction: "inspectMemberValue"
       memberFactsQuery: "memberFactsOf"
       newInspectorQuery: "memberToOpenInANewInspector"
+      rowMenuEntriesAdder: "addMenuEntriesForMemberRow"
     MemberListWdgt.dressAsAViewsList @list
     @_addNoSettle @list, atIndex: atIndex, layoutSpec: @list.divisionBox('y')
 
@@ -550,6 +573,80 @@ class MemberListWdgt extends Widget
     @verbsBand?.reflectVerbs()
     return
 
+  #: notifications
+
+  # CODE CHANGED (WorldWdgt.noteCodeChanged, under every widget): my base's step
+  # (Widget._codeChangedNoSettle), then a category's list follows its category (_followMyCategoryNoSettle),
+  # and my verbs band reflects my verbs again: whether my Add… applies is read off code (_myCategoryStands),
+  # so a category a Remove took away disables it at once. A core, inside the world's one settle.
+  _codeChangedNoSettle: ->
+    super
+    @_followMyCategoryNoSettle()
+    @verbsBand?.reflectVerbs()
+    return
+
+  # MY CATEGORY FOLLOWS THE CODE, a category's list's (my category), at a code change. First its NAME: when
+  # it is no category of my subject's class any more (_myCategoryStands) and the step that told this RENAMED
+  # it (CategoryRef.asItStandsNow: the one lookup every widget on a category asks), I list the category
+  # under its new name, my category written; a category that is GONE (a Remove, which only an empty category
+  # takes) leaves me as I stand -- my list empty, and my Add… applying no more (verbApplies) -- and the list
+  # I was chosen from lets go of me (ObjectListWdgt._followMyClassesCategoriesNoSettle). Then its METHODS:
+  # any step, in any list or in none, can change which methods stand in it -- a method moved in or out in
+  # another browser, a rename, an add, a remove -- so while my list shows what my filter lets through as it
+  # stands (_myListShowsMyFilter: a rename refiles the very methods I list), nothing more changes, and
+  # otherwise my member list is re-filtered (_refilterMembersNoSettle), the member chosen in me marked
+  # chosen again, dispatching nothing (ListWdgt.markSelected), so what follows me for it, its editor, stays,
+  # and its row is brought into view once the change's settle has laid my fresh list out
+  # (noteCodeChangeSettled). A chosen member my filter lets through no more -- moved out, removed, or a
+  # superclass's filed under a name the rename took away, my Inherited toggle on -- is a departed choice,
+  # and what followed it goes (InspectorBrowserWdgt.noteAChoiceDepartedNoSettle). A core.
+  _followMyCategoryNoSettle: ->
+    return  unless @category?
+    unless @_myCategoryStands()
+      now = (new CategoryRef @inspectedObject, @category).asItStandsNow()
+      return  unless now?
+      @category = now.name
+    return  if @_myListShowsMyFilter()
+    chosen = @_selectedMemberName()
+    @_refilterMembersNoSettle()
+    row = @list.rowLabelled chosen  if chosen?
+    if row?
+      @list.markSelected row
+      @_followedChoiceUnrevealed = true
+      @verbsBand?.reflectVerbs()
+    else if chosen?
+      InspectorBrowserWdgt.noteAChoiceDepartedNoSettle @
+    return
+
+  # A CODE CHANGE'S SETTLE IS DONE (WorldWdgt.noteCodeChanged asks every widget that answers this, once its
+  # settle has laid the world out): a member chosen in me that followed the change (_followedChoiceUnrevealed)
+  # has its row brought WHOLE into my list's view, the least way, as a choice made for the person brings
+  # its row into view (ListWdgt.scrollRowIntoView, as chooseMember does), read off the geometry that settle
+  # left. Only while my list stands in me and its row is still chosen; nothing else of mine moves.
+  noteCodeChangeSettled: ->
+    return  unless @_followedChoiceUnrevealed
+    @_followedChoiceUnrevealed = false
+    @list.scrollRowIntoView @list.selected  if @list?.parent is @ and @list.selected?
+    return
+
+  #: testing
+
+  # Does the category I list stand -- one of my subject's class's categories as it stands
+  # (Class.categories)? Always, for a list of every member (no category of mine). Asked by my Add… and
+  # its verb (addProperty, verbApplies) and at a code change (_followMyCategoryNoSettle).
+  _myCategoryStands: ->
+    !@category? or @category in @inspectedObject.constructor.class.categories()
+
+  # Does my list show what my filter lets through as it stands (_filteredMemberNames): the elements it was
+  # built from, which a list built from no names holds as its one placeholder row (ListWdgt: "(empty)")?
+  # Asked at a code change, so a category's list is built again only where its rows would differ
+  # (_followMyCategoryNoSettle). A query.
+  _myListShowsMyFilter: ->
+    names = @_filteredMemberNames()
+    names = ["(empty)"]  if names.length is 0
+    shown = @list?.elements ? []
+    shown.length is names.length and shown.every (each, i) -> each is names[i]
+
   #: member editing
 
   # MY EDITS. Each of my four edit gestures -- Add…, Duplicate…, Rename…, Remove -- is one STEP of my
@@ -558,6 +655,13 @@ class MemberListWdgt extends Widget
   # set changed, so I re-filter (_refilterMembers), and what followed my inspector for my selection goes
   # (InspectorBrowserWdgt.showChoice, with no subject), after my settle. A step that refused changed
   # nothing, so I keep my list and my choice as they are.
+  #   A STEP'S OWN NOTICE CAN TAKE ME AWAY, so after it each gesture goes on only while I am not destroyed:
+  # the world's notification (WorldWdgt.noteCodeChanged) has every list on my subject's class follow the
+  # change, and a categories list whose chosen category the step emptied of the one method that kept it
+  # (a category off its class's list) lets go of that choice, the column of mine with it
+  # (ObjectListWdgt._followMyClassesCategoriesNoSettle). The one rule every gesture that takes a step
+  # keeps, whichever list or editor it stands in (MemberEditorWdgt.save, ObjectListWdgt's category verbs):
+  # nothing is built into, nor asked of, a widget its own step destroyed.
 
   # The add, past the prompt (addPropertyPopout). Refused: the name `constructor`
   # (_refusesAsANewMemberName), and a name my subject already ANSWERS, its own or one it inherits
@@ -566,12 +670,14 @@ class MemberListWdgt extends Widget
   # member is made by choosing that member and pressing Save.
   #   In a CATEGORY's list (my category) the member added is a METHOD in that category
   # (ClassMemberRef.addMethodIn: a stub, `->`), so it stands in the list it was added in, which lists that
-  # category's methods only; anywhere else the member added holds nothing (MemberRef.add).
+  # category's methods only -- and only while that category stands (_myCategoryStands: one a Remove took
+  # away is no place to file a method); anywhere else the member added holds nothing (MemberRef.add).
   addProperty: (prop) ->
-    return unless prop? and (MemberRef.canEdit @inspectedObject)
+    return unless prop? and (MemberRef.canEdit @inspectedObject) and @_myCategoryStands()
     return if @_refusesAsANewMemberName(prop) or @_refusesAsAnAnsweredName(prop, "a new member")
     member = MemberRef.of @inspectedObject, prop
     return unless (if @category? then member.addMethodIn @category else member.add())
+    return if @destroyed
     @_refilterMembers()
     InspectorBrowserWdgt.showChoice @, undefined
 
@@ -611,6 +717,9 @@ class MemberListWdgt extends Widget
     true
 
   addPropertyPopout: ->
+    # an Add… that does not apply (a category's list whose category is gone) asks nothing, as a press on
+    # my disabled button does nothing
+    return unless @verbApplies "add"
     # Chrome cannot handle empty strings (others do), hence the "property" default
     @prompt "new property name:", @, "addProperty", defaultContents: "property"
 
@@ -625,6 +734,7 @@ class MemberListWdgt extends Widget
     propertyName = @_selectedMemberName()
     return if @_refusesAsANewMemberName(newName) or @_refusesAsAnAnsweredName(newName, "a duplicate")
     return unless MemberRef.of(@inspectedObject, propertyName).duplicate newName
+    return if @destroyed
     @_refilterMembers()
     InspectorBrowserWdgt.showChoice @, undefined
 
@@ -652,6 +762,7 @@ class MemberListWdgt extends Widget
     return if prop is propertyName
     return if @_refusesAsANewMemberName(prop) or @_refusesAsAnAnsweredName(prop, "a rename")
     return unless MemberRef.of(@inspectedObject, propertyName).rename prop
+    return if @destroyed
     @_refilterMembers()
     InspectorBrowserWdgt.showChoice @, undefined
 
@@ -673,5 +784,58 @@ class MemberListWdgt extends Widget
     return unless @_selectedMemberCanBeRenamedOrRemoved()
     propertyName = @_selectedMemberName()
     return unless MemberRef.of(@inspectedObject, propertyName).remove()
+    return if @destroyed
     @_refilterMembers()
     InspectorBrowserWdgt.showChoice @, undefined
+
+  # A METHOD MOVED TO A CATEGORY, the action of a row of the "Move to category" menu
+  # (popUpCategoriesToMoveTo: slots 3 and 4 its arguments, the method's name and the category; slots 1
+  # and 2, the row and its menu's subject, carry nothing I need). The categories are asked again at the
+  # press (ClassMemberRef.categoriesToMoveTo: a menu stands while lists change under it), so a category
+  # gone since the menu was built, or the method's own, moves nothing. Then it is one STEP of the
+  # member's reference (ClassMemberRef.moveToCategory), and a member step is followed as each of mine is:
+  # I re-filter (in a category's list the method leaves it), and what followed my inspector for my
+  # selection, the method's editor among it, goes (InspectorBrowserWdgt.showChoice, with no subject),
+  # after my settle. The categories list beside me reflects its verbs through the step's notification (a
+  # category the move emptied offers its Remove: ObjectListWdgt._codeChangedNoSettle).
+  moveMemberToCategory: (ignored, ignored2, name, category) ->
+    return unless category in @_categoriesToMoveTo(name)
+    return unless MemberRef.of(@inspectedObject, name).moveToCategory category
+    return if @destroyed
+    @_refilterMembers()
+    InspectorBrowserWdgt.showChoice @, undefined
+
+  # the categories the member `name` of my subject can move to (ClassMemberRef.categoriesToMoveTo): none
+  # unless my subject is a class's PROTOTYPE -- a category is the filing of a class's methods; a widget's
+  # members are its own -- and `name` a member of it (_memberNamedBy)
+  _categoriesToMoveTo: (name) ->
+    return []  unless isAClassPrototype(@inspectedObject) and @_memberNamedBy(name)?
+    MemberRef.of(@inspectedObject, name).categoriesToMoveTo()
+
+  #: menus
+
+  # THE ROWS A MENU OVER A ROW OF MINE ADDS for its member (my list's rowMenuEntriesAdder, which
+  # ListWdgt.addMenuEntriesForRow asks with the row's label, the menu being built over it): "Move to
+  # category" for a METHOD my subject's class itself holds that can move to another of its categories
+  # (_categoriesToMoveTo) -- in a category's list and in the list of every member alike, in both modes,
+  # since the two menus over a row both build it (ButtonWdgt.addMenuEntriesForWhatIName) -- and none
+  # otherwise. No "…": the row asks nothing, it opens a menu of the categories (popUpCategoriesToMoveTo),
+  # its chevron drawn, and the menu it stands in stays while that one opens.
+  addMenuEntriesForMemberRow: (menu, label) ->
+    name = @_memberNamedBy label
+    return  unless name? and @_categoriesToMoveTo(name).length > 0
+    menu.addMenuItem "Move to category", @, "popUpCategoriesToMoveTo", arg1: name, closesUnpinnedPopUps: false, opensSubmenu: true
+    return
+
+  # THE "Move to category" MENU of the method `name` (slot 3, the row's argument; slot 1 the row that
+  # opens it, slot 2 its menu's subject, which I need not): titled by the method's name AS IT IS WRITTEN,
+  # data, never re-cased (titleKind "value", as the menu over its row is titled), one row per category it
+  # can move to, in its class's order, its own left out (_categoriesToMoveTo), each NAMED as it is written
+  # too -- a category's name is data, lower-case by its rule, as the categories list beside shows it -- and
+  # pressing moveMemberToCategory with the method and the category. There is no row for "no category": a
+  # method moves to a category of its class's.
+  popUpCategoriesToMoveTo: (widgetOpeningThePopUp, ignored, name) ->
+    menu = new MenuWdgt widgetOpeningThePopUp, target: @, title: name, titleKind: "value"
+    for category in @_categoriesToMoveTo name
+      menu.addMenuItem category, @, "moveMemberToCategory", arg1: name, arg2: category
+    menu.popUpAtHand()

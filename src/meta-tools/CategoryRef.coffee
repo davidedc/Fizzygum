@@ -9,6 +9,10 @@
 # carry me as an ordinary object of my class, and "all" (no name) is the absence JSON drops and my
 # class's default gives back. A list of categories makes a fresh one of me at each read, so two of me
 # naming one category of one class are one subject (sameSubjectAs).
+#   My STEPS edit my class's categories, each a person's gesture (an add, a rename, a remove of a
+# category): each through my class's meta-object, recorded, told once (addCategoryNamed, renameTo, remove).
+# What stands on a category follows its rename and lets go of its removal by asking me where my category
+# stands now (asItStandsNow), at the code change every step tells.
 class CategoryRef
 
   # the prototype of the class whose category I am: a live object, read where it is
@@ -44,3 +48,104 @@ class CategoryRef
   # inspector of its subject to offer it its one view (InspectorWdgt._views).
   namesCategory: (holder, name) ->
     holder is @holder and name is @name
+
+  #: category editing
+
+  # MY STEPS, each ONE of a person's gestures on my class's categories: the meta-object's edit
+  # (Class.addCategory, renameCategory, removeCategory: my class's stores alone, compiling nothing and
+  # telling no one), its ONE record where a world snapshot needs it (SourceEditsRegistry: the list an add
+  # or a remove leaves, recordCategories; a rename, recordCategoryRename), and ONE notification
+  # (WorldWdgt.noteCodeChanged, which every widget hears, the verbs of a class's categories lists among
+  # them: ObjectListWdgt._codeChangedNoSettle). Each answers whether it made its edit: a step that makes
+  # none changes nothing, records nothing and tells no one.
+
+  # A CATEGORY NAMED `name` at the end of my class's list, standing empty until a method is filed in it:
+  # the step of my class's categories as a whole, which reads my holder alone, so any of me on my class
+  # takes it alike, "all" among us. Refused, said beside the hand, a name that can be no new category
+  # (_refusesAsANewCategoryName).
+  addCategoryNamed: (name) ->
+    return false if @_refusesAsANewCategoryName name, "a new category"
+    theClass = @holder.constructor.class
+    theClass.addCategory name
+    world?.sourceEditsRegistry?.recordCategories? @holder, theClass.categoryNames
+    world.noteCodeChanged()
+    true
+
+  # My category renamed `name` (Class.renameCategory): its entry in my class's list renamed where it
+  # stands, and every member filed under it refiled under `name`, none recompiled. A rename to my own
+  # name changes nothing, so it does nothing and says nothing, as a member's rename to its own name
+  # does (MemberListWdgt.renameProperty); so does a rename of "all", or of a category my class has no
+  # more (canBeRenamed), as a press on a disabled button does. Refused, said beside the hand, a name
+  # that can be no category of my class's (_refusesAsANewCategoryName). I still name the old category,
+  # being a value: a list reads its categories again after the step, a fresh one of me naming the new,
+  # and what stands on the old one follows to the new (asItStandsNow).
+  renameTo: (name) ->
+    return false unless @canBeRenamed() and name isnt @name
+    return false if @_refusesAsANewCategoryName name, "a rename"
+    @holder.constructor.class.renameCategory @name, name
+    world?.sourceEditsRegistry?.recordCategoryRename? @holder, @name, name
+    world.noteCodeChanged()
+    true
+
+  # My category taken off my class's list (Class.removeCategory), only while it is EMPTY: no method of my
+  # class stands in it (canBeRemoved; a field filed there stays filed, and keeps it in no list). A
+  # category a method stands in, "all", and a category my class has no more stay as they are, and
+  # nothing is said, as a press on a disabled button says nothing.
+  remove: ->
+    return false unless @canBeRemoved()
+    theClass = @holder.constructor.class
+    theClass.removeCategory @name
+    world?.sourceEditsRegistry?.recordCategories? @holder, theClass.categoryNames
+    world.noteCodeChanged()
+    true
+
+  # A NAME A PERSON GAVE a category of my class -- a new one's, a rename's -- refused, said beside the
+  # hand, where it can be none: no category's name (Class.isACategoryName: lower-case words, one space
+  # between two, none of them opening with "extends", and never "all", the browser's row of every
+  # member, which a category of that name could not be told from), or the name of one of my class's categories
+  # already (Class.categories), which the new category or the rename (`noun`) would take over. The
+  # meta-object's own two rules, asked before its verb is, so its refusal and mine cannot disagree, in
+  # words placed for a bubble, the name quoted, as a message that starts with a member's name quotes it
+  # (MemberListWdgt._refusesAsAnAnsweredName says why: a pop-up capitalises its first character, and a
+  # category's name is lower-case data). Answers whether it refused.
+  _refusesAsANewCategoryName: (name, noun) ->
+    refusal =
+      if !Class.isACategoryName name
+        '"' + name + '" is no category\nname: lower-case words,\none space between two,\nnone opening with\n"extends", and\nnever "all"'
+      else if name in @holder.constructor.class.categories()
+        '"' + name + '" is a category\nalready: ' + noun + "\nreplaces none"
+    world.inform refusal  if refusal?
+    refusal?
+
+  # Do I name one of my class's categories as it stands (Class.categories)? Not "all", which is no
+  # category, nor one a step renamed or removed since a list read me, which it shows until it reads its
+  # categories again.
+  _namesACategoryOfMyClass: ->
+    @name? and @name in @holder.constructor.class.categories()
+
+  # CAN MY STEPS ACT ON ME NOW? A rename, while I name one of my class's categories as it stands
+  # (_namesACategoryOfMyClass: never "all"); a removal, while that category is also EMPTY, no method of my
+  # class standing in it (Class.isAnEmptyCategory). The one statement of each, which my step asks before
+  # it acts (renameTo, remove) and a categories list's verbs band asks as it reflects its buttons
+  # (ObjectListWdgt.verbApplies), so a button stands enabled exactly where its press would act. Queries.
+  canBeRenamed: ->
+    @_namesACategoryOfMyClass()
+
+  canBeRemoved: ->
+    @_namesACategoryOfMyClass() and @holder.constructor.class.isAnEmptyCategory @name
+
+  #: comparing
+
+  # ME AS MY CATEGORY STANDS NOW, after a step in any list or in none: myself while I name "all" or one
+  # of my class's categories (_namesACategoryOfMyClass); a fresh one of me on the new name when a RENAME
+  # just gave my category that name (SourceEditsRegistry.categoryJustRenamedTo: the world's last source
+  # edit, when it is that rename -- a step records its edit, then tells every widget once, so what hears
+  # that telling finds the step's record last); undefined when my category is gone (a Remove, which only
+  # an empty category takes; a method moved out of a category only it stood in). Asked at a code change
+  # (WorldWdgt.noteCodeChanged) by what stands on a category -- a categories list's choice, the inspector
+  # chosen there, a category's member list -- so each follows a rename and lets go of a removal, never
+  # by a path of its own. A query: I am a value, and stay as I am.
+  asItStandsNow: ->
+    return @  unless @name? and !@_namesACategoryOfMyClass()
+    to = world?.sourceEditsRegistry?.categoryJustRenamedTo? @holder, @name
+    new CategoryRef @holder, to  if to? and to in @holder.constructor.class.categories()

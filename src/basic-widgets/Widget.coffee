@@ -5213,18 +5213,18 @@ class Widget extends TreeNode
     # then I build a menu of my own holding that ONE row, titled by my name, the way a finger reaches
     # what my edit mark opens (_addEditCodeMenuEntry). Or unless I name a thing to open in a new
     # inspector (ButtonWdgt.toOpenInANewInspector: a row of an inspector's list, its class button, a step
-    # of its trail; asked where I offer the row it builds, the method sent): then a menu of my own
-    # holding that ONE row (ButtonWdgt.addOpenInANewInspectorMenuEntry), titled by the thing's name AS
-    # IT IS WRITTEN, the words I show -- data, never re-cased (titleKind "value": a member's name, a
-    # class's, shown as the list and the trail show them, FrameWdgt._titleDisplayCase). The climb from
-    # my label reaches me first.
+    # of its trail; asked where I offer the rows it builds, the method sent): then a menu of my own
+    # holding my rows for that thing (ButtonWdgt.addMenuEntriesForWhatIName: "Open in a new inspector",
+    # and a class's method's "Move to category"), titled by the thing's name AS IT IS WRITTEN, the words
+    # I show -- data, never re-cased (titleKind "value": a member's name, a class's, shown as the list
+    # and the trail show them, FrameWdgt._titleDisplayCase). The climb from my label reaches me first.
     else if @_memberToEdit?()?
       menu = new MenuWdgt @, target: @, title: @colloquialName()
       @_addEditCodeMenuEntry menu
       menu
-    else if @addOpenInANewInspectorMenuEntry? and (thing = @toOpenInANewInspector())?
+    else if @addMenuEntriesForWhatIName? and (thing = @toOpenInANewInspector())?
       menu = new MenuWdgt @, target: @, title: thing.name, titleKind: "value"
-      @addOpenInANewInspectorMenuEntry menu
+      @addMenuEntriesForWhatIName menu
       menu
 
   # THE WIDGET A RIGHT-CLICK ON ME ASKS FOR ITS MENU: the innermost of me and my parents that takes over
@@ -5290,17 +5290,17 @@ class Widget extends TreeNode
   # This menu lets her disambiguate.
   # One row per widget, innermost first, each reading the widget's row name, told apart from the
   # other rows' (CommandPanelWdgt.rowLabelsNaming). Led, while a widget of the hierarchy names a thing
-  # to open in a new inspector (the first that does, innermost first, asked where it offers the row
-  # it builds, the method sent: ButtonWdgt.toOpenInANewInspector), by that thing's row and a line
-  # (ButtonWdgt.addOpenInANewInspectorMenuEntry): the one more row, first, of the menu a developer's
-  # right-click on it already opens.
+  # to open in a new inspector (the first that does, innermost first, asked where it offers the rows
+  # it builds, the method sent: ButtonWdgt.toOpenInANewInspector), by that thing's rows and a line
+  # (ButtonWdgt.addMenuEntriesForWhatIName: "Open in a new inspector", and a class's method's "Move to
+  # category"): the rows, first, of the menu a developer's right-click on it already opens.
   buildHierarchyMenu: (widgetsHierarchy) ->
     if !widgetsHierarchy?
       widgetsHierarchy = @getHierarchyMenuWidgets()
     menu = new MenuWdgt @, target: @
-    opener = widgetsHierarchy.find (each) -> each.addOpenInANewInspectorMenuEntry? and each.toOpenInANewInspector()?
+    opener = widgetsHierarchy.find (each) -> each.addMenuEntriesForWhatIName? and each.toOpenInANewInspector()?
     if opener?
-      opener.addOpenInANewInspectorMenuEntry menu
+      opener.addMenuEntriesForWhatIName menu
       menu.addLine()
     labels = CommandPanelWdgt.rowLabelsNaming widgetsHierarchy
     widgetsHierarchy.forEach (each, i) ->

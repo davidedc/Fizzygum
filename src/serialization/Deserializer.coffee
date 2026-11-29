@@ -597,10 +597,10 @@ class Deserializer
 
   # The source-edit list's method categories, each a category's name by the rule the parse reads a marker by: a
   # record naming a malformed one -- a line break, a capital, two spaces, a word opening with `extends`, or, in a
-  # class's category list, an empty name -- is refused, before anything changes, wherever the meta-system that holds
-  # the rule is (SourceEditsRegistry.malformedCategoryIn says where that is). A member record's "" names no category
-  # (it clears the member's), so it is no malformed one. A clause naming the record, or undefined. Asked of records
-  # isARecord passed.
+  # class's category list or a category's rename, an empty name -- is refused, before anything changes, wherever the
+  # meta-system that holds the rule is (SourceEditsRegistry.malformedCategoryIn says where that is). A member
+  # record's "" names no category (it clears the member's), so it is no malformed one. A clause naming the record, or
+  # undefined. Asked of records isARecord passed.
   @_sourceEditsCategoryProblem: (sourceEdits) ->
     for r, i in sourceEdits when (name = SourceEditsRegistry.malformedCategoryIn r)?
       return ".sourceEdits[" + i + "] names the category " + @_shown(name) + ", which is no method category's name"

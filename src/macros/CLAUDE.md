@@ -485,14 +485,35 @@ Full signatures + behaviour are the **doc-comments in `MacroToolkit.coffee`**; u
   member list; a class that names NO category lists "all" alone, chosen as the list opens (the browser's choice, made
   at each opening: its build, a re-read by the lit toggle, the class chosen again; never after a departure, nor in a
   copy or a restore until a press reads it), so its member list stands in the SECOND column, `inspectors()[1].view`.
+  A categories list ends in a BAND OF VERBS in every mode, `verbsBand` (`ObjectListWdgt.verbsOffered`: header 44,
+  chooser 48, its list 168, its band 52 in the strip's 312): add, rename, remove, their words "Add…", "Rename…",
+  "Remove" — add always; rename while a category the class names is chosen, never "all"; remove while that category
+  is also EMPTY, no METHOD standing in it as its member list shows them (`Class.isAListedMethod`: a field filed there
+  neither keeps it from a removal nor keeps it listed, nor does a root class's default `constructor`), a press on its
+  disabled button saying nothing. Each is a step of a `CategoryRef` (Add… of a fresh "all" of the class, which the
+  step reads alone; Rename… and Remove of the chosen row's), one record and one `WorldWdgt.noteCodeChanged`; Add… and
+  Rename… refuse beside the hand, changing nothing, a name the class's categories hold already and a name that is no
+  category's: a capital, a word opening with "extends", or "all" (`Class.isACategoryName`); a verb that acted reads
+  the list again, nothing chosen, what followed it gone. Every categories list on the class asks its verbs again at
+  every code change (`ObjectListWdgt._codeChangedNoSettle`: a method added in a category turns its Remove off at once,
+  a method moved out of it on), and what stands on a category ANOTHER list changed follows it — a choice of a renamed
+  category stays chosen under the new name, its column's header and member list with it, and the row it stays chosen
+  on (and the member chosen there) is brought whole into its list's view once the change's settle is done
+  (`WorldWdgt.noteCodeChanged` → `noteCodeChangeSettled`); a removed one is a departed choice, its column gone
+  (`CategoryRef.asItStandsNow`); and a category's member list re-filters whenever the methods in its category change,
+  wherever the step was taken (a move in another browser), a chosen member that left departing, its Add… turned off
+  on a category gone (`MemberListWdgt._followMyCategoryNoSettle`). Reach the band as a member list's, by the
+  toolkit's list-verb locators and verbs below.
   The class's members are a CATEGORY's member list, in the column after the class's (`MemberListWdgt` with `category`: under "all" every member, as an object's list lists them; under a named category
   only the METHODS each one's own class files there, its toggles Methods and Inherited, no Fields, its "Add…" adding a
   method stub `->` in that category). **Reach a verb by the toolkit, never by a field or a place**:
   `@listVerbButtonOf memberList, verb` is the LOCATOR (the band's button that performs `verb`, found by what it answers,
   `ListVerbsBandWdgt.buttonFor`; undefined where the list offers no such verb — absence is a fact a test asserts), its
-  `isEnabled` the verb's state (`MemberListWdgt.verbApplies`: add always; duplicate, rename and remove while a member
+  `isEnabled` the verb's state (`MemberListWdgt.verbApplies`: add always, in a category's list while that category
+  stands; duplicate, rename and remove while a member
   the subject OWNS, not `constructor`, is chosen — asked again at once in EVERY member list on the subject after any
-  member step changes what it owns, an add, duplicate, rename or remove in any list or a Save, since the steps' one
+  member step changes what it owns, an add, duplicate, rename or remove in any list, a Save or a method's move to a
+  category, since the steps' one
   tail, `_notifyOfEdit`, tells them all, `MemberListWdgt.noteMembersMayHaveChanged`; a run in an editor and a
   product write show at the list's next choice); `@listVerbsOf memberList` reads the verbs the band offers, as the
   band answers them in its one order (`ListVerbsBandWdgt.verbs()`; `[]` with no band);
@@ -512,7 +533,7 @@ Full signatures + behaviour are the **doc-comments in `MacroToolkit.coffee`**; u
   (every harness world's: `finishWorldSetup`) ends in a band of verbs too, `verbsBand`, the widget menu's own two,
   duplicate then remove (`ObjectListWdgt.verbsOffered`), their words "Duplicate" and "Remove" (no "…": neither asks
   anything), reached by the same locators and verbs as a member list's; in user mode, and on an Instances, a
-  Subclasses or a code browser's list, there is none. Both act on the child the chosen row stands for, enabled only where the widget menu acts on that child as itself
+  Subclasses or a code browser's list of packages or of a package's classes, there is none. Both act on the child the chosen row stands for, enabled only where the widget menu acts on that child as itself
   (`ObjectListWdgt.verbApplies`, through `Widget.developerMenuReachesMe`), so never on a window's part (its Delete closes
   the window in its place, `Widget.windowClosedInMyPlace`, and a window holds no place for a copy); Duplicate only on a
   child that refuses no copy (`refusesDuplication`: the bin's opener) whose parent has a place for one beside it
@@ -564,10 +585,18 @@ Full signatures + behaviour are the **doc-comments in `MacroToolkit.coffee`**; u
   chosen in it, through its category on a class's prototype); the class button its class; a trail step its subject
   (the body's step the member it shows, in its holder; a class's comment's step that comment alone, a browser whose
   one step is its body). Three ways open it in a browser of its OWN and leave the original EXACTLY as it was: in USER mode a
-  right-click on it (a hold under a finger) builds a one-row menu of its own, `target` the thing, `title` the words it
+  right-click on it (a hold under a finger) builds a menu of its own, `target` the thing, `title` the words it
   shows (a row's label, a button's face) AS WRITTEN, data and never re-cased (`titleKind: "value"`: the menu over a member
   row named `color` shows "color", not "COLOR"), its row "Open in a new inspector"; in DEVELOPER mode that row LEADS the
-  hierarchy menu, then a line, standing for no widget and opening no submenu; and a Cmd-click, `@cmdClickOn_InputEvents
+  hierarchy menu, then a line, standing for no widget and opening no submenu (both menus build those rows by ONE
+  statement, `ButtonWdgt.addMenuEntriesForWhatIName`: that row, then the rows the button's TARGET adds for the thing,
+  `ListWdgt.addMenuEntriesForRow` — over a row of a member list on a class's prototype naming a METHOD the class itself
+  holds with its recorded source, while the class has another category, "Move to category", no "…", `opensSubmenu:
+  true`, opening a menu titled by the method's name as written whose rows are the class's OTHER categories in its
+  order, each name as written, never capitalised; a row pressed there moves the method,
+  `MemberListWdgt.moveMemberToCategory`, its list re-filtered with nothing chosen, every other member list on its
+  old or new category re-filtered and every categories list on the class reflecting the move in its Remove); and a
+  Cmd-click, `@cmdClickOn_InputEvents
   thing` (a Cmd-tap under a finger), opens it INSTEAD of choosing it — nothing chosen, selected or scrolled in the
   original. ONE GESTURE OPENS ONE WINDOW: a gesture whose FIRST click opened apart consumes its later clicks, press
   and release, wherever they land — on the new window too, which a default-size original's cascade lays over the row

@@ -1,9 +1,10 @@
 # Method categories — the `#:` marker, what a class's record keeps of its text, and the gate
 
 How a class's source names the categories of its methods, what the meta-object keeps of that and of the comments
-around its members, and the build gate that holds the marker. Present tense, verified against `src/` on 2026-11-28.
-The arc that builds on it (the code browser that lists a class's categories, the verbs that edit them) and the
-measurements behind its shape live in `docs/plans/inspector-browser-plan.md` (§5.9, §5.10).
+around its members, the verbs that edit a class's categories in a running page, and the build gate that holds the
+marker. Present tense, verified against `src/` on 2026-11-29. The arc that builds on it (the code browser that lists a
+class's categories, the verbs that edit them) and the measurements behind its shape live in
+`docs/plans/inspector-browser-plan.md` (§5.9, §5.10, §5.14).
 
 **The rule in one paragraph.** A class's text groups its methods by MARKER lines, `  #: <category>` at the member
 column, each giving its category to every member after it up to the next. The parse that cuts a class's members out
@@ -21,18 +22,32 @@ A Smalltalk PROTOCOL: a name for a group of a class's methods by what they are f
 names it; a method stands in at most one. A class that names none has its methods in no category; a class that
 names one gives one to every instance method it holds (§5, `MARKED_CLASS_UNMARKED_METHOD`). Categories group METHODS: a
 field or a class-side member under a marker is kept in that category by the record (§3) but is never counted or
-required by the gate.
+required by the gate, and keeps no category alive: a category holding fields alone is empty, listed only while the
+class's list names it (`categories()`, §3). In a running page a METHOD is one a list of the class's members shows
+(§3, `isAListedMethod`), so a root class's default `constructor`, which no list shows, is none either.
 
 The CODE BROWSER shows them (the Dev tools menu's "Code browser" row, `MenusHelper.openCodeBrowser`): an inspector on
 a class's prototype opens on its CATEGORIES list (`ObjectListWdgt._categoriesOfMySubject`), a `CategoryRef` per row,
-"all" first (its name `undefined`), then the class's `categories()` in their order, nothing chosen; a class that
-names none lists "all" alone, chosen as the list opens, so its members stand beside it at once. A category chosen
-opens, in the next column, a member list on the class's prototype (`MemberListWdgt` with `opts.category`) listing
-the METHODS whose category, as their OWN class gives it, is that name (the first link of the chain owning the name,
-then that class's `categoryOf`: `MemberListWdgt.categoryOfMember`), so a field kept under a marker is never listed and
-Inherited on adds a superclass's methods only where that superclass files them under the same name; its toggles are
-Methods and Inherited, no Fields; "all" lists every member, as a class's member list does. Add… in a category adds a
-method stub `->` filed there (`ClassMemberRef.addMethodIn`). The door on a member of a class
+"all" first (its name `undefined`), then the class's `categories()` in their order, nothing chosen; a class that names
+none lists "all" alone, chosen as the list opens, so its members stand beside it at once. A category chosen opens, in
+the next column, a member list on the class's prototype (`MemberListWdgt` with `opts.category`) listing the METHODS
+whose category, as their OWN class gives it, is that name (the first link of the chain owning the name, then that
+class's `categoryOf`: `MemberListWdgt.categoryOfMember`), so a field kept under a marker is never listed and Inherited
+on adds a superclass's methods only where that superclass files them under the same name; its toggles are Methods and
+Inherited, no Fields; "all" lists every member, as a class's member list does. Add… in a category adds a method stub
+`->` filed there (`ClassMemberRef.addMethodIn`). The categories list ends in a band of verbs in every mode
+(`ObjectListWdgt.verbsOffered`), each a step of a `CategoryRef` (§3's category verbs): Add… a category, whatever is
+chosen (a step of a fresh "all" of the class, since it reads the class alone); Rename… the chosen one, never "all";
+and Remove it while it is EMPTY, no METHOD standing in it — those two the chosen row's own steps, and a press on a
+disabled button saying nothing, wherever one does (`CategoryRef.canBeRenamed`, `canBeRemoved`). A METHOD the class
+itself holds moves to another of its categories by "Move to category" on the menu over its row, in a category's list
+or in "all" (§3). What stands on a category another list's step changed follows it at that step's notification: a
+categories list re-reads its rows, a choice of a renamed category stays chosen under the new name — the inspector
+opened on it and its member list following, the chosen row brought into view once the change has settled
+(`noteCodeChangeSettled`) — and a choice of a removed one departs, closing what followed it
+(`CategoryRef.asItStandsNow`); a category's member list re-filters whenever the methods standing in its category
+change, wherever the step was taken (a move in another browser), a chosen member that left it departing, and on a
+category gone its Add… turns off (`MemberListWdgt._followMyCategoryNoSettle`). The door on a member of a class
 (`Widget.spawnInspector subject, member: name`) chooses that member's category first, "all" for a method in none and
 for a field (`ObjectListWdgt.chooseTheCategoryOfMember`). The other readers are the meta-object's accessors, a world
 snapshot's records (`serialization-duplication-reference.md` §12) and the gate.
@@ -53,7 +68,9 @@ snapshot's records (`serialization-duplication-reference.md` §12) and the gate.
   then `extends`, then the word glued to it or after it, on any line of a class's text, a comment's included, as an
   edge — `#: extendsfoo` would make its class load after a class `foo`, `#: drag extends drop` after `drop`. (The scan
   reads one line at a time, so a name whose last word is `extends` reads no edge; the one rule refuses it all the
-  same.) A `#:` line whose name is no category's is no marker to the parse: it stays a line
+  same.) And the name is never `all`: "all" is the code browser's row of EVERY member, first in a class's categories
+  list (a `CategoryRef` with no name), and a category of that name could not be told from it. A `#:` line whose name
+  is no category's is no marker to the parse: it stays a line
   of the member's comment, and nothing throws (the build's syntax gate drives this parse over every file, where a
   throw fails the build) — the gate fails it instead (`CATEGORY_NAME_MALFORMED`).
 - **It stands BETWEEN two members, at the member column** — before the first member included. A comment at the
@@ -102,7 +119,9 @@ where there is something to say of it (`Class._keepIn`: `""` is no entry).
 | a member's comment | its stash with the marker lines taken out, each line less the member column's two spaces (a line indented deeper keeps the rest), the blank lines at its ends trimmed; a blank line between two groups stays | `commentOf name` (`""` for none) |
 | a member's category | the name of the last marker at or above it; none above the first marker | `categoryOf name` (`""` for none) |
 | the class's category list | its markers' names, each once, in the order first met | `categoryNames` |
-| the class's categories | the category list, then each other category an instance member stands in, once, in the store's order | `categories()` |
+| the class's categories | the category list, then each other category a METHOD stands in, once, in the store's order: a field filed under a name off the list keeps it in no list; none for a class gone from the page (its global deleted or another class's) | `categories()` |
+| whether a member is a METHOD | a function the class's prototype, as the page holds it, OWNS and ENUMERATES — what a list of its members shows (it walks a subject's enumerable names), so a root class's default `constructor` is none: the one rule the categories, the empty test, a category's member list and the door on a member all read | `isAListedMethod name` |
+| whether a category is empty | no METHOD of the class stands in it, as the category's member list shows none: a field filed there leaves it empty, and so does a root class's default `constructor` filed there alone (such a category is offered to Remove); never, for a class gone from the page | `isAnEmptyCategory name` |
 
 Statics are read by the same pass into their own two stores (`staticPropertiesComments`,
 `staticPropertiesCategories`), which no accessor reads. A member written twice keeps what its LAST writing says, as
@@ -149,12 +168,35 @@ and tells, serialization §12).
 - `removeMember memberName` drops the member's comment and category with its source.
 - `setClassComment text` replaces the class's comment whole (lines of comment, `""` for none); `setCategories names`
   replaces the category list whole (distinct category names, in a reader's order, a category no member stands in
-  included). A member's category stays the member's: one the list leaves out still shows in `categories()`, after
+  included). A method's category stays the method's: one the list leaves out still shows in `categories()`, after
   the list's.
+- The three CATEGORY VERBS edit the list, each refusing, having changed nothing, a name it cannot take — a new name
+  (an add's, a rename's `to`) that is malformed (`Class._refuseAMalformedCategory`, the rule of §2, `""` included) or
+  one the class's `categories()` holds already (`_refuseATakenCategory`); a category to rename or remove that is none
+  of them (`_refuseAnyButMyCategory`) — and each compiling nothing.
+  `addCategory name` appends a new category to the list, empty until a method is filed in it. `renameCategory from,
+  to` renames the list's entry where it stands and refiles every INSTANCE member the category store files under
+  `from`, fields included (as renaming a marker's line in the text refiles every member below it), each in its place,
+  in the STORES ALONE: no member is recompiled, so a value a run wrote onto the prototype stays, and the statics'
+  categories stay as they are (nothing reads them). A rename to the category's own name is refused as taken; a
+  rename of a category only a method keeps off the list refiles and leaves the list as it is. `removeCategory name`
+  takes an EMPTY category off the list (`isAnEmptyCategory`: a method standing there refuses it); a field filed
+  under it stays filed, and keeps it in no list. Their callers are a categories list's steps
+  (`CategoryRef.addCategoryNamed`, `renameTo`, `remove`: an add and a rename ask the same two rules first and refuse
+  a typed name beside the hand in their own words; each then edits, records and tells once, serialization §12). A
+  world load's replay calls `renameCategory` alone, for a rename's record: an add's or a remove's record is the list as
+  the step left it, which the replay sets whole (`setCategories`).
+- A METHOD moves to another category by no verb of its own: a move is `applyMemberEdit` of the source its function
+  keeps, handed the new `category`, its comment kept (`ClassMemberRef.moveToCategory`, the "Move to category" row's
+  step) — so it recompiles that one method, as any member edit does, and only a METHOD of the class's own
+  (`isAListedMethod`), with its recorded source, moves: never `constructor`, a field, an inherited member, or a method
+  a run replaced
+  (`ClassMemberRef.categoriesToMoveTo` lists none for those, so the row is not offered).
 - Away from boot: `Class.membersAwayFrom current, boot` lists each member whose source, comment or category is not
   its boot one (never the constructor); `Class.classNotesAwayFrom current, boot` names `"classComment"` and
   `"categoryNames"` where each differs; `editsAwayFromBoot` is both, the count a world load's confirm states
-  (serialization §12).
+  (serialization §12). A category verb's edit reads there as what it left away: an add or a remove the list; a move
+  its method; a rename the list AND every member it refiled, each counted once.
 
 ## 4. The vocabulary
 
@@ -226,7 +268,8 @@ prose does, where code names say `color`.
 gives every member after it its category, a field included, by its place in the file. So `Widget`'s
 `step: noOperation`, a field standing among the layout methods, reads "layout", while every `step` that is a method
 is lifecycle. Only moving the field, into the run of a lifecycle marker, changes that; a marker cannot, since a
-marker needs an instance method under it (`EMPTY_CATEGORY`).
+marker needs an instance method under it (`EMPTY_CATEGORY`), and nor can a page's "Move to category", which moves
+methods alone (§3), while a page's rename of the category refiles the field with its methods.
 
 ## 5. The gate — `buildSystem/check-method-categories.js`
 
@@ -296,6 +339,6 @@ markers; what it adds is a name the record keeps.
 - `lint-and-static-checks.md` — §3 (the gate's row), §3b (its rules' classes), §5 (the marker among the in-code
   markers), §6b (why it reads members off the parse, not the shared matcher).
 - `serialization-duplication-reference.md` §12 — the records that carry a member's comment and category, a class's
-  comment and its category list, and a world load's return to boot.
-- `docs/plans/inspector-browser-plan.md` §5.9–§5.12 and §6 U5–U8 — the arc that built this, the code browser that
-  shows it, and the verbs that will edit categories.
+  comment, its category list and a rename of one of its categories, and a world load's return to boot.
+- `docs/plans/inspector-browser-plan.md` §5.9–§5.12, §5.14 and §6 U5–U8 — the arc that built this, the code browser
+  that shows it, and the verbs that edit categories.

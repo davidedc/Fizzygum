@@ -1012,26 +1012,31 @@ wallpaper): `serialization-roundtrip-headless.js`'s world leg.
 `SourceEditsRegistry.coffee` at `world.sourceEditsRegistry` (constructed in the WorldWdgt
 ctor; a PRODUCT collaborator in the `core` part, so every profile ships it). It logs in-world SOURCE edits so a
 whole-world snapshot can carry and replay them. A record is plain JSON, embedded verbatim in `world.sourceEdits`
-(§11), of one of four shapes (the registry's header states them):
+(§11), of one of five shapes (the registry's header states them):
 
 - an instance edit, `{scope: "instance", className, uniqueID?, propertyName, source}`;
 - a class member's edit or removal, `{scope: "class", className, propertyName, source | deleted: true, comment?,
   category?}` — the member's comment and method category only where the edit SET them (`""` for none, which clears
   it: never `undefined`, whose key JSON drops); an edit that kept them carries neither, and its replay keeps them too;
 - a class's own comment, `{scope: "class", className, classComment}` (`""` for none);
-- a class's category list, `{scope: "class", className, categories: [names]}` (an empty list included).
+- a class's category list, `{scope: "class", className, categories: [names]}` (an empty list included), the WHOLE
+  list, which a replay sets as it is;
+- a rename of one of a class's categories, `{scope: "class", className, renamesCategory: name, to: name}` — ONE
+  record for the gesture, none for the members it refiles.
 
 A record of any other shape — a scope other than `"instance"` or `"class"`, a class record of two kinds at once, a
-note that is no text — is no record (`SourceEditsRegistry.isARecord`, which reads SHAPE alone and asks nothing of
-`Class`, so it judges alike on every build), and a file carrying one is refused whole as a malformed world section
-(§11). What a record's note SAYS is judged by the rule that owns it: a METHOD CATEGORY that is no category's name (in
-a member's record or in a category list; `docs/architecture/method-categories.md`) makes the file refused before
+note that is no text, a rename either of whose names is no text or that gives none — is no record
+(`SourceEditsRegistry.isARecord`, which reads SHAPE alone and asks nothing of `Class`, so it judges alike on every
+build), and a file carrying one is refused whole as a malformed world section (§11). What a record's note SAYS is
+judged by the rule that owns it: a METHOD CATEGORY that is no category's name (in a member's record, in a category
+list, or either name of a rename; `docs/architecture/method-categories.md`) makes the file refused before
 anything changes (`SourceEditsRegistry.malformedCategoryIn`, by `Class.isACategoryName`, asked by
 `Deserializer._sourceEditsCategoryProblem`) wherever `Class` is — at once on a page that compiles at boot, at the
 load's re-entry once the reflective layer has come on a production tree (its first look found no `Class`); a build
 with no meta-system applies no class record at all and says how many (below). A comment that is not lines of comment,
 or a category list naming one category twice, is refused by the meta-object as the replay applies it, as a source
-that does not compile is.
+that does not compile is, and so is a rename of a category the class lacks, or to a name one of its categories has
+(`Class.renameCategory`).
 
 Two scopes, each recorded by the person's GESTURE that makes it, never by the edit verb the
 gesture drives (a meta-object or a meta-verb edits, telling no one and recording nothing; the gesture tells and records) — and,
@@ -1047,8 +1052,9 @@ recorded as that member's edit would have been (`recordMembersStillRunning`, §1
   injected function keeps its source → `{"$src"}` → re-injected on restore (§5). The registry
   adds auditability.
 - **class** — a class member's edit step (`ClassMemberRef._editClassMember`, which an inspector's Save, Add…,
-  Duplicate… and Rename… of a class's member reach) edits through `Class.applyMemberEdit` and records
-  `recordClassEdit(prototype, name, txt)` (its `holder` is the class prototype: `MemberRef.of` makes a
+  Duplicate… and Rename… of a class's member reach, and a method's move to a category) edits through
+  `Class.applyMemberEdit` and records `recordClassEdit(prototype, name, txt)` (its `holder` is the class prototype:
+  `MemberRef.of` makes a
   `ClassMemberRef` for a Fizzygum class's prototype and for nothing else), for EVERY
   member kind, methods and fields alike; its class removal step (`_removeClassMember`) removes
   through `Class.removeMember` and records `recordClassMemberRemoval(prototype, name)`, a
@@ -1060,19 +1066,31 @@ recorded as that member's edit would have been (`recordMembersStillRunning`, §1
   (`Class.applyMemberEdit`), and its record gets the carried notes, each only where there is one. ⚠ A stated
   limit: a carried comment the comment rule would refuse (a class made at run time whose text holds a `###` block or
   code above a member, which the parse keeps as that member's comment) is recorded as it stands, and a replay of
-  that record judges it as a file's note and refuses the whole record, its source included. Three gestures set
+  that record judges it as a file's note and refuses the whole record, its source included. Five gestures set
   notes: a Save in a member's editor, whose text shows the member's comment above its recorded source, splits the
   two (`ClassMemberRef.save`, `Class.splitLeadingComment`) and hands the comment on, and so into its record, only
   where it differs from the member's own (a code-only Save's record carries no `comment`); an Add… in a category's
-  list (`ClassMemberRef.addMethodIn`) edits a method stub under that `category`, recorded with it; and a Save of a
+  list (`ClassMemberRef.addMethodIn`) edits a method stub under that `category`, recorded with it; a method's move to
+  another of its class's categories ("Move to category" on the menu over its row, `ClassMemberRef.moveToCategory`)
+  edits the source its function keeps under that `category`, its comment kept, recorded with it; a Save of a
   class's comment in the browser's body (`ClassCommentRef.save`, after `setClassComment`) records
-  `recordClassComment(prototype, text)`, `{scope: "class", className, classComment}`. No gesture sets a class's
-  category list, so a registry holds that kind only from a file.
+  `recordClassComment(prototype, text)`, `{scope: "class", className, classComment}`; and a category's Rename…
+  refiles the category of every member filed under the old name, in ONE record of its own and none of a member's
+  (below). A class's categories list's
+  band records the two category kinds, each verb ONE step of a `CategoryRef` — an Add… of a fresh "all" of the class
+  (the step reads the class alone), a Rename… or a Remove of the chosen row's — the meta-object's verb, ONE record,
+  ONE notification (`WorldWdgt.noteCodeChanged`): an Add… or a Remove of a category
+  (`addCategoryNamed`, `remove`, after `Class.addCategory` / `removeCategory`) records `recordCategories(prototype,
+  names)`, the `{categories}` kind holding the list as the step leaves it; a Rename… (`renameTo`, after
+  `Class.renameCategory`) records `recordCategoryRename(prototype, from, to)`, the `{renamesCategory, to}` kind.
 
 In the class scope an ADD is an edit whose source is `"undefined"` (an Add… in a category's list one whose source is
 `"->"`, filed under the category), a DUPLICATE one edit under the new
-name of the member's recorded source, and a RENAME is two records — an edit under the new name, then a removal of
-the old — so a renamed member is recompiled under its new name on replay as it was live. Each step makes the edit
+name of the member's recorded source, and a member's RENAME is two records — an edit under the new name, then a
+removal of the old — so a renamed member is recompiled under its new name on replay as it was live; a CATEGORY's
+rename is its one record, which a replay applies as the rename was made, in the class's stores alone
+(`Class.renameCategory`: every instance member filed under the old name refiled under the new, fields included, none
+recompiled, so no replay writes a field's value from its source again). Each step makes the edit
 AND its record (`ClassMemberRef`, one step per operation), so no gesture changes a prototype unrecorded. And no
 gesture edits one as an object: which reference a member gets is decided by its holder, in one place
 (`MemberRef.of`: a Fizzygum class's prototype gets a `ClassMemberRef`, whatever door showed it), and every edit
@@ -1083,8 +1101,8 @@ keeps the CURRENT source of every member it defines (an edit writes it, a remova
 and its prototype holds the member its store defines; after a removal its instances read the
 member its superclass holds, if any, as if it had never defined it (`Class.removeMember`;
 `Class.coffee`, "live member editing"). It keeps each member's comment and category beside its source, by the same
-two edits, and the class's comment and category list by two whole-value verbs (`setClassComment`, `setCategories`;
-`docs/architecture/method-categories.md` §3).
+two edits, the class's comment and category list by two whole-value verbs (`setClassComment`, `setCategories`), and a
+category's rename by a verb that compiles nothing (`renameCategory`; `docs/architecture/method-categories.md` §3).
 Replay walks the records in order, so remove-then-re-add lands in its final state.
 
 **Restore** (`loadWorldSnapshot`): the records reproduce the file's members FROM BOOT, so the load
@@ -1094,20 +1112,26 @@ gives each member whose source, comment or category differs from the one its sou
 back, through its own `applyMemberEdit` (handed boot's comment and category, `""` where boot has none) /
 `removeMember` — so a member the page added goes, one it removed comes back, and the loaded world is the file's,
 never the file's edits laid over the page's own; then the class's own comment and category list, each where it is
-away (`Class.classNotesAwayFrom`), through `setClassComment` / `setCategories`. What the page edited is read from
+away (`Class.classNotesAwayFrom`), through `setClassComment` / `setCategories`. A category verb's edit returns the
+same way, read off the stores like any other: an add or a remove leaves the list away; a method's move, that method;
+a rename, the list and each member it refiled, so each of those members is given back through `applyMemberEdit` from
+its boot source — the return RECOMPILES it, a field's value written from its source again, where the rename itself
+compiled nothing. What the page edited is read from
 the STORES against the vault, not from a registry: a world's
 registry lists the edits made under it, while the prototypes are the page's. A class the
 vault holds no text for (one made at run time) has no boot and is left as it is. A member whose boot
 source fails to apply is logged and left, and the return answers it among the ones it LEFT, with the
 source, comment and category it was left running. The load's confirm names how many CLASS EDITS it would return —
-a member once, however many of its three are away, and a class's comment and its category list one each ("returns N
-class edits to how they stood at boot", `SourceEditsRegistry.editsAwayFromBootCount` over each meta-object's
-`editsAwayFromBoot`). Then the registry is rebuilt from
+a member once, however many of its three are away, and a class's comment and its category list one each, so a
+category's rename counts as each member it refiled and the list ("returns N class edits to how they stood at boot",
+`SourceEditsRegistry.editsAwayFromBootCount` over each meta-object's `editsAwayFromBoot`). Then the registry is
+rebuilt from
 `world.sourceEdits` (`SourceEditsRegistry.fromRecords`) and its **class-scope edits are replayed
 BEFORE deserialization** (`replayClassEdits`, each record applied by its kind), so a shell
 (`Object.create(prototype)`) already sees the edited methods; a record the meta-object refuses (a source that no
-longer compiles, a note it does not take) is logged, not fatal, and counted as one the replay did not apply. The
-return answers how many edits it returned and which members it left; the replay answers how many records it
+longer compiles, a note it does not take, a rename of a category the class lacks or to one it has) is logged, not
+fatal, and counted as one the replay did not apply. The return answers how many edits it returned and which members
+it left; the replay answers how many records it
 applied; and when any edit returned or any record applied, the load tells the world its code changed
 (`WorldWdgt.noteCodeChanged`, a class member edit's own notification): a load KEEPS its world, and
 with it every cache the old code filled — measured lines, line breaks, immutable back buffers,
@@ -1147,11 +1171,22 @@ file carrying no records leaves the page at boot (`sourceEdits.loadReturnsThePag
 each class's at boot included (`sourceEdits.loadReturnsMemberNotesToBoot`, `sourceEdits.loadReturnsClassNotesToBoot`,
 the latter reading each class's category LIST). A page member the load could not return, which the loaded world
 still runs, is in its registry and its next save with the comment and category it carries
-(`sourceEdits.unreturnedPageEditIsRecorded`). The vetting: a class record naming a method category that is none,
-by shape or by name, is refused before anything changes, a page's class edit still in force after (`world.loadGuard.malformedCategoryRefused`); a class's comment that
-is no text, or a class record of two kinds at once, is a malformed section
+(`sourceEdits.unreturnedPageEditIsRecorded`). The category verbs, each driven through a browser on a SHIPPED class's
+prototype in a window — a category added to `ClassCommentRef` through its list's Add…; one of `ListWdgt`'s renamed
+through its Rename… (the method and the field filed there both refiled, from ONE rename record and no member record)
+and one of its methods moved through its row's "Move to category" (one member record carrying the category); and
+`PackageRef`'s "initialization", which holds only the root class's default `constructor` and so no listed method,
+removed through its Remove — each hold on the page, on the same page after its own save loads (returned to boot,
+then replayed), and in a fresh page, and neither load says it cannot re-apply an edit
+(`sourceEdits.categoryAddedReplayed`, `sourceEdits.categoryRenamedReplayed`, `sourceEdits.categoryRemovedReplayed`,
+`sourceEdits.methodMovedToCategoryReplayed`); and the three classes' categories, changed by the verbs on the page or
+by loading their save in a fresh page, are their categories at boot again, each list and every member's category,
+after a load of a file with no edit on both pages (`sourceEdits.loadReturnsCategoryVerbsToBoot`). The vetting: a class record naming a method
+category that is none, by shape or by name (a rename's either name among them), is refused before anything changes,
+a page's class edit still in force after (`world.loadGuard.malformedCategoryRefused`); a class's comment that is no
+text, or a class record of two kinds at once (a category list and a rename among them), is a malformed section
 (`world.loadGuard.malformedWorldSectionRefused`); and the shapes a save writes — a member's edit with its notes and
-with both cleared, a class's comment and a cleared one, a category list and an empty one — pass
+with both cleared, a class's comment and a cleared one, a category list and an empty one, a rename of a category — pass
 (`world.loadGuard.wellFormedEdgeShapesAccepted`). On a pre-compiled tree, where the meta-system parses
 sources beside code already running, `fg homepage`'s production smoke loads a world file carrying the
 class-scope edits of a core class (with the member's comment and category, beside a record of the class's own

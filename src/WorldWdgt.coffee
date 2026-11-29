@@ -220,7 +220,8 @@ class WorldWdgt extends IconGridPanelWdgt
   #: notifications
 
   # PUBLIC notification: CODE changed under every widget -- an inspector's gesture edited,
-  # added, renamed or removed a member of a class (its member reference's step, ClassMemberRef), or
+  # added, renamed, moved or removed a member of a class (its member reference's step, ClassMemberRef),
+  # or edited the class's comment or categories (ClassCommentRef, CategoryRef), or
   # a snapshot's load returned the page's own such edits to boot and replayed the file's
   # (loadWorldSnapshot). What layout and paint DERIVE from code then shows on the next frame, as a
   # fresh build would show it:
@@ -230,9 +231,16 @@ class WorldWdgt extends IconGridPanelWdgt
   #     never by the code that filled it, so an entry from before the edit would come back;
   #   - every live widget but me, off-tree ones included, runs the step of a code change
   #     (Widget._codeChangedNoSettle: its re-layout hook, its layout invalidated, its style noted), in
-  #     one settle (my own repaint is the buffer reset's).
+  #     one settle (my own repaint is the buffer reset's);
+  #   - then, on the geometry that settle left, every widget that answers it is told the settle is done
+  #     (noteCodeChangeSettled): what its step changed that a person must SEE and that reads laid-out
+  #     geometry is done there -- a list whose chosen row followed the change, in a list read again,
+  #     brings that row into view (ObjectListWdgt, MemberListWdgt).
   # The readers are the whole world, not the edited class's instances: a menu row re-fits its label's
-  # measured lines, a stack reads its children's layout specs, and any widget may paint with a value
+  # measured lines, a stack reads its children's layout specs, an inspector's object list reflects its
+  # verbs (ObjectListWdgt._codeChangedNoSettle), what stands on a method category follows its rename
+  # and lets go of its removal (a categories list's choice, the inspector chosen there and a category's
+  # member list: CategoryRef.asItStandsNow), and any widget may paint with a value
   # class or an appearance. What code already STORED (a colour a state change computed) shows the
   # edit only at its next trigger, as in a fresh build: an edit changes code, not state. And the edit
   # may have fixed what made a widget's paint or step throw: every banned widget gets another chance
@@ -249,6 +257,8 @@ class WorldWdgt extends IconGridPanelWdgt
     @_settleLayoutsAfter =>
       Widget.instances.forEach (eachWidget) =>
         eachWidget._codeChangedNoSettle() unless eachWidget is @
+    Widget.instances.forEach (eachWidget) =>
+      eachWidget.noteCodeChangeSettled?() unless eachWidget is @
     return
 
   # PUBLIC notification (SWCanvas pages only — the fillText seam in SWCanvasElement-extensions

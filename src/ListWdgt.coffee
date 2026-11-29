@@ -61,6 +61,11 @@ class ListWdgt extends ViewportWdgt
   # on, it answers {subject, member, name} or undefined (toOpenInANewInspectorBy). Asked at each ask,
   # never as my rows are built.
   newInspectorQuery: undefined
+  # the name of my target's method that ADDS ROWS TO A MENU OVER A ROW of mine, or undefined for a list
+  # whose rows add none: handed the menu and the row's label, it adds the rows it offers for that row
+  # (a member list's "Move to category" for a method), after the row's "Open in a new inspector"
+  # (addMenuEntriesForRow). Asked as each such menu is built, never as my rows are.
+  rowMenuEntriesAdder: undefined
 
   #: initialization
 
@@ -75,6 +80,7 @@ class ListWdgt extends ViewportWdgt
     @doubleClickAction = opts.doubleClickAction
     @memberFactsQuery = opts.memberFactsQuery  if opts.memberFactsQuery?
     @newInspectorQuery = opts.newInspectorQuery  if opts.newInspectorQuery?
+    @rowMenuEntriesAdder = opts.rowMenuEntriesAdder  if opts.rowMenuEntriesAdder?
     #
     #    passing a format is optional. If the format parameter is specified
     #    it has to be of the following pattern:
@@ -257,6 +263,18 @@ class ListWdgt extends ViewportWdgt
   toOpenInANewInspectorBy: (button) ->
     return undefined  unless @newInspectorQuery? and button.action is "select"
     @target[@newInspectorQuery] button.labelString, button.argumentToAction1
+
+  #: menus
+
+  # THE ROWS MY TARGET ADDS TO `menu`, a menu over my row `button` (ButtonWdgt.addMenuEntriesForWhatIName
+  # asks me, the row's target, as the two menus over a row are built): my target's rowMenuEntriesAdder
+  # handed the menu and the row's label, so what it adds is for the thing a press of that row would
+  # choose; nothing while I have none. Only a ROW of mine adds any -- a button whose action is my select,
+  # as for what a row opens in a new inspector (toOpenInANewInspectorBy).
+  addMenuEntriesForRow: (button, menu) ->
+    return  unless @rowMenuEntriesAdder? and button.action is "select"
+    @target[@rowMenuEntriesAdder] menu, button.labelString
+    return
 
   #: layout
 

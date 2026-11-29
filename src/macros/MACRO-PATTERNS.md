@@ -1935,9 +1935,11 @@ assertion a recapture after a regression silently stores two different hashes an
   one subject: a member step through one list's verb shows in the other list's verbs at once, with no choice made there
   (every step's one tail tells every member list on the holder, `MemberListWdgt.noteMembersMayHaveChanged`). The same band
   and rule on the class's PROTOTYPE, in its member list (as built, on a member the class defines, on `constructor`): a
-  browser on the prototype opens on its CATEGORIES list, an object list with no band (the test's class names no marker,
-  so its one row, "all", is chosen as the list opens), and the class's member list is the view of the second
-  inspector. The lists with NO band: a class's categories list, a value's member list (a Point's, built by
+  browser on the prototype opens on its CATEGORIES list, an object list whose band offers the verbs of the class's
+  categories, add, rename and remove (no duplicate: a band of categories, not of members), their words "Add…",
+  "Rename…", "Remove", only add enabled on its one row, "all" (the test's class names no marker, so "all" is chosen as
+  the list opens; what the three do is `macroCodeBrowserCategoryVerbs`'s), and the class's member list is the view of
+  the second inspector. The lists with NO band: a value's member list (a Point's, built by
   code and never shown, `verbsBand` undefined and its list its last cell), an Instances and a Subclasses list (each pressed by
   `clickViewToggle_InputEvents_Macro` and read by `@listVerbsOf`). A CHILDREN list offers exactly the widget menu's two verbs,
   duplicate and remove, in developer mode: read `world.isDevMode` in the same line, so a world in the other mode cannot pass
@@ -2255,6 +2257,37 @@ assertion a recapture after a regression silently stores two different hashes an
   "all", the inherited one with Inherited turned on. A Cmd-click on a member's row of a category's list
   (`bringListItemInView_InputEvents_Macro` first, then `@cmdClickOn_InputEvents row`, a Cmd-tap under a finger) opens ONE
   new window through the same door — the original read as one string before and after, unchanged. No new verb.
+- **The VERBS of a class's categories, and a method moved to a category, on classes of the test's OWN**
+  (`macroCodeBrowserCategoryVerbs`, two shots, both pointers): make the classes from BLOCK STRINGS inside the `try` and
+  delete them in the `finally`, as `macroCodeBrowserCategoriesListAndFilter` does (one filing a method under a first
+  category, only a FIELD under a second and a method under a third; a bare class with no marker), so every expected
+  value is read off the test's own text; build the product's browser on the prototype BY CODE in windows at stated places
+  (`world.openFrameWith browser, extent, topLeft`: 1000 × 808 at (100, 80), a second 780 wide at (1120, 80), so neither
+  covers the other), every gesture after that by real input — rows by `chooseRowOfColumn_InputEvents_Macro`, the band's
+  buttons by their verb (`clickListVerb_InputEvents_Macro`; `answerListVerbPrompt_InputEvents_Macro list, verb, name,
+  replacing: true` for Add… and Rename…). Read the categories list's band AS IT STANDS, as
+  `macroInspectorListFootersOfferOnlyTheirVerbs` reads a band (`@listVerbsOf`, each verb's `@listVerbButtonOf`, its
+  `isEnabled`, its words, its place, the band the list's last cell), the three states folded into one string, add,
+  rename, remove, "none" for a verb not offered: nothing chosen and "all" read `true,false,false`, a category a method
+  stands in `true,true,false`, an EMPTY one — no method; a field filed there counts for nothing — `true,true,true`; a
+  press on the disabled Remove says nothing. Count the world's notifications by wrapping `WorldWdgt::noteCodeChanged`
+  (put back in the `finally`, as `macroInspectorDuplicateCopiesAMember` counts them) and read each verb's records as the
+  slice of `world.sourceEditsRegistry.records` it grew: ONE `{categories}` per Add… or Remove, the WHOLE list it left,
+  ONE `{renamesCategory, to}` per Rename…, ONE member record carrying `category` per move, each told once; after each
+  verb its list is read again, nothing chosen. A refused name (one the class's categories hold, a capital, `extends x`)
+  is a bubble beside the hand in the step's own words, with no record and no tell: read the desktop's NEW pop-ups that
+  carry a title (a tooltip carries none), then press each one's "OK" (`@moveToItemOfMenuAndClick_InputEvents bubble,
+  "OK"`). A method added in the empty category turns its Remove off in BOTH browsers' categories lists at once; the
+  second browser, its chosen category renamed in the first, keeps it chosen under the new name (its column's header,
+  its member list's `category` and rows), and loses that column when the first removes the category. The move: the
+  menu over the method's row (`@openMenuOf_InputEvents row`; in developer mode the hierarchy menu, led by "Open in a
+  new inspector", then "Move to category" opening a submenu, then a line), its "Move to category" pressed, the menu it
+  opens read by `@getMostRecentlyOpenedMenu` — titled by the method's name, its rows the class's OTHER categories in
+  its order, lower-case as written — and a row pressed; the emptied category's Remove turns on. The bare class's list,
+  its lone "all" chosen as it opens, offers add alone. Shots: image_1 the band with the empty category chosen, all
+  three enabled, the pointer parked on bare desktop first (a tooltip stands wherever a pointer rests on a widget that
+  carries one); image_2 the Move to category menu open, the pointer kept where its opening press left it, on the menu,
+  read before the shot to raise no tooltip (`world.toolTipsList.size` 0 in the line before it). No new verb.
 - **Resizing a button via its handle does NOT trigger it** (`macroResizingButtonDoesntCauseItToClick`): dragging a widget's resize
   handle runs `HandleWdgt.nonFloatDragging → @target.setExtent`, never a click — `HandleWdgt.activated` is EMPTY and its
   `pressBegan` doesn't propagate ("otherwise the handle on a button will trigger the button when resizing"), so resizing a
@@ -3151,7 +3184,8 @@ assertion a recapture after a regression silently stores two different hashes an
   inspector: whether its subject's members are edited, and how, is the member reference's to say (`MemberRef.of` / `MemberRef.canEdit`, by
   the HOLDER), so a class's prototype shows the edit row (the member list's band of verbs, `verbsBand`: add, duplicate, rename,
   remove) however it was reached — a `__super__` row, Inspect, a row built by code — and a class FUNCTION (a `constructor` row's
-  value) shows none. A class's prototype opens on its CATEGORIES (an object list: no edit row there), so the edit row is
+  value) shows none. A class's prototype opens on its CATEGORIES (an object list: no member's edit row there, its band the
+  categories' own, add, rename and remove, "true|add rename remove" read the same two ways), so the edit row is
   read on the member list "all" opens in the next column (`chooseRowOfColumn_InputEvents_Macro classColumn, "all"`, a
   test-local `chooseAllIn` answering that inspector; a class naming no category has its lone "all" chosen at the build,
   its member list `inspectors()[1]`), and the window is stated wide enough for the class columns' 383 beside the lists. Read the row both ways it can stand, the view's own record of it (`view.verbsBand?`) and the verbs a cell of the

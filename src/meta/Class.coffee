@@ -277,12 +277,16 @@ class Class
   # order (SourceEditsRegistry). It is also what keeps a member editable as CoffeeScript.
   # My member's comment and category are kept by the same two edits (an edit keeps them, sets them
   # where it is handed them, or carries another member's for a copy; a removal drops them), and my
-  # class's own comment and category list by two whole-value verbs (setClassComment, setCategories).
-  # A rename is no edit of mine: it is an edit under the new name plus a removal of the old
+  # class's own comment and category list by two whole-value verbs (setClassComment, setCategories);
+  # my three category verbs (addCategory, renameCategory, removeCategory) edit the list, and a rename
+  # my members' categories, in my stores alone, compiling nothing.
+  # A member's rename is no edit of mine: it is an edit under the new name plus a removal of the old
   # (ClassMemberRef.rename), so the member is RECOMPILED and its `super` follows
   # the new name (_superOf).
-  # Callers: ClassMemberRef's edit steps (an inspector's gestures), and a world-snapshot load's
-  # return to boot and replay (SourceEditsRegistry.returnThePageToBootSources, replayClassEdits).
+  # Callers: an inspector's gestures -- ClassMemberRef's edit steps (a move to a category among them:
+  # moveToCategory), CategoryRef's on my categories (addCategoryNamed, renameTo, remove) and
+  # ClassCommentRef's Save of my comment -- and a world-snapshot load's return to boot and replay
+  # (SourceEditsRegistry.returnThePageToBootSources, replayClassEdits).
   # I edit and tell no one: telling the widgets is my CALLER's business, and each caller ends in one
   # WorldWdgt.noteCodeChanged -- a gesture once it has made all its edits, a load once it has
   # returned and replayed them all -- since an edit's readers are the whole world, not my instances (a
@@ -336,8 +340,16 @@ class Class
   @_refuseNotes: (comment, category) ->
     if comment? and !Class.isAComment comment
       throw new Error "a member's comment is lines of comment: each one blank or opening with #"
-    if category? and category isnt "" and !Class.isACategoryName category
-      throw new Error JSON.stringify(category) + " is no method category's name: lower-case words, one space between two, none of them opening with \"extends\""
+    Class._refuseAMalformedCategory category if category? and category isnt ""
+    return
+
+  # A category's name handed in from outside my stores -- a person's, a file's -- refused, having changed nothing,
+  # unless it is one (Class.isACategoryName; "" is none, and is refused here too): the one refusal of every verb handed
+  # a category (an edit's note, _refuseNotes, where "" clears it instead and is never asked here; addCategory;
+  # renameCategory).
+  @_refuseAMalformedCategory: (name) ->
+    unless Class.isACategoryName name
+      throw new Error JSON.stringify(name) + " is no method category's name: lower-case words, one space between two, none of them opening with \"extends\", and never \"all\""
     return
 
   # Remove ONE member from my prototype, with its source, its comment and category, and its field
@@ -364,13 +376,89 @@ class Class
 
   # My category list, replaced whole: distinct category names (Class.isACategoryName) in the order a
   # reader meets them, a category no member stands in yet included; anything else is refused, having
-  # changed nothing. A member's category is the member's own (applyMemberEdit), so a member in a
+  # changed nothing. A member's category is the member's own (applyMemberEdit), so a method in a
   # category the list leaves out still shows it, after the list's (categories). It compiles nothing
-  # and tells no one, as my member edits do.
+  # and tells no one, as my member edits do; my three category verbs below write the list through it.
   setCategories: (names) ->
     unless Array.isArray(names) and names.every((name) -> Class.isACategoryName name) and new Set(names).size is names.length
-      throw new Error "a class's categories are distinct category names, each lower-case words, one space between two, none of them opening with \"extends\": " + JSON.stringify names
+      throw new Error "a class's categories are distinct category names, each lower-case words, one space between two, none of them opening with \"extends\", and never \"all\": " + JSON.stringify names
     @categoryNames = names.slice()
+    return
+
+  # A category added at the end of my list: refused, having changed nothing, unless `name` is a category's name
+  # (_refuseAMalformedCategory) and none of my categories already (_refuseATakenCategory). It stands empty until a
+  # method is filed in it. It compiles nothing and tells no one, as my member edits do.
+  addCategory: (name) ->
+    Class._refuseAMalformedCategory name
+    @_refuseATakenCategory name, "a new category"
+    @setCategories @categoryNames.concat [name]
+    return
+
+  # My category `from` renamed `to` IN MY STORES ALONE: its entry in my list renamed where it stands, and every
+  # instance member my category store files under `from` -- fields included, as renaming a marker's line in my text
+  # refiles every member below it -- refiled under `to`, each keeping its place in the store. No member is
+  # recompiled: a recompile writes a field's value from its source again, over whatever a run wrote onto my prototype
+  # since. My statics' categories stay as they are: nothing reads them. Refused, having changed nothing, unless
+  # `from` is one of my categories and `to` a category's name that none of them is -- `from` itself included, so a
+  # rename to its own name is refused. It compiles nothing and tells no one.
+  renameCategory: (from, to) ->
+    @_refuseAnyButMyCategory from
+    Class._refuseAMalformedCategory to
+    @_refuseATakenCategory to, "a rename"
+    @setCategories ((if name is from then to else name) for name in @categoryNames)
+    for own memberName, category of @nonStaticPropertiesCategories when category is from
+      @nonStaticPropertiesCategories[memberName] = to
+    return
+
+  # My category `name` taken off my list: refused, having changed nothing, unless it is one of my categories and
+  # EMPTY (isAnEmptyCategory) -- and so on my list, the one place an empty category stands (categories). A field my
+  # store files under it stays filed there, as it is under a marker of my text, and keeps it in no list. It
+  # compiles nothing and tells no one.
+  removeCategory: (name) ->
+    @_refuseAnyButMyCategory name
+    unless @isAnEmptyCategory name
+      throw new Error JSON.stringify(name) + " is no empty category of " + @name + ": a method stands in it"
+    @setCategories (each for each in @categoryNames when each isnt name)
+    return
+
+  # Does no METHOD of mine stand in category `name` (isAListedMethod), as the category's member list shows none? A field
+  # filed there leaves it empty, and so does a root class's default `constructor`, which no list shows. A class gone
+  # from the page (_myLivePrototype) answers that it is not, so nothing offers to take a category of it away.
+  isAnEmptyCategory: (name) ->
+    return false  unless @_myLivePrototype()?
+    !Object.keys(@nonStaticPropertiesCategories).some (memberName) =>
+      @nonStaticPropertiesCategories[memberName] is name and @isAListedMethod memberName
+
+  # IS MY INSTANCE MEMBER `memberName` A METHOD A LIST OF MY MEMBERS SHOWS: one my prototype OWNS and ENUMERATES -- a
+  # list walks a subject's enumerable names (MemberListWdgt._subjectsItemsAndNames), so a root class's default
+  # `constructor`, which no source of mine wrote and no list shows, is none -- holding a function, now? The ONE rule of
+  # what stands in a category: what my categories are (categories), what is empty (isAnEmptyCategory), what a
+  # category's member list lists, and the category the door on a member chooses (MemberListWdgt.categoryOfMember) all
+  # read it, so a category means the same methods to my record as to the list that shows it. A class gone from the
+  # page has none (_myLivePrototype).
+  isAListedMethod: (memberName) ->
+    proto = @_myLivePrototype()
+    proto? and Object::propertyIsEnumerable.call(proto, memberName) and typeof proto[memberName] is "function"
+
+  # MY PROTOTYPE AS THE PAGE HOLDS IT, or undefined once my class is gone from it: its global deleted (a class made at
+  # run time, deleted once its windows are), or another class made under my name since. The safe read of what the
+  # questions asked at every code change read (isAListedMethod, categories, isAnEmptyCategory), so a forgotten class
+  # answers as a class with no methods and no categories, and throws nowhere in the world's walk of a code change.
+  _myLivePrototype: ->
+    klass = window[@name]
+    klass.prototype  if klass?.class is @
+
+  # `name` refused, having changed nothing, unless it is one of my categories (categories).
+  _refuseAnyButMyCategory: (name) ->
+    unless name in @categories()
+      throw new Error JSON.stringify(name) + " is no category of " + @name
+    return
+
+  # `name` refused, having changed nothing, where it is one of my categories already: `what` (a new category, a
+  # rename) replaces none.
+  _refuseATakenCategory: (name, what) ->
+    if name in @categories()
+      throw new Error JSON.stringify(name) + " is a category of " + @name + " already: " + what + " replaces none"
     return
 
   # Do I define member `memberName` -- did my source text, or a later edit, give it to me? (My store has no
@@ -390,11 +478,14 @@ class Class
     @nonStaticPropertiesCategories[memberName] ? ""
 
   # My categories, in the order a reader meets them: my category list (categoryNames: my markers' names, each once, as
-  # first met, or the list setCategories gave me since), then any other category one of my members stands in, each
-  # once, in my category store's order.
+  # first met, or the list my category verbs gave me since), then any other category a METHOD of mine stands in
+  # (isAListedMethod), each once, in my category store's order. A category groups methods, so a field my store files
+  # under a name keeps no category alive: what an inspector's categories list shows, what is empty (isAnEmptyCategory)
+  # and so what a removal may take all mean methods. A class gone from the page (_myLivePrototype) has none.
   categories: ->
+    return []  unless @_myLivePrototype()?
     names = @categoryNames.slice()
-    for own memberName, category of @nonStaticPropertiesCategories when category not in names
+    for own memberName, category of @nonStaticPropertiesCategories when category not in names and @isAListedMethod memberName
       names.push category
     names
 
@@ -569,13 +660,16 @@ class Class
     if text then store[memberName] = text else delete store[memberName]
     return
 
-  # Is `name` a METHOD CATEGORY's name: lower-case words, one space between two, none of them opening with `extends`.
+  # Is `name` a METHOD CATEGORY's name: lower-case words, one space between two, none of them opening with `extends`,
+  # and never "all".
   # The boot dependency scan (src/boot/dependencies-finding.coffee, EXTENDS) reads a blank, then `extends`, then the
   # word glued to it or after it on the line, as an edge, on any line of a class's text, a comment's included: a marker
   # naming `extendsfoo` or `extends things` would make its class load after a class `foo` or `things`. (The scan reads
   # one line at a time, so a name's last word `extends` reads no edge; it is refused all the same, by the one rule.)
+  # "all" is the code browser's row of EVERY member of a class, first in its categories list (CategoryRef with no
+  # name): a category of that name would read as a second "all" no person could tell from the first.
   @isACategoryName: (name) ->
-    typeof name is "string" and /^[a-z]+(?: [a-z]+)*$/.test(name) and !/(?:^| )extends/.test(name)
+    typeof name is "string" and /^[a-z]+(?: [a-z]+)*$/.test(name) and !/(?:^| )extends/.test(name) and name isnt "all"
 
   # Is `text` lines of comment: every line of it blank, or opening (past its indent) with `#`. A `###` block's inner
   # lines do not, so a block comment is none by this rule.

@@ -243,7 +243,7 @@ class ButtonWdgt extends Widget
   # inspector's list for its row (ListWdgt, through its view), an inspector for its class button
   # (InspectorWdgt), a browser for a step of its trail (InspectorBrowserWdgt); every other button names
   # nothing and keeps its plain click. Asked by the menus that offer it (Widget.buildContextMenu,
-  # buildHierarchyMenu, each where it finds my addOpenInANewInspectorMenuEntry, the method they send)
+  # buildHierarchyMenu, each where it finds my addMenuEntriesForWhatIName, the method they send)
   # and by my click, and asked again at the press of what it offers, so I hold nothing of it. A
   # QUERY that runs nothing of a person's while a menu is built: where deriving an answer again would
   # label a person's widgets, its answerer reads what it holds or shows instead (an object list the
@@ -254,20 +254,24 @@ class ButtonWdgt extends Widget
   # WHAT I NAME, OPENED IN A NEW INSPECTOR, through the one door (Widget.spawnInspector): a browser of its
   # own on the thing, in a window that lands BESIDE the one I stand in (opts.beside: me), the member
   # chosen in it when I name one. The original is left as it was. The action of my "Open in a new
-  # inspector" row (addOpenInANewInspectorMenuEntry) and of my click with Cmd held (_actOnClick). I
+  # inspector" row (addMenuEntriesForWhatIName) and of my click with Cmd held (_actOnClick). I
   # name nothing: nothing opens.
   openInANewInspector: ->
     thing = @toOpenInANewInspector()
     @spawnInspector thing.subject, member: thing.member, beside: @  if thing?
 
-  # MY "Open in a new inspector" ROW: its one statement, in the two menus that offer it -- the one-row
-  # menu user mode builds over me (Widget.buildContextMenu) and the developer's hierarchy menu over what
-  # I hold, which it leads (Widget.buildHierarchyMenu). Each of them has just asked whether I name a
-  # thing to open in a new inspector (toOpenInANewInspector), and sends this only when I do, so nothing
-  # is asked again here. No "…": opening a window asks nothing more. It opens no submenu and stands for
-  # no widget.
-  addOpenInANewInspectorMenuEntry: (menu) ->
+  # MY ROWS FOR WHAT I NAME: their one statement, in the two menus that offer them -- the menu user mode
+  # builds over me (Widget.buildContextMenu) and the developer's hierarchy menu over what I hold, which
+  # they lead (Widget.buildHierarchyMenu). Each of them has just asked whether I name a thing to open in
+  # a new inspector (toOpenInANewInspector), and sends this only when I do, so nothing is asked again
+  # here. First "Open in a new inspector" -- no "…": opening a window asks nothing more; it opens no
+  # submenu and stands for no widget -- then the rows my TARGET adds for me, asked by what it answers
+  # (addMenuEntriesForRow: a list for its row, through its view -- a member list's "Move to category" for
+  # a class's method); every other target adds none.
+  addMenuEntriesForWhatIName: (menu) ->
     menu.addMenuItem "Open in a new inspector", @, "openInANewInspector", toolTip: "open it in a window\nof its own"
+    @target?.addMenuEntriesForRow? @, menu
+    return
 
   # you shouldn't be able to drag a compound
   # widgets containing a button by dragging the button

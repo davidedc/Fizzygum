@@ -16,10 +16,14 @@
 #     edit mutates the live prototype but leaves no serializable trace (§2.7). The snapshot
 #     embeds it and REPLAYS it against the destination prototypes BEFORE deserialization, so
 #     restored shells (Object.create(prototype)) already see the edited methods. A class's own
-#     comment and its category list are class records too (Class.setClassComment, setCategories),
-#     replayed in the same order: a class's comment recorded by a person's Save of it
-#     (ClassCommentRef.save), a category list held only from a file, as no gesture records one.
-# In the class scope, an ADD is an edit whose source is "undefined", and a RENAME is two records: an
+#     comment, its category list and a rename of one of its categories are class records too
+#     (Class.setClassComment, setCategories, renameCategory), replayed in the same order: a class's
+#     comment recorded by a person's Save of it (ClassCommentRef.save), its category list by a
+#     person's Add… or Remove of a category, as the meta-object's verb leaves it (Class.addCategory,
+#     removeCategory), and a category's rename by a person's Rename… of it, ONE record, applied in
+#     the class's stores alone as the rename was (Class.renameCategory: every member filed under the
+#     old name refiled under the new, none recompiled).
+# In the class scope, an ADD is an edit whose source is "undefined", and a member's RENAME is two records: an
 # edit under the new name, then a removal of the old. A class's member sources are its CURRENT ones
 # and its prototype follows from them (Class.coffee, "live member editing"), so replaying the
 # records in order, from boot, reproduces the session's live members exactly -- and a load first
@@ -31,7 +35,8 @@
 #     comment?, category?} -- the member's comment and category only where the edit SET them ("" for
 #     none): an edit that kept them carries neither, and its replay keeps them too;
 #   - a class's comment: {scope: "class", className, classComment} ("" for none);
-#   - a class's category list: {scope: "class", className, categories: [names]}.
+#   - a class's category list: {scope: "class", className, categories: [names]};
+#   - a rename of a class's category: {scope: "class", className, renamesCategory: name, to: name}.
 class SourceEditsRegistry
 
   constructor: ->
@@ -52,7 +57,8 @@ class SourceEditsRegistry
     return
 
   # record a class-scope edit (from ClassMemberRef's class edit step, _editClassMember: an
-  # inspector's Save, Add…, Duplicate… and Rename…; `classPrototype` is the prototype the edit was
+  # inspector's Save, Add…, Duplicate…, Rename… and a method's move to a category,
+  # ClassMemberRef.moveToCategory; `classPrototype` is the prototype the edit was
   # evaluated against — its constructor is the class). opts.comment and opts.category are the
   # member's comment and category where the edit SET them ("" for none), each written only then.
   recordClassEdit: (classPrototype, propertyName, source, opts = {}) ->
@@ -89,6 +95,42 @@ class SourceEditsRegistry
       classComment: text
     return
 
+  # record a class's CATEGORY LIST as a person's Add… or Remove of a category leaves it (their steps,
+  # CategoryRef.addCategoryNamed and remove, once the meta-object took it: Class.addCategory,
+  # removeCategory; the prototype names the class, as above): the whole list, which a replay sets as it
+  # is (Class.setCategories).
+  recordCategories: (classPrototype, names) ->
+    return unless classPrototype? and Array.isArray names
+    @records.push
+      scope: "class"
+      className: classPrototype.constructor?.name
+      categories: names.slice()
+    return
+
+  # record a person's RENAME of a class's category (its step, CategoryRef.renameTo, once the meta-object
+  # took it: Class.renameCategory; the prototype names the class, as above): one record for the gesture,
+  # which a replay applies as the rename was made, in the class's stores alone.
+  recordCategoryRename: (classPrototype, from, to) ->
+    return unless classPrototype? and typeof from is "string" and typeof to is "string"
+    @records.push
+      scope: "class"
+      className: classPrototype.constructor?.name
+      renamesCategory: from
+      to: to
+    return
+
+  # THE NAME A RENAME JUST GAVE the category `name` of the class whose prototype is `classPrototype`: my
+  # LAST record's new name, when that record is the rename of that very category of that class, else
+  # undefined. A person's Rename… records its one record, then tells every widget once (CategoryRef.renameTo,
+  # WorldWdgt.noteCodeChanged), so whatever hears that telling finds the rename last here, and a category
+  # gone by any other step (a Remove; a method moved out of the one category it kept alive) finds that
+  # step's record last instead. Only the last record is read, never an older rename: a name a rename freed
+  # may have been given to another category since. Asked by a category's value (CategoryRef.asItStandsNow),
+  # for what stands on a category to follow its rename. A query.
+  categoryJustRenamedTo: (classPrototype, name) ->
+    last = @records[@records.length - 1]
+    last.to  if last?.scope is "class" and last.className is classPrototype?.constructor?.name and last.renamesCategory is name
+
   # the plain-JSON records embedded in a world snapshot (copies, so a later live edit can't mutate
   # an already-serialized array: a record's fields are primitives but a category list, which is
   # copied with it).
@@ -117,7 +159,7 @@ class SourceEditsRegistry
   # Is `r` a record as the header above writes one (and serializableRecords hands a save), by its
   # SHAPE: a plain object with its scope and the code it names -- a class's name, an instance edit's
   # class (with the widget's unique id where it had one) -- and then an instance edit's member and
-  # source, or one of a class record's three kinds (_isAClassRecordsBody). Asked of every record a
+  # source, or one of a class record's four kinds (_isAClassRecordsBody). Asked of every record a
   # world file carries, before the load changes anything (Deserializer._worldSectionProblem), on every
   # build, the ones with no meta-system included -- so it reads shape alone, and asks nothing of
   # Class. What a record's note SAYS is judged where its rule lives: a category's name as the load
@@ -138,20 +180,26 @@ class SourceEditsRegistry
   @_isAMembersEdit: (r) ->
     SourceEditsRegistry._isAName(r.propertyName) and (r.deleted is true or typeof r.source is "string")
 
-  # A class record is ONE of three kinds, by the field it carries: a member's edit or removal (with
-  # its comment and its category, where it carries them, texts: "" is none), the class's comment (a
-  # text), or the class's category list (a list of texts).
+  # A class record is ONE of four kinds, by the field it carries -- exactly one of the four fields
+  # below, never two: a member's edit or removal (`propertyName`, with its comment and its category,
+  # where it carries them, texts: "" is none), the class's comment (`classComment`, a text), the
+  # class's category list (`categories`, a list of texts), or a rename of one of its categories
+  # (`renamesCategory`, the name it renames, a text, with `to`, the name it gives, a text).
   @_isAClassRecordsBody: (r) ->
     isATextOrAbsent = (value) -> !value? or typeof value is "string"
+    return false unless [r.propertyName, r.classComment, r.categories, r.renamesCategory].filter((field) -> field?).length is 1
     if r.propertyName?
-      !r.classComment? and !r.categories? and SourceEditsRegistry._isAMembersEdit(r) and isATextOrAbsent(r.comment) and isATextOrAbsent(r.category)
+      SourceEditsRegistry._isAMembersEdit(r) and isATextOrAbsent(r.comment) and isATextOrAbsent(r.category)
     else if r.classComment?
-      !r.categories? and typeof r.classComment is "string"
-    else
+      typeof r.classComment is "string"
+    else if r.categories?
       Array.isArray(r.categories) and r.categories.every (name) -> typeof name is "string"
+    else
+      typeof r.renamesCategory is "string" and typeof r.to is "string"
 
   # The first METHOD CATEGORY a class record names that is no category's name, or undefined: a
-  # member's category ("" names none: it clears the member's) or a name in a class's category list,
+  # member's category ("" names none: it clears the member's), a name in a class's category list, or
+  # either name of a category's rename (the one it renames, then the one it gives),
   # judged by the rule the parse reads a marker by (Class.isACategoryName: lower-case words, one
   # space between two, none of them opening with `extends`), so a file naming one is refused before
   # anything changes (Deserializer._sectionSourceEditsProblem). Asked of a record isARecord passes. The rule
@@ -162,7 +210,7 @@ class SourceEditsRegistry
   # many it did not.
   @malformedCategoryIn: (r) ->
     return undefined unless Class? and SourceEditsRegistry.isClassLevel r
-    named = if r.categories? then r.categories else if r.category then [r.category] else []
+    named = if r.categories? then r.categories else if r.renamesCategory? then [r.renamesCategory, r.to] else if r.category then [r.category] else []
     (name for name in named when !Class.isACategoryName name)[0]
 
   # Is `record` CLASS-LEVEL -- a class-scope one, which the replay applies against the meta-system?
@@ -301,12 +349,14 @@ class SourceEditsRegistry
   # replay the CLASS-scope records IN ORDER against the live prototypes, each by its kind
   # (_applyClassRecord): an edit re-runs Class.applyMemberEdit, a removal (deleted: true)
   # Class.removeMember — the same choke points ClassMemberRef's live steps use, so the replay
-  # compiles exactly what the session compiled (incl. the super rewrite) — and a class's comment and
-  # category list their two verbs. Called by loadWorldSnapshot BEFORE deserialization, so a restored
+  # compiles exactly what the session compiled (incl. the super rewrite) — a class's comment and
+  # category list their two verbs, and a category's rename Class.renameCategory, which compiles
+  # nothing. Called by loadWorldSnapshot BEFORE deserialization, so a restored
   # shell already sees the edited methods. Instance-scope edits are NOT replayed
   # here — they ride the normal {"$src"} path on their own widget. A class edit the meta-object
-  # refuses (a source that no longer compiles -- the class changed, a typo -- or a note it does not
-  # take) is logged, not fatal, and counted by the load as one it did not apply.
+  # refuses (a source that no longer compiles -- the class changed, a typo --, a note it does not
+  # take, or a rename of a category the class lacks, or to one it has) is logged, not fatal,
+  # and counted by the load as one it did not apply.
   # Answers how many records it applied: the load tells the world its code changed when any did
   # (WorldWdgt.noteCodeChanged), as an inspector's edit of a class's member does.
   replayClassEdits: ->
@@ -323,20 +373,22 @@ class SourceEditsRegistry
     applied
 
   # One class record applied to `metaObject` by its kind (_isAClassRecordsBody): the class's comment,
-  # its category list, a member's removal, or a member's edit with the comment and category it
-  # carries (one it does not carry is undefined, which keeps the member's).
+  # its category list, a rename of one of its categories, a member's removal, or a member's edit with
+  # the comment and category it carries (one it does not carry is undefined, which keeps the member's).
   @_applyClassRecord: (metaObject, r) ->
     if r.classComment? then metaObject.setClassComment r.classComment
     else if r.categories? then metaObject.setCategories r.categories
+    else if r.renamesCategory? then metaObject.renameCategory r.renamesCategory, r.to
     else if r.deleted then metaObject.removeMember r.propertyName
     else metaObject.applyMemberEdit r.propertyName, r.source, comment: r.comment, category: r.category
     return
 
-  # What a class record edits, as a log line names it: `<class>.<member>`, or the class's comment or
-  # its category list.
+  # What a class record edits, as a log line names it: `<class>.<member>`, the class's comment, the
+  # category a rename renames, or the class's category list.
   @_whatItEdits: (r) ->
     if r.propertyName? then r.className + "." + r.propertyName
     else if r.classComment? then r.className + "'s comment"
+    else if r.renamesCategory? then r.className + "'s category " + r.renamesCategory
     else r.className + "'s category list"
 
   # rebuild a registry from the records embedded in a loaded snapshot.

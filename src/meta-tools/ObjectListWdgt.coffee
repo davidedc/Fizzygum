@@ -29,17 +29,22 @@
 # that showed its instances is refused, and no copy shares them. A row is honoured only while it is true
 # (chooseRow): a copy or a restore of me, holding no objects, derives them at its first press; and an
 # object that is not in my subject's list as it stands is no choice. Nothing refreshes my list but my
-# inspector's lit chooser toggle (_rereadNoSettle), a copy's first press that finds it stale, and my
-# own verbs, each of which reads it again once it has acted.
+# inspector's lit chooser toggle (_rereadNoSettle), a copy's first press that finds it stale, my own
+# verbs, each of which reads it again once it has acted, and, for a class's categories, a code change
+# that changed them (_followMyClassesCategoriesNoSettle: my choice follows its category's rename, and a
+# removal of it is a departed choice).
 #   MY VERBS are the widget menu's own, where that menu offers them: a CHILDREN list, in developer mode,
 # offers DUPLICATE -- a copy of the chosen child beside it, in the same parent (Widget.duplicateBesideMe),
 # so my list, read again, shows it, offered only where the parent has a place for that copy -- and
 # REMOVE, the menu's Delete (Widget.close: into the bin, or onto the shelf when a shortcut or a wire
 # points at the child -- the storage drain's rule, as for the menu's Delete --, from where a person
-# takes it back), each on a child that menu acts on as itself (verbApplies). An INSTANCES list spans
-# the whole world -- the hand, the bin and the shelf, menus, this tool's own parts -- and a SUBCLASSES
-# list lists classes, which no widget verb acts on: neither offers a verb, nor does a list of the code
-# browser's (packages, classes, categories), whose objects are no widgets.
+# takes it back), each on a child that menu acts on as itself (verbApplies). A class's CATEGORIES list
+# offers the verbs of the class's categories, in every mode: ADD… a category, RENAME… the chosen one,
+# REMOVE it while no method stands in it, each a step of the category's value (CategoryRef), as a member
+# list's verbs are steps of its members' references. An INSTANCES list spans the whole world -- the
+# hand, the bin and the shelf, menus, this tool's own parts -- and a SUBCLASSES list lists classes,
+# which no widget verb acts on: neither offers a verb, nor do the code browser's lists of packages and
+# of a package's classes, whose objects are no widgets.
 #   Top to bottom, the elements of a vertical DIVISION stack (StackLayoutEngine): my LIST, which takes
 # the slack, dressed as every view's list is (MemberListWdgt.dressAsAViewsList) and, on a value's
 # subject, at a value list's width (_standAsAValuesListNoSettle), my CUT-NOTICE band when I list only the
@@ -72,7 +77,7 @@ class ObjectListWdgt extends Widget
   cutNoticeBand: undefined
   # my VERBS band (ListVerbsBandWdgt), my last cell, standing exactly while I offer a verb (verbsOffered):
   # built and taken away by its reconcile (_reconcileMyVerbsBandNoSettle), its buttons following my
-  # chosen row's child (verbApplies) whenever I ask it to reflect them
+  # chosen row's child or category (verbApplies) whenever I ask it to reflect them
   verbsBand: undefined
   # my objects, in my list's rows' order, parallel to my labels: transient for both walkers (below)
   objects: undefined
@@ -81,17 +86,23 @@ class ObjectListWdgt extends Widget
   labels: undefined
   # MY LONE CHOICE NOT ASKED FOR YET: true from each OPENING of mine -- every read of my list (my build's,
   # and the re-reads a person's gesture asks: my inspector's lit chooser toggle, a copy's first press that
-  # finds me stale) and my reload (my subject chosen again: _reloadNoSettle) -- until my inspector's
-  # browser next asks me for it (markMyLoneChoice), whatever I answer then; so a lone choice is made as
-  # I open and as a person opens me again, never after a departure, which opens nothing. A moment of my
+  # finds me stale, my verbs) and my reload (my subject chosen again: _reloadNoSettle) -- until my
+  # inspector's browser next asks me for it (markMyLoneChoice), whatever I answer then; so a lone choice is
+  # made as I open and as a person opens me again, never after a departure, which opens nothing, nor after
+  # a read a code change made (_followMyClassesCategoriesNoSettle), which no gesture asked. A moment of my
   # opening, which neither a copy nor a file of me carries: a copy or a restore of me, shown as it was
   # carried, makes no lone choice until a press reads it again.
   _loneChoiceUnasked: false
+  # MY CHOICE FOLLOWED A CODE CHANGE AND STANDS UNSEEN YET: true from a code change's read of my list that
+  # marked my chosen row again (_followMyClassesCategoriesNoSettle) -- a fresh list shows its first rows,
+  # and the row can stand below them -- until the change's settle is done and the row is brought into
+  # view (noteCodeChangeSettled). A moment of one notification, which neither a copy nor a file carries.
+  _followedChoiceUnrevealed: false
 
   # my objects, in the array parallel to my labels: derived, never carried (my header says why); and
-  # the moment of my opening (_loneChoiceUnasked)
-  @serializationTransients: ["objects", "_loneChoiceUnasked"]
-  @copyTransients: ["objects", "_loneChoiceUnasked"]
+  # the moments of my opening (_loneChoiceUnasked) and of a code change (_followedChoiceUnrevealed)
+  @serializationTransients: ["objects", "_loneChoiceUnasked", "_followedChoiceUnrevealed"]
+  @copyTransients: ["objects", "_loneChoiceUnasked", "_followedChoiceUnrevealed"]
 
   #: initialization
 
@@ -144,10 +155,11 @@ class ObjectListWdgt extends Widget
   # what it replaces is gone: a derivation that runs while they stand lists and counts them (a class's
   # instances include my old list's own rows and labels), though they are destroyed a moment later.
   # At my build, at my inspector's lit chooser toggle (InspectorWdgt._showViewNoSettle, which asks
-  # every view this by this name), at a copy's first press that finds my list stale (chooseRow), and
-  # after each of my verbs. A fresh list selects nothing, and each read OPENS me: my lone choice is to
-  # be asked for again (_loneChoiceUnasked), so a class's lone "all" is chosen again as its list is read
-  # again, as when it first opened.
+  # every view this by this name), at a copy's first press that finds my list stale (chooseRow), after
+  # each of my verbs, and at a code change that changed my class's categories
+  # (_followMyClassesCategoriesNoSettle, which then takes back the opening below). A fresh list selects
+  # nothing, and each read OPENS me: my lone choice is to be asked for again (_loneChoiceUnasked), so a
+  # class's lone "all" is chosen again as its list is read again, as when it first opened.
   _rereadNoSettle: ->
     if @list?.parent is @
       at = @children.indexOf @list
@@ -201,20 +213,92 @@ class ObjectListWdgt extends Widget
   _devModeChangedNoSettle: ->
     @_reconcileMyVerbsBandNoSettle()
 
+  # CODE CHANGED that I may run or read (my base's two callers: WorldWdgt.noteCodeChanged, under every
+  # widget -- a person's step edited a class's member, comment or categories, or a load replayed a
+  # file's edits -- and an edit made under me, Widget.sourceChanged): my base's step
+  # (Widget._codeChangedNoSettle); a categories list's rows follow its class's categories
+  # (_followMyClassesCategoriesNoSettle); then my verbs band, while one stands, reflects my verbs again
+  # (ListVerbsBandWdgt.reflectVerbs), since what they act on may be read off code -- a widget's own
+  # answers to the menu's questions, a class's categories and whether a method stands in one -- and such
+  # an edit is made in any list on its subject, mine or another's, or in none. A core, inside the settle
+  # of whichever caller tells me.
+  _codeChangedNoSettle: ->
+    super
+    @_followMyClassesCategoriesNoSettle()
+    @verbsBand?.reflectVerbs()
+
+  # MY ROWS FOLLOW MY CLASS'S CATEGORIES, a categories list's, at a code change, while I hold my objects
+  # and my list stands in me (a copy or a restore of me derives them at its first press, and a list a
+  # person took out of me is theirs): while my class's categories read as my labels do, nothing changes;
+  # else a step in another list, or in none, changed them -- an add, a rename, a remove, a method moved out
+  # of a category only it stood in -- and my list is read again (_rereadNoSettle), which OPENS nothing (no
+  # gesture of a person's asked it, so my lone choice stays unasked: _loneChoiceUnasked). Then the category
+  # my chosen row stood for, as I held it (_heldChoice), is followed where it stands now
+  # (CategoryRef.asItStandsNow): one that stands -- under its name, or under the name a rename just gave it
+  # -- is my chosen row again, marked chosen, dispatching nothing (ListWdgt.markSelected), so what follows
+  # me for it stays, following the rename itself (InspectorWdgt._codeChangedNoSettle), and the row is
+  # brought into view once the change's settle has laid my fresh list out (_followedChoiceUnrevealed,
+  # noteCodeChangeSettled: a fresh list shows its first rows); one that is gone (a
+  # Remove, which only an empty category takes) is a DEPARTED choice, and what followed it goes
+  # (InspectorBrowserWdgt.noteAChoiceDepartedNoSettle). The list a person's verb was pressed in reads its
+  # categories again after its step and chooses nothing (my verbs' actions), whatever this kept. A core.
+  _followMyClassesCategoriesNoSettle: ->
+    return  unless @_listsCategories() and @objects? and @list?.parent is @
+    labels = @_labelsOf @_categoriesOfMySubject()
+    return  if labels.length is @labels.length and labels.every((each, i) => each is @labels[i])
+    chosen = @_heldChoice()
+    @_rereadNoSettle()
+    @_loneChoiceUnasked = false
+    return  unless chosen?
+    now = chosen.asItStandsNow()
+    place = (k for each, k in @objects when now? and each.sameSubjectAs(now) is true)[0]
+    if place?
+      @list.markSelected @list.rowAt place
+      @_followedChoiceUnrevealed = true
+    else
+      InspectorBrowserWdgt.noteAChoiceDepartedNoSettle @
+    return
+
+  # A CODE CHANGE'S SETTLE IS DONE (WorldWdgt.noteCodeChanged asks every widget that answers this, once its
+  # settle has laid the world out): a choice of mine that followed the change (_followedChoiceUnrevealed)
+  # has its row brought WHOLE into my list's view, the least way, as a choice made for the person brings
+  # its row into view (ListWdgt.scrollRowIntoView, as chooseTheCategoryOfMember does), read off the
+  # geometry that settle left -- a choice a person cannot see is none they can act on. Only while my list
+  # stands in me and its row is still chosen; nothing else of mine moves.
+  noteCodeChangeSettled: ->
+    return  unless @_followedChoiceUnrevealed
+    @_followedChoiceUnrevealed = false
+    @list.scrollRowIntoView @list.selected  if @list?.parent is @ and @list.selected?
+    return
+
   #: verbs
 
   # MY VERBS (my verbs band's protocol, ListVerbsBandWdgt): the TABLE of the verbs I offer, each the name
   # of my method that performs it and the words that say it. A CHILDREN list offers the widget menu's two
   # verbs, DUPLICATE and REMOVE (the menu's Delete), where that menu offers them: in developer mode,
-  # since user mode builds no widget's menu (Widget.buildContextMenu). Any other list of mine offers
-  # none, and then I have no band (my header says why). Neither verb asks anything, so neither's words
-  # end in "…". Read as my band is reconciled, and as every verb is asked whether it applies.
+  # since user mode builds no widget's menu (Widget.buildContextMenu); neither asks anything, so neither's
+  # words end in "…". A class's CATEGORIES list offers the verbs of its class's categories in every mode,
+  # as a member list offers its subject's members' (MemberListWdgt.verbsOffered): ADD a category, RENAME
+  # the chosen one -- each past a prompt, so its words end in "…" -- and REMOVE it, at once. Any other
+  # list of mine offers none, and then I have no band (my header says why). Read as my band is
+  # reconciled, and as every verb is asked whether it applies.
   verbsOffered: ->
+    if @_listsCategories()
+      return {
+        add: {action: "addCategoryPopout", words: "Add…"}
+        rename: {action: "renameCategoryPopout", words: "Rename…"}
+        remove: {action: "removeChosenCategory", words: "Remove"}
+      }
     return {}  unless @derivationName is "_childrenOfMySubject" and world.isDevMode
     {
       duplicate: {action: "duplicateChosenChild", words: "Duplicate"}
       remove: {action: "removeChosenChild", words: "Remove"}
     }
+
+  # Am I a class's CATEGORIES list (my derivation _categoriesOfMySubject)? Asked where my verbs and my
+  # following a code change are a categories list's own.
+  _listsCategories: ->
+    @derivationName is "_categoriesOfMySubject"
 
   # DOES `verb` APPLY NOW? Both act on the CHILD my chosen row stands for (_chosenObject), so they apply
   # only while I offer them (verbsOffered) and that row names a child of my subject still, one the
@@ -228,19 +312,35 @@ class ObjectListWdgt extends Widget
   #   content slot, a docked band, a viewport's bars, where an add would land the copy elsewhere);
   #   REMOVE, a child the menu's Delete removes as itself, not a part of a window, whose Delete closes the
   #   window in its place (Widget.windowClosedInMyPlace).
+  # A CATEGORIES list's verbs ask the CATEGORY my chosen row stands for instead (_categoryVerbApplies).
   # My verbs band asks it at each seat I know of where that changes: every read of my list, whose fresh
   # list selects nothing (_rereadNoSettle); each choice of a row (chooseRow); my choice dropped
-  # (clearChoice, and my reload: _reloadNoSettle); the developer mode switched. A change to the child
-  # that none of them sees -- moved, closed or wrapped by another gesture -- shows at my next seat; my
-  # actions ask again when pressed, so a button that shows a stale state never acts on a child the menu
-  # would not act on.
+  # (clearChoice, and my reload: _reloadNoSettle); the developer mode switched; code changed
+  # (_codeChangedNoSettle: a class's categories, and whether a method stands in one, change only by code
+  # changing). A change to the child that none of them sees -- moved, closed or wrapped by another gesture
+  # -- shows at my next seat; my actions ask again when pressed, so a button that shows a stale state
+  # never acts on a child the menu would not act on, nor on a category its step would not act on.
   verbApplies: (verb) ->
+    return false  unless @verbsOffered()[verb]?
+    return @_categoryVerbApplies verb  if @_listsCategories()
     child = @_chosenObject()
-    return false  unless @verbsOffered()[verb]? and child?.developerMenuReachesMe()
+    return false  unless child?.developerMenuReachesMe()
     if verb is "duplicate"
       !child.refusesDuplication?() and child.copyPlaceBesideMe()?
     else
       !child.windowClosedInMyPlace()?
+
+  # A CATEGORIES list's verb, applying now: ADD always -- a category is added to the class, whatever is
+  # chosen, "all" or nothing included; RENAME while my chosen row stands for one of the class's categories
+  # (CategoryRef.canBeRenamed: never "all"); REMOVE while that category is EMPTY too, no method standing
+  # in it (CategoryRef.canBeRemoved) -- a category a method stands in offers its Remove disabled, saying
+  # nothing, as every verb that does not apply. Each asks the category's own step's question, so a button
+  # is enabled exactly where its step acts.
+  _categoryVerbApplies: (verb) ->
+    return true  if verb is "add"
+    chosen = @_chosenObject()
+    return false  unless chosen?
+    if verb is "rename" then chosen.canBeRenamed() else chosen.canBeRemoved()
 
   #: choosing
 
@@ -251,6 +351,14 @@ class ObjectListWdgt extends Widget
   _chosenObject: ->
     row = @list?.selected
     @_objectOfRow @objects, row.labelString, row.argumentToAction1  if row? and @objects?
+
+  # THE OBJECT MY CHOSEN ROW STOOD FOR AS I HOLD IT, or undefined: my label at the row's place the row's
+  # own, the object there among the objects I hold -- whether or not my derivation still answers it, which
+  # _chosenObject asks too -- so a code change finds what my choice stood for before my list is read again
+  # (_followMyClassesCategoriesNoSettle).
+  _heldChoice: ->
+    row = @list?.selected
+    @objects[row.argumentToAction1]  if row? and @objects? and @labels[row.argumentToAction1] is row.labelString
 
   #: verbs
 
@@ -276,6 +384,51 @@ class ObjectListWdgt extends Widget
   removeChosenChild: ->
     if @verbApplies "remove"
       @_chosenObject().close()
+      @_settleLayoutsAfter => @_rereadNoSettle()
+      InspectorBrowserWdgt.showChoice @, undefined
+    return
+
+  # A CATEGORIES list's verbs' actions, each a STEP of the category's value (CategoryRef: the meta-object's
+  # edit, its one record, one notification), taken only while its verb applies (verbApplies) and only
+  # where the step makes its edit, which it answers: a step that refuses -- a name that is no category's,
+  # or one the class has already, said beside the hand by the step; the chosen name given again to a
+  # rename, said by nothing -- changes nothing, and my list and its choice stay as they are. A step that
+  # made its edit is followed as my Children verbs are: my list read again (_rereadNoSettle: a fresh list
+  # selects nothing), then what followed my inspector goes (InspectorBrowserWdgt.showChoice, with no
+  # subject), after that settle -- and a Remove that leaves "all" alone, my list read again as one row,
+  # has "all" chosen again by my browser's seat as that choice reconciles it (markMyLoneChoice: each read
+  # opens me), as a class that names no category opens on it. All of it only while I am not destroyed: a
+  # step's own notice may take a widget away (the one rule every gesture taking a step keeps,
+  # MemberListWdgt's member editing says how), and nothing is built into one it took.
+  #   ADD…: a prompt for the new category's name, never empty (Chrome cannot handle an empty one, as the
+  # member list's Add… says: MemberListWdgt.addPropertyPopout), then the category at the end of the
+  # class's list (CategoryRef.addCategoryNamed, asked of "all" of my subject's class: the step reads the
+  # class alone).
+  addCategoryPopout: ->
+    @prompt "new category name:", @, "addNewCategory", defaultContents: "new category"
+
+  addNewCategory: (name) ->
+    if @verbApplies("add") and (new CategoryRef @inspectedObject).addCategoryNamed(name) and !@destroyed
+      @_settleLayoutsAfter => @_rereadNoSettle()
+      InspectorBrowserWdgt.showChoice @, undefined
+    return
+
+  #   RENAME…: a prompt for the chosen category's new name, the chosen name as its default
+  # (CategoryRef.renameTo: the name given again does nothing and says nothing, before any refusal).
+  renameCategoryPopout: ->
+    return unless @verbApplies "rename"
+    @prompt "category name:", @, "renameChosenCategory", defaultContents: @_chosenObject().name
+
+  renameChosenCategory: (name) ->
+    if @verbApplies("rename") and @_chosenObject().renameTo(name) and !@destroyed
+      @_settleLayoutsAfter => @_rereadNoSettle()
+      InspectorBrowserWdgt.showChoice @, undefined
+    return
+
+  #   REMOVE: the chosen category taken off the class's list, at once, while it is empty
+  # (CategoryRef.remove).
+  removeChosenCategory: ->
+    if @verbApplies("remove") and @_chosenObject().remove() and !@destroyed
       @_settleLayoutsAfter => @_rereadNoSettle()
       InspectorBrowserWdgt.showChoice @, undefined
     return
@@ -337,7 +490,7 @@ class ObjectListWdgt extends Widget
 
   # A class's CATEGORIES, my subject a class's prototype: "all" first (a CategoryRef with no name: every
   # member of the class), then a CategoryRef per category of the class's record, in the order a reader
-  # meets them (Class.categories: its markers' names, then any other category a member stands in). A
+  # meets them (Class.categories: its markers' names, then any other category a METHOD stands in). A
   # class that names no category lists "all" alone.
   _categoriesOfMySubject: ->
     holder = @inspectedObject
@@ -494,8 +647,9 @@ class ObjectListWdgt extends Widget
   # (MemberListWdgt.categoryOfMember, the rule a category's list filters by, so the method is in the
   # list that opens), where a row of mine stands for that category; every other member through "all",
   # my first row, which lists them all: a method in no category, one filed under a name my subject's
-  # class names nowhere (a superclass's method, under a category of the superclass's own), and a FIELD,
-  # which no category's list holds (decision D8). Its row, found by its place, since a category may read
+  # class names nowhere (a superclass's method, under a category of the superclass's own), and a member
+  # no category's list holds -- a FIELD (decision D8), a root class's default `constructor` -- for which
+  # that rule answers no category. Its row, found by its place, since a category may read
   # as "all" does (ListWdgt.rowAt), is pressed (my list's select, which hands me the row: chooseRow, so
   # what follows my inspector shows the category, and the browser brings it into view) -- unless it is
   # my list's choice already (a class's lone "all", chosen as I opened: markMyLoneChoice), whose list
@@ -508,7 +662,7 @@ class ObjectListWdgt extends Widget
     return false  unless @derivationName is "_categoriesOfMySubject" and @objects? and @list?.parent is @
     holder = @inspectedObject
     return false  unless name? and name of Object holder
-    category = MemberListWdgt.categoryOfMember holder, name  if Utils.isFunction holder[name]
+    category = MemberListWdgt.categoryOfMember holder, name
     place = (k for each, k in @objects when category and each.name is category)[0] ? 0
     row = @list.rowAt place
     return false  unless row?

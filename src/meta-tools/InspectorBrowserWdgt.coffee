@@ -364,14 +364,34 @@ class InspectorBrowserWdgt extends ClippingWdgt
   # shows in the body and scrolls nothing, and the column stands still under the pointer for a second
   # click (a double-click opens the member's value: MemberListWdgt.inspectMemberValue).
   @showChoice: (chooser, subject) ->
-    inspector = chooser
-    inspector = inspector.parent  until !inspector? or inspector.showsSubject?
-    browser = InspectorBrowserWdgt.holding inspector
-    if browser? and inspector in browser.inspectors()
+    {inspector, browser} = InspectorBrowserWdgt._stepOf chooser
+    if browser?
       shown = browser.showNextTo inspector, subject
       browser.viewport.revealColumn shown
     else if subject?
       InspectorBrowserWdgt.openInAWindowOn subject
+    return
+
+  # THE STEP `chooser` STANDS IN: the nearest ancestor of it that answers showsSubject (its inspector, itself
+  # included), and the browser that inspector is a step of the sequence of (holding, then its inspectors),
+  # else no browser -- the two climbs a choice makes (showChoice) and a departed one (noteAChoiceDepartedNoSettle).
+  @_stepOf: (chooser) ->
+    inspector = chooser
+    inspector = inspector.parent  until !inspector? or inspector.showsSubject?
+    browser = InspectorBrowserWdgt.holding inspector
+    {inspector, browser: (browser  if browser? and inspector in browser.inspectors())}
+
+  # A CHOICE MADE IN `chooser` DEPARTED, inside the settle of what tells it: what it chose is no more, by no
+  # gesture made in my sequence (a category another list's Remove took off its class, which the categories
+  # list it was chosen in hears at the code change the Remove tells: ObjectListWdgt._codeChangedNoSettle;
+  # a method a category's list stood chosen on, which that list, following a rename, lists no more:
+  # MemberListWdgt._followMyCategoryNoSettle). What followed it goes, as after a choice of no subject
+  # (_showNextToNoSettle, the choice's own core, which reconciles my structure), and nothing is revealed:
+  # no press of the person's made it, so nothing of mine scrolls under their pointer. A chooser in no
+  # browser's sequence has nothing following it to take away. A core.
+  @noteAChoiceDepartedNoSettle: (chooser) ->
+    {inspector, browser} = InspectorBrowserWdgt._stepOf chooser
+    browser?._showNextToNoSettle inspector, undefined
     return
 
   # A BROWSER ON `subject` IN A WINDOW of its own, at my default extent (the browser states it, and its
@@ -707,6 +727,21 @@ class InspectorBrowserWdgt extends ClippingWdgt
   noteWhatAStepShowsMayHaveChanged: ->
     return if @destroyed or @_beingFullDestroyed or @_changingMyCells
     @_reflectWhatFollowsEachStep()
+    return
+
+  # A STEP OF MINE, `inspector`, NAMES ITS SUBJECT ANEW, my sequence the same: its subject followed a
+  # rename (InspectorWdgt._codeChangedNoSettle: a category another list renamed), which no reconcile of
+  # mine hears -- the steps are the same. So my trail is reconciled (_reconcileMyTrailNoSettle, which
+  # builds nothing while it names my levels as they stand), and, the step my first, the window whose
+  # content I am re-derives its title from my name, as when my first step is another. Not once I am
+  # destroyed or while I am torn down whole, not while I am changing my cells, and not inside a layout
+  # pass, as my sequence's note (_noteMySequenceMayHaveChangedNoSettle). A core, inside the settle of what
+  # told the step.
+  noteAStepsNameChangedNoSettle: (inspector) ->
+    return if @destroyed or @_beingFullDestroyed or @_changingMyCells or world?._recalculatingLayouts
+    if inspector is @inspectors()[0] and @parent?.isMyContents?(@) and @parent.noteContentsNameMayHaveChanged?
+      @parent.noteContentsNameMayHaveChanged()
+    @_reconcileMyTrailNoSettle()
     return
 
   #: trail

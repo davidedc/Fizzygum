@@ -135,6 +135,9 @@ class MemberEditorWdgt extends CodeAreaWdgt
     return false unless @saveButton? and MemberRef.canEdit @memberRef.holder
     typed = @textWidget.text.toString()
     return false unless @_savingTypedCode => @memberRef.save typed
+    # the Save's own notice can take me away (MemberListWdgt's member editing says how): nothing more is
+    # asked of a destroyed editor
+    return true if @destroyed
     if @memberRef.shownText() is typed
       @textWidget.considerCurrentTextAsReferenceText()
       @tempPromptEntryField.checkIfTextContentWasModifiedFromTextAtStart()

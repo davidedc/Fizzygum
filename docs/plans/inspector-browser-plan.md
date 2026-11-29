@@ -993,7 +993,7 @@ No pop-out button stands in a column's header (owner, 2026-11-26).
     Neither ask rebuilds a list or holds objects, as a press does.
   - **The row**, "Open in a new inspector" (no "…": it asks nothing; no submenu; standing for no widget, since a second
     row standing for the thing would meet every step that finds a hierarchy row by its widget, `rowOfMenuStandingFor`,
-    with two), one statement, `ButtonWdgt.addOpenInANewInspectorMenuEntry`, its tooltip "open it in a window of its
+    with two), one statement, `ButtonWdgt.addMenuEntriesForWhatIName`, its tooltip "open it in a window of its
     own", asking nothing again (both callers have just asked, and each probes the method it sends). In USER mode, a
     branch of `Widget.buildContextMenu` beside `_memberToEdit`'s: a one-row menu of the thing's own, targeting it,
     titled with its name AS WRITTEN (`titleKind: "value"`: data, never re-cased, `visual-design-system.md` §4.9 — PREP
@@ -1390,7 +1390,7 @@ rig and doc it touches before any edit (§7 is the starting list).
 | U5 | The meta-object keeps comments and method categories; edits and snapshots keep them; the marker gate | — | 2 | ✓ 2026-11-28 |
 | U6 | The first classes get their categories (comment-only edits, D1) | U5 | 1–2 | ✓ 2026-11-28 |
 | U7 | The code browser: packages, classes, categories, a class's comment, comments above code, its door | U2, U3, U5, U6 | 2–3 | ✓ 2026-11-28 |
-| U8 | The verbs of categories; a method moved to a category | U7 | 1.5 | |
+| U8 | The verbs of categories; a method moved to a category | U7 | 1.5 | ✓ 2026-11-29 |
 | U9 | The verbs of classes: add, and remove of a class made at run time (D2) | U7 | 2–3 | |
 | U10 | Finding by name: candidates on a review page, parked for the owner (D7) | U7 | 0.5 | |
 | U11 | Close: docs, BACKLOG, the churn set, the review page | all CLOSED or PARKED | 0.5 | |
@@ -1792,7 +1792,7 @@ over an inspector's list row (the research greps for one).
 lookup extracted into the query `_objectOfRow`; `MemberListWdgt.memberToOpenInANewInspector`, on the double press's test
 extracted into `_valueWithMembersToShow`, which `inspectMemberValue` reads too), `InspectorWdgt` for its class button,
 `InspectorBrowserWdgt` for a trail button (the step named by its button's face); `openInANewInspector` (the door,
-`member:` and `beside:`) and the row's one statement `addOpenInANewInspectorMenuEntry`, offered by
+`member:` and `beside:`) and the row's one statement `addMenuEntriesForWhatIName`, offered by
 `Widget.buildContextMenu`'s user branch (a one-row menu titled with the thing's name as written, `titleKind: "value"`)
 and led by `Widget.buildHierarchyMenu` (the row, then a line), each probing the method it sends; the Cmd core
 `ButtonWdgt._actOnClick` / `_opensApartOnClick` in place of `@trigger()` in both `activated`s (a gesture's first click
@@ -2153,6 +2153,32 @@ refuse to remove it while it holds the method, move the method out by the menu r
 alone; every refusal's bubble), both pointers; the serialization rig's expectation that each survives a save and a
 fresh-page load. The sweep presses the three buttons' prompts (its floor follows).
 **Predicted failing set**: the pictures of a categories list (they gain a band).
+
+**Status: LANDED 2026-11-29.** As built (the loop's rulings M1–M10 on the research's defaults): a category is alive
+where a METHOD stands — one a list of the class's members shows (`Class.isAListedMethod`: own, enumerable, a function;
+so a root class's default `constructor`, which no list shows, keeps no category from Remove) — or where the class's
+list names it (M1). `Class.addCategory` / `renameCategory` / `removeCategory` (empty only) / `isAnEmptyCategory`; a
+rename is STORE-ONLY (M2): every member filed under the old name, fields included, is refiled in place and nothing is
+recompiled (a value a run wrote survives), recorded as ONE new record kind `{renamesCategory, to}`; an add or a remove
+records the class's whole list. The steps live on the reference — `CategoryRef.addCategoryNamed` (of a fresh "all") /
+`renameTo` / `remove`, `ClassMemberRef.moveToCategory` (a Save that changes only the category, on the class's OWN
+methods, M6) — each one record and one `world.noteCodeChanged()` (M7). The categories list's band (§5.7): Add… on
+everywhere, Rename… on a named category, Remove on an empty one (disabled with no bubble otherwise, M5); after a verb
+nothing is chosen, and a Remove leaving "all" alone re-chooses it in the list it was pressed in (M4, D13); "all" is
+never a category name (M10). "Move to category" on a method row's menu opens a submenu of the class's other categories
+as written (M3: the menu sweep's one sentence-case exception). A list standing on a category another browser renamed
+follows it (the rename read off the registry's last record, `SourceEditsRegistry.categoryJustRenamedTo`), its chosen
+row brought into view once the change settles; one standing on a removed category departs; a category's member list
+re-filters whenever its membership changes. The row menus' shared statement is `ButtonWdgt.addMenuEntriesForWhatIName`.
+**Reviews**: Review A found seven defects (a root class's default constructor counted as a method; a step acting on a
+list its own notice destroyed; a list on a gone category keeping Add; a member list not following a move elsewhere;
+"all" accepted; an unguarded read of a deleted class; a comment) — all fixed and proved; Review B found the test runs
+predating the last fixes and seven rules with no failing check — the test grown to 34 assertions, every plant re-run.
+**Filed**: a rename's load confirm counts its member edits (M9); the return to boot recompiles a notes-only member; a
+`StringWdgt` alert that freezes a headless page; carried to U9: a page that renames a category of a class made at run
+time and loads its own save is told "cannot re-apply". **Evidence**: the suites after CP4 failed exactly the predicted
+pictures plus three assertion ports (one R8 missed); the recapture of exactly that set, mouse and finger; the gauntlet
+and `fg homepage` (the landing line names them).
 
 ### U9. The verbs of classes: add, and remove of a class made at run time (2–3 days, D2)
 
@@ -2549,6 +2575,7 @@ way; the list's rebuild already reads both only while the list is their parent (
 - [x] U7: the code browser: packages, classes, method categories, a class's comment, a member's comment above its code, and its door in the Dev tools menu (§5.11, §5.12). — CLOSED 2026-11-28 (inspector-browser loop, U7): Fizzygum 1aa3a706, Fizzygum-tests 9489689a4; as built in §6 U7's status paragraph.
 - [x] L20 (granted 2026-11-28): the production smoke refuses a world file whose class record names a malformed category, at the load's re-entry on a production tree, with its plant. — CLOSED 2026-11-28 with U7: the smoke's `MALFORMED_CATEGORY_REFUSED`, planted by `CATEGORY_REFUSAL_OFF`.
 - [x] Filed by U7's gauntlet: a text stamped into a drawing during a slow cycle can keep block glyphs for good (SWCanvas). — CLOSED 2026-11-28 (the loop's unit US, the owner's instruction "reproduce, investigate, root cause, fix"): the release that would stamp cold text waits for its letters (`Fizzygum-tests/DETERMINISM.md` §3q).
+- [x] U8: the verbs of categories (add, rename, remove an empty one) and a method moved to another category (§5.14). — CLOSED 2026-11-29 (inspector-browser loop, U8); as built in §6 U8's status paragraph.
 - Noted, not queued (U5, low and reached by no gesture): a malformed category on a LEAN tree is not refused (no meta-system there) and rides the registry into a later save, which a dev page then refuses whole — reached only by a hand-made file.
 - Noted, not queued (U5): a record the replay refuses stays in the loaded world's registry, so every later save carries it and every load says it "cannot re-apply", blaming the build — reached only by a hand-made or older file.
 - Noted, not queued (U5): the notice for a member still running after a load (`pageMembersStillRunning`, `_lastRecordSays`) judges sources only, so it says the member "did not return to its source" when only its notes stayed away.

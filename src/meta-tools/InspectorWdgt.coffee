@@ -72,7 +72,8 @@ class InspectorWdgt extends Widget
   # information flow (a dataflow consumer, a dispatch receiver) or a tracked reference edge, and
   # reading one as the other is the hazard this name exists to remove. My FIRST own field, assigned
   # before my base constructor writes any other, so every walk of me meets it first (a save's
-  # refusal names the path it took: `(InspectorWdgt#N) → .inspectedObject`).
+  # refusal names the path it took: `(InspectorWdgt#N) → .inspectedObject`). Written again only where a
+  # value I show follows its rename, the same thing under its new name (_codeChangedNoSettle).
   inspectedObject: undefined
 
   # a file holding me needs the class member maps before I am restored, as my views do
@@ -624,6 +625,25 @@ class InspectorWdgt extends Widget
     return if @destroyed or @_beingFullDestroyed
     return unless @viewsPlace? and @view? and child.isAncestorOf @view
     InspectorBrowserWdgt.holding(@)?.noteWhatAStepShowsMayHaveChanged()
+    return
+
+  # CODE CHANGED (WorldWdgt.noteCodeChanged, under every widget): my base's step (Widget._codeChangedNoSettle),
+  # then MY SUBJECT FOLLOWS ITS RENAME -- a value of the tool that names something code can rename (a
+  # category of a class: CategoryRef.asItStandsNow), answering a fresh value on its new name when the step
+  # that told this renamed it, is my subject from now on: my header's title reads its name
+  # (_subjectName), my view follows it by its own step (MemberListWdgt._codeChangedNoSettle: its category
+  # renamed with it), and my browser names my step anew (InspectorBrowserWdgt.noteAStepsNameChangedNoSettle:
+  # its trail, and its window's title where I am its first). A subject that stands as it was, one that
+  # answers no such question, and one that is gone (a category removed, which only the list I was chosen
+  # in lets go of: ObjectListWdgt._followMyClassesCategoriesNoSettle) stay as they are. A core, inside the
+  # world's one settle.
+  _codeChangedNoSettle: ->
+    super
+    now = @inspectedObject.asItStandsNow?()  if InspectorWdgt.isAValueOfTheTool @inspectedObject
+    return  unless now? and now isnt @inspectedObject
+    @inspectedObject = now
+    @headerTitle._setTextNoSettle String @_subjectName()
+    InspectorBrowserWdgt.holding(@)?.noteAStepsNameChangedNoSettle @
     return
 
   #: lifecycle

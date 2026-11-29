@@ -91,6 +91,38 @@ class ClassMemberRef extends MemberRef
     @_notifyOfEdit()
     true
 
+  # MY METHOD MOVED to `category` (a category of my class's, Class.categories): a person's gesture, a
+  # Save that changes only my method's category -- an edit of my member to the source its function
+  # keeps, its category set to `category` (Class.applyMemberEdit's opts.category, its comment kept),
+  # recorded with it -- then the one notification. Guarded as the copy is (_sourceToRecompileFor: a
+  # method a run replaced has no source to recompile, and is refused, said through the world, rather
+  # than put back to its recorded source). Only a METHOD my class itself holds moves, as a list of its
+  # members shows it (Class.isAListedMethod), never `constructor` (canBeRenamedOrRemoved: my class's own
+  # member), since a category groups methods; any
+  # other member, and a move to the category my method stands in already, changes nothing and says
+  # nothing. Answers whether it moved my method.
+  moveToCategory: (category) ->
+    return false unless @canBeRenamedOrRemoved() and @holder.constructor.class.isAListedMethod @name
+    return false if category is @holder.constructor.class.categoryOf @name
+    source = @_sourceToRecompileFor "move"
+    return false unless source?
+    @_editClassMember @name, source, category: category
+    @_notifyOfEdit()
+    true
+
+  # THE CATEGORIES MY METHOD CAN MOVE TO, in my class's order (Class.categories): each but the one it
+  # stands in, where my move would make the move (moveToCategory) -- a METHOD my class itself holds as a
+  # list of its members shows it (Class.isAListedMethod, the one rule of what stands in a category), never
+  # `constructor` (canBeRenamedOrRemoved), whose function keeps its recorded source (_sourceToRecompile,
+  # the move's guard asked without a word) -- and none anywhere else: a field, an inherited member, a
+  # method a run replaced. A query, saying nothing: what a menu over my member's row offers is built on it
+  # (MemberListWdgt.addMenuEntriesForMemberRow), and its press asks it again (moveMemberToCategory).
+  categoriesToMoveTo: ->
+    return []  unless @canBeRenamedOrRemoved() and @holder.constructor.class.isAListedMethod(@name) and @_sourceToRecompile()?
+    theClass = @holder.constructor.class
+    own = theClass.categoryOf @name
+    (each for each in theClass.categories() when each isnt own)
+
   # The shared save scaffolding lives in MemberEditorWdgt.save; a class's member differs only in HOW
   # the edit is applied: through the meta-object that owns the member, which compiles it and keeps
   # its source so CoffeeScript stays editable. Its failure is any save's (MemberEditorWdgt.save runs me
@@ -126,31 +158,42 @@ class ClassMemberRef extends MemberRef
     if @_recordingClass()? then Class.splitLeadingComment txt else {comment: undefined, source: txt}
 
   # THE COPY a duplicate and a rename share, which tells no one: an edit under newName of my member's
-  # recorded SOURCE, so the copy is recompiled and its `super` calls the new name. The copy carries
-  # my member's comment and category with its source, as my class's stores hold them (opts.notesOf):
-  # carried, never judged, so the member of a class made at run time, whose text may hold a `###`
-  # block or code above a member (Class._refuseNotes), copies as any other. Its record carries only
-  # the notes there are, and a replay keeps newName's for one it does not carry: none, since newName
-  # is a name my holder does not answer, by my callers' guard below (Class.applyMemberEdit,
-  # SourceEditsRegistry.recordClassEdit). The source is the
-  # one I show for my member (shownText): a function's, the one its FUNCTION keeps
-  # (Class.memberRecordOf); a field's, its class's only while my holder holds the value it made
-  # (Class.fieldRecordHolds). A member my class has no source for (one its source never wrote, nor any
-  # edit since), or one a run replaced or rewrote (its source is no longer what it holds), has nothing
-  # to recompile, so it is refused, said through the world (I am no widget to open a bubble from) with
-  # the gesture's verb in the words, and my member's name quoted, as a message that starts with a
-  # member's name quotes it (MemberListWdgt._refusesAsAnAnsweredName says why). Answers whether it made
-  # the copy.
+  # recorded SOURCE (_sourceToRecompileFor), so the copy is recompiled and its `super` calls the new
+  # name. The copy carries my member's comment and category with its source, as my class's stores hold
+  # them (opts.notesOf): carried, never judged, so the member of a class made at run time, whose text
+  # may hold a `###` block or code above a member (Class._refuseNotes), copies as any other. Its record
+  # carries only the notes there are, and a replay keeps newName's for one it does not carry: none,
+  # since newName is a name my holder does not answer, by my callers' guard below
+  # (Class.applyMemberEdit, SourceEditsRegistry.recordClassEdit). A member with no source to recompile
+  # is refused, changing nothing. Answers whether it made the copy.
   _editCopyUnder: (newName, verb) ->
+    source = @_sourceToRecompileFor verb
+    return false unless source?
+    @_editClassMember newName, source, notesOf: @name
+    true
+
+  # THE SOURCE A RECOMPILE OF MY MEMBER STARTS FROM -- a copy's (_editCopyUnder) and a move's
+  # (moveToCategory), the one guard they share -- or undefined, the refusal said. A member with none to
+  # recompile (_sourceToRecompile) is refused, said through the world (I am no widget to open a bubble
+  # from) with the gesture's verb in the words, and my member's name quoted, as a message that starts
+  # with a member's name quotes it (MemberListWdgt._refusesAsAnAnsweredName says why).
+  _sourceToRecompileFor: (verb) ->
+    source = @_sourceToRecompile()
+    world.inform '"' + @name + '" has no CoffeeScript\nsource in ' + @holder.constructor.class.name + "\nto " + verb  unless source?
+    source
+
+  # The guard itself, a query that says nothing: the source I show for my member (shownText) -- a
+  # function's, the one its FUNCTION keeps (Class.memberRecordOf); a field's, its class's only while my
+  # holder holds the value it made (Class.fieldRecordHolds) -- or undefined for a member my class has no
+  # source for (one its source never wrote, nor any edit since) and one a run replaced or rewrote (its
+  # source is no longer what it holds), which have nothing to recompile. Asked by the refusal above, and,
+  # quietly, by what my method can move to (categoriesToMoveTo), on which a menu is built.
+  _sourceToRecompile: ->
     theClass = @holder.constructor.class
     held = @holder[@name]
     source = theClass.nonStaticPropertiesSources[@name]
     sourceIsWhatItHolds = if Utils.isFunction(held) then Class.memberRecordOf(held) is source else Class.fieldRecordHolds @holder, @name, held
-    unless theClass.definesMember(@name) and sourceIsWhatItHolds
-      world.inform '"' + @name + '" has no CoffeeScript\nsource in ' + theClass.name + "\nto " + verb
-      return false
-    @_editClassMember newName, source, notesOf: @name
-    true
+    source  if theClass.definesMember(@name) and sourceIsWhatItHolds
 
   # A duplicate is the copy alone (_editCopyUnder), recorded as the one edit under the new name, then
   # the one notification. A refused copy changes nothing and tells no one, and answers false. My one
