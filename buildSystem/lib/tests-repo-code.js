@@ -76,7 +76,7 @@ function macroCode(text, file) {
 
 // THE TESTS — what the harness plays, and the two files it loads for each, by name. Every DIRECTORY of tests/ is a test
 // (the manifest lists exactly these: scripts/lib/tests-manifests.js), each one named `SystemTest_<x>` and holding its
-// metadata, `<name>.js`, and its commands, `<name>_automationCommands.js` — the paths AutomatorLoader's _loadTestMetadata
+// metadata, `<name>.js`, and its commands, `<name>_automationCommands.js` — the paths AutomatorLoader's _loadMetadataOf
 // and loadTest build from the name. A directory that is not such a test is refused, TESTS_DIRECTORY_MALFORMED naming
 // it, never skipped: the harness would play it, so a reader that passed it over would pass a test it never read.
 // The one exception holds NOTHING git tracks: every file in it, at any depth, is a LEFTOVER the tests repo ignores — a

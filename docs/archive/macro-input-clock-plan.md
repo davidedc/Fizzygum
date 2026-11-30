@@ -1066,33 +1066,37 @@ node $S/up/holds-compare.js <dir A> <dir B>
 > Do not commit, push, or raise any ceiling without asking me with a summary and the proposed message. Run long
 > operations in the background with logs, and report at each unit's gate.
 
-## BACKLOG detail (open items, moved from docs/BACKLOG.md)
-
-### The single runner reads a selection that ran out of time as "no such test"
-
-Found by U6's gauntlet, 2026-11-30.
-- **The wait.** `run-macro-test-headless.js`'s `drivePage` asks the page's `selectTestsFromTagsOrTestNames [name]`,
-  then waits 30 s in the page for the selection to hold a test.
-- **What the selection does first.** It loads every test's metadata, one `<script>` after another
-  (`AutomatorLoader._loadTestMetadata`, 509 of them), and only then filters.
-- **What happened.** In the gauntlet's wave A the wait ran out. The machine carried about four cores of other work.
-  - The page's console ended at `selectTestsFromTagsOrTestNames`: the line the selection prints when it lands never
-    came.
-  - The runner printed `SETUP ERROR: "SystemTest_macroAScreenshotMidGestureHoldsNoTime" did not select exactly one
-    SystemTest … selected (0): [] → no such test` and exited 2.
-  - The test exists: the same case passed alone, and on the leg's serial retry.
-- **Who sees it.** Every script that drives the single runner meets the same wait: the self-tests that launch it (this
-  plan's, `preludes-install-selftest-headless.js`, `run-macro-test-selftest-headless.js`), `recapture.js` and
-  `make-diff-page.js`.
-- **Two parts to a fix,** neither made here, both outside this arc:
-  - Say a timeout as a timeout. A selection that has not LANDED (its callback, `andThen`, has not run) is not an empty
-    one. It is a measurement failure ("the selection did not land within 30 s"), never "no such test".
-  - Give the single runner a wait the load cannot run out, or have it load the one test it plays.
-    `loadAndRunSingleTestFromName` already loads a test by its name.
-
 ## BACKLOG ledger (closed items, moved from docs/BACKLOG.md)
 
 - [x] U6: `fg gauntlet` and `fg homepage`; close the arc and archive the plan — CLOSED 2026-11-30.
   - The gauntlet: EXIT 0. Four legs passed only when retried alone, each read as load (§6, U6's DONE block).
   - `fg homepage`: OK.
   - The plan is archived.
+- [x] **The single runner reads a selection that ran out of time as "no such test"** — CLOSED 2026-11-30, after the
+  close, at the owner's word.
+  - **Found** by U6's gauntlet, in its wave A, on a machine carrying about four cores of other work.
+    - `run-macro-test-headless.js`'s `drivePage` asked the page to select one test by name, then waited 30 s for the
+      selection to hold a test.
+    - The selection first loaded every test's metadata, one `<script>` after another, 509 of them; each load is a
+      round trip through the browser, so the chain stretches with load. It ran past the wait: the page's console
+      ended at `selectTestsFromTagsOrTestNames`, the line the selection prints when it lands never came.
+    - The runner printed `SETUP ERROR: … did not select exactly one SystemTest … → no such test` and exited 2. The
+      test exists.
+    - The sequence runner read the same timeout the same way, its wait 20 s: every name "not in this run's tests
+      manifest".
+  - **The cost removed.** A wanted entry that names a test is matched with no metadata read; only a tag, "all"
+    among them, reads every test's metadata (`AutomatorLoader.selectTestsFromTagsOrTestNames`). So a selection by
+    names loads the named tests' metadata alone. And a run loads the metadata of the tests asked for
+    (`loadTestsMetadata`: the selection, or the whole manifest when nothing is selected). One loader over a list of
+    names, `_loadMetadataOf`, serves all three callers, the per-index `_loadTestMetadata` gone. The dev console's
+    `loadAndRunSingleTestFromName` loaded from its test's index to the end of the manifest; it now loads its one test.
+    - Measured by a prelude timing the selection: one test by name was 509 scripts in 146–380 ms (the 1-min load
+      117); it is 1 script in 1 ms.
+  - **The misread removed.** Both runners wait on the selection's own callback, as `lib/shards.js`'s probe already
+    did. A selection that never lands has measured nothing, and says so, exit 2: "the page did not finish selecting
+    …", never "no such test" or "not in this run's tests manifest".
+    - Proven both ways by a shared plant, `lib/gate-bite-proof.js` `NEVER_SELECTS` (the selection never calls back),
+      in `run-macro-test-selftest-headless.js` and `run-sequence-selftest-headless.js`.
+  - The complexity ratchet's record of the old selection (32) is deleted, the function now at or under the ceiling.
+  - Gates: `fg build`; `fg presuite` (509/509, paint, fracplane, whose rider plays through the sequence runner); the
+    gauntlet's headless self-tests leg run alone (27 self-tests, 706 cases, both runners' new case among them).

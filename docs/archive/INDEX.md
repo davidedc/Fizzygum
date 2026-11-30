@@ -399,7 +399,7 @@ Archived docs are immutable history — the current-state truth lives in
   - ⭐ a measurement taken after the thing it measures has waited for it reads 0 by construction: U2 moved the end-of-clock measurement to the test's done tick.
   - ⭐ to plant "the tree before the clock", make `_startInputClock` a no-op. Swapping the two time queries alone leaves the refusal judging every wall stamp against the step-time FIELD, and the run fails by that name instead.
   - ⚖ "nothing selected" cannot witness an unfired press-and-hold: a tap is a click and every click focuses its widget, so a tap selects exactly as a fired hold does. The witness counts menus instead (the owner ruled "assert what a person sees"; U5 measured which half of that discriminates).
-  - ⚠ the close's gauntlet found the single runner reading a selection that ran out of time under load as "no such test" (filed in BACKLOG).
+  - ⚠ the close's gauntlet found the single runner reading a selection that ran out of time under load as "no such test". Fixed after the close (its BACKLOG ledger): a selection by names loads only those tests' metadata (1 script, not 509), and both runners wait on the selection's own callback, so one that never lands says so.
 - **`end-of-cycle-flush-drawdown-plan.md`** — COMPLETE. Case-study playbooks, code patterns, and verification protocol for converting/eliminating end-of-cycle layout-flush contributors one at a time.
   - ⚖ §7 snapshot STALE — superseded by flush-inventory §4
 - **`end-of-cycle-flush-endgame-plan.md`** — COMPLETE. Endgame plan driving the end-of-cycle careless set to zero via CONVERT/ELIMINATE/DECLARED-COALESCED, then shipping the audit-fail capstone gate.

@@ -107,7 +107,7 @@ const STINKS = [
     sanctioned: [
       { file: 'harness/AutomatorLoader.coffee', member: 'loadTest', count: 1, why: "a loaded script tag's `onload` cleared: the DOM's own reset value" },
       { file: 'harness/AutomatorLoader.coffee', member: 'loadImagesOfTest', count: 1, why: "a loaded script tag's `onload` and `onerror` cleared: the DOM's own reset value" },
-      { file: 'harness/AutomatorLoader.coffee', member: '_loadTestMetadata', count: 1, why: "a loaded script tag's `onload` cleared: the DOM's own reset value" },
+      { file: 'harness/AutomatorLoader.coffee', member: '_loadMetadataOf', count: 1, why: "a loaded script tag's `onload` cleared: the DOM's own reset value" },
       // the meta-objects' record stores: an object with NO prototype, which Object.create spells with `null` alone
       { file: 'meta/Class.coffee', member: '@_newRecordStore', count: 1, why: "Object.create's argument for an object with no prototype (`undefined` throws): a record store answers no inherited name" },
       { file: 'duplication/Duplicator.coffee', member: '_shellFor', count: 1, why: "Object.create's argument for an object with no prototype (`undefined` throws): a prototype-less object copies as one" },

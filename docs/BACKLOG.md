@@ -325,9 +325,6 @@ AUTHORED 2026-11-26 after five prototype rounds on the real build and four spike
 - [ ] **Under a finger a tooltip comes up after a tap** — a tap whose press opens nothing (a list's Remove; a disabled button that has no reason to say) leaves the tip's countdown running, so the tip shows ~500 ms later with no finger there and stays until the next press; a greyed verb's bubble cancels it — reachable, low.
 - [ ] **A member list keeps a band a dev-mode Destroy destroyed** — `verbsBand` still names it, as `cutNoticeBand` names its own, so a live list retains a destroyed widget and every later choice asks it to reflect its verbs (it holds no buttons) — reachable in developer mode, low.
 
-### `archive/macro-input-clock-plan.md` — event time from the macro's own schedule, never from the cycle a wait ended in (CLOSED 2026-11-30; U0–U6 done, see its ledger)
-- [ ] **The single runner reads a selection that ran out of time as "no such test"** — its page waits 30 s while the selection loads every test's metadata one script at a time; in a loaded gauntlet wave the wait ran out and a present test failed as a SETUP ERROR, exit 2 — a rig that can flake, medium.
-
 ### `plans/reference-widgets-plan.md` — RE-SCOPED (UI + lifecycle areas only)
 AUTHORED+RE-SCOPED 2026-07-18; link/GC → graph-edges plan, launcher/Factory → creation plan. Residual = the visible reference UI + desktop lifecycle areas, built on those two arcs.
 - [ ] §4.2: minimise-to-a-bar, distinct from collapse-in-place (second wave)

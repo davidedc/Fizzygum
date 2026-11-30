@@ -310,7 +310,6 @@ const RECORDED = {
 };
 const RECORDED_IN_HARNESS = {
   'AutomatorLoader#loadImagesOfTest': 25,
-  'AutomatorLoader#selectTestsFromTagsOrTestNames': 32,
   'SystemInfo#constructor': 25,
   'WorldTestSupport#nextStartupAction': 26,
 };
