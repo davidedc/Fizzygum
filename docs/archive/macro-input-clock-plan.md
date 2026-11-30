@@ -1,14 +1,32 @@
 # The macro INPUT CLOCK: event time from the macro's schedule, never from the cycle a wait ended in
 
-**PLAN ONLY. Written to be executed COLD by an LLM/engineer with ZERO prior context.**
+**Status: COMPLETE 2026-11-30.** Executed on 2026-11-30 in seven units, U0–U6, each at its green gate (§6), none
+parked. The commit pairs, Fizzygum first:
+- U1 `7dad6271` / `c3377fa80`;
+- U2 `e0418e8c` (no tests half);
+- U3 `4e4df791` / `02f7300fb`;
+- U4 `2681d859` / `f2a1b851c`;
+- U5 `051d8e73` / `619c0965e`;
+- U6, this archive.
 
-**STATUS: AUTHORED 2026-11-28; EXECUTION STARTED 2026-11-30: U0 (the control fails as §2.3 predicts), U1 (the pure
-refactor), U2 (the clock), U3 (enforcement), U4 (docs) and U5 (the standing witness) DONE, each at its green gate
-(§6). The owner,
-2026-11-28: run it AFTER the inspector-browser loop finishes (its whole-suite runs would clash with the loop's), and both
-of its asks are GRANTED in advance — WorldWdgt's method ceiling raised by ONE for `inputClockNow` (U2; the ceiling stands
-at 135 since the inspector loop's U9 lowered it on 2026-11-29, so 135 → 136) and the new `WALL_CLOCK_STAMP` rule in
-`check-macro-source-discipline.js` (U3).**
+The living truth:
+- `src/macros/CLAUDE.md`, "Playback speed", its paragraph THE MACRO INPUT CLOCK;
+- `MacroToolkit.coffee`'s header comment "THE MACRO INPUT CLOCK";
+- `Fizzygum-tests/DETERMINISM.md` §1, §3k (its closing bullet) and §4;
+- `docs/architecture/input-and-gestures.md` (the drain's due time);
+- `docs/architecture/lint-and-static-checks.md` (the macro-source discipline gate's `WALL_CLOCK_STAMP` rule; the
+  `clock-read` stink);
+- `src/macros/MACRO-PATTERNS.md`, "A look in the middle of a gesture holds no time".
+
+The class's standing witness is `SystemTest_macroAScreenshotMidGestureHoldsNoTime`; its proof is
+`Fizzygum-tests/scripts/macro-input-clock-selftest-headless.js`.
+
+Below is the plan as it was executed, each unit with its DONE block. It was authored 2026-11-28, written to be executed
+COLD by an LLM/engineer with ZERO prior context. The owner, 2026-11-28: run it AFTER the inspector-browser loop finishes
+(its whole-suite runs would clash with the loop's). Both of its asks were GRANTED in advance, and both were used,
+nothing else raised:
+- WorldWdgt's method ceiling raised by ONE for `inputClockNow` (U2), 135 → 136;
+- the new `WALL_CLOCK_STAMP` rule in `check-macro-source-discipline.js` (U3).
 - Every fact in §1 was read off the tree at Fizzygum `58d48282` / Fizzygum-tests `d97074a2c` (497 SystemTests, 483 of them
   playable under a finger, on 2026-11-28), and RE-VERIFIED on 2026-11-30 at Fizzygum `d4f7d44f` / Fizzygum-tests
   `c714ed6a2` (508 SystemTests), after the inspector-browser loop's 8 + 7 commits: §1.5's counts hold, the toolkit's line
@@ -841,6 +859,26 @@ The predicted failing set of every unit is EMPTY, from phase B.
 - `fg homepage`. The production profile ships no harness, so the seam falls back to the wall: identical by construction,
   and this proves it.
 - Then the arc's docs, memory and archive per the house's close-arc ritual, including this plan's `BACKLOG.md` section.
+- **DONE 2026-11-30.**
+  - `fg gauntlet`: EXIT 0, OK with a load-flake warning, in 68 min. The machine carried about four cores of other work
+    throughout (another Chrome's renderers, `fseventsd`): its load was 36 at the end with no leg running.
+  - Sixteen legs passed in their wave. Four failed there and passed when retried alone, and each reads as load:
+    - `selftests`, 3 of 27:
+      - `parts-snapshot-load` and `smoke-boot` ran past their 600 s bound.
+      - This plan's self-test failed one case of six, the finger under the stall: `SETUP ERROR … did not select exactly
+        one SystemTest … selected (0)`. The witness was not missing. The single runner's page waits 30 s for its
+        selection (`run-macro-test-headless.js` `drivePage`), and the selection first loads all 509 tests' metadata one
+        script after another (`AutomatorLoader._loadTestMetadata`). The selection's completion line never printed, and
+        the runner read the timeout as "no such test". BACKLOG files it.
+      - The self-test took 479 s in the wave (183 s alone), under the leg's 600 s bound.
+    - `paint`: INVALID, two shards past 600 s.
+    - `settle`: one shard's page stopped answering for 30 s on `SystemTest_macroInspectorFindsByName`, and its recovery
+      page did not start within 90 s. That test passed in the nine other full-suite legs and in the settle leg's
+      serial retry.
+    - `refs`: killed at its 600 s alarm, its in-wave time being its CPU share.
+  - `fg homepage`: OK. The production tree boots from its pre-compiled image with no harness, where the seam answers
+    the wall. The normal build it restores ran every static gate green after this archive's comment edits.
+  - `fg doc-narration`: OK.
 
 ## §7 Docs and comments to change (U4)
 - **`Fizzygum/src/macros/CLAUDE.md`:**
@@ -1021,3 +1059,34 @@ node $S/up/holds-compare.js <dir A> <dir B>
 > The predicted failing set of every unit is EMPTY: any failure is a finding to classify, never a reason to recapture.
 > Do not commit, push, or raise any ceiling without asking me with a summary and the proposed message. Run long
 > operations in the background with logs, and report at each unit's gate.
+
+## BACKLOG detail (open items, moved from docs/BACKLOG.md)
+
+### The single runner reads a selection that ran out of time as "no such test"
+
+Found by U6's gauntlet, 2026-11-30.
+- **The wait.** `run-macro-test-headless.js`'s `drivePage` asks the page's `selectTestsFromTagsOrTestNames [name]`,
+  then waits 30 s in the page for the selection to hold a test.
+- **What the selection does first.** It loads every test's metadata, one `<script>` after another
+  (`AutomatorLoader._loadTestMetadata`, 509 of them), and only then filters.
+- **What happened.** In the gauntlet's wave A the wait ran out. The machine carried about four cores of other work.
+  - The page's console ended at `selectTestsFromTagsOrTestNames`: the line the selection prints when it lands never
+    came.
+  - The runner printed `SETUP ERROR: "SystemTest_macroAScreenshotMidGestureHoldsNoTime" did not select exactly one
+    SystemTest … selected (0): [] → no such test` and exited 2.
+  - The test exists: the same case passed alone, and on the leg's serial retry.
+- **Who sees it.** Every script that drives the single runner meets the same wait: the self-tests that launch it (this
+  plan's, `preludes-install-selftest-headless.js`, `run-macro-test-selftest-headless.js`), `recapture.js` and
+  `make-diff-page.js`.
+- **Two parts to a fix,** neither made here, both outside this arc:
+  - Say a timeout as a timeout. A selection that has not LANDED (its callback, `andThen`, has not run) is not an empty
+    one. It is a measurement failure ("the selection did not land within 30 s"), never "no such test".
+  - Give the single runner a wait the load cannot run out, or have it load the one test it plays.
+    `loadAndRunSingleTestFromName` already loads a test by its name.
+
+## BACKLOG ledger (closed items, moved from docs/BACKLOG.md)
+
+- [x] U6: `fg gauntlet` and `fg homepage`; close the arc and archive the plan — CLOSED 2026-11-30.
+  - The gauntlet: EXIT 0. Four legs passed only when retried alone, each read as load (§6, U6's DONE block).
+  - `fg homepage`: OK.
+  - The plan is archived.

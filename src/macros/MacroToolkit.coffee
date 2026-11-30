@@ -85,7 +85,7 @@ class MacroToolkit
   # cycle a wait happened to end in: the gesture's own scheduled span, plus exactly N for a `yield N`,
   # plus @stepGapMs for "looked at the world, then acted" (a drain, a screenshot, a bare yield). So a hold
   # an event-time recognizer measures across two steps (the drag-embed dwell, a finger's press-and-hold)
-  # is what the macro wrote, under any load (docs/plans/macro-input-clock-plan.md §4.1).
+  # is what the macro wrote, under any load (docs/archive/macro-input-clock-plan.md §4.1).
   # Two quantities. STEP TIME, B (stepTimeNow): every event a step queues is stamped from it, constant
   # within a step, moved only at a step boundary (_snapInputClockAfter). DUE TIME, D (inputClockNow):
   # the drain delivers an event once its time is ≤ D, and D = A + (wall now − W) from an anchor (A, W),

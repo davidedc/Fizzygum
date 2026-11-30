@@ -3,7 +3,7 @@
 // shares, never copied: the `clock-read` stink (check-stinks.js) counts it in framework code, and the macro-source
 // discipline gate (Fizzygum-tests/scripts/check-macro-source-discipline.js, its WALL_CLOCK_STAMP rule) refuses it in a
 // macro source, where an event stamped from the wall would make a hold the length of a wait
-// (docs/plans/macro-input-clock-plan.md §4.5).
+// (docs/archive/macro-input-clock-plan.md §4.5).
 //
 // A read is: the wall clock — `Date.now()`, or a `new Date` given no argument (one followed by an operator, a closing
 // bracket, punctuation, a keyword or the end of the line; `new Date x` and `new Date -x` are values) — or the monotonic
