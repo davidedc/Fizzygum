@@ -101,8 +101,9 @@ class Macro
           # synchronous, so nothing is pending and this settles instantly.
           return unless world.automator.player.screenshotHashSettled()
         else if @returnFromLastMacroStep? # it's the number of milliseconds
-          # numeric `yield N` = wait N ms of REAL wall-clock (msSinceLastExecutedMacroStep
-          # accrues real per-cycle deltas). This is the NON-scaled real-time SETTLE channel,
+          # numeric `yield N` = wait at least N ms of REAL wall-clock (msSinceLastExecutedMacroStep
+          # accrues real per-cycle deltas), and the step after it is stamped exactly N later in
+          # event time (MacroToolkit._snapInputClockAfter). This is the NON-scaled real-time SETTLE channel,
           # deliberately independent of the global speed level: the macro EVENT GENERATORS
           # compress gesture time-spans (MacroToolkit.spanFactor), but a `yield N` settle —
           # e.g. holding a drag in an auto-scroll edge band until the framework's Date.now

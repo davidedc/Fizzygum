@@ -817,11 +817,12 @@ assertion a recapture after a regression silently stores two different hashes an
   offset-landing + land-and-offer pill were DROPPED 2026-07-06). The old
   internal/external gate is GONE (`FrameWdgt.wantsToBeDropped` no longer decides nesting — Phase 5 derives `@internal`). **KEY
   DETERMINISM CONSTRAINT:** `MacroToolkit.queueInputEvent` SCALES `event.time` by `spanFactor`, so the arming linger MUST be a
-  NON-SCALED numeric `yield N` (real wall-clock) — a scaled linger would arm at one speed but not another. To ARM: carry over
+  NON-SCALED numeric `yield N` — a scaled linger would arm at one speed but not another. To ARM: carry over
   the candidate (`win.pickUp()` + no-button `@syntheticEventsMouseMove_InputEvents`), `yield <past dwellToArmMs>`, then release
-  (`@syntheticEventsMouseClick_InputEvents()`) — the frozen hold arms on release. A wall-clock `yield` bounds the hold only from
-  BELOW (the click is stamped from the cycle the wait ends in, so a slow cycle lengthens it), which is safe for arming and
-  wrong for NOT arming: a hold that must stay UNDER `dwellToArmMs` is scheduled in event time, in the same step as the carry —
+  (`@syntheticEventsMouseClick_InputEvents()`) — the frozen hold arms on release. The hold is the macro's SCHEDULE, never the
+  waits' wall-clock length (the macro input clock, `src/macros/CLAUDE.md` "Playback speed"): the `yield N` adds exactly N, and a
+  release after a drain or a screenshot holds the carry's rest plus `MacroToolkit.stepGapMs` (16) — so a hold that must stay
+  UNDER `dwellToArmMs` is safe after any wait, under any load. An explicit hold inside the carry's own step is
   `@clickAfterHoldingStill_InputEvents <ms>` (`…ReleaseWhileChargingLandsOnWorld`). To assert deterministically: assert the armed
   LABEL (binary) or an EMPTY ring (elapsed ~0), NEVER a partial ring (it quantises nondeterministically across densities); and
   avoid a post-drop frame captured right after a rapid move→release (the charging ring's invisible alpha=0 teardown residue can
@@ -1103,8 +1104,8 @@ assertion a recapture after a regression silently stores two different hashes an
   TRACK not the button (a click ON the button just grabs it) — give enough overflow that the button is small.
 - **Forcing two events into ONE world cycle — a shared timestamp** (`macroTrackPressInTheFatteningCycleStillPages`): when the
   subject is what happens if two inputs drain TOGETHER (load-dependent in the wild — `_playQueuedEvents` drains everything due
-  by the cycle start), queue them at one absolute time `t` and push them NON-scaled, so neither load nor the speed lever can
-  separate them: `@queueInputEvent (PointermoveInputEvent.synthetic 0, 0, false, false, false, false, t, p.x, p.y), true`, then
+  by the input clock, `WorldWdgt.inputClockNow`), queue them at one absolute time `t = @stepTimeNow() + 50` and push them
+  NON-scaled, so neither load nor the speed lever can separate them: `@queueInputEvent (PointermoveInputEvent.synthetic 0, 0, false, false, false, false, t, p.x, p.y), true`, then
   `@syntheticEventsMouseDown_InputEvents "left button", t, true` (and the release later, `t + 150`). Use a RAW move event for
   the single move: the move verb's path sampler never emits the destination itself when the move is one event long.
   Assertion-only tests of this kind carry no references; the pair it pins is a hover that fattens a thin scroll indicator plus

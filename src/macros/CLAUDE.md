@@ -179,20 +179,27 @@ are **speed-INVARIANT** (the SAME committed images pass at all three levels), so
 
 Two independent axes the generators honour (`MacroToolkit.spanFactor` + the single push chokepoint `queueInputEvent`):
 - **SPAN** = each gesture's time-offsets × `spanFactor` → wall-clock speed (the only real lever; events drain over
-  ~their timestamp span of real wall-clock — see `WorldWdgt._playQueuedEvents`). `normal` = 1.0 (byte-identical to
-  the old timing), `fast` ≈ 0.3, `fastest` ≈ 0.03.
+  ~their timestamp span of real wall-clock: the drain's due time, `WorldWdgt.inputClockNow`, runs with real time
+  between a macro's steps). `normal` = 1.0 (byte-identical to the old timing), `fast` ≈ 0.3, `fastest` ≈ 0.03.
 - **COUNT** = events-per-millisecond → path sampling. **Deliberately NOT thinned**: it stays full at every level, so
   a gesture emits the SAME deduped pixel path (and final pixel) at every speed — only the timestamps move.
 
 **Non-scaled timings (the real-time SETTLE channel) live OUTSIDE the span axis** — never scaled, so a settle keeps
-its real duration at every speed: a numeric **`yield N`** in a macro waits N ms of REAL wall-clock (the pump accrues
-real cycle deltas), and `readyForMacroScreenshot` waits for atlas/momentum/toggle-knob settle. Use `yield N` for a load-bearing
-real-time settle (hold a drag in an auto-scroll edge band until the framework's `Date.now` timer clamps; wait for a
-hover bubble). Use the verb's gesture `milliseconds` (scaled) for cosmetic gesture duration. ⚠ A `yield N` bounds a
-hold only from BELOW: whatever the event that ends it is, it is stamped from the cycle the wait ends in, so every slow
-cycle lengthens the hold an event-time recognizer measures (the drag-embed dwell, a press-and-hold). That is safe for a
-hold that must CROSS a window and wrong for one that must stay UNDER it — schedule that one in event time, in the same
-step as the gesture it follows: `clickAfterHoldingStill_InputEvents holdMs`.
+its real duration at every speed: a numeric **`yield N`** in a macro waits at least N ms of REAL wall-clock (the pump
+accrues real cycle deltas) AND advances the macro's event time by exactly N, and `readyForMacroScreenshot` waits for
+atlas/momentum/toggle-knob settle. Use `yield N` for a load-bearing real-time settle (hold a drag in an auto-scroll edge
+band until the framework's `Date.now` timer clamps; wait for a hover bubble) and for a hold the test means (`yield 600`
+past the drag-embed dwell). Use the verb's gesture `milliseconds` (scaled) for cosmetic gesture duration.
+
+**THE MACRO INPUT CLOCK: an event's time is the macro's SCHEDULE, never how long its waits took.** Every event a step
+queues is stamped from the step's time, `@stepTimeNow()` (every verb's default `startTime`; a macro source stamps an
+explicit time from it too, `t = @stepTimeNow() + 50`): a `yield N` moves it on by exactly N, a drain, a screenshot or a
+bare `yield` by nothing, and each step stands `MacroToolkit.stepGapMs` (16) past every event queued before it. So a
+hold an event-time recognizer measures across two steps (the drag-embed dwell, a finger's press-and-hold) is what the
+macro wrote, under any load — a carry, a drain, a screenshot and a release hold 16 ms. The clock starts at a fixed
+epoch at the pump's first tick and ends with the macro, once its queue has drained; a wall-clock stamp is refused by
+name (`WALL_CLOCK_STAMP`: at the chokepoint, and by the build's macro-source gate). The design, its measurements and
+the alternatives it rejects: `docs/archive/macro-input-clock-plan.md`.
 
 **Per-verb floors** keep a few frame-cadence-sensitive handlers correct at `fastest` (the verbs apply them; tests
 need do nothing): a press-drag-release floors its drag SPAN (`@dragFloorMs`, count held constant) so a per-frame
@@ -290,8 +297,8 @@ Full signatures + behaviour are the **doc-comments in `MacroToolkit.coffee`**; u
   text's own `slotAt`), `autoScrollBandPointOf viewport, side, depth`, `screenTopLeftOf widget`.
 - **L2 actions**: clicks (`moveToAndClick`, `moveToAndClickAtFractionOf`, `doubleClickAtFractionOf`,
   `tripleClickAtFractionOf`, `clickOnDesktopAt` — bare desktop, verified; `dropCarriedWidgetAt` — the drop of what
-  the hand carries; `clickAfterHoldingStill holdMs` — a click whose press lands exactly holdMs of EVENT time after
-  the pointer came to rest); text by slot (`clickOnTextSlot`, `doubleClickOnTextSlot`, `tripleClickOnTextSlot`,
+  the hand carries; `clickAfterHoldingStill holdMs` — the explicit-hold click, its press exactly holdMs of EVENT time
+  after the queue's last event, in the same step); text by slot (`clickOnTextSlot`, `doubleClickOnTextSlot`, `tripleClickOnTextSlot`,
   `shiftClickOnTextSlot`); a Cmd-click (`cmdClickOn widget` — a move to the widget's centre, then ONE left click with
   Meta held, `MouseClickHolding "Meta"`, a Cmd-tap under a finger, its press verified on the widget) and its
   many-click twin, `multiClickOnHolding positionOrWidget, keysOfEachClick` — ONE gesture of as many clicks as entries,
@@ -388,8 +395,9 @@ Full signatures + behaviour are the **doc-comments in `MacroToolkit.coffee`**; u
 
 ## Adding to the toolkit
 
-- **L1 primitive** — a method that pushes `*InputEvent`s with scheduled times onto `world.inputEventsQueue`. Default
-  the start time to `WorldWdgt.dateOfCurrentCycleStart.getTime()` and stagger with an interval.
+- **L1 primitive** — a method that pushes `*InputEvent`s with scheduled times onto `world.inputEventsQueue`, through the
+  chokepoint (`queueInputEvent`; a private method of the toolkit, its private twin `_queueInputEvent`). Default the
+  start time to `@stepTimeNow()` and stagger with an interval.
 - **L2 locator/action** — a method that reads the live tree (`world.topWdgtSuchThat`, `world.freshlyCreatedPopUps`, a
   widget's children) and composes L1. No `yield`, no `world.automator` (that's the harness's job).
 - **L2 assertion** (non-screenshot) — locate by meaning, then call `world.automator.player.recordMacroAssertion(passed,

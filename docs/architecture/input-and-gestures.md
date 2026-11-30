@@ -49,8 +49,13 @@ Two construction boundaries build these events, and nothing else does:
 
 Every constructed event lands on `world.inputEventsQueue`, and the queue drains by EVENT TIME, not
 arrival order or wall clock: `WorldWdgt._playQueuedEvents` walks the queue and stops the moment it
-meets an event whose `.time` is later than `WorldWdgt.dateOfCurrentCycleStart` — the rest waits for
-a later cycle. It stops the same way at an event that must WAIT (`InputEvent.waitsBeforeProcessing`): a
+meets an event whose `.time` is later than the INPUT CLOCK, `WorldWdgt.inputClockNow()` — the rest waits
+for a later cycle. With no macro playing (and in a build without the harness) the input clock is the
+cycle's start, `WorldWdgt.dateOfCurrentCycleStart`; while a macro plays it is the macro's own due time
+(`MacroToolkit.inputClockNow`), which runs with real time between the macro's steps, so a gesture still
+drains over its own span of real frames, while every time the macro stamps is its schedule from a fixed
+epoch — a hold across two of its steps is what it wrote, never how long its waits took (`src/macros/CLAUDE.md`,
+"Playback speed"). It is the one "now" an input reader may compare an event's time with. It stops the same way at an event that must WAIT (`InputEvent.waitsBeforeProcessing`): a
 release, or a press while the hand carries something, whose drop would land the carried widget ON one
 that stamps what is dropped on it (a drawing: `StretchableCanvasWdgt.stampsDroppedWidgets`) — the drop's
 own resolved destination (`ActivePointerWdgt._releaseTargetFor`, with the dwell's verdicts and the event's
@@ -63,9 +68,11 @@ placeholder boxes. The wait lasts until the payload's atlases SETTLE: a load tha
 then keeps the boxes every text of that size shows on the page), and a load that never settles holds
 every input behind it until the browser gives the load up. The trial is a paint, and one that throws is
 a paint error like any other (`WorldWdgt.notePaintError`: reported, its widget banned and hidden); a hidden
-widget is never stamped. While an event is being dispatched, `WorldWdgt.timeOfEventBeingProcessed` holds
-*that* event's own `.time` (cleared to `undefined` at the tail of every cycle, so anything reading
-it between cycles — a probe, page-side tooling — must not mistake the gap for a live value); this
+widget is never stamped; a playing macro's due time does not run on while an event is held
+(`MacroToolkit.noteInputHeld`), so nothing behind it comes due in a burst. While an event is being
+dispatched, `WorldWdgt.timeOfEventBeingProcessed` holds *that* event's own `.time` (and keeps it after:
+it is cleared only at the world's teardown, so anything reading it between dispatches — a probe,
+page-side tooling, a per-cycle re-entry — reads the LAST event's time, not a live one); this
 is the ONE clock every deterministic recognizer in the hand reads. **This is the determinism law
 the whole pipeline stands on: a recognizer decides on the EVENT's own time, never
 `Date.now()`/`setTimeout`** — see `Fizzygum-tests/DETERMINISM.md`. A macro's non-scaled recognition
@@ -236,7 +243,7 @@ machine uses, so a moving finger and a motionless one are both advanced. The bet
 reads `_holdDecisionTime`: at a drained event that IS the event's own time, and only that — an
 event processed late, behind a release the world held (above), still says when the finger did what it
 did, so a tap replayed a second late is still a tap. Between events (the per-cycle re-sync) it may
-also consult `WorldWdgt.dateOfCurrentCycleStart`, never past the time of input already queued (that is
+also consult the input clock (`world.inputClockNow()`), never past the time of input already queued (that is
 news from the finger, which the clock may not overrule), and that consultation is SUPPRESSED whenever
 a test is playing (`aTestIsPlaying()`, the boot's one answer to that question) — the momentum glide's
 own idiom (see `viewports-and-planes.md`) — so a replayed macro stroke stays purely

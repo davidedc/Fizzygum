@@ -3,7 +3,7 @@
 **PLAN ONLY. Written to be executed COLD by an LLM/engineer with ZERO prior context.**
 
 **STATUS: AUTHORED 2026-11-28; EXECUTION STARTED 2026-11-30: U0 (the control fails as §2.3 predicts), U1 (the pure
-refactor), U2 (the clock) and U3 (enforcement) DONE, each at its green gate (§6). The owner,
+refactor), U2 (the clock), U3 (enforcement) and U4 (docs) DONE, each at its green gate (§6). The owner,
 2026-11-28: run it AFTER the inspector-browser loop finishes (its whole-suite runs would clash with the loop's), and both
 of its asks are GRANTED in advance — WorldWdgt's method ceiling raised by ONE for `inputClockNow` (U2; the ceiling stands
 at 135 since the inspector loop's U9 lowered it on 2026-11-29, so 135 → 136) and the new `WALL_CLOCK_STAMP` rule in
@@ -760,6 +760,13 @@ The predicted failing set of every unit is EMPTY, from phase B.
     ceilings);
   - the comment-narration stink (`fg build`): write no "no longer", "now", "used to" in a comment;
   - the gauntlet's `refs` leg at U6.
+- **DONE 2026-11-30.** §7's docs (`src/macros/CLAUDE.md` "Playback speed" now states the input clock in one paragraph
+  and points at this plan's archive; MACRO-PATTERNS' dwell entry and the shared-timestamp entry; DETERMINISM §1, §3k's
+  closing bullet, §4's lever; input-and-gestures' drain, its stale clearing claim, `_holdDecisionTime`'s consultation)
+  and comments (the toolkit's SPAN and settle-channel header, `clickAfterHoldingStill`'s, the pump's `yield N`, the two
+  `yield 600` verbs'; the rest landed with U1–U3). Beyond §7: the two per-test fixes' own comments
+  (`macroInternalVsExternalWindowDrop`, `macroDragEmbedReleaseWhileChargingLandsOnWorld`), which explained them by the
+  old clock; BACKLOG's section (U0–U4 done); the tests CLAUDE.md byte ceiling banked one lower, 66 215.
 
 **U5 — The standing witness (MANDATORY).**
 - **A new SystemTest** that writes the class's shape on purpose:

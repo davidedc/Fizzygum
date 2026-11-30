@@ -129,16 +129,17 @@ class MacroToolkit
   #
   # There are TWO independent axes (do not conflate — see src/macros/CLAUDE.md):
   #   • SPAN  = a verb's gesture `milliseconds` × spanFactor. Because synthetic
-  #     events drain over ~their timestamp span of REAL wall-clock (the per-cycle
-  #     virtual clock IS wall-clock; see WorldWdgt._playQueuedEvents), span is the
+  #     events drain over ~their timestamp span of REAL wall-clock (the input clock's
+  #     due time runs with real time between a macro's steps; see inputClockNow), span is the
   #     ONLY real speed lever — compressing it is what makes a headless sweep fast.
   #   • COUNT = events-per-millisecond → intra-gesture path smoothness / sampling
   #     fidelity. Thinning count is PATH-RISKY (a drag that must pass over a drop
   #     target, a hover-highlight along a path, the auto-scroll edge band can be
   #     skipped), so path-dependent verbs floor their own count.
   # Non-scaled timings (the real-time settle channel) live OUTSIDE this: a numeric
-  # `yield N` in a macro waits N ms of real wall-clock and reads no speed level,
-  # and readyForMacroScreenshot gates on atlas/momentum settle — both unaffected.
+  # `yield N` in a macro waits at least N ms of real wall-clock, advances the macro's
+  # event time by exactly N, and reads no speed level; readyForMacroScreenshot gates on
+  # atlas/momentum settle — both unaffected.
   # The default level when ?speed= is absent/invalid. The EFFECTIVE level is
   # resolved lazily (see @currentSpeed) — deliberately NOT in a static value
   # initializer, so nothing but a plain literal runs at class-definition time.
@@ -953,15 +954,15 @@ class MacroToolkit
     @syntheticEventsMouseDown_InputEvents whichButton, downAbs, true
     @syntheticEventsMouseUp_InputEvents whichButton, upAbs, true
 
-  # A LEFT CLICK AFTER HOLDING STILL FOR EXACTLY `holdMs` OF EVENT TIME: its press is stamped holdMs
-  # after the last event still queued, the moment the pointer comes to rest, and its release the click's
-  # usual hold after that. A hold a recognizer measures (the dwell to arm a drag-embed, judged at the
-  # press that drops a carried window) reads EVENT time, and a numeric `yield` bounds such a hold only
-  # from BELOW: the click after it is stamped from the cycle the yield ends in, so every slow cycle on
-  # the way lengthens the hold. That is enough for a hold that must CROSS a window and never for one that
-  # must stay UNDER it, which this schedules instead, identical at every speed and every load. It is
-  # called in the same step as the gesture it follows, before anything drains — the queue's last event
-  # is where the hold starts, so an empty queue throws. As a finger, the click is a tap.
+  # A LEFT CLICK AFTER HOLDING STILL FOR EXACTLY `holdMs` OF EVENT TIME — the EXPLICIT HOLD: its press is
+  # stamped holdMs after the last event still queued, the moment the pointer comes to rest, and its
+  # release the click's usual hold after that, all in the step that queued the gesture. A hold a
+  # recognizer measures (the dwell to arm a drag-embed, judged at the press that drops a carried window)
+  # reads EVENT time, so this is a hold of exactly holdMs at every speed and every load. (A click in a
+  # LATER step holds what the schedule says too — the wait's `yield N`, or MacroToolkit.stepGapMs after a
+  # drain or a screenshot: the macro input clock — so this verb is for a hold the test states inside one
+  # step.) It is called in the same step as the gesture it follows, before anything drains — the queue's
+  # last event is where the hold starts, so an empty queue throws. As a finger, the click is a tap.
   clickAfterHoldingStill_InputEvents: (holdMs) ->
     queue = world.inputEventsQueue
     throw new Error "clickAfterHoldingStill_InputEvents: nothing queued to hold still after — call it in the same step as the gesture it follows" if queue.isEmpty()
@@ -3548,9 +3549,10 @@ class MacroToolkit
         yield "waitNoInputsOngoing"
         # Phase 3 (drag-embed dwell-to-arm, spec section 6): a WINDOW payload embeds only after the dwell.
         # The window is now held STILL over the external window's content, so a NON-SCALED linger past
-        # dwellToArmMs of elapsed EVENT-time ARMS it (a numeric "yield N" is real wall-clock: queueInputEvent
-        # scales event.time by spanFactor, so a scaled linger would arm at one speed but not another), and the
-        # release then nests it — the pre-Phase-3 outcome. The affordances are torn down on release, so the
+        # dwellToArmMs of elapsed EVENT-time ARMS it (a numeric "yield N" advances event time by exactly N
+        # and waits at least N of real time, while queueInputEvent scales a gesture's times by spanFactor, so
+        # a scaled linger would arm at one speed but not another), and the release then nests it — the
+        # pre-Phase-3 outcome. The affordances are torn down on release, so the
         # composite the callers screenshot AFTER the drop is byte-identical to before.
         yield 600
         @syntheticEventsMouseClick_InputEvents()
@@ -3562,8 +3564,9 @@ class MacroToolkit
     # DWELL-ARM-embed it at destPoint. After the rule flip a window payload nests ONLY after the dwell (spec
     # section 6/7: the internal/external gate is gone — the dwell alone decides), so this presses at grabPoint,
     # drags to destPoint (the window grabs past grabDragThreshold and rides the hand), LINGERS past dwellToArmMs
-    # of NON-SCALED real wall-clock — a numeric "yield" (queueInputEvent scales event.time by spanFactor, so a
-    # scaled linger would arm at one speed only) — then releases: the release is an evaluation point (ActivePointer
+    # with a NON-SCALED numeric "yield" — exactly that much event time, and at least that much real time
+    # (queueInputEvent scales a gesture's times by spanFactor, so a scaled linger would arm at one speed
+    # only) — then releases: the release is an evaluation point (ActivePointer
     # Wdgt.drop re-runs the state machine), so it ARMS and the window embeds at destPoint. The grab point + dest are
     # the SAME as a plain syntheticEventsMouseMovePressDragRelease, so the nested result is byte-identical; only the
     # (torn-down-on-release) linger differs. Use THIS wherever a window must NEST — the plain press-drag-release
