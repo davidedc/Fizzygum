@@ -202,11 +202,19 @@ class MacroToolkit
   fingerMode: ->
     MacroToolkit.currentPointerKind() is "finger"
 
+  # THE STEP'S TIME: the base every event a macro step queues is stamped from — every verb's default
+  # startTime, and the base the chokepoint compresses a gesture's offsets against. A PURE QUERY: it
+  # answers the start of the current world cycle, and a whole macro step runs synchronously inside one
+  # cycle, so it is constant within a step. A macro source stamps an explicit time from it too
+  # (`t = @stepTimeNow() + 50`), never from a clock of its own.
+  stepTimeNow: ->
+    WorldWdgt.dateOfCurrentCycleStart.getTime()
+
   # The SINGLE push chokepoint for every synthetic input event the toolkit queues.
-  # It compresses the event's time-OFFSET from the current cycle start by the active
+  # It compresses the event's time-OFFSET from the step's time by the active
   # spanFactor (the wall-clock speed lever) and then enqueues it. WHY this works as a
   # single uniform point: every verb schedules relative to
-  # WorldWdgt.dateOfCurrentCycleStart.getTime() (its default startTime), and a whole
+  # @stepTimeNow() (its default startTime), and a whole
   # macro step runs synchronously inside ONE cycle — so that value is a stable BASE for
   # the step, and scaling (time − base) compresses the entire step's timeline at once
   # while preserving event ORDER and the final pointer position. Composite verbs that
@@ -223,7 +231,7 @@ class MacroToolkit
       throw new Error "a translated wheel is still delivering its swipes: wait for them (yield \"waitNoInputsOngoing\") before queueing the next gesture"
     sf = @spanFactor()
     if (not nonScaled) and sf != 1 and event.time?
-      base = WorldWdgt.dateOfCurrentCycleStart.getTime()
+      base = @stepTimeNow()
       event.time = base + (event.time - base) * sf
     world.inputEventsQueue.push event
 
@@ -248,7 +256,7 @@ class MacroToolkit
   # false-double-click guard can reason in real ms and delay a click by a non-scaled
   # amount. At normal (spanFactor 1) this returns t unchanged.
   scaledAbs: (t) ->
-    base = WorldWdgt.dateOfCurrentCycleStart.getTime()
+    base = @stepTimeNow()
     base + (t - base) * @spanFactor()
 
   # If a click scheduled at absolute time `downAbs` on `position` would land within the
@@ -336,7 +344,7 @@ class MacroToolkit
   # step on ahead of the gesture it is in the middle of.
   _deliverHeldSwipe: ->
     return false unless @heldSwipes?
-    @_queueNextSwipe WorldWdgt.dateOfCurrentCycleStart.getTime()  if @_queueDrained()
+    @_queueNextSwipe @stepTimeNow()  if @_queueDrained()
     true
 
   # The pump once the macro's generator is DONE while a translated wheel still holds swipes (a macro
@@ -398,7 +406,7 @@ class MacroToolkit
     return origin + distance  if i >= numberOfEvents
     distance * (-Math.pow(2, -10 * i/numberOfEvents) + 1) + origin
 
-  bringUpTestMenu_InputEvents: (millisecondsBetweenKeys = 35, startTime = WorldWdgt.dateOfCurrentCycleStart.getTime()) ->
+  bringUpTestMenu_InputEvents: (millisecondsBetweenKeys = 35, startTime = @stepTimeNow()) ->
       @syntheticEventsShortcutsAndSpecialKeys_InputEvents "F2", millisecondsBetweenKeys, startTime
 
   # Synthesize a special key or modifier-combo keypress. Accepts a key name or a
@@ -407,7 +415,7 @@ class MacroToolkit
   # "Meta+a" (Cmd+A select-all), … The modifier state rides on the key event itself
   # (the framework's keyboard handlers read the event's shift/ctrl/alt/meta flags).
   # Plain typed text should go through syntheticEventsStringKeys_InputEvents instead.
-  syntheticEventsShortcutsAndSpecialKeys_InputEvents: (whichShortcutOrSpecialKey, millisecondsBetweenKeys = 35, startTime = WorldWdgt.dateOfCurrentCycleStart.getTime()) ->
+  syntheticEventsShortcutsAndSpecialKeys_InputEvents: (whichShortcutOrSpecialKey, millisecondsBetweenKeys = 35, startTime = @stepTimeNow()) ->
     parts = whichShortcutOrSpecialKey.split "+"
     key = parts.pop()
     held = @_keysHeldNamed parts.join "+"
@@ -444,7 +452,7 @@ class MacroToolkit
   # Press a special key/combo `count` times, staggered in time so each press is a
   # distinct event (e.g. "ArrowLeft" ×8 to walk the caret). Composes
   # syntheticEventsShortcutsAndSpecialKeys_InputEvents.
-  repeatSpecialKey_InputEvents: (keyName, count, millisecondsBetweenKeys = 70, startTime = WorldWdgt.dateOfCurrentCycleStart.getTime()) ->
+  repeatSpecialKey_InputEvents: (keyName, count, millisecondsBetweenKeys = 70, startTime = @stepTimeNow()) ->
     t = startTime
     for i in [0...count]
       @syntheticEventsShortcutsAndSpecialKeys_InputEvents keyName, 35, t
@@ -452,7 +460,7 @@ class MacroToolkit
 
   # Types theString one CHARACTER per key press, as a keyboard sends one: an emoji is ONE keydown whose
   # key is the emoji (TextSlots), never two keydowns of half a character each.
-  syntheticEventsStringKeys_InputEvents: (theString, millisecondsBetweenKeys = 35, startTime = WorldWdgt.dateOfCurrentCycleStart.getTime()) ->
+  syntheticEventsStringKeys_InputEvents: (theString, millisecondsBetweenKeys = 35, startTime = @stepTimeNow()) ->
     scheduledTimeOfEvent = startTime
 
     for character in TextSlots.characters theString
@@ -484,7 +492,7 @@ class MacroToolkit
   # a handle, a slider's button, a scrollbar's thumb — send a plain drag instead (see
   # dragResizeMoveHandleTo_InputEvents and its siblings): a hold on chrome would open that
   # surface's own menu for the split second before the move dismissed it again.
-  syntheticEventsMouseMovePressDragRelease_InputEvents: (orig, dest, millisecondsForDrag = 1000, startTime = WorldWdgt.dateOfCurrentCycleStart.getTime(), numberOfEventsPerMillisecond = 1) ->
+  syntheticEventsMouseMovePressDragRelease_InputEvents: (orig, dest, millisecondsForDrag = 1000, startTime = @stepTimeNow(), numberOfEventsPerMillisecond = 1) ->
     if @fingerMode()
       holdCrossedAbs = @syntheticEventsTouchHold_InputEvents orig, false, startTime
       return @_dragTouchFromHeldPress orig, dest, (@_touchDragSpanFor millisecondsForDrag),
@@ -504,7 +512,7 @@ class MacroToolkit
   # If rather you want to just drag from point A to point B,
   # then just use syntheticEventsMouseMovePressDragRelease_InputEvents
   # same optional-parameter ordering as syntheticEventsMouseMove_InputEvents, which this delegates to
-  syntheticEventsMouseMoveWhileDragging_InputEvents: (dest, milliseconds = 1000, startTime = WorldWdgt.dateOfCurrentCycleStart.getTime(), numberOfEventsPerMillisecond = 1, orig = world.hand.position()) ->
+  syntheticEventsMouseMoveWhileDragging_InputEvents: (dest, milliseconds = 1000, startTime = @stepTimeNow(), numberOfEventsPerMillisecond = 1, orig = world.hand.position()) ->
     # A finger CARRIES: this is one leg of a gesture already in flight, so it is the touch move
     # stream and nothing else — no release, because the stroke goes on (a released-and-re-pressed
     # pair would be a different gesture, and the arming the press earned would be gone with it).
@@ -521,7 +529,7 @@ class MacroToolkit
   # A finger is never "placed": it is not on the glass between strokes, so there is no pointer to
   # park anywhere and the macro's opening placement emits nothing — it only records where an
   # unaimed first gesture would land.
-  _syntheticEventsMousePlace_InputEvents: (place = new Point(0,0), scheduledTimeOfEvent = WorldWdgt.dateOfCurrentCycleStart.getTime()) ->
+  _syntheticEventsMousePlace_InputEvents: (place = new Point(0,0), scheduledTimeOfEvent = @stepTimeNow()) ->
     @currentPointerTarget = place
     return if @fingerMode()
     @queueInputEvent PointermoveInputEvent.synthetic 0, 0, false, false, false, false, scheduledTimeOfEvent, place.x, place.y
@@ -529,7 +537,7 @@ class MacroToolkit
   # Optional parameters are ordered by how often a caller actually specifies one, most-specified
   # first, so no caller ever has to pass a hole to reach a later argument. `orig` is last because
   # it is almost always the default: the move starts wherever the hand currently is.
-  syntheticEventsMouseMove_InputEvents: (dest, whichButton = "no button", milliseconds = 1000, startTime = WorldWdgt.dateOfCurrentCycleStart.getTime(), numberOfEventsPerMillisecond = 1, orig = world.hand.position()) ->
+  syntheticEventsMouseMove_InputEvents: (dest, whichButton = "no button", milliseconds = 1000, startTime = @stepTimeNow(), numberOfEventsPerMillisecond = 1, orig = world.hand.position()) ->
     if whichButton == "left button"
       button = 0
       buttons = 1
@@ -804,7 +812,7 @@ class MacroToolkit
   # PRESS-AND-HOLD — the grammar's context-menu trigger, since a finger has no second button and
   # a tablet no ctrl key, so the hold is how it reaches the very menu the right button reaches
   # (ruling I2; the hold dispatches contextMenuRequested, the exact verb a right-click's release does).
-  syntheticEventsMouseClick_InputEvents: (whichButton = "left button", milliseconds = 100, startTime = WorldWdgt.dateOfCurrentCycleStart.getTime()) ->
+  syntheticEventsMouseClick_InputEvents: (whichButton = "left button", milliseconds = 100, startTime = @stepTimeNow()) ->
     isLeft = (whichButton == "left button")
     if @fingerMode()
       return @syntheticEventsTouchTap_InputEvents @currentPointerTarget, milliseconds, startTime if isLeft
@@ -844,7 +852,7 @@ class MacroToolkit
   # its caret (StringWdgt.activated); Meta makes a thing an inspector names open in a new inspector instead
   # of being chosen (ButtonWdgt._actOnClick). The press goes through _queuePress (a finger's through
   # _queueTouchDown), so it is verified when the verb that positioned it said what it must meet.
-  syntheticEventsMouseClickHolding_InputEvents: (keysHeld, milliseconds = 100, startTime = WorldWdgt.dateOfCurrentCycleStart.getTime()) ->
+  syntheticEventsMouseClickHolding_InputEvents: (keysHeld, milliseconds = 100, startTime = @stepTimeNow()) ->
     downAbs = @guardedClickStart (@scaledAbs startTime), @currentPointerTarget
     upAbs = downAbs + @clickHoldWithFloor milliseconds
     @_rememberClickGesture upAbs, @currentPointerTarget
@@ -857,7 +865,7 @@ class MacroToolkit
   # the press carries, as _keysHeldNamed reads them -- a finger's press carries them too.
   # The press goes through _queuePress (a finger's through _queueTouchDown), so it is verified when
   # the verb that aimed it said what it must land on, and checks nothing otherwise.
-  syntheticEventsMouseDown_InputEvents: (whichButton = "left button", startTime = WorldWdgt.dateOfCurrentCycleStart.getTime(), nonScaled = false, keysHeld = "") ->
+  syntheticEventsMouseDown_InputEvents: (whichButton = "left button", startTime = @stepTimeNow(), nonScaled = false, keysHeld = "") ->
     if whichButton == "left button"
       button = 0
       buttons = 1
@@ -885,7 +893,7 @@ class MacroToolkit
 
   # The release twin of syntheticEventsMouseDown_InputEvents, its parameters the same: keysHeld names the
   # modifier keys the release carries (a click hands its widget the release's flags).
-  syntheticEventsMouseUp_InputEvents: (whichButton = "left button", startTime = WorldWdgt.dateOfCurrentCycleStart.getTime(), nonScaled = false, keysHeld = "") ->
+  syntheticEventsMouseUp_InputEvents: (whichButton = "left button", startTime = @stepTimeNow(), nonScaled = false, keysHeld = "") ->
     if whichButton == "left button"
       button = 0
       buttons = 0
@@ -920,7 +928,7 @@ class MacroToolkit
   # A finger's stroke is confiscated the same way (a system edge-swipe, a palm rejected), and the
   # cancel must carry the stroke's OWN kind: the hand clears its press-and-hold state on a touch
   # cancel, which it has no reason to do for a mouse.
-  syntheticEventsPointerCancel_InputEvents: (startTime = WorldWdgt.dateOfCurrentCycleStart.getTime()) ->
+  syntheticEventsPointerCancel_InputEvents: (startTime = @stepTimeNow()) ->
     if @fingerMode()
       place = @currentPointerTarget ? world.hand.position()
       return @queueInputEvent PointercancelInputEvent.syntheticTouch 0, 0, false, false, false, false, startTime, place.x, place.y
@@ -974,7 +982,7 @@ class MacroToolkit
   # Returns the absolute time of the release (a caller sequencing a later gesture reads it).
   # Given a WIDGET, it verifies that the tap lands on that widget (or inside it); given a Point, it
   # checks nothing of its own (see _aimingAt).
-  syntheticEventsTouchTap_InputEvents: (positionOrWidget, milliseconds = 100, startTime = WorldWdgt.dateOfCurrentCycleStart.getTime()) ->
+  syntheticEventsTouchTap_InputEvents: (positionOrWidget, milliseconds = 100, startTime = @stepTimeNow()) ->
     @_aimingAt positionOrWidget, "syntheticEventsTouchTap", =>
       place = @_screenPointOfTarget positionOrWidget
       @currentPointerTarget = place
@@ -993,7 +1001,7 @@ class MacroToolkit
   # the hold-then-drag verb below does. Returns the absolute time of the last event scheduled.
   # Given a WIDGET, it verifies that the press lands on that widget (or inside it); given a Point,
   # it checks nothing of its own (see _aimingAt).
-  syntheticEventsTouchHold_InputEvents: (positionOrWidget, alsoRelease = true, startTime = WorldWdgt.dateOfCurrentCycleStart.getTime()) ->
+  syntheticEventsTouchHold_InputEvents: (positionOrWidget, alsoRelease = true, startTime = @stepTimeNow()) ->
     @_aimingAt positionOrWidget, "syntheticEventsTouchHold", =>
       place = @_screenPointOfTarget positionOrWidget
       @currentPointerTarget = place
@@ -1013,7 +1021,7 @@ class MacroToolkit
   # the speed lever and would inflate a non-scaled one into seconds — so the per-frame samplers a
   # drag drives (a viewport's scroll step above all) see several frames whatever the speed.
   # Returns the absolute time of the release.
-  syntheticEventsTouchDrag_InputEvents: (orig, dest, millisecondsForDrag = 600, startTime = WorldWdgt.dateOfCurrentCycleStart.getTime(), numberOfEventsPerMillisecond = 1) ->
+  syntheticEventsTouchDrag_InputEvents: (orig, dest, millisecondsForDrag = 600, startTime = @stepTimeNow(), numberOfEventsPerMillisecond = 1) ->
     downAbs = @scaledAbs startTime
     @_queueTouchDown (@_screenPointOfTarget orig), downAbs
     @_dragTouchFromHeldPress orig, dest, millisecondsForDrag, downAbs + MacroToolkit.holdWindowMarginMs, numberOfEventsPerMillisecond
@@ -1025,7 +1033,7 @@ class MacroToolkit
   # re-pressed pair would witness nothing). `orig` is where the press is standing (a Widget resolves
   # to its centre, as everywhere else).
   # Returns the absolute time of the release.
-  syntheticEventsTouchDragFromHeldPress_InputEvents: (orig, dest, millisecondsForDrag = 600, startTime = WorldWdgt.dateOfCurrentCycleStart.getTime(), numberOfEventsPerMillisecond = 1) ->
+  syntheticEventsTouchDragFromHeldPress_InputEvents: (orig, dest, millisecondsForDrag = 600, startTime = @stepTimeNow(), numberOfEventsPerMillisecond = 1) ->
     @_dragTouchFromHeldPress orig, dest, millisecondsForDrag, (@scaledAbs startTime), numberOfEventsPerMillisecond
 
   # The move stream + release shared by the drag verbs above: the press is already down and
@@ -1061,7 +1069,7 @@ class MacroToolkit
   # verifies that the press lands on that widget or on something inside it; given a Point, it
   # checks nothing of its own — the caller states what the press must meet (pressMustLandOn), or
   # the verb that computed the point already has.
-  moveToAndClick_InputEvents: (positionOrWidget, whichButton = "left button", milliseconds = 1000, startTime = WorldWdgt.dateOfCurrentCycleStart.getTime()) ->
+  moveToAndClick_InputEvents: (positionOrWidget, whichButton = "left button", milliseconds = 1000, startTime = @stepTimeNow()) ->
     @_aimingAt positionOrWidget, "moveToAndClick", =>
       @syntheticEventsMouseMove_InputEvents positionOrWidget, "no button", milliseconds, startTime
       @syntheticEventsMouseClick_InputEvents whichButton, 100, startTime + milliseconds + 100
@@ -1075,7 +1083,7 @@ class MacroToolkit
   # held) -> `@syntheticEventsMouseUp_InputEvents()` -> `yield "waitNoInputsOngoing"`.
   # Given a WIDGET it verifies that the press lands on it (or inside it), like moveToAndClick_InputEvents;
   # given a Point it checks nothing of its own.
-  moveToAndMouseDown_InputEvents: (positionOrWidget, whichButton = "left button", milliseconds = 1000, startTime = WorldWdgt.dateOfCurrentCycleStart.getTime()) ->
+  moveToAndMouseDown_InputEvents: (positionOrWidget, whichButton = "left button", milliseconds = 1000, startTime = @stepTimeNow()) ->
     @_aimingAt positionOrWidget, "moveToAndMouseDown", =>
       @syntheticEventsMouseMove_InputEvents positionOrWidget, "no button", milliseconds, startTime
       @syntheticEventsMouseDown_InputEvents whichButton, startTime + milliseconds + 100
@@ -1100,7 +1108,7 @@ class MacroToolkit
   # surface's own menu for nothing.
   # Given a WIDGET it verifies that the press lands on it (or inside it); given a Point it checks nothing of
   # its own (say what the press must meet with pressMustLandOn).
-  pressToCarry_InputEvents: (positionOrWidget, whichButton = "left button", milliseconds = 1000, startTime = WorldWdgt.dateOfCurrentCycleStart.getTime()) ->
+  pressToCarry_InputEvents: (positionOrWidget, whichButton = "left button", milliseconds = 1000, startTime = @stepTimeNow()) ->
     @_aimingAt positionOrWidget, "pressToCarry", =>
       unless @fingerMode()
         return @moveToAndMouseDown_InputEvents positionOrWidget, whichButton, milliseconds, startTime
@@ -1111,7 +1119,7 @@ class MacroToolkit
   # this verb says it instead: the press must meet NOTHING but the desktop, and is verified to (the
   # world is its declared receiver, see pressMustLandOn). A window that grows over the spot then
   # fails the test where it happens, instead of silently opening that window's menu.
-  clickOnDesktopAt_InputEvents: (point, whichButton = "left button", milliseconds = 1000, startTime = WorldWdgt.dateOfCurrentCycleStart.getTime()) ->
+  clickOnDesktopAt_InputEvents: (point, whichButton = "left button", milliseconds = 1000, startTime = @stepTimeNow()) ->
     @_expectNextPressOn world, "clickOnDesktopAt"
     @moveToAndClick_InputEvents point, whichButton, milliseconds, startTime
 
@@ -1121,7 +1129,7 @@ class MacroToolkit
   # legitimate placement, so there is no receiver to verify — and it sets no expectation of its own.
   # It queues exactly what `moveToAndClick_InputEvents point` queues, under either pointer kind: the
   # walk there (a finger's buttonless carry), then the left click (a finger's tap) that drops.
-  dropCarriedWidgetAt_InputEvents: (point, milliseconds = 1000, startTime = WorldWdgt.dateOfCurrentCycleStart.getTime()) ->
+  dropCarriedWidgetAt_InputEvents: (point, milliseconds = 1000, startTime = @stepTimeNow()) ->
     @moveToAndClick_InputEvents point, "left button", milliseconds, startTime
 
   # Resolve a [widget | text-description identifier | Point] + an [fx, fy] fraction to an absolute
@@ -1137,7 +1145,7 @@ class MacroToolkit
 
   # Move to the point at fraction [fx, fy] of a widget (by reference or recorded identifier) and
   # click there; verifies that the press lands on that widget or on something inside it.
-  moveToAndClickAtFractionOf_InputEvents: (widgetOrIdentifier, fraction, whichButton = "left button", milliseconds = 1000, startTime = WorldWdgt.dateOfCurrentCycleStart.getTime()) ->
+  moveToAndClickAtFractionOf_InputEvents: (widgetOrIdentifier, fraction, whichButton = "left button", milliseconds = 1000, startTime = @stepTimeNow()) ->
     widget = @_widgetOfTarget widgetOrIdentifier
     @_aimingAt widget, "moveToAndClickAtFractionOf", =>
       @moveToAndClick_InputEvents (@screenPointAtFractionOf widget, fraction), whichButton, milliseconds, startTime
@@ -1163,7 +1171,7 @@ class MacroToolkit
   # island-inner sub-widget geometry that reads it (a caret slot, a slider fraction) is correct;
   # this verb's job is just to AIM the pointer at the right on-screen pixel — and to verify that the
   # press lands on that widget or on something inside it.
-  moveToAndClickAtScreenFractionOf_InputEvents: (widgetOrIdentifier, fraction = [0.5, 0.5], whichButton = "left button", milliseconds = 1000, startTime = WorldWdgt.dateOfCurrentCycleStart.getTime()) ->
+  moveToAndClickAtScreenFractionOf_InputEvents: (widgetOrIdentifier, fraction = [0.5, 0.5], whichButton = "left button", milliseconds = 1000, startTime = @stepTimeNow()) ->
     widget = @_widgetOfTarget widgetOrIdentifier
     @_aimingAt widget, "moveToAndClickAtScreenFractionOf", =>
       @moveToAndClick_InputEvents (@screenPointAtFractionOf widget, fraction), whichButton, milliseconds, startTime
@@ -1182,7 +1190,7 @@ class MacroToolkit
   # click's press and release -- its entry i the keys of click i, in _keysHeldNamed's words, an entry it
   # lacks holding none: ["Meta", "Meta"] as a person holds Cmd through both clicks of a Cmd-double-click,
   # ["Meta", ""] or ["", "Meta"] as one presses or lets go of the key between the two.
-  _syntheticEventsConsecutiveLeftClicks_InputEvents: (numberOfClicks = 2, startTime = WorldWdgt.dateOfCurrentCycleStart.getTime(), keysOfEachClick = [], millisecondsBetweenClicks = 120, clickMilliseconds = 50) ->
+  _syntheticEventsConsecutiveLeftClicks_InputEvents: (numberOfClicks = 2, startTime = @stepTimeNow(), keysOfEachClick = [], millisecondsBetweenClicks = 120, clickMilliseconds = 50) ->
     # public-call-sanctioned: syntheticEventsMouseDown/Up_InputEvents are L1 event-synthesis primitives (they
     # push queued presses and releases, not any settling/orchestration) — the clicks this helper spaces in time.
     firstDownAbs = @guardedClickStart (@scaledAbs startTime), @currentPointerTarget
@@ -1202,15 +1210,15 @@ class MacroToolkit
   # carries no speed metadata. (A non-scaled minimum gap between DISTINCT click gestures, plus the hand's
   # event-time forget gate, keep two separate clicks from folding into a false double-click.)
   # Queues input events — follow with `yield "waitNoInputsOngoing"`.
-  doubleClickAtFractionOf_InputEvents: (widgetOrIdentifier, fraction = [0.5, 0.5], milliseconds = 600, startTime = WorldWdgt.dateOfCurrentCycleStart.getTime()) ->
+  doubleClickAtFractionOf_InputEvents: (widgetOrIdentifier, fraction = [0.5, 0.5], milliseconds = 600, startTime = @stepTimeNow()) ->
     @_nLeftClicksAtFractionOf_InputEvents 2, widgetOrIdentifier, fraction, milliseconds, startTime
 
-  tripleClickAtFractionOf_InputEvents: (widgetOrIdentifier, fraction = [0.5, 0.5], milliseconds = 600, startTime = WorldWdgt.dateOfCurrentCycleStart.getTime()) ->
+  tripleClickAtFractionOf_InputEvents: (widgetOrIdentifier, fraction = [0.5, 0.5], milliseconds = 600, startTime = @stepTimeNow()) ->
     @_nLeftClicksAtFractionOf_InputEvents 3, widgetOrIdentifier, fraction, milliseconds, startTime
 
   # Shared body of double/tripleClickAtFractionOf_InputEvents: the multi-click gesture (_nLeftClicksAt_InputEvents)
   # aimed at the fractional point of the located widget.
-  _nLeftClicksAtFractionOf_InputEvents: (numberOfClicks, widgetOrIdentifier, fraction = [0.5, 0.5], milliseconds = 600, startTime = WorldWdgt.dateOfCurrentCycleStart.getTime()) ->
+  _nLeftClicksAtFractionOf_InputEvents: (numberOfClicks, widgetOrIdentifier, fraction = [0.5, 0.5], milliseconds = 600, startTime = @stepTimeNow()) ->
     widget = @_widgetOfTarget widgetOrIdentifier
     setBy = { 2: "doubleClickAtFractionOf", 3: "tripleClickAtFractionOf" }[numberOfClicks] ? "a #{numberOfClicks}-click at a fraction"
     @_nLeftClicksAt_InputEvents numberOfClicks, widget, (@screenPointAtFractionOf widget, fraction), setBy, milliseconds, startTime
@@ -1267,7 +1275,7 @@ class MacroToolkit
   # Move to where a press picks `slot` of a text widget (textSlotScreenPoint) and click there — the slot form
   # of moveToAndClickAtFractionOf_InputEvents. Verifies that the press lands on the text or on something
   # inside it. Name the slot by meaning and assert the caret it places (see the rule above).
-  clickOnTextSlot_InputEvents: (text, slot, whichButton = "left button", milliseconds = 1000, startTime = WorldWdgt.dateOfCurrentCycleStart.getTime()) ->
+  clickOnTextSlot_InputEvents: (text, slot, whichButton = "left button", milliseconds = 1000, startTime = @stepTimeNow()) ->
     @_aimingAt text, "clickOnTextSlot", =>
       @moveToAndClick_InputEvents (@textSlotScreenPoint text, slot), whichButton, milliseconds, startTime
 
@@ -1276,10 +1284,10 @@ class MacroToolkit
   # selects the word around the slot the first click placed, a triple click the line it sits on. Verifies that
   # the first press lands on the text or on something inside it. Name the slot by meaning and assert the
   # selection it produces (see the rule above). Queues input events — follow with `yield "waitNoInputsOngoing"`.
-  doubleClickOnTextSlot_InputEvents: (text, slot, milliseconds = 600, startTime = WorldWdgt.dateOfCurrentCycleStart.getTime()) ->
+  doubleClickOnTextSlot_InputEvents: (text, slot, milliseconds = 600, startTime = @stepTimeNow()) ->
     @_nLeftClicksAt_InputEvents 2, text, (@textSlotScreenPoint text, slot), "doubleClickOnTextSlot", milliseconds, startTime
 
-  tripleClickOnTextSlot_InputEvents: (text, slot, milliseconds = 600, startTime = WorldWdgt.dateOfCurrentCycleStart.getTime()) ->
+  tripleClickOnTextSlot_InputEvents: (text, slot, milliseconds = 600, startTime = @stepTimeNow()) ->
     @_nLeftClicksAt_InputEvents 3, text, (@textSlotScreenPoint text, slot), "tripleClickOnTextSlot", milliseconds, startTime
 
   # SHIFT+left-click a text widget where a press picks `slot` — a move there, then a left click with Shift held
@@ -1287,7 +1295,7 @@ class MacroToolkit
   # text a plain click sets the caret, while a shift-click EXTENDS the selection from the caret to that slot.
   # Verifies that the press lands on the text or on something inside it. Name the slot by meaning and assert
   # the selection it produces (see the rule above). Queues input events — follow with `yield "waitNoInputsOngoing"`.
-  shiftClickOnTextSlot_InputEvents: (text, slot, milliseconds = 1000, startTime = WorldWdgt.dateOfCurrentCycleStart.getTime()) ->
+  shiftClickOnTextSlot_InputEvents: (text, slot, milliseconds = 1000, startTime = @stepTimeNow()) ->
     @_aimingAt text, "shiftClickOnTextSlot", =>
       @syntheticEventsMouseMove_InputEvents (@textSlotScreenPoint text, slot), "no button", milliseconds, startTime
       @syntheticEventsMouseClickHolding_InputEvents "Shift", 100, startTime + milliseconds + 100
@@ -1300,7 +1308,7 @@ class MacroToolkit
   # (ButtonWdgt._actOnClick). One click: a gesture of several clicks, Cmd held through all of them or some, is
   # multiClickOnHolding_InputEvents's. Verifies that the press lands on the widget or on something inside it.
   # Queues input events — follow with `yield "waitNoInputsOngoing"`.
-  cmdClickOn_InputEvents: (widget, milliseconds = 1000, startTime = WorldWdgt.dateOfCurrentCycleStart.getTime()) ->
+  cmdClickOn_InputEvents: (widget, milliseconds = 1000, startTime = @stepTimeNow()) ->
     @_aimingAt widget, "cmdClickOn", =>
       @syntheticEventsMouseMove_InputEvents widget, "no button", milliseconds, startTime
       @syntheticEventsMouseClickHolding_InputEvents "Meta", 100, startTime + milliseconds + 100
@@ -1317,7 +1325,7 @@ class MacroToolkit
   # against what the macro declares on the line before (`@pressMustLandOn widget`), as every point aim is. The
   # later presses press the same spot, whatever stands there by then, and are not checked again.
   # Queues input events — follow with `yield "waitNoInputsOngoing"`.
-  multiClickOnHolding_InputEvents: (positionOrWidget, keysOfEachClick, milliseconds = 1000, startTime = WorldWdgt.dateOfCurrentCycleStart.getTime()) ->
+  multiClickOnHolding_InputEvents: (positionOrWidget, keysOfEachClick, milliseconds = 1000, startTime = @stepTimeNow()) ->
     @_nLeftClicksAt_InputEvents keysOfEachClick.length, positionOrWidget, (@_screenPointOfTarget positionOrWidget), "multiClickOnHolding", milliseconds, startTime, keysOfEachClick
 
   # Push ONE synthetic WheelInputEvent onto the input queue — the queued primitive behind
@@ -1332,7 +1340,7 @@ class MacroToolkit
   #   The notch is the PRESS of a scroll, so it goes through _queuePress (a finger's swipe downs
   # through _queueTouchDown): verified when the verb that aimed it (wheelOn_InputEvents) said what
   # it must land on, unchecked when called on its own.
-  syntheticEventsWheel_InputEvents: (deltaX = 0, deltaY = 0, startTime = WorldWdgt.dateOfCurrentCycleStart.getTime()) ->
+  syntheticEventsWheel_InputEvents: (deltaX = 0, deltaY = 0, startTime = @stepTimeNow()) ->
     if @fingerMode()
       aim = @_screenPointOfTarget @currentPointerTarget
       return @_touchScrollBy aim, deltaX, deltaY, startTime, (@_scrollPaneAt aim)
@@ -1544,7 +1552,7 @@ class MacroToolkit
   # a SCROLLER, that the scroll is one the dispatch hands to it rather than to another pane: a
   # wheel can go to a scroller nested inside it, a finger's drag to whichever pane the swipe's
   # direction latches (verifyPressLanding, told that direction).
-  wheelOn_InputEvents: (widgetOrIdentifier, deltaY, deltaX = 0, fraction = [0.5, 0.5], milliseconds = 600, startTime = WorldWdgt.dateOfCurrentCycleStart.getTime()) ->
+  wheelOn_InputEvents: (widgetOrIdentifier, deltaY, deltaX = 0, fraction = [0.5, 0.5], milliseconds = 600, startTime = @stepTimeNow()) ->
     widget = @_widgetOfTarget widgetOrIdentifier
     gesture = =>
       aimPoint = @screenPointAtFractionOf widget, fraction
@@ -1573,7 +1581,7 @@ class MacroToolkit
   # moveToAndClickAtFractionOf_InputEvents, so it verifies that the press lands on the slider or on
   # something inside it; sliderOrIdentifier may be a widget reference (e.g. doc.vBar) or a recorded
   # text-description identifier.
-  clickOnSliderTrackAtFraction_InputEvents: (sliderOrIdentifier, fraction, milliseconds = 1000, startTime = WorldWdgt.dateOfCurrentCycleStart.getTime()) ->
+  clickOnSliderTrackAtFraction_InputEvents: (sliderOrIdentifier, fraction, milliseconds = 1000, startTime = @stepTimeNow()) ->
     @moveToAndClickAtFractionOf_InputEvents sliderOrIdentifier, fraction, "left button", milliseconds, startTime
 
   # DRAG a SliderWdgt's button to a fractional position along its track — a press-drag-release ON THE
@@ -1598,7 +1606,7 @@ class MacroToolkit
   # with `yield "waitNoInputsOngoing"`. sliderOrIdentifier may be a widget reference or a recorded
   # text-description identifier. Verifies that the press lands on the slider's BUTTON (a press on the
   # track beside it would page the bar instead of grabbing the thumb).
-  dragSliderButtonToFraction_InputEvents: (sliderOrIdentifier, fraction, milliseconds = 1000, startTime = WorldWdgt.dateOfCurrentCycleStart.getTime()) ->
+  dragSliderButtonToFraction_InputEvents: (sliderOrIdentifier, fraction, milliseconds = 1000, startTime = @stepTimeNow()) ->
     slider = @_widgetOfTarget sliderOrIdentifier
     @_aimingAt slider.button, "dragSliderButtonToFraction", =>
       if slider.indicatorIsIntangible?()
@@ -1650,10 +1658,10 @@ class MacroToolkit
   # enqueues a PasteInputEvent. The selection is read SYNCHRONOUSLY (it still exists at call time); the
   # cut/paste itself happens when the event is consumed. Select first (e.g. Shift+Arrow) and `yield
   # "waitNoInputsOngoing"`, then call these and `yield "waitNoInputsOngoing"` again before a screenshot.
-  cutSelection_InputEvents: (startTime = WorldWdgt.dateOfCurrentCycleStart.getTime()) ->
+  cutSelection_InputEvents: (startTime = @stepTimeNow()) ->
     @_selectionToClipboardEvent_InputEvents CutInputEvent, startTime
 
-  copySelection_InputEvents: (startTime = WorldWdgt.dateOfCurrentCycleStart.getTime()) ->
+  copySelection_InputEvents: (startTime = @stepTimeNow()) ->
     @_selectionToClipboardEvent_InputEvents CopyInputEvent, startTime
 
   # Shared body of cut/copySelection_InputEvents: read the current selection synchronously (it still exists
@@ -1662,12 +1670,12 @@ class MacroToolkit
   # CopyInputEvent, passed as a value; both still load and are ordered correctly (build.js bundles every class;
   # the dependency finder orders by new/extends edges, and each carries its own `extends
   # ClipboardInputEvent` edge — so dropping the two literal `new`s here changes nothing).
-  _selectionToClipboardEvent_InputEvents: (eventClass, startTime = WorldWdgt.dateOfCurrentCycleStart.getTime()) ->
+  _selectionToClipboardEvent_InputEvents: (eventClass, startTime = @stepTimeNow()) ->
     text = world.caret?.target?.selection()
     @queueInputEvent new eventClass text, true, startTime
     text
 
-  pasteText_InputEvents: (text, startTime = WorldWdgt.dateOfCurrentCycleStart.getTime()) ->
+  pasteText_InputEvents: (text, startTime = @stepTimeNow()) ->
     @queueInputEvent new PasteInputEvent text, true, startTime
 
   # WHERE A SYNTHESISED PRESS GRABS A HANDLE, and where its drag must then end. Answers the
@@ -1743,7 +1751,7 @@ class MacroToolkit
   # instead of the plain press-drag-release because they LOCATE the chrome themselves and therefore
   # know what they press; a hold there would open that surface's own context menu for the moment
   # before the drag dismissed it again. For a mouse this IS the plain press-drag-release, unchanged.
-  _dragChromeFromTo_InputEvents: (pressPoint, dropPoint, milliseconds = 1000, startTime = WorldWdgt.dateOfCurrentCycleStart.getTime(), numberOfEventsPerMillisecond = 1) ->
+  _dragChromeFromTo_InputEvents: (pressPoint, dropPoint, milliseconds = 1000, startTime = @stepTimeNow(), numberOfEventsPerMillisecond = 1) ->
     # public-call-sanctioned: both are L1 event-synthesis primitives (they push queued strokes, not
     # any settling/orchestration) — this helper only CHOOSES between the two by pointer kind, and is
     # the same call each chrome verb below made inline before the choice was factored here.
@@ -1757,7 +1765,7 @@ class MacroToolkit
   # press-drag-release. handleType picks the handle: "resizeBothDimensionsHandle" (bottom-right
   # corner — resizes both dimensions), "moveHandle", "resizeHorizontalHandle", "resizeVerticalHandle".
   # Verifies that the press lands on that handle.
-  dragResizeMoveHandleTo_InputEvents: (handleType, destination, milliseconds = 1000, startTime = WorldWdgt.dateOfCurrentCycleStart.getTime()) ->
+  dragResizeMoveHandleTo_InputEvents: (handleType, destination, milliseconds = 1000, startTime = @stepTimeNow()) ->
     handle = world.topWdgtSuchThat (item) -> (item instanceof HandleWdgt) and (item.type == handleType)
     @_aimingAt handle, "dragResizeMoveHandleTo", =>
       [pressPoint, dropPoint] = @_handlePressAndDropPoints handle, destination
@@ -1770,13 +1778,13 @@ class MacroToolkit
   # DocumentViewport with editing enabled re-parents the dropped widget as a flowing paragraph.
   # Verifies that the press — the one that picks the widget up — lands on it or on something inside
   # it; where the drop lands is the destination's business, and is not checked.
-  dragWidgetTo_InputEvents: (widgetOrIdentifier, destination, milliseconds = 1000, startTime = WorldWdgt.dateOfCurrentCycleStart.getTime()) ->
+  dragWidgetTo_InputEvents: (widgetOrIdentifier, destination, milliseconds = 1000, startTime = @stepTimeNow()) ->
     source = @_widgetOfTarget widgetOrIdentifier
     @_aimingAt source, "dragWidgetTo", =>
       dropPoint = if destination instanceof Point then destination else @screenPointAtFractionOf destination, [0.5, 0.5]
       @syntheticEventsMouseMovePressDragRelease_InputEvents (source.localPointToScreen source.center()), dropPoint, milliseconds, startTime
 
-  openMenuOf_InputEvents: (widget, milliseconds = 1000, startTime = WorldWdgt.dateOfCurrentCycleStart.getTime()) ->
+  openMenuOf_InputEvents: (widget, milliseconds = 1000, startTime = @stepTimeNow()) ->
     @moveToAndClick_InputEvents widget, "right button", milliseconds, startTime
 
   # Open a widget's OWN context menu even where its children cover its centre (a panel full of
@@ -1787,7 +1795,7 @@ class MacroToolkit
   # exposed point is a fault to raise, not a click to place on whatever covers it. Verifies, when the
   # press drains, that it still lands on the widget itself or on something inside it (the WORLD's own
   # menu: on the bare desktop).
-  openOwnMenuOf_InputEvents: (widget, milliseconds = 1000, startTime = WorldWdgt.dateOfCurrentCycleStart.getTime()) ->
+  openOwnMenuOf_InputEvents: (widget, milliseconds = 1000, startTime = @stepTimeNow()) ->
     @_aimingAt widget, "openOwnMenuOf", =>
       @moveToAndClick_InputEvents (@_exposedScreenPointOf widget), "right button", milliseconds, startTime
 
@@ -1848,7 +1856,7 @@ class MacroToolkit
   # sets the height itself, a minimum extent stands, and a window stops at the smallest extent its titled
   # strip's pieces and its docked bars stay usable at (FrameWdgt.smallestExtentKeepingMyControlsUsable,
   # the grip's own floor). Verifies that the press lands on the grip.
-  resizeWindowBy_InputEvents: (frame, extentDelta, milliseconds = 1000, startTime = WorldWdgt.dateOfCurrentCycleStart.getTime()) ->
+  resizeWindowBy_InputEvents: (frame, extentDelta, milliseconds = 1000, startTime = @stepTimeNow()) ->
     resizer = frame.resizer
     @_aimingAt resizer, "resizeWindowBy", =>
       [pressPoint, dropPoint] = @_handlePressAndDropPoints resizer, (resizer.localPointToScreen resizer.center().add extentDelta)
@@ -1857,7 +1865,7 @@ class MacroToolkit
   # RESIZE A FRAME BY ITS OWN GRIP to exactly `extent`: resizeWindowBy_InputEvents by the difference
   # from the extent it has now, so a resize round trip lands back on the extent it started from (from an
   # extent at or above the frame's grip floor: below it, the drag's first pixel takes the frame up to it).
-  resizeWindowTo_InputEvents: (frame, extent, milliseconds = 1000, startTime = WorldWdgt.dateOfCurrentCycleStart.getTime()) ->
+  resizeWindowTo_InputEvents: (frame, extent, milliseconds = 1000, startTime = @stepTimeNow()) ->
     @resizeWindowBy_InputEvents frame, (extent.subtract frame.extent()), milliseconds, startTime
 
   # RESIZE A WIDGET BY ITS OWN HALO GRIP so its EXTENT changes by exactly `extentDelta` (positive
@@ -1874,7 +1882,7 @@ class MacroToolkit
   # screen through any island or scrolled pane like every aim. The widget's layout keeps the last
   # word on a dimension it does not size freely (wrapping text sets its own height, a minimum
   # extent stands). Verifies that the press lands on the grip.
-  resizeWidgetBy_InputEvents: (widget, extentDelta, milliseconds = 1000, startTime = WorldWdgt.dateOfCurrentCycleStart.getTime()) ->
+  resizeWidgetBy_InputEvents: (widget, extentDelta, milliseconds = 1000, startTime = @stepTimeNow()) ->
     grips = widget.children.filter (child) -> child.type is "resizeBothDimensionsHandle"
     if grips.length is 0
       throw new Error "#{widget} shows no corner resize handle — open its \"Resize/move…\" first"
@@ -1966,7 +1974,7 @@ class MacroToolkit
   # (_dragChromeFromTo_InputEvents). Verifies that the press lands on the strip piece it aimed at.
   # A plain drag never ARMS an embed, so it nests the frame in nothing new; that is
   # dwellDragWindowByTitleToEmbed_InputEvents_Macro's gesture.
-  dragWindowByTitleBy_InputEvents: (frame, screenDelta, milliseconds = 1000, startTime = WorldWdgt.dateOfCurrentCycleStart.getTime()) ->
+  dragWindowByTitleBy_InputEvents: (frame, screenDelta, milliseconds = 1000, startTime = @stepTimeNow()) ->
     grab = @titleGrabPoint frame
     @_aimingAt grab.piece, "dragWindowByTitleBy", =>
       @_dragChromeFromTo_InputEvents grab.point, (grab.point.add screenDelta), milliseconds, startTime
@@ -1975,7 +1983,7 @@ class MacroToolkit
   # screenTopLeftOf answers): dragWindowByTitleBy_InputEvents by the vector from where that corner is
   # now. Stated by the frame's corner, never by a release point, so the result does not depend on
   # where on the strip the press lands.
-  dragWindowByTitleTo_InputEvents: (frame, screenTopLeft, milliseconds = 1000, startTime = WorldWdgt.dateOfCurrentCycleStart.getTime()) ->
+  dragWindowByTitleTo_InputEvents: (frame, screenTopLeft, milliseconds = 1000, startTime = @stepTimeNow()) ->
     @dragWindowByTitleBy_InputEvents frame, (screenTopLeft.subtract @screenTopLeftOf frame), milliseconds, startTime
 
   # WHERE A PRESS MEETS A FRAME'S CONTENT, on the screen — where a verb carries a payload when it means
@@ -2696,7 +2704,7 @@ class MacroToolkit
 
   # CLICK THE ROW OF `list` THAT STANDS FOR `listItemString` — found by identity (_listRowOf), so a
   # row whose rendered name is ellipsized is still the row it names.
-  clickOnListItem_InputEvents: (list, listItemString, milliseconds = 1000, startTime = WorldWdgt.dateOfCurrentCycleStart.getTime()) ->
+  clickOnListItem_InputEvents: (list, listItemString, milliseconds = 1000, startTime = @stepTimeNow()) ->
     v = @_listRowVisibility list, listItemString
     unless v?
       throw new Error "#{list} has no row for '#{listItemString}'"
@@ -2865,7 +2873,7 @@ class MacroToolkit
 
   # Click into the top member editor's code text just before or after the Nth occurrence of
   # `codeString`; verifies that the press lands on that text.
-  clickOnCodeBoxFromTopInspectorAtCodeString_InputEvents: (codeString, occurrenceNumber = 1, after = true,  milliseconds = 1000, startTime = WorldWdgt.dateOfCurrentCycleStart.getTime()) ->
+  clickOnCodeBoxFromTopInspectorAtCodeString_InputEvents: (codeString, occurrenceNumber = 1, after = true,  milliseconds = 1000, startTime = @stepTimeNow()) ->
     textWidget = (@_topMemberEditorFor "clickOnCodeBoxFromTopInspectorAtCodeString").textWidget
 
     slotCoords = textWidget.text.getNthPositionInStringBeforeOrAfter codeString, occurrenceNumber, after
@@ -2881,7 +2889,7 @@ class MacroToolkit
   # it. A member whose holder no Save edits (MemberRef.canEdit: a number, a Point, a plain object, a
   # built-in class's prototype) gets an editor with no Save and no footer band, and a press asked of
   # one throws NO SAVE BUTTON, naming the editor and its member.
-  clickOnSaveButtonFromTopInspector_InputEvents: (milliseconds = 1000, startTime = WorldWdgt.dateOfCurrentCycleStart.getTime()) ->
+  clickOnSaveButtonFromTopInspector_InputEvents: (milliseconds = 1000, startTime = @stepTimeNow()) ->
     editor = @_topMemberEditorFor "clickOnSaveButtonFromTopInspector"
     unless editor.saveButton?
       throw new Error "NO SAVE BUTTON: clickOnSaveButtonFromTopInspector presses the Save of #{editor}, and its member '#{editor.memberRef.name}' is edited by no Save (MemberRef.canEdit)"

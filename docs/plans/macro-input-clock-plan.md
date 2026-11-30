@@ -2,11 +2,16 @@
 
 **PLAN ONLY. Written to be executed COLD by an LLM/engineer with ZERO prior context.**
 
-**STATUS: AUTHORED 2026-11-28, NOTHING BUILT. The owner, 2026-11-28: run it AFTER the inspector-browser loop finishes (its
-whole-suite runs would clash with the loop's), and both of its asks are GRANTED in advance — WorldWdgt's method ceiling
-136 → 137 (U2) and the new `WALL_CLOCK_STAMP` rule in `check-macro-source-discipline.js` (U3).**
+**STATUS: AUTHORED 2026-11-28; EXECUTION STARTED 2026-11-30 (U0 done: the control fails as §2.3 predicts). The owner,
+2026-11-28: run it AFTER the inspector-browser loop finishes (its whole-suite runs would clash with the loop's), and both
+of its asks are GRANTED in advance — WorldWdgt's method ceiling raised by ONE for `inputClockNow` (U2; the ceiling stands
+at 135 since the inspector loop's U9 lowered it on 2026-11-29, so 135 → 136) and the new `WALL_CLOCK_STAMP` rule in
+`check-macro-source-discipline.js` (U3).**
 - Every fact in §1 was read off the tree at Fizzygum `58d48282` / Fizzygum-tests `d97074a2c` (497 SystemTests, 483 of them
-  playable under a finger, on 2026-11-28).
+  playable under a finger, on 2026-11-28), and RE-VERIFIED on 2026-11-30 at Fizzygum `d4f7d44f` / Fizzygum-tests
+  `c714ed6a2` (508 SystemTests), after the inspector-browser loop's 8 + 7 commits: §1.5's counts hold, the toolkit's line
+  numbers hold, WorldWdgt's and ActivePointerWdgt's moved (refreshed below), and `_holdDecisionTime`'s off-test branch
+  changed (§1.4).
 - Every number in §2 and §4 was MEASURED on that tree on 2026-11-27/28: by a reproduction (§2.3), a whole-suite census
   (§2.4), and a prototype of this design injected into the real page with no source change (§4.3).
 - The investigation's scripts and reports live under
@@ -95,12 +100,14 @@ ELIMINATE a class of nondeterminism, not make it rarer: **an under-window hold b
    - **Each unit is two commits, Fizzygum first, then Fizzygum-tests**, so either repo's history builds.
 4. Grants. Each of these needs the owner's word: ask with the summary and the proposed message, never act alone.
    - **every commit and push;**
-   - **WorldWdgt's method ceiling 136 → 137** (`buildSystem/check-complexity-ratchets.js`, U2), with a dated reason —
-     GRANTED by the owner in advance, 2026-11-28 (the dated reason still written beside the number);
+   - **WorldWdgt's method ceiling 135 → 136** (`buildSystem/check-complexity-ratchets.js`, U2), with a dated reason —
+     GRANTED by the owner in advance, 2026-11-28, as a raise by ONE for `inputClockNow` (the dated reason still written
+     beside the number);
    - **a NEW rule in an EXISTING gate** (`check-macro-source-discipline.js`, U3) — GRANTED by the owner in advance,
      2026-11-28 (for this rule as §4.5 specifies it; a different rule is asked anew);
-   - **any doc ceiling.** Both CLAUDE.md files are AT their byte ceilings (Fizzygum 35 555, Fizzygum-tests 66 307 on
-     2026-11-28, `buildSystem/check-doc-narration-baseline.json`).
+   - **anything else: another ceiling (ActivePointerWdgt stands AT 80), a doc ceiling, a different rule, a new public
+     query for U5's witness.** Both CLAUDE.md files are AT their byte ceilings (Fizzygum 35 555, Fizzygum-tests 66 216 on
+     2026-11-30, `buildSystem/check-doc-narration-baseline.json`).
 5. Long ops:
    - Run them with the Bash tool's `run_in_background: true`, logging to `/tmp/…`, and wait for the notification. No
      foreground pollers; the guard hook blocks them.
@@ -110,15 +117,17 @@ ELIMINATE a class of nondeterminism, not make it rarer: **an under-window hold b
 6. Model note: U1's edits are mechanical but wide. Make them with the Edit tool, one signature at a time — never a regex
    over a `.coffee` file (a blanket script edit de-indents CoffeeScript). Re-grep the counts after each batch.
 
-## §1 The mechanism as it stands (2026-11-28; names authoritative, lines drift)
+## §1 The mechanism as it stands (2026-11-28, re-verified 2026-11-30; names authoritative, lines drift)
 
 ### 1.1 One wall-clock reading feeds every synthetic event
-- `WorldWdgt._updateTimeReferences` (WorldWdgt.coffee:2336):
+- `WorldWdgt._updateTimeReferences` (WorldWdgt.coffee:2424):
   - `WorldWdgt.dateOfCurrentCycleStart = new Date` — the world's one clock read, sanctioned by the `clock-read` stink
     (baseline 5, AT its ceiling);
   - `@macroToolkit.msSinceLastExecutedMacroStep += current − previous` — real deltas.
-- `_closeCycleBookkeepingNoSettle` (:2471) makes the current value the next cycle's `dateOfPreviousCycleStart`.
-- `doOneCycle` (:2349) runs `_updateTimeReferences`, then the macro PUMP (`@macroToolkit?.progressOnMacroSteps()`), then
+- `_closeCycleBookkeepingNoSettle` (:2559) makes the current value the next cycle's `dateOfPreviousCycleStart`, and sets
+  `dateOfCurrentCycleStart` to `undefined`: between two cycles there is no wall "now" at all, so a seam that falls back to
+  the wall answers `undefined` there (`WorldWdgt.dateOfCurrentCycleStart?.getTime()`), as today's readers do.
+- `doOneCycle` (:2437) runs `_updateTimeReferences`, then the macro PUMP (`@macroToolkit?.progressOnMacroSteps()`), then
   `_playQueuedEvents`, and later `@automator.player.advanceTestPlaying()`. So a step queues its events before its own
   cycle's drain, and a test ENDS in the cycle its macro reports done (§1.2).
 - **The toolkit stamps from `WorldWdgt.dateOfCurrentCycleStart.getTime()` at 58 code sites (MacroToolkit.coffee,
@@ -165,23 +174,24 @@ ELIMINATE a class of nondeterminism, not make it rarer: **an under-window hold b
     `removeEventListeners()` (:656) detached while the test played.
 - **Measured exposure of events left queued at a macro's end:** 0 of 497 main macros queue input after their last wait
   (static scan, 2026-11-28).
-- **`takeScreenshot_InputEvents_Macro`** (:3363) is a drain, a ready wait, a capture at the end of a cycle, and a hash wait:
+- **`takeScreenshot_InputEvents_Macro`** (:3512) is a drain, a ready wait, a capture at the end of a cycle, and a hash wait:
   three observation waits.
 - **Macros start only from `AutomatorPlayer._startTheTestsMacro`** (`mainMacro.start()`, :440): `Macro.start` sets
   `aMacroIsRunning` in that cycle's harness step, and the pump's FIRST tick runs in the NEXT cycle.
 
-### 1.3 The drain (WorldWdgt.coffee `_playQueuedEvents`, :2256)
-- An event is due when `event.time ≤ WorldWdgt.dateOfCurrentCycleStart.getTime()` (:2268). That is THE one built-in
-  comparison of an event time with a wall time.
-- A due event sets `WorldWdgt.timeOfEventBeingProcessed = event.time` (:2276) and is processed.
+### 1.3 The drain (WorldWdgt.coffee `_playQueuedEvents`, :2329)
+- An event is due when `event.time ≤ WorldWdgt.dateOfCurrentCycleStart.getTime()` (:2332, compared at :2341). That is
+  THE one built-in comparison of an event time with a wall time.
+- A due event sets `WorldWdgt.timeOfEventBeingProcessed = event.time` (:2356) and is processed.
 - The first event not yet due ends the pass (`removeEventsUpTo`), and every event behind it waits too: the queue is FIFO.
-- A DUE event can end the pass the same way: one whose `waitsBeforeProcessing()` answers yes (a release, or a press while
-  the hand carries something, that would stamp the carried text on a drawing before its glyph atlas is in:
-  `ActivePointerWdgt.landingWouldBakeColdText`, DETERMINISM.md §3q) stays queued with every event behind it, and is
-  asked again next cycle. So a held release keeps the queue NON-EMPTY: a drain (`waitNoInputsOngoing`) waits behind it,
+- A DUE event can end the pass the same way (:2348): one whose `waitsBeforeProcessing()` answers yes stays queued with
+  every event behind it, and is asked again next cycle. `InputEvent.waitsBeforeProcessing` answers no; its two overrides,
+  `PointerupInputEvent` and `PointerdownInputEvent` (a release, or a press while the hand carries something), ask
+  `world.hand.landingWouldBakeColdText @`: would the drop stamp the carried text on a drawing before its glyph atlas is
+  in (DETERMINISM.md §3q). So a held release keeps the queue NON-EMPTY: a drain (`waitNoInputsOngoing`) waits behind it,
   and under §4.1 the anchor does not move while it is held.
 - The loop is CoffeeScript's `for event in @inputEventsQueue`, which reads the length ONCE.
-- `timeOfEventBeingProcessed` is cleared at the world's teardown (`WorldWdgt` :3402), not at each cycle's tail.
+- `timeOfEventBeingProcessed` is cleared at the world's teardown (`WorldWdgt` :3525), not at each cycle's tail.
   input-and-gestures.md :66–67 says otherwise (§7).
 - A real browser event gets `time = Date.now()` (InputEvent.coffee:13): the same epoch as the cycle clock.
 
@@ -191,19 +201,19 @@ ELIMINATE a class of nondeterminism, not make it rarer: **an under-window hold b
 
 | reader | where |
 |---|---|
-| drag-embed DWELL (arms at `dwellToArmMs` 450, PreferencesAndSettings.coffee:72) | ActivePointerWdgt `_updateDragEmbedStateMachine` :488; origin `_reAnchorDragEmbedLinger` :483; re-evaluated at the release inside `drop` :693 |
+| drag-embed DWELL (arms at `dwellToArmMs` 450, PreferencesAndSettings.coffee:72) | ActivePointerWdgt `_updateDragEmbedStateMachine` :536; origin `_reAnchorDragEmbedLinger` :524; re-evaluated at the release inside `drop` :782, and asked of a QUEUED release by `landingWouldBakeColdText` through `_releaseTargetFor` / `_dwellHasArmedBy` (c0831cd4) |
 | charging-ring fill | DragChargingRingWdgt `_elapsedForCharge`: event time under `aTestIsPlaying()`; off a test, `WorldWdgt.dateOfCurrentCycleStart − @lingerOriginWallTime` (a Date minus a Date) |
-| finger PRESS-AND-HOLD (`pressAndHoldMs` 500, :81) | `_beginPressAndHoldRecognition` :985, `_holdDecisionTime` :1018, `_advancePressAndHoldRecognition` :1031 (the release is an evaluation point too) |
-| double/triple click (`doubleClickWindowMs` 300, ActivePointerWdgt.coffee:105) | `processPointerUp` :1455 (`isStale`) |
-| the acted-gesture rule | `noteClickActsForItsGesture` :1205, `_pointerContinuesAnActedGesture` :1222 |
-| FrameBarWdgt piece press | FrameBarWdgt.coffee:174, :838. An EQUALITY of stamps ("one click is drained under one stamp"), so two events of different steps must never share a stamp |
+| finger PRESS-AND-HOLD (`pressAndHoldMs` 500, :81) | `_beginPressAndHoldRecognition` :1031, `_holdDecisionTime` :1068, `_advancePressAndHoldRecognition` :1085 (the release is an evaluation point too) |
+| double/triple click (`doubleClickWindowMs` 300, ActivePointerWdgt.coffee:105) | `processPointerUp` :1509 (`isStale` :1600, :1646) |
+| the acted-gesture rule | `noteClickActsForItsGesture` :1259, `_pointerContinuesAnActedGesture` :1276 |
+| FrameBarWdgt piece press | FrameBarWdgt.coffee:178, :863. An EQUALITY of stamps ("one click is drained under one stamp"), so two events of different steps must never share a stamp |
 | FridgeMagnets3DCanvasWdgt `timeNowSeconds` | the ABSOLUTE event time / 1000 under a test, `Date.now()` otherwise |
 
 **WALL / cycle clock:**
 
 | reader | where | while a test plays |
 |---|---|---|
-| stepping fps | `_runChildrensStepFunction` :2485; `Widget.lastTime = Date.now()` | runs |
+| stepping fps | `_runChildrensStepFunction` :2573; `Widget.lastTime = Date.now()` | runs |
 | the edit-mode knob slide | EditIconButtonWdgt.coffee:70, :81 | runs; drains and screenshots wait for it |
 | the EDGE AUTO-SCROLL | ViewportWdgt `_startAutoScrolling`, `Date.now()`, 500 ms | runs; §3m's saturation contract |
 | tooltips | ToolTipWdgt.coffee:67 `setTimeout` | shown at once |
@@ -215,7 +225,9 @@ ELIMINATE a class of nondeterminism, not make it rarer: **an under-window hold b
 
 **MIXED (an event time against a wall time):**
 - the drain itself (by design; the seam this plan redefines);
-- `_holdDecisionTime`'s off-test branch `Math.max eventTime, cycleTime`;
+- `_holdDecisionTime`'s off-test branch `Math.max eventTime, cycleTime`, where `cycleTime` is first lowered to the time of
+  the queue's head (`Math.min cycleTime, queued.time`, c0831cd4: the clock never overrules input already received and
+  still queued, a release held behind a drop among it);
 - the ring's off-test branch, with `dragEmbedLingerOriginWallTime` (:486, a Date), which only that branch reads.
 
 The off-test branches run whenever `aTestIsPlaying()` is false. That includes the cycles after `stopTestPlaying`, so any
@@ -348,11 +360,20 @@ one more `clock-read`, a stink at its ceiling of 5.
   - ⚠ A HELD event breaks that guarantee: the drain stopped at a release whose `waitsBeforeProcessing()` said wait
     (§1.3), and that release is DUE (its time ≤ D), so D runs on past it while it waits, and a step queued after a bare
     `yield` or a `yield N` could be stamped ≤ D and drain in one burst once the release goes through. So D must not run
-    while an event is held: the drain reports the hold to the clock, the clock FREEZES D at the held event's time
-    (keeping A, and moving W with the wall for every cycle it holds), and when the release goes through D resumes from
-    there, so every event behind it drains over its own span of real time, never as one burst. U2 builds this with the
-    anchor rule and its self-test plants a hold (today a drop of cold text on a drawing:
-    `SystemTest_macroColdTextDroppedOnADrawingStampsItsLetters`, which stamps its own gesture all due at once by design).
+    while an event is held: the drain reports the hold to the clock, the clock FREEZES D where it stood in the cycle the
+    hold was found (keeping A, and moving W with the wall for every cycle it holds), and when the release goes through D
+    resumes from there, so every event behind it drains over its own span of real time, never as one burst.
+    - The report: the drain's held branch calls `@macroToolkit?.noteInputHeld()` (a guarded member call, no new WorldWdgt
+      method), which records that cycle's wall now; the pump's next tick, before anything else, moves W on by the wall
+      time since (`_freezeDueClockOverAHeldCycle`), so that cycle's D equals the held cycle's. A hold that lasts reports
+      every cycle; the first cycle with no report lets D run again.
+    - Corrected 2026-11-30: NOT frozen at the held event's own time. That time can lie far behind D: the cold-text test
+      below stamps its whole drag `− 60000` back, so its held release sits ~1.5 s of compressed time behind D, and a step
+      queued during the hold would then wait that long in real time before its first event came due.
+    - U2 builds this with the anchor rule. The suite holds a release once today, in a drop of cold text on a drawing:
+      `SystemTest_macroColdTextDroppedOnADrawingStampsItsLetters`, which stamps its own gesture all due at once by design
+      and queues nothing while the release is held, so it proves the hold path runs green, not that D stands still. U2's
+      census therefore logs the hold reports (`UFHELD`, §6) beside the boundaries.
   - Re-anchoring with events still queued would jump D past them and deliver them all in one cycle: the defect §8 rejects
     under "stamping in the past". The prototype did exactly that (§4.3). Its exposure in phase B is unknown, and is
     likely nil: the 5 sites that queue input and then wait without draining are `macroListWdgtAutoScrollsNearDraggedEdge`
@@ -368,9 +389,11 @@ one more `clock-read`, a stink at its ceiling of 5.
   into every absolute event time. That would break "Done means" 1 and the fixed epoch's deterministic absolute times.
   The prototype anchored at the first tick (§4.3).
 - **It ENDS WITH THE TEST.** The macro reports done only once its queue has drained and its held swipes are delivered,
-  which generalises today's `_deliverHeldSwipesThenEnd`. The clock ends in that same tick, so `stopTestPlaying` (same
-  cycle) finds nothing queued.
-  - Exposure today: 0 of 497 main macros queue input after their last wait (§1.2), so this changes no test.
+  which generalises today's `_deliverHeldSwipesThenEnd` (renamed `_endMacroOnceDrained`, since it no longer only
+  delivers swipes: today it ends the macro once the last swipe is QUEUED, not drained). The clock ends in that same tick,
+  so `stopTestPlaying` (same cycle) finds nothing queued.
+  - Exposure today: 0 of 497 main macros queue input after their last wait (§1.2), so this changes no test. U2 measures
+    it on the tree as it is (`UFEND`, §6): the queue's length at the tick the generator reports done, the old end.
   - This matters because the off-test branches of §1.4 judge any event drained after `stopTestPlaying`. Under the fixed
     epoch such an event's time (~1e6) would meet a wall "now" (~1.8e12): a finger press would read as a 1.8e12-ms hold
     and fire.
@@ -387,8 +410,12 @@ one more `clock-read`, a stink at its ceiling of 5.
   (`t = @stepTimeNow() + 50`).
 - `inputClockNow()` — PUBLIC, a PURE QUERY. D while the clock is live; the wall now otherwise. Neither query may mutate a
   field: the clock starts, snaps and ends only in the commands below.
-- `_startInputClock`, `_snapInputClockAfter lastYield`, `_endInputClock` — private commands, called from the pump's header
-  code (Macro.coffee `_addHeaderCode`) and from the generalised end-of-macro tick.
+- `noteInputHeld()` — PUBLIC command, the drain's report that it held a due event this cycle (§4.1): it records the
+  cycle's wall now, nothing more, and is a no-op while the clock is not live.
+- `_startInputClock`, `_freezeDueClockOverAHeldCycle`, `_snapInputClockAfter lastYield`, `_endInputClock` — private
+  commands, called from the pump's header code (Macro.coffee `_addHeaderCode`) and from the generalised end-of-macro
+  tick, `_endMacroOnceDrained`. The freeze runs at the top of EVERY tick after the first (whether or not the step's wait
+  is met), the end tick's included, so a hold is honoured until the clock ends.
 - **The chokepoint becomes a private twin.** `_queueInputEvent` does today's work, records `lastQueued`, and refuses a
   wall stamp (§4.5). The public `queueInputEvent` (macro sources and public verbs call it) delegates to it, and the six
   private callers of §1.1 call the twin.
@@ -404,8 +431,10 @@ one more `clock-read`, a stink at its ceiling of 5.
 - In a production profile (no harness part) the seam answers today's value, so production behaviour is unchanged by
   construction.
 - `check-part-edges.js` does not judge this call; the runtime `?.` guard is what protects a profile without the part.
-- **This is one more WorldWdgt method, and WorldWdgt is AT its method ceiling (136, `check-complexity-ratchets.js`).**
-  U2 needs the owner's dated raise to 137.
+- **This is one more WorldWdgt method, and WorldWdgt is AT its method ceiling (135, `check-complexity-ratchets.js`).**
+  U2 needs the owner's dated raise to 136 (granted in advance, §0.5).
+- The drain's hold report, `@macroToolkit?.noteInputHeld()`, is a guarded member call like the pump's
+  (`@macroToolkit?.progressOnMacroSteps()`), not a WorldWdgt method.
 
 **The mixers, routed through the seam (MANDATORY, U2).**
 - `_holdDecisionTime`'s cycle branch reads `world.inputClockNow()`.
@@ -608,9 +637,12 @@ The armed dwells of 600 ms and more are the crossing `yield 600` holds.
   `_holdDecisionTime` and `_reAnchorDragEmbedLinger`; DragChargingRingWdgt `_elapsedForCharge`'s off-test branch.
 - **Engine:** Macro.coffee `_addHeaderCode`'s pump string.
   - At the first tick: `@_startInputClock()` before the place.
+  - At the top of every later tick: `@_freezeDueClockOverAHeldCycle()`.
   - Before `@macroGenerator.next()`: `@_snapInputClockAfter @returnFromLastMacroStep`.
-  - At done: the generalised end (deliver held swipes, wait for the queue to drain, `@_endInputClock()`, then
-    `aMacroIsRunning = false`).
+  - At done: the generalised end, `_endMacroOnceDrained` (today's `_deliverHeldSwipesThenEnd`, renamed: freeze, deliver
+    held swipes, wait for the queue to drain, `@_endInputClock()`, then `aMacroIsRunning = false`), called in the done
+    tick itself and installed as the pump until it ends.
+- **WorldWdgt's drain** also reports a hold: `@macroToolkit?.noteInputHeld()` in its held branch (§4.1).
 
 ## §6 Units, in execution order
 
@@ -627,6 +659,17 @@ The predicted failing set of every unit is EMPTY, from phase B.
   from Appendix A under a fresh `.scratch/` directory.
 - Run the CONTROL: Appendix A.5's grid WITHOUT any clock prelude, at stall 250 and virtual clock 231, both pointers. It
   must FAIL exactly as §2.3 says, which proves the levers and the revert are live on today's build.
+- **DONE 2026-11-30** on Fizzygum `d4f7d44f` / Fizzygum-tests `c714ed6a2` (script and logs:
+  `Fizzygum-tests/.scratch/input-clock/u0/`), virtual clock 220 added as the mixed row. The revert applied in every run.
+
+  | lever | mouse: hold at the drop | finger |
+  |---|---|---|
+  | stall 250 | 504.30 FAIL | 559.00 FAIL |
+  | virtual clock 231 | 450.30 FAIL | 485.00 FAIL |
+  | virtual clock 220 | 428.30 pass | 452.00 FAIL |
+
+  Every virtual-clock hold is §2.3's to the hundredth. The stall holds sit 2 ms over §4.3's controls (502.30, 557.00):
+  the stall's cycle length includes the cycle's own work.
 
 **U1 — The stamping time as a PURE REFACTOR.**
 - Add `MacroToolkit.stepTimeNow()` returning `WorldWdgt.dateOfCurrentCycleStart.getTime()`: today's value, so ZERO
@@ -650,7 +693,8 @@ The predicted failing set of every unit is EMPTY, from phase B.
   - the private twin `_queueInputEvent` tracking `lastQueued`, and the six private callers moved to it;
   - the core seam `WorldWdgt.inputClockNow()` and `_playQueuedEvents`;
   - **the mixers routed through the seam (MANDATORY, §4.2)**;
-  - WorldWdgt's ceiling 136 → 137 with its dated reason.
+  - the hold report and the freeze (§4.1);
+  - WorldWdgt's ceiling 135 → 136 with its dated reason.
 - Gates:
   - `fg build`;
   - `fg presuite`;
@@ -665,8 +709,11 @@ The predicted failing set of every unit is EMPTY, from phase B.
     boundary that finds the queue NON-EMPTY: wrap `MacroToolkit.prototype._snapInputClockAfter` and print
     `LAYOUTAUDIT UFSNAP {"test", "lastYield", "pending"}` when `world.inputEventsQueue.length > 0`. Run it with the
     suite, both pointers. Predicted: 0 at idle. Any count is a site where the anchor rule matters; confirm each passes.
-    Also confirm no test leaves input queued at its end: count a `LAYOUTAUDIT UFEND {"test", "pending"}` line from
-    `_endInputClock`. Predicted: 0.
+    Also confirm no test reaches its end with input queued: print `LAYOUTAUDIT UFEND {"test", "pending"}` at the FIRST
+    call of `_endMacroOnceDrained` in a test (the done tick, before it waits), only when `pending > 0` — `_endInputClock`
+    runs only once the queue is empty, so a count there would read 0 by construction. Predicted: 0. And count the hold
+    reports, `LAYOUTAUDIT UFHELD {"test", "frozenCycles"}` per hold (wrap `noteInputHeld`). Predicted: the cold-text test
+    alone (§4.1).
 
 **U3 — Enforcement** (needs the owner's grant for the gate rule).
 - The chokepoint refusal with its `WALL_CLOCK_STAMP` gate token (§4.5.1).
@@ -738,7 +785,7 @@ The predicted failing set of every unit is EMPTY, from phase B.
 - **`Fizzygum/docs/architecture/lint-and-static-checks.md`:** the "macro source discipline" row (three rules → four, rule
   D `WALL_CLOCK_STAMP`, with its blind spot: macro sources only, while the chokepoint refusal covers class code), and the
   §3b class-table row.
-- **`Fizzygum-tests/CLAUDE.md`:** "three of them" → four, inside its byte ceiling (66 307, AT the ceiling: shrink
+- **`Fizzygum-tests/CLAUDE.md`:** "three of them" → four, inside its byte ceiling (66 216, AT the ceiling: shrink
   something or ask).
 - **In-code comments**, present tense, never "no longer":
   - `queueInputEvent`'s doc-comment (the base);
@@ -847,7 +894,7 @@ measure}.js`). A prelude (`--prelude=`) that polls until `WorldWdgt` and `Active
   - a finger hold, read at `_holdDecisionTime`, which the recognizer reaches only past every suppression, and printed at
     `_forgetPressAndHoldRecognition` when it decided anything: the largest gap, laterStep, cycles spanned, fired;
   - the auto-scroll: `_startAutoScrolling` to `_stopScrollStep` age, and whether `_autoScroll` ran.
-- U2 adds the `UFSNAP` and `UFEND` lines (§6).
+- U2 adds the `UFSNAP`, `UFEND` and `UFHELD` lines (§6).
 
 **A.3 The prototype** (`up/proto/input-clock-prelude.js`): §4.3's description, `window.UP_INPUT_CLOCK = {eps, epoch:
 'wall'|'fixed', pacing: 'wall'|'fixed', q}` in front of it. It is superseded by the real change at U2.
@@ -883,7 +930,7 @@ node $S/up/holds-compare.js <dir A> <dir B>
 > §0.5 lists. Run `/Users/davidedellacasa/code/Fizzygum-all/fg status`, then §0.5 step 2's two `git log` checks; if either
 > lists commits, re-run §1.5's counts and correct the plan before acting.
 >
-> I granted in advance (2026-11-28) WorldWdgt's method-ceiling raise 136 → 137 (`buildSystem/check-complexity-ratchets.js`,
+> I granted in advance (2026-11-28) WorldWdgt's method-ceiling raise 135 → 136 (`buildSystem/check-complexity-ratchets.js`,
 > with a dated reason, in U2) and the new `WALL_CLOCK_STAMP` rule in the existing gate `check-macro-source-discipline.js`
 > (U3, as §4.5 specifies it); anything beyond those, ask me.
 >
