@@ -27,6 +27,12 @@ COLD by an LLM/engineer with ZERO prior context. The owner, 2026-11-28: run it A
 nothing else raised:
 - WorldWdgt's method ceiling raised by ONE for `inputClockNow` (U2), 135 → 136;
 - the new `WALL_CLOCK_STAMP` rule in `check-macro-source-discipline.js` (U3).
+
+After the close, on 2026-11-30, the owner ruled the rule's `msSinceLastExecutedMacroStep` form dropped. Rule C, the
+mid-name "Macro", refuses that name already: U3's DONE block found both rules firing on it. So the gate no longer
+matches §4.5's list on that one form.
+
+How the plan was written:
 - Every fact in §1 was read off the tree at Fizzygum `58d48282` / Fizzygum-tests `d97074a2c` (497 SystemTests, 483 of them
   playable under a finger, on 2026-11-28), and RE-VERIFIED on 2026-11-30 at Fizzygum `d4f7d44f` / Fizzygum-tests
   `c714ed6a2` (508 SystemTests), after the inspector-browser loop's 8 + 7 commits: §1.5's counts hold, the toolkit's line
