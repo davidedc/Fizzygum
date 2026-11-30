@@ -48,7 +48,9 @@ class DragChargingRingWdgt extends Widget
       @_changed()
 
   # Elapsed ms from the linger origin. Event-time (deterministic) under the harness, wall-time in
-  # production — the analog-clock precedent (AnalogClockAppearance._calculateHandsAngles).
+  # production — the analog-clock precedent (AnalogClockAppearance._calculateHandsAngles). The wall
+  # side reads the clock the input queue drains by (world.inputClockNow), the one its origin was taken
+  # from (ActivePointerWdgt._reAnchorDragEmbedLinger), so the two terms are always of one clock.
   _elapsedForCharge: ->
     if aTestIsPlaying()
       if WorldWdgt.timeOfEventBeingProcessed? and @lingerOriginEventTime?
@@ -56,5 +58,5 @@ class DragChargingRingWdgt extends Widget
       else
         0
     else
-      if @lingerOriginWallTime? then (WorldWdgt.dateOfCurrentCycleStart - @lingerOriginWallTime) else 0
+      if @lingerOriginWallTime? then (world.inputClockNow() - @lingerOriginWallTime) else 0
 

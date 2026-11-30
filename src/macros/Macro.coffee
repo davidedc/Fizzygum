@@ -72,13 +72,17 @@ class Macro
   _addHeaderCode: (linkedMacro) ->
     return """
       @progressOnMacroSteps = ->
-        # we do this only once to initialise things
+        # we do this only once to initialise things: the macro's input clock starts here, at the first
+        # tick, before the pointer is placed (MacroToolkit._startInputClock)
         if !@macroGenerator?
+          @_startInputClock()
           @_syntheticEventsMousePlace_InputEvents()
           @msSinceLastExecutedMacroStep = 0
           @macroGenerator = #{@_name}.call @
           return
 
+        # first at every later tick: a cycle whose drain held an event does not move the due clock
+        @_freezeDueClockOverAHeldCycle()
         return unless @noCodeLoading()
         # before any wait: a translated wheel's held swipe is queued once the queue has drained, and
         # the macro does not step on while one is held (MacroToolkit._deliverHeldSwipe)
@@ -107,19 +111,19 @@ class Macro
           # NOT a gesture span and is never scaled; see src/macros/CLAUDE.md.
           return unless @msSinceLastExecutedMacroStep > @returnFromLastMacroStep
 
+        # a step boundary: the step about to run is stamped from the macro's schedule, never from the
+        # cycle this wait ended in (MacroToolkit._snapInputClockAfter)
+        @_snapInputClockAfter @returnFromLastMacroStep
         next = @macroGenerator.next()
         @msSinceLastExecutedMacroStep = 0
         if next.done
           # the finished generator goes at once: nothing steps it again, and its context holds the
           # macro's locals, the widgets it built among them
           @macroGenerator = undefined
-          # a macro whose last statement is a wheel still holds swipes: they are delivered before it
-          # ends (MacroToolkit._deliverHeldSwipesThenEnd)
-          if @heldSwipes?
-            @progressOnMacroSteps = @_deliverHeldSwipesThenEnd
-          else
-            @progressOnMacroSteps = noOperation
-            @aMacroIsRunning = false
+          # the macro ends once its queue has drained and any held swipes are delivered, its input
+          # clock with it (MacroToolkit._endMacroOnceDrained) — in this very tick when nothing is queued
+          @progressOnMacroSteps = @_endMacroOnceDrained
+          @_endMacroOnceDrained()
         else
           @returnFromLastMacroStep = next.value
     """ + "\n\n\n" + linkedMacro

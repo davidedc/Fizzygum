@@ -25,7 +25,7 @@ class ActivePointerWdgt extends Widget
   dragEmbedDockBand: undefined               # {host, side} when the candidate is a host's EDGE BAND, not its body
   dragEmbedLingerOriginPoint: undefined      # pointer position where the current linger began
   dragEmbedLingerOriginEventTime: undefined  # EVENT.time (never wall-clock) at that origin — the arm clock
-  dragEmbedLingerOriginWallTime: undefined   # wall time at that origin (ring animation only, never the decision)
+  dragEmbedLingerOriginWallTime: undefined   # world.inputClockNow() at that origin, in ms: the wall time with no macro playing (ring animation off a test only, never the decision)
   dragEmbedArmed: false                # window payload: has the dwell elapsed?
   _dragEmbedOutlinedWdgt: undefined          # which widget we currently declare into the highlight style channel
   # --- press-and-hold recognizer (the touch grammar, ruling I2) ----------------------------------
@@ -524,7 +524,7 @@ class ActivePointerWdgt extends Widget
   _reAnchorDragEmbedLinger: (eventTime) ->
     @dragEmbedLingerOriginPoint = @position()
     @dragEmbedLingerOriginEventTime = eventTime
-    @dragEmbedLingerOriginWallTime = WorldWdgt.dateOfCurrentCycleStart
+    @dragEmbedLingerOriginWallTime = world.inputClockNow()
 
   # Has the dwell lingered long enough to ARM by `eventTime` (elapsed EVENT time since the linger's origin)?
   # The state machine's one arm test, and the one a queued release is judged by before it is processed
@@ -1061,15 +1061,16 @@ class ActivePointerWdgt extends Widget
   # late is still a tap. Under the harness it is the whole decision everywhere: while a test plays the
   # between-events consultation below is suppressed — the viewport momentum glide's own idiom — so a
   # replayed stroke is purely event-determined and its screenshots reproduce. Off the harness the per-cycle
-  # re-entry (`atDrainedEvent` false) also consults the cycle clock, so a real finger holding PERFECTLY
-  # still, emitting no events at all, still gets its menu on time -- but never past input already received
-  # and still queued: that is news from the finger (its release, waiting behind a held drop), which the
-  # clock may not overrule.
+  # re-entry (`atDrainedEvent` false) also consults the clock the queue drains by (world.inputClockNow:
+  # the cycle clock, or a playing macro's own, the one "now" an event time may be compared with), so a
+  # real finger holding PERFECTLY still, emitting no events at all, still gets its menu on time -- but
+  # never past input already received and still queued: that is news from the finger (its release,
+  # waiting behind a held drop), which the clock may not overrule.
   _holdDecisionTime: (atDrainedEvent) ->
     eventTime = WorldWdgt.timeOfEventBeingProcessed
     betweenEventsCheckSuppressed = atDrainedEvent or aTestIsPlaying()
     return eventTime if betweenEventsCheckSuppressed
-    cycleTime = WorldWdgt.dateOfCurrentCycleStart?.getTime()
+    cycleTime = world.inputClockNow()
     return eventTime unless cycleTime? and eventTime?
     queued = world.inputEventsQueue[0]
     cycleTime = Math.min cycleTime, queued.time  if queued?

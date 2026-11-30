@@ -80,6 +80,43 @@ class MacroToolkit
   # held (queueInputEvent)
   queueingHeldSwipe: false
 
+  # ─── THE MACRO INPUT CLOCK ──────────────────────────────────────────────────
+  # While a macro plays, the time its events carry comes from the macro's own SCHEDULE, never from the
+  # cycle a wait happened to end in: the gesture's own scheduled span, plus exactly N for a `yield N`,
+  # plus @stepGapMs for "looked at the world, then acted" (a drain, a screenshot, a bare yield). So a hold
+  # an event-time recognizer measures across two steps (the drag-embed dwell, a finger's press-and-hold)
+  # is what the macro wrote, under any load (docs/plans/macro-input-clock-plan.md §4.1).
+  # Two quantities. STEP TIME, B (stepTimeNow): every event a step queues is stamped from it, constant
+  # within a step, moved only at a step boundary (_snapInputClockAfter). DUE TIME, D (inputClockNow):
+  # the drain delivers an event once its time is ≤ D, and D = A + (wall now − W) from an anchor (A, W),
+  # so between anchors it runs with real time and a gesture still drains over its own span of real
+  # frames, as the per-verb floors need. The anchor moves only at a boundary that finds the queue EMPTY,
+  # to D = B; with events still queued it stays, and B, past everything queued, keeps the new step
+  # behind them. A cycle whose drain HELD a due event (InputEvent.waitsBeforeProcessing) does not move D
+  # at all (noteInputHeld, _freezeDueClockOverAHeldCycle), so nothing behind a held release comes due in
+  # a burst. The clock lives from the pump's first tick (_startInputClock) to the tick the macro ends, once
+  # its queue has drained (_endMacroOnceDrained), and it never touches WorldWdgt.dateOfCurrentCycleStart:
+  # stepping, the knob slide, the seconds source and the clock widget keep their wall clock.
+  inputClockLive: false
+  # B: the base every event of the current step is stamped from
+  inputClockStepTime: undefined
+  # A and W: the due time D was anchored at, and the wall time it was anchored at
+  inputClockDueAnchor: undefined
+  inputClockDueAnchorWall: undefined
+  # the latest time put on the queue while the clock lives, after the speed compression; undefined
+  # until the first
+  inputClockLastQueued: undefined
+  # the wall time of a cycle whose drain held a due event (noteInputHeld); undefined otherwise
+  inputClockHeldAtWall: undefined
+
+  # every macro's clock starts at this time: a FIXED epoch, so absolute event times are a pure function of
+  # the schedule too, and a time a macro stamps from a wall clock (~1.8e12) is told apart at once
+  @inputClockEpochMs: 1000000
+  # the event time a step that only LOOKED at the world (a drain, a screenshot, a bare yield) puts between
+  # the last event queued and its own first: one 60 Hz frame. At least 1, always: FrameBarWdgt tells one
+  # click from the next by an EQUAL stamp, so two steps' events never share one
+  @stepGapMs: 16
+
   # ─── Global playback SPEED ──────────────────────────────────────────────────
   # ONE global, three-level speed control the macro EVENT GENERATORS honour.
   # Set once at boot from ?speed=normal|fast|fastest (parsed in
@@ -203,12 +240,76 @@ class MacroToolkit
     MacroToolkit.currentPointerKind() is "finger"
 
   # THE STEP'S TIME: the base every event a macro step queues is stamped from — every verb's default
-  # startTime, and the base the chokepoint compresses a gesture's offsets against. A PURE QUERY: it
-  # answers the start of the current world cycle, and a whole macro step runs synchronously inside one
-  # cycle, so it is constant within a step. A macro source stamps an explicit time from it too
-  # (`t = @stepTimeNow() + 50`), never from a clock of its own.
+  # startTime, and the base the chokepoint compresses a gesture's offsets against. A PURE QUERY: while
+  # a macro plays it is the input clock's step time, B (see "THE MACRO INPUT CLOCK" above), constant
+  # within a step; with no macro playing (a verb run from a console) it is the start of the current
+  # world cycle. A macro source stamps an explicit time from it too (`t = @stepTimeNow() + 50`), never
+  # from a clock of its own.
   stepTimeNow: ->
+    return @inputClockStepTime  if @inputClockLive
     WorldWdgt.dateOfCurrentCycleStart.getTime()
+
+  # THE DUE TIME: a queued input event is delivered once its time is at most this
+  # (WorldWdgt.inputClockNow, the world's one seam, asks it). A PURE QUERY: while a macro plays it is the
+  # input clock's D, which runs with real time from its anchor; otherwise the start of the current world
+  # cycle (undefined between two cycles, where there is no cycle start).
+  inputClockNow: ->
+    wallNow = WorldWdgt.dateOfCurrentCycleStart?.getTime()
+    return wallNow  unless @inputClockLive and wallNow?
+    @inputClockDueAnchor + (wallNow - @inputClockDueAnchorWall)
+
+  # The world's drain HELD a due event this cycle (WorldWdgt._playQueuedEvents: an event whose
+  # waitsBeforeProcessing said wait stays queued, with everything behind it). Recorded, and the next tick
+  # of the pump keeps D where it stood (_freezeDueClockOverAHeldCycle). Nothing while no macro plays.
+  noteInputHeld: ->
+    return unless @inputClockLive
+    @inputClockHeldAtWall = WorldWdgt.dateOfCurrentCycleStart.getTime()
+
+  # The clock starts at the pump's FIRST tick, the one that builds the generator, never at Macro.start:
+  # that tick runs a cycle later, and anchoring at the start would put that cycle's load-dependent length
+  # into every absolute event time.
+  _startInputClock: ->
+    @inputClockLive = true
+    @inputClockStepTime = MacroToolkit.inputClockEpochMs
+    @inputClockDueAnchor = MacroToolkit.inputClockEpochMs
+    @inputClockDueAnchorWall = WorldWdgt.dateOfCurrentCycleStart.getTime()
+    @inputClockLastQueued = undefined
+    @inputClockHeldAtWall = undefined
+
+  # First thing at every tick after the first: when the previous cycle's drain held an event, its wall
+  # time is taken back out of D (W moves on by it), so D in this cycle is what it was in that one. A hold
+  # that lasts reports again each cycle; the first cycle with no report lets D run again from there.
+  _freezeDueClockOverAHeldCycle: ->
+    return unless @inputClockHeldAtWall?
+    @inputClockDueAnchorWall += WorldWdgt.dateOfCurrentCycleStart.getTime() - @inputClockHeldAtWall
+    @inputClockHeldAtWall = undefined
+
+  # A STEP BOUNDARY, right before the generator steps on (or a held swipe is queued). `lastYield` is what
+  # the step before it yielded: a number N waited at least N of real time and advances the step time by
+  # exactly N; anything else (a drain, a screenshot's waits, a bare yield) only looked at the world and
+  # advances it by nothing. Either way the new step time is past every event queued so far by
+  # @stepGapMs. The due clock is re-anchored to it only when the queue is EMPTY: with events still queued
+  # it keeps running, and the new step's events, stamped after all of them, are delivered in their turn.
+  _snapInputClockAfter: (lastYield) ->
+    return unless @inputClockLive
+    stepTime = @inputClockStepTime
+    stepTime += lastYield  if typeof lastYield is "number"
+    stepTime = Math.max stepTime, @inputClockLastQueued + MacroToolkit.stepGapMs  if @inputClockLastQueued?
+    @inputClockStepTime = stepTime
+    if world.inputEventsQueue.isEmpty()
+      @inputClockDueAnchor = stepTime
+      @inputClockDueAnchorWall = WorldWdgt.dateOfCurrentCycleStart.getTime()
+
+  # The clock ends with the macro, once its queue has drained (_endMacroOnceDrained): the player stops the
+  # test in the same cycle, so neither an event judged after the test nor a real browser event re-attached
+  # then ever meets a live clock.
+  _endInputClock: ->
+    @inputClockLive = false
+    @inputClockStepTime = undefined
+    @inputClockDueAnchor = undefined
+    @inputClockDueAnchorWall = undefined
+    @inputClockLastQueued = undefined
+    @inputClockHeldAtWall = undefined
 
   # The SINGLE push chokepoint for every synthetic input event the toolkit queues.
   # It compresses the event's time-OFFSET from the step's time by the active
@@ -226,13 +327,22 @@ class MacroToolkit
   #   While a translated wheel's swipes are HELD, no other event may join the queue: a later swipe is
   # queued when the queue drains, so anything queued in between would play before it, out of the
   # order the macro wrote. The guard names the fix — the wait every wheel call is followed by.
+  #   The public door macro sources and the public verbs push through; the toolkit's own private
+  # methods push through its private twin, which does the work.
   queueInputEvent: (event, nonScaled = false) ->
+    @_queueInputEvent event, nonScaled
+
+  # The chokepoint's work (queueInputEvent): the held-swipe guard, the speed compression, the input
+  # clock's record of the latest time queued, the push.
+  _queueInputEvent: (event, nonScaled = false) ->
     if @heldSwipes? and !@queueingHeldSwipe
       throw new Error "a translated wheel is still delivering its swipes: wait for them (yield \"waitNoInputsOngoing\") before queueing the next gesture"
     sf = @spanFactor()
     if (not nonScaled) and sf != 1 and event.time?
       base = @stepTimeNow()
       event.time = base + (event.time - base) * sf
+    if @inputClockLive and event.time?
+      @inputClockLastQueued = if @inputClockLastQueued? then Math.max(@inputClockLastQueued, event.time) else event.time
     world.inputEventsQueue.push event
 
   # THE ONE DOOR EVERY PRESS THE TOOLKIT QUEUES GOES THROUGH: a mouse down, a finger's down, and a
@@ -247,8 +357,8 @@ class MacroToolkit
     expectation = @pendingAimExpectation
     if expectation?
       @pendingAimExpectation = undefined
-      @queueInputEvent (new AimCheckInputEvent @, expectation.receiver, expectation.setBy, pressEvent, receiverTakesTheScroll: expectation.receiverTakesTheScroll, strokeDirection: expectation.strokeDirection), nonScaled
-    @queueInputEvent pressEvent, nonScaled
+      @_queueInputEvent (new AimCheckInputEvent @, expectation.receiver, expectation.setBy, pressEvent, receiverTakesTheScroll: expectation.receiverTakesTheScroll, strokeDirection: expectation.strokeDirection), nonScaled
+    @_queueInputEvent pressEvent, nonScaled
 
   # Absolute virtual time that a startTime OFFSET maps to under the active spanFactor —
   # i.e. the timestamp queueInputEvent would stamp it as. The click verbs use this to
@@ -341,17 +451,24 @@ class MacroToolkit
   # THE PUMP'S FIRST DUTY, each cycle before any wait gate (Macro._addHeaderCode): a held swipe is
   # queued at the start of the first cycle after everything before it has drained, so its box is read
   # on the world the earlier swipes left. Answers true while swipes are held, so the macro does not
-  # step on ahead of the gesture it is in the middle of.
+  # step on ahead of the gesture it is in the middle of. Waiting for the drain only LOOKED at the world,
+  # so the swipe is a step boundary of its own, stamped a step gap after the swipe before it.
   _deliverHeldSwipe: ->
     return false unless @heldSwipes?
-    @_queueNextSwipe @stepTimeNow()  if @_queueDrained()
+    if @_queueDrained()
+      @_snapInputClockAfter()
+      @_queueNextSwipe @stepTimeNow()
     true
 
-  # The pump once the macro's generator is DONE while a translated wheel still holds swipes (a macro
-  # whose last statement is a wheel): the swipes are still delivered, one per drain, and the macro
-  # ends — the player moves on — only once the last of them is queued.
-  _deliverHeldSwipesThenEnd: ->
+  # The pump once the macro's generator is DONE (installed, and run, by the tick that finds it done):
+  # a translated wheel's swipes still held are delivered, one per drain, and the macro ends — the
+  # player moves on, and the input clock stops — only once the queue has DRAINED, so its test never
+  # stops with input still queued (a macro whose last statement queues a gesture, or a wheel).
+  _endMacroOnceDrained: ->
+    @_freezeDueClockOverAHeldCycle()
     return if @_deliverHeldSwipe()
+    return unless world.inputEventsQueue.isEmpty()
+    @_endInputClock()
     @progressOnMacroSteps = noOperation
     @aMacroIsRunning = false
 
@@ -532,7 +649,7 @@ class MacroToolkit
   _syntheticEventsMousePlace_InputEvents: (place = new Point(0,0), scheduledTimeOfEvent = @stepTimeNow()) ->
     @currentPointerTarget = place
     return if @fingerMode()
-    @queueInputEvent PointermoveInputEvent.synthetic 0, 0, false, false, false, false, scheduledTimeOfEvent, place.x, place.y
+    @_queueInputEvent PointermoveInputEvent.synthetic 0, 0, false, false, false, false, scheduledTimeOfEvent, place.x, place.y
 
   # Optional parameters are ordered by how often a caller actually specifies one, most-specified
   # first, so no caller ever has to pass a hole to reach a later argument. `orig` is last because
@@ -965,16 +1082,16 @@ class MacroToolkit
     @_queuePress (PointerdownInputEvent.syntheticTouch 0, 1, held.ctrlKey, held.shiftKey, held.altKey, held.metaKey, timeAbs, (Math.round place.x), (Math.round place.y)), true
 
   _queueTouchMove: (place, timeAbs) ->
-    @queueInputEvent (PointermoveInputEvent.syntheticTouch 0, 1, false, false, false, false, timeAbs, (Math.round place.x), (Math.round place.y)), true
+    @_queueInputEvent (PointermoveInputEvent.syntheticTouch 0, 1, false, false, false, false, timeAbs, (Math.round place.x), (Math.round place.y)), true
 
   # A move with NOTHING pressed — what walks a payload already riding the hand to where it is
   # dropped. Same event, `buttons` 0, because no finger is on the glass during a carry.
   _queueTouchCarryMove: (place, timeAbs) ->
-    @queueInputEvent (PointermoveInputEvent.syntheticTouch 0, 0, false, false, false, false, timeAbs, (Math.round place.x), (Math.round place.y)), true
+    @_queueInputEvent (PointermoveInputEvent.syntheticTouch 0, 0, false, false, false, false, timeAbs, (Math.round place.x), (Math.round place.y)), true
 
   _queueTouchUp: (place, timeAbs, keysHeld = "") ->
     held = @_keysHeldNamed keysHeld
-    @queueInputEvent (PointerupInputEvent.syntheticTouch 0, 0, held.ctrlKey, held.shiftKey, held.altKey, held.metaKey, timeAbs, (Math.round place.x), (Math.round place.y)), true
+    @_queueInputEvent (PointerupInputEvent.syntheticTouch 0, 0, held.ctrlKey, held.shiftKey, held.altKey, held.metaKey, timeAbs, (Math.round place.x), (Math.round place.y)), true
 
   # A TAP: a position-carrying down and up with nothing before either — the grammar's "a tap is a
   # click" row. Guarded and hold-floored exactly like a mouse click, so two taps in the same spot
@@ -1672,7 +1789,7 @@ class MacroToolkit
   # ClipboardInputEvent` edge — so dropping the two literal `new`s here changes nothing).
   _selectionToClipboardEvent_InputEvents: (eventClass, startTime = @stepTimeNow()) ->
     text = world.caret?.target?.selection()
-    @queueInputEvent new eventClass text, true, startTime
+    @_queueInputEvent new eventClass text, true, startTime
     text
 
   pasteText_InputEvents: (text, startTime = @stepTimeNow()) ->

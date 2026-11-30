@@ -2,7 +2,8 @@
 
 **PLAN ONLY. Written to be executed COLD by an LLM/engineer with ZERO prior context.**
 
-**STATUS: AUTHORED 2026-11-28; EXECUTION STARTED 2026-11-30 (U0 done: the control fails as §2.3 predicts). The owner,
+**STATUS: AUTHORED 2026-11-28; EXECUTION STARTED 2026-11-30: U0 (the control fails as §2.3 predicts), U1 (the pure
+refactor) and U2 (the clock) DONE, each at its green gate (§6). The owner,
 2026-11-28: run it AFTER the inspector-browser loop finishes (its whole-suite runs would clash with the loop's), and both
 of its asks are GRANTED in advance — WorldWdgt's method ceiling raised by ONE for `inputClockNow` (U2; the ceiling stands
 at 135 since the inspector loop's U9 lowered it on 2026-11-29, so 135 → 136) and the new `WALL_CLOCK_STAMP` rule in
@@ -714,6 +715,23 @@ The predicted failing set of every unit is EMPTY, from phase B.
     runs only once the queue is empty, so a count there would read 0 by construction. Predicted: 0. And count the hold
     reports, `LAYOUTAUDIT UFHELD {"test", "frozenCycles"}` per hold (wrap `noteInputHeld`). Predicted: the cold-text test
     alone (§4.1).
+- **DONE 2026-11-30**, every gate green (script, logs and census buckets: `Fizzygum-tests/.scratch/input-clock/u2/`,
+  the census instrument and its readers: `…/input-clock/census/`):
+  - `fg presuite` (508/508, paint, fracplane); the finger suite at dpr 1 (494/494); `fg finger`.
+  - The grids: the unfixed drop holds **20.17 ms (mouse) and 73.00 ms (finger) at every one of the ten levers**, all
+    PASS, the revert applied in every run; the armed drop after it, 618.88 / 616.00, as constant.
+  - The 11 sites at stall 0 and 250: each the same decisions with the same holds at both stalls, every hold within
+    1 ms of §4.3's (the mouse dwells 19.30 and 17.92 against the prototype's 19.07 and 16.95: whole milliseconds).
+  - The census at idle, both pointers, against phase B's fixed-epoch prototype run: every recognizer OUTCOME the same
+    (the one listed difference, `macroCopiedLayoutMenuDrivesTheRealSpec`, is the count of drops over no candidate,
+    where nothing can arm). 22 of the 29 mouse tests that differ do so by under 1 ms. Every difference above 1 ms is
+    an ARMED crossing hold (`yield 600`, 616–721 ms), the largest `macroMenuPinnedInScrollPanel` (720 against the
+    prototype's 686, finger). That test and three others like it, re-run at stall 0 and 250, give the same value at
+    both: the real clock's values do not move with load, and the prototype's differed by its own artifacts.
+  - The NEW MEASUREMENT: `UFEND` 0 on both pointers (no macro reaches its end with input queued). `UFHELD`: the
+    cold-text test alone, 5 held cycles on each pointer. `UFSNAP`: ONE boundary in the whole suite finds the queue
+    non-empty, the same test's bare `yield` while its release is held (pending 1), the case §4.1's freeze exists for;
+    it passes on both pointers.
 
 **U3 — Enforcement** (needs the owner's grant for the gate rule).
 - The chokepoint refusal with its `WALL_CLOCK_STAMP` gate token (§4.5.1).

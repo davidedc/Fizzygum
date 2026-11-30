@@ -107,8 +107,11 @@ const METHOD_CEILINGS = {
   // _attachSnapshotChildrenNoSettle inside the attach's settle after it); the guards, every settle and the try that
   // guarantees a bin and a shelf stay in the public method. Lowered 136 -> 135 on 2026-11-29 (the inspector-browser
   // plan's U9): its notice's text, pure, is composed beside the load's confirm in SourceEditsRegistry
-  // (whatALoadDidNotDoToThisPagesCode), one home for the words of what a load does to the page's code
-  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 135 },
+  // (whatALoadDidNotDoToThisPagesCode), one home for the words of what a load does to the page's code. Raised
+  // 135 -> 136 on 2026-11-30, owner-granted in advance on 2026-11-28 (the macro-input-clock plan's U2): inputClockNow,
+  // the world's one seam for the time a queued input event is due by -- the cycle start, or a playing macro's own
+  // input clock -- read by the drain and by every input reader that compares an event time with a "now"
+  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 136 },
   // raised 74 -> 77 on 2026-11-27 under the owner's standing ruling of 2026-11-16 (the right shape over the count; the
   // inspector-browser plan's U4): a gesture whose first click opened a thing apart consumes its later clicks, and the hand
   // is where presses and releases are decided — noteClickActsForItsGesture (a button's opening click tells the hand),

@@ -2326,10 +2326,19 @@ class WorldWdgt extends IconGridPanelWdgt
 
   #: event handling
 
+  # THE INPUT CLOCK: the time up to which a queued input event is due, the one "now" an input reader may
+  # compare an event's time with. With no macro playing it is the start of the current cycle (undefined
+  # between two cycles); while a macro plays it is the macro's own due clock
+  # (MacroToolkit.inputClockNow), so the events it schedules drain over their own spans of real time and
+  # a hold between two of its steps is what the macro wrote, never how long its waits took. A build
+  # without the harness part has no toolkit and answers the cycle start.
+  inputClockNow: ->
+    @macroToolkit?.inputClockNow() ? WorldWdgt.dateOfCurrentCycleStart?.getTime()
+
   _playQueuedEvents: ->
     try
 
-      timeOfCurrentCycleStart = WorldWdgt.dateOfCurrentCycleStart.getTime()
+      dueBy = @inputClockNow()
 
       for event in @inputEventsQueue
         if !event.time? then console.error "INVARIANT_VIOLATED: a queued input event has no time"
@@ -2338,14 +2347,17 @@ class WorldWdgt extends IconGridPanelWdgt
         # MANY of them across frames (say, a slow drag across the screen),
         # so you want to consume only the ones that pertain to the current
         # frame and return
-        if event.time > timeOfCurrentCycleStart
+        if event.time > dueBy
           @inputEventsQueue.removeEventsUpTo event
           return
 
         # an event that must wait (a release that would stamp text whose letters are not in yet:
         # InputEvent.waitsBeforeProcessing) stays queued the same way, with every event after it, in
-        # order: it is asked again next cycle, and what follows it never overtakes it
+        # order: it is asked again next cycle, and what follows it never overtakes it. A playing
+        # macro's due clock is told, and does not run on while the event waits
+        # (MacroToolkit.noteInputHeld), so nothing behind it comes due in a burst
         if event.waitsBeforeProcessing()
+          @macroToolkit?.noteInputHeld()
           @inputEventsQueue.removeEventsUpTo event
           return
 
