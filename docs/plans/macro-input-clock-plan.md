@@ -3,7 +3,7 @@
 **PLAN ONLY. Written to be executed COLD by an LLM/engineer with ZERO prior context.**
 
 **STATUS: AUTHORED 2026-11-28; EXECUTION STARTED 2026-11-30: U0 (the control fails as §2.3 predicts), U1 (the pure
-refactor) and U2 (the clock) DONE, each at its green gate (§6). The owner,
+refactor), U2 (the clock) and U3 (enforcement) DONE, each at its green gate (§6). The owner,
 2026-11-28: run it AFTER the inspector-browser loop finishes (its whole-suite runs would clash with the loop's), and both
 of its asks are GRANTED in advance — WorldWdgt's method ceiling raised by ONE for `inputClockNow` (U2; the ceiling stands
 at 135 since the inspector loop's U9 lowered it on 2026-11-29, so 135 → 136) and the new `WALL_CLOCK_STAMP` rule in
@@ -746,6 +746,13 @@ The predicted failing set of every unit is EMPTY, from phase B.
   - Run that test alone with the plant: it must FAIL, naming `WALL_CLOCK_STAMP`. Without the plant it passes.
 - Gates: `fg build` (the gate's self-test runs on every build and must plant every rule; the gate-tokens self-test checks
   the new token), then `fg presuite`. Predicted: 0 violations over the tree, since U1 migrated every site.
+- **DONE 2026-11-30**, every gate green: `fg build` (the gate 508 tests and 29 verbs, 0 violations; its bite-proof
+  plants every form, 64 cases; the gate-tokens self-test holds the new token); `fg presuite` (508/508, paint,
+  fracplane). The one-off proof (`Fizzygum-tests/.scratch/input-clock/u3/`): the plant fails
+  `macroAnalogClockInspectEdit` at once, naming `WALL_CLOCK_STAMP` (a `PointermoveInputEvent` stamped 1.796e12 against
+  the step time 1 000 016), never STALLED; without it the test passes. As built: the tolerance is a day
+  (`MacroToolkit.wallClockStampToleranceMs`); `msSinceLastExecutedMacroStep` carries "Macro" mid-name, so rule C
+  refuses its line too, and the bite-proof expects both there; the shared regex is `buildSystem/lib/clock-read.js`.
 
 **U4 — Documentation and in-code comments** (§7).
 - Gates:

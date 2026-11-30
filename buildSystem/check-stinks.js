@@ -70,6 +70,7 @@ const { rejectUnknownArgs } = require('./lib/cli-args');
 const { compiledFiles, sourceRoots, sourceName, SOURCE_RAILS } = require('./lib/source-files');
 const rules = require('./lib/gate-rules').forGate(__filename);
 const { adviceLines, advisedAmong } = require('./lib/gate-advice');
+const { CLOCK_READ_RE } = require('./lib/clock-read');
 
 // Run from the Fizzygum/ repo root (build_it_please.sh does): node ./buildSystem/check-stinks.js [--src=DIR]
 // [--tests-repo=DIR] [--list <id>] — the rails scan another src tree or tests repo (a copy carrying a plant); the
@@ -134,8 +135,8 @@ const STINKS = [
       { file: 'boot/loading-and-compiling-coffeescript-sources.coffee', member: '_drain', count: 4, why: "the drain's own budget, each item's cost, and its debug report: the same pacing of queued compiles" },
       { file: 'boot/loading-and-compiling-coffeescript-sources.coffee', member: 'storeSourceAndPotentiallyCompileItAndExecuteIt', count: 2, why: "a source's ingest time, logged only under srcLoadCompileDebugWrites" },
     ],
-    // a `-`/`+` is binary (a read) touching `new Date` or spaced on both sides; `new Date -x` passes -x (a value)
-    re: /\b(?:Date|performance)\??\.now\??\s*\(|\bnew Date(?:\s*\(\s*\)|(?=\s*$|\s*[)\].,;}*\/%|&^<>=!?]|[-+]|\s+[-+](?=\s)|\s+(?:or|and|if|unless|then|else|is|isnt|when|instanceof|in|of|while|until|for)\b))/ },
+    // the one spelling of a clock read, shared with the macro-source discipline gate's WALL_CLOCK_STAMP rule
+    re: CLOCK_READ_RE },
   { id: 'timer', baseline: 4,   // raised 3->4 on 2026-08-04: SourceCompileScheduler._ensurePumpScheduled pumps the compile-at-boot ingest, which runs only while NO world exists (same nature as the waitNextJSEventLoopCycle timer beside it) — bug-class B needs a live suite world to bite
     why: 'setTimeout/setInterval diverge at dpr2 under parallel load (DETERMINISM.md bug-class B: heavy cycles starve timers); the cycle/step machinery is the sanctioned clock',
     re: /\b(setTimeout|setInterval)\s*\(/ },

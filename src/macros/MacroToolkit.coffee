@@ -116,6 +116,10 @@ class MacroToolkit
   # the last event queued and its own first: one 60 Hz frame. At least 1, always: FrameBarWdgt tells one
   # click from the next by an EQUAL stamp, so two steps' events never share one
   @stepGapMs: 16
+  # the farthest from the step's time a stamp may stand, a day: every schedule a macro writes lies within it
+  # (the farthest back, a drag stamped a minute ago to be due at once), and a wall-clock stamp, ~1.8e12
+  # against the epoch's 1e6, lies decades beyond it (_queueInputEvent refuses it)
+  @wallClockStampToleranceMs: 86400000
 
   # ─── Global playback SPEED ──────────────────────────────────────────────────
   # ONE global, three-level speed control the macro EVENT GENERATORS honour.
@@ -332,11 +336,20 @@ class MacroToolkit
   queueInputEvent: (event, nonScaled = false) ->
     @_queueInputEvent event, nonScaled
 
-  # The chokepoint's work (queueInputEvent): the held-swipe guard, the speed compression, the input
-  # clock's record of the latest time queued, the push.
+  # The chokepoint's work (queueInputEvent): the held-swipe guard, the refusal of a wall-clock stamp, the
+  # speed compression, the input clock's record of the latest time queued, the push.
+  #   THE REFUSAL: while the input clock lives, an event stamped more than @wallClockStampToleranceMs
+  # away from the step's time was stamped from a clock of its own (Date.now(), the cycle start, an
+  # InputEvent built with no time, which takes Date.now()): against the fixed epoch it would wait out a
+  # lifetime in the queue, and against any wall-anchored clock its hold would be whatever the waits
+  # before it took. It is said by name first — a gate token, so the runners fail the test at once —
+  # then thrown, as the held-swipe guard throws.
   _queueInputEvent: (event, nonScaled = false) ->
     if @heldSwipes? and !@queueingHeldSwipe
       throw new Error "a translated wheel is still delivering its swipes: wait for them (yield \"waitNoInputsOngoing\") before queueing the next gesture"
+    if @inputClockLive and event.time? and Math.abs(event.time - @inputClockStepTime) > MacroToolkit.wallClockStampToleranceMs
+      console.error "WALL_CLOCK_STAMP: #{event.constructor.name} stamped #{event.time}, the macro's step time is #{@inputClockStepTime} — stamp from @stepTimeNow()"
+      throw new Error "a wall-clock stamp refused (WALL_CLOCK_STAMP): stamp a macro's events from @stepTimeNow()"
     sf = @spanFactor()
     if (not nonScaled) and sf != 1 and event.time?
       base = @stepTimeNow()
