@@ -3,8 +3,8 @@
 # _packagesOfMySubject), and the subject of the inspector chosen there, once my part is in
 # (partsNeededToShowMe: a lazy part not loaded yet is loaded by that choice), which offers one view,
 # "Classes" (InspectorWdgt._views asks what I answer: namesPackage), an object list of the prototypes of
-# the classes whose source the source vault tags with my part, by name (ObjectListWdgt.
-# _classesOfMySubject). I am a VALUE, as MemberRef is: my one field is never written after
+# the classes of mine the page defines, by name (namesOfMyClasses, ObjectListWdgt._classesOfMySubject).
+# I am a VALUE, as MemberRef is: my one field is never written after
 # construction, and a copy and a save of an inspector on me carry me as an ordinary object of my class.
 # A list of packages makes a fresh one of me at each read, so two of me naming one part are one subject
 # (sameSubjectAs).
@@ -63,6 +63,21 @@ class PackageRef
   # Asked by the packages list as my row is chosen, which chooses me once they are in
   # (ObjectListWdgt.chooseRow, decision D15: a package not loaded yet is listed, and its choice loads it).
   partsNeededToShowMe: -> [@name]
+
+  #: listing
+
+  # THE NAMES OF MY CLASSES, sorted: each class whose source the source vault tags with my part and
+  # which this page defines as a class (SourceVault.namesForPart, kept where boot's name lookup answers a
+  # class's prototype: isAClassPrototype, so neither the meta-system's own Class nor a source not compiled
+  # yet is one), and each class the build's manifest names for my part that the page does not define yet
+  # (PartsRegistry.classNamesOfPart: a lazy part's, not loaded), so a class is named before my part is
+  # in. The ONE statement of my classes: my list of classes shows the ones defined
+  # (ObjectListWdgt._classesOfMySubject), and the code browser's find reads them all
+  # (InspectorBrowserWdgt._classesIn), its walk loading my part first. A query.
+  namesOfMyClasses: ->
+    defined = (each for each in SourceVault.namesForPart(@name) when isAClassPrototype classNamed(each)?.prototype)
+    notYet = (each for each in world.parts.classNamesOfPart(@name) when !classNamed(each)?)
+    defined.concat(notYet).sort()
 
   #: class editing
 

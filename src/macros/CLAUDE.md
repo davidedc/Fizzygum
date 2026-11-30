@@ -353,6 +353,11 @@ Full signatures + behaviour are the **doc-comments in `MacroToolkit.coffee`**; u
   answers, never through `viewToggles`/`shownViewTitle`, clicked and verified; NO VIEW TOGGLE, naming the faces
   shown, where none shows it), `clickListVerb listView, verb` and `answerListVerbPrompt listView, verb, typed,
   options` (a list's verb button pressed by the verb it answers, and that press with its prompt answered: the
+  inspector entry below), `answerPrompt prompt, typed, options` (a prompt held from right after it opened, answered
+  as a person answers it: `typed` in place of the text it opens selected, or after it with `appending: true`, then its
+  OK, or Enter in its field with `pressingEnter: true`; NO PROMPT for what is no prompt — the prompt half of every verb
+  that answers one), `findByName browser, typed, options` and `answerFindMenu menu, words` (a browser's find made
+  through its Find… button and prompt, answering the pop-up the find opened, and a row of its menu chosen: the
   inspector entry below), `dragSplitControlBy control, delta` (a drag on an inspector browser's divider or the
   split button joined to it, by `delta`, a Point read along the divider's axis — a column divider's x, the body's
   divider's y — in legs: a verified press, a held move, a release — a plain touch stroke under a finger, both
@@ -408,7 +413,8 @@ Full signatures + behaviour are the **doc-comments in `MacroToolkit.coffee`**; u
   sizing/positioning before OR after `world.add` both work; for measure-then-size, attach first and let `setWidth`
   settle so the wrapped height is readable.
 - **`getMostRecentlyOpenedMenu()` is fresh-only** — every mouseUp clears `world.freshlyCreatedPopUps`, and so does a
-  finger's swipe, which `bringMenuRowIntoView` makes of its wheel. Capture a popup
+  finger's swipe, which `bringMenuRowIntoView` makes of its wheel; a key clears nothing (after an Enter the set still
+  holds the prompt it closed, so `findByName` answers only a pop-up built once its answer began). Capture a popup
   reference right after it opens and drive its later items via `@moveToItemOfMenuAndClick_InputEvents` (a prompt's
   buttons via `@clickPromptButton_InputEvents prompt, "OK"`). And "fresh" means BUILT, not shown: a pop-up joins that set
   in its constructor, so the menu assertions hold the menu to `popUpIsShown`, and a step reading it directly asserts
@@ -452,7 +458,8 @@ Full signatures + behaviour are the **doc-comments in `MacroToolkit.coffee`**; u
   with that member chosen as a click on its row chooses it, its row scrolled whole into view and Inherited turned on where
   only that hid it — `InspectorBrowserWdgt.chooseMember`; on a class's prototype the member's CATEGORY is chosen first in
   the class's categories list, a method's own, "all" for a method in none and for a field, then the member in the list
-  that opens — which is what an edit mark and an "Edit code" row open; `beside: widget` lands the window beside the one
+  that opens — which is what an edit mark and an "Edit code" row open, and the one path the browser's find walks to a
+  member by too (`_chooseMemberThrough`, "Find by name" below); `beside: widget` lands the window beside the one
   holding that widget instead of by the hand, "Open in a new inspector" below), and "Dev → Code browser" — and, in
   developer mode, the desktop menu's own "Code browser" row, right after its "Inspect"
   (`MenusHelper.openCodeBrowser`, the CODE BROWSER: the same browser on the PACKAGES, `PackagesRef`, whatever widget the
@@ -547,8 +554,10 @@ Full signatures + behaviour are the **doc-comments in `MacroToolkit.coffee`**; u
   `answerListVerbPrompt_InputEvents_Macro memberList, verb, typed, options = {}` presses one and answers the prompt it
   opens (Add…, Duplicate…, Rename…): `typed` in place of the name the prompt holds (a prompt opens with its default
   selected, `PromptWdgt.editMyFieldAsIOpen`), or, with `appending: true`, after it (an ArrowRight first, ending the
-  selection at the name's end), then its OK; NO PROMPT where the press opens none (a disabled button's bubble is no
-  prompt). A press on another toggle (`clickViewToggle_InputEvents_Macro inspector, face`) shows that view in the same inspector (an `ObjectListWdgt`
+  selection at the name's end), then its OK, or, with `pressingEnter: true`, Enter in its field, which presses that OK
+  as a click on it does (`PromptWdgt.accept`, the prompt gone at once); NO PROMPT where the press opens none (a
+  disabled button's bubble is no prompt). Its prompt half is `answerPrompt_InputEvents_Macro prompt, typed, options =
+  {}`, for any prompt held from right after it opened. A press on another toggle (`clickViewToggle_InputEvents_Macro inspector, face`) shows that view in the same inspector (an `ObjectListWdgt`
   for Children, Instances, Subclasses, a class's Categories: rows of objects, a press on one opens THAT object in the
   column after it, on the view of the same title when the object offers one that lists something: a walk keeps its
   view), a press on the lit toggle has the view read its list again, and either closes what followed it. The code
@@ -625,8 +634,30 @@ Full signatures + behaviour are the **doc-comments in `MacroToolkit.coffee`**; u
   ("Class RectangleWdgt", "Child Rectangle 2", "Instance Rectangle"), else by its own subject's name ("Rectangle",
   "color", "RectangleWdgt"; a value of the code browser by its name as DATA, never re-cased: "core › Point ›
   arithmetic › add", a class's comment "Comment"); a first step on the PACKAGES names no level (nobody chose it), so
-  a code browser's trail stands EMPTY at its open; a press on a step brings the column it was chosen in whole into
-  view and the row chosen there into its list's view. **"Open in a new inspector"**: each thing a press adds a column for names what it opens
+  a code browser's trail names NO level at its open; a press on a step brings the column it was chosen in whole into
+  view and the row chosen there into its list's view. **Find by name**: after the trail's spring stands its FIND…
+  button wherever the browser's first step lists names (`InspectorBrowserWdgt._offersFind`; none on a step showing
+  one text — a member or a class's comment opened alone — nor on a browser showing nothing), a plain button faced
+  "Find…" pressing `findByNamePopout` at the browser — so read the trail's LEVELS off its buttons pressing
+  `revealTrailLevel`, never off every button it holds, and find Find… by what it presses, `@findButtonOf browser`
+  (undefined where none: a fact a test asserts). Its press opens a one-line prompt, EMPTY; its OK, or Enter in its
+  field, hands the name to the browser's find (`findByName`): case set aside, the names the text IS first and only
+  where none every name it BEGINS — in the code browser (and a browser on a package) one word a class's exact name,
+  else a member of the class stood on, else the classes it begins, else the members classes declare, each its own,
+  and "Class member" (a space, "." or ">>" between) that class's member; in any other browser a member of the first
+  step's subject its list shows with Inherited on. ONE thing found, and the browser walks there through the doors a
+  person's clicks go through — a level chosen and followed is not pressed again (an editor keeps its typing), one
+  whose following step was taken out is pressed again, Inherited is turned on only where the standing list shows the
+  name with it on (another toggle hiding it: nothing taken away, a bubble says so), a Children view switches to
+  Members only to walk — and its last level is revealed; SEVERAL, up to `InspectorBrowserWdgt.MOST_FOUND_LISTED`: a
+  menu by the hand titled "Which class?" or "Which member?", one row per thing, its words AS WRITTEN ("Point3D",
+  "Point.add", "color"); more, or none: a bubble that says so. A lazy part's class is walked to once its part is in
+  (only on a lazy tree: on the harness page the walk is immediate). `findByName_InputEvents_Macro browser, typed,
+  options = {}` makes a find as a person does (the press verified on Find…, the prompt answered by `answerPrompt`,
+  Enter with `pressingEnter: true`) and ANSWERS the pop-up the find opened — the menu or bubble it BUILT once the
+  answer began, shown — or undefined where it opened none (a walk, an empty name); NO FIND BUTTON where the trail
+  offers none. `answerFindMenu_InputEvents_Macro menu, words` presses the row reading `words`, brought into view
+  first; NO FIND MENU for a menu not shown. **"Open in a new inspector"**: each thing a press adds a column for names what it opens
   apart, `thing.toOpenInANewInspector()` (`{subject, member, name}`, or undefined; asked of the button's TARGET: the
   list for its row, the inspector for its class button, the browser for a trail step) — a row of an object list its
   object; a member row its member's VALUE when that is worth a list of its own (what a double click adds as a column,

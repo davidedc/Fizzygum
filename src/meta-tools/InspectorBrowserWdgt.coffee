@@ -40,9 +40,15 @@
 # never what stops me opening. A press on a step's button brings the column that step was chosen in
 # whole into view, and the row chosen in it into its list's view (revealTrailLevel); a press with Cmd
 # held, or the button's "Open in a new inspector" row, opens that step in a new browser of its own
-# instead, beside me (toOpenInANewInspectorBy, openInAWindowOn's opts.beside). It is DERIVED,
-# never stored: whenever my sequence may have changed, its levels are derived again and, when the band
-# standing first in me does not name them, a fresh band stands where it stood
+# instead, beside me (toOpenInANewInspectorBy, openInAWindowOn's opts.beside). At its right end, after
+# its spring and footerGap, a FIND… button stands wherever my first step lists names (_offersFind), the
+# gap keeping it clear of my last step where my steps fill the band and leave the spring nothing
+# (_trailItems): its press opens a one-line prompt for a name (findByNamePopout), whose OK hands the
+# name to my find (findByName), which walks to the class or the member the name names through the doors
+# a person's clicks go through, or offers a menu of what it names where it names several. It is
+# DERIVED, never stored: whenever my sequence may have changed, its levels are derived again and, when
+# the band standing first in me does not name them, or holds a Find… button where I offer none or none
+# where I offer one, a fresh band stands where it stood
 # (_reconcileMyTrailNoSettle), so it holds no name a later change could leave stale. A trail longer
 # than my width squeezes its pieces, as every band of the tool does where its window is too narrow for
 # it.
@@ -121,6 +127,11 @@ class InspectorBrowserWdgt extends ClippingWdgt
   # trail reconciled inside the first two, each of which ends with one reconcile of my structure, which
   # reconciles them once. True only inside one synchronous call, so no copy or save carries it true.
   _changingMyCells: false
+  # HOW MANY FINDS I HAVE BEGUN (findByName), so the number of my last one: a find that waits for a lazy
+  # part walks, as the part arrives, only while it is still my last (_standsWhereAFindStood), so the last
+  # find a person made wins. A count, never a widget: a copy and a save carry it as any number, and no
+  # wait of a find outlives the page it began in.
+  _findsBegun: 0
 
   # THE DEFAULT EXTENT of a browser on `subject`, its one statement: a browser built with no window
   # gives itself this extent, and a window opened on a fresh browser opens at it (openInAWindowOn, which
@@ -166,6 +177,10 @@ class InspectorBrowserWdgt extends ClippingWdgt
   # side has room.
   @APART_GAP: 16
   @CASCADE_STEP: 48
+
+  # THE MOST THINGS A FIND OFFERS IN ITS MENU (findByName): a find that finds more opens none, and its
+  # bubble says how many it found, and that more of the name is to be typed.
+  @MOST_FOUND_LISTED: 40
 
   # WHERE A WINDOW OPENED APART FROM ANOTHER LANDS, its top-left, read from three values alone:
   # `original`, the box of the window it is opened apart from; `desktop`, the world's box; and `extent`,
@@ -421,12 +436,54 @@ class InspectorBrowserWdgt extends ClippingWdgt
 
   # THE STEP `chooser` STANDS IN: the nearest ancestor of it that answers showsSubject (its inspector, itself
   # included), and the browser that inspector is a step of the sequence of (holding, then its inspectors),
-  # else no browser -- the two climbs a choice makes (showChoice) and a departed one (noteAChoiceDepartedNoSettle).
+  # else no browser -- the two climbs a choice makes (showChoice), a departed one (noteAChoiceDepartedNoSettle)
+  # and the question whether a choice is followed (showsAfter).
   @_stepOf: (chooser) ->
     inspector = chooser
     inspector = inspector.parent  until !inspector? or inspector.showsSubject?
     browser = InspectorBrowserWdgt.holding inspector
     {inspector, browser: (browser  if browser? and inspector in browser.inspectors())}
+
+  # IS A CHOICE OF `subject` MADE IN `chooser` FOLLOWED: does the step after the inspector `chooser` stands
+  # in, in its browser's sequence (_stepOf), show `subject` (InspectorWdgt.showsSubject: its view standing
+  # in it)? The ONE rule of a row its list has chosen already, which every door a choice made for the
+  # person goes through asks of its row (ObjectListWdgt._chooseRowAt: a package's, a class's and a
+  # category's; MemberListWdgt.chooseMember: a member's): a row its list has chosen and the next step
+  # shows is not pressed again, so nothing is reloaded and an editor keeps what is typed in it; a row its
+  # list has chosen that nothing follows -- a person took the step after it out, or picked up what showed
+  # it -- is pressed again, as a click on it presses it. A chooser in no browser's sequence has nothing
+  # following it. A query.
+  @showsAfter: (chooser, subject) ->
+    {inspector, browser} = InspectorBrowserWdgt._stepOf chooser
+    browser?._inspectorsAfter(inspector)[0]?.showsSubject(subject) is true
+
+  # A CHOICE ONCE THE PARTS `parts` ARE IN, made for `asker`, a widget of the tool: the ONE shape of every
+  # wait of the tool for a lazy part -- a package's row pressed (ObjectListWdgt._chooseOnceItsPartsAreIn)
+  # and my find's walk to a class (_walkToWhatWasFound). They are awaited the house's one way
+  # (PartsRegistry.whenAllLoaded), which runs its callback INLINE where they are in already, as every part
+  # is on the suite's all-eager pages: then `choose` runs at once, and true is answered. Otherwise false,
+  # and as they arrive `choose` runs only while `asker` is not destroyed (the door-callback law,
+  # PartsRegistry.whenAllLoaded) and `stillAsked` answers true -- what the person asked for is what they
+  # still stand on, each asker saying what that is --; else nothing is done, and nothing said. A load
+  # that FAILS is the asker's to answer, whatever it failed with -- a file that did not arrive
+  # (loadJSFilePromise's string) or code that did not load (an Error) -- since every asker owns the
+  # rejection it gets (PartsRegistry.ensureLoaded): a bubble by the hand says the package did not load,
+  # under the same two conditions, and nothing is thrown on. Only the load's own rejection is answered
+  # so: `choose` runs after the wait, outside it, and a throw there is a bug, which stays one.
+  @whenPartsAreIn: (parts, asker, stillAsked, choose) ->
+    atThePress = true
+    choseAtThePress = false
+    loading = world.parts.whenAllLoaded parts, ->
+      if atThePress
+        choseAtThePress = true
+        choose()
+      return
+    atThePress = false
+    return true  if choseAtThePress
+    stillWanted = -> !asker.destroyed and stillAsked()
+    loading.then (-> choose()  if stillWanted()), ->
+      asker.inform 'the package\n"' + parts.join('", "') + '"\ndid not load'  if stillWanted()
+    false
 
   # A CHOICE MADE IN `chooser` DEPARTED, inside the settle of what tells it: what it chose is no more, by no
   # gesture made in my sequence (a category another list's Remove took off its class, which the categories
@@ -490,24 +547,33 @@ class InspectorBrowserWdgt extends ClippingWdgt
     browser.viewport.revealColumn steps[steps.length - 1]  if steps.length > 1
     browser
 
-  # THE MEMBER `name` CHOSEN THROUGH MY FIRST INSPECTOR, as a person's clicks would choose it: the
-  # door that opens me ON a member (Widget.spawnInspector's opts.member: "Open in a new inspector" on a
-  # member's row or on my body's step of my trail, an edit mark's door, the paint tools' "Edit code").
-  # My first inspector's view chooses it when it lists members (MemberListWdgt.chooseMember: the
-  # members of an object, a tool among them). When it lists a CLASS'S CATEGORIES (my first subject a
-  # class's prototype), the member's category is chosen there first, as a click on its row chooses it
-  # (ObjectListWdgt.chooseTheCategoryOfMember: a method's own category, "all" for a method in none and
-  # for a field; a category already chosen there, a lone "all" my build chose, is not pressed again),
-  # and the member is then chosen in that category's list, the inspector following my first; a name
-  # that class's prototype does not answer chooses nothing. An inspector on one member
-  # (a MemberRef subject: a lone editor) lists none and chooses nothing. No settle of my own: each step
-  # the choice takes settles itself, one after the other.
+  # THE MEMBER `name` CHOSEN THROUGH MY FIRST INSPECTOR, as a person's clicks would choose it
+  # (_chooseMemberThrough): the door that opens me ON a member (Widget.spawnInspector's opts.member:
+  # "Open in a new inspector" on a member's row or on my body's step of my trail, an edit mark's door,
+  # the paint tools' "Edit code").
   chooseMember: (name) ->
-    first = @inspectors()[0]
-    lister = first?.view
+    @_chooseMemberThrough @inspectors()[0], name
+
+  # THE MEMBER `name` CHOSEN THROUGH `step`, an inspector of mine, as a person's clicks would choose it:
+  # the one path of the door on a member (chooseMember, through my first step) and of my find's walks
+  # (_walkTo: through my first step; _walkToTheClass: through a class's step). The step
+  # shows the view that lists its subject's members first, as a press on that view's toggle shows it,
+  # when another stands in it (InspectorWdgt.showMyFirstView: a widget's Children, a class's
+  # Subclasses). Its view chooses the member when it lists members (MemberListWdgt.chooseMember: the
+  # members of an object, a tool among them, or of a category). When it lists a CLASS'S CATEGORIES (the
+  # step's subject a class's prototype), the member's category is chosen there first, as a click on its
+  # row chooses it (ObjectListWdgt.chooseTheCategoryOfMember: a method's own category, "all" for a
+  # method in none and for a field; a category already chosen there, a lone "all" my build chose, is
+  # not pressed again), and the member is then chosen in that category's list, the inspector following
+  # the step; a name that class's prototype does not answer chooses nothing. An inspector on one member
+  # (a MemberRef subject: a lone editor) lists none and chooses nothing, nor does no step. No settle of
+  # my own: each step the choice takes settles itself, one after the other.
+  _chooseMemberThrough: (step, name) ->
+    step?.showMyFirstView()
+    lister = step?.view
     if lister?.chooseTheCategoryOfMember?
       return  unless lister.chooseTheCategoryOfMember name
-      lister = @_inspectorsAfter(first)[0]?.view
+      lister = @_inspectorsAfter(step)[0]?.view
     lister?.chooseMember? name
     return
 
@@ -841,10 +907,15 @@ class InspectorBrowserWdgt extends ClippingWdgt
   # text the level's name, and the button's argument the level's index. It reads FIELDS of the band's
   # pieces as they stand, never a laid-out size: each piece's target and action, a button's argument
   # (argumentToAction1), its face (faceWidget) and that face's text. The chevrons, gaps and spring
-  # between the buttons are not read: they follow from the count, so one a person took out of the band
-  # stays out until my levels change.
+  # between the buttons are not read: they follow from the count and from Find… standing (the gap before
+  # it), so one a person took out of the band stays out until my levels change. And it holds my FIND…
+  # button, the piece that presses findByNamePopout at me, exactly while I offer one (_offersFind): what
+  # my first step offers can change while every level keeps its name -- the code browser's packages,
+  # which name no level, taken out of it leave it no level either.
   _trailNames: (levels) ->
     return false  unless @trail?.parent is @
+    holdsFind = @trail.children.some (each) => each.target is @ and each.action is "findByNamePopout"
+    return false  unless holdsFind is @_offersFind()
     buttons = (each for each in @trail.children when each.target is @ and each.action is "revealTrailLevel")
     return false  unless buttons.length is levels.length
     buttons.every (button, k) ->
@@ -874,7 +945,7 @@ class InspectorBrowserWdgt extends ClippingWdgt
     return
 
   # MY TRAIL'S PIECES, a band of plain buttons at a footer band's metrics, the house's one statement of
-  # such a band (footerInset in, footerGap between two buttons, footerInset after the spring; its height
+  # such a band (footerInset in, footerGap between two buttons, footerInset at its end; its height
   # footerBandHeight, its rule along its BOTTOM, the line between it and my set): one SimpleButtonWdgt
   # per level of `levels` (_trailLevels), its face the level's name, pressing revealTrailLevel with the
   # level's INDEX as its argument, never a widget; and between two buttons the menu row's submenu mark, drawn
@@ -883,8 +954,17 @@ class InspectorBrowserWdgt extends ClippingWdgt
   # footerGap less the part of its square its ink leaves empty on that side
   # (ChevronRightIconAppearance.inkSpanX, as a menu row aligns its own chevron by its ink:
   # MenuItemWdgt._submenuChevronInkSpan). The band centres every piece down itself, and the chevron's
-  # ink is centred in its square, so the ink stands on the buttons' centre line. With no step (a person
-  # took my only column out, and my body shows nothing) the band holds its insets and its spring alone.
+  # ink is centred in its square, so the ink stands on the buttons' centre line. After the spring, while
+  # I offer it (_offersFind), footerGap and my FIND… button: a plain button too, its face the words
+  # "Find…" (wording, its "…" saying it asks first), pressing findByNamePopout. The spring is the one
+  # piece that takes the band's slack (BandWdgt) and the gap before Find… is fixed, so wherever the band
+  # holds every piece whole, Find… stands footerInset short of its right end however many steps stand
+  # before it, and where the steps fill the band and leave the spring nothing, Find… still stands
+  # footerGap clear of the last of them, as a footer band's right group stands footerGap after its left
+  # group (FooterBandLayout). A band longer than my width squeezes every piece, Find… and its gap with
+  # the steps (StackLayoutEngine, its first regime), so the gap narrows with them and never closes. With
+  # no step (a person took my only column out, and my body shows nothing) the band holds its insets and
+  # its spring alone.
   _trailItems: (levels) ->
     theme = WorldWdgt.theme
     side = theme.inspectorTrailChevronSize
@@ -895,7 +975,19 @@ class InspectorBrowserWdgt extends ClippingWdgt
         chevron = new MenuRowIndicatorWdgt ChevronRightIconAppearance, glyphSize: side, color: theme.inspectorTrailChevron
         items.push theme.footerGap - inkLeft, chevron, theme.footerGap - (side - inkRight)
       items.push new SimpleButtonWdgt target: @, action: "revealTrailLevel", arg1: k, face: level.name
-    items.concat [BandWdgt.SPRING, theme.footerInset]
+    items.push BandWdgt.SPRING
+    if @_offersFind()
+      items.push theme.footerGap, new SimpleButtonWdgt target: @, action: "findByNamePopout", face: "Find…"
+    items.concat [theme.footerInset]
+
+  # DO I OFFER FIND…? While my first step lists names -- the packages, a package's classes, a class's
+  # categories, an object's members --, and never while it shows one text (InspectorWdgt.showsOneText: a
+  # member, or a class's comment, opened alone) or while I show nothing (a person took my only column
+  # out): there is no name there to find. Derived from my sequence each time it is asked, never stored:
+  # by my trail's pieces (_trailItems) and by its reconcile (_trailNames).
+  _offersFind: ->
+    first = @inspectors()[0]
+    first? and not first.showsOneText()
 
   # IS `subject` THE CODE BROWSER'S ROOT -- THE PACKAGES: a value of the tool
   # (InspectorWdgt.isAValueOfTheTool) that answers namesThePackages (PackagesRef; never PackagesRef's own
@@ -939,21 +1031,306 @@ class InspectorBrowserWdgt extends ClippingWdgt
 
   # A PRESS ON A LEVEL OF MY TRAIL. Slot 3 is the level's INDEX, my trail's button's argument -- never a
   # widget: a button holding a column would name a corpse once that column is gone --, and slots 1 and
-  # 2, the button and its subject, carry nothing I need. The levels are derived again (_trailLevels, the
-  # derivation my band is reconciled to: an index meets the level of that index as my sequence stands
-  # now -- the very one my band names, unless a layout pass left my band standing over a sequence that
-  # changed (_noteMySequenceMayHaveChangedNoSettle) -- and an index past them reveals nothing), and that
-  # level's column is brought whole into view by my set's viewport, the least way
-  # (InspectorRowViewportWdgt.revealColumn: a column not of my set, my body below among them, moves
-  # nothing), then the row chosen in it into its list's view (InspectorWdgt.revealMyChosenRow): I never
-  # reach into a column's list. No settle of my own: the reveal settles itself, letting go of a hold a
-  # choice left on my set when it moves it, and the row's scroll is its list's, applied at once.
+  # 2, the button and its subject, carry nothing I need: the level of that index revealed (_revealLevel).
   revealTrailLevel: (ignored, ignored2, index) ->
+    @_revealLevel index
+
+  # MY LEVEL AT `index` REVEALED, the one door of a reveal of my trail's: a press on a level's button
+  # (revealTrailLevel) and the end of every walk of my find (_walkTo), which reveals my last level. The
+  # levels are derived again (_trailLevels, the derivation my band is reconciled to: an index meets the
+  # level of that index as my sequence stands now -- the very one my band names, unless a layout pass
+  # left my band standing over a sequence that changed (_noteMySequenceMayHaveChangedNoSettle) -- and an
+  # index past them reveals nothing), and that level's column is brought whole into view by my set's
+  # viewport, the least way (InspectorRowViewportWdgt.revealColumn: a column not of my set, my body below
+  # among them, moves nothing), then the row chosen in it into its list's view
+  # (InspectorWdgt.revealMyChosenRow): I never reach into a column's list. No settle of my own: the reveal
+  # settles itself, letting go of a hold a choice left on my set when it moves it, and the row's scroll is
+  # its list's, applied at once.
+  _revealLevel: (index) ->
     level = @_trailLevels()[index]
     return unless level?
+    # settling-call-sanctioned: I am reached only where no settle or pass is open -- a press on a level's
+    # button (revealTrailLevel) and the end of a walk of my find (_walkTo), at my find's prompt's OK or a
+    # row of its menu pressed, each at event time, or at a lazy part's arrival, a promise's continuation --,
+    # and my set's viewport's own settle, its scroll laid out where it rests, is the point
     @viewport.revealColumn level.column
     level.column.revealMyChosenRow()
     return
+
+  #: finding
+
+  # A PRESS ON MY TRAIL'S FIND… BUTTON (_trailItems): the house's one-line text prompt, by the hand, for
+  # a name to find, opened EMPTY -- a name is typed, never edited from one offered --, whose OK, or Enter
+  # in its field (PromptWdgt.accept), hands what was typed to my find (findByName). The four slots of the
+  # button's dispatch carry nothing I need.
+  findByNamePopout: ->
+    @prompt "find by name:", @, "findByName", defaultContents: ""
+
+  # MY FIND: the name typed into my Find… prompt (findByNamePopout), as its OK delivers it, or the
+  # words of a row of the menu a find opens (findChosen) -- the one seat every find starts at, in three
+  # phases. A name of nothing but spaces is no name: it does nothing, and says nothing; nor does any
+  # name once I am destroyed, or while I offer no Find… (_offersFind: I show nothing, or one text), as a
+  # prompt or a menu pinned by a person may deliver one then. Any other, its spaces trimmed, BEGINS a
+  # find, my last one (_findsBegun), and is READ and MATCHED (_whatANameFinds), and what it found is
+  # ANSWERED: ONE thing, and I walk to it, as a person's clicks would (_walkToWhatWasFound); SEVERAL, a
+  # menu of them by the hand, one row each (_popUpWhatWasFound) -- unless they are more than
+  # MOST_FOUND_LISTED, and then a bubble says how many, and what more to type
+  # (_wordsOfTooManyFound) --; NOTHING, and a bubble says so (_wordsOfNothingFound). A bubble quotes
+  # the name as data, its case its own (as a refusal quotes a name: PackageRef._whyANewClassCannotBeNamed).
+  findByName: (text) ->
+    name = text.trim()
+    return if name is "" or @destroyed or !@_offersFind()
+    @_findsBegun++
+    found = @_whatANameFinds name
+    if found.length is 1
+      @_walkToWhatWasFound found[0]
+    else if found.length > InspectorBrowserWdgt.MOST_FOUND_LISTED
+      @inform InspectorBrowserWdgt._wordsOfTooManyFound found, name
+    else if found.length > 1
+      @_popUpWhatWasFound found
+    else
+      @inform @_wordsOfNothingFound name
+    return
+
+  # WHAT A FIND THAT FOUND NOTHING SAYS, `name` the name typed, quoted as data: in a browser of classes
+  # (my code browser, a browser on a package: _packagesMyFindSearches), that no class's or member's name
+  # begins so; in any other, that no member of my first step's subject does, the subject named as my
+  # trail names its level (_nameOfLevel). Its lines broken where a bubble's break.
+  _wordsOfNothingFound: (name) ->
+    first = @inspectors()[0]
+    return 'no class or member\nbegins "' + name + '"'  if @_packagesMyFindSearches(first)?
+    'no member of\n' + @_nameOfLevel(first) + ' begins\n"' + name + '"'
+
+  # WHAT A FIND THAT FOUND MORE THAN MOST_FOUND_LISTED SAYS, `found` what it found and `name` the name
+  # typed, quoted as data: how many names begin so, and that more of the name is to be typed -- or, where
+  # they are members of several classes (_classesOfTheMembersFound), how many classes have one, and that
+  # its class is to be typed too, as "Class.member" reads one: more of a member's whole name, typed,
+  # narrows nothing. Its lines broken where a bubble's break.
+  @_wordsOfTooManyFound: (found, name) ->
+    classes = InspectorBrowserWdgt._classesOfTheMembersFound found
+    return classes.length + ' classes have\n"' + name + '": type its\nclass too, as Class.' + name  if classes.length > 1
+    found.length + ' names begin\n"' + name + '": type more\nof the name'
+
+  # THE CLASSES WHOSE MEMBERS `found` NAMES, by name, each once, in the order found: none where it names
+  # classes, or members of my first step's subject, which names no class. The one statement of "members
+  # of several classes", read by my find's menu's title (_popUpWhatWasFound) and its bubble's words
+  # (_wordsOfTooManyFound). A query.
+  @_classesOfTheMembersFound: (found) ->
+    classes = []
+    classes.push each.className  for each in found when each.memberName? and each.className? and each.className not in classes
+    classes
+
+  # A ROW OF THE MENU A FIND OPENS, CHOSEN (_popUpWhatWasFound): slot 3 is the row's words, which name
+  # what it found as a find reads a name ("Point3D", "Point.add", "color": _wordsOfWhatWasFound), found
+  # again by my find (findByName), so the row is honoured as my sequence and the page stand at the
+  # press: a menu stands while what it found may change under it. Slots 1 and 2, the row and its menu's
+  # subject, carry nothing I need.
+  findChosen: (ignored, ignored2, words) ->
+    @findByName words
+
+  # READ AND MATCHED: WHAT `name` FINDS in me, a list, each thing found an object naming as much of it as
+  # the name does -- `className` and `packageName` (the package holding the class) for a class, and
+  # `memberName` for a member, of that class or of my first step's subject. In my CODE BROWSER (my first
+  # step on the packages) and in a browser on a PACKAGE, among the classes those packages hold
+  # (_packagesMyFindSearches, _foundAmongClasses); in any other browser of mine, among the members of my
+  # first step's subject (_foundAmongMembers). Asked while I offer Find… (findByName), so a first step
+  # stands.
+  _whatANameFinds: (name) ->
+    first = @inspectors()[0]
+    packages = @_packagesMyFindSearches first
+    if packages? then @_foundAmongClasses(name, packages) else @_foundAmongMembers(name, first)
+
+  # THE PACKAGES MY FIND SEARCHES, by name, while my first step, `first`, lists names of classes: every
+  # package this artifact ships, a lazy part's not loaded yet among them (PartsRegistry.partNames), in my
+  # code browser (_isTheCodeBrowsersRoot); the one package `first` stands on in a browser on a package
+  # (namesPackage: PackageRef); undefined in any other browser of mine.
+  _packagesMyFindSearches: (first) ->
+    subject = first.inspectedObject
+    return world.parts.partNames()  if InspectorBrowserWdgt._isTheCodeBrowsersRoot subject
+    [subject.name]  if InspectorWdgt.isAValueOfTheTool(subject) and subject.namesPackage?
+
+  # WHAT `name` FINDS AMONG THE CLASSES OF `packages` (_classesIn). The name is ONE word, or a class's
+  # and a member's, the two separated by a space, a "." or ">>" ("Point add", "Point.add",
+  # "Point>>add"); more words than two, or a separator with no word beside it, name nothing. A class's
+  # and a member's: the members, of every class the first word names (_entriesNamed), that the second
+  # names (_membersNamed, each such class's members its list of every member shows with Inherited on).
+  # One word, the first of these that finds anything: the CLASS it is the name of (_entriesNamedExactly);
+  # else the members it names of the class I stand on (_chosenClassName), the one it IS the name of, else
+  # every one it begins (_membersNamed); else the CLASSES it begins (_entriesBegunBy); else the members it
+  # names that a class DECLARES, each class's own (opts.ownOnly), among every class defined here. So a
+  # member of the class a person stands on is found before a class whose name merely begins so.
+  _foundAmongClasses: (name, packages) ->
+    words = name.split /\s*>>\s*|\s*\.\s*|\s+/
+    return []  if words.length > 2 or "" in words
+    [classWord, memberWord] = words
+    classes = @_classesIn packages
+    return InspectorBrowserWdgt._membersNamed memberWord, InspectorBrowserWdgt._entriesNamed(classWord, classes, "className")  if memberWord?
+    exact = InspectorBrowserWdgt._entriesNamedExactly classWord, classes, "className"
+    return exact  if exact.length > 0
+    chosen = @_chosenClassName()
+    ofTheChosen = InspectorBrowserWdgt._membersNamed classWord, (each for each in classes when each.className is chosen)
+    return ofTheChosen  if ofTheChosen.length > 0
+    begun = InspectorBrowserWdgt._entriesBegunBy classWord, classes, "className"
+    return begun  if begun.length > 0
+    InspectorBrowserWdgt._membersNamed classWord, classes, ownOnly: true
+
+  # THE CLASSES MY FIND SEARCHES, each {className, packageName}, sorted by the class's name: every class
+  # each package of `packages` holds, a lazy part's that the page does not define yet among them
+  # (PackageRef.namesOfMyClasses: the build's manifest names those), so a find names a class before its
+  # part is in.
+  _classesIn: (packages) ->
+    classes = []
+    for packageName in packages
+      classes = classes.concat ({className, packageName} for className in (new PackageRef packageName).namesOfMyClasses())
+    classes.sort (a, b) -> if a.className < b.className then -1 else if a.className > b.className then 1 else 0
+
+  # THE CLASS I STAND ON, its name, the class a find takes a lone member's name to be of: the subject of
+  # the first step of my sequence on a class's prototype (isAClassPrototype) -- the class chosen in my
+  # package's list --; undefined while none stands.
+  _chosenClassName: ->
+    (each.inspectedObject.constructor.name for each in @inspectors() when isAClassPrototype each.inspectedObject)[0]
+
+  # WHAT `word` NAMES AMONG THE MEMBERS OF `classes` (each {className, packageName}), each thing found
+  # {className, packageName, memberName}, in the classes' order, then each class's members' (sorted): of
+  # each class this page defines (a lazy part's not loaded yet has no members to name), the names a
+  # fresh list of every member of it shows (MemberListWdgt.namesAFreshListShows) -- with Inherited on,
+  # every member its chain holds, or, with opts.ownOnly, only those the class declares -- that `word`
+  # names (_entriesNamed, over every class's members at once, so an exact name anywhere outranks a
+  # beginning anywhere).
+  @_membersNamed: (word, classes, opts = {}) ->
+    members = []
+    for each in classes when isAClassPrototype classNamed(each.className)?.prototype
+      names = MemberListWdgt.namesAFreshListShows classNamed(each.className).prototype, inherited: !opts.ownOnly
+      members = members.concat ({className: each.className, packageName: each.packageName, memberName} for memberName in names)
+    InspectorBrowserWdgt._entriesNamed word, members, "memberName"
+
+  # WHAT `name` FINDS AMONG THE MEMBERS OF MY FIRST STEP'S SUBJECT, `first` that step: `name`, read
+  # whole, a member's name, each thing found {memberName}. Read as the step stands, its view never
+  # switched to read it -- only a walk to a member found switches it (_chooseMemberThrough) --, so a find
+  # that finds nothing, or opens a menu a person dismisses, leaves a widget's Children shown, and what
+  # follows the step, as they stood. The names offered are the ones its view lists with its Inherited
+  # toggle on and its other toggles as they stand, where its view is a list of members
+  # (MemberListWdgt.namesListedWithInherited); else -- a class's prototype, whose step lists its
+  # categories, and a widget whose Children stand where its Members would -- the ones a fresh list of
+  # every member of the subject shows with Inherited on (MemberListWdgt.namesAFreshListShows), the list
+  # the walk's switch builds; none for a value of the tool (a member, a class's comment: one text). So a
+  # member only Inherited hid is found, and the walk turns Inherited on for it
+  # (MemberListWdgt.chooseMember), and one another toggle hides is not. A name names what _entriesNamed
+  # says.
+  _foundAmongMembers: (name, first) ->
+    holder = first.inspectedObject
+    names = first.view?.namesListedWithInherited?()
+    names ?= MemberListWdgt.namesAFreshListShows(holder, inherited: true)  unless InspectorWdgt.isAValueOfTheTool holder
+    InspectorBrowserWdgt._entriesNamed name, ({memberName} for memberName in (names ? [])), "memberName"
+
+  # THE ENTRIES `text` NAMES among `entries`, each read by its field `key` (its class's or its member's
+  # name), in their order, case set aside: those whose name IS the text (_entriesNamedExactly), and only
+  # where none is, every one whose name BEGINS with it (_entriesBegunBy). So "point" finds the class
+  # Point however many names begin with it, and "poi" finds every one that does. A query.
+  @_entriesNamed: (text, entries, key) ->
+    exact = InspectorBrowserWdgt._entriesNamedExactly text, entries, key
+    if exact.length > 0 then exact else InspectorBrowserWdgt._entriesBegunBy text, entries, key
+
+  # THE ENTRIES WHOSE NAME IS `text`, each read by its field `key`, in their order, case set aside -- the
+  # one whose case is the text's too, where there is one (of "Point" and "point", "point" names the second
+  # alone; "POINT", both). A query.
+  @_entriesNamedExactly: (text, entries, key) ->
+    lower = text.toLowerCase()
+    exact = (each for each in entries when each[key].toLowerCase() is lower)
+    caseExact = (each for each in exact when each[key] is text)
+    if caseExact.length > 0 then caseExact else exact
+
+  # THE ENTRIES WHOSE NAME BEGINS WITH `text`, each read by its field `key`, in their order, case set
+  # aside (a name that IS the text among them). A query.
+  @_entriesBegunBy: (text, entries, key) ->
+    lower = text.toLowerCase()
+    (each for each in entries when each[key].toLowerCase().startsWith lower)
+
+  # THE MENU OF WHAT A FIND FOUND where it found several (findByName), by the hand, my own: titled by
+  # what its rows name -- "Which member?" where every row names a member of one class or of my first
+  # step's subject, "Which class?" where they name classes, or members of several
+  # (_classesOfTheMembersFound) --, a NAME title, our words, written in sentence case and shown, as a
+  # pop-up shows every name title, in capitals (MenuWdgt.titleKind: "WHICH CLASS?"); one row per thing
+  # found, in the order found, reading the words that name it AS THEY ARE WRITTEN, data, never re-cased
+  # (_wordsOfWhatWasFound: "Point3D", "Point.add", "color"), pressing findChosen with those words.
+  _popUpWhatWasFound: (found) ->
+    ofOneClass = found.every((each) -> each.memberName?) and InspectorBrowserWdgt._classesOfTheMembersFound(found).length <= 1
+    menu = new MenuWdgt @, target: @, title: (if ofOneClass then "Which member?" else "Which class?")
+    for each in found
+      words = InspectorBrowserWdgt._wordsOfWhatWasFound each
+      menu.addMenuItem words, @, "findChosen", arg1: words
+    menu.popUpAtHand()
+    return
+
+  # THE WORDS THAT NAME `found`, a thing a find found, as a find reads a name: a class's name, a
+  # member's, or the two joined by a "." ("Point.add"), each as it is written.
+  @_wordsOfWhatWasFound: (found) ->
+    (each for each in [found.className, found.memberName] when each?).join "."
+
+  # A WALK TO WHAT A FIND FOUND (findByName), `found` naming a member, a class, or a member of a class
+  # (_walkTo). A MEMBER of my first step's subject: at once. A CLASS, and a member of it: once the
+  # package holding the class is in (whenPartsAreIn: INLINE where it is, as every part is on the suite's
+  # pages; a lazy part not loaded yet loads first, and the walk is made as it arrives only while I stand
+  # where the find stood as it began -- _standsWhereAFindStood: no later find begun, my steps on the
+  # subjects they were on --, else nothing is done and nothing said; a load that fails says so in a bubble
+  # by the hand, under the same conditions).
+  _walkToWhatWasFound: (found) ->
+    if found.className?
+      stood = @_whereIStandForAFind()
+      InspectorBrowserWdgt.whenPartsAreIn [found.packageName], @, (=> @_standsWhereAFindStood stood), => @_walkTo found
+    else
+      @_walkTo found
+    return
+
+  # THE WALK ITSELF, through the doors a person's clicks go through, each level chosen as a click
+  # chooses it, and one chosen already and followed not pressed again (InspectorBrowserWdgt.showsAfter):
+  # to a member of my first step's subject, through that step (_chooseMemberThrough, the door on a
+  # member's own path); to a class, and a member of it, from my first step (_walkToTheClass). Then my
+  # last level is revealed, as a press on its button reveals it (_revealLevel): its column whole in my
+  # set's view and its row in its list's, so a walk shows where it ends -- a find of what is chosen
+  # already, which presses nothing, among them.
+  _walkTo: (found) ->
+    if found.className? then @_walkToTheClass found else @_chooseMemberThrough @inspectors()[0], found.memberName
+    @_revealLevel @_trailLevels().length - 1
+    return
+
+  # THE WALK TO A CLASS, and to a member of it, its package in: in my code browser, the package's row
+  # chosen in my first step's list, the packages' (a browser on a package starts at its own first step);
+  # then the class's row in the package's list that follows (_chooseRowIn); then, for a member, the
+  # member chosen through the class's step (_chooseMemberThrough: its own category, then its row). A
+  # level whose row chooses no step that follows it stops the walk where it stands.
+  _walkToTheClass: (found) ->
+    first = @inspectors()[0]
+    inTheCodeBrowser = InspectorBrowserWdgt._isTheCodeBrowsersRoot first?.inspectedObject
+    packageStep = if inTheCodeBrowser then @_chooseRowIn(first, found.packageName) else first
+    classStep = @_chooseRowIn packageStep, found.className
+    @_chooseMemberThrough classStep, found.memberName  if classStep? and found.memberName?
+    return
+
+  # THE ROW READING `label` CHOSEN IN `step`'s LIST as a click chooses it, and the step its choice opens
+  # answered: the list's own door (ObjectListWdgt.chooseRowLabelled: a row that is its choice already and
+  # followed is not pressed again, one that is its choice and followed by nothing -- a person took that
+  # step out of me -- is pressed again, as InspectorBrowserWdgt.showsAfter rules; the row scrolled whole
+  # into its list's view), so once the door answers its row chosen, the step after `step` is the one that
+  # row chose, or none while a package's part loads (ObjectListWdgt._chooseOnceItsPartsAreIn: never on my
+  # find's walk, which awaits the part first). Undefined where `step` lists no such row -- its list taken
+  # out of it among them, which is the person's, and left as it is.
+  _chooseRowIn: (step, label) ->
+    @_inspectorsAfter(step)[0]  if step?.view?.chooseRowLabelled?(label)
+
+  # WHERE I STAND FOR A FIND: the number of my last find (_findsBegun), then the subject of each step of
+  # mine, in order -- read as a find begins to wait for a part (_walkToWhatWasFound), and again as it
+  # arrives (_standsWhereAFindStood).
+  _whereIStandForAFind: ->
+    [@_findsBegun].concat (each.inspectedObject for each in @inspectors())
+
+  # DO I STAND WHERE A FIND STOOD, `stood` my standing as it began to wait (_whereIStandForAFind): every
+  # item the same, by identity -- no later find of mine begun, and my steps on the very subjects they were
+  # on, in order. A find that waits for a part walks only then (_walkToWhatWasFound), so neither a later
+  # find nor a choice a person made in me during the wait is undone by it. A query.
+  _standsWhereAFindStood: (stood) ->
+    now = @_whereIStandForAFind()
+    now.length is stood.length and now.every (each, k) -> each is stood[k]
 
   #: choosing
 

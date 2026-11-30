@@ -429,13 +429,14 @@ blind spot is structural:
   ⭐ It also proves the WORDING rules at runtime, since a label cannot be read for what its action does any more than a
   name can: a dispatched row (and the buttons no menu walk reaches: the bin's "Empty bin…", a member list's add,
   duplicate and rename buttons, whose faces are drawn marks and whose words, "Add…"/"Duplicate…"/"Rename…", are their
-  tooltips, a Children list's duplicate and remove buttons in developer mode, "Duplicate"/"Remove", and a class's categories list's add, rename and remove buttons, "Add…"/"Rename…"/"Remove") ends in "…" exactly when its act opened a prompt, the file chooser, a download, a confirmation
+  tooltips, a Children list's duplicate and remove buttons in developer mode, "Duplicate"/"Remove", a class's categories list's add, rename and remove buttons, "Add…"/"Rename…"/"Remove", and a browser's "Find…", whose text face is its words) ends in "…" exactly when its act opened a prompt, the file chooser, a download, a confirmation
   or the resize handles (`ELLIPSIS_MISMATCH`; ASCII "..." is `ASCII_ELLIPSIS`; a judged button that is missing or
   carries no words is `BUTTON_WORDS_MISSING`). The file I/O and `window.confirm` are
   counters in the page, so the file rows are dispatched, not skipped, and nothing reaches the browser. Every label seen
   starts with a capital or a non-letter (`SENTENCE_CASE`). Each rule has a stated-decision allowlist
-  (`ELLIPSIS_EXCEPTIONS`, `SENTENCE_CASE_EXCEPTIONS` — its one entry the "Move to category" menu's rows, each a method
-  category's name shown as the data it is, `MemberListWdgt.moveMemberToCategory`) and a vacuity guard (`ELLIPSIS_CHECK_VACUOUS`,
+  (`ELLIPSIS_EXCEPTIONS`, `SENTENCE_CASE_EXCEPTIONS` — each entry one menu's rows of data shown as it is written: the
+  "Move to category" menu's, each a method category's name, `MemberListWdgt.moveMemberToCategory`, and a find's match
+  menu's, each the name of a thing found, `InspectorBrowserWdgt.findChosen`) and a vacuity guard (`ELLIPSIS_CHECK_VACUOUS`,
   `SENTENCE_CASE_CHECK_VACUOUS`).
   ⚠ Its coverage model is REPRESENTATIVES, not exhaustion: its roots (its summary's `roots` line counts them) are two
   world roots, representative widget classes, three inspector browsers (`InspectorBrowserWdgt[widget]`,
@@ -453,6 +454,11 @@ blind spot is structural:
   member list, so everything standing on the category follows it inside the OK's dispatch, a throw there
   `PROMPT_OK_THREW`; Rename… back; Remove of the added one — each prompt's OK driven, each button's words judged, and
   a press whose row is not listed, or a class not left with the categories it began with, `ROOT_UNBUILT`), a
+  browser's Find… on each kind of first step that offers it (`InspectorBrowserWdgt[the code browser's Find…]`, and on
+  a package, a class, a category and an object: Find… found by what it presses and its words judged, a name typed into
+  its prompt and the OK driven, the match menu its OK opens held to its title and to rows each a name the typed text
+  begins, every row fired, the browser then standing where the last row walks it; a Find…, a prompt or a match
+  menu that is missing, or a walk that lands elsewhere, `ROOT_UNBUILT`), a
   `MenuWdgt`/`PromptWdgt` pair, each popped up and right-clicked on ITSELF, since no other
   root stands in a pop-up and so nothing else walks a transient frame's own entries, the P5 docking pair
   (`FrameWdgt[docked band]` / `FrameWdgt[host with an empty slot]` — a Docs Maker's own docked toolbar, built and
@@ -1005,7 +1011,7 @@ comment carrying a reason. All of them, in one place:
 | Marker | Gate / rule | Exempts |
 |---|---|---|
 | `# layout-apply-sanctioned: <why>` | `check-layering` [F] | a non-mutator method consciously applying a container refit off-settle (an in-pass deferred-seam arm, or a determinism-exempt family: scroll-input / collapse / construction) |
-| `# settling-call-sanctioned: <why>` | `check-layering` [A] [G] | one LINE in a low-level method making a self-settling call — a public geometry or text setter, a settling wrapper, `@add` — where no settle or pass is open (event time, a press's hook, a catch path, the cycle's own reconciler) or on a receiver of a plain class; every excused call counted against `SETTLING_CALL_MARKER_CEILING`, stale when its line makes no such call; never for `recalculateLayouts` |
+| `# settling-call-sanctioned: <why>` | `check-layering` [A] [G] | one LINE in a low-level method making a self-settling call — a public geometry or text setter, a settling wrapper, `@add` — where no settle or pass is open (event time, a press's hook, a lazy part's arrival, a catch path, the cycle's own reconciler) or on a receiver of a plain class; every excused call counted against `SETTLING_CALL_MARKER_CEILING`, stale when its line makes no such call; never for `recalculateLayouts` |
 | `# early-return-sanctioned: <why>` | `check-layering` [H] *(warning)* | a public settle-wrapper that consciously keeps a guard `return` BEFORE its `_settleLayoutsAfter` (suppresses the non-fatal [H] warning) |
 | `# double-settle-sanctioned: <why>` | `check-layering` [T] | a directly-settling method that consciously ALSO `@`-calls a settling public method — a deliberate sequential-flush design (`grab`, `newParentChoice`) or a branch-exclusive pair the line scanner cannot tell apart |
 | `# public-call-sanctioned: <why>` | `check-call-separation` [S] | a private method consciously `@`-self-calling a public COMMAND (the census subtracts the site; use sparingly — the default fix is rename-to-`_` or the `_<name>NoSettle` core) |

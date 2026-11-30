@@ -354,7 +354,10 @@ const SETTLING_CALL_SANCTION = /#\s*settling-call-sanctioned:\s*\S/;
 // cell for the copy it hands out (GlassBoxBottomWdgt.copyOfToolToHandOut, a public door), so its marked fullCopy goes.
 // Unchanged at 18 on 2026-11-24: the two inspectors' _notifyOfEdit, and their two marked calls with them, are
 // MemberRef's and ClassMemberRef's (an inspector's edit steps are its member reference's).
-const SETTLING_CALL_MARKER_CEILING = 18;
+// Raised 18 -> 19 on 2026-11-30 (inspector browser U12, the find): the trail's reveal (InspectorBrowserWdgt._revealLevel)
+// is shared by a press on a trail step and by every find's walk, so it is private, and its revealColumn call carries the
+// marker; it is reached at event time (the step's press, the find's prompt OK or menu row) or at a lazy part's arrival.
+const SETTLING_CALL_MARKER_CEILING = 19;
 // [H] a GUARD return: a bare `return`, or a postfix `return if … / return unless …`. NOT `return <value>`
 // (that is a legit return-the-result, e.g. `return @_settleLayoutsAfter => …` — what follows `return` is an
 // expression, not if/unless/end-of-line). This is the early-return guard that should live INSIDE the

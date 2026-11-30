@@ -2599,6 +2599,24 @@ class MacroToolkit
   listVerbsOf: (listView) ->
     @_listVerbsBandOf(listView)?.verbs() ? []
 
+  # ── A BROWSER'S FIND… ────────────────────────────────────────────────────────────────────────────
+  # An inspector browser whose first step lists names ends its trail in a FIND… button: its press opens a
+  # one-line prompt for a name, whose OK -- or Enter in its field -- hands the name to the browser's find,
+  # which walks to the one thing the name finds, opens a menu of several, or says in a bubble that it found
+  # none (InspectorBrowserWdgt.findByName). The button is found by what it PRESSES and at whom, as the
+  # browser's own trail reconcile reads it (_trailNames), never by its face, its place or its class: the
+  # browser is the lazy 'meta-tools' part's and this toolkit the eager 'harness' part's.
+
+  # THE FIND… BUTTON OF `browser`: the piece of its trail (browser.trail, while that band stands in it:
+  # a band taken out of it is not its trail) that presses findByNamePopout at the browser, or undefined
+  # where the browser offers none -- a browser on one text, a member or a class's comment opened alone,
+  # or one showing nothing. Absence is a fact a test asserts, so it is answered, never thrown; a find
+  # asked of an absent button throws instead (findByName_InputEvents_Macro).
+  findButtonOf: (browser) ->
+    trail = browser?.trail
+    return undefined  unless trail?.parent is browser
+    trail.children.find (piece) -> piece.target is browser and piece.action is "findByNamePopout"
+
   # WHERE THE NAMED ROW SITS RELATIVE TO THE PANE'S VISIBLE WINDOW — the one place that geometry is
   # computed, shared by the wheel's correction, the in-view check, the nudge and the click itself. The row is
   # found by identity (_listRowOf) and measured by its LABEL, the part of the row a click aims into.
@@ -2936,8 +2954,10 @@ class MacroToolkit
     # class, a category, a member: the column brought into view, then its row brought into view and
     # clicked), clickViewToggle shows another view of an inspector's subject (its chooser's toggle, by
     # the face it shows), clickListVerb presses one of a list's verbs (its band's button, by the verb) and
-    # answerListVerbPrompt answers the prompt such a press opens, and dragSplitControlBy sizes what a
-    # divider sizes -- the column on its left, or the strip of lists above the body -- by the divider or
+    # answerListVerbPrompt answers the prompt such a press opens (answerPrompt, the prompt half it shares),
+    # findByName makes a find by name through a browser's Find… button and its prompt and answers what the
+    # find opened, answerFindMenu chooses a row of the menu a find opens, and dragSplitControlBy sizes what
+    # a divider sizes -- the column on its left, or the strip of lists above the body -- by the divider or
     # by the split button joined to it.
     macroSubroutines.add Macro.fromString """
       bringUpInspector_InputEvents_Macro = (whichWidget) ->
@@ -3092,28 +3112,94 @@ class MacroToolkit
         yield "waitNoInputsOngoing"
     """
 
+    # A PROMPT ANSWERED, as a person answers it: `prompt` -- a prompt held from right after it opened
+    # (getMostRecentlyOpenedMenu is cleared by every pointer-up) -- gets `typed` typed into its field,
+    # which opens editing with the text it holds SELECTED (PromptWdgt.editMyFieldAsIOpen), so the typing
+    # REPLACES that text, or, with `appending: true`, is added after it (an ArrowRight first, which ends
+    # the selection at the text's end, as a person's does); then its OK is pressed (a real button:
+    # clickPromptButton, the press verified on it), or, with `pressingEnter: true`, Enter is pressed in
+    # its field instead, which presses that OK as a click on it does (PromptWdgt.accept), with no
+    # pointer moved. The queue is drained after each. How the typing meets the text and how the answer is
+    # given are configuration, so they ride `options`, never a bare positional flag. Handed what is no
+    # prompt -- the pop-up that ends in a row of buttons (buttonsRow), asked by what it answers, as
+    # clickPromptButton finds its OK -- it is a fault, raised naming it: the typing is never sent
+    # elsewhere. The one prompt half of every verb that answers a prompt its press opens
+    # (answerListVerbPrompt, findByName).
+    macroSubroutines.add Macro.fromString """
+      answerPrompt_InputEvents_Macro = (prompt, typed, options = {}) ->
+        unless prompt?.buttonsRow?
+          throw new Error "NO PROMPT: answerPrompt types '" + typed + "' into the field of a prompt, and " + prompt + " is none"
+        if options.appending
+          @syntheticEventsShortcutsAndSpecialKeys_InputEvents "ArrowRight"
+          yield "waitNoInputsOngoing"
+        @syntheticEventsStringKeys_InputEvents typed
+        yield "waitNoInputsOngoing"
+        if options.pressingEnter
+          @syntheticEventsShortcutsAndSpecialKeys_InputEvents "Enter"
+        else
+          @clickPromptButton_InputEvents prompt, "OK"
+        yield "waitNoInputsOngoing"
+    """
+
     # A LIST VERB'S PROMPT ANSWERED, as a person answers it: the verb pressed (clickListVerb; Add…,
     # Duplicate… and Rename… each open a prompt asking for a name), the prompt held from right after it
-    # opens, `typed` typed into its field -- which opens editing with the name it holds SELECTED
-    # (PromptWdgt.editMyFieldAsIOpen), so the typing REPLACES that name, or, with `appending:
-    # true`, is added after it (an ArrowRight first, which ends the selection at the name's end, as a
-    # person's does) -- and its OK pressed (a real button: clickPromptButton). How the typing meets the
-    # name is configuration, so it rides `options`, never a bare positional flag. A press that opens no
-    # prompt (a verb that asks for no name, a disabled button, a refusal said instead) is a fault, raised
-    # naming the verb and the list: the typing is never sent elsewhere. A prompt is the pop-up that ends
-    # in a row of buttons (buttonsRow), asked by what it answers, as clickPromptButton finds its OK.
+    # opens, then answered (answerPrompt: `typed` in place of the name it holds, or after it with
+    # `appending: true`, then its OK, or Enter with `pressingEnter: true`). A press that opens no prompt
+    # (a verb that asks for no name, a disabled button, a refusal said instead) is a fault, raised naming
+    # the verb and the list: the typing is never sent elsewhere.
     macroSubroutines.add Macro.fromString """
       answerListVerbPrompt_InputEvents_Macro = (listView, verb, typed, options = {}) ->
         clickListVerb_InputEvents_Macro listView, verb
         prompt = @getMostRecentlyOpenedMenu()
         unless prompt?.buttonsRow?
           throw new Error "NO PROMPT: answerListVerbPrompt answers the prompt the '" + verb + "' button of " + listView + " opens, and its press opened none"
-        if options.appending
-          @syntheticEventsShortcutsAndSpecialKeys_InputEvents "ArrowRight"
-          yield "waitNoInputsOngoing"
-        @syntheticEventsStringKeys_InputEvents typed
+        answerPrompt_InputEvents_Macro prompt, typed, options
+    """
+
+    # A FIND BY NAME in an inspector browser, as a person makes it: `browser`'s Find… button
+    # (findButtonOf, found by what it presses) pressed, the press verified on it, the prompt it opens held
+    # and answered (answerPrompt: `typed` typed into its field, which opens empty, then its OK, or Enter
+    # with `pressingEnter: true`), the queue drained. It ANSWERS the pop-up the find opened: the menu of
+    # what it found where it found several (titled "Which class?" or "Which member?", one row per thing,
+    # each reading its words as written: answerFindMenu chooses one), or the bubble that says it found
+    # nothing or too many -- the pop-up most recently BUILT once the answer began, shown: one the find
+    # built at the OK's release or at the Enter, both of which build it where it stays fresh
+    # (world.freshlyCreatedPopUps), never one built before the answer --; undefined where the find
+    # opened none (it walked to the one thing it found, or the name was empty). A browser whose trail
+    # offers no Find… button, and a press that opens no prompt, are faults, raised naming the browser:
+    # the typing is never sent elsewhere.
+    macroSubroutines.add Macro.fromString """
+      findByName_InputEvents_Macro = (browser, typed, options = {}) ->
+        button = @findButtonOf browser
+        unless button?
+          throw new Error "NO FIND BUTTON: findByName presses the Find… button of the trail of " + browser + ", which offers none"
+        @moveToAndClick_InputEvents button
         yield "waitNoInputsOngoing"
-        @clickPromptButton_InputEvents prompt, "OK"
+        prompt = @getMostRecentlyOpenedMenu()
+        unless prompt?.buttonsRow?
+          throw new Error "NO PROMPT: findByName answers the prompt the Find… button of " + browser + " opens, and its press opened none"
+        builtBefore = new Set world.freshlyCreatedPopUps
+        answerPrompt_InputEvents_Macro prompt, typed, options
+        opened = @getMostRecentlyOpenedMenu()
+        return opened  if world.freshlyCreatedPopUps.has(opened) and not builtBefore.has(opened) and @popUpIsShown(opened)
+        return undefined
+    """
+
+    # A ROW OF THE MENU A FIND OPENED, CHOSEN, as a person chooses it: the row of `menu` (the menu
+    # findByName answered, held from right after it opened) that reads `words` -- the words naming what
+    # the find found AS THEY ARE WRITTEN, data, never re-cased ("Point3D", "Point.add", "color") --
+    # brought into view (bringMenuRowIntoView: a find's menu can reach past a short desktop's fold) and
+    # pressed, the press verified on it, and the queue drained: the browser walks to what the row names,
+    # as a find of those words does. A menu that is not shown is a fault, raised naming it; a menu with
+    # no row reading `words`, or several, raises getTextMenuItemFromMenu's, naming the rows it has: a
+    # press is never placed elsewhere.
+    macroSubroutines.add Macro.fromString """
+      answerFindMenu_InputEvents_Macro = (menu, words) ->
+        unless @popUpIsShown menu
+          throw new Error "NO FIND MENU: answerFindMenu chooses the row '" + words + "' of the menu a find opened, and " + menu + " is not shown"
+        row = @getTextMenuItemFromMenu menu, words
+        bringMenuRowIntoView_InputEvents_Macro row
+        @moveToAndClick_InputEvents row
         yield "waitNoInputsOngoing"
     """
 

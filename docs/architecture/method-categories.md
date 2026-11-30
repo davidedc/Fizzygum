@@ -264,8 +264,8 @@ and what belongs there. A name is never bent to fit the list, and the list never
   `Widget.openTargetPropertySelector` is menus, while the setters its rows call are pins and dataflow.
 
 **A class names a category of its own** where none of these fits, and the tree's marked classes do so often, in the
-words a class already used for its parts: the inspector's choosing, filtering, member editing, views, trail and
-splitting; a text's measuring, fitting, style and selecting; a window's title bar; the world's damage and world
+words a class already used for its parts: the inspector's choosing, filtering, finding, member editing, views, trail
+and splitting; a text's measuring, fitting, style and selecting; a window's title bar; the world's damage and world
 cycle; a value class's rounding. Such a name keeps ONE meaning wherever it is reused (`choosing` across the
 inspector's classes, `docking` from `FrameWdgt` to the toolbars and the maker documents, `scrolling` from
 `ViewportWdgt` to the lists). A reader finds a class's names in its text, its markers in order (`grep -n '^  #: '

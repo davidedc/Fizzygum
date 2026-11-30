@@ -444,20 +444,39 @@ class InspectorWdgt extends Widget
   # comment in my browser's body), everything after me going, and my view stays as it stands, still my
   # shown one, its toggle still lit. My view drops its own choice first, as my class button's press has
   # it drop it (chooseMyClass): what follows me shows that choice no more.
-  #   A view's toggle: the view of that title in place of mine, or, the lit one pressed, my view's list
-  # read again, in ONE settle (_showViewNoSettle); then, after that settle, what followed me goes, as after
-  # any choice of no subject in me (InspectorBrowserWdgt.showChoice) -- after a switch that threw too,
-  # which leaves me showing my first view (_showViewNoSettle says how): the browser's settle then lays
-  # that out before the error goes on.
+  #   A view's toggle: my SWITCH to that view (_switchToView).
   showViewNamed: (ignored, ignored2, title) ->
     if @_isAChoice title
       @view?.clearChoice?()
       InspectorBrowserWdgt.showChoice @, @_subjectChosenBy title
     else
-      try
-        @_settleLayoutsAfter => @_showViewNoSettle title
-      finally
-        InspectorBrowserWdgt.showChoice @, undefined
+      @_switchToView title
+    return
+
+  # MY FIRST VIEW SHOWN -- the one that lists my subject's members: a widget's or an object's Members, a
+  # class's Categories (my views' table's first row, _views) -- as a press on its toggle shows it
+  # (_switchToView), while another stands in me in its place (a widget's Children, a class's Instances
+  # or Subclasses) or none does (a person took it out), and what followed me goes. Nothing while it is
+  # the view standing in me already. A door that asks for the view by what it lists, with none of a
+  # toggle's four slots to fill: the browser's walk to a member goes through it
+  # (InspectorBrowserWdgt._chooseMemberThrough), its find's walks among them, while its find READS my
+  # members with no switch (InspectorBrowserWdgt._foundAmongMembers).
+  showMyFirstView: ->
+    title = @_views()[0][0]
+    @_switchToView title  unless title is @shownViewTitle and @_myViewStandsInMe()
+    return
+
+  # MY SWITCH TO THE VIEW TITLED `title`: that view in place of mine, or, the lit one asked for, my
+  # view's list read again, in ONE settle (_showViewNoSettle); then, after that settle, what followed me
+  # goes, as after any choice of no subject in me (InspectorBrowserWdgt.showChoice) -- after a switch
+  # that threw too, which leaves me showing my first view (_showViewNoSettle says how): the browser's
+  # settle then lays that out before the error goes on. A view toggle's press (showViewNamed), and my
+  # first view asked for by a door (showMyFirstView).
+  _switchToView: (title) ->
+    try
+      @_settleLayoutsAfter => @_showViewNoSettle title
+    finally
+      InspectorBrowserWdgt.showChoice @, undefined
     return
 
   # DOES MY VIEW STAND IN ME? It does while a child of mine holds it: my view itself, or a transform

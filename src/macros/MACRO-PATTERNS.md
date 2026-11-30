@@ -2156,7 +2156,8 @@ assertion a recapture after a regression silently stores two different hashes an
   browser's first inspector is on the thing, its title by the door's rule held to a WRITTEN string ('Inspector —
   rectangle', 'Inspector — point', 'Inspector — apart probe', 'Inspector — ApartProbeWdgt'), '1000x808' (the default extent
   against 1920 × 880, the smaller of each) at '896,40' (right of the original, 0 + 880 + 16, its top 40); and the ORIGINAL
-  read as ONE string before the gesture and after it — its window's box and title, its trail's faces, each step's place
+  read as ONE string before the gesture and after it — its window's box and title, its trail's faces (its levels', the
+  buttons pressing `revealTrailLevel`: its Find… names no level), each step's place
   among the steps held BEFORE the gesture (the same inspector object, or -1), its subject, view, width, lit toggles, chosen
   row, list scroll and rows, body text and Save state, and the set's scroll. A gesture whose first click is PLAIN stays
   plain: a plain click then a Cmd-click on the Point's row (`["", "Meta"]`) opens no window and does the plain double (the
@@ -2217,8 +2218,8 @@ assertion a recapture after a regression silently stores two different hashes an
   the press before it opened (the desktop menu's own "Code browser" row, in developer mode, runs the same action). Each
   way opens ONE window whose browser has one step, on the packages, its rows the
   page's parts in the manifest's order (read `Object.keys(window.FIZZYGUM_PARTS)`, the record the list reads), titled
-  "Code browser" (no level named yet; "Code browser — " and the trail's last level after each choice), its trail EMPTY
-  (the packages name no level). The window opens at the code browser's default extent, as wide as its four columns
+  "Code browser" (no level named yet; "Code browser — " and the trail's last level after each choice), its trail
+  naming no level (the packages name none), its Find… button alone at its right end. The window opens at the code browser's default extent, as wide as its four columns
   need (`InspectorBrowserWdgt._codePathWidth`), clamped to the desktop (1139 × 768 here): hold that as a fixture, then carry it by its
   title to (0, 0) and size it by its grip (`@dragWindowByTitleTo_InputEvents`, `@resizeWindowTo_InputEvents`) for the
   picture, so the four columns stand whole. Walk with `chooseRowOfColumn_InputEvents_Macro column, label` at every
@@ -2231,8 +2232,9 @@ assertion a recapture after a regression silently stores two different hashes an
   the class's members through a LOCAL name for its prototype (`pointPrototype[name]`): `Point.prototype[name]`, a computed
   key on a capitalised class, reads to `check-dead-methods.js` as a dispatch reaching every Point method, and wakes an
   allowlisted dead one. The path runs through a class the tool's own edits never touch (Point, in core), so the picture
-  moves only with the tool; park the pointer on the trail band's bare right end before the shot (the picture is the
-  same under both pointers). New verbs: `bringUpCodeBrowser_InputEvents_Macro`, `chooseRowOfColumn_InputEvents_Macro`.
+  moves only with the tool; park the pointer on the trail band's bare stretch before the shot, midway between the last
+  level's button (a piece pressing `revealTrailLevel`) and Find… (`@findButtonOf browser`), points read off the band as
+  it stands, where nothing under it lights (the picture is the same under both pointers). New verbs: `bringUpCodeBrowser_InputEvents_Macro`, `chooseRowOfColumn_InputEvents_Macro`.
 - **A class's CATEGORIES list and a CATEGORY's member list, on classes of the test's OWN**
   (`macroCodeBrowserCategoriesListAndFilter`, assertion-only, both pointers): make the classes from BLOCK STRINGS inside
   the `try` and delete them in the `finally`, as `macroClassKeepsItsCommentsAndCategories` does (a base filing a method
@@ -2275,6 +2277,35 @@ assertion a recapture after a regression silently stores two different hashes an
   "all", the inherited one with Inherited turned on. A Cmd-click on a member's row of a category's list
   (`bringListItemInView_InputEvents_Macro` first, then `@cmdClickOn_InputEvents row`, a Cmd-tap under a finger) opens ONE
   new window through the same door — the original read as one string before and after, unchanged. No new verb.
+- **Find by name: a browser's Find…, its walks, its menu and its bubbles** (`macroInspectorFindsByName`, one shot, both
+  pointers): open the code browser through its door (`bringUpCodeBrowser_InputEvents_Macro widget`) and carry its window
+  by its title, then make every find as a person does, `found = findByName_InputEvents_Macro browser, typed` (Find…
+  found by what it presses, `@findButtonOf browser`; its prompt answered by `answerPrompt`; `pressingEnter: true` for
+  the Enter path), and READ WHAT IT ANSWERS: the pop-up the find BUILT once the answer began and shows — its menu
+  ("Which class?" / "Which member?", its rows read by their labels as written, then a row chosen by
+  `answerFindMenu_InputEvents_Macro menu, words`) or its bubble (its `title`, the words, then dismissed by its "OK") —
+  or undefined for a walk. (A key clears nothing: after Enter the fresh pop-ups still hold the prompt it closed, which
+  is why the verb answers only a pop-up built once the answer began, never `getMostRecentlyOpenedMenu()` alone.) Write each of the find's bubbles ONCE at the macro's head, as the product builds them from
+  the typed name, so a ruling that changes the words changes one line. Derive every expected name from the source, never
+  from the product's answer: the classes a package lists from `(new PackageRef part).namesOfMyClasses()` over
+  `world.parts.partNames()` (what the find searches; a count past `InspectorBrowserWdgt.MOST_FOUND_LISTED` read off that
+  listing, never off the bubble), a member's declaring classes from the class bodies, sorted as the find sorts them
+  (code units: a capital before a small letter). Read a walk by the trail's LEVELS (the buttons pressing
+  `revealTrailLevel`), the steps' subjects by identity (`steps[2].inspectedObject is Point.prototype`) and the body's
+  member; read "NOT PRESSED AGAIN" by the IDENTITY of the steps a press would replace (a press on a row reloads IN PLACE
+  the step that already shows that row's subject and replaces every step after it, so read the steps after that one: a
+  re-press of core's row keeps core's step and replaces the class's) and by an editor KEEPING an unsaved edit (its text given a mark, never saved: a member chosen
+  again reloads its editor); a row chosen that nothing follows by picking its column out (`pickUpAndDropAt_InputEvents_Macro`)
+  and finding a fresh step there after the find; the last level REVEALED by a column whole in its set's viewport,
+  both read on the SCREEN (`localPointToScreen`: a column's plane scrolls, the viewport's does not). In an object's
+  inspector use a class of the test's OWN (made in the page by `new Class source, false, true` and deleted in the
+  `finally`) declaring the members found, and read every toggle off the first step's view as it stands at each line,
+  never off a view held from before a find (a walk may switch it). Assert Find… ABSENT where the browser shows one text
+  (`InspectorBrowserWdgt.openInAWindowOn MemberRef.of(holder, name)`) and the prompt EMPTY as it opens. A lazy part's
+  class is not on the harness page, whose parts are all eager: that walk is the parts rig's
+  (`parts-lazy-load-headless.js`, `FIND_WALKS_TO_A_LAZY_CLASS`). Park the pointer on the bare desktop before the shot of
+  the menu. New verbs: `findByName_InputEvents_Macro`, `answerFindMenu_InputEvents_Macro`, `answerPrompt_InputEvents_Macro`,
+  and the locator `@findButtonOf`.
 - **The VERBS of a class's categories, and a method moved to a category, on classes of the test's OWN**
   (`macroCodeBrowserCategoryVerbs`, two shots, both pointers): make the classes from BLOCK STRINGS inside the `try` and
   delete them in the `finally`, as `macroCodeBrowserCategoriesListAndFilter` does (one filing a method under a first
@@ -2915,6 +2946,23 @@ assertion a recapture after a regression silently stores two different hashes an
   answering `getValue` (the slider itself does), which a duck-typed probe would silently read instead of the typed
   number. The fixture keeps the slider's value (50) different from the typed 25 so that wrong answer is detectable.
   Also useful as the template for asserting any prompt-driven property. No new verb.
+- **Enter in a ONE-LINE prompt presses its OK — and only there** (`macroPromptEnterPressesOK`, assertion-only, both
+  pointers): a prompt's field holds one line (a `StringWdgt`, `enterKeyAccepts`), so Enter or Shift+Enter ends its
+  edit by escalating "accept" with the key's name up to the prompt (`CaretWdgt.accept`), which presses its OK exactly
+  as a click does (`PromptWdgt.accept`: `ButtonWdgt.activated`, then the pop-ups that press marked closed at once —
+  a key has no pointer cleanup to close them). Drive each prompt the product's own way (a text's "Edit…" for a text
+  prompt, its "Font size…" for a number prompt, a script window's close for the save-as prompt), held by
+  `@getMostRecentlyOpenedMenu()` right after it opened, and answer it with `answerPrompt_InputEvents_Macro prompt,
+  typed, pressingEnter: true` (or the key itself, `@syntheticEventsShortcutsAndSpecialKeys_InputEvents
+  "Shift+Enter"`). Read each by what it delivered and whether a prompt still STANDS — `@popUpIsShown prompt` and the
+  desktop's children ending in a row of buttons (`buttonsRow`) — never by a picture: a transient prompt is gone at
+  once, a PINNED one (pinned by its title strip, `@clickMenuHeaderToPin_InputEvents`) delivers and stays, the save-as
+  prompt runs ITS OK's action (a shortcut named as typed, the window filed away). The two mirror cases are the point:
+  a click AWAY from the field (`@clickOnDesktopAt_InputEvents`) ends the edit with no key named and delivers nothing,
+  the prompt closed as a click outside closes it; and a field of several lines (a member editor's code, a `TextWdgt`)
+  takes Enter as a line break and saves nothing — type a character before the Enter, so a save would change the
+  member and "nothing saved" can fail. Destroy what was built, and any prompt a failing step left standing, in the
+  `finally`. New verb: `answerPrompt_InputEvents_Macro` (the prompt half `answerListVerbPrompt` and `findByName` share).
 
 - **A menu row that SHOWS somebody's state follows a change it did not make**
   (`macroWallpaperMenuFollowsAnApiChange`): open a ticked menu, change the underlying value with NO menu

@@ -809,6 +809,12 @@ chevron's INK (`ChevronRightIconAppearance.inkSpanX` gives the ink's span; `comp
   is built, from how the chooser's column made the choice (`InspectorWdgt.nameOfMyChoice`), nothing stored; the band
   rebuilt only when its faces would change; a press reveals level k's column (the one it was chosen in, k − 1; level
   0 its own) and that column's chosen row. A trail longer than its browser squeezes its buttons (filed).
+- **As built in U12** (L36): after the band's spring, a `footerGap` from it, stands a FIND… button, the house's plain button faced "Find…"
+  (wording, its "…" saying a prompt follows), wherever the browser's first step lists names
+  (`InspectorBrowserWdgt._offersFind`: none on a step showing one text, none on a browser showing nothing). It names
+  no level, so the band holds the levels' buttons and, at its right end, Find…, and the band's reconcile reads its
+  presence beside the levels' names (`_trailNames`). A long trail squeezes Find… with the levels until L17's fold,
+  which folds levels only (§6 U12).
 - A level's button offers "Open in a new inspector" as every such thing does (§5.8).
 - The window's title stays the first inspector's ("Inspector — rectangle"); the code browser's, by the owner's
   ruling L28 (UR2), names where a person stands in it: "Code browser" before any choice, then "Code browser — " and the
@@ -1378,6 +1384,12 @@ there" ask one question of every value).
   loads it first (`world.parts.whenAllLoaded [name]`, inline when it is loaded, as every door into a lazy part
   does) and the choice is made when it has arrived. `PartsRegistry` gains the one public answer the list needs (the
   parts this artifact ships, by name); the class-to-part answer is the vault's tag.
+- **As built in U12**: a package's classes are its own ONE statement (`PackageRef.namesOfMyClasses`): the vault's for
+  its part that the page defines as classes, and, while the part is not in, the classes the build's manifest names for
+  it (`PartsRegistry.classNamesOfPart`, the manifest's one reader, which `_partOf` reads through too). The Classes list
+  shows the ones defined; the browser's find searches them all, and walks to a lazy part's class once its part is in,
+  through the tool's one wait for a part (`InspectorBrowserWdgt.whenPartsAreIn`), which a package's row goes through too
+  (§6 U12).
 - **A member's comment above its code** (§5.9) shows in every editor from this unit on.
 
 ### 5.12 The doors (U7)
@@ -1396,6 +1408,12 @@ there" ask one question of every value).
   that names a member opened separately): `InspectorBrowserWdgt.chooseMember name`. Where the first inspector's
   view lists members, as today. Where it lists a class's CATEGORIES, the member's own category is chosen first
   ("all" when it has none), then the member in the list that opens.
+- **As built in U12**: the door and the browser's find walk ONE path to a member (`_chooseMemberThrough`), which shows
+  the step's first view where another stands in it (`InspectorWdgt.showMyFirstView`: a widget's Children, a class's
+  Instances or Subclasses), presses no row its list has chosen that the next step follows
+  (`InspectorBrowserWdgt.showsAfter`), and turns Inherited on only where the standing list shows the name with it on (a
+  member another toggle hides is not chosen, and a bubble says so); on the fresh browser the door opens nothing is
+  chosen and its first view stands, so every level is pressed as before (§6 U12).
 
 ### 5.13 The default window (U2, decision D5)
 
@@ -1511,7 +1529,7 @@ rig and doc it touches before any edit (§7 is the starting list).
 | UR3 | The owner's general rulings: submenus beside their row, prompts with their default selected (L33, L34) | UR2 | 1–2 | ✓ 2026-11-29 (one landing) |
 | U10 | Finding by name: candidates on a review page, parked for the owner (D7) | U7 | 0.5 | PARKED 2026-11-29 (by design) |
 | U11 | Close: docs, BACKLOG, the churn set, the review page | all CLOSED or PARKED | 0.5 | ✓ 2026-11-29 (with UR1–UR3) |
-| U12 | Finding by name: the "Find…" prompt, prefix matching, Enter on one-line prompts (L36) | U10 PARKED → ruled | 1–1.5 | |
+| U12 | Finding by name: the "Find…" prompt, prefix matching, Enter on one-line prompts (L36) | U10 PARKED → ruled | 1–1.5 | ✓ 2026-11-30 |
 
 U5 and U6 touch no file the shell units touch (`src/meta/`, `src/serialization/`, `buildSystem/`, comment lines),
 so their RESEARCH may run beside U1 to U4's; their edits take their turn like any unit's.
@@ -2430,6 +2448,53 @@ macro verbs that answer a prompt, and the menu sweep's new rows; one new test (b
 and the refusal, and one for Enter; the recapture is the predicted set. L17's folding trail is NOT part of it (a later
 pass): on a phone the band then shows about two levels of the trail beside the button.
 
+**Status: LANDED 2026-11-30.** As built, by the loop's rulings F1–F14 (`Fizzygum-tests/.scratch/inspector-browser-loop/u12/PREP.md`)
+on the research's defaults (`u12/research/R12-REPORT.md`). ENTER: Enter and Shift+Enter in a ONE-LINE prompt's field
+press its OK as a click does, and a transient prompt closes at once (`PromptWdgt.accept`, answering the caret's "accept"
+escalation for a key only: an edit ended by a click away presses nothing, and a field of several lines keeps Enter for
+its line break; F6). FIND…: every browser's trail ends, after its spring, in a "Find…" button — wording, the house's
+36-px button in the 52 band, squeezing with a long trail — wherever its first step lists names, none on one text or on
+nothing (`InspectorBrowserWdgt._offersFind`, which the band's reconcile reads too; F7); its press opens the one-line
+prompt EMPTY (F6). The find (`findByName`) reads one word, or a class and a member separated by a space, "." or ">>",
+and matches with case set aside: the names it IS first, the one of its own case where two cases stand, and only where
+none, those it BEGINS (F1, F2). In the code browser, and in a browser on a package, one word is a class by its exact
+name, else a member of the class stood on, else the classes it begins, else the members each defined class declares
+as its own (F9, the order the owner ruled on, in place of F2's); in any other browser it is a member of the first step's
+subject, read with no switch of its view (F12), and Inherited is turned on only where the standing list shows the name
+with it on, a bubble saying so otherwise (F11). ONE thing found is walked to through the lists' own doors
+(`ObjectListWdgt.chooseRowLabelled`, `MemberListWdgt.chooseMember`, the door on a member's path `_chooseMemberThrough`):
+a row its list has chosen and the next step follows is not pressed again, one chosen that nothing follows is
+(`InspectorBrowserWdgt.showsAfter`, the one rule of a row chosen already), and every walk ends with its last level
+revealed (`_revealLevel`, which a level's press shares; F4, F14); SEVERAL, up to `MOST_FOUND_LISTED` (40), a menu by the
+hand titled "Which class?" or "Which member?", its rows the names as written (F8); none, or more, a bubble in the ruled
+words (F13); nothing once the browser is destroyed. A LAZY part's class is named by the build's manifest
+(`PartsRegistry.classNamesOfPart`, its one reader; `PackageRef.namesOfMyClasses`, a package's one statement of its
+classes, which its Classes list reads too) and walked to once its part is in, through the tool's ONE wait for a part
+(`InspectorBrowserWdgt.whenPartsAreIn`, which an object list's lazy row goes through too), acting at the arrival only
+while nothing has changed — no later find begun, each step on its subject (F3, F10) — and a failed load says so in a
+bubble under the same conditions. The toolkit gains `answerPrompt_InputEvents_Macro` (`pressingEnter`), the prompt half
+`answerListVerbPrompt` now shares, `findByName_InputEvents_Macro`, `answerFindMenu_InputEvents_Macro` and the locator
+`findButtonOf`. One budget moved: the layering gate's settling-call marker ceiling 18 → 19, dated (the trail's reveal is
+private once a walk ends through it, and its `revealColumn` call carries the marker). **Tests**: `macroInspectorFindsByName`
+(one shot, the find's menu) and `macroPromptEnterPressesOK` (assertion-only), both pointers, a plant per rule; three
+ports — `macroInspectorTrailNamesAndRevealsEachLevel` and `macroInspectorOpensAThingInANewInspector` read a level as a
+button pressing `revealTrailLevel`, and `macroCodeBrowserWalksPackageClassCategoryMethod` parks its pointer by meaning,
+off Find…. **Rigs**: the menu sweep's Find… section (a root on each kind of first step that offers it, every row of the
+match menu fired; one `SENTENCE_CASE_EXCEPTIONS` entry, that menu's rows) and parts-lazy-load's
+`FIND_WALKS_TO_A_LAZY_CLASS`, each with its plants. **Reviews**: Review A found a class merely begun beating a member of
+the class stood on (standing on RectangleWdgt, "close" walked to CloseIconButtonWdgt and dropped an open editor), a
+find that waited for a part acting after the person had moved on, Inherited turned on where another toggle hid the
+name, the view switched before matching, "chosen but not followed" seen at two levels of four, the wrong advice past
+40 members — each fixed (F9–F14); Review B found the ruled order, the cap and a find in a browser on a package, a class
+or a category pinned by no line, and a line that could not fail — each now has its line or its fixture, the plants
+re-run on the final text. **Left**: L17's folding trail (Find… squeezes with the steps until it lands); typing in an
+editor during a lazy find's wait changes no step, so the walk at the arrival can replace that editor (a short wait,
+reached only on a lazy tree; filed). The "edit:" prompt a cropped text hands its typing to presses its OK on Enter too,
+which no test drives (filed). **Evidence**: on the final source the suites fail exactly the set the prototype measured
+before any edit (`u12/cp0/`, the same tests under both pointers, on pictures only) and the new test's missing
+reference (`u12/fixa/`); the recapture of exactly that set, the gauntlet and `fg homepage` are the landing's (its line
+names them).
+
 ### U11. Close (0.5 day)
 
 1. `node scripts/derive-inspector-churn-set.js --write` from `Fizzygum-tests/`, its diff read (the tool's own
@@ -2673,7 +2738,8 @@ Each row was built on the real build and looked at, unless it says "by reading".
 - **The rest of the tree's categories**: the gate's budget, falling (D1).
 - **One marker per category per class** (methods grouped in the file): a whole-tree reorder; 629 comment lines say
   "above" or "below" and would go stale (§4.3).
-- **Finding by name**, once the owner has chosen among U10's candidates.
+- **Finding by name**: the owner chose U10's "Find…" (L36), built as U12 (§6 U12); the filter line over a list is not
+  built, and the trail's fold (L17) is a later pass.
 - **The final icons** of the four verbs (D11).
 - **Senders and implementors**, as lists of member references (the earlier plan's §11).
 - **The earlier plan's §11 items this plan does not touch**: views declared by a subject's own class; one
@@ -2816,6 +2882,7 @@ way; the list's rebuild already reads both only while the list is their parent (
 - [x] U9: the verbs of classes: add a class or a subclass, remove a class made at run time, and a world's load defining the classes its file made before anything is torn down (§5.14, decision D2). — CLOSED 2026-11-29 (inspector-browser loop, U9); as built in §6 U9's status paragraph.
 - [x] UR1–UR3: the owner's rulings of 2026-11-29 (L21–L34) — the class verbs' follow-ups, the code browser, submenus beside their row and prompts selected. — CLOSED 2026-11-29 (inspector-browser loop, one landing with U11); as built in §6 UR3's status paragraph.
 - [x] U11: close — the churn set re-derived, the docs true, this file's lines re-read, the review page. — CLOSED 2026-11-29 (inspector-browser loop, with UR1–UR3).
+- [x] U12: finding by name, the "Find…" prompt (RULED 2026-11-29, L36, U10's choice): a button at the end of every browser's where-you-are band, names matched by prefix, a menu where several match; Enter presses OK in every one-line prompt (§6 U12). — CLOSED 2026-11-30 (inspector-browser loop, U12); as built in §6 U12's status paragraph.
 - Noted, not queued (U5, low and reached by no gesture): a malformed category on a LEAN tree is not refused (no meta-system there) and rides the registry into a later save, which a dev page then refuses whole — reached only by a hand-made file.
 - Noted, not queued (U5): a record the replay refuses stays in the loaded world's registry, so every later save carries it and every load says it "cannot re-apply", blaming the build — reached only by a hand-made or older file.
 - Noted, not queued (U5): the notice for a member still running after a load (`pageMembersStillRunning`, `_lastRecordSays`) judges sources only, so it says the member "did not return to its source" when only its notes stayed away.

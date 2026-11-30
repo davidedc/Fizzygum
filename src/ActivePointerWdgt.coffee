@@ -982,7 +982,8 @@ class ActivePointerWdgt extends Widget
         # caret is attached to: ending an edit by acting elsewhere ACCEPTS it (caret.accept =
         # stopEditing + an "accept" escalation from the target). For an ordinary text field
         # this is byte-identical to the old bare stopEditing (its text is already live and
-        # nothing on its chain implements accept); for an editor whose accept COMMITS — the
+        # nothing on its chain acts on an accept no key ended: a prompt presses its OK for a
+        # key only, PromptWdgt.accept); for an editor whose accept COMMITS — the
         # spreadsheet cell editor — this is what makes click-away-commits reach outside the
         # sheet too.
         mostRecentlyCreatedPopUp = world.mostRecentlyCreatedPopUp()

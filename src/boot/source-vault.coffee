@@ -26,7 +26,8 @@
 #
 # THE API GROWS WITH ITS CONSUMERS, and only with them: a member here has a caller, or the dead-method
 # build gate rejects it. `namesForPart` is here because PartsRegistry walks a part's sources to ingest
-# them, and the code browser's Classes list (ObjectListWdgt) lists a package's classes from it.
+# them, and a package of the code browser names its classes from it (PackageRef.namesOfMyClasses, which
+# the Classes list and the browser's find read).
 # `partOf` answers the part the text I hold under a class's name is tagged with, for the code
 # browser's Subclasses list, whose Add puts a subclass in its superclass's package (ObjectListWdgt).
 # Neither answers what a part system asks BEFORE a lazy part loads -- which part provides a class --
@@ -89,8 +90,8 @@ window.SourceVault =
   names: ->
     Array.from @_entries.keys()
 
-  # The names belonging to one part -- what loading a part walks (PartsRegistry), and what a package's
-  # Classes list shows (ObjectListWdgt).
+  # The names belonging to one part -- what loading a part walks (PartsRegistry), and what a package
+  # names its classes from (PackageRef.namesOfMyClasses).
   namesForPart: (part) ->
     found = []
     @_entries.forEach (entry, name) ->

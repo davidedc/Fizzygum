@@ -414,13 +414,13 @@ class MemberListWdgt extends Widget
   #   inherited    while showingInherited; otherwise only the members my subject's own class
   #                declares, and those stitched onto my subject that no class of its chain has
   #   own props    while showingOwnPropsOnly, only my subject's own properties
-  # and never a `constructor` no list shows (_showsTheConstructorOf: a class made here lists none the
-  # page generated for it), sorted -- after an INDEXED subject's items (an Array's, a typed array's),
-  # which come first in index order, whose order is their meaning, and at most MOST_ITEMS_LISTED of them.
-  _filteredMemberNames: ->
+  # and never an empty name nor a `constructor` no list shows (_listableNames), sorted -- after an
+  # INDEXED subject's items (an Array's, a typed array's), which come first in index order, whose order
+  # is their meaning, and at most MOST_ITEMS_LISTED of them. `showingInherited`, my Inherited toggle's
+  # field unless given, so a find can ask what I list with it on (namesListedWithInherited).
+  _filteredMemberNames: (showingInherited = @showingInherited) ->
     {items, named} = @_subjectsItemsAndNames()
-    attribs = (property for property in named when property)
-    attribs = attribs.filter (prop) => prop isnt "constructor" or MemberListWdgt._showsTheConstructorOf @inspectedObject
+    attribs = MemberListWdgt._listableNames @inspectedObject, named
 
     if @category?
       attribs = attribs.filter (prop) => MemberListWdgt.categoryOfMember(@inspectedObject, prop) is @category
@@ -436,7 +436,7 @@ class MemberListWdgt extends Widget
     #   1) the ones that are defined in the immediate class of the object (i.e. are own properties of the prototype)
     #   2) the ones that are just stitched to the object but are in none of the classes upwards i.e.
     #      are not a reachable property from the prototype
-    if !@showingInherited and (classPrototype = @_subjectsClassPrototype())?
+    if !showingInherited and (classPrototype = @_subjectsClassPrototype())?
       attribs = attribs.filter (prop) => Object::hasOwnProperty.call(classPrototype, prop) or (prop not of classPrototype)
 
     if @showingOwnPropsOnly
@@ -449,6 +449,34 @@ class MemberListWdgt extends Widget
     items = items.filter((i) => !Utils.isFunction @inspectedObject[i]) if !@showingMethods
     items = items.filter((i) => Utils.isFunction @inspectedObject[i]) if !@showingFields
     items.concat attribs
+
+  # THE NAMES I LIST WITH MY INHERITED TOGGLE ON, my other toggles as they stand (_filteredMemberNames),
+  # my filter left as it is: what a find offers in my browser (InspectorBrowserWdgt._foundAmongMembers),
+  # and where my door turns Inherited on (chooseMember), so a member that only Inherited hides is found,
+  # and chosen with Inherited turned on, while one another toggle hides -- Methods, Fields, Own props
+  # only -- is not. A query.
+  namesListedWithInherited: ->
+    @_filteredMemberNames true
+
+  # THE NAMES AMONG `named`, members of `holder`, A LIST OF ITS MEMBERS CAN SHOW: every one but an empty
+  # name, and a `constructor` no list shows (_showsTheConstructorOf: a class made here lists none the
+  # page generated for it). The first filter of every list's names (_filteredMemberNames) and of those a
+  # find reads before any list of them stands (namesAFreshListShows). A query.
+  @_listableNames: (holder, named) ->
+    (each for each in named when each and (each isnt "constructor" or MemberListWdgt._showsTheConstructorOf holder))
+
+  # THE NAMES A FRESH LIST OF `holder`'s MEMBERS SHOWS, read before any list of them stands: every toggle
+  # as a fresh list has it (Methods and Fields on, Own props only off, no category) but Inherited, which
+  # opts.inherited says -- on, every member `holder`'s chain holds; off, those `holder` holds as its own
+  # --, sorted, as the list shows them. Asked, either way, of a CLASS'S PROTOTYPE, whose "all" category's
+  # list it reads (its own members, with Inherited off, the ones the class declares: what such a list
+  # lets through, _filteredMemberNames), by the browser's find, which names a class's members before any
+  # list on it stands (InspectorBrowserWdgt._membersNamed); and, with Inherited on, of an object that
+  # holds no items, a widget whose Children stand where its Members list would, whose list the walk's
+  # switch to its Members builds afresh (InspectorBrowserWdgt._foundAmongMembers). A query.
+  @namesAFreshListShows: (holder, opts = {}) ->
+    named = if opts.inherited then (name for name of holder) else Object.keys holder
+    MemberListWdgt._listableNames(holder, named).sort()
 
   # THE CATEGORY THE MEMBER `name` OF `holder` STANDS IN, as the class that HOLDS it files it: the first
   # link of `holder`'s prototype chain that owns the name -- a class's prototype for its own member, a
@@ -552,23 +580,33 @@ class MemberListWdgt extends Widget
     name = @_memberNamedBy selected
     InspectorBrowserWdgt.showChoice @, (if name? then MemberRef.of(@inspectedObject, name))
 
-  # A CHOICE MADE FOR THE PERSON, as their own clicks would make it (InspectorBrowserWdgt.chooseMember):
-  # the member `name` of my subject. Hidden by my filter -- a member a superclass declares, an own
-  # version of one included, while my Inherited toggle is off -- my Inherited toggle is turned on
-  # first, as its click turns it on (toggleShowingInherited). Then its row is clicked (my list's
-  # select, which hands me the row: selectionFromList), so my verbs follow it and its editor stands
-  # as my browser's body (below the lists, or right of me), and last the row is scrolled WHOLE into my
-  # list's view (ListWdgt.scrollRowIntoView),
-  # read off the geometry that choice's settle left. A name my subject does not answer
-  # (_memberNamedBy) chooses nothing, and says nothing: the window stands with nothing chosen. So does
-  # a member my filter hides some other way (Fields, Methods or Own props only, a person's re-filter):
-  # only Inherited is turned on for it.
+  # A CHOICE MADE FOR THE PERSON, as their own clicks would make it (InspectorBrowserWdgt.chooseMember,
+  # and the browser's find): the member `name` of my subject. Hidden by my filter, my list showing no row
+  # of it: where my Inherited toggle ALONE hides it -- a member a superclass declares, an own version of
+  # one included, while the toggle is off: one I list with it on, my other toggles as they stand
+  # (namesListedWithInherited) -- the toggle is turned on first, as its click turns it on
+  # (toggleShowingInherited), which takes away what followed my inspector; where my other toggles hide
+  # it (Methods, Fields, Own props only: a person's re-filter), nothing is turned on and nothing taken
+  # away -- an editor following me keeps what is typed in it -- and a bubble by the hand says so, the
+  # name quoted as data (it may begin with a small letter: _refusesAsAnAnsweredName says why). Then its
+  # row is clicked (my list's select, which hands me the row: selectionFromList), so my verbs follow it
+  # and its editor stands as my browser's body (below the lists, or right of me) -- unless it is my
+  # list's choice already and that editor shows it (InspectorBrowserWdgt.showsAfter, the one rule of a
+  # row chosen already, which an object list's door follows too: ObjectListWdgt._chooseRowAt), which is
+  # not pressed again, so the editor keeps what is typed in it; a row my list has chosen whose editor a
+  # person picked up is pressed again -- and last the row is scrolled WHOLE into my list's view
+  # (ListWdgt.scrollRowIntoView), read off the geometry that choice's settle left. A name my subject does
+  # not answer (_memberNamedBy) chooses nothing, and says nothing: the window stands with nothing chosen.
   chooseMember: (name) ->
     return unless @_memberNamedBy(name)?
-    @toggleShowingInherited()  unless @showingInherited or @list.rowLabelled(name)?
+    unless @list.rowLabelled(name)?
+      unless name in @namesListedWithInherited()
+        @inform '"' + name + '" is hidden\nby the list\'s toggles'
+        return
+      @toggleShowingInherited()
     row = @list.rowLabelled name
     return unless row?
-    @list.select row
+    @list.select row  unless @list.selected is row and InspectorBrowserWdgt.showsAfter @, MemberRef.of(@inspectedObject, name)
     @list.scrollRowIntoView row
     return
 

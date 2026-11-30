@@ -11,8 +11,9 @@
 # and the row's label (chosenRowLabelFor, InspectorWdgt.nameOfMyChoice) -- a list of the code browser's
 # states no relation, so what a row of it chose names itself there. A class's categories list whose one
 # row is "all" (a class that names no category) has that row chosen as it opens, and only then, by its
-# browser (markMyLoneChoice); and a categories list chooses, for the door on a member, the category
-# that member stands in (chooseTheCategoryOfMember). A package whose part is not loaded yet is chosen
+# browser (markMyLoneChoice); a categories list chooses, for the door on a member, the category
+# that member stands in (chooseTheCategoryOfMember); and a list chooses the row a find names, as a
+# click on it would (chooseRowLabelled). A package whose part is not loaded yet is chosen
 # once its part has arrived (_chooseOnceItsPartsAreIn). I stand in an inspector (InspectorWdgt), whose
 # chooser builds me; picked out of it, I still list and choose.
 #   WHICH objects I list is my derivation, named as my inspector builds me (derivationName: one of my
@@ -531,9 +532,11 @@ class ObjectListWdgt extends Widget
   # (InspectorBrowserWdgt.showChoice, with no subject), after that settle; all of it only while I am not
   # destroyed, the step's own notice having been heard by every list that lists the class
   # (_followTheCodeNoSettle).
-  #   ADD…: a prompt for the new class's name, its default a name the Add takes (a prompt is never
-  # opened empty, as the member list's Add… says: MemberListWdgt.addPropertyPopout), the first free
-  # one of a numbered row (PackageRef.aNameANewClassCanTake), so a second Add offers the next. Then the
+  #   ADD…: a prompt for the new class's name, its default a name the Add takes (an Add's prompt offers a
+  # name, as the member list's Add… does: MemberListWdgt.addPropertyPopout; a prompt for a name to FIND
+  # opens empty, InspectorBrowserWdgt.findByNamePopout, a name there being typed, never edited from one
+  # offered), the first free one of a numbered row (PackageRef.aNameANewClassCanTake), so a second Add
+  # offers the next. Then the
   # class, in my package (_packageOfANewClass) -- a class with no superclass in a package's list, a
   # subclass of my class in a Subclasses list (PackageRef.addClassNamed, extending it).
   addClassPopout: ->
@@ -607,16 +610,15 @@ class ObjectListWdgt extends Widget
   _packagesOfMySubject: ->
     (new PackageRef name for name in world.parts.partNames())
 
-  # A package's CLASSES, my subject a package (PackageRef): the prototypes of the classes whose source
-  # the source vault tags with its part (SourceVault.namesForPart), sorted by class name as Subclasses
-  # are, each through boot's name lookup (classNamed), kept only where it is a class's prototype
-  # (isAClassPrototype), so neither a source whose class this page has not defined yet (a lazy part's,
-  # as it arrives) nor the meta-system's own Class, which is no Fizzygum class, is listed. A lazy part
-  # not loaded yet has no source in the vault: its list is empty.
+  # A package's CLASSES, my subject a package (PackageRef): the prototypes of its classes this page
+  # defines, sorted by class name as Subclasses are -- the package's own statement of its classes
+  # (PackageRef.namesOfMyClasses: the source vault's, each a class's prototype through boot's name
+  # lookup, classNamed), so neither a source whose class this page has not defined yet (a lazy part's,
+  # as it arrives) nor the meta-system's own Class, which is no Fizzygum class, is listed; the classes it
+  # names that the page does not define yet (a lazy part not loaded) are not listed either. A lazy part
+  # not loaded yet has no class defined: its list is empty.
   _classesOfMySubject: ->
-    names = SourceVault.namesForPart(@inspectedObject.name).sort()
-    prototypes = (classNamed(name)?.prototype for name in names)
-    (each for each in prototypes when isAClassPrototype each)
+    (classNamed(name).prototype for name in @inspectedObject.namesOfMyClasses() when classNamed(name)?)
 
   # A class's CATEGORIES, my subject a class's prototype: "all" first (a CategoryRef with no name: every
   # member of the class), then a CategoryRef per category of the class's record, in the order a reader
@@ -716,29 +718,21 @@ class ObjectListWdgt extends Widget
   # A CHOICE OF `object` ONCE THE PARTS IT NAMES ARE IN (`parts`: a package's own, which on index.html
   # and on a production tree may be a lazy part not loaded yet, whose classes the source vault holds
   # none of -- decision D15: a package not loaded yet is listed, a plain row like any other, and its
-  # choice loads it). They are awaited the house's one way (PartsRegistry.whenAllLoaded), which runs its
-  # callback INLINE when they are in already, so there -- every part of the suite's all-eager pages --
-  # the choice is made at the press, as any other row's. Otherwise what followed my inspector goes at
-  # the press, as after a choice of no subject (InspectorBrowserWdgt.showChoice: nothing follows me while
-  # the parts load), and the choice is made as they arrive, only while I am not destroyed and while the
-  # row pressed is still my list's choice, standing for that very object (_chosenObject): a person may
-  # destroy me, or what holds me, during the wait (the door-callback law, PartsRegistry's header), press
-  # another row of mine, or have my list read again, whose fresh list chooses nothing -- and then nothing
-  # is chosen. A window CLOSED during the wait is filed whole, not destroyed (Widget.close: into the bin,
-  # from where a person takes it back), so the choice is made in it there, and it comes back showing the
-  # package chosen.
+  # choice loads it). They are awaited the tool's one way (InspectorBrowserWdgt.whenPartsAreIn, over
+  # PartsRegistry.whenAllLoaded), which runs the choice INLINE when they are in already, so there --
+  # every part of the suite's all-eager pages -- the choice is made at the press, as any other row's.
+  # Otherwise what followed my inspector goes at the press, as after a choice of no subject
+  # (InspectorBrowserWdgt.showChoice: nothing follows me while the parts load), and the choice is made
+  # as they arrive, only while I am not destroyed and while the row pressed is still my list's choice,
+  # standing for that very object (_chosenObject): a person may destroy me, or what holds me, during
+  # the wait (the door-callback law, PartsRegistry's header), press another row of mine, or have my list
+  # read again, whose fresh list chooses nothing -- and then nothing is chosen. A load that fails says
+  # so in a bubble by the hand, under the same two conditions. A window CLOSED during the wait is filed
+  # whole, not destroyed (Widget.close: into the bin, from where a person takes it back), so the choice
+  # is made in it there, and it comes back showing the package chosen.
   _chooseOnceItsPartsAreIn: (object, parts) ->
-    atThePress = true
-    chosenAtThePress = false
-    world.parts.whenAllLoaded parts, =>
-      # door-callback law (PartsRegistry's header): I can die while the parts are in flight
-      return if @destroyed
-      if atThePress
-        chosenAtThePress = true
-      else
-        return unless @_chosenObject() is object
+    chosenAtThePress = InspectorBrowserWdgt.whenPartsAreIn parts, @, (=> @_chosenObject() is object), =>
       InspectorBrowserWdgt.showChoice @, object
-    atThePress = false
     InspectorBrowserWdgt.showChoice @, undefined  unless chosenAtThePress
     return
 
@@ -786,23 +780,50 @@ class ObjectListWdgt extends Widget
   # class names nowhere (a superclass's method, under a category of the superclass's own), and a member
   # no category's list holds -- a FIELD (decision D8), a root class's default `constructor` -- for which
   # that rule answers no category. Its row, found by its place, since a category may read
-  # as "all" does (ListWdgt.rowAt), is pressed (my list's select, which hands me the row: chooseRow, so
-  # what follows my inspector shows the category, and the browser brings it into view) -- unless it is
-  # my list's choice already (a class's lone "all", chosen as I opened: markMyLoneChoice), whose list
-  # already follows my inspector, so nothing is pressed again, nothing reloaded and nothing settled --
-  # then scrolled whole into my list's view, read off the geometry that choice's settle left, as a member
-  # list's door scrolls its member's row (MemberListWdgt.chooseMember). Answers whether the category
-  # stands chosen: false, nothing pressed, from any list of mine but a categories one, for a name my
-  # subject does not answer, and while I hold no objects or my list stands in no child of mine.
+  # as "all" does (ListWdgt.rowAt), is chosen as a click on it chooses it, so what follows my inspector
+  # shows the category, and the browser brings it into view -- unless it is my list's choice already and
+  # what follows my inspector shows it (a class's lone "all", chosen as I opened: markMyLoneChoice, its
+  # list following my inspector) -- and scrolled whole into my list's view (_chooseRowAt, the tail my two
+  # doors share). Answers
+  # whether the category stands chosen: false, nothing pressed, from any list of mine but a categories
+  # one, for a name my subject does not answer, and while I hold no objects or my list stands in no
+  # child of mine.
   chooseTheCategoryOfMember: (name) ->
     return false  unless @derivationName is "_categoriesOfMySubject" and @objects? and @list?.parent is @
     holder = @inspectedObject
     return false  unless name? and name of Object holder
     category = MemberListWdgt.categoryOfMember holder, name
     place = (k for each, k in @objects when category and each.name is category)[0] ? 0
+    @_chooseRowAt place
+
+  # THE ROW READING `label` CHOSEN as a person's click on it chooses it: a door for a choice made for
+  # the person, through which the browser's find walks the code browser's lists, a package's row in the
+  # packages' and a class's in a package's (InspectorBrowserWdgt._chooseRowIn). The first row of my list
+  # that reads it, found by its place among my labels (a package's name and a class's are each one row's
+  # own), chosen and scrolled into view as my categories' door chooses its row (_chooseRowAt): a row that
+  # is my list's choice already and followed is not pressed again. Answers whether it stands chosen: false
+  # while my list stands in no child of mine (a person took it out: it is theirs, and nothing of it is
+  # touched), and for a label none of my rows reads.
+  chooseRowLabelled: (label) ->
+    return false  unless @list?.parent is @
+    @_chooseRowAt @labels.indexOf label
+
+  # MY ROW AT `place` CHOSEN, the tail my two doors share (chooseTheCategoryOfMember, chooseRowLabelled):
+  # pressed (my list's select, which hands me the row: chooseRow, so what follows my inspector shows its
+  # object) -- unless it is my list's choice already and what follows my inspector shows its object
+  # (InspectorBrowserWdgt.showsAfter, the one rule of a row chosen already), so nothing is pressed again,
+  # nothing reloaded and nothing settled; a row my list has chosen that nothing follows (a person took
+  # the step after mine out, or picked up what showed it) is pressed again, as a click on it presses it,
+  # and no other row's choice is dropped for it --, then scrolled whole into my list's view, read off the
+  # geometry that choice's settle left, as a member list's door scrolls its member's row
+  # (MemberListWdgt.chooseMember). Answers whether the row stands chosen after: false where no row stands
+  # at that place, and where the press chose nothing (a copy's stale list, read again by its first
+  # press, whose fresh list selects nothing: chooseRow).
+  _chooseRowAt: (place) ->
     row = @list.rowAt place
     return false  unless row?
-    @list.select row  unless @list.selected is row
+    @list.select row  unless @list.selected is row and InspectorBrowserWdgt.showsAfter @, @objects?[place]
+    return false  unless @list.selected is row
     @list.scrollRowIntoView row
     true
 

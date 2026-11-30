@@ -198,17 +198,29 @@ A door can also stand INSIDE a lazy part, in front of another: the code browser 
 this artifact ships, a part not loaded yet among them as any other (`PartsRegistry.partNames`, a plain
 row), and a press on such a row loads it (`ObjectListWdgt._chooseOnceItsPartsAreIn`: the value the row
 stands for names the parts it needs to show, `PackageRef.partsNeededToShowMe`, and the list awaits
-them through `whenAllLoaded`, inline when they are in). Nothing follows the row while its part
+them through the tool's one wait for a part, `InspectorBrowserWdgt.whenPartsAreIn`, over `whenAllLoaded`, inline
+when they are in). Nothing follows the row while its part
 arrives, and the arrival makes the choice only while the list is not destroyed and that row is still
-its choice — a person may have chosen another package, or destroyed the window, meanwhile. A window
+its choice — a person may have chosen another package, or destroyed the window, meanwhile; a load that fails says
+so in a bubble by the hand, under the same two conditions. A window
 CLOSED meanwhile is filed whole into the bin, not destroyed (`Widget.close`), so the choice is made in it
-there, and it comes back showing the package chosen. Its classes are then the vault's for that part
-(`SourceVault.namesForPart`), which the load just ingested. Every other way a browser comes to stand on
+there, and it comes back showing the package chosen. Its Classes list then shows the package's classes the page
+defines, read from the package's one statement of its classes (`PackageRef.namesOfMyClasses`): the vault's for that
+part (`SourceVault.namesForPart`), which the load just ingested, and, while the part is not in, the classes the
+build's manifest names for it (`PartsRegistry.classNamesOfPart`), which the list leaves out, the page defining none of
+them yet. Every other way a browser comes to stand on
 such a package awaits its part the same way first: the inspector's door (`Widget.spawnInspector`, so
 "Open in a new inspector" on the package's row) awaits the parts its subject needs
 (`InspectorWdgt.partsNeededToShow`) between the part and the reflective layer, and a file holding a
 browser on the package loads that part before it is restored (`Deserializer.loadWhatItNeeds`, the
 parts a file's records name as data: `PackageRef.partsNeededByARecord`).
+
+The browser's FIND reads the package's same statement, so it names a lazy part's class before that part is in
+(`InspectorBrowserWdgt._classesIn`), and a find that names one awaits its package through the same wait
+(`InspectorBrowserWdgt._walkToWhatWasFound`): inline where the part is in, as on every page the suite drives;
+otherwise the walk to the class is made at the arrival only while the browser is not destroyed and stands where it
+stood as the find began — no later find begun, each step on the subject it was on (`_standsWhereAFindStood`) — and
+else nothing is done or said; a load that fails says so in a bubble under the same conditions.
 
 A package's Classes list also lists the classes a person ADDED to it. The code browser's Add… makes a class at run
 time (`Class.makeAtRunTime`, the boot's own per-class path) from a one-line text, its defining text, which the vault
@@ -611,7 +623,9 @@ it" is not the same as "it does not belong in core"** — the analyser answers t
 
 ⚠ **A lazy part is not free on the critical path: it ADDS to the boot bundle, per CLASS NAME rather
 than per part.** The runtime parts manifest carries each part's `classes` name list — it must, since
-the vault cannot answer "which part owns this class?" before the part loads. So extracting one
+the vault cannot answer "which part owns this class?" before the part loads. Its one reader is
+`PartsRegistry.classNamesOfPart`, which a class's part is looked up through (`_partOf`) and a package names its
+not-yet-loaded classes by (`PackageRef.namesOfMyClasses`, the code browser's find among its readers). So extracting one
 54-class part and moving 81 classes into parts that already existed cost `js/fizzygum-boot-native-min.js`
 about the same (~1.9 KB each), six MORE parts cost a few hundred bytes between them, and on `lean` —
 which ships no lazy part and therefore no such list — the same change moved the bundle by 3 bytes.
@@ -746,7 +760,7 @@ real. The commands that speak to packaging:
 | Command | What it proves |
 |---|---|
 | `fg homepage` | the gate that exercises a PRODUCTION tree (the `lean` row below is the appliance's own): boots it, asserts `preCompiled === true`, no SWCanvas payload, a whole-world snapshot round-trip, and (when the tree says `BUILDFLAG_SOURCES === "lazy"`) that nothing is fetched at boot AND an inspector works after one open, and that an inspector on a class RESTORED from either kind of file waits for the layer and, a member chosen in it, shows that member's CoffeeScript (two fresh pages, since the layer cannot be unloaded). ⚠ It also **loads EVERY lazy part the manifest declares**, one on-demand load each, and asserts each was absent at boot, that all its classes arrive, and that **zero eager batches** came with it. (Only the FIRST load runs on a tree with no meta-system yet, so only it proves the bootstrap; the rest prove the three things that regress per part — hence the loop rather than a sample, since a part added after the gate was written is otherwise untested by construction.) That check runs BEFORE the inspector one on purpose: opening an inspector pulls the meta-system in on its way past and would mask a broken part load entirely. Last, on a fresh page, it loads the booted world's own file plus class-level source edits — always a CORE class's (its meta-object comes from the reflective layer's ingest, so the edit replays only once the load has fetched the layer), and a lazy part's class's when that part is absent at boot (the load must fetch the part first; the file without the edits must not need it) — and on `sources: "lazy"` both must be in force with nothing said |
-| `fg gauntlet`'s `parts` leg (`parts-lazy-load` → `parts-snapshot-load` → `parts-lazy-icons`) | on the dev `index.html`: a part loads through the PRODUCT's own launcher (not a hand-rolled `ensureLoaded`), the code browser opens through its door with `meta-tools` absent and a lazy package's row loads its part on its choice (`PACKAGE_LOADS_ON_CHOICE`), a file naming a not-yet-loaded part's class loads through EITHER door (a world snapshot, a widget file: its part fetched first, a file no part can serve refused up front with no fetch), a world snapshot whose class-scope source edits name a lazy part's class loads that part before the replay — and a REJECTED part load leaves the desktop standing and is reported, which is what locates the bail-out above `loadWorldSnapshot`'s teardown — and every app icon is drawn with no app class defined, the Examples folder's three tiers included |
+| `fg gauntlet`'s `parts` leg (`parts-lazy-load` → `parts-snapshot-load` → `parts-lazy-icons`) | on the dev `index.html`: a part loads through the PRODUCT's own launcher (not a hand-rolled `ensureLoaded`), the code browser opens through its door with `meta-tools` absent and a lazy package's row loads its part on its choice (`PACKAGE_LOADS_ON_CHOICE`), its Find… names a lazy package's class before the part is in and walks to it once the part has arrived, nothing walked or popped up at the press (`FIND_WALKS_TO_A_LAZY_CLASS`), a file naming a not-yet-loaded part's class loads through EITHER door (a world snapshot, a widget file: its part fetched first, a file no part can serve refused up front with no fetch), a world snapshot whose class-scope source edits name a lazy part's class loads that part before the replay — and a REJECTED part load leaves the desktop standing and is reported, which is what locates the bail-out above `loadWorldSnapshot`'s teardown — and every app icon is drawn with no app class defined, the Examples folder's three tiers included |
 | `fg lazyprobe` | the icon rig `--exhaustive`: it CLICKS every icon (each needs a fresh page, so the gauntlet samples three shapes) and asserts each click fetches no more than its own app. `createDesktop` runs only on `index.html` and the two SWCanvas pages preset `FIZZYGUM_EAGER_ALL_PARTS`, so a green suite is NOT evidence that an on-demand path works |
 | `build_and_smoke.sh --profile lean` | the appliance boots and ships no source text. It IS a production tree — every `--production` assertion applies (the class-level-edit load included, which there must say ONCE that it cannot re-apply the core class's edit) — plus the one thing only it forbids: any class source text at all |
 | `node scripts/build-tree-fingerprint.js compare <a> <b>` (tests repo) | tree equivalence: the stored-source multiset + every file's size and hash |

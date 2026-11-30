@@ -250,11 +250,14 @@ corpse the destroy cascade can never reach (measured on `index.html`: `editLayou
 destroy-mid-load left a permanent escaped widget pinning its corpse parent, with zero
 errors). The guards live at each funnel-callback head (`Widget.editLayout`,
 `spawnInspector`/`createConsole` — the inspector's member choice, `member:`, runs under the same guard —
-`ExamplesFolderWindowWdgt.whenReadyToBeBroughtUp`, `WorldWdgt.popUpDemoTestMenu`, and the code browser's choice of
-a package not loaded yet, `ObjectListWdgt._chooseOnceItsPartsAreIn`, whose list may be destroyed while the part
-loads, and which then chooses only while the pressed row is still its choice); the code browser's own door,
+`ExamplesFolderWindowWdgt.whenReadyToBeBroughtUp`, `WorldWdgt.popUpDemoTestMenu`, and the inspector browser's one
+wait for a part, `InspectorBrowserWdgt.whenPartsAreIn`, which the code browser's choice of a package not loaded yet
+(`ObjectListWdgt._chooseOnceItsPartsAreIn`, whose list may be destroyed while the part loads) and its find's walk to
+a lazy part's class (`InspectorBrowserWdgt._walkToWhatWasFound`) both go through: at the arrival it acts only while
+its asker is not destroyed and still stands where it was asked — the pressed row still its list's choice; no later
+find begun, each step on its subject); the code browser's own door,
 `MenusHelper.openCodeBrowser`, acts on no widget, so its callbacks have no subject to guard. The runtime gate is the
 destroy-mid-load race in
-`Fizzygum-tests/scripts/parts-lazy-load-headless.js` (the `parts` leg); its package section
-(`PACKAGE_LOADS_ON_CHOICE`) holds the load on a package's choice, not that guard, which no run destroys a list
-under.
+`Fizzygum-tests/scripts/parts-lazy-load-headless.js` (the `parts` leg); its package and find sections
+(`PACKAGE_LOADS_ON_CHOICE`, `FIND_WALKS_TO_A_LAZY_CLASS`) hold the load on a package's choice and the walk after a
+find's load, not that guard, which no run destroys a browser under.

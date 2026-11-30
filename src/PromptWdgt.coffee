@@ -2,9 +2,9 @@
 # back via a callback. Like a menu (it is NOT a MenuWdgt) it wraps a rows payload — a
 # CommandPanelWdgt inside a PopUpRowsViewportWdgt, holding the value editor, a divider and
 # one row of real BUTTONS, [Close] [OK] (a PromptButtonsRowWdgt of SimpleButtonWdgts, OK the
-# primary action) — and, like a menu, it is born TRANSIENT: it closes on a click outside it,
-# and pinning it makes it furniture. The frame draws the box, the title strip (from @msg) and
-# the shadow.
+# primary action, which Enter in its one-line field presses too: accept) — and, like a menu,
+# it is born TRANSIENT: it closes on a click outside it, and pinning it makes it furniture.
+# The frame draws the box, the title strip (from @msg) and the shadow.
 #
 # Per-value-type subclasses fill in only the editor row:
 #   TextPromptWdgt   — a StringFieldWdgt.
@@ -187,9 +187,24 @@ class PromptWdgt extends FrameWdgt
   # editor — to the caller's callback verb on the target, the same one-value
   # convention a wire delivers by (`consumer[action] value`). Delivery is the
   # whole job: closing belongs to the pop-up teardown (a transient prompt dies on
-  # the click; a pinned one stays and can deliver again).
+  # the click, or on the Enter that presses OK: accept; a pinned one stays and can deliver again).
   deliverValue: ->
     @target[@callback].call @target, @_promptValue()
+
+  # ENTER PRESSES MY OK. My field holds one line (a StringWdgt, whose enterKeyAccepts is true), so the
+  # caret ends its edit on Enter or Shift+Enter by escalating "accept" up its chain to me, the first
+  # there that answers it, `how` naming the key (CaretWdgt.accept); a text of several lines (a TextWdgt)
+  # inserts its newline instead and accepts nothing. A key presses OK exactly as a click on it does
+  # (ButtonWdgt.activated: an unpinned pop-up I sit in marked for closure, then OK's action), and what
+  # that press marked closes at once (WorldWdgt.closePopUpsMarkedForClosure): a click's marks close in
+  # the pointer's own cleanup, which a key has none of, so a transient prompt would stand until the next
+  # click. Pinned, I deliver and stay, as at a click on my OK. An edit ended by acting ELSEWHERE escalates
+  # "accept" too, `how` undefined (a click away from my field): that presses nothing.
+  accept: (how) ->
+    return unless how in ["Enter", "Shift+Enter"]
+    @okButton.activated()
+    world.closePopUpsMarkedForClosure()
+    return
 
   # What my editor currently holds. The text-bearing prompts deliver the field's
   # string (value-consuming setters parse/clamp their own property's type);

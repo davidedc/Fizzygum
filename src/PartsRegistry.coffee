@@ -137,11 +137,23 @@ class PartsRegistry
   # the class 'FridgeMagnetsWdgt', which does not exist in this build"; the rig
   # ../Fizzygum-tests/scripts/parts-snapshot-load-headless.js is what caught it. Manifest data is
   # present from boot, so it can answer before the load. Do not "simplify" this back to the vault.
+  # The manifest's list is read through its one public query (classNamesOfPart).
   _partOf: (className) ->
-    for own partName, spec of (window.FIZZYGUM_PARTS ? {})
-      continue unless spec.classes?
-      return partName if className in spec.classes
+    for own partName of (window.FIZZYGUM_PARTS ? {})
+      return partName if className in @classNamesOfPart(partName)
     undefined
+
+  # THE CLASSES THE BUILD'S MANIFEST NAMES FOR THE PART `partName` (its `classes` list in
+  # window.FIZZYGUM_PARTS), as a fresh array: every class of a part that is not core, loaded or not --
+  # present from boot, so it answers before the part is in, which the source vault cannot (_partOf says
+  # why) --; none for core, whose classes the manifest omits (they are always in), and none for a name
+  # that is no part of this artifact (isAvailable). The ONE reader of that list.
+  # PUBLIC: a package names its classes by it before its part has loaded (PackageRef.namesOfMyClasses),
+  # so the code browser's find finds a lazy part's class by name; and my own lookup of a class's part
+  # reads it (_partOf).
+  classNamesOfPart: (partName) ->
+    return []  unless @isAvailable partName
+    (window.FIZZYGUM_PARTS[partName].classes ? []).slice()
 
   # The parts this one's code names, from the build manifest (parts.json `requires`). They are
   # loaded FULLY FIRST -- see ensureLoaded.
