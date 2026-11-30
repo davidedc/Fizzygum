@@ -3365,6 +3365,17 @@ assertion a recapture after a regression silently stores two different hashes an
   press itself is the subject or the pressed surface is chrome that owns its drags (a handle, a divider, a title strip).
   Assert the lift (`world.hand.isThisPointerFloatDraggingSomething()`, the payload's parent after the drop) — the finger
   references had baked a scrolled pane in where the composite never left it.
+- **A look in the middle of a gesture holds no time — assert a hold that must NOT fire by what a person sees, beside a
+  control that fires it** (`macroAScreenshotMidGestureHoldsNoTime`): a window carried over a panel, a drain, a screenshot
+  and a click lands on the desktop, and a finger's press, a drain, a screenshot and a release opens no menu, because the
+  release is stamped a step gap after the gesture whatever the look took (the macro input clock, `src/macros/CLAUDE.md`
+  "Playback speed"). Assert the negative by its consequence — the window's parent is the world; the count of
+  `instanceof MenuWdgt` among `world.children` unchanged (never `getMostRecentlyOpenedMenu`, whose fresh set a pointer-up
+  clears, and never the recognizer's own flag) — and give it a POSITIVE CONTROL in the same test: the same gesture held by
+  a numeric `yield 600` nests the window and opens the menu, so a press that missed or a widget with no menu cannot pass
+  it. ⚠ The selection is no witness here: a tap selects the pressed widget (`world.editorFocusWdgt`) exactly as a fired
+  hold does. A finger-only control goes inside `if @fingerMode()` and takes no screenshot (a shot a mouse run never
+  takes is MACRO INCOMPLETE).
 
 New L1 touch primitives (doc-commented in full in `MacroToolkit.coffee`) compose the four
 gestures a finger stroke can be: `syntheticEventsTouchTap_InputEvents` (a position-carrying

@@ -3,7 +3,8 @@
 **PLAN ONLY. Written to be executed COLD by an LLM/engineer with ZERO prior context.**
 
 **STATUS: AUTHORED 2026-11-28; EXECUTION STARTED 2026-11-30: U0 (the control fails as §2.3 predicts), U1 (the pure
-refactor), U2 (the clock), U3 (enforcement) and U4 (docs) DONE, each at its green gate (§6). The owner,
+refactor), U2 (the clock), U3 (enforcement), U4 (docs) and U5 (the standing witness) DONE, each at its green gate
+(§6). The owner,
 2026-11-28: run it AFTER the inspector-browser loop finishes (its whole-suite runs would clash with the loop's), and both
 of its asks are GRANTED in advance — WorldWdgt's method ceiling raised by ONE for `inputClockNow` (U2; the ceiling stands
 at 135 since the inspector loop's U9 lowered it on 2026-11-29, so 135 → 136) and the new `WALL_CLOCK_STAMP` rule in
@@ -774,8 +775,25 @@ The predicted failing set of every unit is EMPTY, from phase B.
     world;
   - as a finger, press, screenshot, release, and assert that the hold did not fire.
 
-  Reading `_pressHoldFired` is a private read from a macro, which layering rule [D] allows only as a test ORACLE with
-  `# macro-private-call-sanctioned: <reason>`. Prefer a public query if one exists; ask before adding one.
+  **RULED by the owner, 2026-11-30: assert the hold by what a person SEES, never by the private flag, and add no public
+  query.** A fired hold selects the pressed widget and opens its context menu, so "the hold did not fire" is: no menu
+  among the world's children after the release that was not there before (a count of the world's children that are
+  menus, `instanceof MenuWdgt`, or `@popUpIsShown` on each), and the pressed widget not selected. Never through
+  `getMostRecentlyOpenedMenu` / `world.freshlyCreatedPopUps`: a pointer-up clears that fresh set. Why not
+  `_pressHoldFired`: it is the mechanism, not the delivered intent (a renamed flag or a moved effect would keep a flag
+  check green while the menu pops). Why no public query: its only reader would be a test (the house re-homes test-only
+  members into a `*TestSupport` class), and ActivePointerWdgt stands AT its method ceiling, 80.
+  - **A negative needs its own POSITIVE CONTROL in the same test, so it cannot pass vacuously** (a press that missed, a
+    widget with no menu):
+    - window drop, both pointers: carry → drain → screenshot → release lands on the WORLD; the SAME carry with a
+      `yield 600` before its release NESTS (the armed/unarmed pair `macroInternalVsExternalWindowDrop` already uses:
+      `pickUp()`, a no-button move over the panel, a click to drop);
+    - finger hold, under a finger only (`if @fingerMode()`, as `macroFingerSwipeOverSelectableTextScrolls` branches):
+      press → drain → screenshot → release opens NO menu and selects nothing; the SAME press on the SAME widget held by
+      a `yield 600` before its release OPENS the menu (dismiss it after). Under a mouse the press-release is a plain
+      click: assert what it does there and nothing about a hold.
+  - The self-test's plant (i) proves these observable assertions bite end to end: under a 250 ms stall with the clock
+    answering the wall, the menu opens and the window nests, and the test FAILS on those assertions (and pictures).
   - Capture its references at both densities and both pointers (`capture-macro-test-references.js <name> --dprs=1,2`,
     then `--pointer=finger`).
   - Prove its follower: `run-sequence-headless.js SystemTest_<new> SystemTest_<any>`, both pointers, 0
@@ -787,6 +805,36 @@ The predicted failing set of every unit is EMPTY, from phase B.
     refusal's standing proof.
 
   Without U5 the class's absence is held only by U3's refusals, which forbid the WAY back but never replay the shape.
+- **DONE 2026-11-30** (probes and logs: `Fizzygum-tests/.scratch/input-clock/u5/`).
+  - The witness is `SystemTest_macroAScreenshotMidGestureHoldsNoTime`:
+    - (a), both pointers: a panel; a window carried over it, drained, shot, dropped by a click, asserted on the world;
+      the control, an identical window carried over a clear spot of the panel, drained, `yield 600`, the same click,
+      asserted nested.
+    - (b): a rectangle pressed (`moveToAndMouseDown`, aimed and verified), drained, shot, released, then the count of
+      `instanceof MenuWdgt` among the world's children asserted unchanged, and a shot after; as a finger only, the
+      control: the same press, drained, `yield 600`, released, one more menu, then a tap on the bare desktop takes it
+      away. Under a mouse (b) is a plain click with a mid-press shot.
+    - Four shots; references at dpr 1 and 2 for both pointers (the finger's pixels equal the mouse's at each density).
+      Follower proof `run-sequence-headless.js <witness> SystemTest_macroAnalogClockInspectEdit`, both pointers: both
+      pass, 0 `WORLD_INVENTORY_` lines.
+  - ⚠ **The ruling's selection half does not discriminate, measured:** a tap selects the pressed widget exactly as a
+    fired hold does (`world.editorFocusWdgt` is the rectangle after the tap and after the held press, under a finger;
+    and after the mouse's click), since a tap is a click and every click focuses its widget
+    (`ActivePointerWdgt`'s click path → `WorldWdgt._setEditorFocusNoSettle`). So the witness asserts the MENU, the
+    observable a fired hold changes and a tap does not, and not the selection.
+  - The self-test is `Fizzygum-tests/scripts/macro-input-clock-selftest-headless.js`, five runs of the real single runner:
+    - under a 250 ms per-cycle stall (it says it is live), mouse and finger: PASS;
+    - the same with the clock never started (`_startInputClock` a no-op, so `stepTimeNow`/`inputClockNow` answer the
+      wall by their own fallback and the refusal, gated on the live flag, stands idle — the tree before the clock):
+      FAIL on the witness's own assertions, the drop on both pointers and the press as a finger. A plant swapping the
+      two queries alone would not do: the refusal compares against the clock's step-time FIELD, so every wall stamp
+      would be refused and the run would fail by that name instead;
+    - one `Date.now()`-stamped event queued through `queueInputEvent` at the witness's first move: FAIL naming
+      `WALL_CLOCK_STAMP` (uncaught, as a macro's would be: the test fails by the token, never as STALLED, once the
+      runner's 120 s completion wait ends);
+    - and every plant applies. 6 cases, 183 s at idle.
+  - Gates, every one green: `fg build`; `fg presuite` (509/509, paint, fracplane); the finger suite at dpr 1
+    (495/495); the self-test.
 
 **U6 — Close.**
 - `fg gauntlet` (all 20 legs, PARALLEL).

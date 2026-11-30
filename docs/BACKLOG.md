@@ -326,8 +326,7 @@ AUTHORED 2026-11-26 after five prototype rounds on the real build and four spike
 - [ ] **A member list keeps a band a dev-mode Destroy destroyed** — `verbsBand` still names it, as `cutNoticeBand` names its own, so a live list retains a destroyed widget and every later choice asks it to reflect its verbs (it holds no buttons) — reachable in developer mode, low.
 
 ### `plans/macro-input-clock-plan.md`
-AUTHORED 2026-11-28 after a reproduction, a suite-wide census and a prototype measured on the real build (14 suite configurations, 6 860 executions, 0 failures); U0–U4 DONE 2026-11-30, each at its green gate (the plan's §6 holds each unit's measurements). Event time from the macro's own schedule, never from the cycle a wait ended in: ends DETERMINISM.md §3k's class.
-- [ ] U5: the standing witness — a SystemTest that writes the class's shape on purpose, and a headless self-test that plays it under a stall, with a clock plant and a refusal plant
+AUTHORED 2026-11-28 after a reproduction, a suite-wide census and a prototype measured on the real build (14 suite configurations, 6 860 executions, 0 failures); U0–U5 DONE 2026-11-30, each at its green gate (the plan's §6 holds each unit's measurements). Event time from the macro's own schedule, never from the cycle a wait ended in: ends DETERMINISM.md §3k's class.
 - [ ] U6: `fg gauntlet` and `fg homepage`; close the arc and archive the plan
 
 ### `plans/reference-widgets-plan.md` — RE-SCOPED (UI + lifecycle areas only)
