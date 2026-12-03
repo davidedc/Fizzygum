@@ -67,10 +67,10 @@ class FrameWdgt extends ClippingWdgt
   # content, and the bands already there stay: no dock destroys a band. Each is an ordinary frame
   # carrying an EdgeDockLayoutSpec of mine — no type test, no docked SKIN: the spec owns its
   # placement, and its card skin, its grip and its missing close/resizer all derive from that. A
-  # framed citizen whose kind declares a toolbar variant (_buildToolbar) gets it docked here at
-  # construction, recorded as the band my content BROUGHT (EdgeDockLayoutSpec.broughtByContent):
-  # docked again while no such band is, and offered on my "Toolbar" row then; a plain window docks
-  # none for what it holds, so a content change retires no band. A band is STABLE
+  # framed citizen whose kind declares its toolbars (_toolbarClasses) gets each docked here at
+  # construction, recorded as a band my content BROUGHT (EdgeDockLayoutSpec.broughtByContent): each
+  # docked again while no such band holds its kind, and offered on my "Toolbar" row then; a plain
+  # window docks none for what it holds, so a content change retires no band. A band is STABLE
   # across mode flips: view mode DISENGAGES the dock of a band whose payload is there for editing (a
   # toolbar: zero layout contribution, hidden) instead of churning the tree, and every other band
   # stands where it is (EdgeDockLayoutSpec.engagedUnder). Built per instance in the constructor, one
@@ -78,13 +78,18 @@ class FrameWdgt extends ClippingWdgt
   # frame.
   dockedFrames: undefined
 
-  # THE DRAWING TOOL I HOLD while I wear one in an edge slot: a tool KEY, or undefined for none. I am
-  # one of the two holders of a tool (the person, User, is the other) and answer the same pair,
-  # armedDrawingTool / armDrawingTool, so what reads a holder never asks which kind it found. I hold
-  # only the key: what it means is the parts' business, and the payloads I dock tell me when to
-  # adopt or give up a tool (they are told of their own arrival and departure: _dockFrameNoSettle,
-  # _reactToChildRemoved). A plain string field, so it rides my save and my copy as it stands.
+  # THE DRAWING CHOICES I HOLD, one field per PIECE (User.DRAWING_CHOICE_FIELDS), each while I wear,
+  # in an edge slot, a toolbar whose cells choose that piece: the tool (a KEY), the ink (a Color), the
+  # pen's size step (a number from 1); undefined for a piece I do not hold. I am one of the two holders
+  # of a choice (the person, User, is the other) and answer the same keyed pair, heldDrawingChoice /
+  # holdDrawingChoice, so what reads a holder never asks which kind it found. I hold only the value:
+  # what a tool's key means is the parts' business, and the payloads I dock tell me when to adopt or
+  # give up a piece (they are told of their own arrival and departure: _dockFrameNoSettle,
+  # _reactToChildRemoved). Ordinary fields -- a string, a value-class Color, a number -- so they ride
+  # my save and my copy as they stand.
   armedDrawingTool: undefined
+  drawingInk: undefined
+  drawingSizeStep: undefined
 
   # ===== LIFETIME: one state, two manifestations of it (program rulings C2/C3) =====
   # MY ONE LIFETIME STATE, which every transient-vs-furniture branch below reads:
@@ -1838,18 +1843,18 @@ class FrameWdgt extends ClippingWdgt
   # spec carrying the record my toolbar build writes (EdgeDockLayoutSpec.broughtByContent). Counting
   # or not: a band my view mode disengaged, or one I hold while collapsed, is still my content's,
   # and so is one moved to another side, by its "Dock" row or by its strip. A band a person docked
-  # is none of them, whatever it holds -- a second copy of my content's own toolbar included. My
-  # rebuild docks my content's toolbar variant only while the list is empty
-  # (_buildAndConnectChildrenNoSettle), and my "Toolbar" row is offered, and acts, only then
-  # (_offersAFreshToolbar).
+  # is none of them, whatever it holds -- a second copy of my content's own toolbar included. A
+  # toolbar my content declares and no band here holds is MISSING (_missingToolbarClasses): my rebuild
+  # docks the missing ones (_buildAndConnectChildrenNoSettle), and my "Toolbar" row is offered, and
+  # acts, only while one is.
   _bandsMyContentBrought: ->
     (band for band in @_framesInMySlots() when band.parent is @ and band._myEdgeDockSpec()?.broughtByContent)
 
   # WHAT I WEAR: the payloads of the frames in my edge slots, in my slots' order (DOCK_SIDES, each
   # side's outermost first), each one still mine (a band on its way out is not). A band my view mode
   # disengaged is hidden and still docked, so its payload is still listed. PUBLIC and paint-agnostic:
-  # whoever needs to know what a window wears asks it (ToolbarWdgt.wearsDrawingTools), and I tell
-  # these payloads when my tool changes (armDrawingTool).
+  # whoever needs to know what a window wears asks it (ToolbarWdgt.wearsDrawingPiece), and I tell
+  # these payloads when a drawing choice of mine changes (holdDrawingChoice).
   dockedPayloads: ->
     payloads = []
     for dockedFrame in @_framesInMySlots()
@@ -1858,39 +1863,47 @@ class FrameWdgt extends ClippingWdgt
 
   #: accessing
 
-  # THE ONE WRITE of the tool I hold (armedDrawingTool above), the User's twin: it only states the
-  # fact, and IDEMPOTENTLY -- holding what I already hold changes nothing and tells no one. After a
-  # real change each payload I wear is told its tools' states may have moved (noteToolStatesChanged,
-  # a capability: a payload with no tools to show answers nothing), so a palette docked on me shows my
-  # tool at once. The paint surfaces in my content need no telling: each takes its tool up at its
-  # next use.
-  armDrawingTool: (toolKey) ->
-    return if toolKey is @armedDrawingTool
-    @armedDrawingTool = toolKey
+  # THE ONE WRITE of a drawing choice I hold (the fields above), the User's twin, the same for every
+  # piece: it only states the fact, and IDEMPOTENTLY -- holding what I already hold, by the one meaning
+  # of the same choice (User.sameDrawingChoice), changes nothing and tells no one. After a real change
+  # each payload I wear is told its tools' states may have moved (noteToolStatesChanged, a capability:
+  # a payload with no tools to show answers nothing), so a toolbar docked on me shows my choice at
+  # once. The paint surfaces in my content need no telling: each reads its holder's choices at its next
+  # use.
+  holdDrawingChoice: (piece, value) ->
+    field = User.DRAWING_CHOICE_FIELDS[piece]
+    return if User.sameDrawingChoice value, @[field]
+    @[field] = value
     for eachPayload in @dockedPayloads()
       eachPayload.noteToolStatesChanged?()
     return
 
+  # What I hold for `piece` (User.DRAWING_CHOICE_FIELDS), undefined while I hold none: the pair's reader.
+  heldDrawingChoice: (piece) ->
+    @[User.DRAWING_CHOICE_FIELDS[piece]]
+
   #: docking
 
-  # Build my content's toolbar variant and dock it, framed, at the side the variant asks for, joining
-  # the bands that side holds. A framed CITIZEN declares its kind's variant itself (_buildToolbar,
-  # §5.B), and a plain frame declares none, so it docks nothing for what it holds: a window that holds
-  # a Maker leaves the Maker's toolbar to the Maker, which docks its own on itself (two bars on one
-  # page otherwise, the outer one docked again by every rebuild).
-  # `side` overrides the variant's own default (the "Toolbar" submenu's rows name one).
-  #   The ONE door that docks what my content brings, so it is the one that RECORDS the band as my
+  # Build each MISSING toolbar my content declares (_missingToolbarClasses) and dock it, framed, at the
+  # side it asks for (its dockSide), joining the bands that side holds, in the order my content
+  # declares them. A framed CITIZEN declares its kind's toolbars itself (_toolbarClasses, §5.B: a list
+  # of toolbar classes), and a plain frame declares none, so it docks nothing for what it holds: a
+  # window that holds a Maker leaves the Maker's toolbars to the Maker, which docks its own on itself
+  # (two bars on one page otherwise, the outer one docked again by every rebuild). One already docked
+  # is not built again, so this may be asked at any time.
+  # `side` overrides each toolbar's own (the "Toolbar" submenu's rows name one).
+  #   The ONE door that docks what my content brings, so it is the one that RECORDS a band as my
   # content's (EdgeDockLayoutSpec.broughtByContent): what tells that band from one a person docked,
   # whatever each holds.
-  _buildDockedToolbarNoSettle: (side) ->
-    toolbar = @_buildToolbar?()
-    return unless toolbar?
-    band = new FrameWdgt toolbar
-    @_dockFrameNoSettle band, (side ? toolbar.dockSide)
-    # the record, written once the dock has armed the spec: the dock builds the spec
-    # (_edgeDockSpecFor), which stays pure because the picture of a dock not yet made
-    # (bandBoxIfDocked) builds one too
-    band.layoutSpec.broughtByContent = true
+  _buildDockedToolbarsNoSettle: (side) ->
+    for toolbarClass in @_missingToolbarClasses()
+      toolbar = new toolbarClass
+      band = new FrameWdgt toolbar
+      @_dockFrameNoSettle band, (side ? toolbar.dockSide)
+      # the record, written once the dock has armed the spec: the dock builds the spec
+      # (_edgeDockSpecFor), which stays pure because the picture of a dock not yet made
+      # (bandBoxIfDocked) builds one too
+      band.layoutSpec.broughtByContent = true
     return
 
   #: menus
@@ -1898,7 +1911,8 @@ class FrameWdgt extends ClippingWdgt
   # The frame's own context-menu entries (on top of the generic Widget set), DELIBERATELY menu
   # entries, never bar buttons (owner ruling D9, Frame-model plan §5.C: don't spend bar space on
   # them): a band's own "Dock" and "Float" rows, offered while I carry a host's edge spec and the
-  # host lets me go, and a host's "Toolbar" row, offered while _offersAFreshToolbar answers yes.
+  # host lets me go, and a host's "Toolbar" row, offered while a toolbar of my content's is missing
+  # (_missingToolbarClasses).
   addWidgetSpecificMenuEntries: (widgetOpeningThePopUp, menu) ->
     super
     # A BAND's own rows: where it sits, and how to stop being a band at all. They are the band's
@@ -1909,11 +1923,11 @@ class FrameWdgt extends ClippingWdgt
       menu.addLine()
       menu.addMenuItem "Dock", @, "dockSideMenu", closesUnpinnedPopUps: false, opensSubmenu: true, toolTip: ""
       menu.addMenuItem "Float", @, "floatOutOfDock", toolTip: "leave the slot for a window on the desktop"
-    # A HOST's row: dock the toolbar my kind declares at a side. Offered while my kind declares a
-    # variant and no band my content brought is docked on me, whatever else is (a drop can still
-    # dock a second copy of a variant beside the first), and DELIBERATELY a menu entry, never a bar
-    # button (owner ruling D9: don't spend bar space on it).
-    if @_offersAFreshToolbar()
+    # A HOST's row: dock the toolbars my kind declares and no band my content brought holds, at a
+    # side. Offered while one is missing, whatever else is docked on me (a drop can still dock a
+    # second copy of a toolbar beside the first), and DELIBERATELY a menu entry, never a bar button
+    # (owner ruling D9: don't spend bar space on it).
+    if @_missingToolbarClasses().length > 0
       menu.addLine()
       menu.addMenuItem "Toolbar", @, "toolbarSideMenu", closesUnpinnedPopUps: false, opensSubmenu: true, toolTip: ""
     # the pin is offered only while there is something to pin: furniture is already staying
@@ -1921,14 +1935,16 @@ class FrameWdgt extends ClippingWdgt
       menu.addLine()
       menu.addMenuItem "Pin", @, "pinPopUp", closesUnpinnedPopUps: false
 
-  # Is there a toolbar to offer? My kind must declare a variant (a framed citizen does -- §5.B; a
-  # plain frame declares none, whatever it holds) and no band my content brought may be docked
-  # (_bandsMyContentBrought), whatever else is: a band a person docked does not stand for it, a
-  # copy of the same toolbar included, and neither does my own toolbar once floated away. Asked
-  # again by the row's verb at its click (addToolbarAtSide).
-  _offersAFreshToolbar: ->
-    return false if @_bandsMyContentBrought().length > 0
-    @_buildToolbar?
+  # THE TOOLBARS TO OFFER: the toolbar classes my kind declares (_toolbarClasses: a framed citizen
+  # does -- §5.B; a plain frame declares none, whatever it holds) that no band my content brought
+  # holds (_bandsMyContentBrought), in my kind's order; empty when there is none to offer. A band a
+  # person docked does not stand for one, a copy of the same toolbar included, and neither does my
+  # own toolbar once floated away. A band holds a toolbar of a class when its payload is an instance
+  # of exactly that class. Asked by the "Toolbar" row, again by its verb at its click
+  # (addToolbarAtSide), and by every build of them (_buildDockedToolbarsNoSettle).
+  _missingToolbarClasses: ->
+    brought = (band.contents?.constructor for band in @_bandsMyContentBrought())
+    (toolbarClass for toolbarClass in (@_toolbarClasses?() ? []) when toolbarClass not in brought)
 
   # The BAND's side chooser (the "Dock" submenu): the three sides I am not on (the VSLS-alignment /
   # division-cell menu pattern -- the current one is nothing to choose). A row SHOWS its side
@@ -1972,18 +1988,19 @@ class FrameWdgt extends ClippingWdgt
     host.dockedFrames[side].push @
     host._invalidateLayout()
 
-  # Dock my content's toolbar variant, framed, at `side`, joining the bands that side holds, recorded
-  # as the band my content brought (_buildDockedToolbarNoSettle). Only while the row would be offered
-  # (_offersAFreshToolbar), asked again at the click: a "Toolbar" submenu pinned on the desktop
-  # outlives the menu that offered it, and once my content's toolbar is docked its rows do nothing,
-  # as a band's pinned "Dock" and "Float" rows do nothing once its host keeps it (dockAtSide,
-  # floatOutOfDock). (Menu-dispatched -- see dockAtSide for the two named-as-unread slots.)
+  # Dock my content's MISSING toolbars, each framed, at `side`, joining the bands that side holds,
+  # each recorded as a band my content brought (_buildDockedToolbarsNoSettle). Only while the row
+  # would be offered (_missingToolbarClasses), asked again at the click: a "Toolbar" submenu pinned on
+  # the desktop outlives the menu that offered it, and once my content's toolbars are all docked its
+  # rows do nothing, as a band's pinned "Dock" and "Float" rows do nothing once its host keeps it
+  # (dockAtSide, floatOutOfDock). (Menu-dispatched -- see dockAtSide for the two named-as-unread
+  # slots.)
   addToolbarAtSide: (ignored, ignored2, side) ->
     @_settleLayoutsAfter => @_addToolbarAtSideNoSettle side
 
   _addToolbarAtSideNoSettle: (side) ->
-    return unless @_offersAFreshToolbar()
-    @_buildDockedToolbarNoSettle side
+    return unless @_missingToolbarClasses().length > 0
+    @_buildDockedToolbarsNoSettle side
 
   # LEAVE THE SLOT for the desktop, AS I AM. There is nothing to convert -- I am already a frame,
   # and everything that made me look docked was my edge spec, which the desktop does not give me:
@@ -2056,7 +2073,7 @@ class FrameWdgt extends ClippingWdgt
 
   # SHOW MY DEFAULT CONTENT AGAIN, my contents having left me: the placeholder, titled as an empty
   # window, drops accepted again. Every band I wear stays, in its list, alive: a plain window docks
-  # no toolbar for what it holds (_buildDockedToolbarNoSettle), so whatever it wears a person
+  # no toolbar for what it holds (_buildDockedToolbarsNoSettle), so whatever it wears a person
   # docked, and the placeholder brings none. (A Maker shows a fresh page of its kind instead,
   # keeping its bands too: MakerDocumentWdgt._resetToDefaultContents.) I keep my size: the
   # placeholder takes whatever room I have (its frame-content spec does not mind its size), so an
@@ -2440,7 +2457,7 @@ class FrameWdgt extends ClippingWdgt
     # Anything else dropped on me becomes my content, and every band I hold stays: only an EMPTY
     # window takes such a drop (an occupied one accepts none, below), and a plain window docks no
     # toolbar for what it holds, a Maker dropped in included, which wears its own
-    # (_buildDockedToolbarNoSettle): so the rebuild adds no band.
+    # (_buildDockedToolbarsNoSettle): so the rebuild adds no band.
     @contents = theWidget
     # (A2a, was the stack super) membership-change re-fit: if my container absorbs the
     # change (a viewport re-fits me + its scrollbars), skip my own re-fit; else it
@@ -2831,12 +2848,12 @@ class FrameWdgt extends ClippingWdgt
 
     @_addNoSettle @contents
 
-    # the toolbar variant my kind declares for my content, docked only while no band my content
-    # brought is docked on me (_bandsMyContentBrought; keep-if-exist like the bar pieces): a Maker's
-    # fresh payload of its kind finds the Maker's own band still docked, wherever it was moved, and
-    # one floated away or emptied is docked afresh. A band a person docked is no stand-in for it, and
-    # stays beside it. A plain frame declares none. Born disengaged when viewing.
-    @_buildDockedToolbarNoSettle() if @_bandsMyContentBrought().length is 0
+    # the toolbars my kind declares for my content, each docked only while no band my content brought
+    # holds it (_missingToolbarClasses; keep-if-exist like the bar pieces): a Maker's fresh payload of
+    # its kind finds the Maker's own bands still docked, wherever they were moved, and one floated
+    # away or emptied is docked afresh. A band a person docked is no stand-in for one, and stays
+    # beside it. A plain frame declares none. Born disengaged when viewing.
+    @_buildDockedToolbarsNoSettle()
 
     # the resize affordance the spec names: a frame that sizes to what it holds (a pop-up hugs
     # its rows) offers none. A frame is an ORPHAN while it builds -- hence free-floating, hence

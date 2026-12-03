@@ -1,7 +1,9 @@
 # The "Super toolbar" -- the toolbar of toolbar-creator buttons
-# (ToolbarsApp opens it in a window; each button summons one specific toolbar). EVERY TOOLBAR HAS AN
-# ENTRY here, the one place any toolbar can be called up floating, whichever window docks it too: the
-# text, snippets, slides, sheet, dashboards, plots, paint, patch-programming and windows toolbars.
+# (ToolbarsApp opens it in a window; each button summons one specific toolbar), the place a toolbar
+# can be called up floating, whichever window docks it too: the text, snippets, slides, sheet,
+# dashboards, plots, paint, patch-programming and windows toolbars. A Drawings Maker's colour band
+# (PaintColorsToolbarWdgt) has no entry here: it comes with its window, and a window missing it
+# brings it back through its "Toolbar" row (FrameWdgt._missingToolbarClasses).
 
 class SuperToolbarWdgt extends ToolbarWdgt
 

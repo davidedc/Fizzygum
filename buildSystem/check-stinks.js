@@ -174,6 +174,7 @@ const STINKS = [
       { file: 'basic-widgets/Widget.coffee', member: 'color', count: 1, why: "a new shape's declared content default (plan §4 G \"Decisions settled\", Defaults)" },
       { file: 'basic-widgets/Widget.coffee', member: 'popUpColorSetter', count: 1, why: 'a value: the colour the colour prompt opens at' },
       { file: 'User.coffee', member: 'drawingInk', count: 1, why: "the ink a person paints with until they pick another: content laid on their drawing, not a chrome look" },
+      { file: 'authoring/PaintColorsToolbarWdgt.coffee', member: '@paletteInks', count: 1, why: "a paint palette's inks: the colours a person paints with, content laid on their drawing, not a chrome look (paint-app plan §4.5, U3)" },
       { file: 'PreferencesAndSettings.coffee', member: 'getMinimumFontHeight', count: 1, why: 'a throwaway calibration rasterisation, never shown' },
       { file: 'WorldWdgt.coffee', member: '_showDamageRects', count: 1, why: 'the debug damage overlay: random colours by design' },
       { file: 'events-input/BrowserInputBridge.coffee', member: 'initVirtualKeyboard', count: 2, why: 'styling of an invisible DOM <input>, not canvas paint' },

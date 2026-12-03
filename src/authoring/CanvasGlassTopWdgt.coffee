@@ -7,10 +7,13 @@
 # from the person's edit of that tool, else from DrawingTool's stock recipes), whose members I carry as
 # INSTANCE members of mine while I carry it, each compiled on me from its source. A press and a move
 # that lays no paint each ask, at that very event, which tool I should carry: none while my
-# drawing sits in view-mode content, else the one my nearest holder holds (_toolHolder: the nearest
-# window whose content I stand in and that wears drawing tools, else the person). Nothing pushes a tool
-# onto me and nothing has to tell me when the answer changes, so no change of hand, of window, of
-# docking, of nesting, of mode or of the person's edit can leave me carrying a stale one.
+# drawing sits in view-mode content, else the one my nearest holder of the tool holds (_holderOf: the
+# nearest window whose content I stand in and that wears a toolbar choosing that piece, else the
+# person). Nothing pushes a tool onto me and nothing has to tell me when the answer changes, so no
+# change of hand, of window, of docking, of nesting, of mode or of the person's edit can leave me
+# carrying a stale one. The ink and the pen's size step are read the same way, each from its own
+# piece's nearest holder, at every use (ink, penSize) -- the person's where that holder holds none
+# (_choiceToPaintWith).
 #
 # A STROKE IS A PRESS. My six pointer handlers are the stroke's whole life, and each maps its point
 # ONCE, through the canvas's drawingPointAt, to a drawing pixel before any tool code sees it. A tool's
@@ -125,9 +128,15 @@ class CanvasGlassTopWdgt extends CanvasWdgt
   # stroke that began elsewhere passing over, a press that is not primary -- it lays no paint: it is a
   # hover (the pointer's own rule: a paint tool lays paint under the primary button, and previews under
   # any other), so ink stays on the drawing its stroke began on.
+  #   strokeMoved is told when the point CHANGES: a pressed move mapping to the stroke's last point
+  # does nothing. The pointer re-sends a pressed move at a standing position every cycle, so without
+  # this a stroke held still would lay its segment again and again -- unseen in an opaque ink, a
+  # translucent one darkening once per cycle. Paint is a function of the pointer's events, never of
+  # the clock: a tool held still paints once.
   pressMoved: (pos) ->
     return @hoverMoved pos  unless @_strokeOpen
     point = @underlyingCanvasWdgt.drawingPointAt pos
+    return if @_previousPoint?.equals point
     @_previousPoint ?= point
     @_clearPreview()
     @strokeMoved? point
@@ -170,14 +179,16 @@ class CanvasGlassTopWdgt extends CanvasWdgt
 
   #: paint verbs
 
-  # THE INK THE PERSON PAINTS WITH (User.drawingInk), read at every use
+  # THE INK TO PAINT WITH: the one my nearest holder of the ink holds, else the person's
+  # (_choiceToPaintWith), read at every use
   ink: ->
-    world.user.drawingInk
+    @_choiceToPaintWith "ink"
 
-  # THE PEN'S SIZE, in drawing pixels: my tool's `sizes` table at the person's size step
-  # (User.drawingSizeStep, from 1), and 1 for a tool with no table or a step it has no size for
+  # THE PEN'S SIZE, in drawing pixels: my tool's `sizes` table at the size step my nearest holder of
+  # the step holds, else the person's (_choiceToPaintWith, from 1), and 1 for a tool with no table or a
+  # step it has no size for
   penSize: ->
-    @sizes?[world.user.drawingSizeStep - 1] ? 1
+    @sizes?[@_choiceToPaintWith("sizeStep") - 1] ? 1
 
   # THE DRAWING'S PAPER (CanvasWdgt.paperColor of the canvas under me): what an eraser paints with
   paper: ->
@@ -334,22 +345,33 @@ class CanvasGlassTopWdgt extends CanvasWdgt
   # which flips its page (DrawingViewportWdgt's edit mode cores), and the page's own toggle reaches the
   # Maker's bar through that pane -- and view mode around the drawing reaches in too, up to the nearest
   # window with an edit toggle), else the person's tool for
-  # my holder's key (DrawingTool.of: the person's edit of that tool, else the stock one); a holder
-  # holding no key gives none.
+  # the key my holder of the tool holds (DrawingTool.of: the person's edit of that tool, else the
+  # stock one); a holder holding no key gives none.
   _toolInReach: ->
     return undefined if @sitsInViewModeContent()
-    toolKey = @_toolHolder().armedDrawingTool
+    toolKey = @_holderOf("tool").heldDrawingChoice "tool"
     DrawingTool.of toolKey  if toolKey?
 
-  # WHO HOLDS MY TOOL: climbing my ancestors, the first window whose CONTENT I stand in (its contents
-  # is the child the climb came up through -- a band is no window's content) and that wears drawing
-  # tools (ToolbarWdgt.wearsDrawingTools); none, and the person does. The nearer holder wins: a
-  # drawing inside a window wearing a palette follows that window, never the hand.
-  _toolHolder: ->
+  # WHO HOLDS `piece` OF MY DRAWING CHOICES (User.DRAWING_CHOICE_FIELDS): climbing my ancestors, the
+  # first window whose CONTENT I stand in (its contents is the child the climb came up through -- a
+  # band is no window's content) and that wears a toolbar choosing that piece
+  # (ToolbarWdgt.wearsDrawingPiece); none, and the person does. The nearer holder wins: a drawing
+  # inside a window wearing a toolbar for a piece follows that window for it, never the hand.
+  _holderOf: (piece) ->
     cameThrough = @
     holder = @parent
     while holder?
-      return holder if holder.isFrame?() and holder.contents is cameThrough and ToolbarWdgt.wearsDrawingTools holder
+      return holder if holder.isFrame?() and holder.contents is cameThrough and ToolbarWdgt.wearsDrawingPiece holder, piece
       cameThrough = holder
       holder = holder.parent
     world.user
+
+  # WHAT I PAINT WITH of `piece` -- the ink, the pen's size step: my nearest holder's choice of it
+  # (_holderOf), else, that holder holding none, the person's, which always answers: the person is the
+  # holder every climb ends at, and always holds both (User.DRAWING_PIECES_ALWAYS_HELD, which their
+  # write keeps when handed none). A window wearing a cell of a piece may hold none of it -- its toolbar's
+  # arrival gave it the person's (ToolbarWdgt.noteDockedOn), but a cell put into a band already docked
+  # brings nothing -- and a stroke there still paints. Never the tool: a holder holding no tool is an
+  # empty hand, which paints nothing (_toolInReach).
+  _choiceToPaintWith: (piece) ->
+    @_holderOf(piece).heldDrawingChoice(piece) ? world.user.heldDrawingChoice piece

@@ -6,7 +6,7 @@
 # receiver): the grid holds the edit mode my strip's toggle switches, as every
 # Maker's payload does (MakerDocumentWdgt), and does what a flip means for a
 # sheet itself; its toolbar is the sheet toolbar, docked on top at construction
-# (_buildToolbar), and the frame's representativeIcon dispatch reaches the grid
+# (_toolbarClasses), and the frame's representativeIcon dispatch reaches the grid
 # unchanged.
 
 class SpreadsheetWdgt extends MakerDocumentWdgt
@@ -28,10 +28,10 @@ class SpreadsheetWdgt extends MakerDocumentWdgt
 
   #: docking
 
-  # the frame docks this variant in its toolbar-slot (§5.C): the text tools, which act on the
-  # sheet's selected cell, and the sheet's own
-  _buildToolbar: ->
-    new SheetToolbarWdgt
+  # the toolbars the frame docks in its edge slots (§5.C), each at its own side: the sheet toolbar --
+  # the text tools, which act on the sheet's selected cell, and the sheet's own
+  _toolbarClasses: ->
+    [SheetToolbarWdgt]
 
   #: testing
 

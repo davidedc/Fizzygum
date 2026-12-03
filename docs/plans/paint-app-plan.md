@@ -811,7 +811,7 @@ other gate applies as always.
     window's saved shape: update the rigs' expectations where they name the payload, what each rig JUDGES
     unchanged); `finger`; the raw-pointer gate (the glass consumes `pos`). A viewport-contract finding
     (`NON_INTEGER_GEOMETRY`, a settle re-visit) is class A: fix the cause.
-  - **Landed** (2026-12-02). The one door is the class side `ImageWdgt.openInWindowAt(position)`, the window at
+  - **Landed** (2026-12-02; Fizzygum `e596a5f8`, tests `a99e81e99`). The one door is the class side `ImageWdgt.openInWindowAt(position)`, the window at
     680 × 640 and the fresh drawing at 542 × 415 stated beside it (`ImageWdgt.windowExtent`,
     `freshDrawingExtent`); `FizzyPaintApp.buildWindow` and `DemoMenus.createImageWdgt` call it. The payload is a
     `DrawingViewportWdgt` named "drawing" (`colloquialName`), its margin the content padding
@@ -846,7 +846,7 @@ other gate applies as always.
   on the review page. May land on U2's gauntlet (fewer gauntlets). Gates: `check-part-edges` (the two re-homed
   faces). If a gate objects to a class nothing names yet, land each face with its first user instead; never an
   allowlist entry.
-  - **Landed** (2026-12-03). Fifteen classes in `src/authoring-icons/`: `UndoIconAppearance`, `RedoIconAppearance`
+  - **Landed** (2026-12-03, with U2's commits). Fifteen classes in `src/authoring-icons/`: `UndoIconAppearance`, `RedoIconAppearance`
     (its mirror, `POINTS: "right"`), `MoreColorsIconAppearance` (an artist's palette, ink only), and the appearance +
     `IconWdgt` pairs `ColorPickerIcon…`, `LineIcon…`, `RectangleIcon…`, `FilledRectangleIcon…`, `EllipseIcon…`,
     `FilledEllipseIcon…`, each size-aware in the toolbar glyphs' family (ink only, one line), each previewed for the
@@ -875,7 +875,7 @@ other gate applies as always.
     strings as code: confirm on the first build, and never an allowlist entry in its place); `nameTheSurfaceAnswers` (the hooks' names must not be the glass's
     own), stinks (`raw-chrome-color`: a preview's colour is a Theme role), the method-category marker gate (the
     new verbs carry their category), the paint audit.
-  - **Landed** (2026-12-03). A stroke is a press of ONE glass (`CanvasGlassTopWdgt`): `pressBegan` takes up the tool
+  - **Landed** (2026-12-03; Fizzygum `8e4e78ff`, tests `ba64debae`). A stroke is a press of ONE glass (`CanvasGlassTopWdgt`): `pressBegan` takes up the tool
     in reach and opens the stroke (`strokeBegan`), a pressed move extends it (`strokeMoved`, the run kept in
     `previousPoint`), `pressEnded` closes it (`strokeEnded`, then the step closes) and `pressCancelled` closes it with
     no hook, the step put back; a move with no stroke open is a hover (`hovered`), whatever the buttons, so ink stays on the drawing the
@@ -922,6 +922,40 @@ other gate applies as always.
     still move, move it with a dated reason).
   - Closes the tray and several-toolbars parts of BACKLOG's "The paint revamp's toolbar pieces" (flyout cells stay
     open there).
+  - **Landed** (2026-12-03, with U3's commits). Each holder (a window, the person) answers ONE keyed pair,
+    `heldDrawingChoice(piece)` / `holdDrawingChoice(piece, value)`, `piece` one of `"tool"`, `"ink"`, `"sizeStep"`,
+    over one map, `User.DRAWING_CHOICE_FIELDS`, whose fields (`armedDrawingTool`, `drawingInk`, `drawingSizeStep`)
+    hold the pieces; `armDrawingTool` is renamed into it at every caller in both repos. A write is idempotent by one meaning of "the same choice", `User.sameDrawingChoice`
+    (`Color.equals` for an ink), which the cells read too, and announces its holder. The person always holds an ink
+    and a size step (`User.DRAWING_PIECES_ALWAYS_HELD`: the person's write handed none of either keeps what it holds);
+    a window may hold none of any piece, and the glass's `_choiceToPaintWith` then defers to the person for an ink or
+    a step, never for the tool (an empty hand). Who holds a piece: `ToolbarWdgt.drawingPiecesHeld` (derived from its
+    cells) and `wearsDrawingPiece(frame, piece)`, and the glass climbs to `_holderOf(piece)`; docking and undocking
+    hand over each piece the moving toolbar holds, and a host holding none of a piece hands over nothing. The cells:
+    `HolderChoiceButtonWdgt` (the paint tool cell is its subclass), `DrawingInkButtonWdgt` (its colour inside one 1-px
+    outline in the glyph ink), `DrawingSizeButtonWdgt` (a dot 4, 8 or 16 px across in its holder's ink; an overflow
+    row's copy, standing in no toolbar, in the glyph ink) and `MoreColorsButtonWdgt` (`pickColor` seeded with the
+    holder's ink, active while that ink is none of the twelve). The colour band, `PaintColorsToolbarWdgt` (bottom, two
+    cells deep: the twelve inks of `paletteInks()`, a first version, three sizes, "More colors…"), docks on a new Draw
+    window beside the toolbox. The Makers' hook answers CLASSES, `_toolbarClasses`, where this plan wrote
+    `_buildToolbars` (a hook that builds cannot say which toolbars are missing without building them; for the
+    owner's second look): the frame docks each at its own side (`_buildDockedToolbarsNoSettle`), and the "Toolbar"
+    row is offered while one is missing (`_missingToolbarClasses`) and brings the missing ones back; a window is
+    handed the pencil only when its toolbox arrives. The person's ink (by reference, as `desktopColor`) and size step
+    are saved with the world, vetted on load (a non-Color ink, a step outside 1..3) and restored through the keyed
+    pair, a record with no live person skipped. A pressed move that has not moved lays nothing (the glass's
+    `pressMoved`): the pointer re-sends a standing press each cycle, which re-laid a translucent ink by the clock.
+    Names spell "Color", as the house does. Nine new tests: the eight above (`macroMoreColorsOpensTheColorPrompt`,
+    `macroFloatingToolboxAndDockedColorBandAgree`, `macroColorBandUndockedWorksForThePerson` in the house spelling)
+    and `macroAStrokeHeldStillPaintsOnce`, their 30 rules each seen failing by its own plant under both pointers;
+    nine tests ported in their code (three fixtures the band's height moved: a point below the drawing, two nested
+    panes; the readers of a holder's ink and step; the renames) and nine more made true in their descriptions; the
+    serialization rig refuses a bad ink and step and round-trips both (five expectations). Sixteen tests'
+    pictures recaptured, mouse and finger, dpr 1 and 2, exactly the predicted set. `FrameWdgt`'s ceiling moves 184 to
+    185 (`heldDrawingChoice`), the method-category budget 429 to 428 (the tool cell marked whole), one
+    `raw-chrome-color` sanction (the palette's inks), and the complexity gate records the people's restore at 16. From
+    the unit's first review: the pencil comes with the toolbox only, the overflow copy's dot, the deferral of a held
+    none, the one meaning of the same choice, the person's always-held ink and step, and the restore's guarded loop.
 
 - **U4 — Undo and redo** (§4.6).
   - Build as §4.6: `DrawingHistory`; the step lifecycle wired into the glass's stroke, the canvas's stamp verb

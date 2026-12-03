@@ -13,7 +13,7 @@
 #     toolbar's among them;
 #   - it holds an EDIT MODE, which its strip's toggle switches between the pencil and the eye
 #     (providesAmenitiesForEditing, below).
-#   A subclass states: _makeStartingPayload, colloquialName, _buildToolbar,
+#   A subclass states: _makeStartingPayload, colloquialName, _toolbarClasses,
 # hasStartingContentBeenChangedByUser (whether the user has put anything in it) and the picture its
 # icons show, representativeIcon (its own, or its payload's through FrameWdgt's).
 #   A document opened by an Examples door or as an info page sets closeFromFrameBarPolicy to 'close'
@@ -71,12 +71,14 @@ class MakerDocumentWdgt extends FrameWdgt
   #   MY EXTENT: I am no newborn window taking its first content's size (the first placement a
   # free-floating frame hugs) -- I have my size, so the fresh payload's placement is captured here, at
   # its mount, and my arrange fits IT to ME, as at every later re-fit.
-  #   MY BANDS stay, my own toolbar's among them: my KIND declares that toolbar (_buildToolbar), not the
-  # payload that left, and the fresh payload is of my kind. So that band keeps its side, its place in
-  # its side's list and its collapse, and I keep my tool (no palette arrives to make me adopt what the
-  # hand holds). The rebuild docks a fresh one only where no band my content brought is docked: my own
-  # band floated away, or emptied of its toolbar, which clears its record
-  # (FrameWdgt._buildAndConnectChildrenNoSettle asks for the bands my content brought).
+  #   MY BANDS stay, my own toolbars' among them: my KIND declares those toolbars (_toolbarClasses), not
+  # the payload that left, and the fresh payload is of my kind. So each such band keeps its side, its
+  # place in its side's list and its collapse, and I keep the drawing choices its toolbar chooses (no
+  # toolbar arrives to make me adopt what the person holds of them). The rebuild docks a fresh one only
+  # of a toolbar no band my content brought holds: my own band floated away, or emptied of its toolbar,
+  # which clears its record (FrameWdgt._buildAndConnectChildrenNoSettle docks the missing ones,
+  # _missingToolbarClasses); that toolbar alone arrives, and it alone makes me adopt the person's
+  # choices, of its own pieces (ToolbarWdgt.noteDockedOn).
   #   NOT during my own teardown (the flag): constructing a fresh child inside the destroy-until-empty
   # iteration never terminates (§5.B B3 case law).
   _resetToDefaultContents: ->

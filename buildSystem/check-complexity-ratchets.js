@@ -171,8 +171,11 @@ const METHOD_CEILINGS = {
   // one question _transientBarSpec's font and _frameLook's ink and weight ask — inline, it states the rule twice and
   // takes _frameLook past its record. Raised 183 -> 184 on 2026-11-29, the same ruling (UR3, the owner's L33):
   // _depthOfMyFirstRow (how far below its top a pop-up's first row stands), the one statement of that depth for the two
-  // placements that read it, popUpCenteredAtHand and a submenu's beside its row
-  FrameWdgt: { file: 'FrameWdgt.coffee', ceiling: 184 },
+  // placements that read it, popUpCenteredAtHand and a submenu's beside its row. Raised 184 -> 185 on 2026-12-03 (the
+  // paint-app plan's §3.1 N2, U3): heldDrawingChoice, the reader half of the keyed pair a window answers for each piece
+  // of a drawing choice (the tool, the ink, the pen's size step), the person's twin; the keyed pair replaces three
+  // would-be pairs, its write the renamed armDrawingTool
+  FrameWdgt: { file: 'FrameWdgt.coffee', ceiling: 185 },
 };
 
 const COMPLEXITY_CEILING = 15;
@@ -296,6 +299,10 @@ const RECORDED = {
   'WorldWdgt#_runChildrensStepFunction': 16,
   'WorldWdgt#_severLivenessEdgesIntoWdgtNoSettle': 16,
   'WorldWdgt#_updateEditorSelectionOverlay': 16,
+  // recorded 2026-12-03 (the paint-app plan's U3): the people's restore became a guarded loop, the live user named
+  // once and a record with no live user skipped, re-stating the tool, the ink and the size step; the same loop spelt
+  // `@users?[i]?.` four times scored 14, and a helper taking the four-line body splits no step of its own off
+  'WorldWdgt#_restoreSnapshotWorldState': 16,
   'WorldWdgt#addDragAffordanceWidgets': 21,
   // lowered 67 -> 23 on 2026-11-22: its phases that settle nothing and hand no local on are private cores it calls
   // (each at or under the ceiling); what remains is the four guards, the load-then-re-enter step, every settle (the

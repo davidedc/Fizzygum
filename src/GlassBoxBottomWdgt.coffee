@@ -112,9 +112,9 @@ class GlassBoxBottomWdgt extends BoxWdgt
 
   # MY TOOL'S STATE MOVED: the hand's answers about the widget a press on me reaches moved (that
   # widget's notePointerStateChanged tells me: CreatorWdgt, EditorContentPropertyChangerButtonWdgt,
-  # CodeInjectingSimpleRectangularButtonWdgt), or my tool may have become or stopped being the active
+  # HolderChoiceButtonWdgt), or my tool may have become or stopped being the active
   # one, or gained or lost something to act on (told by my toolbar, ToolbarWdgt.noteToolStatesChanged:
-  # the edited text, its style or its mode moved, the holder of a paint tool changed, the toolbar
+  # the edited text, its style or its mode moved, a holder of a drawing choice changed it, the toolbar
   # docked or left). My look is read as I am painted, so I repaint -- my tool's glyph with me, whose
   # ink reads me -- and I pass the news on, so what shows my tool's state THROUGH me re-reads it: a
   # toolbar overflow menu's row for my tool, ticked by holdsActiveTool (OverflowChevronButtonWdgt).

@@ -78,8 +78,9 @@ const UNMARKED_CLASSES_BUDGET = {
   // lowered 520 -> 433 on 2026-11-28: the inspector browser's U6 marked the 87 classes of decision D1 (the meta-tools
   // part, the named classes, the desktop's and the Examples folder's apps, what their windows hold, every superclass);
   // 433 -> 429 on 2026-12-03: the paint app's U2 marked the paint glass's members and deleted the three edit-mark
-  // classes (EditableMarkWdgt, UpperRightTriangleWdgt, UpperRightTriangleIconicButtonWdgt)
-  fizzygum: 429,
+  // classes (EditableMarkWdgt, UpperRightTriangleWdgt, UpperRightTriangleIconicButtonWdgt); 429 -> 428 on 2026-12-03: the
+  // paint app's U3 marked the paint tool cell (CodeInjectingSimpleRectangularButtonWdgt) whole
+  fizzygum: 428,
   tests: 13,
 };
 const HALVES = [

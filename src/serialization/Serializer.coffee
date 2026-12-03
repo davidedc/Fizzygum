@@ -212,8 +212,9 @@ class Serializer
       howManyUntitledFoldersShortcuts: uns?.howManyUntitledFoldersShortcuts or 0
     # the people at this world (User) — plain delegated collaborators like the naming service, so
     # their state is captured by NAME here rather than through the object table, one record each
-    # (_userRecord); a restore applies each record to the live users positionally.
-    section.users = (@_userRecord eachUser for eachUser in (theWorld.users or []))
+    # (_userRecord: its ink, a Color, a reference into the table, as the desktop colour is); a restore
+    # applies each record to the live users positionally.
+    section.users = ((@_userRecord eachUser, ref, i) for eachUser, i in (theWorld.users or []))
     # the app windows, by app class name (each may be orphaned-but-revivable).
     section.appWindows = {}
     for [appName, appWindow] in liveAppWindows
@@ -240,14 +241,21 @@ class Serializer
     envelope.build = window.FIZZYGUM_BUILD if window.FIZZYGUM_BUILD?
     if opts.prettyPrint then JSON.stringify(envelope, null, 2) else JSON.stringify(envelope)
 
-  # One person's record in a world section's `users`: the tool in their hand, a KEY, as itself, and
-  # their edits of the tools (User.drawingToolOverrides) as a plain record of its own entries, tool
-  # key -> that tool's member record (member name -> source text, in the tool's member order), left out
-  # while they have none. Written entry by entry at both levels (Object.fromEntries), so each key and
-  # each member name is an own entry of its record whatever it spells: a name is data. The tools the
-  # person holds (User.drawingTools) are no part of it: they are made again from these records.
-  @_userRecord: (user) ->
+  # The record of `user`, the `i`th person in a world section's `users`: their drawing choices (User
+  # .DRAWING_CHOICE_FIELDS) -- the tool in their hand, a KEY, as itself; their ink, a Color, as a
+  # reference into the object table (`ref`, the table's encoder, at the ink's path in the world), as
+  # the desktop's colour is; their size step, a number, as itself -- and their edits of the tools
+  # (User.drawingToolOverrides) as a plain record of its own entries, tool key -> that tool's member
+  # record (member name -> source text, in the tool's member order), left out while they have none.
+  # Written entry by entry at both levels (Object.fromEntries), so each key and each member name is an
+  # own entry of its record whatever it spells: a name is data. The tools the person holds
+  # (User.drawingTools) and the keyboard family they type on (User.keyboardFamily, the page's) are no
+  # part of it: the tools are made again from these records.
+  @_userRecord: (user, ref, i) ->
     record = {armedDrawingTool: user.armedDrawingTool}
+    userPath = SerializationError.WORLD_ROOT + SerializationError.intoProperty("users") + SerializationError.intoItem(i)
+    record.drawingInk = ref user.drawingInk, userPath + SerializationError.intoProperty("drawingInk") if user.drawingInk?
+    record.drawingSizeStep = user.drawingSizeStep if user.drawingSizeStep?
     edits = Object.entries user.drawingToolOverrides ? {}
     record.drawingToolOverrides = Object.fromEntries ([toolKey, Object.fromEntries Object.entries members] for [toolKey, members] in edits) if edits.length > 0
     record

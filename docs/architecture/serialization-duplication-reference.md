@@ -876,20 +876,23 @@ unserializable value still raises the rich `SerializationError`.
 (`[{$r}…]`), `desktopColor` (`{$r}`), `alpha`, `isDevMode`, `wallpaperPatternName`,
 `infoDocFlags` (the `world.infoDoc_*_created` own booleans — named in one place, `WorldWdgt.infoDocFlagName` /
 `isInfoDocFlagName`, which InfoDocs, the save, the load's vetting and the teardown all ask),
-`untitledNamingCounters`, `users` (`world.users` — one record per `User` (`Serializer._userRecord`): the
-`armedDrawingTool` KEY, and the person's edits of the paint tools, `drawingToolOverrides` (tool key → the tool's
+`untitledNamingCounters`, `users` (`world.users` — one record per `User` (`Serializer._userRecord`): the person's
+drawing choices (`User.DRAWING_CHOICE_FIELDS`) — the `armedDrawingTool` KEY, the `drawingInk` as a `{$r}` into
+`objects` (a `Color`'s record, as `desktopColor` is) and the `drawingSizeStep` number — and their edits of the paint tools, `drawingToolOverrides` (tool key → the tool's
 MEMBER RECORD, member name → source text in the tool's member order, both levels written entry by entry; left out
 while there are none), captured by name like the naming service since a `User` is a plain
 delegated collaborator, not a tree object; the tool objects the person holds (`User.drawingTools`) are not saved:
 they are made again from these records. The load's vetting refuses a record that is not a plain record, an armed
-tool that is not a string, edits that are not a plain record, a tool whose members are not a plain record, a member
+tool that is not a string, an ink that is not a reference to a `Color`'s record, a size step that is not a whole
+step from 1 to `User.DRAWING_SIZE_STEPS`, edits that are not a plain record, a tool whose members are not a plain record, a member
 whose source is not a string, and a member's source with a statement after its function
 (`Deserializer._userRecordProblem` / `_toolMembersProblem`: the sources themselves are not compiled at the load),
 then applies each record to the live users positionally,
-re-stating the hand and REPLACING the person's edits with the file's, `User.replaceDrawingToolOverrides` (fresh
+re-stating the hand (`User.holdDrawingChoice`, an absent tool an empty hand), the ink and the size step where the
+record holds them, and REPLACING the person's edits with the file's, `User.replaceDrawingToolOverrides` (fresh
 records, so each tool the person holds re-makes itself at its next ask), since the
-users outlive the load; a window's own tool, `FrameWdgt.armedDrawingTool`, is an ordinary field of the window, and a
-palette cell holds no code, so what a tool key MEANS is saved in one place, the person's table; a paint surface's
+users outlive the load; a window's own drawing choices (`FrameWdgt.armedDrawingTool`, `drawingInk`,
+`drawingSizeStep`) are ordinary fields of the window, and a tool cell holds no code, so what a tool key MEANS is saved in one place, the person's table; a paint surface's
 taken-up tool members, the member code they came from and their names (`CanvasGlassTopWdgt._takenUpToolCode`,
 `_takenUpMemberNames`) ride its record like any injected member, and its first use after a load compares that code with the code of the person's tool for its
 holder's key now — [`toolbars.md`](toolbars.md) §4. A tool OBJECT is saved only where something saved holds it (an

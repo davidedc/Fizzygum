@@ -1,7 +1,7 @@
 # The framed IMAGE citizen (Frame-model plan §5.D, owner decision D2): a
 # paintable image IS its window, with paint as its EDIT MODE (the provenance
 # note's "Paint program + Image widget should use the same editing pattern as
-# Text editor + Text widget"). Kind name + icon + toolbar variant + the
+# Text editor + Text widget"). Kind name + icon + toolbars + the
 # paintable payload on the GenericPanelWdgt family base -- close policy, reset
 # guard and title inherit; the changed-check is mine: a drawing is changed once
 # anything is painted on it (hasStartingContentBeenChangedByUser).
@@ -18,9 +18,9 @@
 class ImageWdgt extends GenericPanelWdgt
 
   # THE TWO SIZES: a fresh drawing's, in pixels (its page's, which lays its canvas at 1:1), and the
-  # window my door opens around it, in which that drawing, its pane's margin, my docked toolbox and my
-  # chrome all fit, so a fresh drawing opens shown whole. Methods, never class-level Points: a class
-  # constant may not name another class.
+  # window my door opens around it, in which that drawing, its pane's margin, my docked toolbox and
+  # colour band and my chrome all fit, so a fresh drawing opens shown whole. Methods, never
+  # class-level Points: a class constant may not name another class.
   @freshDrawingExtent: ->
     new Point 542, 415
 
@@ -45,9 +45,10 @@ class ImageWdgt extends GenericPanelWdgt
 
   #: docking
 
-  # the frame docks this variant in its toolbar-slot (§5.C)
-  _buildToolbar: ->
-    new PaintToolbarWdgt
+  # the toolbars the frame docks in its edge slots (§5.C), each at its own side: the toolbox down the
+  # left (the tool) and the colour band along the bottom (the ink and the pen's size step)
+  _toolbarClasses: ->
+    [PaintToolbarWdgt, PaintColorsToolbarWdgt]
 
   #: initialization
 
@@ -117,17 +118,22 @@ class ImageWdgt extends GenericPanelWdgt
 
   #: docking
 
-  # BORN PAINTING. The palette my frame docks makes me adopt WHAT THE HAND HOLDS as it arrives
-  # (ToolbarWdgt.noteDockedOn): open a drawing while holding the brush and it hands you the brush. An
-  # EMPTY hand falls back to the pencil, because a new drawing must always be immediately paintable
-  # -- and that fallback is THIS drawing's birth choice, armed on me alone: it puts nothing in the
-  # person's hand, so a hand deliberately emptied stays empty everywhere else. Asked wherever my
-  # toolbar is docked: at my birth, at a payload reset that finds my own palette gone (floated away,
-  # or emptied of its toolbar; a reset that finds it docked keeps it, and my tool with it), and from
-  # the "Toolbar" row of my menu.
-  _buildDockedToolbarNoSettle: (side) ->
+  # BORN PAINTING. The toolbars my frame docks make me adopt WHAT THE PERSON HOLDS as they arrive
+  # (ToolbarWdgt.noteDockedOn), piece by piece: open a drawing while holding the brush and red, and it
+  # hands you the brush and red. An EMPTY hand falls back to the pencil, because a new drawing must
+  # always be immediately paintable -- and that fallback is THIS drawing's birth choice, held by me
+  # alone: it puts nothing in the person's hand, so a hand deliberately emptied stays empty everywhere
+  # else. (The person always holds an ink and a size step, so those need no fallback.) The birth
+  # choice comes with my TOOLBOX (PaintToolbarWdgt, the toolbar choosing the tool), so it is held only
+  # by a call that docks my toolbox, missing as the call begins: at my birth, at a payload reset that
+  # finds my own toolbox gone (floated away, or emptied of its toolbar), and from the "Toolbar" row of
+  # my menu while it is missing. Any other call -- one docking my colour band alone (the row bringing it
+  # back, a reset finding it gone and my toolbox docked), or one docking nothing -- leaves my tool as it
+  # is, an empty hand included.
+  _buildDockedToolbarsNoSettle: (side) ->
+    docksMyToolbox = PaintToolbarWdgt in @_missingToolbarClasses()
     super
-    # public-call-sanctioned: armDrawingTool is the holder's one write (FrameWdgt), settle-free and
+    # public-call-sanctioned: holdDrawingChoice is the holder's one write (FrameWdgt), settle-free and
     # touching no geometry; this birth choice is exactly that write
-    @armDrawingTool 'pencil' if !@armedDrawingTool? and ToolbarWdgt.wearsDrawingTools @
+    @holdDrawingChoice "tool", "pencil" if docksMyToolbox and !@heldDrawingChoice("tool")?
     return

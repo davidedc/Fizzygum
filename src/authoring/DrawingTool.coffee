@@ -7,12 +7,13 @@
 class DrawingTool extends DrawingToolBase
 
   # THE STOCK TOOLS: what each key means while the person has not edited it, one RECORD per key of
-  # member name -> CoffeeScript source, in the tool's member order. Holders speak in KEYS (User and
-  # FrameWdgt armedDrawingTool), so this table is where a key becomes behaviour; which keys a palette
-  # offers, and the face of each, is the palette's (PaintToolbarWdgt). Each source is TEXT a person
-  # reads and edits, as an injection takes it (Widget.injectPropertyInto): a function literal, or a
-  # value written as code -- `sizes`, the pen's pixels at the person's size steps 1, 2 and 3, which
-  # the surface's penSize reads. A paint surface puts every member on itself while it carries the
+  # member name -> CoffeeScript source, in the tool's member order. Holders speak in KEYS (their choice
+  # of the piece "tool": User's and FrameWdgt's heldDrawingChoice), so this table is where a key
+  # becomes behaviour; which keys a palette offers, and the face of each, is the palette's
+  # (PaintToolbarWdgt). Each source is TEXT a person reads and edits, as an injection takes it
+  # (Widget.injectPropertyInto): a function literal, or a value written as code -- `sizes`, the pen's
+  # pixels at the size steps 1, 2 and 3 a holder may hold (User.DRAWING_SIZE_STEPS), which the
+  # surface's penSize reads at its holder's step. A paint surface puts every member on itself while it carries the
   # tool (CanvasGlassTopWdgt._takeUpToolInReach), so a member runs with @ the surface and speaks the
   # surface's paint verbs, in drawing pixels; the surface calls the hooks a member may be: strokeBegan,
   # strokeMoved and strokeEnded through a stroke, hovered at a move that lays no paint, each one a tool
@@ -23,7 +24,7 @@ class DrawingTool extends DrawingToolBase
   # source is a '''-string: nothing in it is interpolated as this class is defined, and the build's
   # syntax gate compiles each member as a tool compiles it, so a stock recipe that does not compile
   # fails the build rather than a person's first stroke. No colour is written here: a recipe reads the
-  # person's ink and the drawing's paper.
+  # ink its surface's holder holds and the drawing's paper.
   @stockRecipes:
     pencil:
       strokeBegan: '''

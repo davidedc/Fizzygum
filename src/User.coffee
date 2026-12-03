@@ -3,13 +3,15 @@
 # UntitledNamingService / DataflowEngine pattern), NOT a Widget: the world HAS-A list of them,
 # `world.users`, with `world.user` naming the one who is acting.
 #
-# WHY THE STATE LIVES HERE. A paint tool is held by one of two HOLDERS. A window wearing a palette in
-# one of its edge slots holds its own (FrameWdgt.armedDrawingTool): a palette docked there sets it, and
-# the drawings inside that window paint with it. Everything else is held by the person, here: a
-# FLOATING palette sets my tool, and every drawing that stands in no window wearing a palette paints
-# with it. Both holders answer the same pair (armedDrawingTool, armDrawingTool), so a palette's tool
-# and a paint surface each find their nearest holder without asking which kind it is. A palette is a
-# VIEW of its holder's fact and a CONTROLLER that writes it; the fact itself has one home per holder.
+# WHY THE STATE LIVES HERE. A DRAWING CHOICE -- the tool, the ink, the pen's size step, each a PIECE
+# of what a person paints with (DRAWING_CHOICE_FIELDS) -- is held by one of two HOLDERS, piece by
+# piece. A window wearing, in one of its edge slots, a toolbar whose cells choose a piece holds its
+# own choice of that piece (FrameWdgt): a toolbar docked there sets it, and the drawings inside that
+# window paint with it. Every other choice is held by the person, here: a FLOATING toolbar sets mine,
+# and every drawing that stands in no window wearing a toolbar for that piece paints with it. Both
+# holders answer the same keyed pair (heldDrawingChoice, holdDrawingChoice), so a toolbar's cell and a
+# paint surface each find their nearest holder of a piece without asking which kind it is. A toolbar
+# is a VIEW of its holder's facts and a CONTROLLER that writes them; each fact has one home per holder.
 #   The person also holds the ONE table of edited tools (drawingToolOverrides): an edit of a tool,
 # made through any palette's cell, docked or floating, means that tool everywhere, since holders hold
 # only a KEY and a key means the same members for every holder. And the person holds the TOOL OBJECTS
@@ -29,9 +31,26 @@
 # here.
 #   Multi-user INPUT ATTRIBUTION is out of scope: `world.users` is a list because the concept is
 # per-person, and it holds ONE member today. Nothing here decides which person an incoming event
-# belongs to: what reads me at a pointer event -- a palette tool's press, a paint surface finding its
-# holder (CanvasGlassTopWdgt._toolHolder) -- reads `world.user`, the one acting.
+# belongs to: what reads me at a pointer event -- a toolbar cell's press, a paint surface finding its
+# holder of a piece (CanvasGlassTopWdgt._holderOf) -- reads `world.user`, the one acting.
 class User
+
+  # THE PIECES OF A DRAWING CHOICE, each to the field that holds it: the ONE map from a piece to its
+  # field, read by both holders' pair (mine below, FrameWdgt's), so a piece is named the same way
+  # wherever it is held. Plain data.
+  @DRAWING_CHOICE_FIELDS: {tool: "armedDrawingTool", ink: "drawingInk", sizeStep: "drawingSizeStep"}
+
+  # THE PIECES A PERSON ALWAYS HOLDS: the ink and the pen's size step. Of either, none is NO choice: a
+  # window holding none of it has chosen nothing, and its drawings paint with mine
+  # (CanvasGlassTopWdgt._choiceToPaintWith), so I always hold one, and my write keeps what I hold when
+  # handed none (holdDrawingChoice). Not the tool: a tool of none IS a choice, the empty hand, handed
+  # over and held like any tool.
+  @DRAWING_PIECES_ALWAYS_HELD: ["ink", "sizeStep"]
+
+  # HOW MANY STEPS a pen size has: a size step counts from 1 to this, and every tool's `sizes` table
+  # lists its pen's pixels at each of them (DrawingTool). What a loaded record's step is checked
+  # against (Deserializer._userRecordProblem).
+  @DRAWING_SIZE_STEPS: 3
 
   # THE TOOL IN HAND: a tool KEY ('pencil' | 'brush' | 'eraser'), or undefined for
   # an empty hand. A KEY and never a widget: the person holds a pencil, not one particular
@@ -39,16 +58,17 @@ class User
   #   Born holding a pencil, so a drawing born under the hand is born ready to draw.
   armedDrawingTool: 'pencil'
 
-  # THE INK THE PERSON PAINTS WITH: every tool that lays ink reads it at each stroke, through a paint
-  # surface's ink verb (CanvasGlassTopWdgt.ink), so a stroke paints in the ink in hand as it starts.
-  # Black for every person, the same on every page, and no saved world's to carry: my record names
-  # its fields (Serializer._userRecord) and this is none of them.
+  # THE INK IN HAND (a Color): a tool that lays ink reads its holder's at each stroke, through a paint
+  # surface's ink verb (CanvasGlassTopWdgt.ink), so a stroke paints in the ink its nearest holder of
+  # the ink holds as it starts -- mine for a drawing in no window wearing an ink of its own. Black for
+  # every person until they choose another; saved with the world, in my record
+  # (Serializer._userRecord), by reference, as the desktop's colour is.
   drawingInk: Color.BLACK
 
-  # THE PEN SIZE IN HAND, as a STEP counted from 1: a tool's `sizes` table lists its pen's pixels at
-  # each step, and a paint surface's penSize verb reads the table at this step
-  # (CanvasGlassTopWdgt.penSize), so one step gives each tool its own size. The second, the middle
-  # of three, for every person; not saved, as the ink.
+  # THE PEN SIZE IN HAND, as a STEP counted from 1 to DRAWING_SIZE_STEPS: a tool's `sizes` table
+  # lists its pen's pixels at each step, and a paint surface's penSize verb reads the table at its
+  # nearest holder's step (CanvasGlassTopWdgt.penSize), so one step gives each tool its own size. The
+  # second, the middle of three, for every person until they choose another; saved, as the ink.
   drawingSizeStep: 2
 
   # THE PERSON'S EDITS OF THE TOOLS: tool key -> its MEMBER RECORD, a plain record of member name ->
@@ -84,18 +104,35 @@ class User
     return window.FIZZYGUM_KEYS if window.FIZZYGUM_KEYS in ["mac", "pc"]
     if /^(Mac|iPhone|iPad|iPod)/.test navigator.platform then "mac" else "pc"
 
-  # THE ONE WRITE, and it only STATES the fact: this tool is now in hand (undefined = an empty
-  # hand, which paints nothing). IDEMPOTENT -- arming what is already held changes nothing and
-  # announces nothing -- so re-stating a recorded hand, as a restored snapshot does, is as safe as
-  # changing it. That a SECOND TAP on the tool in hand means "put it down" is the meaning of a
-  # gesture, not of this fact, so it is decided where the gesture is
-  # (CodeInjectingSimpleRectangularButtonWdgt.activated).
-  armDrawingTool: (toolKey) ->
-    return if toolKey is @armedDrawingTool
-    @armedDrawingTool = toolKey
+  # ARE TWO DRAWING CHOICES THE SAME: the same value, or equal values -- an ink is a Color, a value
+  # class whose equal instances are one colour (Color.equals), and an ink held may be another instance
+  # of the same colour (a copy's, a loaded world's, one Color.create made afresh). The ONE meaning of
+  # "the same choice": what a holder's write finds already held (holdDrawingChoice, mine and
+  # FrameWdgt's) and what a choice cell is lit by (HolderChoiceButtonWdgt.isActiveTool).
+  @sameDrawingChoice: (a, b) ->
+    a is b or a?.equals?(b) is true
+
+  # THE ONE WRITE of a drawing choice, the same for every piece, and it only STATES the fact: `value`
+  # is now in hand for `piece` (a tool of undefined = an empty hand, which paints nothing). Undefined
+  # for a piece I always hold (DRAWING_PIECES_ALWAYS_HELD) is no choice, so I keep what I hold and
+  # announce nothing: a window holding no ink hands me its none as its colour band floats off it
+  # (ToolbarWdgt.noteUndockedFrom), and I keep my ink.
+  # IDEMPOTENT -- holding what is already held (sameDrawingChoice) changes nothing and announces
+  # nothing -- so re-stating a recorded hand, as a restored snapshot does, is as safe as changing it.
+  # That a SECOND TAP on the tool in hand means "put it down" is the meaning of a gesture, not of this
+  # fact, so it is decided where the gesture is (CodeInjectingSimpleRectangularButtonWdgt._choiceAPressHolds).
+  holdDrawingChoice: (piece, value) ->
+    return if !value? and piece in User.DRAWING_PIECES_ALWAYS_HELD
+    field = User.DRAWING_CHOICE_FIELDS[piece]
+    return if User.sameDrawingChoice value, @[field]
+    @[field] = value
     # markNonValueChange, not markStale: see the announce seam above. DARK when nobody watches.
     world.dataflow?.markNonValueChange @
     return
+
+  # What I hold for `piece` (DRAWING_CHOICE_FIELDS): the reader of the pair, the same for every piece.
+  heldDrawingChoice: (piece) ->
+    @[User.DRAWING_CHOICE_FIELDS[piece]]
 
   # My edit of the tool `toolKey`, or undefined while I have none (an own entry only: a key is
   # data, never a member of the table's prototype).

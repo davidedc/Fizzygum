@@ -4,12 +4,13 @@
 # (pencil / brush / eraser) in the shared tool grid, each cell holding a tool that answers its own
 # tap. What makes it a palette rather than a rack of drag-out thumbnails is SELECTION -- and the tool
 # chosen is not MINE. It is my HOLDER's: the window whose edge slot I occupy while I am docked (its
-# FrameWdgt.armedDrawingTool), the person while I float (world.user.armedDrawingTool, User) -- the
+# choice of the piece "tool", FrameWdgt.heldDrawingChoice), the person while I float (User) -- the
 # one question every toolbar answers, who I work for (ToolbarWdgt.hostWindow). Each of my tools asks
 # it itself, so I am only where the tools stand: a tap on one sets that tool on the holder, and each
 # cell shows whether its tool is the one the holder holds, re-derived by the refresh every toolbar
-# shares (ToolbarWdgt.noteToolStatesChanged, which hears the person's hand and is told by a host
-# window when its own tool changes). See CommandSpec for the dispatch law both projections of a
+# shares (ToolbarWdgt.noteToolStatesChanged, which hears the person's choices and is told by a host
+# window when its own change). The ink and the pen's size step are the colour band's pieces
+# (PaintColorsToolbarWdgt), never mine. See CommandSpec for the dispatch law both projections of a
 # command obey.
 #
 # Nothing of mine reaches a drawing, and what a tool key MEANS is not mine either. A paint surface
@@ -31,7 +32,7 @@ class PaintToolbarWdgt extends ToolbarWdgt
   # own cell metrics, like every other strip's.
   depthInCells: 2
 
-  # my three commands, each named by its key (drawingToolKey)
+  # my three commands, each named by its key (its drawingChoice)
   pencilTool: undefined
   brushTool: undefined
   eraserTool: undefined

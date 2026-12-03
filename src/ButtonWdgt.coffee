@@ -111,7 +111,7 @@ class ButtonWdgt extends Widget
 
   # THE HAND'S ANSWERS ABOUT ME MAY HAVE MOVED (ActivePointerWdgt._tellPointerStateChanged): my look is
   # read from them as I am painted, so I repaint. A toolbar tool whose look is its cell's says so
-  # instead (CodeInjectingSimpleRectangularButtonWdgt).
+  # instead (HolderChoiceButtonWdgt).
   notePointerStateChanged: ->
     @_changed()
 

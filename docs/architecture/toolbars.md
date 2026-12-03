@@ -62,8 +62,8 @@ nothing: a docked toolbar never falls back to working for the person.
 - **Two homes, one object.** A toolbar is always a `FrameWdgt`'s payload. FLOATING, that frame is a desktop
   window (a toolbar creator button builds one, `ToolbarCreatorButtonWdgt._buildToolWindow`; the Super toolbar's app
   another, `world.openFrameHuggingPayload`). DOCKED, it is a
-  band in a host window's edge slot. A Maker declares its toolbar with `_buildToolbar`, and
-  `FrameWdgt._buildDockedToolbarNoSettle` frames it and docks it at its `dockSide`
+  band in a host window's edge slot. A Maker declares its toolbars with `_toolbarClasses` (a list of toolbar
+  classes), and `FrameWdgt._buildDockedToolbarsNoSettle` frames each and docks it at its `dockSide`
   (`FrameWdgt._dockFrameNoSettle`). The same object moves between the homes: a band's grip dragged onto the
   desktop makes it a window, and a toolbar window dropped on a window's edge, after the drag-embed dwell,
   makes it a band.
@@ -101,15 +101,18 @@ The toolbars: `TextToolbarWdgt`, `SheetToolbarWdgt` (the text bar plus the sheet
   columns stand between them.
 - **Every edge-slot dock ties**, whatever the host holds: no content, or content that is itself a toolbar. A band
   never asks its host's content whom it works for.
-- **A window docks only the toolbar its own KIND declares.** A Maker answers `_buildToolbar`, and
-  `FrameWdgt._buildDockedToolbarNoSettle` docks it, recording the band as the one its content BROUGHT on the band's
-  spec (`EdgeDockLayoutSpec.broughtByContent`). A plain window declares none, whatever it holds: a Maker dropped into
-  an empty window wears its own toolbar, and the outer window docks nothing for it. So a content change retires no
+- **A window docks only the toolbars its own KIND declares.** A Maker answers `_toolbarClasses` (a Drawings Maker
+  two: the toolbox and the colour band, each at its own side), and `FrameWdgt._buildDockedToolbarsNoSettle` docks
+  each, recording its band as one its content BROUGHT on the band's spec (`EdgeDockLayoutSpec.broughtByContent`). A
+  plain window declares none, whatever it holds: a Maker dropped into an empty window wears its own toolbars, and the
+  outer window docks nothing for it. So a content change retires no
   band: a widget dropped into an empty window, or a content leaving by any door (`FrameWdgt._reactToChildRemoved`),
-  leaves every band where it is, alive, and a Maker whose payload is rebuilt keeps its own band, with its side, its
-  place and its collapse. A Maker docks its toolbar, and offers it on its "Toolbar" row, while no band its content
-  brought is docked, whatever else is (`FrameWdgt._bandsMyContentBrought`); the row's verb asks again at the click
-  (`FrameWdgt.addToolbarAtSide`), so a pinned "Toolbar" submenu docks nothing once one is docked. A band re-sided
+  leaves every band where it is, alive, and a Maker whose payload is rebuilt keeps its own bands, with their sides,
+  their places and their collapse. A declared toolbar no band its content brought holds is MISSING
+  (`FrameWdgt._missingToolbarClasses`, a band holding a toolbar of exactly that class, whatever else is docked): the
+  rebuild docks the missing ones, and the Maker's "Toolbar" row is offered while one is missing and docks every
+  missing one at the side it names; the row's verb asks again at the click (`FrameWdgt.addToolbarAtSide`), so a
+  pinned "Toolbar" submenu docks nothing once none is missing. A band re-sided
   stays its host's own, by its "Dock" row or by its strip: lifted out and docked again on the same host in one
   gesture, the band carries that host across it (`FrameWdgt._liftedAsTheOwnBandOf`, settled at
   `FrameWdgt._reactToBeingDropped`). A band floated away, or dropped anywhere else, and docked again later is a
@@ -225,29 +228,46 @@ windows.
 
 ### 4.1 The holders
 
-A paint tool is held by one of two HOLDERS, and both answer the same pair, `armedDrawingTool` (a tool KEY,
-`'pencil' | 'brush' | 'eraser'`, or undefined for none) and `armDrawingTool(key)` (the one write,
-idempotent: holding what is already held changes nothing and tells no one):
+What a person paints with is a DRAWING CHOICE in three PIECES: the tool (a KEY, `'pencil' | 'brush' | 'eraser'`,
+or undefined for an empty hand), the ink (a `Color`) and the pen's size step (a number from 1 to
+`User.DRAWING_SIZE_STEPS`, which a tool's `sizes` reads). Each piece is held by one of two HOLDERS, piece by piece,
+and both answer the same keyed pair, `heldDrawingChoice(piece)` and `holdDrawingChoice(piece, value)` (the one
+write, idempotent: holding what is already held changes nothing and tells no one), over the one map from a piece
+to the field that holds it (`User.DRAWING_CHOICE_FIELDS`: `armedDrawingTool`, `drawingInk`, `drawingSizeStep`):
 
-- **The person**, `world.user` (`User`, a plain collaborator, not a widget). Born holding `'pencil'`. A change
-  announces (`markNonValueChange`), which every toolbar hears (§7).
-- **A window**, `FrameWdgt.armedDrawingTool`: a plain string field, undefined by default, riding the window's
-  ordinary save and copy. A window's tool counts only while the window WEARS drawing tools: one of its docked payloads
-  holds a tool naming a `drawingToolKey` (`ToolbarWdgt.holdsDrawingTools`, `ToolbarWdgt.wearsDrawingTools(aFrame)`).
-  A palette destroyed in its slot (closed with its band, say) leaves the field set, and nothing
-  reads it until a palette arrives again.
-  After a real change, `FrameWdgt.armDrawingTool` tells each payload it wears `noteToolStatesChanged`. A
-  window holds only the key; what a key means is the parts' business.
+- **The person**, `world.user` (`User`, a plain collaborator, not a widget). Born holding the pencil, black and the
+  middle step, and ALWAYS holding an ink and a step (`User.DRAWING_PIECES_ALWAYS_HELD`): of either, none is no
+  choice, so the person's write keeps what the person holds when handed none, while a tool of none is the empty
+  hand, held like any tool. A change announces (`markNonValueChange`), which every toolbar hears (§7). Saved with the world, in
+  the person's record (the ink by reference, as the desktop's colour is:
+  [`serialization-duplication-reference.md`](serialization-duplication-reference.md)).
+- **A window**, `FrameWdgt`: one plain field per piece, undefined by default, riding the window's ordinary save and
+  copy. A window's choice of a piece counts only while the window WEARS that piece: one of its docked payloads has
+  a cell choosing it (`ToolbarWdgt.drawingPiecesHeld`: the toolbox `["tool"]`, the colour band
+  `["ink", "sizeStep"]`, any other toolbar none; `ToolbarWdgt.wearsDrawingPiece(aFrame, piece)`). A toolbar
+  destroyed in its slot (closed with its band, say) leaves the field set, and nothing reads it until a toolbar
+  choosing that piece arrives again. After a real change, `FrameWdgt.holdDrawingChoice` tells each payload it
+  wears `noteToolStatesChanged`. A window holds only the value; what a tool's key means is the parts' business.
 
-Two palettes docked on one window agree, because the tool lives on the WINDOW, never on a palette.
+Two toolbars docked on one window agree, because each choice lives on the WINDOW, never on a toolbar; and a window
+wearing the toolbox but not the colour band holds its tool while the person holds its ink and step.
 
-**The palette tool** (`CodeInjectingSimpleRectangularButtonWdgt`) answers its own press. Its holder is
-`ToolbarWdgt.hostWindowOf(@) ? world.user`, read at every asking. A press states
-`holder.armDrawingTool (if @drawingToolKey is holder.armedDrawingTool then undefined else @drawingToolKey)`:
-a second tap on the tool in hand puts it down, a meaning of the GESTURE, so nothing that merely re-states a tool
-(a restored snapshot) can be mistaken for one. `isActiveTool` reads the same holder. A docked paint tool always
-sets its host's tool, drawings inside or not: a window wearing a palette has a tool, as a drawing board has a
-tray. A mode tool always has something to act on, so it never dims.
+**A choice cell** (`HolderChoiceButtonWdgt`: its piece `drawingPiece`, its value `drawingChoice`) answers its own
+press. Its holder is `ToolbarWdgt.hostWindowOf(@) ? world.user`, read at every asking, and a press states
+`holder.holdDrawingChoice drawingPiece, <the choice a press holds>`; `isActiveTool` reads the same holder. "The same choice" has one
+meaning, `User.sameDrawingChoice` (the same value, or an equal `Color`): a cell is lit by it, and a holder's write
+finds by it that what it is handed is already held, so re-stating an equal ink announces nothing. The paint tool cell
+(`CodeInjectingSimpleRectangularButtonWdgt`) is one, and a second tap on the tool in hand puts it down, an empty
+hand: a meaning of the GESTURE, so nothing that merely re-states a tool (a restored snapshot) can be mistaken for
+one. The colour band (`PaintColorsToolbarWdgt`, docked along a Drawings Maker's bottom, two cells deep) holds the
+others: an ink cell per colour of its palette (`DrawingInkButtonWdgt`, a swatch), a cell per size step
+(`DrawingSizeButtonWdgt`, a dot in the ink its holder holds, read as it paints, so the dots show the ink in hand;
+a copy standing in no toolbar, the one an overflow row photographs, is pictured in the toolbar glyph ink, as every
+copy's face is),
+and "More colors…" (`MoreColorsButtonWdgt`: the colour prompt, seeded with the holder's ink, whose answer becomes
+the holder's ink; active while that ink is none of the palette's). A docked choice cell always sets its host's
+choice, drawings inside or not: a window wearing a toolbox has a tool, as a drawing board has a tray. A mode tool
+always has something to act on, so it never dims.
 
 ### 4.2 The surface takes its tool up at use
 
@@ -259,8 +279,10 @@ each of which a tool may leave out:
 
 - `pressBegan`, while a tool is in reach (below): takes the tool up (`_takeUpToolInReach`), opens a STEP on the
   canvas (`beginStep`) and the stroke, then `strokeBegan point`.
-- `pressMoved`, with a stroke open on this glass: `strokeMoved point`, and the point becomes the stroke's last
-  (`previousPoint`). With none open here (a stroke begun on another drawing passing over, a press that is not
+- `pressMoved`, with a stroke open on this glass and a point other than the stroke's last: `strokeMoved point`,
+  and the point becomes the stroke's last (`previousPoint`). A pressed move at the stroke's last point does
+  nothing: the pointer re-sends a pressed move at a standing position every cycle, and paint is a function of the
+  pointer's events, never of the clock, so a stroke held still paints once, whatever its ink. With none open here (a stroke begun on another drawing passing over, a press that is not
   primary) the move lays no paint: it is a hover, so ink stays on the drawing its stroke began on.
 - `pressEnded`: `strokeEnded point`, then the step closes (`endStep`) whatever the hook did.
 - `pressCancelled` (a scroll took the press, a lift, an abort, a close: the pointer's ending contract): no hook
@@ -272,8 +294,8 @@ each of which a tool may leave out:
   and no join crosses the drawing where the pointer never went.
 
 A hook paints only through the glass's PAINT VERBS (its `#: paint verbs` category), in whole drawing pixels:
-`ink` (the person's, `User.drawingInk`), `paper` (the drawing's, `CanvasWdgt.paperColor`), `penSize` (the tool's
-`sizes` at the person's size step, `User.drawingSizeStep`), `previousPoint`, `dot`, `segment` (the integer line
+`ink` (its nearest holder's of the ink), `paper` (the drawing's, `CanvasWdgt.paperColor`), `penSize` (the tool's
+`sizes` at its nearest holder's size step), `previousPoint`, `dot`, `segment` (the integer line
 between two pixels, both ends included, the round nib stamped at every step: laid by integer `fillRect` through the
 canvas's one painting door, `getContextForPainting`, framed in drawing pixels, so every backend lays the same pixels)
 and `previewDot` (the nib's outline on the glass's own raster, in `Theme.paintPreviewOutline`, never on the drawing).
@@ -289,10 +311,16 @@ The step is the seam an undo history plugs into: the canvas keeps the picture as
   evaluated is simply absent, the first such failure is rethrown once (the pointer event's catch says it in the
   Error log), and no later move tries it again.
 - `_toolInReach`: none while the drawing sits in view-mode content (`Widget.sitsInViewModeContent`); else the
-  person's tool for its holder's key (`DrawingTool.of`, §4.3); none while the holder holds no key.
-- `_toolHolder`: climbing the surface's ancestors, the first window whose CONTENT the climb came through and
-  that wears drawing tools; none, and the person. A bare drawing nested in a Docs Maker that wears a palette follows
-  that window; a Drawings Maker nested there wears its own palette and follows its own window.
+  person's tool for the key its holder of the tool holds (`DrawingTool.of`, §4.3); none while that holder holds no
+  key.
+- `_holderOf(piece)`: climbing the surface's ancestors, the first window whose CONTENT the climb came through and
+  that wears that piece; none, and the person. Asked for each piece at its use (`_toolInReach`, `ink`, `penSize`).
+  A bare drawing nested in a Docs Maker that wears a toolbox follows that window for its tool and the person for
+  its ink; a Drawings Maker nested there wears its own toolbars and follows its own window.
+- `ink` and `penSize` read their piece through `_choiceToPaintWith`: the holder's choice, else the person's, the
+  holder every climb ends at, who always holds both (`User.DRAWING_PIECES_ALWAYS_HELD`). A window wearing a cell of a piece may hold none of it (a cell
+  put into a band already docked brings nothing), and a stroke there still paints. The tool is never deferred: a
+  holder holding no tool is an empty hand.
 - **The press, while a tool is in reach** (`CanvasGlassTopWdgt.pressBegan`, `ownsDragsStartingOnMe`): the surface
   keeps the press (it answers `false`, so no holder takes it) and owns a drag that starts on it (so a
   finger's press is armed at once, with no hold), so a stroke on a drawing that scrolls in its pane paints and never
@@ -304,7 +332,7 @@ The step is the seam an undo history plugs into: the canvas keeps the picture as
   own raster when it first shows an outline (`_previewContext`), so a drawing that appears under a resting pointer
   can be hovered, and painted, before anything has drawn it.
 
-So no change of hand, of window tool, of docking, of nesting or of mode can leave a surface carrying a stale
+So no change of hand, of a window's choice, of docking, of nesting or of mode can leave a surface carrying a stale
 tool: the question is asked at the event that uses the answer. A finger has no hover of its own: its press takes
 the tool up, and so does its pressed move over a drawing its stroke did not begin on, a hover there. A take-up compiles CoffeeScript, a few milliseconds once per change; every profile ships the
 compiler.
@@ -313,7 +341,7 @@ compiler.
 
 - **A tool is MEMBERS**: a record of member name → CoffeeScript source, each a function literal or a value written
   as code, which the surface carries as its own instance members — the hooks the glass calls (§4.2), any helpers
-  they call, and `sizes`, the pen's pixels at the person's three size steps. The stock tools are the records of
+  they call, and `sizes`, the pen's pixels at the three size steps a holder may hold. The stock tools are the records of
   `DrawingTool.stockRecipes` (pencil, brush, eraser), answered by `DrawingTool.stockMembers`. Each record's first
   member, the one "Edit code" opens, starts with a comment line naming the verbs the record uses, and the build's
   syntax gate compiles every stock member as a tool compiles it (`STOCK_RECIPE_UNCOMPILABLE`), so a stock recipe
@@ -354,30 +382,34 @@ compiler.
   run elsewhere can stitch onto a tool, is left out, stays on the tool for the session and reaches no drawing. Every surface using that key takes the edit up at its next use. Holders hold only a
   key, so a key means the same tool for every holder.
 
-### 4.4 Docking and undocking a palette
+### 4.4 Docking and undocking a toolbar of drawing choices
 
-One invariant: **moving a palette changes neither what it shows nor what the drawing it leaves or joins paints
+One invariant: **moving a toolbar changes neither what it shows nor what the drawing it leaves or joins paints
 with.** The frame tells its payload of its own arrival and departure, as guarded capability calls, so core stays
 paint-agnostic; the logic lives on `ToolbarWdgt`, so a mixed bar transfers too.
 
-- **Arrival** (`FrameWdgt._dockFrameNoSettle` ends with `payload.noteDockedOn? @`): when the toolbar holds
-  drawing tools and no other payload the host wears does, the host adopts the person's tool as it stands (an
-  empty hand included). A host already wearing drawing tools keeps its own, and the arriving palette shows it.
-  A palette dropped onto a side another palette holds joins it, so the host keeps its own tool.
+- **Arrival** (`FrameWdgt._dockFrameNoSettle` ends with `payload.noteDockedOn? @`): for each piece the toolbar
+  chooses that no other payload the host wears chooses, the host adopts the person's choice of it as it stands (an
+  empty hand included). A piece the host already wears it keeps, and the arriving toolbar shows its choice. A
+  toolbox dropped onto a side another toolbox holds joins it, so the host keeps its own tool.
 - **Departure by re-homing** (`FrameWdgt._reactToChildRemoved` tells `noteUndockedFrom` to the payload of a band
-  that was docked and is not destroyed): when the host is left wearing no drawing tools, the person takes the host's tool
-  and the host gives it up. Every other drawing that follows the hand changes tool with it.
-- **Not a departure:** a re-side, a view-mode disengage, a collapse, a destroy, a content change (a palette a
-  person docked stays where it is, and the window keeps its tool; a drawing that arrives takes it up at its first use). Closing a window never writes
+  that was docked and is not destroyed): for each piece the toolbar chooses that the host is left not wearing, the
+  person takes the host's choice of it and the host gives it up. Every other drawing that follows the person for
+  that piece changes with it. A host holding no ink or no step hands over no choice of it: the person keeps theirs
+  (the write's keep, above), and the toolbar shows it from then on.
+- **Not a departure:** a re-side, a view-mode disengage, a collapse, a destroy, a content change (a toolbar a
+  person docked stays where it is, and the window keeps its choices; a drawing that arrives reads them at its first use). Closing a window never writes
   the hand.
 - **Both** end in `noteToolStatesChanged`, for every toolbar: one that docks or leaves changes whom it works for.
-- **A new drawing** (`ImageWdgt._buildDockedToolbarNoSettle`, after `super`): a window that wears drawing tools
-  and holds none takes `'pencil'`. Its palette's arrival has already adopted the hand's tool, so this is the
-  empty hand's fallback, and it is the drawing's own choice: it puts nothing in the person's hand. It runs at
-  birth, at a payload reset that finds the drawing's own palette gone (one it finds docked stays, and the
-  drawing's tool with it), and from the "Toolbar" row of the drawing's menu.
+- **A new drawing** (`ImageWdgt._buildDockedToolbarsNoSettle`): a call that docks the drawing's TOOLBOX (missing as
+  the call begins) leaves the window holding `'pencil'` if it holds no tool once the toolbox has arrived. The
+  toolbox's arrival has already adopted the hand's tool, so this is the empty hand's fallback, and it is the
+  drawing's own choice: it puts nothing in the person's hand (the person always holds an ink and a size step, so
+  those need none). It runs at birth, at a payload reset that finds the toolbox gone, and from the "Toolbar" row
+  while the toolbox is missing. A call docking the colour band alone leaves the tool as it is, an empty hand
+  included: a person who put the tool down and brings the band back still holds none.
 - **A load re-docks nothing** (the deserializer restores structure directly), so no transfer runs and the
-  saved tools stand. The person's table comes back from the file's `users` section, each edit vetted as a string
+  saved choices stand. The person's choices and table come back from the file's `users` section, each edit vetted as a string
   and not compiled ([`serialization-duplication-reference.md`](serialization-duplication-reference.md), the `world`
   envelope section).
 
@@ -482,13 +514,13 @@ What a tool SHOWS (active, dimmed) is read when its cell is painted; the refresh
     whether the door hands it over, compared with its last look. A change is announced like a new focus, so a
     tool's look follows the door whatever moved it. The same station ends an edit whose text is on no screen, so
     no caret is left behind and keys edit nothing the person cannot see;
-  - `world.user → toolbar`: the person's hand or tool code moved (`User.armDrawingTool`, `overrideDrawingTool`,
-    `replaceDrawingToolOverrides`).
+  - `world.user → toolbar`: the person's drawing choices or tool code moved (`User.holdDrawingChoice`,
+    `overrideDrawingTool`, `replaceDrawingToolOverrides`).
 
   Both are `firesOnAnyChange` with the action `noteToolStatesChanged`: neither announcement is a value, and
   nothing reads what is delivered. Every toolbar holds both, creator-only ones included. There is no list of
   toolbars anywhere: the dataflow engine's edge index is the set, and a destroyed toolbar leaves it.
-- **Told directly:** a window whose own tool changes (`FrameWdgt.armDrawingTool`), and a toolbar that docks or
+- **Told directly:** a window whose own drawing choice changes (`FrameWdgt.holdDrawingChoice`), and a toolbar that docks or
   leaves (`noteDockedOn` / `noteUndockedFrom`).
 - **`ToolbarWdgt.noteToolStatesChanged`** tells every cell `noteItemStateChanged` (hidden ones too, so a cell the
   strip shows later is already right), then announces the toolbar itself (`markNonValueChange @`), which the rows
@@ -529,7 +561,7 @@ event stream, with no timer.
 - **A subject-less action.** Its own `activated`; answer no `hasSomethingToActOn` (or `true`, as Templates does).
 - **A toolbar.** Subclass `ToolbarWdgt`: `_toolbarItems` (literal `new X` forms), `dockSide` when not `'left'`, and
   `depthInCells` when its strip should be more than one cell deep.
-  A Maker docks it by answering `_buildToolbar`. A toolbar may mix kinds freely.
+  A Maker docks it by listing its class in `_toolbarClasses`. A toolbar may mix kinds freely.
 
 ## 9. What guards it
 

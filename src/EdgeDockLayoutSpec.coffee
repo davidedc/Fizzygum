@@ -22,10 +22,10 @@
 # layout contribution to zero, and any other band (a docked document, a band whose payload left)
 # stands in both modes — visibility then FOLLOWS the spec, never the other way round (visibility is
 # never a layout input).
-# `broughtByContent` records who made this attachment: the host, docking the toolbar its kind
+# `broughtByContent` records who made this attachment: the host, docking a toolbar its kind
 # declares for its content (at its birth, its rebuild, or its "Toolbar" row:
-# FrameWdgt._buildDockedToolbarNoSettle), or a person's drop. The host docks that toolbar, and
-# offers it, only while no band so recorded is docked on it, whatever else is.
+# FrameWdgt._buildDockedToolbarsNoSettle), or a person's drop. The host docks each such toolbar, and
+# offers it, only while no band so recorded holds one of its kind, whatever else is docked.
 #
 # I OWN my carrier's placement (the family default): the host places the band, so a docked frame
 # is not free-floating, and everything that turns on that predicate follows for free — no close
@@ -57,8 +57,8 @@ class EdgeDockLayoutSpec extends LayoutSpec
   # the host's mode switch, as engagedUnder answers it: a disengaged dock takes no layout space
   engaged: true
 
-  # a RECORD of this attachment: my carrier holds the toolbar my host docked for its content
-  # (FrameWdgt._buildDockedToolbarNoSettle, the one door that writes it); false for a frame a person
+  # a RECORD of this attachment: my carrier holds a toolbar my host docked for its content
+  # (FrameWdgt._buildDockedToolbarsNoSettle, the one door that writes it); false for a frame a person
   # docked, whatever it holds. A re-side, a collapse and a mode flip keep it (the first and the last
   # edit this spec, a collapse leaves it as it is), and so does a re-side by my carrier's strip: lifted
   # out and docked again on the same host in one gesture, my carrier carries the host it left and

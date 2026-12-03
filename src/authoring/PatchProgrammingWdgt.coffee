@@ -18,7 +18,7 @@ class PatchProgrammingWdgt extends GenericPanelWdgt
 
   #: docking
 
-  # the frame docks this variant in its toolbar-slot (§5.C) -- the SAME list
-  # the floating components toolbar summons (one-variant rule)
-  _buildToolbar: ->
-    new PatchProgrammingToolbarWdgt
+  # the toolbars the frame docks in its edge slots (§5.C), each at its own side -- the SAME list the
+  # floating components toolbar summons (one-variant rule)
+  _toolbarClasses: ->
+    [PatchProgrammingToolbarWdgt]

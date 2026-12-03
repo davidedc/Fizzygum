@@ -3075,7 +3075,7 @@ class WorldWdgt extends IconGridPanelWdgt
       @_restoreSnapshotPreferences section, resolve
       # 5. apply the world-state scalars, and the file's state of the people at this world, to the
       #    LIVE world.
-      @_restoreSnapshotWorldState section
+      @_restoreSnapshotWorldState section, resolve
       # 6. install the restored (self-contained, off-tree) storage containers (the teardown
       #    destroyed the previous pair) so every $r pointer at them (the bin opener's target, ...)
       #    stays consistent, and re-bind the app windows into the registry, @appWindows
@@ -3131,25 +3131,31 @@ class WorldWdgt extends IconGridPanelWdgt
     return
 
   # loadWorldSnapshot's step 5: reads the file's world-state scalars, info-doc flags, naming
-  # counters and users (section) and writes them onto the LIVE world and the people at it;
-  # returns nothing.
-  _restoreSnapshotWorldState: (section) ->
+  # counters and users (section, a user's ink through the deserialized result's reader) and writes
+  # them onto the LIVE world and the people at it; returns nothing.
+  _restoreSnapshotWorldState: (section, resolve) ->
     @isDevMode = section.isDevMode if section.isDevMode?
     @alpha = section.alpha if section.alpha?
     @[name] = val for own name, val of (section.infoDocFlags or {})
     if section.untitledNamingCounters? and @untitledNamingService?
       @untitledNamingService.howManyUntitledShortcuts = section.untitledNamingCounters.howManyUntitledShortcuts or 0
       @untitledNamingService.howManyUntitledFoldersShortcuts = section.untitledNamingCounters.howManyUntitledFoldersShortcuts or 0
-    # the people at this world: the file's state onto the LIVE users, positionally. Through the
-    # write VERBS, so the announcement reaches every palette the load has just restored -- and each
-    # verb states a fact and announces only a change, so re-stating what the live user already
-    # holds is simply quiet. The hand is re-stated (User.armDrawingTool); the edits of the tools
-    # BECOME the file's (User.replaceDrawingToolOverrides), since this world and its users outlive
-    # the load: an edit made here that the file lacks must not survive it, and a record carrying
-    # no edits means none.
+    # the people at this world: the file's state onto the LIVE users, positionally, a record with no
+    # live user at its place skipped. Through the write VERBS, so the announcement reaches every
+    # toolbar the load has just restored -- and each verb states a fact and announces only a change,
+    # so re-stating what the live user already holds is simply quiet. The hand is re-stated (User.holdDrawingChoice), an absent tool being an
+    # empty hand; the ink (a reference to the file's Color record) and the size step are re-stated
+    # where the record holds them, a person always holding both; the edits of the tools BECOME the
+    # file's (User.replaceDrawingToolOverrides), since this world and its users outlive the load: an
+    # edit made here that the file lacks must not survive it, and a record carrying no edits means
+    # none.
     for eachRecord, i in (section.users or [])
-      @users?[i]?.armDrawingTool eachRecord.armedDrawingTool
-      @users?[i]?.replaceDrawingToolOverrides eachRecord.drawingToolOverrides
+      user = @users?[i]
+      continue unless user?
+      user.holdDrawingChoice "tool", eachRecord.armedDrawingTool
+      user.holdDrawingChoice "ink", resolve(eachRecord.drawingInk) if eachRecord.drawingInk?
+      user.holdDrawingChoice "sizeStep", eachRecord.drawingSizeStep if eachRecord.drawingSizeStep?
+      user.replaceDrawingToolOverrides eachRecord.drawingToolOverrides
     return
 
   # loadWorldSnapshot's step 6: reads the file's bin, shelf and app windows (section, through the

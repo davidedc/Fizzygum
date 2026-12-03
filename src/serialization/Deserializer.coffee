@@ -508,7 +508,8 @@ class Deserializer
   # a clause, or undefined: each widget it names a reference to a widget's record -- the bin a BinWdgt's,
   # the shelf a ShelfWdgt's, the preferences the PreferencesAndSettings record, the desktop colour a
   # Color's -- each plain field of the type the save writes, the info-doc flags only under their own
-  # names (the load sets each one on the world), and the source-edit list record by record.
+  # names (the load sets each one on the world), each user's record as a save writes it (a user's ink a
+  # Color's reference too), and the source-edit list record by record.
   @_worldSectionProblem: (section, objects) ->
     return "it is " + @_shown(section) + ", not an object" unless @_isAPlainRecord section
     return problem if (problem = @_sectionChildrenProblem section, objects)?
@@ -518,7 +519,7 @@ class Deserializer
     return problem if (problem = @_sectionInfoDocFlagsProblem section)?
     return problem if (problem = @_sectionUntitledNamingCountersProblem section)?
     return problem if (problem = @_sectionIdCountersProblem section)?
-    return problem if (problem = @_sectionUsersProblem section)?
+    return problem if (problem = @_sectionUsersProblem section, objects)?
     return problem if (problem = @_sectionSourceEditsProblem section)?
     undefined
 
@@ -573,19 +574,26 @@ class Deserializer
         return ".idCounters[" + @_shown(className) + "] is " + @_shown(count) + ", not a count"
     undefined
 
-  @_sectionUsersProblem: (section) ->
+  @_sectionUsersProblem: (section, objects) ->
     if section.users?
       return ".users is " + @_shown(section.users) + ", not a list" unless Array.isArray section.users
       for user, i in section.users
-        return problem if (problem = @_userRecordProblem ".users[" + i + "]", user)?
+        return problem if (problem = @_userRecordProblem ".users[" + i + "]", user, objects)?
     undefined
 
   # One record of a world section's `users`, in the shape a save writes it (Serializer._userRecord): a plain
-  # record whose armed tool, when present, is a key, and whose edits of the tools, when present, are a plain
+  # record whose armed tool, when present, is a key; whose ink, when present, is a reference to a Color's
+  # record in `objects`; whose size step, when present, is a whole step from 1 to User.DRAWING_SIZE_STEPS
+  # (a tool's `sizes` has one size per step); and whose edits of the tools, when present, are a plain
   # record whose every own value is a tool's MEMBERS (_toolMembersProblem) -- the restore makes them the
   # person's own (User.replaceDrawingToolOverrides). A clause naming `where`, or undefined.
-  @_userRecordProblem: (where, user) ->
+  @_userRecordProblem: (where, user, objects) ->
     return where + " is " + @_shown(user) + ", not a user's record" unless @_isAPlainRecord(user) and (!user.armedDrawingTool? or typeof user.armedDrawingTool is "string")
+    if user.drawingInk?
+      return problem if (problem = @_heldReferenceProblem where + ".drawingInk", user.drawingInk, "Color", objects)?
+    step = user.drawingSizeStep
+    if step? and !(Number.isInteger(step) and 1 <= step <= User.DRAWING_SIZE_STEPS)
+      return where + ".drawingSizeStep is " + @_shown(step) + ", not a size step from 1 to " + User.DRAWING_SIZE_STEPS
     edits = user.drawingToolOverrides
     return undefined unless edits?
     return where + ".drawingToolOverrides is " + @_shown(edits) + ", not an object" unless @_isAPlainRecord edits

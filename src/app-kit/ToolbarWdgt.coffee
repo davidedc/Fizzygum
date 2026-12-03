@@ -15,16 +15,18 @@
 #   - a CREATOR (CreatorWdgt) places what its click makes into my host's content, or nowhere when that
 #     content takes none, while I am docked; into the topmost window that takes it, else the desktop,
 #     while I work for the person;
-#   - a PAINT tool (CodeInjectingSimpleRectangularButtonWdgt) sets its tool on its HOLDER: my host,
-#     else the person.
+#   - a DRAWING CHOICE cell (HolderChoiceButtonWdgt: a paint tool, an ink, a pen size) sets its
+#     choice of its piece on its HOLDER: my host, else the person.
 #
 # I HOLD THE ONE REFRESH of my tools' looks (noteToolStatesChanged) and the TWO EDGES a tool's look
 # can depend on (_subscribeToWhatMyToolsShow): world -> me (the selection, its style, the mode
-# holding it) and world.user -> me (the hand, the person's tool code). A host window tells me itself
-# when its own tool changes (FrameWdgt.armDrawingTool), and I tell myself when I dock or leave.
+# holding it) and world.user -> me (the person's drawing choices, their tool code). A host window
+# tells me itself when a drawing choice of its own changes (FrameWdgt.holdDrawingChoice), and I tell
+# myself when I dock or leave.
 #
 # A subclass is an ITEM LIST (_toolbarItems) and, where they differ, its docking side and its depth
-# in cells -- plus, for the paint palette, the stock tool sources.
+# in cells. The paint toolbox's cells name their tools by KEY: the stock tools' sources are no
+# toolbar's, they are DrawingTool.stockRecipes.
 #
 # Colloquial name rides the contents: ToolPanelWdgt.viewportColloquialName
 # names the whole strip "toolbar" in hierarchy menus.
@@ -197,23 +199,28 @@ class ToolbarWdgt extends ViewportWdgt
 
   #: testing
 
-  # Do I carry a DRAWING tool -- a tool that names a paint tool by its key (drawingToolKey), whatever
-  # else I carry beside it? A window wearing me then holds a tool of its own (FrameWdgt
-  # .armedDrawingTool), which the drawings in its content paint with.
-  holdsDrawingTools: ->
-    @allChildrenBottomToTop().some (each) -> each.drawingToolKey?
+  # THE PIECES OF A DRAWING CHOICE my tools choose ("tool", "ink", "sizeStep": User
+  # .DRAWING_CHOICE_FIELDS), each once, in my tools' order: the pieces my cells name (drawingPiece),
+  # whatever else I carry beside them; none for a toolbar of no such cell. A window wearing me then
+  # holds its own choice of each (FrameWdgt.heldDrawingChoice), which the drawings in its content
+  # paint with.
+  drawingPiecesHeld: ->
+    pieces = []
+    for each in @allChildrenBottomToTop() when each.drawingPiece? and each.drawingPiece not in pieces
+      pieces.push each.drawingPiece
+    pieces
 
-  # Does `aFrame` WEAR drawing tools -- does one of the payloads in its edge slots carry them? Asked
-  # by a paint surface looking for its holder, and by a palette leaving a window. A frame with no
-  # slots wears nothing.
-  @wearsDrawingTools: (aFrame) ->
-    (aFrame.dockedPayloads?() ? []).some (each) -> each.holdsDrawingTools?()
+  # Does `aFrame` WEAR `piece` -- does one of the payloads in its edge slots choose it? Asked by a
+  # paint surface looking for its holder of a piece, and by a toolbar leaving a window. A frame with
+  # no slots wears nothing.
+  @wearsDrawingPiece: (aFrame, piece) ->
+    (aFrame.dockedPayloads?() ? []).some (each) -> piece in (each.drawingPiecesHeld?() ? [])
 
   #: notifications
 
   # MY TOOLS' STATES MAY HAVE MOVED: the selection, its style or where it stands moved, or an edit
-  # mode flipped (the world's announcement), the person's hand or tool code did (the user's), the window I work for
-  # changed its tool (FrameWdgt.armDrawingTool), or I changed whom I work for by docking or leaving.
+  # mode flipped (the world's announcement), the person's drawing choices or tool code did (the user's), the window I work for
+  # changed a drawing choice (FrameWdgt.holdDrawingChoice), or I changed whom I work for by docking or leaving.
   # Every one of my cells re-derives its look, asking its tool (a tool with no state to show answers
   # nothing and stays at rest), the hidden ones too, so a cell my strip shows later is already right;
   # each cell passes the news on to what shows it through it (a toolbar overflow menu's row). And I
@@ -231,7 +238,7 @@ class ToolbarWdgt extends ViewportWdgt
   # hold one): world -> me, which announces the editor focus, its style, where it stands and every
   # edit-mode flip (WorldWdgt._setEditorFocusNoSettle / noteStyleChanged /
   # _keepEditingOnScreenNoSettle / noteEditModeChanged), and
-  # world.user -> me, which announces the person's hand and the person's tool code (User). Both
+  # world.user -> me, which announces the person's drawing choices and their tool code (User). Both
   # firesOnAnyChange, because neither announcement is the producer's VALUE (each is a
   # markNonValueChange); I never read what is delivered, my tools re-read their subjects. There is no
   # list of toolbars anywhere: the engine's edge index is the set, and Widget._destroyNoSettle takes
@@ -262,28 +269,30 @@ class ToolbarWdgt extends ViewportWdgt
   #: docking
 
   # I ARRIVED in `host`'s edge slot (told by FrameWdgt._dockFrameNoSettle, my slot already mine), so
-  # I work for `host` from now on and every tool of mine re-derives its look. Moving a palette changes
-  # neither what it shows nor what the drawing it joins paints with: so when I carry drawing tools and
-  # no other payload `host` wears does, the host adopts the person's tool as it stands, an empty hand
-  # included. A host already wearing drawing tools keeps its own, which I show from now on.
+  # I work for `host` from now on and every tool of mine re-derives its look. Moving a toolbar changes
+  # neither what it shows nor what the drawing it joins paints with: so for each piece I choose
+  # (drawingPiecesHeld) that no other payload `host` wears chooses, the host adopts the person's
+  # choice of it as it stands, an empty hand included. A piece `host` already wears it keeps, and I
+  # show its choice from now on.
   noteDockedOn: (host) ->
-    if @holdsDrawingTools()
-      othersHoldDrawingTools = host.dockedPayloads().some (each) => each isnt @ and each.holdsDrawingTools?()
-      host.armDrawingTool world.user?.armedDrawingTool unless othersHoldDrawingTools
+    for piece in @drawingPiecesHeld()
+      othersChooseIt = host.dockedPayloads().some (each) => each isnt @ and piece in (each.drawingPiecesHeld?() ? [])
+      host.holdDrawingChoice piece, world.user?.heldDrawingChoice(piece) unless othersChooseIt
     @noteToolStatesChanged()
     return
 
   # I LEFT `host`'s edge slot by being re-homed (told by FrameWdgt._reactToChildRemoved, my slot
   # already free; never for a destroy, a re-side, a disengage or a collapse), so I work for the person
-  # from now on and every tool of mine re-derives its look. The same invariant: when I carried drawing
-  # tools and `host` wears none any more, the person takes the host's tool, which I go on showing, and
-  # the host gives it up.
+  # from now on and every tool of mine re-derives its look. The same invariant, piece by piece: for
+  # each piece I choose that `host` wears no more, the person takes the host's choice of it, which I
+  # go on showing, an empty hand included, and the host gives it up. A host holding none of the ink or
+  # of the size step has made no choice of it to hand over: the person's write keeps theirs, since a
+  # person always holds both (User.DRAWING_PIECES_ALWAYS_HELD), and I show it from now on.
   noteUndockedFrom: (host) ->
-    if @holdsDrawingTools()
-      unless ToolbarWdgt.wearsDrawingTools host
-        toolKey = host.armedDrawingTool
-        host.armDrawingTool undefined
-        world.user.armDrawingTool toolKey
+    for piece in @drawingPiecesHeld() when not ToolbarWdgt.wearsDrawingPiece host, piece
+      choice = host.heldDrawingChoice piece
+      host.holdDrawingChoice piece, undefined
+      world.user.holdDrawingChoice piece, choice
     @noteToolStatesChanged()
     return
 

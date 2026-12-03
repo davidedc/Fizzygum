@@ -15,6 +15,6 @@ class SlideWdgt extends GenericPanelWdgt
 
   #: docking
 
-  # the frame docks this variant in its toolbar-slot (§5.C)
-  _buildToolbar: ->
-    new SlidesToolbarWdgt
+  # the toolbars the frame docks in its edge slots (§5.C), each at its own side
+  _toolbarClasses: ->
+    [SlidesToolbarWdgt]
