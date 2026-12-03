@@ -849,8 +849,8 @@ class Widget extends TreeNode
 
   # The shared "Enable editing" / "Disable editing" lock menu entry appended by the content-locking
   # containers (StretchableWidgetContainerWdgt, StretchablePanelWdgt,
-  # VerticalStackViewportWdgt). The children list varies by
-  # container (the viewport sources it from @contents), so it is passed in.
+  # VerticalStackViewportWdgt, DrawingViewportWdgt). The children list varies by
+  # container (the viewports source it from @contents), so it is passed in.
   _addEditingLockMenuEntries: (menu, childrenNotHandlesNorCarets) ->
     if childrenNotHandlesNorCarets? and childrenNotHandlesNorCarets.length > 0
       menu.addLine()
@@ -2217,7 +2217,9 @@ class Widget extends TreeNode
   # class; off any sugar figure (a plain widget, or an EXPLICIT authored island -- a real container, not
   # sugar) it returns ME. The payload-side sibling of _parentThroughIslands (the container-side
   # look-through). Consult it ONLY where the payload's CLASS/policy is inspected -- NEVER at geometry/add sites,
-  # which must keep the figure (it is what actually gets placed + parented). Only islands define
+  # which must keep the figure (it is what actually gets placed + parented). The same class question is
+  # asked of a figure standing on a plane, not only of one on the hand: a Draw window's pane finds its
+  # page through the island a rotation wrapped it in (DrawingViewportWdgt.pageInFigure). Only islands define
   # _materializedBySugar, so the one test also stops the walk at any figure that is not an island
   # (the same guard _enclosingSugarIsland makes).
   _dropPolicyProxy: ->
@@ -5220,6 +5222,10 @@ class Widget extends TreeNode
     # and a class's method's "Move to category"), titled by the thing's name AS IT IS WRITTEN, the words
     # I show -- data, never re-cased (titleKind "value": a member's name, a class's, shown as the list
     # and the trail show them, FrameWdgt._titleDisplayCase). The climb from my label reaches me first.
+    # Or unless I offer rows a person uses in user mode (_addUserModeMenuEntries, asked through ?()):
+    # while I offer them I answer my menu's title (_userModeMenuTitle: the person's word for what they
+    # pressed -- a drawing's canvas offers its "Canvas size…" there, titled by the pane showing it), and
+    # I get a menu of my own holding them; while I offer none I answer no title, and the climb goes on.
     else if @_memberToEdit?()?
       menu = new MenuWdgt @, target: @, title: @colloquialName()
       @_addEditCodeMenuEntry menu
@@ -5227,6 +5233,10 @@ class Widget extends TreeNode
     else if @addMenuEntriesForWhatIName? and (thing = @toOpenInANewInspector())?
       menu = new MenuWdgt @, target: @, title: thing.name, titleKind: "value"
       @addMenuEntriesForWhatIName menu
+      menu
+    else if @_addUserModeMenuEntries? and (title = @_userModeMenuTitle())?
+      menu = new MenuWdgt @, target: @, title: title
+      @_addUserModeMenuEntries menu
       menu
 
   # THE WIDGET A RIGHT-CLICK ON ME ASKS FOR ITS MENU: the innermost of me and my parents that takes over

@@ -3,15 +3,35 @@
 # note's "Paint program + Image widget should use the same editing pattern as
 # Text editor + Text widget"). Kind name + icon + toolbar variant + the
 # paintable payload on the GenericPanelWdgt family base -- close policy, reset
-# guard, title and the changed-check (ratio crystallizes on the first paint,
-# via getContextForPainting -> setRatio) all inherit.
+# guard and title inherit; the changed-check is mine: a drawing is changed once
+# anything is painted on it (hasStartingContentBeenChangedByUser).
 #
-# The payload is the paint APPARATUS -- a StretchableWidgetContainerWdgt over a
-# StretchableCanvasWdgt with a CanvasGlassTopWdgt overlay. There is no bitmap
-# loader: a load-image-file flow, when one is built, decides where a loader
-# lives (docs/BACKLOG.md).
+# The payload is a PANE (DrawingViewportWdgt) holding one PAGE, the paint
+# APPARATUS -- a StretchableWidgetContainerWdgt over a StretchableCanvasWdgt with
+# a CanvasGlassTopWdgt overlay -- at the drawing's own size, scrolled when my
+# window is smaller and never scaled to it. The two sizes are stated here: a fresh
+# drawing's, and the window my one door opens it in (openInWindowAt), which shows
+# that drawing whole. A page that leaves the pane leaves a fresh one behind
+# (_reactToChildRemovedInViewport). There is no bitmap loader: a load-image-file
+# flow, when one is built, decides where a loader lives (docs/BACKLOG.md).
 
 class ImageWdgt extends GenericPanelWdgt
+
+  # THE TWO SIZES: a fresh drawing's, in pixels (its page's, which lays its canvas at 1:1), and the
+  # window my door opens around it, in which that drawing, its pane's margin, my docked toolbox and my
+  # chrome all fit, so a fresh drawing opens shown whole. Methods, never class-level Points: a class
+  # constant may not name another class.
+  @freshDrawingExtent: ->
+    new Point 542, 415
+
+  @windowExtent: ->
+    new Point 680, 640
+
+  # MY ONE DOOR: a fresh Drawings Maker in a window at my window extent, its top left at `position`.
+  # Answers what WorldWdgt.openFrameWith answers, the window, which is me: I am my window. Every
+  # opener of a fresh drawing comes through here (FizzyPaintApp, the demo menu).
+  @openInWindowAt: (position) ->
+    world.openFrameWith (new ImageWdgt), ImageWdgt.windowExtent(), position
 
   #: printing
 
@@ -31,7 +51,17 @@ class ImageWdgt extends GenericPanelWdgt
 
   #: initialization
 
+  # MY PAYLOAD: my pane holding a fresh page, the drawing's margin in from the pane's plane on every
+  # side (the content padding the pane is given, which scrolls with the drawing)
   _makeStartingPayload: ->
+    pane = new DrawingViewportWdgt
+    pane.setContents @_makeStartingPage(), WorldWdgt.theme.drawingPaneMargin
+    pane
+
+  # A FRESH PAGE, at a fresh drawing's extent: the paint apparatus, built for my payload and for my
+  # pane once its page leaves it (_reactToChildRemovedInViewport). It refuses drops itself, and so does
+  # its glass: a drop on the drawing reaches its canvas, which stamps it.
+  _makeStartingPage: ->
     # mainCanvas
     container = new StretchableWidgetContainerWdgt new StretchableCanvasWdgt
     container.disableDrops()
@@ -45,7 +75,45 @@ class ImageWdgt extends GenericPanelWdgt
     overlayCanvas.disableDrops()
     mainCanvas.add overlayCanvas
 
+    container._applyExtent ImageWdgt.freshDrawingExtent()
     container
+
+  #: testing
+
+  # WHETHER A PERSON CHANGED MY DRAWING, the question my close asks before it lets me go
+  # (MakerDocumentWdgt._closeFromFrameBarWhenSaveOrAsk): is anything painted on it
+  # (StretchableCanvasWdgt.anythingPaintedYet), asked of the drawing my pane shows
+  # (DrawingViewportWdgt.drawingCanvas)?
+  hasStartingContentBeenChangedByUser: ->
+    !!@contents?.drawingCanvas?()?.anythingPaintedYet
+
+  #: structure
+
+  # A DRAWINGS MAKER ALWAYS HAS A DRAWING. When my page leaves my pane alive -- the dev hierarchy's
+  # "Pick up" or "Delete" of it, re-homing it to the hand or the bin -- my pane's plane relays the
+  # departure here (ScrolledPaneWdgt._reactToChildRemoved, the bin's relay), and I put a fresh page in
+  # my pane, as my window builds a fresh payload when its payload leaves it
+  # (FrameWdgt._reactToChildRemoved). Inside the departure's settle, so through my pane's non-settling
+  # core. The child that leaves my pane's plane is my page, or the transform island a rotation wrapped
+  # it in where it stood, which a "Pick up" or "Delete" of the page carries away whole
+  # (Widget._enclosingIslandFigure); my pane says whether a figure shows a page, either way
+  # (DrawingViewportWdgt.pageInFigure), as it says which page it shows. The question is asked of the
+  # child itself: no page is remembered here, and by the time the relay arrives the child has left the
+  # plane my pane could still be asked about. Never for:
+  #   - a page DESTROYED: a destroy belongs to a teardown (my window's, my pane's, my plane's, a
+  #     setContents replacing the page), and a page built into a container that is emptying itself
+  #     destroy by destroy would never let it end. A page destroyed alone (the dev "Destroy") is
+  #     indistinguishable here from that, so it leaves my pane with no drawing;
+  #   - me being destroyed or torn down (the flags FrameWdgt keeps);
+  #   - a child that shows no page, a page still under my pane (wrapped where it stands: the island
+  #     takes my page's place on the plane before my page moves into it, so the plane hears my page
+  #     leave once it stands in the island), or a pane that still holds a page.
+  _reactToChildRemovedInViewport: (child) ->
+    return if @destroyed or @_beingFullDestroyed or child.destroyed
+    pane = @contents
+    return unless pane?.pageInFigure? and pane.pageInFigure(child)?
+    return if pane.isAncestorOf(child) or pane.drawingPage()?
+    pane._holdPageNoSettle @_makeStartingPage()
 
   #: docking
 

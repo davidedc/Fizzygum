@@ -13,7 +13,9 @@
 #   - it wears its viewport's LOOK: holding no colour of its own, it paints in the fill and the
 #     border of the box its viewport presents (ViewportWdgt._paneFill, _surfaceStroke), so the two
 #     wear one look -- a list's, a text area's, the one a builder dressed the viewport in;
-#   - its membership changes are relayed to the viewport's HOLDER (the bin listens);
+#   - its membership changes are relayed to the viewport's HOLDER (the bin listens, and so does a
+#     Drawings Maker, to its page leaving);
+#   - a drop on its body goes where its viewport names a receiver of drops around its content;
 #   - a click on its empty part forwards the caret to a lone text child that takes typing.
 # (The color/alpha up-relays that keep the viewport's mimic paint values true are NOT here —
 # they live on PanelWdgt, because every panel-family plane deserves them, not just the
@@ -32,9 +34,24 @@ class ScrolledPaneWdgt extends PanelWdgt
   _surfaceStroke: ->
     if @_amITheContentsPanelOfAViewport() then @parent._surfaceStroke() else super()
 
+  # ── WHO RECEIVES A DROP ON MY BODY ────────────────────────────────────────────────────────
+  # (on a point of me that none of my children covers) my viewport's receiver of drops around its
+  # content, asked through ?(): a viewport showing one page, whose room all of me around it is, names
+  # that page's receiver (DrawingViewportWdgt.receiverOfDropsAroundMe), so a payload released on me
+  # beside the page goes to it by its own drop rules, moved first inside its visible box
+  # (ActivePointerWdgt._moveGutterDropInsideTarget). A viewport that names none, and a plane outside
+  # a viewport, answer nobody: the drop lands on me, as on any panel. PUBLIC: the hand asks it, through
+  # ?(), of the top widget under the pointer (ActivePointerWdgt._dropClimbStart,
+  # _targetReachedThroughAGutter).
+  dropReceiverForPointsOnMyBody: ->
+    return undefined unless @_amITheContentsPanelOfAViewport()
+    @parent.receiverOfDropsAroundMe?()
+
   # ── the membership relays to the viewport's HOLDER ────────────────────────────────────────
   # (@parent = the viewport, @parent.parent = whoever holds it — e.g. the bin, which
-  # re-files storage on what enters/leaves its open window. BinWdgt is the one implementor.)
+  # re-files storage on what enters/leaves its open window, the one implementor of all three;
+  # and a Drawings Maker, which hears a departure only, putting a fresh page in its pane as its
+  # page leaves: ImageWdgt._reactToChildRemovedInViewport.)
 
   _reactToChildDropped: (droppedWidget) ->
     # a USER DROP arrived — the third member of the _reactToChild*InViewport relay family

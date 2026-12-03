@@ -68,7 +68,7 @@ class DemoMenus
   # the charting part in. Both edges ARE checked -- check-part-edges.js covers a lazy part against
   # the parts it does not declare in `requires`.
   createImageWdgt: ->
-    world.openFrameWith (new ImageWdgt), (new Point 460, 400), world.hand.position()
+    ImageWdgt.openInWindowAt world.hand.position()
 
   createSlideWdgt: ->
     world.openFrameWith (new SlideWdgt), (new Point 460, 400), world.hand.position()

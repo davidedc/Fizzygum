@@ -257,9 +257,12 @@ A click on a toolbar Template's cell and a drag out of it give one copy, at the 
 - [ ] **A Maker docked in a viewing window keeps its own toolbar showing** — its page refuses typing (the host's view mode reaches it), while its own text bar stays engaged and its bar's Dock and Float rows still act — reachable, low-medium; an owner question.
 - [ ] **An enlarged toolbar window docks as deep as its shorter side** — a person who makes a toolbar window 600 × 600 and docks it gets a band about ten cells deep, wider than a Docs Maker's body; R7 records the depth it stands at with no bound — reachable, medium; an owner question.
 
-### `plans/paint-app-plan.md` — a basic, proper Draw: thin tool recipes over the surface's verbs, a tray, undo, text, variants (REVIEWED 2026-12-02, not started)
+### `plans/paint-app-plan.md` — a basic, proper Draw: thin tool recipes over the surface's verbs, a tray, undo, text, variants (REVIEWED 2026-12-02; U1, the drawing at its own size, landed 2026-12-02)
 - [ ] **Undo and Redo cells in the other Makers' toolbars** — the cells ship in Draw only (owner, 2026-12-02); in Docs they would undo typing as they are, the other apps keep no history of their own operations yet — a follow-on.
 - [ ] **Paint, phase 2** — rectangle selection, a pending stamp the person can move, copy and paste, PNG import and export, a dropped widget held as a pending stamp — a later plan.
+- [ ] **A stroke dragged off its drawing paints the drawing it crosses** — any drawing under a pressed pointer lays ink with its own tool, wherever the press began (pre-existing dispatch) — OWNER-PENDING: should ink stay with the drawing the stroke began on? — reachable, low.
+- [ ] **A carried widget released on a drawing pane's fattened bar lands unstamped** — a buttonless carry (dev "Pick up") released on a Draw pane's hover-fattened scroll bar goes live into the pane's plane, not stamped on the drawing (by reading) — reachable, low.
+- [ ] **A press on a drawing does not stop its pane's glide** — a stroke begun while the pane still glides from a flick lays paint as the drawing slides under it (the glass keeps the press, so the pane's own `pressBegan` never stops the glide) — reachable, low.
 - [ ] **Tools outside paint are not recipes** — "Edit code" and variants exist for paint tools only; a property tool's act is class code, edited for the whole world. Making every tool a person's recipe is its own arc.
 
 ### `plans/inspector-overhaul-plan.md`

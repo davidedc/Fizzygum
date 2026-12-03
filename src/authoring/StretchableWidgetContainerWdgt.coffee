@@ -50,7 +50,7 @@ class StretchableWidgetContainerWdgt extends Widget
   # departure that carries my page away concerns me.
   #   The fresh page is the departed page's own kind, which only the page can name (freshPageOfMyKind,
   # asked through ?(): a page that names none -- a drawing's canvas, whose glass its Maker lays,
-  # ImageWdgt._makeStartingPayload -- is not replaced). It holds MY mode, taken through its own mode
+  # ImageWdgt._makeStartingPage -- is not replaced). It holds MY mode, taken through its own mode
   # core while it still stands alone, the core every page flips by: once in me it would hand the
   # flip to me (StretchablePanelWdgt's relay), and I already hold the mode. It is empty, so the ratio
   # the departed page crystallized goes (resetRatio), and it takes my box, as my construction gives
@@ -98,9 +98,19 @@ class StretchableWidgetContainerWdgt extends Widget
   # arrives only through the holder-frame stack-drop hook (_constrainToRatio
   # below), never from mere content crystallization. (Pre-§5.B these writes
   # hit an undefined/stack spec anyway -- the editor's own spec governed the window.)
-  setRatio: (@ratio) ->
+  #   A ratio that CHANGES re-lays me (my own layout, as resetRatio's release does): my content's box is
+  # letterboxed by it (_layOutOwnContents), so a new ratio with an unchanged extent -- a drawing
+  # regridded to the size its page already has (StretchableCanvasWdgt._setDrawingExtentNoSettle) --
+  # would otherwise leave my content in the old ratio's box. A ratio taken where I held none
+  # crystallizes the shape my content already has (my panel's first child, a canvas's first paint), so
+  # it moves nothing and marks nothing: that first take happens off any settle, in a pointer handler
+  # (StretchableCanvasWdgt.getContextForPainting), where a layout mark would be a push no settle owns.
+  setRatio: (ratio) ->
+    ratioChanged = @ratio? and ratio isnt @ratio
+    @ratio = ratio
     unless @_contentStackSpec?.isFrameContentSpec?()
       @_contentStackSpec?.canSetHeightFreely = false
+    @_invalidateLayout()  if ratioChanged
 
   resetRatio: ->
     if @ratio?
@@ -307,20 +317,46 @@ class StretchableWidgetContainerWdgt extends Widget
   coordinatesDragsDropsAndEditingForChildren: ->
     true
 
-  # My toggle is Widget's -- it acts on me and on my contents -- but I tell my window's bar FIRST.
-  # Widget's core returns before telling it when my contents already hold the new mode and I do not,
-  # and my window's bar must follow my mode all the same. A panel page that leaves me is replaced by a
-  # fresh one in my mode (_reactToChildRemoved), and a page's own toggle hands the flip to me
+  # My toggle is Widget's -- it acts on me and on my contents -- but where I am a window's content I
+  # tell its bar FIRST (asked through ?(): a parent with no bar answers nothing). Widget's core returns
+  # before telling it when my contents already hold the new mode and I do not, and my window's bar
+  # must follow my mode all the same. A panel page that leaves me is replaced by a fresh one in my
+  # mode (_reactToChildRemoved), and a page's own toggle hands the flip to me
   # (StretchablePanelWdgt), but a drawing's canvas is not replaced and a tilted page answers its own
   # "Disable editing" -- so this guards the bar against a page whose mode was written apart from mine.
+  #   THE FLIP HANDED TO THE PANE SHOWING ME. Where a viewport shows me as its one page
+  # (_paneShowingMeAsItsPage), my parent is its plane, which keeps no bar, and the viewport's mode is
+  # the one its window answers with; my mode follows it: the pane's own cores flip it, its plane, its
+  # window's bar and then me (DrawingViewportWdgt's cores).
+  # So a toggle raised on me -- my menu's "Enable editing" / "Disable editing" -- is handed to that pane
+  # while its mode differs from the one asked, exactly as a panel page hands its toggle to me
+  # (StretchablePanelWdgt). The pane writes its own flag before it asks me, so when its core reaches
+  # mine its mode already equals the one asked and I act on myself: the hand-off happens once per
+  # toggle, ended by the flags. While the pane already holds the mode asked I act on myself at once,
+  # which brings a page whose mode stands apart from its pane's back to it.
   _enableDragsDropsAndEditingNoSettle: ->
     if @dragsDropsAndEditingEnabled
       return
+    pane = @_paneShowingMeAsItsPage()
+    if pane? and !pane.isInEditMode()
+      return pane._enableDragsDropsAndEditingNoSettle()
     @parent?.showEditModeInBar?()
     super()
 
   _disableDragsDropsAndEditingNoSettle: ->
     if !@dragsDropsAndEditingEnabled
       return
+    pane = @_paneShowingMeAsItsPage()
+    if pane? and pane.isInEditMode()
+      return pane._disableDragsDropsAndEditingNoSettle()
     @parent?.showViewModeInBar?()
     super()
+
+  # THE VIEWPORT SHOWING ME AS ITS ONE PAGE: the viewport whose plane I stand on -- seen through the
+  # transform island a rotation wraps me in where I stand (Widget._parentThroughIslands) -- when it
+  # names me as its page (drawingPage, asked through ?(): a viewport that names none shows no page),
+  # else undefined. Asked by my two mode cores above, and by a drawing's canvas standing in me for the
+  # word its user-mode menu is titled by (StretchableCanvasWdgt._userModeMenuTitle).
+  _paneShowingMeAsItsPage: ->
+    pane = @_parentThroughIslands()?.parent
+    pane  if pane?.drawingPage?() is @

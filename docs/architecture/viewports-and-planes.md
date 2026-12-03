@@ -100,9 +100,15 @@ A scrolling container decomposes into three responsibilities, each with an hones
    wears ONE look: a class's own pane fill, `_defaultPaneFill`, or the roles a builder dressed
    the viewport in by NAME, `wearPaneRoles`, which travel with the viewport wherever it is
    taken), never notices transparent clicks, relays membership changes to the viewport's HOLDER
-   (`_reactToChild*InViewport` — the bin is the one implementor), forwards an empty-area
+   (`_reactToChild*InViewport` — the bin, and a Drawings Maker, which gives its pane a fresh page
+   when its page leaves), forwards an empty-area
    click to a lone editable text child, and owns the FIT_BOX_TO_TEXT re-wrap
-   (`_reWrapTextChildrenTo`). The color/alpha up-relays that keep the viewport's mimic true
+   (`_reWrapTextChildrenTo`). A drop on its own empty area goes where its viewport names for drops
+   around its content (`dropReceiverForPointsOnMyBody` → the viewport's `receiverOfDropsAroundMe?()`,
+   none for a plain viewport): a Drawings Maker's pane (`DrawingViewportWdgt`, a viewport whose plane
+   holds ONE page, the drawing at its own size, loose, the pane's content padding in from its edge)
+   names its drawing's canvas, so a widget dropped around a drawing is stamped on it, as one dropped in
+   a page window's gutter is. The color/alpha up-relays that keep the viewport's mimic true
    are NOT here — every panel-family plane relays, so they live on `PanelWdgt` (see
    Boundaries).
 3. **`PanelWdgt`** — purely the SURFACE class: a clipping, drop-accepting, free-placement

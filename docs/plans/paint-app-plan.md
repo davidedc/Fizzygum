@@ -518,7 +518,8 @@ and how a drawing is shown in its own Maker (at its own size).
   colours…". 16 cells. At 680 px the first row is the palette and the second the sizes and "More colours…"; in the
   narrowest window that shows everything (476 px, 8 cells per row) both rows are full.
 - **The drawing** in the remaining area: today's page at its own size, 16 px inside a pane that shows the window's
-  body tone, scrolling when the window is smaller.
+  body tone, scrolling when the window is smaller. Until U3 docks the colour band, the pane at 680 × 640 is
+  574 × 551 (measured on U1's build).
 - Measured on the real build (§6 S4, pictures in `Fizzygum-tests/.scratch/paint-app/review/`): at 680 × 640 the
   pane is 574 × 447 and every one of the 30 cells shows. A SystemTest asserts both (§5 U3), so a theme metric
   that moves and breaks the pairing fails a test instead of shipping a chevron.
@@ -533,17 +534,29 @@ and how a drawing is shown in its own Maker (at its own size).
   content at the drawing's extent, `Theme.drawingPaneMargin` (16) inside the pane. The page keeps its extent, so
   the canvas's scale factor is 1 and a window resize never rescales it. The pane's fill is the window body's tone
   through `_defaultPaneFill` (the role the window's page gutter shows today: find it at the gutter's paint; if no
-  role fits, PARK, never a raw colour). The same in edit mode and in view mode: a mode flip moves no pixel.
+  role fits, PARK, never a raw colour). Landed: `theme.windowBodyFill`, the window body's own colour, which its
+  page gutter shows (white); the review's pictures paint the pane the desk's grey `theme.desk` (#ECECE8), set by
+  hand (`Fizzygum-tests/.scratch/paint-app/spikes/layout.js:81`), so the tone is the owner's to confirm. The same
+  in edit mode and in view mode: a mode flip changes neither the pane's tone nor the drawing's scale (the drawing
+  moves with the pane when view mode puts the toolbox away; `macroViewModeDisengagesDocks` asserts that the pane
+  moves).
 - **Anywhere else** (the page picked out of its Maker into a document or a slide, a bare drawing from a menu) the
   page behaves exactly as today: its container letterboxes it at its ratio. No code of the page changes for K2.
 - **The glass claims the drag** (D16): while a tool is in reach, `pressBegan` answers false (the press stays on
   the glass, so the pane does not scroll under a stroke) and `ownsDragsStartingOnMe` answers true (a finger paints
-  at once). With no tool in reach (the tool put down, or view mode) both answer as `Widget` does, so a drag pans.
+  at once). With no tool in reach (the tool put down, or view mode) the glass passes the press on as any widget
+  does and owns no drag, so a drag pans.
   The wheel and the scroll bars scroll in every state. Measured in all four combinations of backend and dpr (§6 S1).
-- **"Canvas size…"**: a row on the drawing's menu, opening the existing text prompt (`Widget.prompt`) pre-filled
+- **"Canvas size…"**: a row on the drawing's canvas's menu, offered while the drawing's page places itself (a Draw
+  window's page on its pane's plane, a page bare on the desktop; not a page a stack or a window lays out, whose
+  holder grants it its size) and not in view mode (`StretchableCanvasWdgt._takesADrawingSize`). Two doors
+  reach it: the developer's, the canvas's row in the hierarchy menu; and, by the owner's ruling of 2026-12-02, the
+  person's: in user mode a right-click (a finger's hold) on the drawing opens the canvas's own menu, titled by its
+  pane's name, "drawing", holding that one row (`Widget.buildContextMenu`'s third user-mode case, a widget
+  answering `_userModeMenuTitle` and `_addUserModeMenuEntries`). The row opens the existing text prompt (`Widget.prompt`) pre-filled
   with the size as `542 x 415`. It accepts two whole numbers from 1 to 2000 (the largest size the spikes
   measured: a whole copy is 16 MB at dpr 1 and 64 MB at dpr 2) separated by `x` or `×`, spaces free; anything
-  else changes nothing. `StretchableCanvasWdgt.setDrawingExtent(extent)` regrids: a new buffer at the
+  else changes nothing (`setDrawingExtentFromText`, the prompt's callback). `StretchableCanvasWdgt._setDrawingExtent(extent)` regrids: a new buffer at the
   new extent, the old picture drawn at the top-left (growing adds paper right and below, shrinking crops), the
   grid and the page's extent and ratio set to it. A drawing never painted just takes the extent. It is one undo
   step that keeps the whole old picture and the old extent (§4.6).
@@ -679,7 +692,7 @@ meaning (its members) is the tool's class's.
   §6 S2); the painting verbs widen the step's damage rectangle; `endStep` keeps only that rectangle of the copy,
   or nothing if no pixel was touched; `cancelStep` puts the copy back. Undo saves the rectangle's current pixels
   as the redo image, then puts the old ones back. A `paintContext()` stroke keeps the whole copy. A size change
-  keeps the whole old picture and extent, undone through `setDrawingExtent`.
+  keeps the whole old picture and extent, undone through `_setDrawingExtent`.
 - **What is a step**: one press-to-release (stroke, shape, fill, spray), one committed text, one dropped widget
   stamped, one canvas size change. Not a step: choosing a tool, ink or size; editing a tool's code.
 - **While a text is pending** (§4.7) and being typed, the caret is live, so Undo (cell and keys) undoes typing.
@@ -775,7 +788,7 @@ other gate applies as always.
 - **U1 — K2: the drawing at its own size** (§4.1 first line, §4.2).
   - Build: `DrawingViewportWdgt`; `ImageWdgt._makeStartingPayload` and its default drawing extent;
     `Theme.drawingPaneMargin`; the glass's `pressBegan` and `ownsDragsStartingOnMe`; the one opener at 680 × 640;
-    `setDrawingExtent` and the "Canvas size…" row.
+    `_setDrawingExtent` and the "Canvas size…" row.
   - Research first, each a named check (the spike measured painting, scrolling and view mode, not these):
     `hasStartingContentBeenChangedByUser` (it must ask the drawing whether anything is painted, not the frame's
     content for a ratio) and the close-ask that reads it; `_resetToDefaultContents`; edit mode both ways (the bar's
@@ -796,6 +809,34 @@ other gate applies as always.
     window's saved shape: update the rigs' expectations where they name the payload, what each rig JUDGES
     unchanged); `finger`; the raw-pointer gate (the glass consumes `pos`). A viewport-contract finding
     (`NON_INTEGER_GEOMETRY`, a settle re-visit) is class A: fix the cause.
+  - **Landed** (2026-12-02). The one door is the class side `ImageWdgt.openInWindowAt(position)`, the window at
+    680 × 640 and the fresh drawing at 542 × 415 stated beside it (`ImageWdgt.windowExtent`,
+    `freshDrawingExtent`); `FizzyPaintApp.buildWindow` and `DemoMenus.createImageWdgt` call it. The payload is a
+    `DrawingViewportWdgt` named "drawing" (`colloquialName`), its margin the content padding
+    `theme.drawingPaneMargin`; it finds its page by meaning (`drawingPage`, `pageInFigure`, through a rotation's
+    transform island), and holds a fresh page when its page leaves (`ImageWdgt._reactToChildRemovedInViewport`,
+    `_holdPageNoSettle`). The research's answers: the close-ask reads the drawing (`anythingPaintedYet`); drops
+    around the drawing stamp it (`DrawingViewportWdgt.receiverOfDropsAroundMe`, asked for the pane's own body by
+    `DrawingViewportWdgt.dropReceiverForPointsOnMyBody` and for its plane's by
+    `ScrolledPaneWdgt.dropReceiverForPointsOnMyBody`), and a widget dropped on a scrolled drawing goes back to the
+    world where it was released (`StretchableCanvasWdgt._reactToChildDropped`); edit mode flips both ways (the
+    pane's cores reach its page, and the page's own flip hands itself to the pane showing it,
+    `StretchableWidgetContainerWdgt._paneShowingMeAsItsPage`, as `StretchablePanelWdgt` hands its toggle to a
+    coordinator); the pane carries the editing lock rows; the glass keeps a press and owns a drag while a tool is
+    in reach, and rasters itself on demand (a recipe reaching a glass with no back buffer); a ratio change re-lays
+    the page (`StretchableWidgetContainerWdgt.setRatio`); a copy (`fullCopy`) and a saved and loaded window each hold
+    their own pane, page and ink (measured), and both serialization rigs pass, their expectations unchanged (none
+    names the payload); the window's reset (`MakerDocumentWdgt._resetToDefaultContents`, when its content leaves)
+    builds a fresh pane through `ImageWdgt._makeStartingPayload`. "Canvas size…" as §4.2 says, with the owner's user-mode
+    door. A focused drawing's selection ring stands inside its own box (no host: the pane hosts its plane's ring
+    alone); a ring in the window gutter is U4's (a whole focus). Eight new tests: the six above (the stroke
+    test also drags the pane's scroll bar with a tool in reach: it scrolls and lays no ink, D16), and
+    `macroDropAroundOrOnAScrolledDrawingStampsIt` (a drop in the margin, below the drawing, on the window's strip, and
+    on a scrolled drawing) and `macroDrawingPageHandsItsEditingToItsWindow` (the page's own edit rows, the page picked
+    out into an empty window, a creator's click passing over it, the fresh page turned and still painted). Fifteen
+    ports: each Draw window opens through the door or fits its drawing to its pane, so every stroke and stamp stays
+    on its own drawing in full view (one port is the code browser's count of classes declaring `colloquialName`, 82
+    to 83). The menu sweep's three roots for the pane, the drawing and the drawing in user mode.
 
 - **UI — The nine new faces, and two faces re-homed** (§4.10). Standalone classes in `authoring-icons/`, used by
   nothing until U3, so no picture moves; `PaintBucketIconWdgt` and `TextIconWdgt` move parts (grep both repos for
@@ -842,7 +883,7 @@ other gate applies as always.
 
 - **U4 — Undo and redo** (§4.6).
   - Build as §4.6: `DrawingHistory`; the step lifecycle wired into the glass's stroke, the canvas's stamp verb
-    and `setDrawingExtent`; the four verbs on the canvas and the caret; `undoSubject`; the window's own subject;
+    and `_setDrawingExtent`; the four verbs on the canvas and the caret; `undoSubject`; the window's own subject;
     the two cells (with UI's faces) as the toolbox's first row; `noteUndoAnswersChanged`; the key route and
     `CaretWdgt.historyVerbFor`; `focusesAsAWhole` and `textStyleSubject` on the canvas.
   - Research: the serializer's rule for a field left out of copies and saves; what today takes the focus on a
@@ -1005,6 +1046,20 @@ approximates a unit; each unit re-measures with its own before it recaptures.
   - `macroDrawingToolReachesEveryDrawingOfItsHolder` (throws `reading 'canvasContext'`): a stock recipe reaching a
     glass that has no back buffer yet (§1.2).
   - `macroToolMemberThatCannotBeMadeErrsOnce` (a missed aim, an assertion).
+
+The stand-in turned EVERY `openFrameWith(ImageWdgt, 460 × 400)` into 680 × 640, while six tests open Draw at
+460 × 400 by copying `FizzyPaintApp.buildWindow`; under the real shape five of them open through the one door
+(`ImageWdgt.openInWindowAt`; `macroToolCodeSaveRefusesCodeThatDoesNotCompile` fails until so ported), and the sixth,
+`macroPageSelectionRingInWindowGutter`, judges its page-in-the-gutter ring on a Generic panel, a Maker that keeps
+its page in its window's gutter. U1's own measurement (its build, dpr 1, the mouse and the finger alike): 15 tests
+fail by their pictures alone, exactly the set U1 predicted: K's 8, and seven of K's nine findings once each was
+answered at its cause and the tests that read the old shape were ported (DockedCreator, DrawingTakesNoClick,
+ColdText, EditModeSlidingToggle, DrawingsMakerReEnableEditing, PageSelectionRing, DrawingToolReachesEvery);
+ViewModeContentShowsNoSelectionRing and ToolMember pass once ported. Five of the 15 (TwoDrawings,
+DrawingToolReachesEvery, PaletteDockUndock, ColdText, DrawingTakesNoClick) open Draw windows narrower than a fresh
+drawing and aim at fractions of its whole glass or at its centre, so each fits its drawing to its pane through the
+canvas's prompt answer: unfitted, their strokes run past the pane onto the neighbouring drawings, which paint them
+(the filed "A stroke dragged off its drawing…"), and their stamps are cut at the pane's edge (U1's difference page).
 
 **Set L — the Draw look** (K, plus the paint toolbox's roster changed: no edit marks, two more cells):
 **25 of 509 fail**: K's 17 and `macroDockPreviewIsTheBandItMakes`, `macroEditMarkAndMenuRowOpenTheSameMember`,
@@ -1194,6 +1249,36 @@ the `$Canvas` record are what it builds on.
 property tool's act is class code, edited in the code browser for the whole world. Making every toolbar tool a
 person's recipe with variants is a redesign of the property family (what a recipe of Bold is, where its mirror
 and its icon live); the variant record of §4.8 is already free of paint.
+
+### A press on a drawing does not stop its pane's glide
+
+Filed by U1's review A (A7). `CanvasGlassTopWdgt.pressBegan` keeps the press while a tool is in reach (§4.2, D16),
+so the pane's own `pressBegan` (`ViewportWdgt`), which calls `_stopScrollStep`, never runs for a press on the
+drawing. A flick on the pane's margin followed within about 0.2 s by a stroke lays paint while the drawing still
+slides under it. Interactive only: glides are suppressed during tests. A fix stops the glide of the pane showing the
+drawing at the glass's press, through the pane's own verb.
+
+### A stroke dragged off its drawing paints the drawing it crosses
+
+Filed by U1's review B; OWNER-PENDING (what a person feels, which neither the plan nor the pictures cover). A
+drawing lays paint on every pressed move over it, wherever the press began: `ActivePointerWdgt` sends `pressMoved`
+to every widget under the pointer, and `CanvasGlassTopWdgt.pressMoved` takes up its own holder's tool and applies
+it. So a stroke begun on one drawing and dragged across another window's drawing paints that second drawing with
+the second window's tool (seen in U1's difference page, before two tests were ported: strokes aimed past a scrolled
+pane's edge painted the neighbours). The dispatch and the glass's `pressMoved` predate U1 (the same body at HEAD);
+U1 only made it reachable in those tests. The question: does a stroke belong to the drawing it began on (most
+paint programs: ink stops at that drawing's edge), or does any drawing under a pressed pointer take ink?
+
+### A carried widget released on a drawing pane's fattened bar lands unstamped
+
+Filed by U1's checkpoint 3 (the worker's open question), by reading, not measured. A carry with no button held
+(after a developer's "Pick up") sends hover moves, which fatten a pane's scroll bars within a bar's width of its
+right and bottom edges; a release there meets the bar, which names no receiver, and the climb reaches the pane, which
+takes the payload as released into its plane (`ViewportWdgt.dropReceiverForPointsOnMyBody`, its stated limit, the
+same on every viewport). On a Drawings Maker's pane that leaves a live widget in the plane beside the drawing instead
+of a stamp on it, against "the room around the drawing is the drawing's" (§4.2). A mouse drag under a held button
+and a finger keep the bars thin, so only a buttonless carry reaches it. A fix routes a drop the pane takes to its
+drawing's receiver (`receiverOfDropsAroundMe`), as its body already does.
 
 ## BACKLOG ledger
 

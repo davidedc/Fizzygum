@@ -135,6 +135,11 @@ and `architecture/occlusion-culling.md` §2a. What it deliberately did not take 
 
 - [ ] (no plan; found 2026-11-12 by the mixin-removal loop's U7 review, `Fizzygum-tests/.scratch/mixin-removal-loop/u7-relay/` LEDGER) A `StretchableWidgetContainerWdgt` keeps a stale `@contents` once its page leaves it — "Pick up", "Delete" or "Attach" on the page of a slide, a dashboard, a generic panel or a patch-programming window — and nothing clears it: each re-lay of the container moves the departed page back to its box (`_reLayout` through `_reLayoutWithOwnContents`, no parent check), drops in its margin go to that page, `add` and "Attach" forward to it, and the window's edit toggle writes its flag (the state U7 found Phase 6's early bar call still needed for). Medium, by reading (the edit-toggle half measured: `u7-relay/probe-a1.js`). Fix shape: the container hears its child leave and lets it go; what the emptied window then shows is a product decision.
 
+- Widened by the paint plan's U1 (`plans/paint-app-plan.md`, its review A's B1): a Drawings Maker's pane routes
+  drops anywhere round its drawing to its page's canvas (`DrawingViewportWdgt.receiverOfDropsAroundMe`), so after
+  a dev "Pick up" of the canvas a widget dropped in the pane lands loose on the desktop over the window and the
+  departed canvas takes a stamp outside its own box; the window's close-ask reads that canvas too.
+
 ### View-mode and dock conformance 2026-11-23 — the backlog's note
 
 - Three owner reports, answered in one arc with no plan file: the Sheets Maker was the one Maker with no

@@ -269,6 +269,16 @@ drawing's canvas), owns the two pointer-move entries as CLASS methods, and both 
 - `_toolHolder`: climbing the surface's ancestors, the first window whose CONTENT the climb came through and
   that wears drawing tools; none, and the person. A bare drawing nested in a Docs Maker that wears a palette follows
   that window; a Drawings Maker nested there wears its own palette and follows its own window.
+- **The press, while a tool is in reach** (`CanvasGlassTopWdgt.pressBegan`, `ownsDragsStartingOnMe`): the surface
+  keeps the press (it answers `false`, so no holder takes it) and owns a drag that starts on it (so a
+  finger's press is armed at once, with no hold), so a stroke on a drawing that scrolls in its pane paints and never
+  scrolls it. With no tool in reach (the tool put down, or view mode) the surface passes the press on as any widget
+  does and owns no drag, and a drag on a scrolling drawing pans it (`input-and-gestures.md`, "Arming and its two
+  capabilities").
+- **A surface with no raster yet makes one at use**: a drawing laid out but never shown has no back buffer, so each
+  method that draws on the surface's raster makes it first (`_createRefreshOrGetBackBuffer`): `_applyToolInReach`,
+  before it takes the tool up and lets it act, and `hoverExited`, which wipes a hover preview. A stock recipe
+  reaching such a glass paints instead of throwing.
 
 So no change of hand, of window tool, of docking, of nesting or of mode can leave a surface carrying a stale
 tool: the question is asked at the event that uses the answer. A finger has no hover, and the press path alone

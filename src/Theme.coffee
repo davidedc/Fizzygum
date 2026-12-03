@@ -1186,6 +1186,11 @@ class Theme
     @documentItemHorizontalPadding = 10
     @documentItemVerticalPadding = 6
 
+    # a DRAWING's margin in its Drawings Maker's pane: how far in from the pane's plane its page stands,
+    # on every side (the content padding ImageWdgt sets it into its DrawingViewportWdgt with), so the
+    # margin scrolls with the drawing
+    @drawingPaneMargin = 16
+
     # a DESKTOP ICON (WidgetHolderWithCaptionWdgt and its family, on the desktop and in a folder):
     # the draft's tile with its glyph, and its label plate below the tile, in a cell. THE KNOB is
     # the tile's side: the ONE size every desktop icon dimension derives from (the draft's 64) ...

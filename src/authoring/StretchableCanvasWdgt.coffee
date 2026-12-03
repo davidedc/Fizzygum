@@ -23,6 +23,17 @@
 # the canvas, then the "behind the scenes" is also
 # resized-up (previous content will be blurry but new
 # content will be sharp).
+#
+# The DRAWING'S SIZE -- the grid of the "behind the scenes"
+# canvas -- is set apart from any stretching, by
+# _setDrawingExtent (my "Canvas size…" row): the picture
+# keeps its pixels at the top left, and the page I stand
+# in takes the new size, so I show the drawing at 1:1.
+# Only a page that places itself takes a size so
+# (_takesADrawingSize: a Draw window's page, a page bare on
+# the desktop); a page a stack or a window lays out has the
+# size its holder grants, so there I offer no such row and
+# set no such size.
 
 class StretchableCanvasWdgt extends CanvasWdgt
 
@@ -193,10 +204,22 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # Runs inside the drop's single settle: re-home the dropped widget through the non-settling add core.
   # A stamp is a picture of what shows: a widget not shown -- one whose paint threw and was banned and
   # hidden (WorldWdgt.notePaintError) -- is handed back unstamped, and its paint is never run again here.
+  #   The widget arrives expressed in MY plane (the drop re-expresses it there, ActivePointerWdgt.drop),
+  # which is the stamp's place; the world's plane is the screen's. Where my plane is mapped -- a
+  # scrolled pane or document showing me, an island turning me -- the widget goes back to the world
+  # where it showed: its centre mapped from my plane to the screen (localPointToScreen, the mapping
+  # the re-home out of a scrolled plane uses, Widget._resolveStandingFigureNoSettle), as an island's
+  # pick-out keeps a figure's centre. Off any mapped plane the mapping hands the same point back, and
+  # nothing moves.
   _reactToChildDropped: (droppedWidget) ->
     if droppedWidget.visibleBasedOnIsVisibleProperty()
       @_paintImage droppedWidget.position(), droppedWidget.fullImage(forceShadow: true)
+    halfExtent = droppedWidget.extent().floorDivideBy 2
+    centreInMyPlane = droppedWidget.position().add halfExtent
+    centreOnScreen = droppedWidget.localPointToScreen centreInMyPlane
     world._addNoSettle droppedWidget, beingDropped: true
+    if centreOnScreen isnt centreInMyPlane
+      droppedWidget._applyMoveTo centreOnScreen.subtract(halfExtent).round()
   
   _reLayout: (newBoundsForThisLayout) ->
 
@@ -218,4 +241,99 @@ class StretchableCanvasWdgt extends CanvasWdgt
 
     super
     @_markLayoutAsFixed()
+
+  # ===== the drawing's size =====
+
+  # THE DRAWING'S SIZE, in pixels: the grid my painting lives on (extentWhenCanvasGotDirty, fixed at
+  # the first paint) once anything is painted, else my extent, which a first paint would fix as the
+  # grid.
+  _drawingExtent: ->
+    @extentWhenCanvasGotDirty ? @extent()
+
+  # SET THE DRAWING'S SIZE to `extent`, in whole pixels, keeping what is painted where it is and at its
+  # scale: the picture stays at the top left, a larger drawing adds paper right and below, a smaller
+  # one crops it. Mine: the "Canvas size…" prompt's answer reaches it (setDrawingExtentFromText).
+  _setDrawingExtent: (extent) ->
+    @_settleLayoutsAfter => @_setDrawingExtentNoSettle extent
+
+  # The non-settling core. I size my drawing through the page I stand in, while it places itself
+  # (_takesADrawingSize); anywhere else I keep my size -- a stack or a window grants its page its size,
+  # so a size set there would only regrid my picture into a box that does not follow (a prompt left
+  # pinned can still answer after my page has moved into one). A drawing never painted just takes the
+  # extent: my page takes it, and my re-lay makes my buffers at it (_reLayoutSelf). A painted one moves
+  # its picture onto a fresh painting buffer at the new extent, the old painting drawn at its top left
+  # at the old grid's physical size, 1:1; then the grid, my page's ratio (as a first paint sets it:
+  # getContextForPainting) and my page's extent all take the new size, so my page lays me at 1:1
+  # again. A new ratio re-lays my page even where its extent already is the new size
+  # (StretchableWidgetContainerWdgt.setRatio), so my box always follows the grid.
+  _setDrawingExtentNoSettle: (extent) ->
+    return unless @_takesADrawingSize()
+    extent = extent.round()
+    if @anythingPaintedYet and @behindTheScenesBackBuffer?
+      oldPainting = @behindTheScenesBackBuffer
+      oldGrid = @extentWhenCanvasGotDirty
+      @_createNewBehindTheScenesBuffer extent
+      context = @behindTheScenesBackBufferContext
+      context.save()
+      context.setTransform 1, 0, 0, 1, 0, 0
+      context.drawImage oldPainting, 0, 0, oldPainting.width, oldPainting.height,
+        0, 0, oldGrid.x * ceilPixelRatio, oldGrid.y * ceilPixelRatio
+      context.restore()
+      @extentWhenCanvasGotDirty = extent
+      @parent.setRatio extent.x / extent.y
+      @_changed()
+    @parent._setExtentNoSettle extent
+
+  # THE "Canvas size…" PROMPT'S ANSWER, as typed: two whole numbers from 1 to 2000 with an `x` or a
+  # `×` between them, spaces free around each ("542 x 415"). Anything else, and a size equal to the
+  # drawing's, changes nothing and says nothing. A prompt callback: it takes the one value delivered.
+  setDrawingExtentFromText: (text) ->
+    typed = /^\s*(\d+)\s*[x×]\s*(\d+)\s*$/.exec String text
+    return unless typed?
+    extent = new Point (parseInt typed[1], 10), (parseInt typed[2], 10)
+    return if extent.x < 1 or extent.y < 1 or extent.x > 2000 or extent.y > 2000
+    return if extent.equals @_drawingExtent()
+    @_setDrawingExtent extent
+
+  # the "Canvas size…" row's action: the house's text prompt, pre-filled with the drawing's size as
+  # "W x H", its answer handed to setDrawingExtentFromText
+  canvasSizePopout: (menuItem) ->
+    extent = @_drawingExtent()
+    @prompt menuItem.parent.promptTitleAsking("canvas\nsize:"), @, "setDrawingExtentFromText",
+      defaultContents: "#{extent.x} x #{extent.y}"
+
+  # DO I TAKE A DRAWING SIZE? While I stand in a page (my parent answers setRatio, the stretchable
+  # container's ratio lock) that places itself (Widget.isFreeFloating: no holder's spec owns its
+  # placement -- a Draw window's page on its pane's plane, a page bare on the desktop): that page takes
+  # the size I set (_setDrawingExtentNoSettle) -- and while I am not in view mode: a size is an edit,
+  # and content in view mode refuses editing whatever asks (Widget.sitsInViewModeContent), as a text's
+  # menu then offers none of its editing rows. The one condition of my "Canvas size…" row in both
+  # menus that offer it, and of the size itself.
+  _takesADrawingSize: ->
+    !!(@parent?.setRatio? and @parent.isFreeFloating()) and not @sitsInViewModeContent()
+
+  # MY "Canvas size…" ROW, while I take a drawing size (_takesADrawingSize). The one statement of the
+  # row, in the two menus that offer it: my rows in a developer's menu (addWidgetSpecificMenuEntries)
+  # and, in user mode, the menu I then build (_addUserModeMenuEntries).
+  _addCanvasSizeMenuEntry: (menu) ->
+    menu.addMenuItem "Canvas size…", @, "canvasSizePopout", toolTip: "the drawing's size\nin pixels"  if @_takesADrawingSize()
+
+  # my rows, then "Canvas size…" (_addCanvasSizeMenuEntry)
+  addWidgetSpecificMenuEntries: (widgetOpeningThePopUp, menu) ->
+    super
+    @_addCanvasSizeMenuEntry menu
+
+  # MY USER-MODE MENU (Widget.buildContextMenu: a widget offering rows a person uses in user mode
+  # gets a menu of its own holding them). I offer one row, "Canvas size…", under the condition of my
+  # developer's row (_takesADrawingSize); elsewhere I offer none and answer no title, so a right-click
+  # or a press-and-hold on me climbs on as it does from any widget. The title is the person's word for
+  # what they pressed: the name of the pane showing my page as its one page
+  # (StretchableWidgetContainerWdgt._paneShowingMeAsItsPage: a Draw window's pane is a "drawing"); a
+  # page no pane shows -- one bare on the desktop -- leaves my own name.
+  _userModeMenuTitle: ->
+    return undefined unless @_takesADrawingSize()
+    @parent._paneShowingMeAsItsPage()?.colloquialName() ? @colloquialName()
+
+  _addUserModeMenuEntries: (menu) ->
+    @_addCanvasSizeMenuEntry menu
 

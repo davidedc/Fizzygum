@@ -297,7 +297,10 @@ its owner:
 - **`ownsDragsStartingOnMe()`** — does a chrome surface own a press that starts on me? — answered
   `true` by `HandleWdgt`, `PaletteWdgt`, `FrameBarWdgt`, `StackElementsSizeAdjustingWdgt`, an
   inspector's split button (`SplitGripWdgt`), and `SliderWdgt` (whose thumb only answers while its indicator presentation is `'fat'` — a thin
-  indicator is intangible and can't be pressed at all).
+  indicator is intangible and can't be pressed at all), and a drawing's paint surface (`CanvasGlassTopWdgt`) while
+  a tool is in its reach — a stroke is the tool's, so a finger paints at once and the pane around a drawing larger
+  than it never latches the stroke; with no tool in reach it answers `false` and a drag pans the pane
+  (`toolbars.md` §4.2).
 - **`claimsPlainDragsForScrolling()`** — would a plain drag here be claimed by a scroll surface? —
   answered by `ViewportWdgt`: `isScrollingByfloatDragging and isScrollableNow()`, the same three
   facts (takes drags at all, policy allows scrolling, overflow to move) its own scroll-drag step

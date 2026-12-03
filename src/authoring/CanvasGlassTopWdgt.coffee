@@ -73,17 +73,42 @@ class CanvasGlassTopWdgt extends CanvasWdgt
   pressMoved: (pos, mouseButton) ->
     @_applyToolInReach pos, mouseButton
 
+  # WHILE A TOOL IS IN MY REACH a drag that starts on me is that tool's stroke, which is what I am for,
+  # and nothing competes for it. The hand asks this of a press's ancestry
+  # (ActivePointerWdgt._touchPressArmsAtOnce) to know whether a FINGER must press and hold before its
+  # drag means what a mouse drag means: on a drawing with a tool in reach it never does. With none (view
+  # mode, an empty holder) I own no drag, and a finger's drag on me scrolls the pane around my drawing.
+  ownsDragsStartingOnMe: ->
+    @_toolInReach()?
+
+  # A PRIMARY PRESS ON ME (Widget.pressBegan says what a receiver answers). While a tool is in my reach
+  # I take the press as the start of its stroke and KEEP it, as a piece of layout chrome owning its
+  # drag does (LayoutChromeWdgt.pressBegan): I raise what I stand in, as every press does, and the
+  # press goes no further, so a pane around my drawing that scrolls by a plain drag never takes the
+  # stroke for a drag-scroll and scrolls under it. With no tool in reach I pass the press on, as any
+  # widget does.
+  pressBegan: (ignored_pos) ->
+    if @ownsDragsStartingOnMe()
+      @bringToForeground()
+      return false
+    super
+
   # don't leave any trace behind when the pointer moves out: the feedback lives on me, the paint on
-  # the canvas under me
+  # the canvas under me. My raster is made here if I have none yet (as at my door to a tool, below): a
+  # drawing that appears under a resting pointer is hovered, and left, before its first paint.
   hoverExited: ->
+    if !@backBuffer? then @_createRefreshOrGetBackBuffer()
     context = @backBuffer.canvasContext
     context.setTransform 1, 0, 0, 1, 0, 0
     context.clearRect 0, 0, @width() * ceilPixelRatio, @height() * ceilPixelRatio
     @_changed()
 
   # Carry the tool I should carry now, then let it act. No tool (view mode, an empty holder) means no
-  # applyToolAt, so nothing paints and nothing previews.
+  # applyToolAt, so nothing paints and nothing previews. A tool draws its feedback on my raster, which
+  # I make here, CanvasWdgt.clear's way, if I have none yet: a drawing that appears under a resting
+  # pointer is hovered before its first paint, so a tool can reach me before my raster exists.
   _applyToolInReach: (pos, mouseButton) ->
+    if !@backBuffer? then @_createRefreshOrGetBackBuffer()
     @_takeUpToolInReach()
     @applyToolAt? pos, mouseButton
 
@@ -123,8 +148,10 @@ class CanvasGlassTopWdgt extends CanvasWdgt
 
   # The tool I should carry now, or undefined for none: none while my drawing sits in view-mode content
   # (Widget.sitsInViewModeContent: the canvas under me holds my drawing's mode, which the container
-  # coordinating it sets -- a Drawings Maker's edit toggle reaches it there -- and view mode around the
-  # drawing reaches in too, up to the nearest window with an edit toggle), else the person's tool for
+  # coordinating it sets -- a Drawings Maker's edit toggle reaches it there, through the Maker's pane,
+  # which flips its page (DrawingViewportWdgt's edit mode cores), and the page's own toggle reaches the
+  # Maker's bar through that pane -- and view mode around the drawing reaches in too, up to the nearest
+  # window with an edit toggle), else the person's tool for
   # my holder's key (DrawingTool.of: the person's edit of that tool, else the stock one); a holder
   # holding no key gives none.
   _toolInReach: ->
