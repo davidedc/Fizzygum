@@ -76,8 +76,10 @@ const ROOTS = sourceRoots(ARGV, 'method-categories');
 // (a class marked whole), and raised only in the change that needs it, its dated reason beside the number
 const UNMARKED_CLASSES_BUDGET = {
   // lowered 520 -> 433 on 2026-11-28: the inspector browser's U6 marked the 87 classes of decision D1 (the meta-tools
-  // part, the named classes, the desktop's and the Examples folder's apps, what their windows hold, every superclass)
-  fizzygum: 433,
+  // part, the named classes, the desktop's and the Examples folder's apps, what their windows hold, every superclass);
+  // 433 -> 429 on 2026-12-03: the paint app's U2 marked the paint glass's members and deleted the three edit-mark
+  // classes (EditableMarkWdgt, UpperRightTriangleWdgt, UpperRightTriangleIconicButtonWdgt)
+  fizzygum: 429,
   tests: 13,
 };
 const HALVES = [

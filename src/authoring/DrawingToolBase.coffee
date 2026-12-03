@@ -1,7 +1,7 @@
 # A PAINT TOOL AS AN OBJECT A PERSON EDITS: the person's tool for one key (a DrawingTool, made and
-# kept by DrawingTool.of), whose OWN members are the tool -- applyToolAt, the one body a paint surface
-# runs at every pointer move, and the helpers it calls (the toothpaste's paintBrush,
-# initialiseQueueIfNeeded and pressEnded) -- each a function kept with its CoffeeScript source. A
+# kept by DrawingTool.of), whose OWN members are the tool -- the hooks a paint surface calls through a
+# stroke and at a move that lays no paint (strokeBegan, strokeMoved, strokeEnded, hovered), any
+# helpers they call, and values such as the pen's `sizes` -- each kept with its CoffeeScript source. A
 # surface that takes the tool up puts each member on itself as an instance member, compiled there from
 # its source (CanvasGlassTopWdgt._takeUpToolInReach), so a member's `@` is that surface, never me.
 #   I hold EVERY prototype member a tool has: its fields, its name, the instance edit protocol it
@@ -25,7 +25,7 @@
 # teardown owes me anything; I live as long as the person who holds me (User.drawingTools).
 class DrawingToolBase
 
-  # the key I am the person's tool for ('pencil' | 'brush' | 'toothpaste' | 'eraser'): my name, and the
+  # the key I am the person's tool for ('pencil' | 'brush' | 'eraser'): my name, and the
   # entry of the person's table my edits write (sourceChanged)
   toolKey: undefined
   # the person's record my members were last made from or written to (DrawingTool.of compares it, by
@@ -122,8 +122,8 @@ class DrawingToolBase
   # prototype answers them all. Every member of a tool is put on each surface that takes the tool up as
   # an OWN member, and deleted from it at the next change of tool (CanvasGlassTopWdgt._takeUpToolInReach):
   # under a name the surface answers, it would stand over the surface's own -- a member `width` over its
-  # width(), so the stock code throws at every move; one named hoverMoved or pressMoved over the class
-  # entries that take the tool up, so the drawing never paints again -- or overwrite a field of the
+  # width(), so the surface's own feedback throws at every move; one named hoverMoved or pressBegan over
+  # the handlers that take the tool up, so the drawing never paints again -- or overwrite a field of the
   # surface's and then delete it (`bounds`, `parent`), a drawing no one could mend. The rule a member
   # list holds a subject's own new names to (MemberListWdgt._refusesAsAnAnsweredName), one level over:
   # here the surface is what answers. Its ONE statement, asked at TWO doors and no third: the gestures
@@ -174,7 +174,7 @@ class DrawingToolBase
     Object.fromEntries (entry for entry in stated when entry[1]?)
 
   # MY MEMBER CODE: my record as one text, the JSON of member name -> source, which a paint surface
-  # compares with the one it took up at every pointer move and, on a change, takes up and records as
+  # compares with the one it took up at every use and, on a change, takes up and records as
   # one reading (CanvasGlassTopWdgt._takeUpToolInReach) -- the same string while nothing changed, so the
   # compare is by reference. Kept from my last make or write, worked out again only when neither kept it
   # (a tool restored from a file).
@@ -189,7 +189,7 @@ class DrawingToolBase
     Widget.keptSourceOf(value) ? Utils.codeFormOf(value)
 
   # MY MEMBERS MADE FROM `record` (member name -> source: the person's edit of my key, or its stock
-  # members, PaintToolbarWdgt.stockToolMembers): every member of mine removed, the record remembered
+  # members, DrawingTool.stockMembers): every member of mine removed, the record remembered
   # FIRST, by identity (DrawingTool.of compares it) and as text (memberCode), so I am never made again
   # from the same record; then EVERY member of it tried, in its order, through the one body every holder
   # shares (Widget.injectPropertyInto) -- plumbing, refused nothing: a record holds kept sources and

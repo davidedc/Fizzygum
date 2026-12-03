@@ -33,17 +33,29 @@
 # holder (CanvasGlassTopWdgt._toolHolder) -- reads `world.user`, the one acting.
 class User
 
-  # THE TOOL IN HAND: a tool KEY ('pencil' | 'brush' | 'toothpaste' | 'eraser'), or undefined for
+  # THE TOOL IN HAND: a tool KEY ('pencil' | 'brush' | 'eraser'), or undefined for
   # an empty hand. A KEY and never a widget: the person holds a pencil, not one particular
   # palette's pencil button, and a key survives the death of every palette that ever showed it.
   #   Born holding a pencil, so a drawing born under the hand is born ready to draw.
   armedDrawingTool: 'pencil'
 
+  # THE INK THE PERSON PAINTS WITH: every tool that lays ink reads it at each stroke, through a paint
+  # surface's ink verb (CanvasGlassTopWdgt.ink), so a stroke paints in the ink in hand as it starts.
+  # Black for every person, the same on every page, and no saved world's to carry: my record names
+  # its fields (Serializer._userRecord) and this is none of them.
+  drawingInk: Color.BLACK
+
+  # THE PEN SIZE IN HAND, as a STEP counted from 1: a tool's `sizes` table lists its pen's pixels at
+  # each step, and a paint surface's penSize verb reads the table at this step
+  # (CanvasGlassTopWdgt.penSize), so one step gives each tool its own size. The second, the middle
+  # of three, for every person; not saved, as the ink.
+  drawingSizeStep: 2
+
   # THE PERSON'S EDITS OF THE TOOLS: tool key -> its MEMBER RECORD, a plain record of member name ->
   # source text, in the tool's member order, as the person's tool for that key last wrote itself
   # (DrawingToolBase.sourceChanged, after an inspector's edit of it) -- the WHOLE tool's members once
   # edited, never a change over the stock ones, so a Remove of a stock member is kept too. A tool the
-  # person never edited has no entry and means its stock members (PaintToolbarWdgt.stockToolMembers).
+  # person never edited has no entry and means its stock members (DrawingTool.stockMembers).
   # TEXT, never a function: the person types text, and the CoffeeScript must stay around to be opened
   # and edited again. undefined until the first edit builds my own object -- never an object on the
   # prototype, which every person would share.

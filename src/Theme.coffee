@@ -421,6 +421,10 @@ class Theme
     # the outline around the window a frame's grip would resize, while the pointer is over the grip
     # or a press on it stands (FrameGripWdgt).
     @resizeTargetOutline = @accent
+    # the outline a paint tool shows over a drawing where it would land, on the paint surface over it
+    # (CanvasGlassTopWdgt.previewDot): feedback over the person's own pixels, in the accent like the
+    # outlines above.
+    @paintPreviewOutline = @accent
     # the status label that follows the pointer through an armed drag, and the "view-only" badge (a
     # secondary label).
     @dragLabelText = @ink
@@ -488,14 +492,6 @@ class Theme
     # EditorContentPropertyChangerButtonWdgt._fillForMyState): the disabled ink of buttons
     # (buttonDisabledText).
     @toolbarGlyphDimmed = @disabledText
-    # the corner "edit code" MARK (UpperRightTriangleIconicButtonWdgt: the edit mark, EditableMarkWdgt,
-    # worn by a widget that names code to edit): its triangle's fill at rest, hovered and pressed, read as it is painted
-    # (UpperRightTriangleIconicButtonWdgt._fillForMyState) ...
-    @editMarkFill = @paper
-    @editMarkHoverFill = @desk
-    @editMarkPressFill = @chrome
-    # ... and the ink of the pencil on it.
-    @editMarkInk = @ink
 
     # the BODY of an inspector browser (InspectorBrowserWdgt paints it, in a window or with none): under
     # every inspector's bands and panes, the draft's panel ...

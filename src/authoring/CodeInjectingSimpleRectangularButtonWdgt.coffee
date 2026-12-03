@@ -6,8 +6,8 @@
 # takes its tool up when it is used, from its own nearest holder (CanvasGlassTopWdgt).
 #
 # WHAT A PERSON EDITS OF ME is the person's tool my key names (_memberToEdit: DrawingTool.of, one per
-# key per person), opened on its applyToolAt: my EDIT MARK opens the inspector on it, and so does my
-# menu's "Edit code" row (Widget.inspectMemberToEdit). A Save there writes the person's ONE table of
+# key per person), opened on its first member: my menu's "Edit code" row opens the inspector on it
+# (Widget.inspectMemberToEdit). A Save there writes the person's ONE table of
 # edited tools (DrawingToolBase.sourceChanged -> User.overrideDrawingTool), so every palette's cell for
 # my key, docked or floating, opens the same tool, and every surface using my key takes the edit up at
 # its next use.
@@ -20,8 +20,8 @@
 class CodeInjectingSimpleRectangularButtonWdgt extends SimpleRectangularButtonWdgt
 
   # WHICH COMMAND I AM, as a holder names it ('pencil' | 'brush' | …): the key I set on my holder,
-  # and the key my edit mark edits. A KEY rather than my identity, because the fact outlives every
-  # palette that shows it (User).
+  # and the key my "Edit code" row edits. A KEY rather than my identity, because the fact outlives
+  # every palette that shows it (User).
   drawingToolKey: undefined
 
   # I act on my own press rather than standing in a cell waiting to be dragged out, so the tool
@@ -55,7 +55,7 @@ class CodeInjectingSimpleRectangularButtonWdgt extends SimpleRectangularButtonWd
 
   # WHAT A PERSON CALLS ME: the tool my key names, in the very words that tool answers
   # (DrawingToolBase.colloquialNameForKey: "pencil tool"), so my own menu's title, the row naming me in a
-  # hierarchy menu or a chooser, and an inspector's window title say what my edit mark opens.
+  # hierarchy menu or a chooser, and an inspector's window title say what my "Edit code" row opens.
   colloquialName: ->
     DrawingToolBase.colloquialNameForKey @drawingToolKey
 
@@ -73,8 +73,7 @@ class CodeInjectingSimpleRectangularButtonWdgt extends SimpleRectangularButtonWd
   # MY FACE IS A PICTURE (Widget.isPointerTargetAt, AM-I-A-PICTURE): nothing in it is a pointer
   # target, so a press on it is a press on me, and the press, the release and the click all reach me
   # together -- my cell shows pressed while the press lasts, and once it ends, hovered or at rest by
-  # where the pointer is (the hand's answers about me). My edit mark is no picture: it takes its own
-  # presses.
+  # where the pointer is (the hand's answers about me).
   _showsChildAsAPicture: (child) ->
     child is @faceWidget
 
@@ -114,9 +113,11 @@ class CodeInjectingSimpleRectangularButtonWdgt extends SimpleRectangularButtonWd
     return
 
   # WHAT A PERSON EDITS OF ME: the person's tool my key names (DrawingTool.of: one per key per person,
-  # whichever palette's cell asks, docked or floating), opened on applyToolAt, the one body a tool
-  # runs at every pointer move (CanvasGlassTopWdgt). Asked by my edit mark and by my menu's "Edit code"
-  # row (Widget.inspectMemberToEdit). A key naming no tool answers nothing.
+  # whichever palette's cell asks, docked or floating), opened on its FIRST member -- a stock tool's
+  # leads with the hook a stroke opens with and the verbs the tool uses (DrawingTool.stockRecipes), and
+  # an edited tool keeps its members' order. Asked by my menu's "Edit code" row
+  # (Widget.inspectMemberToEdit). A key naming no tool answers nothing, and a tool with no member
+  # opens on none.
   _memberToEdit: ->
     tool = DrawingTool.of @drawingToolKey
-    {subject: tool, member: "applyToolAt"}  if tool?
+    {subject: tool, member: Object.keys(tool.memberSources())[0]}  if tool?

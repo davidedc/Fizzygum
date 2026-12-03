@@ -566,7 +566,7 @@ mark after `add` + `setExtent` adds nothing.
   `@parent?.noteItemStateChanged?()`). The look is computed where it is painted — `ButtonWdgt._shownState`
   (`"pressed"` / `"highlighted"` / `"atRest"`) and a class's `_fillForMyState` / `_strokeForMyState`,
   which its appearance asks before `@color` — from those answers and the class's own conditions
-  (`SimpleButtonWdgt`, `IconButtonWdgt`, the edit mark, the handles, the slider thumb). Never declare a
+  (`SimpleButtonWdgt`, `IconButtonWdgt`, the handles, the slider thumb). Never declare a
   state colour at class level: a class-level declaration cannot read `Theme`, so the colour would sit
   outside the design system.
 - **Chrome opts out of editor focus.** A widget that is manipulation chrome rather than content —

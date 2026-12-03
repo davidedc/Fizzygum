@@ -58,8 +58,8 @@ const JSON_OUT = args.includes('--json');
 
 // Every source is read through lib/coffee-mask.js, and every facet reads its BARE code: comments and literal contents
 // blanked, every line in place. A block string ('''…''' or """…""") is DATA even when it holds CoffeeScript —
-// PaintToolbarWdgt's tool sources are injected onto the paint surface and run with @ bound to IT, so an `@queue =` in
-// one is the surface's field, never the toolbar's.
+// DrawingTool.stockRecipes' member sources are injected onto the paint surface and run with @ bound to IT, so an
+// `@<field> =` in one is the surface's field, never DrawingTool's.
 const { coffeeMask, isCommentOnly } = require('./lib/coffee-mask');
 
 // ── parse every source once ─────────────────────────────────────────────────────────────────────

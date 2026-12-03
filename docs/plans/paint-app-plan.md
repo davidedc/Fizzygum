@@ -5,8 +5,8 @@
 **STATUS: REVIEWED 2026-12-02 on Fable, ready for execution.** Drafted the same day by an Opus session from the
 owner's brainstorm; reviewed by a Fable session that fact-checked every citation of §1 against the code, ran the
 five spikes of §6 on the real build with no source change, audited the design for composability (§3.1, §3.2), ruled
-every question of §9 and asked the owner the four that were theirs (D13 to D16). Nothing is built. An Opus session
-executes the units of §5 under the brief and prompt of §11.
+every question of §9 and asked the owner the four that were theirs (D13 to D16). U1, UI and U2 have landed (each
+unit's **Landed** paragraph in §5); an Opus session executes the rest of §5 under the brief and prompt of §11.
 
 Lines cited as `file:line` were current at Fizzygum `bc1ace80` and Fizzygum-tests `7af83d317`. They drift. The
 method name or the quoted code is authoritative: grep it fresh before trusting a line number. Paths are relative to
@@ -331,6 +331,7 @@ pictures (`Fizzygum-tests/.scratch/paint-app/review/index.html`). **All are made
 - `buildSystem/check-part-edges.js` fails a reference from one part into a part it does not require.
   `PaintBucketIconWdgt` and `TextIconWdgt` live in `src/demos-icons/` (the dev-only `demos` part), though their
   appearances are in `src/authoring-icons/`: the paint toolbox (part `authoring`) cannot name them where they are.
+  Unit UI moves them beside their appearances.
 
 ### 1.12 Tests that touch paint
 
@@ -587,8 +588,8 @@ method category `#: paint verbs` (§4.9). Names are fixed here; U2 may change on
   the canvas's one stamp verb, §4.7), `openPendingText(at, text)` (§4.7).
 - **Preview** (on the glass only, cleared at the next move and whenever a pending stamp opens):
   `previewShape(...)` and `previewPolygon(...)` with the painting twins' arguments, `previewDot(at, size)` (the
-  brush outline under the pointer), `clearPreview()`. A preview on a glass never painted yet paints nothing and
-  does not throw.
+  brush outline under the pointer), `clearPreview()`. A preview on a glass with no raster yet makes the raster then
+  and shows, and never throws.
 - **Reading pixels**: `pixelAt(at)` (`BackBuffer.pixelColorAt` underneath).
 - **Randomness**: `random()`, a float in [0, 1) from the glass's `SeededRandom` (§5 U5), reseeded at each
   `strokeBegan` from the drawing's stroke counter, so the same strokes paint the same pixels.
@@ -690,7 +691,8 @@ meaning (its members) is the tool's class's.
   redo list. Capped by bytes, 32 MB of step pixels per drawing, oldest dropped first, the newest always kept.
 - **A step** (D7): `beginStep` copies the whole picture once (`getImageData`: 15 ms at 2000 × 2000 on SWCanvas,
   §6 S2); the painting verbs widen the step's damage rectangle; `endStep` keeps only that rectangle of the copy,
-  or nothing if no pixel was touched; `cancelStep` puts the copy back. Undo saves the rectangle's current pixels
+  or nothing if no pixel was touched; `cancelStep` puts the copy back, and on a drawing never painted the state its
+  first paint set (the grid, the page's ratio, `anythingPaintedYet`). Undo saves the rectangle's current pixels
   as the redo image, then puts the old ones back. A `paintContext()` stroke keeps the whole copy. A size change
   keeps the whole old picture and extent, undone through `_setDrawingExtent`.
 - **What is a step**: one press-to-release (stroke, shape, fill, spray), one committed text, one dropped widget
@@ -844,6 +846,15 @@ other gate applies as always.
   on the review page. May land on U2's gauntlet (fewer gauntlets). Gates: `check-part-edges` (the two re-homed
   faces). If a gate objects to a class nothing names yet, land each face with its first user instead; never an
   allowlist entry.
+  - **Landed** (2026-12-03). Fifteen classes in `src/authoring-icons/`: `UndoIconAppearance`, `RedoIconAppearance`
+    (its mirror, `POINTS: "right"`), `MoreColorsIconAppearance` (an artist's palette, ink only), and the appearance +
+    `IconWdgt` pairs `ColorPickerIcon…`, `LineIcon…`, `RectangleIcon…`, `FilledRectangleIcon…`, `EllipseIcon…`,
+    `FilledEllipseIcon…`, each size-aware in the toolbar glyphs' family (ink only, one line), each previewed for the
+    owner at every size on both backends (a first version: the line weight, the undo arrow's shape and the palette
+    face are the owner's to change). Each is marked whole by method category. `PaintBucketIconWdgt` and
+    `TextIconWdgt` moved to `src/authoring-icons/` beside their appearances, contents unchanged; the demos part's
+    comments in `buildSystem/parts.json` and `DemoMenus`' header count what `src/demos-icons/` now holds. No gate
+    objects to a class nothing names: no gate reads dead classes (`lint-and-static-checks.md` lists them deferred).
 
 - **U2 — The surface vocabulary, the first recipes, the marks gone** (§4.3, §4.4 for pencil, brush, eraser; §4.9).
   - Build: the stroke lifecycle on the glass (the six pointer handlers, the four hooks, stroke state,
@@ -864,6 +875,37 @@ other gate applies as always.
     strings as code: confirm on the first build, and never an allowlist entry in its place); `nameTheSurfaceAnswers` (the hooks' names must not be the glass's
     own), stinks (`raw-chrome-color`: a preview's colour is a Theme role), the method-category marker gate (the
     new verbs carry their category), the paint audit.
+  - **Landed** (2026-12-03). A stroke is a press of ONE glass (`CanvasGlassTopWdgt`): `pressBegan` takes up the tool
+    in reach and opens the stroke (`strokeBegan`), a pressed move extends it (`strokeMoved`, the run kept in
+    `previousPoint`), `pressEnded` closes it (`strokeEnded`, then the step closes) and `pressCancelled` closes it with
+    no hook, the step put back; a move with no stroke open is a hover (`hovered`), whatever the buttons, so ink stays on the drawing the
+    press began on; `hoverExited` breaks the run, so a stroke that leaves and comes back joins nothing across the
+    gap; while the hand carries a widget the glass previews nothing. Each handler maps its point once, through the
+    canvas's `drawingPointAt`. The paint verbs (`#: paint verbs`): `ink` and `penSize` read the person's
+    `User.drawingInk` and `drawingSizeStep` until U3, `paper` the canvas's `paperColor` (its one reader since U2),
+    `dot`, `segment` (the integer line, both ends included, at the nib's rows) and `previewDot` (the nib's edge
+    pixels on the glass's own raster, in `theme.paintPreviewOutline`). The canvas paints in drawing pixels through
+    `getContextForPainting(damage)`, which makes its buffers when none exist yet, and holds one open step
+    (`beginStep`, `endStep`, `cancelStep`), the seam U4's history plugs into. The stock records are strings in
+    `DrawingTool.stockRecipes` (pencil 1 px; brush `[2, 6, 14]`, eraser `[6, 14, 30]`, each at the person's step 2),
+    read through `stockMembers`; the syntax gate compiles each member as a tool compiles it
+    (`STOCK_RECIPE_UNCOMPILABLE`, planted in its self-test). The toothpaste, the three edit-mark classes and their
+    four Theme roles are gone; a tool button's "Edit code" row opens its first member, and the menu asks for the
+    tool before it is built, so a tool that cannot be made leaves no menu behind. Four new tests as listed, the
+    first with two more rules (the run breaks at the drawing's edge; a stroke dragged over a second drawing lays
+    no ink there); twelve tests ported in their code (`macroEditMarkAndMenuRowOpenTheSameMember` renamed
+    `macroEditCodeRowOpensTheToolsFirstMember`) and eight more made true in their comments or descriptions alone;
+    `macroColdTextDroppedOnADrawingStampsItsLetters` asserts no outline under a carried widget, and
+    `macroCanvasSizeGrowsAndCropsADrawing` puts the tool down before its
+    doors (a finger's hold with a tool in hand lays the press dot: BACKLOG). The method-category budget moves 433 to
+    429 (the glass marked, three classes gone); the four `raw-chrome-color` entries make way for one, the person's
+    ink. From the unit's review: a step keeps the state a first paint sets beside the pixels, so a cancelled first
+    stroke leaves the drawing as never painted (its page's ratio given back by
+    `StretchableWidgetContainerWdgt.uncrystallizeRatio`; a fourth rule in `macroACancelledStrokeLeavesNoPaint`); the
+    syntax gate loads the injection's assignment from its records; `comment-narration` moves 78 to 77. An eraser on
+    blank paper lays nothing whether or not it ran, so the two ports where it took the toothpaste's place lay a
+    pencil line first and read the eraser's crossing; `macroOverflowRowPicturesTheWholeTool` gives a tool button a
+    second child, since a button now holds only its face.
 
 - **U3 — The tray, the choice cells, the colour band, two toolbars** (§4.5, §4.1).
   - Build as §4.5. Research: every caller of `armDrawingTool` / `armedDrawingTool` / `holdsDrawingTools` /
@@ -1258,16 +1300,70 @@ drawing. A flick on the pane's margin followed within about 0.2 s by a stroke la
 slides under it. Interactive only: glides are suppressed during tests. A fix stops the glide of the pane showing the
 drawing at the glass's press, through the pane's own verb.
 
-### A stroke dragged off its drawing paints the drawing it crosses
+### A stroke dragged off its drawing onto another drawing
 
-Filed by U1's review B; OWNER-PENDING (what a person feels, which neither the plan nor the pictures cover). A
-drawing lays paint on every pressed move over it, wherever the press began: `ActivePointerWdgt` sends `pressMoved`
-to every widget under the pointer, and `CanvasGlassTopWdgt.pressMoved` takes up its own holder's tool and applies
-it. So a stroke begun on one drawing and dragged across another window's drawing paints that second drawing with
-the second window's tool (seen in U1's difference page, before two tests were ported: strokes aimed past a scrolled
-pane's edge painted the neighbours). The dispatch and the glass's `pressMoved` predate U1 (the same body at HEAD);
-U1 only made it reachable in those tests. The question: does a stroke belong to the drawing it began on (most
-paint programs: ink stops at that drawing's edge), or does any drawing under a pressed pointer take ink?
+Filed by U1's review B; OWNER-PENDING (what a person feels, which neither the plan nor the pictures cover). Before
+U2 a drawing laid paint on every pressed move over it, wherever the press began: `ActivePointerWdgt` sends
+`pressMoved` to every widget under the pointer, and the glass applied its own holder's tool there, so a stroke begun
+on one drawing and dragged across another window's drawing painted that second drawing with the second window's tool
+(seen in U1's difference page). Since U2 a stroke is a press of ONE glass (§4.3): a pressed move over a glass that
+heard no press opens no stroke there and is a hover (the pointer's own rule: a paint tool lays paint under the primary
+button and previews under any other), so ink stays on the drawing the stroke began on, as in most paint programs
+(`macroFastPencilStrokeHasNoGaps`, rule (f)). The question stays: keep that, or let every drawing a stroke crosses
+take ink? The second needs a stroke opened mid-gesture on a glass that heard no press, with an ending no press
+audience gives it: a mechanism the plan does not name.
+
+### A finger held on a drawing with a tool in hand lays the press dot, then opens the drawing's menu
+
+Filed by U2's preparation, from the pointer's contract (`ActivePointerWdgt`'s header: a hold that opens a menu ends
+its press normally, `pressEnded` at the release; `pressCancelled` comes at a scroll, a lift, an abort, a close).
+OWNER-PENDING (what a person feels). A stroke opens at its press and the stock tools lay a dot there (§4.4: a tap
+paints a dot), so a finger held on a drawing with the pencil in hand leaves the dot under it, then the drawing's menu
+opens ("Canvas size…", the user-mode door). A mouse's right-click lays nothing. Landed: the dot stays (the two rules
+as written). The other answers: the hold takes its dot back when the menu opens (the pointer's ending contract would
+read a hold that opens a menu as a cancelled press), or a tool's first dot waits for the finger to move or lift.
+
+### A macro that does not compile stalls the next test
+
+Found by U2's first presuite (2026-12-03): two new tests whose macro did not compile each stalled their shard on the
+test after them. `Macro.start` (`src/macros/Macro.coffee`) sets `world.macroToolkit.aMacroIsRunning = true` and then
+compiles (`evaluateString`); the compile throws, the player fails the test as a command exception and stops it
+(`AutomatorPlayer`'s step catch), and the flag stays on, so the next test waits for a macro that never runs. Loud
+(the runner abandons the shard: `SHARD_INCOMPLETE`), never a false pass; its cost is a lost run. A fix sets the flag
+once the macro compiled, or clears it in the step catch.
+
+### The macro-source gate misses a name that starts with "Macro"
+
+Found by U2's first presuite (2026-12-03). `Macro._replaceMacroInvocationWithYieldingInvocations` turns every
+`…Macro` not followed by `(` into a `yield from …Macro.call this, …`, so `MacroToolkit.dragFloorMs` in a macro's code
+became a call (in a `=>` function, a compile error: "yield cannot occur inside bound (fat arrow) functions").
+`check-macro-source-discipline.js` rule 3 says "Macro" may appear only as a TRAILING suffix, but its pattern
+(`\b[A-Za-z_][A-Za-z0-9_]*Macro[A-Za-z0-9_]+`) needs a letter before "Macro", so a name that starts with it passes.
+The two tests now read the floor through the toolkit (`@constructor.dragFloorMs`). OWNER-PENDING, as a change to
+what an existing gate judges: widen the pattern to the rule as written (comments are rewritten too, harmlessly, so
+the scan stays on code), or leave it.
+
+### A press ending that throws leaves the pointer's button down
+
+Found by U2's review A (2026-12-03). `ActivePointerWdgt._endPressAt` tells each member of the press's audience
+`pressEnded` in turn, and the release's handler clears `@mouseButton` only after it. A receiver that throws (since U2,
+a person's tool with a `strokeEnded` member that throws: the glass runs it from `pressEnded`) skips that clearing, and
+the members still in the audience are not told. Until the next press, a move with no button is routed as a pressed
+move (`@mouseButton` still "left"), to every widget under the pointer. On a drawing that is a hover (a pressed move
+with no stroke open previews), so the paint surface is unharmed; what a pressed move does to every other widget it
+reaches was not traced. The error itself is reported (the gesture's catch). The cause is the pointer's: its own state
+is not settled whatever a receiver throws, a gap older than U2. A fix ends the press's bookkeeping in a `finally`
+around the audience's endings.
+
+### A finger's first press on a drawing whose tool cannot be made is lost
+
+Found by U2's review A (2026-12-03). A person's tool made from a record with a member it cannot make throws ONCE, at
+its making, to the asking gesture's catch (the owner's ruling), and is a stand-in from then on. Under a finger the
+first ask is the press itself: `ActivePointerWdgt.processPointerDown` starts the press-and-hold recognizer before it
+sets the button, the recognizer asks the glass `ownsDragsStartingOnMe` (does a tool stand in my reach?), and the
+making throws there, so that press opens no stroke, reaches no audience and is reported once; the next press paints
+with the stand-in. Under a mouse the first ask is a hover, so no press is lost. Low: one press, once per broken
+record, with its error said.
 
 ### A carried widget released on a drawing pane's fattened bar lands unstamped
 

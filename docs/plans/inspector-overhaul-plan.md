@@ -3353,9 +3353,6 @@ of 2026-11-25 and their reviews, the last four):
 - `docs/architecture/build-and-packaging.md` (where it says a lazy part needs only the meta-system) gives the reflective layer as
   ≈1.9 MB of a tree of ≈2.5 MB, measured in 2026-08; by the measure the build explainer's partition figure uses,
   the tree's own source is 4.3 MB on 2026-11-25. For the next docs audit.
-- `buildSystem/parts.json`'s `authoring` entry (its `//stays-in-core` note) counts `UpperRightTriangleIconicButtonWdgt`
-  among the eight window-chrome buttons that stayed in core, with "`EditableMarkWdgt` extends one" among the reasons;
-  both classes live in `src/authoring`, the part's own. Older than the follow-ups (seen by D). For the next docs audit.
 - A person's tool record carrying a member under a name the paint surface answers (only a hand-made file or code run
   elsewhere can put one there: the gestures refuse it) is inert on every surface, which never takes it up
   (`CanvasGlassTopWdgt._takeUpToolInReach`), while the inspector on the tool still lists it; its Remove removes it.

@@ -466,7 +466,7 @@ Full signatures + behaviour are the **doc-comments in `MacroToolkit.coffee`**; u
   with that member chosen as a click on its row chooses it, its row scrolled whole into view and Inherited turned on where
   only that hid it — `InspectorBrowserWdgt.chooseMember`; on a class's prototype the member's CATEGORY is chosen first in
   the class's categories list, a method's own, "all" for a method in none and for a field, then the member in the list
-  that opens — which is what an edit mark and an "Edit code" row open, and the one path the browser's find walks to a
+  that opens — which is what an "Edit code" row opens, and the one path the browser's find walks to a
   member by too (`_chooseMemberThrough`, "Find by name" below); `beside: widget` lands the window beside the one
   holding that widget instead of by the hand, "Open in a new inspector" below), and "Dev → Code browser" — and, in
   developer mode, the desktop menu's own "Code browser" row, right after its "Inspect"

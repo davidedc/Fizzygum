@@ -2090,12 +2090,14 @@ assertion a recapture after a regression silently stores two different hashes an
   harness page every part is loaded, so no gesture could store it, and the claim is what follows once a file brought it. COUNT the
   Error log's entries — `world.errorConsole?.contents?.textWidget?.text` split on the rule of 41 dashes each report writes above itself
   (`Array(42).join "-"`) — after each step, and name the step that MAKES the tool: park the pointer where its route to the step's
-  target crosses no glass, before the record is stated, since every pointer move over a glass is a take-up that asks the tool. ORDER the
+  target crosses no glass, before the record is stated, since every pointer move over a glass is a take-up that asks the tool. In dev
+  mode the making is the building of the tool cell's own menu (its row of the hierarchy menu): the menu asks `_memberToEdit` before it
+  exists, so the throw leaves no menu behind and none opens; close the menus that gesture left by code. ORDER the
   steps so each surface's first take-up comes by a move of its own right after the making: the error a take-up raises clears the input
   queue (the world's input catch), so a later gesture whose mouse route crosses a glass not yet taken up loses the rest of itself —
   a route from a tool cell's menus back to an inspector crosses its own drawing's glass. Then read the stand-in (a function, answering undefined), the
   surface (its glass owning no member of that name, the others kept with their sources: `Widget.keptSourceOf glass.member`), the
-  two edit doors (the mark, and the cell menu's Edit code), the editor showing the person's text (`editor.textWidget.text`,
+  edit door twice (the cell menu's Edit code, a window of its own each time), the editor showing the person's text (`editor.textWidget.text`,
   `isEditable`), a write's record (`world.user.drawingToolOverrideFor key`), and the mend's take-up (each glass holding the made
   member). A stroke "lays paint" when the canvas's painting buffer changed (`glass.underlyingCanvasWdgt.behindTheScenesBackBuffer`
   read before and after, compared byte by byte).
@@ -2116,10 +2118,10 @@ assertion a recapture after a regression silently stores two different hashes an
   overlay, `isEphemeral()` left out, and no Error log: the door opens each window at the hand, so under a mouse the new
   window's resize grip stands under the parked pointer and brings a hover outline, a second new child). A subject on
   no desktop (an analog clock never added) keeps its face out of the picture. Each call opens a window of its own.
-- **One declaration, three ways in: the edit mark, the "Edit code" row, the user-mode menu**
-  (`macroEditMarkAndMenuRowOpenTheSameMember`, assertion-only): a widget that names code a person edits (`_memberToEdit`: a
-  palette's tool button names the person's tool, `DrawingTool.of`, on `applyToolAt`) is reached by its edit mark (a press
-  on `tool.children.find (c) -> c instanceof EditableMarkWdgt`), by its base menu's "Edit code" in dev mode (`@openMenuOf_InputEvents
+- **One declaration, two ways in: the "Edit code" row and the user-mode menu**
+  (`macroEditCodeRowOpensTheToolsFirstMember`, assertion-only): a widget that names code a person edits (`_memberToEdit`: a
+  palette's tool button names the person's tool, `DrawingTool.of`, on its FIRST member, `strokeBegan`) is reached by its base
+  menu's "Edit code" in dev mode (`@openMenuOf_InputEvents
   tool` — a hold under a finger — opens the HIERARCHY menu; its row standing for the button, `@rowOfMenuStandingFor`, reads the
   button's own name, "Pencil tool"; that row's menu holds "Edit code" right after "Inspect"), and in USER mode by the one-row menu
   the button builds itself (the same right-click; the menu's `target` is the button, its `title` "pencil tool",
@@ -2131,7 +2133,8 @@ assertion a recapture after a regression silently stores two different hashes an
   Close each window by its close button (`@closeWindow_InputEvents`), so the drawing under it is free for the next gesture;
   a closed window rests in the bin, as any does. A Save there is the person's (`world.user.drawingToolOverrideFor "pencil"`, a
   member record), and the glass takes it up at its next move (one mouse move queued as itself, as in
-  `macroToolCodeSaveRefusesCodeThatDoesNotCompile`). Put `world.user.drawingToolOverrides` and `world.user.drawingTools` back
+  `macroToolCodeSaveRefusesCodeThatDoesNotCompile`) and runs it at the hook it is: an edited `strokeBegan` at the next
+  press. Put `world.user.drawingToolOverrides` and `world.user.drawingTools` back
   at the end.
 - **Open a thing in a new inspector: a menu row in each mode, a Cmd-click, one gesture one window — the original untouched**
   (`macroInspectorOpensAThingInANewInspector`, three shots, both pointers): every thing an inspector browser names
@@ -3149,7 +3152,7 @@ assertion a recapture after a regression silently stores two different hashes an
   `macroInspectorSaveRefusesCodeThatDoesNotCompile`, `macroInspectorSaveOfAClassMemberRefusesCodeThatDoesNotCompile`,
   `macroToolCodeSaveRefusesCodeThatDoesNotCompile`): set the editor's text (`script.textWidget.setText …`, a member
   editor's `textWidget` — `@memberEditorFedBy memberList`, asked once the member is chosen, since the choice builds it,
-  a paint tool's member editor as any other's, opened by the tool's edit mark), press the gesture's real button
+  a paint tool's member editor as any other's, opened by the tool's "Edit code" row), press the gesture's real button
   (`saveButton`), then
   assert four things. (1) The message is SHOWN and says what the person reads: `message = @getMostRecentlyOpenedMenu()`,
   `@popUpIsShown(message)`, and `message.title` equal to the full "Cannot save this as code (line L, column C): …" (a line and

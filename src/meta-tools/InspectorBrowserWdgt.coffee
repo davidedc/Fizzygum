@@ -549,8 +549,8 @@ class InspectorBrowserWdgt extends ClippingWdgt
 
   # THE MEMBER `name` CHOSEN THROUGH MY FIRST INSPECTOR, as a person's clicks would choose it
   # (_chooseMemberThrough): the door that opens me ON a member (Widget.spawnInspector's opts.member:
-  # "Open in a new inspector" on a member's row or on my body's step of my trail, an edit mark's door,
-  # the paint tools' "Edit code").
+  # "Open in a new inspector" on a member's row or on my body's step of my trail, the paint tools'
+  # "Edit code").
   chooseMember: (name) ->
     @_chooseMemberThrough @inspectors()[0], name
 

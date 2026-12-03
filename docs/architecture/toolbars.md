@@ -226,7 +226,7 @@ windows.
 ### 4.1 The holders
 
 A paint tool is held by one of two HOLDERS, and both answer the same pair, `armedDrawingTool` (a tool KEY,
-`'pencil' | 'brush' | 'toothpaste' | 'eraser'`, or undefined for none) and `armDrawingTool(key)` (the one write,
+`'pencil' | 'brush' | 'eraser'`, or undefined for none) and `armDrawingTool(key)` (the one write,
 idempotent: holding what is already held changes nothing and tells no one):
 
 - **The person**, `world.user` (`User`, a plain collaborator, not a widget). Born holding `'pencil'`. A change
@@ -252,9 +252,33 @@ tray. A mode tool always has something to act on, so it never dims.
 ### 4.2 The surface takes its tool up at use
 
 Nothing pushes a tool onto a drawing. The paint surface, `CanvasGlassTopWdgt` ("the glass", over the
-drawing's canvas), owns the two pointer-move entries as CLASS methods, and both run one body:
+drawing's canvas), owns the six pointer handlers as CLASS methods. A STROKE is a press, and those handlers are its
+whole life: each maps its point ONCE, through the canvas's `drawingPointAt` (the one mapping, which a dropped
+widget's stamp also lands through), to a drawing pixel before any tool code sees it, and calls the tool's HOOKS,
+each of which a tool may leave out:
 
-- `hoverMoved` / `pressMoved` → `_applyToolInReach` → `_takeUpToolInReach`, then `@applyToolAt? pos, mouseButton`.
+- `pressBegan`, while a tool is in reach (below): takes the tool up (`_takeUpToolInReach`), opens a STEP on the
+  canvas (`beginStep`) and the stroke, then `strokeBegan point`.
+- `pressMoved`, with a stroke open on this glass: `strokeMoved point`, and the point becomes the stroke's last
+  (`previousPoint`). With none open here (a stroke begun on another drawing passing over, a press that is not
+  primary) the move lays no paint: it is a hover, so ink stays on the drawing its stroke began on.
+- `pressEnded`: `strokeEnded point`, then the step closes (`endStep`) whatever the hook did.
+- `pressCancelled` (a scroll took the press, a lift, an abort, a close: the pointer's ending contract): no hook
+  runs, and the canvas puts the drawing back as the step found it (`cancelStep`): its pixels, and on a drawing the
+  step found never painted what a first paint sets, so a cancelled first stroke leaves it as never painted.
+- `hoverMoved`, a move that lays no paint: takes the tool up, then `hovered point`, unless the hand carries a
+  widget, whose drop is what a person aims then.
+- `hoverExited`: the feedback goes and the run BREAKS, so the stroke's next point over the glass starts it again
+  and no join crosses the drawing where the pointer never went.
+
+A hook paints only through the glass's PAINT VERBS (its `#: paint verbs` category), in whole drawing pixels:
+`ink` (the person's, `User.drawingInk`), `paper` (the drawing's, `CanvasWdgt.paperColor`), `penSize` (the tool's
+`sizes` at the person's size step, `User.drawingSizeStep`), `previousPoint`, `dot`, `segment` (the integer line
+between two pixels, both ends included, the round nib stamped at every step: laid by integer `fillRect` through the
+canvas's one painting door, `getContextForPainting`, framed in drawing pixels, so every backend lays the same pixels)
+and `previewDot` (the nib's outline on the glass's own raster, in `Theme.paintPreviewOutline`, never on the drawing).
+The step is the seam an undo history plugs into: the canvas keeps the picture as the step found it.
+
 - `_takeUpToolInReach` compares the member code (`DrawingToolBase.memberCode`, a JSON text of member name →
   source) of the tool it should carry now (`_toolInReach`) with the code it last took up (`_takenUpToolCode`, a
   plain saved field). Unchanged: one string compare, the same string while nothing changed. Changed: it removes
@@ -275,23 +299,25 @@ drawing's canvas), owns the two pointer-move entries as CLASS methods, and both 
   scrolls it. With no tool in reach (the tool put down, or view mode) the surface passes the press on as any widget
   does and owns no drag, and a drag on a scrolling drawing pans it (`input-and-gestures.md`, "Arming and its two
   capabilities").
-- **A surface with no raster yet makes one at use**: a drawing laid out but never shown has no back buffer, so each
-  method that draws on the surface's raster makes it first (`_createRefreshOrGetBackBuffer`): `_applyToolInReach`,
-  before it takes the tool up and lets it act, and `hoverExited`, which wipes a hover preview. A stock recipe
-  reaching such a glass paints instead of throwing.
+- **Rasters are made at use**: a drawing laid out but never shown has neither its painting nor the glass's raster.
+  The canvas's painting door makes the painting at the first paint (`getContextForPainting`), and the glass makes its
+  own raster when it first shows an outline (`_previewContext`), so a drawing that appears under a resting pointer
+  can be hovered, and painted, before anything has drawn it.
 
 So no change of hand, of window tool, of docking, of nesting or of mode can leave a surface carrying a stale
-tool: the question is asked at the event that uses the answer. A finger has no hover, and the press path alone
-takes the tool up. A take-up compiles CoffeeScript, a few milliseconds once per change; every profile ships the
+tool: the question is asked at the event that uses the answer. A finger has no hover of its own: its press takes
+the tool up, and so does its pressed move over a drawing its stroke did not begin on, a hover there. A take-up compiles CoffeeScript, a few milliseconds once per change; every profile ships the
 compiler.
 
 ### 4.3 What a tool key means: the person's tool and the one table of edits
 
-- **A tool is MEMBERS**: a record of member name → CoffeeScript source, each a function literal, which the
-  surface carries as its own instance members — `applyToolAt`, which both entries run, and any helpers it calls
-  (the toothpaste's `paintBrush`, its queue's initialiser and the `pressEnded` that drains it). The stock tools are
-  `PaintToolbarWdgt.PENCIL_TOOL` and its three siblings, chosen by `PaintToolbarWdgt.stockToolMembers`. "No
-  tool" is the absence of tool members.
+- **A tool is MEMBERS**: a record of member name → CoffeeScript source, each a function literal or a value written
+  as code, which the surface carries as its own instance members — the hooks the glass calls (§4.2), any helpers
+  they call, and `sizes`, the pen's pixels at the person's three size steps. The stock tools are the records of
+  `DrawingTool.stockRecipes` (pencil, brush, eraser), answered by `DrawingTool.stockMembers`. Each record's first
+  member, the one "Edit code" opens, starts with a comment line naming the verbs the record uses, and the build's
+  syntax gate compiles every stock member as a tool compiles it (`STOCK_RECIPE_UNCOMPILABLE`), so a stock recipe
+  that does not compile fails the build, not a person's first stroke. "No tool" is the absence of tool members.
 - **The person's tool for a key** is one object, a `DrawingTool` (`src/authoring`), kept on the person
   (`User.drawingTools`) and made by `DrawingTool.of key` from what the key means now: the person's edit, else the
   stock members, made again whenever that meaning is another record than the one it was made from. Its own
@@ -303,22 +329,23 @@ compiler.
   it is evaluated: a field holding a lazy part's class, loaded where the part is not) stands on the tool as a
   STAND-IN, a function that does nothing and keeps the person's text as its source (`DrawingToolBase._standInFor`):
   the making tries every member, remembers the record first, and rethrows the first failure once (the asking
-  gesture's catch says it in the Error log), so the tool's own doors (its button's menu, its edit mark) open
+  gesture's catch says it in the Error log), so the tool's own door (its button's menu and its "Edit code" row) opens
   afterwards; the inspector shows the text, a Save of mended text makes the member, and the person's record keeps the
   text throughout. No surface gets a stand-in: its take-up fails the same text once and leaves the member off (§4.2).
 - **No member takes a name the paint surface already answers**, owned or inherited
   (`DrawingToolBase.nameTheSurfaceAnswers`: `name of CanvasGlassTopWdgt.prototype`): every member is put on
   each surface that takes the tool up as an own member and deleted from it at the next change of tool, so under
   such a name it would stand over the surface's own (`hoverMoved` / `pressMoved` over the class entries that take
-  the tool up; `width` over the width() the stock code calls) or overwrite a field of the surface's and then
+  the tool up; `width` over the surface's own `width()`) or overwrite a field of the surface's and then
   delete it (`bounds`, `parent`). The one rule is asked at TWO doors and no third: the gestures that make a member
   under a new name, which say it to the person (Add…, Duplicate…, Rename…: `DrawingToolBase._refusesAsAToolMemberName`),
   and the surface's take-up, the point of damage, which never puts such a member on a surface, whatever brought it
   into the tool (a loaded file's table, vetted only as text: §4.4, the load; code run elsewhere). A record carrying
   one is inert on every surface; the inspector on the tool still lists the member, and its Remove removes it.
-- **Edited tools live in ONE table, the person's** (`User.drawingToolOverrides`, tool key → member record). A
-  palette cell's edit mark, docked or floating, and the tool button's "Edit code" row (its `_memberToEdit`,
-  `Widget.inspectMemberToEdit`) open the inspector on the person's tool for that key, its `applyToolAt` chosen
+- **Edited tools live in ONE table, the person's** (`User.drawingToolOverrides`, tool key → member record). The
+  tool button's "Edit code" row, in a palette docked or floating (its `_memberToEdit`, `Widget.inspectMemberToEdit`;
+  in user mode the one row of the menu a right-click or a finger's hold on the cell opens), opens the inspector on
+  the person's tool for that key, its FIRST member chosen
   (`Widget.spawnInspector`'s `member:`). A Save there compiles the member as typed and keeps it only if it can be
   written back as text (a function literal, or a value with a code form: `DrawingToolBase.injectProperty`), and
   the tool then writes its member record to the person (`DrawingToolBase.sourceChanged` →
@@ -482,11 +509,12 @@ event stream, with no timer.
   `_actOn` only when the act is more than calling the verb (marking any subject setter call it names), and answer
   `isActiveTool` only when the tool toggles a state. Never read `world.editorFocusWdgt` directly: a reader that bypasses the door acts across windows and in
   view mode. The subject's setters must announce while it is the focus (`noteStyleChanged`), or no toolbar refreshes.
-- **A paint tool.** Add a stock tool to `PaintToolbarWdgt`, a member record beside `PENCIL_TOOL` (`applyToolAt` and
-  its helpers, each a function literal, under neither entry's name: §4.3), map its key in `stockToolMembers`, and
-  build a `CodeInjectingSimpleRectangularButtonWdgt` with that key and an
-  icon face built in `toolbarGlyph` in `_toolbarItems`, into a field of its own that `_tools` lists (the strip and the
-  edit marks both come from `_tools`). Nothing else: holders, take-up, transfers and the refresh are keyed generically.
+- **A paint tool.** Add its recipe to `DrawingTool.stockRecipes` under a new key: the hooks it uses (§4.2), speaking
+  the glass's paint verbs, its first member's text opening with the comment line naming those verbs, `sizes` if it
+  reads `penSize`, no member under a name the surface answers (§4.3); the build compiles it. Then build a
+  `CodeInjectingSimpleRectangularButtonWdgt` with that key and an icon face built in `toolbarGlyph` in
+  `PaintToolbarWdgt._toolbarItems`, into a field of its own that `_tools` lists. Nothing else: holders, take-up,
+  transfers and the refresh are keyed generically.
 - **A creator.** Subclass `CreatorButtonWdgt` (or `CreatorWdgt`) and answer `_createWidgetToBeHandled`. Placement
   is the base's; never search for a target yourself.
 - **A Template.** Any widget with no drag product of its own: list it in `_toolbarItems`, and its cell puts a lid

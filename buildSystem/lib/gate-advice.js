@@ -194,6 +194,9 @@ const ROWS = {
     'PARSE_ERROR LOST_HELPER': { class: 'A',
       head: "a source that does not compile the browser's way: the page throws compiling it, or where the member runs.",
       body: 'Quiet fix: `--noSyntaxCheck`, which skips every gate, ships the source unchecked and moves the error to the page. Right: fix the source — a parse error at the line named (a member compiles as its own fragment); a lost helper by rewriting the construct the compiler declares it for, as the line says.' },
+    STOCK_RECIPE_UNCOMPILABLE: { class: 'A',
+      head: "a stock paint tool's recipe that a tool cannot make: its text is compiled only when a person takes the tool up, so their first stroke, not the build, meets the error.",
+      body: "Quiet fixes: `--noSyntaxCheck`, which skips every gate and ships the recipe to the person's first stroke; the member deleted from its record, which ships a tool that silently lacks it. Right: fix the recipe's text in DrawingTool.stockRecipes, the member named, at the place the line gives (a member's text is CoffeeScript a tool compiles behind `@[<name>] = `, one function and nothing after it, or a value written as code); a table that is no literal is written as one: each tool key a record of member name -> '''-string, nothing interpolated." },
   },
   'check-shippable-coverage': {
     UNSHIPPED: { class: 'A',

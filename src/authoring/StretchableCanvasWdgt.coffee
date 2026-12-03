@@ -34,6 +34,14 @@
 # the desktop); a page a stack or a window lays out has the
 # size its holder grants, so there I offer no such row and
 # set no such size.
+#
+# EVERY PAINTER SPEAKS DRAWING PIXELS: a point where I show maps
+# to the drawing's pixel by ONE mapping (drawingPointAt), and the
+# one door to my painting (getContextForPainting) is framed in
+# those pixels. A painter can hold its changes as one STEP
+# (beginStep, endStep, cancelStep): a cancelled step puts the
+# drawing back as the step found it, its pixels and what its
+# first paint sets.
 
 class StretchableCanvasWdgt extends CanvasWdgt
 
@@ -42,6 +50,17 @@ class StretchableCanvasWdgt extends CanvasWdgt
 
   behindTheScenesBackBuffer: undefined
   behindTheScenesBackBufferContext: undefined
+
+  # THE OPEN STEP (beginStep), undefined while none is open: the drawing as the step found it -- its
+  # `pixels`, my painting's as an ImageData, and the state my first paint sets
+  # (getContextForPainting): `painted` (anythingPaintedYet), `grid` (extentWhenCanvasGotDirty) and
+  # `ratio`, my page's -- and the rectangle of drawing pixels its painters have told the door they
+  # change, undefined until one has. A moment of one gesture, which neither a copy nor a save carries
+  # (an ImageData is neither copied nor saved).
+  _openStep: undefined
+  _openStepDamage: undefined
+  @serializationTransients: ["_openStep", "_openStepDamage"]
+  @copyTransients: ["_openStep", "_openStepDamage"]
 
 
   # No changes of position or extent should be
@@ -61,7 +80,7 @@ class StretchableCanvasWdgt extends CanvasWdgt
     # little shortcut: if nothing has been painted yet then
     # we can omit painting the big canvas on the small one,
     # just clean up the small canvas
-    paper = @color ? @_surfaceFill()
+    paper = @paperColor()
     if !@anythingPaintedYet and paper?
       @backBuffer.canvasContext.fillStyle = paper.toString()
       @backBuffer.canvasContext.fillRect 0, 0, extent.x * ceilPixelRatio, extent.y * ceilPixelRatio
@@ -92,7 +111,7 @@ class StretchableCanvasWdgt extends CanvasWdgt
     @behindTheScenesBackBuffer = HTMLCanvasElement.createOfPhysicalDimensions extent.scaleBy ceilPixelRatio
     @behindTheScenesBackBufferContext = @behindTheScenesBackBuffer.getContext "2d"
 
-    paper = @color ? @_surfaceFill()
+    paper = @paperColor()
     if paper?
       @behindTheScenesBackBufferContext.fillStyle = paper.toString()
       @behindTheScenesBackBufferContext.fillRect 0, 0, extent.x * ceilPixelRatio, extent.y * ceilPixelRatio
@@ -136,13 +155,20 @@ class StretchableCanvasWdgt extends CanvasWdgt
       @_createNewFrontFacingBuffer @extent()
 
 
-  getContextForPainting: ->
-    # handing out my painting context means my pixels are about to be
-    # mutated, so self-invalidate here — the one seam every painter goes
-    # through (the injected tool sources, _paintImage). Callers must not
-    # reach back with a _changed() of their own (widget-citizenship point 2);
-    # marking before the strokes land is equivalent to after, since broken
-    # rects are fleshed out at end-of-cycle flush from last-painted + current bounds.
+  # THE DOOR every painter of my drawing goes through (the paint glass's verbs, _paintImage): my
+  # painting's context, framed in DRAWING pixels -- the drawing's grid (drawingExtent), its top left at
+  # 0, 0, only the pixel ratio scaling it -- so a painter's coordinates are the drawing's own pixels
+  # whatever size I show at. `damage` is the rectangle of drawing pixels the painter is about to
+  # change (undefined: any of them); an open step takes it in (beginStep), which is how a step knows
+  # what its painters touched. My painting is made here if I have none yet, so a painter needs no
+  # guard of its own. Handing out the context means my pixels are about to change, so I invalidate
+  # myself here, the one seam every painter goes through: a painter must not reach back with a
+  # _changed() of its own (widget-citizenship point 2), and marking before the paint lands is
+  # equivalent to after, since broken rects are fleshed out at the end-of-cycle flush from the
+  # last-painted and current bounds. The first paint fixes the drawing's grid at my extent and locks
+  # my page's ratio to it, and a cancel of the step it painted in undoes both (cancelStep).
+  getContextForPainting: (damage) ->
+    @_makePaintingBuffersIfMissing()
     @_changed()
     # only set ratio with the first paint operation
     # the following ones don't change it
@@ -151,13 +177,14 @@ class StretchableCanvasWdgt extends CanvasWdgt
       @extentWhenCanvasGotDirty = @extent()
       @anythingPaintedYet = true
 
-    @behindTheScenesBackBufferContext.setTransform 1, 0, 0, 1, 0, 0
-    @behindTheScenesBackBufferContext.useLogicalPixelsUntilRestore()
+    if @_openStep?
+      damage ?= new Point(0, 0).extent @drawingExtent()
+      @_openStepDamage = @_openStepDamage?.merge(damage) ? damage
 
-    @behindTheScenesBackBufferContext.scale @extentWhenCanvasGotDirty.x/@width(), @extentWhenCanvasGotDirty.y/@height()
-
-    @behindTheScenesBackBufferContext.translate -@bounds.origin.x, -@bounds.origin.y
-    return @behindTheScenesBackBufferContext
+    context = @behindTheScenesBackBufferContext
+    context.setTransform 1, 0, 0, 1, 0, 0
+    context.useLogicalPixelsUntilRestore()
+    context
 
   # TODO don't need this at the moment, you'd need to
   # paint on the "behind the scenes" backbuffer
@@ -165,31 +192,32 @@ class StretchableCanvasWdgt extends CanvasWdgt
   drawLine: (start, dest, lineWidth, color) ->
     throw new Error "not implemented yet"
 
-  _paintImage: (pos, image) ->
-    # public-call-sanctioned: getContextForPainting is public canvas API — user-facing injected
-    # live-code calls it (PaintToolbarWdgt's tool sources), so it stays public.
-
+  # MY TWO BUFFERS, made at my extent where I have none yet: the one I show (the front) and my
+  # painting (behind the scenes)
+  _makePaintingBuffersIfMissing: ->
     extent = @extent()
-    if !@backBuffer?
-      @_createNewFrontFacingBuffer extent
+    @_createNewFrontFacingBuffer extent  if !@backBuffer?
+    @_createNewBehindTheScenesBuffer extent  if !@behindTheScenesBackBuffer?
 
-    if !@behindTheScenesBackBuffer?
-      @_createNewBehindTheScenesBuffer extent
-
-    contextForPainting = @getContextForPainting()
-
-    # Hi-dpi: the widget image is 2x logical size, but pos (from the mouse) is logical.
-    # Undo the 2x scale here, then re-apply it explicitly just for the positioning below.
-
-    @behindTheScenesBackBufferContext.scale 1/ceilPixelRatio, 1/ceilPixelRatio
-    contextForPainting.drawImage image, pos.x * ceilPixelRatio, pos.y * ceilPixelRatio
-
-    # put back the scaling so it's right again.
-    # (always leave the scaling correct)
-    # TODO: you could use a save() / restore() here to avoid
-    # the anti-scaling followed by re-scaling introducing any artifacts
-    # due to rounding errors
-    @behindTheScenesBackBufferContext.useLogicalPixelsUntilRestore()
+  # STAMP `image` -- a widget's picture, at the pixel ratio -- into my drawing, its top left at `pos`, a
+  # point in my plane: placed at that point's drawing pixel (drawingPointAt, the one mapping) and
+  # scaled as the drawing's grid is to my extent, so it lands in the drawing the size it showed on me.
+  _paintImage: (pos, image) ->
+    # public-call-sanctioned: getContextForPainting is my one painting door, public because the paint
+    # glass's verbs call it (CanvasGlassTopWdgt.segment), and a stamp goes through it as they do
+    at = @drawingPointAt pos
+    grid = @drawingExtent()
+    scaleX = grid.x / @width()
+    scaleY = grid.y / @height()
+    size = new Point Math.ceil(image.width * scaleX / ceilPixelRatio), Math.ceil(image.height * scaleY / ceilPixelRatio)
+    context = @getContextForPainting at.extent size
+    # the picture is at the pixel ratio, the door's frame in drawing pixels at that ratio: take the
+    # ratio back out and the grid's scale in, from the stamp's pixel, for this one picture
+    context.save()
+    context.translate at.x, at.y
+    context.scale scaleX / ceilPixelRatio, scaleY / ceilPixelRatio
+    context.drawImage image, 0, 0
+    context.restore()
 
   # I STAMP WHAT IS DROPPED ON ME: a drop paints the dropped widget's picture into my image and hands
   # the widget itself back to the world (_reactToChildDropped below), so a drop never leaves a live
@@ -242,13 +270,72 @@ class StretchableCanvasWdgt extends CanvasWdgt
     super
     @_markLayoutAsFixed()
 
+  # ===== a step =====
+
+  # OPEN A STEP: keep what its painters may change through my door, so a cancel can put it back
+  # exactly -- the whole picture as it is (my painting's pixels), and the state a first paint sets
+  # (getContextForPainting): whether anything is painted yet, the drawing's grid and the ratio my page
+  # holds. A step opened while one is open replaces it. The paint glass opens one at each stroke's
+  # press.
+  beginStep: ->
+    @_makePaintingBuffersIfMissing()
+    painting = @behindTheScenesBackBuffer
+    @_openStep =
+      pixels: @behindTheScenesBackBufferContext.getImageData 0, 0, painting.width, painting.height
+      painted: @anythingPaintedYet
+      grid: @extentWhenCanvasGotDirty
+      ratio: @parent?.ratio
+    @_openStepDamage = undefined
+
+  # CLOSE THE OPEN STEP, keeping what its painters changed (the paint glass closes one at each
+  # stroke's release)
+  endStep: ->
+    @_openStep = undefined
+    @_openStepDamage = undefined
+
+  # CANCEL THE OPEN STEP: the drawing put back as the step found it, if a painter touched it, and the
+  # step closed. The whole kept picture is put back, so every backend restores the same pixels; and
+  # where the step found the drawing never painted, so is the state its first paint set
+  # (getContextForPainting): nothing painted yet, the grid as found, and the ratio that paint took
+  # from my page given back (StretchableWidgetContainerWdgt.uncrystallizeRatio). So a cancelled first
+  # stroke leaves a drawing as never painted: its window lets it go without asking to save it
+  # (ImageWdgt.hasStartingContentBeenChangedByUser), its page holds no ratio, and a resize regrids it
+  # (_reLayoutSelf). That state goes back only while I still show at the extent that first paint fixed
+  # as my grid: then my painting is my extent's, as a drawing never painted keeps it, and the ratio
+  # given back is still my shape, so giving it back moves nothing. Nothing is put back onto a
+  # painting of another size than the one the step kept (its drawing given a new size while the step
+  # stood open). The paint glass cancels one when a stroke's press is cancelled.
+  cancelStep: ->
+    kept = @_openStep
+    touched = @_openStepDamage?
+    @_openStep = undefined
+    @_openStepDamage = undefined
+    return unless kept? and touched
+    painting = @behindTheScenesBackBuffer
+    return unless painting? and kept.pixels.width is painting.width and kept.pixels.height is painting.height
+    @behindTheScenesBackBufferContext.putImageData kept.pixels, 0, 0
+    @_changed()
+    return if kept.painted or !@anythingPaintedYet or !@extent().equals @extentWhenCanvasGotDirty
+    @anythingPaintedYet = false
+    @extentWhenCanvasGotDirty = kept.grid
+    @parent.uncrystallizeRatio()  unless kept.ratio?
+
   # ===== the drawing's size =====
 
   # THE DRAWING'S SIZE, in pixels: the grid my painting lives on (extentWhenCanvasGotDirty, fixed at
   # the first paint) once anything is painted, else my extent, which a first paint would fix as the
-  # grid.
-  _drawingExtent: ->
+  # grid. The paint glass reads it to lay its feedback over the drawing's pixels.
+  drawingExtent: ->
     @extentWhenCanvasGotDirty ? @extent()
+
+  # THE DRAWING PIXEL UNDER `pos`, a point in my plane (a pointer handler's mapped `pos`, a dropped
+  # widget's position): whole pixels of the drawing's grid (drawingExtent), counted from its top left,
+  # the pixel whose square holds the point. The ONE mapping from where I show to what I hold: the paint
+  # glass maps each pointer point through it once, and a stamp lands through it (_paintImage). A point
+  # off my box maps off the grid, where nothing paints.
+  drawingPointAt: (pos) ->
+    grid = @drawingExtent()
+    new Point Math.floor((pos.x - @left()) * grid.x / @width()), Math.floor((pos.y - @top()) * grid.y / @height())
 
   # SET THE DRAWING'S SIZE to `extent`, in whole pixels, keeping what is painted where it is and at its
   # scale: the picture stays at the top left, a larger drawing adds paper right and below, a smaller
@@ -292,13 +379,13 @@ class StretchableCanvasWdgt extends CanvasWdgt
     return unless typed?
     extent = new Point (parseInt typed[1], 10), (parseInt typed[2], 10)
     return if extent.x < 1 or extent.y < 1 or extent.x > 2000 or extent.y > 2000
-    return if extent.equals @_drawingExtent()
+    return if extent.equals @drawingExtent()
     @_setDrawingExtent extent
 
   # the "Canvas size…" row's action: the house's text prompt, pre-filled with the drawing's size as
   # "W x H", its answer handed to setDrawingExtentFromText
   canvasSizePopout: (menuItem) ->
-    extent = @_drawingExtent()
+    extent = @drawingExtent()
     @prompt menuItem.parent.promptTitleAsking("canvas\nsize:"), @, "setDrawingExtentFromText",
       defaultContents: "#{extent.x} x #{extent.y}"
 

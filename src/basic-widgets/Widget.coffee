@@ -5091,13 +5091,13 @@ class Widget extends TreeNode
     @spawnInspector @
 
   # THE CODE A PERSON EDITS OF ME, opened: the inspector on what _memberToEdit names, the member chosen
-  # (spawnInspector's door). The action of my "Edit code" row (_addEditCodeMenuEntry) and the press of
-  # an edit mark I wear (EditableMarkWdgt). A widget that names no code opens nothing.
+  # (spawnInspector's door). The action of my "Edit code" row (_addEditCodeMenuEntry). A widget that
+  # names no code opens nothing.
   #   _memberToEdit is the ONE declaration a widget makes to be edited this way -- what code of mine a
   # person edits, and where: `{subject, member}`, the door's own two operands, or undefined. A
   # capability question, asked with `?()` and only by my own verbs: nothing on Widget answers it, so
   # no widget's member list grows a row for it (CodeInjectingSimpleRectangularButtonWdgt answers it:
-  # the person's tool its key names, on applyToolAt).
+  # the person's tool its key names, on its first member).
   inspectMemberToEdit: ->
     edit = @_memberToEdit?()
     @spawnInspector edit.subject, member: edit.member  if edit?
@@ -5214,8 +5214,8 @@ class Widget extends TreeNode
 
     # USER MODE builds no widget's menu, so a right-click or a press-and-hold climbs on to the desktop's
     # (ActivePointerWdgt.openContextMenuAtPointer) -- unless I name code a person edits (_memberToEdit):
-    # then I build a menu of my own holding that ONE row, titled by my name, the way a finger reaches
-    # what my edit mark opens (_addEditCodeMenuEntry). Or unless I name a thing to open in a new
+    # then I build a menu of my own holding that ONE row, titled by my name, the way a person reaches
+    # that code in user mode (_addEditCodeMenuEntry). Or unless I name a thing to open in a new
     # inspector (ButtonWdgt.toOpenInANewInspector: a row of an inspector's list, its class button, a step
     # of its trail; asked where I offer the rows it builds, the method sent): then a menu of my own
     # holding my rows for that thing (ButtonWdgt.addMenuEntriesForWhatIName: "Open in a new inspector",
@@ -5226,9 +5226,9 @@ class Widget extends TreeNode
     # while I offer them I answer my menu's title (_userModeMenuTitle: the person's word for what they
     # pressed -- a drawing's canvas offers its "Canvas size…" there, titled by the pane showing it), and
     # I get a menu of my own holding them; while I offer none I answer no title, and the climb goes on.
-    else if @_memberToEdit?()?
+    else if (edit = @_memberToEdit?())?
       menu = new MenuWdgt @, target: @, title: @colloquialName()
-      @_addEditCodeMenuEntry menu
+      @_addEditCodeMenuEntry menu, edit
       menu
     else if @addMenuEntriesForWhatIName? and (thing = @toOpenInANewInspector())?
       menu = new MenuWdgt @, target: @, title: thing.name, titleKind: "value"
@@ -5349,6 +5349,13 @@ class Widget extends TreeNode
 
   buildBaseWidgetClassContextMenu: (widgetOpeningThePopUp) ->
 
+    # what code of mine a person edits (_memberToEdit), asked ONCE and FIRST, before my menu exists, its
+    # answer handed to my "Edit code" row (_addEditCodeMenuEntry): the question may throw -- a person's
+    # tool made from a record with a member it cannot make throws once, to the asking gesture's catch
+    # (DrawingToolBase._takeMembersFrom) -- and a menu built before it would be left behind, never shown
+    # and never destroyed
+    edit = @_memberToEdit?()
+
     # titled with my HUMAN name, the one a sentence would use ("rectangle"), which my header shows in
     # capitals; never my class name
     menu = new MenuWdgt widgetOpeningThePopUp, target: @, title: @colloquialName()
@@ -5370,7 +5377,7 @@ class Widget extends TreeNode
     menu.addMenuItem "Pick up", @, "pickUpMenuAction", toolTip: "disattach and put \ninto the hand"
     menu.addMenuItem "Attach", @, "attach", closesUnpinnedPopUps: false, opensSubmenu: true, toolTip: "stick this widget\nto another one"
     menu.addMenuItem "Inspect", @, "inspect", toolTip: "open a window\non all properties"
-    @_addEditCodeMenuEntry menu
+    @_addEditCodeMenuEntry menu, edit
     menu.addLine()
 
     # capability, instead of `(parent instanceof PanelWdgt) and !(parent instanceof ViewportWdgt)`
@@ -5418,13 +5425,15 @@ class Widget extends TreeNode
 
     menu
 
-  # MY "Edit code" ROW, while I name code a person edits (_memberToEdit): it opens the inspector on that
-  # code (inspectMemberToEdit), as an edit mark I wear does, so a finger, which a mark's corner is too
-  # small for, has the row and a mouse both. The one statement of the row, in the two menus that offer
-  # it: my base menu (dev mode) and, in user mode, the one-row menu I then build (buildContextMenu).
+  # MY "Edit code" ROW, while I name code a person edits: it opens the inspector on that code
+  # (inspectMemberToEdit), the one way in, for a finger and a mouse both. The one statement of the row,
+  # in the two menus that offer it: my base menu (dev mode) and, in user mode, the one-row menu I then
+  # build (buildContextMenu). `edit` is my _memberToEdit's answer, handed to me by the menu that asks it
+  # before it exists (the question may throw: buildBaseWidgetClassContextMenu says why), so I ask
+  # nothing myself; while it is undefined I add no row.
   # No "…": opening a window asks nothing more.
-  _addEditCodeMenuEntry: (menu) ->
-    menu.addMenuItem "Edit code", @, "inspectMemberToEdit", toolTip: "edit this code\nin an inspector"  if @_memberToEdit?()?
+  _addEditCodeMenuEntry: (menu, edit) ->
+    menu.addMenuItem "Edit code", @, "inspectMemberToEdit", toolTip: "edit this code\nin an inspector"  if edit?
 
   # Widget-specific menu entries are basically the ones
   # beyond the generic entries above.

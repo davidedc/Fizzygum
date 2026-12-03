@@ -104,7 +104,8 @@ class StretchableWidgetContainerWdgt extends Widget
   # would otherwise leave my content in the old ratio's box. A ratio taken where I held none
   # crystallizes the shape my content already has (my panel's first child, a canvas's first paint), so
   # it moves nothing and marks nothing: that first take happens off any settle, in a pointer handler
-  # (StretchableCanvasWdgt.getContextForPainting), where a layout mark would be a push no settle owns.
+  # (StretchableCanvasWdgt.getContextForPainting), where a layout mark would be a push no settle owns;
+  # its undoing gives back the ratio alone and marks nothing either (uncrystallizeRatio, below).
   setRatio: (ratio) ->
     ratioChanged = @ratio? and ratio isnt @ratio
     @ratio = ratio
@@ -117,6 +118,23 @@ class StretchableWidgetContainerWdgt extends Widget
       @ratio = undefined
       @_contentStackSpec?.canSetHeightFreely = true
       @_invalidateLayout()
+
+  # A FIRST TAKE UNDONE: I hold no ratio again. Asked when what took my ratio is undone where it was
+  # taken: a drawing's first stroke cancelled (StretchableCanvasWdgt.cancelStep, while my content still
+  # shows at the shape that first paint crystallized). I give back the ratio ALONE and leave the flag
+  # the take pins on a stack's spec (setRatio, above) as it stands: its readers
+  # (_setWidthSizeHeightAccordingly, preferredExtentForWidth) test it for truth only, and a stack's
+  # spec holds no value of its own for it, so the take's false reads as that spec's default does --
+  # the ratio body, which with no ratio takes again the shape I have. Freeing it as resetRatio does
+  # would make a page in a stack free-height at its next layout, which can change its shape. A stack
+  # page that was free before the take (resetRatio, _freeFromRatioConstraints) keeps the take's pin,
+  # so at its next width set it locks again at the shape it has, which moves nothing either. Like the
+  # take, then, this moves nothing and marks nothing: the ratio was the shape my content already had
+  # and still has, so my content's box is the same with it or without it, and a cancel reaches the
+  # undoing from a pointer handler, off any settle, where resetRatio's layout mark would be a push no
+  # settle owns.
+  uncrystallizeRatio: ->
+    @ratio = undefined
 
 
   colloquialName: ->

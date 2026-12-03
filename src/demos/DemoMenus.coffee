@@ -58,9 +58,9 @@ class DemoMenus
   # ⚠ THE PARTS THIS BUILDS FROM ARE NOT THIS PART, and parts.json states that ONCE instead of every
   # action restating it: 'demos' REQUIRES 'authoring' and 'maps', so PartsRegistry loads both fully
   # before any class in here exists, and these actions can name ImageWdgt / SlideWdgt / DocumentWdgt
-  # / SimpleWorldMapIconWdgt outright. That declaration is forced rather than convenient: 13 widgets
+  # / SimpleWorldMapIconWdgt outright. That declaration is forced rather than convenient: 14 widgets
   # in src/demos-icons reach their appearance through `createAppearance`, whose value the
-  # CreatorButtonWdgt constructor consumes synchronously, so those 13 sites have no seam to await
+  # CreatorButtonWdgt constructor consumes synchronously, so those 14 sites have no seam to await
   # through and only `requires` can serve them -- once it is declared for their sake, an await here
   # would be ceremony over a part that is already in.
   # ⚠ 'plots' is deliberately NOT in that declaration: every reference to it sits in a menu action

@@ -6,9 +6,9 @@
 # "container"/"contained" scenario going on.
 #
 # MY PAPER -- what my raster is laid on as it is made, enlarged or cleared -- is my own colour when
-# one is set on me (setColor), else the canvas role, read as the raster is painted (_surfaceFill).
-# The paper is part of the raster: a role that moves later shows on the next raster I make, not on
-# the one I hold.
+# one is set on me (setColor), else the canvas role, read as the raster is painted (_surfaceFill);
+# paperColor is its one reader. The paper is part of the raster: a role that moves later shows on the
+# next raster I make, not on the one I hold.
 #
 # MY RASTER BECOMES CONTENT the moment something draws on it through me (drawLine, clear -- the pen's
 # two ways in): from then on it is the only copy of the drawing, and no paint can re-derive it. See
@@ -47,6 +47,12 @@ class CanvasWdgt extends PanelWdgt
   # ._surfaceStroke).
   _surfaceFill: ->
     WorldWdgt.theme.canvasFill
+
+  # MY PAPER, read at each use (the header says what it is): my own colour, else my role's. Every
+  # raster I lay reads it here, and so does an eraser on my drawing (CanvasGlassTopWdgt.paper). A
+  # surface that lays no paper (the paint glass) answers undefined.
+  paperColor: ->
+    @color ? @_surfaceFill()
 
   # Capability query (with ActivePointerWdgt): "can a pen draw onto me?" -- replaces the
   # `whereTo instanceof CanvasWdgt` arm in PenWdgt._reactToBeingAdded. Inherited by all CanvasWdgt
@@ -92,7 +98,7 @@ class CanvasWdgt extends PanelWdgt
         # paint the background over it all so there are
         # no holes in the new area (if the canvas is being
         # enlarged).
-        paper = @color ? @_surfaceFill()
+        paper = @paperColor()
         if paper?
           context.fillStyle = paper.toString()
           context.fillRect 0, 0, extent.x * ceilPixelRatio, extent.y * ceilPixelRatio
@@ -111,7 +117,7 @@ class CanvasWdgt extends PanelWdgt
     canvas = HTMLCanvasElement.createOfPhysicalDimensions extent.scaleBy ceilPixelRatio
     context = canvas.getContext "2d"
 
-    paper = @color ? @_surfaceFill()
+    paper = @paperColor()
     if paper?
       context.fillStyle = paper.toString()
       context.fillRect 0, 0, extent.x * ceilPixelRatio, extent.y * ceilPixelRatio
@@ -123,11 +129,12 @@ class CanvasWdgt extends PanelWdgt
     return @backBuffer
 
 
-  # The default is spelled with `if … then … else` rather than the `@color ? …` existence operator:
-  # in a parameter default that operator compiles to a temporary declared in the member's leading
-  # `var` head, which the meta-system strips (Class._removeHelperFunctions), so every call would
-  # leak a page-wide `ref` global (check-coffee-syntax.js fails a member that loses a name that way).
-  clear: (color = (if @color? then @color else @_surfaceFill())) ->
+  # The default is my paper, read through paperColor rather than spelled with the `?` existence
+  # operator here: in a parameter default that operator compiles to a temporary declared in the
+  # member's leading `var` head, which the meta-system strips (Class._removeHelperFunctions), so every
+  # call would leak a page-wide `ref` global (check-coffee-syntax.js fails a member that loses a name
+  # that way).
+  clear: (color = @paperColor()) ->
     if !@backBuffer? then @_createRefreshOrGetBackBuffer()
     # my BackBuffer's canvas width and height are already in
     # physical coordinates so no need to adjust for pixelratio

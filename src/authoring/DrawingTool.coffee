@@ -1,19 +1,85 @@
 # THE PERSON'S PAINT TOOL for one key, what `new` makes: every member a tool's prototype has is
 # DrawingToolBase's, and I declare none of my own beyond the constructor every class's prototype owns,
 # so an inspector on a tool lists the tool's own members alone (DrawingToolBase's header says why) and
-# its class button reads my name. My CLASS side makes and keeps the tools (of); statics live on the class
-# function, which no member list of a tool enumerates.
+# its class button reads my name. My CLASS side holds what each key means while the person has not
+# edited it (stockRecipes) and makes and keeps the tools (of); statics live on the class function, which
+# no member list of a tool enumerates.
 class DrawingTool extends DrawingToolBase
+
+  # THE STOCK TOOLS: what each key means while the person has not edited it, one RECORD per key of
+  # member name -> CoffeeScript source, in the tool's member order. Holders speak in KEYS (User and
+  # FrameWdgt armedDrawingTool), so this table is where a key becomes behaviour; which keys a palette
+  # offers, and the face of each, is the palette's (PaintToolbarWdgt). Each source is TEXT a person
+  # reads and edits, as an injection takes it (Widget.injectPropertyInto): a function literal, or a
+  # value written as code -- `sizes`, the pen's pixels at the person's size steps 1, 2 and 3, which
+  # the surface's penSize reads. A paint surface puts every member on itself while it carries the
+  # tool (CanvasGlassTopWdgt._takeUpToolInReach), so a member runs with @ the surface and speaks the
+  # surface's paint verbs, in drawing pixels; the surface calls the hooks a member may be: strokeBegan,
+  # strokeMoved and strokeEnded through a stroke, hovered at a move that lays no paint, each one a tool
+  # may leave out. No member takes a name the surface answers (DrawingToolBase.nameTheSurfaceAnswers).
+  #   A record's FIRST member is the one "Edit code" opens
+  # (CodeInjectingSimpleRectangularButtonWdgt._memberToEdit), and its text opens with one comment line
+  # naming the verbs the record uses, so the person who opens a tool reads its vocabulary first. Every
+  # source is a '''-string: nothing in it is interpolated as this class is defined, and the build's
+  # syntax gate compiles each member as a tool compiles it, so a stock recipe that does not compile
+  # fails the build rather than a person's first stroke. No colour is written here: a recipe reads the
+  # person's ink and the drawing's paper.
+  @stockRecipes:
+    pencil:
+      strokeBegan: '''
+        # verbs: dot, segment, previousPoint, ink, previewDot
+        (pos) -> @dot pos, @ink(), 1
+        '''
+      strokeMoved: '''
+        (pos) -> @segment @previousPoint(), pos, @ink(), 1
+        '''
+      hovered: '''
+        (pos) -> @previewDot pos, 1
+        '''
+    brush:
+      strokeBegan: '''
+        # verbs: dot, segment, previousPoint, ink, penSize, previewDot
+        (pos) -> @dot pos, @ink(), @penSize()
+        '''
+      strokeMoved: '''
+        (pos) -> @segment @previousPoint(), pos, @ink(), @penSize()
+        '''
+      hovered: '''
+        (pos) -> @previewDot pos, @penSize()
+        '''
+      sizes: '''
+        [2, 6, 14]
+        '''
+    eraser:
+      strokeBegan: '''
+        # verbs: dot, segment, previousPoint, paper, penSize, previewDot
+        (pos) -> @dot pos, @paper(), @penSize()
+        '''
+      strokeMoved: '''
+        (pos) -> @segment @previousPoint(), pos, @paper(), @penSize()
+        '''
+      hovered: '''
+        (pos) -> @previewDot pos, @penSize()
+        '''
+      sizes: '''
+        [6, 14, 30]
+        '''
+
+  # THE STOCK MEMBERS OF `toolKey` (stockRecipes), or undefined for a key naming no tool. A key is DATA
+  # -- a holder's field, a loaded file's -- so it is answered only as one of the table's OWN keys:
+  # "constructor" or "__proto__" names no tool.
+  @stockMembers: (toolKey) ->
+    DrawingTool.stockRecipes[toolKey]  if Object::hasOwnProperty.call DrawingTool.stockRecipes, toolKey
 
   # THE PERSON'S TOOL FOR `toolKey`, or undefined for a key naming no tool: one per key per person (the
   # acting person, world.user: what a palette and a paint surface ask), kept on the person
   # (User.drawingTools) and made from what the key means now -- the person's edit of it, else its stock
-  # members (PaintToolbarWdgt.stockToolMembers) -- the first time it is asked, and again whenever that
+  # members (stockMembers) -- the first time it is asked, and again whenever that
   # meaning is another record than the one it was made from or last wrote (a world load replaced the
   # person's table: User.replaceDrawingToolOverrides). The same object every time, so an inspector open
   # on it goes on editing the person's tool. Compared by identity, so an ask costs a lookup and a compare.
   @of: (toolKey) ->
-    stock = PaintToolbarWdgt.stockToolMembers toolKey
+    stock = DrawingTool.stockMembers toolKey
     return undefined unless stock?
     person = world.user
     meaning = person.drawingToolOverrideFor(toolKey) ? stock
