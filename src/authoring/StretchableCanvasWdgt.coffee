@@ -41,7 +41,13 @@
 # those pixels. A painter can hold its changes as one STEP
 # (beginStep, endStep, cancelStep): a cancelled step puts the
 # drawing back as the step found it, its pixels and what its
-# first paint sets.
+# first paint sets; a closed step is kept in my HISTORY
+# (DrawingHistory), as a stamp and a size change are, and I answer
+# the undo protocol for it (undo, redo, canUndo, canRedo): an undo
+# takes the newest step back, a redo brings it again. I am a WHOLE
+# FOCUS (focusesAsAWhole): a press anywhere on me makes me the
+# editor focus, so the undo keys and the Undo and Redo cells find
+# my history wherever on me the press landed.
 
 class StretchableCanvasWdgt extends CanvasWdgt
 
@@ -59,8 +65,13 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # (an ImageData is neither copied nor saved).
   _openStep: undefined
   _openStepDamage: undefined
-  @serializationTransients: ["_openStep", "_openStepDamage"]
-  @copyTransients: ["_openStep", "_openStepDamage"]
+  # MY HISTORY (DrawingHistory): the steps an undo takes back and a redo brings again, made with the
+  # first step I record (_recordStep). Pixels only, kept in memory only: a copy and a save carry my
+  # picture as it stands and nothing to undo (a save refuses an ImageData), so a copied or a loaded
+  # drawing starts with no history.
+  _history: undefined
+  @serializationTransients: ["_openStep", "_openStepDamage", "_history"]
+  @copyTransients: ["_openStep", "_openStepDamage", "_history"]
 
 
   # No changes of position or extent should be
@@ -219,6 +230,19 @@ class StretchableCanvasWdgt extends CanvasWdgt
     context.drawImage image, 0, 0
     context.restore()
 
+  # A STAMP IS ONE STEP (_paintImage, `image` at `pos`): painted inside the step open on me, if one is
+  # (it joins that step), else inside a step of its own, opened here and closed here whatever the paint
+  # does, so my history keeps it as one step an undo takes back whole.
+  _stampAsOneStep: (pos, image) ->
+    # public-call-sanctioned: beginStep and endStep are my step's public pair, which the paint glass
+    # calls at a stroke's press and release; a stamp opens and closes a step of its own as a stroke does
+    opensItsOwnStep = !@_openStep?
+    @beginStep()  if opensItsOwnStep
+    try
+      @_paintImage pos, image
+    finally
+      @endStep()  if opensItsOwnStep
+
   # I STAMP WHAT IS DROPPED ON ME: a drop paints the dropped widget's picture into my image and hands
   # the widget itself back to the world (_reactToChildDropped below), so a drop never leaves a live
   # widget in me. Asked through ?() by the container holding me
@@ -229,9 +253,17 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # (ActivePointerWdgt.landingWouldBakeColdText): a drop made through the input queue stamps the letters.
   stampsDroppedWidgets: -> true
 
+  # I AM FOCUSED AS A WHOLE (WorldWdgt._focusedAsAWholeAround): a press anywhere on me -- on my glass, on
+  # a widget dropped on me as it lands -- makes ME the editor focus, as a press in a sheet makes the sheet
+  # the focus. So what acts on a drawing finds it wherever the press landed: the undo keys and the Undo
+  # and Redo cells (WorldWdgt.undoSubject). A whole focus shows no selection ring
+  # (WorldWdgt._widgetBeingEdited).
+  focusesAsAWhole: -> true
+
   # Runs inside the drop's single settle: re-home the dropped widget through the non-settling add core.
   # A stamp is a picture of what shows: a widget not shown -- one whose paint threw and was banned and
   # hidden (WorldWdgt.notePaintError) -- is handed back unstamped, and its paint is never run again here.
+  # A stamp is one step of my history (_stampAsOneStep), so an undo takes it back whole.
   #   The widget arrives expressed in MY plane (the drop re-expresses it there, ActivePointerWdgt.drop),
   # which is the stamp's place; the world's plane is the screen's. Where my plane is mapped -- a
   # scrolled pane or document showing me, an island turning me -- the widget goes back to the world
@@ -241,7 +273,7 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # nothing moves.
   _reactToChildDropped: (droppedWidget) ->
     if droppedWidget.visibleBasedOnIsVisibleProperty()
-      @_paintImage droppedWidget.position(), droppedWidget.fullImage(forceShadow: true)
+      @_stampAsOneStep droppedWidget.position(), droppedWidget.fullImage(forceShadow: true)
     halfExtent = droppedWidget.extent().floorDivideBy 2
     centreInMyPlane = droppedWidget.position().add halfExtent
     centreOnScreen = droppedWidget.localPointToScreen centreInMyPlane
@@ -273,7 +305,8 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # ===== a step =====
 
   # OPEN A STEP: keep what its painters may change through my door, so a cancel can put it back
-  # exactly -- the whole picture as it is (my painting's pixels), and the state a first paint sets
+  # exactly and a close can keep, of it, what they changed (endStep) -- the whole picture as it is (my
+  # painting's pixels), and the state a first paint sets
   # (getContextForPainting): whether anything is painted yet, the drawing's grid and the ratio my page
   # holds. A step opened while one is open replaces it. The paint glass opens one at each stroke's
   # press.
@@ -287,11 +320,49 @@ class StretchableCanvasWdgt extends CanvasWdgt
       ratio: @parent?.ratio
     @_openStepDamage = undefined
 
-  # CLOSE THE OPEN STEP, keeping what its painters changed (the paint glass closes one at each
-  # stroke's release)
+  # CLOSE THE OPEN STEP, keeping what its painters changed as one step of my history, which an undo
+  # takes back: the rectangle of my painting they told my door they change (getContextForPainting) --
+  # drawing pixels times the pixel ratio, rounded outward and clipped to my painting
+  # (_paintingAreaOf) -- cut, as the step found it, out of the whole picture it kept (_pixelsCutOut).
+  # A step no painter touched records nothing, and so does one whose painting changed size while it
+  # stood open (its kept picture is of another painting). The paint glass closes one at each stroke's
+  # release; a stamp closes the one it opened (_stampAsOneStep).
   endStep: ->
+    kept = @_openStep
+    damage = @_openStepDamage
     @_openStep = undefined
     @_openStepDamage = undefined
+    return unless kept? and damage? and @_paintingIsTheSizeOf kept.pixels
+    area = @_paintingAreaOf damage
+    return unless area?
+    @_recordStep {x: area.left(), y: area.top(), pixels: @_pixelsCutOut(kept.pixels, area)}
+
+  # Is my painting the size of `pixels`, an ImageData of a whole painting a step kept?
+  _paintingIsTheSizeOf: (pixels) ->
+    painting = @behindTheScenesBackBuffer
+    painting? and pixels.width is painting.width and pixels.height is painting.height
+
+  # THE RECTANGLE OF MY PAINTING that `damage`, a rectangle of drawing pixels, covers: in my painting's
+  # own pixels (the drawing's times the pixel ratio), its edges rounded outward and clipped to my
+  # painting; undefined where none of it lies on my painting
+  _paintingAreaOf: (damage) ->
+    painting = @behindTheScenesBackBuffer
+    left = Math.max 0, Math.floor damage.left() * ceilPixelRatio
+    top = Math.max 0, Math.floor damage.top() * ceilPixelRatio
+    right = Math.min painting.width, Math.ceil damage.right() * ceilPixelRatio
+    bottom = Math.min painting.height, Math.ceil damage.bottom() * ceilPixelRatio
+    new Rectangle left, top, right, bottom  if right > left and bottom > top
+
+  # THE PIXELS OF `area`, a rectangle of my painting, cut out of `whole`, an ImageData of my whole
+  # painting: copied row by row into one ImageData of the area's size, made by my painting's own
+  # context, so it is each backend's own kind (SWCanvas reads and writes an ImageData whole, at a point)
+  _pixelsCutOut: (whole, area) ->
+    cut = @behindTheScenesBackBufferContext.createImageData area.width(), area.height()
+    rowBytes = area.width() * 4
+    for row in [0...area.height()]
+      start = ((area.top() + row) * whole.width + area.left()) * 4
+      cut.data.set whole.data.subarray(start, start + rowBytes), row * rowBytes
+    cut
 
   # CANCEL THE OPEN STEP: the drawing put back as the step found it, if a painter touched it, and the
   # step closed. The whole kept picture is put back, so every backend restores the same pixels; and
@@ -304,21 +375,95 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # as my grid: then my painting is my extent's, as a drawing never painted keeps it, and the ratio
   # given back is still my shape, so giving it back moves nothing. Nothing is put back onto a
   # painting of another size than the one the step kept (its drawing given a new size while the step
-  # stood open). The paint glass cancels one when a stroke's press is cancelled.
+  # stood open). A cancelled step records nothing, and my history stays as it was, its redo included.
+  # The paint glass cancels one when a stroke's press is cancelled.
   cancelStep: ->
     kept = @_openStep
     touched = @_openStepDamage?
     @_openStep = undefined
     @_openStepDamage = undefined
-    return unless kept? and touched
-    painting = @behindTheScenesBackBuffer
-    return unless painting? and kept.pixels.width is painting.width and kept.pixels.height is painting.height
+    return unless kept? and touched and @_paintingIsTheSizeOf kept.pixels
     @behindTheScenesBackBufferContext.putImageData kept.pixels, 0, 0
     @_changed()
     return if kept.painted or !@anythingPaintedYet or !@extent().equals @extentWhenCanvasGotDirty
     @anythingPaintedYet = false
     @extentWhenCanvasGotDirty = kept.grid
     @parent.uncrystallizeRatio()  unless kept.ratio?
+
+  # ===== undo and redo =====
+
+  # The undo protocol, as a text's caret answers it (CaretWdgt): what an Undo or Redo cell and the
+  # undo keys ask of whatever they act on (WorldWdgt.undoSubject). Mine acts on my history: a step is
+  # a stroke, a stamp (_stampAsOneStep) or a size change (_setDrawingExtentNoSettle). An undo or a
+  # redo SWAPS the step with the drawing -- a paint step's rectangle of pixels with the pixels now
+  # there, a size step's painting, grid and extent with those now standing -- so the step taken holds
+  # what it replaced, and the redo takes that back. Pixels and size only: what a first paint sets
+  # (getContextForPainting) stays as it stands, so a drawing whose every step is undone still reads
+  # as painted. Neither runs while a step is open: a stroke under way owns my painting until it
+  # closes.
+
+  # Have I a step to undo?
+  canUndo: ->
+    !!@_history?.canUndo()
+
+  # Have I a step to redo?
+  canRedo: ->
+    !!@_history?.canRedo()
+
+  # TAKE MY NEWEST STEP BACK
+  undo: ->
+    @_settleLayoutsAfter => @_undoNoSettle()
+
+  _undoNoSettle: ->
+    return if @_openStep? or not @canUndo()
+    @_swapWithDrawingNoSettle @_changingMyHistory => @_history.takeForUndo()
+
+  # BRING THE STEP UNDONE LAST AGAIN
+  redo: ->
+    @_settleLayoutsAfter => @_redoNoSettle()
+
+  _redoNoSettle: ->
+    return if @_openStep? or not @canRedo()
+    @_swapWithDrawingNoSettle @_changingMyHistory => @_history.takeForRedo()
+
+  # SWAP `step` WITH THE DRAWING: a paint step's pixels (it holds `pixels`), else a size step's size
+  _swapWithDrawingNoSettle: (step) ->
+    if step.pixels? then @_swapPixelsWith step else @_swapSizeWithNoSettle step
+
+  # A paint step's rectangle of my painting: the pixels it holds put back, the pixels they replace
+  # kept in it. My painting is the one the step was taken on: the steps after it are undone first, and
+  # a size step gives back the very painting it replaced.
+  _swapPixelsWith: (step) ->
+    context = @behindTheScenesBackBufferContext
+    replaced = context.getImageData step.x, step.y, step.pixels.width, step.pixels.height
+    context.putImageData step.pixels, step.x, step.y
+    step.pixels = replaced
+    @_changed()
+
+  # A size step's painting, grid and extent: the drawing takes them through the size core
+  # (_takeDrawingSizeNoSettle), and the step keeps those they replace (_drawingSizeAsItStands)
+  _swapSizeWithNoSettle: (step) ->
+    replaced = @_drawingSizeAsItStands()
+    @_takeDrawingSizeNoSettle step.painting, step.grid, step.extent
+    step.painting = replaced.painting
+    step.grid = replaced.grid
+    step.extent = replaced.extent
+
+  # KEEP `step` in my history (DrawingHistory.record), the history made with the first step kept
+  _recordStep: (step) ->
+    @_changingMyHistory =>
+      @_history ?= new DrawingHistory
+      @_history.record step
+
+  # RUN `change`, a change of my history, and answer what it answers; where it flips what I answer to
+  # canUndo or canRedo, the world hears of it (WorldWdgt.noteUndoAnswersChanged), so the Undo and Redo
+  # cells read me again. A step that leaves both answers as they were tells no one.
+  _changingMyHistory: (change) ->
+    couldUndo = @canUndo()
+    couldRedo = @canRedo()
+    answer = change()
+    world.noteUndoAnswersChanged()  if @canUndo() isnt couldUndo or @canRedo() isnt couldRedo
+    answer
 
   # ===== the drawing's size =====
 
@@ -339,37 +484,71 @@ class StretchableCanvasWdgt extends CanvasWdgt
 
   # SET THE DRAWING'S SIZE to `extent`, in whole pixels, keeping what is painted where it is and at its
   # scale: the picture stays at the top left, a larger drawing adds paper right and below, a smaller
-  # one crops it. Mine: the "Canvas size…" prompt's answer reaches it (setDrawingExtentFromText).
+  # one crops it. A size change is one step of my history, an undo takes it back. Mine: the "Canvas
+  # size…" prompt's answer reaches it (setDrawingExtentFromText).
   _setDrawingExtent: (extent) ->
     @_settleLayoutsAfter => @_setDrawingExtentNoSettle extent
 
   # The non-settling core. I size my drawing through the page I stand in, while it places itself
   # (_takesADrawingSize); anywhere else I keep my size -- a stack or a window grants its page its size,
   # so a size set there would only regrid my picture into a box that does not follow (a prompt left
-  # pinned can still answer after my page has moved into one). A drawing never painted just takes the
-  # extent: my page takes it, and my re-lay makes my buffers at it (_reLayoutSelf). A painted one moves
-  # its picture onto a fresh painting buffer at the new extent, the old painting drawn at its top left
-  # at the old grid's physical size, 1:1; then the grid, my page's ratio (as a first paint sets it:
-  # getContextForPainting) and my page's extent all take the new size, so my page lays me at 1:1
-  # again. A new ratio re-lays my page even where its extent already is the new size
-  # (StretchableWidgetContainerWdgt.setRatio), so my box always follows the grid.
+  # pinned can still answer after my page has moved into one). The drawing takes the size through the
+  # core an undo and a redo take theirs through (_takeDrawingSizeNoSettle): a drawing never painted
+  # just takes the extent, a painted one a fresh painting at it, onto which its old painting is drawn
+  # at its top left at the old grid's physical size, 1:1 (_drawAtItsTopLeft). The drawing as it stood
+  # is recorded as the step, its old painting whole (_drawingSizeAsItStands).
   _setDrawingExtentNoSettle: (extent) ->
     return unless @_takesADrawingSize()
     extent = extent.round()
-    if @anythingPaintedYet and @behindTheScenesBackBuffer?
-      oldPainting = @behindTheScenesBackBuffer
-      oldGrid = @extentWhenCanvasGotDirty
-      @_createNewBehindTheScenesBuffer extent
-      context = @behindTheScenesBackBufferContext
-      context.save()
-      context.setTransform 1, 0, 0, 1, 0, 0
-      context.drawImage oldPainting, 0, 0, oldPainting.width, oldPainting.height,
-        0, 0, oldGrid.x * ceilPixelRatio, oldGrid.y * ceilPixelRatio
-      context.restore()
-      @extentWhenCanvasGotDirty = extent
-      @parent.setRatio extent.x / extent.y
+    step = @_drawingSizeAsItStands()
+    @_takeDrawingSizeNoSettle undefined, extent, extent
+    @_drawAtItsTopLeft step.painting, step.grid  if step.painting?
+    @_recordStep step
+
+  # THE DRAWING'S SIZE AS IT STANDS, as a size step keeps it (DrawingHistory): my painting while
+  # anything is painted (none for a drawing never painted, whose painting my re-lay remakes at my
+  # extent: _reLayoutSelf), the grid it lives on, and my page's extent.
+  _drawingSizeAsItStands: ->
+    painting: (@behindTheScenesBackBuffer  if @anythingPaintedYet)
+    grid: @extentWhenCanvasGotDirty
+    extent: @parent.extent()
+
+  # THE DRAWING TAKES A SIZE -- the ONE core the size change, its undo and its redo go through: a
+  # painted drawing takes `painting` (a fresh painting of paper where none is given: a size change's
+  # new one, or the drawing an undo finds never painted when the step was taken), its grid `grid`
+  # (`extent` where none is given), and my page's ratio follows the grid (as a first paint sets it:
+  # getContextForPainting); a drawing never painted keeps its painting, which my re-lay remakes. Then
+  # my page takes `extent` while it places itself, so it lays me at the grid's scale again; a holder
+  # granting my page its size keeps granting it, and my picture shows at the size granted. A new ratio
+  # re-lays my page even where its extent already is `extent` (StretchableWidgetContainerWdgt.setRatio),
+  # so my box always follows the grid.
+  _takeDrawingSizeNoSettle: (painting, grid, extent) ->
+    page = @parent
+    if @anythingPaintedYet
+      grid ?= extent
+      if painting? then @_adoptPainting painting else @_createNewBehindTheScenesBuffer grid
+      @extentWhenCanvasGotDirty = grid
+      page?.setRatio? grid.x / grid.y
       @_changed()
-    @parent._setExtentNoSettle extent
+    page._setExtentNoSettle extent  if page?.setRatio? and page.isFreeFloating()
+
+  # MY PAINTING BECOMES `painting`, a painting a size step kept: its context taken off it and left at
+  # the pixel ratio's scale, as a fresh painting's is (_createNewBehindTheScenesBuffer)
+  _adoptPainting: (painting) ->
+    @behindTheScenesBackBuffer = painting
+    @behindTheScenesBackBufferContext = painting.getContext "2d"
+    @behindTheScenesBackBufferContext.setTransform 1, 0, 0, 1, 0, 0
+    @behindTheScenesBackBufferContext.useLogicalPixelsUntilRestore()
+
+  # DRAW `painting`, an old painting on the grid `grid`, onto mine at its top left, 1:1: at that
+  # grid's physical size
+  _drawAtItsTopLeft: (painting, grid) ->
+    context = @behindTheScenesBackBufferContext
+    context.save()
+    context.setTransform 1, 0, 0, 1, 0, 0
+    context.drawImage painting, 0, 0, painting.width, painting.height,
+      0, 0, grid.x * ceilPixelRatio, grid.y * ceilPixelRatio
+    context.restore()
 
   # THE "Canvas size…" PROMPT'S ANSWER, as typed: two whole numbers from 1 to 2000 with an `x` or a
   # `×` between them, spaces free around each ("542 x 415"). Anything else, and a size equal to the

@@ -2738,9 +2738,10 @@ class FrameWdgt extends ClippingWdgt
   # `aWdgt` FILLS my page: my page itself, or a widget inside it whose visible box is my page's
   # visible box. A narrower gutter would put the ring over my border or a band, so there the
   # selected widget keeps its own ring, inside its box. A click on a page selects the child that
-  # covers it -- a canvas's glass, a stretchable page's panel -- and never the page, so that child's
-  # ring is my page's ring; an item ON my page (a letterboxed slide, a Fizzytiles board) keeps its
-  # ring inside its own box. PUBLIC: the world's selection reconciler asks it, through ?(), of the
+  # covers it -- a stretchable page's panel -- and never the page, so that child's ring is my page's
+  # ring (a drawing's canvas, which a click on its glass focuses as a whole, wears no ring at all:
+  # WorldWdgt._widgetBeingEdited); an item ON my page (a letterboxed slide, a Fizzytiles board) keeps
+  # its ring inside its own box. PUBLIC: the world's selection reconciler asks it, through ?(), of the
   # nearest ancestor of the selected widget that answers it (WorldWdgt._editorSelectionRingHostOf);
   # a widget that does not answer hosts no ring.
   hostsSelectionRingOf: (aWdgt) ->

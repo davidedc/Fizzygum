@@ -116,16 +116,17 @@ class CaretWdgt extends BlinkerWdgt
   #     is held (Alt+Left on a PC is Left to me);
   #   - chordVerbs: each FAMILY's own chords (User.keyboardFamily), STRICT (owner ruling 2026-11-18): a Mac's
   #     Ctrl+A and Ctrl+Z, and a PC's Win+A and Win+Z, do nothing. A word jump to the right lands at the word's END
-  #     on a Mac, at the next word's START on a PC. Both redo with Shift and their undo chord; a PC also with
-  #     Ctrl+Y, Windows' own redo key. Each delete chord deletes from me to where its family's move of the same
-  #     reach lands (a Mac: Option+Backspace and Option+Delete a word, Cmd+Backspace to the line's start; a PC:
-  #     Ctrl+Backspace and Ctrl+Delete a word), one character where that move goes nowhere; a PC's Alt+Backspace
-  #     stays Backspace, as its Alt+Left stays Left.
+  #     on a Mac, at the next word's START on a PC. Both redo with Shift and their undo chord, which historyVerbFor
+  #     reads, the one place that does; a PC also with Ctrl+Y, Windows' own redo key. Each delete chord deletes from
+  #     me to where its family's move of the same reach lands (a Mac: Option+Backspace and Option+Delete a word,
+  #     Cmd+Backspace to the line's start; a PC: Ctrl+Backspace and Ctrl+Delete a word), one character where that
+  #     move goes nowhere; a PC's Alt+Backspace stays Backspace, as its Alt+Left stays Left.
   # A chord's character (_chordCharacterOf) goes by the letter where the key is an ASCII letter or digit, so QWERTZ's
   # Ctrl+Z is the key marked Z, and by the key's place where it is any other character and its code names one, so
   # Ctrl+Я on a Russian layout is Ctrl+Z.
   # The browser bridge asks me through verbFor too (actsOnKeyAsCommand), to keep the browser's own default (the page's
-  # scroll on Home and End, for one) off every key I act on while I am live; the browser's page-leaving chords (Back on
+  # scroll on Home and End, for one) off every key I act on while I am live, and the world of the undo chords while I
+  # am not (WorldWdgt.focusVerbForKey); the browser's page-leaving chords (Back on
   # a Mac's Cmd+Left, on a PC's Alt+Left; the home page on a PC's Alt+Home, on a Mac's Shift+Cmd+H) it keeps off
   # whether or not I am (BrowserInputBridge._leavesThePage), reading each with my chord spelling (chordOf).
   @keyVerbs:
@@ -184,6 +185,15 @@ class CaretWdgt extends BlinkerWdgt
     CaretWdgt.chordVerbs[family]?[CaretWdgt.chordOf key, code, ctrlKey, altKey, metaKey] ?
       (CaretWdgt.keyVerbs[key] unless ctrlKey or metaKey)
 
+  # THE HISTORY VERB of a key pressed with these modifiers on a keyboard of this family: "undo" or "redo", else
+  # undefined. The ONE place a chord and Shift become one of the two: the undo chord (verbFor) with Shift held is a
+  # redo. Read by my own keystrokes (processKeyDown) and by the world's, which sends the verb to whatever it acts on
+  # while no caret of mine is live (WorldWdgt.focusVerbForKey).
+  @historyVerbFor: (key, code, shiftKey, ctrlKey, altKey, metaKey, family) ->
+    verb = CaretWdgt.verbFor key, code, ctrlKey, altKey, metaKey, family
+    return "redo" if verb is "undo" and shiftKey
+    verb if verb is "undo" or verb is "redo"
+
   # whether I act on this key as a COMMAND, asked of every keyboard receiver by the browser bridge so that the
   # browser's own default stays off such a key (BrowserInputBridge._aKeyboardReceiverActsOnAsCommand): a key that has
   # a verb for my person's keyboard family. The caret among the receivers is the world's live one: the world adds me
@@ -223,7 +233,8 @@ class CaretWdgt extends BlinkerWdgt
     #   https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent/key/Key_Values
     #   https://w3c.github.io/uievents/tools/key-event-viewer.html
 
-    verb = CaretWdgt.verbFor key, code, ctrlKey, altKey, metaKey, world.user.keyboardFamily
+    verb = CaretWdgt.historyVerbFor(key, code, shiftKey, ctrlKey, altKey, metaKey, world.user.keyboardFamily) ?
+      CaretWdgt.verbFor key, code, ctrlKey, altKey, metaKey, world.user.keyboardFamily
     if verb?
       @[verb] shiftKey
     else if CaretWdgt.keystrokeMayType key, code, ctrlKey, altKey, metaKey, world.user.keyboardFamily
@@ -655,34 +666,37 @@ class CaretWdgt extends BlinkerWdgt
     world.stopEditing()
     target.escalateEvent 'cancel', undefined
 
-  # User presses Cmd+Z (a Mac) or Ctrl+Z (a PC); with Shift held, that redoes (redo)
-  undo: (shiftKey) ->
-    return @redo() if shiftKey
-    if !@target.undoHistory?
-      return
+  # THE UNDO PROTOCOL for the text I edit, as a drawing answers it for its picture (StretchableCanvasWdgt): what an
+  # Undo or Redo cell and the undo keys ask of whatever they act on (WorldWdgt.undoSubject). My text keeps its
+  # history and says what it keeps (StringWdgt.keepsAStateToGoBackTo, keepsAStateToBringBack); I answer from that.
 
-    if @target.undoHistory.length > 1
-      @target.popUndoState()
-      undoState = @target.undoHistory[@target.undoHistory.length - 1]
-      @_bringTextAndCaretToState undoState
+  # Can my text go back a state?
+  canUndo: ->
+    @target.keepsAStateToGoBackTo()
 
-  # User presses Shift with the undo chord, or Ctrl+Y on a PC (chordVerbs): the last undone state comes back
-  # (Shift changes nothing)
-  redo: (shift) ->
-    if !@target.undoHistory?
-      return
+  # Has my text a state undone to bring back?
+  canRedo: ->
+    @target.keepsAStateToBringBack()
 
-    redoState = @target.popRedoState()
-    if redoState?
-      @_bringTextAndCaretToState redoState
+  # The undo chord (Cmd+Z on a Mac, Ctrl+Z on a PC: historyVerbFor), or an Undo cell: my text goes back a state
+  undo: ->
+    return unless @canUndo()
+    @target.popUndoState()
+    @_bringTextAndCaretToState @target.undoHistory[@target.undoHistory.length - 1]
+
+  # The undo chord with Shift, or Ctrl+Y on a PC (historyVerbFor), or a Redo cell: the state undone last comes back
+  redo: ->
+    return unless @canRedo()
+    @_bringTextAndCaretToState @target.popRedoState()
 
   # AN UNDO OR REDO RESTORE (undo, redo), at event time and outside any pass: two settles in turn. My target's own
   # text door first -- a subclass extends it (FizzytilesCodeWdgt recompiles its pane after it) -- then my move, one
   # settle round my own core, on the settled text: the order insert keeps. setText drops the selection, so the
   # selection is restored last.
   _bringTextAndCaretToState: (state) ->
-    # settling-call-sanctioned: an undo or redo key at event time, outside any pass (undo and redo are my only
-    #   callers): my target's own public text door settles the text, as insert's does, before my caret moves on it
+    # settling-call-sanctioned: an undo or redo -- a key, or an Undo or Redo cell's press -- at event time, outside
+    #   any pass (undo and redo are my only callers): my target's own public text door settles the text, as insert's
+    #   does, before my caret moves on it
     @target.setText state.textContent
     @_settleLayoutsAfter => @_gotoSlotNoSettle state.cursorPos
     if state.selectionStart? and state.selectionEnd?

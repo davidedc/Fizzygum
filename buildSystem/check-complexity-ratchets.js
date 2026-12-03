@@ -110,8 +110,14 @@ const METHOD_CEILINGS = {
   // (whatALoadDidNotDoToThisPagesCode), one home for the words of what a load does to the page's code. Raised
   // 135 -> 136 on 2026-11-30, owner-granted in advance on 2026-11-28 (the macro-input-clock plan's U2): inputClockNow,
   // the world's one seam for the time a queued input event is due by -- the cycle start, or a playing macro's own
-  // input clock -- read by the drain and by every input reader that compares an event time with a "now"
-  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 136 },
+  // input clock -- read by the drain and by every input reader that compares an event time with a "now". Raised
+  // 136 -> 140 on 2026-12-03 under the paint-app loop's grant 3 (the right shape over the count; the paint-app plan's
+  // U4, the undo protocol's world seats it names): undoSubject (what an undo acts on: the live caret, else the editor
+  // focus within a toolbar's window, else that window's own subject), focusVerbForKey (whether the world takes an
+  // undo chord while no caret is live: the key route's and the browser bridge's one question),
+  // processKeyDownAsFocusVerb (the world's send of that chord) and noteUndoAnswersChanged (the announcement that what
+  // an undo would do has flipped)
+  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 140 },
   // raised 74 -> 77 on 2026-11-27 under the owner's standing ruling of 2026-11-16 (the right shape over the count; the
   // inspector-browser plan's U4): a gesture whose first click opened a thing apart consumes its later clicks, and the hand
   // is where presses and releases are decided — noteClickActsForItsGesture (a button's opening click tells the hand),

@@ -20,7 +20,8 @@
 #
 # I HOLD THE ONE REFRESH of my tools' looks (noteToolStatesChanged) and the TWO EDGES a tool's look
 # can depend on (_subscribeToWhatMyToolsShow): world -> me (the selection, its style, the mode
-# holding it) and world.user -> me (the person's drawing choices, their tool code). A host window
+# holding it, what an undo would do) and world.user -> me (the person's drawing choices, their tool
+# code). A host window
 # tells me itself when a drawing choice of its own changes (FrameWdgt.holdDrawingChoice), and I tell
 # myself when I dock or leave.
 #
@@ -218,8 +219,8 @@ class ToolbarWdgt extends ViewportWdgt
 
   #: notifications
 
-  # MY TOOLS' STATES MAY HAVE MOVED: the selection, its style or where it stands moved, or an edit
-  # mode flipped (the world's announcement), the person's drawing choices or tool code did (the user's), the window I work for
+  # MY TOOLS' STATES MAY HAVE MOVED: the selection, its style or where it stands moved, an edit
+  # mode flipped, or what an undo would do changed (the world's announcement), the person's drawing choices or tool code did (the user's), the window I work for
   # changed a drawing choice (FrameWdgt.holdDrawingChoice), or I changed whom I work for by docking or leaving.
   # Every one of my cells re-derives its look, asking its tool (a tool with no state to show answers
   # nothing and stays at rest), the hidden ones too, so a cell my strip shows later is already right;
@@ -235,9 +236,9 @@ class ToolbarWdgt extends ViewportWdgt
     return
 
   # THE TWO EDGES a tool's look can depend on, made once each (the index already knows whether I
-  # hold one): world -> me, which announces the editor focus, its style, where it stands and every
-  # edit-mode flip (WorldWdgt._setEditorFocusNoSettle / noteStyleChanged /
-  # _keepEditingOnScreenNoSettle / noteEditModeChanged), and
+  # hold one): world -> me, which announces the editor focus, its style, where it stands, every
+  # edit-mode flip and every flip of what an undo would do (WorldWdgt._setEditorFocusNoSettle /
+  # noteStyleChanged / _keepEditingOnScreenNoSettle / noteEditModeChanged / noteUndoAnswersChanged), and
   # world.user -> me, which announces the person's drawing choices and their tool code (User). Both
   # firesOnAnyChange, because neither announcement is the producer's VALUE (each is a
   # markNonValueChange); I never read what is delivered, my tools re-read their subjects. There is no

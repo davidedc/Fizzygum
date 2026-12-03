@@ -255,11 +255,13 @@ class BrowserInputBridge
   # default must stay off it, whichever of my two listeners (my canvas's, the virtual keyboard's input) it reaches: the
   # arrows, Home and End scroll the page. Each receiver answers for itself (actsOnKeyAsCommand, asked with the key and
   # its code): a live caret through CaretWdgt.verbFor, the one definition its own keystroke handling reads too; a
-  # spreadsheet in selection mode for the arrows it moves on. Typing is never one. The browser's page-leaving chords
-  # stay off whether or not a receiver claims them (_leavesThePage).
+  # spreadsheet in selection mode for the arrows it moves on. The world, which takes the keys no caret takes, answers
+  # for itself too: an undo chord it sends to what it acts on (WorldWdgt.focusVerbForKey). Typing is never one. The
+  # browser's page-leaving chords stay off whether or not a receiver claims them (_leavesThePage).
   _aKeyboardReceiverActsOnAsCommand: (event) ->
-    Array.from(@world.keyboardEventsReceivers).some (receiver) ->
+    aReceiverActs = Array.from(@world.keyboardEventsReceivers).some (receiver) ->
       receiver.actsOnKeyAsCommand?(event.key, event.code, event.ctrlKey, event.altKey, event.metaKey) is true
+    aReceiverActs or @world.focusVerbForKey(event.key, event.code, event.shiftKey, event.ctrlKey, event.altKey, event.metaKey)?
 
   _initKeyboardEventListeners: ->
     canvas = @world.worldCanvas

@@ -922,7 +922,7 @@ other gate applies as always.
     still move, move it with a dated reason).
   - Closes the tray and several-toolbars parts of BACKLOG's "The paint revamp's toolbar pieces" (flyout cells stay
     open there).
-  - **Landed** (2026-12-03, with U3's commits). Each holder (a window, the person) answers ONE keyed pair,
+  - **Landed** (2026-12-03; Fizzygum `b2540193`, tests `ecdde91bc`). Each holder (a window, the person) answers ONE keyed pair,
     `heldDrawingChoice(piece)` / `holdDrawingChoice(piece, value)`, `piece` one of `"tool"`, `"ink"`, `"sizeStep"`,
     over one map, `User.DRAWING_CHOICE_FIELDS`, whose fields (`armedDrawingTool`, `drawingInk`, `drawingSizeStep`)
     hold the pieces; `armDrawingTool` is renamed into it at every caller in both repos. A write is idempotent by one meaning of "the same choice", `User.sameDrawingChoice`
@@ -977,6 +977,38 @@ other gate applies as always.
     key route is core and names nothing of a part), `WORLD_CONSTRUCTION_DRIFT` (no new world field that a
     reconstruction does not reset), the teardown obligations of `Fizzygum/CLAUDE.md` (the world gains no
     collection).
+  - **Landed** (2026-12-03). The protocol is four messages, `undo`, `redo`, `canUndo`, `canRedo`: the caret answers
+    them for the text it edits, from the text's own `keepsAStateToGoBackTo` / `keepsAStateToBringBack`, and the canvas
+    for its picture. `WorldWdgt.undoSubject(hostWindow)` says what they act on: the live caret when its text stands in
+    the host's reach, else `editableEditorFocus(hostWindow)` when it offers `undo`. N3 sits in `editableEditorFocus`:
+    the window's own subject (`subjectForToolsWithNoFocusInReach`, which `ImageWdgt` answers with its drawing) comes
+    first, then the view-mode and on-screen refusals. A drawing's `DrawingHistory` (`_history`, left out of saves and
+    copies) holds two linear lists of steps, capped at each step recorded at 32 MB of step pixels, the oldest dropped
+    first: a paint step is the rectangle of physical pixels a press or a stamp changed, a size step the painting, grid
+    and extent a "Canvas size…" change replaced. An undo or a redo swaps a step with the drawing (a size step through
+    the one size core, `_takeDrawingSizeNoSettle`) and gives back pixels and size only, so a drawing whose every step
+    is undone still reads as painted (a cancel alone gives back the unpainted state). The toolbox's first row is
+    `UndoButtonWdgt` and its subclass `RedoButtonWdgt` (a verb, a can-reader and a face), property tools whose subject
+    is `world.undoSubject` of their window, dimmed while it cannot. Whoever's answer flips tells the world
+    (`noteUndoAnswersChanged`): the text's five history writers, the canvas, the world where a caret is built or torn
+    down, and a Drawings Maker where its own subject changes (its page leaving, alive or destroyed, its payload
+    rebuilt). The keys take one route: `KeydownInputEvent` hands every key, once the receivers are done, to
+    `WorldWdgt.processKeyDownAsFocusVerb`, and `focusVerbForKey` answers no verb while a caret is live, asked then
+    because a sheet with an edit left open builds its caret inside the receivers (which §4.6's words missed); the
+    world reads the chord through `CaretWdgt.historyVerbFor` (the caret's own `processKeyDown` reads it there too)
+    and sends the verb, which a subject with nothing to do refuses; the browser bridge asks `focusVerbForKey` too. A drawing is a whole focus (`focusesAsAWhole`) and shows no ring. The
+    canvas's `textStyleSubject` moved to U6, which makes the pending text it answers. Eleven new tests (§5 U4's list;
+    `macroACancelledStrokeIsNoUndoStep` judges a cancel after an undo keeping the redo, since U2's
+    `macroACancelledStrokeLeavesNoPaint` judges a cancelled first stroke), their 30 rules each seen failing by its
+    own plant under both pointers; five tests ported in their code (the ring proof moved onto a rectangle, the
+    dimmed rule narrowed to the drawing tools, every cell of a band and of a Draw window judged, windows tall enough
+    for the pencil), the lines they gained seen failing by nine plants, and ten more made true in their words; the
+    serialization rig's `stretchable.historyLeftOutOfSaveAndCopy`. Twenty-nine tests' pictures recaptured, mouse and
+    finger, dpr 1 and 2: the predicted nineteen, and ten inspector member lists the new members move, measured by a
+    stand-in that hides them. `WorldWdgt`'s ceiling moves 136 to 140 (the protocol's four world seats); the
+    unresolved-sends gate's table of platform facts takes `subarray`. From the unit's reviews: the text's rule and
+    the key route's caret rule each stated once, the world route leaving the refusal to its subject, and the
+    window's subject announced on every path that changes it. Seven questions for the owner are filed in BACKLOG (the paint revamp's section).
 
 - **U5 — The other tools**: spray, fill, picker, line, rectangle, ellipse, the two filled shapes (§4.3, §4.4).
   - Build: the remaining verbs; `SeededRandom` (core: an instance holds one integer state; `next()` answers a
@@ -990,7 +1022,9 @@ other gate applies as always.
   - Gates: `math-random` stays at its count (no `Math.random`); `clock-read` and `timer` (none: §4.3's limit).
 
 - **U6 — The text tool** on the pending stamp (§4.7).
-  - Build as §4.7. Research: the hand's hit test at an event's point before the event is processed (what
+  - Build as §4.7, with the canvas's `textStyleSubject` (§4.6: the pending stamp handed to the text tools; it moved
+    here from U4, which had no pending text for it to answer). Research: the hand's hit test at an event's point
+    before the event is processed (what
     `landingWouldBakeColdText` does for a release), for the press's twin; how a widget refuses the lift.
   - Tests: `macroTextToolTypesOnADrawingAndAPressCommitsIt`, `macroEscCancelsAPendingText`,
     `macroPendingTextStampsNoShadow`, `macroColdPendingTextStampsItsLetters` (the held press; the cold-text test's

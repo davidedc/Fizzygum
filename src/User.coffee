@@ -90,8 +90,9 @@ class User
 
   # THE KEYBOARD FAMILY I type on: "mac" (Cmd and Option) or "pc" (Ctrl), whose conventions every caret follows
   # for line and document ends, word jumps, word and line deletes, select-all, undo and redo
-  # (CaretWdgt.chordVerbs), and whether Ctrl+Alt types (a PC's AltGr, CaretWdgt.keystrokeMayType). The page's
-  # (keyboardFamilyOfThisPage), never saved with a world -- my record is an explicit one (Serializer._userRecord)
+  # (CaretWdgt.chordVerbs), and whether Ctrl+Alt types (a PC's AltGr, CaretWdgt.keystrokeMayType); the world reads
+  # its undo and redo chords too, sent to what an undo acts on while no caret is live (WorldWdgt.focusVerbForKey).
+  # The page's (keyboardFamilyOfThisPage), never saved with a world -- my record is an explicit one (Serializer._userRecord)
   # -- so a world saved on a Mac imposes no Cmd on a PC.
   keyboardFamily: undefined
 

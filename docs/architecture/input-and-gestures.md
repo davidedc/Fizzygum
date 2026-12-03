@@ -560,6 +560,17 @@ own (`User.keyboardFamilyOfThisPage`: a Mac, an iPhone or an iPad is "mac", ever
   history of its own. Reloaded with the SAME subject's text (an inspector's member chosen again,
   `MemberEditorWdgt._reloadNoSettle`), it keeps the history and records the reload as one more undo step
   (`StringWdgt.pushUndoState`), so the undo chord brings back the typing the reload replaced.
+- ONE place turns a chord into a HISTORY verb, `CaretWdgt.historyVerbFor`: the family's undo chord is `"undo"`,
+  with Shift `"redo"`, and a PC's Ctrl+Y `"redo"`; the caret's own keystroke handling reads it before `verbFor`.
+  While NO caret is live, the WORLD takes those chords for what an undo acts on (`WorldWdgt.undoSubject`: the
+  editor focus where it answers the undo protocol, a drawing's canvas; `toolbars.md` §5.4). ONE route:
+  `KeydownInputEvent.processEvent`, after the keyboard receivers, hands every key to
+  `WorldWdgt.processKeyDownAsFocusVerb`, which sends the chord's verb to it (a subject with nothing to take back or
+  bring again refuses on its own). The rule that while a caret is live the keys are its own is stated once, in
+  `WorldWdgt.focusVerbForKey`, which answers no verb while a caret is live; the route asks it once the receivers
+  are done, since a receiver can build a caret and hand it the key (a sheet's edit left open resumes inside them),
+  and the world would then act on the key a second time. The bridge asks the world the same question (read in
+  `_aKeyboardReceiverActsOnAsCommand`), so the browser's default stays off a chord the world takes.
 - ONE rule says whether a keystroke that is no verb may TYPE, `CaretWdgt.keystrokeMayType`, asked by
   the caret and by a spreadsheet's type-to-edit: with neither Ctrl nor Cmd held, or as AltGr on a PC.
   Windows reports AltGr as Ctrl+Alt, so a one-character key with Ctrl and Alt and no Win key types

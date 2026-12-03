@@ -1989,6 +1989,20 @@ class WorldWdgt extends IconGridPanelWdgt
     @dataflow?.markNonValueChange @
     return
 
+  # WHAT AN UNDO WOULD DO HAS CHANGED: told by whatever keeps a history when what it answers to canUndo or
+  # canRedo flips (a text, StringWdgt._changingUndoHistory; a drawing's canvas), by a window whose own subject
+  # is replaced, and by me where a caret is built or torn down (_editTearingAndAddingCaretWith,
+  # _stopEditingTearingCaretDownWith): the subject of the undo cells and keys (undoSubject) changes there while the
+  # focus stands. A history's answers are its own, so nothing the focus announces carries them: I announce, as I
+  # announce a new focus, and every toolbar re-reads (ToolbarWdgt.noteToolStatesChanged), so an Undo or Redo cell
+  # shows lit exactly while its subject answers that it can (UndoButtonWdgt). A drawing in the middle of a stroke
+  # answers as its history stands and refuses the press until the stroke ends (StretchableCanvasWdgt._undoNoSettle,
+  # _redoNoSettle), so there a lit cell's press does nothing. A step that leaves both answers as they were tells no
+  # one: the announcement is per flip, never per step.
+  noteUndoAnswersChanged: ->
+    @dataflow?.markNonValueChange @
+    return
+
   #: focus and selection
 
   # THE EDITOR FOCUS THE EDITING TOOLS MAY ACT ON: the focus, or undefined while it sits in content in
@@ -2002,8 +2016,11 @@ class WorldWdgt extends IconGridPanelWdgt
   # reads it as it is.
   #   WITHIN A WINDOW: a tool standing in a toolbar docked on `hostWindow` works for that window
   # (ToolbarWdgt.hostWindowOf), so it is handed the focus only while the focus is in the window's
-  # REACH -- its content or anything inside it (a band is not its host's content) -- and nothing
-  # otherwise, wherever else the focus is. With no window (the tool works for the person: its
+  # REACH -- its content or anything inside it (a band is not its host's content). Otherwise,
+  # wherever else the focus is, it is handed the WINDOW'S OWN SUBJECT, where the window names one
+  # (subjectForToolsWithNoFocusInReach: a drawing's window names its drawing), and else nothing. The
+  # window's own subject takes the focus's place FIRST and then meets every refusal below, so a focus
+  # in view mode elsewhere does not hide it. With no window (the tool works for the person: its
   # toolbar floats, or it stands in none) the answer is the focus wherever it is.
   #   A FOCUS ON NO SCREEN HANDS OVER NOTHING either: a paragraph filed to the bin, hidden, or standing
   # in a collapsed window keeps the focus (a press in a menu never moves it, and putting a widget away
@@ -2013,10 +2030,11 @@ class WorldWdgt extends IconGridPanelWdgt
   # it: the station below derives where the focus stands once per cycle.
   editableEditorFocus: (hostWindow) ->
     focus = @editorFocusWdgt
-    return undefined if focus?.sitsInViewModeContent()
-    return undefined if focus?.surelyNotShowingUpOnScreenBasedOnVisibilityCollapseAndOrphanage()
-    return focus unless hostWindow?
-    return undefined unless focus? and hostWindow.contents?.isAncestorOf focus
+    if hostWindow? and not (focus? and hostWindow.contents?.isAncestorOf focus)
+      focus = hostWindow.subjectForToolsWithNoFocusInReach?()
+    return undefined unless focus?
+    return undefined if focus.sitsInViewModeContent()
+    return undefined if focus.surelyNotShowingUpOnScreenBasedOnVisibilityCollapseAndOrphanage()
     focus
 
   # THE STYLE THE EDITOR FOCUS HANDS OVER: what the editing tools act on and what mirrors the edited
@@ -2089,8 +2107,9 @@ class WorldWdgt extends IconGridPanelWdgt
     return undefined unless focus?
     return undefined if focus.isDesktopIcon?()
     # a focus that shows its own selection wears no outline round it, whatever its containers say:
-    # one FOCUSED AS A WHOLE, whose selection is a part of it (a spreadsheet rings its selected
-    # cell), and one that EXPLICITLY opts out of editing amenities (a list's rows panel)
+    # one FOCUSED AS A WHOLE, whose selection is a part of it or is all of it (a spreadsheet rings its
+    # selected cell; a drawing's canvas is the drawing it edits), and one that EXPLICITLY opts out of
+    # editing amenities (a list's rows panel)
     return undefined if focus.focusesAsAWhole?() or focus.providesAmenitiesForEditing is false
     # content in VIEW mode is selected for no editing: the one question every editing door asks
     # (Widget.sitsInViewModeContent), so the outline never frames what the tools refuse -- however
@@ -3827,6 +3846,44 @@ class WorldWdgt extends IconGridPanelWdgt
     return
 
 
+  #: undo
+
+  # WHAT AN UNDO ACTS ON -- the undo protocol's subject (undo, redo, canUndo, canRedo), for the Undo and Redo cells
+  # of a toolbar and the undo keys (focusVerbForKey): the live caret, while the text it edits stands in
+  # `hostWindow`'s reach or no window is given -- a caret's text has its own history, whatever the focus; else the
+  # editor focus the editing tools may act on (editableEditorFocus: within `hostWindow`'s reach, else the window's
+  # own subject, never content in view mode nor anything on no screen), where it answers the protocol (a drawing's
+  # canvas); else undefined. PUBLIC query: what moves its answer is announced (noteUndoAnswersChanged, and the
+  # focus's own announcements), so a cell's look follows it.
+  undoSubject: (hostWindow) ->
+    return @caret if @caret? and (!hostWindow? or hostWindow.contents?.isAncestorOf @caret.target)
+    focus = @editableEditorFocus hostWindow
+    focus if focus?.undo?
+
+  # THE HISTORY VERB I TAKE A KEY FOR: "undo" or "redo", when the key pressed with these modifiers is that chord on
+  # the person's keyboard (CaretWdgt.historyVerbFor, the one reading of a chord and Shift, with the family a caret
+  # reads) and what an undo acts on (undoSubject) answers it; else undefined, and always while a caret is live: its
+  # keys are its own (CaretWdgt.processKeyDown), a rule the key route (KeydownInputEvent.processEvent) leaves to me.
+  # Asked by the browser bridge, to keep the browser's own default off a key I take
+  # (BrowserInputBridge._aKeyboardReceiverActsOnAsCommand), and by my own route below, once the keyboard receivers
+  # are done with the key, so a caret one of them builds for it (a sheet's edit left open) keeps it.
+  focusVerbForKey: (key, code, shiftKey, ctrlKey, altKey, metaKey) ->
+    return undefined if @caret?
+    verb = CaretWdgt.historyVerbFor key, code, shiftKey, ctrlKey, altKey, metaKey, @user.keyboardFamily
+    verb if verb? and @undoSubject()?[verb]?
+
+  # A KEY THE RECEIVERS ARE DONE WITH (KeydownInputEvent.processEvent hands me every key, after the keyboard
+  # receivers): its history verb (focusVerbForKey, none while a caret is live) sent to what an undo acts on
+  # (undoSubject), as it stands. The subject refuses the verb itself when it has nothing to take back or bring again
+  # (CaretWdgt.undo and redo, StretchableCanvasWdgt._undoNoSettle and _redoNoSettle), so a key with nothing to undo
+  # does nothing; I neither ask it first nor pair a verb with its query (the Undo and Redo cells do, for their look:
+  # UndoButtonWdgt.canReader).
+  processKeyDownAsFocusVerb: (key, code, shiftKey, ctrlKey, altKey, metaKey) ->
+    verb = @focusVerbForKey key, code, shiftKey, ctrlKey, altKey, metaKey
+    @undoSubject()[verb]()  if verb?
+    return
+
+
   #: editing
 
   # edit self-settles via the public add / fullDestroy (EACH opens its own settle) exactly as it always has --
@@ -3869,6 +3926,8 @@ class WorldWdgt extends IconGridPanelWdgt
     addCaret aStringWidgetOrTextWidget.parent, @caret
     # the only place where the caret is added to the keyboardEventsReceivers
     @keyboardEventsReceivers.add @caret
+    # a live caret is what the undo cells and keys act on (undoSubject), whether or not the focus moved
+    @noteUndoAnswersChanged()
 
     # THE STARTING TAP DECIDES: an edit begun by a finger summons the on-screen keyboard, one begun
     # by a mouse or a pen does not (see BrowserInputBridge.initVirtualKeyboard, which keys the same way).
@@ -3916,6 +3975,9 @@ class WorldWdgt extends IconGridPanelWdgt
       @lastEditedText = @caret.target
       @lastEditedText.clearSelection()
       @caret = tearDownCaret @caret
+      # with no caret live, the undo cells and keys act on the editor focus again (undoSubject), whether or
+      # not the focus moved
+      @noteUndoAnswersChanged()
 
     # the virtual keyboard's hidden input is removed (the caret leaves the keyboardEventsReceivers in its
     # own destroy, Widget._destroyNoSettle)

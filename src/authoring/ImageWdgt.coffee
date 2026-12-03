@@ -88,6 +88,14 @@ class ImageWdgt extends GenericPanelWdgt
   hasStartingContentBeenChangedByUser: ->
     !!@contents?.drawingCanvas?()?.anythingPaintedYet
 
+  #: editing
+
+  # MY OWN SUBJECT FOR MY TOOLS: my drawing, the canvas my pane shows (DrawingViewportWdgt.drawingCanvas). A tool
+  # docked on me acts on it while the editor focus stands outside my reach (WorldWdgt.editableEditorFocus): my
+  # toolbox's Undo and Redo act on my drawing's history whichever window holds the focus.
+  subjectForToolsWithNoFocusInReach: ->
+    @contents?.drawingCanvas?()
+
   #: structure
 
   # A DRAWINGS MAKER ALWAYS HAS A DRAWING. When my page leaves my pane alive -- the dev hierarchy's
@@ -109,12 +117,26 @@ class ImageWdgt extends GenericPanelWdgt
   #   - a child that shows no page, a page still under my pane (wrapped where it stands: the island
   #     takes my page's place on the plane before my page moves into it, so the plane hears my page
   #     leave once it stands in the island), or a pane that still holds a page.
+  # MY OWN SUBJECT goes with my page, a fresh page put in its place or none (a page destroyed): the drawing my
+  # tools act on while the focus stands outside my reach (subjectForToolsWithNoFocusInReach) is another drawing,
+  # with no history, or no drawing at all, while the focus may stand where it stood. So the world hears, once for
+  # the departure, that what an undo would do has changed. My payload rebuilt changes it too
+  # (_resetToDefaultContents).
   _reactToChildRemovedInViewport: (child) ->
-    return if @destroyed or @_beingFullDestroyed or child.destroyed
+    return if @destroyed or @_beingFullDestroyed
     pane = @contents
     return unless pane?.pageInFigure? and pane.pageInFigure(child)?
     return if pane.isAncestorOf(child) or pane.drawingPage()?
-    pane._holdPageNoSettle @_makeStartingPage()
+    pane._holdPageNoSettle @_makeStartingPage()  unless child.destroyed
+    world.noteUndoAnswersChanged()
+
+  # MY PAYLOAD REBUILT: my pane left me, alive or destroyed, and I built a fresh one of my kind
+  # (MakerDocumentWdgt._resetToDefaultContents, reached only from the departure FrameWdgt._reactToChildRemoved
+  # hears while I stand). My own subject is the fresh pane's drawing now, with no history, while the focus may
+  # stand where it stood: the world hears that what an undo would do has changed.
+  _resetToDefaultContents: ->
+    super
+    world.noteUndoAnswersChanged()
 
   #: docking
 

@@ -16,7 +16,9 @@
 #     "originallySetFontSize", the size it steps from).
 #   - My SUBJECT is what I would act on now (_subjectOfferingMyVerb): the style
 #     the focus hands over, when it offers my verb. A tool with a second kind of
-#     subject resolves it there too (AlignButtonWdgt).
+#     subject resolves it there too (AlignButtonWdgt), and the undo pair, whose
+#     subject is what an undo acts on rather than a style, resolves its own
+#     there (UndoButtonWdgt, the paint toolbox's first two cells).
 #   - A PRESS on me (activated) acts on that subject (_actOn: by default my verb,
 #     called on it), and with no subject it is REFUSED, here and nowhere else: a
 #     tap on the cell I stand in and a toolbar overflow row standing for me
@@ -44,7 +46,9 @@
 # isActiveTool, true while that text has the state, so its cell MIRRORS the
 # edited text. The cell re-derives both answers whenever the
 # world announces the focus, its style or the mode of the content holding it
-# moved, and whenever my toolbar docks or leaves (ToolbarWdgt.noteToolStatesChanged).
+# moved, or that what an undo would do changed (WorldWdgt.noteUndoAnswersChanged,
+# which the Undo and Redo cells' looks follow), and whenever my toolbar docks or
+# leaves (ToolbarWdgt.noteToolStatesChanged).
 # A tool with no state (the font, font-size and templates buttons) answers
 # nothing about being active and is never active.
 #

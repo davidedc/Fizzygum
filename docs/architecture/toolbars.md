@@ -299,7 +299,8 @@ A hook paints only through the glass's PAINT VERBS (its `#: paint verbs` categor
 between two pixels, both ends included, the round nib stamped at every step: laid by integer `fillRect` through the
 canvas's one painting door, `getContextForPainting`, framed in drawing pixels, so every backend lays the same pixels)
 and `previewDot` (the nib's outline on the glass's own raster, in `Theme.paintPreviewOutline`, never on the drawing).
-The step is the seam an undo history plugs into: the canvas keeps the picture as the step found it.
+The step is what an undo takes back: the canvas keeps the picture as the step found it, and its close keeps, in the
+drawing's history, what the step changed (§5.4).
 
 - `_takeUpToolInReach` compares the member code (`DrawingToolBase.memberCode`, a JSON text of member name →
   source) of the tool it should carry now (`_toolInReach`) with the code it last took up (`_takenUpToolCode`, a
@@ -419,11 +420,14 @@ paint-agnostic; the logic lives on `ToolbarWdgt`, so a mixed bar transfers too.
 
 ONE query decides what every property tool is handed, in core (`WorldWdgt`):
 
-- `editableEditorFocus(hostWindow)`: undefined while the editor focus sits in view-mode content (the focus's own
-  `sitsInViewModeContent`), or is on no screen (`surelyNotShowingUpOnScreenBasedOnVisibilityCollapseAndOrphanage`:
-  filed to the bin, hidden, in a collapsed window; a widget the hand carries is on screen), whatever the host;
-  with no host, the focus wherever it is; with a host, the focus only while `hostWindow.contents` is it or an
-  ancestor of it.
+- `editableEditorFocus(hostWindow)`: with no host, the focus wherever it is; with a host, the focus while
+  `hostWindow.contents` is it or an ancestor of it, else the WINDOW'S OWN SUBJECT where the window names one
+  (`subjectForToolsWithNoFocusInReach`: a Drawings Maker, `ImageWdgt`, names its drawing's canvas; `FrameWdgt`
+  names none), else nothing. Whichever it is then meets the two refusals: undefined while it sits in view-mode
+  content (its own `sitsInViewModeContent`), or is on no screen
+  (`surelyNotShowingUpOnScreenBasedOnVisibilityCollapseAndOrphanage`: filed to the bin, hidden, in a collapsed
+  window; a widget the hand carries is on screen). So a tool docked on a Draw window acts on its drawing while the
+  focus is in another window, and a focus in view mode elsewhere does not hide it.
 - `editorStyleSubject(hostWindow)`: what that focus hands over, its `textStyleSubject` when it has one (a sheet
   hands over its selected cell's `SheetCellStyle`), else the focus itself.
 
@@ -431,8 +435,8 @@ The editor focus itself stands: a click in view mode still sets it, and putting 
 bin, a hide, a collapse) does not clear it, so once it shows again the tools act on it again. Every reader of the
 subject goes through this
 door: the family's `_styleSubject` (which passes `ToolbarWdgt.hostWindowOf @`), `AlignButtonWdgt`'s second
-subject, and `ChangeFontButtonWdgt.currentFontName` (its `_styleSubject()?.fontName`), which its Fonts menu's rows read
-to decide which is ticked.
+subject, `ChangeFontButtonWdgt.currentFontName` (its `_styleSubject()?.fontName`), which its Fonts menu's rows read
+to decide which is ticked, and what an undo acts on (`WorldWdgt.undoSubject`, §5.4).
 
 ### 5.2 The contract (`EditorContentPropertyChangerButtonWdgt`)
 
@@ -462,7 +466,7 @@ A tool with nothing to act on shows DIMMED. The CELL derives it: `GlassBoxBottom
 and the tool's ink (`EditorContentPropertyChangerButtonWdgt._fillForMyState`), so the two cannot disagree. A tool in
 no cell (the detached copy an overflow row photographs) wears the plain ink. The look itself (the glyph re-inked
 `toolbarGlyphDimmed`, no hover, pressed or active fill) is in [`visual-design-system.md`](visual-design-system.md),
-"The tool cell". Only property tools dim: creators, paint tools and subject-less actions never do. An overflow
+"The tool cell". Only property tools dim: creators, drawing tools and subject-less actions never do. An overflow
 row of a dimmed tool is DISABLED exactly while its cell dims the tool: its row carries the enablement
 `MenuRowReflectionSpec.enabledWhile cell, "holdsToolWithNothingToActOn", false`
 (`OverflowChevronButtonWdgt.actOnClick`), so it greys and refuses its tap, leaving the menu open, and it re-reads
@@ -478,6 +482,48 @@ the same rule as the tools in view mode: a menu built there leaves its editing r
 and left open (pinned) across a flip to view mode greys them and they refuse, its Fonts menu's rows and "Soft wrap"
 included (`StringWdgt._editingRowEnablement`: enabled while the text does not sit in view-mode content, announced
 by the world at every flip).
+
+### 5.4 Undo and redo
+
+The UNDO PROTOCOL is four messages, `undo`, `redo`, `canUndo` and `canRedo`, answered by whatever keeps a history:
+the caret for the text it edits (`CaretWdgt`, over its text's typing history) and a drawing's canvas for its
+picture (`StretchableCanvasWdgt`, over its `DrawingHistory`).
+
+- **What an undo acts on** is ONE query in core, `WorldWdgt.undoSubject(hostWindow)`: the live caret, while the
+  text it edits stands in the host's reach (or no host is given); else the door's answer (§5.1), where it answers
+  `undo`; else nothing. So an Undo docked on a Draw window acts on its drawing while the focus is in another window
+  (the window's own subject), and on the typing while a caret is live in its reach.
+- **The cells**: `UndoButtonWdgt` and its subclass `RedoButtonWdgt` (`authoring/`), the first row of a Drawings
+  Maker's toolbox, are property tools: their verb is `undo` or `redo`, and their subject is their window's
+  `undoSubject`, handed over only while its `canUndo` or `canRedo` (the cell's `canReader`) answers true. So a cell
+  dims while its subject has nothing to take back or bring again (§5.3), and its overflow row greys with it; a
+  drawing in the middle of a stroke answers yes and still refuses until the stroke ends.
+- **The announce**: a keeper of a history tells the world when what it answers to `canUndo` or `canRedo` FLIPS
+  (`WorldWdgt.noteUndoAnswersChanged`, one `markNonValueChange`), never per step: a text through
+  `StringWdgt._changingUndoHistory`, the one wrapper of its history's writes; a canvas through
+  `_changingMyHistory`; the world itself where a caret is built or torn down (what an undo acts on changes there
+  while the focus stands); a Drawings Maker where its own subject changes (its page leaving, alive or destroyed,
+  and its payload rebuilt). Every toolbar re-reads (§7).
+- **The keys** take one route, through the world, while no caret is live: `input-and-gestures.md`, "The keyboard
+  family".
+- **A drawing's history** (`DrawingHistory`, a plain class the canvas makes at its first step, `_history`, in both
+  `@serializationTransients` and `@copyTransients`: a loaded or copied drawing has nothing to undo, and the
+  original keeps its history) holds two lists of steps, linear (a new step drops the redo list) and capped, at each
+  step recorded, at 32 MB of step pixels (`DrawingHistory.MAXIMUM_BYTES`), the oldest dropped first, the newest
+  always kept. A step
+  holds pixels, never a widget: a PAINT step is the rectangle of physical pixels its painters touched (the step's
+  damage, rounded outward and clipped to the painting) cut from the copy `beginStep` took; a SIZE step is the
+  whole painting, grid and extent the change found. A step is one press to release on the glass (§4.2), one
+  dropped widget stamped (`_stampAsOneStep`: a step of its own unless one is open) and one size change ("Canvas
+  size…"); a step that touched no pixel records nothing, and neither does a cancelled one. An undo SWAPS the step
+  with the drawing, so the step holds what it replaced and a redo takes that back (the world's key route sends
+  the verb and the canvas refuses it when it has nothing); a size step goes through the
+  one private core the change itself goes through (`_takeDrawingSizeNoSettle`), so neither records again. Pixels
+  and size only: what a first paint sets (the grid, the page's ratio, `anythingPaintedYet`) is given back by a
+  cancel, never by an undo, so a drawing whose every step is undone still reads as painted. Neither runs while a
+  step is open: a stroke under way owns the painting until it closes.
+- **A drawing is a whole focus** (`StretchableCanvasWdgt.focusesAsAWhole`): a press on it makes its canvas the
+  editor focus, and it shows no selection ring, the drawing being all it edits.
 
 ## 6. Creators
 
@@ -508,7 +554,8 @@ What a tool SHOWS (active, dimmed) is read when its cell is painted; the refresh
   and after a copy (each guarded by `world.dataflow.hasEdge`, then one refresh):
   - `world → toolbar`: the editor focus moved (`WorldWdgt._setEditorFocusNoSettle`), its style moved
     (`noteStyleChanged`), an edit mode flipped (`noteEditModeChanged`: EVERY flip, whatever the focus, because a
-    text's editing rows in a menu left open read a mode too, §5.3), or where the focus stands moved. That last one has no writer to tell it: a close to the bin, a hide, a collapse, a drag out of a window's
+    text's editing rows in a menu left open read a mode too, §5.3), what an undo would do flipped
+    (`noteUndoAnswersChanged`, §5.4), or where the focus stands moved. That last one has no writer to tell it: a close to the bin, a hide, a collapse, a drag out of a window's
     reach are generic writes that know nothing of the focus. So the world DERIVES it once per cycle, just before
     the dataflow station (`WorldWdgt._keepEditingOnScreenNoSettle`): the focus with every widget above it, and
     whether the door hands it over, compared with its last look. A change is announced like a new focus, so a
@@ -593,6 +640,13 @@ SystemTests:
   `SystemTest_macroDockedCreatorPlacesOnlyIntoItsHost`, `SystemTest_macroMixedToolbarKeepsEveryLookCurrent`;
 - dimming: `SystemTest_macroDimmedToolsWakeWithTheirSubject`, `SystemTest_macroDimmedToolCellStaysDarkUnderThePointer`,
   `SystemTest_macroPinnedToolbarFontsMenuGreysWithItsTool`;
+- undo and redo (§5.4): the cells and the history (`SystemTest_macroUndoRemovesTheLastStrokeAndRedoBringsItBack`,
+  `SystemTest_macroUndoCellIsDimmedWithNothingToUndo`, `SystemTest_macroANewStrokeDropsTheRedo`), the keys
+  (`SystemTest_macroUndoKeysActOnTheFocusedDrawing`, `SystemTest_macroUndoKeysStayTheCaretsWhileATextIsEdited`), the
+  subject (`SystemTest_macroDockedUndoActsOnItsWindowsDrawing`, `SystemTest_macroFloatingUndoUndoesTypingInAText`),
+  what a step is (`SystemTest_macroUndoOfAStampedWidget`, `SystemTest_macroUndoOfACanvasSizeChange`,
+  `SystemTest_macroACancelledStrokeIsNoUndoStep`) and a history left out of saves and copies
+  (`SystemTest_macroAReloadedDrawingHasNothingToUndo`);
 - a copied font tool's own Fonts menu, and a window whose Fonts menu was opened saving:
   `SystemTest_macroCopiedFontToolOpensItsOwnFontsMenu`.
 

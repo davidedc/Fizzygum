@@ -418,7 +418,11 @@ NAMED like one.
   draws, so a canvas nothing has drawn on — and every subclass whose raster IS a cache — costs a file
   nothing; a restored canvas takes it back as its back buffer at its first paint. FizzyPaint's
   `StretchableCanvasWdgt` keeps its painting in a separate content field
-  (`behindTheScenesBackBuffer`) and rebuilds that painting's context in `_afterDeserialization`. The
+  (`behindTheScenesBackBuffer`) and rebuilds that painting's context in `_afterDeserialization`; its open step
+  (`_openStep`, `_openStepDamage`) and its undo history (`_history`, a `DrawingHistory` of pixels:
+  [`toolbars.md`](toolbars.md) §5.4) are in both its `@serializationTransients` and its `@copyTransients`, so a
+  loaded or copied drawing has no step open and nothing to undo, while the original keeps its history (the rig's
+  `stretchable.historyLeftOutOfSaveAndCopy`, and `SystemTest_macroAReloadedDrawingHasNothingToUndo`). The
   record states the pixel ratio its physical pixels were made at, and the restore resamples a record
   made at another ratio to the loading page's (§6), so a drawing — and a FizzyPaint painting, whose
   paint tools lay the page's ratio on it — comes back at its own logical size and takes the next

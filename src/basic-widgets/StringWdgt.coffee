@@ -513,58 +513,90 @@ class StringWdgt extends ControllerWdgt
 
   #: undo
 
+  # WHAT MY HISTORY KEEPS, stated here and nowhere else: my undo list ends at the state I stand in, so a state to go
+  # back to is one before that last; my redo list holds the states undone, the one undone last at its end. I keep the
+  # history and the caret editing me is what an undo acts on: it answers the undo protocol for me from these two
+  # (CaretWdgt.canUndo, canRedo), and my writers tell the world when either flips (_changingUndoHistory).
+
+  # Do I keep a state before the one I stand in?
+  keepsAStateToGoBackTo: ->
+    @undoHistory?.length > 1
+
+  # Do I keep a state undone, to bring back?
+  keepsAStateToBringBack: ->
+    @redoHistory?.length > 0
+
+  # MY HISTORY'S FIVE WRITERS (pushUndoState, popRedoState, popUndoState, clearUndoHistoryIfOnlyFirstClickPositioning,
+  # forgetUndoHistory) each change it through _changingUndoHistory, so the world hears whenever what I keep, and so
+  # what a caret answers for me to the undo protocol, flips.
+
   pushUndoState: (slot, justFirstClickToPositionCursor) ->
+    @_changingUndoHistory =>
 
-    # Little definition here: a "positional" change
-    # are pairs of states that only differ for the
-    # position.
+      # Little definition here: a "positional" change
+      # are pairs of states that only differ for the
+      # position.
 
-    # Since we push a:
-    #                  position, text
-    #
-    # pair for each insert and each delete that deletes
-    # something (see comment in CaretWdgt's "insert" for why)
-    # we want to actually forget the "trivial" positional
-    # changes when the user is just typing or deleting, so discard the
-    # positional changes of one character (TextSlots: an emoji
-    # is one character, two code units)
-    if @undoHistory.length > 0
-      lastUndoState = @undoHistory[@undoHistory.length - 1]
-      if lastUndoState.selectionStart == @startMark and
-       lastUndoState.selectionEnd == @endMark and
-       lastUndoState.textContent == @text and
-       (TextSlots.count @text.slice (Math.min slot, lastUndoState.cursorPos), (Math.max slot, lastUndoState.cursorPos)) <= 1
-        return
+      # Since we push a:
+      #                  position, text
+      #
+      # pair for each insert and each delete that deletes
+      # something (see comment in CaretWdgt's "insert" for why)
+      # we want to actually forget the "trivial" positional
+      # changes when the user is just typing or deleting, so discard the
+      # positional changes of one character (TextSlots: an emoji
+      # is one character, two code units)
+      if @undoHistory.length > 0
+        lastUndoState = @undoHistory[@undoHistory.length - 1]
+        if lastUndoState.selectionStart == @startMark and
+         lastUndoState.selectionEnd == @endMark and
+         lastUndoState.textContent == @text and
+         (TextSlots.count @text.slice (Math.min slot, lastUndoState.cursorPos), (Math.max slot, lastUndoState.cursorPos)) <= 1
+          return
 
-    # We never want three consecutive positional-only undo states -- just the
-    # initial and the last. Check the last two pushes: if both are purely
-    # positional (same selection/text as each other and @), discard the
-    # second one before adding the new one below. This makes undo land on the
-    # position BEFORE an edit rather than jumping to the end of the prior one.
-    if @undoHistory.length > 1
-      lastUndoState = @undoHistory[@undoHistory.length - 1]
-      beforeLastUndoState = @undoHistory[@undoHistory.length - 2]
-      if beforeLastUndoState.selectionStart == lastUndoState.selectionStart == @startMark and
-       beforeLastUndoState.selectionEnd == lastUndoState.selectionEnd == @endMark and
-       beforeLastUndoState.textContent == lastUndoState.textContent == @text
-        @undoHistory.pop()
+      # We never want three consecutive positional-only undo states -- just the
+      # initial and the last. Check the last two pushes: if both are purely
+      # positional (same selection/text as each other and @), discard the
+      # second one before adding the new one below. This makes undo land on the
+      # position BEFORE an edit rather than jumping to the end of the prior one.
+      if @undoHistory.length > 1
+        lastUndoState = @undoHistory[@undoHistory.length - 1]
+        beforeLastUndoState = @undoHistory[@undoHistory.length - 2]
+        if beforeLastUndoState.selectionStart == lastUndoState.selectionStart == @startMark and
+         beforeLastUndoState.selectionEnd == lastUndoState.selectionEnd == @endMark and
+         beforeLastUndoState.textContent == lastUndoState.textContent == @text
+          @undoHistory.pop()
 
 
-    @redoHistory = []
+      @redoHistory = []
 
-    @undoHistory.push new TextEditingState @startMark, @endMark, slot, @text, justFirstClickToPositionCursor
+      @undoHistory.push new TextEditingState @startMark, @endMark, slot, @text, justFirstClickToPositionCursor
+    return
 
   popRedoState: (slot) ->
-    poppedElement = @redoHistory.pop()
-    if poppedElement?
-      @undoHistory.push poppedElement
-    return poppedElement
+    @_changingUndoHistory =>
+      poppedElement = @redoHistory.pop()
+      if poppedElement?
+        @undoHistory.push poppedElement
+      poppedElement
 
   popUndoState: ->
-    poppedElement = @undoHistory.pop()
-    if poppedElement?
-      @redoHistory.push poppedElement
-    return poppedElement
+    @_changingUndoHistory =>
+      poppedElement = @undoHistory.pop()
+      if poppedElement?
+        @redoHistory.push poppedElement
+      poppedElement
+
+  # RUN `change`, a change of my history, and answer what it answers; where it flips what I keep
+  # (keepsAStateToGoBackTo, keepsAStateToBringBack), which is what a caret answers for me to canUndo and canRedo, the
+  # world hears of it (WorldWdgt.noteUndoAnswersChanged), so the Undo and Redo cells read their subject again.
+  _changingUndoHistory: (change) ->
+    couldGoBack = @keepsAStateToGoBackTo()
+    couldBringBack = @keepsAStateToBringBack()
+    answer = change()
+    if @keepsAStateToGoBackTo() isnt couldGoBack or @keepsAStateToBringBack() isnt couldBringBack
+      world.noteUndoAnswersChanged()
+    answer
 
   # Caret-editing-session state (undoHistory) lives here so the caret asks rather than pokes; history:
   # docs/archive/oo-smells-refactoring-backlog.md (Phase 7a). The column an Up or Down keeps is no state of mine:
@@ -573,10 +605,12 @@ class StringWdgt extends ControllerWdgt
   # When a caret first attaches via a positioning click, the only undo entry is that click, which
   # we discard so the user's first real edit becomes the first undo step (CaretWdgt's constructor).
   clearUndoHistoryIfOnlyFirstClickPositioning: ->
-    if @undoHistory?.length == 1
-      onlyUndo = @undoHistory[@undoHistory.length - 1]
-      if onlyUndo.isJustFirstClickToPositionCursor
-        @undoHistory = []
+    @_changingUndoHistory =>
+      if @undoHistory?.length == 1
+        onlyUndo = @undoHistory[@undoHistory.length - 1]
+        if onlyUndo.isJustFirstClickToPositionCursor
+          @undoHistory = []
+    return
 
   # AN UNDO HISTORY BELONGS TO THE TEXT IT WAS BUILT IN. An owner that LOADS me with a subject's text tells me
   # so, and I forget the undo and the redo I kept, so neither brings back a text from before the load: a sheet's
@@ -587,8 +621,10 @@ class StringWdgt extends ControllerWdgt
   # knows it loaded: a setText keeps my history and pushes no state, since the caret's own typing and its undo
   # and redo set my text through it.
   forgetUndoHistory: ->
-    @undoHistory = []
-    @redoHistory = []
+    @_changingUndoHistory =>
+      @undoHistory = []
+      @redoHistory = []
+    return
 
   #: style
 
