@@ -19,7 +19,7 @@ class ExampleFunctionPlotWdgt extends GraphsPlotsChartsWdgt
 
   drawPlot: (context, appliedShadow) ->
 
-    @seed = @graphNumber
+    random = new SeededRandom @graphNumber
     circleRadius = 5
     height = @height()
     width = @width()
@@ -37,7 +37,7 @@ class ExampleFunctionPlotWdgt extends GraphsPlotsChartsWdgt
     context.globalAlpha = (if appliedShadow? then appliedShadow.alpha else 1) * @alpha
 
     context.fillStyle = '#325FA2'
-    angle = @seededRandom()
+    angle = random.next()
     for xPos in [0..width]
       i = xPos/width * 1000
       heightPerc = 0.5 + Math.sin(10*angle+i/(300*(angle+0.01)))/3 - i/(5000+50000*angle)

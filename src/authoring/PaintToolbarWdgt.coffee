@@ -1,8 +1,10 @@
 # The PAINT palette (Frame-model plan §5.D): the tool strip that occupies an ImageWdgt's
 # toolbar-slot (docked left), or floats like any toolbar. It is the PALETTE VARIANT of the ONE
-# toolbar construction (ToolbarWdgt), and like every variant it is an ITEM LIST -- a toolbox of five
-# cells in the shared tool grid, each holding a tool that answers its own tap: Undo and Redo first
-# (UndoButtonWdgt, RedoButtonWdgt), then three commands (pencil / brush / eraser). Undo and Redo are
+# toolbar construction (ToolbarWdgt), and like every variant it is an ITEM LIST -- a toolbox of
+# thirteen cells in the shared tool grid, each holding a tool that answers its own tap: Undo and Redo
+# first (UndoButtonWdgt, RedoButtonWdgt), then the eleven paint tools of my ROSTER (_toolFaces: pencil,
+# brush, spray, eraser, fill, color picker, line, rectangle, ellipse, filled rectangle, filled
+# ellipse: their keys), each a cell named by its tool's key. Undo and Redo are
 # property tools of the editor's family: they act on what an undo acts on (WorldWdgt.undoSubject),
 # the text a live caret edits or the drawing in focus -- docked, my window's own drawing while the
 # focus stands elsewhere -- and show dimmed while there is nothing to take back or bring again.
@@ -36,27 +38,43 @@ class PaintToolbarWdgt extends ToolbarWdgt
   # own cell metrics, like every other strip's.
   depthInCells: 2
 
-  # my three commands, each named by its key (its drawingChoice)
-  pencilTool: undefined
-  brushTool: undefined
-  eraserTool: undefined
-
-  # My five cells, in strip order: Undo and Redo, then my three commands (_tools). Each tool acts on
-  # its own press, so the grid wraps it bare -- no glass lid over it -- and a tap on the cell reaches
-  # the tool itself, which is what the dispatch law asks of a cell (CommandSpec's header). A
-  # command's menu opens the inspector on the person's tool for that command ("Edit code": the code
-  # the tool names, CodeInjectingSimpleRectangularButtonWdgt._memberToEdit).
-  #   Each command's face is built in the toolbar glyph ink, the ink of every toolbar's glyphs (a
-  # creator button takes it in its createAppearance, a text tool reads it as it paints), where an
-  # icon built without a colour would take the plain icon ink (IconWdgt); Undo and Redo read it as
-  # they paint, as every property tool does.
+  # My cells, in strip order: Undo and Redo, then a cell for each key of my roster (_rosterKeys,
+  # _toolbarItemFor). Each tool acts on its own press, so the grid wraps it bare -- no glass lid over
+  # it -- and a tap on the cell reaches the tool itself, which is what the dispatch law asks of a cell
+  # (CommandSpec's header). Undo and Redo read the toolbar glyph ink as they paint, as every property
+  # tool does.
   _toolbarItems: ->
-    glyphInk = WorldWdgt.theme.toolbarGlyph
-    @pencilTool = new CodeInjectingSimpleRectangularButtonWdgt (new Pencil2IconWdgt glyphInk), 'pencil'
-    @brushTool = new CodeInjectingSimpleRectangularButtonWdgt (new BrushIconWdgt glyphInk), 'brush'
-    @eraserTool = new CodeInjectingSimpleRectangularButtonWdgt (new EraserIconWdgt glyphInk), 'eraser'
-    [new UndoButtonWdgt, new RedoButtonWdgt].concat @_tools()
+    [new UndoButtonWdgt, new RedoButtonWdgt].concat (@_toolbarItemFor key for key in @_rosterKeys())
 
-  # my tools, in strip order
-  _tools: ->
-    (each for each in [@pencilTool, @brushTool, @eraserTool] when each?)
+  # MY ROSTER: the keys of the paint tools I show a cell for, in strip order -- my one table's keys
+  # (_toolFaces)
+  _rosterKeys: ->
+    Object.keys @_toolFaces()
+
+  # THE CELL FOR the paint tool `key` names: a tool cell choosing that key, named by it
+  # (CodeInjectingSimpleRectangularButtonWdgt), on its face from my one table (_toolFaces) built in the
+  # toolbar glyph ink, the ink of every toolbar's glyphs (a creator button takes it in its
+  # createAppearance, a text tool reads it as it paints), where an icon built without a colour would
+  # take the plain icon ink (IconWdgt). Its menu opens the inspector on the person's tool for the key
+  # ("Edit code": CodeInjectingSimpleRectangularButtonWdgt._memberToEdit). The key is my roster's,
+  # never a name read from data, so it is always one of my table's own keys.
+  _toolbarItemFor: (key) ->
+    faceClass = @_toolFaces()[key]
+    new CodeInjectingSimpleRectangularButtonWdgt (new faceClass WorldWdgt.theme.toolbarGlyph), key
+
+  # MY ONE TABLE, the roster as DATA: each stock paint tool's KEY (what it means is DrawingTool's
+  # stockRecipes), in strip order, to the icon class of its face. A method, never a class-level value: a
+  # class-level value is evaluated as my class is defined, before the face classes may be, while a method
+  # runs only once every class is.
+  _toolFaces: ->
+    pencil: Pencil2IconWdgt
+    brush: BrushIconWdgt
+    spray: SprayCanIconWdgt
+    eraser: EraserIconWdgt
+    fill: PaintBucketIconWdgt
+    "color picker": ColorPickerIconWdgt
+    line: LineIconWdgt
+    rectangle: RectangleIconWdgt
+    ellipse: EllipseIconWdgt
+    "filled rectangle": FilledRectangleIconWdgt
+    "filled ellipse": FilledEllipseIconWdgt

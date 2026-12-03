@@ -19,7 +19,7 @@ class ExampleBarPlotWdgt extends GraphsPlotsChartsWdgt
 
   drawPlot: (context, appliedShadow) ->
 
-    @seed = @graphNumber
+    random = new SeededRandom @graphNumber
     circleRadius = 5
     height = @height()
     width = @width()
@@ -37,8 +37,8 @@ class ExampleBarPlotWdgt extends GraphsPlotsChartsWdgt
 
     for i in [0..20]
       xPos = (i/21)*width
-      heightPerc = 0.2 + Math.sin(i/100)*3 - i/10000 + @seeded_randn_bm() / 20
-      if @seededRandom() > 0.5
+      heightPerc = 0.2 + Math.sin(i/100)*3 - i/10000 + @seeded_randn_bm(random) / 20
+      if random.next() > 0.5
         context.fillStyle = '#325FA2'
       else
         context.fillStyle = '#FF0000'

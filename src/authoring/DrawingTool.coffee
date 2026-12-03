@@ -51,6 +51,17 @@ class DrawingTool extends DrawingToolBase
       sizes: '''
         [2, 6, 14]
         '''
+    spray:
+      strokeBegan: '''
+        # verbs: sprayAt, ink, penSize
+        (pos) -> @sprayAt pos, @ink(), @penSize(), 12
+        '''
+      strokeMoved: '''
+        (pos) -> @sprayAt pos, @ink(), @penSize(), 12
+        '''
+      sizes: '''
+        [8, 16, 28]
+        '''
     eraser:
       strokeBegan: '''
         # verbs: dot, segment, previousPoint, paper, penSize, previewDot
@@ -64,6 +75,73 @@ class DrawingTool extends DrawingToolBase
         '''
       sizes: '''
         [6, 14, 30]
+        '''
+    fill:
+      strokeBegan: '''
+        # verbs: fillAt, ink
+        (pos) -> @fillAt pos, @ink()
+        '''
+    "color picker":
+      strokeBegan: '''
+        # verbs: setInk, pixelAt, armPreviousTool
+        (pos) ->
+          @setInk @pixelAt pos
+          @armPreviousTool()
+        '''
+    line:
+      strokeMoved: '''
+        # verbs: previewShape, shape, strokeStart, ink, penSize
+        (pos) -> @previewShape 'line', @strokeStart(), pos, @ink(), @penSize(), false
+        '''
+      strokeEnded: '''
+        (pos) -> @shape 'line', @strokeStart(), pos, @ink(), @penSize(), false
+        '''
+      sizes: '''
+        [1, 3, 6]
+        '''
+    rectangle:
+      strokeMoved: '''
+        # verbs: previewShape, shape, strokeStart, ink, penSize
+        (pos) -> @previewShape 'rectangle', @strokeStart(), pos, @ink(), @penSize(), false
+        '''
+      strokeEnded: '''
+        (pos) -> @shape 'rectangle', @strokeStart(), pos, @ink(), @penSize(), false
+        '''
+      sizes: '''
+        [1, 3, 6]
+        '''
+    ellipse:
+      strokeMoved: '''
+        # verbs: previewShape, shape, strokeStart, ink, penSize
+        (pos) -> @previewShape 'ellipse', @strokeStart(), pos, @ink(), @penSize(), false
+        '''
+      strokeEnded: '''
+        (pos) -> @shape 'ellipse', @strokeStart(), pos, @ink(), @penSize(), false
+        '''
+      sizes: '''
+        [1, 3, 6]
+        '''
+    "filled rectangle":
+      strokeMoved: '''
+        # verbs: previewShape, shape, strokeStart, ink, penSize
+        (pos) -> @previewShape 'rectangle', @strokeStart(), pos, @ink(), @penSize(), true
+        '''
+      strokeEnded: '''
+        (pos) -> @shape 'rectangle', @strokeStart(), pos, @ink(), @penSize(), true
+        '''
+      sizes: '''
+        [1, 3, 6]
+        '''
+    "filled ellipse":
+      strokeMoved: '''
+        # verbs: previewShape, shape, strokeStart, ink, penSize
+        (pos) -> @previewShape 'ellipse', @strokeStart(), pos, @ink(), @penSize(), true
+        '''
+      strokeEnded: '''
+        (pos) -> @shape 'ellipse', @strokeStart(), pos, @ink(), @penSize(), true
+        '''
+      sizes: '''
+        [1, 3, 6]
         '''
 
   # THE STOCK MEMBERS OF `toolKey` (stockRecipes), or undefined for a key naming no tool. A key is DATA

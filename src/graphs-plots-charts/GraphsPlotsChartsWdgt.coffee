@@ -2,8 +2,6 @@ class GraphsPlotsChartsWdgt extends RatioLockedWdgt
 
   drawOnlyPartOfBoundingRect: false
   graphNumber: 1
-  # PRNG seed for the sample data, set by each Example*PlotWdgt subclass
-  seed: undefined
 
   #: initialization
 
@@ -22,10 +20,11 @@ class GraphsPlotsChartsWdgt extends RatioLockedWdgt
     aTestIsPlaying()
 
   # The example plots animate by advancing @graphNumber each step (each concrete plot's
-  # drawPlot tail seeds its RNG off @graphNumber). Freeze that advance under replay so the plot
-  # renders a fixed frame. Subclasses that animate differently (Example3DPlotWdgt, via @currentAngle)
-  # override step() but reuse the guard above. (@graphNumber is declared on this base; each concrete
-  # plot supplies only its own @fps and drawPlot — the PUBLIC drawing tail
+  # drawPlot tail draws its sample data from a SeededRandom seeded with @graphNumber). Freeze
+  # that advance under replay so the plot renders a fixed frame. Subclasses that animate
+  # differently (Example3DPlotWdgt, via @currentAngle) override step() but reuse the guard above.
+  # (@graphNumber is declared on this base; each concrete plot supplies only its own @fps and
+  # drawPlot — the PUBLIC drawing tail
   # GraphsPlotsChartsAppearance dispatches to — the shared ctor adds them to steppingWdgts.)
   step: ->
     @graphNumber++ unless @_animationFrozenForDeterministicReplay()
@@ -34,21 +33,17 @@ class GraphsPlotsChartsWdgt extends RatioLockedWdgt
 
   #: plot data
 
-  # see https://stackoverflow.com/a/19303725
-  seededRandom: ->
-    x = Math.sin(@seed++) * 10000
-    return x - Math.floor(x)
-
-  # Standard Normal variate using Box-Muller transform
+  # Standard Normal variate using Box-Muller transform, from two numbers `random` draws (a
+  # SeededRandom: the plot's own, made as its drawPlot starts, so a frame draws the same data again)
   # see https://stackoverflow.com/a/36481059
-  seeded_randn_bm: ->
+  seeded_randn_bm: (random) ->
     u = 0
     v = 0
     while u == 0
-      u = @seededRandom()
+      u = random.next()
     #Converting [0,1) to (0,1)
     while v == 0
-      v = @seededRandom()
+      v = random.next()
     return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v)
 
   #: drawing

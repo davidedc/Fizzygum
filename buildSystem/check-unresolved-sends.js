@@ -193,7 +193,7 @@ push pop shift slice concat join filter map some every indexOf lastIndexOf inclu
 charAt charCodeAt fromCharCode toLowerCase toUpperCase trim trimStart trimEnd split replace match repeat
 startsWith substring substr
 toString toFixed valueOf
-sqrt pow random atan2 sin cos asin exp log sign
+sqrt pow random atan2 sin cos asin exp log sign imul
 now parse stringify getPrototypeOf
 getContext measureText beginPath closePath stroke clip save restore translate scale setTransform createPattern
 getImageData subarray

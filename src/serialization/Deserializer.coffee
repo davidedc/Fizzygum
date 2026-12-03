@@ -582,13 +582,14 @@ class Deserializer
     undefined
 
   # One record of a world section's `users`, in the shape a save writes it (Serializer._userRecord): a plain
-  # record whose armed tool, when present, is a key; whose ink, when present, is a reference to a Color's
-  # record in `objects`; whose size step, when present, is a whole step from 1 to User.DRAWING_SIZE_STEPS
-  # (a tool's `sizes` has one size per step); and whose edits of the tools, when present, are a plain
-  # record whose every own value is a tool's MEMBERS (_toolMembersProblem) -- the restore makes them the
-  # person's own (User.replaceDrawingToolOverrides). A clause naming `where`, or undefined.
+  # record whose armed tool and the tool it replaced, each when present, are keys; whose ink, when
+  # present, is a reference to a Color's record in `objects`; whose size step, when present, is a whole
+  # step from 1 to User.DRAWING_SIZE_STEPS (a tool's `sizes` has one size per step); and whose edits of
+  # the tools, when present, are a plain record whose every own value is a tool's MEMBERS
+  # (_toolMembersProblem) -- the restore makes them the person's own (User.replaceDrawingToolOverrides).
+  # A clause naming `where`, or undefined.
   @_userRecordProblem: (where, user, objects) ->
-    return where + " is " + @_shown(user) + ", not a user's record" unless @_isAPlainRecord(user) and (!user.armedDrawingTool? or typeof user.armedDrawingTool is "string")
+    return where + " is " + @_shown(user) + ", not a user's record" unless @_isAPlainRecord(user) and (!user.armedDrawingTool? or typeof user.armedDrawingTool is "string") and (!user.previousDrawingTool? or typeof user.previousDrawingTool is "string")
     if user.drawingInk?
       return problem if (problem = @_heldReferenceProblem where + ".drawingInk", user.drawingInk, "Color", objects)?
     step = user.drawingSizeStep

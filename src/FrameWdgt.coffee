@@ -90,6 +90,11 @@ class FrameWdgt extends ClippingWdgt
   armedDrawingTool: undefined
   drawingInk: undefined
   drawingSizeStep: undefined
+  # THE TOOL I HELD BEFORE the one I hold (a KEY; undefined: none then, or no change yet), kept by the
+  # one write of a choice as my tool changes (User.writeDrawingChoice), so a tool that hands the tool
+  # back -- the colour picker, once it has picked -- re-arms it (CanvasGlassTopWdgt.armPreviousTool).
+  # An ordinary field too, riding my save and my copy as the three above do.
+  previousDrawingTool: undefined
 
   # ===== LIFETIME: one state, two manifestations of it (program rulings C2/C3) =====
   # MY ONE LIFETIME STATE, which every transient-vs-furniture branch below reads:
@@ -1863,17 +1868,15 @@ class FrameWdgt extends ClippingWdgt
 
   #: accessing
 
-  # THE ONE WRITE of a drawing choice I hold (the fields above), the User's twin, the same for every
-  # piece: it only states the fact, and IDEMPOTENTLY -- holding what I already hold, by the one meaning
-  # of the same choice (User.sameDrawingChoice), changes nothing and tells no one. After a real change
-  # each payload I wear is told its tools' states may have moved (noteToolStatesChanged, a capability:
-  # a payload with no tools to show answers nothing), so a toolbar docked on me shows my choice at
-  # once. The paint surfaces in my content need no telling: each reads its holder's choices at its next
-  # use.
+  # MY WRITE of a drawing choice I hold (the fields above), the User's twin, the same for every piece,
+  # through the one write both holders share (User.writeDrawingChoice): it only states the fact, and
+  # IDEMPOTENTLY -- holding what I already hold, by the one meaning of the same choice
+  # (User.sameDrawingChoice), changes nothing and tells no one. After a real change each payload I wear
+  # is told its tools' states may have moved (noteToolStatesChanged, a capability: a payload with no
+  # tools to show answers nothing), so a toolbar docked on me shows my choice at once. The paint
+  # surfaces in my content need no telling: each reads its holder's choices at its next use.
   holdDrawingChoice: (piece, value) ->
-    field = User.DRAWING_CHOICE_FIELDS[piece]
-    return if User.sameDrawingChoice value, @[field]
-    @[field] = value
+    return unless User.writeDrawingChoice @, piece, value
     for eachPayload in @dockedPayloads()
       eachPayload.noteToolStatesChanged?()
     return

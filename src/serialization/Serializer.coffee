@@ -242,7 +242,8 @@ class Serializer
     if opts.prettyPrint then JSON.stringify(envelope, null, 2) else JSON.stringify(envelope)
 
   # The record of `user`, the `i`th person in a world section's `users`: their drawing choices (User
-  # .DRAWING_CHOICE_FIELDS) -- the tool in their hand, a KEY, as itself; their ink, a Color, as a
+  # .DRAWING_CHOICE_FIELDS) -- the tool in their hand, a KEY, as itself, and so the tool it replaced
+  # (User.previousDrawingTool, a key too); their ink, a Color, as a
   # reference into the object table (`ref`, the table's encoder, at the ink's path in the world), as
   # the desktop's colour is; their size step, a number, as itself -- and their edits of the tools
   # (User.drawingToolOverrides) as a plain record of its own entries, tool key -> that tool's member
@@ -252,7 +253,7 @@ class Serializer
   # (User.drawingTools) and the keyboard family they type on (User.keyboardFamily, the page's) are no
   # part of it: the tools are made again from these records.
   @_userRecord: (user, ref, i) ->
-    record = {armedDrawingTool: user.armedDrawingTool}
+    record = {armedDrawingTool: user.armedDrawingTool, previousDrawingTool: user.previousDrawingTool}
     userPath = SerializationError.WORLD_ROOT + SerializationError.intoProperty("users") + SerializationError.intoItem(i)
     record.drawingInk = ref user.drawingInk, userPath + SerializationError.intoProperty("drawingInk") if user.drawingInk?
     record.drawingSizeStep = user.drawingSizeStep if user.drawingSizeStep?

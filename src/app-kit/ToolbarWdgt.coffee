@@ -155,8 +155,8 @@ class ToolbarWdgt extends ViewportWdgt
 
   #: initialization
 
-  # Subclass hook: the toolbar's item list. Keep every entry a literal `new X`
-  # form so the boot dependency finder sees the class edges.
+  # Subclass hook: the toolbar's item list, each item made afresh as I ask (a `new X` inside a
+  # method needs no load-order edge: every class is defined by the time a toolbar is built).
   _toolbarItems: ->
     []
 

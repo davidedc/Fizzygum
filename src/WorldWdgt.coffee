@@ -3162,8 +3162,11 @@ class WorldWdgt extends IconGridPanelWdgt
     # the people at this world: the file's state onto the LIVE users, positionally, a record with no
     # live user at its place skipped. Through the write VERBS, so the announcement reaches every
     # toolbar the load has just restored -- and each verb states a fact and announces only a change,
-    # so re-stating what the live user already holds is simply quiet. The hand is re-stated (User.holdDrawingChoice), an absent tool being an
-    # empty hand; the ink (a reference to the file's Color record) and the size step are re-stated
+    # so re-stating what the live user already holds is simply quiet. The hand is re-stated
+    # (User.holdDrawingChoice), an absent tool being an empty hand, and then the tool it replaced is
+    # the record's (User.previousDrawingTool, an absent one none): a re-stated tool that changes keeps
+    # the live tool it replaced, which is not the file's. The ink (a reference to the file's Color
+    # record) and the size step are re-stated
     # where the record holds them, a person always holding both; the edits of the tools BECOME the
     # file's (User.replaceDrawingToolOverrides), since this world and its users outlive the load: an
     # edit made here that the file lacks must not survive it, and a record carrying no edits means
@@ -3172,6 +3175,7 @@ class WorldWdgt extends IconGridPanelWdgt
       user = @users?[i]
       continue unless user?
       user.holdDrawingChoice "tool", eachRecord.armedDrawingTool
+      user.previousDrawingTool = eachRecord.previousDrawingTool
       user.holdDrawingChoice "ink", resolve(eachRecord.drawingInk) if eachRecord.drawingInk?
       user.holdDrawingChoice "sizeStep", eachRecord.drawingSizeStep if eachRecord.drawingSizeStep?
       user.replaceDrawingToolOverrides eachRecord.drawingToolOverrides

@@ -43,16 +43,17 @@ class HolderChoiceButtonWdgt extends SimpleRectangularButtonWdgt
   # box staying the cell's whole target; unset, my face fills the room my padding leaves.
   glyphSize: undefined
 
-  # WHAT I AM AS A TOOL, in a word: my face widget's (the icon's toolName -- "pencil", "brush"), else my
-  # class's, which I show as my tooltip too, and by which a toolbar's overflow row names me
-  # (OverflowChevronButtonWdgt).
+  # WHAT I AM AS A TOOL, in a word: the name I am given (the `toolName` option: a paint tool cell's
+  # key), else my face widget's (the icon's toolName -- "pencil", "brush"), else my class's, which I
+  # show as my tooltip too, and by which a toolbar's overflow row names me (OverflowChevronButtonWdgt).
   toolName: undefined
 
   #: initialization
 
-  # `drawingChoice` is the choice I stand for; the one option, `face`, the icon widget I show (a
-  # subclass whose own appearance is its face gives none). No target and no action: I answer my own
-  # press (activated), so the inherited trigger has nothing to dispatch.
+  # `drawingChoice` is the choice I stand for; the options: `face`, the icon widget I show (a subclass
+  # whose own appearance is its face gives none), and `toolName`, my name as a tool where my face's
+  # would not do. No target and no action: I answer my own press (activated), so the inherited trigger
+  # has nothing to dispatch.
   constructor: (@drawingChoice, opts = {}) ->
     super face: opts.face
     # no rectangle and no border: my class's appearance is my face, or none at all -- and the
@@ -60,7 +61,8 @@ class HolderChoiceButtonWdgt extends SimpleRectangularButtonWdgt
     # (Widget.catchesPointerAt)
     @appearance = @createAppearance()
     @strokeColor = undefined
-    @toolName = opts.face.toolName if opts.face?.toolName?
+    name = opts.toolName ? opts.face?.toolName
+    @toolName = name if name?
     @toolTipMessage = @toolName
 
   # my look: none of my own while a face widget shows me; a subclass whose face is its own appearance

@@ -19,7 +19,7 @@ class ExampleScatterPlotWdgt extends GraphsPlotsChartsWdgt
 
   drawPlot: (context, appliedShadow) ->
 
-    @seed = @graphNumber
+    random = new SeededRandom @graphNumber
     circleRadius = 5
     height = @height()
     width = @width()
@@ -41,8 +41,8 @@ class ExampleScatterPlotWdgt extends GraphsPlotsChartsWdgt
 
     context.beginPath()
     for i in [0...100]
-      widthPerc = 0.4 + @seeded_randn_bm() / 10
-      heightPerc = 0.4 + @seeded_randn_bm() / 10
+      widthPerc = 0.4 + @seeded_randn_bm(random) / 10
+      heightPerc = 0.4 + @seeded_randn_bm(random) / 10
 
       context.moveTo Math.round(2 * circleRadius + availableWidth * widthPerc),Math.round(circleRadius + availableHeight * heightPerc)
       context.arc Math.round(circleRadius + availableWidth * widthPerc),Math.round(circleRadius + availableHeight * heightPerc),circleRadius,0,2*Math.PI
@@ -51,8 +51,8 @@ class ExampleScatterPlotWdgt extends GraphsPlotsChartsWdgt
 
     context.beginPath()
     for i in [0...100]
-      widthPerc = 0.6 + @seeded_randn_bm() / 10
-      heightPerc = 0.6 + @seeded_randn_bm() / 10
+      widthPerc = 0.6 + @seeded_randn_bm(random) / 10
+      heightPerc = 0.6 + @seeded_randn_bm(random) / 10
 
       context.moveTo Math.round(2 * circleRadius + availableWidth * widthPerc),Math.round(circleRadius + availableHeight * heightPerc)
       context.arc Math.round(circleRadius + availableWidth * widthPerc),Math.round(circleRadius + availableHeight * heightPerc),circleRadius,0,2*Math.PI

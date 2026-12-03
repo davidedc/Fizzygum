@@ -52,11 +52,18 @@ class User
   # against (Deserializer._userRecordProblem).
   @DRAWING_SIZE_STEPS: 3
 
-  # THE TOOL IN HAND: a tool KEY ('pencil' | 'brush' | 'eraser'), or undefined for
-  # an empty hand. A KEY and never a widget: the person holds a pencil, not one particular
+  # THE TOOL IN HAND: a tool KEY ('pencil' | 'brush' | 'spray' | …: DrawingTool.stockRecipes' keys), or
+  # undefined for an empty hand. A KEY and never a widget: the person holds a pencil, not one particular
   # palette's pencil button, and a key survives the death of every palette that ever showed it.
   #   Born holding a pencil, so a drawing born under the hand is born ready to draw.
   armedDrawingTool: 'pencil'
+
+  # THE TOOL IN HAND BEFORE IT: the key the tool in hand replaced (undefined: an empty hand then, or no
+  # change yet), kept by the one write of a choice as the tool changes (writeDrawingChoice), so a tool
+  # that hands the hand back -- the colour picker, once it has picked -- re-arms it
+  # (CanvasGlassTopWdgt.armPreviousTool). Saved with the world in my record, as the tool in hand is
+  # (Serializer._userRecord).
+  previousDrawingTool: undefined
 
   # THE INK IN HAND (a Color): a tool that lays ink reads its holder's at each stroke, through a paint
   # surface's ink verb (CanvasGlassTopWdgt.ink), so a stroke paints in the ink its nearest holder of
@@ -108,25 +115,36 @@ class User
   # ARE TWO DRAWING CHOICES THE SAME: the same value, or equal values -- an ink is a Color, a value
   # class whose equal instances are one colour (Color.equals), and an ink held may be another instance
   # of the same colour (a copy's, a loaded world's, one Color.create made afresh). The ONE meaning of
-  # "the same choice": what a holder's write finds already held (holdDrawingChoice, mine and
-  # FrameWdgt's) and what a choice cell is lit by (HolderChoiceButtonWdgt.isActiveTool).
+  # "the same choice": what the one write of a choice finds already held (writeDrawingChoice, for
+  # both holders) and what a choice cell is lit by (HolderChoiceButtonWdgt.isActiveTool).
   @sameDrawingChoice: (a, b) ->
     a is b or a?.equals?(b) is true
 
-  # THE ONE WRITE of a drawing choice, the same for every piece, and it only STATES the fact: `value`
-  # is now in hand for `piece` (a tool of undefined = an empty hand, which paints nothing). Undefined
-  # for a piece I always hold (DRAWING_PIECES_ALWAYS_HELD) is no choice, so I keep what I hold and
-  # announce nothing: a window holding no ink hands me its none as its colour band floats off it
-  # (ToolbarWdgt.noteUndockedFrom), and I keep my ink.
+  # THE ONE WRITE of a drawing choice, for BOTH holders (my holdDrawingChoice and FrameWdgt's, each
+  # announcing its own change its own way): `holder` holds `value` for `piece` (DRAWING_CHOICE_FIELDS),
+  # and a change of the tool leaves the tool it replaces as the holder's previousDrawingTool. Answers
+  # whether anything changed: holding what is already held (sameDrawingChoice) changes nothing, the
+  # tool held before included.
+  @writeDrawingChoice: (holder, piece, value) ->
+    field = User.DRAWING_CHOICE_FIELDS[piece]
+    return false if User.sameDrawingChoice value, holder[field]
+    holder.previousDrawingTool = holder[field]  if piece is "tool"
+    holder[field] = value
+    true
+
+  # MY WRITE of a drawing choice, the same for every piece, and it only STATES the fact: `value` is now
+  # in hand for `piece` (a tool of undefined = an empty hand, which paints nothing), through the one
+  # write both holders share (writeDrawingChoice). Undefined for a piece I always hold
+  # (DRAWING_PIECES_ALWAYS_HELD) is no choice, so I keep what I hold and announce nothing: a window
+  # holding no ink hands me its none as its colour band floats off it (ToolbarWdgt.noteUndockedFrom),
+  # and I keep my ink.
   # IDEMPOTENT -- holding what is already held (sameDrawingChoice) changes nothing and announces
   # nothing -- so re-stating a recorded hand, as a restored snapshot does, is as safe as changing it.
   # That a SECOND TAP on the tool in hand means "put it down" is the meaning of a gesture, not of this
   # fact, so it is decided where the gesture is (CodeInjectingSimpleRectangularButtonWdgt._choiceAPressHolds).
   holdDrawingChoice: (piece, value) ->
     return if !value? and piece in User.DRAWING_PIECES_ALWAYS_HELD
-    field = User.DRAWING_CHOICE_FIELDS[piece]
-    return if User.sameDrawingChoice value, @[field]
-    @[field] = value
+    return unless User.writeDrawingChoice @, piece, value
     # markNonValueChange, not markStale: see the announce seam above. DARK when nobody watches.
     world.dataflow?.markNonValueChange @
     return

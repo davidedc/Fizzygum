@@ -57,6 +57,13 @@ class StretchableCanvasWdgt extends CanvasWdgt
   behindTheScenesBackBuffer: undefined
   behindTheScenesBackBufferContext: undefined
 
+  # HOW MANY STROKES HAVE BEGUN ON ME (nextStrokeSeed counts them on): each stroke's random source is
+  # seeded with its number (CanvasGlassTopWdgt.random), so the same strokes on the same drawing draw the
+  # same numbers -- a spray lays the same dots. A plain declared field, so a copy and a save carry it,
+  # and a copied or loaded drawing's strokes go on from where its count stands. An undo does not count
+  # back: a stroke made again after an undo is another stroke, with numbers of its own.
+  strokesBegun: 0
+
   # THE OPEN STEP (beginStep), undefined while none is open: the drawing as the step found it -- its
   # `pixels`, my painting's as an ImageData, and the state my first paint sets
   # (getContextForPainting): `painted` (anythingPaintedYet), `grid` (extentWhenCanvasGotDirty) and
@@ -312,9 +319,8 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # press.
   beginStep: ->
     @_makePaintingBuffersIfMissing()
-    painting = @behindTheScenesBackBuffer
     @_openStep =
-      pixels: @behindTheScenesBackBufferContext.getImageData 0, 0, painting.width, painting.height
+      pixels: @_wholePainting()
       painted: @anythingPaintedYet
       grid: @extentWhenCanvasGotDirty
       ratio: @parent?.ratio
@@ -389,6 +395,134 @@ class StretchableCanvasWdgt extends CanvasWdgt
     @anythingPaintedYet = false
     @extentWhenCanvasGotDirty = kept.grid
     @parent.uncrystallizeRatio()  unless kept.ratio?
+
+  # MY WHOLE PAINTING'S PIXELS, an ImageData read in one go: what a step keeps (beginStep) and what a
+  # fill floods (fillFrom)
+  _wholePainting: ->
+    painting = @behindTheScenesBackBuffer
+    @behindTheScenesBackBufferContext.getImageData 0, 0, painting.width, painting.height
+
+  # ===== the painting's pixels =====
+
+  # THE SEED OF THE STROKE BEGINNING NOW: my count of strokes (strokesBegun) counted on by one, and
+  # answered. The paint glass asks it at each stroke's press, for the stroke's random source.
+  nextStrokeSeed: ->
+    @strokesBegun += 1
+
+  # THE COLOUR OF THE DRAWING PIXEL `at` in my painting, or undefined off it: read as a raster's pixel
+  # is read (BackBuffer.pixelColorAt, over my painting), at the drawing pixel's top left in my
+  # painting's own pixels. My painting is opaque -- made of paper, and every painter composites over it
+  # -- so the colour is a plain one; where nothing is painted, my paper. My buffers are made if I have
+  # none, and nothing is marked painted: a read changes nothing, and opens no step.
+  paintingColorAt: (at) ->
+    @_makePaintingBuffersIfMissing()
+    return undefined unless @_paintingPixelOf(at)?
+    new BackBuffer(@behindTheScenesBackBuffer, @behindTheScenesBackBufferContext).pixelColorAt at
+
+  # FILL FROM THE DRAWING PIXEL `at` with `ink`: the region of my painting joined to the pixel there side
+  # by side and above and below -- never corner to corner, so a line 1 pixel wide, whose steps meet at
+  # their corners, holds it -- each of its pixels within `tolerance` of that SEED pixel in every channel
+  # (red, green, blue and alpha). Read and flooded in my painting's own pixels, so at a pixel ratio of 2,
+  # where a drawing pixel is four of them, a thin line holds it just the same; and laid as rows of
+  # fillRect over my painting, so a translucent ink composites over the region and my painting stays
+  # opaque. Through my door, told the region's box in drawing pixels, so a step keeps exactly that. Off
+  # my painting nothing happens. Three phases: the read (_wholePainting), the flood (_floodedSpans), the
+  # write (_layPaintingSpans).
+  fillFrom: (at, ink, tolerance) ->
+    @_makePaintingBuffersIfMissing()
+    seed = @_paintingPixelOf at
+    return unless seed?
+    spans = @_floodedSpans @_wholePainting(), seed, tolerance
+    return if spans.length is 0
+    @_layPaintingSpans @getContextForPainting(@_drawingPixelsCovering spans), spans, ink
+
+  # THE PIXEL OF MY PAINTING where the drawing pixel `at` begins -- its top left, the drawing pixel times
+  # the pixel ratio, floored -- as a Point, or undefined where that lies off my painting
+  _paintingPixelOf: (at) ->
+    painting = @behindTheScenesBackBuffer
+    x = Math.floor at.x * ceilPixelRatio
+    y = Math.floor at.y * ceilPixelRatio
+    new Point x, y  if 0 <= x < painting.width and 0 <= y < painting.height
+
+  # THE REGION A FILL FROM `seed` (a pixel of my painting) covers in `pixels`, an ImageData of my whole
+  # painting, as its rows [row, first, last] in my painting's pixels: a scanline flood. Each run of
+  # pixels the fill takes is taken whole, from its first pixel to its last (_floodRunThrough), and the
+  # rows above and below it are searched within its own columns only (_floodSearchRow), so the region is
+  # joined side by side and above and below, never corner to corner. Every pixel is taken at most once.
+  _floodedSpans: (pixels, seed, tolerance) ->
+    start = (seed.y * pixels.width + seed.x) * 4
+    flood =
+      pixels: pixels
+      seedColour: [pixels.data[start], pixels.data[start + 1], pixels.data[start + 2], pixels.data[start + 3]]
+      tolerance: tolerance
+      taken: new Uint8Array pixels.width * pixels.height
+      toVisit: [seed.x, seed.y]
+      spans: []
+    while flood.toVisit.length > 0
+      y = flood.toVisit.pop()
+      x = flood.toVisit.pop()
+      @_floodRunThrough flood, x, y
+    flood.spans
+
+  # THE RUN THROUGH the pixel `x`, `y`, if the fill takes that pixel: stretched left and right while it
+  # takes each next one, taken, kept as a row of the region, and the rows above and below searched
+  # along its columns
+  _floodRunThrough: (flood, x, y) ->
+    width = flood.pixels.width
+    return unless @_floodTakes flood, y * width + x
+    first = x
+    first-- while first > 0 and @_floodTakes flood, y * width + first - 1
+    last = x
+    last++ while last < width - 1 and @_floodTakes flood, y * width + last + 1
+    flood.taken.fill 1, y * width + first, y * width + last + 1
+    flood.spans.push [y, first, last]
+    @_floodSearchRow flood, y - 1, first, last  if y > 0
+    @_floodSearchRow flood, y + 1, first, last  if y < flood.pixels.height - 1
+    return
+
+  # SEARCH ROW `y` from column `first` to `last` for the stretches the fill takes there: the first pixel
+  # of each is put to visit, and visiting it takes its whole run (_floodRunThrough)
+  _floodSearchRow: (flood, y, first, last) ->
+    inAStretch = false
+    for x in [first..last]
+      takes = @_floodTakes flood, y * flood.pixels.width + x
+      flood.toVisit.push x, y  if takes and not inAStretch
+      inAStretch = takes
+    return
+
+  # DOES THE FILL TAKE my painting's pixel number `index` (counted along the rows from the top left): not
+  # taken yet, and within the tolerance of the seed pixel in each of its four channels
+  _floodTakes: (flood, index) ->
+    return false if flood.taken[index] is 1
+    data = flood.pixels.data
+    byte = index * 4
+    seed = flood.seedColour
+    tolerance = flood.tolerance
+    Math.abs(data[byte] - seed[0]) <= tolerance and Math.abs(data[byte + 1] - seed[1]) <= tolerance and
+      Math.abs(data[byte + 2] - seed[2]) <= tolerance and Math.abs(data[byte + 3] - seed[3]) <= tolerance
+
+  # THE DRAWING PIXELS `spans` (rows of my painting's pixels, [row, first, last]) cover: their box, in
+  # drawing pixels, its edges rounded outward
+  _drawingPixelsCovering: (spans) ->
+    left = top = Infinity
+    right = bottom = 0
+    for [row, first, last] in spans
+      left = Math.min left, first
+      right = Math.max right, last + 1
+      top = Math.min top, row
+      bottom = Math.max bottom, row + 1
+    new Rectangle Math.floor(left / ceilPixelRatio), Math.floor(top / ceilPixelRatio), Math.ceil(right / ceilPixelRatio), Math.ceil(bottom / ceilPixelRatio)
+
+  # LAY `ink` OVER `spans` (rows of my painting's pixels, [row, first, last]) on `context`, my painting's
+  # from my door: each row one fillRect in my painting's own pixels, the door's frame of drawing pixels
+  # set aside for them and put back after
+  _layPaintingSpans: (context, spans, ink) ->
+    context.save()
+    context.setTransform 1, 0, 0, 1, 0, 0
+    context.fillStyle = ink.toString()
+    context.fillRect first, row, last - first + 1, 1 for [row, first, last] in spans
+    context.restore()
+    return
 
   # ===== undo and redo =====
 

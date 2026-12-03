@@ -1,7 +1,7 @@
 # THE PAINT SURFACE ("the glass"): the transparent canvas over a drawing's canvas
 # (@underlyingCanvasWdgt). A tool lays its paint on the canvas under me, in the drawing's own pixels,
-# and shows its feedback -- the outline of where it would land -- on my own raster, which holds
-# nothing else.
+# and shows its feedback -- the outline of where it would land, the shape it would paint -- on my own
+# raster, which holds nothing else.
 #
 # I TAKE MY TOOL UP WHEN I AM USED. A tool is the person's DrawingTool for a key (DrawingTool.of: made
 # from the person's edit of that tool, else from DrawingTool's stock recipes), whose members I carry as
@@ -48,12 +48,26 @@ class CanvasGlassTopWdgt extends CanvasWdgt
   # pressed move over me starts the run again at its own point, so no join crosses the drawing where
   # the pointer never went. A moment of one gesture, as the flag above.
   _previousPoint: undefined
-  # DOES AN OUTLINE SHOW ON MY RASTER (previewDot)? A fact of my raster, so it goes where my raster
+  # DOES FEEDBACK SHOW ON MY RASTER (_showPreview)? A fact of my raster, so it goes where my raster
   # goes: a copy keeps both (the Duplicator copies a raster's pixels), a save keeps neither (my raster
   # is a render cache, Widget's backBuffer, so a restored glass starts clear).
   _previewShown: false
-  @serializationTransients: ["_strokeOpen", "_previousPoint", "_previewShown"]
-  @copyTransients: ["_strokeOpen", "_previousPoint"]
+  # WHERE THE STROKE BEGAN: the press's drawing pixel (what strokeStart answers a tool that draws from
+  # it, a shape), undefined while no stroke is open. A moment of one gesture, as the flag above.
+  _strokeStart: undefined
+  # HOW FAR THE STROKE HAS RUN, in drawing pixels (what strokeLength answers): the distances between its
+  # successive points, each added once its pressed move is done with, 0 at the press and again once the
+  # stroke ends. A run the pointer broke by leaving me (hoverExited) adds nothing across the gap. A
+  # moment of one gesture, as the flag above.
+  _strokeLength: 0
+  # THE STROKE'S RANDOM SOURCE (a SeededRandom: what random draws from), made at each press and seeded
+  # with the drawing's count of strokes (StretchableCanvasWdgt.nextStrokeSeed), so the same strokes on
+  # the same drawing paint the same pixels. It stays after its stroke ends, until the next press; asked
+  # for before any press, it is made seeded with the count as it stands, which it does not count on.
+  # Neither a copy nor a save carries it: a copied or loaded glass makes its own.
+  _random: undefined
+  @serializationTransients: ["_strokeOpen", "_previousPoint", "_previewShown", "_strokeStart", "_strokeLength", "_random"]
+  @copyTransients: ["_strokeOpen", "_previousPoint", "_strokeStart", "_strokeLength", "_random"]
 
   #: initialization
 
@@ -104,27 +118,33 @@ class CanvasGlassTopWdgt extends CanvasWdgt
   # drag does (LayoutChromeWdgt.pressBegan): I raise what I stand in, as every press does, and the
   # press goes no further, so a pane around my drawing that scrolls by a plain drag never takes the
   # stroke for a drag-scroll and scrolls under it. The stroke opens here: my feedback goes, I take up
-  # the tool in my reach (a finger has no hover, so a press must), the canvas opens a step, and
-  # the tool's strokeBegan runs at the press's pixel. A take-up that throws does so before anything
-  # opens, and I stay in the press's audience, so its ending finds no stroke; a strokeBegan that throws
-  # does so with the stroke and its step open, so its pressed moves go on and its release closes both,
-  # keeping what was laid. With no tool in reach I pass the press on, as any widget does.
+  # the tool in my reach (a finger has no hover, so a press must), the canvas opens a step, the stroke
+  # starts at the press's pixel with no length run yet and a random source of its own (_random, seeded
+  # with the drawing's next stroke number), and the tool's strokeBegan runs at that pixel. A take-up
+  # that throws does so before anything opens, and I stay in the press's audience, so its ending finds
+  # no stroke; a strokeBegan that throws does so with the stroke and its step open, so its pressed moves
+  # go on and its release closes both, keeping what was laid. With no tool in reach I pass the press on,
+  # as any widget does.
   pressBegan: (pos) ->
     if @ownsDragsStartingOnMe()
       @bringToForeground()
-      @_clearPreview()
+      @clearPreview()
       @_takeUpToolInReach()
       point = @underlyingCanvasWdgt.drawingPointAt pos
       @underlyingCanvasWdgt.beginStep()
       @_strokeOpen = true
       @_previousPoint = point
+      @_strokeStart = point
+      @_strokeLength = 0
+      @_random = new SeededRandom @underlyingCanvasWdgt.nextStrokeSeed()
       @strokeBegan? point
       return false
     super
 
   # A PRESSED MOVE OVER ME. With a stroke open on me it is the stroke's next point: the tool's
-  # strokeMoved runs at its pixel, and the pixel becomes the stroke's last point. A run the pointer
-  # broke by leaving me (hoverExited) starts again here, at this point. With no stroke open on me -- a
+  # strokeMoved runs at its pixel, then the stroke's length takes in the step from its last point, and
+  # the pixel becomes its last point. A run the pointer broke by leaving me (hoverExited) starts again
+  # here, at this point, adding no length across the gap. With no stroke open on me -- a
   # stroke that began elsewhere passing over, a press that is not primary -- it lays no paint: it is a
   # hover (the pointer's own rule: a paint tool lays paint under the primary button, and previews under
   # any other), so ink stays on the drawing its stroke began on.
@@ -138,35 +158,38 @@ class CanvasGlassTopWdgt extends CanvasWdgt
     point = @underlyingCanvasWdgt.drawingPointAt pos
     return if @_previousPoint?.equals point
     @_previousPoint ?= point
-    @_clearPreview()
+    @clearPreview()
     @strokeMoved? point
+    @_strokeLength += @_previousPoint.distanceTo point
     @_previousPoint = point
 
-  # THE STROKE'S RELEASE: the tool's strokeEnded runs at the release's pixel, then the canvas closes
-  # the step, whatever the hook did. A release that ends no stroke of mine does nothing.
+  # THE STROKE'S RELEASE: my feedback goes -- a shape's preview never outlives the release that paints
+  # it, nor waits for a move that, under a finger, never comes -- then the tool's strokeEnded runs at the
+  # release's pixel, then the stroke closes (_closeStroke) and the canvas closes the step, whatever the
+  # hook did. A release that ends no stroke of mine does nothing.
   pressEnded: (pos) ->
     return unless @_strokeOpen
     try
+      @clearPreview()
       @strokeEnded? @underlyingCanvasWdgt.drawingPointAt pos
     finally
-      @_strokeOpen = false
-      @_previousPoint = undefined
+      @_closeStroke()
       @underlyingCanvasWdgt.endStep()
 
   # A CANCELLED PRESS (a scroll took it, a lift, an abort): my feedback goes, and a stroke it opened
-  # leaves no trace -- the canvas puts the drawing back as the step found it, and no hook runs.
+  # leaves no trace -- it closes (_closeStroke), the canvas puts the drawing back as the step found it,
+  # and no hook runs.
   pressCancelled: ->
-    @_clearPreview()
+    @clearPreview()
     return unless @_strokeOpen
-    @_strokeOpen = false
-    @_previousPoint = undefined
+    @_closeStroke()
     @underlyingCanvasWdgt.cancelStep()
 
   # A MOVE THAT LAYS NO PAINT: my old feedback goes, and the tool in my reach shows where it would
   # land (its hovered hook) -- unless the hand carries a widget, whose drop is what a person is aiming
   # then, so I show nothing over it.
   hoverMoved: (pos) ->
-    @_clearPreview()
+    @clearPreview()
     return if world.hand.isThisPointerDraggingSomething()
     @_takeUpToolInReach()
     @hovered? @underlyingCanvasWdgt.drawingPointAt pos
@@ -174,8 +197,16 @@ class CanvasGlassTopWdgt extends CanvasWdgt
   # The pointer leaves me: my feedback goes, and a stroke open on me breaks its run (_previousPoint),
   # so its next point over me is not joined to the point where it left.
   hoverExited: ->
-    @_clearPreview()
+    @clearPreview()
     @_previousPoint = undefined
+
+  # THE STROKE CLOSES, at its release or its cancel: no stroke open, no last point, no start and no
+  # length. Its random source stays, for a random asked between strokes (random).
+  _closeStroke: ->
+    @_strokeOpen = false
+    @_previousPoint = undefined
+    @_strokeStart = undefined
+    @_strokeLength = 0
 
   #: paint verbs
 
@@ -199,6 +230,41 @@ class CanvasGlassTopWdgt extends CanvasWdgt
   previousPoint: ->
     @_previousPoint
 
+  # THE INK my nearest holder of the ink holds becomes `color` (a Color; undefined changes nothing)
+  setInk: (color) ->
+    return unless color?
+    @_holderOf("ink").holdDrawingChoice "ink", color
+
+  # THE TOOL my nearest holder of the tool held before this one (previousDrawingTool) is held again, if any
+  armPreviousTool: ->
+    holder = @_holderOf "tool"
+    holder.holdDrawingChoice "tool", holder.previousDrawingTool  if holder.previousDrawingTool?
+
+  # WHERE THE STROKE BEGAN: its press's drawing pixel (undefined while no stroke is open)
+  strokeStart: ->
+    @_strokeStart
+
+  # HOW FAR THE STROKE HAS RUN, in drawing pixels: the distances between its points so far, summed
+  strokeLength: ->
+    @_strokeLength
+
+  # THE DRAWING'S SIZE, in drawing pixels (the canvas under me's drawingExtent)
+  drawingExtent: ->
+    @underlyingCanvasWdgt.drawingExtent()
+
+  # THE NEXT NUMBER, in [0, 1), from the stroke's seeded source (_random), so the same strokes draw the same
+  random: ->
+    @_random ?= new SeededRandom @underlyingCanvasWdgt.strokesBegun
+    @_random.next()
+
+  # THE COLOUR of the drawing pixel `at` in the painting (a Color; undefined off it), read with no step
+  pixelAt: (at) ->
+    @underlyingCanvasWdgt.paintingColorAt at
+
+  # THE DRAWING'S OWN CONTEXT, in drawing pixels, for what no verb says: the step keeps the whole drawing
+  paintContext: ->
+    @underlyingCanvasWdgt.getContextForPainting()
+
   # A DOT of `ink`, `size` pixels across, centred on the drawing pixel `at`: a segment from the pixel to
   # itself, so a dot and a segment's every step are the same nib
   dot: (at, ink, size) ->
@@ -209,19 +275,121 @@ class CanvasGlassTopWdgt extends CanvasWdgt
   # (_nibRows) stamped at every step. Size 1 is that line itself; a larger size is a round nib `size`
   # pixels across, so a stroke of size 6 covers the rows from 3 above its line to 2 below it. Every
   # pixel is WHOLE, laid by integer fillRect on the canvas's painting context in drawing pixels
-  # (getContextForPainting, the door, told the rectangle the line covers), so every backend lays the
-  # same pixels. Points are taken at their pixel (floored) and the size at its nearest whole pixel,
-  # 1 at least.
+  # (getContextForPainting, the door, told the rectangle the line covers: _nibBoxOver), so every
+  # backend lays the same pixels. Points are taken at their pixel (floored) and the size at its nearest
+  # whole pixel, 1 at least (_wholeSize). The line itself is laid by _laySegment, which a preview shares.
   segment: (from, to, ink, size) ->
-    size = Math.max 1, Math.round size
+    @_laySegment @underlyingCanvasWdgt.getContextForPainting(@_nibBoxOver [from, to], @_wholeSize size), from, to, ink, size
+
+  # `density` DOTS of `ink`, each one drawing pixel, at whole offsets inside the disc of `radius` around `at`
+  # (offsets drawn from random, each one outside the disc drawn again; a puff takes at most four tries for
+  # each of its dots, 4 x density in all, so a puff whose tries run out lays fewer)
+  sprayAt: (at, ink, radius, density) ->
+    radius = Math.max 0, Math.round radius
+    x = Math.floor at.x
+    y = Math.floor at.y
+    context = @underlyingCanvasWdgt.getContextForPainting new Rectangle x - radius, y - radius, x + radius + 1, y + radius + 1
+    context.fillStyle = ink.toString()
+    across = 2 * radius + 1
+    laid = 0
+    for [0...4 * density]
+      break if laid >= density
+      offsetX = Math.floor(@random() * across) - radius
+      offsetY = Math.floor(@random() * across) - radius
+      continue if offsetX * offsetX + offsetY * offsetY > radius * radius
+      context.fillRect x + offsetX, y + offsetY, 1, 1
+      laid++
+    return
+
+  # FILL with `ink` the region joined to the drawing pixel `at` whose colour is within `tolerance` of its own
+  fillAt: (at, ink, tolerance = 64) ->
+    @underlyingCanvasWdgt.fillFrom at, ink, tolerance
+
+  # A SHAPE of `ink` from `from` to `to`, both included: a line, or a rectangle / ellipse / roundedRectangle
+  # in their box, filled, or a ring `size` thick inside it (_shapeRuns)
+  shape: (kind, from, to, ink, size, filled) ->
+    return @segment from, to, ink, size  if kind is "line"
+    box = @_nibBoxOver [from, to], 1
+    runs = @_shapeRuns kind, box, size, filled
+    @_layRuns @underlyingCanvasWdgt.getContextForPainting(box), runs, box, ink
+
+  # A POLYGON of `ink` through `points`: its closed outline of segments `size` across, or its inside, filled
+  polygon: (points, ink, size, filled) ->
+    return if points.length is 0
+    damage = @_nibBoxOver points, (if filled then 1 else @_wholeSize size)
+    @_layPolygon @underlyingCanvasWdgt.getContextForPainting(damage), points, ink, size, filled
+
+  # THE OUTLINE OF THE NIB `size` pixels across, centred on the drawing pixel `at`, shown on my raster
+  # in the preview role (Theme.paintPreviewOutline): the nib's pixels that touch a pixel outside it,
+  # side by side or above and below (the whole nib, for a nib 2 pixels across or less). It replaces the
+  # outline shown before it; the drawing under me is never touched.
+  previewDot: (at, size) ->
+    x = Math.floor at.x
+    y = Math.floor at.y
+    rows = @_nibRows @_wholeSize size
+    @_showPreview (context) =>
+      context.fillStyle = WorldWdgt.theme.paintPreviewOutline.toString()
+      for [row, first, last], index in rows
+        above = rows[index - 1]
+        below = rows[index + 1]
+        for column in [first..last]
+          onTheEdge = column is first or column is last or !above? or !below? or
+            column < above[1] or column > above[2] or column < below[1] or column > below[2]
+          context.fillRect x + column, y + row, 1, 1  if onTheEdge
+      return
+
+  # THE SHAPE `shape` would paint, shown on my raster instead of the drawing, replacing what showed before
+  previewShape: (kind, from, to, ink, size, filled) ->
+    @_showPreview (context) =>
+      return @_laySegment context, from, to, ink, size  if kind is "line"
+      box = @_nibBoxOver [from, to], 1
+      @_layRuns context, @_shapeRuns(kind, box, size, filled), box, ink
+
+  # THE POLYGON `polygon` would paint, shown on my raster instead of the drawing, replacing what showed before
+  previewPolygon: (points, ink, size, filled) ->
+    @_showPreview (context) =>
+      @_layPolygon context, points, ink, size, filled
+
+  # MY FEEDBACK GOES, if any shows (_previewShown): my raster cleared to transparent, which is all it
+  # ever holds besides the feedback, so the drawing under me shows through again.
+  clearPreview: ->
+    return unless @_previewShown
+    @_previewShown = false
+    return unless @backBuffer?
+    context = @backBuffer.canvasContext
+    context.setTransform 1, 0, 0, 1, 0, 0
+    context.clearRect 0, 0, @backBuffer.canvas.width, @backBuffer.canvas.height
+    @_changed()
+
+  #: drawing
+
+  # A SIZE as a painter takes it: at its nearest whole pixel, 1 at least
+  _wholeSize: (size) ->
+    Math.max 1, Math.round size
+
+  # THE BOX a nib `size` pixels across covers, stamped at each of `points` (at their pixels, floored): a
+  # Rectangle of drawing pixels from the nib's top left at the least point to its bottom right at the
+  # greatest. At size 1 it is the box of the points' pixels, both ends included.
+  _nibBoxOver: (points, size) ->
+    half = Math.floor size / 2
+    left = top = Infinity
+    right = bottom = -Infinity
+    for each in points
+      left = Math.min left, Math.floor each.x
+      top = Math.min top, Math.floor each.y
+      right = Math.max right, Math.floor each.x
+      bottom = Math.max bottom, Math.floor each.y
+    new Rectangle left - half, top - half, right - half + size, bottom - half + size
+
+  # LAY THE LINE of `ink` from the drawing pixel `from` to `to` on `context` (the door's, or my raster's,
+  # each framed in drawing pixels), both ends included: the integer line between them (Bresenham's), one
+  # pixel per step, the nib (_nibRows) of the whole size (_wholeSize) stamped at every step
+  _laySegment: (context, from, to, ink, size) ->
     x = Math.floor from.x
     y = Math.floor from.y
     endX = Math.floor to.x
     endY = Math.floor to.y
-    rows = @_nibRows size
-    half = Math.floor size / 2
-    covered = new Rectangle Math.min(x, endX) - half, Math.min(y, endY) - half, Math.max(x, endX) - half + size, Math.max(y, endY) - half + size
-    context = @underlyingCanvasWdgt.getContextForPainting covered
+    rows = @_nibRows @_wholeSize size
     context.fillStyle = ink.toString()
     stepX = if x < endX then 1 else -1
     stepY = if y < endY then 1 else -1
@@ -241,46 +409,155 @@ class CanvasGlassTopWdgt extends CanvasWdgt
         y += stepY
     return
 
-  # THE OUTLINE OF THE NIB `size` pixels across, centred on the drawing pixel `at`, shown on my raster
-  # in the preview role (Theme.paintPreviewOutline): the nib's pixels that touch a pixel outside it,
-  # side by side or above and below (the whole nib, for a nib 2 pixels across or less). It replaces the
-  # outline shown before it; the drawing under me is never touched.
-  previewDot: (at, size) ->
-    size = Math.max 1, Math.round size
-    x = Math.floor at.x
-    y = Math.floor at.y
-    rows = @_nibRows size
-    @_clearPreview()
-    context = @_previewContext()
-    context.fillStyle = WorldWdgt.theme.paintPreviewOutline.toString()
-    for [row, first, last], index in rows
-      above = rows[index - 1]
-      below = rows[index + 1]
-      for column in [first..last]
-        onTheEdge = column is first or column is last or !above? or !below? or
-          column < above[1] or column > above[2] or column < below[1] or column > below[2]
-        context.fillRect x + column, y + row, 1, 1  if onTheEdge
-    @_previewShown = true
-    @_changed()
+  # LAY `runs` of `ink` on `context` (the door's, or my raster's): each [row, first, last], counted from
+  # the top left of `box`, one whole-pixel fillRect
+  _layRuns: (context, runs, box, ink) ->
+    context.fillStyle = ink.toString()
+    for [row, first, last] in runs
+      context.fillRect box.left() + first, box.top() + row, last - first + 1, 1
+    return
 
-  #: drawing
+  # LAY THE POLYGON through `points` on `context` (the door's, or my raster's): filled, its inside
+  # (_polygonRuns) in the box of its corners; else its closed outline, a segment from each corner to the
+  # next and from the last back to the first (one point: a dot)
+  _layPolygon: (context, points, ink, size, filled) ->
+    return if points.length is 0
+    if filled
+      box = @_nibBoxOver points, 1
+      @_layRuns context, @_polygonRuns(points, box), box, ink
+    else
+      for each, index in points
+        @_laySegment context, each, points[(index + 1) % points.length], ink, size
+    return
 
   # THE NIB `size` pixels across, as its rows from top to bottom, each [row, first, last]: the row's
-  # offset from the pixel it is centred on and the first and last columns it covers there. A pixel is
-  # in the nib when the centre of its square lies strictly inside the circle `size` across around the
-  # nib's centre (the centre of the middle pixel for an odd size, the corner where the middle four
-  # meet for an even one): so a size covers exactly `size` rows and columns, those of size 6 from 3
-  # before its pixel to 2 after, and size 1 is the pixel alone. Whole numbers only, so every backend
-  # reads the same nib.
+  # offset from the pixel it is centred on and the first and last columns it covers there. It is the
+  # ellipse inscribed in a box `size` by `size` (_ellipseSpans), centred on the pixel: the circle
+  # `size` across around the nib's centre (the centre of the middle pixel for an odd size, the corner
+  # where the middle four meet for an even one), so a size covers exactly `size` rows and columns,
+  # those of size 6 from 3 before its pixel to 2 after, and size 1 is the pixel alone.
   _nibRows: (size) ->
-    odd = size % 2
     half = Math.floor size / 2
-    rows = []
-    for row in [-half...size - half]
-      down = 2 * row + 1 - odd
-      across = (column for column in [-half...size - half] when (2 * column + 1 - odd) * (2 * column + 1 - odd) + down * down < size * size)
-      rows.push [row, across[0], across[across.length - 1]]  if across.length > 0
-    rows
+    ([row - half, first - half, last - half] for [row, first, last] in @_filledRuns @_ellipseSpans size, size)
+
+  # THE RUNS of the shape `kind` ("rectangle" | "ellipse" | "roundedRectangle") in `box`, counted from
+  # its top left: filled, every row of the shape; else its RING `size` thick (_ringRuns). Any other kind
+  # throws, before anything is painted.
+  _shapeRuns: (kind, box, size, filled) ->
+    spans = switch kind
+      when "rectangle" then ([0, box.width() - 1] for row in [0...box.height()])
+      when "ellipse" then @_ellipseSpans box.width(), box.height()
+      when "roundedRectangle" then @_roundedRectangleSpans box.width(), box.height()
+      else throw new Error "no shape is called " + kind
+    if filled then @_filledRuns spans else @_ringRuns spans, @_wholeSize size
+
+  # THE ROWS of a shape, `spans` (each row's [first, last], undefined where the row is empty), as runs
+  # [row, first, last]
+  _filledRuns: (spans) ->
+    ([row, span[0], span[1]] for span, row in spans when span?)
+
+  # THE RING `size` thick of the shape whose rows are `spans`: the shape less its HOLE, the pixels every
+  # pixel within `size` of which is in the shape (its erosion by `size`, _holeSpan), so the ring is
+  # closed wherever the shape bends and holds a fill. A rectangle's ring is its bands `size` thick; a
+  # shape no more than twice `size` across has no hole. At most two runs a row.
+  _ringRuns: (spans, size) ->
+    runs = []
+    for span, row in spans when span?
+      hole = @_holeSpan spans, row, size
+      if hole?
+        runs.push [row, span[0], hole[0] - 1], [row, hole[1] + 1, span[1]]
+      else
+        runs.push [row, span[0], span[1]]
+    runs
+
+  # ROW `row` OF THE HOLE of the shape whose rows are `spans`, eroded by `size`, as [first, last], or
+  # undefined where it has none: each row within `size` above and below, shrunk at both ends by how far
+  # the disc of radius `size` reaches across at that height (_reachAcross), all of them met
+  _holeSpan: (spans, row, size) ->
+    first = -Infinity
+    last = Infinity
+    for down in [-size..size]
+      there = spans[row + down]
+      return undefined unless there?
+      reach = @_reachAcross size, down
+      first = Math.max first, there[0] + reach
+      last = Math.min last, there[1] - reach
+    [first, last]  if first <= last
+
+  # HOW FAR THE DISC of radius `radius` reaches across at `down` rows from its centre, in whole pixels:
+  # the greatest whole number whose square, with down's, is no more than radius's
+  _reachAcross: (radius, down) ->
+    room = radius * radius - down * down
+    reach = Math.floor Math.sqrt room
+    reach-- while reach * reach > room
+    reach++ while (reach + 1) * (reach + 1) <= room
+    reach
+
+  # THE ELLIPSE INSCRIBED in a box `width` by `height` (whole pixels), as its rows (each [first, last],
+  # undefined where the row is empty): a pixel is in when the centre of its square lies strictly inside
+  # (_inEllipse). Each row is symmetric about the box's middle and found from the row before it, so the
+  # whole ellipse costs a walk around its edge.
+  _ellipseSpans: (width, height) ->
+    middle = Math.floor (width - 1) / 2
+    last = middle
+    for row in [0...height]
+      last++ while last < width - 1 and @_inEllipse width, height, last + 1, row
+      last-- while last >= middle and !@_inEllipse width, height, last, row
+      if last >= middle then [width - 1 - last, last] else undefined
+
+  # IS THE PIXEL at `column`, `row` of a box `width` by `height` in its inscribed ellipse: does its
+  # square's centre lie strictly inside? Measured at twice the coordinates, in whole numbers, so every
+  # backend reads the same ellipse.
+  _inEllipse: (width, height, column, row) ->
+    across = (2 * column + 1 - width) * height
+    down = (2 * row + 1 - height) * width
+    across * across + down * down < width * width * height * height
+
+  # THE ROUNDED RECTANGLE filling a box `width` by `height` (whole pixels), as its rows: the box with its
+  # corners rounded at a radius of 8 drawing pixels, or half the box's shorter side where that is less; a
+  # pixel is in when the centre of its square lies strictly inside, measured at twice the coordinates (so
+  # the radius, doubled, is a whole number) in whole numbers
+  _roundedRectangleSpans: (width, height) ->
+    corner = Math.min 16, width, height
+    for row in [0...height]
+      first = 0
+      first++ while first < width and !@_inRoundedRectangle width, height, corner, first, row
+      if first < width then [first, width - 1 - first] else undefined
+
+  # IS THE PIXEL at `column`, `row` of a box `width` by `height` in its rounded rectangle whose corners'
+  # radius, doubled, is `corner`: is its square's centre (doubled) nearer than the radius to the box
+  # shrunk by the radius on every side?
+  _inRoundedRectangle: (width, height, corner, column, row) ->
+    across = Math.max 0, corner - (2 * column + 1), 2 * column + 1 - (2 * width - corner)
+    down = Math.max 0, corner - (2 * row + 1), 2 * row + 1 - (2 * height - corner)
+    across * across + down * down < corner * corner
+
+  # THE INSIDE OF THE POLYGON through `points`, as runs counted from the top left of `box` (the box of
+  # its corners): on each row, the pixels whose centres lie between a crossing of its edges and the next
+  # (_rowCrossings, even-odd), a crossing at a pixel's centre taking that pixel and none at its end
+  _polygonRuns: (points, box) ->
+    corners = (new Point Math.floor(each.x), Math.floor(each.y) for each in points)
+    runs = []
+    for row in [0...box.height()]
+      crossings = @_rowCrossings corners, box.top() + row
+      for pair in [0...crossings.length - 1] by 2
+        first = Math.ceil(crossings[pair]) - box.left()
+        last = Math.ceil(crossings[pair + 1]) - 1 - box.left()
+        runs.push [row, first, last]  if last >= first
+    runs
+
+  # WHERE THE EDGES of the closed polygon through `corners` (whole drawing pixels) cross the row `y`
+  # through its pixels' centres, in order along the row: an edge takes the rows from its upper corner
+  # to the one just above its lower corner, so two edges meeting at a corner cross a row there once and
+  # a level edge crosses none
+  _rowCrossings: (corners, y) ->
+    crossings = []
+    for from, index in corners
+      to = corners[(index + 1) % corners.length]
+      [upper, lower] = if from.y <= to.y then [from, to] else [to, from]
+      continue unless upper.y <= y < lower.y
+      crossings.push upper.x + (y - upper.y) * (lower.x - upper.x) / (lower.y - upper.y)
+    crossings.sort (a, b) -> a - b
 
   # MY RASTER'S CONTEXT, framed in the DRAWING's pixels: my raster made, or remade at my size, here at
   # use (a drawing that appears under a resting pointer is hovered before anything paints it, so my
@@ -292,15 +569,14 @@ class CanvasGlassTopWdgt extends CanvasWdgt
     context.setTransform ceilPixelRatio * @width() / grid.x, 0, 0, ceilPixelRatio * @height() / grid.y, 0, 0
     context
 
-  # MY FEEDBACK GOES, if any shows (_previewShown): my raster cleared to transparent, which is all it
-  # ever holds besides the outline, so the drawing under me shows through again.
-  _clearPreview: ->
-    return unless @_previewShown
-    @_previewShown = false
-    return unless @backBuffer?
-    context = @backBuffer.canvasContext
-    context.setTransform 1, 0, 0, 1, 0, 0
-    context.clearRect 0, 0, @backBuffer.canvas.width, @backBuffer.canvas.height
+  # MY FEEDBACK BECOMES what `paint` lays on my raster's context (_previewContext, in drawing pixels),
+  # the feedback that showed before it gone first (clearPreview)
+  _showPreview: (paint) ->
+    # public-call-sanctioned: clearPreview is the paint verb a tool's member calls and the ONE clearing of
+    # my raster -- settle-free, touching nothing but my own raster -- and showing feedback begins with it
+    @clearPreview()
+    paint @_previewContext()
+    @_previewShown = true
     @_changed()
 
   #: the tool

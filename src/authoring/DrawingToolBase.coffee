@@ -25,8 +25,8 @@
 # teardown owes me anything; I live as long as the person who holds me (User.drawingTools).
 class DrawingToolBase
 
-  # the key I am the person's tool for ('pencil' | 'brush' | 'eraser'): my name, and the
-  # entry of the person's table my edits write (sourceChanged)
+  # the key I am the person's tool for ('pencil' | 'brush' | 'spray' | …: DrawingTool.stockRecipes'
+  # keys): my name, and the entry of the person's table my edits write (sourceChanged)
   toolKey: undefined
   # the person's record my members were last made from or written to (DrawingTool.of compares it, by
   # identity, with what my key means now) and its text (memberCode): derived, never saved

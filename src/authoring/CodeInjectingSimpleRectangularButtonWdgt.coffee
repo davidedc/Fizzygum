@@ -17,15 +17,17 @@
 class CodeInjectingSimpleRectangularButtonWdgt extends HolderChoiceButtonWdgt
 
   # the piece I choose: the TOOL in hand. My choice is a tool KEY ('pencil' | 'brush' | …): the key I
-  # set on my holder, and the key my "Edit code" row edits. A KEY rather than my identity, because the
+  # set on my holder, the key my "Edit code" row edits, and my name. A KEY rather than my identity, because the
   # fact outlives every toolbox that shows it (User).
   drawingPiece: "tool"
 
   #: initialization
 
-  # `face` is the icon I show, and names me as a tool (its toolName); `toolKey` names the command I am.
+  # `face` is the icon I show; `toolKey` names the command I am, and names me as a tool too (my
+  # toolName: my tooltip, the row a toolbar's overflow shows for me), whatever my face would say -- a
+  # face may be no tool's (the spray can is also Draw's own icon), and a key IS the tool's name.
   constructor: (face, toolKey) ->
-    super toolKey, face: face
+    super toolKey, face: face, toolName: toolKey
 
   #: printing
 
