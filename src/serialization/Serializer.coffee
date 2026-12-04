@@ -245,20 +245,20 @@ class Serializer
   # .DRAWING_CHOICE_FIELDS) -- the tool in their hand, a KEY, as itself, and so the tool it replaced
   # (User.previousDrawingTool, a key too); their ink, a Color, as a
   # reference into the object table (`ref`, the table's encoder, at the ink's path in the world), as
-  # the desktop's colour is; their size step, a number, as itself -- and their edits of the tools
-  # (User.drawingToolOverrides) as a plain record of its own entries, tool key -> that tool's member
-  # record (member name -> source text, in the tool's member order), left out while they have none.
-  # Written entry by entry at both levels (Object.fromEntries), so each key and each member name is an
-  # own entry of its record whatever it spells: a name is data. The tools the person holds
-  # (User.drawingTools) and the keyboard family they type on (User.keyboardFamily, the page's) are no
-  # part of it: the tools are made again from these records.
+  # the desktop's colour is; their size step, a number, as itself -- and their own tools
+  # (User.drawingToolVariants) as a list, in its order, of one plain record per variant: its key, its
+  # family (basedOn) and its number as themselves, and its member record (member name -> source text, in
+  # the tool's member order), left out while they have none. Each member record written entry by entry
+  # (Object.fromEntries), so each member name is an own entry of its record whatever it spells: a name
+  # is data. The tools the person holds (User.drawingTools) and the keyboard family they type on
+  # (User.keyboardFamily, the page's) are no part of it: the tools are made again from these records.
   @_userRecord: (user, ref, i) ->
     record = {armedDrawingTool: user.armedDrawingTool, previousDrawingTool: user.previousDrawingTool}
     userPath = SerializationError.WORLD_ROOT + SerializationError.intoProperty("users") + SerializationError.intoItem(i)
     record.drawingInk = ref user.drawingInk, userPath + SerializationError.intoProperty("drawingInk") if user.drawingInk?
     record.drawingSizeStep = user.drawingSizeStep if user.drawingSizeStep?
-    edits = Object.entries user.drawingToolOverrides ? {}
-    record.drawingToolOverrides = Object.fromEntries ([toolKey, Object.fromEntries Object.entries members] for [toolKey, members] in edits) if edits.length > 0
+    variants = user.drawingToolVariants ? []
+    record.drawingToolVariants = ({key: each.key, basedOn: each.basedOn, number: each.number, members: Object.fromEntries Object.entries each.members} for each in variants) if variants.length > 0
     record
 
   # The per-class ID counters to restore. The SAME enumeration as

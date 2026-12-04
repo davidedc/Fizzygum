@@ -20,14 +20,19 @@
 #
 # I HOLD THE ONE REFRESH of my tools' looks (noteToolStatesChanged) and the TWO EDGES a tool's look
 # can depend on (_subscribeToWhatMyToolsShow): world -> me (the selection, its style, the mode
-# holding it, what an undo would do) and world.user -> me (the person's drawing choices, their tool
-# code). A host window
-# tells me itself when a drawing choice of its own changes (FrameWdgt.holdDrawingChoice), and I tell
-# myself when I dock or leave.
+# holding it, what an undo would do), delivering the refresh, and world.user -> me (the person's
+# drawing choices, their own tools), delivering the person's change
+# (notePersonsDrawingChoicesOrToolsChanged), which runs the refresh. A host window tells me itself
+# when a drawing choice of its own changes (FrameWdgt.holdDrawingChoice), and I tell myself when I
+# dock or leave.
 #
 # A subclass is an ITEM LIST (_toolbarItems) and, where they differ, its docking side and its depth
 # in cells. The paint toolbox's cells name their tools by KEY: the stock tools' sources are no
-# toolbar's, they are DrawingTool.stockRecipes.
+# toolbar's, they are DrawingTool.stockRecipes. A subclass whose items stand for KEYS that change
+# under it declares a KEYED ROSTER (_rosterKeys, the keys it shows now, in order; _toolbarItemFor, the
+# item for a key; _rosterKeyOf, the key an item stands for), and the person's change reconciles my cells
+# to it before it runs my refresh (_reconcileRosterNoSettle): the paint toolbox's keys are the stock tools'
+# and the person's own, so only the person changes them.
 #
 # Colloquial name rides the contents: ToolPanelWdgt.viewportColloquialName
 # names the whole strip "toolbar" in hierarchy menus.
@@ -220,8 +225,11 @@ class ToolbarWdgt extends ViewportWdgt
   #: notifications
 
   # MY TOOLS' STATES MAY HAVE MOVED: the selection, its style or where it stands moved, an edit
-  # mode flipped, or what an undo would do changed (the world's announcement), the person's drawing choices or tool code did (the user's), the window I work for
-  # changed a drawing choice (FrameWdgt.holdDrawingChoice), or I changed whom I work for by docking or leaving.
+  # mode flipped, or what an undo would do changed (the world's announcement), the person's drawing
+  # choices or own tools did (the user's, run by notePersonsDrawingChoicesOrToolsChanged), the window I
+  # work for changed a drawing choice (FrameWdgt.holdDrawingChoice), or I changed whom I work for by
+  # docking or leaving. LOOKS ONLY: I add, remove and move no cell (only the person's change does), so
+  # whoever tells me may tell me where it stands, at event time too.
   # Every one of my cells re-derives its look, asking its tool (a tool with no state to show answers
   # nothing and stays at rest), the hidden ones too, so a cell my strip shows later is already right;
   # each cell passes the news on to what shows it through it (a toolbar overflow menu's row). And I
@@ -235,17 +243,113 @@ class ToolbarWdgt extends ViewportWdgt
     world.dataflow?.markNonValueChange @
     return
 
+  # THE PERSON'S DRAWING CHOICES OR OWN TOOLS CHANGED: the user's announcement, which the world.user -> me
+  # edge delivers (_subscribeToWhatMyToolsShow) inside the dataflow drain's settle, and which my subscribe
+  # runs once as I am made, restored or copied (its marker says where each of those runs). Only the person
+  # changes my keys (_rosterKeys, while I declare a keyed roster: the stock keys, then the person's
+  # variants), so it is here, and nowhere else, that my cells are reconciled to them
+  # (_reconcileRosterNoSettle: equal keys change nothing), and a tool of the person's that came or went has
+  # its cell or has none before any look is read; then every look is re-derived (noteToolStatesChanged),
+  # the person's choices among what my tools read.
+  notePersonsDrawingChoicesOrToolsChanged: ->
+    @_reconcileRosterNoSettle()  if @_rosterKeys?
+    @noteToolStatesChanged()
+    return
+
+  # MY KEYED ROSTER RECONCILED, while I declare one (my header): my keyed cells (_keyedCells), in my
+  # strip's order, against the keys I show now (_rosterKeys). Equal, nothing changes. Else a cell whose
+  # key went is destroyed, a cell whose key stays is KEPT -- the very cell, so what acts on it goes on
+  # acting on it: a pinned copy of my overflow chevron's menu acts on a tool's cell wherever my strip
+  # now shows it (OverflowChevronButtonWdgt) -- and a key that came gets a cell at its place among them
+  # (_keepTheCellsOfStayingKeysNoSettle, _addRosterCellsNoSettle), so my cells end in the keys' order
+  # and the next reconcile finds them equal. Then, while I float, the window that hugs me re-hugs me AS
+  # I STAND: at my depth (depthInCellsAsIStand: a person who made me deeper keeps that) and running the
+  # way I run (ToolPanelWdgt.runsVerticallyIn: a person who laid me wider than tall keeps that), through
+  # FrameWdgt._sizeToPayloadNaturalExtentNoSettle, which sizes only a free-floating window, so a cell
+  # that came stands in a line of its own when the last is full; docked, my band keeps its depth and my
+  # overflow chevron offers what my strip does not show. A core, run only where the person's change
+  # arrives (notePersonsDrawingChoicesOrToolsChanged): inside the dataflow drain's settle, which the
+  # person's edge delivers it in, or where my subscribe runs it as I am made, restored or copied (its
+  # marker says where each of those runs) -- never by a look refresh, which any caller may run at event
+  # time.
+  _reconcileRosterNoSettle: ->
+    keys = @_rosterKeys()
+    held = @_keyedCells()
+    return  if held.length is keys.length and held.every (each, i) -> each.key is keys[i]
+    start = @contents.children.indexOf held[0].cell  if held.length > 0
+    kept = @_keepTheCellsOfStayingKeysNoSettle held, keys
+    @_addRosterCellsNoSettle keys, kept, start
+    depth = @depthInCellsAsIStand()
+    if depth? and !@hostWindow()?
+      @parent?._sizeToPayloadNaturalExtentNoSettle? depth, (@contents.runsVerticallyIn @width(), @height())
+    return
+
+  # MY KEYED CELLS, in my strip's order, each with its key: each cell whose tool stands for a key of my
+  # roster (_rosterKeyOf), never a cell of no key (an undo's), which my reconcile leaves as it is.
+  _keyedCells: ->
+    ({key, cell} for cell in @contents.childrenNotHandlesNorCarets() when (key = @_rosterKeyOf cell.glassBoxItem?())?)
+
+  # THE CELLS THAT STAY, of my keyed cells `held` (in my strip's order) against `keys`: each cell whose key
+  # `keys` lacks is destroyed, and the cells of the keys that stay are kept while they stand in the keys'
+  # order. From the first that does not, they are destroyed too, to be made again in order
+  # (_addRosterCellsNoSettle): only a load reorders them -- a file whose toolbar's cells stand in another
+  # order than its person's variants, or with two cells for one key -- and rebuilding from there is the
+  # simplest answer that leaves my cells in the keys' order whatever the file held. Answers the kept
+  # cells, in order.
+  _keepTheCellsOfStayingKeysNoSettle: (held, keys) ->
+    staying = (each for each in held when each.key in keys)
+    order = (key for key in keys when staying.some (each) -> each.key is key)
+    inOrder = 0
+    inOrder++  while inOrder < staying.length and staying[inOrder].key is order[inOrder]
+    for each in held when each.key not in keys or each in staying[inOrder..]
+      each.cell._fullDestroyNoSettle()
+    staying[...inOrder]
+
+  # A CELL FOR EACH OF `keys` THAT `kept` (the cells that stay, in the keys' order) HOLDS NONE FOR, each at
+  # its place: just after the cell of the key before it, the first of all at child index `place` (where
+  # my keyed cells began; undefined: after every other) (_addRosterCellNoSettle); then my own layout
+  # re-fit around them, as my batched add does (ViewportWdgt._addManyNoSettle). A core of my roster's
+  # reconcile (_reconcileRosterNoSettle).
+  _addRosterCellsNoSettle: (keys, kept, place) ->
+    next = 0
+    for key in keys
+      if kept[next]?.key is key
+        place = @contents.children.indexOf(kept[next].cell) + 1
+        next++
+      else
+        @_addRosterCellNoSettle key, place
+        place++  if place?
+    @_invalidateLayout()
+    return
+
+  # THE CELL FOR `key`, into my strip at child index `place` (undefined: after every other): the item
+  # for the key (_toolbarItemFor) at its own size as a tool, as my build gives it (_rosterAtToolExtents),
+  # wrapped in its cell by my strip (ToolPanelWdgt._addNoSettle), and the cell LOCKED to my strip as my
+  # build locks every item (Widget._disableDragsDropsAndEditingNoSettle, which passes over a strip locked
+  # already).
+  _addRosterCellNoSettle: (key, place) ->
+    item = @_toolbarItemFor key
+    item._applyExtent item.toolExtent  if item.toolExtent?
+    @contents._addNoSettle item, atIndex: place
+    cell = if item.parent is @contents then item else item.parent
+    cell.lockToPanels()
+    cell.blendInWithPanelColor?()
+    return
+
   # THE TWO EDGES a tool's look can depend on, made once each (the index already knows whether I
   # hold one): world -> me, which announces the editor focus, its style, where it stands, every
   # edit-mode flip and every flip of what an undo would do (WorldWdgt._setEditorFocusNoSettle /
   # noteStyleChanged / _keepEditingOnScreenNoSettle / noteEditModeChanged / noteUndoAnswersChanged), and
-  # world.user -> me, which announces the person's drawing choices and their tool code (User). Both
+  # world.user -> me, which announces the person's drawing choices and their own tools (User). The
+  # first delivers my refresh (noteToolStatesChanged), the second the person's change
+  # (notePersonsDrawingChoicesOrToolsChanged: my keyed roster reconciled, then my refresh). Both
   # firesOnAnyChange, because neither announcement is the producer's VALUE (each is a
   # markNonValueChange); I never read what is delivered, my tools re-read their subjects. There is no
   # list of toolbars anywhere: the engine's edge index is the set, and Widget._destroyNoSettle takes
   # me out of it as I die. The drain runs in the cycle's dataflow station, ahead of layout and
-  # paint, so what my cells show is a function of the event stream. Then I show the state as it
-  # stands, so a toolbar built, loaded or copied while a bold text is being edited shows B active from
+  # paint, so what my cells show is a function of the event stream. Then I meet the person's tools and
+  # show the state as it stands (the person's change, run once), so a toolbar built, loaded or copied
+  # has a cell for each tool of the person's, and while a bold text is being edited shows B active from
   # the start. Made with my tools, and again by a deserialized shell and by a duplicate, neither of
   # which runs a constructor.
   _subscribeToWhatMyToolsShow: ->
@@ -253,8 +357,19 @@ class ToolbarWdgt extends ViewportWdgt
     unless world.dataflow.hasEdge world, @
       world.dataflow.addEdge world, @, action: "noteToolStatesChanged", firesOnAnyChange: true
     if world.user? and !world.dataflow.hasEdge world.user, @
-      world.dataflow.addEdge world.user, @, action: "noteToolStatesChanged", firesOnAnyChange: true
-    @noteToolStatesChanged()
+      world.dataflow.addEdge world.user, @,
+        action: "notePersonsDrawingChoicesOrToolsChanged", firesOnAnyChange: true
+    # public-call-sanctioned: notePersonsDrawingChoicesOrToolsChanged is public because the person's edge
+    # above delivers it by name, inside the dataflow drain's settle, where a settle of mine would throw
+    # (Widget._settleLayoutsAfter refuses an attached widget inside a mutation window); so it settles
+    # nothing itself, and it cannot be a settling wrapper over a core of its own, the shape this rule
+    # otherwise asks for. Run once here, it is how I meet the person's tools as I come to be, and each
+    # of my callers runs it where what it changes is laid out: my build inside its own settle, on the
+    # orphan I am as I am constructed (_buildAndConnectChildren); a copy (_reactToBeingCopied) and a
+    # widget file's restore (_afterDeserialization) on an orphan, laid out as it is attached; a world
+    # load's restore (_afterDeserialization) inside step 3's declared deferral, laid out by step 7's
+    # settle in the same call (WorldWdgt.loadWorldSnapshot).
+    @notePersonsDrawingChoicesOrToolsChanged()
     return
 
   #: copying and serialization
@@ -306,8 +421,11 @@ class ToolbarWdgt extends ViewportWdgt
   # every payload the same question and only a payload with an answer sizes its window. My DOCKED
   # manifestation asks the same grid the same way -- it takes the cross axis alone (dockThickness,
   # granted through the edge-dock spec) because its long axis is the host's to force.
-  naturalPayloadExtentWithin: (room) ->
-    @contents.naturalGridExtentWithin room, @_ownDepthInCells()
+  # `depthInCells` and `runsVertically`, when handed, are the depth to hug me at in place of my own and
+  # the way my strip runs in place of down: the depth I stand at and the way I run where I stand, as a
+  # floating window re-hugs me when my roster changes (_reconcileRosterNoSettle).
+  naturalPayloadExtentWithin: (room, depthInCells, runsVertically) ->
+    @contents.naturalGridExtentWithin room, (depthInCells ? @_ownDepthInCells()), runsVertically
 
   #: initialization
 

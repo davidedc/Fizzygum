@@ -23,6 +23,9 @@ class ToolbarCreatorButtonWdgt extends CreatorButtonWdgt
   # size-then-place order had nothing left to differ about.
   _buildToolWindow: (toolsPanel) ->
     switcherooWm = new FrameWdgt toolsPanel
+    # settling-call-sanctioned: the window is an orphan built here, reached from a creator's press (activated) or
+    # grab, where no flush is open: its own settle is the point, so it stands at its hugging size before
+    # the line below places it by its height
     switcherooWm.sizeToPayloadNaturalExtent()
     switcherooWm._applyMoveTo new Point 90, Math.floor((world.height() - switcherooWm.height()) / 2)
     switcherooWm._moveWithin world

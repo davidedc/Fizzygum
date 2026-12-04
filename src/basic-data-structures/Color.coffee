@@ -312,6 +312,33 @@ class Color
       sextant = (r - g) / delta + 4
     [sextant * 60, saturation, lightness]
 
+  # THE COLOUR AT `hue` (degrees, any FINITE number: it wraps around the circle, so a hue that grows
+  # without end -- a paint tool's colour along its stroke -- cycles the rainbow), `saturation` and
+  # `lightness` (0..1, clamped there, an infinite one clamped too): the inverse of hueSaturationLightness,
+  # the same standard conversion, the channels rounded to whole intensities as every colour holds them
+  # (@_channel), and cached like every colour (@create). Opaque. A NaN anywhere, or an infinite hue (no
+  # wrap places it), gives a colour with a NaN channel ("rgba(255,0,NaN,1)"), which a canvas ignores as a
+  # fill or a stroke, so what paints with it paints in the colour set before: taken as given, as every
+  # colour's components are (@_channel rounds, it clamps nothing). The wraps are spelled out with `%`,
+  # never `%%` (hueSaturationLightness says why).
+  @fromHueSaturationLightness: (hue, saturation, lightness) ->
+    s = Math.min Math.max(saturation, 0), 1
+    l = Math.min Math.max(lightness, 0), 1
+    h = hue % 360
+    h += 360 if h < 0
+    sextant = h / 60
+    chroma = (1 - Math.abs(2 * l - 1)) * s
+    second = chroma * (1 - Math.abs(sextant % 2 - 1))
+    [r, g, b] = switch Math.floor sextant
+      when 0 then [chroma, second, 0]
+      when 1 then [second, chroma, 0]
+      when 2 then [0, chroma, second]
+      when 3 then [0, second, chroma]
+      when 4 then [second, 0, chroma]
+      else [chroma, 0, second]
+    lift = l - chroma / 2
+    @create Math.round((r + lift) * 255), Math.round((g + lift) * 255), Math.round((b + lift) * 255)
+
 
   #: mixing
 

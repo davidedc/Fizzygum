@@ -198,8 +198,8 @@ now parse stringify getPrototypeOf
 getContext measureText beginPath closePath stroke clip save restore translate scale setTransform createPattern
 getImageData subarray
 preventDefault appendChild createElement getElementById getElementsByTagName querySelectorAll focus blur click
-then resolve all call test exec
-has get clear next
+then resolve all call bind test exec
+has get clear next deref
 isInteger isFinite isView from
 getTime getHours getMinutes getSeconds getMilliseconds
 Math.abs Math.floor Math.ceil Math.round Math.min Math.max Array.isArray

@@ -144,11 +144,11 @@ A node with neither `dataflowRecompute` nor `dataflowValue` is treated as **alwa
 
 `User` (`world.users`, core) is a live non-widget node on this seam beside `DataflowSource`: it
 holds no `dataflowRecompute`, only `markNonValueChange`s when one of its drawing choices (`holdDrawingChoice`: the
-tool, the ink, the pen's size step) or its edits of the paint tools (`drawingToolOverrides`, tool key → member
-record) change. Every toolbar holds one `firesOnAnyChange` edge to it and one to the world
+tool, the ink, the pen's size step) or its own paint tools (`drawingToolVariants`, the variants of the stock tools
+it made) change. Every toolbar holds one `firesOnAnyChange` edge to it and one to the world
 (which announces the editor focus, its style and the mode holding it): on either announcement its cells re-derive
-their looks and it re-announces itself (`ToolbarWdgt.noteToolStatesChanged`), so a toolbar mixing tool kinds keeps
-every look current. A window holding drawing choices of its own (`FrameWdgt.holdDrawingChoice`) is no dataflow
+their looks and it re-announces itself (`ToolbarWdgt.noteToolStatesChanged`); on the person's, a toolbar with a keyed
+roster first reconciles its cells to its keys (`notePersonsDrawingChoicesOrToolsChanged`), so a toolbar mixing tool kinds keeps every look current. A window holding drawing choices of its own (`FrameWdgt.holdDrawingChoice`) is no dataflow
 node: it tells the toolbars it wears directly.
 
 ## The two verbs, and the drain

@@ -873,13 +873,27 @@ class FrameWdgt extends ClippingWdgt
   #   Capability-dispatched (the isFrame?() idiom): a payload with no answer is untouched, so this
   # is a door a payload opts into, never a type test here.
   sizeToPayloadNaturalExtent: ->
+    @_settleLayoutsAfter => @_sizeToPayloadNaturalExtentNoSettle()
+
+  # sizeToPayloadNaturalExtent's core, which a payload already inside a settle runs itself: a toolbar
+  # whose roster grew or shrank re-hugged as it stands (ToolbarWdgt._reconcileRosterNoSettle),
+  # `depthInCells` and `runsVertically` handed to its measure (naturalPayloadExtentWithin), which takes
+  # its own depth, running down, where it is handed none. Only a free-floating frame takes the size
+  # (_setExtentNoSettle). One standing on the desktop then keeps inside it, as every window sized or
+  # placed by code is kept (moveWithin's core, _moveWithinNoSettle, reading the size just asked for):
+  # the room caps how big I grow, never where I stand, so a window low on the desktop that grows would
+  # reach past its bottom edge. A window being built stands on no desktop yet, and its door places it,
+  # then keeps it inside (WorldWdgt.openFrameWith, ToolbarCreatorButtonWdgt._buildToolWindow).
+  _sizeToPayloadNaturalExtentNoSettle: (depthInCells, runsVertically) ->
     return unless @contents?.naturalPayloadExtentWithin?
     return unless @contents.contentStackSpec()?
     chromeWidth = @_chromeWidth()
     chromeHeight = @_chromeHeight()
     room = new Point (world.width() - chromeWidth), (world.height() - chromeHeight)
-    payloadExtent = @contents.naturalPayloadExtentWithin room
-    @setExtent new Point (payloadExtent.x + chromeWidth), (payloadExtent.y + chromeHeight)
+    payloadExtent = @contents.naturalPayloadExtentWithin room, depthInCells, runsVertically
+    @_setExtentNoSettle new Point (payloadExtent.x + chromeWidth), (payloadExtent.y + chromeHeight)
+    @_moveWithinNoSettle world  if @parent is world
+    return
 
   # MY PADDING: my border (a payload lies inside the outline I stroke over it) plus the theme's
   # frame body margin past it -- how far a PANE payload sits in from my OUTER edge where no strip
@@ -1873,8 +1887,11 @@ class FrameWdgt extends ClippingWdgt
   # IDEMPOTENTLY -- holding what I already hold, by the one meaning of the same choice
   # (User.sameDrawingChoice), changes nothing and tells no one. After a real change each payload I wear
   # is told its tools' states may have moved (noteToolStatesChanged, a capability: a payload with no
-  # tools to show answers nothing), so a toolbar docked on me shows my choice at once. The paint
-  # surfaces in my content need no telling: each reads its holder's choices at its next use.
+  # tools to show answers nothing), so a toolbar docked on me shows my choice at once. That tell re-derives
+  # LOOKS only: what I hold changes no toolbar's cells, which follow the person's tools alone
+  # (ToolbarWdgt.notePersonsDrawingChoicesOrToolsChanged), so my write is settle-free wherever it runs --
+  # at event time, from a macro, inside a settle. The paint surfaces in my content need no telling: each
+  # reads its holder's choices at its next use.
   holdDrawingChoice: (piece, value) ->
     return unless User.writeDrawingChoice @, piece, value
     for eachPayload in @dockedPayloads()

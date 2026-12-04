@@ -1557,9 +1557,10 @@ class Widget extends TreeNode
   # applied geometry is allowed when nothing just mutated it). Lint note: any NEW caller of
   # this method should justify itself against subWidgetsMergedPreferredBounds (below) first.
   # D2 scroll reachability (docs/archive/claimsspace-footprint-default-and-scroll-reachability-plan.md):
-  # a child that answers scrollOverflowBoundsInParentPlane?() (a transformed island) contributes
-  # its claimed ∪ ink box INSTEAD of its stock bounds — its rotated overhang is §4.11 ink
-  # overflow, invisible to fullBounds (= the slot box), yet must stay reachable by scrolling.
+  # a child that answers scrollOverflowBoundsInParentPlane?() contributes that box INSTEAD of its
+  # stock bounds: a transformed island its claimed ∪ ink box — its rotated overhang is §4.11 ink
+  # overflow, invisible to fullBounds (= the slot box), yet must stay reachable by scrolling — and a
+  # tool cell (GlassBoxBottomWdgt) its own box, where its children stand being its seating's output.
   # The SEED takes the same capability answer: a coupled island's union does not contain its
   # (pixel-less, virtual) slot box, which must not inflate the frame. Still a read of stable
   # applied geometry + a pure derived box — the D4/U3-A classification is unchanged.
@@ -4485,7 +4486,7 @@ class Widget extends TreeNode
   # anything, as code that does not compile is refused: the refusal reads like a compile error
   # (`isCompileError`), placed on the statement's line as typed (`typedLocation`, a line and no column),
   # which the saving gesture tells the person (Widget._savingTypedCode). The load holds a file to the
-  # same (Deserializer: a {"$src"}, a source-edit record, a member of a person's edited tool).
+  # same (Deserializer: a {"$src"}, a source-edit record, a member of a person's own tool).
   @refuseCodeAfterAFunction: (txt) ->
     after = Widget.functionLiteralReading(txt)?.after
     return unless after?
@@ -5094,13 +5095,14 @@ class Widget extends TreeNode
   # (spawnInspector's door). The action of my "Edit code" row (_addEditCodeMenuEntry). A widget that
   # names no code opens nothing.
   #   _memberToEdit is the ONE declaration a widget makes to be edited this way -- what code of mine a
-  # person edits, and where: `{subject, member}`, the door's own two operands, or undefined. A
-  # capability question, asked with `?()` and only by my own verbs: nothing on Widget answers it, so
-  # no widget's member list grows a row for it (CodeInjectingSimpleRectangularButtonWdgt answers it:
-  # the person's tool its key names, on its first member).
+  # person edits, where, and for whom: `{subject, member, holder}`, the door's own operands (holder only
+  # where a press of mine arms one), or undefined. A capability question, asked with `?()` and only by
+  # my own verbs: nothing on Widget answers it, so no widget's member list grows a row for it
+  # (CodeInjectingSimpleRectangularButtonWdgt answers it: the person's tool its key names, on its first
+  # member, for the holder its press arms).
   inspectMemberToEdit: ->
     edit = @_memberToEdit?()
-    @spawnInspector edit.subject, member: edit.member  if edit?
+    @spawnInspector edit.subject, member: edit.member, holder: edit.holder  if edit?
 
   # the single inspector entry point. Every inspect path routes here:
   # the world menu and widget context-menu "Inspect" items, the "Dev -> Inspect"
@@ -5150,6 +5152,13 @@ class Widget extends TreeNode
   # the window lands beside the one that widget stands in rather than by the hand
   # (InspectorBrowserWdgt.openInAWindowOn says where, and what it does when that widget stands on no
   # desktop any more by the time the window opens).
+  #   opts.holder names the holder a press of the door's widget arms (a paint cell's "Edit code": the
+  # window its toolbox works for, or the person), undefined for any other door. The inspectee is told
+  # it as its inspector opens (noteEditDoorOpenedFor, a capability: a paint tool answers it, since an
+  # edit of it making a variant arms the variant there), none included. Both callers tell the subject:
+  # this door, and a step in a browser (InspectorBrowserWdgt.showChoice), a door that names no holder.
+  # So the last door opened on a subject is the one it remembers, and a door that names none leaves it
+  # none.
   spawnInspector: (inspectee, opts = {}) ->
     return unless world.parts.isAvailable "meta-tools"
     world.parts.whenAllLoaded ["meta-tools"], ->
@@ -5158,6 +5167,7 @@ class Widget extends TreeNode
         # whenAllLoaded hop because this closure runs after two more awaits (the subject's parts,
         # the reflective layer) — one guard at the acting site covers every wait
         return if inspectee.destroyed
+        inspectee.noteEditDoorOpenedFor? opts.holder
         browser = InspectorBrowserWdgt.openInAWindowOn inspectee, beside: opts.beside
         browser.chooseMember opts.member  if opts.member?
       openOnceTheLayerIsIn = ->
@@ -5214,8 +5224,10 @@ class Widget extends TreeNode
 
     # USER MODE builds no widget's menu, so a right-click or a press-and-hold climbs on to the desktop's
     # (ActivePointerWdgt.openContextMenuAtPointer) -- unless I name code a person edits (_memberToEdit):
-    # then I build a menu of my own holding that ONE row, titled by my name, the way a person reaches
-    # that code in user mode (_addEditCodeMenuEntry). Or unless I name a thing to open in a new
+    # then I build a menu of my own holding that row, titled by my name, the way a person reaches
+    # that code in user mode (_addEditCodeMenuEntry), and after it the rows I offer a person in user mode,
+    # when I offer any (_addUserModeMenuEntries, asked through ?(): a paint tool's cell offers "Paint
+    # verbs" there, and a variant's cell its Duplicate and Remove). Or unless I name a thing to open in a new
     # inspector (ButtonWdgt.toOpenInANewInspector: a row of an inspector's list, its class button, a step
     # of its trail; asked where I offer the rows it builds, the method sent): then a menu of my own
     # holding my rows for that thing (ButtonWdgt.addMenuEntriesForWhatIName: "Open in a new inspector",
@@ -5229,6 +5241,7 @@ class Widget extends TreeNode
     else if (edit = @_memberToEdit?())?
       menu = new MenuWdgt @, target: @, title: @colloquialName()
       @_addEditCodeMenuEntry menu, edit
+      @_addUserModeMenuEntries? menu
       menu
     else if @addMenuEntriesForWhatIName? and (thing = @toOpenInANewInspector())?
       menu = new MenuWdgt @, target: @, title: thing.name, titleKind: "value"

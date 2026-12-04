@@ -15,24 +15,36 @@
 # member I can write back as TEXT, since the person's record keeps text (_sourceOfMember), and refuse
 # any other as code that does not compile is refused; my add, duplicate and rename twins refuse a new
 # member under a name the paint surface already answers (nameTheSurfaceAnswers), and each twin answers
-# whether it made its edit; my notification (sourceChanged) writes me to the person, whose one table every
-# palette and every surface reads (User.overrideDrawingTool).
+# whether it made its edit; my notification (sourceChanged) writes me to the person, whose one list of
+# tools of their own every palette and every surface reads (User.drawingToolVariants): an edit of a stock
+# tool makes me a new variant of it, and an edit of the person's variant rewrites it.
 #   I am EDITED AS AN OBJECT, but I am NO RECEIVER TYPED CODE RUNS AGAINST: I answer no evaluateString,
 # the run verb, so a member editor on me offers no run rows (MemberRef.codeReceiverOf). My members run
 # with `@` the paint surface that took me up, never me, so code run against me would mean nothing --
 # and a run could leave me a member with no source, which no record of the person's could keep.
-#   NO WIDGET: I hold functions, strings and a key, never a widget, so I stand in no tree and no
-# teardown owes me anything; I live as long as the person who holds me (User.drawingTools).
+#   NO WIDGET: I hold functions, strings and keys, never a widget, so I stand in no tree and no
+# teardown owes me anything; I live as long as the person who holds me (User.drawingTools), and a widget
+# I held would live as long, a window closed and destroyed kept alive by the person's tool. The one
+# widget I need to know of -- the holder a door on me was opened from, which my edit making a variant
+# arms -- I know through a WeakRef (_editedFrom), which keeps nothing alive.
 class DrawingToolBase
 
-  # the key I am the person's tool for ('pencil' | 'brush' | 'spray' | …: DrawingTool.stockRecipes'
-  # keys): my name, and the entry of the person's table my edits write (sourceChanged)
+  # the key I am the person's tool for: a stock key ('pencil' | 'brush' | 'spray' | …: DrawingTool
+  # .stockRecipes' keys) or a key of the person's variants ("spray 2": User.drawingToolVariants) -- my
+  # name, and the variant my edits rewrite (sourceChanged)
   toolKey: undefined
+  # while I am a variant, the stock key of my family (its `basedOn`: User.drawingToolVariants), so an
+  # edit of me that makes a new variant makes it in my family; undefined while I am a stock tool
+  basedOn: undefined
   # the person's record my members were last made from or written to (DrawingTool.of compares it, by
   # identity, with what my key means now) and its text (memberCode): derived, never saved
   _madeFrom: undefined
   _memberCode: undefined
-  @serializationTransients: ["_madeFrom", "_memberCode"]
+  # the holder the last door on me was opened from (noteEditDoorOpenedFor), as a WeakRef, undefined while
+  # that door named none: read and let go of by my next edit that makes a variant (sourceChanged), never
+  # saved and never copied
+  _editedFrom: undefined
+  @serializationTransients: ["_madeFrom", "_memberCode", "_editedFrom"]
   # a copy of whatever holds me (an inspector window's Duplicate) holds ME: the person has one tool per key
   keptByReferenceOnDeepCopy: true
 
@@ -142,11 +154,25 @@ class DrawingToolBase
     true
 
   # THE ONE NOTIFICATION, a person's gesture's (an inspector's Save, Add…, Duplicate…, Rename… and
-  # Remove): I write myself to the person as my key's tool (User.overrideDrawingTool, which
-  # announces), the record I write being the one I remember making myself from, so I am not made again
-  # from it. Every palette's cell and every paint surface reading my key takes the edit up at its next use
-  # (DrawingTool.of, CanvasGlassTopWdgt._takeUpToolInReach). Nothing of mine paints, lays out or was
-  # banned, so that is all an edit of mine changes.
+  # Remove): I write myself to the person, the record I write being the one I remember making myself
+  # from, so I am not made again from it. Every palette's cell and every paint surface reading my key
+  # takes the edit up at its next use (DrawingTool.of, CanvasGlassTopWdgt._takeUpToolInReach). Nothing of
+  # mine paints, lays out or was banned, so that is all an edit of mine changes. Two ways, by what I am:
+  #   THE PERSON'S VARIANT for my key (the tool they hold for it: User.drawingTools) is REWRITTEN in place
+  # (User.rewriteDrawingToolVariant): its key, number and place stay.
+  #   ANY OTHER TOOL -- a stock tool, which no edit changes, or a tool that is not the person's own for
+  # its key (one restored from a file with an inspector open on it, one whose variant was removed) --
+  # becomes a NEW VARIANT of my family (User.addDrawingToolVariant: my stock key, or the family of the
+  # variant I was), and I am RE-KEYED as it: the same object, so the inspector open on me goes on editing
+  # me, under the new key and family, the person's tool for that key from now on; the person lets go of
+  # me under my old key (their next ask of it makes a fresh stock tool). Then the holder the door on me
+  # was opened from (_editedFrom), while it stands, holds the new variant in hand, through its own write
+  # (holdDrawingChoice) -- a window's write tells its toolboxes at once, which re-derive their looks; the
+  # variant's cell comes with the person's announcement (ToolbarWdgt.notePersonsDrawingChoicesOrToolsChanged)
+  # -- and I let go of it. A door that named no holder arms nothing.
+  #   ONE SETTLE OF THE WORLD'S around the whole of it (_writeMyselfToThePersonNoSettle, the core): I am no
+  # widget, so the settle I open is the world's, and the notification is reached only at event time,
+  # never inside a settle (MemberRef._tellWhatTheEditReaches), as a widget's own sourceChanged settles.
   #   THE PERSON'S RECORD KEEPS EXACTLY MY MEMBERS THAT CAN BE READ BACK AS TEXT (memberSources). A
   # member with no source to state (_sourceOfMember answers none: a function with no kept source, a
   # value with no code form) is left out of it, never written as undefined -- no gesture of mine makes
@@ -154,10 +180,38 @@ class DrawingToolBase
   # on me for the session, shown as any member with no source is, reaches no drawing (a surface takes up
   # only what my record holds as text), and is gone with my next make (_takeMembersFrom).
   sourceChanged: ->
+    world._settleLayoutsAfter => @_writeMyselfToThePersonNoSettle()
+
+  # sourceChanged's core (its comment says what I write, when I become a new variant, and whose settle
+  # stands around me).
+  _writeMyselfToThePersonNoSettle: ->
     record = @memberSources()
     @_madeFrom = record
     @_memberCode = JSON.stringify record
-    world.user.overrideDrawingTool @toolKey, record
+    person = world.user
+    if person.drawingToolVariantFor(@toolKey)? and person.drawingTools?[@toolKey] is @
+      person.rewriteDrawingToolVariant @toolKey, record
+      return
+    family = @basedOn ? @toolKey
+    delete person.drawingTools[@toolKey]  if person.drawingTools?[@toolKey] is @
+    @toolKey = person.addDrawingToolVariant family, record
+    @basedOn = family
+    (person.drawingTools ?= {})[@toolKey] = @
+    holder = @_editedFrom?.deref()
+    @_editedFrom = undefined
+    holder.holdDrawingChoice "tool", @toolKey  if holder? and !holder.destroyed
+    return
+
+  # A DOOR ON ME OPENED: told by both ways an inspector opens on me, the door (Widget.spawnInspector) and
+  # a step in a browser (InspectorBrowserWdgt.showChoice), `holder` the holder the door's press arms -- a
+  # palette cell's "Edit code" names the one its press arms (CodeInjectingSimpleRectangularButtonWdgt.
+  # _memberToEdit: a window, or the person) -- or undefined, for any other door and for every step.
+  # Remembered, WEAKLY (_editedFrom: my header says why), until my next edit that makes a variant arms it
+  # there (sourceChanged). The last door opened is the one remembered, so a door that names no holder
+  # leaves me none: an edit through it arms nothing.
+  noteEditDoorOpenedFor: (holder) ->
+    @_editedFrom = if holder? then new WeakRef holder else undefined
+    return
 
   # ---- my members, read and made -------------------------------------------------------------
 
@@ -188,8 +242,8 @@ class DrawingToolBase
   @_sourceOfMember: (value) ->
     Widget.keptSourceOf(value) ? Utils.codeFormOf(value)
 
-  # MY MEMBERS MADE FROM `record` (member name -> source: the person's edit of my key, or its stock
-  # members, DrawingTool.stockMembers): every member of mine removed, the record remembered
+  # MY MEMBERS MADE FROM `record` (member name -> source: the members of the person's variant my key
+  # names, or a stock key's stock members, DrawingTool.stockMembers): every member of mine removed, the record remembered
   # FIRST, by identity (DrawingTool.of compares it) and as text (memberCode), so I am never made again
   # from the same record; then EVERY member of it tried, in its order, through the one body every holder
   # shares (Widget.injectPropertyInto) -- plumbing, refused nothing: a record holds kept sources and

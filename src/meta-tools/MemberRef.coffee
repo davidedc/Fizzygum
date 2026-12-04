@@ -298,15 +298,21 @@ class MemberRef
   #: notifications
 
   # The one notification each of my edit steps ends in, once its edit is made -- mine and
-  # ClassMemberRef's alike, so it is the ONE seat a step tells from -- in two parts. First, what the
+  # ClassMemberRef's alike, so it is the ONE seat a step tells from -- in three parts. First, what the
   # edit reaches is told (_tellWhatTheEditReaches), the one part a class's member tells differently.
   # Then every member list on my holder asks its verbs again (MemberListWdgt.noteMembersMayHaveChanged):
   # a step can change which members my holder OWNS -- an add, a duplicate, a rename or a remove which
   # it has, a Save of an inherited member whether that member is its own -- and the list a step was
   # taken in (or the editor a Save was pressed in) is not the only list that may stand on my holder.
+  # Last, every inspector on my holder reads its name again (InspectorWdgt.noteSubjectsNameMayHaveChanged):
+  # what was told may have renamed it (a paint tool an edit made a new variant of: "spray 2 tool"). Last
+  # because a name is read through code the person may have written (a colloquialName of their own,
+  # Utils.colloquialNameOf), which may throw: the edit, and every list showing what it changed, stand
+  # by then.
   _notifyOfEdit: ->
     @_tellWhatTheEditReaches()
     MemberListWdgt.noteMembersMayHaveChanged @holder
+    InspectorWdgt.noteSubjectsNameMayHaveChanged @holder
 
   # what my edit reaches, told: my holder's sourceChanged (a widget's, Widget.sourceChanged; a paint
   # tool's, which writes it to the person), since the edit was made under it. ClassMemberRef's is the

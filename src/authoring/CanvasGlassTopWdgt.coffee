@@ -4,13 +4,13 @@
 # raster, which holds nothing else.
 #
 # I TAKE MY TOOL UP WHEN I AM USED. A tool is the person's DrawingTool for a key (DrawingTool.of: made
-# from the person's edit of that tool, else from DrawingTool's stock recipes), whose members I carry as
-# INSTANCE members of mine while I carry it, each compiled on me from its source. A press and a move
-# that lays no paint each ask, at that very event, which tool I should carry: none while my
+# from DrawingTool's stock recipes for a stock key, from the person's own variant for its key), whose
+# members I carry as INSTANCE members of mine while I carry it, each compiled on me from its source. A
+# press and a move that lays no paint each ask, at that very event, which tool I should carry: none while my
 # drawing sits in view-mode content, else the one my nearest holder of the tool holds (_holderOf: the
 # nearest window whose content I stand in and that wears a toolbar choosing that piece, else the
 # person). Nothing pushes a tool onto me and nothing has to tell me when the answer changes, so no
-# change of hand, of window, of docking, of nesting, of mode or of the person's edit can leave me
+# change of hand, of window, of docking, of nesting, of mode or of the person's own tools can leave me
 # carrying a stale one. The ink and the pen's size step are read the same way, each from its own
 # piece's nearest holder, at every use (ink, penSize) -- the person's where that holder holds none
 # (_choiceToPaintWith).
@@ -723,8 +723,8 @@ class CanvasGlassTopWdgt extends CanvasWdgt
   # which flips its page (DrawingViewportWdgt's edit mode cores), and the page's own toggle reaches the
   # Maker's bar through that pane -- and view mode around the drawing reaches in too, up to the nearest
   # window with an edit toggle), else the person's tool for
-  # the key my holder of the tool holds (DrawingTool.of: the person's edit of that tool, else the
-  # stock one); a holder holding no key gives none.
+  # the key my holder of the tool holds (DrawingTool.of: a stock key's stock tool, a variant's key the
+  # person's variant); a holder holding no key, or a key naming no tool, gives none.
   _toolInReach: ->
     return undefined if @sitsInViewModeContent()
     toolKey = @_holderOf("tool").heldDrawingChoice "tool"

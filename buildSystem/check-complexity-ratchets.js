@@ -116,8 +116,10 @@ const METHOD_CEILINGS = {
   // focus within a toolbar's window, else that window's own subject), focusVerbForKey (whether the world takes an
   // undo chord while no caret is live: the key route's and the browser bridge's one question),
   // processKeyDownAsFocusVerb (the world's send of that chord) and noteUndoAnswersChanged (the announcement that what
-  // an undo would do has flipped)
-  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 140 },
+  // an undo would do has flipped). Raised 140 -> 141 on 2026-12-04 under the same grant (the paint-app plan's §4.8,
+  // U7): _restoreSnapshotToolVariants, the load's step that states the person's own tools before the file's widgets
+  // are made, since a restored toolbar reconciles its cells against them as it is deserialized
+  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 141 },
   // raised 74 -> 77 on 2026-11-27 under the owner's standing ruling of 2026-11-16 (the right shape over the count; the
   // inspector-browser plan's U4): a gesture whose first click opened a thing apart consumes its later clicks, and the hand
   // is where presses and releases are decided — noteClickActsForItsGesture (a button's opening click tells the hand),
@@ -184,8 +186,11 @@ const METHOD_CEILINGS = {
   // placements that read it, popUpCenteredAtHand and a submenu's beside its row. Raised 184 -> 185 on 2026-12-03 (the
   // paint-app plan's §3.1 N2, U3): heldDrawingChoice, the reader half of the keyed pair a window answers for each piece
   // of a drawing choice (the tool, the ink, the pen's size step), the person's twin; the keyed pair replaces three
-  // would-be pairs, its write the renamed armDrawingTool
-  FrameWdgt: { file: 'FrameWdgt.coffee', ceiling: 185 },
+  // would-be pairs, its write the renamed armDrawingTool. Raised 185 -> 186 on 2026-12-04 (the paint-app plan's §4.8,
+  // U7): _sizeToPayloadNaturalExtentNoSettle, the floating hug's core, which a toolbar whose keyed roster grew or shrank
+  // runs inside the settle that told it (ToolbarWdgt._reconcileRosterNoSettle), at the depth it stands at;
+  // sizeToPayloadNaturalExtent is now its settling wrapper
+  FrameWdgt: { file: 'FrameWdgt.coffee', ceiling: 186 },
 };
 
 const COMPLEXITY_CEILING = 15;

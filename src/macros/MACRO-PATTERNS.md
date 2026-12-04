@@ -2087,7 +2087,8 @@ assertion a recapture after a regression silently stores two different hashes an
   anywhere in it passes. The before-and-after reading of the log is what keeps even this test's excuse to the one press.
 - **A paint tool's member that cannot be made errs ONCE per door, and stays mendable** (`macroToolMemberThatCannotBeMadeErrsOnce`,
   assertion-only, its one declared error INPUT_ERROR): state the person's record BY CODE through the load's own door
-  (`world.user.replaceDrawingToolOverrides {pencil: record}`), one member's text naming something the page does not define — on the
+  (`world.user.replaceDrawingToolVariants [{key: "pencil 2", basedOn: "pencil", number: 2, members: record}]`, each window holding
+  "pencil 2"), one member's text naming something the page does not define — on the
   harness page every part is loaded, so no gesture could store it, and the claim is what follows once a file brought it. COUNT the
   Error log's entries — `world.errorConsole?.contents?.textWidget?.text` split on the rule of 41 dashes each report writes above itself
   (`Array(42).join "-"`) — after each step, and name the step that MAKES the tool: park the pointer where its route to the step's
@@ -2099,7 +2100,7 @@ assertion a recapture after a regression silently stores two different hashes an
   a route from a tool cell's menus back to an inspector crosses its own drawing's glass. Then read the stand-in (a function, answering undefined), the
   surface (its glass owning no member of that name, the others kept with their sources: `Widget.keptSourceOf glass.member`), the
   edit door twice (the cell menu's Edit code, a window of its own each time), the editor showing the person's text (`editor.textWidget.text`,
-  `isEditable`), a write's record (`world.user.drawingToolOverrideFor key`), and the mend's take-up (each glass holding the made
+  `isEditable`), a write's record (`world.user.drawingToolVariantFor key`, its `members`), and the mend's take-up (each glass holding the made
   member). A stroke "lays paint" when the canvas's painting buffer changed (`glass.underlyingCanvasWdgt.behindTheScenesBackBuffer`
   read before and after, compared byte by byte).
 - **The door ON a member, read as values** (`macroInspectorDoorOpensOnAMember`, one shot): `world.spawnInspector subject,
@@ -2124,19 +2125,31 @@ assertion a recapture after a regression silently stores two different hashes an
   palette's tool button names the person's tool, `DrawingTool.of`, on its FIRST member, `strokeBegan`) is reached by its base
   menu's "Edit code" in dev mode (`@openMenuOf_InputEvents
   tool` — a hold under a finger — opens the HIERARCHY menu; its row standing for the button, `@rowOfMenuStandingFor`, reads the
-  button's own name, "Pencil tool"; that row's menu holds "Edit code" right after "Inspect"), and in USER mode by the one-row menu
-  the button builds itself (the same right-click; the menu's `target` is the button, its `title` "pencil tool",
-  `@assertTopMenuItemStrings ["Edit code"]`), while any other widget in user mode — one naming no thing to open in a new
+  button's own name, "Pencil tool"; that row's menu holds "Edit code" right after "Inspect"), and in USER mode by the menu the
+  button builds itself (the same right-click; the menu's `target` is the button, its `title` "pencil tool",
+  `@assertTopMenuItemStrings ["Edit code", "Paint verbs"]`), while any other widget in user mode — one naming no thing to open in a new
   inspector either (the next entry) — still opens the desktop's menu (`target is world`, title "Desktop"). Switch modes as a person does, through the desktop's own rows ("Switch to user mode", "Switch to dev
   mode", from `@clickOnDesktopAt_InputEvents point, "right button"`), and come back to dev mode before the end. Every way
-  opens a window of its OWN on the SAME tool object (`memberList.inspectedObject is world.user.drawingTools.pencil`), its
-  title "Inspector — pencil tool": hold each title and name to a WRITTEN string, never to a call of the product's naming method.
+  opens a window of its OWN on the person's tool for the cell's key AS IT STANDS (`memberList.inspectedObject is
+  world.user.drawingTools.pencil`, read at that door), its title "Inspector — pencil tool": hold each title and name to a WRITTEN string, never to a call of the product's naming method.
   Close each window by its close button (`@closeWindow_InputEvents`), so the drawing under it is free for the next gesture;
-  a closed window rests in the bin, as any does. A Save there is the person's (`world.user.drawingToolOverrideFor "pencil"`, a
-  member record), and the glass takes it up at its next move (one mouse move queued as itself, as in
-  `macroToolCodeSaveRefusesCodeThatDoesNotCompile`) and runs it at the hook it is: an edited `strokeBegan` at the next
-  press. Put `world.user.drawingToolOverrides` and `world.user.drawingTools` back
-  at the end.
+  a closed window rests in the bin, as any does. A Save there, the first edit of a stock tool, makes the person's variant
+  "pencil 2" (`world.user.drawingToolVariantFor "pencil 2"`, a record `{key, basedOn, number, members}`): the edited object is
+  re-keyed as it, the holder the door was opened from holds it, and the stock key's next ask is a fresh stock tool, so a later
+  door on the pencil's cell opens on another object with the stock code. The glass takes the edit up at its next move (one
+  mouse move queued as itself, as in `macroToolCodeSaveRefusesCodeThatDoesNotCompile`) and runs it at the hook it is: an
+  edited `strokeBegan` at the next press. Put `world.user.drawingToolVariants` (the list and its entries) and
+  `world.user.drawingTools` back at the end.
+- **A person's own tools, stated and given back** (`macroFirstSaveOfAStandardToolMakesAVariant` and its six siblings):
+  `world.user.drawingToolVariants` is an ordered list of `{key, basedOn, number, members}`, written only through the person's
+  doors — `addDrawingToolVariant` (answers the key: one past the family's highest number standing, 2 while it has none),
+  `rewriteDrawingToolVariant`, `removeDrawingToolVariant` (every holder of it, and a tool held before that names it, falls back
+  to its original) and `replaceDrawingToolVariants` (the load's door). A fixture states a variant BY CODE through those doors
+  when the claim is not its making, and arms it where the test needs it (`holdDrawingChoice "tool", key` on the window or
+  the person); a test whose claim IS the making makes it by gesture, through a cell's "Edit code" and the inspector's Save.
+  Every toolbox of the person shows the variant's cell at the next drain (its keyed roster), so read cells after a settle,
+  never in the step that wrote the record. Give back the list object, its entries, `drawingTools` and every holder's
+  tool.
 - **Open a thing in a new inspector: a menu row in each mode, a Cmd-click, one gesture one window — the original untouched**
   (`macroInspectorOpensAThingInANewInspector`, three shots, both pointers): every thing an inspector browser names
   (`ButtonWdgt.toOpenInANewInspector`, asked of the button's target) — column 1's object row (it opens that object), column

@@ -202,17 +202,29 @@ class ToolPanelWdgt extends PanelWdgt
     @_naturalRunFor 1, @_alongPadding()
 
   # THE BOX THAT HUGS MY CELLS, within the `room` a free-floating home can offer (owner ruling:
-  # a floating toolbar hugs its payload; C10's never-bigger-than-the-world is what `room` carries).
-  # Across: `depthInCells` columns of cells (my toolbar's own depth, which it hands me), or as many
-  # as the room holds where that is fewer, and nothing beside them, so nothing overflows sideways.
-  # Along: EVERY cell's run at the least gap, my along padding at either end of it, capped by the
-  # room and, when capped, QUANTIZED DOWN to whole cells -- a sliver of a cell shows nothing anyone
-  # can use, and the overflow chevron carries what is left out either way. Either way the run has
-  # no leftover.
-  naturalGridExtentWithin: (room, depthInCells) ->
-    columns = Math.min depthInCells, (@_cellsFittingIn room.x, 0)
-    rows = Math.min (Math.max 1, Math.ceil @_toolCells().length / columns), (@_cellsFittingIn room.y, @_alongPadding())
-    new Point (@_naturalRunFor columns, 0), (@_naturalRunFor rows, @_alongPadding())
+  # a floating toolbar hugs its payload; C10's never-bigger-than-the-world is what `room` carries),
+  # my run DOWN the box unless `runsVertically` is false (my toolbar hugged where it stands wider than
+  # tall: ToolbarWdgt._reconcileRosterNoSettle). Across my run: `depthInCells` cells (my toolbar's
+  # depth, which it hands me), or as many as the room holds where that is fewer, and nothing beside
+  # them, so nothing overflows sideways. Along it: EVERY cell's run at the least gap, my along padding
+  # at either end of it, capped by the room and, when capped, QUANTIZED DOWN to whole cells -- a sliver
+  # of a cell shows nothing anyone can use, and the overflow chevron carries what is left out either
+  # way. Either way the run has no leftover.
+  naturalGridExtentWithin: (room, depthInCells, runsVertically = true) ->
+    roomAcross = if runsVertically then room.x else room.y
+    roomAlong = if runsVertically then room.y else room.x
+    across = Math.min depthInCells, (@_cellsFittingIn roomAcross, 0)
+    along = Math.min (Math.max 1, Math.ceil @_toolCells().length / across), (@_cellsFittingIn roomAlong, @_alongPadding())
+    acrossRun = @_naturalRunFor across, 0
+    alongRun = @_naturalRunFor along, @_alongPadding()
+    if runsVertically then new Point acrossRun, alongRun else new Point alongRun, acrossRun
+
+  # DO I RUN DOWN a box `runW` wide and `runH` tall, docked in no band? Along its longer side, as my
+  # arrange lays me out (_layOutOwnContents) -- across, where the two are equal. Docked, my run is my
+  # band's edge instead (ToolbarWdgt.stripRunsVertically). Pure, so my toolbar asks it of the box it
+  # stands in to hug me as I run (ToolbarWdgt._reconcileRosterNoSettle).
+  runsVerticallyIn: (runW, runH) ->
+    runH > runW
 
   # WHERE EACH OF `count` SLOTS STARTS along one axis of my box, `run` long, `padding` in from
   # either end. PACKED, the slots stand the least gap apart from the start and the leftover lies
@@ -260,7 +272,7 @@ class ToolPanelWdgt extends PanelWdgt
     # edge, which my toolbar says (stripRunsVertically, a capability: only a toolbar answers) --
     # never my box's aspect, since a two-cell band down a side squashed shorter than it is deep
     # still runs down; otherwise it is my box's longer side.
-    vertical = @parent?.stripRunsVertically?() ? (runH > runW)
+    vertical = @parent?.stripRunsVertically?() ? @runsVerticallyIn runW, runH
     paddingX = if vertical then 0 else @_alongPadding()
     paddingY = if vertical then @_alongPadding() else 0
     columns = @_cellsFittingIn runW, paddingX

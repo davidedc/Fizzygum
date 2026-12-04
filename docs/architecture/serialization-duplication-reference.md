@@ -882,21 +882,28 @@ unserializable value still raises the rich `SerializationError`.
 `isInfoDocFlagName`, which InfoDocs, the save, the load's vetting and the teardown all ask),
 `untitledNamingCounters`, `users` (`world.users` — one record per `User` (`Serializer._userRecord`): the person's
 drawing choices (`User.DRAWING_CHOICE_FIELDS`) — the `armedDrawingTool` KEY, the `drawingInk` as a `{$r}` into
-`objects` (a `Color`'s record, as `desktopColor` is) and the `drawingSizeStep` number — and their edits of the paint tools, `drawingToolOverrides` (tool key → the tool's
-MEMBER RECORD, member name → source text in the tool's member order, both levels written entry by entry; left out
-while there are none), captured by name like the naming service since a `User` is a plain
+`objects` (a `Color`'s record, as `desktopColor` is) and the `drawingSizeStep` number — and their own paint tools,
+`drawingToolVariants` (a list, in the order made, of one record per variant of a stock tool: its `key` ("spray 2"),
+its family `basedOn` and its `number` as themselves, and its MEMBER RECORD, member name → source text in the tool's
+member order, written entry by entry; left out while there are none), captured by name like the naming service since a `User` is a plain
 delegated collaborator, not a tree object; the tool objects the person holds (`User.drawingTools`) are not saved:
 they are made again from these records. The load's vetting refuses a record that is not a plain record, an armed
 tool that is not a string, an ink that is not a reference to a `Color`'s record, a size step that is not a whole
-step from 1 to `User.DRAWING_SIZE_STEPS`, edits that are not a plain record, a tool whose members are not a plain record, a member
-whose source is not a string, and a member's source with a statement after its function
-(`Deserializer._userRecordProblem` / `_toolMembersProblem`: the sources themselves are not compiled at the load),
-then applies each record to the live users positionally,
-re-stating the hand (`User.holdDrawingChoice`, an absent tool an empty hand), the ink and the size step where the
-record holds them, and REPLACING the person's edits with the file's, `User.replaceDrawingToolOverrides` (fresh
-records, so each tool the person holds re-makes itself at its next ask), since the
+step from 1 to `User.DRAWING_SIZE_STEPS`, own tools that are not a list of variants — each a plain record, its
+family a non-empty string, its number a whole number from 2, its key the family's key, a space and the number, no key
+twice — refused WHOLE, a tool whose members are not a plain record, a member whose source is not a string, and a
+member's source with a statement after its function (`Deserializer._userRecordProblem` / `_toolVariantsProblem` /
+`_toolMembersProblem`: the sources themselves are not compiled at the load). The vetting reads SHAPE, never which
+keys exist: the core cannot tell a stock key without the part that holds them, and a key naming no tool paints
+nothing,
+then applies each record to the live users positionally, in two places: the person's own tools are REPLACED with
+the file's before the object table is read (`_restoreSnapshotToolVariants`, `User.replaceDrawingToolVariants`:
+fresh records, so each tool the person holds re-makes itself at its next ask, and every toolbar the table restores
+meets the file's tools as it reconciles its cells, so a floating one keeps the size it was saved at); after it, the
+hand is re-stated (`User.holdDrawingChoice`, an absent tool an empty hand), with the ink and the size step where
+the record holds them, since the
 users outlive the load; a window's own drawing choices (`FrameWdgt.armedDrawingTool`, `drawingInk`,
-`drawingSizeStep`) are ordinary fields of the window, and a tool cell holds no code, so what a tool key MEANS is saved in one place, the person's table; a paint surface's
+`drawingSizeStep`) are ordinary fields of the window, and a tool cell holds no code, so what a tool key MEANS is saved in one place, the person's own tools; a paint surface's
 taken-up tool members, the member code they came from and their names (`CanvasGlassTopWdgt._takenUpToolCode`,
 `_takenUpMemberNames`) ride its record like any injected member, and its first use after a load compares that code with the code of the person's tool for its
 holder's key now — [`toolbars.md`](toolbars.md) §4. A tool OBJECT is saved only where something saved holds it (an
@@ -910,7 +917,7 @@ the static `WorldWdgt.preferencesAndSettings`), `idCounters` (per-class
 **Restore** — `loadWorldSnapshot(envelope, {skipConfirm})` — a PUBLIC orchestrator (like
 `resetWorld`), so its `setColor`/`_settleLayoutsAfter` calls are the sanctioned public path. Its guards, its settles (the
 `inform`s among them) and its one `try` stay in it; each step that restores one part of the file, settles nothing
-and hands no local on is a private core it calls in order (`_restoreSnapshotIdCounters`, `_restoreSnapshotPreferences`, `_restoreSnapshotWorldState`,
+and hands no local on is a private core it calls in order (`_restoreSnapshotIdCounters`, `_restoreSnapshotToolVariants`, `_restoreSnapshotPreferences`, `_restoreSnapshotWorldState`,
 `_installSnapshotStorageAndAppWindows`, `_attachSnapshotChildrenNoSettle`), and the words of what it does to the
 page's code are the registry's, its confirm's clause and its notice side by side (`SourceEditsRegistry.whatALoadDoesToThisPagesCode`,
 `whatALoadDidNotDoToThisPagesCode`, §12):
@@ -1043,8 +1050,13 @@ page's code are the registry's, its confirm's clause and its notice side by side
 3. Restore `idCounters` **before** deserializing (so `assignUniqueID` — for a record that
    carries no `iid`, and for every widget built after the load — continues past the restored
    high-water marks; each key is resolved through `classNamed`, so one naming no class writes onto
-   nothing), then `Deserializer.deserialize` (`kind:"world"` preserves each `iid`;
-   returns `shells` so the loader resolves the `world` section's `{$r}` refs).
+   nothing), and the people's own tools (`_restoreSnapshotToolVariants`: plain data, read through no reference, so
+   it needs no table; a restored toolbar reconciles its cells to its person's tools as it is made), then
+   `Deserializer.deserialize` (`kind:"world"` preserves each `iid`;
+   returns `shells` so the loader resolves the `world` section's `{$r}` refs). It runs as a DECLARED deferral
+   (`_deferredSettleDeclare`): each desktop child comes back naming the world as its parent until step 5 attaches it,
+   so what a restored widget lays out at the next settle as it is made (a viewport's own layout, a toolbar meeting its
+   person's tools) is pushed on a widget that reads as attached, and the attach's settle, in the same call, lays it out.
 4. Restore the static `preferences` bag; apply the scalars (isDevMode/alpha/infoDoc/naming/
    icon-count) to the LIVE world; **install** the restored (self-contained, off-tree)
    `binWdgt` and `shelfWdgt` (the teardown destroyed the previous pair) so every `{$r}` pointer

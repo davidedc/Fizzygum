@@ -664,20 +664,43 @@ class InspectorWdgt extends Widget
   # CODE CHANGED (WorldWdgt.noteCodeChanged, under every widget): my base's step (Widget._codeChangedNoSettle),
   # then MY SUBJECT FOLLOWS ITS RENAME -- a value of the tool that names something code can rename (a
   # category of a class: CategoryRef.asItStandsNow), answering a fresh value on its new name when the step
-  # that told this renamed it, is my subject from now on: my header's title reads its name
-  # (_subjectName), my view follows it by its own step (MemberListWdgt._codeChangedNoSettle: its category
-  # renamed with it), and my browser names my step anew (InspectorBrowserWdgt.noteAStepsNameChangedNoSettle:
-  # its trail, and its window's title where I am its first). A subject that stands as it was, one that
-  # answers no such question, and one that is gone (a category removed, which only the list I was chosen
-  # in lets go of: ObjectListWdgt._followTheCodeNoSettle) stay as they are. A core, inside the
+  # that told this renamed it, is my subject from now on: its name is read again
+  # (_reReadMySubjectsNameNoSettle), and my view follows it by its own step
+  # (MemberListWdgt._codeChangedNoSettle: its category renamed with it). A subject that stands as it was,
+  # one that answers no such question, and one that is gone (a category removed, which only the list I
+  # was chosen in lets go of: ObjectListWdgt._followTheCodeNoSettle) stay as they are. A core, inside the
   # world's one settle.
   _codeChangedNoSettle: ->
     super
     now = @inspectedObject.asItStandsNow?()  if InspectorWdgt.isAValueOfTheTool @inspectedObject
     return  unless now? and now isnt @inspectedObject
     @inspectedObject = now
+    @_reReadMySubjectsNameNoSettle()
+    return
+
+  # MY SUBJECT'S NAME READ AGAIN: my header's title reads it (_subjectName), and my browser names my step
+  # anew (InspectorBrowserWdgt.noteAStepsNameChangedNoSettle: its trail, and its window's title where I am
+  # its first). Run where my name may have changed under me: my subject followed its rename
+  # (_codeChangedNoSettle), or an edit of it may have renamed it (noteSubjectsNameMayHaveChanged: a paint
+  # tool an edit made a new variant of, "spray tool" now "spray 2 tool"). A name that reads as it did
+  # changes nothing. A core.
+  _reReadMySubjectsNameNoSettle: ->
     @headerTitle._setTextNoSettle String @_subjectName()
     InspectorBrowserWdgt.holding(@)?.noteAStepsNameChangedNoSettle @
+    return
+
+  # AN EDIT OF `subject` MAY HAVE CHANGED ITS NAME (MemberRef._notifyOfEdit, after the edit's holder was
+  # told it: a paint tool's edit can re-key it as a new variant of the person's): every inspector of mine
+  # standing on it reads its name again, in one settle of the world's around the core below. At event
+  # time, as the edit's notification is.
+  @noteSubjectsNameMayHaveChanged: (subject) ->
+    world._settleLayoutsAfter -> InspectorWdgt._noteSubjectsNameMayHaveChangedNoSettle subject
+
+  # the core: each inspector of mine standing on `subject`, and not destroyed, reads its name again
+  # (_reReadMySubjectsNameNoSettle); none standing on it, nothing changes
+  @_noteSubjectsNameMayHaveChangedNoSettle: (subject) ->
+    for each in Array.from(InspectorWdgt.instances) when each.inspectedObject is subject and !each.destroyed
+      each._reReadMySubjectsNameNoSettle()
     return
 
   #: lifecycle

@@ -46,7 +46,8 @@ nothing: a docked toolbar never falls back to working for the person.
   band. The two-cell paint toolbox and a docked document keep their piece.
 - **A toolbar's depth is counted in cells.** A toolbar has a depth of its own (`ToolbarWdgt.depthInCells`: the
   theme's `toolRows`, 1, unless its class states one; `PaintToolbarWdgt` states 2, a two-column toolbox): the depth it
-  is born at floating (its window hugs that many columns) and the depth a Maker's own toolbar docks at. A toolbar that
+  is born at floating (its window hugs that many columns) and the depth a Maker's own toolbar docks at. A floating
+  toolbar whose keyed roster grows or shrinks (§4.3) is hugged again at the depth it stands at. A toolbar that
   arrives from somewhere (a window on the desktop, a frame on the hand) docks at the depth it STANDS at: the band's
   spec records how many whole cells its shorter side holds (`EdgeDockLayoutSpec.depthInCells`, written by
   `FrameWdgt._edgeDockSpecFor`; `ToolbarWdgt.depthInCellsAsIStand`), a count, so the pixels follow the theme at every
@@ -385,21 +386,23 @@ tool: the question is asked at the event that uses the answer. A finger has no h
 the tool up, and so does its pressed move over a drawing its stroke did not begin on, a hover there. A take-up compiles CoffeeScript, a few milliseconds once per change; every profile ships the
 compiler.
 
-### 4.3 What a tool key means: the person's tool and the one table of edits
+### 4.3 What a tool key means: the person's tool and the person's own tools
 
 - **A tool is MEMBERS**: a record of member name → CoffeeScript source, each a function literal or a value written
   as code, which the surface carries as its own instance members — the hooks the glass calls (§4.2), any helpers
   they call, and `sizes`, the pen's pixels at the three size steps a holder may hold. The stock tools are the records of
-  `DrawingTool.stockRecipes` (pencil, brush, spray, eraser, fill, color picker, line, rectangle, ellipse, filled
-  rectangle, filled ellipse), answered by `DrawingTool.stockMembers`. The toolbox shows a cell for each key of its
-  ROSTER, a table (`PaintToolbarWdgt._toolFaces`: key → the icon class of its face, in strip order), each cell named
-  by its key (its tooltip and its overflow row, whatever its face would say). Each record's first
+  `DrawingTool.stockRecipes` (pencil, brush, spray, eraser, fill, color picker, line, text, rectangle, ellipse,
+  filled rectangle, filled ellipse), answered by `DrawingTool.stockMembers`. The toolbox shows a cell for each key of its
+  ROSTER, a table (`PaintToolbarWdgt._toolFaces`: key → the icon class of its face, in strip order), then a cell for
+  each of the person's own tools (below), each cell named by its key (its tooltip and its overflow row, whatever its
+  face would say). Each record's first
   member, the one "Edit code" opens, starts with a comment line naming the verbs the record uses, and the build's
   syntax gate compiles every stock member as a tool compiles it (`STOCK_RECIPE_UNCOMPILABLE`), so a stock recipe
   that does not compile fails the build, not a person's first stroke. "No tool" is the absence of tool members.
 - **The person's tool for a key** is one object, a `DrawingTool` (`src/authoring`), kept on the person
-  (`User.drawingTools`) and made by `DrawingTool.of key` from what the key means now: the person's edit, else the
-  stock members, made again whenever that meaning is another record than the one it was made from. Its own
+  (`User.drawingTools`) and made by `DrawingTool.of key` from what the key means now: a stock key its stock members,
+  which no edit changes, a key of the person's own tools that tool's members (below), made again whenever that
+  meaning is another record than the one it was made from. Its own
   members ARE the tool, each a function kept with its source; every other member it has is its base's,
   `DrawingToolBase`, which services the instance edit protocol (the inspector's: `MemberRef`'s header), so the
   inspector edits a tool as it edits a widget's members — with no run rows: its members run with `@` the paint
@@ -419,19 +422,54 @@ compiler.
   delete it (`bounds`, `parent`). The one rule is asked at TWO doors and no third: the gestures that make a member
   under a new name, which say it to the person (Add…, Duplicate…, Rename…: `DrawingToolBase._refusesAsAToolMemberName`),
   and the surface's take-up, the point of damage, which never puts such a member on a surface, whatever brought it
-  into the tool (a loaded file's table, vetted only as text: §4.4, the load; code run elsewhere). A record carrying
+  into the tool (a loaded file's tools, vetted only as text: §4.4, the load; code run elsewhere). A record carrying
   one is inert on every surface; the inspector on the tool still lists the member, and its Remove removes it.
-- **Edited tools live in ONE table, the person's** (`User.drawingToolOverrides`, tool key → member record). The
-  tool button's "Edit code" row, in a palette docked or floating (its `_memberToEdit`, `Widget.inspectMemberToEdit`;
-  in user mode the one row of the menu a right-click or a finger's hold on the cell opens), opens the inspector on
-  the person's tool for that key, its FIRST member chosen
-  (`Widget.spawnInspector`'s `member:`). A Save there compiles the member as typed and keeps it only if it can be
-  written back as text (a function literal, or a value with a code form: `DrawingToolBase.injectProperty`), and
-  the tool then writes its member record to the person (`DrawingToolBase.sourceChanged` →
-  `User.overrideDrawingTool`). The record keeps exactly the members that can be read back as text, the same
-  test the Save asks (`DrawingToolBase._sourceOfMember`): a member with no source to state, which only code
-  run elsewhere can stitch onto a tool, is left out, stays on the tool for the session and reaches no drawing. Every surface using that key takes the edit up at its next use. Holders hold only a
-  key, so a key means the same tool for every holder.
+- **A stock tool is never edited: the person's own tools are VARIANTS of the stock ones**
+  (`User.drawingToolVariants`, an ordered list of `{key, basedOn, number, members}`: `"spray 2"` is the spray's
+  second, its `basedOn` the stock key its family starts at). The tool button's "Edit code" row, in a palette docked or
+  floating (its `_memberToEdit`, `Widget.inspectMemberToEdit`; in user mode the first row of the menu a right-click or
+  a finger's hold on the cell opens), opens the inspector on the person's tool for that key, its FIRST member chosen
+  (`Widget.spawnInspector`'s `member:`), naming the holder a press on that cell arms (`holder:`, its window, else
+  the person). The inspector's door tells the tool that holder as it opens (`DrawingToolBase.noteEditDoorOpenedFor`,
+  kept as a `WeakRef`, since a tool holds no widget), and every other door tells it none — "Open in a new
+  inspector", a step of an inspector browser (`InspectorBrowserWdgt.showChoice`) — so the last door opened on a
+  tool is the one its next variant is armed by. A Save
+  there compiles the member as typed and keeps it only if it can be written back as text (a function literal, or a
+  value with a code form: `DrawingToolBase.injectProperty`); then the tool writes itself to the person
+  (`DrawingToolBase.sourceChanged`), one of two ways. The person's own tool for its key is REWRITTEN in place
+  (`User.rewriteDrawingToolVariant`). Any other — a stock tool, whatever the gesture (Save, Add…, Duplicate…,
+  Rename…, Remove all end there), or a tool that is no longer the person's own for its key — becomes a NEW variant
+  of its family (`User.addDrawingToolVariant`: its number one more than the highest its family has standing, 2 while
+  it has none), and the same object is RE-KEYED as it, so the open inspector goes on editing it and reads its new
+  name (`InspectorWdgt.noteSubjectsNameMayHaveChanged`, "spray 2 tool"); the person's next ask of the stock key makes
+  a fresh stock tool, and the holder the door came from, while it stands, holds the variant. The record keeps exactly
+  the members that can be read back as text, the same test the Save asks (`DrawingToolBase._sourceOfMember`): a
+  member with no source to state, which only code run elsewhere can stitch onto a tool, is left out, stays on the
+  tool for the session and reaches no drawing. Every surface using that key takes the edit up at its next use.
+  Holders hold only a key, so a key means the same tool for every holder.
+- **A variant's cell** wears its original's face with its number TYPED at the lower right, 1 px inside the plate, on
+  a knockout of the colour behind it, read as it paints (`ToolVariantNumberWdgt`, the theme's `toolVariantNumber`
+  role: Arial 11 px bold). Every paint tool cell's menu adds "Paint verbs", the code browser opened on
+  `CanvasGlassTopWdgt` at its `paint verbs` category (`MenusHelper.openCodeBrowserAt`, through the browser's own walk);
+  a variant's adds "Duplicate tool" (a new variant with a copy of its members, armed nowhere) and "Remove this tool"
+  (`User.removeDrawingToolVariant`: every window holding it — `FrameWdgt.instances`, the bin's and the shelf's among
+  them — and the person fall back to its original, and a tool held before that names it names the original). Both
+  modes offer the same rows (`CodeInjectingSimpleRectangularButtonWdgt._addPaintToolMenuEntries`).
+- **A keyed roster follows the person's tools.** A toolbar whose items stand for keys that change under it declares
+  them (`_rosterKeys`, the keys it shows now; `_toolbarItemFor`, the item for a key; `_rosterKeyOf`, the key an item
+  stands for): the paint toolbox's are the stock keys, then the person's variants of a stock family, in the order
+  made. Only the person changes those keys, so the person's announcement, and nothing else, reconciles its cells to
+  them before any look is read (`ToolbarWdgt.notePersonsDrawingChoicesOrToolsChanged`, `_reconcileRosterNoSettle`):
+  equal keys change nothing; else a cell whose key went is destroyed, a cell whose key stays is KEPT, the very cell
+  (a pinned copy of the overflow chevron's menu goes on acting on it), and a key that came gets a cell just after
+  the cell of the key before it, locked as the build locks them. Staying keys in another order than their cells
+  stand, which only a load can hold, are kept up to the first out of order and made again from there. A floating
+  one is hugged again AS IT STANDS: at its depth, running the way it runs (`ToolPanelWdgt.runsVerticallyIn`: along
+  its longer side, so one laid wider than tall stays wide) (`FrameWdgt._sizeToPayloadNaturalExtentNoSettle`), its
+  window then kept inside the desktop as any window sized by code is (`_moveWithinNoSettle`); a docked one keeps its
+  depth, and its overflow chevron offers what its strip no longer shows. The announcement arrives inside the dataflow
+  drain's settle, and a toolbar made, restored or copied runs it once as it subscribes; a window's write and a dock or
+  undock re-derive looks only, so they change no cell wherever they run, at event time too.
 
 ### 4.4 Docking and undocking a toolbar of drawing choices
 
@@ -613,15 +651,16 @@ What a tool SHOWS (active, dimmed) is read when its cell is painted; the refresh
     whether the door hands it over, compared with its last look. A change is announced like a new focus, so a
     tool's look follows the door whatever moved it. The same station ends an edit whose text is on no screen, so
     no caret is left behind and keys edit nothing the person cannot see;
-  - `world.user → toolbar`: the person's drawing choices or tool code moved (`User.holdDrawingChoice`,
-    `overrideDrawingTool`, `replaceDrawingToolOverrides`).
+  - `world.user → toolbar`: the person's drawing choices or own tools moved (`User.holdDrawingChoice`,
+    `addDrawingToolVariant`, `rewriteDrawingToolVariant`, `removeDrawingToolVariant`, `replaceDrawingToolVariants`).
 
-  Both are `firesOnAnyChange` with the action `noteToolStatesChanged`: neither announcement is a value, and
+  Both are `firesOnAnyChange`: the world's with the action `noteToolStatesChanged`, the person's with
+  `notePersonsDrawingChoicesOrToolsChanged` (a keyed roster's reconcile, then the same refresh). Neither announcement is a value, and
   nothing reads what is delivered. Every toolbar holds both, creator-only ones included. There is no list of
   toolbars anywhere: the dataflow engine's edge index is the set, and a destroyed toolbar leaves it.
 - **Told directly:** a window whose own drawing choice changes (`FrameWdgt.holdDrawingChoice`), and a toolbar that docks or
   leaves (`noteDockedOn` / `noteUndockedFrom`).
-- **`ToolbarWdgt.noteToolStatesChanged`** tells every cell `noteItemStateChanged` (hidden ones too, so a cell the
+- **`ToolbarWdgt.noteToolStatesChanged`**, looks only (it adds, removes and moves no cell), tells every cell `noteItemStateChanged` (hidden ones too, so a cell the
   strip shows later is already right), then announces the toolbar itself (`markNonValueChange @`), which the rows
   of its font tool's Fonts menu re-read (they name the toolbar as their announcer): their ticks on the tool's
   `currentFontName`, and their enablement on its `hasSomethingToActOn`.

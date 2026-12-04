@@ -166,6 +166,20 @@ class GlassBoxBottomWdgt extends BoxWdgt
     return undefined unless radii? and Math.max(radii...) > 0
     radii
 
+  # WHAT OF ME A SCROLLED PLANE KEEPS REACHABLE, in my parent's plane: my own box, read where a viewport
+  # sizes its plane's frame from the boxes of what stands in it (Widget.subWidgetsMergedFullBounds, a
+  # toolbar's strip). Where my children stand is my seating's output (_reLayoutSelf), never state to keep
+  # in reach; and while my outline is rounded (_roundedChildClipRadii: the theme's tool cell corner
+  # radius above 0) they are cut to it, in paint and for the pointer, so nothing of theirs shows or takes
+  # a press past my box. Unrounded they are not cut, and my box is still all a scroll keeps in reach of
+  # me. Their own geometry can reach past me while I stand new in a strip: the strip's add seats my tool
+  # at my side (ToolPanelWdgt._addNoSettle), but the face inside my tool keeps the size my tool was built
+  # at until the settle lays my tool out, which it does after the viewport around the strip has sized
+  # its plane (parents first); counted, those pixels would widen the plane past its viewport and show a
+  # scroll indicator over nothing.
+  scrollOverflowBoundsInParentPlane: ->
+    @bounds
+
   # Widget's content paint -- my own fill, my children, the selection overlay -- with my children
   # painted inside my rounded outline (Widget._paintChildrenInsideMyRoundedOutline, the rounded
   # frame's own): they lie inside my square, so nothing of theirs is lost but what my notches cut.

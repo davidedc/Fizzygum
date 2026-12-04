@@ -1,9 +1,10 @@
 # What is left of the menu-action helper after arc 3 split the demo catalogue out into
-# DemoMenus: the four actions that SHIP. `binIconAndText` builds the Bin desktop icon
+# DemoMenus: the actions that SHIP. `binIconAndText` builds the Bin desktop icon
 # (WorldWdgt.createDesktop calls it), `popUpDevToolsMenu` is the "Dev" submenu reachable
 # from any widget's context menu on the index page, `openCodeBrowser` its "Code browser"
-# row's action (and the desktop menu's own "Code browser" row's, in developer mode), and
-# `newScriptWindow` opens a script frame. Everything demo-shaped lives in DemoMenus
+# row's action (and the desktop menu's own "Code browser" row's, in developer mode),
+# `openCodeBrowserAt` the same browser opened on a class's category (a paint tool cell's "Paint
+# verbs"), and `newScriptWindow` opens a script frame. Everything demo-shaped lives in DemoMenus
 # (reached as `demoMenus`), which a production build does not ship at all.
 #
 # Keeping actions off the widgets themselves is still the point: a varying number of helper
@@ -32,12 +33,24 @@ class MenusHelper
   # and its comment are read off the class source text the layer ingests; both already-loaded cases
   # synchronous; the tool's classes named under the await, which buildSystem/check-part-edges.js reads
   # as their guard. It acts on no widget, so no subject of it can die during the waits, and the
-  # door-callback law (PartsRegistry.whenAllLoaded) has nothing to guard.
+  # door-callback law (PartsRegistry.whenAllLoaded) has nothing to guard. The door's body is its
+  # sibling's (openCodeBrowserAt), opened at no class.
   openCodeBrowser: ->
+    @openCodeBrowserAt()
+    return
+
+  # THE CODE BROWSER, opened as openCodeBrowser opens it, then, when `className` names a class, standing
+  # on that class at its category `categoryName`, through the browser's own walk, as a find of the class
+  # walks there (InspectorBrowserWdgt.standOnTheCategory): the package's row, the class's, the category's,
+  # each chosen as a click chooses it, the last brought into view. The action of a paint tool cell's
+  # "Paint verbs" (CodeInjectingSimpleRectangularButtonWdgt.openPaintVerbs: the paint surface's class at
+  # its paint verbs). A class or a category the browser does not list stops the walk where it stands.
+  openCodeBrowserAt: (className, categoryName) ->
     return unless world.parts.isAvailable "meta-tools"
     world.parts.whenAllLoaded ["meta-tools"], ->
       openTheBrowser = ->
-        InspectorBrowserWdgt.openInAWindowOn new PackagesRef()
+        browser = InspectorBrowserWdgt.openInAWindowOn new PackagesRef()
+        browser.standOnTheCategory className, categoryName  if className?
         return
       if reflectiveLayerIsLoaded() then openTheBrowser() else ensureReflectiveLayerLoaded().then openTheBrowser
     return

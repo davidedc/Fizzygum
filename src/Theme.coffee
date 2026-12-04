@@ -734,6 +734,10 @@ class Theme
       # the sheet toolbar's decimals tools' ".0" / ".00" (FewerDecimals / MoreDecimalsIconAppearance):
       # the code face's family, a step bolder and bigger so the dots read beside B and I
       decimalsToolFace: {family: '"Courier New", monospace', size: 17, bold: true}
+      # the NUMBER on a variant's tool cell, the "2" of "spray 2" (ToolVariantNumberWdgt), typed in the
+      # cell's lower-right corner at this size whatever the cell's: 11 px is the smallest bold that
+      # types bold on SWCanvas (10 px bold types as thin as regular)
+      toolVariantNumber: {family: 'Arial, sans-serif', size: 11, bold: true}
 
     # ---- METRICS ---------------------------------------------------------------------------
     # Chrome geometry (program ruling G2): a handle's side, its plate's rounding and its glyph

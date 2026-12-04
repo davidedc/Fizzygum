@@ -426,6 +426,9 @@ class InspectorBrowserWdgt extends ClippingWdgt
   # shows in the body and scrolls nothing, and the column stands still under the pointer for a second
   # click (a double-click opens the member's value: MemberListWdgt.inspectMemberValue).
   @showChoice: (chooser, subject) ->
+    # a step is a door that names no holder: the subject is told so before it shows, as the other caller,
+    # Widget.spawnInspector, tells the subject it opens on the holder its door names (a paint tool answers)
+    subject?.noteEditDoorOpenedFor? undefined
     {inspector, browser} = InspectorBrowserWdgt._stepOf chooser
     if browser?
       shown = browser.showNextTo inspector, subject
@@ -1294,17 +1297,35 @@ class InspectorBrowserWdgt extends ClippingWdgt
     @_revealLevel @_trailLevels().length - 1
     return
 
-  # THE WALK TO A CLASS, and to a member of it, its package in: in my code browser, the package's row
-  # chosen in my first step's list, the packages' (a browser on a package starts at its own first step);
-  # then the class's row in the package's list that follows (_chooseRowIn); then, for a member, the
-  # member chosen through the class's step (_chooseMemberThrough: its own category, then its row). A
-  # level whose row chooses no step that follows it stops the walk where it stands.
+  # THE WALK TO A CLASS, and to a member or a category of it, its package in: in my code browser, the
+  # package's row chosen in my first step's list, the packages' (a browser on a package starts at its own
+  # first step); then the class's row in the package's list that follows (_chooseRowIn); then, for a
+  # member, the member chosen through the class's step (_chooseMemberThrough: its own category, then its
+  # row); for a category (`categoryName`: a walk to a class's category, standOnTheCategory), the
+  # category's row in the class's step's list of its categories (_chooseRowIn). A level whose row chooses
+  # no step that follows it stops the walk where it stands.
   _walkToTheClass: (found) ->
     first = @inspectors()[0]
     inTheCodeBrowser = InspectorBrowserWdgt._isTheCodeBrowsersRoot first?.inspectedObject
     packageStep = if inTheCodeBrowser then @_chooseRowIn(first, found.packageName) else first
     classStep = @_chooseRowIn packageStep, found.className
     @_chooseMemberThrough classStep, found.memberName  if classStep? and found.memberName?
+    @_chooseRowIn classStep, found.categoryName  if classStep? and found.categoryName?
+    return
+
+  # STANDING ON A CLASS'S CATEGORY: in me, a browser of classes (my code browser, a browser on a package:
+  # _packagesMyFindSearches), the class `className` among the classes my find searches (_classesIn) is
+  # walked to as a find of it walks (_walkToWhatWasFound: its package in first), its category
+  # `categoryName` chosen at the walk's end (_walkToTheClass), and the walk's last level revealed
+  # (_walkTo), the category's row scrolled into its list's view as its choice scrolls it. The door that
+  # opens the code browser at a class's category stands me there (MenusHelper.openCodeBrowserAt). A
+  # class my find does not search, and any class in a browser of mine of no classes, stand me nowhere.
+  standOnTheCategory: (className, categoryName) ->
+    first = @inspectors()[0]
+    packages = @_packagesMyFindSearches first  if first?
+    return unless packages?
+    found = (each for each in @_classesIn(packages) when each.className is className)[0]
+    @_walkToWhatWasFound {className, packageName: found.packageName, categoryName}  if found?
     return
 
   # THE ROW READING `label` CHOSEN IN `step`'s LIST as a click chooses it, and the step its choice opens

@@ -1061,6 +1061,34 @@ other gate applies as always.
   - Gates: `vmtruth` and the world inventory (a committed or cancelled stamp is destroyed, nothing holds it),
     `serialization` (the declared field), the cold-glyph fuzz (`fg fuzz`: a failure is never a reason to
     recapture).
+  - **Landed** (2026-12-04; Fizzygum `f26c9c5a`, tests `d39b03bc8a`). `DrawingTool.stockRecipes.text`, after the
+    line, opens a pending text at the stroke's start from `strokeEnded` (so the release lands on the drawing and the
+    drawing takes the focus), its `sizes` the font sizes 12, 18 and 28; the roster gains `text: TextIconWdgt`. The
+    glass's `pendingStamp` is a declared field naming its child, saved, restored and copied as the structure is, and
+    cleared in one place, `_reactToChildRemoved`. `openPendingText(at)` holds an editable, hugging `TextWdgt`, locked
+    to its panel (`lockToPanels`: a drag does not carry it off), at the drawing pixel given, in the ink and size held
+    when it opens (O21), and gives it the caret. `pressBegan`, inside its `ownsDragsStartingOnMe` branch, keeps a
+    press on the pending text (it opens no stroke; its release resumes typing) and commits it for any other press
+    before the tool is taken up, so the stamp and the stroke are two steps; `cancel` (the caret's Esc) destroys it;
+    `hoverMoved` shows no preview over it. One stamp verb, `StretchableCanvasWdgt.stampPictureOf(widget, at, opts)`
+    (the drop's `_stampAsOneStep` renamed and widened), serves a drop (`forceShadow`), a commit and a recipe's
+    `stamp` (no shadow), at a drawing pixel; a picture that lays no pixel (`_laysNoPixel`, an empty text) records no
+    step; `planePointOf(at)` is `drawingPointAt`'s inverse; `textStyleSubject` hands the text tools the pending
+    text. The press's cold-text hold asks the drop's own trial: `ActivePointerWdgt.pressWouldBakeColdText` (at the
+    event's own point, through the glass's `pendingStampAPressWouldCommit`) and `landingWouldBakeColdText` both ask
+    `_wouldBakeColdText`, and `PointerdownInputEvent` waits on either. `WorldWdgt.noteStyleChanged` announces a
+    change of a widget inside the one focused as a whole, so a text bar lights Bold for the pending text. A drawing
+    moved by its own layout carries its glass's children (`_reLayout` moves each with `_applyMoveTo` before
+    granting it the bounds): a loaded drawing moved after the load had left its pending text behind, found by a new
+    test. Eight new tests (§5 U6's list); every rule, and every line a ported test gained, seen failing by its own
+    plant under both pointers on the final source (32 plants, 62 runs); the serialization rig's
+    `stretchable.pendingStampNamedAfterSaveAndCopy`, seen failing under a save-transient and a copy-transient plant;
+    `fg fuzz` OK. Fourteen tests' pictures recaptured, mouse and finger, dpr 1 and 2: exactly the set the stand-in
+    measured (every Draw toolbox one cell longer, the pinned tool menu's Text row, a docked band's order).
+    ActivePointerWdgt's method ceiling moves 80 to 82 (the press's question and the trial it shares); the
+    tier-naming gate's NON_GEOMETRY names `_commitPendingStamp` and `_commitPendingStampNoSettle` (pixels stamped,
+    not a frame). R-g (a fitted text refitting when its style changes) is PARKED: it moves a picture outside the
+    unit. Thirteen questions for the owner are filed in BACKLOG (the paint revamp's section).
 
 - **U7 — Variants** (§4.8, §4.9's "Paint verbs" row).
   - Build as §4.8. Touches BACKLOG's "An inspector saved open on a paint tool restores a detached copy of it":
@@ -1473,4 +1501,11 @@ drawing's receiver (`receiverOfDropsAroundMe`), as its body already does.
 
 ## BACKLOG ledger
 
-(empty: nothing closed yet)
+The closed items this plan owned, moved VERBATIM from `docs/BACKLOG.md` as each closed, ticked, with what
+closed it after the item.
+
+- [x] **An inspector saved open on a paint tool restores a detached copy of it** — the copy's Save writes its whole member record over the person's, so an edit made since through the cell's "Edit code" is lost — reachable, low; by reading, not pressed.
+  CLOSED by U7 (2026-12-04): a stock tool is never edited, and a tool that is not the person's own for its key -- a
+  restored copy among them -- makes a new variant when it is edited (`DrawingToolBase.sourceChanged`), so no edit
+  writes over the person's. What the person then sees is an owner question in BACKLOG ("A Save in an inspector
+  restored from a file makes a new variant").
