@@ -183,17 +183,19 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # myself here, the one seam every painter goes through: a painter must not reach back with a
   # _changed() of its own (widget-citizenship point 2), and marking before the paint lands is
   # equivalent to after, since broken rects are fleshed out at the end-of-cycle flush from the
-  # last-painted and current bounds. The first paint fixes the drawing's grid at my extent and locks
-  # my page's ratio to it, and a cancel of the step it painted in undoes both (cancelStep).
+  # last-painted and current bounds. The first paint fixes the drawing's grid at my extent and marks
+  # me painted wherever I stand -- in a page or out of any (a canvas picked up alone): my picture
+  # shows my painting only once I am marked, and a re-lay keeps my painting only then (_reLayoutSelf).
+  # A paint on a page holding no ratio fixes my grid and locks my page's ratio to my shape; a cancel
+  # of the step a first paint painted in undoes what it set (cancelStep).
   getContextForPainting: (damage) ->
     @_makePaintingBuffersIfMissing()
     @_changed()
-    # only set ratio with the first paint operation
-    # the following ones don't change it
-    if @parent?.setRatio? and !@parent.ratio?
-      @parent.setRatio @width() / @height()
+    pageTakesItsRatio = @parent?.setRatio? and !@parent.ratio?
+    if pageTakesItsRatio or !@anythingPaintedYet
       @extentWhenCanvasGotDirty = @extent()
       @anythingPaintedYet = true
+    @parent.setRatio @width() / @height()  if pageTakesItsRatio
 
     if @_openStep?
       damage ?= new Point(0, 0).extent @drawingExtent()
@@ -430,7 +432,9 @@ class StretchableCanvasWdgt extends CanvasWdgt
     return if kept.painted or !@anythingPaintedYet or !@extent().equals @extentWhenCanvasGotDirty
     @anythingPaintedYet = false
     @extentWhenCanvasGotDirty = kept.grid
-    @parent.uncrystallizeRatio()  unless kept.ratio?
+    # the ratio that paint took, given back: only a page that held none when the step began holds one
+    # now (a canvas out of any page took none)
+    @parent.uncrystallizeRatio()  if !kept.ratio? and @parent?.setRatio? and @parent.ratio?
 
   # MY WHOLE PAINTING'S PIXELS, an ImageData read in one go: what a step keeps (beginStep) and what a
   # fill floods (fillFrom)

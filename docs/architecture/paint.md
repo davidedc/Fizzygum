@@ -33,9 +33,11 @@ shows. Every stroke, stamp and size change is a step its history can take back.
   and is the canvas's extent before it. ONE mapping takes a point of the canvas's plane to a drawing pixel,
   `drawingPointAt` (the pixel whose square holds the point), and one takes it back, for what is placed over a pixel,
   `planePointOf` (the pixel's top left, rounded up so it maps back to the pixel).
-- **The first paint** fixes the grid at the canvas's extent and locks the page's ratio to it
-  (`getContextForPainting`, `StretchableWidgetContainerWdgt.setRatio`); a cancelled first stroke gives both back
-  (§2, `pressCancelled`). The painting is `behindTheScenesBackBuffer`, in physical pixels (`ceilPixelRatio` of them
+- **The first paint** fixes the grid at the canvas's extent and marks the drawing painted (`anythingPaintedYet`)
+  wherever the canvas stands, in a page or out of any (a canvas picked up alone): the canvas shows its painting, and
+  a resize keeps it, only once it is marked. A paint on a page holding no ratio also locks the page's ratio to the
+  canvas's shape (`getContextForPainting`, `StretchableWidgetContainerWdgt.setRatio`); a cancelled first stroke gives
+  back what its paint set, a ratio only where it took one (§2, `pressCancelled`). The painting is `behindTheScenesBackBuffer`, in physical pixels (`ceilPixelRatio` of them
   across a drawing pixel), and what shows is that painting drawn at the canvas's extent.
 - **Rasters are made at use**: a drawing laid out but never shown has neither its painting nor the glass's raster.
   The canvas's painting door makes the painting at the first paint (`getContextForPainting`), and the glass makes its
@@ -283,7 +285,8 @@ SystemTests:
   `SystemTest_macroDrawingLargerThanItsWindowScrolls`, `SystemTest_macroStrokeOnAScrollingDrawingPaintsAndDoesNotScroll`,
   `SystemTest_macroDragPansTheDrawingWhenTheToolIsDown`, `SystemTest_macroDrawingKeepsItsPixelsWhenItsWindowResizes`,
   `SystemTest_macroCanvasSizeGrowsAndCropsADrawing`, `SystemTest_macroDropAroundOrOnAScrolledDrawingStampsIt`,
-  `SystemTest_macroDrawWindowShowsEveryCellAtItsDefaultSize`;
+  `SystemTest_macroDrawWindowShowsEveryCellAtItsDefaultSize`, and a canvas out of any page
+  (`SystemTest_macroADrawingOutOfAnyPageKeepsItsStrokes`);
 - the stroke: `SystemTest_macroAStrokeHeldStillPaintsOnce`, `SystemTest_macroFastPencilStrokeHasNoGaps`,
   `SystemTest_macroACancelledStrokeLeavesNoPaint`, `SystemTest_macroHoverOverAFreshDrawingThrowsNothing`,
   `SystemTest_macroBrushAndEraserPaintAtTheirSizes`;

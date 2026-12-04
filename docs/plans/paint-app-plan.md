@@ -1567,3 +1567,11 @@ closed it after the item.
   the ghost was recorded under no longer resizes it, and a real resize reconciles both buffers to the committed
   extent (`StretchableCanvasWdgt._reLayoutSelf`), the front buffer whenever its physical size differs: the
   hardening the item names. Closed at U8 by reading; nothing was reproduced.
+- [x] **A never-painted drawing dragged into a document loses its strokes at the next resize** — the stack gives its page a ratio, so the first paint never marks it painted and the next extent change remakes the painting (`StretchableCanvasWdgt._reLayoutSelf`; U4's review, traced, not run) — reachable, medium.
+  CLOSED 2026-12-04, after the loop (the owner's word): a probe found the traced path not taken -- a document's
+  stack sizes a drawing's page as a leaf through the pure measure (`preferredExtentForWidth`), which writes no
+  ratio -- but the defect it names was real where a first paint takes no ratio: a canvas out of any page (picked
+  up alone) painted while showing the paper, and lost its painting at its next resize. The first paint now fixes
+  the grid and marks the drawing painted wherever the canvas stands, the ratio taken only from a page holding none,
+  and a cancelled first stroke gives back only a ratio its paint took (`StretchableCanvasWdgt.getContextForPainting`,
+  `cancelStep`); `SystemTest_macroADrawingOutOfAnyPageKeepsItsStrokes`.
