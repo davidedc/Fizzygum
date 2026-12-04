@@ -101,14 +101,18 @@ A scrolling container decomposes into three responsibilities, each with an hones
    the viewport in by NAME, `wearPaneRoles`, which travel with the viewport wherever it is
    taken), never notices transparent clicks, relays membership changes to the viewport's HOLDER
    (`_reactToChild*InViewport` — the bin, and a Drawings Maker, which gives its pane a fresh page
-   when its page leaves), forwards an empty-area
+   when its page leaves alive, picked up or filed to the bin; a page destroyed alone leaves the pane
+   with no drawing), forwards an empty-area
    click to a lone editable text child, and owns the FIT_BOX_TO_TEXT re-wrap
    (`_reWrapTextChildrenTo`). A drop on its own empty area goes where its viewport names for drops
    around its content (`dropReceiverForPointsOnMyBody` → the viewport's `receiverOfDropsAroundMe?()`,
    none for a plain viewport): a Drawings Maker's pane (`DrawingViewportWdgt`, a viewport whose plane
    holds ONE page, the drawing at its own size, loose, the pane's content padding in from its edge)
    names its drawing's canvas, so a widget dropped around a drawing is stamped on it, as one dropped in
-   a page window's gutter is. The color/alpha up-relays that keep the viewport's mimic true
+   a page window's gutter is. The drawing pane answers the same for its OWN body, with no margin of
+   its own (`DrawingViewportWdgt.dropReceiverForPointsOnMyBody`), and the window holding it asks the
+   pane for the points of the window's body (`FrameWdgt.dropReceiverForPointsOnMyBody`), so a release
+   on the window's body around the drawing (its grip strip beside the grip, beside a docked band) stamps it too, moved first inside the drawing's visible box. The color/alpha up-relays that keep the viewport's mimic true
    are NOT here — every panel-family plane relays, so they live on `PanelWdgt` (see
    Boundaries).
 3. **`PanelWdgt`** — purely the SURFACE class: a clipping, drop-accepting, free-placement
@@ -117,6 +121,16 @@ A scrolling container decomposes into three responsibilities, each with an hones
    plane-ness matters (the detach/grab-to-parent policy, the up-relays, the measure) it asks
    the parent per query (`_amITheContentsPanelOfAViewport`), inert under any non-viewport
    parent.
+
+**The drawing pane.** A Drawings Maker's payload is a `DrawingViewportWdgt` ("drawing") whose plane holds ONE
+page, the drawing at its own size: a window smaller than the drawing scrolls it, a larger one shows it whole with
+the pane's fill (`windowBodyFill`) around it, and no window size scales the picture. The page stands
+`Theme.drawingPaneMargin` in from the plane's top left as CONTENT PADDING (`setContents`' `extraPadding`), not as a
+`planeMargin`: the plane counts it as padding, so it scrolls with the drawing and the scroll range includes it, and
+the pane keeps no fixed margin of its own. The pane finds its page by meaning (`drawingPage`, `drawingCanvas`),
+through the rotation island that wraps it where it stands (`pageInFigure`). It offers no scroll-policy row
+(`offersScrollPolicyToggle`: cropping a drawing would hide part of the picture with no cue). What the drawing holds
+and how it is painted: [`paint.md`](paint.md).
 
 ## Scroll policy — behavior is POLICY, never structure
 
@@ -299,7 +313,12 @@ told the ending (`pressEnded` at the release, `pressCancelled` otherwise), and t
 step pays the tail the frames did not sample — end point minus press point — never in a later
 frame, so a release and the next press drained in one frame lose nothing. A pane that takes no scroll gesture — `scrollPolicy 'never'`, or one
 that does not drag-scroll — is TRANSPARENT to the press, as it is to the wheel: `pressBegan` passes
-the press on, so a drag over a cropping pane nested in a scrolling one reaches the scrolling one. Release seeds a
+the press on, so a drag over a cropping pane nested in a scrolling one reaches the scrolling one. A widget under the pointer that
+KEEPS the press (its `pressBegan` answers false) ends the climb below every pane around it, so none of them takes
+the stroke: a drawing's paint surface keeps every press while a tool is in its reach
+(`CanvasGlassTopWdgt.pressBegan`, `ownsDragsStartingOnMe`), so a stroke on a drawing larger than its pane paints
+and never scrolls it, on either pointer; with no tool in reach it passes the press on and a drag pans the pane.
+The wheel and the pane's bars scroll it either way. Release seeds a
 POST-RELEASE MOMENTUM glide (friction 0.8), suppressed while a test plays (`aTestIsPlaying()`) so
 screenshots stay event-determined. Every scroll step — a stroke, its glide, the edge auto-scroll — ends at
 ONE place (`_stopScrollStep`), and what a step knows rides on the step itself, never beside it: the
@@ -313,8 +332,10 @@ The step's DETACH GATE (`_strokeWouldLiftWhatItPressed`) decides whether a press
 when `wdgtToGrab?.detachesWhenDragged()` — a float-draggable widget sits under the hand, probably
 about to be lifted. An un-armed `'touch'` stroke widens the gate: it holds only when that widget
 detaches AND `world.hand.strokeMeansMouseDrag()` — an un-armed finger scrolls over ANY content,
-detachable or not, because a plain finger drag over a viewport's content always means scroll until the hand's
-press-and-hold recognizer arms the stroke ([`input-and-gestures.md`](input-and-gestures.md)); once armed, the gate reads
+detachable or not, because a plain finger drag over a viewport's content means scroll until the hand's
+press-and-hold recognizer arms the stroke ([`input-and-gestures.md`](input-and-gestures.md)) — unless the press
+arms at once, on a widget that owns the drags starting on it (`ownsDragsStartingOnMe`: chrome, or a drawing's paint
+surface with a tool in reach); once armed, the gate reads
 exactly as the mouse's. The mouse reading is untouched.
 
 A drag-scroll is NOT A CLICK, on any pointer: the stroke's scroll OWNER — the innermost pane the
@@ -423,12 +444,12 @@ does not hug: it takes the list's width, `ListWdgt._positionAndResizeChildren` /
 
 The construct family is role-named: `ViewportWdgt`, `ScrolledPaneWdgt`,
 `PopUpRowsViewportWdgt`, `VerticalStackViewportWdgt`, `InspectorRowViewportWdgt`, `TextAreaWdgt`,
-`DocumentViewportWdgt`, and the already-role-named `ListWdgt`/`ToolbarWdgt`. "Scroll"
+`DocumentViewportWdgt`, `DrawingViewportWdgt`, and the already-role-named `ListWdgt`/`ToolbarWdgt`. "Scroll"
 survives only where it names actual scrolling (`_scrollX`, the scroll pins,
 `_reLayoutScrollbars`, `isMyScrollBar`). ⛔ "Frame" belongs to other constructs (the window
 `FrameWdgt`, the island `TransformFrameWdgt`) and never names this family. Colloquials: a
 generic viewport is "viewport"; composites take their contents' name
-(`viewportColloquialName` — "folder", "toolbar").
+(`viewportColloquialName` — "folder", "toolbar"); a drawing's pane names itself "drawing".
 
 ## Boundaries and horizons
 

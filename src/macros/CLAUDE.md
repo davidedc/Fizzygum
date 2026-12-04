@@ -410,6 +410,9 @@ Full signatures + behaviour are the **doc-comments in `MacroToolkit.coffee`**; u
 
 ## Authoring gotchas (fixture + menu)
 
+- **A drawing is driven through its paint surface.** A Draw window opens through `ImageWdgt.openInWindowAt`; its
+  glass keeps every press while a tool is in reach and arms a finger at once, so a stroke is a plain press-drag on
+  the glass under both pointers, and its painting is read in device pixels — `MACRO-PATTERNS.md`, "Paint".
 - **Direct construction differs from the demo path.** A directly-built `StringWdgt`/`TextWdgt` has `isEditable =
   false` (`StringWdgt.coffee:50`) — set `txt.isEditable = true` before clicking it. A `SliderWdgt` defaults to `alpha 0.1`; a
   `CanvasWdgt` ships no default extent. A morph made via the demo menu (`world.create`, floats on the hand) is

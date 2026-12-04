@@ -420,7 +420,7 @@ NAMED like one.
   `StretchableCanvasWdgt` keeps its painting in a separate content field
   (`behindTheScenesBackBuffer`) and rebuilds that painting's context in `_afterDeserialization`; its open step
   (`_openStep`, `_openStepDamage`) and its undo history (`_history`, a `DrawingHistory` of pixels:
-  [`toolbars.md`](toolbars.md) §5.4) are in both its `@serializationTransients` and its `@copyTransients`, so a
+  [`paint.md`](paint.md) §8) are in both its `@serializationTransients` and its `@copyTransients`, so a
   loaded or copied drawing has no step open and nothing to undo, while the original keeps its history (the rig's
   `stretchable.historyLeftOutOfSaveAndCopy`, and `SystemTest_macroAReloadedDrawingHasNothingToUndo`). The
   record states the pixel ratio its physical pixels were made at, and the restore resamples a record
@@ -907,8 +907,9 @@ users outlive the load; a window's own drawing choices (`FrameWdgt.armedDrawingT
 taken-up tool members, the member code they came from and their names (`CanvasGlassTopWdgt._takenUpToolCode`,
 `_takenUpMemberNames`) ride its record like any injected member, and its first use after a load compares that code with the code of the person's tool for its
 holder's key now — [`toolbars.md`](toolbars.md) §4. A tool OBJECT is saved only where something saved holds it (an
-inspector window on one): an ordinary `DrawingTool` record, its members `{"$src"}`, restored detached, its Saves
-writing the loading person's tool by its key), `appWindows` (`{AppClassName:{$r}}`),
+inspector window on one): an ordinary `DrawingTool` record, its members `{"$src"}`, restored detached: a Save there
+makes a new variant of the tool's family, as an edit of any tool that is not the person's own for its key does
+([`paint.md`](paint.md) §6)), `appWindows` (`{AppClassName:{$r}}`),
 `bin` (`{$r}`), `shelf` (`{$r}`), `preferences` (a FORCED data record — `refFor` would give the
 `{"$wk":"preferences"}` symbolic link, but the section needs the actual values, restored onto
 the static `WorldWdgt.preferencesAndSettings`), `idCounters` (per-class

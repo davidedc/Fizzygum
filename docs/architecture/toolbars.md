@@ -1,7 +1,7 @@
 # Toolbars — who a tool works for
 
 How a toolbar is built, where it can stand, and what each of its tools acts on. Present tense, verified
-against `src/` on 2026-11-17. The rulings this describes, the alternatives they rejected and the measurements
+against `src/` on 2026-12-04. The rulings this describes, the alternatives they rejected and the measurements
 behind them live in `docs/archive/docked-and-floating-toolbars-plan.md` (§4 rulings R1–R10 and decisions D1–D8,
 §11 rejected alternatives).
 
@@ -43,9 +43,10 @@ nothing: a docked toolbar never falls back to working for the person.
   thicker than its strip, or collapsed: the way back), so a one-row toolbar band, as deep as its strip, offers none;
   its strip, showing no piece and no title, shows a grip mark, a field of dots (`FrameStripAppearance`; the look in
   `visual-design-system.md`, "The bar's pieces"). A press anywhere on the strip is still the strip's: a drag lifts the
-  band. The two-cell paint toolbox and a docked document keep their piece.
+  band. The two-cell paint toolbox and colour band, and a docked document, keep their piece.
 - **A toolbar's depth is counted in cells.** A toolbar has a depth of its own (`ToolbarWdgt.depthInCells`: the
-  theme's `toolRows`, 1, unless its class states one; `PaintToolbarWdgt` states 2, a two-column toolbox): the depth it
+  theme's `toolRows`, 1, unless its class states one; `PaintToolbarWdgt` and `PaintColorsToolbarWdgt` state 2, a
+  two-column toolbox and a two-row colour band): the depth it
   is born at floating (its window hugs that many columns) and the depth a Maker's own toolbar docks at. A floating
   toolbar whose keyed roster grows or shrinks (§4.3) is hugged again at the depth it stands at. A toolbar that
   arrives from somewhere (a window on the desktop, a frame on the hand) docks at the depth it STANDS at: the band's
@@ -56,13 +57,15 @@ nothing: a docked toolbar never falls back to working for the person.
   toolbar hands its depth to its grid (`ToolbarWdgt.dockThickness`, the floating hug): the grid reads none.
 - **A subclass is an item list.** `_toolbarItems` returns the items, each made afresh as it is asked (a `new X`
   inside a method makes no load-order edge and needs none), and `dockSide` names the edge slot it takes by default (`'left'`; the text
-  bar, and the sheet bar with it, say `'top'`). Everything else (docking, the refresh, the transfers of a paint tool) is the
-  base's. `PaintToolbarWdgt` lists Undo and Redo, then a cell per key of its ROSTER, a table (§4.3).
+  bar, and the sheet bar with it, say `'top'`; the colour band says `'bottom'`). Everything else (docking, the refresh, the transfers of a paint tool) is the
+  base's. `PaintToolbarWdgt` lists Undo and Redo, then a cell per key of its ROSTER: its table's stock keys, then the
+  person's own tools (§4.3).
 - **Born locked.** `_buildAndConnectChildrenNoSettle` adds the items and disables drags, drops and editing
   on the strip: its items are tools to use or to drag out, never editable content.
 - **Two homes, one object.** A toolbar is always a `FrameWdgt`'s payload. FLOATING, that frame is a desktop
   window (a toolbar creator button builds one, `ToolbarCreatorButtonWdgt._buildToolWindow`; the Super toolbar's app
-  another, `world.openFrameHuggingPayload`). DOCKED, it is a
+  another, `world.openFrameHuggingPayload`; the colour band has no creator: it floats only when lifted off its window,
+  and a Drawings Maker missing it docks it again from its "Toolbar" row). DOCKED, it is a
   band in a host window's edge slot. A Maker declares its toolbars with `_toolbarClasses` (a list of toolbar
   classes), and `FrameWdgt._buildDockedToolbarsNoSettle` frames each and docks it at its `dockSide`
   (`FrameWdgt._dockFrameNoSettle`). The same object moves between the homes: a band's grip dragged onto the
@@ -84,9 +87,10 @@ nothing: a docked toolbar never falls back to working for the person.
   too (`MenuWdgt`, pinned or not), a toolbar's overflow menu and the Fonts menu among them, so a menu's rows
   act on the selection without moving it. A prompt is no menu: the field a person types into takes the focus.
 
-The toolbars: `TextToolbarWdgt`, `SheetToolbarWdgt` (the text bar plus the sheet's tools), `PaintToolbarWdgt`,
-`SlidesToolbarWdgt`, `DashboardsToolbarWdgt`, `PatchProgrammingToolbarWdgt`, `PlotsToolbarWdgt`,
-`WindowsToolbarWdgt` and `SuperToolbarWdgt` (which opens the others).
+The toolbars: `TextToolbarWdgt`, `SheetToolbarWdgt` (the text bar plus the sheet's tools), `PaintToolbarWdgt` (the
+paint toolbox), `PaintColorsToolbarWdgt` (the colour band), `SlidesToolbarWdgt`, `DashboardsToolbarWdgt`,
+`PatchProgrammingToolbarWdgt`, `PlotsToolbarWdgt`, `WindowsToolbarWdgt` and `SuperToolbarWdgt` (which opens the
+others but the colour band, which comes with its window).
 
 ## 2. Docked means one thing
 
@@ -155,8 +159,8 @@ The kind belongs to the TOOL, never to the toolbar.
 
 | Kind | Classes | Docked on host H | Floating (or in no toolbar) | Dimmed |
 |---|---|---|---|---|
-| **Mode** (paint) | `CodeInjectingSimpleRectangularButtonWdgt` | sets its tool on H, drawings inside or not | sets the person's tool | never |
-| **Property** | the `EditorContentPropertyChangerButtonWdgt` family | acts on the editor focus only while it is in H's reach | acts on the editor focus wherever it is | while nothing offers its verb |
+| **Mode** (a drawing choice) | the choice cells, `HolderChoiceButtonWdgt` (§4.1): the paint tool cell, the ink, the size step, More colors | sets its choice of its piece on H, drawings inside or not | sets the person's choice of its piece | never |
+| **Property** | the `EditorContentPropertyChangerButtonWdgt` family (Undo and Redo among them) | acts on the editor focus while it is in H's reach, else on H's own subject where H names one (§5.1) | acts on the editor focus wherever it is | while nothing offers its verb (Undo and Redo: while their subject's `canUndo` or `canRedo` answers false, §5.4) |
 | **Creator** | `CreatorWdgt`: `CreatorButtonWdgt`, the lid `GlassBoxTopWdgt` | places into H's content when it takes a placed widget, else makes nothing | places into the topmost window that takes it, else beside the tool on the desktop | never |
 | **Subject-less** | `ToolbarCreatorButtonWdgt` subclasses, `TemplatesButtonWdgt` | unaffected | unaffected | never |
 
@@ -164,8 +168,9 @@ The kind belongs to the TOOL, never to the toolbar.
 the person touched" is a usable subject. A mode tool is applied when the CONTENT is pressed, so its answer must
 be known before the content is touched, and cannot depend on a focus that moves only when it is. Two property
 bars cannot disagree either: both mirror one paragraph, while a mode is a standing choice two bars could hold
-differently. Hence, for modes only, **the nearer holder wins**: the person's tool drives only the drawings that
-stand in no window wearing drawing tools. A floating text bar still acts on a paragraph of a Docs Maker that
+differently. Hence, for modes only, **the nearer holder wins**, piece by piece: the person's choice of a piece drives
+only the drawings that stand in no window wearing a cell for that piece, and, for the ink and the step, those whose
+window holds none (`CanvasGlassTopWdgt._holderOf`, `_choiceToPaintWith`, §4.2). A floating text bar still acts on a paragraph of a Docs Maker that
 wears its own bar.
 
 **Content in view mode refuses restyling**, whatever toolbar asks: it hands a property tool nothing
@@ -229,8 +234,8 @@ windows.
 
 ### 4.1 The holders
 
-What a person paints with is a DRAWING CHOICE in three PIECES: the tool (a KEY, one of `DrawingTool.stockRecipes`'
-keys, or undefined for an empty hand), the ink (a `Color`) and the pen's size step (a number from 1 to
+What a person paints with is a DRAWING CHOICE in three PIECES: the tool (a KEY: one of `DrawingTool.stockRecipes`'
+keys, a key of the person's own tools, `"spray 2"`, or undefined for an empty hand), the ink (a `Color`) and the pen's size step (a number from 1 to
 `User.DRAWING_SIZE_STEPS`, which a tool's `sizes` reads). Each piece is held by one of two HOLDERS, piece by piece,
 and both answer the same keyed pair, `heldDrawingChoice(piece)` and `holdDrawingChoice(piece, value)` (the one
 write, `User.writeDrawingChoice` for both, idempotent: holding what is already held changes nothing and tells no one), over the one map from a piece
@@ -278,90 +283,22 @@ always has something to act on, so it never dims.
 ### 4.2 The surface takes its tool up at use
 
 Nothing pushes a tool onto a drawing. The paint surface, `CanvasGlassTopWdgt` ("the glass", over the
-drawing's canvas), owns the six pointer handlers as CLASS methods. A STROKE is a press, and those handlers are its
-whole life: each maps its point ONCE, through the canvas's `drawingPointAt` (the one mapping, which a stamp's
-caller maps the stamped widget's top left through too), to a drawing pixel before any tool code sees it, and calls
-the tool's HOOKS, each of which a tool may leave out:
-
-- `pressBegan`, while a tool is in reach (below): on the glass's PENDING STAMP (below), the press is kept and opens
-  no stroke, so its release puts the caret back in the text; anywhere else on the glass, the pending stamp, if
-  there is one, is COMMITTED first, a step of its own, then the press takes the tool up (`_takeUpToolInReach`),
-  opens a STEP on the canvas (`beginStep`) and the stroke, started at that pixel (`strokeStart`) with no length run yet
-  (`strokeLength`) and a random source of its own (a `SeededRandom` seeded with the drawing's next stroke number,
-  `StretchableCanvasWdgt.nextStrokeSeed`, so the same strokes on the same drawing draw the same numbers), then
-  `strokeBegan point`.
-- `pressMoved`, with a stroke open on this glass and a point other than the stroke's last: `strokeMoved point`,
-  the stroke's length takes in the step from its last point, and the point becomes the stroke's last
-  (`previousPoint`). A pressed move at the stroke's last point does
-  nothing: the pointer re-sends a pressed move at a standing position every cycle, and paint is a function of the
-  pointer's events, never of the clock, so a stroke held still paints once, whatever its ink. With none open here (a stroke begun on another drawing passing over, a press that is not
-  primary) the move lays no paint: it is a hover, so ink stays on the drawing its stroke began on.
-- `pressEnded`: the feedback goes (a shape's preview never outlives the release that paints it, nor waits for a
-  move that, under a finger, never comes), `strokeEnded point`, then the stroke and the step close (`endStep`)
-  whatever the hook did.
-- `pressCancelled` (a scroll took the press, a lift, an abort, a close: the pointer's ending contract): no hook
-  runs, and the canvas puts the drawing back as the step found it (`cancelStep`): its pixels, and on a drawing the
-  step found never painted what a first paint sets, so a cancelled first stroke leaves it as never painted.
-- `hoverMoved`, a move that lays no paint: takes the tool up, then `hovered point`, unless the hand carries a
-  widget, whose drop is what a person aims then, or the pointer stands on the pending stamp, where a press types
-  rather than paints.
-- `hoverExited`: the feedback goes and the run BREAKS, so the stroke's next point over the glass starts it again
-  and no join crosses the drawing where the pointer never went.
-
-The glass holds at most one PENDING STAMP (`pendingStamp`, a field naming its child, so a save keeps it and a copy
-names its own): a widget over the drawing, not in it yet — the text the text tool opens (`openPendingText`, at the
-stroke's RELEASE, so the click lands on the glass and the drawing takes the focus) — typed in at once, the style
-the drawing hands the text tools (`StretchableCanvasWdgt.textStyleSubject`, §5.1), and refusing the lift
-(`lockToPanels`: a grab climbs to the glass, which rejects drags), and going where the drawing goes, at its offset
-from the drawing's top left (the drawing's layout moves its glass with the glass's children:
-`StretchableCanvasWdgt._reLayout`). The next press on the glass off it, while the glass owns the drags that start
-on it (a tool in reach, `ownsDragsStartingOnMe`), COMMITS it:
-its picture is stamped into the drawing with no shadow, where it shows, then it is destroyed; Esc while it is
-typed in CANCELS it (the caret's `cancel`, escalated to the glass); a press elsewhere only ends its edit. Its
-arrival and its leaving are announced (`WorldWdgt.noteStyleChanged` of the drawing), the field cleared in one
-place, as it leaves (`_reactToChildRemoved`). A press that would commit one whose letters are not in yet waits in
-the input queue, as a drop does (`ActivePointerWdgt.pressWouldBakeColdText`, the input doc).
-
-A hook paints only through the glass's PAINT VERBS (its `#: paint verbs` category), in whole drawing pixels:
-- **reading**: `ink` (its nearest holder's of the ink), `paper` (the drawing's, `CanvasWdgt.paperColor`), `penSize`
-  (the tool's `sizes` at its nearest holder's size step), `previousPoint`, `strokeStart`, `strokeLength` (the
-  stroke's run so far: the distances between its points, a run the pointer broke adding nothing across the gap),
-  `drawingExtent`, `random` (the stroke's seeded source: never `Math.random`, whose numbers differ at every run) and
-  `pixelAt` (a pixel's colour, read with no step);
-- **painting**, each laid in whole pixels through the canvas's one painting door, `getContextForPainting`, told
-  the rectangle it covers (by integer `fillRect` framed in drawing pixels; the fill in the painting's own device
-  pixels), so every backend lays the same pixels and a step keeps exactly what it changed: `dot`, `segment` (the integer line between two pixels, both ends included, the round nib
-  stamped at every step), `sprayAt` (one-pixel dots at whole offsets inside a disc, drawn from `random`), `fillAt`
-  (the region joined side by side and above and below to a pixel, within a tolerance of its colour in every
-  channel, 64 unless told: `StretchableCanvasWdgt.fillFrom`, read and flooded in the painting's own device pixels,
-  so a line one drawing pixel wide holds it at every pixel ratio), `shape(kind, from, to, ink, size, filled)` (a
-  line, or a rectangle, an ellipse or a rounded rectangle in the box of its two corners, both included: filled, or
-  a ring `size` thick, the shape less its erosion by `size`, so a ring is closed and holds a fill) and `polygon` (a
-  closed outline of segments, or its inside by scanlines through the pixels' centres), `stamp(widget, at)` (a
-  widget's picture, with no shadow, its top left at a drawing pixel: the canvas's one stamp verb,
-  `stampPictureOf`) and `openPendingText(at)` (a pending text there, in the ink and at the pen's size as they stand
-  as it opens); and, for what no verb says,
-  `paintContext`, the drawing's own context, through the door told no rectangle, so its step keeps the whole drawing;
-- **choosing**: `setInk` (the nearest ink holder's ink becomes a colour) and `armPreviousTool` (§4.1);
-- **feedback**, on the glass's own raster, never on the drawing: `previewDot` (the nib's outline, in
-  `Theme.paintPreviewOutline`), `previewShape` and `previewPolygon` (what the painting verb with the same arguments
-  would lay) and `clearPreview`.
-
-The step is what an undo takes back: the canvas keeps the picture as the step found it, and its close keeps, in the
-drawing's history, what the step changed (§5.4).
+drawing's canvas), takes up the tool it should carry at the event that uses it: a stroke's press, a move that lays
+no paint. The stroke and its hooks, the glass's paint verbs and its pending stamp are [`paint.md`](paint.md) §2–§4; what it
+takes up, and from whom:
 
 - `_takeUpToolInReach` compares the member code (`DrawingToolBase.memberCode`, a JSON text of member name →
   source) of the tool it should carry now (`_toolInReach`) with the code it last took up (`_takenUpToolCode`, a
   plain saved field). Unchanged: one string compare, the same string while nothing changed. Changed: it removes
   every member it put on itself at its last take-up (`_takenUpMemberNames`, saved beside the code), then compiles
   the members of the new code, read once, on itself from their sources, so two tools never mix on one surface.
-  A member under a name the surface answers is never put on it (§4.3). Each other member is put on in its own
+  A member under a name the surface answers is never put on it ([`paint.md`](paint.md) §5). Each other member is put on in its own
   try, and the code and the names made are recorded whatever happens, so a member whose text throws as it is
   evaluated is simply absent, the first such failure is rethrown once (the pointer event's catch says it in the
   Error log), and no later move tries it again.
 - `_toolInReach`: none while the drawing sits in view-mode content (`Widget.sitsInViewModeContent`); else the
   person's tool for the key its holder of the tool holds (`DrawingTool.of`, §4.3); none while that holder holds no
-  key.
+  key, or a key naming no tool (a loaded hand naming a tool the file lacks).
 - `_holderOf(piece)`: climbing the surface's ancestors, the first window whose CONTENT the climb came through and
   that wears that piece; none, and the person. Asked for each piece at its use (`_toolInReach`, `ink`, `penSize`).
   A bare drawing nested in a Docs Maker that wears a toolbox follows that window for its tool and the person for
@@ -376,85 +313,19 @@ drawing's history, what the step changed (§5.4).
   scrolls it. With no tool in reach (the tool put down, or view mode) the surface passes the press on as any widget
   does and owns no drag, and a drag on a scrolling drawing pans it (`input-and-gestures.md`, "Arming and its two
   capabilities").
-- **Rasters are made at use**: a drawing laid out but never shown has neither its painting nor the glass's raster.
-  The canvas's painting door makes the painting at the first paint (`getContextForPainting`), and the glass makes its
-  own raster when it first shows an outline (`_previewContext`), so a drawing that appears under a resting pointer
-  can be hovered, and painted, before anything has drawn it.
 
 So no change of hand, of a window's choice, of docking, of nesting or of mode can leave a surface carrying a stale
 tool: the question is asked at the event that uses the answer. A finger has no hover of its own: its press takes
 the tool up, and so does its pressed move over a drawing its stroke did not begin on, a hover there. A take-up compiles CoffeeScript, a few milliseconds once per change; every profile ships the
 compiler.
 
-### 4.3 What a tool key means: the person's tool and the person's own tools
+### 4.3 A tool key, and the keyed roster
 
-- **A tool is MEMBERS**: a record of member name → CoffeeScript source, each a function literal or a value written
-  as code, which the surface carries as its own instance members — the hooks the glass calls (§4.2), any helpers
-  they call, and `sizes`, the pen's pixels at the three size steps a holder may hold. The stock tools are the records of
-  `DrawingTool.stockRecipes` (pencil, brush, spray, eraser, fill, color picker, line, text, rectangle, ellipse,
-  filled rectangle, filled ellipse), answered by `DrawingTool.stockMembers`. The toolbox shows a cell for each key of its
-  ROSTER, a table (`PaintToolbarWdgt._toolFaces`: key → the icon class of its face, in strip order), then a cell for
-  each of the person's own tools (below), each cell named by its key (its tooltip and its overflow row, whatever its
-  face would say). Each record's first
-  member, the one "Edit code" opens, starts with a comment line naming the verbs the record uses, and the build's
-  syntax gate compiles every stock member as a tool compiles it (`STOCK_RECIPE_UNCOMPILABLE`), so a stock recipe
-  that does not compile fails the build, not a person's first stroke. "No tool" is the absence of tool members.
-- **The person's tool for a key** is one object, a `DrawingTool` (`src/authoring`), kept on the person
-  (`User.drawingTools`) and made by `DrawingTool.of key` from what the key means now: a stock key its stock members,
-  which no edit changes, a key of the person's own tools that tool's members (below), made again whenever that
-  meaning is another record than the one it was made from. Its own
-  members ARE the tool, each a function kept with its source; every other member it has is its base's,
-  `DrawingToolBase`, which services the instance edit protocol (the inspector's: `MemberRef`'s header), so the
-  inspector edits a tool as it edits a widget's members — with no run rows: its members run with `@` the paint
-  surface, so a tool answers no run verb. A tool and its palette button share one name (`"pencil tool"`,
-  `DrawingToolBase.colloquialNameForKey`). A member whose text cannot be made (it does not compile, or it throws as
-  it is evaluated: a field holding a lazy part's class, loaded where the part is not) stands on the tool as a
-  STAND-IN, a function that does nothing and keeps the person's text as its source (`DrawingToolBase._standInFor`):
-  the making tries every member, remembers the record first, and rethrows the first failure once (the asking
-  gesture's catch says it in the Error log), so the tool's own door (its button's menu and its "Edit code" row) opens
-  afterwards; the inspector shows the text, a Save of mended text makes the member, and the person's record keeps the
-  text throughout. No surface gets a stand-in: its take-up fails the same text once and leaves the member off (§4.2).
-- **No member takes a name the paint surface already answers**, owned or inherited
-  (`DrawingToolBase.nameTheSurfaceAnswers`: `name of CanvasGlassTopWdgt.prototype`): every member is put on
-  each surface that takes the tool up as an own member and deleted from it at the next change of tool, so under
-  such a name it would stand over the surface's own (`hoverMoved` / `pressMoved` over the class entries that take
-  the tool up; `width` over the surface's own `width()`) or overwrite a field of the surface's and then
-  delete it (`bounds`, `parent`). The one rule is asked at TWO doors and no third: the gestures that make a member
-  under a new name, which say it to the person (Add…, Duplicate…, Rename…: `DrawingToolBase._refusesAsAToolMemberName`),
-  and the surface's take-up, the point of damage, which never puts such a member on a surface, whatever brought it
-  into the tool (a loaded file's tools, vetted only as text: §4.4, the load; code run elsewhere). A record carrying
-  one is inert on every surface; the inspector on the tool still lists the member, and its Remove removes it.
-- **A stock tool is never edited: the person's own tools are VARIANTS of the stock ones**
-  (`User.drawingToolVariants`, an ordered list of `{key, basedOn, number, members}`: `"spray 2"` is the spray's
-  second, its `basedOn` the stock key its family starts at). The tool button's "Edit code" row, in a palette docked or
-  floating (its `_memberToEdit`, `Widget.inspectMemberToEdit`; in user mode the first row of the menu a right-click or
-  a finger's hold on the cell opens), opens the inspector on the person's tool for that key, its FIRST member chosen
-  (`Widget.spawnInspector`'s `member:`), naming the holder a press on that cell arms (`holder:`, its window, else
-  the person). The inspector's door tells the tool that holder as it opens (`DrawingToolBase.noteEditDoorOpenedFor`,
-  kept as a `WeakRef`, since a tool holds no widget), and every other door tells it none — "Open in a new
-  inspector", a step of an inspector browser (`InspectorBrowserWdgt.showChoice`) — so the last door opened on a
-  tool is the one its next variant is armed by. A Save
-  there compiles the member as typed and keeps it only if it can be written back as text (a function literal, or a
-  value with a code form: `DrawingToolBase.injectProperty`); then the tool writes itself to the person
-  (`DrawingToolBase.sourceChanged`), one of two ways. The person's own tool for its key is REWRITTEN in place
-  (`User.rewriteDrawingToolVariant`). Any other — a stock tool, whatever the gesture (Save, Add…, Duplicate…,
-  Rename…, Remove all end there), or a tool that is no longer the person's own for its key — becomes a NEW variant
-  of its family (`User.addDrawingToolVariant`: its number one more than the highest its family has standing, 2 while
-  it has none), and the same object is RE-KEYED as it, so the open inspector goes on editing it and reads its new
-  name (`InspectorWdgt.noteSubjectsNameMayHaveChanged`, "spray 2 tool"); the person's next ask of the stock key makes
-  a fresh stock tool, and the holder the door came from, while it stands, holds the variant. The record keeps exactly
-  the members that can be read back as text, the same test the Save asks (`DrawingToolBase._sourceOfMember`): a
-  member with no source to state, which only code run elsewhere can stitch onto a tool, is left out, stays on the
-  tool for the session and reaches no drawing. Every surface using that key takes the edit up at its next use.
-  Holders hold only a key, so a key means the same tool for every holder.
-- **A variant's cell** wears its original's face with its number TYPED at the lower right, 1 px inside the plate, on
-  a knockout of the colour behind it, read as it paints (`ToolVariantNumberWdgt`, the theme's `toolVariantNumber`
-  role: Arial 11 px bold). Every paint tool cell's menu adds "Paint verbs", the code browser opened on
-  `CanvasGlassTopWdgt` at its `paint verbs` category (`MenusHelper.openCodeBrowserAt`, through the browser's own walk);
-  a variant's adds "Duplicate tool" (a new variant with a copy of its members, armed nowhere) and "Remove this tool"
-  (`User.removeDrawingToolVariant`: every window holding it — `FrameWdgt.instances`, the bin's and the shelf's among
-  them — and the person fall back to its original, and a tool held before that names it names the original). Both
-  modes offer the same rows (`CodeInjectingSimpleRectangularButtonWdgt._addPaintToolMenuEntries`).
+A holder holds a tool's KEY: a stock key (`DrawingTool.stockRecipes`) or a key of the person's own tools
+(`"spray 2"`), and `DrawingTool.of key` is the person's tool for it — a tool as a recipe of members, the stock
+recipes and the person's own tools are [`paint.md`](paint.md) §5–§6. Holders hold only a key, so a key means the same tool
+for every holder.
+
 - **A keyed roster follows the person's tools.** A toolbar whose items stand for keys that change under it declares
   them (`_rosterKeys`, the keys it shows now; `_toolbarItemFor`, the item for a key; `_rosterKeyOf`, the key an item
   stands for): the paint toolbox's are the stock keys, then the person's variants of a stock family, in the order
@@ -498,9 +369,11 @@ paint-agnostic; the logic lives on `ToolbarWdgt`, so a mixed bar transfers too.
   while the toolbox is missing. A call docking the colour band alone leaves the tool as it is, an empty hand
   included: a person who put the tool down and brings the band back still holds none.
 - **A load re-docks nothing** (the deserializer restores structure directly), so no transfer runs and the
-  saved choices stand. The person's choices and table come back from the file's `users` section, each edit vetted as a string
-  and not compiled ([`serialization-duplication-reference.md`](serialization-duplication-reference.md), the `world`
-  envelope section).
+  saved choices stand. The person's own tools come back first, before the object table, so a restored toolbar
+  reconciles its cells to the file's tools (`WorldWdgt._restoreSnapshotToolVariants`); the list is vetted whole, by
+  its shape, and never compiled (`Deserializer._toolVariantsProblem`, `_toolMembersProblem`). The person's choices
+  are then re-stated through the holder's one write (`holdDrawingChoice`)
+  ([`serialization-duplication-reference.md`](serialization-duplication-reference.md), the `world` envelope section).
 
 ## 5. Property tools: the door and the contract
 
@@ -510,15 +383,16 @@ ONE query decides what every property tool is handed, in core (`WorldWdgt`):
 
 - `editableEditorFocus(hostWindow)`: with no host, the focus wherever it is; with a host, the focus while
   `hostWindow.contents` is it or an ancestor of it, else the WINDOW'S OWN SUBJECT where the window names one
-  (`subjectForToolsWithNoFocusInReach`: a Drawings Maker, `ImageWdgt`, names its drawing's canvas; `FrameWdgt`
-  names none), else nothing. Whichever it is then meets the two refusals: undefined while it sits in view-mode
+  (`subjectForToolsWithNoFocusInReach`: a Drawings Maker, `ImageWdgt`, names its drawing's canvas; any
+  other window answers no such capability, asked through `?()`), else nothing. Whichever it is then meets the two refusals: undefined while it sits in view-mode
   content (its own `sitsInViewModeContent`), or is on no screen
   (`surelyNotShowingUpOnScreenBasedOnVisibilityCollapseAndOrphanage`: filed to the bin, hidden, in a collapsed
   window; a widget the hand carries is on screen). So a tool docked on a Draw window acts on its drawing while the
   focus is in another window, and a focus in view mode elsewhere does not hide it.
-- `editorStyleSubject(hostWindow)`: what that focus hands over, its `textStyleSubject` when it has one (a sheet
-  hands over its selected cell's `SheetCellStyle`; a drawing, the text its glass holds pending, §4.2, and none
-  while it holds none), else the focus itself.
+- `editorStyleSubject(hostWindow)`: what that focus hands over, its `textStyleSubject` where that answers one (a
+  sheet hands over its selected cell's `SheetCellStyle`; a drawing, the text its glass holds pending,
+  [`paint.md`](paint.md) §4), else the focus itself: a drawing holding no pending text hands over its canvas, which
+  offers no text tool's verb.
 
 The editor focus itself stands: a click in view mode still sets it, and putting the focus away (a close to the
 bin, a hide, a collapse) does not clear it, so once it shows again the tools act on it again. Every reader of the
@@ -575,8 +449,9 @@ by the world at every flip).
 ### 5.4 Undo and redo
 
 The UNDO PROTOCOL is four messages, `undo`, `redo`, `canUndo` and `canRedo`, answered by whatever keeps a history:
-the caret for the text it edits (`CaretWdgt`, over its text's typing history) and a drawing's canvas for its
-picture (`StretchableCanvasWdgt`, over its `DrawingHistory`).
+the caret for the text it edits (`CaretWdgt`, from the text's own two readers, `StringWdgt.keepsAStateToGoBackTo`
+and `keepsAStateToBringBack`) and a drawing's canvas for its picture (`StretchableCanvasWdgt`, over its
+`DrawingHistory`). Each refuses `undo` or `redo` when it has nothing to take back or bring again.
 
 - **What an undo acts on** is ONE query in core, `WorldWdgt.undoSubject(hostWindow)`: the live caret, while the
   text it edits stands in the host's reach (or no host is given); else the door's answer (§5.1), where it answers
@@ -595,23 +470,7 @@ picture (`StretchableCanvasWdgt`, over its `DrawingHistory`).
   and its payload rebuilt). Every toolbar re-reads (§7).
 - **The keys** take one route, through the world, while no caret is live: `input-and-gestures.md`, "The keyboard
   family".
-- **A drawing's history** (`DrawingHistory`, a plain class the canvas makes at its first step, `_history`, in both
-  `@serializationTransients` and `@copyTransients`: a loaded or copied drawing has nothing to undo, and the
-  original keeps its history) holds two lists of steps, linear (a new step drops the redo list) and capped, at each
-  step recorded, at 32 MB of step pixels (`DrawingHistory.MAXIMUM_BYTES`), the oldest dropped first, the newest
-  always kept. A step
-  holds pixels, never a widget: a PAINT step is the rectangle of physical pixels its painters touched (the step's
-  damage, rounded outward and clipped to the painting) cut from the copy `beginStep` took; a SIZE step is the
-  whole painting, grid and extent the change found. A step is one press to release on the glass (§4.2), one
-  stamp (`stampPictureOf`, the one stamp verb: a dropped widget, a committed pending stamp, a tool's `stamp`; a step
-  of its own unless one is open, and none for a picture that lays no pixel) and one size change ("Canvas
-  size…"); a step that touched no pixel records nothing, and neither does a cancelled one. An undo SWAPS the step
-  with the drawing, so the step holds what it replaced and a redo takes that back (the world's key route sends
-  the verb and the canvas refuses it when it has nothing); a size step goes through the
-  one private core the change itself goes through (`_takeDrawingSizeNoSettle`), so neither records again. Pixels
-  and size only: what a first paint sets (the grid, the page's ratio, `anythingPaintedYet`) is given back by a
-  cancel, never by an undo, so a drawing whose every step is undone still reads as painted. Neither runs while a
-  step is open: a stroke under way owns the painting until it closes.
+- **A drawing's history**, its steps and what an undo or a redo of one swaps: [`paint.md`](paint.md) §8.
 - **A drawing is a whole focus** (`StretchableCanvasWdgt.focusesAsAWhole`): a press on it makes its canvas the
   editor focus, and it shows no selection ring, the drawing being all it edits.
 
@@ -679,12 +538,7 @@ event stream, with no timer.
   `_actOn` only when the act is more than calling the verb (marking any subject setter call it names), and answer
   `isActiveTool` only when the tool toggles a state. Never read `world.editorFocusWdgt` directly: a reader that bypasses the door acts across windows and in
   view mode. The subject's setters must announce while it is the focus (`noteStyleChanged`), or no toolbar refreshes.
-- **A paint tool.** Add its recipe to `DrawingTool.stockRecipes` under a new key: the hooks it uses (§4.2), speaking
-  the glass's paint verbs, its first member's text opening with the comment line naming those verbs, `sizes` if it
-  reads `penSize`, no member under a name the surface answers (§4.3); the build compiles it. Then add its key and
-  its face's icon class to the toolbox's roster (`PaintToolbarWdgt._toolFaces`, in strip order): the toolbox makes
-  its cell, named by its key, its face built in `toolbarGlyph`. Nothing else: holders, take-up,
-  transfers and the refresh are keyed generically.
+- **A paint tool.** A recipe of members, not a class: [`paint.md`](paint.md) §9.
 - **A creator.** Subclass `CreatorButtonWdgt` (or `CreatorWdgt`) and answer `_createWidgetToBeHandled`. Placement
   is the base's; never search for a target yourself.
 - **A Template.** Any widget with no drag product of its own: list it in `_toolbarItems`, and its cell puts a lid
@@ -698,7 +552,8 @@ event stream, with no timer.
   declares nothing: the cell sizes it to the mark box.
 - **A subject-less action.** Its own `activated`; answer no `hasSomethingToActOn` (or `true`, as Templates does).
 - **A toolbar.** Subclass `ToolbarWdgt`: `_toolbarItems` (the items, made afresh), `dockSide` when not `'left'`, and
-  `depthInCells` when its strip should be more than one cell deep.
+  `depthInCells` when its strip should be more than one cell deep. A toolbar whose items stand for keys that change
+  under it also answers `_rosterKeys`, `_toolbarItemFor` and `_rosterKeyOf`, and its cells follow those keys (§4.3).
   A Maker docks it by listing its class in `_toolbarClasses`. A toolbar may mix kinds freely.
 
 ## 9. What guards it
@@ -721,17 +576,12 @@ SystemTests:
   `SystemTest_macroToolbarDocksAtTheDepthItFloatsAt`;
 - a band's strip offering its collapse piece only where collapsing gives room back, and a bare strip's field of dots:
   `SystemTest_macroBandStripOffersCollapseOnlyWhereItGivesRoom`;
-- holders, take-up, transfers, the one table: `SystemTest_macroTwoDrawingsKeepTheirOwnTools`,
-  `SystemTest_macroPaletteDockUndockKeepsTheTool`, `SystemTest_macroDrawingToolReachesEveryDrawingOfItsHolder`;
-- the tool-code save and its refusal of a member under a name the surface answers: `SystemTest_macroToolCodeSaveRefusesCodeThatDoesNotCompile`;
-- the paint verbs (§4.2), each reached by a recipe of its own: `SystemTest_macroPaintVocabularyReachesEveryVerb`;
-  and the stock tools that compose them: the spray's dots set by the stroke's number
-  (`SystemTest_macroSprayPaintsTheSameDotsForTheSameStroke`), the fill held by a one-pixel line
-  (`SystemTest_macroFillStopsAtAOnePixelLine`), the picker taking the ink and giving the tool back
-  (`SystemTest_macroPickerTakesTheInkAndGivesTheToolBack`), the line's preview and its paint
-  (`SystemTest_macroLinePreviewsThenPaints`) and the shapes inside their drag
-  (`SystemTest_macroRectanglePaintsInsideItsDrag`, `SystemTest_macroEllipsePaintsTheInscribedRing`,
-  `SystemTest_macroFilledShapesPaintTheirWholeBox`);
+- holders, take-up, transfers, a key meaning one tool for every holder: `SystemTest_macroTwoDrawingsKeepTheirOwnTools`,
+  `SystemTest_macroPaletteDockUndockKeepsTheTool`, `SystemTest_macroDrawingToolReachesEveryDrawingOfItsHolder`; the
+  colour band's ink and size, docked and floating, and a bare drawing in view mode: `SystemTest_macroInkCellSetsTheInk`,
+  `SystemTest_macroSizeDotsShowTheCurrentInk`, `SystemTest_macroColorBandUndockedWorksForThePerson`,
+  `SystemTest_macroFloatingToolboxAndDockedColorBandAgree`, `SystemTest_macroViewModeBareDrawingTakesNoPaint`;
+- the paint surface, the paint verbs, the stock tools, the pending stamp and the person's own tools: [`paint.md`](paint.md) §10;
 - one way out of a cell, at one size, and a refused copy carried nowhere:
   `SystemTest_macroToolCellHandsOutOneSizeHoweverTaken`, `SystemTest_macroTemplateDraggedOutOfToolbarInflates`,
   `SystemTest_macroRefusedToolCopyIsNotCarried`;

@@ -228,7 +228,8 @@ pictures (`Fizzygum-tests/.scratch/paint-app/review/index.html`). **All are made
   a row from the left, then the next row. `dockSide` (default `'left'`). An overflow chevron takes what doesn't fit.
 - A subclass is an ITEM LIST: `_toolbarItems` returns its items, built ONCE. `noteToolStatesChanged` (line 224)
   re-derives the cells' looks (active, hovered), not the item list. Every toolbar subscribes to the world and to
-  the person (`_subscribeToWhatMyToolsShow`: two dataflow edges with `action: "noteToolStatesChanged"`), so it
+  the person (`_subscribeToWhatMyToolsShow`: two dataflow edges, the world's with `action: "noteToolStatesChanged"`,
+  the person's with `"notePersonsDrawingChoicesOrToolsChanged"`, which reconciles a keyed roster first: U7), so it
   re-reads on every announce either makes.
 - The grid itself takes cells added and removed at run time, docked or floating (measured, §6 S4): people already
   drop widgets into a toolbar.
@@ -1102,6 +1103,43 @@ other gate applies as always.
     tests that edited a tool in place.
   - Gates: `menusweep` (three new rows), `serialization` (the person's record; the rigs' expectations name
     `drawingToolOverrides` today), dead-method (the override table's methods go with it).
+  - **Landed** (2026-12-04; Fizzygum `8cc0602e`, tests `f5dd3285ea`). `User.drawingToolVariants`, an ordered list of
+    `{key, basedOn, number, members}`, replaces the override table and its verbs (`addDrawingToolVariant`,
+    `rewriteDrawingToolVariant`, `removeDrawingToolVariant`, `replaceDrawingToolVariants`, `drawingToolVariantFor`);
+    `DrawingTool.of` answers a stock key's stock tool and a variant's own. Any edit of a tool that is not the
+    person's own for its key (a stock tool, whatever the member gesture: Save, Add…, Duplicate…, Rename…, Remove)
+    makes a NEW variant of its family, numbered one past its family's highest standing (`DrawingToolBase.sourceChanged`
+    → `_writeMyselfToThePersonNoSettle`); the same object is re-keyed, so the open inspector goes on editing it, and
+    its title follows (`InspectorWdgt.noteSubjectsNameMayHaveChanged`, from `MemberRef._notifyOfEdit` after the member
+    list hears). The holder armed is the one the LAST door opened on the tool named: `Widget.spawnInspector`'s
+    `holder:` (a paint cell's "Edit code": its window, else the person) tells the tool through
+    `noteEditDoorOpenedFor` (a `WeakRef`), and every other door, a browser's step included
+    (`InspectorBrowserWdgt.showChoice`), tells it none. A keyed roster (`_rosterKeys`, `_toolbarItemFor`,
+    `_rosterKeyOf`) reconciles on the person's announcement only, since only the person changes its keys
+    (`ToolbarWdgt.notePersonsDrawingChoicesOrToolsChanged`, the user edge's action, in the drain's settle, and once as a
+    toolbar subscribes; `_reconcileRosterNoSettle`), `noteToolStatesChanged` staying the looks-only refresh (a window's
+    write reconciling off-settle was the capstone gate's finding): the cells of staying keys are KEPT, a gone key's destroyed, a new key's added after the key before it; a floating toolbox is
+    re-hugged as it stands, at its depth and along its run (`ToolPanelWdgt.runsVerticallyIn`, the measure told the
+    axis), then kept inside the desktop (`FrameWdgt._sizeToPayloadNaturalExtentNoSettle`, `_moveWithinNoSettle`); a
+    docked one keeps its depth. A tool cell answers its own box to its strip's plane measure
+    (`GlassBoxBottomWdgt.scrollOverflowBoundsInParentPlane`): a new cell in a row's empty slot had made a scroll
+    indicator over nothing, found by looking at a probe's picture. A variant's cell wears its original's face with
+    its number typed lower right (`ToolVariantNumberWdgt`, the theme's `toolVariantNumber`, Arial 11 bold, on a
+    knockout of the colour behind it). Every paint tool cell's menu adds "Paint verbs" (the code browser at
+    `CanvasGlassTopWdgt`'s paint verbs: `MenusHelper.openCodeBrowserAt`, `InspectorBrowserWdgt.standOnTheCategory`), a
+    variant's "Duplicate tool" and "Remove this tool" (every holder, the bin's and the shelf's windows among them,
+    and every previous tool naming it fall back to its original). The record is saved; the load vets its SHAPE only
+    (`Deserializer._toolVariantsProblem`, PREP R-h amended: the core cannot tell a stock key) and states it before
+    the object table is read (`WorldWdgt._restoreSnapshotToolVariants`), so a restored toolbox meets the file's
+    tools; the table is read as a declared deferral (`_deferredSettleDeclare`: the desktop children name the world as
+    their parent until the attach's settle lays them out). `Color.fromHueSaturationLightness` (the inverse of `hueSaturationLightness`) for a rainbow pen. Eight new
+    tests (§5's list); every rule, and every line the seven ported tests gained, seen failing by its own plant under
+    both pointers (54 plants, 108 runs); the serialization rig's renamed and rewritten checks each seen failing under a
+    plant; `menusweep` dispatches the paint cell's four rows. One test's picture recaptured, mouse and finger, dpr 1
+    and 2 (`DrawingToolReachesEveryDrawingOfItsHolder`: its palettes gain "pencil 2", two docked ones push a cell
+    behind their chevron) — the stand-in's measured set. FrameWdgt's method ceiling 185 → 186 and WorldWdgt's
+    140 → 141; the layering gate's settling-call marker ceiling 19 → 20; `deref` and `bind` in the unresolved-sends
+    platform table. Thirteen questions for the owner are filed in BACKLOG (the paint revamp's section).
 
 - **U8 — Close**: `docs/architecture/toolbars.md` (§3 kinds, §4 paint, the keyed roster, several toolbars, the
   holder's pieces), a paint section in the architecture docs (the vocabulary, the recipes, variants, the pending
@@ -1110,6 +1148,21 @@ other gate applies as always.
   `visual-design-system.md` (the edit mark's roles gone, the pane margin), `src/macros/` docs, BACKLOG lines for
   phase 2 and what the units filed, the owner's review page (every tool, the band, a variant, native and
   SWCanvas), the end-of-arc review (`close-arc` skill).
+  - **Landed** (2026-12-04, docs only, in the commit carrying this paragraph). `docs/architecture/paint.md` is the
+    paint subsystem's one home: the drawing (its door, its pixels and the two mappings, the first paint, "Canvas
+    size…"), the stroke, the paint verbs and the integer rules each lays its pixels by, the pending stamp and the one
+    stamp verb, a tool as a recipe with the stock sizes, the person's own tools, `SeededRandom`, a drawing's history.
+    `toolbars.md`'s paint half moved there; it keeps the holders, the take-up, the keyed roster, docking and the
+    undo protocol, each section re-read against `src/` and corrected where the code said otherwise (§3's kinds, the
+    colour band, the load). `widget-authoring-guidelines.md` gains the two rules (answering the four verbs; a window
+    naming its own subject), `visual-design-system.md` a drawing wearing no ring and the toolbox's faces (the edit
+    mark's roles were already gone, the pane margin already stated), `viewports-and-planes.md` the drawing pane,
+    `src/macros/MACRO-PATTERNS.md` a Paint section. BACKLOG: phase 2's sixth item, the three owner questions the units
+    had asked only on the review page, two findings of the close's tour of the product (a stroke ending on its press
+    point loses its last segment; a press reads the whole painting back), and the FizzyPaint ghost closed into the
+    ledger below. The review page's tour (every tool, the band, undo, a variant, a finger; native and SWCanvas) is
+    `Fizzygum-tests/.scratch/paint-app/review/loop.html` §10. `Fizzygum/CLAUDE.md` routes the new doc: its byte
+    ceiling 35555 → 35671. The plan stays here for the owner to close the arc.
 
 ## 6. Risks, and what the spikes measured
 
@@ -1509,3 +1562,8 @@ closed it after the item.
   restored copy among them -- makes a new variant when it is edited (`DrawingToolBase.sourceChanged`), so no edit
   writes over the person's. What the person then sees is an owner question in BACKLOG ("A Save in an inspector
   restored from a file makes a new variant").
+- [x] `archive/layout-regressions-2026-07-icons-plots-editghosts-plan.md` §8-C follow-up 4a: FizzyPaint canvas-resize ghost — fix identified, couldn't reproduce to verify
+  CLOSED by U1 (2026-12-02, `e596a5f8`): the drawing keeps its own size in its pane, so the edit and view toggle
+  the ghost was recorded under no longer resizes it, and a real resize reconciles both buffers to the committed
+  extent (`StretchableCanvasWdgt._reLayoutSelf`), the front buffer whenever its physical size differs: the
+  hardening the item names. Closed at U8 by reading; nothing was reproduced.

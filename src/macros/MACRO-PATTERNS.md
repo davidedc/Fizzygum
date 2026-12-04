@@ -3001,8 +3001,8 @@ assertion a recapture after a regression silently stores two different hashes an
   pin the menu (`@clickMenuHeaderToPin_InputEvents`), set it aside by its title, then move the state and read
   `@tickedRowLabelOfMenu` again. A toolbar overflow: build a window too narrow for its docked strip
   (`world.openFrameWith (new DocumentWdgt), (new Point 300, 330), …` hides the align tools) or a floating
-  `PaintToolbarWdgt` shaped into a short column (`@resizeWindowTo_InputEvents paint, new Point 46, 160` hides all
-  four), and pop it from `<strip>.contents.overflowChevron`; its rows reflect their tool cells, so a text tool's
+  `PaintToolbarWdgt` shaped into a short column (`@resizeWindowTo_InputEvents paint, new Point 46, 160` puts most of
+  its tools, the pencil and the eraser among them, behind its chevron), and pop it from `<strip>.contents.overflowChevron`; its rows reflect their tool cells, so a text tool's
   tick follows the EDITED text (click into a paragraph first — a desktop click leaves no row ticked) and a paint
   tool's the armed tool (one cycle later: every toolbar tells its cells from the dataflow station,
   `ToolbarWdgt.noteToolStatesChanged`). Several rows can be
@@ -3044,6 +3044,71 @@ assertion a recapture after a regression silently stores two different hashes an
   `bar.errorWdgt?.text`; click `bar.textWdgt` to edit in the bar ("End" to reach the text's end); zoom by clicking
   `bar.zoomButton` and then `@moveToItemOfTopMenuAndClick_InputEvents "150%"` (the button is rebuilt with its new
   label, so look the bar's button up again before the next press).
+
+## Paint
+
+What a drawing is and how it is painted: `docs/architecture/paint.md`; whom a tool works for:
+`docs/architecture/toolbars.md` §4. The toolkit has no paint verb of its own: a paint test composes the ones below.
+
+- **A Draw window as a fixture: find its parts by meaning** (`macroUndoRemovesTheLastStrokeAndRedoBringsItBack`,
+  `macroBrushAndEraserPaintAtTheirSizes`, `macroDrawingLargerThanItsWindowScrolls`):
+  open it through its one door, `win = ImageWdgt.openInWindowAt new Point 40, 40` (680 × 640, its fresh drawing
+  542 × 415 shown one to one, the toolbox docked left, the colour band along the bottom). The drawing is
+  `canvas = win.contents.drawingCanvas()`, its paint surface `glass = canvas.children.find (c) ->
+  c.underlyingCanvasWdgt is canvas`, the toolbox `win.dockedFrames.left[0]?.contents`. Read the toolbox's tools as
+  `toolbox.contents.childrenNotHandlesNorCarets().map (cell) -> cell.glassBoxItem?()` (the overflow chevron holds
+  none); a paint tool is the one whose `drawingPiece is "tool"` and `drawingChoice is key`, Undo and Redo by their
+  own class (`tool.constructor is UndoButtonWdgt`: Redo's class extends Undo's). Give the drawing a size with the
+  prompt's own answer, `canvas.setDrawingExtentFromText "1000 x 900"`.
+- **Arming a tool, an ink, a size** (`macroInkCellSetsTheInk`, `macroCanvasSizeGrowsAndCropsADrawing`): a tap on a
+  tool's cell (`@moveToAndClick_InputEvents tool`) has its HOLDER hold it — the window the toolbox is docked on, the
+  person for a floating one — and a second tap on the tool in hand puts it DOWN (an empty hand). A fixture states a
+  choice by code through the holder's one write, `win.holdDrawingChoice "ink", Color.BLUE` / `"sizeStep", 3` /
+  `"tool", key`, the person's the same way (`world.user.holdDrawingChoice`), and reads it back with
+  `heldDrawingChoice piece`. A bare drawing follows the person; a drawing in a window follows it for each piece it
+  wears a cell of (the toolbox: the tool; the colour band: the ink and the size) and the person for the rest. Give back the
+  person's ink, step and tool at the end.
+- **A stroke on a drawing, on both pointers** (`macroStrokeOnAScrollingDrawingPaintsAndDoesNotScroll`): declare the
+  glass, `@pressMustLandOn glass`, then under a mouse `@syntheticEventsMouseMovePressDragRelease_InputEvents from,
+  to`, and under a finger (`if @fingerMode()`) `@syntheticEventsTouchDrag_InputEvents from, to`: the raw
+  press-drag-release verb HOLDS first under a finger, while a glass with a tool in reach arms a finger's press at
+  once, so a plain touch drag paints. Park the pointer off the drawing after each stroke: a mouse resting over the
+  glass shows the tool's preview on the glass's raster. A press held still paints once, and the spray's dots are set
+  by the drawing's stroke count (`canvas.strokesBegun`), so the same strokes on a fresh drawing paint the same
+  pixels.
+- **A drawing pixel and the screen** (`macroDrawingLargerThanItsWindowScrolls`): a fresh drawing shows one to one,
+  so the screen point over drawing pixel p is `(glass.localPointToScreen glass.topLeft()).add p`. Map through
+  `localPointToScreen` every time, never through `glass.topLeft()` alone: a drawing in a scrolled pane does not move
+  when it scrolls (paint-time scroll). Where the drawing does not show one to one, `canvas.planePointOf at` gives the
+  plane point over a drawing pixel and `canvas.drawingPointAt pos` the pixel under a plane point. Scroll the pane
+  with `@wheelOn_InputEvents pane, deltaY, deltaX`; with a tool in reach a stroke never scrolls it, and with the tool
+  put down a drag pans it.
+- **Reading what a drawing holds** (`macroFillStopsAtAOnePixelLine`, `macroSprayPaintsTheSameDotsForTheSameStroke`):
+  the painting is `canvas.behindTheScenesBackBuffer`, in DEVICE pixels, so read drawing pixel (x, y) at
+  `x * ceilPixelRatio, y * ceilPixelRatio` (`getImageData`), and the same assertion holds at dpr 1 and 2 — or one
+  pixel as a `Color` with `canvas.paintingColorAt at` (undefined off the drawing). Derive expected colours from the
+  fixture (the ink held, `canvas.paperColor()`), never typed. The glass's own raster holds feedback only.
+- **Undo and redo of a drawing** (`macroUndoKeysActOnTheFocusedDrawing`, `macroDockedUndoActsOnItsWindowsDrawing`,
+  `macroACancelledStrokeIsNoUndoStep`): a press on a drawing makes its canvas the editor focus, as a whole, and the
+  undo keys act on the focus while no caret is live: `@syntheticEventsShortcutsAndSpecialKeys_InputEvents "Meta+z"`,
+  `"Shift+Meta+z"` on the Mac keyboard the harness pins. The toolbox's Undo and Redo act on their WINDOW's drawing
+  wherever the focus stands; read `canvas.canUndo()` / `canRedo()` for the history, and the cell's
+  `holdsToolWithNothingToActOn()` for a dimmed cell. A step is one stroke, one stamp (a drop, a committed pending
+  text) or one "Canvas size…"; a cancelled stroke is none; a copied or reloaded drawing has nothing to undo. Expected
+  pixels after an undo are the ones READ before the stroke.
+- **The pending text** (`macroTextToolTypesOnADrawingAndAPressCommitsIt`, `macroEscCancelsAPendingText`,
+  `macroColdPendingTextStampsItsLetters`): the text tool opens it at a tap's RELEASE, where the tap began: read
+  `glass.pendingStamp` (none while the press is held), type with `@syntheticEventsStringKeys_InputEvents`, cancel
+  with `"Escape"`. A press on the glass off it with a tool in reach COMMITS it, a step of its own before the stroke's
+  (one Undo takes the stroke back, a second the letters); a press on it puts the caret back and opens no stroke.
+  While its letters are not in, a press that would commit it WAITS in the input queue (`@noInputsOngoing()` false,
+  nothing stamped): assert the wait, never sleep past it.
+- **A drawing's menu under a finger: put the tool down first** (`macroCanvasSizeGrowsAndCropsADrawing`): a finger's
+  hold on a drawing with a tool in reach lays the press's dot before the hold opens the menu (an open BACKLOG item),
+  so a test that opens the glass's menu (`@openMenuOf_InputEvents glass`) taps the tool in hand again first and
+  asserts the window holds none.
+- **A person's own tool by code**: "Drag/drop, attach/detach, duplicate", "A person's own tools, stated and given
+  back".
 
 ## Rendering & hit-testing
 

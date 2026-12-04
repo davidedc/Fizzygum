@@ -595,6 +595,30 @@ mark after `add` + `setExtent` adds nothing.
   the mode follows the widget's OWN mode, heard at its own flip, never the content around it, whose flips it does
   not hear (a sheet's headers and gridlines: `showsHeaders`). A widget focused as a whole (`focusesAsAWhole`)
   shows its own selection, so the editor-focus outline never frames it, whatever it declares.
+- **A widget that keeps a history ANSWERS THE UNDO PROTOCOL: `undo`, `redo`, `canUndo` and `canRedo`.** [convention]
+  The Undo and Redo cells and the undo keys find what they act on through one query, `WorldWdgt.undoSubject`: the
+  live caret, else the editor focus where it answers `undo`. So a widget joins them by answering the four messages,
+  and no toolbar or key table names it. `canUndo` and `canRedo` answer whether the verb would act; `undo` and `redo`
+  are public, settle their own change, and do nothing when there is nothing to take back or bring again: the keys
+  send the verb without asking first (`WorldWdgt.processKeyDownAsFocusVerb`). Every write of the history goes through
+  ONE wrapper that compares both answers before and after and calls `world.noteUndoAnswersChanged()` only when one
+  flips, never per step (`StretchableCanvasWdgt._changingMyHistory`, `StringWdgt._changingUndoHistory`): that
+  announcement is the only way a cell hears its look changed. A drawing's history is derived state: its field is in both
+  `@serializationTransients` and `@copyTransients`, so a loaded or a copied drawing has nothing to undo and the
+  original keeps its own (`StretchableCanvasWdgt._history`); a text's (`StringWdgt.undoHistory`, `redoHistory`) is
+  not, and rides its saves and copies. A widget whose parts take the press answers
+  `focusesAsAWhole: -> true`, so a press anywhere on it makes it the focus the cells act on. The protocol and its
+  keepers: [`toolbars.md`](toolbars.md) §5.4; the keys: [`input-and-gestures.md`](input-and-gestures.md), "The
+  keyboard family".
+- **A Maker whose docked tools act on its document while the focus stands elsewhere NAMES ITS OWN SUBJECT.**
+  [convention] A tool docked on a window acts on the editor focus while the focus stands in the window's content;
+  otherwise on what the window answers to `subjectForToolsWithNoFocusInReach`, asked `?()` by
+  `WorldWdgt.editableEditorFocus`, which then applies the refusals a focus meets (view-mode content, nothing on
+  screen). A plain `FrameWdgt` answers none; a Drawings Maker (`ImageWdgt`) answers its drawing's canvas, so its Undo
+  and Redo act on its drawing whichever window holds the focus. Answer from the window's current content, never a
+  stored pointer, and call `world.noteUndoAnswersChanged()` wherever that answer can change while the focus stands,
+  so every toolbar re-reads its tools (`ImageWdgt`: a page leaving its pane, `_reactToChildRemovedInViewport`; a
+  payload rebuilt, `_resetToDefaultContents`). The door: [`toolbars.md`](toolbars.md) §5.1.
 - **A text that must take typing in view mode is DECLARED an input** (`takesTypingInViewMode = true`, written by
   its app, as the °C↔°F converter writes it on its two number fields). Every other text in view-mode content
   refuses typing through its one door, `StringWdgt.isTextEntryField`: never write `isEditable` back on after a
@@ -1096,7 +1120,7 @@ protocol on a BASE class the object's class extends and declare nothing on the
 class itself, so a member list on it (its default filter: what the subject's own class declares, and what no class
 declares) shows the object's own members, not the plumbing. It is a plain class, never a widget kept off the tree
 ([`world-lifetime-and-inventory.md`](world-lifetime-and-inventory.md)). The worked case: a paint tool
-(`DrawingToolBase`, `DrawingTool`, `src/authoring`; [`toolbars.md`](toolbars.md) §4.3).
+(`DrawingToolBase`, `DrawingTool`, `src/authoring`; [`paint.md`](paint.md) §5).
 
 **Moving a member up to a base class** changes exactly these lookups, and nothing else: the class's own
 same-named members still win; (a) a `super` in a member that shadows a moved one now reaches the base's member;
@@ -1153,6 +1177,8 @@ right for inclusion and wrong for laziness — it silently swallows the user's c
 - [ ] Pin setters take ONE argument — the value — coerce it, guard on equality, return it
 - [ ] Stepping via `world.steppingWdgts`, at the slowest workable `fps`
 - [ ] Cleanup in `_destroyNoSettle`
+- [ ] A history answers `undo`, `redo`, `canUndo`, `canRedo`; it announces a flip only
+- [ ] A Maker whose docked tools act on its document with the focus elsewhere answers `subjectForToolsWithNoFocusInReach`
 
 **Citizenship** ([`widget-citizenship.md`](widget-citizenship.md))
 - [ ] Duplicating it yields an independent working copy
@@ -1291,6 +1317,7 @@ the debt.
 - [`visual-design-system.md`](visual-design-system.md) — where a widget's look is decided (`Theme`: palette, roles, font roles, metrics, shadows) and the rules it follows.
 - [`serialization-duplication-reference.md`](serialization-duplication-reference.md) · [`immutable-value-classes.md`](immutable-value-classes.md) · [`build-and-packaging.md`](build-and-packaging.md).
 - [`toolbars.md`](toolbars.md) — a toolbar tool: whom it works for, docked or floating, by its kind (mode, property, creator, subject-less), and how to write one of each.
+- [`paint.md`](paint.md) — a drawing, its paint surface and paint verbs, a tool as a recipe of members, the person's own tools.
 - [`lint-and-static-checks.md`](lint-and-static-checks.md) — every gate cited above.
 - [`../measurements/widget-practices-survey-2026-08-14.md`](../measurements/widget-practices-survey-2026-08-14.md) — how the existing widget population scores against these rules (dated snapshot; re-run `buildSystem/census-widget-conformance.js` for the mechanical facets).
 - [`../archive/widget-practices-convergence-plan.md`](../archive/widget-practices-convergence-plan.md) — the arc bringing the existing tree to these rules.
