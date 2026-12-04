@@ -99,6 +99,14 @@ class DrawingTool extends DrawingToolBase
       sizes: '''
         [1, 3, 6]
         '''
+    text:
+      strokeEnded: '''
+        # verbs: openPendingText, strokeStart
+        (pos) -> @openPendingText @strokeStart()
+        '''
+      sizes: '''
+        [12, 18, 28]
+        '''
     rectangle:
       strokeMoved: '''
         # verbs: previewShape, shape, strokeStart, ink, penSize

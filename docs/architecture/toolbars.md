@@ -278,12 +278,14 @@ always has something to act on, so it never dims.
 
 Nothing pushes a tool onto a drawing. The paint surface, `CanvasGlassTopWdgt` ("the glass", over the
 drawing's canvas), owns the six pointer handlers as CLASS methods. A STROKE is a press, and those handlers are its
-whole life: each maps its point ONCE, through the canvas's `drawingPointAt` (the one mapping, which a dropped
-widget's stamp also lands through), to a drawing pixel before any tool code sees it, and calls the tool's HOOKS,
-each of which a tool may leave out:
+whole life: each maps its point ONCE, through the canvas's `drawingPointAt` (the one mapping, which a stamp's
+caller maps the stamped widget's top left through too), to a drawing pixel before any tool code sees it, and calls
+the tool's HOOKS, each of which a tool may leave out:
 
-- `pressBegan`, while a tool is in reach (below): takes the tool up (`_takeUpToolInReach`), opens a STEP on the
-  canvas (`beginStep`) and the stroke, started at that pixel (`strokeStart`) with no length run yet
+- `pressBegan`, while a tool is in reach (below): on the glass's PENDING STAMP (below), the press is kept and opens
+  no stroke, so its release puts the caret back in the text; anywhere else on the glass, the pending stamp, if
+  there is one, is COMMITTED first, a step of its own, then the press takes the tool up (`_takeUpToolInReach`),
+  opens a STEP on the canvas (`beginStep`) and the stroke, started at that pixel (`strokeStart`) with no length run yet
   (`strokeLength`) and a random source of its own (a `SeededRandom` seeded with the drawing's next stroke number,
   `StretchableCanvasWdgt.nextStrokeSeed`, so the same strokes on the same drawing draw the same numbers), then
   `strokeBegan point`.
@@ -300,9 +302,24 @@ each of which a tool may leave out:
   runs, and the canvas puts the drawing back as the step found it (`cancelStep`): its pixels, and on a drawing the
   step found never painted what a first paint sets, so a cancelled first stroke leaves it as never painted.
 - `hoverMoved`, a move that lays no paint: takes the tool up, then `hovered point`, unless the hand carries a
-  widget, whose drop is what a person aims then.
+  widget, whose drop is what a person aims then, or the pointer stands on the pending stamp, where a press types
+  rather than paints.
 - `hoverExited`: the feedback goes and the run BREAKS, so the stroke's next point over the glass starts it again
   and no join crosses the drawing where the pointer never went.
+
+The glass holds at most one PENDING STAMP (`pendingStamp`, a field naming its child, so a save keeps it and a copy
+names its own): a widget over the drawing, not in it yet — the text the text tool opens (`openPendingText`, at the
+stroke's RELEASE, so the click lands on the glass and the drawing takes the focus) — typed in at once, the style
+the drawing hands the text tools (`StretchableCanvasWdgt.textStyleSubject`, §5.1), and refusing the lift
+(`lockToPanels`: a grab climbs to the glass, which rejects drags), and going where the drawing goes, at its offset
+from the drawing's top left (the drawing's layout moves its glass with the glass's children:
+`StretchableCanvasWdgt._reLayout`). The next press on the glass off it, while the glass owns the drags that start
+on it (a tool in reach, `ownsDragsStartingOnMe`), COMMITS it:
+its picture is stamped into the drawing with no shadow, where it shows, then it is destroyed; Esc while it is
+typed in CANCELS it (the caret's `cancel`, escalated to the glass); a press elsewhere only ends its edit. Its
+arrival and its leaving are announced (`WorldWdgt.noteStyleChanged` of the drawing), the field cleared in one
+place, as it leaves (`_reactToChildRemoved`). A press that would commit one whose letters are not in yet waits in
+the input queue, as a drop does (`ActivePointerWdgt.pressWouldBakeColdText`, the input doc).
 
 A hook paints only through the glass's PAINT VERBS (its `#: paint verbs` category), in whole drawing pixels:
 - **reading**: `ink` (its nearest holder's of the ink), `paper` (the drawing's, `CanvasWdgt.paperColor`), `penSize`
@@ -319,7 +336,10 @@ A hook paints only through the glass's PAINT VERBS (its `#: paint verbs` categor
   so a line one drawing pixel wide holds it at every pixel ratio), `shape(kind, from, to, ink, size, filled)` (a
   line, or a rectangle, an ellipse or a rounded rectangle in the box of its two corners, both included: filled, or
   a ring `size` thick, the shape less its erosion by `size`, so a ring is closed and holds a fill) and `polygon` (a
-  closed outline of segments, or its inside by scanlines through the pixels' centres); and, for what no verb says,
+  closed outline of segments, or its inside by scanlines through the pixels' centres), `stamp(widget, at)` (a
+  widget's picture, with no shadow, its top left at a drawing pixel: the canvas's one stamp verb,
+  `stampPictureOf`) and `openPendingText(at)` (a pending text there, in the ink and at the pen's size as they stand
+  as it opens); and, for what no verb says,
   `paintContext`, the drawing's own context, through the door told no rectangle, so its step keeps the whole drawing;
 - **choosing**: `setInk` (the nearest ink holder's ink becomes a colour) and `armPreviousTool` (§4.1);
 - **feedback**, on the glass's own raster, never on the drawing: `previewDot` (the nib's outline, in
@@ -459,7 +479,8 @@ ONE query decides what every property tool is handed, in core (`WorldWdgt`):
   window; a widget the hand carries is on screen). So a tool docked on a Draw window acts on its drawing while the
   focus is in another window, and a focus in view mode elsewhere does not hide it.
 - `editorStyleSubject(hostWindow)`: what that focus hands over, its `textStyleSubject` when it has one (a sheet
-  hands over its selected cell's `SheetCellStyle`), else the focus itself.
+  hands over its selected cell's `SheetCellStyle`; a drawing, the text its glass holds pending, §4.2, and none
+  while it holds none), else the focus itself.
 
 The editor focus itself stands: a click in view mode still sets it, and putting the focus away (a close to the
 bin, a hide, a collapse) does not clear it, so once it shows again the tools act on it again. Every reader of the
@@ -544,7 +565,8 @@ picture (`StretchableCanvasWdgt`, over its `DrawingHistory`).
   holds pixels, never a widget: a PAINT step is the rectangle of physical pixels its painters touched (the step's
   damage, rounded outward and clipped to the painting) cut from the copy `beginStep` took; a SIZE step is the
   whole painting, grid and extent the change found. A step is one press to release on the glass (§4.2), one
-  dropped widget stamped (`_stampAsOneStep`: a step of its own unless one is open) and one size change ("Canvas
+  stamp (`stampPictureOf`, the one stamp verb: a dropped widget, a committed pending stamp, a tool's `stamp`; a step
+  of its own unless one is open, and none for a picture that lays no pixel) and one size change ("Canvas
   size…"); a step that touched no pixel records nothing, and neither does a cancelled one. An undo SWAPS the step
   with the drawing, so the step holds what it replaced and a redo takes that back (the world's key route sends
   the verb and the canvas refuses it when it has nothing); a size step goes through the

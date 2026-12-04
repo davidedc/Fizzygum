@@ -66,6 +66,13 @@ class CanvasGlassTopWdgt extends CanvasWdgt
   # for before any press, it is made seeded with the count as it stands, which it does not count on.
   # Neither a copy nor a save carries it: a copied or loaded glass makes its own.
   _random: undefined
+  # MY PENDING STAMP: the widget I hold over my drawing until it is COMMITTED -- its picture stamped into
+  # the drawing as one step, then destroyed (the next press on me off it, pressBegan) -- or CANCELLED
+  # (Esc while it is typed in, cancel): a text the text tool opens (openPendingText). My child, never the
+  # canvas's (the canvas stretches its children over the drawing); undefined while I hold none, and
+  # cleared in one place, as it leaves me (_reactToChildRemoved). A field naming a child is part of my
+  # structure, so a copy names its own copy of the child and a save keeps it, as the child itself is kept.
+  pendingStamp: undefined
   @serializationTransients: ["_strokeOpen", "_previousPoint", "_previewShown", "_strokeStart", "_strokeLength", "_random"]
   @copyTransients: ["_strokeOpen", "_previousPoint", "_strokeStart", "_strokeLength", "_random"]
 
@@ -117,18 +124,25 @@ class CanvasGlassTopWdgt extends CanvasWdgt
   # I take the press as the start of its stroke and KEEP it, as a piece of layout chrome owning its
   # drag does (LayoutChromeWdgt.pressBegan): I raise what I stand in, as every press does, and the
   # press goes no further, so a pane around my drawing that scrolls by a plain drag never takes the
-  # stroke for a drag-scroll and scrolls under it. The stroke opens here: my feedback goes, I take up
-  # the tool in my reach (a finger has no hover, so a press must), the canvas opens a step, the stroke
+  # stroke for a drag-scroll and scrolls under it. The stroke opens here: my feedback goes, my pending
+  # stamp, if I hold one, is committed (_commitPendingStamp: stamped as a step of its own, before the
+  # stroke's step opens, so an undo takes the stroke back first and the stamp after it), I take up the
+  # tool in my reach (a finger has no hover, so a press must), the canvas opens a step, the stroke
   # starts at the press's pixel with no length run yet and a random source of its own (_random, seeded
   # with the drawing's next stroke number), and the tool's strokeBegan runs at that pixel. A take-up
-  # that throws does so before anything opens, and I stay in the press's audience, so its ending finds
-  # no stroke; a strokeBegan that throws does so with the stroke and its step open, so its pressed moves
-  # go on and its release closes both, keeping what was laid. With no tool in reach I pass the press on,
-  # as any widget does.
+  # that throws does so before the stroke or its step opens (a commit before it has opened and closed
+  # its own step, and stands), and I stay in the press's audience, so its ending finds no stroke; a
+  # strokeBegan that throws does so with the stroke and its step open, so its pressed moves
+  # go on and its release closes both, keeping what was laid. A press ON my pending stamp that the text
+  # passes on to me (StringWdgt.pressBegan: a text that starts no selection there) I keep and open no
+  # stroke for: its release lands on the text, whose click puts the caret back in it. With no tool in
+  # reach I pass the press on, as any widget does.
   pressBegan: (pos) ->
     if @ownsDragsStartingOnMe()
+      return false if @pendingStamp?.isPointerTargetAt pos
       @bringToForeground()
       @clearPreview()
+      @_commitPendingStamp()  if @pendingStamp?
       @_takeUpToolInReach()
       point = @underlyingCanvasWdgt.drawingPointAt pos
       @underlyingCanvasWdgt.beginStep()
@@ -187,10 +201,11 @@ class CanvasGlassTopWdgt extends CanvasWdgt
 
   # A MOVE THAT LAYS NO PAINT: my old feedback goes, and the tool in my reach shows where it would
   # land (its hovered hook) -- unless the hand carries a widget, whose drop is what a person is aiming
-  # then, so I show nothing over it.
+  # then, or the pointer stands on my pending stamp, where a press puts the caret back in the text
+  # rather than painting (pressBegan): then I show nothing.
   hoverMoved: (pos) ->
     @clearPreview()
-    return if world.hand.isThisPointerDraggingSomething()
+    return if world.hand.isThisPointerDraggingSomething() or @pendingStamp?.isPointerTargetAt pos
     @_takeUpToolInReach()
     @hovered? @underlyingCanvasWdgt.drawingPointAt pos
 
@@ -199,6 +214,33 @@ class CanvasGlassTopWdgt extends CanvasWdgt
   hoverExited: ->
     @clearPreview()
     @_previousPoint = undefined
+
+  # THE PENDING STAMP A PRESS ON ME WOULD COMMIT (pressBegan: a press with a tool in my reach), else
+  # undefined. Asked by the hand of the widget a press lands on, before the press is processed
+  # (ActivePointerWdgt.pressWouldBakeColdText): a commit keeps the stamp's picture for good, so a press
+  # whose commit would keep placeholder glyphs waits until the letters are in. A press on the stamp
+  # itself lands on the stamp, not on me, and commits nothing, so I am asked only of a press off it.
+  pendingStampAPressWouldCommit: ->
+    @pendingStamp  if @ownsDragsStartingOnMe()
+
+  # ESC WHILE MY PENDING TEXT IS TYPED IN: the caret ends the edit and escalates `cancel` from the text
+  # to me (CaretWdgt.cancel), and I CANCEL the pending stamp -- it is destroyed, and nothing is stamped
+  cancel: ->
+    @pendingStamp?.fullDestroy()
+
+  # A CHILD LEAVES ME: when it is my pending stamp -- committed, cancelled, destroyed with my drawing,
+  # or re-homed elsewhere -- I hold none from here on. The ONE place my field is cleared: a destroy and
+  # a reparent both tell me here (Widget._destroyNoSettle, Widget._addNoSettle). A re-add to me is no
+  # leaving: the add tells me once it has made me the child's parent again, so a child whose parent is
+  # still me stays my pending stamp (the lid's rule, GlassBoxBottomWdgt._reactToChildRemoved). The
+  # pending stamp is the style my drawing hands the text tools (StretchableCanvasWdgt.textStyleSubject),
+  # so once it is gone that style has moved, and the world is told so through its one door
+  # (WorldWdgt.noteStyleChanged), so a text bar mirroring it re-reads it.
+  _reactToChildRemoved: (child) ->
+    if child is @pendingStamp and child.parent isnt @
+      @pendingStamp = undefined
+      world.noteStyleChanged @underlyingCanvasWdgt
+    super
 
   # THE STROKE CLOSES, at its release or its cancel: no stroke open, no last point, no start and no
   # length. Its random source stays, for a random asked between strokes (random).
@@ -319,6 +361,26 @@ class CanvasGlassTopWdgt extends CanvasWdgt
     damage = @_nibBoxOver points, (if filled then 1 else @_wholeSize size)
     @_layPolygon @underlyingCanvasWdgt.getContextForPainting(damage), points, ink, size, filled
 
+  # A STAMP of `widget`'s picture, no shadow, its top left at drawing pixel `at`: one step, or part of the step open there
+  stamp: (widget, at) ->
+    @underlyingCanvasWdgt.stampPictureOf widget, at, noShadow: true
+
+  # A PENDING TEXT at the drawing pixel `at`, in the ink and at the pen's size as they stand now, typed in at once
+  openPendingText: (at) ->
+    text = new TextWdgt "", fontSize: @penSize(), color: @ink()
+    text.isEditable = true
+    # it is always edited in place (StringWdgt.edit), never in a pop-out prompt, whose edit bypasses the
+    # commit that stamps it
+    text.alwaysEditsInline = true
+    # it refuses the lift: a grab on it climbs to me, and I reject drags (defaultRejectDrags), so a drag
+    # from it never carries it off the drawing to be stamped as a drop and left on the desktop
+    text.lockToPanels()
+    planePoint = @underlyingCanvasWdgt.planePointOf at
+    @_settleLayoutsAfter =>
+      text._sizeToTextAndDisableFittingNoSettle()
+      @_holdPendingStampNoSettle text, planePoint
+    world.edit text
+
   # THE OUTLINE OF THE NIB `size` pixels across, centred on the drawing pixel `at`, shown on my raster
   # in the preview role (Theme.paintPreviewOutline): the nib's pixels that touch a pixel outside it,
   # side by side or above and below (the whole nib, for a nib 2 pixels across or less). It replaces the
@@ -360,6 +422,46 @@ class CanvasGlassTopWdgt extends CanvasWdgt
     context.setTransform 1, 0, 0, 1, 0, 0
     context.clearRect 0, 0, @backBuffer.canvas.width, @backBuffer.canvas.height
     @_changed()
+
+  #: the pending stamp
+
+  # HOLD `widget` AS MY PENDING STAMP, its top left at `planePoint`, a point in my plane: the pending
+  # stamp I held before, if any, is committed first (one is held at a time), the widget becomes my
+  # child there, named by my field, and my feedback goes, as it does whenever a pending stamp opens.
+  # The pending stamp is the style my drawing hands the text tools
+  # (StretchableCanvasWdgt.textStyleSubject), so once the field names it that style has moved, and the
+  # world is told so through its one door (WorldWdgt.noteStyleChanged), so a text bar mirroring it
+  # re-reads it.
+  # The core openPendingText settles.
+  _holdPendingStampNoSettle: (widget, planePoint) ->
+    @_commitPendingStampNoSettle()
+    @_addNoSettle widget
+    widget._moveToNoSettle planePoint
+    @pendingStamp = widget
+    world.noteStyleChanged @underlyingCanvasWdgt
+    # public-call-sanctioned: clearPreview is the paint verb a tool's member calls and the ONE clearing of
+    # my raster -- settle-free, touching nothing but my own raster -- and holding a pending stamp clears it
+    @clearPreview()
+
+  # COMMIT MY PENDING STAMP, for a press on me off it (pressBegan), where no settle is open
+  _commitPendingStamp: ->
+    @_settleLayoutsAfter => @_commitPendingStampNoSettle()
+
+  # The core: my pending stamp, if I hold one, stamped into the drawing where it shows, with no shadow (the
+  # canvas's one stamp verb, StretchableCanvasWdgt.stampPictureOf: one step of the drawing's history,
+  # or part of the step open there), then destroyed, which clears my field (_reactToChildRemoved).
+  #   Its picture is the TEXT, never its edit state, so its selection is cleared before the picture is
+  # taken (StringWdgt.clearSelection, settle-free: marks and the text's own repaint; a stamp that keeps
+  # no marks has none to clear). A text typed in until this press has had its marks cleared already, by
+  # the edit the press ended (WorldWdgt.stopEditing), but a copied or loaded pending text carries its
+  # marks -- a copy and a save keep a text's selection -- with no caret to clear them.
+  _commitPendingStampNoSettle: ->
+    pending = @pendingStamp
+    return unless pending?
+    canvas = @underlyingCanvasWdgt
+    pending.clearSelection?()
+    canvas.stampPictureOf pending, (canvas.drawingPointAt pending.position()), noShadow: true
+    pending._fullDestroyNoSettle()
 
   #: drawing
 

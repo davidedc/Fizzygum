@@ -217,13 +217,12 @@ class StretchableCanvasWdgt extends CanvasWdgt
     @_createNewFrontFacingBuffer extent  if !@backBuffer?
     @_createNewBehindTheScenesBuffer extent  if !@behindTheScenesBackBuffer?
 
-  # STAMP `image` -- a widget's picture, at the pixel ratio -- into my drawing, its top left at `pos`, a
-  # point in my plane: placed at that point's drawing pixel (drawingPointAt, the one mapping) and
-  # scaled as the drawing's grid is to my extent, so it lands in the drawing the size it showed on me.
-  _paintImage: (pos, image) ->
+  # PAINT `image` -- a widget's picture, at the pixel ratio -- into my drawing, its top left at the
+  # drawing pixel `at`, scaled as the drawing's grid is to my extent, so it lands in the drawing the
+  # size it shows on me.
+  _paintImage: (at, image) ->
     # public-call-sanctioned: getContextForPainting is my one painting door, public because the paint
     # glass's verbs call it (CanvasGlassTopWdgt.segment), and a stamp goes through it as they do
-    at = @drawingPointAt pos
     grid = @drawingExtent()
     scaleX = grid.x / @width()
     scaleY = grid.y / @height()
@@ -237,18 +236,34 @@ class StretchableCanvasWdgt extends CanvasWdgt
     context.drawImage image, 0, 0
     context.restore()
 
-  # A STAMP IS ONE STEP (_paintImage, `image` at `pos`): painted inside the step open on me, if one is
-  # (it joins that step), else inside a step of its own, opened here and closed here whatever the paint
-  # does, so my history keeps it as one step an undo takes back whole.
-  _stampAsOneStep: (pos, image) ->
-    # public-call-sanctioned: beginStep and endStep are my step's public pair, which the paint glass
-    # calls at a stroke's press and release; a stamp opens and closes a step of its own as a stroke does
+  # STAMP `widget`'S PICTURE into my drawing, its top left at the drawing pixel `at`: the ONE stamp verb,
+  # which a drop on me (_reactToChildDropped), the paint glass's commit of its pending stamp and its
+  # `stamp` verb all go through, each saying with `opts` how its picture is taken (Widget.fullImage: the
+  # drop with the shadow a carried widget shows, the glass with none). A stamp is a picture of what
+  # shows: a widget not shown -- one whose paint threw and was banned and hidden
+  # (WorldWdgt.notePaintError) -- is not stamped, and its paint is never run again here; and a picture
+  # that lays no pixel (_laysNoPixel: an empty text's) changes nothing, so it is no step. A stamp is ONE
+  # STEP (_paintImage): painted inside the step open on me, if one is (it joins that step), else inside
+  # a step of its own, opened here and closed here whatever the paint does, so my history keeps it as
+  # one step an undo takes back whole.
+  stampPictureOf: (widget, at, opts = {}) ->
+    return unless widget.visibleBasedOnIsVisibleProperty()
+    image = widget.fullImage opts
+    return if @_laysNoPixel image
     opensItsOwnStep = !@_openStep?
     @beginStep()  if opensItsOwnStep
     try
-      @_paintImage pos, image
+      @_paintImage at, image
     finally
       @endStep()  if opensItsOwnStep
+
+  # Does `image`, a widget's picture, lay no pixel: is it empty, or transparent through and through?
+  _laysNoPixel: (image) ->
+    return true if image.width is 0 or image.height is 0
+    channels = image.getContext("2d").getImageData(0, 0, image.width, image.height).data
+    for alpha in [3...channels.length] by 4
+      return false if channels[alpha] isnt 0
+    true
 
   # I STAMP WHAT IS DROPPED ON ME: a drop paints the dropped widget's picture into my image and hands
   # the widget itself back to the world (_reactToChildDropped below), so a drop never leaves a live
@@ -267,10 +282,19 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # (WorldWdgt._widgetBeingEdited).
   focusesAsAWhole: -> true
 
+  # THE STYLE I HAND THE TEXT TOOLS as the editor focus (WorldWdgt.editorStyleSubject), as a sheet hands
+  # over its selected cell: the text my paint glass holds pending (CanvasGlassTopWdgt.pendingStamp), so
+  # Bold from a text toolbar acts on a text being typed on my drawing; undefined while it holds none.
+  # The glass is my child whose underlying canvas is me (I keep no field naming it).
+  textStyleSubject: ->
+    for each in @children when each.underlyingCanvasWdgt is @
+      return each.pendingStamp
+    undefined
+
   # Runs inside the drop's single settle: re-home the dropped widget through the non-settling add core.
-  # A stamp is a picture of what shows: a widget not shown -- one whose paint threw and was banned and
-  # hidden (WorldWdgt.notePaintError) -- is handed back unstamped, and its paint is never run again here.
-  # A stamp is one step of my history (_stampAsOneStep), so an undo takes it back whole.
+  # The drop stamps the widget's picture with the shadow it showed while carried (stampPictureOf, the
+  # one stamp verb: one step of my history, so an undo takes it back whole; a widget not shown is handed
+  # back unstamped), at the drawing pixel under its top left (drawingPointAt).
   #   The widget arrives expressed in MY plane (the drop re-expresses it there, ActivePointerWdgt.drop),
   # which is the stamp's place; the world's plane is the screen's. Where my plane is mapped -- a
   # scrolled pane or document showing me, an island turning me -- the widget goes back to the world
@@ -279,15 +303,26 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # pick-out keeps a figure's centre. Off any mapped plane the mapping hands the same point back, and
   # nothing moves.
   _reactToChildDropped: (droppedWidget) ->
-    if droppedWidget.visibleBasedOnIsVisibleProperty()
-      @_stampAsOneStep droppedWidget.position(), droppedWidget.fullImage(forceShadow: true)
+    # public-call-sanctioned: stampPictureOf is my one stamp verb, public because the paint glass stamps
+    # through it, and a drop on me stamps through it as the glass does
+    @stampPictureOf droppedWidget, (@drawingPointAt droppedWidget.position()), forceShadow: true
     halfExtent = droppedWidget.extent().floorDivideBy 2
     centreInMyPlane = droppedWidget.position().add halfExtent
     centreOnScreen = droppedWidget.localPointToScreen centreInMyPlane
     world._addNoSettle droppedWidget, beingDropped: true
     if centreOnScreen isnt centreInMyPlane
       droppedWidget._applyMoveTo centreOnScreen.subtract(halfExtent).round()
-  
+
+  # MY CHILDREN LIE OVER ME, each (my paint glass) given my bounds: first MOVED to my top left
+  # (_applyMoveTo, the placement that carries a child's own children along: Widget._applyMoveByBase, or
+  # the glass's clipping move, ClippingWdgt._applyMoveBy), then granted my bounds (_applyGrantedBounds,
+  # which on its own translates a child without its children, and here applies only the extent). So
+  # what stands on my glass -- its pending stamp (CanvasGlassTopWdgt.pendingStamp) and a caret over it --
+  # goes wherever my layout takes me (a moveTo on me, a holder granting me another place: a document
+  # reflowing above me, a toolbox docking beside me), and keeps its offset from my top left; a stretch
+  # of me keeps that offset too, not the drawing pixel under it. The move marks what the grant's
+  # translate marked, and both are inside my one repaint unit (_repaintAsOneUnit), whose cover is my
+  # whole box where I was painted and where I am.
   _reLayout: (newBoundsForThisLayout) ->
 
     newBoundsForThisLayout = @__calculateNewBoundsWhenDoingLayout newBoundsForThisLayout
@@ -304,6 +339,7 @@ class StretchableCanvasWdgt extends CanvasWdgt
       childrenNotHandlesNorCarets = @childrenNotHandlesNorCarets()
 
       for w in childrenNotHandlesNorCarets
+        w._applyMoveTo @position()
         w._applyGrantedBounds @bounds
 
     super
@@ -332,7 +368,7 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # (_paintingAreaOf) -- cut, as the step found it, out of the whole picture it kept (_pixelsCutOut).
   # A step no painter touched records nothing, and so does one whose painting changed size while it
   # stood open (its kept picture is of another painting). The paint glass closes one at each stroke's
-  # release; a stamp closes the one it opened (_stampAsOneStep).
+  # release; a stamp closes the one it opened (stampPictureOf).
   endStep: ->
     kept = @_openStep
     damage = @_openStepDamage
@@ -528,7 +564,7 @@ class StretchableCanvasWdgt extends CanvasWdgt
 
   # The undo protocol, as a text's caret answers it (CaretWdgt): what an Undo or Redo cell and the
   # undo keys ask of whatever they act on (WorldWdgt.undoSubject). Mine acts on my history: a step is
-  # a stroke, a stamp (_stampAsOneStep) or a size change (_setDrawingExtentNoSettle). An undo or a
+  # a stroke, a stamp (stampPictureOf) or a size change (_setDrawingExtentNoSettle). An undo or a
   # redo SWAPS the step with the drawing -- a paint step's rectangle of pixels with the pixels now
   # there, a size step's painting, grid and extent with those now standing -- so the step taken holds
   # what it replaced, and the redo takes that back. Pixels and size only: what a first paint sets
@@ -610,11 +646,20 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # THE DRAWING PIXEL UNDER `pos`, a point in my plane (a pointer handler's mapped `pos`, a dropped
   # widget's position): whole pixels of the drawing's grid (drawingExtent), counted from its top left,
   # the pixel whose square holds the point. The ONE mapping from where I show to what I hold: the paint
-  # glass maps each pointer point through it once, and a stamp lands through it (_paintImage). A point
-  # off my box maps off the grid, where nothing paints.
+  # glass maps each pointer point through it once, and a stamp's caller maps the stamped widget's top
+  # left through it (a drop on me, the glass's commit of its pending stamp). A point off my box maps
+  # off the grid, where nothing paints.
   drawingPointAt: (pos) ->
     grid = @drawingExtent()
     new Point Math.floor((pos.x - @left()) * grid.x / @width()), Math.floor((pos.y - @top()) * grid.y / @height())
+
+  # THE POINT IN MY PLANE WHERE THE DRAWING PIXEL `at` SHOWS: its square's top left, in whole pixels
+  # (rounded up, so the point maps back to `at` through drawingPointAt wherever I show the drawing at
+  # its size or larger) -- the mapping's inverse, for what the paint glass places over a drawing pixel
+  # (its pending stamp, CanvasGlassTopWdgt.openPendingText)
+  planePointOf: (at) ->
+    grid = @drawingExtent()
+    new Point @left() + Math.ceil(at.x * @width() / grid.x), @top() + Math.ceil(at.y * @height() / grid.y)
 
   # SET THE DRAWING'S SIZE to `extent`, in whole pixels, keeping what is painted where it is and at its
   # scale: the picture stays at the top left, a larger drawing adds paper right and below, a smaller

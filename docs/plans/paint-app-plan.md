@@ -151,12 +151,12 @@ pictures (`Fizzygum-tests/.scratch/paint-app/review/index.html`). **All are made
   FIRST paint it crystallises the aspect ratio on the container (`@parent.setRatio`, only when the parent offers
   it) and records `extentWhenCanvasGotDirty`; every later call scales the context by
   `extentWhenCanvasGotDirty / current extent`. So the painting's grid is fixed at the first stroke, and a later
-  resize of its box rescales the picture (blurry when enlarged). `_paintImage` (line 157) draws a picture into
-  the painting. `stampsDroppedWidgets: -> true` (line 191) and `_reactToChildDropped` (line 196) paint a dropped
+  resize of its box rescales the picture (blurry when enlarged). `_paintImage` (line 223) draws a picture into
+  the painting. `stampsDroppedWidgets: -> true` (line 276) and `_reactToChildDropped` (line 305) paint a dropped
   widget's `fullImage(forceShadow: true)` into the painting and hand the widget back to the world.
-  ⚠ Its `_reLayout` gives EVERY child its own bounds (`w._applyGrantedBounds @bounds` for each child that is no
-  handle or caret): a widget added to the canvas is stretched over the whole drawing at the next layout (measured,
-  §6 S5). `clear` and `drawLine` throw "not implemented yet".
+  ⚠ Its `_reLayout` gives EVERY child its own bounds (each child that is no handle or caret moved to its top left with
+  `_applyMoveTo`, carrying the child's children, then `_applyGrantedBounds @bounds`): a widget added to the canvas is
+  stretched over the whole drawing at the next layout (measured, §6 S5). `clear` and `drawLine` throw "not implemented yet".
 - `authoring/StretchableWidgetContainerWdgt.coffee`: keeps its content's ratio once crystallised (letterboxes it
   in `_layOutOwnContents`), answers the window-page roles (`wantsWindowPageGutter`, `standsInWindowPageGutter`,
   `receiverOfDropsAroundMe`, `dropReceiverForPointsOnMyBody`), coordinates edit mode for its children and tells
@@ -247,13 +247,13 @@ pictures (`Fizzygum-tests/.scratch/paint-app/review/index.html`). **All are made
 - `world.editorFocusWdgt`, written only by `WorldWdgt._setEditorFocusNoSettle` (line 1939), set by the pointer on
   any press not excluded from focus tracking (a press in a toolbar or menu neither takes nor clears it, and does
   not end a live edit). A widget answering `focusesAsAWhole` (the spreadsheet) takes the focus for any press
-  inside it, and a whole focus shows no selection ring (`WorldWdgt.coffee:2094`).
-- `WorldWdgt.editableEditorFocus(hostWindow)` (line 2014): the focus, unless it is in view-mode content or not on
+  inside it, and a whole focus shows no selection ring (`WorldWdgt.coffee:2117`).
+- `WorldWdgt.editableEditorFocus(hostWindow)` (line 2035): the focus, unless it is in view-mode content or not on
   screen; with a host, only while the host's content is it or contains it. `editorStyleSubject(hostWindow)`
-  (line 2029): what the focus hands the tools, `focus?.textStyleSubject?() ? focus` (a spreadsheet hands over its
+  (line 2051): what the focus hands the tools, `focus?.textStyleSubject?() ? focus` (a spreadsheet hands over its
   selected cell's style).
 - What moves a tool's answer is ANNOUNCED on the world (`world.dataflow?.markNonValueChange world`): a new focus,
-  `noteStyleChanged aWdgt` (only when `aWdgt` is the focus), `noteEditModeChanged` (every flip), and where the
+  `noteStyleChanged aWdgt` (when `aWdgt` is the focus or inside the widget focused as a whole that is the focus), `noteEditModeChanged` (every flip), and where the
   focus stands (`_keepEditingOnScreenNoSettle`, once per cycle).
 - `authoring/EditorContentPropertyChangerButtonWdgt.coffee`: the family contract is a SUBJECT, a VERB, ONE REFUSAL.
   A subclass names `verb` as data; `_subjectOfferingMyVerb` (line 124) is the focus's style subject when it offers
@@ -288,10 +288,10 @@ pictures (`Fizzygum-tests/.scratch/paint-app/review/index.html`). **All are made
 
 - A drop on a drawing stamps the widget (§1.1). A stamp keeps its pixels for good, so the hand HOLDS an event
   whose drop would stamp text whose SWCanvas glyph atlas is not loaded yet:
-  `InputEvent.waitsBeforeProcessing` → `ActivePointerWdgt.landingWouldBakeColdText(pointerEvent)` (line 432), which
-  resolves the landing target at the event's point, asks it `stampsDroppedWidgets?()`, trial-paints the payload
-  (`payload.fullImage noShadow: true`) and answers `world.anyTextDirty() and
-  window.swCanvasAnyDrewColdGlyphs payload.allChildrenBottomToTop()` (the "held drop"; test
+  `InputEvent.waitsBeforeProcessing` → `ActivePointerWdgt.landingWouldBakeColdText(pointerEvent)` (line 420), which
+  resolves the landing target at the event's point, asks it `stampsDroppedWidgets?()`, and asks the one trial
+  (`_wouldBakeColdText`, line 463: it paints the payload, `payload.fullImage noShadow: true`, and answers
+  `world.anyTextDirty() and window.swCanvasAnyDrewColdGlyphs payload.allChildrenBottomToTop()`) (the "held drop"; test
   `SystemTest_macroColdTextDroppedOnADrawingStampsItsLetters`).
 - `fullImage()` and `fullImage(forceShadow: true)` are 2 px larger than `fullImage(noShadow: true)` and carry the
   widget's shadow (measured on a text, §6 S5).
@@ -1022,6 +1022,31 @@ other gate applies as always.
   - Predicted failing set: set L, plus every test that pictures a plot drawn with the old generator (measure it:
     a prelude that replaces `seededRandom`).
   - Gates: `math-random` stays at its count (no `Math.random`); `clock-read` and `timer` (none: §4.3's limit).
+  - **Landed** (2026-12-03; Fizzygum `8440c6aa`, tests `d6f05519a`). `DrawingTool.stockRecipes` holds eleven tools,
+    each a recipe of a few lines over the surface's verbs: spray (`sprayAt`, twelve one-pixel dots a puff at whole
+    offsets inside the disc of the size, sizes 8, 16 and 28), fill (`fillAt`), colour picker (`setInk` of `pixelAt`,
+    then `armPreviousTool`), line, rectangle, ellipse and the two filled shapes (`previewShape` while dragged, `shape`
+    at the release, from `strokeStart`, sizes 1, 3 and 6). The glass keeps a stroke's start, its length and a
+    `SeededRandom` seeded by the drawing's `nextStrokeSeed` (its stroke count, saved with it), so a stroke sprays the
+    same dots again on a fresh drawing; undo does not count back. The canvas's `fillFrom` floods, in physical pixels,
+    the 4-joined region within 64 of the pressed pixel on each channel, its step exactly the region's box;
+    `paintingColorAt` reads a pixel for the picker. The rasterizers are integer and the same on every engine: a nib's
+    rows come from the ellipse's spans (the pencil, brush and eraser unchanged, pixel for pixel), an ellipse is the
+    pixels whose centres lie inside the inscribed ellipse, a ring the shape less its erosion by the size, a filled
+    polygon takes the top-left rule. A release clears the preview before `strokeEnded`. A holder keeps the tool before
+    its current one (`previousDrawingTool`, on the window and the person, written by `User.writeDrawingChoice` on a
+    real change only; the person's is saved and vetted on load). The toolbox's roster is a table
+    (`PaintToolbarWdgt._toolFaces`): Undo, Redo, then a cell per key in D2's order, each named by its key. `SeededRandom`
+    (core, mulberry32) is the house's one seeded source: the plots draw their sample data from one each, and their own
+    generator is deleted. Eight new tests (§5 U5's seven and `macroPaintVocabularyReachesEveryVerb`); every rule,
+    and every line a ported test gained, seen failing by its own plant under both pointers (40 plants, 80 runs); 22
+    test files ported to find a cell by its key, the toolbox's order, count and faces derived or written per key,
+    four more in their words; the serialization rig's `world.users.previousToolSurvivesASnapshot` and
+    `world.loadGuard.userPreviousToolNotAKeyRefused`, each seen failing under its plant. Twenty-one tests' pictures
+    recaptured, mouse and finger, dpr 1 and 2: the twenty the stand-in measured (each Draw toolbox's eleven tools, the
+    plots' new data) and the code browser's core list, one class longer. The unresolved-sends gate's table of platform
+    facts takes `imul`; call separation's public-query count moves 101 to 100. Six questions for the owner are filed
+    in BACKLOG (the paint revamp's section).
 
 - **U6 — The text tool** on the pending stamp (§4.7).
   - Build as §4.7, with the canvas's `textStyleSubject` (§4.6: the pending stamp handed to the text tools; it moved

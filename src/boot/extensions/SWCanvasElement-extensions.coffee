@@ -288,8 +288,8 @@ window.swCanvasAnyTextDirty = swCanvasAnyTextDirty
 
 # Did any of these widgets draw placeholder glyphs -- or blit a cached picture holding them -- since the last
 # atlas-warm refresh? The same record the refresh repaints from (swCanvasColdGlyphWidgets), so it answers for a
-# picture of these widgets alone, where anyTextDirty answers for the page. Asked by the hand before a drop would
-# stamp what it carries (ActivePointerWdgt.landingWouldBakeColdText), beside anyTextDirty: a record with
+# picture of these widgets alone, where anyTextDirty answers for the page. Asked by the hand before a drop or a
+# press would stamp a widget (ActivePointerWdgt._wouldBakeColdText), beside anyTextDirty: a record with
 # nothing still in flight is final (its atlas never came), so the two together are "these widgets' picture may
 # still change".
 window.swCanvasAnyDrewColdGlyphs = (widgets) ->

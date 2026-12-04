@@ -1734,7 +1734,7 @@ class WorldWdgt extends IconGridPanelWdgt
 
   # PUBLIC notification: a paint threw. Recorded to be reported in the next cycle, and the offending widget
   # banned. Called by both paint catches here, and by a picture taken outside the repaint whose paint threw
-  # (ActivePointerWdgt.landingWouldBakeColdText's trial picture of what the hand carries): the throw of a
+  # (ActivePointerWdgt._wouldBakeColdText's trial picture of what a drop or a press would stamp): the throw of a
   # picture is a paint error like any other, so it is reported, its offender banned and hidden, and the
   # in-world log shows it next cycle -- the list is emptied only once shown, never by a repaint, so a
   # picture's error recorded before this cycle's repaint survives it.
@@ -1967,11 +1967,15 @@ class WorldWdgt extends IconGridPanelWdgt
 
   # A WIDGET'S STYLE MOVED -- a text's weight, slant, font or alignment (StringWdgt's setters), or
   # whatever a code change may have touched (Widget._codeChangedNoSettle: a person's edit under the
-  # widget, or code changed under every widget). When that widget is the one being edited I announce it exactly as I announce a
-  # new focus, so what mirrors the edited text re-reads it; any other widget's style is nothing the
-  # editor's tools show.
+  # widget, or code changed under every widget), or, for a widget focused as a whole, the style it
+  # hands the editor's tools (its textStyleSubject) becoming another (a drawing's pending text arriving
+  # or leaving: CanvasGlassTopWdgt). When that widget is the one being edited I announce it exactly as I announce a
+  # new focus, so what mirrors the edited text re-reads it: the widget that is the focus, or one inside
+  # the widget FOCUSED AS A WHOLE around it (_focusedAsAWholeAround) that is the focus, which may hand
+  # the editor's tools that very text (a drawing hands over its pending text:
+  # StretchableCanvasWdgt.textStyleSubject). Any other widget's style is nothing the editor's tools show.
   noteStyleChanged: (aWdgt) ->
-    return unless aWdgt is @editorFocusWdgt
+    return unless aWdgt is @editorFocusWdgt or @_focusedAsAWholeAround(aWdgt) is @editorFocusWdgt
     @dataflow?.markNonValueChange @
     return
 
@@ -2370,8 +2374,8 @@ class WorldWdgt extends IconGridPanelWdgt
           @inputEventsQueue.removeEventsUpTo event
           return
 
-        # an event that must wait (a release that would stamp text whose letters are not in yet:
-        # InputEvent.waitsBeforeProcessing) stays queued the same way, with every event after it, in
+        # an event that must wait (a release or a press that would stamp text whose letters are not in
+        # yet: InputEvent.waitsBeforeProcessing) stays queued the same way, with every event after it, in
         # order: it is asked again next cycle, and what follows it never overtakes it. A playing
         # macro's due clock is told, and does not run on while the event waits
         # (MacroToolkit.noteInputHeld), so nothing behind it comes due in a burst

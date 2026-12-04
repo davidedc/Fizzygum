@@ -1,9 +1,9 @@
 # The PAINT palette (Frame-model plan §5.D): the tool strip that occupies an ImageWdgt's
 # toolbar-slot (docked left), or floats like any toolbar. It is the PALETTE VARIANT of the ONE
 # toolbar construction (ToolbarWdgt), and like every variant it is an ITEM LIST -- a toolbox of
-# thirteen cells in the shared tool grid, each holding a tool that answers its own tap: Undo and Redo
-# first (UndoButtonWdgt, RedoButtonWdgt), then the eleven paint tools of my ROSTER (_toolFaces: pencil,
-# brush, spray, eraser, fill, color picker, line, rectangle, ellipse, filled rectangle, filled
+# fourteen cells in the shared tool grid, each holding a tool that answers its own tap: Undo and Redo
+# first (UndoButtonWdgt, RedoButtonWdgt), then the twelve paint tools of my ROSTER (_toolFaces: pencil,
+# brush, spray, eraser, fill, color picker, line, text, rectangle, ellipse, filled rectangle, filled
 # ellipse: their keys), each a cell named by its tool's key. Undo and Redo are
 # property tools of the editor's family: they act on what an undo acts on (WorldWdgt.undoSubject),
 # the text a live caret edits or the drawing in focus -- docked, my window's own drawing while the
@@ -74,6 +74,7 @@ class PaintToolbarWdgt extends ToolbarWdgt
     fill: PaintBucketIconWdgt
     "color picker": ColorPickerIconWdgt
     line: LineIconWdgt
+    text: TextIconWdgt
     rectangle: RectangleIconWdgt
     ellipse: EllipseIconWdgt
     "filled rectangle": FilledRectangleIconWdgt

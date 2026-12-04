@@ -3745,7 +3745,7 @@ class Widget extends TreeNode
     # very top-left of the "img" canvas.
     ctx.translate -bounds.origin.x * ceilPixelRatio , -bounds.origin.y * ceilPixelRatio
     # A paint that throws leaves me as I was: the shadow I wore for the shot goes back either way, so the
-    # throw reaches my caller (its catch reports it as a paint error: ActivePointerWdgt.landingWouldBakeColdText)
+    # throw reaches my caller (its catch reports it as a paint error: ActivePointerWdgt._wouldBakeColdText)
     # with nothing of the shot left on me. The blame for it stays where the throw left it, on the widget whose
     # paint threw (Widget.fullPaintIntoAreaOrBlitFromBackBuffer), which is what that report bans.
     try

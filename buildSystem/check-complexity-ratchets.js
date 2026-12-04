@@ -130,8 +130,12 @@ const METHOD_CEILINGS = {
   // be asked of the drop's RESOLVED destination rather than of any widget under the pointer: _releaseTargetFor, the
   // drop's own choice of destination from the release's dwell verdicts, cut out of drop() so a queued release is judged
   // by the very branch that will land it, and _dwellHasArmedBy, the dwell's one arm test, which the state machine and
-  // that judgement share
-  ActivePointerWdgt: { file: 'ActivePointerWdgt.coffee', ceiling: 80 },
+  // that judgement share. Raised 80 -> 82 on 2026-12-04 under the paint-app loop's grant 3 (the right shape over the
+  // count; the paint-app plan's U6, §4.7's one question asked at a press too): pressWouldBakeColdText, the press's twin
+  // of the landing's question -- would this press commit a paint glass's pending text whose letters are not in yet --
+  // and _wouldBakeColdText, the one trial picture both questions ask, cut out of the landing's question so the two
+  // cannot judge a picture differently
+  ActivePointerWdgt: { file: 'ActivePointerWdgt.coffee', ceiling: 82 },
   // raised 170 -> 171 on 2026-11-17 under the owner's standing ruling of 2026-11-16 (the right shape over the count): a
   // window is a holder of a paint tool and answers the person's pair (armedDrawingTool / armDrawingTool), offers its
   // docked payloads (dockedPayloads) and the window whose edge slot it occupies (dockHost) as generic queries, so a

@@ -320,7 +320,8 @@ class ActivePointerWdgt extends Widget
 
   # ActivePointerWdgt navigation:
   # The widget the pointer is on -- where it is now, or at `screenPoint`, a place an event states that I
-  # have not been moved to yet (landingWouldBakeColdText asks it of a queued release).
+  # have not been moved to yet (landingWouldBakeColdText asks it of a queued release, pressWouldBakeColdText
+  # of a queued press).
   topWdgtUnderPointer: (screenPoint = @position()) ->
     result = world.topWdgtSuchThat (m) =>
       # Affine transforms (§4.6): test each candidate against the pointer mapped INTO
@@ -414,34 +415,59 @@ class ActivePointerWdgt extends Widget
   # keeps placeholder boxes where the letters should be, and no repaint mends a stamp. So when the drop
   # this event makes would land my payload ON such a widget (_releaseTargetFor, the drop's own question,
   # asked with the dwell's verdicts as they stand and the event's own time and place), the event waits,
-  # and every input after it with it, in order, until my payload's own text is in; then the drop happens
-  # as it would have, once, with the letters.
-  #   "Its own text is in" is asked of a TRIAL picture of my payload, so a payload never painted yet (a
-  # whole drag drained in one cycle) is asked truthfully: drawing its text asks for any atlas it lacks,
-  # and its cold draws -- or its blits of a cached picture of them -- are recorded against it
-  # (swCanvasAnyDrewColdGlyphs), which the warm-up repaints where I carry it
-  # (WorldWdgt.noteColdGlyphRegionsWarm). A payload with no text records nothing and never waits. The
-  # record is joined with the screenshot gate's readiness (world.anyTextDirty: an atlas in flight, or one
-  # landed whose repaint is not applied), so a wait ends when every requested atlas has SETTLED: one that
-  # fails to load settles too, and the stamp then keeps what every text of that size shows on this page,
-  # since no atlas will ever come.
-  #   The trial is a paint, and a paint may throw: its throw is a paint error like any other
-  # (WorldWdgt.notePaintError: reported, the widget whose paint threw banned and hidden), and the event
-  # looks again next cycle -- a payload now hidden has no picture to wait for, and a hidden widget is not
-  # stamped (StretchableCanvasWdgt._reactToChildDropped).
+  # and every input after it with it, in order, until my payload's own text is in (_wouldBakeColdText);
+  # then the drop happens as it would have, once, with the letters.
   landingWouldBakeColdText: (pointerEvent) ->
     return false unless window.FIZZYGUM_USE_SWCANVAS and @isThisPointerFloatDraggingSomething()
     payload = @children[0]
     at = if pointerEvent.worldX? then new Point pointerEvent.worldX, pointerEvent.worldY else @position()
     armed = @dragEmbedArmed or (@dragEmbedCandidate? and @_dwellHasArmedBy pointerEvent.time)
     {target} = @_releaseTargetFor payload, armed, @dragEmbedReluctant?, @dragEmbedDockBand, at
-    return false unless target.stampsDroppedWidgets?() and payload.visibleBasedOnIsVisibleProperty()
+    return false unless target.stampsDroppedWidgets?()
+    @_wouldBakeColdText payload
+
+  # WOULD THIS PRESS STAMP TEXT THAT IS NOT IN YET? The press's twin of the landing's question above,
+  # asked by a press before the world processes it (PointerdownInputEvent.waitsBeforeProcessing). A
+  # paint glass holding a PENDING STAMP -- a text typed in over a drawing -- commits it at the next press
+  # on the glass off the stamp itself (CanvasGlassTopWdgt.pressBegan), and a commit keeps the stamp's
+  # picture for good, as a drop does. So a press that would commit one waits, and every input after it
+  # with it, until the stamp's own text is in (_wouldBakeColdText): typing a letter and pressing at once
+  # stamps the letter, never its placeholder box. Asked only on a SWCanvas page, of a primary press
+  # (processPointerDown's own test: neither the right button nor Ctrl) while I carry nothing (a press
+  # while I carry drops instead: the landing's question), and of the widget at the event's own place
+  # (topWdgtUnderPointer: the press has not moved me there yet), which says what its press would commit
+  # (pendingStampAPressWouldCommit, asked through ?()).
+  pressWouldBakeColdText: (pointerEvent) ->
+    return false unless window.FIZZYGUM_USE_SWCANVAS and not @isThisPointerFloatDraggingSomething()
+    return false if pointerEvent.button is 2 or pointerEvent.ctrlKey
+    at = if pointerEvent.worldX? then new Point pointerEvent.worldX, pointerEvent.worldY else @position()
+    pending = @topWdgtUnderPointer(at).pendingStampAPressWouldCommit?()
+    return false unless pending?
+    @_wouldBakeColdText pending
+
+  # WOULD A STAMP OF `widget`'S PICTURE, TAKEN NOW, KEEP TEXT THAT IS NOT IN YET? The one trial both of an
+  # event's questions above ask (a landing's payload, a press's pending stamp). A widget not shown is not
+  # stamped (StretchableCanvasWdgt.stampPictureOf), so it has nothing to wait for.
+  #   "Its own text is in" is asked of a TRIAL picture of the widget, so a widget never painted yet (a
+  # whole drag drained in one cycle, a letter typed in the cycle of the press) is asked truthfully: drawing
+  # its text asks for any atlas it lacks, and its cold draws -- or its blits of a cached picture of them --
+  # are recorded against it (swCanvasAnyDrewColdGlyphs), which the warm-up repaints where it shows
+  # (WorldWdgt.noteColdGlyphRegionsWarm). A widget with no text records nothing and never waits. The
+  # record is joined with the screenshot gate's readiness (world.anyTextDirty: an atlas in flight, or one
+  # landed whose repaint is not applied), so a wait ends when every requested atlas has SETTLED: one that
+  # fails to load settles too, and the stamp then keeps what every text of that size shows on this page,
+  # since no atlas will ever come.
+  #   The trial is a paint, and a paint may throw: its throw is a paint error like any other
+  # (WorldWdgt.notePaintError: reported, the widget whose paint threw banned and hidden), and the event
+  # looks again next cycle -- a widget now hidden has no picture to wait for, and is not stamped.
+  _wouldBakeColdText: (widget) ->
+    return false unless widget.visibleBasedOnIsVisibleProperty()
     try
-      payload.fullImage noShadow: true
+      widget.fullImage noShadow: true
     catch err
       world.notePaintError err
       return true
-    world.anyTextDirty() and window.swCanvasAnyDrewColdGlyphs payload.allChildrenBottomToTop()
+    world.anyTextDirty() and window.swCanvasAnyDrewColdGlyphs widget.allChildrenBottomToTop()
 
   # Did the climb that resolved `target` start at the receiver the top widget under the pointer
   # names for its own body (_dropClimbStart) and stop BELOW that widget? Then the release fell on

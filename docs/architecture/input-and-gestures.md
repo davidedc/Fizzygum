@@ -60,7 +60,10 @@ release, or a press while the hand carries something, whose drop would land the 
 that stamps what is dropped on it (a drawing: `StretchableCanvasWdgt.stampsDroppedWidgets`) — the drop's
 own resolved destination (`ActivePointerWdgt._releaseTargetFor`, with the dwell's verdicts and the event's
 own time and place), not any widget under the pointer — while that widget's OWN text is not in yet
-(`ActivePointerWdgt.landingWouldBakeColdText`: a trial picture of the payload, then the SWCanvas seam's
+(`ActivePointerWdgt.landingWouldBakeColdText`); and a press while it carries nothing, on a paint glass off
+the text it holds PENDING, whose commit would stamp that text (the widget at the event's own place, asked
+`pendingStampAPressWouldCommit`: `ActivePointerWdgt.pressWouldBakeColdText`). Both ask ONE trial
+(`ActivePointerWdgt._wouldBakeColdText`: a trial picture of the widget, then the SWCanvas seam's
 record of what drew placeholder glyphs, `swCanvasAnyDrewColdGlyphs`, joined with `world.anyTextDirty()`).
 That event and everything behind it stay queued, in order, each with its own time, and it is asked again
 next cycle until the letters are in, because a stamp keeps its pixels for good and must never keep

@@ -15,8 +15,9 @@ class InputEvent
   # MUST I WAIT before the world processes me? Asked by the world's input drain
   # (WorldWdgt._playQueuedEvents) just before it would: a yes keeps me queued, with every event
   # after me, in order, each with its own time, and I am asked again the next cycle. Only an event
-  # that would land a carried widget's text, before the text's letters are in, on a widget that
-  # stamps it ever waits (PointerupInputEvent, PointerdownInputEvent).
+  # that would STAMP text before its letters are in ever waits: one that would land a carried widget's
+  # text on a widget that stamps it (PointerupInputEvent, PointerdownInputEvent), and a press that
+  # would commit a paint glass's pending stamp (PointerdownInputEvent).
   waitsBeforeProcessing: ->
     false
 
