@@ -1158,8 +1158,8 @@ other gate applies as always.
     naming its own subject), `visual-design-system.md` a drawing wearing no ring and the toolbox's faces (the edit
     mark's roles were already gone, the pane margin already stated), `viewports-and-planes.md` the drawing pane,
     `src/macros/MACRO-PATTERNS.md` a Paint section. BACKLOG: phase 2's sixth item, the three owner questions the units
-    had asked only on the review page, two findings of the close's tour of the product (a stroke ending on its press
-    point loses its last segment; a press reads the whole painting back), and the FizzyPaint ghost closed into the
+    had asked only on the review page, a finding of the close's tour of the product (a press reads the whole painting
+    back; the tour met U3's filed stroke-gap item again, its line now naming the method), and the FizzyPaint ghost closed into the
     ledger below. The review page's tour (every tool, the band, undo, a variant, a finger; native and SWCanvas) is
     `Fizzygum-tests/.scratch/paint-app/review/loop.html` §10. `Fizzygum/CLAUDE.md` routes the new doc: its byte
     ceiling 35555 → 35671. The plan stays here for the owner to close the arc.
