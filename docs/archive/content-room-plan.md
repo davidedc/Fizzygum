@@ -718,3 +718,9 @@ half-pixel y, so the line covers one row on every backend. Not this plan's chang
       `SystemTest_macroSheetScrollIndicators` judges the sheet unstroked in its window's room (R-F), its thin bars 1 in.
       Each ported line was seen failing under a plant where the product strays from the rule.
       (Section "plans/content-room-plan.md".)
+- [x] **A document's divider rule vanishes at some widths on SWCanvas** — FIXED 2026-12-05 (the owner's ask: two
+      fixes). SWCanvas 2965f39: a stroke's unit direction was (p2 - p1) * (1 / length), an ulp short of 1 at some
+      lengths (347 * (1 / 347) = 0.9999999999999999), so a 1-px line centred on a pixel boundary held neither pixel
+      centre and drew nothing (37 of the lengths 1 to 600); now divided, held by its core test 102. Fizzygum: the header
+      rule (StringWdgt._drawHeaderUnderline) on a pixel row's centre and its ends on pixel edges, drawn with strokeLine,
+      so it fills whole pixels at every density. (Section "plans/content-room-plan.md".)

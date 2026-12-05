@@ -1203,21 +1203,26 @@ class StringWdgt extends ControllerWdgt
   # (single fitting line here vs one wrapped line in TextWdgt), so only the
   # drawing itself is factored out (honouring the TODO in TextWdgt._createRefreshOrGetBackBuffer).
   # The rule runs across my text area (my box less my item inset: the whole box when I wear no
-  # shape), broken 5 px either side of the text, and a segment with no length left in that span
-  # (text at or near an end of it) is not drawn: there it could only cover pixels outside the span.
+  # shape), broken at least 5 px either side of the text, and a segment with no length left in that
+  # span (text at or near an end of it) is not drawn: there it could only cover pixels outside the span.
+  # The rule fills WHOLE pixels at every density, as chrome does: 1 px tall, its centre on a pixel
+  # row's centre -- the half-pixel just above the middle when the middle falls between two rows (an
+  # even pitch), where a 1-px line would cover half of each and a non-AA rasterizer one row or, at a
+  # float tie, none -- and its ends on pixel edges, the gap round the text widened to the next one;
+  # drawn with strokeLine, the one crisp spelling of a straight segment
+  # (docs/architecture/integer-pixel-placement-and-sizing.md §7).
   # Its ink is the headerLineRule role, read here (and in my buffer's key).
   _drawHeaderUnderline: (backBufferContext, lineBottom, pitch, textHorizontalPosition, widthOfText) ->
     spanLeft = @_textInset().x
     spanRight = @width() - spanLeft
+    y = Math.ceil(lineBottom - pitch / 2) - 0.5
+    leftEnd = Math.floor textHorizontalPosition - 5
+    rightStart = Math.ceil textHorizontalPosition + widthOfText + 5
     backBufferContext.strokeStyle = WorldWdgt.theme.headerLineRule.toString()
-    backBufferContext.beginPath()
-    if textHorizontalPosition - 5 > spanLeft
-      backBufferContext.moveTo spanLeft, lineBottom - pitch / 2
-      backBufferContext.lineTo textHorizontalPosition - 5, lineBottom - pitch / 2
-    if textHorizontalPosition + widthOfText + 5 < spanRight
-      backBufferContext.moveTo textHorizontalPosition + widthOfText + 5, lineBottom - pitch / 2
-      backBufferContext.lineTo spanRight, lineBottom - pitch / 2
-    backBufferContext.stroke()
+    if leftEnd > spanLeft
+      backBufferContext.strokeLine spanLeft, y, leftEnd, y
+    if rightStart < spanRight
+      backBufferContext.strokeLine rightStart, y, spanRight, y
 
 
   # no changes of position or extent should be

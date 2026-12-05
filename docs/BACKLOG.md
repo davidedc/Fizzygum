@@ -52,6 +52,7 @@ items whose arc never had a plan file are collected in `archive/backlog-closed-i
 
 ### `archive/every-gate-bites-plan.md` — every gate's every rule bites, and the build refuses a gate without a proof (CLOSED 2026-11-07; Units 0, A–F done, see its ledger)
 - [ ] **The masks Unit 0 found that are heuristic by design** — `check-raw-pointer-reads` ends a handler at a column-0 line and excuses a line naming `screenPointToMyPlane`; `vm-truth-gate.js` skips its heap floor below 20 samples.
+- [ ] **The lazy-part snapshot rig's proof outlasts its alarm in wave A** — its 40 cases run in turn, 370 s alone against a 600 s alarm; in wave A a case page waits out its 90 s start and the proof is killed (seen 3×, each passing on the serial retry); split it in two files — reachable, low.
 
 ### `archive/tests-repo-readers-plan.md` — one definition of a method reference, read from code (CLOSED 2026-11-06; Units 0, A, B, C, E done, see its ledger)
 - [ ] **`census-property-placement`'s exclusion 1 counts every WORD inside any string** (3429) as a possible by-name access, where only a whole-name string can reach a member; an advisory census.
@@ -321,9 +322,6 @@ A click on a toolbar Template's cell and a drag out of it give one copy, at the 
 - [ ] **The paint arc's first versions, for the owner's second look** — the nine new faces (the family's line weight, the line's slant, Undo's shape and weight, More colors' dots), the twelve inks, the Makers' toolbar hook named `_toolbarClasses` (R-1), the plan's §9 second-look rulings — OWNER-PENDING — low.
 - [ ] **Tools outside paint are not recipes** — "Edit code" and variants exist for paint tools only; a property tool's act is class code, edited for the whole world. Making every tool a person's recipe is its own arc.
 
-### `archive/content-room-plan.md` — every Maker keeps room round its content, and the content shows where it ends while edited (COMPLETE 2026-12-05; P0, U1–U4 landed, see its ledger)
-- [ ] **A document's divider rule vanishes at some widths on SWCanvas** — a 1-px stroke at a whole-pixel y (`StringWdgt._drawHeaderUnderline`, pitch 22) that SWCanvas draws at most widths and not at some (352; the info documents' 347 today) — reachable, low.
-
 ### `plans/inspector-overhaul-plan.md`
 AUTHORED 2026-11-24, spiked the same day; the inspector-overhaul loop landed U1 and U1b on 2026-11-24 and U2, U3, U4 and U5 on 2026-11-25; U3b, the finger icon, closed unrun on 2026-11-25 (the owner's dotted split button has no glyph to put a finger beside); and the owner's three follow-ups of 2026-11-25 landed after the loop (a value shown as code, a door that opens the inspector on a member, the split's one flat piece: the plan's §6, "Follow-ups"). Every unit is closed; the plan stays in `plans/` until the owner closes the arc. One inspector tool: a row of inspectors, each showing one view of its subject (its members, its children, a class's instances or subclasses, or one member's editor), on the division stack. Supersedes the Smalltalk talk plan's U3 (an explorer beside the inspector). Its §0.4 holds the owner's rulings and the open decisions, each with a default.
 - [ ] **"Pick up" of a cell of a plain holder's division stack leaves the other cells where they stood** — `Widget._beforeBeingGrabbed` marks no holder, though `ActivePointerWdgt.grab`'s comment says so; the owner's C1: its own piece of work right after this loop — reachable (the cell's menu), medium-low.
@@ -455,6 +453,7 @@ The arc that fixed SWCanvas's queued defects and the egregious ones it found (ow
 - [ ] **Path curves are inscribed chords** (SWCanvas) — a filled curve misses pixel centres up to 0.25 px inside the true curve; exact crossings are prototyped and want the curve-tag layer of the stroke-flattening item.
 - [ ] **Stroke flattening ignores the line width, and a curve's vertices are stroked as user joins** (SWCanvas) — 54 arc cases miss 5169–9544 px; design in `R-A2/NOTES.md`: one curve-tag layer and a sweep join. → "Stroke flattening ignores the line width"
 - [ ] **A FILL's pixel at an exact tie can depend on where the fill is drawn** (SWCanvas) — 10 of 836 renders differ by 1 px between positions; a device frame was refused; it wants a translation-free stored path first.
+- [ ] **A fill thinner than a pixel can vanish** (SWCanvas) — a fill covering no pixel centre draws nothing (a 0.6-px `fillRect` at y 10.6, a path rect too), where a stroke that thin draws one row at proportional opacity (the hairline rule); a thin-fill rule is the owner's call; Fizzygum's reach unmeasured.
 - [ ] **A semi-transparent rotated `strokeRect` blends some pixels twice** (SWCanvas `RectOpsRot`) — 48 of 648 cases, every one a rect with min(w, h) < lineWidth; the axis-aligned one does the same on tiny rects.
 - [ ] **`Color` stores premultiplied 8-bit components** (SWCanvas) — a translucent colour's straight components drift (up to 127 levels at alpha 1–15); fix prototyped; in Fizzygum ±1 level, INFERRED ~30–40 tests a density to recapture.
 - [ ] **`putImageData` of (255,0,0,0) keeps its RGB** (SWCanvas), where Chrome reads back 0,0,0,0. Invisible (alpha 0).
