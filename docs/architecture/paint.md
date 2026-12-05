@@ -28,7 +28,11 @@ shows. Every stroke, stamp and size change is a step its history can take back.
   `StretchableWidgetContainerWdgt` over the drawing's canvas, a `StretchableCanvasWdgt`, whose child is the paint
   surface, `CanvasGlassTopWdgt` ("the glass"; its `underlyingCanvasWdgt` names the canvas). The drawing shows at its
   own size: a window smaller than it scrolls it, a larger one shows it whole with the pane around it, and no window
-  size scales the picture ([`viewports-and-planes.md`](viewports-and-planes.md), the drawing pane).
+  size scales the picture. The page stands the theme's `drawingPaneMargin` (8) in from the pane, inside the room the
+  window keeps round the pane; the pane is white in view mode and the edit-mode tone while edited. The drawing's
+  edge is the canvas's border, and the glass's over it, kept except while the pane scrolls the drawing both ways
+  (`StretchableCanvasWdgt.keepsItsBorder`) ([`viewports-and-planes.md`](viewports-and-planes.md), the drawing pane;
+  [`visual-design-system.md`](visual-design-system.md) §4.10).
 - **Drawing pixels.** The drawing's GRID, `drawingExtent`, is fixed at the first paint (`extentWhenCanvasGotDirty`)
   and is the canvas's extent before it. ONE mapping takes a point of the canvas's plane to a drawing pixel,
   `drawingPointAt` (the pixel whose square holds the point), and one takes it back, for what is placed over a pixel,

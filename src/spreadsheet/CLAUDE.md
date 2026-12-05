@@ -34,7 +34,8 @@ part: `src/dataflow/` is core. Reference: `docs/architecture/build-and-packaging
 - `SimpleSpreadsheetWdgt.coffee` — the naked grid: the model owner / formula scope / keyboard
   receiver / editor focus for every click in it (`focusesAsAWhole`) / geometry authority (Phases
   2a/2b/8 + follow-ons F5/F1/F6, and the UX arc `docs/archive/spreadsheet-ux-plan.md`). It is a PAGE in
-  its window (`wantsWindowPageGutter`) and paints only its PAGE EDGE, over its children
+  its window (`wantsWindowPageGutter`: the room and the page services) and paints only the edit-mode
+  tone under its cells while its window is edited, and its PAGE EDGE off a window, over its children
   (`SheetAppearance`) — every other visible thing is a child widget (see `SheetFormulaBarWdgt` /
   `SheetCellsPanelWdgt` / `SheetHeaderCellWdgt` / `CellWdgt` below) — and it CLIPS at its bounds (a
   `ScrollIndicatorHostWdgt`, so a `ClippingWdgt`, cropping partial-edge headers; the panel crops partial
@@ -71,10 +72,13 @@ part: `src/dataflow/` is core. Reference: `docs/architecture/build-and-packaging
   (`syncNoSettle`), and ADOPTED on restore and duplicate like the cells (re-attached, kept by the
   re-index sweep): rebuilding it there would build its zoom button, which settles, inside the
   `_reactToBeingCopied` / `_afterDeserialization` notifications (the notification-settle gate).
-- `SheetAppearance.coffee` — the sheet's one paint of its own: the page edge, 1 px of
-  `stretchablePageEdge` on all four sides, painted after the children (`ClippingWdgt`'s
-  `paintStroke` call). It answers that the outline is stroked (`outlineIsStroked`), so the sheet's thin
-  scroll indicators stand clear of that line.
+- `SheetAppearance.coffee` — the sheet's paint of its own: under its cells, the theme's
+  `contentEditingFill` while its window shows its extent (`Widget.showsExtentInWindow`: the room kept,
+  the window edited), else nothing; and, off a window, the page edge, 1 px of `stretchablePageEdge` on all
+  four sides, painted after the children (`ClippingWdgt`'s `paintStroke` call). In its window's room it
+  draws no edge in either mode (`Widget.standsInWindowPageGutter`): a scrolling content draws no line round
+  itself in its window. It answers whether the outline is stroked (`outlineIsStroked`, read live), so the
+  sheet's thin scroll indicators stand clear of the line where there is one and 1 px in where there is none.
 - `SheetCellStyle.coffee` — what the editing tools act on while the sheet is the editor focus: the
   selected cell's STYLE, answering the StringWdgt style protocol the text tools duck-type (`isBold`,
   `toggleWeight`, …) plus the sheet tools' (`pickFillColor`, `fewerDecimals`, `moreDecimals`,
@@ -365,13 +369,13 @@ A Sheets Maker nested in a document answers to its own pencil, as every nested M
 
 ## Design north star (spec §9, F5, and the UX arc `docs/archive/spreadsheet-ux-plan.md`)
 
-**The sheet paints only its page edge; every other visible thing is a widget.** The formula bar
+**The sheet paints only its edit-mode tone and its page edge; every other visible thing is a widget.** The formula bar
 (`SheetFormulaBarWdgt`), the data cells (`CellWdgt`, inside the transparent
 `SheetCellsPanelWdgt`) and the header cells (`SheetHeaderCellWdgt`, direct children) each paint
 their own fill/edges/ring and carry their label/value as CHILD widgets (hosted value / presenter /
 passive scalar-text `StringWdgt`) — the sheet is the model owner, formula scope, keyboard receiver,
-editor focus and geometry authority, and its appearance (`SheetAppearance`) draws its 1 px page
-edge over all of them. The widgetisation's history: "painted chrome, widgetized contents" (Phase 4,
+editor focus and geometry authority, and its appearance (`SheetAppearance`) lays the edit-mode tone
+under them in its window and, off a window, draws its 1 px page edge over them. The widgetisation's history: "painted chrome, widgetized contents" (Phase 4,
 sockets for rich cells only) → "widgetized viewport over painted chrome" (Phase 8, every visible
 DATA cell a widget) → "everything a widget" (F5, owner direction 2026-07-17: anything
 selectable/clickable should be a Widget — headers included, toward future column/row selection).
@@ -383,15 +387,15 @@ And the cell is the two-way boundary adapter: it hosts the value/presenter widge
 connection target interactive widget-sources (slider, picker, clock) fire into — each firing a
 `markStale` on the cell. Pixel law: every widget strokes its own TOP+LEFT edges; a gridline
 strokes BEFORE the header rule (the rule wins crossings — the crossing rule); no edge along the
-sheet's outer left (the page edge is the line) or under the formula bar (its bottom rule is), nor
-where a neighbour's text spills over a cell; nobody strokes right/bottom (the page edge is the line
-there too); no widget fills the data background (the window's paper shows through) except a cell
-whose format sets a fill. Every colour is a `Theme` role (`spreadsheet*`), read at paint or build
+sheet's outer left (the page edge is the line, or, in a window, the room's edge) or under the formula bar
+(its bottom rule is), nor where a neighbour's text spills over a cell; nobody strokes right/bottom (the
+page edge is the line there too, or the room's edge); no widget fills the data background (the sheet's own
+tone, or the window's paper, shows through) except a cell whose format sets a fill. Every colour is a `Theme` role (`spreadsheet*`), read at paint or build
 time, so a saved or duplicated sheet wears the current look.
 
 ## The UX arc (`docs/archive/spreadsheet-ux-plan.md`, owner rulings R1–R13)
 
-- **Page + sizes + zoom.** A PAGE in its window (the gutter, its own edge). At 100% a row is 36, a
+- **Page + sizes + zoom.** A PAGE in its window (the room, the edit-mode tone, no edge of its own there). At 100% a row is 36, a
   column 104, the number column 48, the letter row 36, text 16 (`fonts.spreadsheetCell`,
   `fonts.spreadsheetHeader`), vertically centred. `zoomFactor` (one of `ZOOM_LEVELS`, 60–200%,
   DOCUMENT state, own-only-when-zoomed) multiplies all of those through the `_colW` / `_rowH` /
@@ -482,7 +486,8 @@ time, so a saved or duplicated sheet wears the current look.
   (`docs/architecture/viewports-and-planes.md`), and answers its hooks — its bars run along the data region (`_scrollBarRunBox`, `_dataRegionBox`), an axis
   overflows while whole cells do not fit, and the bars drive the two scroll pins. The chrome step builds
   them when missing, above the cells panel (which goes in at index 0); a restore or a copy ADOPTS them.
-  Its page edge is a stroked line (`SheetAppearance.outlineIsStroked`), so its thin bars stand 2 px in. A
+  Off a window its page edge is a stroked line (`SheetAppearance.outlineIsStroked`), so its thin bars stand 2 px
+  in; in its window's room it strokes none and they stand 1 px in. A
   bar over the last row or column is a bar there, as on every pane; a click on a bar keeps to the bar
   (`SliderWdgt`: a host's bar keeps its own click), so it selects no cell, and it leaves the editor
   focus where it was: a bar is chrome, excluded from focus tracking like every host's.

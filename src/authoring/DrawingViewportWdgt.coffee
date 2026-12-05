@@ -3,7 +3,9 @@
 # the drawing's own size. A window smaller than the drawing scrolls it, one larger shows it whole with
 # my fill around it: the window's size never scales the picture. The page stands drawingPaneMargin in
 # from my plane's top left, the content padding setContents is given, so that margin scrolls with the
-# drawing; around it shows the window body's tone, the one every Maker keeps around its page.
+# drawing; around it shows my fill (_defaultPaneFill: the window body's paper, the content-editing tone
+# while my window is edited), and the window keeps its room round me as every Maker does round its
+# content (wantsWindowRoom).
 #   I state my shape ONCE, in drawingPage and drawingCanvas (seeing my page through the transform island
 # a rotation wraps it in where it stands, pageInFigure): my Maker's close-ask, its fresh page when mine
 # leaves, my drop route and my mode read it there. Every point of me my drawing does not cover is my
@@ -26,13 +28,29 @@ class DrawingViewportWdgt extends ViewportWdgt
 
   #: colour roles
 
-  # My look, read as I and my plane (which wears my pane's look) are painted: the window body's tone
-  # around the drawing, inside the border every viewport has (ViewportWdgt._surfaceStroke). The
-  # drawing's edge is its canvas's own border.
+  # My look in view mode, read as I and my plane (which wears my pane's look) are painted: the window
+  # body's paper around the drawing -- in edit mode the theme's content-editing tone
+  # (ViewportWdgt._paneFill), so the room round the drawing shows where my pane ends. The drawing's
+  # edge is its canvas's own border, while it keeps it (crossesItsDrawingsBorder).
   _defaultPaneFill: ->
     WorldWdgt.theme.windowBodyFill
 
   #: structure
+
+  # A window holding me keeps the theme's room (windowPageGutter) round me on every side and between
+  # me and each band it docks, as round a page, while I stay its PANE (no wantsWindowPageGutter): a
+  # drop in that room is stamped on my drawing (dropReceiverForPointsOnMyBody). Asked by that window
+  # at every measure and arrange (FrameWdgt._keepsRoomRoundMyContent), through ?().
+  wantsWindowRoom: -> true
+
+  # DO I CROSS MY DRAWING'S BORDER? While I stand in my window's room (Widget.standsInWindowPageGutter)
+  # and my drawing overflows me both ways (both my bars show, _scrollAxisOverflows), my edges cut it
+  # on every side, and a border along the sides that scroll into view would read as the drawing's end:
+  # then its canvas and its glass draw none (StretchableCanvasWdgt.keepsItsBorder). With one bar or
+  # none, a drawing shown whole along an axis keeps its border, its edge against my fill.
+  crossesItsDrawingsBorder: ->
+    @standsInWindowPageGutter() and @hBar? and @vBar? and
+      @_scrollAxisOverflows(@hBar) and @_scrollAxisOverflows(@vBar)
 
   # MY PAGE: the page one of my plane's figures shows (pageInFigure), or undefined while I hold none.
   # PUBLIC: my Maker asks it (ImageWdgt), and so does my page, to know that I am the pane showing it

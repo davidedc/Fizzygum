@@ -18,8 +18,9 @@
 class ImageWdgt extends GenericPanelWdgt
 
   # THE TWO SIZES: a fresh drawing's, in pixels (its page's, which lays its canvas at 1:1), and the
-  # window my door opens around it, in which that drawing, its pane's margin, my docked toolbox and
-  # colour band and my chrome all fit, so a fresh drawing opens shown whole. Methods, never
+  # window my door opens around it, in which that drawing, its pane's margin, the room I keep round
+  # my pane, my docked toolbox and colour band and my chrome all fit, so a fresh drawing opens shown
+  # whole. Methods, never
   # class-level Points: a class constant may not name another class.
   @freshDrawingExtent: ->
     new Point 542, 415

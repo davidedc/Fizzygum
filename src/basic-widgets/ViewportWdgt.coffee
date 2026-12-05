@@ -222,8 +222,19 @@ class ViewportWdgt extends ScrollIndicatorHostWdgt
     @contents?._surfaceFill?() ? @_paneFill()
 
   # THE FILL OF THE BOX I PRESENT, which a default plane wears (ScrolledPaneWdgt._surfaceFill): the
-  # role a builder dressed me in, else my class's.
+  # role a builder dressed me in, else -- while my window keeps room round me and is edited, a
+  # Maker's document or drawing area (showsExtentInWindow) -- the theme's content-editing tone,
+  # else my class's. Read at paint: my mode cores repaint me whole when my mode flips.
   _paneFill: ->
+    return WorldWdgt.theme.contentEditingFill if !@paneFillRole? and @showsExtentInWindow()
+    @_viewModePaneFill()
+
+  # THE FILL OF MY BOX IN VIEW MODE, whatever my mode: the role a builder dressed me in, else my
+  # class's. A text on my plane melts into it in view mode and stands out from it in edit mode
+  # (SimpleTextWdgt._fillOfMyPage asks my plane, which answers mine:
+  # VerticalStackPanelWdgt._viewModeSurfaceFill), so the round trip compares with the same fill
+  # both ways whichever mode I paint in.
+  _viewModePaneFill: ->
     (if @paneFillRole? then WorldWdgt.theme[@paneFillRole]) ? @_defaultPaneFill()
 
   # my class's pane fill: the generic panel's (a list, a text area, a stack and a document answer
@@ -1631,6 +1642,8 @@ class ViewportWdgt extends ScrollIndicatorHostWdgt
     # my flag is my mode, and the mode a window holding me answers with: its flip is told to the
     # world I stand in as the base core tells its own (Widget._enableDragsDropsAndEditingNoSettle)
     @root().noteEditModeChanged?()
+    # my fill, and my plane's, read my window's mode (_paneFill): repaint us, as the base core does
+    @_fullChanged()
 
     # told once my mode has changed, as every core in this family tells it: my window re-asks the
     # windows standing in me whether they offer a grip, and they read my mode to answer
@@ -1645,6 +1658,7 @@ class ViewportWdgt extends ScrollIndicatorHostWdgt
     @disableDrops()
     @dragsDropsAndEditingEnabled = false
     @root().noteEditModeChanged?()
+    @_fullChanged()
 
     # (after the flag: see the enable core above)
     @parent?.showViewModeInBar?()

@@ -566,8 +566,9 @@ class Theme
     # FrameContentsPlaceholderText): a hint standing in for the missing contents, not content, so
     # its builder gives it this ink as it builds it, over a text's default ink.
     @framePlaceholderText = @muted2
-    # a DOCUMENT's page (DocumentViewportWdgt): its fill, with no border -- a borderless sheet whose
-    # edge is where this fill ends, at a window's lines or bare on the desk ...
+    # a DOCUMENT's page (DocumentViewportWdgt): its fill in view mode, with no border -- a borderless
+    # sheet whose edge is where this fill ends, inside the room its window keeps round it (in edit mode
+    # it wears contentEditingFill there) or bare on the desk ...
     @documentPageFill = @paper
     # ... and the ink of a document's text (DocumentViewportWdgt.getNormalParagraph), which also
     # takes fonts.document.
@@ -583,14 +584,24 @@ class Theme
     @stackPanelFill = @panel
     @stackPanelStroke = @line
     # the PAGE of the Slides Maker, the Dashboards Maker, the Generic panel and Patch programming
-    # (StretchablePanelWdgt, both read as it paints): its fill, and the 1 px EDGE that marks the
-    # sheet's extent (StretchablePanelAppearance) -- on all four sides while its container stands in a
-    # window's page gutter, where the window's body, the gutter and the page are all paper; elsewhere
-    # along a side where its container letterboxes it, its own boundary against the room around it,
-    # and none along a side flush with its container, where what lies past the container's edge (a
-    # window's frame, its strip's rule or a docked band, the desk) is the boundary.
+    # (StretchablePanelWdgt, both read as it paints): its fill in view mode (contentEditingFill while its
+    # window is edited), and the 1 px EDGE that marks the sheet's extent (StretchablePanelAppearance) --
+    # along a side where its container letterboxes it, its own boundary against the room around it, and
+    # none along a side flush with its container, where what lies past the container's edge (a window's
+    # frame, its strip's rule or a docked band, the desk) is the boundary. In a window's room, where the
+    # window's body and the room are paper (and the page too, in view mode), on all four sides while the
+    # window is edited or while the page is letterboxed on any side, and none while it fills its room in
+    # view mode. A sheet draws the same edge off a window (SheetAppearance), none in its window's room.
     @stretchablePageFill = @paper
     @stretchablePageEdge = @line
+    # a Maker's CONTENT WHILE ITS WINDOW IS EDITED -- a document, a drawing area, a sheet, a page, each
+    # standing in the room its window keeps round it (FrameWdgt.showsContentExtentOf): its fill, in
+    # place of its own view fill, so the room round it, in the window body's fill, shows where the
+    # content ends and why it stands in from the toolbars and the window's lines. In view mode the
+    # content shows its own fill again (documentPageFill, windowBodyFill, stretchablePageFill; a sheet
+    # nothing of its own) and stands alone. A colour a person or a builder set on the content wins in
+    # both modes. Read at paint, so a mode flip repaints it.
+    @contentEditingFill = @panel
     # a FOLDER WINDOW's panel (FolderPanelWdgt, read as it paints): its fill. It has no border, and
     # neither has the viewport it scrolls in (FolderWindowWdgt dresses it in folderViewportStroke,
     # none): the window's frame and its strip's rule are its lines.
@@ -884,14 +895,17 @@ class Theme
     @barGripMarkInset = 12
     # the margin a frame's PANE payload keeps INSIDE its body's edges -- the border's inner edge, the
     # strip's rule, a docked band -- which is also the gap between a docked band and the payload. At
-    # zero the payload lies flush against every one of them. A PAGE payload keeps windowPageGutter
-    # instead (below).
+    # zero the payload lies flush against every one of them (an inspector, a folder, a code area: a
+    # pane whose edges are its window's own lines). A payload its window keeps ROOM round keeps
+    # windowPageGutter instead (below).
     @frameBodyMargin = 0
-    # the GUTTER a window keeps around a PAGE payload (a payload declaring wantsWindowPageGutter: a
-    # sheet, a canvas, a board), in place of frameBodyMargin: the page stands this far in from
-    # every inner edge of the window's body and this far from each docked band. Read at every measure
-    # and arrange of the page's window (FrameWdgt._bodyMargin), never copied into the window. A band
-    # stands the larger of this and dockedBandInset in from the body's edges, so a gutter no wider
+    # the ROOM a window keeps round a payload whose class asks for it -- every PAGE (a payload declaring
+    # wantsWindowPageGutter: a sheet, a canvas, a board) and every Maker's scrolling pane (a payload
+    # declaring wantsWindowRoom: Docs' document, Draw's drawing area) -- in place of frameBodyMargin:
+    # the payload stands this far in from every inner edge of the window's body and this far from each
+    # docked band, so every Maker's content stands clear of its toolbars and its window's lines alike.
+    # Read at every measure and arrange of the window (FrameWdgt._bodyMargin), never copied into it.
+    # A band stands the larger of this and dockedBandInset in from the body's edges, so room no wider
     # than that inset moves no band.
     @windowPageGutter = 8
     # how far a DOCKED BAND (a frame in one of a host's four edge slots) stands in from the host's
@@ -1188,8 +1202,10 @@ class Theme
 
     # a DRAWING's margin in its Drawings Maker's pane: how far in from the pane's plane its page stands,
     # on every side (the content padding ImageWdgt sets it into its DrawingViewportWdgt with), so the
-    # margin scrolls with the drawing
-    @drawingPaneMargin = 16
+    # margin scrolls with the drawing. The pane stands in its window's room (windowPageGutter) besides,
+    # so a docked toolbar stands the two together from the drawing, and a fresh drawing fits its
+    # window at the window's first size with no scroll bar (ImageWdgt.windowExtent).
+    @drawingPaneMargin = 8
 
     # a DESKTOP ICON (WidgetHolderWithCaptionWdgt and its family, on the desktop and in a folder):
     # the draft's tile with its glyph, and its label plate below the tile, in a cell. THE KNOB is

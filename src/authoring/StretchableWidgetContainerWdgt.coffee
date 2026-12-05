@@ -143,8 +143,8 @@ class StretchableWidgetContainerWdgt extends Widget
   # I am a PAGE, not a pane (a canvas, a slide, a dashboard, a patch board): a window holding me
   # keeps the theme's page gutter (windowPageGutter) around me on every side and between me and each
   # band it docks, and my own box carries no outer margin of its own for that purpose. Asked by that
-  # window at every measure and arrange (FrameWdgt._hostsAPage), through ?(): a payload that does
-  # not answer is a pane.
+  # window, through ?(), at every measure and arrange (FrameWdgt._keepsRoomRoundMyContent) and for
+  # its page services (FrameWdgt._hostsAPage): a payload that does not answer is a pane.
   wantsWindowPageGutter: -> true
 
   # THE RECEIVER OF DROPS AROUND ME: my content (a slide's, dashboard's or patch board's panel, a
@@ -170,16 +170,6 @@ class StretchableWidgetContainerWdgt extends Widget
   dropReceiverForPointsOnMyBody: ->
     return undefined if @contents?.collapsed
     @receiverOfDropsAroundMe()
-
-  # Do I stand in a window's PAGE GUTTER -- does my parent keep a gutter around me
-  # (FrameWdgt.pageGutterAround, asked through ?(): a parent that does not answer keeps none)? Then
-  # the window's body, its gutter and a panel content of mine are all paper, so that panel
-  # (StretchablePanelWdgt) marks its extent with an edge on all four sides; elsewhere -- bare on the
-  # desk, in a stack, in a window keeping no gutter -- only where I letterbox it
-  # (StretchablePanelWdgt._insetEdgeRects). PUBLIC: the panel asks it, through ?(), at every paint
-  # of its border. Read live and never kept, so it follows the theme and every re-parenting of mine.
-  standsInWindowPageGutter: ->
-    ((@parent?.pageGutterAround? @) ? 0) > 0
 
   # ===== holder-frame ratio hooks (§5.B) =====
   # As a framed citizen's direct content I answer the frame's dropped/grabbed

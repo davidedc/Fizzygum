@@ -90,8 +90,12 @@ const METHOD_CEILINGS = {
   // redirect, three inline copies made one) — and Duplicate asks its OWN question: copyPlaceBesideMe (the next place,
   // free, or none) with duplicateBesideMe (a copy beside its original) and _standCopyFreeIn (a free copy's treatment, one
   // statement the menu's Duplicate shares). Lowered 401 -> 400 on 2026-11-29 (the inspector-browser plan's U9): the caret's
-  // clamp asks a string field to scroll its text, so _moveRightSideTo, its one caller gone, is deleted
-  Widget: { file: 'basic-widgets/Widget.coffee', ceiling: 400 },
+  // clamp asks a string field to scroll its text, so _moveRightSideTo, its one caller gone, is deleted. Raised
+  // 400 -> 402 on 2026-12-05 (the content-room plan's §3.2, U2): a Maker's content asks its window two questions,
+  // through its islands -- standsInWindowPageGutter (moved here from StretchableWidgetContainerWdgt: a sheet, a page
+  // and a drawing area now ask it for their edges) and showsExtentInWindow (room kept and edit mode: their fill) --
+  // one home for the three content classes, which share no other base
+  Widget: { file: 'basic-widgets/Widget.coffee', ceiling: 402 },
   // raised 126 -> 128 on 2026-11-16, owner-approved (the right shape over the count): content in view mode refuses
   // restyling through one public door, editableEditorFocus, and the edit-mode flip is announced by its own
   // intent-named notification, noteEditModeChanged. Raised 128 -> 129 on 2026-11-18 for the toolbar residue's U3, on
@@ -189,8 +193,12 @@ const METHOD_CEILINGS = {
   // would-be pairs, its write the renamed armDrawingTool. Raised 185 -> 186 on 2026-12-04 (the paint-app plan's §4.8,
   // U7): _sizeToPayloadNaturalExtentNoSettle, the floating hug's core, which a toolbar whose keyed roster grew or shrank
   // runs inside the settle that told it (ToolbarWdgt._reconcileRosterNoSettle), at the depth it stands at;
-  // sizeToPayloadNaturalExtent is now its settling wrapper
-  FrameWdgt: { file: 'FrameWdgt.coffee', ceiling: 186 },
+  // sizeToPayloadNaturalExtent is now its settling wrapper. Raised 186 -> 187 on 2026-12-05 (the content-room plan's
+  // §3.1, U1): _keepsRoomRoundMyContent, the ROOM question split from the PAGE one (_hostsAPage): my body margin and
+  // the room a content asks of me read it, while the page services keep reading _hostsAPage. Raised 187 -> 188 on
+  // 2026-12-05 (the plan's §3.2, U2): showsContentExtentOf, the one window question a content's fill reads (room kept
+  // round it and edit mode), so the tone is one rule for the document, the drawing area, the sheet and the page
+  FrameWdgt: { file: 'FrameWdgt.coffee', ceiling: 188 },
 };
 
 const COMPLEXITY_CEILING = 15;

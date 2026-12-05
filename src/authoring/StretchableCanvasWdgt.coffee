@@ -751,6 +751,21 @@ class StretchableCanvasWdgt extends CanvasWdgt
     @prompt menuItem.parent.promptTitleAsking("canvas\nsize:"), @, "setDrawingExtentFromText",
       defaultContents: "#{extent.x} x #{extent.y}"
 
+  # DO I KEEP MY BORDER? Yes, except while I am the drawing of a pane that crosses it: a Draw window's
+  # pane, standing in its window's room and scrolling me both ways (DrawingViewportWdgt
+  # .crossesItsDrawingsBorder), where the pane's edges cut the drawing and a border along some of my
+  # sides would read as the drawing's end. Everywhere else -- on the pane at any other size, in a
+  # document, on the desk, out of my page -- my border is my drawing's edge. PUBLIC: the glass over me
+  # asks it too (CanvasGlassTopWdgt._surfaceStroke), so the two borders go and come together. Asked
+  # at every paint, so it follows the pane's scrolling as the pane's resize repaints us.
+  keepsItsBorder: ->
+    not @parent?._paneShowingMeAsItsPage?()?.crossesItsDrawingsBorder()
+
+  # my border, the panel's (PanelWdgt._surfaceStroke), while I keep it (keepsItsBorder), else none
+  _surfaceStroke: ->
+    return undefined unless @keepsItsBorder()
+    super
+
   # DO I TAKE A DRAWING SIZE? While I stand in a page (my parent answers setRatio, the stretchable
   # container's ratio lock) that places itself (Widget.isFreeFloating: no holder's spec owns its
   # placement -- a Draw window's page on its pane's plane, a page bare on the desktop): that page takes

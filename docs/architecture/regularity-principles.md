@@ -121,12 +121,15 @@ vocabulary below is the convention for all new code:
     frame expands from wherever its bar is, so moving a bar moves the frame.
   - `MenuWdgt` / `PromptWdgt` are framed citizens (`extends FrameWdgt`, born transient): a
     menu or a prompt is a frame around a rows payload, not a parallel hierarchy alongside it.
-  - **What a frame wraps is a PAGE or a PANE, declared by the payload's class, never by the
-    frame** (`wantsWindowPageGutter`): a page (a canvas, a board, a sheet) gets the theme's
-    page gutter as the frame's body margin, read at every measure and arrange, so the same page
-    keeps its gutter in any window and a saved or duplicated window lays out in the current theme;
-    a pane runs flush. The gutter is the frame's space, so the frame paints what lies in it (the
-    page's selection ring) and hands its points' drops to the page. A pane that scrolls keeps any
+  - **What a frame wraps is a PAGE or a PANE, and whether the frame keeps ROOM round it — two
+    declarations of the payload's class, never the frame's**: a page (a canvas, a board, a sheet)
+    answers `wantsWindowPageGutter`, a Maker's scrolling pane (a document, a drawing area)
+    `wantsWindowRoom`, and either gets the theme's room as the frame's body margin, read at every
+    measure and arrange and asked of the payload seen through a rotation's island, so the same
+    content keeps its room in any window, tilted or not, and a saved or duplicated window lays out
+    in the current theme; any other pane runs flush. Room is space; PAGE SERVICES are a page's
+    alone: round a page the room is the frame's, so the frame paints what lies in it (the page's
+    selection ring) and hands its points' drops to the page. A pane that scrolls keeps any
     air of its own as its viewport's plane margin (a document), and the same rule holds one level
     in: the margin is the viewport's space, so the viewport paints its plane's ring there and hands
     its points' drops to the plane, and the window hands its own body's drops to what that margin

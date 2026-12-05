@@ -802,6 +802,27 @@ class Widget extends TreeNode
   isInEditMode: ->
     @dragsDropsAndEditingEnabled
 
+  # Do I stand in my window's ROOM -- does the container I live in, seen through any island a
+  # rotation wrapped me in (_parentThroughIslands), keep room round me (FrameWdgt.pageGutterAround,
+  # asked through ?(): a container that does not answer keeps none)? A Maker's content asks it for
+  # what it shows of its own edge there, in either mode: a sheet draws no outline in its room
+  # (SheetAppearance), a stretchable page's edges follow the mode
+  # (StretchablePanelWdgt._insetEdgeRects), a drawing's paper drops its border while its pane
+  # scrolls it both ways (DrawingViewportWdgt.crossesItsDrawingsBorder). PUBLIC: a page's panel and
+  # a sheet's appearance ask it of the content they paint for. Read live and never kept, so it
+  # follows the theme and every re-parenting.
+  standsInWindowPageGutter: ->
+    ((@_parentThroughIslands()?.pageGutterAround? @) ? 0) > 0
+
+  # Does my window SHOW MY EXTENT -- does it keep room round me and is it in edit mode
+  # (FrameWdgt.showsContentExtentOf, asked through ?() of my container seen through my islands)?
+  # Then a Maker's content paints itself in the theme's content-editing tone in place of its own
+  # fill (ViewportWdgt._paneFill, StretchablePanelWdgt._surfaceFill, SheetAppearance), so the room
+  # round it shows where it ends. PUBLIC: a page's panel and a sheet's appearance ask it of the
+  # content they paint for. Read at paint and never kept.
+  showsExtentInWindow: ->
+    !!(@_parentThroughIslands()?.showsContentExtentOf? @)
+
   # Do I sit in content in VIEW mode -- content whose editing is off, which refuses editing whatever
   # asks: the editing tools (WorldWdgt.editableEditorFocus), a text's own menu, which then offers
   # none of its editing rows (StringWdgt._addTextMenuEntries), a text's typing, which it then takes
@@ -2220,7 +2241,8 @@ class Widget extends TreeNode
   # look-through). Consult it ONLY where the payload's CLASS/policy is inspected -- NEVER at geometry/add sites,
   # which must keep the figure (it is what actually gets placed + parented). The same class question is
   # asked of a figure standing on a plane, not only of one on the hand: a Draw window's pane finds its
-  # page through the island a rotation wrapped it in (DrawingViewportWdgt.pageInFigure). Only islands define
+  # page through the island a rotation wrapped it in (DrawingViewportWdgt.pageInFigure), and a window
+  # asks its tilted content whether it keeps room round it (FrameWdgt._keepsRoomRoundMyContent). Only islands define
   # _materializedBySugar, so the one test also stops the walk at any figure that is not an island
   # (the same guard _enclosingSugarIsland makes).
   _dropPolicyProxy: ->

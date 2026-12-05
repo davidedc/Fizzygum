@@ -3,8 +3,10 @@
 # features such as for adding divider lines, bullets etc.
 #
 # A document is a sheet of PAPER: a borderless documentPageFill reaching my own edges, in a window
-# as bare on the desk -- a window holding me is my frame, its lines my edges, and keeps no gutter
-# around me (I am its pane: FrameWdgt._hostsAPage) -- its items stacked documentItemSpacing apart
+# as bare on the desk -- a window holding me keeps ROOM round me, as every Maker does round its
+# content (wantsWindowRoom), so my edges stand clear of its lines and of its toolbars; I am its
+# PANE, not a page, so a drop in that room and my plane's selection ring keep my own rules
+# (FrameWdgt._hostsAPage) -- its items stacked documentItemSpacing apart
 # and documentItemSpacing in from my edges, the MARGIN I keep around my plane (planeMargin), where
 # my plane is cropped and my scroll indicators and my plane's selection ring stand; each paragraph
 # in the document text (fonts.document, the documentText ink) on the editable-item fill, and the
@@ -15,6 +17,12 @@ class DocumentViewportWdgt extends VerticalStackViewportWdgt
 
   colloquialName: ->
     "document"
+
+  # A window holding me keeps the theme's room (windowPageGutter) round me on every side and between
+  # me and each band it docks, as round a page, while I stay its PANE (no wantsWindowPageGutter): a
+  # drop in that room lands in my plane and my plane's ring stays in my margin. Asked by that window
+  # at every measure and arrange (FrameWdgt._keepsRoomRoundMyContent), through ?().
+  wantsWindowRoom: -> true
 
   # Smart-placement protocol (see CreatorWdgt.activated):
   # the placer routes a creator-button click to a frame's CONTENT --

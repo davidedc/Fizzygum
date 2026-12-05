@@ -449,11 +449,13 @@ class FrameWdgt extends ClippingWdgt
   # parts a band from my payload. A band stands in from those edges, on every side but the one it
   # faces my payload across, by the larger of my body margin and the theme's band inset
   # (_dockedBandInset is what the band inset adds past my margin). My body margin depends on what
-  # my payload IS: a PAGE (a surface you work on, which declares wantsWindowPageGutter) keeps the
-  # theme's page gutter, a PANE (a view whose edges are my lines) the theme's frame body margin --
-  # a document is a pane, which keeps its own margin inside its edges (ViewportWdgt.planeMargin).
-  # My padding (_chromePadding) is border inset plus the frame body margin: a pane's inset where no
-  # strip runs, whatever my payload is.
+  # my payload's class asks of me: a payload I keep ROOM round -- every PAGE (a surface you work on,
+  # which declares wantsWindowPageGutter) and every Maker's scrolling pane (Docs' document, Draw's
+  # drawing area, which declare wantsWindowRoom) -- keeps the theme's page gutter; any other payload,
+  # a PANE whose edges are my own lines (an inspector, a folder), the theme's frame body margin. A
+  # document keeps its own margin inside its edges besides (ViewportWdgt.planeMargin). My padding
+  # (_chromePadding) is border inset plus the frame body margin: a pane's inset where no strip runs,
+  # whatever my payload is.
 
   # The part of my padding that is my border: the theme's border width, which my padding always
   # holds (_chromePadding), whatever my payload is.
@@ -461,45 +463,72 @@ class FrameWdgt extends ClippingWdgt
     WorldWdgt.theme.frameBorderWidth
 
   # The margin my payload keeps from every inner edge of my body, a strip's rule and a docked band's
-  # side included. A PAGE keeps the theme's page gutter, read here at every measure and arrange and
-  # never copied into me, so a saved or duplicated window keeps the gutter of the world it lands
-  # in; a PANE keeps the part of my padding past my border (the theme's frame body margin,
-  # _chromePadding). Every chrome term below reads this one answer, so the measure and the arrange
-  # agree whichever it is.
+  # side included. A payload I keep ROOM round keeps the theme's page gutter, read here at every
+  # measure and arrange and never copied into me, so a saved or duplicated window keeps the room of
+  # the world it lands in; any other payload keeps the part of my padding past my border (the
+  # theme's frame body margin, _chromePadding). Every chrome term below reads this one answer, so
+  # the measure and the arrange agree whichever it is. ROOM only: what my body's points do with a
+  # drop and whose selection ring I paint ask whether my payload is a PAGE (_hostsAPage).
   _bodyMargin: ->
-    return WorldWdgt.theme.windowPageGutter if @_hostsAPage()
+    return WorldWdgt.theme.windowPageGutter if @_keepsRoomRoundMyContent()
     @padding - @_borderInset()
 
+  # Do I keep ROOM round my payload? Its class says so: a PAGE asks for it (wantsWindowPageGutter)
+  # and a Maker's scrolling pane does (wantsWindowRoom), both capabilities asked through ?(), so a
+  # payload that answers neither lies flush against my lines. Asked of my payload as its class is:
+  # through any sugar island a rotation or a scale wrapped it in (Widget._dropPolicyProxy, the
+  # payload-side look-through for a class question), since tilting a document or a sheet does not
+  # change what it is, so its window keeps its room and its size. Asked at every read and never
+  # kept, stored or serialized, because my payload can be swapped.
+  _keepsRoomRoundMyContent: ->
+    declarer = @contents?._dropPolicyProxy()
+    !!(declarer?.wantsWindowPageGutter?() or declarer?.wantsWindowRoom?())
+
   # Is my payload a PAGE -- a surface you work on (a sheet, a canvas, a board) -- rather than a
-  # PANE whose edges are my own lines? The payload's class declares it (wantsWindowPageGutter, a
-  # capability asked through ?(): a payload that does not answer is a pane). Asked at every read and
-  # never kept, stored or serialized, because my payload can be swapped.
+  # PANE? The payload's class declares it (wantsWindowPageGutter, a capability asked through ?(): a
+  # payload that does not answer is a pane). The PAGE SERVICES ask it, never the room: my body's
+  # points receive drops for my page (dropReceiverForPointsOnMyBody) and my room holds my page's
+  # selection ring (hostsSelectionRingOf); a pane I keep room round (a document, a drawing area)
+  # keeps its own rules for both. Asked at every read and never kept, stored or serialized, because
+  # my payload can be swapped.
   _hostsAPage: ->
     !!@contents?.wantsWindowPageGutter?()
 
-  # THE GUTTER I KEEP AROUND `aPayload` as my page: my body margin (the theme's page gutter) when
-  # aPayload is my content and a PAGE, else 0 -- around a pane, a band, my strip or a widget that is
-  # not mine I keep none. A page asks it of its parent through ?(), so what it shows of its own
-  # edge can follow the room I already give it (a stretchable page's panel edges its sheet on every
-  # side while the page stands in my gutter: StretchableWidgetContainerWdgt.standsInWindowPageGutter);
-  # a parent that does not answer keeps no gutter. Read live and never stored, so it follows the
-  # theme and every re-parenting.
+  # THE ROOM I KEEP AROUND `aPayload`: my body margin (the theme's page gutter) when aPayload is my
+  # content -- or the payload inside the island a rotation wrapped my content in -- and I keep room
+  # round it, else 0: around a pane I keep no room round, a band, my strip or a widget that is not
+  # mine I keep none. A content asks it of the window it stands in (Widget.standsInWindowPageGutter,
+  # through ?(), seen through its islands), so what it shows of its own edge can follow the room I
+  # already give it (a sheet draws no outline there, a stretchable page's edges follow the mode:
+  # StretchablePanelWdgt._insetEdgeRects); a parent that does not answer keeps no room. Read live
+  # and never stored, so it follows the theme and every re-parenting.
   pageGutterAround: (aPayload) ->
-    return 0 unless aPayload is @contents and @_hostsAPage()
+    return 0 unless @contents? and (aPayload is @contents or aPayload is @contents._dropPolicyProxy())
+    return 0 unless @_keepsRoomRoundMyContent()
     @_bodyMargin()
+
+  # DO I SHOW THE EXTENT OF `aPayload`: do I keep room round it (pageGutterAround) and am I in edit
+  # mode? Then it is painted in the theme's content-editing tone (contentEditingFill), so the room
+  # round it shows where it ends; in view mode it shows its own fill and stands alone. My mode is my
+  # content's (isInEditMode), so the answer flips with the core that flips it, and every content
+  # whose fill reads it repaints there. A content asks it through ?() (Widget.showsExtentInWindow);
+  # read at paint and never stored.
+  showsContentExtentOf: (aPayload) ->
+    (@pageGutterAround aPayload) > 0 and @isInEditMode()
 
   #: drag and drop
 
-  # WHO RECEIVES A DROP ON MY BODY -- on a point of it that none of my children covers: my page
-  # gutter, my border. While I keep a gutter around a PAGE that room is the page's, so a payload
+  # WHO RECEIVES A DROP ON MY BODY -- on a point of it that none of my children covers: my room,
+  # my border. While I keep room around a PAGE that room is the page's, so a payload
   # released there goes to the page: to the child my page names as receiving drops around it
   # (receiverOfDropsAroundMe, asked through ?(): a stretchable page's content), else to my page
   # itself, and the page's own drop rules decide from there (a page that refuses a payload refuses
-  # it in my gutter too, and the climb goes on past me as it would from me). Around a PANE (a payload
-  # that is no page and no window), my body's points go where the pane's own body's go (its
-  # dropReceiverForPointsOnMyBody, asked through ?()): a pane keeping a margin of its own (a
-  # document: ViewportWdgt.planeMargin) names its plane, so a payload released on my grip strip or
-  # beside a docked band lands in the document as one released in its margin does. Around any other
+  # it in my room too, and the climb goes on past me as it would from me). Around a PANE (a payload
+  # that is no page and no window, whether I keep room round it or not), my body's points go where
+  # the pane's own body's go (its dropReceiverForPointsOnMyBody, asked through ?()): a pane keeping
+  # a margin of its own (a document: ViewportWdgt.planeMargin; a drawing area: its page) names what
+  # takes a drop there, so a payload released in my room, on my grip strip or beside a docked band
+  # lands as one released in the pane's own margin does. Around any other
   # payload -- a pane that names nobody (one keeping no margin, a placeholder), a window, a
   # collapsed payload -- nobody: the climb starts at me, and I refuse drops while I hold content. A
   # point on my strip, my grip or a docked band is that child's, never mine; my grip strip beside
@@ -901,8 +930,8 @@ class FrameWdgt extends ClippingWdgt
   # every manifestation: a pop-up's rows lie inside my border like any pane, and the padding they
   # keep inside it is their rows panel's own (the pop-up's content padding, handed to its
   # CommandPanelWdgt). Read once, at construction, and kept as my padding whatever my payload is: a
-  # PAGE payload's margin is the theme's page gutter, which _bodyMargin reads at every measure in
-  # place of this.
+  # payload I keep ROOM round keeps the theme's page gutter, which _bodyMargin reads at every
+  # measure in place of this.
   _chromePadding: ->
     theme = WorldWdgt.theme
     theme.frameBorderWidth + theme.frameBodyMargin

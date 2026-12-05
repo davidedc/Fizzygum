@@ -3,9 +3,10 @@
 #
 # I am the PAGE of the Slides Maker, the Dashboards Maker, the Generic panel and Patch programming,
 # and I wear the page's own look, read as I am painted (StretchablePanelAppearance): my fill is the
-# stretchablePageFill role (_surfaceFill) until a colour is set on me, and my border is an edge on
-# all four sides while my container stands in a window's page gutter, else only along the sides
-# where my container letterboxes me (_insetEdgeRects).
+# stretchablePageFill role, or the content-editing tone while my window is edited (_surfaceFill),
+# until a colour is set on me, and my border is an edge along the sides where my container letterboxes
+# me -- in a window's room, on all four sides while the window is edited or while I leave room on any
+# side (_insetEdgeRects).
 
 class StretchablePanelWdgt extends PanelWdgt
 
@@ -17,39 +18,49 @@ class StretchablePanelWdgt extends PanelWdgt
     super()
     @appearance = new StretchablePanelAppearance @
 
-  # the fill I am painted with while I hold no colour of my own (RectangularAppearance._fillColor),
-  # and the one a text sitting on me melts into in view mode (SimpleTextWdgt.blendInWithPanelColor)
+  # the fill I am painted with while I hold no colour of my own (RectangularAppearance._fillColor):
+  # the theme's content-editing tone while my window shows my container's extent -- it keeps room
+  # round my container and is edited (Widget.showsExtentInWindow) -- else my view-mode fill. My
+  # container is the window's content and I fill it, so its question is mine. Read at paint: the
+  # mode cores repaint me when the mode flips.
   _surfaceFill: ->
+    return WorldWdgt.theme.contentEditingFill if @parent?.showsExtentInWindow()
+    @_viewModeSurfaceFill()
+
+  # MY FILL IN VIEW MODE, whatever my mode: the page's paper, the one a text sitting on me melts
+  # into in view mode and stands out from in edit mode (SimpleTextWdgt._fillOfMyPage)
+  _viewModeSurfaceFill: ->
     WorldWdgt.theme.stretchablePageFill
 
   # MY EDGES, as integer rectangles in my LOCAL logical coordinates, which my appearance fills in the
   # stretchablePageEdge role: the line that marks my sheet's extent (what a slide or a dashboard
-  # presents) wherever nothing else marks it. While my container stands in a window's page gutter
-  # (StretchableWidgetContainerWdgt.standsInWindowPageGutter), one along each of my four sides: the
-  # window's body, its gutter and I are all paper, so a side without its edge would have no boundary
-  # at all. Elsewhere -- bare on the desk, in a stack, in a window keeping no gutter -- one along
-  # each side where I stand INSET from my container, none along a side flush with it: my container
-  # letterboxes me once my ratio has crystallized (StretchableWidgetContainerWdgt._layOutOwnContents),
-  # and there my edge is my own boundary against the room around me, while along a flush side what
-  # lies past my container's edge (a window's frame, its strip's rule or a docked band, the desk) is
-  # the boundary. Outside a container (where I make no sense) I draw none. Asked at every paint, of
-  # my container and from where I stand in it (my situation: my top-left in its frame -- we share a
-  # plane, I am its child) and the two extents, so it follows every re-lay and every re-parenting of
-  # my container; the two vertical edges stop short of a horizontal one, so no pixel is filled
-  # twice.
+  # presents) wherever nothing else marks it. One along each side where I stand INSET from my
+  # container, none along a side flush with it: my container letterboxes me once my ratio has
+  # crystallized (StretchableWidgetContainerWdgt._layOutOwnContents), and there my edge is my own
+  # boundary against the room around me, while along a flush side what lies past my container's edge
+  # (a window's frame, its strip's rule or a docked band, the desk) is the boundary. While my
+  # container stands in a window's room (Widget.standsInWindowPageGutter), the window's body and its room
+  # are paper, and so am I in view mode: there I draw one along each of my four sides while the window is edited
+  # (Widget.showsExtentInWindow: the tone fills me, and my edges close it) or while I stand inset on
+  # any side (a letterboxed sheet shows its whole extent), and none while I fill my container in view
+  # mode, where the room round me already shows where I end. The letterbox test is exact (any inset).
+  # Outside a container (where I make no sense) I draw none. Asked at every paint, of my container and
+  # from where I stand in it (my situation: my top-left in its frame -- we share a plane, I am its
+  # child) and the two extents, so it follows every re-lay, every mode flip and every re-parenting of
+  # my container; the two vertical edges stop short of a horizontal one, so no pixel is filled twice.
   _insetEdgeRects: ->
     container = @parent
     return [] unless container?.setRatio?
     w = @width()
     h = @height()
-    if container.standsInWindowPageGutter?()
-      edgeTop = edgeBottom = edgeLeft = edgeRight = true
-    else
-      offset = @situation().position
-      edgeTop = offset.y > 0
-      edgeBottom = offset.y + h < container.height()
-      edgeLeft = offset.x > 0
-      edgeRight = offset.x + w < container.width()
+    offset = @situation().position
+    edgeTop = offset.y > 0
+    edgeBottom = offset.y + h < container.height()
+    edgeLeft = offset.x > 0
+    edgeRight = offset.x + w < container.width()
+    if container.standsInWindowPageGutter()
+      edgeTop = edgeBottom = edgeLeft = edgeRight =
+        container.showsExtentInWindow() or edgeTop or edgeBottom or edgeLeft or edgeRight
     sideTop = if edgeTop then 1 else 0
     sideBottom = if edgeBottom then h - 1 else h
     edges = []

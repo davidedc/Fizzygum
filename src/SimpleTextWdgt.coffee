@@ -157,10 +157,10 @@ class SimpleTextWdgt extends TextWdgt
   # THE ITEM LOOK FOLLOWS THE EDIT MODE of the container I sit in (a document's stack, a stretchable
   # panel): its view-mode core asks me to blend in, its edit-mode core to contrast out
   # (Widget._disable / _enableDragsDropsAndEditingNoSettle). In view mode an item -- my background
-  # the editable-item fill -- melts into the page I sit on, my parent's fill; in edit mode a
-  # background that is my page's fill shows the item fill again. Both sides are read live, the
-  # theme's role and my parent's fill (_fillOfMyPage), so the round trip holds whatever either is
-  # styled to. A background of any other colour (one the user set) is left as it is in both modes.
+  # the editable-item fill -- melts into the page I sit on, my parent's view-mode fill; in edit mode
+  # a background that is that fill shows the item fill again. Both sides are read live, the theme's
+  # role and my parent's fill (_fillOfMyPage), so the round trip holds whatever either is styled to.
+  # A background of any other colour (one the user set) is left as it is in both modes.
   blendInWithPanelColor: ->
     page = @_fillOfMyPage()
     if page? and @backgroundColor?.equals WorldWdgt.theme.editableItemFill
@@ -171,7 +171,11 @@ class SimpleTextWdgt extends TextWdgt
     if page? and @backgroundColor?.equals page
       @setBackgroundColor WorldWdgt.theme.editableItemFill
 
-  # The fill the page I sit on shows: its own colour, or, for a page that holds none and wears a
-  # theme role instead, the role it answers (its _surfaceFill: a Maker's page, StretchablePanelWdgt).
+  # The fill the page I sit on shows IN VIEW MODE: its own colour, or, for a page that holds none and
+  # wears a theme role instead, the role it answers in view mode (its _viewModeSurfaceFill: a
+  # document's stack, a Maker's page, StretchablePanelWdgt), else the one it answers now (its
+  # _surfaceFill). Never the content-editing tone a page shows while edited: both halves of the
+  # round trip compare with this one fill, so at the flip back a background I took in view mode is
+  # recognised as the page's, whichever fill the page paints in at that moment.
   _fillOfMyPage: ->
-    @parent?.color ? @parent?._surfaceFill?()
+    @parent?.color ? @parent?._viewModeSurfaceFill?() ? @parent?._surfaceFill?()

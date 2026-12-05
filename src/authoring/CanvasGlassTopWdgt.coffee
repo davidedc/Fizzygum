@@ -110,6 +110,12 @@ class CanvasGlassTopWdgt extends CanvasWdgt
   _surfaceFill: ->
     undefined
 
+  # my border, the panel's (PanelWdgt._surfaceStroke), while the canvas under me keeps its own
+  # (StretchableCanvasWdgt.keepsItsBorder): we lie on one box, so we draw one edge or none
+  _surfaceStroke: ->
+    return undefined unless @underlyingCanvasWdgt?.keepsItsBorder?() ? true
+    super
+
   #: event handling
 
   # WHILE A TOOL IS IN MY REACH a drag that starts on me is that tool's stroke, which is what I am for,

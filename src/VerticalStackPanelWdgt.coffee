@@ -27,6 +27,13 @@ class VerticalStackPanelWdgt extends ClippingWdgt
   _surfaceFill: ->
     if @parent?.isMyContentsPanel?(@) then @parent._paneFill() else WorldWdgt.theme.stackPanelFill
 
+  # MY FILL IN VIEW MODE, whatever my mode: as a viewport's plane, its pane's view-mode fill (a
+  # document's paper, not the content-editing tone it shows while edited: ViewportWdgt._paneFill);
+  # standing on my own, my fill, which no mode changes. Asked by a text standing on me, which melts
+  # into it in view mode and stands out from it in edit mode (SimpleTextWdgt._fillOfMyPage).
+  _viewModeSurfaceFill: ->
+    if @parent?.isMyContentsPanel?(@) then @parent._viewModePaneFill() else @_surfaceFill()
+
   _surfaceStroke: ->
     return undefined if @parent?.isMyContentsPanel?(@) or @parent?.isMyContents?(@)
     WorldWdgt.theme.stackPanelStroke

@@ -46,7 +46,7 @@ A scrolling container decomposes into three responsibilities, each with an hones
   view at all four edges and floors the margin the caret comes to rest at.
 
    **The plane margin.** A viewport's `planeMargin` (0 unless it is given one; a document keeps
-   `documentItemSpacing`) is a fixed
+   `documentItemSpacing`, inside the room its window keeps round it) is a fixed
    margin, in whole pixels, between its edge and the box its plane shows through (`_planeBox`: its
    box inset by the margin, its box itself at 0). The plane is cropped there wherever a walk knows
    where it shows: the two paint bodies paint the contents child inside the damage ∩ the plane
@@ -109,10 +109,10 @@ A scrolling container decomposes into three responsibilities, each with an hones
    none for a plain viewport): a Drawings Maker's pane (`DrawingViewportWdgt`, a viewport whose plane
    holds ONE page, the drawing at its own size, loose, the pane's content padding in from its edge)
    names its drawing's canvas, so a widget dropped around a drawing is stamped on it, as one dropped in
-   a page window's gutter is. The drawing pane answers the same for its OWN body, with no margin of
+   a page window's room is. The drawing pane answers the same for its OWN body, with no margin of
    its own (`DrawingViewportWdgt.dropReceiverForPointsOnMyBody`), and the window holding it asks the
    pane for the points of the window's body (`FrameWdgt.dropReceiverForPointsOnMyBody`), so a release
-   on the window's body around the drawing (its grip strip beside the grip, beside a docked band) stamps it too, moved first inside the drawing's visible box. The color/alpha up-relays that keep the viewport's mimic true
+   on the window's body around the drawing (its room, its grip strip beside the grip, beside a docked band) stamps it too, moved first inside the drawing's visible box. The color/alpha up-relays that keep the viewport's mimic true
    are NOT here — every panel-family plane relays, so they live on `PanelWdgt` (see
    Boundaries).
 3. **`PanelWdgt`** — purely the SURFACE class: a clipping, drop-accepting, free-placement
@@ -124,10 +124,15 @@ A scrolling container decomposes into three responsibilities, each with an hones
 
 **The drawing pane.** A Drawings Maker's payload is a `DrawingViewportWdgt` ("drawing") whose plane holds ONE
 page, the drawing at its own size: a window smaller than the drawing scrolls it, a larger one shows it whole with
-the pane's fill (`windowBodyFill`) around it, and no window size scales the picture. The page stands
-`Theme.drawingPaneMargin` in from the plane's top left as CONTENT PADDING (`setContents`' `extraPadding`), not as a
+the pane's fill around it (`windowBodyFill` in view mode, the theme's `contentEditingFill` while its window is
+edited: `ViewportWdgt._paneFill`), and no window size scales the picture. Its window keeps the theme's room round
+it (`wantsWindowRoom`, room without the page services). The page stands `Theme.drawingPaneMargin` (8) in from the
+plane's top left as CONTENT PADDING (`setContents`' `extraPadding`), not as a
 `planeMargin`: the plane counts it as padding, so it scrolls with the drawing and the scroll range includes it, and
-the pane keeps no fixed margin of its own. The pane finds its page by meaning (`drawingPage`, `drawingCanvas`),
+the pane keeps no fixed margin of its own. The drawing's edge is its canvas's border (and its glass's), kept
+except while the pane, in its window's room, overflows both ways (`crossesItsDrawingsBorder`, asked by
+`StretchableCanvasWdgt.keepsItsBorder` at every paint): then the pane's edges cut the drawing on every side. The
+pane finds its page by meaning (`drawingPage`, `drawingCanvas`),
 through the rotation island that wraps it where it stands (`pageInFigure`). It offers no scroll-policy row
 (`offersScrollPolicyToggle`: cropping a drawing would hide part of the picture with no cue). What the drawing holds
 and how it is painted: [`paint.md`](paint.md).
@@ -207,11 +212,12 @@ LINE at the viewport's edge, and short of its side's ends.
   (`_indicatorEdgeInset`). The line is the border the viewport's appearance strokes over its own edge,
   `Theme.borderWidth` (1) wide, where it strokes one (`_borderWidthOverMyEdge`: `outlineIsStroked`, asked through
   the soft probe the selection ring uses: a plain panel on the desk, a patch node's text box, a spreadsheet's
-  page edge), so the
+  page edge off a window), so the
   indicator lies 2 px in from the edge; where it strokes none (a window's whole content, a folder's
-  pane, an inspector's panes, a document, a pop-up's rows) the line is the edge itself, and the
-  indicator lies 1 px in: a window's pane then shows one pixel of paper between its thumb and its
-  window's border, which runs just past that edge.
+  pane, an inspector's panes, a document, a sheet in its window's room, a pop-up's rows) the line is the
+  edge itself, and the indicator lies 1 px in: a flush pane then shows one pixel of paper between its thumb
+  and its window's border, which runs just past that edge, and a document or a sheet in its window's room
+  one pixel inside its own edge, the room beyond it.
 - Along its axis it stops `scrollIndicatorEndInset` (3 px) short of each end of its run
   (`_indicatorEndInsetFor`), or the viewport's plane margin where that is the larger, the run being
   its side less the corner reserve below.
