@@ -123,6 +123,11 @@ class MemberEditorWdgt extends CodeAreaWdgt
   standsOnTheClass: (klass) ->
     InspectorWdgt.isASubjectOfTheClass @memberRef, klass
 
+  # Is the text I show CoffeeScript, drawn in its looks (CodeAreaWdgt.showsCoffeeScript)? As my
+  # memberRef says: a member's source or its value as code is, a class's comment is not.
+  showsCoffeeScript: ->
+    @memberRef.showsCoffeeScript()
+
   #: member editing
 
   # My Save: my text written back as my member (my memberRef's save), which makes the edit, records it

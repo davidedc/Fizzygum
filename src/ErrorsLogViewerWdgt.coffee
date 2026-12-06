@@ -34,6 +34,9 @@ class ErrorsLogViewerWdgt extends CodeAreaWdgt
   colloquialName: ->
     "error log"
 
+  # My text is a log of errors, not code: it draws plain (CodeAreaWdgt.showsCoffeeScript).
+  showsCoffeeScript: -> false
+
   # HIDE, never close: destroying the error console swallows every later paint error in the
   # session (the teardown-shared-core lesson), so dismissing it by any route just hides its window.
   hideLog: ->

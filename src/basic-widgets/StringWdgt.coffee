@@ -250,7 +250,11 @@ class StringWdgt extends ControllerWdgt
   verdaFontStack: 'Corbel, "Lucida Grande", "Lucida Sans Unicode", "Lucida Sans", "DejaVu Sans", "Bitstream Vera Sans", "Liberation Sans", Verdana, "Verdana Ref", sans-serif'
   trebuFontStack: '"Segoe UI", Candara, "Bitstream Vera Sans", "DejaVu Sans", "Bitstream Vera Sans", "Trebuchet MS", Verdana, "Verdana Ref", sans-serif'
   heavyFontStack: 'Impact, Haettenschweiler, "Franklin Gothic Bold", Charcoal, "Helvetica Inserat", "Bitstream Vera Sans Bold", "Arial Black", sans-serif'
-  monoFontStack: 'Consolas, "Andale Mono WT", "Andale Mono", "Lucida Console", "Lucida Sans Typewriter", "DejaVu Sans Mono", "Bitstream Vera Sans Mono", "Liberation Mono", "Nimbus Mono L", Monaco, "Courier New", Courier, monospace'
+  # Menlo leads the mono stack because a Mac has it and it has a bold face, which code's looks draw keywords in
+  # (TextWdgt.codeLooks); Andale Mono, which a Mac also has, has none, so a bold run in it draws as regular. A machine
+  # without Menlo reads on from Consolas. SWCanvas draws its own mono font whatever the order
+  # (mapFontStackToSWCanvasFamily).
+  monoFontStack: 'Menlo, Consolas, "Andale Mono WT", "Andale Mono", "Lucida Console", "Lucida Sans Typewriter", "DejaVu Sans Mono", "Bitstream Vera Sans Mono", "Liberation Mono", "Nimbus Mono L", Monaco, "Courier New", Courier, monospace'
 
   hashOfTextConsideredAsReference: undefined
   widgetToBeNotifiedOfTextModificationChange: undefined

@@ -38,6 +38,10 @@ class Theme
     @muted3 = Color.create 0xA5, 0xA5, 0xA0
     @text2 = Color.create 0x55, 0x55, 0x4F
     @code = Color.create 0x3A, 0x3A, 0x36
+    # the pale tints SOURCE CODE stands on (codeLooks): a comment's note, a string's, a constant's
+    @codeNote = Color.create 0xF6, 0xF1, 0xDE
+    @codeStringTint = Color.create 0xE2, 0xF0, 0xDC
+    @codeConstantTint = Color.create 0xEE, 0xE2, 0xF4
     @grip = Color.create 0xBD, 0xBD, 0xB8
     @disabledText = Color.create 0xB9, 0xB9, 0xB4
     @accent = Color.create 0x2F, 0x5B, 0xEA
@@ -241,6 +245,19 @@ class Theme
     # console's and an error log's -- which also takes fonts.code and codePanePadding, and in a patch
     # node's text boxes, which take fonts.code at their own padding.
     @codeText = @code
+    # THE LOOKS OF SOURCE CODE, by the kind of each character (CodeScanner's kinds), in a code area that
+    # shows CoffeeScript (TextWdgt.codeLooks): a tint filled behind the kind's characters, or the bold
+    # face. A kind with none, plain, is drawn as any text is, and every glyph keeps the code's ink,
+    # codeText: a pale tint and a weight both read on SWCanvas's one-pixel strokes, where an ink of the
+    # kind's own colours only a few pixels of a glyph. A comment's tint is a NOTE: the comment lines of
+    # a paragraph stand on one block of it, codeNoteMargin out from their text on either side.
+    @codeLooks = []
+    @codeLooks[CodeScanner.COMMENT] = tint: @codeNote
+    @codeLooks[CodeScanner.STRING] = tint: @codeStringTint
+    @codeLooks[CodeScanner.CONSTANT] = tint: @codeConstantTint
+    @codeLooks[CodeScanner.KEYWORD] = bold: true
+    @codeLooks[CodeScanner.DEFINITION] = bold: true
+    @codeNoteMargin = 4
     # the MODIFIED MARK of a code pane (ModifiedTextTriangleAnnotationWdgt: the triangle in the
     # top-left corner of a script's, a code prompt's or a member editor's code pane, shown while
     # its text differs from the text it started with), read as the mark paints while it holds no

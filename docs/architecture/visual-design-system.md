@@ -67,6 +67,9 @@ its member's literals fails too.
 | `muted3` | `#A5A5A0` | Chevrons, a code pane's "modified" mark |
 | `text2` | `#55554F` | Text on toggles that are off; a toolbar strip's glyph |
 | `code` | `#3A3A36` | Source code text |
+| `codeNote` | `#F6F1DE` | Behind a comment in source code; the comment lines of a paragraph stand on ONE note block of it (§5, code panes) |
+| `codeStringTint` | `#E2F0DC` | Behind a string or a regex in source code |
+| `codeConstantTint` | `#EEE2F4` | Behind a number or a constant word in source code |
 | `grip` | `#BDBDB8` | The resize grip's strokes |
 | `disabledText` | `#B9B9B4` | Text of a disabled button |
 | `accent` | `#2F5BEA` | Focused, selected and "on" ONLY — the text caret (the editing focus) and the selection outline included — and the outline of what the pointer would act on (the window a grip would resize, `resizeTargetOutline`; where a paint tool would land, `paintPreviewOutline`). The clock's second hand is the one exception: it is live |
@@ -138,7 +141,9 @@ behind a cell at rest), in the toolbar glyph ink.
 The families are the three the SWCanvas glyph atlases cover — **Arial** (sans), **Courier New** (mono,
 through `StringWdgt.monoFontStack`), **Times** (serif) — at normal or bold, normal or italic, sizes
 9–96. A design weight maps onto them: **600 → bold, 500 → regular**. There is no letter-spacing.
-Both backends use the same families. On SWCanvas a size above 96 draws at 96, and a size under 9 (only a
+Both backends use the same families, but for mono: a native canvas draws the first family of the mono stack the
+machine has, Menlo on a Mac (it leads the stack because it has a bold face, which the code's looks of §5 need),
+Consolas on Windows. On SWCanvas a size above 96 draws at 96, and a size under 9 (only a
 shrink-to-fit text in a box too small for 9 px gets one: every role is larger) draws one rectangle per character,
 measured by the 9 px metrics scaled down, so such a text is laid out for what is drawn.
 
@@ -811,6 +816,15 @@ roles instead (`inspectorPaneFill`, `inspectorPaneStroke`: none), so the body of
 inside a 1 px `patchNodeTextBoxStroke` (`line`) border; a calculating node's field labels ("Formula", "Output") are
 `fonts.buttonLabel` in `patchNodeFieldLabelText` (`muted2`). Its lines stand on the role's 18 px
 line boxes (the draft's; on SWCanvas: baseline 12, caret rows 1–15 of each line).
+A code pane whose code is CoffeeScript (`CodeAreaWdgt.showsCoffeeScript`: a script's, the console's, a member
+editor's on a member) draws its text in the CODE LOOKS (`codeLooks`, by the kind `CodeScanner` tells of each
+character; `TextWdgt._drawCodeLine`): a keyword, an arrow and the name a line defines as a function in the bold
+face; a string or a regex on `codeStringTint`, a number or a constant word on `codeConstantTint`, a comment on
+`codeNote`, the comment lines of a paragraph that open their lines on ONE block of it, as wide as their widest
+line, `codeNoteMargin` (4) past their text on either side. Every glyph keeps `codeText`: a weight and a pale tint
+both read on SWCanvas's one-pixel strokes, where an ink of its own colours a few pixels of a glyph, and the accent
+and danger are never code inks (§4.8). The error log (`ErrorsLogViewerWdgt`) and a class's comment in a member
+editor (`ClassCommentRef`) draw plain, as every text outside a code pane does.
 
 **An inspector's member list** (`MemberListWdgt`) wears the member-row look: it builds its `ListWdgt` with
 `memberFactsQuery`, and the list's rows panel builds `MemberRowWdgt`s (`CommandPanelWdgt._createMenuItem`). Each

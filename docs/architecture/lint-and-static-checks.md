@@ -752,9 +752,10 @@ ceiling, and one exactly at it in the control.
 ## 3c. The ANALYSIS tools (advisory censuses — never gates)
 
 **§3 is everything that can fail your build; this section is everything that cannot** — the split that §3b's severity
-policy prescribes. Five read-only censuses, all exit 0 (2 on operational error), all ≲1 s. Four are `--json`-capable and print
-SUMMARY COUNTS by default, with `--full` for the lists; `census-call-arity.js` is the exception — it is query-shaped
-(`--call=` / `--super=` / bare `new <Class>` names) and prints only what you asked for. Two of them,
+policy prescribes. Read-only censuses, all exit 0 (2 on operational error), each a second or two. Four are `--json`-capable and print
+SUMMARY COUNTS by default, with `--full` for the lists; `census-call-arity.js` is query-shaped
+(`--call=` / `--super=` / bare `new <Class>` names) and prints only what you asked for, and `census-code-scanner.js`
+prints its three measurements whole. Two of them,
 `census-widget-conformance.js` and `census-hierarchy-duplication.js`, ALSO have a `--gate` mode that the build runs —
 that half is a gate and lives in §3's table. Run them from `Fizzygum/`
 — or all at once, with every ratchet's "tighten me" note, via **`fg critique`** (~15 s, read-only). It deliberately
@@ -779,6 +780,7 @@ human asks (`fg critique`, or directly). The clone scanners are on-demand only (
 | `census-property-placement.js` | properties at the wrong level (`PULL-UP`) or wrong scope (`DEMOTE`) | Pharo `ReInstVarInSubclasses`/`ReVariableReferencedOnce`. |
 | `census-widget-conformance.js` | the mechanical facets of `measurements/widget-practices-survey-2026-08-14.md`, so that survey is re-runnable rather than a one-off | Its ADVISORY run (exit 0, `--json`) prints six facets; the two OBJECTIVE ones are what `--gate` ratchets on the build (§3). Facet 5 (the pin setters) reads methods through the shared grouping (§6b), and only a setter that takes a value counts. ⚠ Facets 3–6 are heuristics with real exceptions and must NEVER gate — and facet 3 in particular is **not a gap count**: since the widget arc's W7 made `colloquialName` DERIVE from the class name, a class declaring none still answers a true name, so the number says how much of the tree the derivation carries, not how much work is left. On the gated pair: green means "nothing got worse"; only a baseline of 0 also means "nothing is left" |
 | `census-call-arity.js` | call sites with their REAL argument count: `new <Class>` names, `--super=<classes>` (the supers IN those classes), `--call=<methods>`, `--min=N` | The work-list tool for converting a family. It reads the call-arguments gate's own table (`lib/call-sites.js` — real parsers, both repos), so an implicit object is one argument and a string's contents are never a call, and the two cannot disagree about what a call is; the VERDICT on an `undefined` is the gate's (§3; `--values` there lists the values), never this tool's. A forwarding bare `super` shows `?`: its arity is its caller's. |
+| `census-code-scanner.js` | how closely `CodeScanner` (what a code pane draws each character as) agrees with the compiler's lexer, character by character over every compiled source; plain-quoted strings that span lines; what each does with every prefix of a few whole members being typed (the lexer refuses some, the scanner must refuse none) | Run it after any change to `CodeScanner`. They differ by design where a person and the compiler read differently (the scanner's header names where); the numbers it landed with: `archive/code-in-colours-plan.md` §1.7 and its U5 results. |
 
 **Why the hierarchy-duplication and property-placement censuses can never be promoted to gates as they stand** —
 the reasons are specific, not ceremonial:

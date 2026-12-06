@@ -26,6 +26,10 @@ class ClassCommentRef
   # inspector where its body goes (InspectorBrowserWdgt._placeNoSettle).
   editsAsText: -> true
 
+  # What my editor shows of me is a comment's prose, not code (MemberEditorWdgt.showsCoffeeScript): it
+  # draws plain, where code's looks would stand every line of it on one note.
+  showsCoffeeScript: -> false
+
   #: printing
 
   # what an inspector titles me, and how a browser's trail names my step (Utils.colloquialNameOf asks):

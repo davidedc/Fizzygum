@@ -1,6 +1,10 @@
 # A multi-line, word-wrapping String. A slot is a UTF-16 offset that stands between two characters
 # (TextSlots), so a character of more than one code unit (an emoji, a decomposed "ä") is stepped over,
 # deleted, selected and hit whole.
+#   Standing in a code area that shows CoffeeScript (CodeAreaWdgt.showsCoffeeScript), I draw in the
+# LOOKS OF CODE (codeLooks, Theme.codeLooks): by the kind CodeScanner reads of each character, a tint
+# behind it or my bold face, every glyph in my ink, and a comment paragraph on one note. Every other
+# text of mine draws plain.
 
 class TextWdgt extends StringWdgt
 
@@ -458,8 +462,103 @@ class TextWdgt extends StringWdgt
 
   #: drawing
 
+  # THE RUNS OF ONE LOOK in a wrapped line `line` whose first character is slot `firstSlot` of the text
+  # `kinds` was read from (CodeScanner.kindsOf): each {from, to, look}, columns of the line, `look` what
+  # `looks` holds for its characters' kind (Theme.codeLooks), absent for plain. Neighbouring characters
+  # whose kinds share a look are one run. A query of no text's state, so a test reads a line's runs
+  # without reading its pixels.
+  @runsOf: (line, firstSlot, kinds, looks) ->
+    runs = []
+    from = 0
+    while from < line.length
+      look = looks[kinds[firstSlot + from]]
+      to = from + 1
+      to++ while to < line.length and looks[kinds[firstSlot + to]] is look
+      runs.push {from, to, look}
+      from = to
+    runs
+
   createBufferCacheKey: ->
-    return super() +  "-" + @softWrap
+    return super() +  "-" + @softWrap + @_codeLooksKey()
+
+  # THE CODE AREA I STAND IN: the nearest container of mine that says it holds code (holdsCode, asked
+  # through ?(): CodeAreaWdgt), or none. Asked of the place, never kept, as _codeReceiver asks.
+  _codeAreaIStandIn: ->
+    container = @parent
+    while container?
+      return container  if container.holdsCode?()
+      container = container.parent
+    undefined
+
+  # THE LOOKS MY CODE IS DRAWN IN (Theme.codeLooks, one per kind CodeScanner tells), while the code area
+  # I stand in shows CoffeeScript (its showsCoffeeScript); none for every other text, which draws its
+  # lines as it always has. A query, so a test reads which texts show code without reading pixels.
+  codeLooks: ->
+    WorldWdgt.theme.codeLooks  if @_codeAreaIStandIn()?.showsCoffeeScript()
+
+  # My code's looks as my buffer's key names them: nothing for a text that shows no code, which keys
+  # its buffer exactly as before; else each kind's tint and weight, and the note's margin, so a text
+  # moved into or out of a code area, or a changed look, re-renders. The kinds need no place in it:
+  # they are a function of my text, which is in it.
+  _codeLooksKey: ->
+    looks = @codeLooks()
+    return ""  unless looks?
+    "-code" + ((look?.tint?.toString() ? "") + (if look?.bold then "b" else "") for look in looks).join(";") + "-" + WorldWdgt.theme.codeNoteMargin
+
+  # THE NOTES OF MY CODE, read off its kinds: per wrapped line, the note it stands in, or undefined. A
+  # NOTE ROW is a line whose first character that is not a space is a comment's, and the note rows that
+  # follow one another are ONE NOTE, which _drawCodeLine draws as one block: from the nearest of its
+  # rows' first characters (left) to the farthest of their last ones (right), each measured from its
+  # line's start. A query, as codeLooks is.
+  notesOf: (kinds) ->
+    notes = []
+    note = undefined
+    for line, row in @wrappedLines
+      shown = (@eliminateInvisibleCharacter line).replace /\s+$/, ""
+      column = shown.search /\S/
+      if column >= 0 and kinds[@wrappedLineSlots[row] + column] is CodeScanner.COMMENT
+        note ?= left: Infinity, right: 0
+        note.left = Math.min note.left, @measureText shown.slice 0, column
+        note.right = Math.max note.right, @measureText shown
+        notes[row] = note
+      else
+        note = undefined
+    notes
+
+  # ONE WRAPPED LINE OF CODE in its looks (`runs`, runsOf), its line box's top at `boxTop`. First the
+  # tints, each over the whole line box, as far along it as _tintSpanOf says. Then the glyphs, every one
+  # in my ink: a plain run in one go, a bold run glyph by glyph in my bold face. A column stands where my
+  # caret and my selection say it does (slotCoordinates: the measured width of the line before it), so a
+  # bold face that advances otherwise than the face I measure in moves no glyph off its cell.
+  _drawCodeLine: (backBufferContext, line, x, boxTop, runs, note) ->
+    pitch = @linePitch @fittingFontSize
+    columnX = (column) => x + @measureText line.slice 0, column
+    for run in runs when run.look?.tint?
+      [left, right] = @_tintSpanOf run, line, x, note
+      backBufferContext.fillStyle = run.look.tint.toString()
+      backBufferContext.fillRect left, boxTop, right - left, pitch
+    baseline = boxTop + @_lineInkOffset @fittingFontSize
+    backBufferContext.fillStyle = @_textInk().toString()
+    for run in runs
+      piece = @eliminateInvisibleCharacter line.slice run.from, run.to
+      continue  if piece.trim() is ""
+      if run.look?.bold
+        backBufferContext.font = StringWdgt.canvasFontOf @fontName, @fittingFontSize, true, @isItalic
+        for character, column in piece
+          backBufferContext.fillText character, (columnX run.from + column), baseline
+        backBufferContext.font = @buildCanvasFontProperty()
+      else
+        backBufferContext.fillText piece, (columnX run.from), baseline
+    return
+
+  # WHERE THE TINT OF `run` REACHES along a line of code drawn from x, as [left, right] in whole pixels:
+  # its own columns -- except the comment that opens a note row (`note`, notesOf), whose tint is its
+  # note's block, codeNoteMargin out from the note's text on either side and no wider than me.
+  _tintSpanOf: (run, line, x, note) ->
+    if note? and (line.slice 0, run.from).trim() is ""
+      margin = WorldWdgt.theme.codeNoteMargin
+      return [(Math.max 0, Math.round(x + note.left) - margin), (Math.min @width(), Math.round(x + note.right) + margin)]
+    [(Math.round x + @measureText line.slice 0, run.from), (Math.round x + @measureText line.slice 0, run.to)]
 
   # no changes of position or extent should be
   # performed in here
@@ -493,21 +592,28 @@ class TextWdgt extends StringWdgt
     textVerticalPosition = @_textVerticalPosition contentHeight
 
     # now draw the actual text, line by line through the shared
-    # _drawTextLine. The per-line x comes from the base _textHorizontalPosition
+    # _drawTextLine -- or, for a text showing code, through _drawCodeLine, in its looks, reading the
+    # kinds of the very string the reflow just wrapped, so each line's slots index them. The per-line
+    # x comes from the base _textHorizontalPosition
     # — the same function the caret/selection math (slotCoordinates) uses. Each line stands in
     # its line box, one pitch below the one before, and is drawn at the box's ink offset (the
     # LINE BOX queries in StringWdgt).
     pitch = @linePitch @fittingFontSize
     inkOffset = @_lineInkOffset @fittingFontSize
-    i = 0
-    for line in @wrappedLines
+    looks = @codeLooks()
+    if looks?
+      kinds = CodeScanner.kindsOf @textPossiblyCroppedToFit
+      notes = @notesOf kinds
+    for line, row in @wrappedLines
       width = Math.ceil(@measureText line)
       x = @_textHorizontalPosition width
-      lineTop = i * pitch
-      i++
+      lineTop = row * pitch
 
-      # the line ends with its invisible break, which _drawTextLine strips
-      @_drawTextLine backBufferContext, line, x, lineTop + inkOffset + textVerticalPosition
+      # the line ends with its invisible break, which each draw strips
+      if looks?
+        @_drawCodeLine backBufferContext, line, x, lineTop + textVerticalPosition, (TextWdgt.runsOf line, @wrappedLineSlots[row], kinds, looks), notes[row]
+      else
+        @_drawTextLine backBufferContext, line, x, lineTop + inkOffset + textVerticalPosition
 
       # header line
       # NB the geometry means one wrapped line here and the whole fitting line at the

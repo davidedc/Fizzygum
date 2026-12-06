@@ -96,6 +96,10 @@ class MemberRef
   # that inspector where its body goes (InspectorBrowserWdgt._placeNoSettle).
   editsAsText: -> true
 
+  # What my editor shows of me (shownText) is CoffeeScript, drawn in its looks
+  # (MemberEditorWdgt.showsCoffeeScript): a function's source, or a value as code prints it.
+  showsCoffeeScript: -> true
+
   #: printing
 
   # what an inspector titles me (Utils.colloquialNameOf asks): my member's name

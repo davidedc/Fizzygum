@@ -5,7 +5,8 @@
 # settle-wrapper, the two code-area builder variants (the EDITABLE panel with
 # modified-content tracking -- Script/MemberEditor -- and the plain mono panel --
 # Console/ErrorsLog, both in the code pane's roles),
-# my look, and my ARRANGEMENT: the code area on top, then my footer band (FooterBandLayout), whose
+# my look, whether my text is CoffeeScript drawn in the looks of code (showsCoffeeScript: yes but
+# for the error log and a member editor on a class's comment), and my ARRANGEMENT: the code area on top, then my footer band (FooterBandLayout), whose
 # rule is my one seam -- or, when my build made no footer button at all (_hasAFooterBand), the code
 # area alone, down to my bottom, and no seam. Everything that differs per class stays on the
 # subclass: the constructor signature, the buttons, which of them sit in the footer's left group and
@@ -95,6 +96,16 @@ class CodeAreaWdgt extends Widget
   # runs down to my bottom. Read by my arrangement and my seam, so the two cannot disagree.
   _hasAFooterBand: ->
     (@_footerLeftButtons().concat @_footerRightButtons()).some (button) -> button?
+
+  #: testing
+
+  # A text standing in me stands in a code area (TextWdgt._codeAreaIStandIn asks, of the place).
+  holdsCode: -> true
+
+  # ... and the code it holds is CoffeeScript, drawn in its looks (TextWdgt.codeLooks): a script's, a
+  # console's, a member's. A member of my family whose text is something else says so: the error log
+  # (ErrorsLogViewerWdgt), a member editor on a class's comment (MemberEditorWdgt).
+  showsCoffeeScript: -> true
 
   #: drawing
 
