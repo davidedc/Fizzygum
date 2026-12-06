@@ -467,7 +467,11 @@ blind spot is structural:
   a package, a class, a category and an object: Find… found by what it presses and its words judged, a name typed into
   its prompt and the OK driven, the match menu its OK opens held to its title and to rows each a name the typed text
   begins, every row fired, the browser then standing where the last row walks it; a Find…, a prompt or a match
-  menu that is missing, or a walk that lands elsewhere, `ROOT_UNBUILT`), a
+  menu that is missing, or a walk that lands elsewhere, `ROOT_UNBUILT`), a script's text with one name selected
+  (`SimpleTextWdgt[a script, one name selected]`: its text area's menu offering one "Find in code" at the text; its
+  `[user mode]` twin, whose menu must be the "code" menu of that one row) and the match menu its find opens
+  (`MenusHelper[find in code's match menu]`, titled "Which class?", each row "Class.name", every row fired; any other
+  shape `ROOT_UNBUILT`), a
   `MenuWdgt`/`PromptWdgt` pair, each popped up and right-clicked on ITSELF, since no other
   root stands in a pop-up and so nothing else walks a transient frame's own entries, the P5 docking pair
   (`FrameWdgt[docked band]` / `FrameWdgt[host with an empty slot]` — a Docs Maker's own docked toolbar, built and

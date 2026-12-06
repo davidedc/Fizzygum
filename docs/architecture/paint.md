@@ -222,7 +222,9 @@ widget not shown is not stamped, and a picture that lays no pixel records no ste
 - **A variant's cell** wears its original's face with its number TYPED at the lower right, 1 px inside the plate, on
   a knockout of the colour behind it, read as it paints (`ToolVariantNumberWdgt`, the theme's `toolVariantNumber`
   role: Arial 11 px bold). Every paint tool cell's menu adds "Paint verbs", the code browser opened on
-  `CanvasGlassTopWdgt` at its `paint verbs` category (`MenusHelper.openCodeBrowserAt`, through the browser's own walk);
+  `CanvasGlassTopWdgt` at its `paint verbs` category (`MenusHelper.openCodeBrowserAt`, through the browser's own walk),
+  and a verb selected in a recipe's code leads to its declaration through the text's "Find in code" row, offered there
+  though the recipe names no code receiver ([`visual-design-system.md`](visual-design-system.md), beside Find…);
   a variant's adds "Duplicate tool" (a new variant with a copy of its members, armed nowhere) and "Remove this tool"
   (`User.removeDrawingToolVariant`: every window holding it — `FrameWdgt.instances`, the bin's and the shelf's among
   them — and the person fall back to its original, and a tool held before that names it names the original). Both

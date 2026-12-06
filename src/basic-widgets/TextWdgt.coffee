@@ -5,6 +5,9 @@
 # LOOKS OF CODE (codeLooks, Theme.codeLooks): by the kind CodeScanner reads of each character, a tint
 # behind it or my bold face, every glyph in my ink, and a comment paragraph on one note. Every other
 # text of mine draws plain.
+#   Standing in any code area (_codeAreaIStandIn), I FIND IN CODE what my selection names, while it reads
+# as one name (nameReadInCode): my menu's "Find in code" row, in both modes, opens a code browser on the
+# class or the member of that name (findSelectionInCode).
 
 class TextWdgt extends StringWdgt
 
@@ -771,7 +774,8 @@ class TextWdgt extends StringWdgt
   # (StringWdgt.addWidgetSpecificMenuEntries). A wrap is an edit, so content in VIEW mode
   # (sitsInViewModeContent) gets no "Soft wrap" row, as it gets none of my chain's rows, and a menu
   # left open across a flip greys it as it greys theirs (_editingRowEnablement); running the code
-  # typed in me edits nothing, so my run rows are offered, and act, in either mode.
+  # typed in me edits nothing, nor does finding what it names, so my run rows and my find row are
+  # offered, and act, in either mode.
   _addTextMenuEntries: (menu) ->
     super
     unless @sitsInViewModeContent()
@@ -782,6 +786,13 @@ class TextWdgt extends StringWdgt
       menu.addMenuItem "Soft wrap", @, "toggleSoftWrap",
         reflection: MenuRowReflectionSpec.tickWhen @, "isSoftWrapping", true, "Soft wrap"
         enablement: @_editingRowEnablement()
+
+    # my FIND row, in a group of its own, while my selection names something to find in code
+    # (_nameToFindInCode): ahead of the run rows, since a code text whose place names no code receiver (a
+    # class's member, a paint tool's recipe) offers it all the same
+    if @_nameToFindInCode()?
+      menu.addLine()
+      @_addFindInCodeMenuEntry menu
 
     # my RUN rows, in a group of their own: code typed in me runs against what the place I stand in
     # names (_codeReceiver), and where it names nothing I offer none. The selection rows only while
@@ -873,6 +884,61 @@ class TextWdgt extends StringWdgt
       @inform "There is nothing here for this code to run against"
       return undefined
     @_runningTypedCodeAgainst receiver, code, withTheValue
+
+  #: finding in code
+
+  # A NAME AS CODE WRITES IT, read whole: one name (letters, digits, "_" and "$", not opening with a digit),
+  # with or without an "@" before it, or a class's name and a member's joined by one "." -- the only texts
+  # a find in code reads (nameReadInCode).
+  @_NAME_IN_CODE: /^(@?)([A-Za-z_$][\w$]*)$|^([A-Za-z_$][\w$]*)\.([A-Za-z_$][\w$]*)$/
+
+  # WHAT `text`, its blanks trimmed, NAMES AS CODE (_NAME_IN_CODE): {name, memberOnly} for one name,
+  # memberOnly where an "@" stands before it (a member of what the code runs against, never a class);
+  # {className, name} for "Class.member"; undefined for any other text -- an expression, a call, a name
+  # with two "." in it, nothing. Read by the text that offers a find (_nameToFindInCode) and by the find
+  # (InspectorBrowserWdgt.findInCode). A query.
+  @nameReadInCode: (text) ->
+    match = TextWdgt._NAME_IN_CODE.exec text.trim()
+    return undefined  unless match?
+    if match[2]? then {name: match[2], memberOnly: match[1] is "@"} else {className: match[3], name: match[4]}
+
+  # THE NAME MY SELECTION READS AS, to be found in code: my selection, its blanks trimmed, while it reads
+  # as a name (TextWdgt.nameReadInCode) and I stand in a code area (_codeAreaIStandIn) of an artifact that
+  # ships the code browser's part (world.parts.isAvailable: a `lean` build ships none); else undefined.
+  # Asked as a menu of mine is built, to offer the row (_addTextMenuEntries, _userModeMenuTitle), and
+  # again as the row is pressed (findSelectionInCode).
+  _nameToFindInCode: ->
+    return undefined  unless world.parts.isAvailable("meta-tools") and @_codeAreaIStandIn()?
+    selected = @selection().trim()
+    selected  if TextWdgt.nameReadInCode(selected)?
+
+  # FIND IN CODE: the class or the member my selection names, found among every class's code and shown
+  # in a code browser beside the window I stand in, or in a menu or a bubble by the hand
+  # (MenusHelper.findInCode, the door into the code browser's part). The action of my "Find in code"
+  # row; it reads my selection at the press, as my run rows read theirs, so a row pressed while the
+  # selection names nothing -- a menu a person pinned, pressed after the selection changed -- says so
+  # instead of finding nothing silently.
+  findSelectionInCode: ->
+    name = @_nameToFindInCode()
+    if name? then menusHelper.findInCode name, @ else @inform "select one name\nto find it in code"
+    return
+
+  # MY "Find in code" ROW, the one statement of it in the two menus that offer it: my rows in a
+  # developer's menu (_addTextMenuEntries) and, in user mode, the menu I then build
+  # (_addUserModeMenuEntries). No "…": it asks nothing more before it finds.
+  _addFindInCodeMenuEntry: (menu) ->
+    menu.addMenuItem "Find in code", @, "findSelectionInCode", toolTip: "open a code browser\non what this name names"
+
+  # MY USER-MODE MENU (Widget.buildContextMenu: a widget that offers rows a person uses in user mode gets
+  # a menu of its own holding them). I offer one row, "Find in code", while my selection names something
+  # to find (_nameToFindInCode), and the menu is titled by the person's word for what they pressed,
+  # "code"; with nothing to find I offer none and answer no title, so a right-click or a press-and-hold on
+  # me climbs on to the desktop's menu, as it does from any widget.
+  _userModeMenuTitle: ->
+    "code"  if @_nameToFindInCode()?
+
+  _addUserModeMenuEntries: (menu) ->
+    @_addFindInCodeMenuEntry menu
 
   #: event handling
 

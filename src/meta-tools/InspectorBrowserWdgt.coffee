@@ -45,7 +45,10 @@
 # gap keeping it clear of my last step where my steps fill the band and leave the spring nothing
 # (_trailItems): its press opens a one-line prompt for a name (findByNamePopout), whose OK hands the
 # name to my find (findByName), which walks to the class or the member the name names through the doors
-# a person's clicks go through, or offers a menu of what it names where it names several. It is
+# a person's clicks go through, or offers a menu of what it names where it names several. A find is
+# asked from a code text too, of a name selected there, read whole and in its own case (findInCode, the
+# text's "Find in code" row): a fresh code browser of mine opens beside the text's window and walks
+# there through that same find. My trail is
 # DERIVED, never stored: whenever my sequence may have changed, its levels are derived again and, when
 # the band standing first in me does not name them, or holds a Find… button where I offer none or none
 # where I offer one, a fresh band stands where it stood
@@ -527,8 +530,8 @@ class InspectorBrowserWdgt extends ClippingWdgt
 
   # A BROWSER ON `subject` IN A WINDOW of its own, at my default extent (the browser states it, and its
   # window opens at it), its body where my class puts it (bodyPlace's default): the ONE statement of
-  # that opening, for the doors (Widget.spawnInspector, MenusHelper.openCodeBrowser) and for a choice
-  # made under no browser (showChoice). It opens by the hand -- or, opened APART from what
+  # that opening, for the doors (Widget.spawnInspector, MenusHelper.openCodeBrowser), for a find in code
+  # (findInCode) and for a choice made under no browser (showChoice). It opens by the hand -- or, opened APART from what
   # `opts.beside` (a widget) stands in, beside the window holding it: the top widget on the desktop
   # that holds it (rootForFocus), its box read once, as the window opens, and nothing of it kept
   # (_landingBeside says where). One that stands on no desktop -- carried, held by nothing, gone --
@@ -1166,7 +1169,7 @@ class InspectorBrowserWdgt extends ClippingWdgt
     words = name.split /\s*>>\s*|\s*\.\s*|\s+/
     return []  if words.length > 2 or "" in words
     [classWord, memberWord] = words
-    classes = @_classesIn packages
+    classes = InspectorBrowserWdgt._classesIn packages
     return InspectorBrowserWdgt._membersNamed memberWord, InspectorBrowserWdgt._entriesNamed(classWord, classes, "className")  if memberWord?
     exact = InspectorBrowserWdgt._entriesNamedExactly classWord, classes, "className"
     return exact  if exact.length > 0
@@ -1180,8 +1183,10 @@ class InspectorBrowserWdgt extends ClippingWdgt
   # THE CLASSES MY FIND SEARCHES, each {className, packageName}, sorted by the class's name: every class
   # each package of `packages` holds, a lazy part's that the page does not define yet among them
   # (PackageRef.namesOfMyClasses: the build's manifest names those), so a find names a class before its
-  # part is in.
-  _classesIn: (packages) ->
+  # part is in. Asked by my find (_foundAmongClasses), by a walk to a class's category
+  # (standOnTheCategory) and by a find in code (_whatCodeNames), which has no browser of mine to ask. A
+  # query.
+  @_classesIn: (packages) ->
     classes = []
     for packageName in packages
       classes = classes.concat ({className, packageName} for className in (new PackageRef packageName).namesOfMyClasses())
@@ -1194,18 +1199,24 @@ class InspectorBrowserWdgt extends ClippingWdgt
     (each.inspectedObject.constructor.name for each in @inspectors() when isAClassPrototype each.inspectedObject)[0]
 
   # WHAT `word` NAMES AMONG THE MEMBERS OF `classes` (each {className, packageName}), each thing found
-  # {className, packageName, memberName}, in the classes' order, then each class's members' (sorted): of
-  # each class this page defines (a lazy part's not loaded yet has no members to name), the names a
-  # fresh list of every member of it shows (MemberListWdgt.namesAFreshListShows) -- with Inherited on,
-  # every member its chain holds, or, with opts.ownOnly, only those the class declares -- that `word`
-  # names (_entriesNamed, over every class's members at once, so an exact name anywhere outranks a
-  # beginning anywhere).
+  # {className, packageName, memberName}, in the order _membersOf lists them: those `word` names
+  # (_entriesNamed, over every class's members at once, so an exact name anywhere outranks a beginning
+  # anywhere).
   @_membersNamed: (word, classes, opts = {}) ->
+    InspectorBrowserWdgt._entriesNamed word, InspectorBrowserWdgt._membersOf(classes, opts), "memberName"
+
+  # THE MEMBERS OF `classes` (each {className, packageName}), each {className, packageName, memberName},
+  # in the classes' order, then each class's members' (sorted): of each class this page defines (a lazy
+  # part's not loaded yet has no members to name), the names a fresh list of every member of it shows
+  # (MemberListWdgt.namesAFreshListShows) -- with Inherited on, every member its chain holds, or, with
+  # opts.ownOnly, only those the class declares. What my find matches a typed name against
+  # (_membersNamed) and a find in code a whole one (_whatCodeNames). A query.
+  @_membersOf: (classes, opts = {}) ->
     members = []
     for each in classes when isAClassPrototype classNamed(each.className)?.prototype
       names = MemberListWdgt.namesAFreshListShows classNamed(each.className).prototype, inherited: !opts.ownOnly
       members = members.concat ({className: each.className, packageName: each.packageName, memberName} for memberName in names)
-    InspectorBrowserWdgt._entriesNamed word, members, "memberName"
+    members
 
   # WHAT `name` FINDS AMONG THE MEMBERS OF MY FIRST STEP'S SUBJECT, `first` that step: `name`, read
   # whole, a member's name, each thing found {memberName}. Read as the step stands, its view never
@@ -1242,6 +1253,12 @@ class InspectorBrowserWdgt extends ClippingWdgt
     exact = (each for each in entries when each[key].toLowerCase() is lower)
     caseExact = (each for each in exact when each[key] is text)
     if caseExact.length > 0 then caseExact else exact
+
+  # THE ENTRIES WHOSE NAME IS `text`, IN ITS CASE, each read by its field `key`, in their order: a name
+  # selected whole, which a find in code reads (_whatCodeNames), where a typed one sets case aside
+  # (_entriesNamedExactly). A query.
+  @_entriesNamedInCase: (text, entries, key) ->
+    (each for each in entries when each[key] is text)
 
   # THE ENTRIES WHOSE NAME BEGINS WITH `text`, each read by its field `key`, in their order, case set
   # aside (a name that IS the text among them). A query.
@@ -1324,7 +1341,7 @@ class InspectorBrowserWdgt extends ClippingWdgt
     first = @inspectors()[0]
     packages = @_packagesMyFindSearches first  if first?
     return unless packages?
-    found = (each for each in @_classesIn(packages) when each.className is className)[0]
+    found = (each for each in InspectorBrowserWdgt._classesIn(packages) when each.className is className)[0]
     @_walkToWhatWasFound {className, packageName: found.packageName, categoryName}  if found?
     return
 
@@ -1352,6 +1369,66 @@ class InspectorBrowserWdgt extends ClippingWdgt
   _standsWhereAFindStood: (stood) ->
     now = @_whereIStandForAFind()
     now.length is stood.length and now.every (each, k) -> each is stood[k]
+
+  # A FIND IN CODE: what `text` names as code (TextWdgt.nameReadInCode), asked from `asker`, the code text a
+  # person selected it in -- where my window lands beside, who says a bubble, and whose death cancels the
+  # door that brings me in (MenusHelper.findInCode). Read and matched first (_whatCodeNames), so nothing
+  # opens unless there is somewhere to go; then answered as my find answers (findByName): ONE thing
+  # found, and a fresh code browser of mine opens beside `asker`'s window and walks to it, its find handed
+  # the words that name it ("Point", "Point.add": _wordsOfWhatWasFound), which it reads as a person's typed
+  # "Class" or "Class.member", awaiting a lazy part where it must; SEVERAL, a menu by the hand titled
+  # "Which class?", one row each, its words as written, each pressing the door again with its words
+  # (MenusHelper.findInCodeChosen), which then find that one; more than MOST_FOUND_LISTED, the code browser
+  # opens beside all the same and says how many classes declare the name, and how to name one
+  # (_wordsOfTooManyInCode); NOTHING, a bubble by the hand quoting what was selected, as data. A text
+  # that reads as no name finds nothing and says nothing (its row is offered for a name alone:
+  # TextWdgt._nameToFindInCode).
+  @findInCode: (text, asker) ->
+    reading = TextWdgt.nameReadInCode text
+    return  unless reading?
+    found = InspectorBrowserWdgt._whatCodeNames reading
+    if found.length is 1
+      browser = InspectorBrowserWdgt.openInAWindowOn new PackagesRef(), beside: asker
+      browser.findByName InspectorBrowserWdgt._wordsOfWhatWasFound found[0]
+    else if found.length > InspectorBrowserWdgt.MOST_FOUND_LISTED
+      browser = InspectorBrowserWdgt.openInAWindowOn new PackagesRef(), beside: asker
+      browser.inform InspectorBrowserWdgt._wordsOfTooManyInCode found.length, reading.name
+    else if found.length > 1
+      menu = new MenuWdgt asker, target: asker, title: "Which class?"
+      for each in found
+        words = InspectorBrowserWdgt._wordsOfWhatWasFound each
+        menu.addMenuItem words, menusHelper, "findInCodeChosen", arg1: words
+      menu.popUpAtHand()
+    else
+      asker.inform 'no class or member\nis named "' + text.trim() + '"'
+    return
+
+  # WHAT A NAME READ AS CODE NAMES (`reading`, TextWdgt.nameReadInCode), each thing found as my find's
+  # are ({className, packageName}, and memberName for a member), among every class every package of this
+  # artifact holds (_classesIn), matched WHOLE and IN ITS CASE: a selected name is already whole, so
+  # neither a beginning of names nor another case is what it means (my typed find sets both aside, for a
+  # name typed a letter at a time). "Class.member": that class's members of that name, as its list of
+  # every member shows them with Inherited on -- one at most. One name with no "@": the class of that
+  # name where there is one, and nothing else, so a menu of what was found never mixes a class with
+  # members, and a row's words read again find that row alone; else, as with an "@" (a member of what the
+  # code runs against, never a class), the members of that name the classes DECLARE, each class's own
+  # (_membersOf, opts.ownOnly), in the classes' order. Each match is a name equal to the one read, case
+  # and all (_entriesNamedInCase). A query.
+  @_whatCodeNames: (reading) ->
+    classes = InspectorBrowserWdgt._classesIn world.parts.partNames()
+    if reading.className?
+      ofTheClass = InspectorBrowserWdgt._entriesNamedInCase reading.className, classes, "className"
+      return InspectorBrowserWdgt._entriesNamedInCase reading.name, InspectorBrowserWdgt._membersOf(ofTheClass), "memberName"
+    unless reading.memberOnly
+      theClass = InspectorBrowserWdgt._entriesNamedInCase reading.name, classes, "className"
+      return theClass  if theClass.length > 0
+    InspectorBrowserWdgt._entriesNamedInCase reading.name, InspectorBrowserWdgt._membersOf(classes, ownOnly: true), "memberName"
+
+  # WHAT A FIND IN CODE THAT FOUND MORE THAN MOST_FOUND_LISTED SAYS (findInCode), in the code browser it
+  # opens: how many classes declare `name`, and that its class is to be typed too in my Find…, as
+  # "Class.member" reads one. Its lines broken where a bubble's break.
+  @_wordsOfTooManyInCode: (count, name) ->
+    count + ' classes declare\n"' + name + '": type its\nclass too in Find…,\nas Class.' + name
 
   #: choosing
 

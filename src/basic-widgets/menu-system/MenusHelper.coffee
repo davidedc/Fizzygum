@@ -4,7 +4,9 @@
 # from any widget's context menu on the index page, `openCodeBrowser` its "Code browser"
 # row's action (and the desktop menu's own "Code browser" row's, in developer mode),
 # `openCodeBrowserAt` the same browser opened on a class's category (a paint tool cell's "Paint
-# verbs"), and `newScriptWindow` opens a script frame. Everything demo-shaped lives in DemoMenus
+# verbs"), `findInCode` the browser opened on what a name selected in a code text names (the text's
+# "Find in code" row), with `findInCodeChosen` its menu's rows where several classes declare the name,
+# and `newScriptWindow` opens a script frame. Everything demo-shaped lives in DemoMenus
 # (reached as `demoMenus`), which a production build does not ship at all.
 #
 # Keeping actions off the widgets themselves is still the point: a varying number of helper
@@ -27,7 +29,8 @@ class MenusHelper
   # and of the desktop menu's own row (WorldWdgt.buildContextMenu, in developer mode, where this
   # artifact ships the part), the door a production desktop has, with no demos part to reach Dev tools.
   #   The THIRD door through which core reaches the lazy `meta-tools` part, under the law of the other
-  # two (Widget.spawnInspector, whose comment has it whole, and Widget.createConsole): the part asked
+  # two (Widget.spawnInspector, whose comment has it whole, and Widget.createConsole; the fourth, a find
+  # in code, is findInCode below): the part asked
   # for at the PART level (world.parts.isAvailable: a `lean` build ships none, and nothing opens), then
   # awaited, then the reflective layer, since the packages' classes, a class's categories, its members
   # and its comment are read off the class source text the layer ingests; both already-loaded cases
@@ -54,6 +57,34 @@ class MenusHelper
         return
       if reflectiveLayerIsLoaded() then openTheBrowser() else ensureReflectiveLayerLoaded().then openTheBrowser
     return
+
+  # FIND IN CODE: the class or the member `text` names (TextWdgt.nameReadInCode), found among every class's
+  # code and shown in a code browser beside the window `asker` stands in, or in a menu or a bubble by the
+  # hand (InspectorBrowserWdgt.findInCode says which). The action behind a code text's "Find in code" row
+  # (TextWdgt.findSelectionInCode, `asker` that text) and behind a row of the menu a find opens
+  # (findInCodeChosen).
+  #   The FOURTH door through which core reaches the lazy `meta-tools` part, under the law of the other
+  # three (Widget.spawnInspector has it whole): the part asked for at the PART level, then awaited, then
+  # the reflective layer, since a class's members and categories are read off the source text the layer
+  # ingests; both already-loaded cases synchronous; the tool's classes named under the await. It acts
+  # for `asker`, which can die during the waits (its window closed), so the callback asks first (the
+  # door-callback law, PartsRegistry.whenAllLoaded).
+  findInCode: (text, asker) ->
+    return unless world.parts.isAvailable "meta-tools"
+    world.parts.whenAllLoaded ["meta-tools"], ->
+      findIt = ->
+        return if asker.destroyed
+        InspectorBrowserWdgt.findInCode text, asker
+        return
+      if reflectiveLayerIsLoaded() then findIt() else ensureReflectiveLayerLoaded().then findIt
+    return
+
+  # A ROW OF THE MENU A FIND IN CODE OPENS, CHOSEN (InspectorBrowserWdgt.findInCode, where several classes
+  # declare the name): slot 2 is the menu's subject, the text the find was asked from, and slot 3 the
+  # row's words ("Point.add"), found again through the same door (findInCode), so the row is honoured as
+  # the code stands at the press. Slot 1, the row, carries nothing I need.
+  findInCodeChosen: (ignored, asker, words) ->
+    @findInCode words, asker
 
 
   binIconAndText: ->

@@ -326,6 +326,15 @@ or "Which member?", a NAME title shown in capitals, one row per thing found read
 bubble that says so. A trail longer than its browser is wide squeezes its pieces, Find… among them, as every band of
 the tool does where its window is too narrow for it.
 
+**"Find in code"** is a code text's row for the same finding, by a name the person SELECTS rather than types
+(`TextWdgt.findSelectionInCode`): offered in any code area while the selection reads as one name (`name`, `@name`, a
+member only, or `Class.name`: `TextWdgt.nameReadInCode`) — in developer mode among the text's rows, ahead of its run
+rows; in user mode the one row of a menu titled "code" — and no "…", since it asks nothing more before it finds
+(§4.9). It reads the name whole and in its case, a class's name before a member's (`InspectorBrowserWdgt.findInCode`):
+the code browser it opens stands BESIDE the text's window (`_landingBeside`), walked to what was found; several
+declaring classes are the same "Which class?" menu by the hand, one row "Class.name" each; none, a bubble that says
+so; more than `MOST_FOUND_LISTED`, the browser beside with a bubble asking for the class too, typed in its Find….
+
 **The tool cell** (`GlassBoxBottomWdgt`, a toolbar's cell, holding one tool) is a pressable 44 square with no border. Its
 state paints a PLATE `toolCellPlateInset` (3) inside it on every side (`ToolCellAppearance`: 38 × 38 in the 44 cell), so
 the plate keeps clear of the border lines of a band as deep as its cells, while the cell's shape and the clip of its
