@@ -28,6 +28,13 @@ class SizeAwareIconAppearance extends IconAppearance
   # pixel placement) may be hand-placed as fillRect runs — such a feature may
   # happen to coincide across backends, which is fine but never the goal.
   #
+  # THE TELL of geometry that misses the pixel grid: SWCanvas draws a stroke or
+  # fill thinner than a device pixel one pixel thick and as faint as it is thin,
+  # so on its render a size-aware icon shows ONLY the colours it names (ink,
+  # paper, the fills it chooses) and every line is fully inked; an in-between
+  # tone, a grey pixel in a black-on-white icon, is a stroke or fill to rework
+  # (docs/architecture/integer-pixel-placement-and-sizing.md §7).
+  #
   # Subclasses implement _paintSizeAware (all drawing) and typically follow the
   # reference implementation's shape: a metrics method computing every shared
   # measurement (line units, inner square, named-fraction layout) and one named

@@ -209,16 +209,18 @@ may be hand-placed as fillRect runs. The doctrine lives in
 `SizeAwareIconAppearance`'s header; the conversion case law in
 `docs/plans/pixel-icons-plan.md` §5b.
 
-**Hairline (sub-1-device-px) strokes — one rule, both pipelines.** Stroke at the
-TRUE sub-pixel width (e.g. a hairline in a tilted island); never pre-compensate. SWCanvas renders any such stroke as
-**1px geometry at opacity proportional to the width** — the generic pipeline
-applies the rule to the logical width, and every direct stroke dispatcher applies
-it to the DEVICE width (`scaledLineWidth`), so on the direct paths the faintness
-scales with the enclosing transform and the outline stays closed at any uniform
-scale. Two consequences worth knowing:
+**Geometry thinner than a device pixel — one rule, strokes and fills.** Stroke at the
+TRUE sub-pixel width (e.g. a hairline in a tilted island); never pre-compensate. SWCanvas renders any stroke under
+one DEVICE pixel wide as **1px geometry at opacity equal to its device width** — every pipeline, generic and direct,
+keys the rule on the width through the enclosing transform (`getScaledLineWidth`), so the faintness scales with
+the transform and the outline stays closed at any uniform scale. A FILL whose device box is under a pixel across an
+axis is drawn the same way: as that box made one pixel thick (the row or column nearest its centre), at its mean
+coverage as opacity. A thin PART inside a fill a pixel or more across both ways is not rescued — it may drop out
+(the engine does no dropout control: a drawing that needs one is redrawn size-aware). Three consequences worth
+knowing:
 
 - a 0.5-logical stroke at dpr 2 is a TRUE 1px stroke — it renders crisp and
-  fully opaque, not faint (the direct dispatch keys on device width by design);
+  fully opaque, not faint;
 - the native backend honours the same rule through its own hairline handling —
   a fractional width comes out proportionally fainter there too (measured on
   Chrome: 0.5px black on white reads one uniform mid-gray, 0.5px white over red
@@ -227,12 +229,19 @@ scale. Two consequences worth knowing:
   though the exact pixels differ (the usual native-vs-SWCanvas situation).
   This is the hairline faintness rule, NOT anti-aliasing: SWCanvas stays
   non-AA — one uniform level per stroke — while native distributes the
-  coverage its own way.
+  coverage its own way;
+- **the tell of geometry that misses the pixel grid is a tone the drawing does not name.** Thin geometry
+  neither vanishes nor shreds into dashes: it shows faint. An icon or a drawing on integer geometry renders,
+  on SWCanvas, in its own colours only — ink, paper, the fills it chooses — so a grey pixel in a black-on-white
+  icon, or a pale grey mesh in a plot, marks a stroke or fill thinner than a device pixel. That is a defect
+  to rework (a stroke one device pixel wide, a size-aware redraw), never a look to accept: a properly drawn
+  line is fully inked. It reads more quietly than a gap does, so look for it, in review and in a sweep (a
+  colour outside the drawing's own set).
 
 The upstream reference for the rasterizer contracts, tier-0 clipping, the
-per-shape eligibility conditions, and the hairline stroke rule (incl. the
-five-family opaque/alpha twin invariant) is the SWCanvas repo's
-`DIRECT-RENDERING-SUMMARY.MD` (§3, §5) and its `tests/core/046–055`.
+per-shape eligibility conditions, the hairline stroke rule (incl. the
+five-family opaque/alpha twin invariant) and the thin-fill rule is the SWCanvas repo's
+`DIRECT-RENDERING-SUMMARY.MD` (§3, §5, "Thin-Fill Rule") and its `tests/core/046–055` and `103`.
 
 ## 8. Contributor checklist
 

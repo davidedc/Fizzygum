@@ -688,6 +688,24 @@ for (SWCanvas `427dbe3`, pin bump; SWCanvas §9 entry 34). Evidence: `Fizzygum-t
       now answers outside. Evidence: `Fizzygum-tests/.scratch/arc-sw/bench/QUEUE.md` ("ROUND-JOIN RESULTS"), probes in
       `.scratch/arc-sw/RJ/`.
 
+### SWCanvas thin geometry 2026-12-05 (no plan doc)
+The owner's ask: SWCanvas draws something sensible where geometry does not fit whole pixels, fast paths and non-AA
+included. Rulings of 2026-12-05: both rules below; no dropout control in the engine (the residue, in BACKLOG); the
+landing order, the churn pictures seen first. Evidence: `Fizzygum-tests/.scratch/thin-fill/` (the census preludes,
+the icon probe, the review page `review/index.html`).
+- [x] **A fill thinner than a pixel can vanish.** **DONE 2026-12-05** (SWCanvas `bba3c4b`, pin bump). A fill whose
+      device box is under a pixel across an axis is drawn as that box made one pixel thick (the row or column nearest
+      its centre, a tie going up), at its mean coverage as opacity (`PolygonFiller._thinFill`): a 0.6-px `fillRect` is
+      one row at 0.6 wherever it lies, a dot one pixel at its area. The same change keys the generic stroke pipeline's
+      hairline rule on the DEVICE width, as the direct strokes did: a width-3 stroke under `scale(0.32)` (0.96 device
+      px) had fallen between pixel centres, losing whole edges of a shrunk icon's outline. Measured first, by a census
+      over the whole suite at both densities: 7,148 generic strokes under a device pixel at dpr 1 (icons, the 3D
+      plot), 3,526 path and stroke fills that drew nothing. Cost (benchmark-session against `2965f39`, interleaved):
+      rects and strokes at parity, path fills −1.6% to +2.1%. SWCanvas core test 103 holds both rules. In Fizzygum 53
+      tests moved (143 mouse pictures, 132 finger), every one an outline or stub restored, or a faint mark where
+      something had vanished; the 3D plot thumbnail at 72 px turned from a dark scatter into an even grey silhouette
+      (owner-accepted; the plot-side option filed).
+
 ### Tooling arc 2026-10-29 — gates you can trust, failures you can read (no plan doc)
 Owner-picked from a BACKLOG triage after the SWCanvas correctness arc's push: the bounded tooling items that needed no
 decision, each re-verified open on the day; then the two load-only failures of the previous closing gauntlet,

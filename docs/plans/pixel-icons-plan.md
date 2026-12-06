@@ -770,6 +770,20 @@ byte-identical through five golden masters. New lessons:
     renders; the golden master's own renders (the same frozen probe) are a valid source
     for a round's images.
 
+**SWCanvas's thin-geometry rules (2026-12-05, SWCanvas `bba3c4b`)** change what a clumsy icon
+looks like. A stroke or fill thinner than a device pixel draws one pixel thick and as faint as
+it is thin, on every pipeline; a thin part inside a fill a pixel or more across both ways still
+drops out (no dropout control in the engine, owner-ruled). New lesson (owner):
+
+38. **A tone the icon does not name is the tell.** An icon in fixed design space used to
+    give itself away at a glance: its sub-pixel line work dropped out or shredded into
+    dashes. It now shows FAINT — a grey pixel where a line is meant, a pale outline — which
+    reads more quietly but is the same defect. On the SW renders an icon on integer geometry
+    is its own colours only (ink, paper, the fills it chooses: black or white, in a
+    black-on-white icon); review treats any in-between tone as a stroke or fill to rework,
+    and a sweep asserts it (every pixel of the art in the icon's own set). A part that drops
+    out entirely is the other tell, still (Brush, in BACKLOG).
+
 ## §6 Phases
 
 ### P0 — Spike + evidence + ⛔ owner aesthetic gate (small, cheap, decisive)

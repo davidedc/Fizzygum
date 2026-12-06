@@ -429,6 +429,12 @@ button that wears it carries the MEANING (`CloseIconButtonWdgt`). The method —
 owner review — is the `convert-icon-size-aware` skill. SWCanvas has no `Path2D`: a design's SVG path is
 hand-translated into drawing calls.
 
+**On SWCanvas an icon shows only the colours it names.** Drawn on integer geometry, its every pixel is ink, paper
+or a fill it chooses; SWCanvas draws a stroke or fill thinner than a device pixel one pixel thick and as faint as it
+is thin, so an in-between tone — a grey pixel in a black-on-white icon — marks geometry that misses the pixel grid,
+an icon (or a drawing: a plot, a chart) to rework, never a look to accept (`integer-pixel-placement-and-sizing.md`
+§7).
+
 **A list's verb marks** (§4.3, "A list's verbs") are PLACEHOLDERS, the owner's final icons still to be drawn: the plus
 (`PlusIconAppearance`) for add, and three drawn for the band, each named for its picture: two overlapping sheets
 (`TwoSheetsIconAppearance`) for duplicate; a text cursor standing in a one-line field (`TextCursorIconAppearance`) for
