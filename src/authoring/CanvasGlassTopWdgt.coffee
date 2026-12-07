@@ -60,6 +60,12 @@ class CanvasGlassTopWdgt extends CanvasWdgt
   # stroke ends. A run the pointer broke by leaving me (hoverExited) adds nothing across the gap. A
   # moment of one gesture, as the flag above.
   _strokeLength: 0
+  # THE STROKE'S TRAIL (what strokePointAt answers from): each point the stroke has passed through, with
+  # the length run when it got there ({point, run}), from the press's pixel at 0, the point a pressed
+  # move paints at put in before its strokeMoved runs; undefined while no stroke is open. A run the
+  # pointer broke (hoverExited) adds a point at the same length, so the trail jumps the gap at once. A
+  # moment of one gesture, as the flag above.
+  _strokeTrail: undefined
   # THE STROKE'S RANDOM SOURCE (a SeededRandom: what random draws from), made at each press and seeded
   # with the drawing's count of strokes (StretchableCanvasWdgt.nextStrokeSeed), so the same strokes on
   # the same drawing paint the same pixels. It stays after its stroke ends, until the next press; asked
@@ -73,8 +79,8 @@ class CanvasGlassTopWdgt extends CanvasWdgt
   # cleared in one place, as it leaves me (_reactToChildRemoved). A field naming a child is part of my
   # structure, so a copy names its own copy of the child and a save keeps it, as the child itself is kept.
   pendingStamp: undefined
-  @serializationTransients: ["_strokeOpen", "_previousPoint", "_previewShown", "_strokeStart", "_strokeLength", "_random"]
-  @copyTransients: ["_strokeOpen", "_previousPoint", "_strokeStart", "_strokeLength", "_random"]
+  @serializationTransients: ["_strokeOpen", "_previousPoint", "_previewShown", "_strokeStart", "_strokeLength", "_strokeTrail", "_random"]
+  @copyTransients: ["_strokeOpen", "_previousPoint", "_strokeStart", "_strokeLength", "_strokeTrail", "_random"]
 
   #: initialization
 
@@ -134,8 +140,9 @@ class CanvasGlassTopWdgt extends CanvasWdgt
   # stamp, if I hold one, is committed (_commitPendingStamp: stamped as a step of its own, before the
   # stroke's step opens, so an undo takes the stroke back first and the stamp after it), I take up the
   # tool in my reach (a finger has no hover, so a press must), the canvas opens a step, the stroke
-  # starts at the press's pixel with no length run yet and a random source of its own (_random, seeded
-  # with the drawing's next stroke number), and the tool's strokeBegan runs at that pixel. A take-up
+  # starts at the press's pixel with no length run yet, its trail that pixel alone and a random source
+  # of its own (_random, seeded with the drawing's next stroke number), and the tool's strokeBegan runs
+  # at that pixel. A take-up
   # that throws does so before the stroke or its step opens (a commit before it has opened and closed
   # its own step, and stands), and I stay in the press's audience, so its ending finds no stroke; a
   # strokeBegan that throws does so with the stroke and its step open, so its pressed moves
@@ -156,14 +163,15 @@ class CanvasGlassTopWdgt extends CanvasWdgt
       @_previousPoint = point
       @_strokeStart = point
       @_strokeLength = 0
+      @_strokeTrail = [{point, run: 0}]
       @_random = new SeededRandom @underlyingCanvasWdgt.nextStrokeSeed()
       @strokeBegan? point
       return false
     super
 
-  # A PRESSED MOVE OVER ME. With a stroke open on me it is the stroke's next point: the tool's
-  # strokeMoved runs at its pixel, then the stroke's length takes in the step from its last point, and
-  # the pixel becomes its last point. A run the pointer broke by leaving me (hoverExited) starts again
+  # A PRESSED MOVE OVER ME. With a stroke open on me it is the stroke's next point: it joins the
+  # stroke's trail, the tool's strokeMoved runs at its pixel, then the stroke's length takes in the step
+  # from its last point, and the pixel becomes its last point. A run the pointer broke by leaving me (hoverExited) starts again
   # here, at this point, adding no length across the gap. With no stroke open on me -- a
   # stroke that began elsewhere passing over, a press that is not primary -- it lays no paint: it is a
   # hover (the pointer's own rule: a paint tool lays paint under the primary button, and previews under
@@ -178,9 +186,11 @@ class CanvasGlassTopWdgt extends CanvasWdgt
     point = @underlyingCanvasWdgt.drawingPointAt pos
     return if @_previousPoint?.equals point
     @_previousPoint ?= point
+    step = @_previousPoint.distanceTo point
+    @_strokeTrail.push {point, run: @_strokeLength + step}
     @clearPreview()
     @strokeMoved? point
-    @_strokeLength += @_previousPoint.distanceTo point
+    @_strokeLength += step
     @_previousPoint = point
 
   # THE STROKE'S RELEASE: my feedback goes -- a shape's preview never outlives the release that paints
@@ -248,13 +258,14 @@ class CanvasGlassTopWdgt extends CanvasWdgt
       world.noteStyleChanged @underlyingCanvasWdgt
     super
 
-  # THE STROKE CLOSES, at its release or its cancel: no stroke open, no last point, no start and no
-  # length. Its random source stays, for a random asked between strokes (random).
+  # THE STROKE CLOSES, at its release or its cancel: no stroke open, no last point, no start, no
+  # length and no trail. Its random source stays, for a random asked between strokes (random).
   _closeStroke: ->
     @_strokeOpen = false
     @_previousPoint = undefined
     @_strokeStart = undefined
     @_strokeLength = 0
+    @_strokeTrail = undefined
 
   #: paint verbs
 
@@ -296,6 +307,27 @@ class CanvasGlassTopWdgt extends CanvasWdgt
   strokeLength: ->
     @_strokeLength
 
+  # THE STROKE'S POINT `length` drawing pixels along its run from its start (strokeLength's measure), on
+  # the line between the two points of its trail it falls between (_strokeTrail: during strokeMoved, the
+  # point being painted is in it): the press's pixel at 0 or less, the last point past the run's end,
+  # undefined while no stroke is open. A point between pixels is taken at its pixel by every painting
+  # verb. Searched from the trail's end, where a tool asks. Each coordinate is multiplied by the way
+  # gone BEFORE it is divided by the step's length, so along a row or a column, where the runs are
+  # whole, the point is a whole pixel exactly, never a hair short of it (a fraction taken first, then
+  # multiplied, can land at 2.9999...: the pixel before), whatever moves the device delivered.
+  strokePointAt: (length) ->
+    trail = @_strokeTrail
+    return undefined unless trail?
+    index = trail.length - 1
+    return trail[index].point if trail[index].run < length
+    index-- while index > 0 and trail[index - 1].run >= length
+    return trail[index].point if index is 0
+    before = trail[index - 1]
+    after = trail[index]
+    gone = length - before.run
+    step = after.run - before.run
+    new Point before.point.x + gone * (after.point.x - before.point.x) / step, before.point.y + gone * (after.point.y - before.point.y) / step
+
   # THE DRAWING'S SIZE, in drawing pixels (the canvas under me's drawingExtent)
   drawingExtent: ->
     @underlyingCanvasWdgt.drawingExtent()
@@ -317,6 +349,35 @@ class CanvasGlassTopWdgt extends CanvasWdgt
   # itself, so a dot and a segment's every step are the same nib
   dot: (at, ink, size) ->
     @segment at, at, ink, size
+
+  # DOTS of `ink`, one drawing pixel each, at the points `pixels` (each taken at its pixel, as every
+  # painting verb takes a point), laid together: the drawing's door asked once, for the box they span,
+  # and a pixel named more than once laid once, so a translucent ink lays one layer there. For a tool
+  # that works out many single pixels at a time (the toothpaste's shine, whose discs overlap all along
+  # a stroke), where a dot apiece asks the door again for every one. None given lays nothing.
+  dots: (pixels, ink) ->
+    return if pixels.length is 0
+    left = top = Infinity
+    right = bottom = -Infinity
+    for each in pixels
+      x = Math.floor each.x
+      y = Math.floor each.y
+      left = x if x < left
+      right = x if x > right
+      top = y if y < top
+      bottom = y if y > bottom
+    across = right - left + 1
+    laid = new Uint8Array across * (bottom - top + 1)
+    context = @underlyingCanvasWdgt.getContextForPainting new Rectangle left, top, right + 1, bottom + 1
+    context.fillStyle = ink.toString()
+    for each in pixels
+      x = Math.floor each.x
+      y = Math.floor each.y
+      index = (y - top) * across + x - left
+      continue if laid[index]
+      laid[index] = 1
+      context.fillRect x, y, 1, 1
+    return
 
   # A LINE of `ink` from the drawing pixel `from` to `to`, both ends included, with no gap however far
   # apart they are: the integer line between them (Bresenham's), one pixel per step, the nib
@@ -736,19 +797,12 @@ class CanvasGlassTopWdgt extends CanvasWdgt
     toolKey = @_holderOf("tool").heldDrawingChoice "tool"
     DrawingTool.of toolKey  if toolKey?
 
-  # WHO HOLDS `piece` OF MY DRAWING CHOICES (User.DRAWING_CHOICE_FIELDS): climbing my ancestors, the
-  # first window whose CONTENT I stand in (its contents is the child the climb came up through -- a
-  # band is no window's content) and that wears a toolbar choosing that piece
-  # (ToolbarWdgt.wearsDrawingPiece); none, and the person does. The nearer holder wins: a drawing
-  # inside a window wearing a toolbar for a piece follows that window for it, never the hand.
+  # WHO HOLDS `piece` OF MY DRAWING CHOICES (User.DRAWING_CHOICE_FIELDS): the nearest window whose
+  # content I stand in and that wears a toolbar choosing that piece, else the person -- the one climb
+  # every asker of a drawing's holder makes (ToolbarWdgt.holderOfDrawingPieceFor), a pen size cell's
+  # among them, so a cell and a stroke never disagree on the tool in hand
   _holderOf: (piece) ->
-    cameThrough = @
-    holder = @parent
-    while holder?
-      return holder if holder.isFrame?() and holder.contents is cameThrough and ToolbarWdgt.wearsDrawingPiece holder, piece
-      cameThrough = holder
-      holder = holder.parent
-    world.user
+    ToolbarWdgt.holderOfDrawingPieceFor @, piece
 
   # WHAT I PAINT WITH of `piece` -- the ink, the pen's size step: my nearest holder's choice of it
   # (_holderOf), else, that holder holding none, the person's, which always answers: the person is the

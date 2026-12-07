@@ -44,7 +44,7 @@ class HolderChoiceButtonWdgt extends SimpleRectangularButtonWdgt
   glyphSize: undefined
 
   # WHAT I AM AS A TOOL, in a word: the name I am given (the `toolName` option: a paint tool cell's
-  # key), else my face widget's (the icon's toolName -- "pencil", "brush"), else my class's, which I
+  # key), else my face widget's (the icon's toolName -- "pencil", "toothpaste"), else my class's, which I
   # show as my tooltip too, and by which a toolbar's overflow row names me (OverflowChevronButtonWdgt).
   toolName: undefined
 

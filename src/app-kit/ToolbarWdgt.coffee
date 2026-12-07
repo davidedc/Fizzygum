@@ -216,11 +216,27 @@ class ToolbarWdgt extends ViewportWdgt
       pieces.push each.drawingPiece
     pieces
 
-  # Does `aFrame` WEAR `piece` -- does one of the payloads in its edge slots choose it? Asked by a
-  # paint surface looking for its holder of a piece, and by a toolbar leaving a window. A frame with
-  # no slots wears nothing.
+  # Does `aFrame` WEAR `piece` -- does one of the payloads in its edge slots choose it? Asked by the
+  # climb to a drawing's holder of a piece (holderOfDrawingPieceFor), and by a toolbar leaving a window.
+  # A frame with no slots wears nothing.
   @wearsDrawingPiece: (aFrame, piece) ->
     (aFrame.dockedPayloads?() ? []).some (each) -> piece in (each.drawingPiecesHeld?() ? [])
+
+  # WHO HOLDS `piece` (User.DRAWING_CHOICE_FIELDS) FOR `aWidget`, a widget standing in some window's
+  # content (a drawing's paint surface, CanvasGlassTopWdgt._holderOf; the content a pen size cell's
+  # window shows, DrawingSizeButtonWdgt): climbing its ancestors, the first window whose CONTENT it stands
+  # in (its contents is the child the climb came up through -- a band is no window's content) and that
+  # wears a toolbar choosing that piece (wearsDrawingPiece); none, and the person does. The nearer
+  # holder wins: a drawing inside a window wearing a toolbar for a piece follows that window for it,
+  # never the hand.
+  @holderOfDrawingPieceFor: (aWidget, piece) ->
+    cameThrough = aWidget
+    holder = aWidget.parent
+    while holder?
+      return holder if holder.isFrame?() and holder.contents is cameThrough and ToolbarWdgt.wearsDrawingPiece holder, piece
+      cameThrough = holder
+      holder = holder.parent
+    world.user
 
   #: notifications
 

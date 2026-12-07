@@ -359,8 +359,10 @@ B is active while it is bold, I while it is italic, `</>` while it is monospaced
 while it has that alignment. A text or sheet tool with NOTHING TO ACT ON is DIMMED. It has nothing to act on when no
 subject offering its verb is handed over: within its window for a docked bar, anywhere for a floating one, and never by
 content in view mode (`EditorContentPropertyChangerButtonWdgt.hasSomethingToActOn`); the paint toolbox's Undo and Redo dim the same
-way, while what an undo acts on has nothing to take back or bring again (`UndoButtonWdgt.canReader`). Its cell keeps the rest fill in every
-pointer state (`GlassBoxBottomWdgt.holdsToolWithNothingToActOn`), and its glyph takes `toolbarGlyphDimmed`
+way, while what an undo acts on has nothing to take back or bring again (`UndoButtonWdgt.canReader`), and the colour band's
+size dots while the tool in hand takes no size ([`toolbars.md`](toolbars.md) §4.1). Its cell keeps the rest fill in every
+pointer state (`GlassBoxBottomWdgt.holdsToolWithNothingToActOn`), the active fill instead while its tool is active, which
+only a dimmed size dot whose step is held is, so the step a sized tool will take shows through; and its glyph takes `toolbarGlyphDimmed`
 (`disabledText`, the ink of a disabled button's label). Like a disabled button, it drops its hover and press look and
 refuses its press (the font tool opens no menu). Creators, paint tools and Templates never dim. The focus has ONE write (`WorldWdgt._setEditorFocusNoSettle`), and a text's style setters
 announce a change while it is the focus (`noteStyleChanged`); every toolbar hears both through its dataflow edge
@@ -381,8 +383,8 @@ and its mirror drawn for the whole cell like every property tool's glyph (`UndoI
 eyedropper (colour picker), the line, the rectangle and the ellipse in ink only, each of the last two with a filled
 twin that is its outline's silhouette (`FilledRectangleIconAppearance`, `FilledEllipseIconAppearance`), and the spray
 can, Draw's own icon, with paper interiors (`SprayCanIconAppearance`).
-The pencil, the brush, the eraser and the text tool keep vector faces drawn in a fixed design space
-(`IconAppearance`). A variant's cell wears its original's face with its number typed at the lower right (§3).
+The pencil, the toothpaste, the eraser and the text tool keep vector faces drawn in a fixed design space
+(`IconAppearance`); at the 32 px mark box on the software backend the toothpaste's lays the ink and the paper alone. A variant's cell wears its original's face with its number typed at the lower right (§3).
 
 **The desktop icon** (`WidgetHolderWithCaptionWdgt`, painted by `DesktopIconAppearance`) is a pressable tile
 and a label plate in a cell of the standard desktop-icon extent (the cell by a two-line height, all from the one

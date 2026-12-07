@@ -47,7 +47,7 @@ class OverflowChevronButtonWdgt extends IconButtonWdgt
     for cell in hiddenCells
       tool = cell.glassBoxItem?() ? cell
       # The row names its tool by the tool's own word: the name it states as a tool in a panel
-      # (toolName: a rectangle's "rectangle", a brush icon's "brush" -- a fact of its own, since
+      # (toolName: a rectangle's "rectangle", a toothpaste icon's "toothpaste" -- a fact of its own, since
       # neither shows a tooltip), else the tooltip it shows, which names it ("change font"), else its
       # colloquial name -- capitalised as a row is ("Change font"); the word itself reads as it does.
       label = CommandPanelWdgt.rowLabelOfValue (tool.toolName ? tool.toolTipMessage ? tool.colloquialName())

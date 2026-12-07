@@ -3,7 +3,7 @@
 # toolbar construction (ToolbarWdgt), and like every variant it is an ITEM LIST -- a toolbox of
 # cells in the shared tool grid, each holding a tool that answers its own tap: Undo and Redo
 # first (UndoButtonWdgt, RedoButtonWdgt), then the paint tools of my ROSTER, each a cell named by its
-# tool's key: the twelve stock tools (_toolFaces: pencil, brush, spray, eraser, fill, color picker,
+# tool's key: the twelve stock tools (_toolFaces: pencil, toothpaste, spray, eraser, fill, color picker,
 # line, text, rectangle, ellipse, filled rectangle, filled ellipse: their keys), then the person's
 # own (User.drawingToolVariants: "spray 2"), each on its original's face with its number. My roster
 # is KEYED (_rosterKeys), so my cells follow the person's tools as they come and go
@@ -81,7 +81,7 @@ class PaintToolbarWdgt extends ToolbarWdgt
   # runs only once every class is.
   _toolFaces: ->
     pencil: Pencil2IconWdgt
-    brush: BrushIconWdgt
+    toothpaste: ToothpasteIconWdgt
     spray: SprayCanIconWdgt
     eraser: EraserIconWdgt
     fill: PaintBucketIconWdgt

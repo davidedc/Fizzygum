@@ -30,17 +30,6 @@ class DrawingTool extends DrawingToolBase
   @stockRecipes:
     pencil:
       strokeBegan: '''
-        # verbs: dot, segment, previousPoint, ink, previewDot
-        (pos) -> @dot pos, @ink(), 1
-        '''
-      strokeMoved: '''
-        (pos) -> @segment @previousPoint(), pos, @ink(), 1
-        '''
-      hovered: '''
-        (pos) -> @previewDot pos, 1
-        '''
-    brush:
-      strokeBegan: '''
         # verbs: dot, segment, previousPoint, ink, penSize, previewDot
         (pos) -> @dot pos, @ink(), @penSize()
         '''
@@ -51,7 +40,77 @@ class DrawingTool extends DrawingToolBase
         (pos) -> @previewDot pos, @penSize()
         '''
       sizes: '''
-        [2, 6, 14]
+        [1, 4, 12]
+        '''
+    toothpaste:
+      strokeBegan: '''
+        # verbs: dot, dots, segment, previousPoint, strokeLength, strokePointAt, ink, paper, penSize, previewDot
+        # Ward Cunningham's toothpaste, from Tektronix Smalltalk, after Ken Knowlton's dithered spheres: a
+        # tube of the ink, lit from the upper left by a shine of the paper, which is laid a tube's width
+        # behind the tip (shineAlong), so the tube still coming never paints over it
+        (pos) -> @dot pos, @ink(), @penSize()
+        '''
+      strokeMoved: '''
+        (pos) ->
+          @segment @previousPoint(), pos, @ink(), @penSize()
+          @shineAlong @strokeLength(), @strokeLength() + @previousPoint().distanceTo(pos)
+        '''
+      strokeEnded: '''
+        # the shine still owed: the last tube's width of the stroke (a click's own sphere among them)
+        (pos) -> @shineAlong @strokeLength(), @strokeLength() + @penSize()
+        '''
+      hovered: '''
+        (pos) -> @previewDot pos, @penSize()
+        '''
+      shineAlong: '''
+        # THE SHINE for the tip's run from `from` to `to` (strokeLength's measure): a shine at each whole
+        # drawing pixel of the stroke a tube's width behind the tip (strokePointAt), from its start on, the
+        # pixels of them all gathered and laid at once in the paper (dots), since the discs overlap all along
+        (from, to) ->
+          lag = @penSize()
+          lit = []
+          run = Math.max 0, Math.ceil from - lag
+          while run <= to - lag
+            @shineAt @strokePointAt(run), lit
+            run++
+          @dots lit, @paper()
+        '''
+      shineAt: '''
+        # THE SHINE of the tube round `middle`, gathered into `lit`: each pixel of the nib there (the
+        # round nib a dot lays) that the light reaches -- a disc half the tube across whose centre sits
+        # up and left of the tube's, dithered by each pixel's own threshold (speckle), so the shines
+        # gathered all along the stroke agree where they overlap: a pixel is lit while its distance from
+        # the light's centre is less than the disc's radius cut by its threshold. Measured at twice the
+        # coordinates, in whole numbers, so every backend lays the same pixels.
+        (middle, lit) ->
+          size = @penSize()
+          half = Math.floor size / 2
+          left = Math.floor(middle.x) - half
+          top = Math.floor(middle.y) - half
+          centreX = 2 * Math.floor(middle.x) + size % 2
+          centreY = 2 * Math.floor(middle.y) + size % 2
+          light = Math.round size * 2 / 7
+          for y in [top...top + size]
+            for x in [left...left + size]
+              acrossX = 2 * x + 1 - centreX
+              acrossY = 2 * y + 1 - centreY
+              continue unless acrossX * acrossX + acrossY * acrossY < size * size
+              fromLightX = acrossX + light
+              fromLightY = acrossY + light
+              reach = 16 - @speckle x, y
+              if 256 * (fromLightX * fromLightX + fromLightY * fromLightY) < size * size * reach * reach
+                lit.push new Point x, y
+          return
+        '''
+      speckle: '''
+        # A PIXEL'S OWN THRESHOLD, 0 to 15: a hash of its place, so every shine reads the same at it
+        (x, y) ->
+          h = Math.imul(x, 374761393) + Math.imul(y, 668265263)
+          h = Math.imul h ^ (h >>> 13), 1274126177
+          (h ^ (h >>> 16)) & 15
+        '''
+      sizes: '''
+        [10, 18, 30]
         '''
     spray:
       strokeBegan: '''
@@ -99,7 +158,7 @@ class DrawingTool extends DrawingToolBase
         (pos) -> @shape 'line', @strokeStart(), pos, @ink(), @penSize(), false
         '''
       sizes: '''
-        [1, 3, 6]
+        [1, 4, 12]
         '''
     text:
       strokeEnded: '''
@@ -118,7 +177,7 @@ class DrawingTool extends DrawingToolBase
         (pos) -> @shape 'rectangle', @strokeStart(), pos, @ink(), @penSize(), false
         '''
       sizes: '''
-        [1, 3, 6]
+        [1, 4, 12]
         '''
     ellipse:
       strokeMoved: '''
@@ -129,29 +188,23 @@ class DrawingTool extends DrawingToolBase
         (pos) -> @shape 'ellipse', @strokeStart(), pos, @ink(), @penSize(), false
         '''
       sizes: '''
-        [1, 3, 6]
+        [1, 4, 12]
         '''
     "filled rectangle":
       strokeMoved: '''
-        # verbs: previewShape, shape, strokeStart, ink, penSize
-        (pos) -> @previewShape 'rectangle', @strokeStart(), pos, @ink(), @penSize(), true
+        # verbs: previewShape, shape, strokeStart, ink (filled, a shape takes no size: 1 stands for none)
+        (pos) -> @previewShape 'rectangle', @strokeStart(), pos, @ink(), 1, true
         '''
       strokeEnded: '''
-        (pos) -> @shape 'rectangle', @strokeStart(), pos, @ink(), @penSize(), true
-        '''
-      sizes: '''
-        [1, 3, 6]
+        (pos) -> @shape 'rectangle', @strokeStart(), pos, @ink(), 1, true
         '''
     "filled ellipse":
       strokeMoved: '''
-        # verbs: previewShape, shape, strokeStart, ink, penSize
-        (pos) -> @previewShape 'ellipse', @strokeStart(), pos, @ink(), @penSize(), true
+        # verbs: previewShape, shape, strokeStart, ink (filled, a shape takes no size: 1 stands for none)
+        (pos) -> @previewShape 'ellipse', @strokeStart(), pos, @ink(), 1, true
         '''
       strokeEnded: '''
-        (pos) -> @shape 'ellipse', @strokeStart(), pos, @ink(), @penSize(), true
-        '''
-      sizes: '''
-        [1, 3, 6]
+        (pos) -> @shape 'ellipse', @strokeStart(), pos, @ink(), 1, true
         '''
 
   # THE STOCK MEMBERS OF `toolKey` (stockRecipes), or undefined for a key naming no tool. A key is DATA
@@ -159,6 +212,15 @@ class DrawingTool extends DrawingToolBase
   # "constructor" or "__proto__" names no tool.
   @stockMembers: (toolKey) ->
     DrawingTool.stockRecipes[toolKey]  if Object::hasOwnProperty.call DrawingTool.stockRecipes, toolKey
+
+  # DOES THE TOOL `toolKey` NAMES TAKE A SIZE -- has its record a `sizes` member, the pen's pixels at the
+  # size steps? Read from the record the key means now (a stock key's stock members, else the person's
+  # variant's), never by making the tool (of): a pen size cell asks it as it is painted
+  # (DrawingSizeButtonWdgt), and the making compiles members and may throw. A key naming no tool, and
+  # none, take no size.
+  @takesASize: (toolKey) ->
+    record = DrawingTool.stockMembers(toolKey) ? world.user.drawingToolVariantFor(toolKey)?.members
+    record? and Object::hasOwnProperty.call record, "sizes"
 
   # THE PERSON'S TOOL FOR `toolKey`, or undefined for a key naming no tool: one per key per person (the
   # acting person, world.user: what a palette and a paint surface ask), kept on the person

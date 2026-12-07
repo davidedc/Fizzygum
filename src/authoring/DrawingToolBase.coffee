@@ -29,7 +29,7 @@
 # arms -- I know through a WeakRef (_editedFrom), which keeps nothing alive.
 class DrawingToolBase
 
-  # the key I am the person's tool for: a stock key ('pencil' | 'brush' | 'spray' | …: DrawingTool
+  # the key I am the person's tool for: a stock key ('pencil' | 'toothpaste' | 'spray' | …: DrawingTool
   # .stockRecipes' keys) or a key of the person's variants ("spray 2": User.drawingToolVariants) -- my
   # name, and the variant my edits rewrite (sourceChanged)
   toolKey: undefined

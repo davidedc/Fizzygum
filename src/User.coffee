@@ -54,7 +54,7 @@ class User
   # against (Deserializer._userRecordProblem).
   @DRAWING_SIZE_STEPS: 3
 
-  # THE TOOL IN HAND: a tool KEY ('pencil' | 'brush' | 'spray' | …: DrawingTool.stockRecipes' keys), or
+  # THE TOOL IN HAND: a tool KEY ('pencil' | 'toothpaste' | 'spray' | …: DrawingTool.stockRecipes' keys), or
   # undefined for an empty hand. A KEY and never a widget: the person holds a pencil, not one particular
   # palette's pencil button, and a key survives the death of every palette that ever showed it.
   #   Born holding a pencil, so a drawing born under the hand is born ready to draw.

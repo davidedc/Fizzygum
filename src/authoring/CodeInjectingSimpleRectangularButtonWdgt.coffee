@@ -23,7 +23,7 @@
 
 class CodeInjectingSimpleRectangularButtonWdgt extends HolderChoiceButtonWdgt
 
-  # the piece I choose: the TOOL in hand. My choice is a tool KEY ('pencil' | 'brush' | … | a variant's
+  # the piece I choose: the TOOL in hand. My choice is a tool KEY ('pencil' | 'toothpaste' | … | a variant's
   # "spray 2"): the key I set on my holder, the key my "Edit code" row edits, and my name. A KEY rather
   # than my identity, because the fact outlives every toolbox that shows it (User).
   drawingPiece: "tool"

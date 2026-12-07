@@ -159,7 +159,7 @@ The kind belongs to the TOOL, never to the toolbar.
 
 | Kind | Classes | Docked on host H | Floating (or in no toolbar) | Dimmed |
 |---|---|---|---|---|
-| **Mode** (a drawing choice) | the choice cells, `HolderChoiceButtonWdgt` (§4.1): the paint tool cell, the ink, the size step, More colors | sets its choice of its piece on H, drawings inside or not | sets the person's choice of its piece | never |
+| **Mode** (a drawing choice) | the choice cells, `HolderChoiceButtonWdgt` (§4.1): the paint tool cell, the ink, the size step, More colors | sets its choice of its piece on H, drawings inside or not | sets the person's choice of its piece | a size step's dot, while the tool in hand takes no size (§4.1); the rest never |
 | **Property** | the `EditorContentPropertyChangerButtonWdgt` family (Undo and Redo among them) | acts on the editor focus while it is in H's reach, else on H's own subject where H names one (§5.1) | acts on the editor focus wherever it is | while nothing offers its verb (Undo and Redo: while their subject's `canUndo` or `canRedo` answers false, §5.4) |
 | **Creator** | `CreatorWdgt`: `CreatorButtonWdgt`, the lid `GlassBoxTopWdgt` | places into H's content when it takes a placed widget, else makes nothing | places into the topmost window that takes it, else beside the tool on the desktop | never |
 | **Subject-less** | `ToolbarCreatorButtonWdgt` subclasses, `TemplatesButtonWdgt` | unaffected | unaffected | never |
@@ -278,7 +278,15 @@ copy's face is),
 and "More colors…" (`MoreColorsButtonWdgt`: the colour prompt, seeded with the holder's ink, whose answer becomes
 the holder's ink; active while that ink is none of the palette's). A docked choice cell always sets its host's
 choice, drawings inside or not: a window wearing a toolbox has a tool, as a drawing board has a tray. A mode tool
-always has something to act on, so it never dims.
+has something to act on, but for one: a size dot has nothing while the TOOL IN HAND takes no size
+(`DrawingSizeButtonWdgt.hasSomethingToActOn`: `DrawingTool.takesASize`, its record has `sizes`, [`paint.md`](paint.md)
+§5): the fill, the colour picker, a filled shape, an empty hand. The tool in hand is the one a drawing in the
+dot's window's content would paint with, found by the climb the paint surface makes for each piece
+(`ToolbarWdgt.holderOfDrawingPieceFor`, §4.2), and the person's while the band floats. Its cell then dims it (§5.3)
+and keeps the active plate while its step is held, so the step a sized tool will take shows through; a press on it
+is refused (`DrawingSizeButtonWdgt.activated`). Each change of the tool in hand reaches the dots by the refresh every
+holder's write already makes (a window's through its docked toolbars, the person's through the toolbars working
+for the person).
 
 ### 4.2 The surface takes its tool up at use
 
@@ -300,7 +308,8 @@ takes up, and from whom:
   person's tool for the key its holder of the tool holds (`DrawingTool.of`, §4.3); none while that holder holds no
   key, or a key naming no tool (a loaded hand naming a tool the file lacks).
 - `_holderOf(piece)`: climbing the surface's ancestors, the first window whose CONTENT the climb came through and
-  that wears that piece; none, and the person. Asked for each piece at its use (`_toolInReach`, `ink`, `penSize`).
+  that wears that piece; none, and the person (`ToolbarWdgt.holderOfDrawingPieceFor`, the one climb, which a size
+  dot asks from its window's content too, §4.1). Asked for each piece at its use (`_toolInReach`, `ink`, `penSize`).
   A bare drawing nested in a Docs Maker that wears a toolbox follows that window for its tool and the person for
   its ink; a Drawings Maker nested there wears its own toolbars and follows its own window.
 - `ink` and `penSize` read their piece through `_choiceToPaintWith`: the holder's choice, else the person's, the
@@ -428,8 +437,10 @@ A tool with nothing to act on shows DIMMED. The CELL derives it: `GlassBoxBottom
 (its tool answers `hasSomethingToActOn` false; a tool answering nothing never dims) drives both the cell's fill
 and the tool's ink (`EditorContentPropertyChangerButtonWdgt._fillForMyState`), so the two cannot disagree. A tool in
 no cell (the detached copy an overflow row photographs) wears the plain ink. The look itself (the glyph re-inked
-`toolbarGlyphDimmed`, no hover, pressed or active fill) is in [`visual-design-system.md`](visual-design-system.md),
-"The tool cell". Only property tools dim: creators, drawing tools and subject-less actions never do. An overflow
+`toolbarGlyphDimmed`, no hover or pressed fill, the active fill only while the tool is active, which a property tool
+never is without a subject and a size dot is while its step is held) is in [`visual-design-system.md`](visual-design-system.md),
+"The tool cell". Property tools dim, and of the mode tools the size dots (§4.1): creators, drawing tools and
+subject-less actions never do. An overflow
 row of a dimmed tool is DISABLED exactly while its cell dims the tool: its row carries the enablement
 `MenuRowReflectionSpec.enabledWhile cell, "holdsToolWithNothingToActOn", false`
 (`OverflowChevronButtonWdgt.actOnClick`), so it greys and refuses its tap, leaving the menu open, and it re-reads
@@ -588,6 +599,7 @@ SystemTests:
 - reach of docked tools and the mixed bar's refresh: `SystemTest_macroDockedTextBarActsOnlyInItsWindow`,
   `SystemTest_macroDockedCreatorPlacesOnlyIntoItsHost`, `SystemTest_macroMixedToolbarKeepsEveryLookCurrent`;
 - dimming: `SystemTest_macroDimmedToolsWakeWithTheirSubject`, `SystemTest_macroDimmedToolCellStaysDarkUnderThePointer`,
+  `SystemTest_macroSizeDotsDimForAToolThatTakesNoSize`,
   `SystemTest_macroPinnedToolbarFontsMenuGreysWithItsTool`;
 - undo and redo (§5.4): the cells and the history (`SystemTest_macroUndoRemovesTheLastStrokeAndRedoBringsItBack`,
   `SystemTest_macroUndoCellIsDimmedWithNothingToUndo`, `SystemTest_macroANewStrokeDropsTheRedo`), the keys

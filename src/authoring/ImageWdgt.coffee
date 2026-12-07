@@ -142,8 +142,8 @@ class ImageWdgt extends GenericPanelWdgt
   #: docking
 
   # BORN PAINTING. The toolbars my frame docks make me adopt WHAT THE PERSON HOLDS as they arrive
-  # (ToolbarWdgt.noteDockedOn), piece by piece: open a drawing while holding the brush and red, and it
-  # hands you the brush and red. An EMPTY hand falls back to the pencil, because a new drawing must
+  # (ToolbarWdgt.noteDockedOn), piece by piece: open a drawing while holding the spray and red, and it
+  # hands you the spray and red. An EMPTY hand falls back to the pencil, because a new drawing must
   # always be immediately paintable -- and that fallback is THIS drawing's birth choice, held by me
   # alone: it puts nothing in the person's hand, so a hand deliberately emptied stays empty everywhere
   # else. (The person always holds an ink and a size step, so those need no fallback.) The birth

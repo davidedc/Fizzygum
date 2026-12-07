@@ -67,11 +67,13 @@ the tool's HOOKS, each of which a tool may leave out:
   no stroke, so its release puts the caret back in the text; anywhere else on the glass, the pending stamp, if
   there is one, is COMMITTED first, a step of its own, then the press takes the tool up (`_takeUpToolInReach`),
   opens a STEP on the canvas (`beginStep`) and the stroke, started at that pixel (`strokeStart`) with no length run yet
-  (`strokeLength`) and a random source of its own (a `SeededRandom` seeded with the drawing's next stroke number,
+  (`strokeLength`), a TRAIL of the points it has run through, each with its run (`strokePointAt` reads it), and a
+  random source of its own (a `SeededRandom` seeded with the drawing's next stroke number,
   `StretchableCanvasWdgt.nextStrokeSeed`, so the same strokes on the same drawing draw the same numbers), then
   `strokeBegan point`.
-- `pressMoved`, with a stroke open on this glass and a point other than the stroke's last: `strokeMoved point`,
-  the stroke's length takes in the step from its last point, and the point becomes the stroke's last
+- `pressMoved`, with a stroke open on this glass and a point other than the stroke's last: the point joins the
+  trail, `strokeMoved point`, the stroke's length takes in the step from its last point, and the point becomes the
+  stroke's last
   (`previousPoint`). A pressed move at the stroke's last point does
   nothing: the pointer re-sends a pressed move at a standing position every cycle, and paint is a function of the
   pointer's events, never of the clock, so a stroke held still paints once, whatever its ink. With none open here (a stroke begun on another drawing passing over, a press that is not
@@ -97,12 +99,18 @@ A hook paints only through the glass's PAINT VERBS (its `#: paint verbs` categor
 - **reading**: `ink` (its nearest holder's of the ink), `paper` (the drawing's, `CanvasWdgt.paperColor`), `penSize`
   (the tool's `sizes` at its nearest holder's size step), `previousPoint`, `strokeStart`, `strokeLength` (the
   stroke's run so far: the distances between its points, a run the pointer broke adding nothing across the gap),
-  `drawingExtent`, `random` (the stroke's seeded source: never `Math.random`, whose numbers differ at every run) and
+  `strokePointAt(length)` (the stroke's point that far along its run, on the trail between the two points it falls
+  between, the point being painted among them during `strokeMoved`: the press's pixel at 0 or less, the last point
+  past the run's end; whole along a row or a column, since it multiplies before it divides; a point between pixels
+  is taken at its pixel by every painting verb), `drawingExtent`, `random` (the stroke's seeded source: never `Math.random`, whose numbers differ at every run) and
   `pixelAt` (a pixel's colour, read with no step);
 - **painting**, each laid in whole pixels through the canvas's one painting door, `getContextForPainting`, told
   the rectangle it covers (by integer `fillRect` framed in drawing pixels; the fill in the painting's own device
   pixels), so every backend lays the same pixels and a step keeps exactly what it changed: `dot`, `segment` (the integer line between two pixels, both ends included, the round nib
-  stamped at every step), `sprayAt` (one-pixel dots at whole offsets inside a disc, drawn from `random`), `fillAt`
+  stamped at every step), `dots(points, ink)` (a pixel at each point, the whole run laid at once: the door told
+  once, the box they span, and a pixel named twice laid once, one layer of a translucent ink -- for a tool that
+  works out many single pixels at a time, where a `dot` apiece asks the door again for each), `sprayAt` (one-pixel
+  dots at whole offsets inside a disc, drawn from `random`), `fillAt`
   (the region joined side by side and above and below to a pixel, within a tolerance of its colour in every
   channel, 64 unless told: `StretchableCanvasWdgt.fillFrom`, read and flooded in the painting's own device pixels,
   so a line one drawing pixel wide holds it at every pixel ratio), `shape(kind, from, to, ink, size, filled)` (a
@@ -156,7 +164,7 @@ widget not shown is not stamped, and a picture that lays no pixel records no ste
 - **A tool is MEMBERS**: a record of member name → CoffeeScript source, each a function literal or a value written
   as code, which the surface carries as its own instance members — the hooks the glass calls (§2), any helpers
   they call, and `sizes`, the pen's pixels at the three size steps a holder may hold. The stock tools are the records of
-  `DrawingTool.stockRecipes` (pencil, brush, spray, eraser, fill, color picker, line, text, rectangle, ellipse,
+  `DrawingTool.stockRecipes` (pencil, toothpaste, spray, eraser, fill, color picker, line, text, rectangle, ellipse,
   filled rectangle, filled ellipse), answered by `DrawingTool.stockMembers`. The toolbox shows a cell for each key of its
   ROSTER, a table (`PaintToolbarWdgt._toolFaces`: key → the icon class of its face, in strip order), then a cell for
   each of the person's own tools (§6), each cell named by its key (its tooltip and its overflow row, whatever its
@@ -189,11 +197,25 @@ widget not shown is not stamped, and a picture that lays no pixel records no ste
   and the surface's take-up, the point of damage, which never puts such a member on a surface, whatever brought it
   into the tool (a loaded file's tools, vetted only by their shape: [`toolbars.md`](toolbars.md) §4.4, the load; code run elsewhere). A record carrying
   one is inert on every surface; the inspector on the tool still lists the member, and its Remove removes it.
-- **The stock tools' sizes** (each `sizes`, the pen's pixels at the steps 1, 2 and 3): the brush 2, 6, 14; the spray
-  8, 16, 28, the radius of its disc, up to twelve dots at each press and move; the eraser 6, 14, 30, laying `paper`; the line and the four shapes
-  1, 3, 6, each previewed while dragged (`previewShape`) and painted at the release (`shape`); the text 12, 18, 28,
-  the pending text's size. The pencil lays one pixel, written in its recipe; the fill floods at the tolerance 64; the
+- **The stock tools' sizes** (each `sizes`, the pen's pixels at the steps 1, 2 and 3): the pencil 1, 4, 12; the
+  toothpaste 10, 18, 30; the spray 8, 16, 28, the radius of its disc, up to twelve dots at each press and move; the
+  eraser 6, 14, 30, laying `paper`; the line and the rectangle and ellipse outlines 1, 4, 12, each previewed while
+  dragged (`previewShape`) and painted at the release (`shape`); the text 12, 18, 28, the pending text's size. The
+  filled shapes take no size (they pass 1, which a filled run ignores); the fill floods at the tolerance 64; the
   colour picker takes a pixel's colour as the ink and hands the tool back (`setInk`, `pixelAt`, `armPreviousTool`).
+  A tool TAKES A SIZE exactly when its record has `sizes` (`DrawingTool.takesASize`, read from the record the key
+  means, never by making the tool), which is what the colour band's size dots dim by ([`toolbars.md`](toolbars.md) §4.1).
+- **The toothpaste** is Ward Cunningham's from Tektronix Smalltalk, after Ken Knowlton's dithered spheres: a tube of
+  the ink laid with the nib along the stroke, lit from the upper left by a shine of the PAPER (`shineAt`): on each
+  pixel of the nib round a point, the paper where the pixel lies nearer the light's centre, 2/7 of the tube's width
+  up and left of the middle (in half pixels, rounded), than half the tube's width cut by the pixel's own threshold
+  (`speckle`, 0 to 15, a hash of its place), all in whole numbers, so every backend lays the same pixels and the
+  shines laid along the stroke agree where they overlap; the painting holds the ink and the paper and nothing
+  between. The shine is laid a tube's width BEHIND the tip, at every whole pixel of the run (`shineAlong` over
+  `strokePointAt`), so the tube still coming never paints over it, and the last tube's width at the release, so a
+  click lays a sphere; laid by the run and never by the device's moves, the same path paints the same pixels however
+  many moves deliver it. The discs of one run overlap all along it (at size 30 a pixel is lit some 27 times), so
+  `shineAt` only GATHERS its pixels and `shineAlong` lays the run's at once with `dots`, each once.
 
 ## 6. The person's own tools
 
@@ -295,11 +317,12 @@ SystemTests:
   (`SystemTest_macroADrawingOutOfAnyPageKeepsItsStrokes`);
 - the stroke: `SystemTest_macroAStrokeHeldStillPaintsOnce`, `SystemTest_macroFastPencilStrokeHasNoGaps`,
   `SystemTest_macroACancelledStrokeLeavesNoPaint`, `SystemTest_macroHoverOverAFreshDrawingThrowsNothing`,
-  `SystemTest_macroBrushAndEraserPaintAtTheirSizes`;
+  `SystemTest_macroPencilAndEraserPaintAtTheirSizes`;
 - the tool-code save and its refusal of a member under a name the surface answers: `SystemTest_macroToolCodeSaveRefusesCodeThatDoesNotCompile`;
 - the paint verbs (§3), each reached by a recipe of its own: `SystemTest_macroPaintVocabularyReachesEveryVerb`;
   and the stock tools that compose them: the spray's dots set by the stroke's number
-  (`SystemTest_macroSprayPaintsTheSameDotsForTheSameStroke`), the fill held by a one-pixel line
+  (`SystemTest_macroSprayPaintsTheSameDotsForTheSameStroke`), the toothpaste's tube, its shine, its lag and its
+  independence of the device's moves (`SystemTest_macroToothpasteLaysAShinyTube`), the fill held by a one-pixel line
   (`SystemTest_macroFillStopsAtAOnePixelLine`), the picker taking the ink and giving the tool back
   (`SystemTest_macroPickerTakesTheInkAndGivesTheToolBack`), the line's preview and its paint
   (`SystemTest_macroLinePreviewsThenPaints`) and the shapes inside their drag

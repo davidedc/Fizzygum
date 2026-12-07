@@ -24,8 +24,10 @@
 # my tool is hovered,
 # toolCellPressedFill while it is pressed, toolCellActiveFill while it is the ACTIVE tool (hovered or
 # not; pressed shows pressed). While my tool has NOTHING TO ACT ON (a property tool handed no subject
-# that offers its verb) I am DIMMED: no fill in any pointer state -- the disabled look every control
-# wears, hover and press dropped with it -- and my tool's glyph re-inks itself in toolbarGlyphDimmed,
+# that offers its verb, a pen size while the tool in hand takes none) I am DIMMED: no hover and no press
+# fill -- the disabled look every control wears -- the active plate kept while my tool is the active one
+# (a pen size's step stays shown; a property tool with nothing to act on is never active), and my
+# tool's glyph re-inks itself in toolbarGlyphDimmed,
 # asking me (EditorContentPropertyChangerButtonWdgt._fillForMyState), so my fill and its ink come
 # from one answer. The pointer state is the hand's answer about the widget a press on me reaches
 # (thumbnailClickReceiver: the lid, or the tool itself), when that widget is a tool that lights its
@@ -136,10 +138,11 @@ class GlassBoxBottomWdgt extends BoxWdgt
     @glassBoxItem()?.hasSomethingToActOn?() is false
 
   # My fill for my tool's state now, which my BoxyAppearance reads as it paints me (and no border: I
-  # answer no stroke). Dimmed, I show the rest fill whatever the pointer does; else the tool cell's
-  # look (fillForToolState).
+  # answer no stroke). Dimmed, whatever the pointer does, the active fill while my tool is active and
+  # the rest fill otherwise; else the tool cell's look (fillForToolState).
   _fillForMyState: ->
-    return WorldWdgt.theme.toolCellFill if @holdsToolWithNothingToActOn()
+    if @holdsToolWithNothingToActOn()
+      return if @holdsActiveTool() then WorldWdgt.theme.toolCellActiveFill else WorldWdgt.theme.toolCellFill
     GlassBoxBottomWdgt.fillForToolState @thumbnailClickReceiver(), @holdsActiveTool()
 
   # THE TOOL CELL'S FILL for a tool whose pointer state `stateHolder` shows -- the hand's answers about

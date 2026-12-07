@@ -94,7 +94,7 @@ class DemoMenus
   # Icons --------------------------------------------------------------
 
   makeIconWithText: ->
-    world.create new WidgetHolderWithCaptionWdgt "hey there", new BrushIconWdgt
+    world.create new WidgetHolderWithCaptionWdgt "hey there", new ToothpasteIconWdgt
 
   makeEmptyIconWithText: ->
     world.create new WidgetHolderWithCaptionWdgt "hey there"
@@ -138,9 +138,6 @@ class DemoMenus
 
   createPencil2IconWdgt: ->
     world.create new Pencil2IconWdgt
-
-  createBrushIconWdgt: ->
-    world.create new BrushIconWdgt
 
   createToothpasteIconWdgt: ->
     world.create new ToothpasteIconWdgt
@@ -214,7 +211,6 @@ class DemoMenus
     menu = new MenuWdgt widgetOpeningThePopUp, target: @, title: "More icons 1"
     menu.addMenuItem "Pencil 1 icon", demoMenus, "createPencil1IconWdgt"
     menu.addMenuItem "Pencil 2 icon", demoMenus, "createPencil2IconWdgt"
-    menu.addMenuItem "Brush icon", demoMenus, "createBrushIconWdgt"
     menu.addMenuItem "Toothpaste icon", demoMenus, "createToothpasteIconWdgt"
     menu.addMenuItem "Eraser icon", demoMenus, "createEraserIconWdgt"
     menu.addMenuItem "Shortcut arrow icon", demoMenus, "createShortcutArrowIconWdgt"
