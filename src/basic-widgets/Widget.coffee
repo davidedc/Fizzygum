@@ -3148,6 +3148,19 @@ class Widget extends TreeNode
     return undefined if !fill? or fill._a != 1
     @appearance?.opaqueCoveredRect()
 
+  # The parts of `clippingRectangle` where the shadow I am about to paint under it can still show
+  # (occlusion culling's SELF-occlusion, docs/architecture/occlusion-culling.md §2c). My full paint
+  # paints the shadow and then my content over the same rect, in the same context and under the same
+  # clip, and the content fills my opaque covered rect solid -- so every shadow pixel inside that rect
+  # is painted over, and for a large window that is nearly its whole shadow pass. Only on the live
+  # screen and only while WorldWdgt.occlusionCullingEnabled, like the culling it belongs to; anywhere
+  # else, the whole rect.
+  _partsWhereMyShadowCanShow: (aContext, clippingRectangle) ->
+    return [clippingRectangle] if !WorldWdgt.occlusionCullingEnabled or aContext != world.worldCanvasContext
+    coveredRect = @opaqueCoveredRect()
+    return [clippingRectangle] if !coveredRect?
+    clippingRectangle.areasOutside coveredRect
+
   # in general, the children of a Widget could be outside the
   # bounds of the parent (they could also be much larger
   # then the parent). This means that we have to traverse
@@ -3217,8 +3230,11 @@ class Widget extends TreeNode
     # If appliedShadow is defined, then we just want to paint the
     # content as shadow, so we skip this paragraph because we don't have
     # to paint a shadow for a shadow.
+    # The shadow is painted only over the parts of the rect where it can still show: the content
+    # pass below fills my opaque covered rect solid over it (_partsWhereMyShadowCanShow).
     if !appliedShadow? and @shadowInfo?
-      @_fullPaintIntoAreaOrBlitFromBackBufferJustShadow aContext, clippingRectangle, @shadowInfo
+      for eachPart in @_partsWhereMyShadowCanShow aContext, clippingRectangle
+        @_fullPaintIntoAreaOrBlitFromBackBufferJustShadow aContext, eachPart, @shadowInfo
 
     # draw the proper contents of the tree. Potentially, draw them faintly as shadow.
     if !@preliminaryCheckNothingToDraw clippingRectangle, aContext
@@ -3305,13 +3321,32 @@ class Widget extends TreeNode
   # Paint my children over the damaged part of me so that nothing of theirs shows outside my
   # rounded outline, paying for the rounded clip only where it can matter: away from my corner
   # squares my outline IS my box, so damage that reaches no square is painted exactly as the
-  # rectangular clip paints it, and damage that reaches one is painted whole under ONE rounded clip.
+  # rectangular clip paints it. Damage that reaches one is cut at the rows my corner squares end:
+  # the rows between them -- for a large window, nearly all of it -- reach no square and are painted
+  # the rectangular way too, and only the bands above and below them under the rounded clip. (The
+  # rounded clip is a per-pixel mask on SWCanvas: built over the whole clipped area, then tested by
+  # every fill and blit under it, so a window-sized one cost a large window's drag ~40% of its frame.)
   _paintChildrenInsideMyRoundedOutline: (aContext, damagedPartOfMe, appliedShadow, radii) ->
     area = damagedPartOfMe.round()
-    if @_areaReachesACornerSquare area, radii
-      @_paintChildrenUnderMyOutlineClip aContext, area, appliedShadow
-    else
+    if !@_areaReachesACornerSquare area, radii
       @_paintChildrenOver aContext, damagedPartOfMe, appliedShadow
+      return
+    clearOfMyCornersPart = area.intersect @_rowsClearOfMyCornerSquares radii
+    # the guard is the same question again: rows clear of the squares reach none of them, unless the
+    # squares overlap (a box too small for its own rounding), where every area clips
+    if clearOfMyCornersPart.isEmpty() or @_areaReachesACornerSquare clearOfMyCornersPart, radii
+      @_paintChildrenUnderMyOutlineClip aContext, area, appliedShadow
+      return
+    @_paintChildrenOver aContext, clearOfMyCornersPart, appliedShadow
+    for eachBand in area.areasOutside clearOfMyCornersPart
+      @_paintChildrenUnderMyOutlineClip aContext, eachBand, appliedShadow
+
+  # The rows of my (rounded) box that no corner square reaches into, my whole width: below the top
+  # squares, above the bottom ones. Empty when the squares leave no such row.
+  _rowsClearOfMyCornerSquares: (radii) ->
+    [topLeft, topRight, bottomRight, bottomLeft] = (Math.ceil radius for radius in radii)
+    box = @boundingBox().round()
+    new Rectangle box.left(), box.top() + Math.max(topLeft, topRight), box.right(), box.bottom() - Math.max(bottomRight, bottomLeft)
 
   # Does `area` (an integer rectangle inside my box) reach one of my corner SQUARES (r×r at a corner
   # of radius r, the only places my outline leaves my box)? Also true when two squares would overlap

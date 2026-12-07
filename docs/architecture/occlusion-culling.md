@@ -2,9 +2,9 @@
 
 **Status**: reference (feature LANDED — Avenue A, top-level, stateless). This documents what
 ships and why. For the feasibility study, the correctness derivation, the measurement
-methodology, and the deferred follow-on phases (Avenue B, descend, drag-case), see
-[`docs/plans/occlusion-culling-plan.md`](occlusion-culling-plan.md). This feature is orthogonal to and
-composes with [`docs/archive/interactive-render-perf-A-C-plan.md`](interactive-render-perf-A-C-plan.md):
+methodology, and the deferred follow-on phases (Avenue B, descend), see
+[`docs/plans/occlusion-culling-plan.md`](../plans/occlusion-culling-plan.md). This feature is orthogonal to and
+composes with [`docs/archive/interactive-render-perf-A-C-plan.md`](../archive/interactive-render-perf-A-C-plan.md):
 that one makes the painting that DOES happen cheaper; this one avoids painting occluded widgets
 at all.
 
@@ -17,13 +17,19 @@ at all.
 - **The fix**: before painting a damage rect, find the frontmost widget that provably paints an
   opaque fill covering the whole rect, and **start painting from there** — skipping the desktop
   fill and every widget behind it, within that rect.
+- **The same claim answers two more questions** (§2c, §2d): a widget's drop shadow is painted only
+  round its own opaque body, which its content then fills; and a window being DRAGGED — it rides
+  the hand, which paints last — covers what it is dragged across, so where it covers, the world
+  paints the hand alone and the rest of the rect, up to four strips, the full way.
 - **Correctness is a one-way trap**: a wrong "it's covered" silently drops pixels (caught only by
   the byte-exact SystemTests). So the coverage test is **conservative by construction** — any
   uncertainty yields "not covered", making every error a false *negative* (a redundant repaint),
   never a dropped pixel.
 - **Measured**: on a busy 21-window desktop (SWCanvas, plain wallpaper), same-build A/B shows
   window-drag ~3.0×, pen-draw ~2.1×, and a clock-behind-window "covered" scene ~4.3× cheaper per
-  frame; the coverage scan itself is not a profile hotspot.
+  frame; the coverage scan itself is not a profile hotspot. Dragging ONE large window, the shadow
+  and carried-coverer forms with the rounded-clip split (§5b) take a 1600×1000 window's paint from
+  29 to 8.5 ms a frame: 37 fps to 60.
 
 ## 1. The problem it solves
 
@@ -39,7 +45,8 @@ ships in the *shadow* path of `ClippingWdgt.coffee`. This feature adds the equiv
 
 ## 2. The mechanism (Avenue A — stateless per-rect pre-scan)
 
-Two pieces, both in the framework source:
+Two pieces, both in the framework source — the predicate and the per-rect skip; §2c and §2d are
+two more uses of the same predicate:
 
 ### 2a. `Widget::opaqueCoveredRect()` — the coverage predicate
 
@@ -115,14 +122,56 @@ painted on top as before. It:
    narrowed to `damagedPart`, replicates the trailing panel stroke, and returns `true`;
 5. else returns `false` → the caller paints the normal full-depth way.
 
+### 2c. `Widget::_partsWhereMyShadowCanShow(aContext, clippingRectangle)` — the shadow under its own body
+
+A widget with a drop shadow (`@shadowInfo`) paints its whole subtree TWICE in its full paint
+(`Widget::fullPaintIntoAreaOrBlitFromBackBuffer`): first as shadow — a translucent blend, the
+costliest fill there is on SWCanvas — then as itself, over the same rect, in the same context,
+under the same clip. Every shadow pixel inside the widget's own `opaqueCoveredRect()` is then
+filled solid by its content. So the shadow pass is handed only the parts of the rect outside that
+claim: `clippingRectangle.areasOutside coveredRect` — `Rectangle::areasOutside`, a rect minus a
+rect as up to four rectangles that never overlap (two full-width bands above and below, two pieces
+left and right between them) — one shadow paint per part. A large window's shadow pass shrinks to
+the thin ring its shadow actually shows in.
+
+The same two gates as §2b (`WorldWdgt.occlusionCullingEnabled`, the live screen) — anywhere else the
+whole rect. It is the ONE shadow call site, so every `_fullPaintIntoAreaOrBlitFromBackBufferJustShadow`
+override (`ClippingWdgt`'s opaque-panel shortcut, `TransformFrameWdgt`'s) is handed the smaller parts
+without knowing.
+
+### 2d. `WorldWdgt::_partCoveredByWhatTheHandCarries(aContext, aRect)` — the carried coverer
+
+A dragged window is not in `world.children`: it rides the hand, which the world paints LAST, on
+top of everything — so §2b never asks it, and a large window dragged over the desktop covers the
+damage of its own drag without that cover ever saving a pixel. The world's full paint
+(`WorldWdgt::fullPaintIntoAreaOrBlitFromBackBuffer`) asks it first:
+
+1. the same two gates as §2b;
+2. the first hand child whose `opaqueCoveredRect()` meets `aRect ∩ boundingBox()`, and that paints
+   there at all (`preliminaryCheckNothingToDraw`, which walks visibility up through the hand) — the
+   hand clips nothing, so no ancestor clip can cut its fill;
+3. if found, the covered part is painted with the HAND alone, and the rest of the rect —
+   `aRect.areasOutside coveredPart`, up to four strips — the full way, each strip still offered to
+   §2b's frontmost-coverer skip. The world's own paint-record bookkeeping
+   (`_recordDrawnAreaForNextDamageRects`) is kept once, as §2b keeps it.
+
+This is what makes a dragged window's OWN damage — its old and new place plus its shadow, each a
+rect no top-level widget covers — cheap: the inside of the window is painted once, by the window.
+
 ## 3. Why it is safe
 
 When a coverer is found, its opaque fill covers every pixel of the damage rect, so anything
 skipped beneath it would have been overpainted anyway — the final pixels are identical to the
 full-depth pass. This holds even for the coverer's own drop shadow: all painting is clipped to
 `damagedPart`, and the coverer's fill (which contains `damagedPart + 1px`) overpaints its own
-pre-content shadow. The only way to be wrong is to *over-claim* a covered rect, and every gate in
-§2a guards against that by yielding `undefined` / a smaller rect on any doubt. The byte-exact
+pre-content shadow. §2c is that last sentence made general: what its shadow pass leaves out is
+exactly what its own content pass fills. §2d is §2b with the hand as the frontmost child: what the
+hand alone paints over the covered part, the carried widget's fill overpaints there in the full
+pass too, and the strips round it are painted the full way. Splitting a rect is itself pixel-exact:
+every paint is clipped to the rect it is handed, and a fill or a blend touches each pixel once, so
+painting four disjoint parts paints what painting their union paints. The only way to be wrong is
+to *over-claim* a covered rect, and every gate in §2a guards against that by yielding `undefined` /
+a smaller rect on any doubt. The byte-exact
 SystemTest suite (300+ tests × dpr1/dpr2/WebKit — `fg status` prints the live count) is the proof;
 it also empirically covers the paint-record skip.
 
@@ -135,7 +184,8 @@ invisible to world-snapshot serialization. It exists to:
 - serve as the `DETERMINISM.md` **"disable the mechanism"** first move — if a suspect SystemTest
   still fails with it `false`, the failure is not this feature.
 
-Setting it `false` restores the exact untouched `super()` paint path.
+Setting it `false` restores the exact untouched `super()` paint path, the whole-rect shadow pass
+and the hand painted over the whole rect: all three forms (§2b–§2d) answer to it.
 
 ## 5. Measured impact
 
@@ -153,11 +203,41 @@ rect-tests over a whole run). Instruments: `--occl` adds per-phase {rects seen, 
 fire-rate} counters + a scan-call count; the `covered` phase parks a large window over the desktop
 `AnalogClockWdgt` and holds input-free frames (the clock keeps animating under it).
 
+### 5b. One large window, dragged (2026-12-07)
+
+The complaint this answered: on SWCanvas a window dragged across a quiet desktop drops under
+60 fps as soon as it is large, where the native canvas stays smooth. A drag probe (one SampleDocApp
+window float-dragged by its title bar, 120 frames, headless Chrome, 2560×1300, dpr 1) split the
+frame three ways: the shadow pass under the window's own body (~26%), the rounded-outline child
+clip (~40% — SWCanvas makes a non-rectangular clip a per-pixel mask built over the whole clipped
+area and tested by every fill under it), and the window itself never being a coverer (busy
+desktop: ~90–110 ms a frame). The three answers are §2c, the band split of the rounded clip
+(`Widget::_paintChildrenInsideMyRoundedOutline`: the rows between the corner squares need no mask,
+[`visual-design-system.md`](visual-design-system.md) §4.7) and §2d. Paint ms per drag frame,
+median, the same build with the three restored at runtime for "before":
+
+| window, desktop | before | after |
+|---|---|---|
+| 800×500, empty | 9.0 | 5.3 |
+| 1600×1000, empty | 29.2 | 8.5 |
+| 2400×1200, empty | 42.5 | 8.4 |
+| 1300×900 over four 1300×900 windows | 87.8 | 13.5 |
+| 1200×750 at dpr 2 (1512×900 viewport) | 57.2 | 15.0 |
+
+Separately, 1600×1000: the shadow form alone 26.7 → 20.0, the clip split alone 26.7 → 14.8 (the
+prototypes'). Headed, the 1600×1000 drag goes from 37 fps to the display's 60. A paint-twice oracle
+(each live damage rect painted the old way and the new way from the same pixels, the surfaces
+compared) reads 0 differing pixels over every rect of a drag, its drop and the still frames after it
+— one window, the busy desktop, a slide app, dpr 2 — and bites on two plants: a 30 px over-claim,
+and the rounded clip dropped (in the scenes where content reaches a corner notch). Probe and
+oracle: `Fizzygum-tests/.scratch/sw-perf/` (gitignored).
+
 ## 6. Scope and future work
 
-What ships is **top-level, whole-rect** culling: it skips a damage rect's overdraw only when a
-single **top-level** `world.children` widget covers the **entire** rect. Deferred (owner-gated,
-detailed in the plan):
+What ships is **top-level** culling: it skips a damage rect's overdraw only when a single
+**top-level** `world.children` widget covers the **entire** rect (§2b), or a widget the hand
+carries covers some of it (§2d, the plan's P5b and P5c as one); and a shadow under its own caster's
+body (§2c). Deferred (owner-gated, detailed in the plan):
 
 - **Avenue B (P4)** — a maintained, incrementally-invalidated list of the sizable opaque widgets +
   their covered rects, replacing the per-rect scan with an O(short-list) lookup. Same
@@ -167,8 +247,6 @@ detailed in the plan):
   rect that no single widget covers can still skip its individually-occluded widgets (needs a
   tree-wide z-order; partial coverage needs fringe clipping, P5c). This is where the residual
   ~30% of overdraw — the rects Avenue A can't fire on — lives.
-- **Hand-carried coverer (P5b)** — treat the floatDragged window (which rides the hand, painted
-  last) as a coverer for the drag case.
 
 ## 7. Verifying / debugging
 
@@ -177,4 +255,5 @@ detailed in the plan):
 - A suspect SystemTest: flip `WorldWdgt.occlusionCullingEnabled = false` and re-run — if it still
   fails, it is not this feature.
 - Measure: `node docs/profiling/prof-interactive.js --sw --cull=both --occl` (always `--sw`; the
-  software backend is the felt runtime). Read the fire-rate before judging ms deltas.
+  software backend is the felt runtime). Read the fire-rate before judging ms deltas. With
+  `--cull=off`, §2c and §2d are off too.

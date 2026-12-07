@@ -16,6 +16,11 @@ benign inspector member-list recapture (`macroDuplicatedInspectorDrivesCopiedTar
 — `opaqueCoveredRect` joins the inspected widget's inherited-method list). Same-build cull off→on
 (2 reps): drag ~3.0×, draw ~2.1×, covered ~4.3×; fire-rate 72/68/99%; scan not a hotspot. The
 shipped feature is distilled in [`docs/architecture/occlusion-culling.md`](../architecture/occlusion-culling.md).
+**P5b and P5c LANDED 2026-12-07, as one** (the large-window SWCanvas drag): the hand's carried widget
+is asked first, and the part of a rect it covers is painted with the hand alone, the ≤4 strips round
+it the full way (`WorldWdgt._partCoveredByWhatTheHandCarries`, `Rectangle.areasOutside`); beside it,
+a shadow is painted only outside its caster's own covered rect (`Widget._partsWhereMyShadowCanShow`)
+— both under `occlusionCullingEnabled`, distilled in the architecture doc §2c, §2d, measured §5b.
 ⚠⚠ **§1's PREDICATE SHAPE IS SUPERSEDED — read
 [`docs/architecture/occlusion-culling.md`](../architecture/occlusion-culling.md) §2a before executing
 P4/P5, not §1 below.** The coverage predicate now answers at TWO layers: `Widget.opaqueCoveredRect`
@@ -27,8 +32,8 @@ back-buffered widgets it excluded — a text, a palette, a canvas — now declin
 now, so a subclass that changes the outline must refuse it explicitly (`BubblyAppearance` does; its
 tail strip would otherwise be over-claimed). The nine widget-level custom painters this was written
 against had already moved to the Appearance side and take the base's `undefined`. **Remaining
-P4/P5/P5b/P5c below are OWNER-GATED and NOT started** (Avenue B maintained list; descend /
-per-widget partial coverage; hand-carried drag coverer). **Self-contained: a fresh session executes
+P4/P5 below are OWNER-GATED and NOT started** (Avenue B maintained list; descend /
+per-widget partial coverage); P5b/P5c landed (above). **Self-contained: a fresh session executes
 §4 P0→P3 and stops** (already done — this banner records the outcome).
 **Idea (owner, 2026-07-08)**: when a damage rectangle is repainted back-to-front, if some widget
 in the paint stack draws a SOLID OPAQUE rect that fully covers the damage rect, everything

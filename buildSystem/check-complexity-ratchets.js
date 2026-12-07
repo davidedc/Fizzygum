@@ -95,7 +95,11 @@ const METHOD_CEILINGS = {
   // through its islands -- standsInWindowPageGutter (moved here from StretchableWidgetContainerWdgt: a sheet, a page
   // and a drawing area now ask it for their edges) and showsExtentInWindow (room kept and edit mode: their fill) --
   // one home for the three content classes, which share no other base
-  Widget: { file: 'basic-widgets/Widget.coffee', ceiling: 402 },
+  // 402 -> 404 on 2026-12-07 (large-window SWCanvas drag, docs/architecture/occlusion-culling.md §2c and the
+  // rounded-outline paint): _partsWhereMyShadowCanShow (the shadow pass paints only round the caster's own opaque
+  // covered rect, which its content then fills) and _rowsClearOfMyCornerSquares (the rows a rounded clip cannot cut,
+  // painted without it) -- both questions about my own paint, beside opaqueCoveredRect and _areaReachesACornerSquare
+  Widget: { file: 'basic-widgets/Widget.coffee', ceiling: 404 },
   // raised 126 -> 128 on 2026-11-16, owner-approved (the right shape over the count): content in view mode refuses
   // restyling through one public door, editableEditorFocus, and the edit-mode flip is announced by its own
   // intent-named notification, noteEditModeChanged. Raised 128 -> 129 on 2026-11-18 for the toolbar residue's U3, on
@@ -123,7 +127,10 @@ const METHOD_CEILINGS = {
   // an undo would do has flipped). Raised 140 -> 141 on 2026-12-04 under the same grant (the paint-app plan's §4.8,
   // U7): _restoreSnapshotToolVariants, the load's step that states the person's own tools before the file's widgets
   // are made, since a restored toolbar reconciles its cells against them as it is deserialized
-  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 141 },
+  // Raised 141 -> 142 on 2026-12-07 (large-window SWCanvas drag, docs/architecture/occlusion-culling.md §2d):
+  // _partCoveredByWhatTheHandCarries, the carried coverer -- the world's own paint question, beside
+  // _paintedFromFrontmostCoverer, since the hand is painted by the world's full paint
+  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 142 },
   // raised 74 -> 77 on 2026-11-27 under the owner's standing ruling of 2026-11-16 (the right shape over the count; the
   // inspector-browser plan's U4): a gesture whose first click opened a thing apart consumes its later clicks, and the hand
   // is where presses and releases are decided — noteClickActsForItsGesture (a button's opening click tells the hand),

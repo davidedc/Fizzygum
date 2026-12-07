@@ -186,11 +186,9 @@ Owner rulings R1–R13 (the plan's §1); what the arc left out on purpose:
 - [ ] Observation — the Examples folder's "New York City" slide in EDIT mode: the map window's viewport is 42 px shorter, so the nested "NYC: traffic" plot is mostly cut off. It opens in view mode, which is unaffected.
 
 ### `plans/occlusion-culling-plan.md`
-P0-P3 (Avenue A) LANDED 2026-07-09; P4/P5/P5b/P5c OWNER-GATED, not started.
+P0-P3 (Avenue A) LANDED 2026-07-09; P5b+P5c (the carried coverer) LANDED 2026-12-07; P4/P5 OWNER-GATED, not started.
 - [ ] P4: Avenue B maintained covered-rect list, replacing per-rect traversal — not started
 - [ ] P5: descend to nested opaque panels/window bodies — optional, not started
-- [ ] P5b: hand-carried drag coverer (hand paints last, uncounted today) — not started
-- [ ] P5c: fringe decomposition of the dragged window's own rects — not started
 
 ### `plans/pixel-icons-plan.md`
 AUTHORED 2026-07-18, NOT STARTED; replace ~79 vector `*IconAppearance` files with ASCII index-mask pixel icons (16/32/48 all supported, per-icon subset by usage cohort, coverage-rule variant selection; maps/gradients/logo-with-text stay vector); ⛔ two owner gates (P0 aesthetic, P4 mass recapture).

@@ -942,12 +942,46 @@ class WorldWdgt extends IconGridPanelWdgt
     # (Widget.fullPaintIntoAreaOrBlitFromBackBuffer): a blame an earlier paint's throw left must not answer
     # for this one.
     @paintingWidget = undefined
-    if !@_paintedFromFrontmostCoverer aContext, aRect
-      super aContext, aRect
 
-    # the mouse cursor is always drawn on top of everything
-    # and it's not attached to the WorldWdgt.
-    @hand.fullPaintIntoAreaOrBlitFromBackBuffer aContext, aRect
+    # Occlusion culling, the CARRIED coverer (docs/architecture/occlusion-culling.md §2d): what the hand
+    # carries is painted after everything else, so where its opaque covered rect lies, the desktop and
+    # every child under it are pure overdraw. That part of the rect is painted with the hand alone; the
+    # rest of it -- the strips round it, up to four -- the full way.
+    coveredByWhatTheHandCarries = @_partCoveredByWhatTheHandCarries aContext, aRect
+    if coveredByWhatTheHandCarries?
+      # the world's own paint-record bookkeeping, kept as _paintedFromFrontmostCoverer keeps it
+      @_recordDrawnAreaForNextDamageRects()
+      rectsPaintedInFull = aRect.areasOutside coveredByWhatTheHandCarries
+    else
+      rectsPaintedInFull = [aRect]
+
+    for eachRect in rectsPaintedInFull
+      if !@_paintedFromFrontmostCoverer aContext, eachRect
+        super aContext, eachRect
+
+      # the mouse cursor is always drawn on top of everything
+      # and it's not attached to the WorldWdgt.
+      @hand.fullPaintIntoAreaOrBlitFromBackBuffer aContext, eachRect
+
+    if coveredByWhatTheHandCarries?
+      @hand.fullPaintIntoAreaOrBlitFromBackBuffer aContext, coveredByWhatTheHandCarries
+    return
+
+  # The part of aRect a widget the hand carries covers with an opaque fill, or undefined: the carried
+  # coverer of the full paint above. Asked with the same predicate the frontmost-coverer scan below asks
+  # (opaqueCoveredRect), of a carried widget that will in fact paint there, and under the same two gates:
+  # the live screen only, and only while WorldWdgt.occlusionCullingEnabled. A carried widget hangs from
+  # the hand, which clips nothing, so no ancestor clip can cut its fill.
+  _partCoveredByWhatTheHandCarries: (aContext, aRect) ->
+    return undefined if !WorldWdgt.occlusionCullingEnabled
+    return undefined if aContext != @worldCanvasContext
+    for eachCarried in @hand.children
+      coveredRect = eachCarried.opaqueCoveredRect()
+      continue if !coveredRect?
+      coveredPart = aRect.intersect(@boundingBox()).intersect coveredRect
+      continue if coveredPart.isEmpty() or eachCarried.preliminaryCheckNothingToDraw coveredPart, aContext
+      return coveredPart
+    undefined
 
   # Occlusion culling (docs/plans/occlusion-culling-plan.md P2, Avenue A -- a stateless per-rect pre-scan).
   # Reverse-scan world.children (the array is BACK-to-front, so reverse = front-to-back) for the

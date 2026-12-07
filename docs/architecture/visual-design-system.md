@@ -525,9 +525,11 @@ widget picture, the shortcut badge), and share its rules:
   (its body appearance's `clipsChildrenToOutline` knob, which `_frameLook` turns on for every rounded
   frame — a window, a card, a docked band, a menu, a prompt; a pop-up in the flat look is square and has
   no notch).
-  - A repaint whose damage reaches one of the frame's corner squares paints the children under ONE
-    rounded clip, through `BoxyAppearance.clipToOutline`. Any other repaint paints them under the
-    rectangle, as before.
+  - A repaint whose damage reaches one of the frame's corner squares is cut at the rows the corner
+    squares end: the bands above and below those rows paint the children under the rounded clip,
+    through `BoxyAppearance.clipToOutline`, and the rows between them, like any repaint that reaches
+    no corner square, under the rectangle. (A window's whole-body repaint is then two thin masked
+    bands instead of one window-sized mask: [`occlusion-culling.md`](occlusion-culling.md) §5b.)
   - A press in the notch falls through to whatever is behind.
   - The design adopts the clip (redesign plan §3a, and §4 F S1c for the measurements). It costs under
     2 % of suite time on SWCanvas, whose clip is an optional mask AND a rect: a child's rectangle clip

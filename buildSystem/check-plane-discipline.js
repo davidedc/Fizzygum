@@ -88,7 +88,10 @@ const { methodBoundary, methodSpans } = require('./lib/coffee-method-header');
 // `_landingBeside` the box of the window it opens beside together with the world's own box, guarded
 // `original.parent is world` — a desktop child's bounds are in the world's plane, the world's own the same:
 // one plane by construction.
-const CROSS_PLANE_MIX_BASELINE = 31;
+// Raised 31 -> 35 on 2026-12-07 (large-window SWCanvas drag, docs/architecture/occlusion-culling.md §2c-§2d): the
+// four lines of `Rectangle.areasOutside` read my edges beside those of `common`, which is `@intersect aRect` -- a
+// part of me, in my plane by construction (the receivers are rectangles, and the method's caller hands both in one).
+const CROSS_PLANE_MIX_BASELINE = 35;
 
 // ---- POSITIONAL: Widget's own position queries, READ from Widget.coffee, never hand-listed ----
 // THE RULE: a Widget instance method taking no parameter that answers a point, an edge or a rectangle

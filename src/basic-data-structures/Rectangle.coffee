@@ -260,7 +260,22 @@ class Rectangle
     result.origin = a.origin.min b.origin
     result.corner = a.corner.max b.corner
     result
-  
+
+  # The parts of me that aRect leaves out (Morphic's areasOutside:), as up to four rectangles that
+  # never overlap and together cover exactly me minus aRect: a band of my full width above aRect, one
+  # below it, then a piece left and a piece right of it in the rows between. [me] when aRect misses
+  # me, [] when it covers me. Paint asks it to split a damage rect round the part an opaque fill
+  # will cover (docs/architecture/occlusion-culling.md §2c, §2d).
+  areasOutside: (aRect) ->
+    common = @intersect aRect
+    return [@] if common.isEmpty()
+    areas = []
+    areas.push new @constructor @left(), @top(), @right(), common.top() if @top() < common.top()
+    areas.push new @constructor @left(), common.bottom(), @right(), @bottom() if common.bottom() < @bottom()
+    areas.push new @constructor @left(), common.top(), common.left(), common.bottom() if @left() < common.left()
+    areas.push new @constructor common.right(), common.top(), @right(), common.bottom() if common.right() < @right()
+    areas
+
   #: rounding
 
   # true when all four coordinates are already integers — the common case under the
