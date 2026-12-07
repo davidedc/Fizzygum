@@ -105,7 +105,7 @@ One chrome container (`FrameWdgt`) with a runtime `lifetime` state and manifesta
 Phase 4, residuals, claimsSpace, §7.7 and §7.8 landed; REMAINING = big §7.1-7.4 items, design-first, owner-gated. → "The backlog's note on this plan"
 - [ ] §7.1: transform policy engine (banked, not built)
 - [ ] §7.2: leaf self-warp (non-island rotation)
-- [ ] §7.3: quad-aware damage + occlusion behind transformed widgets
+- [ ] §7.3: quad-aware damage + occlusion behind transformed widgets (occlusion behind a rotated window: `plans/rotated-window-drag-plan.md` L3)
 - [ ] §7.4: density folding (owner-downgraded priority)
 
 ### `plans/dataflow-engine-implementation-plan.md`
@@ -189,6 +189,13 @@ Owner rulings R1–R13 (the plan's §1); what the arc left out on purpose:
 P0-P3 (Avenue A) LANDED 2026-07-09; P5b+P5c (the carried coverer) LANDED 2026-12-07; P4/P5 OWNER-GATED, not started.
 - [ ] P4: Avenue B maintained covered-rect list, replacing per-rect traversal — not started
 - [ ] P5: descend to nested opaque panels/window bodies — optional, not started
+
+### `plans/rotated-window-drag-plan.md`
+A rotated window drags at frame rate on the SW page: owner-approved 2026-12-07, rechecked and its five open points ruled the same day, not started; three landings in order, state in `Fizzygum-tests/.scratch/rotated-drag-loop/LEDGER.md`.
+- [ ] L1: SWCanvas copies a step-1 blit (an integer translation, same size) with a 32-bit row loop, and fills a whole surface `source-in` with a solid colour in one loop (what a silhouette and a glyph tint cost)
+- [ ] L2: on the SW page a rotated island warps its buffer once into a layer and copies the layer per composite
+- [ ] L3: on the SW page a rotated island claims its inscribed opaque rect (the occlusion slice of the affine plan's §7.3)
+- [ ] Owner question (B9): a carried rotated window's content stands still on screen until the drop (a carried widget's change reaches the hand, not the island's buffer). A fault? → "§6 Banked follow-ons"
 
 ### `plans/pixel-icons-plan.md`
 AUTHORED 2026-07-18, NOT STARTED; replace ~79 vector `*IconAppearance` files with ASCII index-mask pixel icons (16/32/48 all supported, per-icon subset by usage cohort, coverage-rule variant selection; maps/gradients/logo-with-text stay vector); ⛔ two owner gates (P0 aesthetic, P4 mass recapture).
