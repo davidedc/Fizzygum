@@ -209,8 +209,8 @@ The complaint this answered: on SWCanvas a window dragged across a quiet desktop
 60 fps as soon as it is large, where the native canvas stays smooth. A drag probe (one SampleDocApp
 window float-dragged by its title bar, 120 frames, headless Chrome, 2560×1300, dpr 1) split the
 frame three ways: the shadow pass under the window's own body (~26%), the rounded-outline child
-clip (~40% — SWCanvas makes a non-rectangular clip a per-pixel mask built over the whole clipped
-area and tested by every fill under it), and the window itself never being a coverer (busy
+clip (~40% — SWCanvas then built a non-rectangular clip's mask one pixel at a time over the whole
+clipped area and tested it per pixel in every fill under it), and the window itself never being a coverer (busy
 desktop: ~90–110 ms a frame). The three answers are §2c, the band split of the rounded clip
 (`Widget::_paintChildrenInsideMyRoundedOutline`: the rows between the corner squares need no mask,
 [`visual-design-system.md`](visual-design-system.md) §4.7) and §2d. Paint ms per drag frame,
@@ -231,6 +231,17 @@ compared) reads 0 differing pixels over every rect of a drag, its drop and the s
 — one window, the busy desktop, a slide app, dpr 2 — and bites on two plants: a 30 px over-claim,
 and the rounded clip dropped (in the scenes where content reaches a corner notch). Probe and
 oracle: `Fizzygum-tests/.scratch/sw-perf/` (gitignored).
+
+SWCanvas builds a clip mask, and an opaque fill reads it, a byte (8 pixels) at a time (its
+`DIRECT-RENDERING-SUMMARY.MD` §9 entry 36), so the clip in one piece costs a fraction of the ~40%
+above, and the band split keeps that fraction. 1600×1000, paint ms per drag frame, median, interleaved:
+
+| | split on | clip in one piece |
+|---|---|---|
+| dpr 1, the engine before | 8.1 | 11.6 |
+| dpr 1, the byte-at-a-time engine | 8.0 | 8.25 |
+| dpr 2, the engine before | 20.3 | 35.0 |
+| dpr 2, the byte-at-a-time engine | 19.95 | 21.35 |
 
 ## 6. Scope and future work
 

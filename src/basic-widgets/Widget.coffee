@@ -3323,9 +3323,11 @@ class Widget extends TreeNode
   # squares my outline IS my box, so damage that reaches no square is painted exactly as the
   # rectangular clip paints it. Damage that reaches one is cut at the rows my corner squares end:
   # the rows between them -- for a large window, nearly all of it -- reach no square and are painted
-  # the rectangular way too, and only the bands above and below them under the rounded clip. (The
-  # rounded clip is a per-pixel mask on SWCanvas: built over the whole clipped area, then tested by
-  # every fill and blit under it, so a window-sized one cost a large window's drag ~40% of its frame.)
+  # the rectangular way too, and only the bands above and below them under the rounded clip. (On
+  # SWCanvas the rounded clip is a canvas-sized bit mask that every fill and blit under it reads; the
+  # engine builds it, and an opaque fill reads it, a byte at a time, so in one piece over a 1600x1000
+  # window it costs the window's drag ~3% of its frame at dpr 1 and ~7% at dpr 2:
+  # occlusion-culling.md §5b.)
   _paintChildrenInsideMyRoundedOutline: (aContext, damagedPartOfMe, appliedShadow, radii) ->
     area = damagedPartOfMe.round()
     if !@_areaReachesACornerSquare area, radii
