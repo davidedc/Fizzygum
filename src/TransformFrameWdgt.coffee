@@ -559,11 +559,19 @@ class TransformFrameWdgt extends PanelWdgt
   _islandBufferCacheActive: ->
     WorldWdgt.islandBufferCacheEnabled and @cachesBuffer
 
+  # DOES THIS PAGE DRAW ON SWCANVAS? The entry page's build-time preset, window.FIZZYGUM_USE_SWCANVAS (there is no
+  # runtime switch). Two things I do are done on that page alone, the warped layer (_warpedLayerLive) and the occlusion
+  # claim (opaqueCoveredRect), for one reason: each rests on how SWCanvas draws a turned canvas -- JavaScript this
+  # project vendors, reads and measures, and the backend every SystemTest draws on. The native page's canvas is the
+  # browser's own: it warps a canvas itself, cheaply, through a sampler (its filter, its edge anti-aliasing, a GPU's)
+  # that nothing here can read or check.
+  _pageDrawsOnSWCanvas: ->
+    window.FIZZYGUM_USE_SWCANVAS is true
+
   # IS THE WARPED LAYER LIVE for this composite? When the buffer cache is (the layer is warped from the kept
   # buffer), on the SWCanvas page, for a ROTATED spec at a whole-pixel slot origin, and not for a picture.
-  #  - SWCanvas only: the layer answers a cost only that backend has, a bilinear warp in JavaScript. On the native
-  #    page the browser warps a canvas itself, and the layer would hold two canvases the size of the turned
-  #    footprint for nothing (the test ActivePointerWdgt.landingWouldBakeColdText makes for an SWCanvas-only cost).
+  #  - SWCanvas only (_pageDrawsOnSWCanvas): the layer answers a cost only that backend has, a bilinear warp in
+  #    JavaScript, and on the native page would hold two canvases the size of the turned footprint for nothing.
   #  - rotated: a pure scale composites axis-aligned (_compositeScaleOnly), and an identity island never comes here.
   #  - THE WHOLE-PIXEL RULE: a copy is a copy only at a whole device-pixel offset, so the layer serves a slot whose
   #    origin is a whole number of device pixels and no other. A payload dropped into a rotated container is wrapped
@@ -578,7 +586,7 @@ class TransformFrameWdgt extends PanelWdgt
   #    and SystemTest_macroTransformFramePickOutStaysRotated fail without it.
   #  - not for a picture: a picture reads no buffer (_compositeIslandBuffer says why), and its context may be scaled.
   _warpedLayerLive: (forAPicture) ->
-    return false if forAPicture or !window.FIZZYGUM_USE_SWCANVAS or !@_islandBufferCacheActive()
+    return false if forAPicture or !@_pageDrawsOnSWCanvas() or !@_islandBufferCacheActive()
     return false if @transformSpec.rotationDegrees % 360 == 0
     Number.isInteger(@bounds.left() * ceilPixelRatio) and Number.isInteger(@bounds.top() * ceilPixelRatio)
 
@@ -999,6 +1007,83 @@ class TransformFrameWdgt extends PanelWdgt
     if !@_warpedLayerSilhouette?
       @_warpedLayerSilhouette = HTMLCanvasElement.blackSilhouetteOf @_warpedLayer, WorldWdgt.theme.shadowColor
     @_warpedLayerSilhouette
+
+  # ---------------------------------------------------------------------------
+  # THE OCCLUSION CLAIM (docs/architecture/occlusion-culling.md §2a). A turned or scaled island answers the hook every
+  # coverer answers, Widget.opaqueCoveredRect, with the largest upright rect inside its turned opaque body, and the
+  # three readers of that hook then skip what it covers: what lies under me on the desktop
+  # (WorldWdgt._paintedFromFrontmostCoverer), the shadow under my own body (Widget._partsWhereMyShadowCanShow), and
+  # what the hand carries me across (WorldWdgt._partCoveredByWhatTheHandCarries).
+  #   Safe for the reason every claim is: inside the rect my composite writes fully opaque pixels alone -- every tap it
+  # samples is opaque, at a globalAlpha of 1 -- so the shadow pass and everything behind me are painted over there, and
+  # skipping them changes no pixel; and whatever else my content paints over its opaque fill leaves it opaque. A claim
+  # may only err small: each condition below that is in doubt answers undefined, a redundant repaint, never a dropped
+  # pixel.
+  # ---------------------------------------------------------------------------
+
+  # The rect I provably paint fully opaque, in my parent's plane, or undefined for none -- never an empty rect (the
+  # readers take undefined as "covers nothing"). At identity I am a plain invisible panel and answer as one (super: I
+  # hold no fill, so I claim nothing). Turned or scaled, when my composite may claim at all
+  # (_compositeMayClaimOpaqueCover), I claim where my warp lays down my content's opaque rect as it is about to paint
+  # (_opaqueRectMyContentIsAboutToPaint), drawn in until every pixel inside samples opaque texels only
+  # (_rectMyWarpPaintsOpaqueInside). A pure scale claims by the same geometry, at an angle of 0.
+  opaqueCoveredRect: ->
+    return super() if @transformSpec.isIdentity()
+    return undefined if !@_compositeMayClaimOpaqueCover()
+    covered = @_opaqueRectMyContentIsAboutToPaint()
+    return undefined if !covered?
+    @_rectMyWarpPaintsOpaqueInside covered
+
+  # May my composite claim opaque cover at all?
+  #  - On the SWCanvas page alone (_pageDrawsOnSWCanvas): the claim says that every pixel inside it comes out of a warp
+  #    opaque, a statement about a sampler, and SWCanvas's is the one read and measured here; there is nothing to win
+  #    on the native page either, where the browser warps a turned window itself, at almost no cost.
+  #  - Not as an ephemeral: a translucent screen-topper is never a coverer (Widget.opaqueCoveredRect's own first gate).
+  #  - At an alpha of 1 only: my composite draws at a globalAlpha of my alpha.
+  #  - Round exactly one child, the content whose opaque fill I pass on. With more, I claim nothing.
+  _compositeMayClaimOpaqueCover: ->
+    @_pageDrawsOnSWCanvas() and !@isEphemeral() and @alpha == 1 and @children.length == 1
+
+  # My content's opaque rect (its own opaqueCoveredRect, in my virtual plane) cut to my slot, outside which my buffer
+  # holds nothing -- when my content is about to paint there; else undefined.
+  #   THE PAINT GATE LOOKS BELOW ME. A content hidden or collapsed leaves my buffer EMPTY while I stay visible, and each
+  # reader's own guard asks about me alone (the frontmost scan my clippedThroughBounds, the carried scan my
+  # preliminaryCheckNothingToDraw, the shadow split my own paint running at all), never about what I hold. So my
+  # content is asked here the question the carried scan asks of a carried widget, as of the live screen.
+  _opaqueRectMyContentIsAboutToPaint: ->
+    content = @children[0]
+    covered = content.opaqueCoveredRect()
+    return undefined if !covered?
+    covered = covered.intersect @bounds
+    return undefined if covered.isEmpty() or content.preliminaryCheckNothingToDraw covered, world.worldCanvasContext
+    covered
+
+  # The rect, in my parent's plane, inside which my warp of `covered` (my content's opaque rect, virtual) paints every
+  # pixel from opaque texels alone -- or undefined when none is left. The geometry is my spec's
+  # (TransformSpec.largestAxisAlignedRectInsideTurned); the margins round it are mine, each for its own reason:
+  #  - first `covered` is drawn in by _opaqueClaimInset a side, in my VIRTUAL plane, where the warp's taps read my buffer;
+  #  - the largest upright rect inside that, as my spec turns and scales it, is moved to where my spec takes its EXACT
+  #    centre (Rectangle.center floors a half), mapPoint being right for an absent and a pinned anchor alike;
+  #  - its edges are rounded inward to whole px, and one more px is taken off each side: the geometry is exact
+  #    mathematics carried out in floating point, apart from the matrices the composite samples through, and a claim
+  #    may only err small.
+  _rectMyWarpPaintsOpaqueInside: (covered) ->
+    drawnIn = covered.insetBy @_opaqueClaimInset()
+    return undefined if drawnIn.isEmpty()
+    centre = new Point drawnIn.left() + drawnIn.width() / 2, drawnIn.top() + drawnIn.height() / 2
+    turned = @transformSpec.largestAxisAlignedRectInsideTurned drawnIn
+    inside = turned.translateBy @transformSpec.mapPoint(centre, @bounds).subtract(centre)
+    claim = new Rectangle (Math.ceil(inside.left()) + 1), (Math.ceil(inside.top()) + 1), (Math.floor(inside.right()) - 1), (Math.floor(inside.bottom()) - 1)
+    return undefined if claim.isEmpty()
+    claim
+
+  # How far my claim stands in from my content's opaque rect, a side, in logical px of my VIRTUAL plane (where the
+  # warp's taps read my buffer): 2 at a scale of 1 or more -- 2 texels at a pixel ratio of 1 and 4 at 2, where
+  # SWCanvas's bilinear taps reach one texel past a sample point, at any scale; below a scale of 1, 2 / scale rounded
+  # up, a margin that grows as the warp minifies, kept for a sampler that averages more texels the more it does.
+  _opaqueClaimInset: ->
+    scale = @transformSpec.scale
+    if scale >= 1 then 2 else Math.ceil 2 / scale
 
   # ---------------------------------------------------------------------------
   # THE PLANE-MAPPING PROTOCOL, my half (ViewportWdgt answers it too, for its scrolled contents).

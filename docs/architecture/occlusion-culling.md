@@ -91,8 +91,36 @@ draws arbitrary pixels — `HandleWdgt`, `LayoutChromeWdgt`, `LabelButtonWdgt`, 
 `GraphsPlotsChartsWdgt` — does so through its own `*Appearance` subclass, which takes the base's
 `undefined`.
 
-ⓘ The scan runs over `world.children`, so only **desktop-level** widgets are ever asked; the world
-itself never is.
+**A transform island claims through its one content** (`TransformFrameWdgt.opaqueCoveredRect`, its
+section "THE OCCLUSION CLAIM"). At identity an island is a plain invisible panel and claims nothing.
+Turned or scaled, it answers the largest upright rect inside where its warp lays down its content's
+own claim:
+
+- **Its conditions**, each answering `undefined` when in doubt: the page draws on SWCanvas; the
+  island is not ephemeral and `@alpha == 1` (the composite draws at `globalAlpha` = its alpha); it
+  has exactly one child; that child's claim, cut to the slot (the buffer holds nothing outside it),
+  is not empty; and the child is **about to paint there** (`not preliminaryCheckNothingToDraw`).
+  That last gate looks BELOW the island: a hidden or collapsed content leaves the buffer empty
+  while the island itself stays visible, and no reader's own guard asks what an island holds
+  (`SystemTest_macroRotatedWindowHiddenContentClaimsNoCover` fails without it).
+- **Its geometry**: the content's claim is inset 2 logical px a side in the island's VIRTUAL
+  plane, where the warp's taps read the buffer (`ceil(2 / scale)` below a scale of 1); the largest
+  upright rect inside that, as the spec turns and scales it, is
+  `TransformSpec.largestAxisAlignedRectInsideTurned`; it is moved to where the spec maps the
+  inset rect's EXACT centre (`mapPoint`, right for an absent and a pinned anchor alike), rounded
+  inward, and one more px is taken off each side. Every pixel inside then samples opaque texels
+  only, and SWCanvas writes it fully opaque.
+- **Where**: the SWCanvas page alone. The claim is a statement about a sampler. SWCanvas's is read
+  and measured here (a paint-twice oracle, §5c); the browser's own is neither, and the native page
+  warps a turned window at almost no cost. The native page's claim is banked
+  (`docs/plans/rotated-window-drag-plan.md` B10).
+
+Its readers are the three below, unchanged: a turned window on the desktop is a frontmost coverer
+(§2b), its shadow shows only outside the rect (§2c), and dragged, it covers what it crosses (§2d).
+An island nested in another island's content is asked by none of them.
+
+ⓘ The world itself is never asked: its readers ask the desktop's widgets (§2b), a shadow's caster
+(§2c), what the hand carries (§2d), and an island its one content (above).
 
 Padding ≠ 0 and a *translucent* `backgroundColor` are **not** exclusions — the tight-box result
 already accounts for both.
@@ -232,6 +260,21 @@ compared) reads 0 differing pixels over every rect of a drag, its drop and the s
 and the rounded clip dropped (in the scenes where content reaches a corner notch). Probe and
 oracle: `Fizzygum-tests/.scratch/sw-perf/` (gitignored).
 
+### 5c. One large window, turned (2026-12-08)
+
+The window of §5b turned 15° on the SWCanvas page and dragged the same way: the island's claim
+(§2a) takes a drag frame's paint from 16.1 to 11.3 ms at dpr 1 (55 to 66 fps) and from 60.1 to
+38.8 ms at dpr 2. Both figures already include the warped layer, which makes the drag copy instead
+of warp ([`transforms.md`](transforms.md) §8.1); before either, the frame took 71 and 282 ms. A
+paint-twice oracle (each live damage rect painted with the island's claim withdrawn and with it,
+from the same pixels) reads 0 differing pixels in every rect of a drag, its drop and the still
+frames after it. It does so at 15°, 44°, 45°, 90°, 135°, 180°, 270° and 340°, at 15° scaled 1.5
+and 33° scaled 0.6, at a scale of 1.5 and of 0.6 alone, with a pinned anchor, and at dpr 2. A
+30 px over-claim makes most rects differ. ⚠ The oracle sees an over-claim only where what lies
+behind the claim CHANGES between frames. A run whose drag carries nothing reads 0 whatever the
+claim (at some angles and scales a large window's title bar leaves the screen and the grab
+misses it), so count the carried-coverer fires before trusting a clean read.
+
 SWCanvas builds a clip mask, and an opaque fill reads it, a byte (8 pixels) at a time (its
 `DIRECT-RENDERING-SUMMARY.MD` §9 entry 36), so the clip in one piece costs a fraction of the ~40%
 above, and the band split keeps that fraction. 1600×1000, paint ms per drag frame, median, interleaved:
@@ -248,7 +291,11 @@ above, and the band split keeps that fraction. 1600×1000, paint ms per drag fra
 What ships is **top-level** culling: it skips a damage rect's overdraw only when a single
 **top-level** `world.children` widget covers the **entire** rect (§2b), or a widget the hand
 carries covers some of it (§2d, the plan's P5b and P5c as one); and a shadow under its own caster's
-body (§2c). Deferred (owner-gated, detailed in the plan):
+body (§2c). A turned or scaled transform island takes part in all three through the upright rect
+inside its turned body, on the SWCanvas page (§2a); a claim the turned body's own shape, an island
+nested in another island's content, and the native page's claim stay banked
+(`docs/plans/affine-transforms-plan.md` §7 item 3, `docs/plans/rotated-window-drag-plan.md` B10).
+Deferred (owner-gated, detailed in the plan):
 
 - **Avenue B (P4)** — a maintained, incrementally-invalidated list of the sizable opaque widgets +
   their covered rects, replacing the per-rect scan with an O(short-list) lookup. Same

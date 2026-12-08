@@ -289,3 +289,37 @@ class TransformSpec
 
   mapRectExact: (r, slotBounds) ->
     @_mapRectExactWithMatrix @matrixForSlot(slotBounds), r
+
+  # The INNER twin of mapRectExact's outer box: the largest axis-aligned rect inside `aRect` as I turn and scale it
+  # about its OWN centre -- exact, possibly fractional, centred where `aRect` is. My rotation and scale alone decide it:
+  # mapped about my anchor, a rect lands as this same turned rect moved to where I take its centre (mapPoint), so a
+  # caller that moves the answer there holds the largest axis-aligned rect inside the rect's image. What an island
+  # claims as its opaque cover (TransformFrameWdgt.opaqueCoveredRect) is this, the margins its sampler needs being the
+  # island's own. `aRect` must have room in it (a positive width and height).
+  #   With s and c the absolute sine and cosine of my angle (_cosSin: the pair the composite warps with) and S, L the
+  # short and long sides: when S <= 2·s·c·L the turned rect is thin enough that the largest rect inside it touches its
+  # two long sides only, and with x = S/2 its sides are x/s across and x/c down (for a rect at least as wide as it is
+  # tall; the other way round for a taller one); otherwise it touches all four sides, and their two equations solve to
+  # (w·c − h·s) across and (h·c − w·s) down, each over cos²θ − sin²θ. That denominator vanishes at an odd multiple of
+  # 45°, where the first case holds exactly (2·s·c is 1, and S <= L) but its test can miss by a rounding: within 1e-10
+  # of s = c, the first case is taken. At θ = 0 (s = 0, c = 1) the second case answers the rect itself, so a pure scale
+  # needs no case of its own. Both cases scale by my scale.
+  largestAxisAlignedRectInsideTurned: (aRect) ->
+    [cosA, sinA] = @_cosSin()
+    c = Math.abs cosA
+    s = Math.abs sinA
+    w = aRect.width()
+    h = aRect.height()
+    shortSide = Math.min w, h
+    if shortSide <= 2 * s * c * Math.max(w, h) or Math.abs(s - c) < 1e-10
+      x = shortSide / 2
+      [width, height] = if w >= h then [x / s, x / c] else [x / c, x / s]
+    else
+      cos2 = c * c - s * s
+      width = (w * c - h * s) / cos2
+      height = (h * c - w * s) / cos2
+    width *= @scale
+    height *= @scale
+    centreX = aRect.left() + w / 2
+    centreY = aRect.top() + h / 2
+    new Rectangle centreX - width / 2, centreY - height / 2, centreX + width / 2, centreY + height / 2

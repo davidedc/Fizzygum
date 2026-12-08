@@ -262,6 +262,9 @@ same conservative outcome, and the prototype-identity check excludes only BackBu
 See `docs/architecture/occlusion-culling.md`.
 **Consequence: a buffered island automatically returns nil — occlusion stays correct with
 zero changes, at the cost of no culling behind transformed widgets (banked recovery §7.3).**
+ANSWERED 2026-12-08 on the SWCanvas page: a turned or scaled island claims the largest upright
+rect inside its turned opaque body (`rotated-window-drag-plan.md` §5 L3;
+`../architecture/occlusion-culling.md` §2a). The native page still claims nothing behind an island.
 
 ### 3.6 Text: whole-string `fillText` into an axis-aligned back buffer
 
@@ -539,7 +542,10 @@ against `w.screenPointToMyPlane(screenPoint)`:
 - Rotated damage AABBs over-approximate (worst: thin widget at 45° — the 2014 note's case).
   Correctness is unaffected; repaint area grows. Quad-aware rejection is banked (§7.3).
 - No occlusion culling behind non-identity islands (fact 3.5). Regions topped by a rotated
-  widget repaint as the whole world did before 2026-07-09's occlusion arc.
+  widget repaint as the whole world did before 2026-07-09's occlusion arc. ANSWERED 2026-12-08 on
+  the SWCanvas page, where a turned or scaled island claims its inscribed opaque rect
+  (`rotated-window-drag-plan.md` §5 L3, `../architecture/occlusion-culling.md` §2a); the native
+  page still claims nothing behind an island.
 - SW-backend warp cost: a transformed `drawImage` is per-pixel inverse-map + bilinear sample —
   it cannot use the `data32.fill` opaque-span fast path. Native backend composites on GPU.
   MEASURED 2026-12-07 (`rotated-window-drag-plan.md` §1: a 1600×1000 window at 15°, dragged on
@@ -1869,6 +1875,12 @@ See §7. None of these block declaring the feature shipped.
 3. **Quad-aware damage + occlusion recovery** — OBB (4-corner) rejection tests in paint
    descent; `opaqueCoveredRect` for 90°-family islands (still axis-aligned); quad-in-quad
    containment for the frontmost-coverer scan behind rotated widgets.
+   PART DONE 2026-12-08: on the SWCanvas page every turned or scaled island answers
+   `opaqueCoveredRect` with the largest upright rect inside its turned body, the 90° family
+   included (`rotated-window-drag-plan.md` §5 L3, `../architecture/occlusion-culling.md` §2a).
+   Still banked: OBB damage rejection; a claim the SHAPE of the turned body (quad containment)
+   rather than the upright rect inside it; an island nested in another island's content, which no
+   reader asks; and the claim on the native page (`rotated-window-drag-plan.md` B10).
 4. **Rasterization-scale folding ("contentsScale")** — render a scaled island's buffer at
    `scale × ceilPixelRatio` so text/vectors rasterize crisp under zoom (only rotation ever
    resamples). Watch the SWCanvas atlas size-snapping limits (fact 3.7). Long-term this
@@ -2656,7 +2668,8 @@ pinned-anchor interplay line).**
 - SW warp throughput: estimate 3–10× per painted pixel vs. axis blit (Phase 0c measures).
   Native backend: GPU-composited, expected negligible.
 - Occlusion: no culling behind non-identity islands (= pre-2026-07-09 repaint behavior in
-  those regions). Recovery is banked (§7.3).
+  those regions). Recovery is banked (§7.3); its inscribed-rect part landed 2026-12-08 on the
+  SWCanvas page.
 
 ## §10 Facet dossier — fresh-eyes verification pass (2026-07-09)
 
@@ -2779,10 +2792,14 @@ documented behavior, `:95-98`).
   non-nil AND containment (`WorldWdgt.coffee:729-739`); islands are custom painters with
   buffers → nil by the existing gate (`Widget.coffee:1944`) → never chosen as coverers, so
   their over-approximating footprint AABB can never cause a false skip. Islands in FRONT of a
-  coverer repaint correctly because the composite is damage-clipped (§4.2).
+  coverer repaint correctly because the composite is damage-clipped (§4.2). Since 2026-12-08 an
+  island on the SWCanvas page IS a coverer, by a claim drawn inside its turned body (the
+  [COST] bullet below), so its footprint AABB still never decides a skip.
 - **[COST]** No culling behind non-identity islands — those regions repaint as the whole
   world did before the 2026-07-09 occlusion arc. Banked recovery (§7.3): 90°-family islands
   can report an exact axis-aligned opaque rect; general angles need quad containment.
+  Landed 2026-12-08 on the SWCanvas page for every angle and scale: an island claims the
+  largest upright rect inside its turned body, never its footprint AABB (§7.3).
 - **[OK]** Phase 4's remove-wrapper-at-identity rule protects the common case (an identity
   wrapper around a maximized window would otherwise silently disable desktop culling).
 
@@ -2864,7 +2881,8 @@ painted pixel on SW — Phase 0c measures; native composites on GPU).
   the existing `data32.fill` opaque-span fast paths are untouched for everything
   untransformed.
 - Structural costs: damage AABB inflation (√2-ish typical, thin-widget-at-45° worst);
-  occlusion loss behind non-identity islands; ~3× pixel residency while transformed (§10.5);
+  occlusion loss behind non-identity islands (the native page; answered on the SWCanvas page
+  2026-12-08, §7.3); ~3× pixel residency while transformed (§10.5);
   SW warp throughput (§10.7).
 - Mitigation ladder, all banked with owners: composite sub-rect (§4.2 — in scope Phase 2),
   per-event inverse memoization (§4.6 — Phase 1), leaf self-warp (§7.2), quad

@@ -3128,8 +3128,10 @@ class Widget extends TreeNode
   # Every gate is evaluated at RUNTIME (never baked per class): appearances are swapped live
   # (e.g. FrameWdgt._deriveAndSetBodyAppearance flips a pop-up's menu box to a window's rounded box
   # when it is pinned, and re-rounds a frame on every re-parenting).
-  # ⓘ The scan runs over world.children, so only DESKTOP-level widgets are ever asked — the world
-  # itself never is, which is why DesktopAppearance may simply inherit the rectangular claim.
+  # ⓘ The world itself is never asked — its readers ask the desktop's widgets, what the hand carries, a
+  # shadow caster itself, and an island its one content (TransformFrameWdgt.opaqueCoveredRect, the rect
+  # then in the island's virtual plane) — which is why DesktopAppearance may simply inherit the
+  # rectangular claim.
   # These three gates are WIDGET facts — how the widget's own paint is modulated — so they live
   # here; the GEOMETRY of the claim belongs to the shape and lives on the appearance
   # (Appearance.opaqueCoveredRect), beside the paint that creates it. Nothing here needs to test

@@ -562,6 +562,14 @@ because damage crosses each island via `mapRectToScreen` (virtual → screen AAB
 screen plane against the outermost island's visible rect), and the mandatory composite clip
 guarantees the warp touches only the damage region.
 
+**Occlusion.** On the SWCanvas page a turned or scaled island answers the occlusion hook,
+`opaqueCoveredRect`, with the largest upright rect inside where its warp lays down its one
+content's opaque fill, drawn in until every pixel inside samples opaque texels
+([`occlusion-culling.md`](occlusion-culling.md) §2a has its conditions and geometry). Its shadow
+is then painted only outside that rect (the shadow under its own body), what lies behind it is not
+repainted there, and dragged, it covers what it crosses. The footprint AABB never decides a skip:
+the claim lies inside the turned body. The native page's island claims nothing.
+
 ---
 
 ## 9. Determinism & accepted limitations
@@ -607,6 +615,11 @@ guarantees the warp touches only the damage region.
   while the layer's does not. A reference that pins a tie pins one answer:
   `SystemTest_macroDropStrokedRectIntoRotatedPanel` and
   `SystemTest_macroDropIntoRotatedStretchablePanelStretchesOnResize` pin the layer's.
+- **An island's occlusion claim is an upright rect, not its turned body.** At mid angles large
+  bands of the body lie outside the rect (a 1600×1000 window at 45° claims about 700×700 of its 1.6 Mpx) and keep
+  their full repaint, the shadow under them included; quad containment is banked
+  (`../plans/affine-transforms-plan.md` §7 item 3). An island claims nothing with more than one
+  child, nor on the native page (§8.2).
 - **≤1px at a grab.** `_normalizePinnedAnchorNoSettle` rounds its compensating translation to
   integer pixels — a ≤1px shift accepted at a pick-up (a new state).
 - **Integer own-plane placement still holds.** Widgets remain integer-placed **in their own
