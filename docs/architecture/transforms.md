@@ -380,20 +380,26 @@ invisible-panel blit; else → `_compositeIslandBuffer`. Three composite paths, 
   slot→dst mapping under a rect clip to the damage region (`clipToRectangle`, no
   `setTransform`); every mapped rect stays axis-aligned. The clip — not a src sub-rect —
   is what confines the draw: under the smoothing sampler a per-strip src sub-rect would
-  give each damage strip its own rounded mapping (a half-texel phase shift) and starve
-  edge taps, so an incremental composite would visibly diverge from a full one at strip
+  give each damage strip its own rounded mapping (a half-texel phase shift), so an
+  incremental composite would visibly diverge from a full one at strip
   seams; one continuous mapping + clip makes strips byte-identical to the full composite
   by construction (pinned by `SystemTest_macroOversizedShadowChildInScaledIslandRepaintsBuffer`'s
   numeric A/B). At an INTEGER scale the composite sets `imageSmoothingEnabled = false`
   for the one draw: an integer axis-aligned upscale is pure pixel duplication — crisp,
   information-preserving — and both backends honor the standard flag, so native and
   SWCanvas agree at every scale (integer crisp-NN, non-integer smooth).
-- **rotation** (`_compositeTransformed`) — render-straight-then-warp: `ctx.transform` composes
-  `(device × island matrix)` onto the incoming CTM and `drawImage`s the buffer onto the slot box
-  under a **mandatory** real path clip to `(damage ∩ screen footprint)`. A transformed
-  `drawImage` cannot express the damage-rect clip via src/dst rects, and a spill would paint over
-  un-repainted front content (z-order corruption). v1 warps the **whole** buffer under the clip
-  (correctness-first).
+- **rotation** — render-straight-then-warp, by one of two composites that draw the same picture
+  (§9 names the one place they can differ), both under a **mandatory** real clip to
+  `(damage ∩ screen footprint)`: a transformed `drawImage` cannot express the damage-rect clip via
+  src/dst rects, and a spill would paint over un-repainted front content (z-order corruption).
+  - the **direct warp** (`_compositeTransformed`): `ctx.transform` composes `(device × island
+    matrix)` onto the incoming CTM and `drawImage`s the whole buffer onto the slot box under the
+    clip, at every composite.
+  - the **warped layer** (`_compositeWarpedLayer`; on the SWCanvas page, §8.1 says when): the
+    buffer warped ONCE into device space, and every composite copies it under the same clip at the
+    slot's whole-device-pixel origin — a step-1 blit, which SWCanvas runs as a 32-bit row copy. A
+    dragged island moves by whole pixels, so its turned picture is the same at every frame up to
+    that offset.
 
   **Sampling contract (SWCanvas).** SWCanvas's `drawImage` samples **bilinear** whenever
   the draw actually RESAMPLES the source: any non-axis-aligned transform (`b ≠ 0 || c ≠ 0`
@@ -404,8 +410,9 @@ invisible-panel blit; else → `_compositeIslandBuffer`. Three composite paths, 
   Step-1 axis-aligned draws — every plain blit, glyph, back-buffer and shadow-scratch
   blit — keep the historical nearest-neighbor bytes BY CONSTRUCTION. The bilinear path
   samples at the dest pixel center, filters **premultiplied** (the arbitrary RGB under the
-  buffer's transparent background cannot fringe into edges), treats taps outside the
-  source sub-rect as transparent black, and reduces bit-exactly to the pure texel when a
+  buffer's transparent background cannot fringe into edges), takes HTML5's filtering rule
+  at the edges (a tap outside the source sub-rect but inside the image reads the image; a
+  tap outside the image takes the nearest edge texel), and reduces bit-exactly to the pure texel when a
   sample lands on a texel center — so an exact-90° composite with integer translation
   stays crisp, no blur. `imageSmoothingEnabled` is implemented per HTML5 (default `true`,
   boolean, save/restore state, both API layers; `false` forces nearest-neighbor for every
@@ -443,6 +450,10 @@ dirty sub-rect. Fields on `TransformFrameWdgt` (all **derived render state**, li
 - `_islandShadowSilhouette` — the black-silhouette twin of `_islandBuffer` the shadow pass
   composites (§8.2); cleared by every `_rasterizeIslandContent` (the one funnel for buffer-pixel
   changes), so it rebuilds at most once per content change and never on a pure transform change.
+- `_warpedLayer`, `_warpedLayerKey`, `_warpedLayerOffset`, `_warpedLayerSilhouette` — the warped
+  layer of a rotated island on the SWCanvas page (below), the key it was warped for, where its
+  top-left pixel stands from the slot's top-left (whole device pixels), and its black-silhouette
+  twin; released with the buffer (`_dropWarpedLayer`).
 
 `_refreshIslandBuffer` forces a full rebuild when there is no buffer, on a slot-extent change, or
 when `_islandBufferGeneration != WorldWdgt.immutableBackBufferGeneration` — the **async glyph-
@@ -480,6 +491,54 @@ when N clipped subtree walks would cost more than one bbox walk
 (`docs/archive/island-buffer-cache-rectlist-plan.md`). The identity path never reads the buffer,
 so returning to identity drops it (`_dropIslandBufferIfIdentity`).
 
+**The warped layer (a rotated island on the SWCanvas page).** SWCanvas warps a canvas in
+JavaScript, a bilinear sample per pixel, and the direct warp pays that over the whole buffer at
+every composite — twice a frame (shadow pass, content pass) while a rotated window is dragged. So a
+rotated island keeps its buffer warped once, the **warped layer**, and every composite copies it
+(§8). The layer is live (`_warpedLayerLive`) when the buffer cache is, on the SWCanvas page
+(`window.FIZZYGUM_USE_SWCANVAS`), for a rotated spec, at a whole-pixel slot origin, and never for a
+picture; any other composite takes the direct warp, and one that finds the layer not live drops it.
+On the native page the browser warps a canvas itself, and a layer would hold two canvases the size
+of the turned footprint for nothing.
+
+- **Slot-relative, so a move keeps it.** The layer is warped by `D`, the spec's
+  `slotRelativeMatrixFor` (its similitude with the slot's top-left as the origin of both planes;
+  it shares one body with `matrixForSlot`, `_matrixAboutAnchor`) scaled to device pixels: a pure
+  function of the content, the slot's extent, the spec and `ceilPixelRatio`, never of where the
+  slot stands. The key holds exactly those scalars (rotation, scale, the slot-relative anchor, the
+  extent, the pixel ratio); a composite that finds it stale warps the layer anew. The layer's box
+  is the slot box at the origin mapped through `D`, floored and ceiled, with 2 device pixels of
+  margin a side. A layer past SWCanvas's 16384-pixel side (`WARPED_LAYER_MAX_SIDE`) is not made.
+- **The whole-pixel rule.** A copy is a copy only at a whole device-pixel offset, so the layer
+  serves a slot whose origin is a whole number of device pixels and no other. A payload dropped
+  into a rotated container is wrapped in a compensating island at a FRACTIONAL place in that
+  container's plane (§3's one sanctioned fractional class), and what it holds rides the same
+  fraction: those islands take the direct warp. The rule reads the island's own slot and rests on
+  one invariant: above an island on whole pixels every paint-time translation is whole too (the
+  shadow's offset, a viewport's scroll, a parent island's buffer translated by minus its slot
+  origin), since a parent at a fractional origin has no child at a whole one. Its standing gate is
+  the three tests that hold such an island: `SystemTest_macroDropStrokedRectIntoRotatedPanel`,
+  `SystemTest_macroDropIntoRotatedStretchablePanelStretchesOnResize` and
+  `SystemTest_macroTransformFramePickOutStaysRotated` fail without it.
+- **The funnel's second duty.** `_rasterizeIslandContent`, where the buffer's pixels change, keeps
+  the layer in step at once (`_keepWarpedLayerInStepWithBuffer`), so the frame's two composites
+  find nothing pending: a fresh buffer canvas or a stale key drops the layer (the next composite
+  builds it); a rect repainted into the kept buffer re-warps the layer rect it can reach
+  (`_warpedLayerRectReachedBy`: the clip relative to the slot, snapped outward to whole buffer
+  texels, grown by 1 logical px a side in the buffer's plane — the bilinear taps reach one texel —
+  mapped through `D`, floored and ceiled plus 1 a side), cleared and warped under a rect clip, so it
+  holds what a whole rebuild would. The silhouette twin follows the same rect
+  (`_refreshWarpedLayerSilhouetteRect`): the rect's silhouette made apart in a canvas its size
+  (`HTMLCanvasElement.blackSilhouetteOfRect`), then copied in — a step-1 copy and a whole-surface
+  fill, both 32-bit loops in SWCanvas, where a clipped `source-in` on the twin itself takes the
+  engine's slower two-pass path. A picture's raster is not the buffer and touches neither.
+- **Equal to the direct warp by construction**, wherever the slot-relative and the absolute matrix
+  give the same samples: the layer is drawn over transparent at alpha 1, so it holds each warped
+  pixel unchanged, and the copy reads it back unresampled under the same clip and alpha. The one
+  difference is an exact tie (§9). `SystemTest_macroIslandBufferCacheByteIdentity` holds the layer
+  against the direct warp (with the cache off the island warps the direct way), the silhouette
+  twin's refresh included.
+
 ### 8.2 Shadows and damage-rect under rotation
 
 The island is transparent (`@appearance = undefined`), so it casts its **content's** shadow, not a box
@@ -491,7 +550,9 @@ itself but its **black silhouette** (`_shadowSilhouetteOfIslandBuffer`: the buff
 channel with every visible pixel black, via a `source-in` fill — cached as
 `_islandShadowSilhouette`, see §8.1): the recursive shadow paint blackens every widget's fill
 (`appliedShadow? ⇒ Color.BLACK`) before applying the shadow alpha, and the composite must match
-it. Re-tinting the buffer's own colours at shadow alpha instead is the trap: a near-white
+it. An island its warped layer serves (§8.1) copies the layer's own silhouette twin instead
+(`_shadowSilhouetteOfWarpedLayer`) and never builds the buffer's: a silhouette of a warp is the
+warp of the silhouette (the filter carries alpha alone, and black stays black). Re-tinting the buffer's own colours at shadow alpha instead is the trap: a near-white
 window's "shadow" would then *lighten* the desktop.
 Per-pixel coverage (AA fringes, semi-transparent content) carries through the silhouette, so
 partially-covered pixels shade proportionally, exactly as in the recursive pass. Regression
@@ -525,17 +586,27 @@ guarantees the warp touches only the damage region.
   step ≠ 1 (§8 sampling contract); step-1 blits stay byte-exact nearest-neighbor.
   `imageSmoothingEnabled` is implemented (default true; Fizzygum's one opt-out is the
   integer-scale island composite, which renders crisp pixel-duplication on BOTH backends).
-  Accepted nuances: at an island's outer boundary the smoothing sampler fades the last
-  pixel against the background (taps outside the buffer are transparent) where native
-  edge-clamps — ~1px of extra anti-aliasing; 90°-multiple ROTATED islands take the
+  At an island's outer boundary SWCanvas draws a pixel exactly when its centre lies inside
+  the turned slot box, its taps clamped to the edge texel (HTML5's filtering rule): a hard
+  edge, not a faded one. Accepted nuances: 90°-multiple ROTATED islands take the
   smoothing sampler even at integer scale (the spec matrix carries ~1e-16 trig residues
   at quadrant angles, and NN's floor through a residue-skewed inverse picks wrong texels
   — extending the crisp policy there needs quadrant-exact `_cosSin`, see
   `../plans/affine-transforms-plan.md` §7 banked item 8);
   and bilinear minification below ~0.5× aliases (native's bilinear tier does too — a
   box-filter/mipmap tier is future work).
-- **Whole-buffer warp (v1).** `_compositeTransformed` warps the entire buffer under the clip
-  rather than a sub-rect (correctness-first). The sub-rect optimisation is banked.
+- **Ties: the warped layer gives ONE answer at every position.** The layer (§8.1) and the direct
+  warp sample through two matrices equal as mathematics, the slot-relative and the absolute, and
+  floating point can tell them apart only at an exact TIE: a pixel centre exactly on a turned edge
+  (drawn or not), or a filtered channel exactly on .5 (rounded up or down). Ties occur where the
+  geometry is exact: odd multiples of 45° (turned edges through pixel centres), a SCALED quarter
+  turn (samples exactly between texels), and a compensating island inside a rotated container
+  (the two warps compose to a plain shift, so the second samples the first at exact fractions).
+  There the direct warp's own answer depends on where the island stands — the same scene at two
+  positions differs by a boundary pixel, or a channel by one level, so a dragged window shimmers —
+  while the layer's does not. A reference that pins a tie pins one answer:
+  `SystemTest_macroDropStrokedRectIntoRotatedPanel` and
+  `SystemTest_macroDropIntoRotatedStretchablePanelStretchesOnResize` pin the layer's.
 - **≤1px at a grab.** `_normalizePinnedAnchorNoSettle` rounds its compensating translation to
   integer pixels — a ≤1px shift accepted at a pick-up (a new state).
 - **Integer own-plane placement still holds.** Widgets remain integer-placed **in their own

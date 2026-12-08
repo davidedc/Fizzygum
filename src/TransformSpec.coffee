@@ -178,15 +178,41 @@ class TransformSpec
   # (the island composites in device pixels; damage/hit map in logical pixels —
   # both feed a slot box + anchor in matching units).
   matrixForSlot: (slotBounds) ->
+    A = @_anchorFor slotBounds
+    @_matrixAboutAnchor A.x, A.y
+
+  # The SLOT-RELATIVE twin of matrixForSlot: the same similitude with the slot's origin as the origin of
+  # both planes, so it maps a point given relative to the slot's top-left to where it lands relative to the
+  # slot's top-left too -- matrixForSlot conjugated by the slot's translation. It depends on the slot's
+  # EXTENT and my scalars, never on where the slot stands: what the island's warped layer is built with
+  # (TransformFrameWdgt._warpedLayerGeometry), which a move must not invalidate. One formula for an absent
+  # and a pinned anchor: the anchor I answer for the slot, made relative to its origin.
+  slotRelativeMatrixFor: (slotBounds) ->
+    A = @slotRelativeAnchorFor slotBounds
+    @_matrixAboutAnchor A.x, A.y
+
+  # The anchor I answer for the slot (_anchorFor: its centre, or my pinned point) relative to the slot's
+  # top-left. The anchor is an integer point (Rectangle.center floors the half; a pinned anchor is a former
+  # centre carried by whole-pixel moves), and the warped layer serves only a slot whose origin is a whole
+  # number of device pixels -- an integer, or at a pixel ratio of 2 an integer and a half -- so there the
+  # subtraction is exact. Nothing rests on that for correctness: the layer is keyed on this point itself, so
+  # one that did not subtract cleanly would only rebuild the layer.
+  slotRelativeAnchorFor: (slotBounds) ->
+    A = @_anchorFor slotBounds
+    new Point A.x - slotBounds.left(), A.y - slotBounds.top()
+
+  # The one body both matrices share. It takes the anchor's two coordinates, so the slot-relative matrix is
+  # made without a spec of its own (no withAnchor per composite); and it is matrixForSlot's arithmetic in
+  # matrixForSlot's order, so matrixForSlot's results do not move by a bit.
+  _matrixAboutAnchor: (ax, ay) ->
     [c, s] = @_cosSin()
     sc = @scale
     a = sc * c
     b = sc * s
     cc = -sc * s
     d = sc * c
-    A = @_anchorFor slotBounds
-    e = A.x - sc * (c * A.x - s * A.y)
-    f = A.y - sc * (s * A.x + c * A.y)
+    e = ax - sc * (c * ax - s * ay)
+    f = ay - sc * (s * ax + c * ay)
     { a: a, b: b, c: cc, d: d, e: e, f: f }
 
   # inverse of matrixForSlot (§4.3: p = A + (1/s)·Rot(−θ)·(p'−A)) — maps a

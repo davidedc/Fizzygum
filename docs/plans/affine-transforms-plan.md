@@ -541,8 +541,10 @@ against `w.screenPointToMyPlane(screenPoint)`:
 - No occlusion culling behind non-identity islands (fact 3.5). Regions topped by a rotated
   widget repaint as the whole world did before 2026-07-09's occlusion arc.
 - SW-backend warp cost: a transformed `drawImage` is per-pixel inverse-map + bilinear sample —
-  it cannot use the `data32.fill` opaque-span fast path. Estimate (UNMEASURED — verify per
-  §9): 3–10× per painted pixel vs. axis blit. Native backend composites on GPU.
+  it cannot use the `data32.fill` opaque-span fast path. Native backend composites on GPU.
+  MEASURED 2026-12-07 (`rotated-window-drag-plan.md` §1: a 1600×1000 window at 15°, dragged on
+  the SW page, 72 ms a frame, the warp twice a frame); answered there by warping once and copying
+  (the warped layer, `../architecture/transforms.md` §8.1).
 
 ### 4.8 Shadows — the unified mechanism already produces rotated shadows
 

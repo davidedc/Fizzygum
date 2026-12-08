@@ -39,6 +39,16 @@ class TransformFrameWdgt extends PanelWdgt
   _islandBufferGeneration: -1        # WorldWdgt.immutableBackBufferGeneration the buffer was built at
                                      # (async glyph-atlas warmup invalidation; -1 ⇒ never built)
   _islandShadowSilhouette: undefined       # black-silhouette twin of _islandBuffer for the shadow pass, or undefined
+  # THE WARPED LAYER of a rotated island, on the SWCanvas page (_warpedLayerLive says when): _islandBuffer warped
+  # ONCE into device space by the SLOT-RELATIVE matrix (TransformSpec.slotRelativeMatrixFor), so a composite is a
+  # copy at a whole device-pixel offset instead of a bilinear warp of the whole buffer. Derived like the fields
+  # above (transients, dropped with the buffer); it follows the buffer at the funnel, _rasterizeIslandContent.
+  _warpedLayer: undefined                  # the warped canvas (device pixels), or undefined
+  _warpedLayerKey: undefined               # what it was warped for: rotation, scale, slot-relative anchor, slot extent,
+                                           # ceilPixelRatio -- never the slot's position, so a move keeps it
+  _warpedLayerOffset: undefined            # Point: where the layer's top-left pixel stands, in whole device pixels
+                                           # from my slot's top-left
+  _warpedLayerSilhouette: undefined        # black-silhouette twin of _warpedLayer for the shadow pass, or undefined
   # Per-island opt-out of the cache. Public + macro-readable (no `_`). Serialises as a plain boolean
   # (like _materializedBySugar) so a saved island keeps its policy; the GLOBAL kill-switch is the class
   # property WorldWdgt.islandBufferCacheEnabled.
@@ -49,10 +59,14 @@ class TransformFrameWdgt extends PanelWdgt
   @ISLAND_DAMAGE_MAX_RECTS: 8
   @ISLAND_DAMAGE_AREA_FRACTION: 0.75
 
+  # SWCanvas refuses a surface, and an image to draw, wider or taller than this many pixels (its Surface and
+  # ImageProcessor): a warped layer that would exceed it is not made, and the island composites the direct way.
+  @WARPED_LAYER_MAX_SIDE: 16384
+
   # Serialization: _lastClaimedExtent and _lastScrollOverflowBox are pure reflow/refit memos
   # (re-derived on the next preferredExtentForWidth / _reFitViewportIfReachChangedNoSettle), NOT
-  # truth -- skip them so a restored island carries no stale memo. The _islandBuffer* fields are
-  # DERIVED render state (a canvas + its cache keys) that a restored island rebuilds on first
+  # truth -- skip them so a restored island carries no stale memo. The _islandBuffer* and _warpedLayer*
+  # fields are DERIVED render state (canvases + their cache keys) that a restored island rebuilds on first
   # composite -- never persist a canvas. transformSpec (the only real serialized state) round-trips
   # structurally as scalars, and _materializedBySugar / cachesBuffer as plain booleans. Merged up the
   # chain by Serializer.transientsForClass -- this ADDS to Widget's list.
@@ -64,6 +78,10 @@ class TransformFrameWdgt extends PanelWdgt
     "_islandBufferDamageRects"
     "_islandBufferGeneration"
     "_islandShadowSilhouette"
+    "_warpedLayer"
+    "_warpedLayerKey"
+    "_warpedLayerOffset"
+    "_warpedLayerSilhouette"
   ]
 
   constructor: (contentWidget, transformSpec) ->
@@ -337,9 +355,11 @@ class TransformFrameWdgt extends PanelWdgt
   _transformChangedNoSettle: ->
     # §4.5 invariant (buffer cache): a transform change damages the SCREEN (old ∪ new footprint),
     # NEVER the buffer -- buffer content depends only on VIRTUAL content, the matrix affects only
-    # compositing. So we deliberately do NOT deposit a buffer-damage rect here. The one exception is
-    # hygiene: if the spec just returned to IDENTITY, the identity composite path bypasses the buffer
-    # entirely, so drop it (else a window-sized canvas would linger on a de-tilted explicit island).
+    # compositing. So we deliberately do NOT deposit a buffer-damage rect here. (The warped layer DOES
+    # depend on the spec, and is keyed on it: the next composite finds its key stale and warps it anew,
+    # _compositeWarpedLayer.) The one exception is hygiene: if the spec just returned to IDENTITY, the
+    # identity composite path bypasses the buffer entirely, so drop it (else a window-sized canvas would
+    # linger on a de-tilted explicit island).
     @_dropIslandBufferIfIdentity()
     @__breakMoveResizeCaches()
     @_fullChanged()
@@ -358,12 +378,23 @@ class TransformFrameWdgt extends PanelWdgt
     @_islandBufferDamageRects = undefined
     @_islandBufferGeneration = -1
     @_islandShadowSilhouette = undefined
+    @_dropWarpedLayer()
 
-  # deepCopy safety (§3.1): the buffer fields are DERIVED render state. HTMLCanvasElement::deepCopy
-  # clones the canvas into the copy (a DISTINCT canvas -- no sharing), but a copied island must not
-  # silently reuse a snapshot (the fizzytiles rebuildDerivedValue lesson: transients alone don't
-  # guarantee copy-coherence). Drop them on the CLONE so it rebuilds from its own content on first
-  # composite. Runs after the Duplicator's content-clone pass, so it eagerly frees the clone.
+  # Release the warped layer and its silhouette twin: with the buffer (above), when the funnel hands the
+  # buffer a fresh canvas or finds the layer warped for another key (_keepWarpedLayerInStepWithBuffer), and
+  # when a composite finds the layer not live (_compositeIslandBuffer). A layer is never kept through a spell
+  # in which nothing refreshes it, so it cannot come back stale.
+  _dropWarpedLayer: ->
+    @_warpedLayer = undefined
+    @_warpedLayerKey = undefined
+    @_warpedLayerOffset = undefined
+    @_warpedLayerSilhouette = undefined
+
+  # deepCopy safety (§3.1): the buffer fields and the warped layer's are DERIVED render state.
+  # HTMLCanvasElement::deepCopy clones the canvas into the copy (a DISTINCT canvas -- no sharing), but a
+  # copied island must not silently reuse a snapshot (the fizzytiles rebuildDerivedValue lesson: transients
+  # alone don't guarantee copy-coherence). Drop them on the CLONE so it rebuilds from its own content on
+  # first composite. Runs after the Duplicator's content-clone pass, so it eagerly frees the clone.
   _reactToBeingCopied: ->
     @_dropIslandBuffer()
 
@@ -528,6 +559,29 @@ class TransformFrameWdgt extends PanelWdgt
   _islandBufferCacheActive: ->
     WorldWdgt.islandBufferCacheEnabled and @cachesBuffer
 
+  # IS THE WARPED LAYER LIVE for this composite? When the buffer cache is (the layer is warped from the kept
+  # buffer), on the SWCanvas page, for a ROTATED spec at a whole-pixel slot origin, and not for a picture.
+  #  - SWCanvas only: the layer answers a cost only that backend has, a bilinear warp in JavaScript. On the native
+  #    page the browser warps a canvas itself, and the layer would hold two canvases the size of the turned
+  #    footprint for nothing (the test ActivePointerWdgt.landingWouldBakeColdText makes for an SWCanvas-only cost).
+  #  - rotated: a pure scale composites axis-aligned (_compositeScaleOnly), and an identity island never comes here.
+  #  - THE WHOLE-PIXEL RULE: a copy is a copy only at a whole device-pixel offset, so the layer serves a slot whose
+  #    origin is a whole number of device pixels and no other. A payload dropped into a rotated container is wrapped
+  #    in a compensating island at a FRACTIONAL place in that container's plane (the two-vocabulary law's one
+  #    sanctioned fractional class), and whatever it holds rides the same fraction: copied there, the layer would be
+  #    resampled a second time, so those islands warp the direct way. The rule reads my own slot alone and rests on
+  #    one invariant: above an island that stands on whole pixels, every paint-time translation is whole too (the
+  #    shadow's offset, a viewport's scroll, a parent island's buffer translated by minus its own slot origin -- and
+  #    a parent at a fractional origin has no child at a whole one, a plane's fraction being one landing's delta
+  #    carried by everything under it). The three tests that hold such an island are the rule's standing gate:
+  #    SystemTest_macroDropStrokedRectIntoRotatedPanel, SystemTest_macroDropIntoRotatedStretchablePanelStretchesOnResize
+  #    and SystemTest_macroTransformFramePickOutStaysRotated fail without it.
+  #  - not for a picture: a picture reads no buffer (_compositeIslandBuffer says why), and its context may be scaled.
+  _warpedLayerLive: (forAPicture) ->
+    return false if forAPicture or !window.FIZZYGUM_USE_SWCANVAS or !@_islandBufferCacheActive()
+    return false if @transformSpec.rotationDegrees % 360 == 0
+    Number.isInteger(@bounds.left() * ceilPixelRatio) and Number.isInteger(@bounds.top() * ceilPixelRatio)
+
   # §3.2 invalidation: record a content-damage region (VIRTUAL coords, THIS island's plane) to be
   # re-rasterised at the next composite. v2 keeps a COALESCED DISJOINT rect-LIST (rects that touch are
   # merged), so a frame damaging several far-apart regions rebuilds only those instead of one bounding
@@ -639,8 +693,12 @@ class TransformFrameWdgt extends PanelWdgt
   # world is flagged so descendants record their (virtual) last-painted bounds (§4.5) — save/restore
   # for nested islands.
   #   `forAPicture` (opts) rasterises for a PICTURE instead (_compositeIslandBuffer): a fresh canvas that is not
-  # my buffer, so my buffer's silhouette twin stays valid, and with the world NOT flagged, so no descendant records a
-  # last-painted bound -- a picture is not the screen, and a bound recorded off it would misplace the next repaint.
+  # my buffer, so my buffer's silhouette twin and my warped layer stay valid, and with the world NOT flagged, so no
+  # descendant records a last-painted bound -- a picture is not the screen, and a bound recorded off it would
+  # misplace the next repaint.
+  #   Being the one place the buffer's pixels change, this is also where the warped layer follows them, at once
+  # (_keepWarpedLayerInStepWithBuffer), so no list of pending layer damage exists for the frame's two composites
+  # (shadow pass, then content pass) to disagree about.
   _rasterizeIslandContent: (slot, physExtent, opts = {}) ->
     clip = opts.clip
     forAPicture = opts.forAPicture ? false
@@ -679,18 +737,28 @@ class TransformFrameWdgt extends PanelWdgt
       # Widget._recordDrawnAreaForNextDamageRects) and the buffer ctx clipped
       world.paintingIntoIslandBuffer = prevIslandBuffer
       bctx.restore()
+    @_keepWarpedLayerInStepWithBuffer clip  unless forAPicture
     buffer
 
-  # Dispatch the non-identity composite (identity is handled by the caller). A pure uniform
-  # scale takes the axis-aligned fast path; any rotation takes the general warp path (§4.2).
+  # Dispatch the non-identity composite (identity is handled by the caller). A rotation with a live warped layer
+  # (_warpedLayerLive) copies the layer (_compositeWarpedLayer); otherwise a pure uniform scale takes the
+  # axis-aligned fast path, and any rotation the general warp path (§4.2). The path is decided FIRST, before the
+  # shadow pass swaps in my buffer's silhouette: an island the layer serves never builds that whole-buffer
+  # silhouette (the shadow pass copies the layer's own twin), which would otherwise be paid at every content change.
   #   A PICTURE never reads my buffer. A composite into a context that is neither the world canvas nor a parent
   # island's buffer is a picture of me (Widget.fullImage: a drawing's stamp, the hand's trial of what it carries, a
   # menu row's miniature), and my buffer is a cache of what the SCREEN last showed: a widget's damage reaches it
   # only at the next repaint, so a picture taken before then -- in the input that follows an atlas's arrival --
   # would copy the placeholder boxes the arrival just retired. A picture rasterises me fresh instead, outside the
-  # cache (_rasterizeIslandContent forAPicture), so it shows what I am now.
+  # cache (_rasterizeIslandContent forAPicture), so it shows what I am now, and warps that raster the direct way.
   _compositeIslandBuffer: (aContext, clippingRectangle, appliedShadow) ->
     forAPicture = aContext isnt world.worldCanvasContext and !world.paintingIntoIslandBuffer?
+    layerGeometry = @_warpedLayerGeometry() if @_warpedLayerLive forAPicture
+    return @_compositeWarpedLayer aContext, clippingRectangle, appliedShadow, layerGeometry if layerGeometry?
+    # No layer serves this composite (the spec turned to a pure scale, the cache went off, the slot stands at a
+    # fractional place, or the layer would exceed the engine's size): drop one I hold, so it is never kept through a
+    # spell in which nothing refreshes it. A picture drops nothing: the layer is still the screen's.
+    @_dropWarpedLayer()  unless forAPicture
     buffer = if forAPicture then @_freshRasterForAPicture() else @_refreshIslandBuffer()
     return if !buffer?
     # The shadow pass must composite a BLACK SILHOUETTE of the content — the same thing the
@@ -721,8 +789,8 @@ class TransformFrameWdgt extends PanelWdgt
   # every mapped rect stays axis-aligned. The clip (not a src sub-rect) is what confines
   # the draw: SWCanvas samples scaled draws BILINEAR, and a per-strip src sub-rect would
   # give each damage strip its own rounded mapping — a half-texel phase shift per strip —
-  # and starve edge taps (outside the sub-rect samples transparent), so an incremental
-  # composite would visibly diverge from a full one at every strip seam. One continuous
+  # so an incremental composite would visibly diverge from a full one at every strip
+  # seam. One continuous
   # mapping + clip makes strips byte-identical to the full composite BY CONSTRUCTION
   # (the rotation path's proven shape; SWCanvas' rect clip clamps the iterated pixels,
   # so this costs the same inner-loop work as the old sub-rect spelling).
@@ -773,8 +841,11 @@ class TransformFrameWdgt extends PanelWdgt
   # composing onto the incoming CTM (transform, not setTransform) so the shadow pass' offset
   # translate warps correctly for free. A REAL path clip to (damage ∩ screen footprint) is
   # MANDATORY — a transformed drawImage can't express the damage-rect clip via src/dst rects, and
-  # a spill would paint over un-repainted front content (z-order corruption). Full mechanism,
-  # nearest-neighbour sampling, and the whole-buffer-warp v1 trade-off:
+  # a spill would paint over un-repainted front content (z-order corruption). The whole buffer
+  # is warped under the clip, every composite: this is the DIRECT warp, for a rotation the warped
+  # layer does not serve (_warpedLayerLive: the native page, the cache off, a slot at a fractional
+  # place, a picture, a layer past the engine's size); the layer is this same warp made once
+  # (_compositeWarpedLayer). Mechanism and the bilinear sampling contract:
   # docs/architecture/transforms.md §8, §9.
   _compositeTransformed: (aContext, clippingRectangle, appliedShadow, buffer) ->
     slot = @bounds
@@ -793,6 +864,141 @@ class TransformFrameWdgt extends PanelWdgt
     aContext.transform cpr * m.a, cpr * m.b, cpr * m.c, cpr * m.d, cpr * m.e, cpr * m.f
     aContext.drawImage buffer, 0, 0, buffer.width, buffer.height, slot.left(), slot.top(), slot.width(), slot.height()
     aContext.restore()
+
+  # ---------------------------------------------------------------------------
+  # THE WARPED LAYER (a rotated island on the SWCanvas page; _warpedLayerLive says when). A drag moves me by whole
+  # device pixels, so my turned picture is the same every frame up to a whole-pixel offset: the buffer is warped ONCE,
+  # into device space by the SLOT-RELATIVE matrix, and every composite copies that layer at my slot's device origin --
+  # a step-1 blit, which SWCanvas runs as a 32-bit row copy, where the direct warp resamples the whole buffer
+  # bilinearly twice a frame (shadow pass, content pass). Warped by the slot-relative matrix, the layer depends on my
+  # content, my slot's extent, my spec and the pixel ratio, never on where I stand: a move keeps it.
+  #   It equals the direct warp (_compositeTransformed) by construction wherever the two matrices sample alike: the
+  # layer is drawn over transparent at alpha 1, so it holds each sampled pixel unchanged, and the copy reads it back
+  # unresampled under the same clip and applies the alpha arithmetic the warp applies; and a silhouette of a warp is
+  # a warp of the silhouette (alpha is filtered alone, and black stays black). What is left is the floating point of
+  # two matrices equal as mathematics, the absolute and the slot-relative one, which shows only at an exact TIE (a
+  # pixel centre exactly on a turned edge, a filtered channel exactly on .5): there the direct warp's own answer
+  # depends on where I stand, and the layer gives one answer at every position. SystemTest_macroIslandBufferCacheByteIdentity
+  # holds the layer against the direct warp (the cache off warps the direct way).
+  # ---------------------------------------------------------------------------
+
+  # The layer's geometry for my spec, my slot and the pixel ratio -- or undefined when the layer would exceed the
+  # engine's size (WARPED_LAYER_MAX_SIDE): there is no layer then, and I warp the direct way.
+  #  - matrix: D, the slot-relative matrix scaled to device pixels, as the direct warp scales the absolute one;
+  #  - origin: O, the layer's top-left in whole device pixels from my slot's top-left: the turned slot box's top-left
+  #    floored, less a margin of 2;
+  #  - extent: the layer's size, from O to the turned box's bottom-right ceiled, plus 2;
+  #  - key: the scalars D and the layer are a pure function of -- rotation, scale, the slot-relative anchor, the slot's
+  #    extent, ceilPixelRatio -- joined as text, which names each number exactly. Never the slot's position.
+  _warpedLayerGeometry: ->
+    slot = @bounds
+    spec = @transformSpec
+    cpr = ceilPixelRatio
+    m = spec.slotRelativeMatrixFor slot
+    D = { a: cpr * m.a, b: cpr * m.b, c: cpr * m.c, d: cpr * m.d, e: cpr * m.e, f: cpr * m.f }
+    box = spec._mapRectExactWithMatrix D, new Rectangle 0, 0, slot.width(), slot.height()
+    origin = new Point (Math.floor(box.left()) - 2), (Math.floor(box.top()) - 2)
+    extent = new Point (Math.ceil(box.right()) - origin.x + 2), (Math.ceil(box.bottom()) - origin.y + 2)
+    return undefined if extent.x > TransformFrameWdgt.WARPED_LAYER_MAX_SIDE or extent.y > TransformFrameWdgt.WARPED_LAYER_MAX_SIDE
+    anchor = spec.slotRelativeAnchorFor slot
+    key = [spec.rotationDegrees, spec.scale, anchor.x, anchor.y, slot.width(), slot.height(), cpr].join ","
+    { key: key, matrix: D, origin: origin, extent: extent }
+
+  # Composite by COPYING the layer: what _compositeTransformed does up to its clip -- my buffer refreshed (its funnel
+  # keeps a layer in step), the alpha, the clip to footprint ∩ damage in device pixels -- then one drawImage of the
+  # layer, or on the shadow pass of its silhouette twin, at my slot's device origin plus O. Every context this draws
+  # into carries a translation and nothing else (the world canvas, the shadow pass's offset, a viewport's scroll, a
+  # parent island's buffer), a whole one by the whole-pixel rule (_warpedLayerLive), and my slot's device origin is
+  # whole by the same rule: a translation by whole device pixels, so a copy. The layer is built here, at the first
+  # composite that shows it, when it is missing or was warped for another key.
+  _compositeWarpedLayer: (aContext, clippingRectangle, appliedShadow, geometry) ->
+    buffer = @_refreshIslandBuffer()
+    return if !buffer?
+    visibleDst = @_screenFootprintForDamage().intersect clippingRectangle
+    return if visibleDst.isEmpty()
+    @_buildWarpedLayer buffer, geometry  unless @_warpedLayer? and @_warpedLayerKey == geometry.key
+    image = if appliedShadow? then @_shadowSilhouetteOfWarpedLayer() else @_warpedLayer
+    cpr = ceilPixelRatio
+    aContext.save()
+    aContext.globalAlpha = (if appliedShadow? then appliedShadow.alpha else 1) * @alpha
+    aContext.clipToRectangle visibleDst.left() * cpr, visibleDst.top() * cpr, visibleDst.width() * cpr, visibleDst.height() * cpr
+    aContext.drawImage image, @bounds.left() * cpr + @_warpedLayerOffset.x, @bounds.top() * cpr + @_warpedLayerOffset.y
+    aContext.restore()
+
+  # A new layer for `geometry`, warped from `buffer` whole (a fresh canvas is transparent: nothing to clear).
+  _buildWarpedLayer: (buffer, geometry) ->
+    @_warpedLayer = HTMLCanvasElement.createOfPhysicalDimensions geometry.extent
+    @_warpedLayerKey = geometry.key
+    @_warpedLayerOffset = geometry.origin
+    @_warpedLayerSilhouette = undefined
+    @_warpBufferIntoLayer buffer, geometry.matrix
+
+  # The one warp into the layer, the build's and every partial refresh's: the buffer drawn onto my slot box at the
+  # origin through D, shifted by -O so that the layer's pixel (0, 0) is device pixel O. With a `clip` (opts: a rect of
+  # whole layer pixels) that rect is cleared first and the draw hard-clipped to it: the warp computes each pixel from
+  # the buffer alone, so the rect comes out as a whole rebuild would make it, and the rest of the layer stays as it
+  # is. The layer's context is mine alone and always restored, so it stands at the identity transform here.
+  _warpBufferIntoLayer: (buffer, D, opts = {}) ->
+    clip = opts.clip
+    lctx = @_warpedLayer.getContext "2d"
+    lctx.save()
+    if clip?
+      lctx.clearRect clip.left(), clip.top(), clip.width(), clip.height()
+      lctx.clipToRectangle clip.left(), clip.top(), clip.width(), clip.height()
+    lctx.setTransform D.a, D.b, D.c, D.d, D.e - @_warpedLayerOffset.x, D.f - @_warpedLayerOffset.y
+    lctx.drawImage buffer, 0, 0, buffer.width, buffer.height, 0, 0, @bounds.width(), @bounds.height()
+    lctx.restore()
+
+  # THE FUNNEL'S SECOND DUTY: the layer follows the buffer, at once, wherever the buffer's pixels change
+  # (_rasterizeIslandContent, after its repaint; never for a picture, whose raster is not the buffer).
+  #  - a fresh buffer canvas (no `clip`: the first build, an extent change, a new atlas generation, the cache off) or
+  #    a layer warped for another key: the layer goes, and the next composite that shows it builds it anew;
+  #  - a rect repainted into the kept buffer: the layer rect that rect can reach is warped again, and so is the
+  #    silhouette twin's same rect, if the twin has been built.
+  _keepWarpedLayerInStepWithBuffer: (clip) ->
+    return if !@_warpedLayer?
+    geometry = @_warpedLayerGeometry() if clip?
+    unless geometry? and geometry.key == @_warpedLayerKey
+      @_dropWarpedLayer()
+      return
+    rect = @_warpedLayerRectReachedBy clip, geometry.matrix
+    return if rect.isEmpty()
+    @_warpBufferIntoLayer @_islandBuffer, geometry.matrix, {clip: rect}
+    @_refreshWarpedLayerSilhouetteRect rect  if @_warpedLayerSilhouette?
+
+  # The layer rect, in layer pixels, that a buffer repaint of `clip` (virtual, my plane) can change: a layer pixel
+  # outside it samples no texel the repaint touched. `clip` is taken relative to my slot's origin and snapped OUTWARD
+  # to whole buffer texels (1/ceilPixelRatio px), so the refresh's coverage does not rest on every damage lane handing
+  # over whole pixels; then grown by 1 logical px a side IN THE BUFFER'S PLANE, before the mapping: the bilinear taps
+  # reach one texel, and a texel is 1/ceilPixelRatio px in that plane but `scale` px on the device, so a grow made
+  # there is right at every scale where a fixed number of device px is not. Mapped through D, its box is taken out to
+  # whole pixels plus 1 a side, moved by -O into the layer, and cut to the layer.
+  _warpedLayerRectReachedBy: (clip, D) ->
+    cpr = ceilPixelRatio
+    relative = clip.translateBy @bounds.origin.neg()
+    texels = new Rectangle (Math.floor(relative.left() * cpr) / cpr), (Math.floor(relative.top() * cpr) / cpr), (Math.ceil(relative.right() * cpr) / cpr), (Math.ceil(relative.bottom() * cpr) / cpr)
+    box = @transformSpec._mapRectExactWithMatrix D, texels.expandBy 1
+    O = @_warpedLayerOffset
+    reached = new Rectangle (Math.floor(box.left()) - 1 - O.x), (Math.floor(box.top()) - 1 - O.y), (Math.ceil(box.right()) + 1 - O.x), (Math.ceil(box.bottom()) + 1 - O.y)
+    reached.intersect new Rectangle 0, 0, @_warpedLayer.width, @_warpedLayer.height
+
+  # The silhouette twin follows the layer rect just warped again: that rect's silhouette made apart, in a canvas of
+  # its own size (HTMLCanvasElement.blackSilhouetteOfRect: a copy, then a whole-canvas "source-in" fill), the twin's
+  # rect cleared and the patch copied in -- every step a step-1 copy or a whole-surface fill, the two SWCanvas runs as
+  # 32-bit loops. (The same fill under a clip on the twin itself takes SWCanvas's two-pass path: three times slower.)
+  _refreshWarpedLayerSilhouetteRect: (rect) ->
+    patch = HTMLCanvasElement.blackSilhouetteOfRect @_warpedLayer, rect, WorldWdgt.theme.shadowColor
+    sctx = @_warpedLayerSilhouette.getContext "2d"
+    sctx.clearRect rect.left(), rect.top(), rect.width(), rect.height()
+    sctx.drawImage patch, rect.left(), rect.top()
+
+  # The layer's black silhouette, which the shadow pass copies (the shadow a rotated island casts is its content's
+  # silhouette: docs/architecture/transforms.md §8.2): built at the first shadow pass that wants it, then kept in step
+  # by the funnel (_refreshWarpedLayerSilhouetteRect) for as long as the layer lives.
+  _shadowSilhouetteOfWarpedLayer: ->
+    if !@_warpedLayerSilhouette?
+      @_warpedLayerSilhouette = HTMLCanvasElement.blackSilhouetteOf @_warpedLayer, WorldWdgt.theme.shadowColor
+    @_warpedLayerSilhouette
 
   # ---------------------------------------------------------------------------
   # THE PLANE-MAPPING PROTOCOL, my half (ViewportWdgt answers it too, for its scrolled contents).

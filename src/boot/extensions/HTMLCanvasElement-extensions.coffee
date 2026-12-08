@@ -50,8 +50,20 @@ HTMLCanvasElement.blackenIntoSilhouetteInPlace = (canvas, shadowColor) ->
 # other ink for a picture re-inked whole (a disabled menu row's picture,
 # InertIconAppearance).
 HTMLCanvasElement.blackSilhouetteOf = (sourceCanvas, shadowColor) ->
-  sil = HTMLCanvasElement.createOfPhysicalDimensions new Point sourceCanvas.width, sourceCanvas.height
-  sil.getContext("2d").drawImage sourceCanvas, 0, 0
+  HTMLCanvasElement.blackSilhouetteOfRect sourceCanvas, (new Rectangle 0, 0, sourceCanvas.width, sourceCanvas.height), shadowColor
+
+# A NEW canvas the size of `rect` (a Rectangle of whole pixels inside `sourceCanvas`,
+# in its own pixels) holding the silhouette of that part of `sourceCanvas`, in
+# `shadowColor`: the part copied in (a step-1 blit), then the new canvas blackened
+# whole. A pixel's silhouette is a function of that pixel alone, so the patch is
+# pixel for pixel the same as that rect of the whole canvas's silhouette: what a
+# rotated island's warped layer re-blackens after a partial refresh, copying the
+# patch into its silhouette twin (TransformFrameWdgt._refreshWarpedLayerSilhouetteRect)
+# rather than running the canvas-wide "source-in" under a clip on the twin itself,
+# which SWCanvas makes several times slower. blackSilhouetteOf is its whole-canvas case.
+HTMLCanvasElement.blackSilhouetteOfRect = (sourceCanvas, rect, shadowColor) ->
+  sil = HTMLCanvasElement.createOfPhysicalDimensions rect.extent()
+  sil.getContext("2d").drawImage sourceCanvas, rect.left(), rect.top(), rect.width(), rect.height(), 0, 0, rect.width(), rect.height()
   HTMLCanvasElement.blackenIntoSilhouetteInPlace sil, shadowColor
   sil
 
