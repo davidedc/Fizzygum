@@ -171,10 +171,11 @@ class ClippingWdgt extends Widget
         if !@paintStroke?
           console.error "INVARIANT_VIOLATED: a clipping widget re-draws its border with no paintStroke"
         @paintStroke aContext, clippingRectangle
-        # editor-focus SELECTION overlay LAST -- after my own border re-draw above, else that border
-        # (drawn to survive the children painting over it) would in turn paint over my selection frame.
-        # (Base Widget draws it at the tail of its content-paint; a clipping panel needs it here.)
-        @_paintEditorSelectionOverlayIfSelected aContext, clippingRectangle, appliedShadow
+        # my OVERLAYS LAST (the selection ring, the highlights I paint) -- after my own border re-draw
+        # above, else that border (drawn to survive the children painting over it) would in turn paint
+        # over them. (Base Widget paints them at the tail of its content-paint; a clipping panel needs
+        # them here.)
+        @_paintOverlaysOverMySubtree aContext, clippingRectangle, appliedShadow
     world.paintingWidget = blameBefore
     return
 

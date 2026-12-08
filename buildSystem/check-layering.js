@@ -341,8 +341,8 @@ const SETTLING_CALL_SANCTION = /#\s*settling-call-sanctioned:\s*\S/;
 // which its sheet settles). Each is reached outside any settle or pass: from a press or a key (the icon holder also
 // from a script).
 // Raised 7 -> 19 on 2026-11-23 under the same ruling: [G]'s per-method sign-off retired onto this marker, so the
-// measurement widened and no call is new — WorldWdgt._addHighlightingWidgets (the cycle's own reconciler, between its
-// layout flush and its paint) and _softResetWorld (the error recovery, and resetWorld's first step);
+// measurement widened and no call is new — the world's per-cycle highlight reconciler of the time (between its
+// layout flush and its paint; deleted 2026-12-08, its highlights now records no widget holds) and _softResetWorld (the error recovery, and resetWorld's first step);
 // BinOpenerWdgt._activateMyTile; ShortcutWdgt._bringUpReferencedWidgetNow (a tile press or the "Edit script" row, or
 // its referent's part arriving); Widget._resolvePickUpFigure and _runningAPersonsCode; InspectorWdgt and
 // ClassInspectorWdgt._notifyOfEdit; ElasticWindowCreatorButtonWdgt and GlassBoxTopWdgt._createWidgetToBeHandled;
@@ -362,7 +362,9 @@ const SETTLING_CALL_SANCTION = /#\s*settling-call-sanctioned:\s*\S/;
 // ToolbarCreatorButtonWdgt._buildToolWindow's hug settled before too, through the public setExtent its body called,
 // where the gate could not see it. The window is an orphan built at a creator's press or grab, and is placed by the
 // height its hug settles.
-const SETTLING_CALL_MARKER_CEILING = 20;
+// Lowered 20 -> 19 on 2026-12-08 (highlights as paint-time records, docs/archive/highlights-paint-time-records-plan.md U3):
+// the highlight reconciler's settling destroy of a stale highlighter went with the reconciler and its widgets.
+const SETTLING_CALL_MARKER_CEILING = 19;
 // [H] a GUARD return: a bare `return`, or a postfix `return if … / return unless …`. NOT `return <value>`
 // (that is a legit return-the-result, e.g. `return @_settleLayoutsAfter => …` — what follows `return` is an
 // expression, not if/unless/end-of-line). This is the early-return guard that should live INSIDE the

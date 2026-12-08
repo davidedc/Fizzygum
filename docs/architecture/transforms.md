@@ -432,6 +432,13 @@ invisible-panel blit; else → `_compositeIslandBuffer`. Three composite paths, 
   `SystemTest_macroRotatedStrokedRectSingleComposite`,
   `SystemTest_macroDropStrokedRectIntoRotatedPanel`, and the scaled-island references.
 
+**A highlight is its painter's paint.** A highlight on a widget is painted by the outermost widget of
+that widget's plane (`Highlight`, `Widget._paintMyHighlights`): for a widget inside an island, the
+island's content, which paints it into the island's buffer with the rest of its subtree, so it turns
+with the island and a change to it is the content's own repaint (`noteHighlightsChanged`); for the
+island itself, the widget that holds it in the parent's plane. No overlay is ever parented into an
+island.
+
 ### 8.1 The island buffer cache
 
 The content subtree is rasterized **un-transformed once** and kept across composites
@@ -683,13 +690,19 @@ outermost island (or the widget itself off any island, byte-identical dormant). 
   carried.
 - **Pick up** (`pickUpMenuAction`) — `_resolvePickUpFigure` (the same resolution the drag pipeline's
   `determineGrabs` uses, so a menu pick-up and a drag grab take the same thing), then `pickUp`. A genuine
-  sub-part is EXTRACTED into a fresh island inside a settle of the resolution's own: the holder it leaves hears it go
-  and may build (a window's default content, a Maker's fresh payload). A reused figure's transform fold is DECLARED
+  sub-part is EXTRACTED into a fresh island inside a settle of the resolution's own (`_pickOutRotatedFigureNoSettle`):
+  the holder it leaves hears it go and may build (a window's default content, a Maker's fresh payload). The island is
+  re-homed so the figure's centre stays where it was on the screen, rounded to the nearest whole pixel (a centre
+  mapped through a turn is a fraction): at most half a pixel off, and every widget in whole pixels (§3). A reused figure's transform fold is DECLARED
   instead and rides the grab's first settle, which runs once the release has taken the figure out of its host's
   layout.
 - **Save to file** (`saveToFile`) — serialize the figure, not the bare content: the Serializer
   clears the root's parent, and serializing bare content actually **throws** a `SerializationError`
   (the content still references its island). The filename stays derived from the content.
+
+A DOCK is the one drop that sheds the figure instead (`_shedFigureForDockNoSettle`): a frame released on a dock offer
+takes its host's turn, its sugar island set straight and dissolved, since a band lies along its host's edge and turns
+only with its host; every other drop re-expresses the figure for its new plane (`_reExpressFigureForPlaneOfNoSettle`).
 
 Related look-throughs: `_parentThroughIslands` (container-side, for classification like
 `FrameWdgt.isInternal` / bin residency) and `_dropPolicyProxy` (payload-side, so a tilted

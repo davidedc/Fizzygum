@@ -3,7 +3,7 @@
 **Status**: AUTHORED 2026-07-08 (feasibility established), VERIFIED + CORRECTED 2026-07-09
 (every file:line claim re-checked against source; key corrections: Boxy inscribed-rect coverage is
 REQUIRED from P1 — free desktop windows are rounded, so a rect-only predicate captures ~nothing at
-top level; `HighlighterWdgt extends RectangleWdgt` inheritance trap; a plain-paint-route identity
+top level; an ephemeral-overlay inheritance trap, gone since 2026-12-08 with the highlight widgets; a plain-paint-route identity
 gate excludes the nine widget-level paint overrides + BackBufferMixin; the paint pass has a damage-
 bookkeeping side effect analysed in §1b; damage rects are padded +7px/side), then HARDENED FOR COLD
 EXECUTION (full orientation §0, P0 re-anchor phase, code sketches in P1/P2, binding verification
@@ -169,12 +169,11 @@ widget class — appearances are SWAPPED at runtime: `FrameWdgt._deriveAndSetBod
 (`FrameWdgt.coffee:875-879`, re-run on every re-parenting via `_reactToBeingAdded:848`) gives
 a nested window flat `RectangularAppearance` and a free desktop window `BoxyAppearance`.
 
-⚠ **Inheritance trap (why the runtime gates are mandatory)**: `HighlighterWdgt extends
-RectangleWdgt` (`HighlighterWdgt.coffee:21`) — a translucent, screen-topping ephemeral sized
-exactly to the widget it highlights (`WorldWdgt.coffee:1295-1315`). Its two styles are caught by
-DIFFERENT gates: the fill wash only by `@alpha` (`setAlphaScaled 50`), the outline style only by
-`@color._a == 0` (its `@alpha` is 1 — `HighlighterWdgt.coffee:43-54`). A per-class opt-in on
-RectangleWdgt would silently include it; the `isEphemeral()` gate is the belt to those suspenders.
+⚠ **Inheritance trap (why the runtime gates are mandatory)**: an overlay widget can inherit a
+coverer's class while being translucent. A highlight is no widget (a record its painter paints over
+its own subtree, `Highlight`; docs/archive/highlights-paint-time-records-plan.md), so the trap's old
+case is gone; every overlay widget left (the drag's dwell ring and label, a pin-out label) answers
+`isEphemeral()`, the gate that keeps it out of the coverers whatever its class.
 
 Concrete coverers on a busy desktop: free `FrameWdgt`s (Boxy; `@color` opaque 248,248,248,
 `FrameWdgt.coffee:287`; cornerRadius default 4 → inscribed box ≈ bounds inset 5px), INTERNAL
@@ -342,12 +341,11 @@ assert B's chosen start-widget matches A's) during bring-up.
    the coverer's OWN pre-content shadow pixels inside the rect — is overpainted by the coverer's
    opaque fill. The corollary stands: the coverer's shadow ring outside its bounds must never
    count as coverage (it doesn't — the covered-rect is derived from the fill, not fullBounds).
-3. **Ephemeral overlays** (highlights, pinouts, drag affordances) are reconciled into place every
-   cycle right before paint (`doOneCycle:1880-1886`) as TOPMOST world children and are translucent
-   (highlight wash alpha 50, `Widget.coffee:1851`) — "always painted" falls out of z-order (they
-   sit in front of any coverer, §2A); "never occluders" needs the runtime gates + `isEphemeral()`,
-   and beware the inheritance trap: `HighlighterWdgt extends RectangleWdgt`, and its OUTLINE style
-   is excluded only by the `@color._a` gate (§1). The **hand/cursor** paints unconditionally last
+3. **Ephemeral overlays** (pinouts, drag affordances) are reconciled into place every cycle right
+   before paint (`WorldWdgt.doOneCycle`) as TOPMOST world children and are translucent — "always
+   painted" falls out of z-order (they sit in front of any coverer, §2A); "never occluders" needs the
+   runtime gates + `isEphemeral()` (§1's inheritance trap). A highlight is no widget: its painter
+   paints it over its own subtree, so it is culled exactly where its painter is. The **hand/cursor** paints unconditionally last
    (`WorldWdgt.coffee:793`) — outside the skip; fine (and see §4 P5b for using it AS a coverer).
 4. **No maintained global `fullBounds` index** (issue #150, `Widget.coffee:1938-1941`) — a
    DESCEND-into-subtrees scan costs a traversal (top-level-only doesn't); `PanelWdgt` clipping

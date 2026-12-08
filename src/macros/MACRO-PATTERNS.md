@@ -975,8 +975,8 @@ assertion a recapture after a regression silently stores two different hashes an
   `undefined` over the host's own content (`macroDockAnyFrame` asserts both at the same host), and
   `undefined` everywhere on a host in VIEW mode, which offers no slot (`macroViewModeWindowOffersNoDockSlot`).
   `host.dockBandBoxAt(side).center().round()` is the middle of the offer's strip at a side: a place to
-  aim, not the picture of the dock. The preview the hand shows during the hold (`world.dragEmbedDockBandWdgt`, a
-  wash: `HighlightWashAppearance`) is the band the release makes; assert it against the docked frame's box read
+  aim, not the picture of the dock. The preview the hand shows during the hold (a wash its host paints:
+  `world.highlightRecordsPaintedBy host`, the record over `world.dragEmbedDockBandDeclared.box`) is the band the release makes; assert it against the docked frame's box read
   AFTER the release, never against `bandBoxIfDocked` itself (`macroDockPreviewIsTheBandItMakes`). After the drop
   the docked frame is an ordinary `EdgeDockLayoutSpec` occupant, assertable by MEANING, not pixels:
   `guest.layoutSpec.side`, `guest in host.dockedFrames[side]` (a side's list, outermost first: a frame that joins a side
@@ -2643,7 +2643,7 @@ assertion a recapture after a regression silently stores two different hashes an
   controller+target composite (a panel holding a text + its sliders) deep-copies the bindings remapped to the COPY's target.
 - **Hover-to-highlight a candidate** (`macroTargetingHighlightsCandidateWidget`): hovering a "target"/"new parent" chooser's
   item highlights the morph it represents (`MenuItemWdgt.hoverEntered → representedWidget().turnOnHighlight()`
-  → `world.widgetsToBeHighlighted` → a `HighlighterWdgt` each cycle). Overlap a ColorPaletteWdgt with a
+  → `world.widgetsToBeHighlighted` → a record the outermost widget of its plane paints, `world.highlightRecordsPaintedBy`). Overlap a ColorPaletteWdgt with a
   rect, `clickMenuItemOfWidget… "Connect"` then `"Connect to"`, grab the menu, find the candidate BY THE WIDGET
   (`item = @rowOfMenuStandingFor menu, rect`), then
   `@syntheticEventsMouseMove_InputEvents item.center(), "no button", …` to HOVER (no click) and screenshot the highlight tint.

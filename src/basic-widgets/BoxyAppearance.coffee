@@ -261,7 +261,7 @@ class BoxyAppearance extends Appearance
   # Does my widget's body draw a 1 px border along that outline? Exactly when it has a _borderColor
   # (_strokeOutlineInStrokeColor strokes nothing without one). A ring laid over a selected widget
   # strokes the outline too when it does (Widget._drawSelectionOverlay,
-  # HighlightOutlineAppearance.paintRing), so the border's corner pixels stay inside the ring.
+  # Highlight.paintRing), so the border's corner pixels stay inside the ring.
   outlineIsStroked: ->
     @_borderColor()?
 

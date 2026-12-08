@@ -431,7 +431,7 @@ class Theme
     # ... and around a view-mode target that declines the drop.
     @dropReluctantOutline = @line
     # the WASH laid over a PLACE a release would put what the hand carries, where nothing stands yet (the
-    # band a dock would make; HighlighterWdgt.landingAreaStyle): a ring there would read as a strip of
+    # band a dock would make; Highlight.landingAreaStyle): a ring there would read as a strip of
     # what lies under it, selected. Strong enough to read as a band over a page's white and over a
     # paragraph's plate, where the hover wash's tint would be lost, with the text under it still reading.
     @dropLandingWash = @accentWash
@@ -447,7 +447,7 @@ class Theme
     @dragLabelText = @ink
     @dragBadgeText = @muted2
     # the WASH laid over a highlighted widget (a menu row that stands for a widget -- a hierarchy
-    # menu's, a chooser's -- lights that widget up this way while hovered; HighlightWashAppearance):
+    # menu's, a chooser's -- lights that widget up this way while hovered; Highlight.paintWash):
     # the accent's tint, translucent by its own alpha and painted at full widget alpha, so the
     # widget under it shows through one layer of tint and no more.
     @hoverHighlightWash = @accentTint
@@ -1179,12 +1179,12 @@ class Theme
     @caretWidth = 2
     @caretGap = 1
 
-    # the DROP OUTLINE's width (HighlightOutlineAppearance): the ring a drag draws wholly inside the
+    # the DROP OUTLINE's width (Highlight.paintRecord): the ring a drag draws wholly inside the
     # box of the target its release reaches (a dock band's included), and of a target declining the
     # drop -- one width for both, so a target that changes state does not jump.
     @dropOutlineWidth = 2
     # the SELECTION OUTLINE's width (Widget._drawSelectionOverlay, painted with the drop outline's ring,
-    # HighlightOutlineAppearance.paintRing): the ring an editor-focus selection draws wholly inside the
+    # Highlight.paintRing): the ring an editor-focus selection draws wholly inside the
     # selected widget's box, its corners those the widget shows -- except the ring of a window's PAGE,
     # which its window paints outside the page, and the ring of a viewport's PLANE, which its viewport
     # paints outside the plane box (below).
@@ -1254,7 +1254,7 @@ class Theme
       @desktopIconPadding
     @desktopIconExtent = new Point @desktopIconCellWidth, @desktopIconHeight
     # the width of the border a SELECTED icon's tile wears, in desktopIconTileSelectedStroke: a ring
-    # wholly inside the tile, its corners the tile's (HighlightOutlineAppearance.paintRing, from
+    # wholly inside the tile, its corners the tile's (Highlight.paintRing, from
     # DesktopIconAppearance). Every other icon's tile keeps its 1 px border.
     @desktopIconTileSelectedStrokeWidth = 2
     # the ICON GRID a desktop and a folder panel lay their icons in (IconGridPanelWdgt.add): the gap

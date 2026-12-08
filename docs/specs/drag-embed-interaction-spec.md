@@ -98,10 +98,10 @@ how much the destination has to lose.
 | Drag threshold 7px (also the linger radius we reuse) | `PreferencesAndSettings.coffee:54` (`grabDragThreshold`) |
 | Wheel routing: to first `scrolledBy`-implementing widget on the climb from the cursor hit — **no drag gate**, so wheel-during-drag already scrolls the destination today (the carried widget rides on the hand, outside the world tree, and cannot swallow it) | `ActivePointerWdgt.processWheel` `:721-726` |
 | Wheel scroll-chaining: an inner panel at its limit escalates the wheel to an outer scroll panel (can move the candidate away from under a stationary cursor) | `ViewportWdgt.wheel`, `ViewportWdgt.coffee:812-823` (`escalateEvent 'wheel'`) |
-| **EPHEMERALS** (owner's term; in code: the highlighting/pinouting overlay system): declarative sets `world.widgetsToBeHighlighted`/`widgetsToBePinouted`, reconciled ONCE PER CYCLE just before paint — diff-based create / reposition-if-target-bounds-changed / destroy-when-undeclared | `WorldWdgt._addHighlightingWidgets` `:1272-1292` + `addPinoutingWidgets` `:1245-1269` (homepage-EXCLUDED, debug-only), called at `WorldWdgt.coffee:1442-1444` immediately before `updateBroken()` |
-| Ephemeral properties: hit-test-EXCLUDED via marker predicates (→ non-interactable, click-through, can never steal hoverEntered/drops); shadow-free (`skipsAddShadowManagement -> true` — "not anything material"); world children added last (always on top); lifecycle wholly reconciler-owned | `ActivePointerWdgt.coffee:105-106` (`!m.wdgtThisWdgtIsHighlighting?`/`!m.wdgtThisWdgtIsPinouting?`) · `HighlighterWdgt.coffee:21-26` |
-| Producer API precedent: declare/undeclare only — `turnOnHighlight`/`turnOffHighlight` mutate the desired set, nothing touches the overlay directly (menu "represents a widget" hover-highlight is the existing consumer) | `Widget.coffee:1845-1855` · `MenuItemWdgt.coffee:6` |
-| Text-ephemeral precedent: the pinout readout is a `StringWdgt` overlay anchored at `target.right()+10, top()` | `WorldWdgt.coffee:1261-1267` |
+| **EPHEMERALS** (owner's term; in code: the overlay widgets a reconciler owns): declared state (a pin-out's `widgetsToBePinouted`, the drag's dwell), reconciled ONCE PER CYCLE just before paint — diff-based create / reposition-if-target-bounds-changed / destroy-when-undeclared. A HIGHLIGHT is declared the same way (`world.widgetsToBeHighlighted`, target → style; `world.dragEmbedDockBandDeclared`) and makes no widget: the cycle derives RECORDS, each filed under the widget that paints it, the outermost of its target's plane (`Highlight`) | `PinoutsOverlay.reconcile` (homepage-EXCLUDED, debug-only) · `WorldWdgt.addDragAffordanceWidgets` · `WorldWdgt._deriveHighlightRecords`, all called in `WorldWdgt.doOneCycle` before `_repaintDamagedRects` |
+| Ephemeral properties: hit-test-EXCLUDED (→ non-interactable, click-through, can never steal hoverEntered/drops); shadow-free (`skipsAddShadowManagement` — "not anything material"); world children added last (always on top); lifecycle wholly reconciler-owned | `Widget.isEphemeral` (the per-instance `_ephemeralOverlay`), read by `Widget.isPointerTargetAt` and `Widget.skipsAddShadowManagement` |
+| Producer API precedent: declare/undeclare only — `turnOnHighlight`/`turnOffHighlight` mutate the desired state, nothing touches the paint directly (menu "represents a widget" hover-highlight is the existing consumer) | `Widget.turnOnHighlight` · `MenuItemWdgt` |
+| Text-ephemeral precedent: the pinout readout is a `StringWdgt` overlay anchored at `target.right()+10, top()` | `PinoutsOverlay.reconcile` |
 
 ## §3 — The model in one paragraph
 
@@ -183,13 +183,13 @@ furniture, never mid-gesture UI.
 
 **Candidate highlight = the band the release would MAKE**, not the host's outline and not the strip the offer
 is made from: the hand declares `world.dragEmbedDockBandDeclared {host, box}` with the host's answer to
-`bandBoxIfDocked(theFrame, side)`, and the reconciler stands the host's per-widget outline down while the band is
-offered, drawing a dedicated `HighlighterWdgt` over that box instead — a WASH, not the candidate's ring
-(`HighlighterWdgt.landingAreaStyle`: the box filled once in `dropLandingWash`, the accent at 20 %, its corners
+`bandBoxIfDocked(theFrame, side)`, and the hand stands the host's own outline down while the band is
+offered (it declares no ring on the host), the host's window painting a wash over that box instead — a WASH, not
+the candidate's ring (`Highlight.landingAreaStyle`: the box filled once in `dropLandingWash`, the accent at 20 %, its corners
 following the host's where they meet them): the candidate's ring marks a thing, the receiver, and the band is a
 place nothing stands in yet, which a ring would show as a strip of the page, selected. It is applied to a region
-of the host's body rather than to a widget, and mapped through the host's screen bounds so it renders correctly
-inside a rotated/scaled island too (§11). The box is the band's
+of the host's body rather than to a widget, in the host's plane, so it turns with a rotated/scaled host and never
+reaches past it (§11). The box is the band's
 place and size once docked: a toolbar's is its `dockThickness` thick at the depth in cells it stands at as it
 arrives (`EdgeDockLayoutSpec.depthInCells`), a window's as thick as its payload arrives, a side column starts below a top band, and a side a band already holds previews the band that would join
 it, nearest the content. `bandBoxIfDocked` docks nothing and writes nothing. It derives the box from the terms the dock
@@ -394,15 +394,16 @@ byte-identical to the old stored-flag path, because the full skin re-derives to 
 
 **The delivery mechanism for all non-interactable visuals is the existing ephemeral/overlay system (§2
 receipts): declare desired state; the per-cycle reconciler (runs after events + layout flush + hover re-sync,
-immediately before paint) creates/moves/destroys the overlay widgets.** Nothing is baked into any target's
+immediately before paint) creates/moves/destroys the overlay widgets — or, for a highlight, derives the records
+its painter paints.** Nothing is baked into any target's
 back-buffer (the unified-shadow doctrine holds for free — `skipsAddShadowManagement` is literally its
 expression here), nothing can intercept input (hit-test-excluded by construction), and no widget being
 highlighted/decorated carries any state about its own decoration. Per element:
 
 | Element | Mechanism | Spec |
 |---|---|---|
-| Candidate highlight | **EPHEMERAL — the existing `HighlighterWdgt` flow, almost verbatim** (`widgetsToBeHighlighted.add candidate` on resolution, remove on candidate change) | 2px (logical) rounded outline just inside the box the candidate presents to an overlay (`boxPresentedToOverlays`: its `clippedThroughBounds`; a viewport keeping a margin presents its plane box); the accent (`dropCandidateOutline`), 2 px (`dropOutlineWidth`), its corners following the target's own (`Widget.cornerRadiiFollowingMyOutline`). Needs a STYLE CHANNEL the current mechanism lacks (today: hardcoded blue fill, alpha 50) — either per-target style descriptors (Set → Map target→style) or distinct ephemeral declaration sets per style; owner/implementation choice |
-| Dock band highlight (§4.1) | **EPHEMERAL — its own `HighlighterWdgt`, keyed to a BOX, not a widget** (`world.dragEmbedDockBandDeclared {host, box}`): a band is a region of its host's body, not a widget, so it rides its own declare-and-reconcile slot instead of the `widgetsToBeHighlighted` channel above — the host's own candidate outline stands down for as long as a band is offered | A WASH, not the row above's ring (`HighlighterWdgt.landingAreaStyle`, `dropLandingWash`: the accent at 20 %): the band is a place nothing stands in yet, where the candidate is a thing; laid over the box of the band the release would make (`FrameWdgt.bandBoxIfDocked`: its place and size once docked) rather than a widget's bounds; mapped through the host's screen bounds so it renders correctly inside a rotated/scaled island too |
+| Candidate highlight | **A HIGHLIGHT RECORD — declared like an ephemeral** (`widgetsToBeHighlighted.set candidate, style` on resolution, delete on candidate change), painted by the outermost widget of the candidate's plane (`Highlight`) | 2px (logical) rounded outline just inside the box the candidate presents to an overlay (`boxPresentedToOverlays`: its `clippedThroughBounds`; a viewport keeping a margin presents its plane box); the accent (`dropCandidateOutline`), 2 px (`dropOutlineWidth`), its corners following the target's own (`Widget.cornerRadiiFollowingMyOutline`). The style rides the declaration (a Map target → style: `Highlight.candidateOutlineStyle`) |
+| Dock band highlight (§4.1) | **A HIGHLIGHT RECORD keyed to a BOX, not a widget** (`world.dragEmbedDockBandDeclared {host, box}`): a band is a region of its host's body, not a widget, so it rides its own declaration slot instead of the `widgetsToBeHighlighted` channel above — the host's own candidate outline stands down for as long as a band is offered | A WASH, not the row above's ring (`Highlight.landingAreaStyle`, `dropLandingWash`: the accent at 20 %): the band is a place nothing stands in yet, where the candidate is a thing; laid over the box of the band the release would make (`FrameWdgt.bandBoxIfDocked`: its place and size once docked) rather than a widget's bounds; in the host's plane, painted by the host's window, so it turns with a rotated/scaled host and never reaches past it |
 | Charging ring (the radial timeout) | **EPHEMERAL — new cursor-anchored type, and a STEPPING one** (the analog-clock pattern, `AnalogClockWdgt.coffee:99-108`): fills over wall time from the linger origin in production; while a test plays (`aTestIsPlaying()`) follows the harness's virtual pacing like the clocks already do in byte-exact tests. Reconciler positions it at hand + (16,16); repaints only on quantized step change | Radius ~9px; RING_STEPS discrete segments; PRESENTATION ONLY — the armed decision is §6's event-time elapsed check and never reads ring state |
 | Armed label | **EPHEMERAL — text type** (the pinout `StringWdgt` readout is the in-code precedent) | Near cursor: "Drop to insert into '<title>'" (title truncated ~24 chars) |
 | Lock badge (reluctant) | **EPHEMERAL anchored to the destination's title bar** — deliberately NOT a state change of the real edit toggle: it never leaks state into `FrameWdgt`/button rendering, and vanishes by undeclaration | A `line`-coloured outline (`dropReluctantOutline`, the candidate's width) on the destination + small "view-only" badge at title-bar right |
@@ -410,8 +411,8 @@ highlighted/decorated carries any state about its own decoration. Per element:
 | §8 land-and-offer pill | **NOT an ephemeral — it has buttons.** Interactability violates the ephemeral definition; it is a real transient widget of the menu family (menus already own dismiss-on-outside-click) | See §8 |
 | ~~Refused-landing nudge~~ | **DROPPED with §8** — it was to be neither an ephemeral nor a widget of its own, but a transient movement of the real landed widget (2-frame quantized) | Moot: a refused release lands where it was released, unnudged (§7) |
 
-Implementation note (when code opens up): the drag ephemerals are PRODUCT features — they must follow the
-`_addHighlightingWidgets` shipped path, NOT the homepage-excluded `addPinoutingWidgets` debug path.
+Implementation note: the drag ephemerals are PRODUCT features — they live on the shipped path
+(`WorldWdgt.addDragAffordanceWidgets`), NOT the homepage-excluded pin-out overlay (`PinoutsOverlay`).
 
 ## §12 — Engineering + determinism notes
 
@@ -442,9 +443,9 @@ Implementation note (when code opens up): the drag ephemerals are PRODUCT featur
   `Widget.isEphemeral()` — backed by the per-instance `@_ephemeralOverlay` flag — is the ONE check behind
   hit-test exclusion, `skipsAddShadowManagement`, being left out of a copy or a save of what it stands in, at
   whatever depth (`Widget.isLeftOutOfCopiesAndSaves`, which answers it) and "reconciler-owned lifecycle". `topWdgtUnderPointer` reads the single
-  `!m.isEphemeral()` where it used to enumerate per-type marker predicates
-  (`wdgtThisWdgtIsHighlighting?` / `wdgtThisWdgtIsPinouting?`), which survive only as the overlays'
-  back-references to their targets, not as the hit-test gate — so this spec's own new ephemeral types
+  `!m.isEphemeral()` where it used to enumerate per-type marker predicates, one per overlay kind (a pin-out
+  label's `wdgtThisWdgtIsPinouting` survives only as its back-reference to its target, not as the hit-test
+  gate) — so this spec's own new ephemeral types
   (ring, label, badge, hint) cost that list nothing. (Capability, not `instanceof` — per the
   type-test-elimination convention.)
 - **Event-time decision, clock-driven feedback**: the arming DECISION derives only from input-event

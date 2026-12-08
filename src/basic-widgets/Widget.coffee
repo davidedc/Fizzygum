@@ -352,15 +352,12 @@ class Widget extends TreeNode
   _showsAdders: false
 
   highlighted: false
-  # if this widget has the purpose of highlighting
-  # another widget, then this field points to the
-  # widget that this widget is supposed to highlight
-  wdgtThisWdgtIsHighlighting: undefined
 
-  # I am a transient EPHEMERAL overlay (highlight / pinout / — future — drag affordance),
-  # created and destroyed by the per-cycle reconciler in WorldWdgt.doOneCycle, not by normal
-  # widget code. Dedicated overlay classes (HighlighterWdgt) set this on their prototype; ad-hoc
-  # overlays (the pinout StringWdgt) set it per-instance at creation. Read via the isEphemeral()
+  # I am a transient EPHEMERAL overlay (a pin-out label, a drag affordance: the charging ring, the
+  # armed label, the view-only badge), created and destroyed by a per-cycle reconciler in
+  # WorldWdgt.doOneCycle, not by normal widget code. A dedicated overlay class (DragChargingRingWdgt)
+  # sets this on its prototype; ad-hoc overlays (the pin-out and drag-label StringWdgts) set it
+  # per-instance at creation. Read via the isEphemeral()
   # capability, which drives hit-test exclusion, shadow-skip and exclusion from every copy and save (below).
   _ephemeralOverlay: false
 
@@ -505,8 +502,8 @@ class Widget extends TreeNode
   # neither of which a conjunction spelled out at the call site allows.
   # aPoint is in MY plane (the caller maps it through screenPointToMyPlane).
   #   The conjuncts are AM-I-THERE (clipped bounds), AM-I-SHOWN (visible, not collapsed),
-  # DOES-MY-SURFACE-STOP-IT (catchesPointerAt), AM-I-EVEN-MATERIAL (ephemerals — highlights,
-  # pinout markers, drag affordances — are reconciler-owned overlays, non-interactable by
+  # DOES-MY-SURFACE-STOP-IT (catchesPointerAt), AM-I-EVEN-MATERIAL (ephemerals — pinout
+  # markers, drag affordances — are reconciler-owned overlays, non-interactable by
   # definition; the isEphemeral() capability replaced the two former per-marker predicates),
   # AM-I-A-PICTURE, AM-I-UNCUT and AM-I-UNHIDDEN (asked last, because they walk my ancestors: see
   # below). CaretWdgt overrides the whole thing to false, with its own reason.
@@ -576,8 +573,8 @@ class Widget extends TreeNode
 
   #: drawing
 
-  # Selection overlay (selection-overlay-unification arc, supersedes the §5.D D-3/D21 world-attached
-  # HighlighterWdgt). The editor-focus selection is a per-widget decoration drawn ON TOP of the selected
+  # Selection overlay (selection-overlay-unification arc). The editor-focus selection is a per-widget
+  # decoration drawn ON TOP of the selected
   # widget -- NOT a separate world/island widget -- so it rides that widget's own z-order (a click that
   # brings the window to the front can't bury it, the old bug) and is never baked into any cached buffer.
   # It is drawn AFTER my whole subtree (_fullPaintIntoAreaOrBlitFromBackBufferContentPotentiallyAsShadow),
@@ -600,7 +597,7 @@ class Widget extends TreeNode
     # of a viewport's plane, which the viewport paints), its corners
     # the ones I show (cornerRadiiFollowingMyOutline: my own rounded outline and my ancestors' rounded
     # clips), so it follows a rounded body instead of squaring it off. It is the drop outline's ring,
-    # painted by the same painter (HighlightOutlineAppearance.paintRing), with its stroke half on only
+    # painted by the same painter (Highlight.paintRing), with its stroke half on only
     # when my body draws a 1 px border along its outline (my appearance's outlineIsStroked: a bordered
     # box, a bordered rectangle, a magnet) -- over a borderless rounded body the stroke would cover
     # pixels my corners leave to whatever is behind me. It is clipped to the damaged part of my box
@@ -617,7 +614,7 @@ class Widget extends TreeNode
     aContext.useLogicalPixelsUntilRestore()
     aContext.translate @left(), @top()
     theme = WorldWdgt.theme
-    HighlightOutlineAppearance.paintRing aContext, @width(), @height(), theme.selectionOutlineWidth,
+    Highlight.paintRing aContext, @width(), @height(), theme.selectionOutlineWidth,
       (@cornerRadiiFollowingMyOutline @boundingBox()), theme.selectionOutline, (@appearance?.outlineIsStroked?() is true)
     aContext.restore()
 
@@ -1848,9 +1845,7 @@ class Widget extends TreeNode
   # Affine transforms (§6 R2): the INNERMOST enclosing non-identity island (TransformFrameWdgt) on my
   # parent chain, or undefined. My (virtual) geometry lives in THIS island's plane — clippedThroughBounds and
   # the mapRectToScreen / screenPointToMyPlane chain are all expressed there. Dormant returns undefined
-  # (no island), byte-identical. isVisuallyTransformed asks whether there is one; ephemeral chrome that
-  # must track me (a highlight) is parented by the general _enclosingMappedPlaneRoot below, which a
-  # scrolled viewport answers too.
+  # (no island), byte-identical. isVisuallyTransformed asks whether there is one.
   # The mapping ancestors that rotate or scale are the islands: they alone answer the linear part
   # (rotationDegreesOfChildPlane), a translation having none — so the iterator, asked for those only,
   # never asks a viewport whether it is scrolled.
@@ -1862,8 +1857,8 @@ class Widget extends TreeNode
   # scroll-translation provider for the child edge crossed — between me and the screen plane? The
   # island questions serve ROTATION-specific policy (the pick-out and re-express of a turned figure,
   # a corner or an outline a turned box cannot follow); this pair is for PLANE-MAPPING policy — the
-  # call sites that must re-express coordinates or re-home overlay chrome whenever my plane is mapped
-  # at all, however it is mapped (the drop re-centre gate, the highlight re-home). Off any mapped
+  # call sites that must re-express coordinates whenever my plane is mapped at all, however it is
+  # mapped (the drop re-centre gate). Off any mapped
   # plane: false / undefined — byte-identical dormant.
   _isInsideMappedPlane: ->
     @_enclosingMappedPlaneRoot()?
@@ -2090,13 +2085,12 @@ class Widget extends TreeNode
     pos = @position()
     islandParent._addNoSettle @, atIndex: islandIndex, layoutSpec: islandLayoutSpec   # reparent me back into the island's slot + spec (incl. a stretch record)
     @_moveToNoSettle pos                                          # preserve my absolute position (desktop case)
-    # R2 (§6 affine): a highlight (or any layout-inert ephemeral chrome, isEphemeral) parented INTO this
-    # island while it was rotated must ride OUT before we drop it — else _destroyNoSettle just nulls
-    # island.children (it does not orphan/clean them), leaving the world's highlight bookkeeping dangling
-    # on a dead widget. Dematerialize only happens at identity, where virtual ≡ screen, so each inert
-    # child's bounds are already screen-coincident: re-home it to the island's parent at unchanged
-    # position (the reconciler re-derives the exact parent next tick regardless). Iterate a COPY since
-    # _addNoSettle mutates island.children. (The content @ is already out, so these are only chrome.)
+    # Layout-inert chrome standing in this island beside me (isLayoutInert: a handle, a caret) must ride
+    # OUT before we drop it — else _destroyNoSettle just nulls island.children (it does not orphan/clean
+    # them), leaving whatever keeps that chrome holding a dead widget. Dematerialize only happens at
+    # identity, where virtual ≡ screen, so each inert child's bounds are already screen-coincident:
+    # re-home it to the island's parent at unchanged position. Iterate a COPY since _addNoSettle mutates
+    # island.children. (The content @ is already out, so these are only chrome.)
     for inertChild in island.children.slice() when inertChild.isLayoutInert?()
       inertChildPos = inertChild.position()
       islandParent._addNoSettle inertChild                       # free-floating (default layoutSpec)
@@ -2202,7 +2196,10 @@ class Widget extends TreeNode
   # original everywhere: the fresh island pivots on its slot centre (= my centre), which renders my centre at
   # my (virtual) centre, and localPointToScreen(centre) — which composes all N ancestors — is where it was,
   # so translating by their difference re-homes the whole figure. For n=1 this is pixel-identical; for n≥2 it
-  # resamples once instead of per-level (crisper — a new state anyway).
+  # resamples once instead of per-level (crisper — a new state anyway). My centre on the screen is a point
+  # mapped through a turn, a fraction, so the island lands on the whole pixel nearest it, as the two re-homes
+  # of a standing figure above do: at most half a pixel from where it was, and every widget in whole pixels
+  # (docs/architecture/integer-pixel-placement-and-sizing.md).
   _pickOutRotatedFigureNoSettle: ->
     # the accumulated similitude of ALL my ancestor islands (∏ scales, Σ degrees normalized) — the
     # public getters ARE this walk, extracted (byte-equivalent). Read them BEFORE _addNoSettle re-parents
@@ -2215,7 +2212,7 @@ class Widget extends TreeNode
     island.transformSpec = new TransformSpec accDeg, accScale
     island.bounds = new Rectangle @left(), @top(), @right(), @bottom()   # slot = my bounds ⇒ slot centre = my centre
     island._addNoSettle @                                  # extract me from my old container into the fresh island
-    island._applyMoveTo island.position().add (screenCentreBefore.subtract @center())   # re-home so my centre lands where it was
+    island._applyMoveTo island.position().add (screenCentreBefore.subtract @center()).round()   # re-home so my centre lands where it was
     island
 
   # Affine transforms (§7.5 Bug B latent 2, Option B): the enclosing island IFF it wraps EXACTLY me —
@@ -2310,6 +2307,16 @@ class Widget extends TreeNode
     island.bounds = new Rectangle @left(), @top(), @right(), @bottom()
     island._addNoSettle @
     return island
+
+  # THE DOCK'S counterpart of the re-expression above, which ActivePointerWdgt.drop calls in its place
+  # for a release on a dock offer: a docked band is laid out by its host along the host's edge and
+  # stands in the host's plane, turned with a turned host and straight in a straight one, so it keeps
+  # no look of its own from the hand. The figure the frame rides in is shed and none is made for it,
+  # since the dock takes the frame itself (FrameWdgt._dockFrameNoSettle reads its contents). A bare
+  # payload is already that frame: me. A tilt's figure is TransformFrameWdgt's half. NoSettle -- the
+  # drop's target.add carries the settle.
+  _shedFigureForDockNoSettle: ->
+    @
 
   # Affine transforms (§6 Phase 4D-2b): the UNWRAP half of the drop re-expression, invoked on a JUST-DROPPED
   # figure. Self-settling twin of _unwrapIfIdentitySugarNoSettle -- the drop calls it AFTER target.add's settle
@@ -3047,7 +3054,7 @@ class Widget extends TreeNode
   #: testing
 
   # EPHEMERAL capability (owner's term). An ephemeral is a transient overlay owned wholly by the
-  # per-cycle reconciler (WorldWdgt._addHighlightingWidgets / PinoutsOverlay.reconcile): it is
+  # per-cycle reconciler (WorldWdgt.addDragAffordanceWidgets / PinoutsOverlay.reconcile): it is
   # hit-test-excluded (never steals hoverEntered / clicks / drops — ActivePointerWdgt.topWdgtUnderPointer),
   # casts no shadow (skipsAddShadowManagement below), and is left out of every copy and save, at any depth
   # (isLeftOutOfCopiesAndSaves below). Capability, not a type test (type-test-elimination convention): reads
@@ -3070,15 +3077,15 @@ class Widget extends TreeNode
   # A widget added to the world normally gains a drop-shadow (Widget._addNoSettle). Ephemerals opt
   # out — "not anything material the user clicks/drags". The caret ALSO opts out (it is not an
   # ephemeral — it is excluded from hit-testing separately — but is likewise immaterial), so it
-  # overrides this directly. (Folded here from HighlighterWdgt's old dedicated override.)
+  # overrides this directly.
   skipsAddShadowManagement: -> @isEphemeral()
 
   turnOnHighlight: ->
     if !@highlighted
       @highlighted = true
       # declare into the highlight style channel (target -> style descriptor): I am the widget a hovered
-      # menu row names, which is washed (HighlighterWdgt's header says why a ring is not used here)
-      world.widgetsToBeHighlighted.set @, HighlighterWdgt.namedByARowStyle()
+      # menu row names, which is washed (Highlight's header says why a ring is not used here)
+      world.widgetsToBeHighlighted.set @, Highlight.namedByARowStyle()
       @_changed()
 
   turnOffHighlight: ->
@@ -3163,7 +3170,7 @@ class Widget extends TreeNode
   # opacity, and its appearance declines the claim (CanvasAppearance, PaletteAppearance) — a text,
   # wearing none, makes none.
   opaqueCoveredRect: ->
-    # ephemeral overlays (highlights, drag affordances) are translucent screen-toppers, never coverers
+    # ephemeral overlays (drag affordances, pin-out labels) are translucent screen-toppers, never coverers
     return undefined if @isEphemeral()
     # the fill runs at globalAlpha = @alpha, and the colour it fills with must be a solid opaque one
     # (else fillStyle emits rgba(...) -- Color.toString gates on _a == 1). That colour is the one my
@@ -3317,24 +3324,68 @@ class Widget extends TreeNode
     @paintIntoAreaOrBlitFromBackBuffer aContext, clippingRectangle, appliedShadow
     @children.forEach (child) ->
       child.fullPaintIntoAreaOrBlitFromBackBuffer aContext, clippingRectangle, appliedShadow
-    @_paintEditorSelectionOverlayIfSelected aContext, clippingRectangle, appliedShadow
+    @_paintOverlaysOverMySubtree aContext, clippingRectangle, appliedShadow
+
+  # THE OVERLAYS I PAINT OVER MY WHOLE SUBTREE, as my last paint step and never in the shadow pass (an
+  # overlay is no part of a silhouette): the editor-focus selection ring, when it is mine to draw
+  # (_paintEditorSelectionOverlayIfSelected), then the highlights the world files under me as their painter
+  # (_paintMyHighlights). Called at the tail of the base content-paint
+  # (_fullPaintIntoAreaOrBlitFromBackBufferContentPotentiallyAsShadow, and GlassBoxBottomWdgt's lockstep
+  # copy of it), and by a clipping panel at the tail of its fullPaintIntoAreaOrBlitFromBackBuffer, after its
+  # border re-draw, which itself runs after the children. A widget inside a turned island paints into the
+  # island's buffer, so its overlays turn with it.
+  _paintOverlaysOverMySubtree: (aContext, clippingRectangle, appliedShadow) ->
+    return if appliedShadow?
+    @_paintEditorSelectionOverlayIfSelected aContext, clippingRectangle
+    @_paintMyHighlights aContext, clippingRectangle
 
   # The editor-focus SELECTION overlay, drawn AFTER my whole subtree so a CONTAINER's frame sits on top of
-  # its children (at own-content level the children would hide it, leaving only a partial frame). Called as
-  # the widget-type's LAST paint step: here, at the tail of the base content-paint; a clipping panel calls
-  # it instead at the tail of its fullPaintIntoAreaOrBlitFromBackBuffer (after its border re-draw, which
-  # itself runs after the children). TransformFrameWdgt's non-identity island renders children into its
-  # buffer where each draws its own, so a rotated island's selected content warps for free. Never in the
-  # shadow pass, and only for the ONE selected widget (an O(1) check), so calculateKeyValues costs nothing
-  # on the common path. Not for the selected widget whose ring a host paints either
+  # its children (at own-content level the children would hide it, leaving only a partial frame): the first
+  # of the overlays I paint over my subtree (_paintOverlaysOverMySubtree). TransformFrameWdgt's non-identity
+  # island renders children into its buffer where each draws its own, so a rotated island's selected
+  # content warps for free. Only for the ONE selected widget (an O(1) check), so calculateKeyValues costs
+  # nothing on the common path. Not for the selected widget whose ring a host paints either
   # (WorldWdgt.editorSelectionRingHost: a window in its page gutter, a viewport around its plane):
   # that ring lies outside my box, and drawing mine too would ring the page twice.
-  _paintEditorSelectionOverlayIfSelected: (aContext, clippingRectangle, appliedShadow) ->
-    return if appliedShadow? or !@_showsSelectionOverlay()
+  _paintEditorSelectionOverlayIfSelected: (aContext, clippingRectangle) ->
+    return if !@_showsSelectionOverlay()
     return if world?.editorSelectionRingHost()? and world.isEditorSelected @
     [damageBox, sl, st, al, at, w, h] = @calculateKeyValues aContext, clippingRectangle
     return unless damageBox? and damageBox.isNotEmpty() and w >= 1 and h >= 1
     @_drawSelectionOverlay aContext, al, at, w, h
+
+  # THE HIGHLIGHTS I PAINT (Highlight): the records the world files under me as their painter
+  # (WorldWdgt.highlightRecordsPaintedBy), each over its box in my plane, in the order they were declared.
+  # A highlight never leaves me: it is cut to what can show of me -- my box when I clip my children
+  # (clipsAtRectangularBounds), my full bounds otherwise --, since my own repaint is the only damage that
+  # clears it (noteHighlightsChanged) and it reaches no further. Within that, cut to the damage, at its
+  # style's alpha, laid out the way the selection outline is (_drawSelectionOverlay): clipped in device
+  # pixels, then in logical pixels with the origin moved to the record's box, in whatever context I am
+  # painted into -- the world canvas, or the buffer of the transform island I stand in. One map read on the
+  # common path, where I paint none.
+  _paintMyHighlights: (aContext, clippingRectangle) ->
+    records = world?.highlightRecordsPaintedBy @
+    return unless records?
+    whatCanShowOfMe = if @clipsAtRectangularBounds then @boundingBox() else @fullBounds()
+    for record in records
+      part = record.box.intersect(whatCanShowOfMe).intersect(clippingRectangle).round()
+      continue if part.isEmpty()
+      aContext.save()
+      aContext.clipToRectangle part.left() * ceilPixelRatio, part.top() * ceilPixelRatio,
+        part.width() * ceilPixelRatio, part.height() * ceilPixelRatio
+      aContext.globalAlpha = record.style.alpha ? 1
+      aContext.useLogicalPixelsUntilRestore()
+      aContext.translate record.box.left(), record.box.top()
+      Highlight.paintRecord aContext, record
+      aContext.restore()
+    return
+
+  # PUBLIC notification -- the highlights the world files under me as their painter came, went or changed
+  # (WorldWdgt._deriveHighlightRecords). They lie anywhere over my subtree, up to my full bounds, so I
+  # invalidate my whole paint, here, in the method the world invokes on me (widget-citizenship point 2):
+  # the world never reaches into my _fullChanged().
+  noteHighlightsChanged: ->
+    @_fullChanged()
 
   # ===== painting my children inside my ROUNDED outline =====
   # The shared paint of a widget that cuts its children to its rounded outline -- it answers
@@ -3417,7 +3468,7 @@ class Widget extends TreeNode
 
   # ===== the box an overlay laid over me frames, and the corners it follows =====
   # THE BOX I PRESENT TO AN OVERLAY laid over me -- the hover wash a menu row standing for me lays
-  # (HighlighterWdgt.coverTarget), the drag's outline round me as a target or as one that declines the
+  # (WorldWdgt._deriveHighlightRecords), the drag's outline round me as a target or as one that declines the
   # drop, the lock badge at that outline's corner (WorldWdgt.addDragAffordanceWidgets), the outline
   # round a window its grip would resize (FrameGripWdgt), and the dev label naming my output pins
   # (PinoutsOverlay.reconcile): what shows of me, in my bounds' coordinates. A viewport keeping a
@@ -3445,8 +3496,8 @@ class Widget extends TreeNode
   # nothing rounded reaches is square (0). An ancestor is read in my plane, carried across the scroll
   # translations between us; the walk stops at my innermost non-identity island, past which a rounded
   # corner is turned or scaled, so it is none of my box's. Three surfaces ask it, so each follows
-  # the corners its target shows: the drag's drop outline (HighlighterWdgt.coverTarget, and
-  # the dock band of WorldWdgt.addDragAffordanceWidgets), the hover wash (coverTarget too), and the
+  # the corners its target shows: the drag's drop outline and the dock band (WorldWdgt._deriveHighlightRecords),
+  # the hover wash (the same derive), and the
   # editor-focus selection outline a selected widget draws over itself (_drawSelectionOverlay).
   cornerRadiiFollowingMyOutline: (aBox) ->
     radii = [0, 0, 0, 0]
@@ -4058,7 +4109,7 @@ class Widget extends TreeNode
       return undefined
 
     # shadow management (folded in from add()'s old settle-wrap): added to the world a widget
-    # gains a drop-shadow; added anywhere else it loses one. Transient overlays (highlighter,
+    # gains a drop-shadow; added anywhere else it loses one. Transient overlays (an ephemeral, the
     # caret) opt out via skipsAddShadowManagement. For a fresh non-world child removeShadow is a
     # no-op, so the internal adders that call _addNoSettle directly stay byte-identical.
     unless aWdgt.skipsAddShadowManagement?()
@@ -4880,11 +4931,10 @@ class Widget extends TreeNode
   # THE BAND: my siblings above me that float over the furniture, TRANSIENT pop-ups and EPHEMERAL
   # overlays alike. Mid-gesture UI floats over the furniture (frame-lifetime ruling C9 — a menu is a
   # world child so that it shows on top of the window it was opened from), and an overlay shows
-  # something about what is under it, so the band is neither something a raise has to climb past nor
-  # something a raise may bury: a click on a window's own control opens a menu and then escalates
-  # into that window's raise, and a raise to the very top would put the window over the menu the
-  # click just opened; a press on a window's grip raises the window the grip's outline already
-  # stands over (the hover built it a cycle earlier), and would put the window over its own outline.
+  # something about what is under it (a drag's label and badge, a pin-out label), so the band is
+  # neither something a raise has to climb past nor something a raise may bury: a click on a window's
+  # own control opens a menu and then escalates into that window's raise, and a raise to the very top
+  # would put the window over the menu the click just opened.
   _bandAboveMe: ->
     return [] unless @parent?
     siblings = @parent.children

@@ -1424,8 +1424,9 @@ cold-executable. **R1, R2, R3, R4 COMPLETE 2026-07-10.**
 > **STATUS 2026-07-10: COMPLETE + COMMITTED** (Fizzygum `a8c4459d`, tests `9a58a18d8`; NOT pushed; gauntlet
 > dpr1/dpr2/webkit 220/220 + apps/paint/tiernaming/settle/capstone + homepage). Owner-reviewed design (5
 > refinements folded in). Symptom: the hierarchy-menu target highlight (blue wash) shows as a screen-aligned box OFFSET
-> from a rotated target. Root cause: `HighlighterWdgt` is built one-per-target by the reconciler
-> (`WorldWdgt.addHighlightingWidgets`, fed by the `world.widgetsToBeHighlighted` Map) as a WORLD child sized
+> from a rotated target. Root cause: the highlight widget of the time (deleted 2026-12-08: a highlight is now a
+> record its painter paints, docs/archive/highlights-paint-time-records-plan.md) is built one-per-target by the reconciler
+> (the world's per-cycle highlight reconciler, fed by the `world.widgetsToBeHighlighted` Map) as a WORLD child sized
 > to `target.clippedThroughBounds()` — which, for a target inside a non-identity island, is the target's rect
 > in the island's VIRTUAL plane (the transform is applied later, at composite time, via `mapRectToScreen`). A
 > world child interprets those bounds in the SCREEN plane ⇒ axis-aligned + offset. **Fix = the §4.6
@@ -1435,7 +1436,7 @@ cold-executable. **R1, R2, R3, R4 COMPLETE 2026-07-10.**
 > the matrix, so the highlight **warps + clips with the target for free**; its damage maps to screen correctly
 > (`_fleshOutDamage` already runs island-interior damage through `mapRectToScreen`). Off any island ⇒ world
 > parent ⇒ BYTE-IDENTICAL dormant (verified). Three edits + one lifecycle fix + one hardening:
-> - `HighlighterWdgt` gains `isLayoutInert: -> true` (it is layout-inert chrome exactly like `HandleWdgt`/
+> - the highlight widget gains `isLayoutInert: -> true` (it is layout-inert chrome exactly like `HandleWdgt`/
 >   `CaretWdgt`). This excludes it from `childrenNotHandlesNorCarets` / `subWidgetsMergedFullBounds`, so it can
 >   never disturb a size-tracking container's content bounds — in particular it can NEVER count as the single
 >   content child of a sugar island. **This flushed a latent bug that existed regardless of R2:** without it, a
@@ -1444,7 +1445,7 @@ cold-executable. **R1, R2, R3, R4 COMPLETE 2026-07-10.**
 >   iterates all children, not just the non-inert ones).
 > - `Widget._enclosingNonIdentityIsland()` (innermost non-identity `TransformFrameWdgt` ancestor, or nil);
 >   `_isInsideNonIdentityIsland` refactored to delegate to it (one boolean-context caller).
-> - `WorldWdgt.addHighlightingWidgets` resolves `desiredParent = target._enclosingNonIdentityIsland() ? world`
+> - the reconciler resolves `desiredParent = target._enclosingNonIdentityIsland() ? world`
 >   in both the create branch and the update branch (re-parents if it changed, so a mid-hover rotate/unwrap
 >   re-homes it; `add` keeps the highlighter free-floating — it has no intrinsic `layoutSpec`).
 > - **Lifecycle (owner refinement 1):** `_dematerializeSugarIslandIfIdentityNoSettle` re-homes any layout-inert
@@ -1454,7 +1455,7 @@ cold-executable. **R1, R2, R3, R4 COMPLETE 2026-07-10.**
 >   on a dead widget. Now the SAME highlighter instance survives an unwrap-while-hovered.
 > - **resetWorld teardown gap (surfaced by the new test):** `WorldWdgt._resetWorldNoSettle` destroyed the
 >   world's children but NEVER cleared the ephemeral-overlay bookkeeping (`widgetsToBeHighlighted` /
->   `currentHighlightingWidgets` / `widgetsBeingHighlighted`, + the pinout trio) — Sets/Map on the singleton
+>   and the two live sets beside it, + the pinout trio) — Sets/Map on the singleton
 >   world holding DEAD refs to the destroyed targets/overlays. Pre-existing latent gap (menu tests always
 >   dismiss their highlights, so it never bit); the new test deliberately leaves its highlight ON at teardown,
 >   which leaked dead refs into the NEXT test in the same headless process → 2 unrelated tests
@@ -1481,7 +1482,7 @@ cold-executable. **R1, R2, R3, R4 COMPLETE 2026-07-10.**
 >   widget-attached chrome lives in-plane and warps/clips/damages with its target for nothing).
 - Symptom: the hierarchy-menu TARGET highlight (blue wash/outline) shows as a screen-aligned box offset
   from a rotated target; likely also hover / drag-embed outlines.
-- Root cause: `HighlighterWdgt` (extends `RectangleWdgt`) is built one-per-target by the reconciler
+- Root cause: the highlight widget of the time (extends `RectangleWdgt`) is built one-per-target by the reconciler
   (`world.widgetsToBeHighlighted` Map → `WorldWdgt`), positioned/sized to the target's bounds in the SCREEN
   plane with NO mapping through the enclosing island ⇒ axis-aligned rect at the wrong place/orientation.
   Same class as the §4.6 world-overlay-halo problem (screen-space overlays don't rotate).
@@ -1978,7 +1979,7 @@ See §7. None of these block declaring the feature shipped.
    `_enclosingNonIdentityIsland`, the R2-highlighter pattern — was FALSIFIED during implementation; do NOT
    re-attempt it for pinout:** (a) a label at right()+10 sits OUTSIDE the island's slot box, and islands clip
    descendants to the slot (§4.11) — the label would be clipped away entirely; (b) the label (unlike
-   `HighlighterWdgt`, which declares `isLayoutInert`) is a plain StringWdgt — as an island child it would break
+   the highlight widget of the time, which declared `isLayoutInert`) is a plain StringWdgt — as an island child it would break
    the sugar island's sole-content predicate (`childrenNotHandlesNorCarets`) and grow a tracking island's slot.
    The R2 pattern is right only for overlays that COVER the target's box. **Shipped fix: SCREEN-anchoring** —
    `peekThroughBox = target.mapRectToScreen target.clippedThroughBounds()` in both reconciler branches (the same

@@ -198,7 +198,7 @@ class GlassBoxBottomWdgt extends BoxWdgt
       damagedPartOfMe = @boundingBox().intersect clippingRectangle
       unless damagedPartOfMe.isEmpty()
         @_paintChildrenInsideMyRoundedOutline aContext, damagedPartOfMe, appliedShadow, radii
-    @_paintEditorSelectionOverlayIfSelected aContext, clippingRectangle, appliedShadow
+    @_paintOverlaysOverMySubtree aContext, clippingRectangle, appliedShadow
 
   # I SEAT EACH CHILD BY ITS ROLE (the two roles, my header): the target at my whole side, a tool under
   # my lid at the mark box's. A target whose face is a picture is told the mark box's side (glyphSize)

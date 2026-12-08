@@ -41,7 +41,8 @@ the whole cycle:
   `hand.reCheckMouseEntersAndMouseLeavesAfterPotentialGeometryChanges()` (`src/ActivePointerWdgt.coffee`), which
   reads the *settled* geometry paint will read → `_drainPendingFractionalReRecords()`, which re-records against
   that same settled geometry.
-- **(d) overlay reconcilers + paint** — `pinouts?.reconcile()`, `_addHighlightingWidgets()`,
+- **(d) overlay reconcilers + paint** — `pinouts?.reconcile()`, `_deriveHighlightRecords()` (the highlights as
+  records filed under the widgets that paint them, no widget made),
   `_updateEditorSelectionOverlay()`, `addDragAffordanceWidgets()`, then **`_repaintDamagedRects()`** repaints the
   damage rectangles of an already-settled world.
 

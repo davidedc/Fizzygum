@@ -599,8 +599,8 @@ class ActivePointerWdgt extends Widget
     # host, not the host, so the host's own ring stands down and the box of the band this payload
     # would be there takes its place -- its place and its size once docked, the host's answer
     # (FrameWdgt.bandBoxIfDocked, asked of the payload's real frame as the offer was), never the strip
-    # the offer is made from. Declared in the host's plane; the reconciler maps it and washes it, a
-    # place nothing stands in yet (HighlighterWdgt.landingAreaStyle).
+    # the offer is made from. Declared in the host's plane, where the painter of the host's highlights
+    # washes it, a place nothing stands in yet (Highlight.landingAreaStyle, WorldWdgt._deriveHighlightRecords).
     if @dragEmbedDockBand?
       world.dragEmbedDockBandDeclared =
         host: @dragEmbedDockBand.host
@@ -614,7 +614,7 @@ class ActivePointerWdgt extends Widget
       world.widgetsToBeHighlighted.delete @_dragEmbedOutlinedWdgt if @_dragEmbedOutlinedWdgt?
       @_dragEmbedOutlinedWdgt = outlineTarget
     if outlineTarget?
-      style = if @dragEmbedCandidate? then HighlighterWdgt.candidateOutlineStyle() else HighlighterWdgt.reluctantOutlineStyle()
+      style = if @dragEmbedCandidate? then Highlight.candidateOutlineStyle() else Highlight.reluctantOutlineStyle()
       world.widgetsToBeHighlighted.set outlineTarget, style
 
     # Affordance anchor: just BELOW the carried payload's bottom edge. The payload hangs from / around
@@ -849,7 +849,11 @@ class ActivePointerWdgt extends Widget
       # an off-settle push whose settle target.add below carries, exactly as this seam's contract
       # always stated ("the drop's target.add carries the settle"). The declaration window makes
       # that contract explicit to the end-of-cycle capstone audit instead of implicit.
-      wdgtToDrop = wdgtToDrop._deferredSettleDeclare => wdgtToDrop._reExpressFigureForPlaneOfNoSettle target
+      # A DOCK keeps no look from the hand: its band stands in the host's plane, laid out along the
+      # host's edge, so the frame sheds the figure it rides in and the dock takes the frame itself
+      # (Widget._shedFigureForDockNoSettle). Every other drop keeps the look the payload had on the hand.
+      wdgtToDrop = wdgtToDrop._deferredSettleDeclare =>
+        if dockSide? then wdgtToDrop._shedFigureForDockNoSettle() else wdgtToDrop._reExpressFigureForPlaneOfNoSettle target
 
       # a DOCK is not a content drop, so the content pre-hook (which clears the target's current
       # payload to make room) does not apply: the band takes a slot the target keeps beside it.

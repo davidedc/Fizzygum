@@ -144,8 +144,12 @@ others but the colour band, which comes with its window).
   `FrameWdgt.bandBoxIfDocked(frame, side)`: where the band would stand and how big, derived from the terms
   the dock itself would produce (the spec, the frame's thickness under it, the host's arrange), with nothing
   docked. A wash, never a ring: the band is a place nothing stands in yet, and a ring marks a thing
-  (`HighlighterWdgt.landingAreaStyle`). `dockBandBoxAt(side)` is the strip the offer is made from, a place to
+  (`Highlight.landingAreaStyle`). The host's window paints it, in the host's plane (a turned host's wash
+  turns with it) and only inside itself. `dockBandBoxAt(side)` is the strip the offer is made from, a place to
   aim at.
+- **A frame docks from any figure into any plane.** A frame released on an offer takes its host's turn
+  (`Widget._shedFigureForDockNoSettle`): the turn and scale it carried are shed, since a band lies along its
+  host's edge and turns only with its host. Every other drop keeps the figure it carries.
 - **The seam.** `ToolbarWdgt.hostWindow` asks the toolbar's frame for its `dockHost` at every asking; nothing
   stores it. `ToolbarWdgt.hostWindowOf(aWidget)` (a static) is the one home every tool asks: it asks the one climb,
   `ToolbarWdgt.toolbarOf(aWidget)`, from the tool, nearest first, to the first ancestor answering `hostWindow`. The climb tests a capability

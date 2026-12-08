@@ -160,7 +160,7 @@ class Serializer
   @serializeWorld: (theWorld, opts = {}) ->
     # The world's children, and every snapshot root's subtree below, are taken as a save carries
     # them (TreeNode.childrenCarriedByCopiesAndSaves): the caret and the EPHEMERAL overlays (live
-    # highlight / pinout / drag-affordance widgets, reconciler-owned — never part of the persisted
+    # pinout / drag-affordance widgets, reconciler-owned — never part of the persisted
     # desktop) are left out at whatever depth they stand, and the reconciler recreates the ephemerals
     # from live state after a restore. TRANSIENT (unpinned) POP-UPS are mid-gesture UI: the very menu
     # whose item triggers "Save world snapshot…" is still attached (and already marked for closure)

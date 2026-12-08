@@ -108,6 +108,9 @@ Phase 4, residuals, claimsSpace, §7.7 and §7.8 landed; REMAINING = big §7.1-7
 - [ ] §7.3: quad-aware damage + occlusion behind transformed widgets beyond the upright rect inside a turned body (that claim landed 2026-12-08 on the SW page: `archive/rotated-window-drag-plan.md` L3); still open: the body's own shape, a nested island, the native page (B10)
 - [ ] §7.4: density folding (owner-downgraded priority)
 
+### `archive/highlights-paint-time-records-plan.md` — a highlight is painted by the widget it belongs to; a turned frame docks; a picked-out figure lands on whole pixels (CLOSED 2026-12-08; U1–U3 done, see its ledger; one owner question left)
+- [ ] A dock offer can be taller than its host: a pinned Fonts menu over a Docs Maker is offered a band ending 114 px below the window's bottom edge (its wash stops at the edge, the band does not). Reachable, low; the owner's question. §2 F6.
+
 ### `plans/dataflow-engine-implementation-plan.md`
 Phases 0-8 plus F1/F2/F4/F5/F6 all LANDED; remaining = F3 (the 'operate' cell submenu); the deferred `firesPerEvent` delivery lane is owned by `plans/wire-vocabulary-extensions-plan.md` W1.
 - [ ] F3: the 'operate' cell submenu (a row built with `opensSubmenu: true`, never a typed arrow) — value-class method introspection into a formula
@@ -211,7 +214,6 @@ H1/Arc2-4/W1-W2/A/C1/O1/O2/O4a landed; O4 attribution + correction DONE 2026-07-
 ### `archive/scroll-indicators-plan.md` — one placement rule for a scroll indicator, the document's margin, and the spreadsheet's own (CLOSED 2026-11-21; U1–U6 and U1b, U2b, U4b–U4e done, see its ledger)
 - [ ] A finger's scroll that starts on ANOTHER text of a document being edited ends the edit: the press is read as acting elsewhere (`stopEditingIfWidgetDoesntNeedCaretOrActionIsElsewhere`) before the drag turns into a scroll (probed). Reachable, low. Detail: the plan's §U3.
 - [ ] A payload released over a scrolled viewport's FAT bar (a carry with no button held: the "Pick up" row, then a click) lands in the plane displaced by the scroll offset: `ViewportWdgt.add` forwards it unmapped. Seen through U2's plant 4 (236 px off). Reachable, low. Detail: the plan's §U2.
-- [ ] An inert child (a highlight, a drag outline) added inside a tracking island re-lays every tracking ancestor (`Widget._invalidateLayout` does not ask `isLayoutInert`): idempotent, one per hover over an island target. Reachable, low. Detail: the plan's §U4b.
 - [ ] A throw that escapes the dataflow drain (a pin setter that throws while a wire delivers) escapes `WorldWdgt.doOneCycle`, which catches nothing there, and stops the world's cycle loop: the page freezes. Seen through a U5 plant. Read; reachable only through a defective setter. Medium-low. Detail: the plan's §U5.
 - [ ] A tracking slider's own drag is dropped against a stale record after "Follows it too" off then on: the engine's sink cutoff (`DataflowEngine._readValueChanged`) compares against a value the promotion never re-recorded. Read; reachable by gestures. Medium-low. Detail: the plan's §U5.
 - [ ] After a mouse drag a slider's thumb rests where the pointer left it, not on its value's stop, while the pointer stays in the band (a sheet's column thumb up to ~10 px off at the default size): every slider re-seats its thumb only at its next arrange. Low. Detail: the plan's §U6.

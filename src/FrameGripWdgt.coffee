@@ -142,12 +142,12 @@ class FrameGripWdgt extends HandleWdgt
 
   # The world-state half of my active look, as one change: the resize cursor (a collapsed bar sizes
   # across only, and the cursor says so) and the outline around the frame that would resize (the
-  # highlight channel: the world's reconciler keeps it on the frame as the frame's box changes under
-  # the drag) -- put up while I show my active look, taken down when I do not.
+  # highlight channel: the world derives it from the frame's box once a cycle, so it follows the frame
+  # as the frame's box changes under the drag) -- put up while I show my active look, taken down when I do not.
   _showMyActiveLookInTheWorld: ->
     if @_showsActiveLook()
       world.worldCanvas.style.cursor = if @_standsOnACollapsedBar() then 'ew-resize' else 'nwse-resize'
-      world.widgetsToBeHighlighted.set @target, HighlighterWdgt.resizeTargetOutlineStyle()  if @target?
+      world.widgetsToBeHighlighted.set @target, Highlight.resizeTargetOutlineStyle()  if @target?
       @_putMyLookIntoTheWorld = true
     else
       @_takeMyActiveLookOutOfTheWorld()

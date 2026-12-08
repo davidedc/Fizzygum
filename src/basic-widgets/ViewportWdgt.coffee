@@ -382,7 +382,7 @@ class ViewportWdgt extends ScrollIndicatorHostWdgt
     aContext.globalAlpha = 1
     aContext.useLogicalPixelsUntilRestore()
     aContext.translate ringBox.left(), ringBox.top()
-    HighlightOutlineAppearance.paintRing aContext, ringBox.width(), ringBox.height(), theme.selectionOutlineWidth,
+    Highlight.paintRing aContext, ringBox.width(), ringBox.height(), theme.selectionOutlineWidth,
       (@cornerRadiiFollowingMyOutline ringBox), theme.selectionOutline, false
     aContext.restore()
 

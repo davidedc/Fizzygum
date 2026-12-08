@@ -105,8 +105,14 @@ const METHOD_CEILINGS = {
   // an island also begins at itself to carry a place on its buffer to the screen) -- both walks of mine, beside
   // mapRectToScreen. Raised 406 -> 407 the same day (the plan's U3, a buffer is told of a change it cannot show yet):
   // markOnTheBuffersAboveMe, the intent-named mark a widget that is not showing makes on every island buffer above
-  // it, which the flush's lanes ask of such a widget
-  Widget: { file: 'basic-widgets/Widget.coffee', ceiling: 407 },
+  // it, which the flush's lanes ask of such a widget. Raised 407 -> 408 on 2026-12-08 (a turned frame docks,
+  // docs/archive/highlights-paint-time-records-plan.md U1): _shedFigureForDockNoSettle, the dock's counterpart of
+  // _reExpressFigureForPlaneOfNoSettle beside it (a bare payload answers itself; a tilt's figure sheds its island).
+  // Raised 408 -> 411 on 2026-12-08 (highlights as paint-time records, the same plan's U3, which deletes the three
+  // highlight classes): _paintOverlaysOverMySubtree (the one tail every content-paint calls: the selection ring,
+  // then the highlights), _paintMyHighlights (the records the world files under me, painted over my subtree) and
+  // noteHighlightsChanged (the intent-named notification the world sends a painter whose records changed)
+  Widget: { file: 'basic-widgets/Widget.coffee', ceiling: 411 },
   // raised 126 -> 128 on 2026-11-16, owner-approved (the right shape over the count): content in view mode refuses
   // restyling through one public door, editableEditorFocus, and the edit-mode flip is announced by its own
   // intent-named notification, noteEditModeChanged. Raised 128 -> 129 on 2026-11-18 for the toolbar residue's U3, on
@@ -139,8 +145,13 @@ const METHOD_CEILINGS = {
   // _paintedFromFrontmostCoverer, since the hand is painted by the world's full paint
   // Raised 142 -> 143 on 2026-12-08 (island buffer truth, docs/archive/island-buffer-truth-plan.md U2):
   // _sourceDamageRectOfRecord, the one "source" half of both damage lanes -- where a last-painted record, on the
-  // screen or on an island's buffer, shows on screen now -- which the two lanes repeated before
-  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 143 },
+  // screen or on an island's buffer, shows on screen now -- which the two lanes repeated before.
+  // Raised 143 -> 147 on 2026-12-08 (highlights as paint-time records, docs/archive/highlights-paint-time-records-plan.md
+  // U3; the highlight reconciler deleted with its widgets): _deriveHighlightRecords (the cycle's derive in its place),
+  // _highlightPainterOf (the climb to a target's painter), highlightRecordsPaintedBy (the painter's one public read),
+  // and paintIntoAreaOrBlitFromBackBuffer + _paintOverlaysOverMySubtree (the owner's ruling D5: the desktop washes
+  // itself under every window, after its fill, so its tail paints only the selection ring)
+  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 147 },
   // raised 74 -> 77 on 2026-11-27 under the owner's standing ruling of 2026-11-16 (the right shape over the count; the
   // inspector-browser plan's U4): a gesture whose first click opened a thing apart consumes its later clicks, and the hand
   // is where presses and releases are decided — noteClickActsForItsGesture (a button's opening click tells the hand),
@@ -241,8 +252,10 @@ const RECORDED = {
   // this arm (toolbar-template-one-size plan, Phase 2)
   'ActivePointerWdgt#determineGrabs': 41,
   // 42 -> 18 on 2026-11-28, a gain locked: its choice of destination became _releaseTargetFor, which a queued release
-  // is judged by too (ActivePointerWdgt.landingWouldBakeColdText)
-  'ActivePointerWdgt#drop': 18,
+  // is judged by too (ActivePointerWdgt.landingWouldBakeColdText). Raised 18 -> 22 on 2026-12-08 (a turned frame
+  // docks, docs/archive/highlights-paint-time-records-plan.md U1): a release on a dock offer sheds the figure the frame
+  // rides in where every other release re-expresses it, one choice inside the declared settle window both need
+  'ActivePointerWdgt#drop': 22,
   // 17 -> 19 on 2026-11-27 (U4): the press that continues an opened-apart gesture takes no audience, its own branch
   'ActivePointerWdgt#processPointerDown': 19,
   // 76 -> 77 on 2026-11-27 (U4): the no-click branch also takes a later release of an opened-apart gesture
@@ -348,7 +361,6 @@ const RECORDED = {
   // once and a record with no live user skipped, re-stating the tool, the ink and the size step; the same loop spelt
   // `@users?[i]?.` four times scored 14, and a helper taking the four-line body splits no step of its own off
   'WorldWdgt#_restoreSnapshotWorldState': 16,
-  'WorldWdgt#addDragAffordanceWidgets': 21,
   // lowered 67 -> 23 on 2026-11-22: its phases that settle nothing and hand no local on are private cores it calls
   // (each at or under the ceiling); what remains is the four guards, the load-then-re-enter step, every settle (the
   // informs among them), the steps that hand their locals past the try, and the try round the restore;

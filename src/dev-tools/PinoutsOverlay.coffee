@@ -16,8 +16,8 @@
 # the user asked to see pinned out). The other two are the reconciler's bookkeeping of the
 # ACTUAL state: `currentPinoutingWidgets` holds the live label widgets, `widgetsBeingPinouted`
 # the targets they point at. `reconcile` (once per cycle, from the world's flush) walks the
-# difference and creates/moves/destroys labels so ACTUAL matches WANTED. Same reconciler
-# shape as the highlight trio on WorldWdgt.
+# difference and creates/moves/destroys labels so ACTUAL matches WANTED. The drag affordances'
+# reconciler on WorldWdgt (addDragAffordanceWidgets) has the same shape.
 class PinoutsOverlay
 
   constructor: ->
@@ -36,8 +36,8 @@ class PinoutsOverlay
     @widgetsToBePinouted.has aWidget
 
   # World teardown: drop every reference to labels the world just destroyed, and forget the
-  # wanted state. Called from the SHIPPING teardown core through a soak, beside the highlight
-  # trio it mirrors.
+  # wanted state. Called from the SHIPPING teardown core through a soak, beside the highlights'
+  # own clears.
   reset: ->
     @widgetsToBePinouted.clear()
     @currentPinoutingWidgets.clear()
@@ -68,7 +68,7 @@ class PinoutsOverlay
         # stands alone (Widget.distinguishedRowName)
         hM = new StringWdgt eachWidgetNeedingPinout.distinguishedRowName()
         # this bare StringWdgt is used as an ephemeral overlay — mark the INSTANCE before @add so it
-        # is hit-test-excluded and shadow-free (isEphemeral capability), like the HighlighterWdgt.
+        # is hit-test-excluded and shadow-free (isEphemeral capability), like the drag-embed labels.
         hM._ephemeralOverlay = true
         world.add hM
         hM.wdgtThisWdgtIsPinouting = eachWidgetNeedingPinout

@@ -51,7 +51,7 @@ class DesktopIconAppearance extends Appearance
       if selected
         # the selected tile's border: a ring desktopIconTileSelectedStrokeWidth wide in
         # desktopIconTileSelectedStroke, wholly inside the tile, its corners the tile's and its inner
-        # edge concentric with them -- the one ring painter (HighlightOutlineAppearance.paintRing),
+        # edge concentric with them -- the one ring painter (Highlight.paintRing),
         # because a rounded border wider than a pixel that must hug a rounded fill is a FILL on
         # SWCanvas, never a stroke, which leaves the tile's fill showing outside it at every rounded
         # corner. Its stroke half is on, as for any bordered body: with the crisp 1 px stroke of the
@@ -61,7 +61,7 @@ class DesktopIconAppearance extends Appearance
         radius = theme.desktopIconTileRadius
         ctx.save()
         ctx.translate tile.left(), tile.top()
-        HighlightOutlineAppearance.paintRing ctx, tile.width(), tile.height(), theme.desktopIconTileSelectedStrokeWidth,
+        Highlight.paintRing ctx, tile.width(), tile.height(), theme.desktopIconTileSelectedStrokeWidth,
           [radius, radius, radius, radius], theme.desktopIconTileSelectedStroke, true
         ctx.restore()
       else

@@ -2613,7 +2613,7 @@ door test, also an assertion: a fixture fault, below).
   function refused, a tool surviving a snapshot, an inspector on a tool surviving one), the menu sweep (a tool button's
   recipe and a USER-MODE root; its self-test plants a tool button that names no member). The door test's line "one
   window opens" counted two new desktop children in the suite: the second was the resize grip's hover outline (a
-  `HighlighterWdgt`; the door opens each window at the hand, where the test parks the pointer), so the line leaves out
+  highlight widget of the time, a record its painter paints since 2026-12-08; the door opens each window at the hand, where the test parks the pointer), so the line leaves out
   ephemeral overlays, its expected value unchanged; no product defect. The prediction, before any run, was two shots of
   one test (`macroDuplicatedInspectorDrivesCopiedTargetOnly` image_2 and image_3): it held by name and was wrong in
   detail, the list standing 22 px lower with TWO new members before `alpha` (`_addEditCodeMenuEntry`, and S's

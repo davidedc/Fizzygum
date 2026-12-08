@@ -315,16 +315,22 @@ class WorldWdgt extends IconGridPanelWdgt
   duplicatedDamageRectsTracker: undefined
   numberOfDuplicatedDamageRects: 0
 
-  # target -> style descriptor (HighlighterWdgt.fillStyle / — Phase 2 — outline styles). A Map, not
-  # a Set: the drag-embed arc needs per-target highlight styles (the style channel). The two tracking
-  # sets below stay Sets (membership only).
+  # THE HIGHLIGHTS DECLARED: target -> style (Highlight's style factories), written by the producers Highlight's
+  # header names, and read once a cycle by _deriveHighlightRecords, beside the dock band's declaration below.
   widgetsToBeHighlighted: undefined
-  currentHighlightingWidgets: undefined
-  widgetsBeingHighlighted: undefined
+
+  # THE HIGHLIGHTS AS PAINTED (Highlight's header has the model): painter -> the records it paints, each a
+  # value {style, box, radii}, its box in the painter's own plane. Derived once a cycle from the two
+  # declarations (widgetsToBeHighlighted above, dragEmbedDockBandDeclared below) by _deriveHighlightRecords,
+  # and read at paint time through highlightRecordsPaintedBy. A map, not a widget: nothing here is in the
+  # tree, so nothing here is copied, saved or hit.
+  _highlightRecordsByPainter: undefined
 
   # --- drag-embed affordance overlays (docs/specs/drag-embed-interaction-spec.md §6/§11) --------
   # The hand's state machine sets the *Declared slots each cycle (undefined = not wanted); the pre-paint
-  # reconciler addDragAffordanceWidgets creates/moves/destroys the reconciler-owned overlay widgets.
+  # reconciler addDragAffordanceWidgets creates/moves/destroys the reconciler-owned overlay widgets. The dock
+  # band's declaration makes no widget: it is a highlight, a record its host's painter paints
+  # (_deriveHighlightRecords).
   # PRODUCT code (unlike the pinout debug path) — ships in the homepage build.
   dragEmbedChargeRingDeclared: undefined
   dragEmbedLabelDeclared: undefined
@@ -333,7 +339,6 @@ class WorldWdgt extends IconGridPanelWdgt
   dragEmbedChargeRingWdgt: undefined
   dragEmbedLabelWdgt: undefined
   dragEmbedLockBadgeWdgt: undefined
-  dragEmbedDockBandWdgt: undefined
 
   # --- editor-focus selection (§5.D D-3/D21; selection-overlay-unification arc) --------------------
   # The widget generically SELECTED for editing this cycle, or undefined. PULL model: recomputed each cycle from
@@ -608,8 +613,7 @@ class WorldWdgt extends IconGridPanelWdgt
     @openPopUps = new Set
     @toolTipsList = new Set
     @widgetsToBeHighlighted = new Map
-    @currentHighlightingWidgets = new Set
-    @widgetsBeingHighlighted = new Set
+    @_highlightRecordsByPainter = new Map
     @steppingWdgts = new Set
     @pendingFractionalBookkeepingSeeds = new Set
     @pendingFractionalReRecords = new Set
@@ -918,6 +922,22 @@ class WorldWdgt extends IconGridPanelWdgt
     @popUpsMarkedForClosure.clear()
   
   #: drawing
+
+  # My own paint, then the highlights I am the painter of: only the one on me, as a chooser's "Desktop" row
+  # declares it (_deriveHighlightRecords). It lies on the bare desktop, under every window and menu, as a
+  # window's highlights lie under the windows in front of it (the owner's ruling D5,
+  # docs/archive/highlights-paint-time-records-plan.md): painted with my fill, before my children, never in
+  # the shadow pass. Where an opaque window covers the damage my own paint is skipped
+  # (_paintedFromFrontmostCoverer), and so is the wash, which that window covers too.
+  paintIntoAreaOrBlitFromBackBuffer: (aContext, clippingRectangle, appliedShadow) ->
+    super
+    @_paintMyHighlights aContext, clippingRectangle if !appliedShadow?
+
+  # Over my whole subtree, only the selection ring: my highlights are painted with my own fill, under my
+  # children (paintIntoAreaOrBlitFromBackBuffer above), never over them.
+  _paintOverlaysOverMySubtree: (aContext, clippingRectangle, appliedShadow) ->
+    return if appliedShadow?
+    @_paintEditorSelectionOverlayIfSelected aContext, clippingRectangle
 
   # fullPaintIntoAreaOrBlitFromBackBuffer results into actual painting of pieces of
   # widgets done
@@ -1834,51 +1854,64 @@ class WorldWdgt extends IconGridPanelWdgt
   
   #: drawing
 
-  _addHighlightingWidgets: ->
-    @currentHighlightingWidgets.forEach (eachHighlightingWidget) =>
-      target = eachHighlightingWidget.wdgtThisWdgtIsHighlighting
-      if @widgetsToBeHighlighted.has target
-        if target.hasMaybeChangedPaintBounds()
-          # R2 (§6 affine): keep the highlight parented in the TARGET'S PLANE — inside its innermost
-          # MAPPING ancestor (a non-identity island; a scrolled pane's viewport once the paint-time-
-          # scroll model is live) — so it composites through the mapping (rotates/translates + clips
-          # with the target for free, §4.6). Re-derived each update so a mid-hover rotate/unwrap
-          # re-homes it; a target off any mapped plane resolves to the world ⇒ byte-identical dormant.
-          # add() re-parents and (highlighter having no intrinsic layoutSpec) keeps it free-floating;
-          # the common static case is already home, so this only fires on a membership transition.
-          # ⚠ for a VIEWPORT root, add() redirects into its contents, so this parent-equality check
-          # must compare against the redirect target when the scroll arm gains live providers
-          # (paint-time-scroll-translation plan Phase 2c) — else it re-adds every cycle.
-          desiredParent = target._enclosingMappedPlaneRoot() ? @
-          desiredParent.add eachHighlightingWidget  if eachHighlightingWidget.parent != desiredParent
-          eachHighlightingWidget.coverTarget target
-      else
-        @currentHighlightingWidgets.delete eachHighlightingWidget
-        @widgetsBeingHighlighted.delete target
-        eachHighlightingWidget.wdgtThisWdgtIsHighlighting = undefined
-        # settling-call-sanctioned: doOneCycle runs me once a frame, after its layout flush and before its paint,
-        # outside any settle or pass, so the stale highlighter's own destroy settles here (as each add of mine
-        # does), and the world is settled again before _repaintDamagedRects
-        eachHighlightingWidget.fullDestroy()
+  # THE HIGHLIGHTS, DERIVED: once a cycle, after the layout flush and before the paint, where every box it
+  # reads is final, each declared highlight becomes a RECORD (Highlight) filed under its painter
+  # (_highlightPainterOf). A target that is on no screen (isOrphan: destroyed, or in neither me nor my hand)
+  # yields none. A declared target's record lies over the box it presents to an overlay, following the
+  # corners it shows (boxPresentedToOverlays, cornerRadiiFollowingMyOutline); the dock band's lies over the
+  # declared box, in its host's plane, following the host's corners where they reach it -- a turned host's
+  # too, since a band docks turned with its host.
+  #   The new map is compared with the last, painter by painter, by value (Highlight.recordsPaintTheSame): a painter
+  # whose records came, went or changed is TOLD, through its public notification (noteHighlightsChanged),
+  # and repaints itself -- unless it left the screen, whose leaving repainted where it was. A steady
+  # highlight tells nobody, so it costs no damage at all.
+  #   I can be a target myself: the target, attach, new-parent and bind choosers list me as their "Desktop"
+  # row (plausibleTargetAndDestinationWidgets), and hovering it declares me. Then I am my own painter (the
+  # climb below stops at once), and my wash lies on the bare desktop, under every window and menu
+  # (paintIntoAreaOrBlitFromBackBuffer: the owner's ruling D5).
+  _deriveHighlightRecords: ->
+    derived = new Map
+    file = (painter, record) ->
+      if derived.has painter then derived.get(painter).push record else derived.set painter, [record]
+    @widgetsToBeHighlighted.forEach (style, target) =>
+      return if target.isOrphan()
+      box = target.boxPresentedToOverlays()
+      file @_highlightPainterOf(target), {style, box, radii: target.cornerRadiiFollowingMyOutline box}
+    band = @dragEmbedDockBandDeclared
+    if band? and !band.host.isOrphan()
+      file @_highlightPainterOf(band.host),
+        {style: Highlight.landingAreaStyle(), box: band.box, radii: band.host.cornerRadiiFollowingMyOutline band.box}
+    previous = @_highlightRecordsByPainter
+    @_highlightRecordsByPainter = derived
+    previous.forEach (records, painter) ->
+      painter.noteHighlightsChanged() unless derived.has(painter) or painter.isOrphan()
+    derived.forEach (records, painter) =>
+      painter.noteHighlightsChanged() unless Highlight.recordsPaintTheSame records, previous.get painter
+    return
 
-    @widgetsToBeHighlighted.forEach (styleDescriptor, eachWidgetNeedingHighlight) =>
-      unless @widgetsBeingHighlighted.has eachWidgetNeedingHighlight
-        hM = new HighlighterWdgt
-        # R2 (§6 affine): parent the highlight into the target's innermost MAPPING ancestor (island,
-        # or a scrolled pane's viewport — whose add() redirects onto the scrolled plane) so it
-        # warps/translates + clips with the target; the world when there is none (dormant
-        # ⇒ byte-identical to the prior @add hM).
-        (eachWidgetNeedingHighlight._enclosingMappedPlaneRoot() ? @).add hM
-        hM.wdgtThisWdgtIsHighlighting = eachWidgetNeedingHighlight
-        hM.coverTarget eachWidgetNeedingHighlight
-        hM.applyHighlightStyle styleDescriptor
-        @currentHighlightingWidgets.add hM
-        @widgetsBeingHighlighted.add eachWidgetNeedingHighlight
+  # THE PAINTER OF A HIGHLIGHT on `aWidget` (the owner's ruling D1, docs/archive/highlights-paint-time-
+  # records-plan.md): the outermost widget sharing its plane, climbing from it while the parent is neither
+  # me nor my hand and does not map the plane of the child climbed through (mapsPlaneOfChild: a turned or
+  # scaled island, a scrolled viewport). A widget in a window on my desktop is painted by that window, one
+  # standing on my desktop or in a composite standing there by itself or that composite, one inside a
+  # turned island by the island's content, one on a scrolled pane by the pane's content. Painter and widget
+  # share a plane, so a record's box needs no mapping.
+  _highlightPainterOf: (aWidget) ->
+    painter = aWidget
+    while (parent = painter.parent)? and parent isnt @ and parent isnt @hand and !parent.mapsPlaneOfChild?(painter)
+      painter = parent
+    painter
+
+  # The highlights `aWidget` paints this cycle, as records (Highlight), or undefined when it paints none.
+  # PUBLIC query, read at paint time by the painter itself (Widget._paintMyHighlights): one map read.
+  highlightRecordsPaintedBy: (aWidget) ->
+    @_highlightRecordsByPainter.get aWidget
 
   # Reconcile the drag-embed AFFORDANCE overlays (charging ring / armed label / lock badge) to the
-  # hand's declarative *Declared slots — created/moved/destroyed once per cycle just before paint, the
-  # same declare-and-reconcile shape as _addHighlightingWidgets. All are EPHEMERALS (isEphemeral ->
-  # hit-test-excluded, shadow-free, snapshot-excluded). docs/specs/drag-embed-interaction-spec.md §11-12.
+  # hand's declarative *Declared slots — created/moved/destroyed once per cycle just before paint, never
+  # recreated while they stand. All are EPHEMERALS (isEphemeral -> hit-test-excluded, shadow-free,
+  # snapshot-excluded). docs/specs/drag-embed-interaction-spec.md §11-12. (The dock band the hand declares
+  # beside them is a highlight, no widget: _deriveHighlightRecords.)
   addDragAffordanceWidgets: ->
     # charging ring — the DragChargingRingWdgt computes its own fill from the declared linger origin
     if @dragEmbedChargeRingDeclared?
@@ -1924,30 +1957,6 @@ class WorldWdgt extends IconGridPanelWdgt
     else if @dragEmbedLockBadgeWdgt?
       @dragEmbedLockBadgeWdgt.fullDestroy()
       @dragEmbedLockBadgeWdgt = undefined
-
-    # dock band — the band a frame would BE if released here (its place and size once docked, the
-    # host's answer: FrameWdgt.bandBoxIfDocked), WASHED: it is a place where nothing stands yet, a
-    # landing area, never a thing to ring (HighlighterWdgt.landingAreaStyle). A band not yet made is a
-    # region of its host's body, not a widget, so it is declared as a BOX and gets a HighlighterWdgt of
-    # its own rather than riding the per-widget highlight channel.
-    if @dragEmbedDockBandDeclared?
-      unless @dragEmbedDockBandWdgt?
-        @dragEmbedDockBandWdgt = new HighlighterWdgt
-        @add @dragEmbedDockBandWdgt
-        @dragEmbedDockBandWdgt.applyHighlightStyle HighlighterWdgt.landingAreaStyle()
-      # the overlay is a world child, so anchor it to the band's SCREEN footprint — the host can
-      # sit inside a rotated/scaled island, where its own plane-local box is the wrong plane
-      # (off any island mapRectToScreen returns the box unchanged). The band's corners follow the
-      # host's where they meet them (the host's rounded corners at the body's far edge), read in the
-      # host's plane; a host inside such an island is washed square, its band on the screen being
-      # the bounding box of a turned rectangle, with no corner of the host's to follow.
-      bandHost = @dragEmbedDockBandDeclared.host
-      bandBox = @dragEmbedDockBandDeclared.box
-      bandRadii = if bandHost.isVisuallyTransformed() then undefined else bandHost.cornerRadiiFollowingMyOutline bandBox
-      @dragEmbedDockBandWdgt.coverBox (bandHost.mapRectToScreen bandBox), bandRadii
-    else if @dragEmbedDockBandWdgt?
-      @dragEmbedDockBandWdgt.fullDestroy()
-      @dragEmbedDockBandWdgt = undefined
 
   #: focus and selection
 
@@ -2240,8 +2249,7 @@ class WorldWdgt extends IconGridPanelWdgt
   # that ring (hostedSelectionRingBox). On a CHANGE of the widget or the host (retarget, on/off, or
   # the ring passing to or from a host) invalidate BOTH the old and new widgets, so their paint
   # (hence the after-subtree overlay draw, or its absence) re-runs and the damage-rect repaint
-  # clears the old outline / draws the new one -- the selection-change invalidation the old
-  # HighlighterWdgt used to get from its own _changed()/fullDestroy() -- and tell the old and new
+  # clears the old outline / draws the new one -- and tell the old and new
   # ring hosts through their public notification, since a ring in a window's gutter or a viewport's
   # margin lies outside the selected widget's box, where that widget's repaint cannot reach. A
   # MOVING target needs no handling here: moving a widget already invalidates it, so its overlay
@@ -2610,7 +2618,7 @@ class WorldWdgt extends IconGridPanelWdgt
     # Option-C arc folded it into the flush; this arc folds it into the per-event in-place settle.)
 
     @pinouts?.reconcile()
-    @_addHighlightingWidgets()
+    @_deriveHighlightRecords()
     @_updateEditorSelectionOverlay()
     @addDragAffordanceWidgets()
 
@@ -2774,7 +2782,7 @@ class WorldWdgt extends IconGridPanelWdgt
   # The desktop consumes its children's proportional records (position-only, in
   # _reLayoutDesktop below) -- my COMPLETE child rule, asked by the __add seed, both drain
   # stations, and _reLayoutDesktop itself (see Widget.consumesFractionalGeometryOf):
-  # layout-inert chrome (handles / carets / highlighters) is never a reflow subject, the
+  # layout-inert chrome (handles / carets) is never a reflow subject, the
   # hand is world chrome, and desktop icons live in the icon grid -- _reLayoutDesktop
   # never repositions them, so seeding them would store records nothing reads -- and a
   # child whose spec owns its placement (the corner-armed clock: Widget.isFreeFloating)
@@ -3411,7 +3419,7 @@ class WorldWdgt extends IconGridPanelWdgt
     # the layout queue were each found this way in turn, and enumerating "the ones that bite" is how
     # the next one gets missed. Every widget collection the world owns is reset to its empty shape.
     @widgetsToBeHighlighted = new Map
-    @widgetsBeingHighlighted = new Set
+    @_highlightRecordsByPainter = new Map
     @steppingWdgts = new Set
     @widgetsReferencingOtherWidgets = new Set
     @appWindows = new Map
@@ -3505,19 +3513,14 @@ class WorldWdgt extends IconGridPanelWdgt
     # dropped it, so this finds nothing there. It sits BESIDE the tree destroy so that its destroy,
     # which re-marks damage like any other, precedes the cold-glyph and damage-queue filters below.
     @hand._discardCarriedWidgetNoSettle()
-    # EPHEMERAL-OVERLAY bookkeeping is world-level state NOT held in the widget tree, so
-    # fullDestroyChildren above (which destroys the reconciled highlighter WIDGETS as world children
-    # / island descendants) does NOT empty these declare/current/being structures — they keep DEAD
-    # references to the just-destroyed targets + overlays. Tearing down with a highlight still active
-    # (e.g. nothing ever called turnOffHighlight) leaks those dead refs into whatever comes next, and
-    # the reconciler (_addHighlightingWidgets) then touches a destroyed target and mis-renders. Found
-    # via the R2 highlight-tracking test, which deliberately leaves its highlight on to exercise this.
-    # On the LOAD path it is worse than a dead ref: with the declaration surviving, the next cycle's
-    # reconciler RE-MATERIALISES a HighlighterWdgt as a world child, so the restored desktop carries
-    # a widget the snapshot file does not contain (measured 2026-07-29).
+    # THE HIGHLIGHTS are world-level state NOT held in the widget tree, so fullDestroyChildren above does
+    # NOT empty them: the declarations name the just-destroyed targets, and the records derived from them
+    # are filed under just-destroyed painters. Tearing down with a highlight still active (nothing ever
+    # called turnOffHighlight: the R2 highlight-tracking test leaves its highlight on to exercise exactly
+    # this) leaks those dead references into whatever comes next, the world it is torn down for on the
+    # LOAD path.
     @widgetsToBeHighlighted.clear()
-    @currentHighlightingWidgets.clear()
-    @widgetsBeingHighlighted.clear()
+    @_highlightRecordsByPainter.clear()
     @pinouts?.reset()
     # ...and the PINOUT twins of those three, which mirror them exactly. These used to be barred from
     # this core: the sets were declared inside `»>>` markers, so in a product build the fields did not
@@ -3559,7 +3562,7 @@ class WorldWdgt extends IconGridPanelWdgt
     # the last text the user edited (used by the document editor's align ops) -- a bare ref to a
     # widget fullDestroyChildren just destroyed.
     @lastEditedText = undefined
-    # EPHEMERAL WORLD-LEVEL COLLECTIONS, same shape as the highlight/pinout sets above: none is
+    # EPHEMERAL WORLD-LEVEL COLLECTIONS, same shape as the highlights and the pinout sets above: none is
     # emptied by fullDestroyChildren (they are world state, not tree state) and none is emptied by
     # Widget._destroyNoSettle (which unregisters the dying widget from the registries of LIVE widgets --
     # stepping, the keyboard receivers, the click-outside set, the caret, the editor focus, dataflow,
@@ -3615,7 +3618,6 @@ class WorldWdgt extends IconGridPanelWdgt
     @dragEmbedChargeRingWdgt = undefined
     @dragEmbedLabelWdgt = undefined
     @dragEmbedLockBadgeWdgt = undefined
-    @dragEmbedDockBandWdgt = undefined
     # paint-error bookkeeping: errorsWhileRepainting is re-emptied every paint, but its companion
     # list never was, so it accumulated dead widgets for the whole life of the page. Its stepping twin likewise.
     @widgetsGivingErrorWhileRepainting = []

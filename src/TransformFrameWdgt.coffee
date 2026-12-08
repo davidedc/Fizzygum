@@ -273,6 +273,19 @@ class TransformFrameWdgt extends PanelWdgt
     @_setScaleNoSettle relScale    # plane ⇒ no-op ⇒ dormant byte-identical). rel identity ⇒ I become identity.
     @
 
+  # The dock's half for a TILT'S figure (Widget._shedFigureForDockNoSettle has the rule): I am set
+  # straight and dissolved, and the frame I held, now the hand's own child where I stood, is what the
+  # dock takes -- through every tilt's island round it, as the offer looked through them
+  # (Widget._dropPolicyProxy). An island a person made is never offered a dock (that look-through stops
+  # at it, and an island is no frame), so it never comes here as anything but itself.
+  _shedFigureForDockNoSettle: ->
+    return @ if !@_materializedBySugar
+    @_setRotationNoSettle 0
+    @_setScaleNoSettle 1
+    content = @_unwrapIfIdentitySugarNoSettle()
+    return @ if content is @
+    content._shedFigureForDockNoSettle()
+
   # ---------------------------------------------------------------------------
   # The LENS declarations: an island's content-stack preferences ARE its content's knob.
   # The content-stack spec holds preferences about the DISPLAYED thing's nature ("empty
