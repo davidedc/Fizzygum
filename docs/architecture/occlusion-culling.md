@@ -113,7 +113,7 @@ own claim:
 - **Where**: the SWCanvas page alone. The claim is a statement about a sampler. SWCanvas's is read
   and measured here (a paint-twice oracle, §5c); the browser's own is neither, and the native page
   warps a turned window at almost no cost. The native page's claim is banked
-  (`docs/plans/rotated-window-drag-plan.md` B10).
+  (`docs/archive/rotated-window-drag-plan.md` B10).
 
 Its readers are the three below, unchanged: a turned window on the desktop is a frontmost coverer
 (§2b), its shadow shows only outside the rect (§2c), and dragged, it covers what it crosses (§2d).
@@ -294,7 +294,7 @@ carries covers some of it (§2d, the plan's P5b and P5c as one); and a shadow un
 body (§2c). A turned or scaled transform island takes part in all three through the upright rect
 inside its turned body, on the SWCanvas page (§2a); a claim the turned body's own shape, an island
 nested in another island's content, and the native page's claim stay banked
-(`docs/plans/affine-transforms-plan.md` §7 item 3, `docs/plans/rotated-window-drag-plan.md` B10).
+(`docs/plans/affine-transforms-plan.md` §7 item 3, `docs/archive/rotated-window-drag-plan.md` B10).
 Deferred (owner-gated, detailed in the plan):
 
 - **Avenue B (P4)** — a maintained, incrementally-invalidated list of the sizable opaque widgets +

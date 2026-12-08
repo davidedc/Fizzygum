@@ -263,7 +263,7 @@ See `docs/architecture/occlusion-culling.md`.
 **Consequence: a buffered island automatically returns nil — occlusion stays correct with
 zero changes, at the cost of no culling behind transformed widgets (banked recovery §7.3).**
 ANSWERED 2026-12-08 on the SWCanvas page: a turned or scaled island claims the largest upright
-rect inside its turned opaque body (`rotated-window-drag-plan.md` §5 L3;
+rect inside its turned opaque body (`../archive/rotated-window-drag-plan.md` §5 L3;
 `../architecture/occlusion-culling.md` §2a). The native page still claims nothing behind an island.
 
 ### 3.6 Text: whole-string `fillText` into an axis-aligned back buffer
@@ -544,11 +544,11 @@ against `w.screenPointToMyPlane(screenPoint)`:
 - No occlusion culling behind non-identity islands (fact 3.5). Regions topped by a rotated
   widget repaint as the whole world did before 2026-07-09's occlusion arc. ANSWERED 2026-12-08 on
   the SWCanvas page, where a turned or scaled island claims its inscribed opaque rect
-  (`rotated-window-drag-plan.md` §5 L3, `../architecture/occlusion-culling.md` §2a); the native
+  (`../archive/rotated-window-drag-plan.md` §5 L3, `../architecture/occlusion-culling.md` §2a); the native
   page still claims nothing behind an island.
 - SW-backend warp cost: a transformed `drawImage` is per-pixel inverse-map + bilinear sample —
   it cannot use the `data32.fill` opaque-span fast path. Native backend composites on GPU.
-  MEASURED 2026-12-07 (`rotated-window-drag-plan.md` §1: a 1600×1000 window at 15°, dragged on
+  MEASURED 2026-12-07 (`../archive/rotated-window-drag-plan.md` §1: a 1600×1000 window at 15°, dragged on
   the SW page, 72 ms a frame, the warp twice a frame); answered there by warping once and copying
   (the warped layer, `../architecture/transforms.md` §8.1).
 
@@ -1877,10 +1877,10 @@ See §7. None of these block declaring the feature shipped.
    containment for the frontmost-coverer scan behind rotated widgets.
    PART DONE 2026-12-08: on the SWCanvas page every turned or scaled island answers
    `opaqueCoveredRect` with the largest upright rect inside its turned body, the 90° family
-   included (`rotated-window-drag-plan.md` §5 L3, `../architecture/occlusion-culling.md` §2a).
+   included (`../archive/rotated-window-drag-plan.md` §5 L3, `../architecture/occlusion-culling.md` §2a).
    Still banked: OBB damage rejection; a claim the SHAPE of the turned body (quad containment)
    rather than the upright rect inside it; an island nested in another island's content, which no
-   reader asks; and the claim on the native page (`rotated-window-drag-plan.md` B10).
+   reader asks; and the claim on the native page (`../archive/rotated-window-drag-plan.md` B10).
 4. **Rasterization-scale folding ("contentsScale")** — render a scaled island's buffer at
    `scale × ceilPixelRatio` so text/vectors rasterize crisp under zoom (only rotation ever
    resamples). Watch the SWCanvas atlas size-snapping limits (fact 3.7). Long-term this

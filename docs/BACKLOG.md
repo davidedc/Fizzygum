@@ -105,7 +105,7 @@ One chrome container (`FrameWdgt`) with a runtime `lifetime` state and manifesta
 Phase 4, residuals, claimsSpace, §7.7 and §7.8 landed; REMAINING = big §7.1-7.4 items, design-first, owner-gated. → "The backlog's note on this plan"
 - [ ] §7.1: transform policy engine (banked, not built)
 - [ ] §7.2: leaf self-warp (non-island rotation)
-- [ ] §7.3: quad-aware damage + occlusion behind transformed widgets beyond the upright rect inside a turned body (that claim landed 2026-12-08 on the SW page: `plans/rotated-window-drag-plan.md` L3); still open: the body's own shape, a nested island, the native page (B10)
+- [ ] §7.3: quad-aware damage + occlusion behind transformed widgets beyond the upright rect inside a turned body (that claim landed 2026-12-08 on the SW page: `archive/rotated-window-drag-plan.md` L3); still open: the body's own shape, a nested island, the native page (B10)
 - [ ] §7.4: density folding (owner-downgraded priority)
 
 ### `plans/dataflow-engine-implementation-plan.md`
@@ -190,8 +190,7 @@ P0-P3 (Avenue A) LANDED 2026-07-09; P5b+P5c (the carried coverer) LANDED 2026-12
 - [ ] P4: Avenue B maintained covered-rect list, replacing per-rect traversal — not started
 - [ ] P5: descend to nested opaque panels/window bodies — optional, not started
 
-### `plans/rotated-window-drag-plan.md`
-A rotated window drags at frame rate on the SW page: owner-approved 2026-12-07, rechecked and its five open points ruled the same day; all three landings in 2026-12-08 (the drag 71 → 11.3 ms a frame); the plan stays in `plans/` until the owner closes it.
+### `archive/rotated-window-drag-plan.md` — a rotated window drags at frame rate on the SWCanvas page (✅ CLOSED 2026-12-08: L1–L3 landed, the drag 71 → 11.3 ms a frame; living truth `architecture/transforms.md` §8.1 and `architecture/occlusion-culling.md` §2a)
 - [ ] Owner question (B9): a carried rotated window's content stands still on screen until the drop (a carried widget's change reaches the hand, not the island's buffer). A fault? → "§6 Banked follow-ons"
 
 ### `plans/pixel-icons-plan.md`
