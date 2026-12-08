@@ -46,7 +46,7 @@ class Widget extends TreeNode
     # a save.)
     "backBuffer"
     # (the DERIVED-STATE fields -- every cached<X>/check<X>Cache pair, childrenBoundsUpdatedAt, the
-    # island source-lane stash -- are not listed: the serializer skips them by NAME, through
+    # island my last-painted records are on -- are not listed: the serializer skips them by NAME, through
     # Widget.isDerivedStateField below, so a new cache pair needs no line here)
     # flush-scoped settle-engine bookkeeping (ordered down-walk Stage B1): the flag mirrors the
     # work-list's lifecycle and is cleared when the drain completes, so persisting it would only
@@ -62,12 +62,14 @@ class Widget extends TreeNode
     # work-list entry, so it would permanently SUPPRESS damage reporting on the restored widget
     # (the menu a world snapshot was saved from came back leaving repaint artifacts when moved —
     # the triggering click's bringToForeground marks the menu damaged right before the save runs).
-    # Duplication keeps the whole family consistent without dropping anything: world.noteWidgetCopied
-    # (the alignCopiedWidgetToDamageInfoDataStructures aligner) inherits work-list membership, so a
-    # copied true dedupe flag always has its matching entry; the copied *WhenLastPainted footprints
-    # are truthful for a copy born at the original's position (worst case an over-erase of the
-    # original's box — extra repaint, never lost damage); and the src/dst indices are flush-local
-    # (_cleanupSrcAndDestRectsOfWidgets), undefined whenever a copy can run.
+    # Duplication keeps the whole family consistent: world.noteWidgetCopied (the
+    # alignCopiedWidgetToDamageInfoDataStructures aligner) inherits work-list membership, so a
+    # copied true dedupe flag always has its matching entry; copied *WhenLastPainted footprints on
+    # the SCREEN are truthful for a copy born at the original's position (worst case an over-erase
+    # of the original's box — extra repaint, never lost damage), while footprints on an island's
+    # buffer are dropped by the same aligner, the copy not carrying the island that gives them
+    # meaning; and the src/dst indices are flush-local (_cleanupSrcAndDestRectsOfWidgets),
+    # undefined whenever a copy can run.
     "paintBoundsMaybeChanged", "fullPaintBoundsMaybeChanged"
     "clippedBoundsWhenLastPainted", "fullClippedBoundsWhenLastPainted"
     "srcDamageRectIndex", "dstDamageRectIndex"
@@ -83,9 +85,9 @@ class Widget extends TreeNode
   #     the original's world), and a saved one can point into a subtree destroyed since the last
   #     structure change (root() never reads it stale, but a walker reads the raw field), which pulls
   #     dead subtrees into a snapshot;
-  #   - the island source-lane stash, _islandBufferSource* (transforms §8.1): per-frame paint state
-  #     consumed at flesh-out. A snapshot must not pin an island, and a clone has never painted, so a
-  #     copied stash would deposit a false "vacated" rect onto the original's island.
+  #   - the island my last-painted records are on, _islandBufferSource* (transforms §8.1): paint state
+  #     spent at flesh-out. A snapshot must not pin an island, and a clone has never painted, so a
+  #     copied island would mark a false "vacated" place on the original's buffer.
   # A new cache is covered by being NAMED like one: there is no list to add it to.
   @isDerivedStateField: (name) ->
     /^cached[A-Z]/.test(name) or /^check[A-Z].*Cache$/.test(name) or
@@ -293,12 +295,13 @@ class Widget extends TreeNode
   fullPaintBoundsMaybeChanged: false
   fullClippedBoundsWhenLastPainted: undefined
 
-  # §4.4 island buffer cache — the "source" (old-position) lane. When this widget last painted INTO
-  # an island's buffer, these hold the PRE-mapping virtual full-bounds and that island, so a later
-  # move-within-island can erase the vacated buffer region (_recordDrawnAreaForNextDamageRects sets
-  # them; the flesh-out source lane consumes+clears them). undefined on every ordinary (non-island) paint.
+  # THE SURFACE MY TWO LAST-PAINTED RECORDS ABOVE ARE ON (transforms §8.1). undefined: I was last painted on
+  # the world canvas, and they are screen rects. An island: I was last painted into its buffer, and they are
+  # places ON THAT BUFFER, relative to the island's slot origin; at flush the island carries them to the
+  # screen as it stands then (WorldWdgt._screenRectOfLastPaintedRecord). Written with the records at paint,
+  # spent with them by the full lane, never carried by a copy or a file (isDerivedStateField): a place on a
+  # buffer read without its island would pass for a screen rect.
   _islandBufferSourceIsland: undefined
-  _islandBufferSourceVirtualRect: undefined
 
   cachedFullBounds: undefined
   checkFullBoundsCache: undefined
@@ -1774,9 +1777,15 @@ class Widget extends TreeNode
   # updates the outermost island's clip (an island replaces it, a translation carries it along); ONE
   # final intersect.
   mapRectToScreen: (aRect, depositBufferDamage = false) ->
+    @_carryRectToScreenFrom @_enclosingMappedPlaneRoot(), aRect, depositBufferDamage
+
+  # mapRectToScreen's walk, begun at `firstRoot`, the plane `aRect` is in being the one that root maps
+  # (an island also begins it at itself: TransformFrameWdgt.screenRectOfBufferRect). No root: nothing
+  # maps, and the rect comes back unchanged.
+  _carryRectToScreenFrom: (firstRoot, aRect, depositBufferDamage) ->
     result = aRect
     outermostIslandClip = undefined
-    root = @_enclosingMappedPlaneRoot()
+    root = firstRoot
     while root?
       result = root.mapDamageRectFromChildPlane result, depositBufferDamage
       outermostIslandClip = root.mapClipFromChildPlane outermostIslandClip
@@ -1784,6 +1793,26 @@ class Widget extends TreeNode
     if outermostIslandClip?
       result = result.intersect outermostIslandClip
     result
+
+  # A CHANGE OF MINE THE SCREEN CANNOT SEE NOW (I am hidden, collapsed or off the world, and the flush's lanes
+  # skip my "destination" rect): I am still content of every island above me, so each is told that `aRect`, a
+  # rect of my plane, must be rastered again, and its buffer holds me where I stand when it shows again. The
+  # screen is told nothing. Off any island there is no buffer to tell, and this does nothing.
+  markOnTheBuffersAboveMe: (aRect) ->
+    @mapRectToScreen aRect, true
+    return
+
+  # A rect of my plane as a place on the buffer of `island`, the island above me rastering me now: carried
+  # up to the island's content plane through the mapping ancestors between us -- scrolled panes only, since
+  # world.paintingIntoIslandBuffer names the INNERMOST island being rastered -- then made relative to the
+  # island's slot origin, the buffer's own coordinates.
+  _rectOnBufferOf: (island, aRect) ->
+    result = aRect
+    root = @_enclosingMappedPlaneRoot()
+    while root? and root isnt island
+      result = root.mapDamageRectFromChildPlane result, false
+      root = root._enclosingMappedPlaneRoot()
+    result.translateBy island.bounds.origin.neg()
 
   # Affine transforms (§4.6): map a SCREEN point down into THIS widget's plane, by
   # applying the INVERSE of each mapping ancestor's map (a non-identity island's transform, a
@@ -3087,38 +3116,33 @@ class Widget extends TreeNode
 
     return false
 
+  # WHERE I AM PAINTED, remembered ON THE SURFACE THAT HOLDS MY PIXELS, so that the next flush erases the place
+  # I leave (the lanes' "source" rect, WorldWdgt._fleshOut(Full)Damage). Painted on the world canvas, the
+  # records are screen rects, mapped through any scrolled pane above me. Painted into an island's buffer, they
+  # are places on that buffer, relative to its slot origin, with the island beside them: the coordinates that
+  # stay true while the island moves, turns, scales or is scrolled, and whatever happens above it, none of
+  # which re-rasters the buffer and so none of which re-records me. At flush the island carries the place to
+  # the screen as it stands then, and marks it on its buffer and on every buffer above
+  # (WorldWdgt._screenRectOfLastPaintedRecord). The island is remembered, so a widget detached between paint
+  # and flush (a close or a destroy severs @parent after its _fullChanged) still erases its turned place.
+  # The records cover what this paint ACTUALLY painted, shadow included, so the erase never reconstructs
+  # shadow history: a removed or shrunk shadow erases with the shadow that PAINTED, not with today's
+  # shadowInfo. The shadow is applied in MY OWN plane, before any mapping (shadowExtendedRect: a map composes
+  # an island's scale and rotation over it). Off any mapped plane every rect is the raw one, unchanged.
   _recordDrawnAreaForNextDamageRects: ->
     if @childrenBoundsUpdatedAt < WorldWdgt.frameCount
       @childrenBoundsUpdatedAt = WorldWdgt.frameCount
-      # Affine transforms: record the SCREEN footprint (mapped through my ancestor islands WHILE I am still
-      # attached and being painted), NOT the raw virtual rect. fleshOut(Full)Broken erases the "source"
-      # (where-I-was) rect from these; if it re-mapped a stored VIRTUAL rect at flush time instead, a widget
-      # DETACHED between paint and flush — a close/destroy (_destroyNoSettle / _closeNoSettle issue
-      # _fullChanged() then sever @parent, re-homing me to the bin) — would map through an undefined/bin
-      # chain (an identity) and erase the WRONG (un-transformed) rect, leaving the rotated on-screen footprint
-      # stale (owner bug: closing a tilted converter's inner window). mapRectToScreen returns the SAME rect
-      # off any island ⇒ byte-identical dormant. (Field names kept; they now hold the screen-plane footprint.)
-      # Shadow inclusion: the recorded footprints cover what this paint ACTUALLY painted, shadow
-      # included, so the erase (source) side of the next flush never reconstructs shadow history —
-      # a removed/shrunk shadow erases with the shadow that PAINTED, not with today's shadowInfo.
-      # The shadow extension is applied in MY OWN plane BEFORE mapping (see shadowExtendedRect:
-      # the map composes an island's scale and rotation over it), and the island stash below
-      # carries the same extended rect (the buffer IS my plane).
-      fullVirtual = @shadowExtendedRect @fullClippedBounds()
-      @clippedBoundsWhenLastPainted = @mapRectToScreen @shadowExtendedRect @clippedThroughBounds()
-      @fullClippedBoundsWhenLastPainted = @mapRectToScreen fullVirtual
-      # §4.4 buffer cache — the "source" (old-position) lane. When painting INTO an island buffer,
-      # stash the PRE-mapping virtual full-bounds (shadow-inclusive, per the above) and the island.
-      # If this widget later MOVES within (or is removed from) the stationary island, the flesh-out
-      # source lane deposits this OLD footprint as buffer-damage so the partial rebuild erases the
-      # vacated region — the buffer-plane twin of the screen-footprint erase above (the NEW footprint
-      # rides the mapRectToScreen deposit).
-      # undefined on every ordinary (non-island) paint ⇒ dormant-free; consumed+cleared at flesh-out.
-      if world.paintingIntoIslandBuffer?
-        @_islandBufferSourceIsland = world.paintingIntoIslandBuffer
-        @_islandBufferSourceVirtualRect = fullVirtual
-      else if @_islandBufferSourceIsland?
-        @_islandBufferSourceIsland = undefined
+      ownRect = @shadowExtendedRect @clippedThroughBounds()
+      fullRect = @shadowExtendedRect @fullClippedBounds()
+      island = world.paintingIntoIslandBuffer
+      if island?
+        @clippedBoundsWhenLastPainted = @_rectOnBufferOf island, ownRect
+        @fullClippedBoundsWhenLastPainted = @_rectOnBufferOf island, fullRect
+        @_islandBufferSourceIsland = island
+      else
+        @clippedBoundsWhenLastPainted = @mapRectToScreen ownRect
+        @fullClippedBoundsWhenLastPainted = @mapRectToScreen fullRect
+        @_islandBufferSourceIsland = undefined if @_islandBufferSourceIsland?
 
   # Occlusion culling (docs/plans/occlusion-culling-plan.md P1): the axis-aligned rectangle this widget
   # provably paints FULLY OPAQUE, in LOGICAL px world coordinates, or undefined. It is the geometry both
@@ -3864,13 +3888,6 @@ class Widget extends TreeNode
       world._suppressedMarkAttempts++
       return
 
-    # if the widget is attached to a hand then there is also a shadow to
-    # change, so the whole carried composite must repaint — the hand
-    # invalidates itself in this public notification
-    if @isBeingFloatDragged()
-      world.hand.noteCarriedWidgetChanged()
-      return
-
     # you could check directly if it's in the array
     # but we use a flag because it's faster.
     if !@paintBoundsMaybeChanged
@@ -4324,6 +4341,11 @@ class Widget extends TreeNode
     # copy itself in this public notification (widget-citizenship point 2); this
     # deep-copy hook used to push onto world.widgetsWithMaybeChanged* directly
     world.noteWidgetCopied @, copiedWidget
+    # my records are places on an island's buffer: the copy carries no island (isDerivedStateField), and
+    # read without one they would pass for screen rects. It has never been painted, so it needs none.
+    if @_islandBufferSourceIsland?
+      copiedWidget.clippedBoundsWhenLastPainted = undefined
+      copiedWidget.fullClippedBoundsWhenLastPainted = undefined
 
   # in case we copy a widget, if the original was in some
   # stepping structures, then we have to add the copy too.

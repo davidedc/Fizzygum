@@ -77,11 +77,12 @@ citizen:
    and the widget has no method of its own in which to do it; (b) *own-sub-part* — an owner
    invalidates a part it just mutated through a deliberately non-invalidating NoSettle tier.
    No receiver is otherwise exempt — not even the shared singletons: a widget that needs the
-   world/caret/hand to repaint calls an intent-named PUBLIC method on it and the singleton
+   world/caret to repaint calls an intent-named PUBLIC method on it and the singleton
    invalidates itself — or mutates its own bookkeeping — inside
    (`WorldWdgt.noteWallpaperChanged` / `noteWidgetCopied` /
-   `resetImmutableBackBuffersCache`, `CaretWdgt.noteTextChanged`,
-   `ActivePointerWdgt.noteCarriedWidgetChanged`). And invalidation is PRIVATE (the 2026-07-22
+   `resetImmutableBackBuffersCache`, `CaretWdgt.noteTextChanged`). A widget the hand carries
+   asks nothing of the hand: it marks itself like any widget, and the hand repaints itself
+   whenever it moves. And invalidation is PRIVATE (the 2026-07-22
    rename): `_changed`/`_fullChanged` are not exposed as API anywhere, and there is
    deliberately NO general-purpose repaint verb (the old "restore display" menu entry was
    removed with the rename — owner decision). The paint executor `_repaintDamagedRects` (the world's

@@ -389,7 +389,7 @@ class Widget extends TreeNode
 
 DERIVED STATE needs no declaration: the serializer also skips every field `Widget.isDerivedStateField`
 names — the version-keyed cache pairs (`cached<X>` + `check<X>Cache`), `childrenBoundsUpdatedAt` and the
-island source-lane stash `_islandBufferSource*` — the ONE rule the Duplicator (never copies one) and
+island a widget's last-painted records are on, `_islandBufferSource*` — the ONE rule the Duplicator (never copies one) and
 `WorldInventory` (never counts retention through one) read too, so a new cache is covered by being
 NAMED like one.
 
@@ -502,8 +502,8 @@ NAMED like one.
     field by field, never a blanket rule: a save's transients come back by a load's paths
     (`_afterDeserialization`, the stepping loop's re-seed) or at their holder's first use, and a copy runs other hooks;
     a NAME-convention skip in `_cloneContentInto` (the version-keyed cache pairs
-    `cached*`/`check*Cache` plus `childrenBoundsUpdatedAt`, and the island source-lane
-    `_islandBufferSource*` pair), the `rebuildDerivedValue` skip-and-rebuild of a value derived
+    `cached*`/`check*Cache` plus `childrenBoundsUpdatedAt`, and the island a widget's
+    last-painted records are on, `_islandBufferSource*`), the `rebuildDerivedValue` skip-and-rebuild of a value derived
     where it stands (`NativeValueKinds.isDerivedAt`), `keptByReferenceOnDeepCopy`, a value
     answering `rebuildDerivedValue` standing anywhere but where its holder rebuilds it kept by
     reference (`_duplicate`), the
@@ -530,8 +530,8 @@ NAMED like one.
     field-copy WITH a stated reason it is safe on a clone; every current family carries
     that verdict as a comment at its declaration. Two rules of thumb from walking all of
     them: a per-frame field consumed by the flush must be either provably flush-cleared
-    (`hasDirtyDescendant`, the damage-rect indices) or Duplicator-dropped (the island
-    source-lane stash); and a field a constructor seeds must be COPIED or re-seeded
+    (`hasDirtyDescendant`, the damage-rect indices) or Duplicator-dropped (the island a
+    widget's last-painted records are on); and a field a constructor seeds must be COPIED or re-seeded
     lazily, because clones and restored shells never run the constructor (`lastTime`: the
     serializer drops it and the "stepping" membership marker still re-registers the
     restored widget, so the stepping loop re-seeds it on first sight — without that, a
@@ -588,8 +588,8 @@ NAMED like one.
 
 | Class | Transients | Why |
 |---|---|---|
-| `Widget` (caches) | `lastTime`; the render cache `backBuffer` (a `BackBuffer`: its canvas, its context and its shadow-silhouette twin travel inside it); the flush-scoped `hasDirtyDescendant`; the damage-rect bookkeeping. NOT listed, because skipped by NAME (`Widget.isDerivedStateField`): every geometry/identity cache pair (`cachedFullBounds`, `cachedRoot`, … each with its `check…Cache` twin), `childrenBoundsUpdatedAt`, the island-buffer source lane `_islandBufferSource*` | frame timing + derived caches, all re-derived on demand after restore. ⚠ An identity cache is the one whose absence bites: `root()` itself never reads `cachedRoot` stale (it checks `structureVersion`) but a walker reads the raw field, so a stale pointer drags destroyed subtrees — and their unserializable handler functions — into capture-mode world snapshots |
-| `Widget` (damage bookkeeping) | `paintBoundsMaybeChanged`, `fullPaintBoundsMaybeChanged`, `clippedBoundsWhenLastPainted`, `fullClippedBoundsWhenLastPainted`, `srcDamageRectIndex`, `dstDamageRectIndex` | per-frame damage-rect bookkeeping, each field paired with never-serialized world-level flush state (the `widgetsWithMaybeChanged(Full)PaintBounds` work-lists / the flesh-out). A restored `true` dedupe flag has no matching work-list entry, so `_changed()`/`_fullChanged()` would be permanently suppressed on the restored widget — the 2026-07-22 bug: a snapshot saved from a menu click baked the triggering click's `bringToForeground` → `_fullChanged()` mark into the menu's record, and the restored menu left repaint artifacts when moved |
+| `Widget` (caches) | `lastTime`; the render cache `backBuffer` (a `BackBuffer`: its canvas, its context and its shadow-silhouette twin travel inside it); the flush-scoped `hasDirtyDescendant`; the damage-rect bookkeeping. NOT listed, because skipped by NAME (`Widget.isDerivedStateField`): every geometry/identity cache pair (`cachedFullBounds`, `cachedRoot`, … each with its `check…Cache` twin), `childrenBoundsUpdatedAt`, the island a widget's last-painted records are on, `_islandBufferSource*` | frame timing + derived caches, all re-derived on demand after restore. ⚠ An identity cache is the one whose absence bites: `root()` itself never reads `cachedRoot` stale (it checks `structureVersion`) but a walker reads the raw field, so a stale pointer drags destroyed subtrees — and their unserializable handler functions — into capture-mode world snapshots |
+| `Widget` (damage bookkeeping) | `paintBoundsMaybeChanged`, `fullPaintBoundsMaybeChanged`, `clippedBoundsWhenLastPainted`, `fullClippedBoundsWhenLastPainted`, `srcDamageRectIndex`, `dstDamageRectIndex` | per-frame damage-rect bookkeeping, each field paired with never-serialized world-level flush state (the `widgetsWithMaybeChanged(Full)PaintBounds` work-lists / the flesh-out). A restored `true` dedupe flag has no matching work-list entry, so `_changed()`/`_fullChanged()` would be permanently suppressed on the restored widget — the 2026-07-22 bug: a snapshot saved from a menu click baked the triggering click's `bringToForeground` → `_fullChanged()` mark into the menu's record, and the restored menu left repaint artifacts when moved. A COPY keeps them (`alignCopiedWidgetToDamageInfoDataStructures` inherits the work-list marks) except the two records when they are places on an island's buffer: the copy carries no island to give them meaning, so the same aligner drops them |
 | `FrameWdgt` | `isPopUpMarkedForClosure` | pairs with the `world.popUpsMarkedForClosure` set; the triggering menu-item click marks its menu for closure before the action runs. It sat on `Widget` while the merge was broken (the base was the only place a declaration was safe); with the merge fixed it is declared by the class that owns and reads it |
 | `DesktopAppearance` | `pattern`, `currentPattern` | `pattern` is a `CanvasPattern` (the first thing a whole-world serialize crashed on); both re-derive from `world.wallpaper.patternName` |
 | `CalculatingPatchNodeWdgt` | `functionFromCompiledCode` | the user formula COMPILED; `recalculateOutput` re-derives it from the (serialized) formula text on every recompute. Was long documented here as the canonical example yet never actually declared — every snapshot containing a patch-programming window crashed until 2026-07-23 |

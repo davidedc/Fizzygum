@@ -99,7 +99,14 @@ const METHOD_CEILINGS = {
   // rounded-outline paint): _partsWhereMyShadowCanShow (the shadow pass paints only round the caster's own opaque
   // covered rect, which its content then fills) and _rowsClearOfMyCornerSquares (the rows a rounded clip cannot cut,
   // painted without it) -- both questions about my own paint, beside opaqueCoveredRect and _areaReachesACornerSquare
-  Widget: { file: 'basic-widgets/Widget.coffee', ceiling: 404 },
+  // 404 -> 406 on 2026-12-08 (island buffer truth, docs/archive/island-buffer-truth-plan.md U2: a widget painted into
+  // an island's buffer remembers its place ON THAT BUFFER): _rectOnBufferOf (a rect of my plane as a place on the
+  // buffer of the island rastering me) and _carryRectToScreenFrom (mapRectToScreen's walk begun at a given root, which
+  // an island also begins at itself to carry a place on its buffer to the screen) -- both walks of mine, beside
+  // mapRectToScreen. Raised 406 -> 407 the same day (the plan's U3, a buffer is told of a change it cannot show yet):
+  // markOnTheBuffersAboveMe, the intent-named mark a widget that is not showing makes on every island buffer above
+  // it, which the flush's lanes ask of such a widget
+  Widget: { file: 'basic-widgets/Widget.coffee', ceiling: 407 },
   // raised 126 -> 128 on 2026-11-16, owner-approved (the right shape over the count): content in view mode refuses
   // restyling through one public door, editableEditorFocus, and the edit-mode flip is announced by its own
   // intent-named notification, noteEditModeChanged. Raised 128 -> 129 on 2026-11-18 for the toolbar residue's U3, on
@@ -130,7 +137,10 @@ const METHOD_CEILINGS = {
   // Raised 141 -> 142 on 2026-12-07 (large-window SWCanvas drag, docs/architecture/occlusion-culling.md §2d):
   // _partCoveredByWhatTheHandCarries, the carried coverer -- the world's own paint question, beside
   // _paintedFromFrontmostCoverer, since the hand is painted by the world's full paint
-  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 142 },
+  // Raised 142 -> 143 on 2026-12-08 (island buffer truth, docs/archive/island-buffer-truth-plan.md U2):
+  // _sourceDamageRectOfRecord, the one "source" half of both damage lanes -- where a last-painted record, on the
+  // screen or on an island's buffer, shows on screen now -- which the two lanes repeated before
+  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 143 },
   // raised 74 -> 77 on 2026-11-27 under the owner's standing ruling of 2026-11-16 (the right shape over the count; the
   // inspector-browser plan's U4): a gesture whose first click opened a thing apart consumes its later clicks, and the hand
   // is where presses and releases are decided — noteClickActsForItsGesture (a button's opening click tells the hand),
@@ -148,7 +158,9 @@ const METHOD_CEILINGS = {
   // of the landing's question -- would this press commit a paint glass's pending text whose letters are not in yet --
   // and _wouldBakeColdText, the one trial picture both questions ask, cut out of the landing's question so the two
   // cannot judge a picture differently
-  ActivePointerWdgt: { file: 'ActivePointerWdgt.coffee', ceiling: 82 },
+  // Lowered 82 -> 81 on 2026-12-08 (island buffer truth, U1): noteCarriedWidgetChanged deleted with the 2015
+  // float-drag shortcut that was its one caller
+  ActivePointerWdgt: { file: 'ActivePointerWdgt.coffee', ceiling: 81 },
   // raised 170 -> 171 on 2026-11-17 under the owner's standing ruling of 2026-11-16 (the right shape over the count): a
   // window is a holder of a paint tool and answers the person's pair (armedDrawingTool / armDrawingTool), offers its
   // docked payloads (dockedPayloads) and the window whose edge slot it occupies (dockHost) as generic queries, so a
@@ -322,8 +334,11 @@ const RECORDED = {
   'WorldInventory#diffAgainstBaseline': 28,
   'WorldWdgt#__reLayoutOneSettleNode': 16,
   'WorldWdgt#_checkARectWithHierarchy': 29,
-  'WorldWdgt#_fleshOutDamage': 22,
-  'WorldWdgt#_fleshOutFullDamage': 22,
+  // the two damage lanes, 22 each until 2026-12-08 (island buffer truth, docs/archive/island-buffer-truth-plan.md): their
+  // repeated "source" half became one helper (_sourceDamageRectOfRecord), and each gained the mark a widget that is not
+  // showing makes on the buffers above it (U3)
+  'WorldWdgt#_fleshOutDamage': 16,
+  'WorldWdgt#_fleshOutFullDamage': 18,
   'WorldWdgt#_recalculateLayoutsBody': 30,
   'WorldWdgt#_repaintDamagedRects': 18,
   'WorldWdgt#_runChildrensStepFunction': 16,

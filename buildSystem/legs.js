@@ -171,6 +171,12 @@ const LEGS = [
   { name: 'storage', waves: ['B'],
     steps: [{ cwd: 'tests', alarm: 900, script: 'scripts/storage-invariant-gate.js', args: ['{GATE_SHARDS}'] }],
     headline: SUITE + '|storage-gate: (OK|FAILED|INVALID)|GATE INVALID', infraExit: true, verb: 'storage' },
+  // the island buffer cache's standing check (island-buffer-truth-plan.md §6.2): one dpr1 suite pass under the
+  // island-truth prelude, which asks after every cycle whether each kept island buffer is its content and whether the
+  // screen is its buffers composited; the profile must be EMPTY (no baseline file on purpose); exit 2 = INVALID.
+  { name: 'islandtruth', waves: ['B'],
+    steps: [{ cwd: 'tests', alarm: 900, script: 'scripts/island-truth-gate.js', args: ['{GATE_SHARDS}'] }],
+    headline: SUITE + '|islandtruth-gate: (OK|FAILED|INVALID)|GATE INVALID', infraExit: true, verb: 'islandtruth' },
   // ---- wave C
   // VM-truth object-lifetime gate (Arc B, world-vm-truth-riders plan): one dpr1 suite pass
   // under the forced-GC prelude — every destroyed widget must be GC-collectible one teardown

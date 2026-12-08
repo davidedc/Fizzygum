@@ -1,6 +1,21 @@
 # A turned figure always shows its content (the island buffer cache: cache ON ≡ cache OFF)
 
-**STATUS: AUTHORED 2026-12-08 — PLAN ONLY, NOT STARTED.** Written to be executed COLD by an LLM/engineer with ZERO
+**STATUS: AUTHORED 2026-12-08 — ✅ COMPLETE 2026-12-08, ARCHIVED.** One landing (D1), executed the same day in the
+order of §9: U0 first (the two tests and the `islandtruth` leg, every case and both findings seen failing on the
+code as it stood), then U1 (the float-drag shortcut and `noteCarriedWidgetChanged` deleted), U2 (a widget painted
+into a buffer records two places on that buffer and the island; the lanes map them at flush), U3 (a widget that is
+not showing marks the buffers above it), U4 (pending buffer damage kept relative to the slot). The 22 scenes read 0
+at dpr 1, dpr 2 and 33°; the island-truth profile is empty over the whole suite; its bite-proof plants all four
+rules. §8's rows on the landed source: SW dpr 1 at 15° with the plot stepping 73.1 ms a frame (13.5 fps), nothing
+stepping 12.8, straight 5.9; SW dpr 2 at 15° 302.9; native 1.7 and 2.0. References moved, each shown to the owner
+first: the member lists of three inspector tests (`Widget`'s new members; mouse and finger, dpr 1 and 2), and the
+finger shot of the two tests that hold §6.2's tie, by its one pixel, now the mouse shot byte for byte (the old
+finger reference pinned a screen pixel its buffers do not give). The living truth: `docs/architecture/transforms.md`
+§8.1 (everything an island keeps about its content is kept relative to its slot; the standing check) and §8.2.
+Closed by `fg gauntlet` OK, 21/21 legs, 2026-12-08 (load-flake warning: `selftests`, `paint`, `settle` and `refs`
+timed out in parallel on a loaded machine and passed run alone; no leg reported a finding).
+
+The plan as it was written follows, unchanged. Written to be executed COLD by an LLM/engineer with ZERO
 prior context: everything needed is in this file or one named-doc hop away. It comes from a measured investigation
 with runtime prototypes (22 scenes, the whole suite run under the prototypes, no source changed at any point); every
 citation was re-read against both repos on the day it was written. **Line numbers drift: the method name and the
@@ -838,3 +853,18 @@ add) holding the box, scrolled by `setScrollY 150`; `scrollthenmove` puts the tu
 figure in a 640×440 straight box and carry that; the `occluded…` scenes add a 1000×720 opaque `RectangleWdgt` at
 230@120 over everything, act, move the island by 60@40, then destroy the cover. "The box moves" is
 `box.moveTo` 90 px down; "carried" is a real press at 14@14 inside the figure and 8 pointer moves of 9@4.
+
+---
+
+## BACKLOG ledger (closed items, moved from docs/BACKLOG.md)
+
+Closed items relocated VERBATIM from `docs/BACKLOG.md`, so that file stays an index of OPEN work only
+(`docs/README.md` filing rule 2). With nothing left open, this plan's section left the index.
+
+- [x] U0–U4: a turned or scaled figure shows stale content in six measured ways (a carried one's content stands still until the drop; a carried one keeps a selection ring it lost; a box moved after its figure moved leaves a ghost). Four causes in the damage lanes, and a standing check → "5. The fix: four source units"
+- Noted, not queued: `Fizzygum-tests/scripts/inspector-churn-set.json` does not hold
+  `SystemTest_macroInspectorGreyedVerbsSayWhy`, whose member list shows inherited members and which the members U2 and
+  U3 added to `Widget` moved; `fg recapture --auto` recaptured it, `fg recapture-inspector` would have left it failing.
+  Whether the set is stale or the derivation's plant does not reach an inherited view is not measured.
+- Noted, not queued: `docs/archive/rotated-window-drag-plan.md` names this plan at its `docs/plans/` path (the
+  archive is immutable; `archive/INDEX.md` finds it).

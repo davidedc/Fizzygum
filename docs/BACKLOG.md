@@ -190,9 +190,6 @@ P0-P3 (Avenue A) LANDED 2026-07-09; P5b+P5c (the carried coverer) LANDED 2026-12
 - [ ] P4: Avenue B maintained covered-rect list, replacing per-rect traversal — not started
 - [ ] P5: descend to nested opaque panels/window bodies — optional, not started
 
-### `plans/island-buffer-truth-plan.md` — a turned figure always shows its content: the island's kept picture and the screen stay true to it (AUTHORED 2026-12-08, not started; the owner's rulings D1–D4 in its §8)
-- [ ] U0–U4: a turned or scaled figure shows stale content in six measured ways (a carried one's content stands still until the drop; a carried one keeps a selection ring it lost; a box moved after its figure moved leaves a ghost). Four causes in the damage lanes, and a standing check → "5. The fix: four source units"
-
 ### `plans/pixel-icons-plan.md`
 AUTHORED 2026-07-18, NOT STARTED; replace ~79 vector `*IconAppearance` files with ASCII index-mask pixel icons (16/32/48 all supported, per-icon subset by usage cohort, coverage-rule variant selection; maps/gradients/logo-with-text stay vector); ⛔ two owner gates (P0 aesthetic, P4 mass recapture).
 - [ ] ⛔ §5 pre-step: the owner re-judges the convert list against the crispness-audit tiers — per icon keep-vector / pixel-grid / size-aware redraw (9 icons landed size-aware by 2026-07-22). → "§5 pre-step: owner re-judges the convert list"

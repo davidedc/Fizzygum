@@ -35,7 +35,7 @@ class TransformFrameWdgt extends PanelWdgt
   # rebuild/reuse/damage-rect policy: docs/architecture/transforms.md §8.1.
   _islandBuffer: undefined                 # the kept content canvas (physical pixels), or undefined
   _islandBufferSlotExtent: undefined       # Point: the slot extent the buffer was built at (the realloc key)
-  _islandBufferDamageRects: undefined        # undefined (clean) | Array<Rectangle> (coalesced disjoint, VIRTUAL coords) | "all"
+  _islandBufferDamageRects: undefined        # undefined (clean) | Array<Rectangle> (coalesced disjoint, relative to my slot's origin) | "all"
   _islandBufferGeneration: -1        # WorldWdgt.immutableBackBufferGeneration the buffer was built at
                                      # (async glyph-atlas warmup invalidation; -1 ⇒ never built)
   _islandShadowSilhouette: undefined       # black-silhouette twin of _islandBuffer for the shadow pass, or undefined
@@ -590,12 +590,13 @@ class TransformFrameWdgt extends PanelWdgt
     return false if @transformSpec.rotationDegrees % 360 == 0
     Number.isInteger(@bounds.left() * ceilPixelRatio) and Number.isInteger(@bounds.top() * ceilPixelRatio)
 
-  # §3.2 invalidation: record a content-damage region (VIRTUAL coords, THIS island's plane) to be
+  # §3.2 invalidation: record a content-damage region (handed in VIRTUAL coords, THIS island's plane) to be
   # re-rasterised at the next composite. v2 keeps a COALESCED DISJOINT rect-LIST (rects that touch are
   # merged), so a frame damaging several far-apart regions rebuilds only those instead of one bounding
   # box that spans them (docs/archive/island-buffer-cache-rectlist-plan.md §3.2). The "all" sentinel forces a
-  # full rebuild and is sticky. Called ONLY from the §4.5 damage lanes (Widget.mapRectToScreen's
-  # destination deposit + the flesh-out source lane) — never from a spec change (the §4.5 invariant: a
+  # full rebuild and is sticky. Called ONLY from the §4.5 damage lanes, through
+  # mapDamageRectFromChildPlane (the destination half's Widget.mapRectToScreen, and its mark for a widget
+  # not showing, Widget.markOnTheBuffersAboveMe; the source half's screenRectOfBufferRect) — never from a spec change (the §4.5 invariant: a
   # transform change damages the screen, not the buffer). Coverage invariant (§3.0): the list's union
   # only ever GROWS, so it always ⊇ every deposited grown rect ⇒ the partial rebuild stays byte-identical
   # to a full rebuild for any coalesce policy.
@@ -605,13 +606,15 @@ class TransformFrameWdgt extends PanelWdgt
     return if !aRect? or aRect.isEmpty()
     # The incoming rect is SHADOW-INCLUSIVE in this buffer's plane: both damage lanes grow it by
     # the depositing child's paintedShadowReach in the child's own plane before it reaches here
-    # (destination via mapRectToScreen's pre-grown input, source via the shadow-inclusive stash of
+    # (destination via mapRectToScreen's pre-grown input, source via the shadow-inclusive record of
     # _recordDrawnAreaForNextDamageRects), so an oversized shadow's band is covered exactly. The
     # fixed grow below is the AA-fringe/margin floor (AA touches a 1px fringe; without margin the
     # old fringe ghosts under the partial rebuild — the byte-identity gate would catch it).
-    # Clamped to the slot in _refreshIslandBuffer. Kept virtual (this island's plane) — the
-    # composite maps it to screen.
-    damage = aRect.expandBy(1).growBy world.damageRectMargin
+    # Kept RELATIVE TO MY SLOT'S ORIGIN, as the buffer's pixels are: damage that waits for a repaint
+    # (I was not painted — covered, clipped away, hidden) is still in the right place on the buffer
+    # after I move. _refreshIslandBuffer puts it back at the slot's origin as it stands then, and
+    # clamps it to the slot. (The grow, the merge and the coalesce are translation-blind.)
+    damage = (aRect.translateBy @bounds.origin.neg()).expandBy(1).growBy world.damageRectMargin
     if !@_islandBufferDamageRects?
       @_islandBufferDamageRects = [damage]
       return
@@ -671,14 +674,15 @@ class TransformFrameWdgt extends PanelWdgt
       @_islandBufferSlotExtent = slotExtent
       @_islandBufferGeneration = WorldWdgt.immutableBackBufferGeneration
     else if @_islandBufferDamageRects?
-      # "all" -> one whole-slot rebuild; otherwise clear+HARD-clip+repaint EACH disjoint damage rect (each
-      # reuses the same per-rect path that is already byte-identical to a full rebuild). N is capped by
+      # "all" -> one whole-slot rebuild; otherwise clear+HARD-clip+repaint EACH disjoint damage rect, kept
+      # relative to my slot's origin and so put back at the origin the slot has now (each reuses the same
+      # per-rect path that is already byte-identical to a full rebuild). N is capped by
       # _coalesceDamageList so this never costs more than one bbox walk.
       if @_islandBufferDamageRects == "all"
         @_rasterizeIslandContent slot, physExtent, clip: slot
       else
         for damageRect in @_islandBufferDamageRects
-          clip = damageRect.intersect slot
+          clip = (damageRect.translateBy slot.origin).intersect slot
           @_rasterizeIslandContent slot, physExtent, {clip: clip}  if clip.isNotEmpty()
     # else: clean -> reuse @_islandBuffer as-is.
     @_islandBufferDamageRects = undefined
@@ -741,8 +745,8 @@ class TransformFrameWdgt extends PanelWdgt
     finally
       # restore in `finally`: a throwing child paint propagates to _repaintDamagedRects's per-rect
       # catch, and a skipped restore would leave the world flag stuck on this island (every
-      # later ordinary paint would stash spurious buffer-damage deposits against it via
-      # Widget._recordDrawnAreaForNextDamageRects) and the buffer ctx clipped
+      # later ordinary paint would record its place on this island's buffer instead of the screen
+      # in Widget._recordDrawnAreaForNextDamageRects) and the buffer ctx clipped
       world.paintingIntoIslandBuffer = prevIslandBuffer
       bctx.restore()
     @_keepWarpedLayerInStepWithBuffer clip  unless forAPicture
@@ -1108,13 +1112,22 @@ class TransformFrameWdgt extends PanelWdgt
   # deposit: the PRE-mapping rect is in my virtual (buffer) plane, so it is exactly the region the
   # widget now occupies in my buffer — and the damage lanes pass it already grown by the widget's
   # shadowExtendedRect, so it covers the shadow px in every crossed plane too. Deposit it as
-  # content-damage. Only the two damage-flesh-out lanes pass depositBufferDamage=true; the OTHER
-  # caller (_recordDrawnAreaForNextDamageRects, the paint-time snapshot) passes false, so a mere
-  # repaint never dirties the buffer. Each crossed island deposits, which handles nesting for
-  # free; a widget off every island never gets here.
+  # content-damage. Only the two damage-flesh-out lanes pass depositBufferDamage=true -- the
+  # destination half through Widget.mapRectToScreen, the source half through screenRectOfBufferRect
+  # below -- and every other walk passes false, so a mere repaint never dirties the buffer. Each
+  # crossed island deposits, which handles nesting for free; a widget off every island never gets here.
   mapDamageRectFromChildPlane: (aRect, depositBufferDamage) ->
     @_depositIslandBufferDamageRect aRect if depositBufferDamage
     @transformSpec.mapRect aRect, @bounds
+
+  # WHERE A PLACE ON MY BUFFER SHOWS ON SCREEN, as I stand now: the place (relative to my slot origin, as a
+  # widget painted into my buffer records it, Widget._recordDrawnAreaForNextDamageRects) put back in my
+  # content plane at my slot origin now, then carried up by the damage lane's walk begun at me -- or above me,
+  # when I have since become the identity and map nothing. With depositBufferDamage the place is also marked
+  # for rastering again, in my buffer and in the buffer of every island above me.
+  screenRectOfBufferRect: (aRect, depositBufferDamage) ->
+    firstRoot = if @transformSpec.isIdentity() then @_enclosingMappedPlaneRoot() else @
+    @_carryRectToScreenFrom firstRoot, (aRect.translateBy @bounds.origin), depositBufferDamage
 
   # The OUTERMOST island's visible rect clips the mapped damage (§4.11), so each island crossed
   # replaces the clip so far with its own — read at the crossing (pure per geometryVersion, so the

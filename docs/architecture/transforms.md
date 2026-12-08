@@ -443,8 +443,8 @@ dirty sub-rect. Fields on `TransformFrameWdgt` (all **derived render state**, li
 - `_islandBuffer` — the kept content canvas (physical pixels).
 - `_islandBufferSlotExtent` — the slot extent it was built at (the realloc key; a slot **extent**
   change forces a full rebuild, a pure move keeps the buffer).
-- `_islandBufferDamageRects` — `undefined` (clean) | a **coalesced disjoint rect-list** (virtual coords) |
-  `"all"`.
+- `_islandBufferDamageRects` — `undefined` (clean) | a **coalesced disjoint rect-list**, relative to the
+  slot's origin | `"all"`.
 - `_islandBufferGeneration` — the `WorldWdgt.immutableBackBufferGeneration` the buffer was built
   at.
 - `_islandShadowSilhouette` — the black-silhouette twin of `_islandBuffer` the shadow pass
@@ -481,15 +481,47 @@ its silhouette twin stay as they were, and the shadow pass takes the fresh raste
 
 **A transform change never dirties the buffer** (`_transformChangedNoSettle` — the §4.5
 invariant: buffer content depends only on virtual content; the matrix affects only compositing).
-Content-damage rects are deposited **only** from the two damage flesh-out lanes
-(`Widget::mapRectToScreen` with `depositBufferDamage = true`, and the source lane) via
-`_depositIslandBufferDamageRect`, which grows each rect by `expandBy(1).growBy world.damageRectMargin`
+Content-damage rects are deposited **only** from the two damage flesh-out lanes, by the walk that
+carries a rect to the screen (`mapDamageRectFromChildPlane` with `depositBufferDamage = true`, at each
+island it crosses): the destination half (`Widget::mapRectToScreen`), the source half
+(`screenRectOfBufferRect`, below) and, for a widget that is not showing (hidden, collapsed, off the
+world), the destination half's mark on the buffers alone (`Widget.markOnTheBuffersAboveMe`: such a
+widget is still content of every island above it, and the screen is told nothing). Each lands in
+`_depositIslandBufferDamageRect`, which grows the rect by `expandBy(1).growBy world.damageRectMargin`
 (a child's shadow + AA fringe) and coalesces the disjoint list. A cost ceiling
 (`_coalesceDamageList`, gated by `WorldWdgt.damageRectListEnabled` and the class constants
 `ISLAND_DAMAGE_MAX_RECTS` / `ISLAND_DAMAGE_AREA_FRACTION`) collapses the list to its bounding box
 when N clipped subtree walks would cost more than one bbox walk
 (`docs/archive/island-buffer-cache-rectlist-plan.md`). The identity path never reads the buffer,
 so returning to identity drops it (`_dropIslandBufferIfIdentity`).
+
+**Everything an island keeps about its content is kept relative to its slot**, so nothing it keeps
+is falsified when the island moves, turns, scales or is scrolled, none of which re-rasters the
+buffer. The buffer's pixels are (pixel 0,0 is the slot's top-left); so is the warped layer (below);
+so is the pending damage, which the refresh puts back at the slot's origin as it stands then, so
+damage that waits for a repaint (the island covered, clipped away or hidden) is still in place after
+a move; and so are the last-painted records of every widget painted into the buffer. A widget records
+where it was painted on the surface that holds its pixels (`Widget._recordDrawnAreaForNextDamageRects`):
+painted on the world canvas, two screen rects; painted into a buffer, two places ON THAT BUFFER
+(`_rectOnBufferOf`: carried up through any scrolled pane in between, then made relative to the
+slot's origin) and the island beside them (`_islandBufferSourceIsland`). At flush the island carries
+such a place to the screen as it stands then (`screenRectOfBufferRect`: the damage lane's walk begun
+at the island itself) and marks it for rastering again in its buffer and in every buffer above. The
+map at flush is the right one: what is on screen is the last painted frame, so if the island's way to
+the screen has not changed since, the map now is that frame's; if it has, whatever changed it damaged
+the island's whole old footprint, and the buffer is slot-sized. The island is remembered, so a widget
+detached between paint and flush (a close or a destroy severs its parent after its `_fullChanged`)
+still erases its turned place. The full lane spends both records and the island together, and a
+copy drops records made on a buffer (it carries no island): a place on a buffer read without its
+island would pass for a screen rect. A widget's change reaches the lanes whether or not the hand
+carries it (no shortcut to the hand), so content inside a carried figure is rastered while it
+changes, as at rest.
+
+The standing check is the `islandtruth` gauntlet leg (`Fizzygum-tests/scripts/island-truth-gate.js`):
+after every cycle of every test it asks whether each kept buffer that is current equals a fresh raster
+of its content (`_freshRasterForAPicture`, no warp), and, after a cycle that composited an island,
+whether the screen equals a whole repaint through the ordinary route; its truth pass records nothing
+and refreshes nothing, so it heals nothing it checks. The profile must be empty.
 
 **The warped layer (a rotated island on the SWCanvas page).** SWCanvas warps a canvas in
 JavaScript, a bilinear sample per pixel, and the direct warp pays that over the whole buffer at
@@ -560,7 +592,10 @@ guard: `SystemTest_macroTiltedFigureShadowAsDarkAsStraight` (numeric A/B — sur
 recapture). Broken-rect repaint stays correct
 because damage crosses each island via `mapRectToScreen` (virtual → screen AABB, clipped in the
 screen plane against the outermost island's visible rect), and the mandatory composite clip
-guarantees the warp touches only the damage region.
+guarantees the warp touches only the damage region. The SOURCE rect of a widget painted into a
+buffer (where it was) is the island's map, made at flush, of the place on its buffer the widget
+recorded (§8.1; `WorldWdgt._sourceDamageRectOfRecord`, one helper both lanes ask), never a screen
+rect remembered from an earlier paint.
 
 **Occlusion.** On the SWCanvas page a turned or scaled island answers the occlusion hook,
 `opaqueCoveredRect`, with the largest upright rect inside where its warp lays down its one

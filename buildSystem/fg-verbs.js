@@ -30,7 +30,8 @@ const USAGE_TAIL = [
   "                                            (dropped twice, zero failed tests) reads INFRA-FLAKE — re-run, never a FAIL.",
   "                                            The settle leg also RIDES the cached-vs-SLOW twins check (doubleCheckCachedMethodsResults suite-wide; CACHED_DERIVATION_DIVERGED fail-gated).",
   "                                            FG_GAUNTLET_SERIAL=1 fg gauntlet = old sequential path.",
-  "  fg revisits|storage|vmtruth [gate args]   gate args, as every audited-suite gate takes them: [shards=6] [--tests=A,B]",
+  "  fg revisits|storage|islandtruth|vmtruth [gate args]",
+  "                                            gate args, as every audited-suite gate takes them: [shards=6] [--tests=A,B]",
   "                                            [--prelude=FILE] [--out=DIR] [--audit-dir=DIR] (judge an existing dir, run no suite)",
   "  fg revisits                               the SETTLE-RE-VISIT standing gate (~2 min): suite under the",
   "                                            audit prelude, profile asserted vs scripts/revisit-baseline.json",
@@ -41,6 +42,11 @@ const USAGE_TAIL = [
   "                                            reclassify asserting ZERO moves + residue checks; the profile",
   "                                            must be EMPTY (no baseline file on purpose). Tier A (the",
   "                                            STORAGE_INVARIANT token) already rides every suite leg.",
+  "                                            Also a gauntlet wave-B leg — every commit-point run enforces it.",
+  "  fg islandtruth                            the island buffer cache's standing check (~4 min): suite under",
+  "                                            the island-truth prelude, asking after every cycle whether each",
+  "                                            kept island buffer is its content and the screen its buffers",
+  "                                            composited; the profile must be EMPTY (no baseline file).",
   "                                            Also a gauntlet wave-B leg — every commit-point run enforces it.",
   "  fg finger                                 THE SUITE AS A FINGER (~6 min, gauntlet wave-D leg): every",
   "                                            intent verb translated to the touch gesture carrying the",
@@ -193,11 +199,11 @@ const inFizzygum = (script, args) => launch(['node', script, ...args], { cwd: FZ
 
 // the long operations: each builds or launches a browser, so ONE runs at a time (B6, the commit point's lock), and each
 // leaves `/tmp/fg-<verb>.running` for as long as it runs
-const LONG = new Set(['build', 'suite', 'census', 'revisits', 'storage', 'vmtruth', 'test', 'fuzz', 'diffpage', 'run-sequence',
+const LONG = new Set(['build', 'suite', 'census', 'revisits', 'storage', 'islandtruth', 'vmtruth', 'test', 'fuzz', 'diffpage', 'run-sequence',
   'recapture', 'recapture-inspector', 'apps', 'presuite', 'gauntlet', 'homepage', 'menusweep', 'finger', 'pinsweep', 'graph',
   'lazyprobe', 'fingerprint']);
 // the verbs that keep a verdict file (`/tmp/fg-<verb>.verdict`): a refused one says REFUSED there
-const VERDICT_VERBS = new Set(['build', 'suite', 'census', 'revisits', 'storage', 'vmtruth', 'fuzz', 'recapture', 'recapture-inspector',
+const VERDICT_VERBS = new Set(['build', 'suite', 'census', 'revisits', 'storage', 'islandtruth', 'vmtruth', 'fuzz', 'recapture', 'recapture-inspector',
   'presuite', 'gauntlet', 'homepage', 'finger', 'fingerprint']);
 
 // gate-style verbs: one program, a verdict, OK / INFRA-FLAKE (3) / INVALID (2) / FAILED
@@ -235,6 +241,8 @@ const VERBS = {
   revisits: (args) => gateVerb('revisits', 'scripts/revisit-gate.js', args, 600, 'REVISITS', { infra: true }),
   // the bin/shelf storage DEEP AUDIT (~2 min): per-test force-drain + from-scratch reclassify asserting zero moves
   storage: (args) => gateVerb('storage', 'scripts/storage-invariant-gate.js', args, 900, 'STORAGE', { infra: true }),
+  // the island buffer cache's standing check (~4 min): each kept buffer its content, the screen its buffers composited
+  islandtruth: (args) => gateVerb('islandtruth', 'scripts/island-truth-gate.js', args, 900, 'ISLANDTRUTH', { infra: true, invalid: true }),
   // the VM-truth object-lifetime gate (~2 min): collectibility + a post-GC heap floor; Chrome-only by design
   vmtruth: (args) => gateVerb('vmtruth', 'scripts/vm-truth-gate.js', args, 900, 'VMTRUTH', { infra: true, invalid: true }),
   async test(args) {

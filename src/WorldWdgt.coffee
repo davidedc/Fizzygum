@@ -1122,6 +1122,26 @@ class WorldWdgt extends IconGridPanelWdgt
       damagedWidget.srcDamageRectIndex = undefined
       damagedWidget.dstDamageRectIndex = undefined
 
+  # THE "SOURCE" DAMAGE RECT OF A LAST-PAINTED RECORD (one of a widget's two, each lane reading its own): where
+  # the place that paint left shows on screen now, grown by the margin, or undefined for nowhere. A widget
+  # painted on the world canvas recorded the screen rect itself. One painted into an island's buffer recorded
+  # a place on that buffer (Widget._recordDrawnAreaForNextDamageRects): the island carries it to the screen as
+  # it stands now, and the walk marks the place for rastering again in that buffer and in every buffer above.
+  # That is right because what is on screen is the last painted frame: if the island's way to the screen has
+  # not changed since, the map now is that frame's map; if it has, whatever changed it damaged the island's
+  # whole old footprint, and the buffer is slot-sized, so no pixel of the place lies outside it. An island
+  # that is not showing gets the marks and no screen rect: what hid it or took it off damaged its place.
+  # The record is SHADOW-INCLUSIVE (extended by the shadow that painted), so the grow here is pure margin —
+  # a shadow term would double-cover and hide a record-time regression.
+  _sourceDamageRectOfRecord: (damagedWidget, record) ->
+    return undefined if !record? or record.isEmpty()
+    onScreen = record
+    island = damagedWidget._islandBufferSourceIsland
+    if island?
+      onScreen = island.screenRectOfBufferRect record, true
+      return undefined if island.surelyNotShowingUpOnScreenBasedOnVisibilityCollapseAndOrphanage() or onScreen.isEmpty()
+    onScreen.expandBy(1).growBy @damageRectMargin
+
 
   _fleshOutDamage: ->
     for damagedWidget in @widgetsWithMaybeChangedPaintBounds
@@ -1134,23 +1154,9 @@ class WorldWdgt extends IconGridPanelWdgt
       # let's see if this Widget that marked itself as damaged
       # was actually painted in the past frame.
       # If it was then we have to clean up the "before" area
-      # even if the Widget is not visible anymore
-      if damagedWidget.clippedBoundsWhenLastPainted?
-        if damagedWidget.clippedBoundsWhenLastPainted.isNotEmpty()
-          # affine transforms (§4.5): clippedBoundsWhenLastPainted is ALREADY the screen-plane footprint
-          # (_recordDrawnAreaForNextDamageRects mapped it at paint time, while the widget was still attached),
-          # so a widget detached between paint and flush (close/destroy) still erases its true rotated
-          # footprint. Off any island the recorded rect is the raw rect ⇒ byte-identical dormant.
-          # The record is also SHADOW-INCLUSIVE (extended by the shadow that painted), so the grow here is
-          # pure margin — a shadow term would double-cover and hide a record-time regression.
-          sourceDamageRect = damagedWidget.clippedBoundsWhenLastPainted.expandBy(1).growBy @damageRectMargin
-
-      # §4.4 island buffer cache — source (old-position) lane (see _fleshOutFullDamage). Consumed by
-      # whichever lane runs first (_fleshOutFullDamage is called before _fleshOutDamage); the field is
-      # cleared on consumption so this second lane is a no-op when the full lane already handled it.
-      if damagedWidget._islandBufferSourceIsland?
-        damagedWidget._islandBufferSourceIsland._depositIslandBufferDamageRect damagedWidget._islandBufferSourceVirtualRect
-        damagedWidget._islandBufferSourceIsland = undefined
+      # even if the Widget is not visible anymore. The record is where that paint put it, on the
+      # screen or on an island's buffer (_sourceDamageRectOfRecord).
+      sourceDamageRect = @_sourceDamageRectOfRecord damagedWidget, damagedWidget.clippedBoundsWhenLastPainted
 
       # for the "destination" damage rectangle we can actually
       # check whether the Widget is still visible because we
@@ -1172,6 +1178,11 @@ class WorldWdgt extends IconGridPanelWdgt
           # plane (shadowExtendedRect: the map composes island scale and rotation over it), which
           # also makes the island deposits shadow-inclusive; the post-map grow is pure margin.
           destinationDamageRect = (damagedWidget.mapRectToScreen (damagedWidget.shadowExtendedRect boundsToBeChanged), true).spread().expandBy(1).growBy @damageRectMargin
+      else
+        # not on screen now, yet still content of every island above it: their buffers must hold it
+        # where it stands when they show again. Its clipped bounds answer EMPTY while it is not
+        # showing, hence the plain ones (each island clamps the mark to its slot).
+        damagedWidget.markOnTheBuffersAboveMe damagedWidget.shadowExtendedRect damagedWidget.boundingBox()
 
       if sourceDamageRect? and destinationDamageRect?
         @_mergeDamageRectsIfCloseOrPushBoth damagedWidget, sourceDamageRect, destinationDamageRect
@@ -1192,21 +1203,8 @@ class WorldWdgt extends IconGridPanelWdgt
       sourceDamageRect = undefined
       destinationDamageRect = undefined
 
-      if damagedWidget.fullClippedBoundsWhenLastPainted?
-        if damagedWidget.fullClippedBoundsWhenLastPainted.isNotEmpty()
-          # affine transforms (§4.5): fullClippedBoundsWhenLastPainted is ALREADY the screen-plane footprint
-          # (mapped at paint time), so a widget detached between paint and flush (close/destroy) erases its
-          # true rotated footprint, not the un-transformed slot. Off any island it is the raw rect ⇒ dormant-identical.
-          # The record is also SHADOW-INCLUSIVE (extended by the shadow that painted), so the grow here is
-          # pure margin — a shadow term would double-cover and hide a record-time regression.
-          sourceDamageRect = damagedWidget.fullClippedBoundsWhenLastPainted.expandBy(1).growBy @damageRectMargin
-
-      # §4.4 island buffer cache — source (old-position) lane: erase the vacated buffer region of a
-      # widget that MOVED within (or was removed from) its stationary island. The stashed island stays
-      # alive even when the widget detached, so removal is ghost-free (_recordDrawnAreaForNextDamageRects).
-      if damagedWidget._islandBufferSourceIsland?
-        damagedWidget._islandBufferSourceIsland._depositIslandBufferDamageRect damagedWidget._islandBufferSourceVirtualRect
-        damagedWidget._islandBufferSourceIsland = undefined
+      # the place the last paint left, as in _fleshOutDamage, from the full record
+      sourceDamageRect = @_sourceDamageRectOfRecord damagedWidget, damagedWidget.fullClippedBoundsWhenLastPainted
 
       # for the "destination" damage rectangle we can actually
       # check whether the Widget is still visible because we
@@ -1221,6 +1219,9 @@ class WorldWdgt extends IconGridPanelWdgt
           # depositBufferDamage=true deposits the NEW (destination) virtual footprint onto each crossed island (§4.4).
           # Shadow applied PRE-map in the widget's own plane (see the twin note in _fleshOutDamage).
           destinationDamageRect = (damagedWidget.mapRectToScreen (damagedWidget.shadowExtendedRect boundsToBeChanged), true).spread().expandBy(1).growBy @damageRectMargin
+      else
+        # not on screen now: the buffers above it are told, as in _fleshOutDamage, of its whole subtree
+        damagedWidget.markOnTheBuffersAboveMe damagedWidget.shadowExtendedRect damagedWidget.fullBounds()
 
       if sourceDamageRect? and destinationDamageRect?
         @_mergeDamageRectsIfCloseOrPushBoth damagedWidget, sourceDamageRect, destinationDamageRect
@@ -1232,6 +1233,12 @@ class WorldWdgt extends IconGridPanelWdgt
 
       damagedWidget.fullPaintBoundsMaybeChanged = false
       damagedWidget.fullClippedBoundsWhenLastPainted = undefined
+      # painted into an island's buffer, the widget's own record lies inside the full one just erased,
+      # and neither may outlive the island that gives it meaning: read without it, a place on a buffer
+      # would pass for a screen rect
+      if damagedWidget._islandBufferSourceIsland?
+        damagedWidget.clippedBoundsWhenLastPainted = undefined
+        damagedWidget._islandBufferSourceIsland = undefined
 
 
   _showDamageRects: (aContext) ->

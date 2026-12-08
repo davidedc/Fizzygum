@@ -747,13 +747,6 @@ class ActivePointerWdgt extends Widget
   isThisPointerFloatDraggingSomething: ->
     if @children.length > 0 then true else false
 
-  # PUBLIC notification — a widget I am float-dragging changed. I carry the widget plus its
-  # drop-shadow as one composite, so the whole carried assembly must repaint together. I
-  # invalidate MYSELF here, in the method the carried widget's _changed() invokes on me
-  # (widget-citizenship point 2) — widgets never reach into my _fullChanged().
-  noteCarriedWidgetChanged: ->
-    @_fullChanged()
-
   isThisPointerNonFloatDraggingSomething: ->
     return @nonFloatDraggedWdgt?
 
