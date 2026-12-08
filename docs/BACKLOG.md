@@ -191,8 +191,7 @@ P0-P3 (Avenue A) LANDED 2026-07-09; P5b+P5c (the carried coverer) LANDED 2026-12
 - [ ] P5: descend to nested opaque panels/window bodies — optional, not started
 
 ### `plans/rotated-window-drag-plan.md`
-A rotated window drags at frame rate on the SW page: owner-approved 2026-12-07, rechecked and its five open points ruled the same day, not started; three landings in order, state in `Fizzygum-tests/.scratch/rotated-drag-loop/LEDGER.md`.
-- [ ] L1: SWCanvas copies a step-1 blit (an integer translation, same size) with a 32-bit row loop, and fills a whole surface `source-in` with a solid colour in one loop (what a silhouette and a glyph tint cost)
+A rotated window drags at frame rate on the SW page: owner-approved 2026-12-07, rechecked and its five open points ruled the same day; L1 landed 2026-12-08; three landings in order, state in `Fizzygum-tests/.scratch/rotated-drag-loop/LEDGER.md`.
 - [ ] L2: on the SW page a rotated island warps its buffer once into a layer and copies the layer per composite
 - [ ] L3: on the SW page a rotated island claims its inscribed opaque rect (the occlusion slice of the affine plan's §7.3)
 - [ ] Owner question (B9): a carried rotated window's content stands still on screen until the drop (a carried widget's change reaches the hand, not the island's buffer). A fault? → "§6 Banked follow-ons"

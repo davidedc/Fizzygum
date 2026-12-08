@@ -1,6 +1,6 @@
 # A rotated window drags at frame rate on the SWCanvas page
 
-**Status: PLAN ONLY. Written to be executed COLD by an LLM/engineer with ZERO prior context.** Authored
+**Status: L1 LANDED 2026-12-08 (SWCanvas 6a70e7e + 054eedd, its §9 entries 37–38); L2 and L3 not started.** **Written to be executed COLD by an LLM/engineer with ZERO prior context.** Authored
 2026-12-07 from a measured investigation with runtime prototypes, and rechecked the same day before execution: every
 citation re-read against both repos, the "today" row re-measured, the design challenged with a second and third
 generation of prototypes and with the whole suite run under them (no source changed at any point). **The owner
@@ -268,3 +268,10 @@ Beside it, each a short script with a header that says what it measures: `rechec
 - SWCanvas: `ARCHITECTURE.md`, `DIRECT-RENDERING-SUMMARY.MD` §9 (entry 36 is the model for an engine perf entry), `src/renderers/SpanOps.js` (header), `src/core/Rasterizer.js`, `src/utils/CompositeOperations.js`, `build-scripts/templates/sampling.js`.
 - Prototypes and probe: `Fizzygum-tests/.scratch/sw-perf/` (§8 lists them; also `rotcache.js`, `rotcache2.js`, `rotcover.js`, `oracle-rot.js`, `oracle-rot-native.js`, `oracle-real.js` (the prior arc's two-pass oracle), `top.js`, `rsum.py`); `Fizzygum-tests/.scratch/clip-runs/clip-equiv.js`.
 - Gating tests that matter most: `SystemTest_macroIslandBufferCacheByteIdentity`, the three of the whole-pixel rule (§5 L2), `SystemTest_macroTiltedFigureShadowAsDarkAsStraight`, `SystemTest_macroRotatedStrokedRectSingleComposite`, `SystemTest_macroDropStrokedRectIntoRotatedPanel`.
+
+## BACKLOG ledger (closed items, moved from docs/BACKLOG.md)
+
+Closed items relocated VERBATIM from `docs/BACKLOG.md`, so that file stays an index of OPEN work only
+(`docs/README.md` filing rule 2). This plan is still ACTIVE: L2 and L3 stay listed there.
+
+- [x] L1: SWCanvas copies a step-1 blit with a 32-bit row loop and fills a whole surface `source-in` with a solid colour from a table (SWCanvas 6a70e7e + 054eedd, §9 entries 37–38): a rotated window's silhouette 47.7 → 4.3 ms, a button toggling in it 50 → 6.2 ms a frame
