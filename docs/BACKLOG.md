@@ -322,6 +322,14 @@ A click on a toolbar Template's cell and a drag out of it give one copy, at the 
 - [ ] **The paint arc's first versions, for the owner's second look** — the nine new faces (the family's line weight, the line's slant, Undo's shape and weight, More colors' dots), the twelve inks, the Makers' toolbar hook named `_toolbarClasses` (R-1), the plan's §9 second-look rulings — OWNER-PENDING — low.
 - [ ] **Tools outside paint are not recipes** — "Edit code" and variants exist for paint tools only; a property tool's act is class code, edited for the whole world. Making every tool a person's recipe is its own arc.
 
+### `plans/paint-tools-as-classes-plan.md` — a paint tool is an ordinary class, and a swatch colours the selection
+AUTHORED 2026-12-08, NOT STARTED; the owner reopened the paint plan's §8 rejection of tools as classes the same day, after a prototype with no source change passed (the plan's §6.1).
+- [ ] **U0, the spikes** — four questions settled on the real build before the first edit: the inspector on a fresh subclass, the verbs no stock tool calls, a file written before the plan, a new text member's pictures (§6.2).
+- [ ] **U1, a paint tool is a class** — `PaintTool` holds the verbs and the stroke, twelve stock tool classes, a person's tool is a class made here, "Make my own" on a cell; the recipe table, the tool object, the variants and their save, load and build rule go (§4, §5).
+- [ ] **U2, a swatch colours the text in its reach** — a press holds the ink and calls `setTextColor` on what the editor focus hands the tools, with Bold's reach; a text being typed on a drawing follows the swatches (§4.8).
+- [ ] **U3, the paint cell's class named for what it is** — `CodeInjectingSimpleRectangularButtonWdgt` injects nothing after U1: `PaintToolButtonWdgt` (§5); the owner may strike it.
+- [ ] **U4, close** — the lines above under `plans/paint-app-plan.md` that this plan closes or re-words, and seven questions with the default each takes (§9.2).
+
 ### `archive/code-in-colours-plan.md` — a code pane draws its CoffeeScript in the looks of code (✅ CLOSED 2026-12-06: U0–U5 landed, see its §5; living truth `architecture/visual-design-system.md` §2 and §5)
 The look ruled 2026-12-06 from a prototype of eight (F: bold keywords, arrows and definitions, tinted strings, constants and comment notes, every glyph in the code's ink); the 19 tests U0 predicted recaptured in one wave, one green gauntlet. Its §9 limits, and what its units measured:
 - [ ] **Block bands, a pale band per indentation block** — the prototype's looks E and G (BlueJ's scope colouring), shown to the owner and left out of F; their stand-in is in `Fizzygum-tests/.scratch/syntax-colours/proto/` (untracked) — low.
