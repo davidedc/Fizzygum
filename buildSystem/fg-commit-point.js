@@ -1,8 +1,8 @@
 'use strict';
-// not-a-gate: fg's commit-point half (the build, the lint, the suite, the leg runner, the budget, the retry) — the programs it launches are the gates
+// not-a-gate: fg's commit-point half (the build, the lint, the suite, the leg runner, the budget, the diagnostic run of a failed leg) — the programs it launches are the gates
 // fg-commit-point.js — what `fg presuite` and `fg gauntlet` run, and the pieces the other verbs share with them:
 // the verdict files, the banners, the build, the lint, the suite, ONE leg (run_leg), a run's legs under ONE budget of
-// browsers (the machine's width), the serial retry of a failed leg and the tally. Fizzygum/fg is the entry point; its on-demand verbs live in fg-verbs.js, apart,
+// browsers (the machine's width), the diagnostic run of a failed leg alone and the tally. Fizzygum/fg is the entry point; its on-demand verbs live in fg-verbs.js, apart,
 // so that lib/what-runs.js, which takes THIS module as the commit point's root (what it launches, through path.join,
 // and the leg table it requires), does not count their tools as run at a commit point. How a program is started, timed
 // out and made to end is lib/fg-supervisor.js's; this module knows only what to start and what its result means.
@@ -10,8 +10,8 @@
 // EQUAL to the bash fg it replaced (docs/archive/fg-node-port-plan.md §3), byte for byte where a reader depends on it:
 // the verdict lines (`/tmp/fg-<cmd>.verdict`: `RUNNING since <date> pid=<pid> load=<n>[ ⚠load≥cores]`, then
 // `<CMD> EXIT=<rc> <text> (<date>)`), the `PENDING` stamp of a leg log, the `fg-leg: <name> rc=<rc> <n>s` stamp, the
-// banners, the tally (`<leg>:PASS(<n>s)`, `PASS-serial-only`, `INFRA-FLAKE`, `FAIL`, `NEVER-RAN`), the order of
-// everything (lint before build, the retries after the last leg) and every program launched, its arguments, its cwd and
+// banners, the tally (`<leg>:PASS(<n>s)`, `FAIL(passed-alone)`, `FAIL`, `NEVER-RAN`), the order of
+// everything (lint before build, the diagnostic runs after the last leg) and every program launched, its arguments, its cwd and
 // the `FG_*`/`FIZZYGUM_*` it sees — but these: the profile is asked in this process (suiteProfileOrRefuse), where bash
 // ran `lib/profile.js --shell` (a mode that is gone: the build asks in process too); a run's legs start as the budget
 // frees, not in hand-kept waves (THE BUDGET, below); and a leg's steps are bounded by fg's QUIET rule, not by a time.
@@ -194,7 +194,7 @@ function verdictStart(cmd) {
   let warn = '';
   if (Math.floor(Number(load)) >= cores) {
     warn = ' ⚠load≥cores';
-    ban(`⚠ PRE-FLIGHT: 1-min loadavg ${load} ≥ ${cores} cores — a parallel run on a busy machine yields INFRA-FLAKE legs and false FAILs (2026-08-04 lesson: 7 h gauntlet, wasted night); consider waiting, or FG_GAUNTLET_SERIAL=1`);
+    ban(`⚠ PRE-FLIGHT: 1-min loadavg ${load} ≥ ${cores} cores — a parallel run on a busy machine yields FAILs that are the machine's, not the code's (2026-08-04 lesson: 7 h gauntlet, wasted night); consider waiting, or FG_GAUNTLET_SERIAL=1`);
   }
   writeVerdict(cmd, `RUNNING since ${stamp()} pid=${process.pid} load=${load}${warn}`);
   markRunning(cmd);
@@ -317,8 +317,8 @@ function tableNames(where) {
   if (errors.length) return { error: 'legs.js: the leg table cannot be run:\n  ' + errors.join('\n  ') };
   try {
     const names = L.legsIn(where);
-    // a list of legs to RUN holds at least one leg; the infra list may be empty (no leg's exit 3 is an infra flake)
-    if ((!names.length && where !== 'infra') || names.some((n) => !/^[a-z0-9-]+$/.test(n))) return { error: 'legs.js: no legs in ' + JSON.stringify(where) };
+    // a list of legs to RUN holds at least one leg
+    if (!names.length || names.some((n) => !/^[a-z0-9-]+$/.test(n))) return { error: 'legs.js: no legs in ' + JSON.stringify(where) };
     return { names };
   } catch (e) { return { error: 'legs.js: ' + e.message }; }
 }
@@ -487,7 +487,7 @@ async function runLeg(name, extra = {}, shards = budgetWidth()) {
   try { fs.writeSync(fd, `fg-leg: ${name} rc=${rc} ${seconds() - t0}s\n`); } catch (e) { /* nothing */ }
   fs.closeSync(fd);
   // refresh the leg's STANDALONE verdict, only if one exists
-  if (fs.existsSync(tmp(`fg-${name}.verdict`))) verdictEnd(name, rc, `${rc === 0 ? 'OK' : rc === 2 ? 'INVALID' : rc === 3 ? 'INFRA-FLAKE' : 'FAILED'} (gauntlet leg)`);
+  if (fs.existsSync(tmp(`fg-${name}.verdict`))) verdictEnd(name, rc, `${rc === 0 ? 'OK' : rc === 2 ? 'INVALID' : 'FAILED'} (gauntlet leg)`);
   return rc;
 }
 async function legSecs(name) {
@@ -551,8 +551,8 @@ const WORK_FILE = () => tmp('fg-leg-work.json');
 const readWork = () => { try { return JSON.parse(fs.readFileSync(WORK_FILE(), 'utf8')); } catch (e) { return {}; } };
 function writeWork(work) { try { fs.writeFileSync(WORK_FILE(), JSON.stringify(work, null, 1) + '\n'); } catch (e) { /* a hint */ } }
 
-// ---- a run: its legs under the budget, its retry, its tally -------------------------------------------------------------
-function newRun(infra) { return { res: [], tally: '', ok: true, warn: false, infra: new Set(infra) }; }
+// ---- a run: its legs under the budget, the diagnostic run of a failed leg, its tally ---------------------------------
+function newRun() { return { res: [], tally: '', ok: true }; }
 // run_packed <legs…>: every leg under the budget — `width` browsers, `shards` to each sharded leg (× its perShard) —,
 // browsers not culled once the run has begun; each reported as it ends; the results kept in the run's own order (the
 // tally's).
@@ -586,12 +586,17 @@ async function runPacked(run, names, width, shards) {
   writeWork(work);
   for (const n of names) if (results.has(n)) run.res.push([n, results.get(n)]);
 }
-// collect_and_retry: a passed leg tallies; a failed one gets ONE serial retry, alone
+// collect_and_retry: a passed leg tallies; a failed one FAILS the run, and is run once more, ALONE, as a DIAGNOSTIC:
+// whether it fails alone too is printed and tallied (`FAIL(passed-alone)` / `FAIL`), never a pass. A leg that passes
+// only alone is a load-sensitive fault still to be found: a retry that read it as a pass hid exactly that (the owner's
+// ruling of 2026-12-09, Fizzygum-tests/.scratch/test-determinism-loop/LEDGER.md Q4; before it, `PASS-serial-only`
+// made the run `OK(warn)`). The run's own log and failure images are kept beside the alone run's.
 async function collectAndRetry(run) {
   for (const [n, rc] of run.res) {
     if (stopped()) return;
     if (rc === 0) { run.tally += ` ${n}:PASS(${await legSecs(n)}${sleptNote(n)})`; continue; }
-    ban(`${n} FAILED in parallel (rc=${rc}) — retrying serially, alone`);
+    run.ok = false;
+    ban(`${n} FAILED in the run (rc=${rc}) — running it again, alone, to see whether it fails alone too (the run fails either way)`);
     const lg = tmp(`fg-${n}.log`), imgs = tmp(`fg-${n}.failure-images`), pimgsDir = tmp(`fg-${n}.parallel-fail.images`);
     outTail(lg, 15);
     try { fs.copyFileSync(lg, tmp(`fg-${n}.parallel-fail.log`)); } catch (e) { /* as bash's cp 2>/dev/null */ }
@@ -601,14 +606,11 @@ async function collectAndRetry(run) {
     await killBrowsers();
     const rc2 = await runLeg(n, {}, budgetWidth());
     if (rc2 === 0) {
-      run.tally += ` ${n}:PASS-serial-only`; run.warn = true;
-      say(`⚠ ${n}: FAILED-parallel/PASSED-serial — possible load-sensitive nondeterminism (see Fizzygum-tests/DETERMINISM.md); parallel log kept at ${tmp(`fg-${n}.parallel-fail.log`)}${pimgs}`);
-    } else if (rc2 === 3 && run.infra.has(n)) {
-      run.tally += ` ${n}:INFRA-FLAKE`; run.warn = true;
-      say(`⚠ ${n}: INFRA shard-drop (exit 3) — zero failed tests, NOT a test/audit failure (plan P6). Re-run the gate if paranoid; log: ${lg}`);
+      run.tally += ` ${n}:FAIL(passed-alone)`;
+      say(`✗ ${n}: FAILED in the run, PASSED alone — a load-sensitive fault to find, never a pass (see Fizzygum-tests/DETERMINISM.md); the run's log kept at ${tmp(`fg-${n}.parallel-fail.log`)}${pimgs}`);
     } else {
-      run.tally += ` ${n}:FAIL`; run.ok = false;
-      say(`--- ${n} serial retry also FAILED ---`); outTail(lg, 25);
+      run.tally += ` ${n}:FAIL`;
+      say(`--- ${n} failed alone too ---`); outTail(lg, 25);
       if (nonEmptyDir(imgs)) say(`  failure images: ${imgs}`);
     }
   }
@@ -628,15 +630,15 @@ const stopped = () => sup.interruptedRc() || 0;
 async function presuite(args) {
   verdictStart('presuite');
   if (await suiteProfileOrRefuse(args)) { verdictEnd('presuite', 2, 'REFUSED — the profile ships no harness page'); return 2; }
-  const p = tableNames('presuite'), inf = tableNames('infra');
-  if (p.error || inf.error) { sup.err((p.error || inf.error) + '\n'); verdictEnd('presuite', 2, 'REFUSED — the leg table (buildSystem/legs.js) cannot be run'); return 2; }
+  const p = tableNames('presuite');
+  if (p.error) { sup.err(p.error + '\n'); verdictEnd('presuite', 2, 'REFUSED — the leg table (buildSystem/legs.js) cannot be run'); return 2; }
   legsPending('presuite', p.names);
   const tAll = seconds();
   if (await runLint()) { verdictEnd('presuite', 1, 'FAILED — lint'); return stopped() || 1; }
   if (await fgBuild(args)) { verdictEnd('presuite', 1, 'FAILED — build'); return stopped() || 1; }
   if (stopped()) return stopped();
   await killBrowsers();
-  const run = newRun(inf.names);
+  const run = newRun();
   const width = budgetWidth(), shards = shareOf(width, p.names);
   ban(`PRESUITE: ${p.names.join(' ∥ ')}   — a budget of ${width} browsers, ${shards} to each sharded leg`);
   await runPacked(run, p.names, width, shards);
@@ -652,10 +654,9 @@ async function presuite(args) {
 async function gauntlet(args) {
   verdictStart('gauntlet');
   if (await suiteProfileOrRefuse(args)) { verdictEnd('gauntlet', 2, 'REFUSED — the profile ships no harness page'); return 2; }
-  const lists = ['gauntlet', 'infra'].map(tableNames);
-  const bad = lists.find((x) => x.error);
-  if (bad) { sup.err(bad.error + '\n'); verdictEnd('gauntlet', 2, 'REFUSED — the leg table (buildSystem/legs.js) cannot be run'); return 2; }
-  const [all, inf] = lists.map((x) => x.names);
+  const g = tableNames('gauntlet');
+  if (g.error) { sup.err(g.error + '\n'); verdictEnd('gauntlet', 2, 'REFUSED — the leg table (buildSystem/legs.js) cannot be run'); return 2; }
+  const all = g.names;
   legsPending('gauntlet', all);
   if (process.env.FG_GAUNTLET_SERIAL === '1') {
     // the SERIAL escape hatch: the table's legs one after another, in table order, each with the whole width
@@ -667,20 +668,19 @@ async function gauntlet(args) {
       const rc = await runLeg(n, {}, budgetWidth());
       say(`--- ${n} ---`); await legHeadline(n);
       if (rc === 0) tally += ` ${n}:PASS${slept.has(n) ? `(slept ${slept.get(n)}s)` : ''}`;
-      else if (rc === 3 && inf.includes(n)) { tally += ` ${n}:INFRA-FLAKE`; say(`⚠ ${n}: INFRA shard-drop (exit 3) — zero failed tests, not a failure (plan P6)`); }
       else { tally += ` ${n}:FAIL`; ok = false; outTail(tmp(`fg-${n}.log`), 15); }
     }
     if (stopped()) return stopped();
     if (ok) { ban(`GAUNTLET OK —${tally}`); verdictEnd('gauntlet', 0, `OK —${tally}`); return 0; }
     ban(`GAUNTLET FAILED —${tally}`); verdictEnd('gauntlet', 1, `FAILED —${tally}`); return 1;
   }
-  // the PARALLEL path: lint, build, ONE browser kill, every leg under the budget, then the serial retries
+  // the PARALLEL path: lint, build, ONE browser kill, every leg under the budget, then a failed leg's diagnostic run alone
   const tAll = seconds();
   if (await runLint()) { verdictEnd('gauntlet', 1, 'FAILED — lint'); return stopped() || 1; }
   if (await fgBuild(args)) { verdictEnd('gauntlet', 1, 'FAILED — build'); return stopped() || 1; }
   if (stopped()) return stopped();
   await killBrowsers();
-  const run = newRun(inf);
+  const run = newRun();
   const width = budgetWidth(), shards = shareOf(width, all);
   ban(`GAUNTLET: ${all.length} legs under a budget of ${width} browsers, ${shards} to each sharded leg, longest first`);
   await runPacked(run, all, width, shards);
@@ -689,11 +689,7 @@ async function gauntlet(args) {
   if (stopped()) return stopped();
   legsAllRan(run, all);
   const total = seconds() - tAll;
-  if (run.ok) {
-    if (run.warn) { ban(`GAUNTLET OK (load-flake warning, see above) —${run.tally} — total ${minsSecs(total)}`); verdictEnd('gauntlet', 0, `OK(warn) —${run.tally} total=${total}s`); }
-    else { ban(`GAUNTLET OK —${run.tally} — total ${minsSecs(total)}`); verdictEnd('gauntlet', 0, `OK —${run.tally} total=${total}s`); }
-    return 0;
-  }
+  if (run.ok) { ban(`GAUNTLET OK —${run.tally} — total ${minsSecs(total)}`); verdictEnd('gauntlet', 0, `OK —${run.tally} total=${total}s`); return 0; }
   ban(`GAUNTLET FAILED —${run.tally} — total ${minsSecs(total)}`); verdictEnd('gauntlet', 1, `FAILED —${run.tally} total=${total}s`); return 1;
 }
 

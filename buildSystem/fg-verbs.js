@@ -26,8 +26,6 @@ const USAGE_HEAD = [
   "  fg suite [--dpr=2|--browser=webkit|...]   full headless suite vs the current build (one shard per browser of the width)",
 ].join('\n') + '\n';
 const USAGE_TAIL = [
-  "                                            Fizzygum-tests/scripts/lib/audited-suite.js) retry a dropped shard themselves; exit 3",
-  "                                            (dropped twice, zero failed tests) reads INFRA-FLAKE — re-run, never a FAIL.",
   "                                            The settle leg also RIDES the cached-vs-SLOW twins check (doubleCheckCachedMethodsResults suite-wide; CACHED_DERIVATION_DIVERGED fail-gated).",
   "                                            FG_GAUNTLET_SERIAL=1 fg gauntlet = old sequential path.",
   "  fg revisits|storage|islandtruth|vmtruth [gate args]",
@@ -60,7 +58,7 @@ const USAGE_TAIL = [
   "                                            in-band WORLD_INVENTORY gate cannot see: it never walks",
   "                                            functions) + a post-GC heap-floor ceiling per page.",
   "                                            Verdicts: OK / FAILED / INVALID(2) = measured nothing,",
-  "                                            never a pass / INFRA-FLAKE(3). Chrome-only by design (the webkit",
+  "                                            never a pass. Chrome-only by design (the webkit",
   "                                            leg keeps the in-band tier). Localize findings with",
   "                                            scripts/heap-forensics.js (its self-test runs in the selftests leg).",
   "                                            Also a gauntlet leg — every commit point enforces it.",
@@ -206,14 +204,13 @@ const LONG = new Set(['build', 'suite', 'census', 'revisits', 'storage', 'island
 const VERDICT_VERBS = new Set(['build', 'suite', 'census', 'revisits', 'storage', 'islandtruth', 'vmtruth', 'fuzz', 'recapture', 'recapture-inspector',
   'presuite', 'gauntlet', 'homepage', 'finger', 'fingerprint']);
 
-// gate-style verbs: one program, a verdict, OK / INFRA-FLAKE (3) / INVALID (2) / FAILED
+// gate-style verbs: one program, a verdict, OK / INVALID (2) / FAILED
 async function gateVerb(cmd, script, args, alarmSecs, upper, codes = {}) {
   verdictStart(cmd);
   await killBrowsers();
   const rc = await inTests(script, args, alarmSecs);
   if (rc === 0) { ban(`${upper} OK`); verdictEnd(cmd, 0, 'OK'); return 0; }
   if (rc === 2 && codes.invalid) { ban(`${upper} INVALID (not a result — measured nothing)`); verdictEnd(cmd, 2, 'INVALID'); return 2; }
-  if (rc === 3 && codes.infra) { ban(`${upper} INFRA-FLAKE (a shard dropped twice — re-run; not a result)`); verdictEnd(cmd, 3, 'INFRA-FLAKE'); return 3; }
   ban(`${upper} FAILED`); verdictEnd(cmd, 1, 'FAILED'); return 1;
 }
 // a sweep: one program, a banner, its exit code
@@ -238,13 +235,13 @@ const VERBS = {
   // the ARRANGE-IDEMPOTENCE oracle (~10 s, one page): any mover, battery skip or page error fails. Needs a fresh build.
   census: (args) => gateVerb('census', 'scripts/staleness-census.js', args, 300, 'CENSUS'),
   // the SETTLE-RE-VISIT standing gate (~2 min): the suite under the re-visit prelude, against revisit-baseline.json
-  revisits: (args) => gateVerb('revisits', 'scripts/revisit-gate.js', args, 600, 'REVISITS', { infra: true }),
+  revisits: (args) => gateVerb('revisits', 'scripts/revisit-gate.js', args, 600, 'REVISITS'),
   // the bin/shelf storage DEEP AUDIT (~2 min): per-test force-drain + from-scratch reclassify asserting zero moves
-  storage: (args) => gateVerb('storage', 'scripts/storage-invariant-gate.js', args, 900, 'STORAGE', { infra: true }),
+  storage: (args) => gateVerb('storage', 'scripts/storage-invariant-gate.js', args, 900, 'STORAGE'),
   // the island buffer cache's standing check (~4 min): each kept buffer its content, the screen its buffers composited
-  islandtruth: (args) => gateVerb('islandtruth', 'scripts/island-truth-gate.js', args, 900, 'ISLANDTRUTH', { infra: true, invalid: true }),
+  islandtruth: (args) => gateVerb('islandtruth', 'scripts/island-truth-gate.js', args, 900, 'ISLANDTRUTH', { invalid: true }),
   // the VM-truth object-lifetime gate (~2 min): collectibility + a post-GC heap floor; Chrome-only by design
-  vmtruth: (args) => gateVerb('vmtruth', 'scripts/vm-truth-gate.js', args, 900, 'VMTRUTH', { infra: true, invalid: true }),
+  vmtruth: (args) => gateVerb('vmtruth', 'scripts/vm-truth-gate.js', args, 900, 'VMTRUTH', { invalid: true }),
   async test(args) {
     if (!args.length) { usage(); return 2; }
     await killBrowsers();

@@ -6,7 +6,7 @@
 // told (a stand-in suite runner, and a stand-in `pkill` first on PATH, so no real browser is touched; the copy's logs go
 // to its own temp directory through fg's FG_TMP test rail). So it holds, end to end: the lists (a run's legs in table
 // order), a FAILING row (its first failing step ends it with that step's exit code, the steps after it never run), exit
-// 3 (an INFRA flake for a leg the table marks so, a failure for any other), a pass line, the {SHARDS} placeholder (the
+// 3 (reaching fg as it is, a failure like any other: no exit of any leg is a flake), a pass line, the {SHARDS} placeholder (the
 // shards the budget gave the leg), each step's cwd, every step launched under the QUIET bound and no alarm, a leg the
 // table does not hold (a hard failure), a leg the run never started (NEVER-RAN), and THE BUDGET: legs started longest
 // first by the hint, never holding more browsers than the width at once, a leg asking more than the width given the
@@ -35,7 +35,6 @@ const SMALL = [
   { name: P + 'a1', in: ['gauntlet'], steps: [STEP('tests', 'scripts/ok.js', 'one'), STEP('fizzygum', 'buildSystem/ok.js', '--shards={SHARDS}')], headline: 'x' },
   { name: P + 'a2', in: ['gauntlet', 'presuite'], steps: [{ suite: ['--dpr=2', '--shards={SHARDS}'] }], headline: 'x' },
   { name: P + 'b1', in: ['gauntlet'], steps: [STEP('tests', 'scripts/ok.js', 'first'), STEP('tests', 'scripts/exit.js', '5'), STEP('tests', 'scripts/ok.js', 'never')], headline: 'x' },
-  { name: P + 'c1', in: ['gauntlet'], steps: [STEP('tests', 'scripts/exit.js', '3')], infraExit: true, headline: 'x' },
   { name: P + 'd1', in: ['gauntlet'], steps: [STEP('tests', 'scripts/exit.js', '3')], headline: 'x' },
   { name: P + 'p1', in: ['presuite'], steps: [STEP('tests', 'scripts/ok.js', 'VERDICT LINE')], passLine: 'VERDICT LINE', headline: 'x' },
   { name: P + 'p2', in: ['presuite'], steps: [STEP('tests', 'scripts/ok.js', 'no verdict')], passLine: 'VERDICT LINE', headline: 'x' },
@@ -89,7 +88,7 @@ const names = (where) => { const r = node('const x = C.tableNames(' + JSON.strin
 try {
   // the lists: a run's legs in table order
   let r = names('gauntlet');
-  t.check(r === [P + 'a1', P + 'a2', P + 'b1', P + 'c1', P + 'd1'].join(' '), 'the gauntlet\'s legs, in table order', r);
+  t.check(r === [P + 'a1', P + 'a2', P + 'b1', P + 'd1'].join(' '), 'the gauntlet\'s legs, in table order', r);
   r = names('presuite');
   t.check(r === ['a2', 'p1', 'p2', 'k1', 'k2', 'k3', 'k4', 'k5', 'k6'].map((n) => P + n).join(' '), 'the presuite\'s legs, in table order', r);
   r = names('nowhere');
@@ -118,11 +117,8 @@ try {
   t.check(leg.log.includes('ran first') && leg.log.includes('exiting 5') && !leg.log.includes('ran never'),
     'the steps before the failing one ran, the ones after it never do', leg.log);
 
-  // exit 3: infra for a leg the table marks so, a failure for any other
-  leg = runLeg(P + 'c1');
-  r = names('infra');
-  t.check(leg.rc === 3 && runLeg(P + 'd1').rc === 3 && r === P + 'c1',
-    'exit 3 reaches the caller, and is an infra flake only for a leg the table marks infraExit', JSON.stringify([leg.rc, r]));
+  // exit 3: it reaches the caller as it is (fg's tally reads it as a failure like any other)
+  t.check(runLeg(P + 'd1').rc === 3, 'exit 3 reaches the caller as it is', '');
 
   // a pass line
   t.check(runLeg(P + 'p1').rc === 0, 'a leg with a pass line passes when its log holds the line');
@@ -131,12 +127,12 @@ try {
   // a leg the table does not hold
   leg = runLeg(P + 'nosuch');
   t.check(leg.rc === 1 && new RegExp('run_leg: legs\\.js: no leg named "' + P + 'nosuch"').test(leg.log),
-    'a leg the table does not hold is a hard failure (exit 1, never the infra 3), its log saying why', JSON.stringify(leg));
+    'a leg the table does not hold is a hard failure (exit 1), its log saying why', JSON.stringify(leg));
 
   // a run that ran fewer legs than its list fails
-  r = node('const run = C.newRun([]); run.res.push(["a", 0], ["b", 1]); C.legsAllRan(run, ["a", "b", "c"]); console.log("ok=" + run.ok + " tally=" + run.tally);');
+  r = node('const run = C.newRun(); run.res.push(["a", 0], ["b", 1]); C.legsAllRan(run, ["a", "b", "c"]); console.log("ok=" + run.ok + " tally=" + run.tally);');
   t.check(/ok=false tally= c:NEVER-RAN/.test(r.out), 'a leg the run named that it never started fails the run (NEVER-RAN)', r.out + r.err);
-  r = node('const run = C.newRun([]); run.res.push(["a", 0], ["b", 1]); C.legsAllRan(run, ["a", "b"]); console.log("ok=" + run.ok);');
+  r = node('const run = C.newRun(); run.res.push(["a", 0], ["b", 1]); C.legsAllRan(run, ["a", "b"]); console.log("ok=" + run.ok);');
   t.check(/ok=true/.test(r.out), 'every leg with a result: legsAllRan changes nothing', r.out + r.err);
 
   // THE BUDGET: at a width of 4, 2 shards to each sharded leg, the hint naming k6 and k5 the longest. Every leg runs;
@@ -206,11 +202,9 @@ try {
   const verbs = L.LEGS.filter((r) => r.verb).map((r) => r.verb).filter((v) => !Object.prototype.hasOwnProperty.call(VERBS, v));
   t.check(verbs.length === 0, 'every verb a row names is a verb fg defines', verbs.join(' '));
   const commitPoint = fs.readFileSync(path.join(__dirname, 'fg-commit-point.js'), 'utf8');
-  for (const use of ["require('./legs')", "tableNames('presuite'), inf = tableNames('infra')", "['gauntlet', 'infra'].map(tableNames)",
+  for (const use of ["require('./legs')", "tableNames('presuite')", "tableNames('gauntlet')",
     'await runPacked(run, all, width, shards);', 'await runPacked(run, p.names, width, shards);', 'legsAllRan(run, all);',
-    'legsAllRan(run, p.names);', 'L.legNamed(name)', 'for (const n of all) {',
-    // the exit-3 rule is the table's, in the retry and in the serial path alike
-    'rc2 === 3 && run.infra.has(n)', 'rc === 3 && inf.includes(n)']) {
+    'legsAllRan(run, p.names);', 'L.legNamed(name)', 'for (const n of all) {']) {
     t.check(commitPoint.includes(use), 'fg reads its legs from the table: `' + use + '`');
   }
 } finally {

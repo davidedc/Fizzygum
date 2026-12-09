@@ -1448,6 +1448,7 @@ item's table were not audited.
   contortion. Report a table (date, session or commit, gate, what was done, verdict, evidence excerpt).
 - File each contortion that still stands in the tree as its own BACKLOG item, re-judged on its merits.
 - Reach: medium, since a contortion that stands is a design defect nobody chose.
+- [x] **A leg that fails in-wave and passes alone reads OK** — `fg gauntlet`'s serial retry turns any in-wave failure, a test's pixels or assertion included, into `OK(warn)`, and `lib/shards.js` retries its probe on any throw; four failures it absorbed were real bugs (R7) — medium (plan §BACKLOG detail). — CLOSED 2026-12-09 (the owner's ruling, Q4 of the test-determinism loop: `Fizzygum-tests/.scratch/test-determinism-loop/LEDGER.md`): a leg that fails FAILS the run; its run alone after it is a DIAGNOSTIC, tallied `FAIL(passed-alone)` or `FAIL`, never a pass; the probe page's retry and the audited gates' shard-drop retry (exit 3, `INFRA-FLAKE`) are gone; and a navigation that fails says the page's state first (`navigatedTo`, `Fizzygum-tests/scripts/lib/headless-driver.js`).
 
 ## BACKLOG detail (open items, moved from docs/BACKLOG.md)
 
@@ -1526,7 +1527,7 @@ a faithfulness bug").
 
 ### A leg that fails in-wave and passes alone reads OK
 
-Left out of this plan by the owner (R7). Audit: runtime §8, "Retries".
+**CLOSED 2026-12-09** — see the BACKLOG ledger above. Left out of this plan by the owner (R7). Audit: runtime §8, "Retries".
 - **The gauntlet's serial retry** (`buildSystem/fg-commit-point.js`, about 516–537): a leg that fails in its wave is
   retried once, alone; a pass reads `OK(warn)`, exit 0 — for ANY failure, a test's assertion or pixel mismatch
   included. By `Fizzygum-tests/DETERMINISM.md` a test that fails under load and passes alone is a finding. What the

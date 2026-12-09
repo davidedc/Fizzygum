@@ -3,7 +3,7 @@
 // legs.js — THE GAUNTLET'S LEGS, one row each: what `fg` runs at a commit point (`fg gauntlet`, and its serial path)
 // and in its inner loop (`fg presuite`). fg (buildSystem/fg-commit-point.js, which requires this table) keeps what is
 // its own — the verdict files, the budget the legs share and the order they start in, the quiet bound, keeping the
-// machine awake, killing browsers, the serial retry, the tally —; it asks this table WHICH legs there are and HOW each
+// machine awake, killing browsers, the diagnostic run of a failed leg alone, the tally —; it asks this table WHICH legs there are and HOW each
 // one runs, so the runs, the serial path, the stale-proofing of the leg logs and the usage roster cannot name different
 // legs. The comments above each row are fg's own (the precedent: gates.js, the build's gate table).
 // lib/what-runs.js reads the rows to know what the legs launch, and refuses a row no run schedules: a leg nothing runs
@@ -27,8 +27,6 @@
 //             program that itself opens several browsers says how many, so the budget counts what the machine runs
 //   passLine  a line the log must also hold for the leg to pass (its program's own verdict line), plain text: fg searches
 //             the log for it as written
-//   infraExit true for a leg whose exit 3 is an INFRA flake (the six audited-suite gates' shard dropped twice): a
-//             warning, never a FAIL. Any other leg's 3 is a failure like any other non-zero exit.
 //   headline  the lines of its log fg shows under the leg's name when it ends (grep -E), last two matches
 //   verb      the standalone `fg` verb that runs the same program, if any (its own command line, in fg)
 //
@@ -112,13 +110,13 @@ const LEGS = [
   // settle-neutrality, careless end-of-cycle pushes + paint-time schedules. ~1.5 min each.
   { name: 'tiernaming', in: ['gauntlet'],
     steps: [{ cwd: 'tests', script: 'scripts/tier-naming-audit/tier-naming-gate.js', args: ['{SHARDS}'] }],
-    headline: SUITE + '|GATE (PASSED|FAILED|INVALID)', infraExit: true },
+    headline: SUITE + '|GATE (PASSED|FAILED|INVALID)' },
   { name: 'settle', in: ['gauntlet'],
     steps: [{ cwd: 'tests', script: 'scripts/notification-settle-audit/settle-gate.js', args: ['{SHARDS}'] }],
-    headline: SUITE + '|GATE (PASSED|FAILED|INVALID)', infraExit: true },
+    headline: SUITE + '|GATE (PASSED|FAILED|INVALID)' },
   { name: 'capstone', in: ['gauntlet'],
     steps: [{ cwd: 'tests', script: 'scripts/end-of-cycle-audit/capstone-gate.js', args: ['{SHARDS}'] }],
-    headline: SUITE + '|GATE (PASSED|FAILED|INVALID)', infraExit: true },
+    headline: SUITE + '|GATE (PASSED|FAILED|INVALID)' },
   // reference PIXEL integrity (no browser): decode every SWCanvas ref (1842 and growing — the count
   // tracks the suite) and assert each re-hashes to its stored hashOfData. The build's check-refs call
   // is STRUCTURAL only (0.2s) — this is the pixel half, kept off the build because paying it on every
@@ -136,7 +134,7 @@ const LEGS = [
   // `fg revisits` runs the gate's own default (6 shards).
   { name: 'revisits', in: ['gauntlet'],
     steps: [{ cwd: 'tests', script: 'scripts/revisit-gate.js', args: ['{SHARDS}'] }],
-    headline: SUITE + '|revisit-gate: (OK|FAILED|INVALID)|DRIFT |GATE INVALID', infraExit: true, verb: 'revisits' },
+    headline: SUITE + '|revisit-gate: (OK|FAILED|INVALID)|DRIFT |GATE INVALID', verb: 'revisits' },
   // arrange-idempotence oracle (owner-directed 2026-07-17, same close as revisits): ONE page,
   // battery + post-order force-re-lay sweep in a single evaluate — ~10s.
   { name: 'census', in: ['gauntlet'],
@@ -157,13 +155,13 @@ const LEGS = [
   // every suite leg; this leg catches classifier self-disagreement, which Tier A cannot.
   { name: 'storage', in: ['gauntlet'],
     steps: [{ cwd: 'tests', script: 'scripts/storage-invariant-gate.js', args: ['{SHARDS}'] }],
-    headline: SUITE + '|storage-gate: (OK|FAILED|INVALID)|GATE INVALID', infraExit: true, verb: 'storage' },
+    headline: SUITE + '|storage-gate: (OK|FAILED|INVALID)|GATE INVALID', verb: 'storage' },
   // the island buffer cache's standing check (island-buffer-truth-plan.md §6.2): one dpr1 suite pass under the
   // island-truth prelude, which asks after every cycle whether each kept island buffer is its content and whether the
   // screen is its buffers composited; the profile must be EMPTY (no baseline file on purpose); exit 2 = INVALID.
   { name: 'islandtruth', in: ['gauntlet'],
     steps: [{ cwd: 'tests', script: 'scripts/island-truth-gate.js', args: ['{SHARDS}'] }],
-    headline: SUITE + '|islandtruth-gate: (OK|FAILED|INVALID)|GATE INVALID', infraExit: true, verb: 'islandtruth' },
+    headline: SUITE + '|islandtruth-gate: (OK|FAILED|INVALID)|GATE INVALID', verb: 'islandtruth' },
   // VM-truth object-lifetime gate (Arc B, world-vm-truth-riders plan): one dpr1 suite pass
   // under the forced-GC prelude — every destroyed widget must be GC-collectible one teardown
   // later (closure retention the in-band WORLD_INVENTORY gate cannot see) + the post-GC
@@ -171,7 +169,7 @@ const LEGS = [
   // unmeasured run as green). Chrome-only by design; the webkit leg keeps the in-band tier.
   { name: 'vmtruth', in: ['gauntlet'],
     steps: [{ cwd: 'tests', script: 'scripts/vm-truth-gate.js', args: ['{SHARDS}'] }],
-    headline: SUITE + '|vm-truth-gate: (OK|FAILED|INVALID)|GATE INVALID', infraExit: true, verb: 'vmtruth' },
+    headline: SUITE + '|vm-truth-gate: (OK|FAILED|INVALID)|GATE INVALID', verb: 'vmtruth' },
   // THE FINGER LEG (Plan 4): the whole suite replayed as a FINGER — the toolkit translates every
   // intent verb into the touch gesture carrying the same intent, and the run matches the finger
   // reference axis (…/ceilPixRatio_<N>/finger/). WebKit + dpr2 = "an iPad" for this suite's
@@ -242,11 +240,9 @@ function tableErrors(legs = LEGS) {
   return errors;
 }
 
-// The legs a place runs, by name, in table order: 'gauntlet' or 'presuite', or 'infra' (the legs whose exit 3 is an infra
-// flake).
+// The legs a place runs, by name, in table order: 'gauntlet' or 'presuite'.
 function legsIn(where, legs = LEGS) {
-  if (where === 'infra') return legs.filter((r) => r.infraExit).map((r) => r.name);
-  if (!PLACES.has(where)) throw new Error('no place ' + JSON.stringify(where) + ' (gauntlet, presuite or infra)');
+  if (!PLACES.has(where)) throw new Error('no place ' + JSON.stringify(where) + ' (gauntlet or presuite)');
   return legs.filter((r) => r.in.includes(where)).map((r) => r.name);
 }
 function legNamed(name, legs = LEGS) {
@@ -255,15 +251,14 @@ function legNamed(name, legs = LEGS) {
   return r;
 }
 
-// fg's usage lines that name legs: the presuite's, the gauntlet's, the serial retry, and the gates whose exit 3 is an
-// infra flake (the line that follows them is fg's own).
+// fg's usage lines that name legs: the presuite's, the gauntlet's, and what a leg that fails gets.
 function roster(legs = LEGS) {
   const pad = ' '.repeat(44);
   return ['  fg presuite [buildflags]                  INNER LOOP: build + ' + legsIn('presuite', legs).join(' ∥ ') + ', sharing the budget',
     '  fg gauntlet                               build + every leg under ONE budget of browsers (the machine\'s width),',
     pad + 'longest first: [' + legsIn('gauntlet', legs).join('|') + '];',
-    pad + 'a failed leg gets ONE serial retry (pass ⇒ load-flake warning, not a FAIL).',
-    pad + 'The AUDITED-SUITE gates (' + legsIn('infra', legs).join('|') + ':'];
+    pad + 'a leg that fails is run once more, alone, after the run — a DIAGNOSTIC:',
+    pad + 'FAIL(passed-alone) or FAIL; the run fails either way.'];
 }
 
 module.exports = { LEGS, RUNS, SUITE_RUNNER, isSharded, browsersOf, tableErrors, legsIn, legNamed, roster };

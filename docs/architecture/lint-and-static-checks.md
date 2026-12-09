@@ -411,13 +411,13 @@ why the install count was never coverage — with the wrappers suppressed, `prel
 word (the `fg` wrapper's `leg_headline` does).
 **The seven suite-wide audit gates share ONE driver**, `Fizzygum-tests/scripts/lib/audited-suite.js` (`tiernaming`,
 `settle`, `capstone`, `revisits`, `storage`, `islandtruth`, `vmtruth`; each keeps its own verdict and names its own rules): the embedded
-suite run (dpr 1, fastest, the audit dir wiped before each attempt), the INFRA retry (the runner exits non-zero with a
-valid RESULT block showing no failed test, no gate token, no SHORT shard and a shard short of complete: ONE retry at
-min(3, shards) shards; dropping twice exits **3**, which `fg` reads as INFRA-FLAKE — re-run, never a FAIL), the
+suite run (dpr 1, fastest, the audit dir wiped first; ONE run, never retried: a shard that dropped or stalled with no
+failed test fails the embedded suite like any other failure — a retry once read it as an infra flake and re-ran it,
+which turned exactly the fault still unexplained into a pass), the
 every-bucket check (every test the runner's `_tests-to-play.txt` lists must have its bucket, else INVALID), and one
 argument grammar (`[shards=6] [--tests=A,B] [--prelude=FILE] [--out=DIR] [--audit-dir=DIR]`). A runner exit other
-than 0 or 1 (2: it measured nothing; a signal) reads INVALID in all seven. Its cases, the retry on canned runner
-transcripts included: `lib/audited-suite-selftest.js`.
+than 0 or 1 (2: it measured nothing; a signal) reads INVALID in all seven. Its cases, the run's outcome on canned
+runner transcripts included: `lib/audited-suite-selftest.js`.
 ⭐ **And a gate must not restate a rule the product already owns.** The paint-read-only audit (a rider on the `capstone` leg) used to carry its own copy of <!-- narration-ok: the lesson IS the divergence: a gate that copied a product predicate drifted from it -->
 `Widget._invalidateLayout`'s predicate; the two had silently diverged (the copy excluded freefloating-triggered
 schedules, the product's never did) while its comment claimed to record "the EXACT set". The prelude now observes the
@@ -1493,7 +1493,7 @@ source to satisfy a new rule.
   `testsShipped` for the three gates over the shipped tests), and the runner
   the build (`run-build.js`) calls once; `lib/what-runs.js` reads the table once it sees a reached file launch the runner.
 - `buildSystem/legs.js` — `fg`'s gauntlet legs, one row per leg (its waves, its steps with their cwd and alarm, its pass
-  line, whether its exit 3 is an infra flake, its headline, its verb), which `fg`'s commit point requires (the waves, the
+  line, its headline, its verb), which `fg`'s commit point requires (the waves, the
   serial path, the stale-proofed logs, the usage roster) and `lib/what-runs.js` reads as data; its cases, a copy of fg's
   own leg runner run on a small table included, are `legs-selftest.js`.
 - `fg` (`Fizzygum/fg`, a Node launcher) + `buildSystem/fg-commit-point.js` (the commit point) + `buildSystem/fg-verbs.js`

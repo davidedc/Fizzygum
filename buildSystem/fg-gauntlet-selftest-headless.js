@@ -4,8 +4,9 @@
 // stand-in profile reader and a stand-in `pkill` first on PATH (so the run never touches a real browser: this self-test
 // runs in the gauntlet's own `selftests` leg, beside the run's suites). fg's logs and verdicts go to the copy's own temp
 // directory through its FG_TMP test rail. It holds the worst outcome the port could have — a run that says OK when a
-// leg failed — to every path a verdict takes: a green run is OK; a failing leg whose retry fails is FAILED; one whose
-// retry passes is OK(warn); an infra leg's exit 3 is INFRA-FLAKE; a leg whose pass line is missing FAILS; a leg whose
+// leg failed — to every path a verdict takes: a green run is OK; a failing leg FAILS the run whether its diagnostic run
+// alone fails too (FAIL) or passes (FAIL(passed-alone): never a pass); an exit 3 is a FAIL like any other, in the run and
+// on the serial path; a leg whose pass line is missing FAILS; a leg whose
 // log stops growing FAILS under the QUIET rule with its tree killed, and one that keeps printing past it passes; the
 // budget gives a sharded leg its share; a broken table and a failing build refuse or fail before any leg runs; a leg the
 // run never started is impossible by the table (legs-selftest.js holds NEVER-RAN). Then the plan's DRILLS, standing (its §7 steps 6 and 9):
@@ -61,7 +62,7 @@ const STEP = (name, ...more) => ({ cwd: 'tests', script: 'scripts/step.js', args
 const TABLE = [
   { name: 'suite', in: ['gauntlet', 'presuite'], steps: [{ suite: ['--shards={SHARDS}'] }], headline: 'wall-clock' },
   { name: 'gate', in: ['gauntlet'], steps: [STEP('gate')], headline: 'STEP', passLine: 'STEP OK' },
-  { name: 'audit', in: ['gauntlet'], steps: [STEP('audit', '--shards={SHARDS}')], headline: 'STEP', infraExit: true },
+  { name: 'audit', in: ['gauntlet'], steps: [STEP('audit', '--shards={SHARDS}')], headline: 'STEP' },
   { name: 'lone', in: ['gauntlet'], steps: [STEP('lone', '--shards={SHARDS}')], headline: 'STEP' },
   { name: 'last', in: ['gauntlet'], steps: [STEP('last')], headline: 'STEP' },
 ];
@@ -112,16 +113,19 @@ try {
     'a suite leg at the budget\'s share, 8 browsers over 3 sharded legs (fg\'s --shards=<width> last); each log ends with its fg-leg stamp', log('suite') + log('gate') + r.out.slice(0, 600));
 
   r = fg(['gauntlet'], { lone: 1 });
-  t.check(r.status === 1 && /^GAUNTLET EXIT=1 FAILED — .* lone:FAIL /.test(r.verdict) && /lone FAILED in parallel \(rc=1\)/.test(r.out),
-    'a leg that fails, and fails its serial retry: the gauntlet FAILS (exit 1)', r.verdict);
+  t.check(r.status === 1 && /^GAUNTLET EXIT=1 FAILED — .* lone:FAIL /.test(r.verdict) && /lone FAILED in the run \(rc=1\)/.test(r.out) &&
+    /--- lone failed alone too ---/.test(r.out),
+    'a leg that fails, and fails its diagnostic run alone too: the gauntlet FAILS (exit 1), its tally FAIL', r.verdict);
   r = fg(['gauntlet'], { lone: [1, 0] });
-  t.check(r.status === 0 && /^GAUNTLET EXIT=0 OK\(warn\) — .* lone:PASS-serial-only /.test(r.verdict),
-    'a leg that fails in the run and passes alone: OK with the load-flake warning', r.verdict);
-  r = fg(['gauntlet'], { audit: 3 });
-  t.check(r.status === 0 && /audit:INFRA-FLAKE/.test(r.verdict) && /^GAUNTLET EXIT=0 OK\(warn\)/.test(r.verdict),
-    'an infra leg\'s exit 3 twice: INFRA-FLAKE, a warning, never a FAIL', r.verdict);
-  r = fg(['gauntlet'], { last: 3 });
-  t.check(r.status === 1 && /last:FAIL/.test(r.verdict), 'exit 3 from a leg the table does not mark infra is a FAIL', r.verdict);
+  t.check(r.status === 1 && /^GAUNTLET EXIT=1 FAILED — .* lone:FAIL\(passed-alone\) /.test(r.verdict) &&
+    /✗ lone: FAILED in the run, PASSED alone — a load-sensitive fault to find, never a pass/.test(r.out),
+    'a leg that fails in the run and passes alone: the gauntlet FAILS (exit 1), its tally FAIL(passed-alone) — a retry never turns a run green', r.verdict);
+  r = fg(['gauntlet'], { audit: 3 }, { FG_GAUNTLET_SERIAL: '1' });
+  t.check(r.status === 1 && /^GAUNTLET EXIT=1 FAILED — .* audit:FAIL /.test(r.verdict), 'the serial path: an exit 3 is a FAIL like any other', r.verdict);
+  r = fg(['gauntlet'], { audit: [3, 3] });
+  t.check(r.status === 1 && /audit:FAIL /.test(r.verdict), 'an exit 3 (an audited gate\'s, once read as an infra flake) is a FAIL like any other', r.verdict);
+  r = fg(['gauntlet'], { audit: [3, 0] });
+  t.check(r.status === 1 && /audit:FAIL\(passed-alone\) /.test(r.verdict), 'an exit 3 that passes alone is FAIL(passed-alone), never a pass', r.verdict);
   r = fg(['gauntlet'], { gate: 'nopass' });
   t.check(r.status === 1 && /gate:FAIL/.test(r.verdict), 'a leg that exits 0 without its pass line FAILS', r.verdict);
   r = fg(['gauntlet'], { gate: 'hang' });
