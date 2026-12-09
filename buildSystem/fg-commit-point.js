@@ -528,12 +528,14 @@ const sleptNote = (name) => (slept.has(name) ? `, slept ${slept.get(name)}s` : '
 // holds its browsers from the budget — a sharded leg its shards, any other row its `browsers` (legs.js) — and waits for
 // them; legs start longest first (by the browser-seconds each took on the last run: a scheduling hint, never a verdict),
 // a leg that does not fit letting a smaller one start in the browsers that are free.
-// THE WIDTH: the machine's FAST cores less the ones its background holds (WIDTH_RESERVE). A Mac's performance cores
-// are its width: a browser past them is scheduled onto an efficiency core and every browser slows (measured
-// 2026-12-08, Fizzygum-tests/.scratch/test-determinism-loop U1: 30 tests in each of N independent Chrome runners, dpr 1,
-// took 2.59 s a test a browser at N = 1, 2.64 at N = 10, and 3.05 at N = 12 — the knee — on 12 performance and 4
-// efficiency cores, Spotlight holding ~2.5 cores). Elsewhere, every core os.cpus() reports. FG_WIDTH=<n> sets it by hand.
-const WIDTH_RESERVE = 2;
+// THE WIDTH: the machine's FAST cores. A Mac's performance cores are its width: a browser past them is scheduled onto an
+// efficiency core and every browser slows (measured 2026-12-09, Fizzygum-tests/.scratch/test-determinism-loop U1d: 30
+// tests in each of N independent Chrome runners, dpr 1, took 2.42 s a test a browser at N = 1, 2.60–2.74 at N = 10,
+// 2.61–2.80 at N = 12 and 2.87–2.93 at N = 14 — the knee — on 12 performance and 4 efficiency cores; two gauntlets at
+// 12, a share of 3, took 2505 s and 2550 s against ~3400 s at 10, a share of 2, every leg PASS). A background that holds
+// cores moves the knee in — Spotlight stuck indexing two drives held ~2.5 cores on 2026-12-08 (U1) and put it between
+// 10 and 12 —, so fg's PRE-FLIGHT and `fg status` name such a hog with its fix (lib/machine-hogs.js) instead of the
+// width keeping cores back for one. Elsewhere, every core os.cpus() reports. FG_WIDTH=<n> sets it by hand.
 function fastCores() {
   if (process.platform === 'darwin') {
     try {
@@ -546,7 +548,7 @@ function fastCores() {
 function budgetWidth() {
   const forced = Number(vars.FG_WIDTH);
   if (Number.isInteger(forced) && forced > 0) return forced;
-  return Math.max(2, fastCores() - WIDTH_RESERVE);
+  return Math.max(2, fastCores());
 }
 // THE SHARE: every sharded leg of a run gets the same shards — so a leg's partition of the suite, and with it which tests
 // share a page, is the same in every run on this machine —, SIDE_BY_SIDE of them fitting the width at once (fewer when the
