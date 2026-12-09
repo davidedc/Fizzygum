@@ -553,8 +553,9 @@ function writeWork(work) { try { fs.writeFileSync(WORK_FILE(), JSON.stringify(wo
 
 // ---- a run: its legs under the budget, its retry, its tally -------------------------------------------------------------
 function newRun(infra) { return { res: [], tally: '', ok: true, warn: false, infra: new Set(infra) }; }
-// run_packed <legs…>: every leg under the budget — `width` browsers, `shards` to each sharded leg —, browsers not culled
-// once the run has begun; each reported as it ends; the results kept in the run's own order (the tally's).
+// run_packed <legs…>: every leg under the budget — `width` browsers, `shards` to each sharded leg (× its perShard) —,
+// browsers not culled once the run has begun; each reported as it ends; the results kept in the run's own order (the
+// tally's).
 async function runPacked(run, names, width, shards) {
   const extra = { FIZZYGUM_KEEP_STALE_BROWSERS: '1', FG_PARALLEL: '1' };
   const work = readWork();

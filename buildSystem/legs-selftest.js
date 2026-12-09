@@ -180,6 +180,13 @@ try {
     'a `browsers` on a sharded row is refused');
   t.check(L.isSharded({ steps: [{ suite: ['--shards={SHARDS}'] }] }) && !L.isSharded(ok) && L.browsersOf(ok, 5) === 1 && L.browsersOf({ ...ok, browsers: 3 }, 5) === 3 &&
     L.browsersOf({ steps: [STEP('tests', 's.js', '--pool={SHARDS}')] }, 5) === 5, 'a row\'s browsers: its shards when sharded, else its `browsers` (1 by default)');
+  t.check(L.browsersOf({ steps: [STEP('tests', 's.js', '--pool={SHARDS}')], perShard: 2 }, 5) === 10,
+    'a sharded row holding `perShard` browsers a shard holds shards × perShard');
+  t.check(/its perShard is a positive whole number/.test(errs([...both, { ...ok, name: 'd', perShard: 0, steps: [STEP('tests', 's.js', '--shards={SHARDS}')] }])),
+    'a `perShard` that is no positive whole number is refused');
+  t.check(/only a sharded row holds browsers perShard/.test(errs([...both, { ...ok, name: 'e', perShard: 2 }])),
+    'a `perShard` on a row that is not sharded is refused');
+  t.check(L.browsersOf(L.legNamed('selftests'), 2) === 4, 'the self-test leg holds two browsers for each file of its pool');
   t.check(/unknown placeholder \{GATE_SHARDS\}/.test(errs([...both, { ...ok, name: 'p', steps: [STEP('tests', 's.js', '{GATE_SHARDS}')] }])), 'an unknown placeholder is refused');
   t.check(/no regular expression/.test(errs([...both, { ...ok, name: 'h', headline: '(' }])), 'a headline that is no regular expression is refused');
   t.check(/an argument is a non-empty string/.test(errs([...both, { ...ok, name: 'g', steps: [STEP('tests', 's.js', '')] }])),

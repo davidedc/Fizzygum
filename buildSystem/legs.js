@@ -23,6 +23,8 @@
 //             holding it is SHARDED, and takes as many of the budget's browsers as fg can give it (up to the run's
 //             share); any other row takes `browsers` (default 1).
 //   browsers  what a row that is not sharded holds at once (default 1)
+//   perShard  what each shard of a sharded row holds (default 1): a leg whose every unit of its `{SHARDS}` runs a
+//             program that itself opens several browsers says how many, so the budget counts what the machine runs
 //   passLine  a line the log must also hold for the leg to pass (its program's own verdict line), plain text: fg searches
 //             the log for it as written
 //   infraExit true for a leg whose exit 3 is an INFRA flake (the six audited-suite gates' shard dropped twice): a
@@ -95,9 +97,11 @@ const LEGS = [
   // closure leak, the settle leg's cached-vs-SLOW oracle bites, and EVERY gauntlet leg's bite-proof
   // runs that leg's gate on planted input and plants each of its rules (control, plants, INVALIDs).
   // The node-tier self-tests run on every BUILD. It is SHARDED: its files run as many at a time as
-  // fg gives it browsers (run-selftests.js --pool), longest first.
+  // fg gives it browsers (run-selftests.js --pool), longest first. Each file of its pool holds up to TWO browsers (an
+  // audited gate's proof plays its two planted tests on two pages), so the leg holds two per file: perShard.
   { name: 'selftests', in: ['gauntlet'],
     steps: [{ cwd: 'fizzygum', script: 'buildSystem/run-selftests.js', args: ['--headless', '--pool={SHARDS}'] }],
+    perShard: 2,
     headline: '\\[selftests\\] (OK|FAIL)' },
   // paint-truthfulness gate (plan 5.3): the whole suite must stay paint-truthful — a forced full repaint of each
   // test's settled end-state must not change any pixel (a delta = a dropped invalidation / D2-class ghost region).
@@ -197,14 +201,15 @@ const SUITE_RUNNER = 'scripts/run-all-headless.js';
 
 // Does the row take its browsers from the budget as shards? (a step whose arguments hold {SHARDS})
 const isSharded = (r) => (r.steps || []).some((s) => (s.suite || s.args || []).some((w) => String(w).includes(SHARDS)));
-// The browsers a row holds at once: its shards (given), or its `browsers` (default 1).
-const browsersOf = (r, shards) => (isSharded(r) ? shards : (r.browsers || 1));
+// The browsers a row holds at once: its shards (given) times its `perShard`, or its `browsers` (default 1 each).
+const browsersOf = (r, shards) => (isSharded(r) ? shards * (r.perShard || 1) : (r.browsers || 1));
 
 // Every reason the table cannot be run, as lines (empty: it can). A name twice; a row no run schedules (it would vouch,
 // in lib/what-runs.js, for programs nothing runs); an unknown run; a run holding no leg; a step that is neither a suite
 // step nor a script step with a known cwd and a script (a step carries no alarm: fg bounds every step by its QUIET
 // rule); a placeholder this table does not define; a `browsers` that is not a positive whole number, or one on a
-// sharded row (which takes its shards instead); a headline that is no regular expression.
+// sharded row (which takes its shards instead); a `perShard` that is not one, or one on a row that is not sharded; a
+// headline that is no regular expression.
 function tableErrors(legs = LEGS) {
   const errors = [], seen = new Set();
   for (const r of legs) {
@@ -225,6 +230,8 @@ function tableErrors(legs = LEGS) {
     }
     if (r.browsers !== undefined && (!Number.isInteger(r.browsers) || r.browsers < 1)) errors.push(at + ': its browsers is a positive whole number');
     if (r.browsers !== undefined && isSharded(r)) errors.push(at + ': a sharded row takes its shards, never `browsers`');
+    if (r.perShard !== undefined && (!Number.isInteger(r.perShard) || r.perShard < 1)) errors.push(at + ': its perShard is a positive whole number');
+    if (r.perShard !== undefined && !isSharded(r)) errors.push(at + ': only a sharded row holds browsers perShard');
     try { new RegExp(r.headline); } catch (e) { errors.push(at + ': its headline is no regular expression'); }
     for (const [field, v] of [['headline', r.headline], ['passLine', r.passLine]]) {
       if (v !== undefined && (typeof v !== 'string' || !v.length || /[\t\n]/.test(v))) errors.push(at + ': its ' + field + ' is a non-empty line with no tab');
