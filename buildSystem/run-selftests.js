@@ -46,7 +46,15 @@
 // headless tier HEADLESS_POOL, each file's own runs sequential, its children told to keep sibling files' browsers
 // (FIZZYGUM_KEEP_STALE_BROWSERS=1: a runner otherwise culls every headless browser it did not launch).
 //
-// Usage: node buildSystem/run-selftests.js [--headless] [--repo=fizzygum|tests] [--umbrella=DIR]
+// A file is bounded by its PROGRESS, never by a time: one whose output has not grown for QUIET_SECS (it is stuck) is
+// killed with everything it started and reads as an error. A time for the whole file rotted as its proofs grew, and
+// fired on a loaded machine's slow but advancing file. And the headless tier says as it goes that it is advancing (a
+// line when a file ends, and at most once a minute while a running file's output grows), so a caller bounding it by
+// its output's growth (fg's QUIET rule) sees a long file working.
+//
+// Usage: node buildSystem/run-selftests.js [--headless] [--pool=N] [--quiet-secs=N] [--repo=fizzygum|tests] [--umbrella=DIR]
+// --pool=N runs N files at once (default: NODE_POOL / HEADLESS_POOL; fg gives the headless leg its share of the budget);
+// --quiet-secs=N is the QUIET bound (default QUIET_SECS, by tier).
 // --umbrella=DIR reads another workspace (DIR/Fizzygum, DIR/Fizzygum-tests, DIR/Fizzygum/fg) in place of this one: a miniature
 // workspace carrying planted self-tests, the bite-proof's input (run-selftests-selftest.js).
 // Exit: 0 every self-test passed · 1 one failed (or one hides outside the convention) · 2 operational (none found).
@@ -90,21 +98,25 @@ function processTree(pid) {
   return tree.reverse();
 }
 
-// One self-test file, run to completion: { status, error?, stdout, stderr }, the shape judge() reads. A run past its
-// time limit is killed with everything it started, and reads as an error, never as a pass; so does a file that could
-// not be spawned at all.
-function runFile(f, { timeoutSecs, env }) {
+// How long a file may go without printing before it is stuck: past the longest single step a self-test takes between
+// two lines (a headless proof's one run of a gate, itself bounded by lib/gate-bite-proof.js RUN_TIMEOUT_MS, 6 min).
+const QUIET_SECS = { node: 120, headless: 600 };
+// One self-test file, run to completion: { status, error?, stdout, stderr }, the shape judge() reads. A run whose
+// output has not grown for `quietSecs` is killed with everything it started, and reads as an error, never as a pass;
+// so does a file that could not be spawned at all. `onOutput` hears that its output grew.
+function runFile(f, { quietSecs, env, onOutput }) {
   return new Promise((resolve) => {
     const child = spawn(process.execPath, [f], { cwd: rootOf(repoOf(f)), env });
-    let stdout = '', stderr = '', error, settled = false;
-    const finish = (status) => { if (settled) return; settled = true; clearTimeout(timer); resolve({ status, error, stdout, stderr }); };
+    let stdout = '', stderr = '', error, settled = false, grew = Date.now();
+    const finish = (status) => { if (settled) return; settled = true; clearInterval(timer); resolve({ status, error, stdout, stderr }); };
     child.stdout.setEncoding('utf8'); child.stderr.setEncoding('utf8');
-    child.stdout.on('data', (d) => { stdout += d; });
-    child.stderr.on('data', (d) => { stderr += d; });
-    const timer = setTimeout(() => {
-      error = { code: 'ETIMEDOUT' };
+    child.stdout.on('data', (d) => { stdout += d; grew = Date.now(); if (onOutput) onOutput(f); });
+    child.stderr.on('data', (d) => { stderr += d; grew = Date.now(); if (onOutput) onOutput(f); });
+    const timer = setInterval(() => {
+      if (error || Date.now() - grew < quietSecs * 1000) return;
+      error = { code: 'ETIMEDOUT', message: `printed nothing for ${quietSecs}s` };
       for (const p of processTree(child.pid)) { try { process.kill(p, 'SIGKILL'); } catch (e) { /* already gone */ } }
-    }, timeoutSecs * 1000);
+    }, Math.max(50, Math.min(5000, quietSecs * 250)));
     child.on('error', (e) => { error = e; if (child.pid === undefined) finish(null); });
     child.on('close', (status) => finish(status));
   });
@@ -123,16 +135,27 @@ function longestFirst(files, durations) {
 const DURATIONS_FILE = path.join(require('os').tmpdir(), 'fizzygum-selftest-durations.json');
 const readDurations = () => { try { return JSON.parse(fs.readFileSync(DURATIONS_FILE, 'utf8')); } catch (e) { return {}; } };
 
-async function runAll(files, width, opts, report, order = files.map((f, i) => i)) {
+// `progress(line)`, when given, hears the run advance: a line as each file ends, and at most one a minute naming the
+// running files whose output grew since the last.
+async function runAll(files, width, opts, report, order = files.map((f, i) => i), progress) {
   const results = new Array(files.length);
-  let next = 0, printed = 0;
+  let next = 0, printed = 0, ended = 0, lastSaid = Date.now();
+  const grewSince = new Set();
   const flush = () => { while (printed < files.length && results[printed]) { report(files[printed], results[printed]); printed++; } };
+  const onOutput = progress && ((f) => {
+    grewSince.add(f);
+    if (Date.now() - lastSaid < 60000) return;
+    progress(`  … ${ended}/${files.length} ended; advancing: ${[...grewSince].map(rel).join(', ')}`);
+    grewSince.clear(); lastSaid = Date.now();
+  });
   const worker = async () => {
     while (next < files.length) {
       const i = order[next++], t = Date.now();
-      const r = await runFile(files[i], opts);
+      const r = await runFile(files[i], { ...opts, onOutput });
       r.secs = ((Date.now() - t) / 1000).toFixed(2);
       results[i] = r;
+      ended++;
+      if (progress) { progress(`  … ${ended}/${files.length} ended: ${rel(files[i])} (${r.secs}s)`); lastSaid = Date.now(); }
       flush();
     }
   };
@@ -268,8 +291,10 @@ function judge(r) {
 
 // ---- run ---------------------------------------------------------------------------------------------------------
 async function main(argv) {
-  const KNOWN = /^--(headless|repo=(fizzygum|tests)|umbrella=.*)$/;
-  for (const a of argv) if (!KNOWN.test(a)) { console.error(`[selftests] ERROR — unknown argument '${a}' (--headless, --repo=fizzygum|tests, --umbrella=DIR)`); process.exit(2); }
+  const KNOWN = /^--(headless|pool=[1-9][0-9]*|quiet-secs=[1-9][0-9]*|repo=(fizzygum|tests)|umbrella=.*)$/;
+  for (const a of argv) if (!KNOWN.test(a)) { console.error(`[selftests] ERROR — unknown argument '${a}' (--headless, --pool=N, --quiet-secs=N, --repo=fizzygum|tests, --umbrella=DIR)`); process.exit(2); }
+  const numberArg = (k) => Number((argv.find((a) => a.startsWith(k)) || '').slice(k.length)) || undefined;
+  const POOL = numberArg('--pool='), QUIET = numberArg('--quiet-secs=');
   const givenUmbrella = dirArg(argv, '--umbrella=', undefined, 'selftests');
   if (givenUmbrella) LAYOUT = { fizzygum: path.join(givenUmbrella, 'Fizzygum'), tests: path.join(givenUmbrella, 'Fizzygum-tests'), fg: path.join(givenUmbrella, 'Fizzygum', 'fg') };
   const HEADLESS = argv.includes('--headless');
@@ -286,25 +311,21 @@ async function main(argv) {
   let cases = 0;
   const t0 = Date.now();
   const env = HEADLESS ? { ...process.env, FIZZYGUM_KEEP_STALE_BROWSERS: '1' } : process.env;
-  // the headless limit sits under the gauntlet leg's own alarm (900 s), so this runner always reports before it is killed.
-  // Raised 480 -> 600 s on 2026-11-29 (the inspector-browser plan's UR1, the owner's L21/L31): the boot smoke's proof
-  // plants a class-defining world file and a fourth restored-inspector page (359 s alone, unloaded), which a loaded wave
-  // could stretch past 480
   const durations = readDurations(), took = {};
-  await runAll(tests, HEADLESS ? HEADLESS_POOL : NODE_POOL, { timeoutSecs: HEADLESS ? 600 : 120, env }, (f, r) => {
+  await runAll(tests, POOL || (HEADLESS ? HEADLESS_POOL : NODE_POOL), { quietSecs: QUIET || QUIET_SECS[HEADLESS ? 'headless' : 'node'], env }, (f, r) => {
     took[f] = +r.secs;
     const secs = r.secs;
     const { token, cases: n } = judge(r);
     if (token) {
       failures.push(f);
-      console.error(rules.fired(token, `  ${token}  ${rel(f)}  (exit ${r.error ? r.error.code || r.error.message : r.status}, ${secs}s)`));
+      console.error(rules.fired(token, `  ${token}  ${rel(f)}  (exit ${r.error ? [r.error.code, r.error.message].filter(Boolean).join(': ') : r.status}, ${secs}s)`));
       const out = `${r.stdout || ''}${r.stderr || ''}`.split('\n').filter(Boolean);
       for (const l of out.slice(-40)) console.error(`      ${l}`);
     } else {
       cases += n;
       console.log(`  PASS  ${rel(f)} — ${n} case${n === 1 ? '' : 's'} (${secs}s)`);
     }
-  }, longestFirst(tests, durations));
+  }, longestFirst(tests, durations), HEADLESS ? (line) => console.log(line) : undefined);
   // the next run's schedule (a miniature workspace's files are temporary: their times are not kept)
   if (!givenUmbrella) {
     const kept = Object.fromEntries(Object.entries(durations).filter(([f]) => fs.existsSync(f)));

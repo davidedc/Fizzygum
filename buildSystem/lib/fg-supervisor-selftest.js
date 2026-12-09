@@ -6,7 +6,8 @@
 // children, 142, and its log says so (A3), even one that ignores SIGTERM (A4); a descendant a program leaves behind
 // dies with it (A5); output goes to a file descriptor (A6); a program that cannot start is 127 or 126 with its reason
 // (A7); a grandchild holding the output open does not hold the run (A8); a program ending as its alarm fires has one
-// outcome (A9); fg and its ancestors are never signalled; an interrupted fg kills its trees and says so (B1); a closed
+// outcome (A9); the QUIET bound kills a program whose log stopped growing, with its children, 142 and said (Q1), and never
+// one still printing, however long it runs (Q2); fg and its ancestors are never signalled; an interrupted fg kills its trees and says so (B1); a closed
 // stdout does not end fg (B4); the exit watchdog exits with fg's code (B5); the sleep note reads the two clocks (B7).
 
 const fs = require('fs');
@@ -86,6 +87,28 @@ const grandchild = (name) => Number(fs.readFileSync(path.join(dir, name + '.pid'
   t.check(!pidAlive(grandchild('a8')), 'and it is killed as one left behind (A5)');
   // A9: a program ending just as its alarm fires: one outcome, the promise settled once
   t.check(a9.settled === 1 && (a9.rc === 0 || a9.rc === 142), 'a program ending as its alarm fires has ONE outcome (A9)', JSON.stringify(a9));
+
+  // Q1, Q2: the QUIET bound. A program that prints, then goes silent (its child alive), is killed with the child once its
+  // log has not grown for the bound; one that keeps printing for three bounds runs to its own end.
+  const QUIET = prog('quiet.js', `
+const { spawn } = require('child_process');
+const [pidFile, mode] = process.argv.slice(2);
+const g = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
+require('fs').writeFileSync(pidFile, String(g.pid));
+console.log('begun');
+if (mode === 'talk') { let n = 0; const i = setInterval(() => { console.log('step ' + (++n)); if (n === 12) { clearInterval(i); g.kill(); process.exit(0); } }, 100); }
+else setInterval(() => {}, 1000);
+`);
+  const [q1, q2] = await Promise.all([
+    timed(() => withLog('q1', (fd) => S.run({ argv: node(QUIET, path.join(dir, 'q1.pid'), 'silent'), stdout: fd, stderr: fd, quietMs: 400, graceMs: 300, trackMs: 50, label: 'silent' }))),
+    timed(() => withLog('q2', (fd) => S.run({ argv: node(QUIET, path.join(dir, 'q2.pid'), 'talk'), stdout: fd, stderr: fd, quietMs: 400, graceMs: 300, trackMs: 50, label: 'talker' }))),
+  ]);
+  await sleep(50);
+  t.check(q1.rc === 142 && /fg: quiet for 0.4 s \(its log did not grow\) — silent: its process tree was killed/.test(read('q1')),
+    'a program whose log stopped growing is 142 under the QUIET bound, its log saying so (Q1)', JSON.stringify(q1) + read('q1'));
+  t.check(!pidAlive(grandchild('q1')), 'and its child is killed with it (Q1)');
+  t.check(q2.rc === 0 && q2.ms >= 1100 && /step 12/.test(read('q2')) && !/fg: quiet/.test(read('q2')),
+    'a program still printing runs past three QUIET bounds to its own end (Q2)', JSON.stringify(q2) + read('q2'));
 
   // the tree reading, on a synthetic table; fg and its ancestors are never signalled
   const table = new Map([[1, { pid: 1, ppid: 0, start: 'a' }], [10, { pid: 10, ppid: 1, start: 'b' }], [11, { pid: 11, ppid: 10, start: 'c' }],

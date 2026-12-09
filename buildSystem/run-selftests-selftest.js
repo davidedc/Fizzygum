@@ -141,6 +141,18 @@ proveGate({
     expect: { SELFTEST_FAILED: /^  SELFTEST_FAILED  Fizzygum\/buildSystem\/h-selftest-headless\.js  \(exit 1, /m },
     advised: ['SELFTEST_FAILED'],
   }, {
+    // a file that prints, then is STUCK (prints nothing more, a child alive): the QUIET bound kills it with its child, a
+    // failure saying so; a file still printing past the bound, then passing, is never cut (it is slow, not stuck)
+    label: 'the QUIET bound: a stuck self-test is killed and fails; a slow one that prints passes',
+    args: ['--headless', '--quiet-secs=2'],
+    plants: {
+      [BS + 's-selftest-headless.js']: "console.log('begun');\nrequire('child_process').spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });\nsetInterval(() => {}, 1000);\n",
+      [BS + 'w-selftest-headless.js']: "let n = 0; const i = setInterval(() => { console.log('advancing ' + (++n)); if (n === 12) { clearInterval(i); console.log('[w] SELFTEST PASS — 1 case'); } }, 400);\n",
+    },
+    expect: { SELFTEST_FAILED: /^  SELFTEST_FAILED  Fizzygum\/buildSystem\/s-selftest-headless\.js  \(exit ETIMEDOUT: printed nothing for 2s, /m },
+    advised: ['SELFTEST_FAILED'],
+    absent: [/SELFTEST_\w+  Fizzygum\/buildSystem\/w-selftest-headless/],
+  }, {
     label: 'the gate census: a gate no proof launches, a gate that names no rule, a build step that says so, a proof that ' +
       'never calls its helper, a not-a-gate line below the header, a gate reached only as a row of the build\'s gate table',
     plants: {

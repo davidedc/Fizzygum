@@ -17,7 +17,7 @@ const legsTable = (rows) => {
   const a = legsCode.indexOf('\nconst LEGS = [\n'), b = legsCode.indexOf('\n];\n', a);
   return legsCode.slice(0, a) + '\nconst LEGS = ' + JSON.stringify(rows) + ';\n' + legsCode.slice(b + 4);
 };
-const STEP = (cwd, script, ...args) => ({ cwd, alarm: 1, script, args });
+const STEP = (cwd, script, ...args) => ({ cwd, script, args });
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'what-runs-selftest-'));
 const layout = { fizzygum: path.join(root, 'Fizzygum'), tests: path.join(root, 'Fizzygum-tests'), fg: path.join(root, 'Fizzygum', 'fg') };
@@ -90,9 +90,9 @@ const COMMIT_POINT = [
 ].join('\n') + '\n';
 write('Fizzygum/buildSystem/fg-commit-point.js', COMMIT_POINT);
 write('Fizzygum/buildSystem/legs.js', legsTable([
-  { name: 'x', waves: ['A'], steps: [STEP('tests', 'scripts/leg.sh')], headline: 'x' },
-  { name: 'selftests', waves: ['B'], steps: [STEP('fizzygum', 'buildSystem/run-selftests.js', '--headless')], headline: 'x' },
-  { name: 's', waves: ['C', 'D'], steps: [{ suite: [] }], headline: 'x' },
+  { name: 'x', in: ['gauntlet'], steps: [STEP('tests', 'scripts/leg.sh')], headline: 'x' },
+  { name: 'selftests', in: ['gauntlet'], steps: [STEP('fizzygum', 'buildSystem/run-selftests.js', '--headless')], headline: 'x' },
+  { name: 's', in: ['gauntlet', 'presuite'], steps: [{ suite: [] }], headline: 'x' },
 ]));
 write('Fizzygum-tests/scripts/run-all-headless.js', '');
 
@@ -197,7 +197,7 @@ write2('Fizzygum/build_it_please.sh', RUNS_THE_RUNNER);
 write2('Fizzygum/buildSystem/run-gates.js', "const { GATES } = require('./gates');\n");
 write2('Fizzygum/fg', '');   // fg, and legs that launch only a script of Fizzygum/ (this layout removes its tests repo)
 write2('Fizzygum/buildSystem/fg-commit-point.js', "require('./legs');\n");
-write2('Fizzygum/buildSystem/legs.js', legsTable(['A', 'B', 'C', 'D'].map((w) => ({ name: w.toLowerCase(), waves: [w], steps: [STEP('fizzygum', 'buildSystem/leg-noop.js')], headline: 'x' }))));
+write2('Fizzygum/buildSystem/legs.js', legsTable(['gauntlet', 'presuite'].map((w) => ({ name: w, in: [w], steps: [STEP('fizzygum', 'buildSystem/leg-noop.js')], headline: 'x' }))));
 write2('Fizzygum/buildSystem/leg-noop.js', '');
 table2(ROWS);
 for (const f of ['run-selftests.js', 'table-gate.js', 'args-gate.js', 'commented-in-table.js', 'other.js', 'gamma-selftest.js']) write2(`Fizzygum/buildSystem/${f}`, '');
@@ -265,10 +265,10 @@ fs.rmSync(real2, { recursive: true, force: true });
   for (const f of ['Fizzygum/buildSystem/built.js', 'Fizzygum/buildSystem/run-selftests.js', 'Fizzygum/buildSystem/delta-selftest-headless.js',
     'Fizzygum-tests/scripts/run-all-headless.js', 'Fizzygum-tests/scripts/leg-a.js', 'Fizzygum-tests/scripts/leg-d.js']) write3(f, '');
   const ROWS3 = [
-    { name: 'a', waves: ['A'], steps: [STEP('tests', 'scripts/leg-a.js')], headline: 'x' },
-    { name: 'b', waves: ['B'], steps: [STEP('fizzygum', 'buildSystem/run-selftests.js', '--headless')], headline: 'x' },
-    { name: 'c', waves: ['C'], steps: [{ suite: ['--dpr=2'] }], headline: 'x' },
-    { name: 'd', waves: ['D', 'presuite'], steps: [STEP('tests', 'scripts/leg-d.js', '{GATE_SHARDS}')], headline: 'x' },
+    { name: 'a', in: ['gauntlet'], steps: [STEP('tests', 'scripts/leg-a.js')], headline: 'x' },
+    { name: 'b', in: ['gauntlet'], steps: [STEP('fizzygum', 'buildSystem/run-selftests.js', '--headless')], headline: 'x' },
+    { name: 'c', in: ['gauntlet'], steps: [{ suite: ['--dpr=2'] }], headline: 'x' },
+    { name: 'd', in: ['gauntlet', 'presuite'], steps: [STEP('tests', 'scripts/leg-d.js', '{SHARDS}')], headline: 'x' },
   ];
   write3('Fizzygum/fg', '');
   write3('Fizzygum/buildSystem/fg-commit-point.js', COMMIT3);
@@ -282,12 +282,12 @@ fs.rmSync(real2, { recursive: true, force: true });
   t.check(of3('Fizzygum/buildSystem/delta-selftest-headless.js') === 'discovered',
     'a row\'s command line is read for a convention: run-selftests.js --headless discovers the headless self-tests', String(of3('Fizzygum/buildSystem/delta-selftest-headless.js')));
   let threw3 = '';
-  table3([...ROWS3, { name: 'idle', waves: [], steps: [STEP('tests', 'scripts/leg-a.js')], headline: 'x' }]);
+  table3([...ROWS3, { name: 'idle', in: [], steps: [STEP('tests', 'scripts/leg-a.js')], headline: 'x' }]);
   try { runSet(layout3); } catch (e) { threw3 = e.message; }
-  t.check(/legs\.js cannot be run: leg "idle": no wave and no presuite runs it/.test(threw3),
-    'a row no wave and no presuite schedules is an ERROR: it would vouch for a program nothing runs', threw3);
+  t.check(/legs\.js cannot be run: leg "idle": no run holds it/.test(threw3),
+    'a row no run schedules is an ERROR: it would vouch for a program nothing runs', threw3);
   threw3 = '';
-  table3([...ROWS3, { name: 'e', waves: ['A'], steps: [STEP('tests', 'scripts/nowhere.js')], headline: 'x' }]);
+  table3([...ROWS3, { name: 'e', in: ['gauntlet'], steps: [STEP('tests', 'scripts/nowhere.js')], headline: 'x' }]);
   try { runSet(layout3); } catch (e) { threw3 = e.message; }
   t.check(/leg e runs scripts\/nowhere\.js, which is not a scanned script/.test(threw3), 'a step naming no scanned script is an ERROR, never a leg dropped', threw3);
   table3(ROWS3);

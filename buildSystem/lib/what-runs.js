@@ -329,8 +329,8 @@ function runSet(layout = DEFAULT_LAYOUT) {
   // of its script by the command line fg gives it — `node <script> <args>` from the tests repo or from Fizzygum/, a
   // suite step the suite runner with the step's flags —, so a convention keyed to the invoking command
   // applies (`run-selftests.js --headless` discovers the headless self-tests). A step naming no scanned script is an
-  // ERROR, and so is a table fg cannot run (legs.js tableErrors: a row no wave and no presuite schedules among its
-  // reasons). Read as it stands on disk now, never from require's cache.
+  // ERROR, and so is a table fg cannot run (legs.js tableErrors: a row no run schedules among its reasons). Read as it
+  // stands on disk now, never from require's cache.
   const viaLegTable = (legsFile, from) => {
     delete require.cache[require.resolve(legsFile)];
     const { LEGS, SUITE_RUNNER, tableErrors } = require(legsFile);

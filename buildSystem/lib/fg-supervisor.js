@@ -14,6 +14,9 @@
 //   - an ALARM, past which the whole TREE gets SIGTERM, then SIGKILL after a grace: the code is 142 (the code the
 //     bash `perl -e 'alarm …'` gave, which scripts/lib/audited-suite.js reads as "killed, unmeasured"), and the log
 //     says so (A3, A4); one outcome per run, and no signal ever goes to a pid after its own `exit` (A9);
+//   - or a QUIET bound, its progress-based twin: the tree is killed the same way (142, said in the log) once the
+//     program's log FILE has not grown for that long — a program that is slow but advancing prints, so a quiet bound
+//     never fires on it, however loaded the machine; a time limit does (fg's legs are bounded so, never by a time);
 //   - every descendant seen while the program ran that is still alive when it ends — the same pid AND the same start
 //     time, so a reused pid is never signalled — is killed then (A5): a browser a runner left behind dies with it;
 //   - fg's own ancestors and fg itself are never signalled.
@@ -134,8 +137,10 @@ function note(fd, text) {
 
 // ---- running one program ---------------------------------------------------------------------------------------------
 
-// run({ argv, cwd, env, stdout, stderr, stdin, alarmSecs, alarmMs, graceMs, label })
+// run({ argv, cwd, env, stdout, stderr, stdin, alarmSecs, alarmMs, quietMs, graceMs, label })
 //   stdout / stderr: a file descriptor (a number) or 'inherit' (fg's own); stdin: 'ignore' (default) or 'inherit'.
+//   quietMs: the QUIET bound — the program's log (its stdout descriptor, which must be a file) has not grown for that
+//   long: its tree is killed, 142.
 //   → Promise<{ rc, signal, timedOut, startError, pid }>. It never rejects.
 function run(opts) {
   const argv = opts.argv;
@@ -148,7 +153,7 @@ function run(opts) {
     const settle = (result) => {
       if (record.settled) return;
       record.settled = true;
-      clearTimeout(record.alarm); clearInterval(record.tracker);
+      clearTimeout(record.alarm); clearInterval(record.tracker); clearInterval(record.quiet);
       live.delete(record);
       resolve(result);
     };
@@ -208,9 +213,26 @@ function run(opts) {
         record.kill(opts.graceMs === undefined ? GRACE_MS : opts.graceMs);
       }, alarmMs);
     }
+    // the QUIET bound: the log's size, looked at a few times per bound; a size that has not moved since the bound began
+    // counting is a program that is not advancing
+    const quietFd = typeof opts.stdout === 'number' ? opts.stdout : logFd;
+    if (opts.quietMs > 0 && typeof quietFd === 'number') {
+      const sizeNow = () => { try { return fs.fstatSync(quietFd).size; } catch (e) { return -1; } };
+      let size = sizeNow(), since = Date.now();
+      record.quiet = setInterval(() => {
+        if (record.exited || record.settled || record.timedOut) return;
+        const now = sizeNow();
+        if (now !== size) { size = now; since = Date.now(); return; }
+        if (Date.now() - since < opts.quietMs) return;
+        record.timedOut = true;
+        clearInterval(record.quiet);
+        note(logFd, `fg: quiet for ${opts.quietMs / 1000} s (its log did not grow) — ${label}: its process tree was killed\n`);
+        record.kill(opts.graceMs === undefined ? GRACE_MS : opts.graceMs);
+      }, Math.max(20, Math.min(5000, Math.floor(opts.quietMs / 4))));
+    }
     child.on('exit', (code, signal) => {
       record.exited = true;                       // from here on, the program's own pid is never signalled
-      clearTimeout(record.alarm); clearInterval(record.tracker);
+      clearTimeout(record.alarm); clearInterval(record.tracker); clearInterval(record.quiet);
       let rc;
       if (record.timedOut) rc = ALARM_RC;
       else if (code !== null) rc = code;

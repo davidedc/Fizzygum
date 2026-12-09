@@ -2,13 +2,14 @@
 // fg-gauntlet-selftest-headless.js — `fg gauntlet` end to end, through the REAL entry point (Fizzygum/fg) and fg's real
 // modules, copied into a temp workspace beside a small leg table whose steps are tiny node scripts, a stand-in build, a
 // stand-in profile reader and a stand-in `pkill` first on PATH (so the run never touches a real browser: this self-test
-// runs in the gauntlet's own `selftests` leg, beside wave A's suites). fg's logs and verdicts go to the copy's own temp
+// runs in the gauntlet's own `selftests` leg, beside the run's suites). fg's logs and verdicts go to the copy's own temp
 // directory through its FG_TMP test rail. It holds the worst outcome the port could have — a run that says OK when a
 // leg failed — to every path a verdict takes: a green run is OK; a failing leg whose retry fails is FAILED; one whose
-// retry passes is OK(warn); an infra leg's exit 3 is INFRA-FLAKE; a leg whose pass line is missing FAILS; a leg past its
-// alarm FAILS with its tree killed; a broken table and a failing build refuse or fail before any leg runs; a leg no wave
-// ran is impossible by the table (legs-selftest.js holds NEVER-RAN). Then the plan's DRILLS, standing (its §7 steps 6 and 9):
-// a SIGTERM mid-wave is INTERRUPTED (143) with no process of the run left; after a SIGKILL `fg status` says STALE and
+// retry passes is OK(warn); an infra leg's exit 3 is INFRA-FLAKE; a leg whose pass line is missing FAILS; a leg whose
+// log stops growing FAILS under the QUIET rule with its tree killed, and one that keeps printing past it passes; the
+// budget gives a sharded leg its share; a broken table and a failing build refuse or fail before any leg runs; a leg the
+// run never started is impossible by the table (legs-selftest.js holds NEVER-RAN). Then the plan's DRILLS, standing (its §7 steps 6 and 9):
+// a SIGTERM mid-run is INTERRUPTED (143) with no process of the run left; after a SIGKILL `fg status` says STALE and
 // `fg killz` kills what the dead run left; a second long operation is REFUSED (its verdict says so); an error thrown in fg
 // is INVALID (2); a leg table that cannot even load is REFUSED with its verdict; the build's ceiling fails a hanging build;
 // a closed stdout does not end the run. (docs/archive/fg-node-port-plan.md §7 steps 6 and 9.)
@@ -33,7 +34,8 @@ const PROFILE_STAND_IN = "module.exports = { inDirectory: (dir, fn) => fn(),\n" 
   "  profileForBuild: () => ({ profile: { name: 'dev', shipsHarnessEntry: true } }), finishCommandLine: () => {} };\n";
 write(PROFILE, PROFILE_STAND_IN);
 write(path.join(BIN, 'pkill'), '#!/bin/sh\nexit 1\n', 0o755);
-// a step: prints its name, then does what the file named by its argument says (an exit code, "hang", "nopass")
+// a step: prints its name, then does what the file named by its argument says (an exit code, "hang" — silent, its child
+// alive —, "talk" — a line every 300 ms for 3.3 s, then exit 0 —, "nopass")
 write(path.join(FT, 'scripts/step.js'), `
 const fs = require('fs');
 const [name] = process.argv.slice(2);
@@ -44,7 +46,8 @@ fs.writeFileSync(count, String(n + 1));
 const what = [].concat(plan[name] === undefined ? 0 : plan[name]);
 const now = what[Math.min(n, what.length - 1)];
 console.log(now === 'nopass' ? name + ' ran, no verdict line' : name + ' ran: STEP OK');
-if (now === 'hang') {
+if (now === 'talk') { let k = 0; const i = setInterval(() => { console.log(name + ' advancing ' + (++k)); if (k === 11) { clearInterval(i); process.exit(0); } }, 300); }
+else if (now === 'hang') {
   const g = require('child_process').spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
   fs.appendFileSync(process.env.FG_FAKE_PLAN_FILE + '.pids', process.pid + ' ' + g.pid + '\\n');
   setInterval(() => {}, 1000);
@@ -52,13 +55,15 @@ if (now === 'hang') {
 else process.exit(now === 'nopass' ? 0 : now);
 `);
 write(path.join(FT, 'scripts/run-all-headless.js'), "console.log('suite ' + process.argv.slice(2).join(' ') + '\\nwall-clock 1s');\n");
-const STEP = (name, alarm = 30) => ({ cwd: 'tests', alarm, script: 'scripts/step.js', args: [name] });
+const STEP = (name, ...more) => ({ cwd: 'tests', script: 'scripts/step.js', args: [name, ...more] });
+// three sharded legs (the suite, audit, lone): at a width of 8 each gets 8 / 3 = 2 shards in the gauntlet; the presuite's
+// one sharded leg gets the width
 const TABLE = [
-  { name: 'suite', waves: ['A', 'presuite'], steps: [{ suite: ['--shards={SUITE_SHARDS}'] }], headline: 'wall-clock' },
-  { name: 'gate', waves: ['A'], steps: [STEP('gate', 3)], headline: 'STEP', passLine: 'STEP OK' },
-  { name: 'audit', waves: ['B'], steps: [STEP('audit')], headline: 'STEP', infraExit: true },
-  { name: 'lone', waves: ['C'], steps: [STEP('lone')], headline: 'STEP' },
-  { name: 'last', waves: ['D'], steps: [STEP('last')], headline: 'STEP' },
+  { name: 'suite', in: ['gauntlet', 'presuite'], steps: [{ suite: ['--shards={SHARDS}'] }], headline: 'wall-clock' },
+  { name: 'gate', in: ['gauntlet'], steps: [STEP('gate')], headline: 'STEP', passLine: 'STEP OK' },
+  { name: 'audit', in: ['gauntlet'], steps: [STEP('audit', '--shards={SHARDS}')], headline: 'STEP', infraExit: true },
+  { name: 'lone', in: ['gauntlet'], steps: [STEP('lone', '--shards={SHARDS}')], headline: 'STEP' },
+  { name: 'last', in: ['gauntlet'], steps: [STEP('last')], headline: 'STEP' },
 ];
 const legsCode = fs.readFileSync(path.join(FZ_REAL, 'buildSystem/legs.js'), 'utf8');
 const table = (rows) => {
@@ -75,7 +80,7 @@ function fg(args, plan = {}, extraEnv = {}) {
   const planFile = path.join(temp, `plan-${++runNo}.json`);
   fs.writeFileSync(planFile, JSON.stringify(plan));
   const r = spawnSync(process.execPath, [path.join(FZ, 'fg'), ...args], { encoding: 'utf8', timeout: 120000,
-    env: { PATH: BIN + ':' + process.env.PATH, HOME: process.env.HOME, FG_TEST_RAILS: '1', FG_TMP: TMP, FG_FAKE_PLAN_FILE: planFile, ...extraEnv } });
+    env: { PATH: BIN + ':' + process.env.PATH, HOME: process.env.HOME, FG_TEST_RAILS: '1', FG_TMP: TMP, FG_FAKE_PLAN_FILE: planFile, FG_WIDTH: '8', FG_QUIET_SECS: '2', ...extraEnv } });
   let verdict = '';
   try { verdict = fs.readFileSync(path.join(TMP, `fg-${args[0]}.verdict`), 'utf8').trim(); } catch (e) { /* none */ }
   return { status: r.status, out: r.stdout + r.stderr, verdict };
@@ -84,7 +89,7 @@ const log = (leg) => { try { return fs.readFileSync(path.join(TMP, `fg-${leg}.lo
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
 const pidsOf = (n) => { try { return fs.readFileSync(path.join(temp, `plan-${n}.json.pids`), 'utf8').split(/\s+/).filter(Boolean).map(Number); } catch (e) { return []; } };
 const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
-const ENV = (planFile, extra = {}) => ({ PATH: BIN + ':' + process.env.PATH, HOME: process.env.HOME, FG_TEST_RAILS: '1', FG_TMP: TMP, FG_FAKE_PLAN_FILE: planFile, ...extra });
+const ENV = (planFile, extra = {}) => ({ PATH: BIN + ':' + process.env.PATH, HOME: process.env.HOME, FG_TEST_RAILS: '1', FG_TMP: TMP, FG_FAKE_PLAN_FILE: planFile, FG_WIDTH: '8', ...extra });
 // one fg in the background, for the drills: → { child, done, planNo }
 function fgStart(args, plan = {}, extra = {}, opts = {}) {
   fs.rmSync(TMP, { recursive: true, force: true });
@@ -102,16 +107,16 @@ const within = (p, ms) => Promise.race([p, sleep(ms).then(() => 'timeout')]);
 try {
   let r = fg(['gauntlet']);
   t.check(r.status === 0 && /^GAUNTLET EXIT=0 OK — suite:PASS\(\d+s\) gate:PASS\(\d+s\) audit:PASS\(\d+s\) lone:PASS\(\d+s\) last:PASS\(\d+s\) total=\d+s/.test(r.verdict),
-    'a green gauntlet: exit 0, every leg PASS in wave order', r.verdict + '\n' + r.out.slice(-600));
-  t.check(/suite --shards=4 --shards=8/.test(log('suite')) && /fg-leg: gate rc=0 \d+s\n$/.test(log('gate')),
-    'a suite leg at the wave\'s 4 shards (fg\'s --shards=8 last); each log ends with its fg-leg stamp', log('suite') + log('gate'));
+    'a green gauntlet: exit 0, every leg PASS in table order', r.verdict + '\n' + r.out.slice(-600));
+  t.check(/suite --shards=2 --shards=8/.test(log('suite')) && /fg-leg: gate rc=0 \d+s\n$/.test(log('gate')) && /under a budget of 8 browsers, 2 to each sharded leg/.test(r.out),
+    'a suite leg at the budget\'s share, 8 browsers over 3 sharded legs (fg\'s --shards=<width> last); each log ends with its fg-leg stamp', log('suite') + log('gate') + r.out.slice(0, 600));
 
   r = fg(['gauntlet'], { lone: 1 });
   t.check(r.status === 1 && /^GAUNTLET EXIT=1 FAILED — .* lone:FAIL /.test(r.verdict) && /lone FAILED in parallel \(rc=1\)/.test(r.out),
     'a leg that fails, and fails its serial retry: the gauntlet FAILS (exit 1)', r.verdict);
   r = fg(['gauntlet'], { lone: [1, 0] });
   t.check(r.status === 0 && /^GAUNTLET EXIT=0 OK\(warn\) — .* lone:PASS-serial-only /.test(r.verdict),
-    'a leg that fails in its wave and passes alone: OK with the load-flake warning', r.verdict);
+    'a leg that fails in the run and passes alone: OK with the load-flake warning', r.verdict);
   r = fg(['gauntlet'], { audit: 3 });
   t.check(r.status === 0 && /audit:INFRA-FLAKE/.test(r.verdict) && /^GAUNTLET EXIT=0 OK\(warn\)/.test(r.verdict),
     'an infra leg\'s exit 3 twice: INFRA-FLAKE, a warning, never a FAIL', r.verdict);
@@ -121,17 +126,21 @@ try {
   t.check(r.status === 1 && /gate:FAIL/.test(r.verdict), 'a leg that exits 0 without its pass line FAILS', r.verdict);
   r = fg(['gauntlet'], { gate: 'hang' });
   const hung = pidsOf(runNo);
-  t.check(r.status === 1 && /gate:FAIL/.test(r.verdict) && /timed out after 3 s/.test(log('gate')) && /fg-leg: gate rc=1 /.test(log('gate'))
+  t.check(r.status === 1 && /gate:FAIL/.test(r.verdict) && /fg: quiet for 2 s \(its log did not grow\)/.test(log('gate')) && /fg-leg: gate rc=1 /.test(log('gate'))
     && hung.length >= 2 && hung.every((p) => !alive(p)),
-    'a leg past its alarm: its tree killed (the step AND its child), the leg FAILS (1: a leg with a pass line), the gauntlet FAILS', r.verdict + log('gate') + hung);
+    'a leg whose log stops growing: the QUIET rule kills its tree (the step AND its child), the leg FAILS (1: a leg with a pass line), the gauntlet FAILS', r.verdict + log('gate') + hung);
+  r = fg(['gauntlet'], { lone: 'talk' });
+  t.check(r.status === 0 && /^GAUNTLET EXIT=0 OK — /.test(r.verdict) && /lone advancing 11/.test(log('lone')) && !/fg: quiet/.test(log('lone')),
+    'a leg that keeps printing runs past the QUIET bound to its end: no time limit cuts it', r.verdict + log('lone'));
   r = fg(['gauntlet'], { gate: 3 });
   t.check(r.status === 1 && /fg-leg: gate rc=1 /.test(log('gate')), 'a leg with a pass line whose step exits non-zero is 1, as bash made it', log('gate'));
 
   r = fg(['presuite']);
   t.check(r.status === 0 && /^PRESUITE EXIT=0 OK — suite:PASS\(\d+s\) total=\d+s/.test(r.verdict) && /suite --shards=8 --shards=8/.test(log('suite')),
-    'the presuite: its legs, the suite at 8 shards', r.verdict + log('suite'));
+    'the presuite: its legs, its one sharded leg given the whole width', r.verdict + log('suite'));
   r = fg(['gauntlet'], {}, { FG_GAUNTLET_SERIAL: '1' });
-  t.check(r.status === 0 && /^GAUNTLET EXIT=0 OK — suite:PASS gate:PASS audit:PASS lone:PASS last:PASS \(/.test(r.verdict), 'the serial path: every leg, in wave order', r.verdict);
+  t.check(r.status === 0 && /^GAUNTLET EXIT=0 OK — suite:PASS gate:PASS audit:PASS lone:PASS last:PASS \(/.test(r.verdict) && /suite --shards=8 --shards=8/.test(log('suite')),
+    'the serial path: every leg, in table order, each given the whole width', r.verdict + log('suite'));
 
   fs.writeFileSync(path.join(temp, 'build-fails'), '');
   r = fg(['gauntlet'], {}, { FG_FAKE_BUILD_FAILS_FILE: path.join(temp, 'build-fails') });
@@ -149,16 +158,16 @@ try {
 
 (async () => {
   try {
-    // B1: a SIGTERM mid-wave — INTERRUPTED, 143, no process of the run left
+    // B1: a SIGTERM mid-run — INTERRUPTED, 143, no process of the run left
     let r = fgStart(['gauntlet'], { gate: 'hang' });
     await untilStepRuns(r);
     r.child.kill('SIGTERM');
     let end = await within(r.done, 15000);
     await sleep(500);
     t.check(end.code === 143 && /^GAUNTLET EXIT=143 INTERRUPTED by SIGTERM \(/.test(verdictOf('gauntlet')) && pidsOf(r.planNo).every((p) => !alive(p)),
-      'a SIGTERM mid-wave: exit 143, the verdict INTERRUPTED, the leg\'s whole tree killed (B1)', JSON.stringify(end) + verdictOf('gauntlet'));
+      'a SIGTERM mid-run: exit 143, the verdict INTERRUPTED, the leg\'s whole tree killed (B1)', JSON.stringify(end) + verdictOf('gauntlet'));
 
-    // B2: a SIGKILL mid-wave — `fg status` says STALE, `fg killz` kills what the dead run left
+    // B2: a SIGKILL mid-run — `fg status` says STALE, `fg killz` kills what the dead run left
     r = fgStart(['gauntlet'], { gate: 'hang' });
     await untilStepRuns(r);
     r.child.kill('SIGKILL');
@@ -181,10 +190,10 @@ try {
     r.child.kill('SIGTERM');
     await within(r.done, 15000);
 
-    // B3: an error thrown in fg — INVALID, 2 (a planted table whose list throws on the presuite's banner)
+    // B3: an error thrown in fg — INVALID, 2 (a planted table whose reading of a row throws as the presuite shares its budget)
     const thrower = path.join(temp, 'throwing-table.js');
-    fs.writeFileSync(thrower, `const L = require(${JSON.stringify(path.join(FZ, 'buildSystem/legs.js'))});\nlet n = 0;\n` +
-      "module.exports = { ...L, legsIn: (w) => { if (w === 'presuite' && ++n === 2) throw new Error('a planted bug'); return L.legsIn(w); } };\n");
+    fs.writeFileSync(thrower, `const L = require(${JSON.stringify(path.join(FZ, 'buildSystem/legs.js'))});\n` +
+      "module.exports = { ...L, isSharded: () => { throw new Error('a planted bug'); } };\n");
     r = fgStart(['presuite'], {}, { FG_LEGS_TABLE: thrower });
     end = await within(r.done, 30000);
     t.check(end.code === 2 && /^PRESUITE EXIT=2 INVALID — fg internal error: a planted bug/.test(verdictOf('presuite')), 'an error thrown in fg: exit 2, the verdict INVALID (B3)', JSON.stringify(end) + verdictOf('presuite'));

@@ -511,7 +511,7 @@ blind spot is structural:
   statement**: for as long as the desktop menu forked on `isIndexPage`, the world root walked 4 of its 13 rows while the
   rig's own comment called it "the door to the demo tree" — which is how a dispatch to `WorldWdgt.about`, a method
   deleted in 2017 whose menu row stayed, survived nine years in the first menu anyone opens.
-- **pin sweep** (`Fizzygum-tests/scripts/pin-sweep-headless.js`, `npm run pin-sweep`, `fg pinsweep`; a gauntlet wave-A
+- **pin sweep** (`Fizzygum-tests/scripts/pin-sweep-headless.js`, `npm run pin-sweep`, `fg pinsweep`; a gauntlet
   leg beside `menusweep`) — EVERY PIN A CLASS ADVERTISES
   MUST BE SERVICEABLE. A `PinSpec` names its setter/getter by STRING and the dataflow dispatches them as
   `consumer[name]?.call`, so an unresolved one is offered in the "target property" chooser, accepts a wire, and

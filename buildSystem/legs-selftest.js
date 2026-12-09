@@ -4,12 +4,15 @@
 // commit point (fg-commit-point.js, with lib/fg-supervisor.js) in a temp workspace, beside a SMALL table written with
 // legs.js's own code, whose steps are tiny node scripts that print their arguments and working directory and exit as
 // told (a stand-in suite runner, and a stand-in `pkill` first on PATH, so no real browser is touched; the copy's logs go
-// to its own temp directory through fg's FG_TMP test rail). So it holds, end to end: the order (the gauntlet's waves
-// A..D, a wave's legs in table order), a FAILING row (its first failing step ends it with that step's exit code, the
-// steps after it never run), exit 3 (an INFRA flake for a leg the table marks so, a failure for any other), a pass line,
-// the shard placeholders, each step's cwd, a leg the table does not hold (a hard failure) and a leg no wave ran
-// (NEVER-RAN). Then the table's own rules (tableErrors) on broken tables, and the REAL table: it can be run, every step's
-// script exists, every verb a row names is one fg defines, and fg's commit point reads every list it uses from it.
+// to its own temp directory through fg's FG_TMP test rail). So it holds, end to end: the lists (a run's legs in table
+// order), a FAILING row (its first failing step ends it with that step's exit code, the steps after it never run), exit
+// 3 (an INFRA flake for a leg the table marks so, a failure for any other), a pass line, the {SHARDS} placeholder (the
+// shards the budget gave the leg), each step's cwd, every step launched under the QUIET bound and no alarm, a leg the
+// table does not hold (a hard failure), a leg the run never started (NEVER-RAN), and THE BUDGET: legs started longest
+// first by the hint, never holding more browsers than the width at once, a leg asking more than the width given the
+// width, every leg run and the hint written back. Then the table's own rules (tableErrors) on broken tables, and the
+// REAL table: it can be run, every step's script exists, every verb a row names is one fg defines, and fg's commit point
+// reads every list it uses from it.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -26,16 +29,25 @@ const P = 'legs-selftest-' + process.pid + '-';
 const TMP = path.join(temp, 'tmp'), BIN = path.join(temp, 'bin');
 
 // ---- a small table, beside a copy of legs.js's code
-const STEP = (cwd, script, ...args) => ({ cwd, alarm: 30, script, args });
+const STEP = (cwd, script, ...args) => ({ cwd, script, args });
+const HOLD = (name, ...more) => STEP('tests', 'scripts/hold.js', name, ...more);
 const SMALL = [
-  { name: P + 'a1', waves: ['A'], steps: [STEP('tests', 'scripts/ok.js', 'one'), STEP('fizzygum', 'buildSystem/ok.js', '{GATE_SHARDS}')], headline: 'x' },
-  { name: P + 'a2', waves: ['A', 'presuite'], steps: [{ suite: ['--dpr=2', '--shards={SUITE_SHARDS}'] }], headline: 'x' },
-  { name: P + 'b1', waves: ['B'], steps: [STEP('tests', 'scripts/ok.js', 'first'), STEP('tests', 'scripts/exit.js', '5'), STEP('tests', 'scripts/ok.js', 'never')], headline: 'x' },
-  { name: P + 'c1', waves: ['C'], steps: [STEP('tests', 'scripts/exit.js', '3')], infraExit: true, headline: 'x' },
-  { name: P + 'd1', waves: ['D'], steps: [STEP('tests', 'scripts/exit.js', '3')], headline: 'x' },
-  { name: P + 'p1', waves: ['presuite'], steps: [STEP('tests', 'scripts/ok.js', 'VERDICT LINE')], passLine: 'VERDICT LINE', headline: 'x' },
-  { name: P + 'p2', waves: ['presuite'], steps: [STEP('tests', 'scripts/ok.js', 'no verdict')], passLine: 'VERDICT LINE', headline: 'x' },
+  { name: P + 'a1', in: ['gauntlet'], steps: [STEP('tests', 'scripts/ok.js', 'one'), STEP('fizzygum', 'buildSystem/ok.js', '--shards={SHARDS}')], headline: 'x' },
+  { name: P + 'a2', in: ['gauntlet', 'presuite'], steps: [{ suite: ['--dpr=2', '--shards={SHARDS}'] }], headline: 'x' },
+  { name: P + 'b1', in: ['gauntlet'], steps: [STEP('tests', 'scripts/ok.js', 'first'), STEP('tests', 'scripts/exit.js', '5'), STEP('tests', 'scripts/ok.js', 'never')], headline: 'x' },
+  { name: P + 'c1', in: ['gauntlet'], steps: [STEP('tests', 'scripts/exit.js', '3')], infraExit: true, headline: 'x' },
+  { name: P + 'd1', in: ['gauntlet'], steps: [STEP('tests', 'scripts/exit.js', '3')], headline: 'x' },
+  { name: P + 'p1', in: ['presuite'], steps: [STEP('tests', 'scripts/ok.js', 'VERDICT LINE')], passLine: 'VERDICT LINE', headline: 'x' },
+  { name: P + 'p2', in: ['presuite'], steps: [STEP('tests', 'scripts/ok.js', 'no verdict')], passLine: 'VERDICT LINE', headline: 'x' },
+  // the budget's legs: three sharded, one of one browser, one of three, one asking more than any width here
+  { name: P + 'k1', in: ['presuite'], steps: [HOLD('k1', '--shards={SHARDS}')], headline: 'x' },
+  { name: P + 'k2', in: ['presuite'], steps: [HOLD('k2', '--shards={SHARDS}')], headline: 'x' },
+  { name: P + 'k3', in: ['presuite'], steps: [HOLD('k3', '--shards={SHARDS}')], headline: 'x' },
+  { name: P + 'k4', in: ['presuite'], steps: [HOLD('k4')], headline: 'x' },
+  { name: P + 'k5', in: ['presuite'], steps: [HOLD('k5')], browsers: 3, headline: 'x' },
+  { name: P + 'k6', in: ['presuite'], steps: [HOLD('k6')], browsers: 9, headline: 'x' },
 ];
+const NEED = { k1: 2, k2: 2, k3: 2, k4: 1, k5: 3, k6: 4 };   // at a width of 4, 2 shards to each sharded leg
 const write = (rel, text) => { fs.mkdirSync(path.dirname(path.join(temp, rel)), { recursive: true }); fs.writeFileSync(path.join(temp, rel), text); };
 const code = fs.readFileSync(path.join(__dirname, 'legs.js'), 'utf8');
 const start = code.indexOf('\nconst LEGS = [\n'), end = code.indexOf('\n];\n', start);
@@ -45,6 +57,10 @@ const OK = "console.log('ran ' + process.argv.slice(2).join(' ') + ' in ' + proc
 write('Fizzygum-tests/scripts/ok.js', OK);
 write('Fizzygum/buildSystem/ok.js', OK);
 write('Fizzygum-tests/scripts/exit.js', "console.log('exiting ' + process.argv[2]); process.exit(Number(process.argv[2]));\n");
+// a leg that holds its browsers for a while: it notes its start and its end (the time, its name) in hold.log
+const HOLD_LOG = path.join(TMP, 'hold.log');
+write('Fizzygum-tests/scripts/hold.js', "const say = (w) => require('fs').appendFileSync(" + JSON.stringify(HOLD_LOG) + ", Date.now() + ' ' + w + ' ' + process.argv.slice(2).join(' ') + '\\n');\n" +
+  "say('start'); setTimeout(() => say('end'), 300);\n");
 
 // ---- a copy of fg's commit point, its supervisor, a stand-in suite runner and a stand-in pkill
 write('Fizzygum/buildSystem/fg-commit-point.js', fs.readFileSync(path.join(__dirname, 'fg-commit-point.js'), 'utf8'));
@@ -55,44 +71,46 @@ fs.chmodSync(path.join(BIN, 'pkill'), 0o755);
 fs.mkdirSync(TMP, { recursive: true });
 const COPY = path.join(FZ, 'buildSystem', 'fg-commit-point.js');
 // one node process running `code` with C = the copy of fg's commit point
-function node(code) {
+function node(code, env = {}) {
   const r = spawnSync(process.execPath, ['-e', 'const C = require(' + JSON.stringify(COPY) + ');\n(async () => {\n' + code + '\n})().catch((e) => { console.error(e); process.exitCode = 9; });'],
-    { encoding: 'utf8', env: { PATH: BIN + ':' + process.env.PATH, HOME: process.env.HOME, FG_TEST_RAILS: '1', FG_TMP: TMP } });
+    { encoding: 'utf8', env: { PATH: BIN + ':' + process.env.PATH, HOME: process.env.HOME, FG_TEST_RAILS: '1', FG_TMP: TMP, ...env } });
   return { status: r.status, out: r.stdout.trim(), err: r.stderr.trim() };
 }
 const logOf = (name) => { try { return fs.readFileSync(path.join(TMP, 'fg-' + name + '.log'), 'utf8'); } catch (e) { return ''; } };
-// run_leg <name>, the shell variables set as fg sets them (never exported to the steps)
-const runLeg = (name, vars = {}) => {
+// run_leg <name> with `shards` from the budget (undefined: fg's default, the width), the shell variables set as fg sets
+// them (never exported to the steps)
+const runLeg = (name, shards, vars = {}, env = {}) => {
   const r = node(Object.entries(vars).map(([k, v]) => 'C.setVar(' + JSON.stringify(k) + ', ' + JSON.stringify(v) + ');').join('') +
-    'console.log("rc=" + await C.runLeg(' + JSON.stringify(name) + '));');
+    'console.log("rc=" + await C.runLeg(' + JSON.stringify(name) + ', {}' + (shards === undefined ? '' : ', ' + shards) + '));', env);
   return { rc: Number((/rc=(\d+)/.exec(r.out) || [])[1]), log: logOf(name), err: r.err };
 };
 const names = (where) => { const r = node('const x = C.tableNames(' + JSON.stringify(where) + '); console.log(x.error ? "ERROR " + x.error : x.names.join(" "));'); return r.out + r.err; };
 
 try {
-  // the order, a wave, the presuite
+  // the lists: a run's legs in table order
   let r = names('gauntlet');
-  t.check(r === [P + 'a1', P + 'a2', P + 'b1', P + 'c1', P + 'd1'].join(' '), 'the gauntlet\'s legs: wave by wave, A..D, each in table order', r);
-  r = names('A');
-  t.check(r === P + 'a1 ' + P + 'a2', 'a wave\'s legs', r);
+  t.check(r === [P + 'a1', P + 'a2', P + 'b1', P + 'c1', P + 'd1'].join(' '), 'the gauntlet\'s legs, in table order', r);
   r = names('presuite');
-  t.check(r === [P + 'a2', P + 'p1', P + 'p2'].join(' '), 'the presuite\'s legs, in table order', r);
+  t.check(r === ['a2', 'p1', 'p2', 'k1', 'k2', 'k3', 'k4', 'k5', 'k6'].map((n) => P + n).join(' '), 'the presuite\'s legs, in table order', r);
   r = names('nowhere');
   t.check(/^ERROR legs\.js: no place "nowhere"/.test(r), 'an unknown place: fg refuses it, saying why', r);
 
-  // a passing row: each step in its own cwd, the placeholders the caller's shard counts, the log appended step by step
-  let leg = runLeg(P + 'a1', { FG_GATE_SHARDS: '4' });
+  // a passing row: each step in its own cwd, {SHARDS} the shards the budget gave the leg, the log appended step by step,
+  // every step launched under the QUIET bound and no alarm (fg's census rail records what it launched)
+  const CENSUS = path.join(TMP, 'census.ndjson');
+  let leg = runLeg(P + 'a1', 3, {}, { FG_CENSUS_LOG: CENSUS });
   t.check(leg.rc === 0, 'a row whose steps pass passes', JSON.stringify(leg));
-  t.check(leg.log.includes('ran one in ' + fs.realpathSync(FT)) && leg.log.includes('ran 4 in ' + fs.realpathSync(FZ)),
-    'each step runs in its cwd (tests / fizzygum), the {GATE_SHARDS} placeholder the caller\'s FG_GATE_SHARDS', leg.log);
+  t.check(leg.log.includes('ran one in ' + fs.realpathSync(FT)) && leg.log.includes('ran --shards=3 in ' + fs.realpathSync(FZ)),
+    'each step runs in its cwd (tests / fizzygum), {SHARDS} the shards the budget gave the leg', leg.log);
   t.check(new RegExp('fg-leg: ' + P + 'a1 rc=0 \\d+s').test(leg.log), 'the leg log ends with fg\'s `fg-leg:` stamp', leg.log);
-  leg = runLeg(P + 'a1');
-  t.check(leg.log.includes('ran 6 in '), '{GATE_SHARDS} defaults to 6', leg.log);
-  leg = runLeg(P + 'a2', { FG_SUITE_SHARDS: '8' });
-  t.check(leg.rc === 0 && leg.log.includes('suite --dpr=2 --shards=8 --shards=8 in ' + fs.realpathSync(FT)),
-    'a suite step is the suite runner with its flags, {SUITE_SHARDS} the caller\'s, fg\'s --shards=8 last', leg.log);
-  leg = runLeg(P + 'a2');
-  t.check(leg.log.includes('suite --dpr=2 --shards=4 --shards=8'), '{SUITE_SHARDS} defaults to 4', leg.log);
+  const launched = fs.existsSync(CENSUS) ? fs.readFileSync(CENSUS, 'utf8').trim().split('\n').map((l) => JSON.parse(l)) : [];
+  t.check(launched.length === 2 && launched.every((x) => x.quiet === 600 && x.alarm === 0),
+    'every step is launched under the QUIET bound (600 s of a log that does not grow), never an alarm', JSON.stringify(launched.map((x) => [x.quiet, x.alarm])));
+  leg = runLeg(P + 'a1', undefined, { FG_WIDTH: '7' });
+  t.check(leg.log.includes('ran --shards=7 in '), 'a leg given no shards takes the whole width (FG_WIDTH sets it by hand)', leg.log);
+  leg = runLeg(P + 'a2', 3, { FG_WIDTH: '5' });
+  t.check(leg.rc === 0 && leg.log.includes('suite --dpr=2 --shards=3 --shards=5 in ' + fs.realpathSync(FT)),
+    'a suite step is the suite runner with its flags, {SHARDS} the leg\'s, fg\'s --shards=<width> last', leg.log);
 
   // a failing row: its first failing step ends it, with that step's exit code
   leg = runLeg(P + 'b1');
@@ -115,30 +133,60 @@ try {
   t.check(leg.rc === 1 && new RegExp('run_leg: legs\\.js: no leg named "' + P + 'nosuch"').test(leg.log),
     'a leg the table does not hold is a hard failure (exit 1, never the infra 3), its log saying why', JSON.stringify(leg));
 
-  // a wave that ran fewer legs than its list fails the run
+  // a run that ran fewer legs than its list fails
   r = node('const run = C.newRun([]); run.res.push(["a", 0], ["b", 1]); C.legsAllRan(run, ["a", "b", "c"]); console.log("ok=" + run.ok + " tally=" + run.tally);');
-  t.check(/ok=false tally= c:NEVER-RAN/.test(r.out), 'a leg the run named that no wave started fails the run (NEVER-RAN)', r.out + r.err);
+  t.check(/ok=false tally= c:NEVER-RAN/.test(r.out), 'a leg the run named that it never started fails the run (NEVER-RAN)', r.out + r.err);
   r = node('const run = C.newRun([]); run.res.push(["a", 0], ["b", 1]); C.legsAllRan(run, ["a", "b"]); console.log("ok=" + run.ok);');
   t.check(/ok=true/.test(r.out), 'every leg with a result: legsAllRan changes nothing', r.out + r.err);
 
+  // THE BUDGET: at a width of 4, 2 shards to each sharded leg, the hint naming k6 and k5 the longest. Every leg runs;
+  // the browsers held at once never pass the width; k6 (asking 9) runs given the width; the legs start longest first by
+  // the hint, a leg with no hint before every hinted one, a shorter one ahead only into browsers the longer cannot use
+  // (k5 into the three k4 leaves, which k6 cannot start in); the hint is written back for the next run.
+  fs.writeFileSync(path.join(TMP, 'fg-leg-work.json'), JSON.stringify({ [P + 'k6']: 900, [P + 'k5']: 800, [P + 'k1']: 10, [P + 'k2']: 10, [P + 'k3']: 10 }));
+  try { fs.unlinkSync(HOLD_LOG); } catch (e) { /* none yet */ }
+  const KS = ['k1', 'k2', 'k3', 'k4', 'k5', 'k6'];
+  r = node('const run = C.newRun([]); await C.runPacked(run, ' + JSON.stringify(KS.map((k) => P + k)) + ', 4, 2); console.log("RES " + JSON.stringify(run.res));');
+  const res = JSON.parse((/RES (.*)/.exec(r.out) || [, '[]'])[1]);
+  t.check(res.length === 6 && res.every(([, rc]) => rc === 0) && res.map(([n]) => n).join() === KS.map((k) => P + k).join(),
+    'every leg under the budget runs and passes, its result kept in the run\'s own order', r.out + r.err);
+  const events = (fs.existsSync(HOLD_LOG) ? fs.readFileSync(HOLD_LOG, 'utf8').trim().split('\n') : []).map((l) => l.split(' ')).map(([ms, what, k]) => ({ ms: +ms, what, k }));
+  const order = events.filter((e) => e.what === 'start').sort((a, b) => a.ms - b.ms).map((e) => e.k);
+  let held = 0, most = 0;
+  for (const e of events.slice().sort((a, b) => (a.ms - b.ms) || (a.what === 'end' ? -1 : 1))) { held += (e.what === 'start' ? 1 : -1) * NEED[e.k]; most = Math.max(most, held); }
+  t.check(events.length === 12 && most <= 4, 'the browsers held at once never pass the width (k6, asking 9, holds the width)', 'most ' + most + ' ' + JSON.stringify(events));
+  t.check(order[0] === 'k4' && order.indexOf('k6') < order.indexOf('k1') && order.indexOf('k5') < order.indexOf('k1'),
+    'the legs start longest first by the hint (an unhinted leg first of all; a shorter one ahead only into browsers a longer one cannot use)', order.join());
+  const hint = JSON.parse(fs.readFileSync(path.join(TMP, 'fg-leg-work.json'), 'utf8'));
+  t.check(KS.every((k) => Number.isFinite(hint[P + k])) && hint[P + 'k6'] < 900, 'the hint is written back: each leg\'s browser-seconds on this run', JSON.stringify(hint));
+  r = node('console.log(C.shareOf(16, ' + JSON.stringify(KS.map((k) => P + k)) + ') + " " + C.shareOf(16, ' + JSON.stringify([P + 'k1', P + 'k4']) + ') + " " + C.shareOf(3, ' + JSON.stringify(KS.map((k) => P + k)) + '));');
+  t.check(r.out === '5 16 1', 'the share: the width over the sharded legs side by side (at most four), at least one', r.out + r.err);
+
   // the table's own rules
   const errs = (legs) => L.tableErrors(legs).join(' | ');
-  const ok = { name: 'x', waves: ['A'], steps: [STEP('tests', 's.js')], headline: 'x' };
-  const fourWaves = ['A', 'B', 'C', 'D'].map((w) => ({ ...ok, name: 'w' + w.toLowerCase(), waves: [w] }));
-  t.check(errs(fourWaves) === '', 'a table with a leg in each wave can be run');
-  t.check(/no wave and no presuite runs it/.test(errs([...fourWaves, { ...ok, name: 'idle', waves: [] }])), 'a row no wave and no presuite schedules is refused');
-  t.check(/named twice/.test(errs([...fourWaves, { ...fourWaves[0] }])), 'a name twice is refused');
-  t.check(/unknown place "E"/.test(errs([...fourWaves, { ...ok, name: 'e', waves: ['E'] }])), 'an unknown place is refused');
-  t.check(/wave C holds no leg/.test(errs(fourWaves.filter((r) => r.name !== 'wc'))), 'a wave that holds no leg is refused');
-  t.check(/a step is \{ suite \}/.test(errs([...fourWaves, { ...ok, name: 's', steps: [{ cwd: 'elsewhere', alarm: 1, script: 's.js', args: [] }] }])),
+  const ok = { name: 'x', in: ['gauntlet'], steps: [STEP('tests', 's.js')], headline: 'x' };
+  const both = [ok, { ...ok, name: 'y', in: ['presuite'] }];
+  t.check(errs(both) === '', 'a table whose runs each hold a leg can be run');
+  t.check(/no run holds it/.test(errs([...both, { ...ok, name: 'idle', in: [] }])), 'a row no run schedules is refused');
+  t.check(/named twice/.test(errs([...both, { ...ok }])), 'a name twice is refused');
+  t.check(/unknown run "A"/.test(errs([...both, { ...ok, name: 'e', in: ['A'] }])), 'an unknown run is refused (a wave is no run)');
+  t.check(/the presuite holds no leg/.test(errs([ok])), 'a run that holds no leg is refused');
+  t.check(/a step is \{ suite \}/.test(errs([...both, { ...ok, name: 's', steps: [{ cwd: 'elsewhere', script: 's.js', args: [] }] }])),
     'a step with an unknown cwd is refused');
-  t.check(/unknown placeholder \{NOPE\}/.test(errs([...fourWaves, { ...ok, name: 'p', steps: [STEP('tests', 's.js', '{NOPE}')] }])), 'an unknown placeholder is refused');
-  t.check(/no regular expression/.test(errs([...fourWaves, { ...ok, name: 'h', headline: '(' }])), 'a headline that is no regular expression is refused');
-  t.check(/an argument is a non-empty string/.test(errs([...fourWaves, { ...ok, name: 'g', steps: [STEP('tests', 's.js', '')] }])),
+  t.check(/a step is \{ suite \}/.test(errs([...both, { ...ok, name: 'a', steps: [{ ...STEP('tests', 's.js'), alarm: 900 }] }])),
+    'a step carrying an alarm is refused: fg bounds every step by its QUIET rule');
+  t.check(/its browsers is a positive whole number/.test(errs([...both, { ...ok, name: 'b', browsers: 0 }])), 'a `browsers` that is no positive whole number is refused');
+  t.check(/a sharded row takes its shards/.test(errs([...both, { ...ok, name: 'c', browsers: 2, steps: [STEP('tests', 's.js', '--shards={SHARDS}')] }])),
+    'a `browsers` on a sharded row is refused');
+  t.check(L.isSharded({ steps: [{ suite: ['--shards={SHARDS}'] }] }) && !L.isSharded(ok) && L.browsersOf(ok, 5) === 1 && L.browsersOf({ ...ok, browsers: 3 }, 5) === 3 &&
+    L.browsersOf({ steps: [STEP('tests', 's.js', '--pool={SHARDS}')] }, 5) === 5, 'a row\'s browsers: its shards when sharded, else its `browsers` (1 by default)');
+  t.check(/unknown placeholder \{GATE_SHARDS\}/.test(errs([...both, { ...ok, name: 'p', steps: [STEP('tests', 's.js', '{GATE_SHARDS}')] }])), 'an unknown placeholder is refused');
+  t.check(/no regular expression/.test(errs([...both, { ...ok, name: 'h', headline: '(' }])), 'a headline that is no regular expression is refused');
+  t.check(/an argument is a non-empty string/.test(errs([...both, { ...ok, name: 'g', steps: [STEP('tests', 's.js', '')] }])),
     'an empty argument is refused (a tab-separated row would drop it)');
-  t.check(/its passLine is a non-empty line with no tab/.test(errs([...fourWaves, { ...ok, name: 'l', passLine: 'APPS\tOK' }])), 'a tab in a pass line is refused');
-  t.check(/a script is a path with no tab/.test(errs([...fourWaves, { ...ok, name: 'k', steps: [STEP('tests', 'my script.js')] }])), 'a script path with a space is refused');
-  t.check(/its passLine is plain text/.test(errs([...fourWaves, { ...ok, name: 'q', passLine: 'APPS OK.' }])),
+  t.check(/its passLine is a non-empty line with no tab/.test(errs([...both, { ...ok, name: 'l', passLine: 'APPS\tOK' }])), 'a tab in a pass line is refused');
+  t.check(/a script is a path with no tab/.test(errs([...both, { ...ok, name: 'k', steps: [STEP('tests', 'my script.js')] }])), 'a script path with a space is refused');
+  t.check(/its passLine is plain text/.test(errs([...both, { ...ok, name: 'q', passLine: 'APPS OK.' }])),
     'a pass line holding a regular-expression character is refused: fg searches the log for it as written');
 
   // the REAL table
@@ -151,8 +199,8 @@ try {
   const verbs = L.LEGS.filter((r) => r.verb).map((r) => r.verb).filter((v) => !Object.prototype.hasOwnProperty.call(VERBS, v));
   t.check(verbs.length === 0, 'every verb a row names is a verb fg defines', verbs.join(' '));
   const commitPoint = fs.readFileSync(path.join(__dirname, 'fg-commit-point.js'), 'utf8');
-  for (const use of ["require('./legs')", "tableNames('presuite'), inf = tableNames('infra')", "['gauntlet', 'infra', 'A', 'B', 'C', 'D'].map(tableNames)",
-    'await runWave(run, A);', 'await runWave(run, B);', 'await runWave(run, C);', 'await runWave(run, D);', 'legsAllRan(run, all);',
+  for (const use of ["require('./legs')", "tableNames('presuite'), inf = tableNames('infra')", "['gauntlet', 'infra'].map(tableNames)",
+    'await runPacked(run, all, width, shards);', 'await runPacked(run, p.names, width, shards);', 'legsAllRan(run, all);',
     'legsAllRan(run, p.names);', 'L.legNamed(name)', 'for (const n of all) {',
     // the exit-3 rule is the table's, in the retry and in the serial path alike
     'rc2 === 3 && run.infra.has(n)', 'rc === 3 && inf.includes(n)']) {

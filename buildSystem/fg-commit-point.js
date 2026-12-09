@@ -1,8 +1,8 @@
 'use strict';
-// not-a-gate: fg's commit-point half (the build, the lint, the suite, the leg runner, the waves, the retry) — the programs it launches are the gates
+// not-a-gate: fg's commit-point half (the build, the lint, the suite, the leg runner, the budget, the retry) — the programs it launches are the gates
 // fg-commit-point.js — what `fg presuite` and `fg gauntlet` run, and the pieces the other verbs share with them:
-// the verdict files, the banners, the build, the lint, the suite, ONE leg (run_leg), a WAVE of legs at once, the serial
-// retry of a failed leg and the tally. Fizzygum/fg is the entry point; its on-demand verbs live in fg-verbs.js, apart,
+// the verdict files, the banners, the build, the lint, the suite, ONE leg (run_leg), a run's legs under ONE budget of
+// browsers (the machine's width), the serial retry of a failed leg and the tally. Fizzygum/fg is the entry point; its on-demand verbs live in fg-verbs.js, apart,
 // so that lib/what-runs.js, which takes THIS module as the commit point's root (what it launches, through path.join,
 // and the leg table it requires), does not count their tools as run at a commit point. How a program is started, timed
 // out and made to end is lib/fg-supervisor.js's; this module knows only what to start and what its result means.
@@ -11,12 +11,10 @@
 // the verdict lines (`/tmp/fg-<cmd>.verdict`: `RUNNING since <date> pid=<pid> load=<n>[ ⚠load≥cores]`, then
 // `<CMD> EXIT=<rc> <text> (<date>)`), the `PENDING` stamp of a leg log, the `fg-leg: <name> rc=<rc> <n>s` stamp, the
 // banners, the tally (`<leg>:PASS(<n>s)`, `PASS-serial-only`, `INFRA-FLAKE`, `FAIL`, `NEVER-RAN`), the order of
-// everything (lint before build, waves in order, a wave's legs waited for in launch order, the retries after the last
-// wave) and every program launched, its arguments, its cwd, its alarm and the `FG_*`/`FIZZYGUM_*` it sees — but one:
-// the profile is asked in this process (suiteProfileOrRefuse), where bash ran `lib/profile.js --shell` (a mode
-// that is gone: the build asks in process too). Two shard
-// counts behave as bash's SHELL variables did: fg sets `FG_SUITE_SHARDS` / `FG_GATE_SHARDS` for its own placeholders,
-// and a program sees them only when fg's caller had exported them.
+// everything (lint before build, the retries after the last leg) and every program launched, its arguments, its cwd and
+// the `FG_*`/`FIZZYGUM_*` it sees — but these: the profile is asked in this process (suiteProfileOrRefuse), where bash
+// ran `lib/profile.js --shell` (a mode that is gone: the build asks in process too); a run's legs start as the budget
+// frees, not in hand-kept waves (THE BUDGET, below); and a leg's steps are bounded by fg's QUIET rule, not by a time.
 // BETTER where the plan's §5 says so (each its own ruling): a leg leaves no process behind and its log names a signal or
 // a timeout; an interrupted run says INTERRUPTED and kills its children; an error in fg is INVALID (exit 2); a closed
 // stdout no longer ends the run; a second long operation is refused while one runs; a leg that slept says so; a verdict
@@ -24,7 +22,7 @@
 //
 // TEST RAILS, accepted only with FG_TEST_RAILS=1 (else fg refuses to start): FG_TMP=<dir> in place of /tmp,
 // FG_LEGS_TABLE=<file> in place of buildSystem/legs.js, FG_CENSUS_LOG=<file> (one JSON line per program started: its
-// argv, cwd, alarm and the FG_*/FIZZYGUM_* it sees).
+// argv, cwd, alarm, quiet bound and the FG_*/FIZZYGUM_* it sees), FG_QUIET_SECS=<n> in place of the QUIET rule's 600 s.
 
 const fs = require('fs');
 const os = require('os');
@@ -37,7 +35,7 @@ const ROOT = path.dirname(FZ);
 const FT = path.join(ROOT, 'Fizzygum-tests');
 
 // ---- the rails ---------------------------------------------------------------------------------------------------------
-const RAILS = ['FG_TMP', 'FG_LEGS_TABLE', 'FG_CENSUS_LOG'];
+const RAILS = ['FG_TMP', 'FG_LEGS_TABLE', 'FG_CENSUS_LOG', 'FG_QUIET_SECS'];
 function railsRefusal() {
   const set = RAILS.filter((r) => process.env[r] !== undefined);
   if (set.length && process.env.FG_TEST_RAILS !== '1') return `fg: ${set.join(', ')} is a test rail, refused outside a test (FG_TEST_RAILS=1)`;
@@ -58,7 +56,7 @@ function loadTable() {
 const L = loadTable();
 
 // ---- the shell's variables, as bash had them (C3) ------------------------------------------------------------------
-// `vars` is what fg reads (`${FG_SUITE_SHARDS:-4}`); a program sees a variable fg SET only if fg's caller exported it.
+// `vars` is what fg reads (`${FG_WIDTH:-…}`); a program sees a variable fg SET only if fg's caller exported it.
 const exported = new Set(Object.keys(process.env));
 const vars = { ...process.env };
 function setVar(name, value) { vars[name] = value; }
@@ -138,9 +136,9 @@ async function launch(argv, opts = {}) {
   if (process.env.FG_TEST_RAILS === '1' && process.env.FG_CENSUS_LOG) {
     const seen = {};
     for (const k of Object.keys(env).sort()) if (/^(FG|FIZZYGUM)_/.test(k) && !RAILS.includes(k) && k !== 'FG_TEST_RAILS') seen[k] = env[k];
-    fs.appendFileSync(process.env.FG_CENSUS_LOG, JSON.stringify({ argv, cwd: opts.cwd || process.cwd(), alarm: opts.alarmSecs || 0, env: seen }) + '\n');
+    fs.appendFileSync(process.env.FG_CENSUS_LOG, JSON.stringify({ argv, cwd: opts.cwd || process.cwd(), alarm: opts.alarmSecs || 0, quiet: opts.quietMs ? opts.quietMs / 1000 : 0, env: seen }) + '\n');
   }
-  const r = await sup.run({ argv, cwd: opts.cwd, env, alarmSecs: opts.alarmSecs, stdout: opts.stdout, stderr: opts.stderr,
+  const r = await sup.run({ argv, cwd: opts.cwd, env, alarmSecs: opts.alarmSecs, quietMs: opts.quietMs, stdout: opts.stdout, stderr: opts.stderr,
     stdin: opts.stdin || 'ignore', label: opts.label });
   return r.rc;
 }
@@ -372,12 +370,14 @@ async function suiteProfileOrRefuse(flags) {
   return 2;
 }
 
-// fg_suite [flags]: the headless suite vs the current build ("$@" first, so a caller's --shards=N wins over the 8). In a
-// parallel wave (FG_PARALLEL=1) no browser is killed: the wave killed them once, up front.
+// fg_suite [flags]: the headless suite vs the current build ("$@" first, so a caller's --shards=N wins over the
+// budget's width). Inside a run (FG_PARALLEL=1) no browser is killed: the run killed them once, up front. Bounded by the
+// QUIET rule when its output goes to a log (a leg: a suite run prints as its tests complete); a suite on fg's own terminal
+// (`fg suite`, `fg finger`), whose output no file holds, keeps a 900-s alarm.
 async function fgSuite(flags, opts = {}) {
   if (shellVar('FG_PARALLEL', opts.extra) !== '1') await killBrowsers(opts.extra);
-  return launch(['node', path.join('scripts', 'run-all-headless.js'), ...flags, '--shards=8'],
-    { cwd: FT, alarmSecs: 900, stdout: opts.fd, stderr: opts.fd, stdin: opts.stdin, extra: opts.extra, label: 'the suite' });
+  return launch(['node', path.join('scripts', 'run-all-headless.js'), ...flags, `--shards=${budgetWidth()}`],
+    { cwd: FT, ...(typeof opts.fd === 'number' ? { quietMs: QUIET_SECS * 1000 } : { alarmSecs: 900 }), stdout: opts.fd, stderr: opts.fd, stdin: opts.stdin, extra: opts.extra, label: 'the suite' });
 }
 
 // ---- the lint ----------------------------------------------------------------------------------------------------------
@@ -441,10 +441,12 @@ function legsPending(cmd, names) {
     } catch (e) { sup.err(`fg: warning — could not stamp ${tmp(`fg-${l}.log`)}: ${e.message}\n`); }
   }
 }
-const expand = (w) => String(w).split('{SUITE_SHARDS}').join(vars.FG_SUITE_SHARDS || '4').split('{GATE_SHARDS}').join(vars.FG_GATE_SHARDS || '6');
+// a row's argument with its {SHARDS} placeholder expanded
+const expand = (w, shards) => String(w).split('{SHARDS}').join(String(shards));
 // run_leg <name> → its exit code: ONE leg into /tmp/fg-<name>.log, its row's steps in order, the first failing step
-// ending it; `extra` is a wave's subshell exports. It never throws: a thrown error is exit 1, its message in the log (A13).
-async function runLeg(name, extra = {}) {
+// ending it; `extra` is the run's exports, `shards` the browsers the budget gave it (a sharded row's {SHARDS}). Every step
+// is bounded by the QUIET rule. It never throws: a thrown error is exit 1, its message in the log (A13).
+async function runLeg(name, extra = {}, shards = budgetWidth()) {
   const lg = tmp(`fg-${name}.log`);
   const t0 = seconds(), clock = sup.mark();
   const images = tmp(`fg-${name}.failure-images`);
@@ -463,11 +465,11 @@ async function runLeg(name, extra = {}) {
       let steps = 0;
       for (const s of row.steps) {
         steps++;
-        if (s.suite) rc = await fgSuite(s.suite.map(expand), { fd, extra: legExtra });
+        if (s.suite) rc = await fgSuite(s.suite.map((w) => expand(w, shards)), { fd, extra: legExtra });
         else {
-          const cwd = expand(s.cwd) === 'fizzygum' ? FZ : FT;
-          rc = await launch(['node', expand(s.script), ...s.args.map(expand)],
-            { cwd, alarmSecs: Number(expand(s.alarm)), stdout: fd, stderr: fd, extra: legExtra, label: `leg ${name}: ${s.script}` });
+          const cwd = s.cwd === 'fizzygum' ? FZ : FT;
+          rc = await launch(['node', s.script, ...s.args.map((w) => expand(w, shards))],
+            { cwd, quietMs: QUIET_SECS * 1000, stdout: fd, stderr: fd, extra: legExtra, label: `leg ${name}: ${s.script}` });
         }
         if (rc !== 0) break;
       }
@@ -499,18 +501,89 @@ async function legHeadline(name) {
 }
 const sleptNote = (name) => (slept.has(name) ? `, slept ${slept.get(name)}s` : '');
 
-// ---- a run: its waves, its retry, its tally ---------------------------------------------------------------------------
-function newRun(infra) { return { res: [], tally: '', ok: true, warn: false, infra: new Set(infra) }; }
-// run_wave <legs…>: every leg at once, browsers not culled; each waited for in launch order
-async function runWave(run, names) {
-  const extra = { FIZZYGUM_KEEP_STALE_BROWSERS: '1', FG_PARALLEL: '1' };
-  const running = names.map((n) => runLeg(n, extra).catch(() => 1));
-  for (let i = 0; i < names.length; i++) {
-    const rc = await running[i];
-    run.res.push([names[i], rc]);
-    say(`--- ${names[i]} (rc=${rc}, ${await legSecs(names[i])}) ---`);
-    await legHeadline(names[i]);
+// ---- THE BUDGET: a run's legs share the machine's width ----------------------------------------------------------------
+// A test browser here is mostly WAITING: the world cycles once per animation frame and a macro's gestures keep real-time
+// floors, so one browser uses well under a core, and the machine runs many at full speed — up to a WIDTH past which each
+// one slows, and every wall-clock reading in the run measures contention instead of the work (the waves this replaced
+// asked for ~2× the width, and their legs failed on time). So a run holds at most WIDTH browsers at any moment: every leg
+// holds its browsers from the budget — a sharded leg its shards, any other row its `browsers` (legs.js) — and waits for
+// them; legs start longest first (by the browser-seconds each took on the last run: a scheduling hint, never a verdict),
+// a leg that does not fit letting a smaller one start in the browsers that are free.
+// THE WIDTH: the machine's FAST cores less the ones its background holds (WIDTH_RESERVE). A Mac's performance cores
+// are its width: a browser past them is scheduled onto an efficiency core and every browser slows (measured
+// 2026-12-08, Fizzygum-tests/.scratch/test-determinism-loop U1: 30 tests in each of N independent Chrome runners, dpr 1,
+// took 2.59 s a test a browser at N = 1, 2.64 at N = 10, and 3.05 at N = 12 — the knee — on 12 performance and 4
+// efficiency cores, Spotlight holding ~2.5 cores). Elsewhere, every core os.cpus() reports. FG_WIDTH=<n> sets it by hand.
+const WIDTH_RESERVE = 2;
+function fastCores() {
+  if (process.platform === 'darwin') {
+    try {
+      const n = Number(require('child_process').execFileSync('sysctl', ['-n', 'hw.perflevel0.physicalcpu'], { encoding: 'utf8', timeout: 5000 }).trim());
+      if (Number.isInteger(n) && n > 0) return n;
+    } catch (e) { /* not a machine with performance levels: every core */ }
   }
+  return os.cpus().length;
+}
+function budgetWidth() {
+  const forced = Number(vars.FG_WIDTH);
+  if (Number.isInteger(forced) && forced > 0) return forced;
+  return Math.max(2, fastCores() - WIDTH_RESERVE);
+}
+// THE SHARE: every sharded leg of a run gets the same shards — so a leg's partition of the suite, and with it which tests
+// share a page, is the same in every run on this machine —, SIDE_BY_SIDE of them fitting the width at once (fewer when the
+// run holds fewer sharded legs: the presuite's two each take half). Four side by side keep each leg short enough that
+// the run's last legs end together (a list schedule of the gauntlet's legs at their measured costs ends within a few
+// percent of the floor at a quarter of the width, and further from it at a half or a third, whose rounds do not divide
+// the legs).
+const SIDE_BY_SIDE = 4;
+function shareOf(width, names) {
+  const sharded = names.filter((n) => L.isSharded(L.legNamed(n))).length;
+  return Math.max(1, Math.floor(width / Math.max(1, Math.min(SIDE_BY_SIDE, sharded))));
+}
+// THE QUIET RULE, the one bound on a leg's steps: a step whose log has not grown for QUIET_SECS is killed with every
+// process it started (lib/fg-supervisor.js quietMs). Every program a leg runs prints as it advances (a suite run as its
+// tests complete, a self-test as its cases do), so a slow but advancing run is never killed however loaded the machine
+// is — a time limit on the whole step was, and rotted as the suite grew. Ten minutes: no single unit of a leg's work
+// (a test, a self-test case, a rig's check) comes near it.
+const QUIET_SECS = process.env.FG_TEST_RAILS === '1' && Number(process.env.FG_QUIET_SECS) > 0 ? Number(process.env.FG_QUIET_SECS) : 600;
+// the hint: browser-seconds each leg took on the last run it passed
+const WORK_FILE = () => tmp('fg-leg-work.json');
+const readWork = () => { try { return JSON.parse(fs.readFileSync(WORK_FILE(), 'utf8')); } catch (e) { return {}; } };
+function writeWork(work) { try { fs.writeFileSync(WORK_FILE(), JSON.stringify(work, null, 1) + '\n'); } catch (e) { /* a hint */ } }
+
+// ---- a run: its legs under the budget, its retry, its tally -------------------------------------------------------------
+function newRun(infra) { return { res: [], tally: '', ok: true, warn: false, infra: new Set(infra) }; }
+// run_packed <legs…>: every leg under the budget — `width` browsers, `shards` to each sharded leg —, browsers not culled
+// once the run has begun; each reported as it ends; the results kept in the run's own order (the tally's).
+async function runPacked(run, names, width, shards) {
+  const extra = { FIZZYGUM_KEEP_STALE_BROWSERS: '1', FG_PARALLEL: '1' };
+  const work = readWork();
+  const need = (n) => Math.min(width, L.browsersOf(L.legNamed(n), shards));
+  const hint = (n) => (Object.prototype.hasOwnProperty.call(work, n) ? Number(work[n]) : Infinity);
+  const queue = names.slice().sort((a, b) => (hint(b) - hint(a)) || (names.indexOf(a) - names.indexOf(b)));
+  const running = new Map(), results = new Map();
+  let free = width;
+  while (queue.length || running.size) {
+    if (stopped()) queue.length = 0;        // interrupted: nothing new starts; the running legs end as their trees are killed
+    for (let i = 0; i < queue.length;) {
+      const n = queue[i], k = need(n);
+      if (k > free) { i++; continue; }
+      queue.splice(i, 1);
+      free -= k;
+      const t0 = Date.now();
+      running.set(n, runLeg(n, extra, shards).catch(() => 1).then((rc) => ({ n, rc, k, secs: (Date.now() - t0) / 1000 })));
+    }
+    if (!running.size) break;
+    const done = await Promise.race(running.values());
+    running.delete(done.n);
+    free += done.k;
+    results.set(done.n, done.rc);
+    if (done.rc === 0) work[done.n] = Math.round(done.k * done.secs);
+    say(`--- ${done.n} (rc=${done.rc}, ${await legSecs(done.n)}, ${done.k} browser${done.k === 1 ? '' : 's'}) ---`);
+    await legHeadline(done.n);
+  }
+  writeWork(work);
+  for (const n of names) if (results.has(n)) run.res.push([n, results.get(n)]);
 }
 // collect_and_retry: a passed leg tallies; a failed one gets ONE serial retry, alone
 async function collectAndRetry(run) {
@@ -525,7 +598,7 @@ async function collectAndRetry(run) {
     let pimgs = '';
     if (nonEmptyDir(imgs)) { fs.renameSync(imgs, pimgsDir); pimgs = `; its failure images at ${pimgsDir}`; }
     await killBrowsers();
-    const rc2 = await runLeg(n);
+    const rc2 = await runLeg(n, {}, budgetWidth());
     if (rc2 === 0) {
       run.tally += ` ${n}:PASS-serial-only`; run.warn = true;
       say(`⚠ ${n}: FAILED-parallel/PASSED-serial — possible load-sensitive nondeterminism (see Fizzygum-tests/DETERMINISM.md); parallel log kept at ${tmp(`fg-${n}.parallel-fail.log`)}${pimgs}`);
@@ -543,7 +616,7 @@ function nonEmptyDir(d) { try { return fs.readdirSync(d).length > 0; } catch (e)
 // legs_all_ran <leg…>: a leg the run named with no result fails the run
 function legsAllRan(run, names) {
   const ran = new Set(run.res.map(([n]) => n));
-  for (const n of names) if (!ran.has(n)) { run.tally += ` ${n}:NEVER-RAN`; run.ok = false; say(`✗ ${n} never ran: no wave started it`); }
+  for (const n of names) if (!ran.has(n)) { run.tally += ` ${n}:NEVER-RAN`; run.ok = false; say(`✗ ${n} never ran: the run never started it`); }
 }
 const minsSecs = (s) => `${Math.floor(s / 60)}m${s % 60}s`;
 // a run a signal interrupted stops between its phases: its exit code (its verdict says INTERRUPTED), else 0
@@ -563,9 +636,9 @@ async function presuite(args) {
   if (stopped()) return stopped();
   await killBrowsers();
   const run = newRun(inf.names);
-  setVar('FG_SUITE_SHARDS', '8');
-  ban(`PRESUITE WAVE: ${L.legsIn('presuite').join(' ∥ ')}   — the suite at 8 shards, paint at 5`);
-  await runWave(run, p.names);
+  const width = budgetWidth(), shards = shareOf(width, p.names);
+  ban(`PRESUITE: ${p.names.join(' ∥ ')}   — a budget of ${width} browsers, ${shards} to each sharded leg`);
+  await runPacked(run, p.names, width, shards);
   if (stopped()) return stopped();
   await collectAndRetry(run);
   if (stopped()) return stopped();
@@ -578,20 +651,19 @@ async function presuite(args) {
 async function gauntlet(args) {
   verdictStart('gauntlet');
   if (await suiteProfileOrRefuse(args)) { verdictEnd('gauntlet', 2, 'REFUSED — the profile ships no harness page'); return 2; }
-  const lists = ['gauntlet', 'infra', 'A', 'B', 'C', 'D'].map(tableNames);
+  const lists = ['gauntlet', 'infra'].map(tableNames);
   const bad = lists.find((x) => x.error);
   if (bad) { sup.err(bad.error + '\n'); verdictEnd('gauntlet', 2, 'REFUSED — the leg table (buildSystem/legs.js) cannot be run'); return 2; }
-  const [all, inf, A, B, C, D] = lists.map((x) => x.names);
+  const [all, inf] = lists.map((x) => x.names);
   legsPending('gauntlet', all);
   if (process.env.FG_GAUNTLET_SERIAL === '1') {
-    // the SERIAL escape hatch: the table's legs one after another, in wave order, the suites at 8 shards
+    // the SERIAL escape hatch: the table's legs one after another, in table order, each with the whole width
     if (await fgBuild(args)) { verdictEnd('gauntlet', 1, 'FAILED — build'); return stopped() || 1; }
     let tally = '', ok = true;
-    setVar('FG_SUITE_SHARDS', '8');
     for (const n of all) {
       if (stopped()) return stopped();
       await killBrowsers();
-      const rc = await runLeg(n);
+      const rc = await runLeg(n, {}, budgetWidth());
       say(`--- ${n} ---`); await legHeadline(n);
       if (rc === 0) tally += ` ${n}:PASS${slept.has(n) ? `(slept ${slept.get(n)}s)` : ''}`;
       else if (rc === 3 && inf.includes(n)) { tally += ` ${n}:INFRA-FLAKE`; say(`⚠ ${n}: INFRA shard-drop (exit 3) — zero failed tests, not a failure (plan P6)`); }
@@ -601,28 +673,17 @@ async function gauntlet(args) {
     if (ok) { ban(`GAUNTLET OK —${tally}`); verdictEnd('gauntlet', 0, `OK —${tally}`); return 0; }
     ban(`GAUNTLET FAILED —${tally}`); verdictEnd('gauntlet', 1, `FAILED —${tally}`); return 1;
   }
-  // the PARALLEL path: lint, build, ONE browser kill, waves A..D, then the serial retries
+  // the PARALLEL path: lint, build, ONE browser kill, every leg under the budget, then the serial retries
   const tAll = seconds();
   if (await runLint()) { verdictEnd('gauntlet', 1, 'FAILED — lint'); return stopped() || 1; }
   if (await fgBuild(args)) { verdictEnd('gauntlet', 1, 'FAILED — build'); return stopped() || 1; }
   if (stopped()) return stopped();
   await killBrowsers();
   const run = newRun(inf);
-  ban(`WAVE A: ${A.join(' ∥ ')}`);
-  await runWave(run, A);
+  const width = budgetWidth(), shards = shareOf(width, all);
+  ban(`GAUNTLET: ${all.length} legs under a budget of ${width} browsers, ${shards} to each sharded leg, longest first`);
+  await runPacked(run, all, width, shards);
   if (stopped()) return stopped();
-  setVar('FG_GATE_SHARDS', '4');
-  ban(`WAVE B: ${B.join(' ∥ ')}   (gates at ${vars.FG_GATE_SHARDS} shards)`);
-  await runWave(run, B);
-  if (stopped()) return stopped();
-  setVar('FG_GATE_SHARDS', '6');
-  ban(`WAVE C: ${C.join(' ∥ ')}   (gates at ${vars.FG_GATE_SHARDS} shards)`);
-  await runWave(run, C);
-  if (stopped()) return stopped();
-  ban(`WAVE D: ${D.join(' ∥ ')}`);
-  await runWave(run, D);
-  if (stopped()) return stopped();
-  setVar('FG_SUITE_SHARDS', '8'); setVar('FG_GATE_SHARDS', '6');
   await collectAndRetry(run);
   if (stopped()) return stopped();
   legsAllRan(run, all);
@@ -638,4 +699,4 @@ async function gauntlet(args) {
 module.exports = { FZ, FT, ROOT, TMP, tmp, L, railsRefusal, setVar, vars, childEnv, out, say, ban, stamp, seconds, forEachLine,
   grepLast, fileHas, tailText, outTail, launch, capture, withLog, killBrowsers, verdictStart, verdictEnd, openVerdicts,
   markRunning, runningFile, readRunning, runningFiles, killStaleRuns, acquireLongOp, releaseAll, tableNames, fgBuild, suiteProfileOrRefuse, fgSuite, runLint, legsPending, runLeg,
-  legSecs, legHeadline, newRun, runWave, collectAndRetry, legsAllRan, presuite, gauntlet, tailHead, onPath };
+  legSecs, legHeadline, newRun, budgetWidth, shareOf, runPacked, QUIET_SECS, collectAndRetry, legsAllRan, presuite, gauntlet, tailHead, onPath };
