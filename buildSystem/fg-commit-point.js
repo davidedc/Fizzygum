@@ -22,7 +22,9 @@
 //
 // TEST RAILS, accepted only with FG_TEST_RAILS=1 (else fg refuses to start): FG_TMP=<dir> in place of /tmp,
 // FG_LEGS_TABLE=<file> in place of buildSystem/legs.js, FG_CENSUS_LOG=<file> (one JSON line per program started: its
-// argv, cwd, alarm, quiet bound and the FG_*/FIZZYGUM_* it sees), FG_QUIET_SECS=<n> in place of the QUIET rule's 600 s.
+// argv, cwd, alarm, quiet bound and the FG_*/FIZZYGUM_* it sees), FG_QUIET_SECS=<n> in place of the QUIET rule's 600 s,
+// FG_HOGS_FILE=<file> (a canned `{ ps, mdutil }` reading for the machine's known CPU hogs, lib/machine-hogs.js; with
+// none, the rails read no hog, so a self-test's output is the same on every machine).
 
 const fs = require('fs');
 const os = require('os');
@@ -35,7 +37,7 @@ const ROOT = path.dirname(FZ);
 const FT = path.join(ROOT, 'Fizzygum-tests');
 
 // ---- the rails ---------------------------------------------------------------------------------------------------------
-const RAILS = ['FG_TMP', 'FG_LEGS_TABLE', 'FG_CENSUS_LOG', 'FG_QUIET_SECS'];
+const RAILS = ['FG_TMP', 'FG_LEGS_TABLE', 'FG_CENSUS_LOG', 'FG_QUIET_SECS', 'FG_HOGS_FILE'];
 function railsRefusal() {
   const set = RAILS.filter((r) => process.env[r] !== undefined);
   if (set.length && process.env.FG_TEST_RAILS !== '1') return `fg: ${set.join(', ')} is a test rail, refused outside a test (FG_TEST_RAILS=1)`;
@@ -196,9 +198,26 @@ function verdictStart(cmd) {
     warn = ' ⚠load≥cores';
     ban(`⚠ PRE-FLIGHT: 1-min loadavg ${load} ≥ ${cores} cores — a parallel run on a busy machine yields FAILs that are the machine's, not the code's (2026-08-04 lesson: 7 h gauntlet, wasted night); consider waiting, or FG_GAUNTLET_SERIAL=1`);
   }
+  // the machine's KNOWN CPU hogs (a Spotlight volume stuck indexing, Spotlight past a core, the legacy screensaver), each
+  // named with its fix: a run's width assumes its cores are free. They change no verdict.
+  const hogs = machineHogs();
+  for (const h of hogs) { ban(`⚠ PRE-FLIGHT: ${h.line}`); say(`   fix: ${h.fix}`); }
+  if (hogs.length) warn += ` ⚠hogs=${[...new Set(hogs.map((h) => h.name))].join(',')}`;
   writeVerdict(cmd, `RUNNING since ${stamp()} pid=${process.pid} load=${load}${warn}`);
   markRunning(cmd);
   openVerdicts.add(cmd);
+}
+// The machine's known CPU hogs, each { name, line, fix } (lib/machine-hogs.js, which has every one's case and why). Required
+// here, not when fg loads, and a reading that fails is no finding: this check must never be what stops a run. Under the
+// test rails only a canned reading counts (FG_HOGS_FILE).
+function machineHogs() {
+  try {
+    const H = require('./lib/machine-hogs');
+    if (process.env.FG_TEST_RAILS !== '1') return H.readHogs();
+    if (!process.env.FG_HOGS_FILE) return [];
+    const r = JSON.parse(fs.readFileSync(process.env.FG_HOGS_FILE, 'utf8'));
+    return H.findHogs(r.ps, r.mdutil);
+  } catch (e) { return []; }
 }
 // Once a signal interrupted fg, every verdict it writes says so: the run did not finish, whatever its programs said;
 // once fg itself failed, every verdict is INVALID (nothing it measured after that is a result).
@@ -696,4 +715,4 @@ async function gauntlet(args) {
 module.exports = { FZ, FT, ROOT, TMP, tmp, L, railsRefusal, setVar, vars, childEnv, out, say, ban, stamp, seconds, forEachLine,
   grepLast, fileHas, tailText, outTail, launch, capture, withLog, killBrowsers, verdictStart, verdictEnd, openVerdicts,
   markRunning, runningFile, readRunning, runningFiles, killStaleRuns, acquireLongOp, releaseAll, tableNames, fgBuild, suiteProfileOrRefuse, fgSuite, runLint, legsPending, runLeg,
-  legSecs, legHeadline, newRun, budgetWidth, shareOf, runPacked, QUIET_SECS, collectAndRetry, legsAllRan, presuite, gauntlet, tailHead, onPath };
+  legSecs, legHeadline, newRun, budgetWidth, shareOf, runPacked, QUIET_SECS, collectAndRetry, legsAllRan, presuite, gauntlet, tailHead, onPath, machineHogs };

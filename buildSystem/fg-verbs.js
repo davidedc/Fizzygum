@@ -497,6 +497,10 @@ async function status() {
   say(`  tests: ${tests} SystemTests`);
   const z = await capture(['pgrep', '-f', 'Chrome for Testing|chrome-headless|puppeteer|webkit'], { stderr: 'ignore' });
   say(`  zombie test browsers: ${z.text.split('\n').filter((l) => l.length).length}   (fg killz clears)`);
+  // the machine's known CPU hogs, each with its fix (lib/machine-hogs.js; fg's PRE-FLIGHT names them too)
+  const hogs = C.machineHogs();
+  if (!hogs.length) say('  machine: no known CPU hog (a Spotlight volume stuck indexing, Spotlight past a core, the legacy screensaver)');
+  for (const h of hogs) { say(`  machine: ⚠ ${h.line}`); say(`           fix: ${h.fix}`); }
   say('  fg verdicts:');
   let names = [];
   try { names = fs.readdirSync(C.TMP).filter((n) => /^fg-.*\.verdict$/.test(n)).sort(); } catch (e) { /* none */ }

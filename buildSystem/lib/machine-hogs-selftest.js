@@ -1,0 +1,70 @@
+'use strict';
+// machine-hogs-selftest.js — lib/machine-hogs.js's findings on canned `ps` and `mdutil` readings, each one met for real
+// (its header), and on this machine's own readings (no throw, whatever they hold). Run by buildSystem/run-selftests.js
+// on every build.
+
+const { findHogs, readHogs, readPs, readMdutil } = require('./machine-hogs');
+const t = require('./selftest-verdict').cases('machine-hogs');
+
+const SL = '/System/Library/Frameworks/CoreServices.framework/Frameworks/Metadata.framework/Versions/A/Support/';
+const UVFS = '/System/Library/PrivateFrameworks/UVFSXPCService.framework/Versions/A/XPCServices/UVFSService.xpc/Contents/MacOS/UVFSService';
+const SAVER = '/System/Library/Frameworks/ScreenSaver.framework/PlugIns/legacyScreenSaver-x86_64.appex/Contents/MacOS/legacyScreenSaver-x86_64';
+const ps = (rows) => rows.map(([pid, cpu, comm]) => `${String(pid).padStart(6)} ${String(cpu).padStart(5)} ${comm}`).join('\n') + '\n';
+const QUIET_PS = ps([[1, 0.3, '/sbin/launchd'], [98016, 0.0, SL + 'mds'], [98018, 0.4, SL + 'mds_stores'], [1182, 21.6, UVFS],
+  [500, 310.2, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome']]);
+const md = (vols) => vols.map(([v, s]) => `${v}:\n\t${s} \n`).join('');
+const QUIET_MD = md([['/', 'Indexing enabled.'], ['/System/Volumes/Data', 'Indexing enabled.'], ['/Volumes/WD 10TB', 'Indexing disabled.'],
+  ['/Volumes/4TB SSD San', 'Indexing and searching disabled.']]);
+const STUCK_STATE = 'Error: unexpected indexing state.  kMDConfigSearchLevelTransitioning';
+const names = (f) => f.map((x) => x.name).join(',');
+
+// the readers
+const rows = readPs(QUIET_PS);
+t.check(rows.length === 5 && rows[1].name === 'mds' && rows[1].pid === 98016 && rows[4].name === 'Google Chrome' && rows[4].cpu === 310.2,
+  'ps: pid, %cpu and the command\'s basename (a path with spaces kept whole)', JSON.stringify(rows));
+const vols = readMdutil(QUIET_MD);
+t.check(vols.length === 4 && vols[2].volume === '/Volumes/WD 10TB' && vols[2].state === 'Indexing disabled.',
+  'mdutil -a -s: each volume (a name with spaces) and its state line, trimmed', JSON.stringify(vols));
+
+// a quiet machine: nothing — a busy BROWSER and the exFAT driver at a fifth of a core are no hog of this table's
+let f = findHogs(QUIET_PS, QUIET_MD);
+t.check(f.length === 0, 'a quiet machine (Chrome at 3 cores, UVFSService at 22 %, drives indexed or disabled): no finding', names(f));
+t.check(findHogs('', '').length === 0, 'readings that failed (empty): no finding, no throw');
+
+// 2026-12-08/09: Spotlight stuck on two exFAT drives, mds + mds_stores at 143 %
+const STUCK_MD = md([['/', 'Indexing enabled.'], ['/Volumes/4TB SSD T7', STUCK_STATE], ['/Volumes/WD 10TB', STUCK_STATE]]);
+const BUSY_PS = ps([[98016, 94.4, SL + 'mds'], [98018, 48.7, SL + 'mds_stores'], [98037, 10.8, SL + 'mdsync'], [1182, 19.4, UVFS]]);
+f = findHogs(BUSY_PS, STUCK_MD);
+t.check(names(f) === 'spotlight-stuck,spotlight-stuck,spotlight-busy', 'the 2026-12-09 machine: both stuck drives, then Spotlight busy', names(f));
+t.check(f[1].line === `Spotlight is stuck on "/Volumes/WD 10TB" (${STUCK_STATE})`, 'a stuck volume is named with mdutil\'s own words', f[1].line);
+t.check(f[1].fix.startsWith('sudo mdutil -X "/Volumes/WD 10TB" && sudo mdutil -i off "/Volumes/WD 10TB"') && /lib\/machine-hogs\.js/.test(f[1].fix),
+  'its fix: the two commands that cleared it, quoted for a name with spaces, and where the why is', f[1].fix);
+t.check(/^Spotlight is using 154 % of a core \(mds 94 %, mds_stores 49 %, mdsync 11 %\)$/.test(f[2].line),
+  'Spotlight busy: the family\'s sum and its members past 5 % (UVFSService not counted: any read of an exFAT drive uses it)', f[2].line);
+t.check(/^the stuck volume above is the likely cause/.test(f[2].fix), 'busy beside a stuck volume: points at the stuck volume', f[2].fix);
+
+// a stuck BOOT volume is rebuilt, never turned off
+f = findHogs(QUIET_PS, md([['/System/Volumes/Data', STUCK_STATE]]));
+t.check(f.length === 1 && f[0].fix.startsWith('sudo mdutil -E "/System/Volumes/Data"') && !/-i off/.test(f[0].fix),
+  'a stuck boot volume: rebuild it (mdutil -E), never turn Spotlight off for the Mac', f[0] && f[0].fix);
+
+// Spotlight busy with no volume stuck: named past a whole core, not under it
+f = findHogs(ps([[98016, 60, SL + 'mds'], [98018, 45, SL + 'mds_stores'], [7, 3, SL + 'mdworker_shared']]), QUIET_MD);
+t.check(names(f) === 'spotlight-busy' && /^a re-index ends by itself/.test(f[0].fix) && /mdworker_shared/.test(f[0].line) === false,
+  'Spotlight at 108 % with no stuck volume: named, a re-index fix; a member under 5 % left out of the line', f[0] && `${f[0].line} | ${f[0].fix}`);
+f = findHogs(ps([[98016, 60, SL + 'mds'], [98018, 39, SL + 'mds_stores']]), QUIET_MD);
+t.check(f.length === 0, 'Spotlight at 99 %, a burst under a core: no finding', names(f));
+
+// 2026-10-28: the legacy screensaver stuck at 106 %
+f = findHogs(ps([[4242, 106.3, SAVER]]), QUIET_MD);
+t.check(names(f) === 'screensaver' && f[0].line === 'the legacy screensaver is stuck at 106 % (legacyScreenSaver-x86_64, pid 4242)' && f[0].fix.startsWith('kill 4242'),
+  'the legacy screensaver past half a core: named with its pid, and the kill', f[0] && `${f[0].line} | ${f[0].fix}`);
+t.check(findHogs(ps([[4242, 12, SAVER]]), QUIET_MD).length === 0, 'the screensaver at 12 % (running, not stuck): no finding');
+
+// this machine: the real readings, whatever they hold, never throw and come back as findings
+let real, threw;
+try { real = readHogs(); } catch (e) { threw = e; }
+t.check(!threw && Array.isArray(real) && real.every((x) => x.name && x.line && x.fix), 'this machine\'s own readings: findings or none, never a throw',
+  threw ? threw.message : JSON.stringify(real));
+
+t.done();

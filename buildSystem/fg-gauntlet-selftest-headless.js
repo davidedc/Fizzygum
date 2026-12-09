@@ -13,7 +13,8 @@
 // a SIGTERM mid-run is INTERRUPTED (143) with no process of the run left; after a SIGKILL `fg status` says STALE and
 // `fg killz` kills what the dead run left; a second long operation is REFUSED (its verdict says so); an error thrown in fg
 // is INVALID (2); a leg table that cannot even load is REFUSED with its verdict; the build's ceiling fails a hanging build;
-// a closed stdout does not end the run. (docs/archive/fg-node-port-plan.md §7 steps 6 and 9.)
+// a closed stdout does not end the run. (docs/archive/fg-node-port-plan.md §7 steps 6 and 9.) And a known CPU hog on the
+// machine (a canned reading, FG_HOGS_FILE) is named with its fix by the PRE-FLIGHT and by `fg status`, the verdict the run's own.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -26,7 +27,7 @@ const FZ = path.join(temp, 'Fizzygum'), FT = path.join(temp, 'Fizzygum-tests'), 
 const write = (p, text, mode) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, text); if (mode) fs.chmodSync(p, mode); };
 // fg's own modules; NOT the build-inputs reader `fg status` asks, so every case holds that fg loads without it (a drill
 // below stands one in)
-for (const f of ['fg', 'buildSystem/fg-commit-point.js', 'buildSystem/fg-verbs.js', 'buildSystem/lib/fg-supervisor.js']) write(path.join(FZ, f), fs.readFileSync(path.join(FZ_REAL, f), 'utf8'));
+for (const f of ['fg', 'buildSystem/fg-commit-point.js', 'buildSystem/fg-verbs.js', 'buildSystem/lib/fg-supervisor.js', 'buildSystem/lib/machine-hogs.js']) write(path.join(FZ, f), fs.readFileSync(path.join(FZ_REAL, f), 'utf8'));
 write(path.join(FZ, 'build_it_please.sh'), '#!/bin/sh\necho "[selftests] OK"\n[ -f "$FG_FAKE_BUILD_FAILS_FILE" ] && exit 1\n[ -f "$FG_FAKE_BUILD_HANGS_FILE" ] && sleep 30\necho "done!!!"\n', 0o755);
 // the stand-in profile reader: the calls fg's commit point makes, in-process, answering a dev profile that ships the
 // harness page
@@ -128,6 +129,19 @@ try {
   t.check(r.status === 1 && /audit:FAIL\(passed-alone\) /.test(r.verdict), 'an exit 3 that passes alone is FAIL(passed-alone), never a pass', r.verdict);
   r = fg(['gauntlet'], { gate: 'nopass' });
   t.check(r.status === 1 && /gate:FAIL/.test(r.verdict), 'a leg that exits 0 without its pass line FAILS', r.verdict);
+
+  // a known CPU hog: named with its fix, before the build and in `fg status`; the verdict stays the run's own
+  const HOGS = path.join(temp, 'hogs.json');
+  fs.writeFileSync(HOGS, JSON.stringify({ ps: '  98018 143.1 /S/mds_stores\n',
+    mdutil: '/:\n\tIndexing enabled.\n/Volumes/WD 10TB:\n\tError: unexpected indexing state.  kMDConfigSearchLevelTransitioning\n' }));
+  r = fg(['presuite'], {}, { FG_HOGS_FILE: HOGS });
+  t.check(r.status === 0 && /^PRESUITE EXIT=0 OK/.test(r.verdict) && /⚠ PRE-FLIGHT: Spotlight is stuck on "\/Volumes\/WD 10TB"/.test(r.out) &&
+    /   fix: sudo mdutil -X "\/Volumes\/WD 10TB" && sudo mdutil -i off "\/Volumes\/WD 10TB"/.test(r.out) && /⚠ PRE-FLIGHT: Spotlight is using 143 % of a core/.test(r.out),
+    'a hog on the machine: the PRE-FLIGHT names it with its fix, and the run\'s verdict is its own', r.verdict + '\n' + r.out.slice(0, 900));
+  r = fg(['status'], {}, { FG_HOGS_FILE: HOGS });
+  t.check(/  machine: ⚠ Spotlight is stuck on "\/Volumes\/WD 10TB"/.test(r.out) && /           fix: sudo mdutil -X/.test(r.out), '`fg status` names the hog and its fix', r.out);
+  r = fg(['status']);
+  t.check(/  machine: no known CPU hog/.test(r.out) && !/machine: ⚠/.test(r.out), '`fg status` with no hog says so', r.out);
   r = fg(['gauntlet'], { gate: 'hang' });
   const hung = pidsOf(runNo);
   t.check(r.status === 1 && /gate:FAIL/.test(r.verdict) && /fg: quiet for 2 s \(its log did not grow\)/.test(log('gate')) && /fg-leg: gate rc=1 /.test(log('gate'))
