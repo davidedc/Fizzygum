@@ -367,7 +367,8 @@ conversion's phases: [`docs/plans/two-mode-tests-plan.md`](../../docs/plans/two-
   event changing nothing in the world (the browser's clipboard is written as the browser's event is read). A verb
   KEEPS its gesture, counted as kept with its reason
   (`_keepingTheGesture`), where no call does what the gesture does: a window dragged out of a container (that ejects
-  it), and, under a finger, a click on a control or a right click (a finger places the hand only by touching, and
+  it), a drag on an inspector's divider or its tab (`dragSplitControlBy`: the divider's own solve reads the
+  pointer's travel, and no public method states a column's width or the strip's height), and, under a finger, a click on a control or a right click (a finger places the hand only by touching, and
   what they open may stand at the hand).
 - **The account.** In script mode every ACT the toolkit queues is counted at its own door (`_noteActQueued`, from
   `_queuePress` — every press and wheel notch —, the key primitives and the clipboard verbs): KEPT when a step running
@@ -446,7 +447,8 @@ Full signatures + behaviour are the **doc-comments in `MacroToolkit.coffee`**; u
   `pressToCarry` — the press that
   starts carrying something away, continued by "left button" moves and a mouse-up (a mouse's `moveToAndMouseDown`; a
   finger's press-and-HOLD, since a plain finger drag over a scrolling pane SCROLLS it — use it whenever a split
-  press-then-carry means "lift this"); drag/resize (`dragWidgetTo`,
+  press-then-carry means "lift this"); drag/resize (`dragWidgetTo` — by the widget's centre, or `grabbedAt:` a
+  fraction of it, a slider by its track, a part of a composite;
   `dragResizeMoveHandleTo`, `resizeWidgetBy`, `wheelOn`, `clickOnSliderTrackAtFraction`, `dragSliderButtonToFraction`);
   windows by meaning (`dragWindowByTitleTo` — its top-left to a point, `dragWindowByTitleBy`, `resizeWindowBy`,
   `resizeWindowTo`); menus (`openMenuOf`, `openOwnMenuOf` — the

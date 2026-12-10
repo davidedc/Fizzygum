@@ -1523,6 +1523,14 @@ class MacroToolkit
         return @moveToAndMouseDown_InputEvents positionOrWidget, whichButton, milliseconds, startTime
       @syntheticEventsTouchHold_InputEvents positionOrWidget, false, startTime
 
+  # THE PRESS THAT STARTS A DRAG ON ONE OF A SPLIT'S CONTROLS (dragSplitControlBy_InputEvents_Macro, which continues it
+  # with a held move and a release): a press on the control, verified (moveToAndMouseDown_InputEvents). In script mode it
+  # KEEPS its gesture, counted with its reason: what the drag states is the divider's own solve from the pointer's
+  # travel (InspectorDividerWdgt.sizeDraggedTo), and no public method states a column's width or the strip's height.
+  pressSplitControl_InputEvents: (control) ->
+    @_keepingTheGesture "what a drag on a divider or its tab states is the divider's own solve from the pointer's travel (InspectorDividerWdgt.sizeDraggedTo), and no public method states a column's width or the strip's height", =>
+      @moveToAndMouseDown_InputEvents control
+
   # CLICK THE BARE DESKTOP at an authored spot — typically a right-click that opens the world's own
   # menu, or a click away from everything. The spot is a literal, so no widget can say what is there;
   # this verb says it instead: the press must meet NOTHING but the desktop, and is verified to (the
@@ -2353,16 +2361,21 @@ class MacroToolkit
 
   # Float-DRAG a widget (by reference, or by a recorded text-description identifier) and drop it at a
   # destination — a Point, or another widget / identifier (dropped on that target's centre). Presses at
-  # the widget's centre and drags past the grab threshold so the widget is picked up onto the hand, then
-  # releases over the destination. Use it to drop a widget INTO a container that accepts drops — e.g. a
-  # DocumentViewport with editing enabled re-parents the dropped widget as a flowing paragraph.
+  # the widget's centre, or where `opts.grabbedAt` says, a fraction [fx, fy] of the widget (screenPointAtFractionOf:
+  # a slider taken by its track, a part of a composite, a corner something else covers the centre of), and drags
+  # past the grab threshold so the widget is picked up onto the hand, then releases over the destination. Use it to
+  # drop a widget INTO a container that accepts drops — e.g. a DocumentViewport with editing enabled re-parents the
+  # dropped widget as a flowing paragraph. `opts.milliseconds` is the drag's span (1000), `opts.startTime` its
+  # start (the step's time).
   # Verifies that the press — the one that picks the widget up — lands on it or on something inside
   # it; where the drop lands is the destination's business, and is not checked.
-  dragWidgetTo_InputEvents: (widgetOrIdentifier, destination, milliseconds = 1000, startTime = @stepTimeNow()) ->
+  dragWidgetTo_InputEvents: (widgetOrIdentifier, destination, opts = {}) ->
     source = @_widgetOfTarget widgetOrIdentifier
+    milliseconds = opts.milliseconds ? 1000
+    startTime = opts.startTime ? @stepTimeNow()
     @_aimingAt source, "dragWidgetTo", =>
       dropPoint = if destination instanceof Point then destination else @screenPointAtFractionOf destination, [0.5, 0.5]
-      pressPoint = source.localPointToScreen source.center()
+      pressPoint = if opts.grabbedAt? then @screenPointAtFractionOf source, opts.grabbedAt else source.localPointToScreen source.center()
       gesture = => @syntheticEventsMouseMovePressDragRelease_InputEvents pressPoint, dropPoint, milliseconds, startTime
       return gesture()  unless @_drivesByScript()
       return @_keepingTheGesture "a finger places the hand only by touching", gesture  if @fingerMode()
@@ -3975,10 +3988,11 @@ class MacroToolkit
     # lands on the press point, where the drag takes its anchor, so both pointers size what the divider
     # sizes by exactly delta along its axis, never below that cell's least size nor above the most its
     # holder allows. The control is chrome: it stays where it stands, keeps the press (no pane around it
-    # scrolls), and its nonFloatDragging sizes the cell.
+    # scrolls), and its nonFloatDragging sizes the cell. In script mode it KEEPS its gesture, counted with its
+    # reason (pressSplitControl_InputEvents, its press).
     macroSubroutines.add Macro.fromString """
       dragSplitControlBy_InputEvents_Macro = (control, delta) ->
-        @moveToAndMouseDown_InputEvents control
+        @pressSplitControl_InputEvents control
         yield "waitNoInputsOngoing"
         pressedAt = world.hand.position()
         @syntheticEventsMouseMove_InputEvents (pressedAt.add delta), "left button"
