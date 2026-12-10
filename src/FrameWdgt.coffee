@@ -1583,6 +1583,8 @@ class FrameWdgt extends ClippingWdgt
 
   _reactToChildCollapsed: (child) ->
     if child == @contents
+      # my bar's collapse switch shows the state, whatever collapsed my content
+      @bar._showMyFramesCollapseNoSettle()
       # a collapsed window is JUST its titlebar, so its bands are gone with its body
       # (_bandsAt already reads them out of the layout; the pixels follow here)
       @_reflectDockVisibilityNoSettle()
@@ -1597,6 +1599,8 @@ class FrameWdgt extends ClippingWdgt
 
   _reactToChildUnCollapsed: (child) ->
     if child == @contents
+      # my bar's collapse switch shows the state, whatever expanded my content
+      @bar._showMyFramesCollapseNoSettle()
       # my body is back, so the bands engaged in it are back with it -- and the grip that sizes it
       @_reflectDockVisibilityNoSettle()
       @resizer?.updateVisibility()

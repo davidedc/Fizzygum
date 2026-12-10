@@ -6,6 +6,13 @@ class SwitchButtonWdgt extends Widget
   
   buttonShown: 0
 
+  # A SWITCH WHOSE FACE SHOWS A STATE HELD ELSEWHERE (`showsAStateHeldElsewhere:` at construction): a window's
+  # collapse switch shows whether the window's content is collapsed, which the content holds. Such a switch's
+  # click runs its button's action and leaves the face to the state's holder, which tells it after every change
+  # whoever made it (FrameBarWdgt._showMyFramesCollapseNoSettle); flipping itself too would flip it twice, the
+  # button's action having already run. Being added resets nothing either: the face is not mine to reset.
+  showsAStateHeldElsewhere: false
+
   # The glyph side my buttons draw at, when whoever places me names one (see IconButtonWdgt's own
   # field): my buttons wear MY box, so they wear my glyph dial with it.
   glyphSize: undefined
@@ -31,9 +38,11 @@ class SwitchButtonWdgt extends Widget
   ]
   principalPinLabel: "shown button"
 
-  constructor: (@buttons) ->
+  # opts.showsAStateHeldElsewhere (default false) — see the field.
+  constructor: (@buttons, opts = {}) ->
 
     super()
+    @showsAStateHeldElsewhere = true  if opts.showsAStateHeldElsewhere
 
     @_buildAndConnectChildren()
 
@@ -55,7 +64,7 @@ class SwitchButtonWdgt extends Widget
   # and you pick it up and you attach it somewhere else
   # it gets automatically unselected
   _reactToBeingAdded: (whereTo, beingDropped) ->
-    @_resetSwitchButton()
+    @_resetSwitchButton()  unless @showsAStateHeldElsewhere
 
   _reLayout: (newBoundsForThisLayout) ->
 
@@ -137,7 +146,7 @@ class SwitchButtonWdgt extends Widget
     # re-enter this flush. Safe because the layout-pass collapse decisions it can trigger now route to the
     # idempotent _collapseNoSettle / _unCollapseNoSettle cores (no public re-entrant settle).
     @_settleLayoutsAfter =>
-      @_setToggleStateNoSettle (@buttonShown + 1) % @buttons.length
+      @_setToggleStateNoSettle (@buttonShown + 1) % @buttons.length  unless @showsAStateHeldElsewhere
       # A RADIO group turns its other switches off when one of them is clicked, and the switch
       # that WAS clicked is the only widget that knows which one that is — the escalation below
       # carries the pointer position, never the sender. Capability via ?(), inside my own flush,

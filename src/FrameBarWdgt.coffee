@@ -347,19 +347,29 @@ class FrameBarWdgt extends Widget
     @_inkGlyphButtons() if rosterChanged
     rosterChanged
 
-  # My collapse switch onto my strip -- built first if I hold none -- showing my frame's state.
-  # Being added resets a switch to its first glyph (SwitchButtonWdgt._reactToBeingAdded), and a switch
+  # My collapse switch onto my strip -- built first if I hold none -- showing my frame's state. A switch
   # can arrive on a frame that is already collapsed: a band no thicker than its strip offers its piece
   # only as the way back (FrameWdgt._offersCollapse), so the frame collapses first and the piece is
   # built after. Such a switch must offer to expand it, or its first press would collapse a collapsed
-  # frame and do nothing but flip its glyph.
+  # frame. The switch's face is the frame's to tell (SwitchButtonWdgt.showsAStateHeldElsewhere): its own
+  # click and its being added leave it alone.
   _addCollapseSwitchNoSettle: ->
     if !@collapseUncollapseSwitchButton?
       collapseButton = new CollapseIconButtonWdgt
       uncollapseButton = new UncollapseIconButtonWdgt
-      @collapseUncollapseSwitchButton = new SwitchButtonWdgt [collapseButton, uncollapseButton]
+      @collapseUncollapseSwitchButton = new SwitchButtonWdgt [collapseButton, uncollapseButton], showsAStateHeldElsewhere: true
     @_addNoSettle @collapseUncollapseSwitchButton
-    @collapseUncollapseSwitchButton._setToggleStateNoSettle FrameBarWdgt.UNCOLLAPSE_GLYPH if @frame.contents?.collapsed
+    @_showMyFramesCollapseNoSettle()
+
+  # MY COLLAPSE SWITCH SHOWS MY FRAME'S STATE, whoever changed it: the offer to expand while its content is
+  # collapsed, the offer to collapse otherwise. Asked when the switch is put on my strip (above) and by my frame
+  # whenever its content collapses or expands (FrameWdgt._reactToChildCollapsed / _reactToChildUnCollapsed) --
+  # through the switch's own press, a tap on my collapsed strip, a script's collapse(), the developer menu's
+  # Collapse alike. The switch never flips itself (SwitchButtonWdgt.showsAStateHeldElsewhere): its press runs
+  # its button's action, the collapse or the expand, and this is what then turns its face.
+  _showMyFramesCollapseNoSettle: ->
+    glyph = if @frame.contents?.collapsed then FrameBarWdgt.UNCOLLAPSE_GLYPH else FrameBarWdgt.COLLAPSE_GLYPH
+    @collapseUncollapseSwitchButton?._setToggleStateNoSettle glyph
 
   # Does my built strip disagree with the roster my frame's spec names? The pure question, asked
   # by a frame whose layout spec just changed: the answer decides whether that change is worth a
@@ -821,11 +831,9 @@ class FrameBarWdgt extends Widget
     @frame.pinPopUp @ if @frame.isTransientPopUp()
 
   # A tap on my collapsed strip, here or on the grip standing on it (FrameGripWdgt.activated). It IS a
-  # press of the collapse switch, so it must do BOTH halves of one: the switch flips its own glyph on its
-  # own click (the frame never drives it), and the frame's verb does the expanding. Without the first
-  # half the strip would expand a frame and leave the switch offering to expand it again.
+  # press of the collapse switch: the frame's verb does the expanding, and the switch shows the expanded
+  # state as the frame expands, as it does after every collapse and expand (_showMyFramesCollapseNoSettle).
   expandFromATapOnMyStrip: ->
-    @collapseUncollapseSwitchButton?.setToggleState FrameBarWdgt.COLLAPSE_GLYPH
     @frame.uncollapseButtonInBarPressed()
 
   # THE SHORTEST THIS STRIP CAN BE AND KEEP EVERY PIECE OF ITS ROSTER (close, collapse, its edit toggle):
