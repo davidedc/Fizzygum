@@ -499,7 +499,9 @@ to the text (`_clickOnAControl` with `clicks:` and `shiftKey:`: its `activated`,
 click's approach crosses the text and ends its selecting for good (`StringWdgt._stepSelectionAt`), so the press on a
 text only raises, as a control's does. One test's subject was the gesture itself, so it keeps it in a step:
 `PointerCancelAbortsDragWithoutClick` asserts that a completed click ARMS the hand's double-click recognizer, which a
-script click does not touch. The KEYS convert at their two primitives (`syntheticEventsStringKeys`,
+script click does not touch. Measured, those seats: the whole suite in script mode, 585/585 at dpr 1 and 2, 568/568
+under a finger, every picture unchanged; the census's unconverted acts / actions 7,366 / 2,766 -> 6,852 / 3,242, tests
+with none 178 -> 207. The KEYS convert at their two primitives (`syntheticEventsStringKeys`,
 `syntheticEventsShortcutsAndSpecialKeys`): a key goes down through `WorldWdgt.pressKey`, the keyboard's one door,
 taken out of `KeydownInputEvent.processEvent` (which now calls it), every keyboard receiver hearing the key as it
 arrives — a caret, a sheet that has the keyboard, the pop-out a field hands typing to — then the world's undo keys.
@@ -507,7 +509,16 @@ Why the keyboard's door and not a field's text door (`setText`): a keystroke doe
 target is told of it (`reactToKeystroke`), the caret's dimension and the scroll that follows it are kept, the undo
 history steps — and the pictures show it (`WrappingTextFieldResizesOK`'s code area stands scrolled to the caret it
 typed to). A key's release changes nothing a receiver keeps and is not sent; F2's opens the test menu, so F2 keeps its
-gesture. Keys convert under a finger too. Measured: the whole suite in script mode, 585/585 at dpr 1 and 2, 568/568 under a finger, every picture unchanged; the census's unconverted acts / actions 6,852 / 3,242 -> 1,371 / 4,540, tests with none 207 -> 230. Measured: the whole suite in script mode, 585/585 at dpr 1 and 2, 568/568 under a finger, every picture unchanged; the census's unconverted acts / actions 7,366 / 2,766 -> 6,852 / 3,242, tests with none 178 -> 207.
+gesture. Keys convert under a finger too. Measured, the keys: the whole suite in script mode, 585/585 at dpr 1 and 2,
+568/568 under a finger, every picture unchanged; the census's unconverted acts / actions 6,852 / 3,242 -> 1,371 /
+4,540, tests with none 207 -> 230. Then the controls the tests NAME: 167 calls in 79 tests that clicked a button or
+a toggle by `moveToAndClick` (an edit-mode button, a Save, a class button, a member list's toggle, Run all, zoom,
+close) now say what they mean, `clickOnControl` — a sweep of the test sources, every one-argument call on a target
+named `…Button` or `…Toggle`, the gesture unchanged in events mode; the toolkit's own clicks on controls
+(`findByName`'s Find…, `answerFindMenu`'s row, `openApp`'s tile) and its click into a member editor's code
+(`clickOnCodeBoxFromTopInspectorAtCodeString`) take the click by script; and the clipboard verbs go through the
+caret's own doors (a cut `CaretWdgt.processCut`, a paste `processPaste`; a copy changes nothing in the world, its
+event having no `processEvent`, so it queues nothing). Measured, this batch: the whole suite in script mode, 585/585 at dpr 1 and 2, 568/568 under a finger, every picture unchanged; the census's unconverted acts / actions 1,371 / 4,540 -> 1,090 / 4,817, tests with none 230 -> 259.
 
 ### 5.6 Phase 6 — the gate
 

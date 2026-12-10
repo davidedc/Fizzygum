@@ -292,7 +292,8 @@ design and the conversion's phases: [`docs/plans/two-mode-tests-plan.md`](../../
     `clickOnControl_InputEvents control` (L2; `_clickOnAControl`, act = the click handed to what the press meets,
     `activated`, climbing as the release's does), which the verbs on controls call
     (`moveToItemOf{Menu,TopMenu}AndClick`, `moveToRowOf{Menu,TopMenu}StandingForAndClick`, `clickMenuHeaderToPin`,
-    `clickPromptButton`, `clickViewToggle`, `clickListVerb`; `clickOnListItem` and
+    `clickPromptButton`, `clickViewToggle`, `clickListVerb`, `findByName`'s Find…, `answerFindMenu`'s row, `openApp`'s
+    tile; `clickOnListItem` and
     `clickOnSaveButtonFromTopInspector` share its script branch beside their own gestures);
   - every RIGHT click, whatever it presses: `moveToAndClick` with the right button (`openMenuOf`, `openOwnMenuOf`,
     `openOwnMenuAtFractionOf`, a test's own) plays as `_rightClickByScript` — `secondary: true`, since a secondary
@@ -325,7 +326,8 @@ design and the conversion's phases: [`docs/plans/two-mode-tests-plan.md`](../../
   hand's `drop`, the release's effects — waiting as that press waits for cold letters. A left click on bare desktop
   (`clickOnDesktopAt`) is the click by script aimed at the world (`_clickOnAControl`, at the spot): the world's own
   activation does nothing, so it is the press's and the release's effects alone. A click on a text's slot
-  (`clickOnTextSlot` and its double, triple and Shift twins) is the click handed to what the press meets
+  (`clickOnTextSlot` and its double, triple and Shift twins; `clickOnCodeBoxFromTopInspectorAtCodeString`, into a
+  member editor's code) is the click handed to what the press meets
   (`_clickOnAControl` with `clicks:` and `shiftKey:`): the text's own `activated`, then `doubleActivated` or
   `tripleActivated` to the first widget up the chain that takes it, as the hand's dispatch sends them — a click's
   approach crosses the text, which ends its selecting for good (`StringWdgt._stepSelectionAt`), so the press itself
@@ -335,7 +337,10 @@ design and the conversion's phases: [`docs/plans/two-mode-tests-plan.md`](../../
   pressing it — so what each keystroke does (the character inserted, the target told, the scroll following the
   caret) is done as the keystroke does it, to whatever takes typing then; a key's release changes nothing and is not
   sent, but F2's opens the test menu, so F2 keeps its gesture. Keys are the keyboard's, whatever the pointer: they
-  convert under a finger too. A verb KEEPS its gesture, counted as kept with its reason
+  convert under a finger too. A cut and a paste (`cutSelection`, `pasteText`) are one action each through the
+  caret's own door, the one their events take (`CaretWdgt.processCut`, `processPaste`); a copy queues nothing, its
+  event changing nothing in the world (the browser's clipboard is written as the browser's event is read). A verb
+  KEEPS its gesture, counted as kept with its reason
   (`_keepingTheGesture`), where no call does what the gesture does: a window dragged out of a container (that ejects
   it), and, under a finger, a click on a control or a right click (a finger places the hand only by touching, and
   what they open may stand at the hand).

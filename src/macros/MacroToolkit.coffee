@@ -2134,13 +2134,21 @@ class MacroToolkit
   # CopyInputEvent, passed as a value; both still load and are ordered correctly (build.js bundles every class;
   # the dependency finder orders by new/extends edges, and each carries its own `extends
   # ClipboardInputEvent` edge — so dropping the two literal `new`s here changes nothing).
+  #   In script mode (src/macros/CLAUDE.md, "Drive mode") a cut is ONE queued action through the caret's own door,
+  # the one its event takes (CaretWdgt.processCut); a copy changes nothing in the world (its event has no processEvent:
+  # the browser's clipboard is written as the browser's event is read), so it queues nothing at all.
   _selectionToClipboardEvent_InputEvents: (eventClass, startTime = @stepTimeNow()) ->
     text = world.caret?.target?.selection()
+    if @_drivesByScript()
+      @_queueScriptAction undefined, (-> world.caret?.processCut text)  if eventClass is CutInputEvent
+      return text
     @_noteActQueued()
     @_queueInputEvent new eventClass text, true, startTime
     text
 
+  # In script mode ONE queued action through the caret's own door, the one the paste event takes (CaretWdgt.processPaste).
   pasteText_InputEvents: (text, startTime = @stepTimeNow()) ->
+    return @_queueScriptAction undefined, (-> world.caret?.processPaste text)  if @_drivesByScript()
     @_noteActQueued()
     @queueInputEvent new PasteInputEvent text, true, startTime
 
@@ -3487,8 +3495,10 @@ class MacroToolkit
     # (identity when its code area is unscrolled)
     clickPosition = textWidget.localPointToScreen textWidget.slotCoordinates(slotCoords).translateBy new Point 3,3
 
-    @_aimingAt textWidget, "clickOnCodeBoxFromTopInspectorAtCodeString", =>
-      @moveToAndClick_InputEvents clickPosition, "left button", milliseconds, startTime
+    gesture = =>
+      @_aimingAt textWidget, "clickOnCodeBoxFromTopInspectorAtCodeString", =>
+        @moveToAndClick_InputEvents clickPosition, "left button", milliseconds, startTime
+    @_clickOnAControl textWidget, "clickOnCodeBoxFromTopInspectorAtCodeString", gesture, at: clickPosition
 
   # Press the top member editor's Save, at its footer band's right; verifies that the press lands on
   # it. A member whose holder no Save edits (MemberRef.canEdit: a number, a Point, a plain object, a
@@ -3804,7 +3814,7 @@ class MacroToolkit
         button = @findButtonOf browser
         unless button?
           throw new Error "NO FIND BUTTON: findByName presses the Find… button of the trail of " + browser + ", which offers none"
-        @moveToAndClick_InputEvents button
+        @clickOnControl_InputEvents button
         yield "waitNoInputsOngoing"
         prompt = @getMostRecentlyOpenedMenu()
         unless prompt?.buttonsRow?
@@ -3830,7 +3840,7 @@ class MacroToolkit
           throw new Error "NO FIND MENU: answerFindMenu chooses the row '" + words + "' of the menu a find opened, and " + menu + " is not shown"
         row = @getTextMenuItemFromMenu menu, words
         bringMenuRowIntoView_InputEvents_Macro row
-        @moveToAndClick_InputEvents row
+        @clickOnControl_InputEvents row
         yield "waitNoInputsOngoing"
     """
 
@@ -4148,7 +4158,7 @@ class MacroToolkit
     macroSubroutines.add Macro.fromString """
       openApp_InputEvents_Macro = (appClassName) ->
         launcher = AppLauncherWdgt.addToDesktop appClassName
-        @moveToAndClick_InputEvents launcher
+        @clickOnControl_InputEvents launcher
         yield "waitNoInputsOngoing"
         launcher.fullDestroy()
         yield "waitNoInputsOngoing"
