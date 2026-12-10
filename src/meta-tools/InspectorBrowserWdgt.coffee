@@ -556,7 +556,7 @@ class InspectorBrowserWdgt extends ClippingWdgt
   # THE MEMBER `name` CHOSEN THROUGH MY FIRST INSPECTOR, as a person's clicks would choose it
   # (_chooseMemberThrough): the door that opens me ON a member (Widget.spawnInspector's opts.member:
   # "Open in a new inspector" on a member's row or on my body's step of my trail, the paint tools'
-  # "Edit code").
+  # "Edit code"). Answers the inspector of mine that shows the member, or undefined where none does.
   chooseMember: (name) ->
     @_chooseMemberThrough @inspectors()[0], name
 
@@ -573,15 +573,19 @@ class InspectorBrowserWdgt extends ClippingWdgt
   # not pressed again), and the member is then chosen in that category's list, the inspector following
   # the step; a name that class's prototype does not answer chooses nothing. An inspector on one member
   # (a MemberRef subject: a lone editor) lists none and chooses nothing, nor does no step. No settle of
-  # my own: each step the choice takes settles itself, one after the other.
+  # my own: each step the choice takes settles itself, one after the other. Answers the inspector of mine
+  # that shows the member once the choice is made (InspectorWdgt.showsSubject), undefined where none does: a
+  # name not answered, a member the list's toggles hide, no list.
   _chooseMemberThrough: (step, name) ->
     step?.showMyFirstView()
     lister = step?.view
     if lister?.chooseTheCategoryOfMember?
       return  unless lister.chooseTheCategoryOfMember name
       lister = @_inspectorsAfter(step)[0]?.view
-    lister?.chooseMember? name
-    return
+    return  unless lister?.chooseMember?
+    lister.chooseMember name
+    member = MemberRef.of lister.inspectedObject, name
+    (each for each in @inspectors() when each.showsSubject member)[0]
 
   # `subject` shown after `inspector`, mine, as one settle (showChoice says what that means); answers
   # the inspector that shows it, or the one a lone choice of mine showed after it (the core's answer,

@@ -5292,9 +5292,13 @@ class Widget extends TreeNode
   # this door, and a step in a browser (InspectorBrowserWdgt.showChoice), a door that names no holder.
   # So the last door opened on a subject is the one it remembers, and a door that names none leaves it
   # none.
+  #   ANSWERS A PROMISE OF THE BROWSER it opened, once it stands (its member chosen where opts.member names
+  # one), whether the opening ran inline or waited, so a program takes what it opened (a macro: `yield`); the
+  # opening itself is never deferred by the answer. Undefined in it where nothing opened: a build shipping no
+  # meta-tools, an inspectee destroyed during the waits.
   spawnInspector: (inspectee, opts = {}) ->
-    return unless world.parts.isAvailable "meta-tools"
-    world.parts.whenAllLoaded ["meta-tools"], ->
+    return Promise.resolve undefined unless world.parts.isAvailable "meta-tools"
+    Promise.resolve world.parts.whenAllLoaded ["meta-tools"], ->
       openTheInspector = ->
         # door-callback law (PartsRegistry's header), guarding here rather than at each
         # whenAllLoaded hop because this closure runs after two more awaits (the subject's parts,
@@ -5303,6 +5307,7 @@ class Widget extends TreeNode
         inspectee.noteEditDoorOpenedFor? opts.holder
         browser = InspectorBrowserWdgt.openInAWindowOn inspectee, beside: opts.beside
         browser.chooseMember opts.member  if opts.member?
+        browser
       openOnceTheLayerIsIn = ->
         if reflectiveLayerIsLoaded() then openTheInspector() else ensureReflectiveLayerLoaded().then openTheInspector
       world.parts.whenAllLoaded (InspectorWdgt.partsNeededToShow inspectee), openOnceTheLayerIsIn

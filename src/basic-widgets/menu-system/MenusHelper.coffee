@@ -37,10 +37,9 @@ class MenusHelper
   # synchronous; the tool's classes named under the await, which buildSystem/check-part-edges.js reads
   # as their guard. It acts on no widget, so no subject of it can die during the waits, and the
   # door-callback law (PartsRegistry.whenAllLoaded) has nothing to guard. The door's body is its
-  # sibling's (openCodeBrowserAt), opened at no class.
+  # sibling's (openCodeBrowserAt), opened at no class, and so is its answer.
   openCodeBrowser: ->
     @openCodeBrowserAt()
-    return
 
   # THE CODE BROWSER, opened as openCodeBrowser opens it, then, when `className` names a class, standing
   # on that class at its category `categoryName`, through the browser's own walk, as a find of the class
@@ -48,15 +47,17 @@ class MenusHelper
   # each chosen as a click chooses it, the last brought into view. The action of a paint tool cell's
   # "Paint verbs" (CodeInjectingSimpleRectangularButtonWdgt.openPaintVerbs: the paint surface's class at
   # its paint verbs). A class or a category the browser does not list stops the walk where it stands.
+  #   ANSWERS A PROMISE OF THE BROWSER, once it stands and its walk is made (a walk that waits for a package's
+  # part goes on after it, on a lazy tree), as Widget.spawnInspector answers its own; undefined in it on a build
+  # shipping no meta-tools.
   openCodeBrowserAt: (className, categoryName) ->
-    return unless world.parts.isAvailable "meta-tools"
-    world.parts.whenAllLoaded ["meta-tools"], ->
+    return Promise.resolve undefined unless world.parts.isAvailable "meta-tools"
+    Promise.resolve world.parts.whenAllLoaded ["meta-tools"], ->
       openTheBrowser = ->
         browser = InspectorBrowserWdgt.openInAWindowOn new PackagesRef()
         browser.standOnTheCategory className, categoryName  if className?
-        return
+        browser
       if reflectiveLayerIsLoaded() then openTheBrowser() else ensureReflectiveLayerLoaded().then openTheBrowser
-    return
 
   # FIND IN CODE: the class or the member `text` names (TextWdgt.nameReadInCode), found among every class's
   # code and shown in a code browser beside the window `asker` stands in, or in a menu or a bubble by the

@@ -261,8 +261,10 @@ Unlike the pointer kind there is **ONE reference set**: a script body must leave
 capture refuses `--drive=script`. That is also its limit: held to the gestures' pictures, a script body's doors are
 the screen's, so it is NOT the product's scripting API at the level of intent (a method changed by a call, not typed
 and saved) — that API has tests of its own, paired with none of these and judged by values, not pictures:
-`SystemTest_script<Intent>`, tagged `scriptingApi` (the plan's Phase 9; the first, `SystemTest_scriptLaunchAppAnswersItsWindow`,
-takes what `world.parts.launchApp` answers). The design and the
+`SystemTest_script<Intent>`, tagged `scriptingApi` (the plan's Phase 9). There a door answers a promise of what it
+opened, taken by `yield`: `world.parts.launchApp` the app's window, a widget's `inspect` / `spawnInspector` and
+`menusHelper.openCodeBrowserAt` their browser; a browser's `chooseMember` answers at once the inspector showing the
+member. The design and the
 conversion's phases: [`docs/plans/two-mode-tests-plan.md`](../../docs/plans/two-mode-tests-plan.md).
 
 - **A test's step: `step_Macro what, bodies`** (L3). `bodies` holds `events: ->` (the intent by gesture), `script: ->`

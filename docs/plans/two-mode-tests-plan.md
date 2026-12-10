@@ -667,7 +667,15 @@ of their own, paired with no existing test and judged by none of their pictures 
    window (`WindowedApp.launch` and `_launchNow` answer it, the launch still inline), and its test,
    `SystemTest_scriptLaunchAppAnswersItsWindow` (by value: the window opened, a one-window app's same window twice,
    a name that is no app's answering undefined; three plants seen failing it — the door answering nothing, no hold,
-   a rejection). The other doors of gap 2 (`spawnInspector`, `openCodeBrowserAt`, `chooseMember`) come next.
+   a rejection). **The second unit — DONE 2026-12-10**: the code tools' doors of gap 2 answer too —
+   `Widget.spawnInspector` (and `inspect`) and `MenusHelper.openCodeBrowserAt` (and `openCodeBrowser`) a promise of the
+   browser, `InspectorBrowserWdgt.chooseMember` the inspector showing the member —, proven by
+   `SystemTest_scriptInspectorDoorsAnswerWhatTheyOpened` (three plants, one per door, each seen failing it). On
+   `index.html`, where the spreadsheet and meta-tools parts are lazy, a probe saw `launchApp` and `openCodeBrowserAt`
+   answer what they opened once the part arrived. Gap 2 is closed. Each gap after it meets a case its call must
+   refuse (gap 1's names taken; gap 4's file naming a class the build lacks, a widget refusing a copy; gap 5's text
+   no one may edit; gap 7's label no row has) and so waits on the refusal contract (ruling 2 below), gap 1 on the
+   door's name (ruling 1) too, gap 3 on the paint-tools plan, whose tool-as-class rework seats the stroke's door.
 4. **The map**: a present-tense architecture section (`Fizzygum/docs/architecture/scripting-api.md`): the API by
    family, each call's contract, and the test that proves it.
 
