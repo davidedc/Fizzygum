@@ -110,16 +110,6 @@ class AppLauncherWdgt extends DesktopLinkWdgt
     return @target[@callback].call @target unless @appClassName?
 
     # ⚠ The part is looked up FROM THE CLASS NAME rather than named here: a launcher should not have
-    # to know how the partition is carved, and PartsRegistry already answers exactly this question
-    # for the snapshot loader. whenClassAvailable runs its callback INLINE when the class is already
-    # in — the usual case after the first click — and inline is correctness, not economy: deferring
-    # by a microtask moves the launch a whole world cycle later, and the suite measures cycles.
-    # The name is data -- a file carries it, as it carries an app key -- so it is resolved by classNamed,
-    # and only an app is made and launched (WellKnownObjects.isAppClass), never a class that is not one.
-    appClassName = @appClassName
-    world.parts.whenClassAvailable appClassName, ->
-      appClass = classNamed appClassName
-      unless WellKnownObjects.isAppClass appClass
-        world.inform "This launcher cannot launch: " + WellKnownObjects.notAnAppReason([appClassName]) + "."
-        return
-      (new appClass).launch()
+    # to know how the partition is carved. Opening an app by name is the registry's one public door,
+    # which a script takes too.
+    world.parts.launchApp @appClassName

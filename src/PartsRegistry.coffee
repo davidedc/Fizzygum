@@ -290,6 +290,21 @@ class PartsRegistry
     return Promise.resolve new (classNamed className) unless part?
     @ensureLoaded(part).then -> new (classNamed className)
 
+  # OPEN AN APP BY ITS CLASS NAME, as a press on its desktop tile does (AppLauncherWdgt._activateMyTile calls
+  # this, and so may any script): once the class's part is in, an app class is made and launched; a name that
+  # is no app's is said, nothing made. `launch` above constructs ANY class by name and launches nothing.
+  #   whenClassAvailable runs its callback INLINE when the class is already in -- the usual case after the
+  # first open -- and inline is correctness, not economy: deferring by a microtask moves the launch a whole
+  # world cycle later, and the suite measures cycles. The name is data -- a file carries it, as it carries an
+  # app key -- so it is resolved by classNamed, and only an app is made (WellKnownObjects.isAppClass).
+  launchApp: (appClassName) ->
+    @whenClassAvailable appClassName, ->
+      appClass = classNamed appClassName
+      unless WellKnownObjects.isAppClass appClass
+        world.inform "This launcher cannot launch: " + WellKnownObjects.notAnAppReason([appClassName]) + "."
+        return
+      (new appClass).launch()
+
   # Can this artifact EVER produce this class -- is it already here, or does a part this build
   # ships own it? Asked by whoever is deciding whether to put a control on screen at all: an icon
   # whose class can never arrive is a button whose only possible outcome is a rejected load, which
