@@ -115,8 +115,15 @@ class PaletteWdgt extends ControllerWdgt
   # a press picks the colour under it, and STOPS here: the pick is the whole of what a press on me
   # means
   pressBegan: (pos) ->
-    @updateTarget()  if @_rememberColorPickedAt pos
+    @pickColorAt pos
     false
+
+  # A PICK at a point of mine, in my plane: the colour under it becomes my choice and my target hears it -- the two
+  # halves of a pick, _rememberColorPickedAt and then updateTarget. A press takes this door, and so does a program
+  # choosing the colour a person would click, so the two cannot drift.
+  pickColorAt: (pointInMyPlane) ->
+    @updateTarget()  if @_rememberColorPickedAt pointInMyPlane
+    return
 
   # Half of a pick: read the pixel and become it, answering the colour adopted or undefined if none
   # was. The other half is the outward one, @updateTarget, which each gesture fires for itself —
