@@ -101,7 +101,7 @@ class FrameGripWdgt extends HandleWdgt
   # frame asking neither takes it all. A frame made smaller than that by code is taken up to it at my
   # drag's first pixel; nothing remembers the extent it had when the press began. Attached to a widget
   # that is no frame ("Attach"), I ask no floor.
-  _extentMyDragAsksOfMyTarget: (anExtent) ->
+  extentMyDragAsksOfMyTarget: (anExtent) ->
     if @_standsOnACollapsedBar()
       return new Point (Math.max anExtent.x, @target.shortestBarKeepingMyGrip()), anExtent.y
     floor = @target.smallestExtentKeepingMyControlsUsable?()

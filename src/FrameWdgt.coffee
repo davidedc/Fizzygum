@@ -1493,7 +1493,7 @@ class FrameWdgt extends ClippingWdgt
   # THE SMALLEST EXTENT MY CONTROLS STAY USABLE AT (owner rulings: a person's grip drag stops where my
   # title strip's close, collapse and edit toggle stay whole, and where my docked bars' overflow chevron
   # stays usable; never a minimum, since code can still force me to any extent). My grip's drag stops
-  # here (FrameGripWdgt._extentMyDragAsksOfMyTarget). It floors me:
+  # here (FrameGripWdgt.extentMyDragAsksOfMyTarget). It floors me:
   #   - for my STRIP, when it carries a title (a strip with none -- a toolbar window's, along my short
   #     side -- is not floored): along it, every piece of its roster
   #     (FrameBarWdgt.shortestStripKeepingEveryPiece); across it, my chrome, so the strip and my grip

@@ -2217,7 +2217,7 @@ class MacroToolkit
     resizer = frame.resizer
     @_aimingAt resizer, "resizeWindowBy", =>
       [pressPoint, dropPoint] = @_handlePressAndDropPoints resizer, (resizer.localPointToScreen resizer.center().add extentDelta)
-      @_dragChromeFromTo_InputEvents pressPoint, dropPoint, milliseconds, startTime
+      @_resizeByGrip resizer, extentDelta, pressPoint, dropPoint, milliseconds, startTime
 
   # RESIZE A FRAME BY ITS OWN GRIP to exactly `extent`: resizeWindowBy_InputEvents by the difference
   # from the extent it has now, so a resize round trip lands back on the extent it started from (from an
@@ -2246,7 +2246,38 @@ class MacroToolkit
     grip = grips[grips.length - 1]
     @_aimingAt grip, "resizeWidgetBy", =>
       [pressPoint, dropPoint] = @_handlePressAndDropPoints grip, (grip.localPointToScreen grip.center().add extentDelta)
-      @_dragChromeFromTo_InputEvents pressPoint, dropPoint, milliseconds, startTime
+      @_resizeByGrip grip, extentDelta, pressPoint, dropPoint, milliseconds, startTime
+
+  # A RESIZE BY A CORNER GRIP (resizeWindowBy, resizeWidgetBy): by gesture, the grip dragged from `pressPoint` to
+  # `dropPoint` (screen); in script mode, under a mouse, what that stroke does, by public doors. The pointer comes to
+  # rest where the release would (rule 2), then ONE queued action (rule 3), its aim checked at the press point as the
+  # press's is: the press's effects at the grip (_whatAPressDoesAt) and its climb's one raise, the grip's target
+  # brought to the foreground (HandleWdgt.pressBegan: the climb stops at a handle); the target's new extent, the one
+  # the grip's drag asks of it for the displacement (HandleWdgt.extentMyDragAsksOfMyTarget: a frame's floor), set by
+  # its public setExtent; the drag's end (HandleWdgt.endOfNonFloatDrag: the target's proportions re-recorded); and the
+  # release's: tooltips, the fresh pop-ups, and the focus its click names where it lands on the grip again (a grip's
+  # own click is a collapsed bar's tap, which a drag is not). No menu is put away: a drag's release puts none away.
+  # Kept under a finger, which places the hand only by touching.
+  _resizeByGrip: (grip, extentDelta, pressPoint, dropPoint, milliseconds, startTime) ->
+    gesture = => @_dragChromeFromTo_InputEvents pressPoint, dropPoint, milliseconds, startTime
+    return gesture()  unless @_drivesByScript()
+    return @_keepingTheGesture "a finger places the hand only by touching", gesture  if @fingerMode()
+    # public-call-sanctioned: the pointer's rest is the L1 move primitive syntheticEventsMouseMove_InputEvents, a
+    # buttonless move queued like a gesture's own (no core of its own: it IS the event synthesis).
+    @syntheticEventsMouseMove_InputEvents dropPoint, "no button", milliseconds, startTime
+    @_queueScriptAction pressPoint, =>
+      @_whatAPressDoesAt pressPoint
+      target = grip.target
+      target.bringToForeground()
+      # settling-call-sanctioned: a script's grip drag, drained as its own queued event at event time, outside any
+      # settle or pass: the extent the drag asks, set by the target's public setter
+      target.setExtent grip.extentMyDragAsksOfMyTarget target.extent().add extentDelta
+      grip.endOfNonFloatDrag()
+      @_whatAReleaseDoesFirst()
+      released = world.hand.topWdgtUnderPointer dropPoint
+      released = released.parent  while released? and not released.activated?
+      # settling-call-sanctioned: the release's focus, in the same queued event: the click names the grip it lands on
+      world.hand.focusAsAClickOn grip  if released is grip
 
   # WHERE A PRESS TAKES HOLD OF A FRAME BY ITS TITLE STRIP, on the screen — the point every title-drag
   # verb presses — answered with the strip PIECE a press there meets, as { point, piece }: the piece is

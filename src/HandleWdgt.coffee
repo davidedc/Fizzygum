@@ -240,7 +240,7 @@ class HandleWdgt extends Widget
       # ...i.e. *after* the parent has re-layouted (in the deferred layout phase).
       when "resizeBothDimensionsHandle"
         newExt = newPos.add(@extent().add(@inset)).subtract @target.position()
-        @target._setExtentDeferredSettle @_extentMyDragAsksOfMyTarget newExt
+        @target._setExtentDeferredSettle @extentMyDragAsksOfMyTarget newExt
       when "moveHandle"
         @target._moveToDeferredSettle newPos.subtract @inset
       when "resizeHorizontalHandle"
@@ -261,8 +261,10 @@ class HandleWdgt extends Widget
         @target.rotationHalo_apply @_quantizeRotationDegrees rawDegrees
 
   # The extent a corner drag asks of my target, given the extent the pointer alone would make: that
-  # very extent. A handle whose target takes only part of what a drag asks says so (FrameGripWdgt).
-  _extentMyDragAsksOfMyTarget: (anExtent) ->
+  # very extent. A handle whose target takes only part of what a drag asks says so (FrameGripWdgt). A
+  # query, public: a program resizing my target as my drag does asks it too (the macro toolkit's script
+  # mode, src/macros/CLAUDE.md "Drive mode").
+  extentMyDragAsksOfMyTarget: (anExtent) ->
     anExtent
 
   # The hand's answers about me may have moved (ActivePointerWdgt._tellPointerStateChanged): my plate

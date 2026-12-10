@@ -301,7 +301,10 @@ design and the conversion's phases: [`docs/plans/two-mode-tests-plan.md`](../../
   notch makes, `_wheelByScript`: the pointer comes to rest where the notch would, then the action hands the delta to
   the scroller the dispatch picks there (`ActivePointerWdgt.wheelTakerAbove` over what the pointer meets) by its
   public `scrolledBy`, which escalates at its travel limit as it does for a notch; the aim, a scroller's own included,
-  is checked at the point as the notch's is.
+  is checked at the point as the notch's is. A resize by a corner grip (`resizeWindowBy`/`To`, `resizeWidgetBy`;
+  `_resizeByGrip`) is the press's effects and the grip's raise of its target, then the extent the grip's drag asks
+  (`HandleWdgt.extentMyDragAsksOfMyTarget`, a frame's floor) by the target's public `setExtent`, the drag's end
+  (`endOfNonFloatDrag`, the target's proportions re-recorded) and the release's focus where it lands on the grip.
   A drag by the strip (`dragWindowByTitleBy`/`To`, `_dragWindowByScript`) adds the pick-up's effects — the edit in
   progress ends (`ActivePointerWdgt.grab`), a transient pop-up picked up stays — and moves the frame by `moveTo`;
   its release, a drop's, puts no menu away. A verb KEEPS its gesture, counted as kept with its reason
