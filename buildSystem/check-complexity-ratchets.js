@@ -150,8 +150,11 @@ const METHOD_CEILINGS = {
   // U3; the highlight reconciler deleted with its widgets): _deriveHighlightRecords (the cycle's derive in its place),
   // _highlightPainterOf (the climb to a target's painter), highlightRecordsPaintedBy (the painter's one public read),
   // and paintIntoAreaOrBlitFromBackBuffer + _paintOverlaysOverMySubtree (the owner's ruling D5: the desktop washes
-  // itself under every window, after its fill, so its tail paints only the selection ring)
-  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 147 },
+  // itself under every window, after its fill, so its tail paints only the selection ring). Raised 147 -> 148 on
+  // 2026-12-10 under the owner's standing ruling of 2026-11-16 (the right shape over the count; the two-mode tests
+  // plan, Phase 5): pressKey, the keyboard's one door, taken out of KeydownInputEvent.processEvent so a key event and a
+  // program typing hand a key to the receivers through the same method
+  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 148 },
   // raised 74 -> 77 on 2026-11-27 under the owner's standing ruling of 2026-11-16 (the right shape over the count; the
   // inspector-browser plan's U4): a gesture whose first click opened a thing apart consumes its later clicks, and the hand
   // is where presses and releases are decided — noteClickActsForItsGesture (a button's opening click tells the hand),

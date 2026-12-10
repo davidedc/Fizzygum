@@ -333,8 +333,10 @@ class MacroToolkit
   _queueScriptAction: (place, action, waitsWhile) ->
     time = @stepTimeNow()
     time = Math.max time, @inputClockLastQueued  if @inputClockLastQueued?
-    pressStandIn = { time: time, worldX: (Math.round place.x), worldY: (Math.round place.y), pointerType: (if @fingerMode() then "touch" else "mouse") }
-    @_queueTheWaitingAimCheckBefore pressStandIn, true
+    # an action that stands for no press (a key: place undefined) consumes no aim: one waits for a press
+    if place?
+      pressStandIn = { time: time, worldX: (Math.round place.x), worldY: (Math.round place.y), pointerType: (if @fingerMode() then "touch" else "mouse") }
+      @_queueTheWaitingAimCheckBefore pressStandIn, true
     @driveAccount.actions++  if @driveAccount?
     @_queueInputEvent (new ScriptActionInputEvent action, time, waitsWhile), true
 
@@ -741,9 +743,14 @@ class MacroToolkit
     # is no ASCII letter or digit by the place its code names ("Meta+я" sent here carries the code
     # "я" and finds no verb), so a test of either queues KeydownInputEvents with real codes ("KeyA").
     code = if key == "Shift" then "ShiftLeft" else key
-    @_noteActQueued()
-    @queueInputEvent new KeydownInputEvent key, code, held.shiftKey, held.ctrlKey, held.altKey, held.metaKey, true, startTime
-    @queueInputEvent new KeyupInputEvent  key, code, held.shiftKey, held.ctrlKey, held.altKey, held.metaKey, true, startTime + millisecondsBetweenKeys
+    gesture = =>
+      @_noteActQueued()
+      @queueInputEvent new KeydownInputEvent key, code, held.shiftKey, held.ctrlKey, held.altKey, held.metaKey, true, startTime
+      @queueInputEvent new KeyupInputEvent  key, code, held.shiftKey, held.ctrlKey, held.altKey, held.metaKey, true, startTime + millisecondsBetweenKeys
+    return gesture()  unless @_drivesByScript()
+    return @_keepingTheGesture "F2's release opens the test menu (KeyupInputEvent), which no door does", gesture  if key is "F2"
+    # by script (src/macros/CLAUDE.md, "Drive mode"): the key goes down through the keyboard's own door, in the queue
+    @_queueScriptAction undefined, => world.pressKey key, code, held.shiftKey, held.ctrlKey, held.altKey, held.metaKey
 
   # THE KEYS HELD DOWN THAT A TEST NAMES, as the four modifier flags an input event carries: `keysHeld`
   # is the names "+"-joined, in the key verb's own words -- "Shift", "Ctrl" (or "Control"), "Alt", "Meta"
@@ -776,7 +783,19 @@ class MacroToolkit
 
   # Types theString one CHARACTER per key press, as a keyboard sends one: an emoji is ONE keydown whose
   # key is the emoji (TextSlots), never two keydowns of half a character each.
+  #   In script mode the whole string is ONE queued action: each character's key goes down through the keyboard's
+  # own door (WorldWdgt.pressKey), with Shift first where the events would hold it, to whatever takes typing as it
+  # goes down (a caret, a sheet starting a cell edit, the pop-out a field hands typing to): what each keystroke does
+  # (the character inserted, the target told, the caret's scroll following) is done as the keystroke does it. A
+  # key's release changes nothing (no receiver handles one), so none is sent.
   syntheticEventsStringKeys_InputEvents: (theString, millisecondsBetweenKeys = 35, startTime = @stepTimeNow()) ->
+    if @_drivesByScript()
+      return @_queueScriptAction undefined, =>
+        for character in TextSlots.characters theString
+          isUpperCase = character == character.toUpperCase()
+          world.pressKey "Shift", "ShiftLeft", true, false, false, false  if isUpperCase
+          world.pressKey character, character, isUpperCase, false, false, false
+        return
     scheduledTimeOfEvent = startTime
 
     for character in TextSlots.characters theString

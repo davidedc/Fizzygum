@@ -329,7 +329,13 @@ design and the conversion's phases: [`docs/plans/two-mode-tests-plan.md`](../../
   (`_clickOnAControl` with `clicks:` and `shiftKey:`): the text's own `activated`, then `doubleActivated` or
   `tripleActivated` to the first widget up the chain that takes it, as the hand's dispatch sends them — a click's
   approach crosses the text, which ends its selecting for good (`StringWdgt._stepSelectionAt`), so the press itself
-  only raises. A verb KEEPS its gesture, counted as kept with its reason
+  only raises. A KEY goes down through the keyboard's own door, `WorldWdgt.pressKey` (the one a keydown event takes,
+  every receiver hearing it as it arrives, then the world's undo keys): a typed string is ONE action pressing each
+  character's key in turn (Shift first where the events hold it), a combination or a special key one action
+  pressing it — so what each keystroke does (the character inserted, the target told, the scroll following the
+  caret) is done as the keystroke does it, to whatever takes typing then; a key's release changes nothing and is not
+  sent, but F2's opens the test menu, so F2 keeps its gesture. Keys are the keyboard's, whatever the pointer: they
+  convert under a finger too. A verb KEEPS its gesture, counted as kept with its reason
   (`_keepingTheGesture`), where no call does what the gesture does: a window dragged out of a container (that ejects
   it), and, under a finger, a click on a control or a right click (a finger places the hand only by touching, and
   what they open may stand at the hand).

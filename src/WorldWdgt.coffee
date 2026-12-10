@@ -3946,7 +3946,28 @@ class WorldWdgt extends IconGridPanelWdgt
     verb = CaretWdgt.historyVerbFor key, code, shiftKey, ctrlKey, altKey, metaKey, @user.keyboardFamily
     verb if verb? and @undoSubject()?[verb]?
 
-  # A KEY THE RECEIVERS ARE DONE WITH (KeydownInputEvent.processEvent hands me every key, after the keyboard
+  # A KEY GOES DOWN: the keyboard's one door, through which a keydown event (KeydownInputEvent.processEvent) and a
+  # program typing (the macro toolkit's script mode: src/macros/CLAUDE.md, "Drive mode") both hand me a key, with the
+  # modifiers held as it goes down. Every keyboard receiver hears it (a caret, a sheet that has the keyboard), then I
+  # do, for what I act on with no caret live.
+  #   SNAPSHOT the receivers: the key is delivered to the receivers registered when it ARRIVED. A receiver added
+  # while it is being handled (world.edit creating a caret from inside a receiver's handler — a Tab hop's
+  # switchTextFieldFocus, the spreadsheet starting a cell edit on a printable/Enter key) must NOT also receive it:
+  # iterating the live Set made one Tab press runaway-hop through every entry field (each new caret was visited and
+  # re-handled the same Tab), and made an edit-starting key double-deliver into the fresh caret (a seeded char typed
+  # twice; Enter-to-edit instantly self-accepted).
+  #   Then I am handed the key, for what I act on with no caret live (an undo chord sent to a drawing:
+  # processKeyDownAsFocusVerb). The rule that while a caret is live the keys are its own is mine, stated once where
+  # I would act (focusVerbForKey, which the browser bridge asks too), and it is asked once the receivers are done: a
+  # receiver can build a caret and hand it the key (a sheet's edit left open resumes inside them), and I would then
+  # act on that key a second time. A key's release changes nothing a receiver keeps (no receiver handles one).
+  pressKey: (key, code, shiftKey, ctrlKey, altKey, metaKey) ->
+    for eachKeyboardEventsReceiver in Array.from @keyboardEventsReceivers
+      eachKeyboardEventsReceiver.processKeyDown key, code, shiftKey, ctrlKey, altKey, metaKey
+    @processKeyDownAsFocusVerb key, code, shiftKey, ctrlKey, altKey, metaKey
+    return
+
+  # A KEY THE RECEIVERS ARE DONE WITH (pressKey hands me every key, after the keyboard
   # receivers): its history verb (focusVerbForKey, none while a caret is live) sent to what an undo acts on
   # (undoSubject), as it stands. The subject refuses the verb itself when it has nothing to take back or bring again
   # (CaretWdgt.undo and redo, StretchableCanvasWdgt._undoNoSettle and _redoNoSettle), so a key with nothing to undo
