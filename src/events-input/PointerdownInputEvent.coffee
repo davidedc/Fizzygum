@@ -10,3 +10,6 @@ class PointerdownInputEvent extends PointerInputEvent
 
   processEvent: ->
     world.hand.processPointerDown @
+
+  asAnAct: ->
+    "a press"

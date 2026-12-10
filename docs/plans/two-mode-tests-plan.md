@@ -497,8 +497,9 @@ script body calls the public method that does the intent (adding it where missin
 commit, named in the batch's ledger line as an API gap); keep a gesture only with a `why` that names a true gesture
 subject (hover, a drag's in-between frames, a key's own handling, a wheel's edge escalation, timing). Also replace
 every private reach (§0.2's 39 tests) with a public method, or, where the test's subject IS an internal (a white-box
-check), keep it and declare it — tag `whiteBox` + `whiteBoxReason` in the metadata, checked at replay like
-`mouseOnlyReason` (`AutomatorPlayer._checkPointerKindDeclaration` ~461 is the model).
+check), keep it and declare it on its own line, `# macro-private-call-sanctioned: <reason>` — the declaration
+`Fizzygum/buildSystem/check-layering.js` rule [D] already demands of every private reach in a macro source, failing
+the BUILD on one without it (§5.6 says why no per-test tag is added beside it).
 
 Each batch's ledger line: tests converted, steps by kind (script / kept with reasons / rests), API gaps found,
 time per mode.
@@ -575,10 +576,25 @@ between them for what the drop put under the pointer to be hovered (a tooltip it
 
 ### 5.6 Phase 6 — the gate
 
-When the census reads `unconverted=0` for the whole suite: `DRIVE_UNCONVERTED` becomes a gate token in script mode
-(the runner fails the test), with its bite-proof planted in the suite-gate self-tests; a kept step without a `why`
-and a private reach outside a declared white-box test become failures too. The stage's script-only steps are
-counted, not gated.
+When the census reads `unconverted=0` for the whole suite, the account becomes a gate: at a script-mode test's end
+the harness writes `DRIVE_UNCONVERTED <test>: <n> …` as a `console.error` (`AutomatorPlayer`, beside the
+`DRIVE_ACCOUNT` line), naming the first unconverted act — which act of the test it was, what it was, the step it
+came in or after (`MacroToolkit.driveUnconvertedSummary`). For the gate to be whole the count is taken at the ONE door
+every event a macro queues goes through (`MacroToolkit._queueInputEvent`), by the event's own answer
+(`InputEvent.asAnAct`), not at the toolkit's verbs: an act a test queues by the public `@queueInputEvent` is counted
+too. It is a token of `Fizzygum-tests/scripts/lib/gate-tokens.js`, so
+every runner fails the test on it, the `script` leg of the presuite and the gauntlet among them. Its bite-proof is
+the suite-gate self-tests' (`scripts/lib/suite-gate-proof.js`): the token's line planted with every other token's,
+and a REAL plant — one test played with `--drive=script` and its verbs' script branches switched off
+(`_drivesByScript` answering false), which must fail by the harness's own line.
+
+The two other failures this phase was to add stand already, and no second mechanism is built beside either: a step
+with one body and no `why` is refused by name in either mode (STEP WITHOUT WHY, since Phase 1), and so is a verb's
+kept gesture with no reason (KEPT GESTURE WITHOUT WHY, `_keepingTheGesture`); a private reach in a macro source fails
+the BUILD (`check-layering.js` rule [D]) unless its line carries `# macro-private-call-sanctioned: <reason>`, a
+declaration per reach rather than per test. Every reach the suite makes (36 tests, 106 reaches, 2026-12-10) carries
+one, and each reads or wraps an internal as an oracle or a spy — what a `whiteBox` tag in the metadata was to
+declare, so the tag is not built: one mechanism, not two. The stage's script-only steps are counted, not gated.
 
 ### 5.7 Phase 7 — the gauntlet's twins (cost measured first)
 
@@ -601,41 +617,80 @@ Script mode drives the screen by its widgets' methods and holds the gestures' pi
 product has a scripting API at the level of INTENT, because an intent-level call leaves a different screen (a method
 changed by a call shows no typed text, no scrolled code area, no pressed Save). So this phase adds tests of that API
 of their own, paired with no existing test and judged by none of their pictures (§0.4, 5):
-1. **The survey.** For each family of the suite (paint, spreadsheet, text and caret, menus, windows and docking,
-   inspector and code browser, serialization, layout, apps), what a program would want to do (open an app, change a
-   method's source, set a cell, draw a stroke with a tool, dock a window, save and load a world, run a menu command
-   on a widget), the public method that does it today, or the gap. Written here, a table per family.
-2. **The gaps closed** by public methods, each its own product commit, named for the intent (`changeMethod`-kind),
-   never an event handler under another name (§10).
+1. **The survey — DONE 2026-12-10**, in this plan's companion
+   [`two-mode-tests-scripting-api-survey.md`](two-mode-tests-scripting-api-survey.md): for each of nine families (apps
+   and windows, paint, spreadsheet and dataflow, text and caret, menus, inspector and code browser, layout,
+   serialization, bin and shelf), what a program would want to do, the public method that does it today (`path:line`,
+   read at the body), its LEVEL (intent, gesture-shaped, or none), and the trap where there is one; then the
+   method-change question at four levels, and the gaps ranked. What it found, in short:
+   - **Three kinds of entry point**, and only the first is reachable by a program today: core and synchronous
+     (`Widget.close`, `WorldWdgt.openFrameWith`, which answers the window); a method in a LAZY part (`meta-tools`,
+     `authoring`, `spreadsheet`); a method behind the reflective layer (`Klass.class`). Every door that awaits the
+     second and third answers NOTHING (`PartsRegistry.launchApp`, `Widget.spawnInspector`,
+     `MenusHelper.openCodeBrowserAt`: undefined, or a promise of undefined), and the macro engine cannot wait on a
+     promise (a yielded thenable falls to the pump's number branch and the macro hangs).
+   - **Intent methods that exist but carry a trap**: `moveTo`/`setExtent` do nothing on a widget that is not
+     free-floating, and re-record no proportional place, so the next desktop reflow undoes a scripted move;
+     `world.user.holdDrawingChoice` changes nothing for a drawing in a Draw window (it follows its window's holder);
+     `ClassMemberRef.save` is shaped for the editor and CLEARS a method's comment when handed code alone;
+     `SimpleSpreadsheetWdgt.enterSource` takes an entry in view mode where typing would not; the refs' refusals are
+     bubbles at the hand, not errors a script can catch.
+   - **No door at all**: a tool's stroke on a drawing (the glass's three press handlers hold the whole stroke
+     inline), clearing a drawing (`StretchableCanvasWdgt.clear` throws "not implemented yet"), nesting a window in a
+     container (the hand's drop, `ActivePointerWdgt.drop`, holds every step of it privately), running a menu command
+     by its label, restoring from the bin, listing the windows.
+   - `Klass.class.applyMemberEdit` edits and tells no one, by design (a load replays many edits and tells once): it
+     must never be the scripting API.
+2. **The gaps closed** by public methods, each its own product commit, named for the intent, never an event handler
+   under another name (§10), in the survey's ranked order — (1) code edited by intent: `MemberRef.changeSource source,
+   opts` (the edit and its telling, the comment KEPT unless the call names one), the name rules lifted from the list
+   widget to the model (`MemberRef.whyNameCannotBeTaken`) so `add`/`rename`/`duplicate` refuse by themselves, refusals
+   thrown by the model and shown by the gestures, `PackageRef.addClassNamed` answering the class, and ONE door that
+   awaits what code editing needs, replacing the three hand-rolled copies of it; (2) every door answers what it
+   opened (`launchApp` its window, `spawnInspector` and `openCodeBrowserAt` their browser, `chooseMember` the
+   inspector showing the member) and the engine waits on a promise; (3) a tool's stroke by data
+   (`CanvasGlassTopWdgt.strokeThrough points`, the press handlers' bodies factored into cores both call), with
+   `clearDrawing` and a holder-true tool choice; (4) load and duplicate answering their result; (5) text edits with
+   no caret; (6) sheet readers and Enter-like entry; (7) a menu command by label; (8) a stated split; (9) a placement
+   that stays, and a nest by data; (10) find in code as a query; (11) bin and shelf by data; (12) the small ones. The
+   survey gives each its owner class, signature and the internal it calls.
 3. **The tests**: `SystemTest_script<Intent>` tests (the stage built by script, the intent done by its call, the
    outcome asserted by VALUE; a picture only where the outcome is a picture, captured fresh as any new test's are),
    one or more per family, each proving the call exists and does what it says; tagged `scriptingApi`.
 4. **The map**: a present-tense architecture section (`Fizzygum/docs/architecture/scripting-api.md`): the API by
    family, each call's contract, and the test that proves it.
 
-**The design choices to settle before the survey's gaps are closed (the owner raised them, 2026-12-10).** Take
-"change a method". There are three levels at which a program could do it:
-- **No tool at all.** The model already nearly has this door: `ClassMemberRef.save txt` (`MemberRef.save` for an
-  object's own member) does everything a person's Save does — the edit through the class's meta-object
-  (`Class.applyMemberEdit`), the record a world snapshot carries, every open list and editor told, a compile error
-  refused with the typed line — and builds no widget. What it lacks is an entry point a program can take: the ref
-  lives in the lazy `meta-tools` part and needs the reflective layer, and nothing intent-named
-  (`SomeClass.class.changeMethod name, source`-kind) awaits what it needs and answers when it is done.
-- **A tool built but not in the world.** Not a state the product supports (layout and settling belong to a world, and
-  a widget with no owner is never drawn); a test of a state no person reaches proves little. Avoid it.
-- **A tool opened through its door, in the world.** Needed only where the TOOL is the subject (an open inspector
-  follows a change made elsewhere; a find walks a browser). The door has a gap of its own: `Widget.spawnInspector`
-  answers nothing — it opens through up to three waits (its part, the subject's parts, the reflective layer) and hands
-  back no browser, so a program cannot say "open it, then act on what opened".
-This plan's default, to be ruled on: the intent API at the model level (the first), every entry point that may need
-a lazy part answering a promise of its result (a door included: `spawnInspector` answering the browser it opened),
-and tools opened through those doors only in the tests whose subject is the tool. The macro engine then needs a step
-that waits on a promise, which it does not have: the pump (`Macro._addHeaderCode`'s stepper) knows three sentinels
-and a number, and a yielded promise falls to the number's branch, `msSinceLastExecutedMacroStep > promise`, false for
-ever — the macro would hang. What it has is a hold while code loads (`noCodeLoading()`, every tick), which covers a
-part a door fetches but not the door's answer. So Phase 9's first piece of machinery: a yielded thenable holds the
-macro until it settles and hands back its value (`x = yield world.parts.launchApp "…"`), a rejection recorded as a
-failed assertion, never swallowed.
+**At which level "change a method" acts (the owner's question, 2026-12-10).** Four levels, the first named only to
+be refused:
+- **0. The class's meta-object alone** (`Klass.class.applyMemberEdit`): compiles and stores, records nothing and tells
+  no one, so a save of the world loses the edit and every cache stays stale. Plumbing. Not the API.
+- **1. The model, no tool** (`MemberRef` / `ClassMemberRef` steps): level 0, then the record a snapshot carries and
+  replays, then `WorldWdgt.noteCodeChanged` (caches reset, every widget's `_codeChangedNoSettle` in one settle, every
+  list and editor told). Exactly the code below an inspector's Save, so its test guards the inspector's model too; a
+  browser already open on the class follows the change. It works with nothing drawn — a scriptable product, a
+  headless Fizzygum — and its outcome is a VALUE. What it lacks is the survey's gap 1.
+- **2. A tool built but not in the world** (an orphan `MemberEditorWdgt`, its text set, `save()`): adds only the
+  editor's scaffolding, pops its refusals as bubbles from a widget nobody sees, settles as an orphan, and is a state no
+  person reaches. Avoided.
+- **3. A tool opened through its door, in the world** (`spawnInspector subject, member: name` → the editor →
+  `setText` → `save()`): everything a person's path does but the keystrokes — and so the SCREEN's API, which script
+  mode already drives; it proves no intent-level API. Its door answers nothing (gap 2).
+**The plan's default, unchanged by the survey and to be ruled on: level 1 is the API; level 3 only in the tests whose
+subject is the tool** — the best of them makes the edit by the level-1 call while a browser stands on the class and
+asserts that the browser's list and editor followed, proving `noteCodeChanged`'s reach where a person sees it. A
+one-call sugar (`world.changeMethod "Point", "add", source`-kind) would be the door's await and the level-1 call and
+nothing else. The macro engine's first piece of machinery for this phase: a yielded thenable holds the macro until it
+settles and hands back its value (`x = yield world.parts.launchApp "…"`), a rejection recorded as a failed
+assertion, never swallowed — the pump (`Macro._addHeaderCode`'s stepper) knows three sentinels and a number today, and
+its one hold while code loads (`noCodeLoading()`) covers a part a door fetches but not the door's answer.
+
+**The owner's rulings this phase waits on** (each in the survey's last section, with its evidence):
+- the name and home of the code-editing door (`world.parts.whenCodeIsEditable()` on `PartsRegistry`, core, and any
+  one-call sugar);
+- whether the refs' refusals become errors thrown by the model, the gestures showing them as bubbles;
+- whether a scripted `launchApp` opens the Makers' info doc beside its window, as a person's launch does;
+- whether a scripted `moveTo`/`setExtent` on a free-floating widget re-records its place, as a drop does;
+- whether `enterSource` should refuse an entry where typing would (a sheet in view mode).
 
 ## 6. The measurements this plan rests on
 

@@ -818,8 +818,8 @@ assertion a recapture after a regression silently stores two different hashes an
   internal/external gate is GONE (`FrameWdgt.wantsToBeDropped` no longer decides nesting — Phase 5 derives `@internal`). **KEY
   DETERMINISM CONSTRAINT:** `MacroToolkit.queueInputEvent` SCALES `event.time` by `spanFactor`, so the arming linger MUST be a
   NON-SCALED numeric `yield N` — a scaled linger would arm at one speed but not another. To ARM: carry over
-  the candidate (`win.pickUp()` + no-button `@syntheticEventsMouseMove_InputEvents`), `yield <past dwellToArmMs>`, then release
-  (`@syntheticEventsMouseClick_InputEvents()`) — the frozen hold arms on release. The hold is the macro's SCHEDULE, never the
+  the candidate (`win.pickUp()` + no-button `@syntheticEventsMouseMove_InputEvents`), `yield <past dwellToArmMs>`, then drop it where
+  it rests (`@dropCarriedWidgetHere_InputEvents()`) — the frozen hold arms on release. The hold is the macro's SCHEDULE, never the
   waits' wall-clock length (the macro input clock, `src/macros/CLAUDE.md` "Playback speed"): the `yield N` adds exactly N, and a
   release after a drain or a screenshot holds the carry's rest plus `MacroToolkit.stepGapMs` (16) — so a hold that must stay
   UNDER `dwellToArmMs` is safe after any wait, under any load. An explicit hold inside the carry's own step is
@@ -898,8 +898,8 @@ assertion a recapture after a regression silently stores two different hashes an
   call (they live on the guarded dev-only `DemoMenus` collaborator, reached as the `demoMenus` global):
   `demoMenus.createVerticalStackPanelWdgt()` ((35,30) 370×325), `demoMenus.createVerticalStackViewportWdgt()`
   ((430,25) 370×325), `demoMenus.createNewWrappingSimpleTextWdgtWithBackground()`, and `world.create new HeartIconWdgt`
-  (carried on the hand exactly like the "Heart icon" menu item — drop it with a no-button move +
-  `@syntheticEventsMouseClick_InputEvents()`). No new verb.
+  (carried on the hand exactly like the "Heart icon" menu item — drop it where it
+  should land with `@dropCarriedWidgetAt_InputEvents point`). No new verb.
 - **Handle-resizing a wrapping-text window: width from the USER, height from the CONTENT**
   (`macroWindowWithPlainWrappingTextResizingFollowsContentSize`): the HANDLE-driven axis of the entry above. With a wrapping
   `SimpleTextWdgt` as window content, a `@resizeWindowBy_InputEvents` drag only decides the WIDTH: the text re-wraps to
@@ -916,7 +916,7 @@ assertion a recapture after a regression silently stores two different hashes an
   `FrameContentLayoutSpec`'s `canSetWidthFreely`/`canSetHeightFreely`. A `CircleBoxWdgt` has BOTH free → fills both dims; a
   `SliderWdgt` keeps a FIXED width (`initialiseDefaultFrameContentLayoutSpec` makes width un-free) → stretches only in height,
   centred. DROP GOTCHA: a CircleBoxWdgt drops fine with `@dragWidgetTo_InputEvents circle, win` (centre grab — no sub-widget),
-  but a SliderWdgt must be dropped with `slider.pickUp()` + a no-button move + `@syntheticEventsMouseClick_InputEvents()`
+  but a SliderWdgt must be dropped with `slider.pickUp()` + `@dropCarriedWidgetAt_InputEvents point`
   (`@dragWidgetTo_InputEvents` would grab the slider's CENTRE = its BUTTON at value 50, moving the button not the slider).
 - **Window CONTENT resize — aspect-CONSTRAINED (stays square)** (`macroClockInWindowKeepsSquareOnResize`): the third window-content
   case after free/fixed-width. An `AnalogClockWdgt` as window content keeps a SQUARE aspect at every window size — its
@@ -1400,7 +1400,7 @@ assertion a recapture after a regression silently stores two different hashes an
   the visible document: a tall paragraph's `.bottom()` can lie past the viewport, where the drop lands on the desktop instead.
 - **`@dragWidgetTo_InputEvents` grabs the CENTRE — which may be a sub-widget.** For a SliderWdgt (button at the centre at value 50)
   it grabs/moves the BUTTON, not the slider (the drop silently does nothing). Drop such a widget programmatically: `widget.pickUp()`
-  + a no-button `@syntheticEventsMouseMove_InputEvents` + `@syntheticEventsMouseClick_InputEvents()`. A plain shape
+  + `@dropCarriedWidgetAt_InputEvents point`, or grab it by a part that is not a sub-widget (`grabbedAt: [fx, fy]`). A plain shape
   (BoxWdgt/CircleBoxWdgt/RectangleWdgt) has no sub-widget, so `@dragWidgetTo_InputEvents` is fine.
 - **Attach to a target** (`macroAttachResizingHandleToWidget`): drop the morph so it OVERLAPS the target (required —
   `Widget.attach` lists only morphs whose bounds INTERSECT it, `world.plausibleTargetAndDestinationWidgets`, excluding self +
@@ -1454,7 +1454,7 @@ assertion a recapture after a regression silently stores two different hashes an
   nearly indistinguishable — the reason every one of these tests needs a second shot), find the copy and carry it via its own
   "Pick up" item: `clickMenuItemOfWidget_InputEvents_Macro theCopy, "Pick up"` then
   `@syntheticEventsMouseMove_InputEvents dest, "no button"` (a grabbed hand-child follows even a no-button move), and DROP with
-  `@syntheticEventsMouseClick_InputEvents()` if it must stay put ("Pick up" CENTRES what it lifts on the pointer, so for a large
+  `@dropCarriedWidgetHere_InputEvents()` if it must stay put ("Pick up" CENTRES what it lifts on the pointer, so for a large
   copy — the complex one is an inspector window with a member chosen, narrowed by its grip to 760 x 808 so two stand side
   by side — aim the carry at the copy's wanted centre: (1195, 420) stands it at (815, 16), its title strip inside the canvas). FIND THE COPY by the deterministic offset or by diffing the
   population across the click — never by child order: `world.topWdgtSuchThat (w) -> (w instanceof X) and (w isnt theOriginal)`, or
@@ -2474,8 +2474,8 @@ assertion a recapture after a regression silently stores two different hashes an
   original->clone identity map), so clicking the COPY's embedded button duplicates the copy, not the original — the duplicator survives `fullCopy` and replicates
   across generations (1 → 2 → 3 → 4). SETUP reuses the `macroMenuItemDuplicatesToStandaloneWidget` idiom: `@openMenuOf_InputEvents panel` →
   `dupItem = @getTextMenuItemFromMenu @getMostRecentlyOpenedMenu(), "Duplicate"` → `@openMenuOf_InputEvents dupItem` (right-click the item → its ancestor
-  hierarchy menu) → the item's own row, by the item (`@moveToRowOfTopMenuStandingForAndClick_InputEvents dupItem`) → `"Pick up"` → carry into the panel (no-button move) + `@syntheticEventsMouseClick_InputEvents()` to
-  drop. Clicking the embedded button stands the copy IN PLACE at +10,+10, never on the hand: the copy reaches the hand only through its own
+  hierarchy menu) → the item's own row, by the item (`@moveToRowOfTopMenuStandingForAndClick_InputEvents dupItem`) → `"Pick up"` → carried into the panel and dropped there
+  (`@dropCarriedWidgetAt_InputEvents point`). Clicking the embedded button stands the copy IN PLACE at +10,+10, never on the hand: the copy reaches the hand only through its own
   "Pick up", after which a plain move-then-click carries-and-drops it (NOT a held-drag — that is only for a free morph not already on the
   hand). Locate each generation's button by a LIVE-WORLD query — the new `PanelWdgt` not yet seen, then its
   descendant `MenuItemWdgt` with `labelString == "Duplicate"` (`topWdgtSuchThat`) — never recorded coordinates. No new verb.
@@ -3069,10 +3069,10 @@ What a drawing is and how it is painted: `docs/architecture/paint.md`; whom a to
   wears a cell of (the toolbox: the tool; the colour band: the ink and the size) and the person for the rest. Give back the
   person's ink, step and tool at the end.
 - **A stroke on a drawing, on both pointers** (`macroStrokeOnAScrollingDrawingPaintsAndDoesNotScroll`): declare the
-  glass, `@pressMustLandOn glass`, then under a mouse `@syntheticEventsMouseMovePressDragRelease_InputEvents from,
-  to`, and under a finger (`if @fingerMode()`) `@syntheticEventsTouchDrag_InputEvents from, to`: the raw
-  press-drag-release verb HOLDS first under a finger, while a glass with a tool in reach arms a finger's press at
-  once, so a plain touch drag paints. Park the pointer off the drawing after each stroke: a mouse resting over the
+  glass, `@pressMustLandOn glass`, then `@strokeOnDrawing_InputEvents from, to` — a press-drag-release under a mouse,
+  a plain touch drag under a finger (the raw press-drag-release verb HOLDS first under a finger, while a glass with a
+  tool in reach arms a finger's press at once, so a plain touch drag paints), its gesture kept in script mode with its
+  reason (`strokeKeptReason`: no public method lays a stroke). A dab, a fill, a pick of ink is `@clickOnDrawing_InputEvents`. Park the pointer off the drawing after each stroke: a mouse resting over the
   glass shows the tool's preview on the glass's raster. A press held still paints once, and the spray's dots are set
   by the drawing's stroke count (`canvas.strokesBegun`), so the same strokes on a fresh drawing paint the same
   pixels.

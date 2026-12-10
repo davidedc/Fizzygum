@@ -17,3 +17,6 @@ class PasteInputEvent extends ClipboardInputEvent
 
   processEvent: ->
     world.caret?.processPaste @text
+
+  asAnAct: ->
+    "a paste"

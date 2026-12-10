@@ -41,3 +41,6 @@ class WheelInputEvent extends InputEvent
 
   processEvent: ->
     world.hand.processWheel @deltaX, @deltaY, @deltaZ, @altKey, @button, @buttons
+
+  asAnAct: ->
+    "a wheel notch"

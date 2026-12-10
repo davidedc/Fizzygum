@@ -281,15 +281,23 @@ class MacroToolkit
     return unless MacroToolkit.currentDriveMode() is "script"
     @driveAccount = { steps: 0, scriptSteps: 0, keptSteps: 0, keptActs: 0, unconvertedActs: 0, actions: 0 }
 
-  # AN ACT WAS QUEUED — what a person does to the world through input, counted at the toolkit's own doors for
-  # one: every press (_queuePress: a mouse's, a finger's, a wheel notch), every key a key primitive types (a
-  # character, a shortcut; the Shift before a capital is that character's), every clipboard command. In script
-  # mode it is KEPT when a step queues it while running the gesture it keeps (keptGestureReason), UNCONVERTED
-  # otherwise: a raw gesture no step and no verb has a script body for yet. Moves are not acts: a buttonless
-  # one is the pointer coming to rest, a pressed one belongs to its press's gesture.
-  _noteActQueued: ->
-    return unless @driveAccount?
-    if @keptGestureReason? then @driveAccount.keptActs++ else @driveAccount.unconvertedActs++
+  # AN ACT WAS QUEUED — what a person does to the world through input, `act` its words: counted at the one door
+  # every event a macro queues goes through (_queueInputEvent), by the event's own answer (InputEvent.asAnAct): a
+  # press (a mouse's, a finger's, a translated wheel's swipe), a wheel notch, a key going down (the Shift before a
+  # capital too), a clipboard command. In script mode it is KEPT when queued while a gesture is kept (keptGestureReason:
+  # a step running its events body, a verb keeping its gesture), UNCONVERTED otherwise: a raw gesture no step and no
+  # verb has a script body for. The first unconverted act is named for the harness's DRIVE_UNCONVERTED
+  # (driveUnconvertedSummary): which act of the test it was, what it was, the step it came in or after. Moves and
+  # releases are not acts: a buttonless move is the pointer coming to rest, and the rest belong to their press.
+  _noteActQueued: (act) ->
+    account = @driveAccount
+    return unless account?
+    if @keptGestureReason?
+      account.keptActs++
+      return
+    account.unconvertedActs++
+    account.firstUnconverted ?= "act " + (account.keptActs + account.unconvertedActs) + " of the test, " + act + ", " +
+      (if account.currentStep? then "in the step \"" + account.currentStep + "\"" else if account.lastStep? then "after the step \"" + account.lastStep + "\"" else "before any step")
 
   # A STEP BEGINS (the step verb, standardMacroSubroutines): a step has an events body, a script body, or both, and one with a single body
   # says why (`why:`) — refused by name otherwise (_refuseAStepWithoutItsBodies), so the reason is written where the
@@ -301,6 +309,7 @@ class MacroToolkit
     ran = if bodies[mode]? then mode else (if bodies.events? then "events" else "script")
     if @driveAccount?
       @driveAccount.steps++
+      @driveAccount.currentStep = what
       if ran is "script" then @driveAccount.scriptSteps++ else @driveAccount.keptSteps++
       @keptGestureReason = bodies.why  if ran is "events"
     ran
@@ -316,12 +325,24 @@ class MacroToolkit
   # A STEP ENDS: the acts queued from here on are no longer its gesture's.
   endStep: ->
     @keptGestureReason = undefined
+    if @driveAccount?
+      @driveAccount.lastStep = @driveAccount.currentStep
+      @driveAccount.currentStep = undefined
 
   # The account as one line for the harness to print at the test's end (undefined in events mode).
   driveAccountSummary: ->
     a = @driveAccount
     return undefined unless a?
     "steps=" + a.steps + " script=" + a.scriptSteps + " kept=" + a.keptSteps + " keptActs=" + a.keptActs + " unconvertedActs=" + a.unconvertedActs + " actions=" + a.actions
+
+  # THE UNCONVERTED ACTS as one line, for the gate the harness makes of them at the test's end (DRIVE_UNCONVERTED):
+  # how many, the first, and the two ways to say it. Undefined where there are none, and in events mode.
+  driveUnconvertedSummary: ->
+    a = @driveAccount
+    return undefined unless a?.unconvertedActs > 0
+    a.unconvertedActs + (if a.unconvertedActs is 1 then " act" else " acts") + " queued as input outside any kept " +
+      "gesture and any verb with a script body; the first is " + a.firstUnconverted + ". Say it by a verb with a script " +
+      "body, or keep it in a step whose why names what the test reads mid-gesture (src/macros/CLAUDE.md, \"Drive mode\")"
 
   # WHETHER THIS RUN DRIVES BY SCRIPT where a verb has a script branch (src/macros/CLAUDE.md, "Drive mode"): a verb
   # does its intent by public method then, as a step's script body does, under the same four rules. Not while a
@@ -351,14 +372,30 @@ class MacroToolkit
     @_queueInputEvent (new ScriptActionInputEvent action, time, opts.waitsWhile), true
     time
 
-  # A VERB'S SCRIPT BRANCH KEEPING ITS GESTURE, for a reason it states (an effect of the press no call reproduces):
-  # the acts `gesture` queues count as KEPT, as a step's kept gesture's do, and the outer reason (a step's own, or
-  # none) is back after.
+  # A VERB'S SCRIPT BRANCH KEEPING ITS GESTURE, for a reason it states (an effect of the press no call reproduces),
+  # refused by name without one: the acts `gesture` queues count as KEPT, as a step's kept gesture's do, and the outer
+  # reason (a step's own, or none) is back after. A gesture that YIELDS (an L3 verb's, a linger in it) answers a
+  # generator, kept while it runs: each resumption plays under the reason, the outer back between them, so what the
+  # pump queues while the gesture waits is never taken for its acts. Answers what the gesture answers, a generator
+  # for the verb to run through (`yield from`).
   _keepingTheGesture: (why, gesture) ->
+    unless typeof why is "string" and why.trim().length > 0
+      throw new Error "KEPT GESTURE WITHOUT WHY: a verb keeps its gesture in script mode only for a reason it states"
+    played = @_underTheKeptReason why, gesture
+    return played  unless played? and typeof played.next is "function"
+    kept =
+      next: (value) => @_underTheKeptReason why, -> played.next value
+      "throw": (error) => @_underTheKeptReason why, -> played.throw error
+      "return": (value) -> played.return value
+    kept[Symbol.iterator] = -> kept
+    kept
+
+  # `play` run with `why` as the reason a gesture is kept, the outer reason back after.
+  _underTheKeptReason: (why, play) ->
     outerReason = @keptGestureReason
     @keptGestureReason = why
     try
-      gesture()
+      play()
     finally
       @keptGestureReason = outerReason
 
@@ -545,7 +582,8 @@ class MacroToolkit
     @_queueInputEvent event, nonScaled
 
   # The chokepoint's work (queueInputEvent): the held-swipe guard, the refusal of a wall-clock stamp, the
-  # speed compression, the input clock's record of the latest time queued, the push.
+  # speed compression, the input clock's record of the latest time queued, the act counted in script mode's account
+  # (_noteActQueued, where the event is one: InputEvent.asAnAct), the push.
   #   THE REFUSAL: while the input clock lives, an event stamped more than @wallClockStampToleranceMs
   # away from the step's time was stamped from a clock of its own (Date.now(), the cycle start, an
   # InputEvent built with no time, which takes Date.now()): against the fixed epoch it would wait out a
@@ -564,6 +602,8 @@ class MacroToolkit
       event.time = base + (event.time - base) * sf
     if @inputClockLive and event.time?
       @inputClockLastQueued = if @inputClockLastQueued? then Math.max(@inputClockLastQueued, event.time) else event.time
+    act = event.asAnAct()
+    @_noteActQueued act  if act?
     world.inputEventsQueue.push event
 
   # THE ONE DOOR EVERY PRESS THE TOOLKIT QUEUES GOES THROUGH: a mouse down, a finger's down, and a
@@ -576,7 +616,6 @@ class MacroToolkit
   # rewrites a scaled event's time as it enqueues it.
   _queuePress: (pressEvent, nonScaled = false) ->
     @_queueTheWaitingAimCheckBefore pressEvent, nonScaled
-    @_noteActQueued()
     @_queueInputEvent pressEvent, nonScaled
 
   # The aim waiting for the next press, consumed by `press` (a press event, or what a script's action stands in
@@ -765,16 +804,26 @@ class MacroToolkit
   syntheticEventsShortcutsAndSpecialKeys_InputEvents: (whichShortcutOrSpecialKey, millisecondsBetweenKeys = 35, startTime = @stepTimeNow()) ->
     parts = whichShortcutOrSpecialKey.split "+"
     key = parts.pop()
-    held = @_keysHeldNamed parts.join "+"
     # the "code" is the physical key; a 1:1 key->code is fine for synthetic events
     # (Shift uses "ShiftLeft" to match syntheticEventsStringKeys_InputEvents) -- except where a
     # rule reads the code: CaretWdgt.keystrokeMayType tells a PC's AltGr character from a
     # Ctrl+Alt chord by it, and CaretWdgt.chordOf (_chordCharacterOf) reads a chord on a key that
     # is no ASCII letter or digit by the place its code names ("Meta+я" sent here carries the code
-    # "я" and finds no verb), so a test of either queues KeydownInputEvents with real codes ("KeyA").
+    # "я" and finds no verb), so a test of either sends the real code ("KeyA") by the verb below.
     code = if key == "Shift" then "ShiftLeft" else key
+    @syntheticEventsKeystrokeWithCode_InputEvents key, code, (parts.join "+"), millisecondsBetweenKeys, startTime
+
+  # ONE KEYSTROKE AS A BROWSER REPORTS IT: `key` (what it types or names: "@", "€", "Backspace"), the physical key's
+  # `code` ("KeyQ", "Numpad1", "AltRight"), with the modifiers `keysHeld` names ("Ctrl+Alt", "Shift+Meta"; "" none,
+  # read by _keysHeldNamed): the key down, and its release `millisecondsBetweenKeys` later. For a rule that reads the
+  # code, which the shortcut verb above sends as the key itself — a PC's AltGr character told from a Ctrl+Alt chord
+  # (CaretWdgt.keystrokeMayType), a chord read by the place its code names on a non-Latin layout (CaretWdgt.chordOf),
+  # a digit pressed with no Shift before it. In script mode the key goes down through the keyboard's own door
+  # (WorldWdgt.pressKey), in the queue: its release changes nothing, except F2's, which opens the test menu, so F2
+  # keeps its gesture.
+  syntheticEventsKeystrokeWithCode_InputEvents: (key, code, keysHeld = "", millisecondsBetweenKeys = 35, startTime = @stepTimeNow()) ->
+    held = @_keysHeldNamed keysHeld
     gesture = =>
-      @_noteActQueued()
       @queueInputEvent new KeydownInputEvent key, code, held.shiftKey, held.ctrlKey, held.altKey, held.metaKey, true, startTime
       @queueInputEvent new KeyupInputEvent  key, code, held.shiftKey, held.ctrlKey, held.altKey, held.metaKey, true, startTime + millisecondsBetweenKeys
     return gesture()  unless @_drivesByScript()
@@ -837,7 +886,6 @@ class MacroToolkit
         scheduledTimeOfEvent += millisecondsBetweenKeys
 
       # note that the second parameter (code) we are making up, assuming a hypothetical "1:1" key->code layout
-      @_noteActQueued()
       @queueInputEvent new KeydownInputEvent character, character, isUpperCase, false, false, false, true, scheduledTimeOfEvent
       scheduledTimeOfEvent += millisecondsBetweenKeys
 
@@ -1178,7 +1226,11 @@ class MacroToolkit
   # PRESS-AND-HOLD — the grammar's context-menu trigger, since a finger has no second button and
   # a tablet no ctrl key, so the hold is how it reaches the very menu the right button reaches
   # (ruling I2; the hold dispatches contextMenuRequested, the exact verb a right-click's release does).
-  syntheticEventsMouseClick_InputEvents: (whichButton = "left button", milliseconds = 100, startTime = @stepTimeNow()) ->
+  #   Private: a test says a click by what it means (src/macros/CLAUDE.md rule 4) — the verbs that aim at a widget, a
+  # text's slot, bare desktop or the drop of what the hand carries — and every one of them clicks through this.
+  _syntheticEventsMouseClick_InputEvents: (whichButton = "left button", milliseconds = 100, startTime = @stepTimeNow()) ->
+    # public-call-sanctioned: the touch tap and hold and syntheticEventsMouseDown/Up_InputEvents are L1 event-synthesis
+    # primitives (they push queued presses and releases, not any settling/orchestration) — the click this spaces in time.
     isLeft = (whichButton == "left button")
     if @fingerMode()
       return @syntheticEventsTouchTap_InputEvents @currentPointerTarget, milliseconds, startTime if isLeft
@@ -1190,7 +1242,7 @@ class MacroToolkit
     @syntheticEventsMouseUp_InputEvents whichButton, upAbs, true
 
   # A LEFT CLICK WITH KEYS HELD, at wherever the pointer stands: the left click
-  # syntheticEventsMouseClick_InputEvents queues -- its down guarded against folding into a false double
+  # _syntheticEventsMouseClick_InputEvents queues -- its down guarded against folding into a false double
   # click with a prior same-spot click, its hold floored, the gesture remembered for the next guard --
   # with each key `keysHeld` names held through its press and its release ("Shift", "Meta", "Shift+Meta":
   # _keysHeldNamed reads the names), the flags riding each event, where the hand reads them (a click's
@@ -1425,7 +1477,7 @@ class MacroToolkit
     gesture = =>
       @_aimingAt positionOrWidget, "moveToAndClick", =>
         @syntheticEventsMouseMove_InputEvents positionOrWidget, "no button", milliseconds, startTime
-        @syntheticEventsMouseClick_InputEvents whichButton, 100, startTime + milliseconds + 100
+        @_syntheticEventsMouseClick_InputEvents whichButton, 100, startTime + milliseconds + 100
     return gesture()  unless @_drivesByScript()
     return @_rightClickByScript positionOrWidget, gesture  if whichButton is "right button"
     return gesture()  unless whichButton is "left button"
@@ -1560,11 +1612,16 @@ class MacroToolkit
   strokeKeptReason: "a press on a drawing's glass is a stroke of the tool in its reach (CanvasGlassTopWdgt.pressBegan: an undo step opened, a random source seeded from the drawing's stroke count, the tool's strokeBegan, strokeMoved and strokeEnded run at its pixels), and no public method lays a stroke: the door waits for the paint-tools-as-classes plan (two-mode tests plan, Phase 9)"
 
   # A STROKE ON A DRAWING: a press on a drawing's glass at `orig`, dragged to `dest`, released -- the press-drag-release
-  # of syntheticEventsMouseMovePressDragRelease_InputEvents, said for what it is. In script mode it KEEPS its gesture,
-  # counted with its reason (strokeKeptReason): no public method lays a stroke yet, and this verb is that door's seat.
-  strokeOnDrawing_InputEvents: (orig, dest, millisecondsForDrag = 1000, startTime = @stepTimeNow()) ->
+  # of syntheticEventsMouseMovePressDragRelease_InputEvents, said for what it is; a FINGER's is its plain touch drag
+  # (syntheticEventsTouchDrag_InputEvents), never the hold-then-drag a press-drag-release becomes under a finger: a glass
+  # with a tool in reach arms a finger at once (MACRO-PATTERNS.md, "Paint"). Its span `millisecondsForDrag` is by
+  # default each primitive's own, a mouse's 1000 ms, a finger's 600. In script mode it KEEPS its gesture, counted with
+  # its reason (strokeKeptReason): no public method lays a stroke yet, and this verb is that door's seat.
+  strokeOnDrawing_InputEvents: (orig, dest, millisecondsForDrag, startTime = @stepTimeNow()) ->
     @_keepingTheGesture @strokeKeptReason, =>
-      @syntheticEventsMouseMovePressDragRelease_InputEvents orig, dest, millisecondsForDrag, startTime
+      if @fingerMode()
+        return @syntheticEventsTouchDrag_InputEvents orig, dest, (millisecondsForDrag ? 600), startTime
+      @syntheticEventsMouseMovePressDragRelease_InputEvents orig, dest, (millisecondsForDrag ? 1000), startTime
 
   # A CLICK ON A DRAWING: moveToAndClick_InputEvents on a drawing's glass, or a point of it -- a stroke that never
   # travels (a dab, a fill, a pick of ink, a text placed). Kept in script mode, as a stroke is (strokeOnDrawing).
@@ -1605,7 +1662,7 @@ class MacroToolkit
   # leave armed but add events to). In script mode (under a mouse) the drop by script at that point (_dropByScript),
   # with no walk. Unchecked, as every drop is.
   dropCarriedWidgetHere_InputEvents: (startTime = @stepTimeNow()) ->
-    gesture = => @syntheticEventsMouseClick_InputEvents "left button", 100, startTime
+    gesture = => @_syntheticEventsMouseClick_InputEvents "left button", 100, startTime
     return gesture()  unless @_drivesByScript()
     return @_keepingTheGesture "a finger places the hand only by touching", gesture  if @fingerMode()
     @_dropByScript @currentPointerTarget, 0, startTime
@@ -1635,15 +1692,18 @@ class MacroToolkit
     return @_keepingTheGesture "a finger places the hand only by touching", gesture  if @fingerMode()
     @_dropByScript @currentPointerTarget, 0, pressAt, holdMs
 
-  # A DWELL-EMBED BY SCRIPT, the script body of dwellDragWindowByGrabToEmbed_InputEvents_Macro (under a mouse): what
-  # a press at `grabPoint` lifts, carried by script to `destPoint` (_carryByScript), its drop standing `lingerMs` of
-  # event time after the carry ends, as the gesture holds still there before its release. The hand's dwell is read
-  # from event times, and its drop runs the dwell once more (ActivePointerWdgt.drop), so the drop ARMS it and nests
-  # the window, as the release does. Answers whether it queued that: in events mode, under a finger, or where the
-  # press would lift nothing, it queues nothing and answers false, and the verb plays its gesture.
-  dwellEmbedByScript_InputEvents: (grabPoint, destPoint, lingerMs) ->
-    return false  unless @_drivesByScript() and not @fingerMode()
-    @_carryByScript grabPoint, destPoint, 400, @stepTimeNow(), lingerMs: lingerMs
+  # A DWELL-EMBED in the run's drive mode, the body of dwellDragWindowByGrabToEmbed_InputEvents_Macro: by script
+  # (under a mouse), what a press at `grabPoint` lifts, carried by script to `destPoint` (_carryByScript), its drop
+  # standing `lingerMs` of event time after the carry ends, as the gesture holds still there before its release. The
+  # hand's dwell is read from event times, and its drop runs the dwell once more (ActivePointerWdgt.drop), so the drop
+  # ARMS it and nests the window, as the release does. Otherwise `gesture` plays — the verb's own press, carry,
+  # linger and release, a generator — kept in script mode for its reason: a finger places the hand only by touching,
+  # and a press that lifts nothing has no carry by script (_carryByScript). Answers true where it queued the carry by
+  # script, else the gesture's generator, which the verb runs through.
+  dwellEmbed_InputEvents: (grabPoint, destPoint, lingerMs, gesture) ->
+    return gesture()  unless @_drivesByScript()
+    return @_keepingTheGesture "a finger places the hand only by touching", gesture  if @fingerMode()
+    @_carryByScript grabPoint, destPoint, 400, @stepTimeNow(), lingerMs: lingerMs, gesture: gesture
 
   # THE PRESS THAT DROPS, BY SCRIPT (dropCarriedWidgetAt in script mode): the hand carries its payload to the point (a
   # buttonless move, the walk the gesture makes), then a queued action (rule 3) does what the press does while the
@@ -1950,7 +2010,7 @@ class MacroToolkit
   # Answers the absolute time the first swipe ends.
   _touchScrollBy: (aimPoint, deltaX, deltaY, startTime, pane) ->
     aim = @_screenPointOfTarget aimPoint
-    @heldSwipes = { pane: pane, aim: aim, park: (@_aimInsideBox aim, (@_swipeBoxOf pane)), remaining: (@_dragVectorOfWheel deltaX, deltaY), swipesLeft: MacroToolkit.maxScrollSwipes }
+    @heldSwipes = { pane: pane, aim: aim, park: (@_aimInsideBox aim, (@_swipeBoxOf pane)), remaining: (@_dragVectorOfWheel deltaX, deltaY), swipesLeft: MacroToolkit.maxScrollSwipes, keptReason: @keptGestureReason }
     @_queueNextSwipe @scaledAbs startTime
 
   # ONE SWIPE of the held wheel, queued at `timeAbs` (absolute, already scaled) and read against the
@@ -1971,12 +2031,15 @@ class MacroToolkit
     if box?
       from = new Point (@_dragStartInsideSpan aim.x, leg.x, box[0].x, box[1].x),
         (@_dragStartInsideSpan aim.y, leg.y, box[0].y, box[1].y)
+    # a later swipe is queued by the pump, after the verb that began the wheel has returned: it is an act of the same
+    # gesture, kept (or not) for the reason the first swipe was (keptReason), whatever stands when the pump queues it
     @queueingHeldSwipe = true
     try
-      @_expectNextPressOn held.pane, "a translated wheel's later swipe"  if held.pane? and held.swipesLeft < MacroToolkit.maxScrollSwipes
-      @_queueTouchDown from, timeAbs
-      endAbs = MacroToolkit.holdWindowMarginMs + @_dragTouchFromHeldPress from, (from.add leg),
-        (@_touchDragSpanFor 600), (timeAbs + MacroToolkit.holdWindowMarginMs), 1
+      endAbs = @_underTheKeptReason held.keptReason, =>
+        @_expectNextPressOn held.pane, "a translated wheel's later swipe"  if held.pane? and held.swipesLeft < MacroToolkit.maxScrollSwipes
+        @_queueTouchDown from, timeAbs
+        MacroToolkit.holdWindowMarginMs + @_dragTouchFromHeldPress from, (from.add leg),
+          (@_touchDragSpanFor 600), (timeAbs + MacroToolkit.holdWindowMarginMs), 1
     finally
       @queueingHeldSwipe = false
     held.remaining = held.remaining.subtract leg
@@ -2320,14 +2383,12 @@ class MacroToolkit
     if @_drivesByScript()
       @_queueScriptAction (-> world.caret?.processCut text)  if eventClass is CutInputEvent
       return text
-    @_noteActQueued()
     @_queueInputEvent new eventClass text, true, startTime
     text
 
   # In script mode ONE queued action through the caret's own door, the one the paste event takes (CaretWdgt.processPaste).
   pasteText_InputEvents: (text, startTime = @stepTimeNow()) ->
     return @_queueScriptAction (-> world.caret?.processPaste text)  if @_drivesByScript()
-    @_noteActQueued()
     @queueInputEvent new PasteInputEvent text, true, startTime
 
   # WHERE A SYNTHESISED PRESS GRABS A HANDLE, and where its drag must then end. Answers the
@@ -2420,7 +2481,7 @@ class MacroToolkit
   # target for the drag's displacement in the handle's plane (HandleWdgt.nonFloatDragging), by the target's public
   # setters (_dragHandleByScript): its extent (by what the handle asks, extentMyDragAsksOfMyTarget), its position, its
   # width or its height. A rotation by the halo's handle turns by the pointer's angle about the island's anchor, read
-  # in the screen plane, and plays its gesture.
+  # in the screen plane, which no public method takes: it keeps its gesture, counted as kept with that reason.
   dragResizeMoveHandleTo_InputEvents: (handleType, destination, milliseconds = 1000, startTime = @stepTimeNow()) ->
     handle = world.topWdgtSuchThat (item) -> (item instanceof HandleWdgt) and (item.type == handleType)
     @_aimingAt handle, "dragResizeMoveHandleTo", =>
@@ -2431,8 +2492,11 @@ class MacroToolkit
         when "moveHandle" then (target) -> target.moveTo target.position().add delta
         when "resizeHorizontalHandle" then (target) -> target.setWidth target.width() + delta.x
         when "resizeVerticalHandle" then (target) -> target.setHeight target.height() + delta.y
-      return @_dragChromeFromTo_InputEvents pressPoint, dropPoint, milliseconds, startTime  unless change?
-      @_dragHandleByScript handle, pressPoint, dropPoint, milliseconds, startTime, change
+      if change?
+        return @_dragHandleByScript handle, pressPoint, dropPoint, milliseconds, startTime, change
+      rotation = => @_dragChromeFromTo_InputEvents pressPoint, dropPoint, milliseconds, startTime
+      return rotation()  unless @_drivesByScript()
+      @_keepingTheGesture "a rotation by the halo's handle turns by the pointer's angle about its target's anchor, which no public method takes", rotation
 
   # Float-DRAG a widget (by reference, or by a recorded text-description identifier) and drop it at a
   # destination — a Point, or another widget / identifier (dropped on that target's centre). Presses at
@@ -2472,12 +2536,12 @@ class MacroToolkit
   # them. Whether the stroke LIFTS is decided as it is queued, so the gesture can still be queued where it would not:
   # a stroke whose path never travels as far as a lift needs (a click), a press on a widget no drag lifts (a
   # non-float drag: a slider's, a handle's, a pane's), or a world not standing yet, events still queued before this
-  # one -- each kept, counted, with its reason: `opts.gesture`, the verb's gesture. Handed none (a verb whose gesture
-  # its own source plays), it queues nothing there and answers false; true where it queued the carry. `opts.lingerMs`
+  # one -- each kept, counted, with its reason: `opts.gesture`, the verb's gesture, answered as _keepingTheGesture
+  # answers it (a generator where the gesture yields, a dwell's linger); true where it queued the carry. `opts.lingerMs`
   # is how long, in event time, the gesture holds still at the drop point before its release (a dwell's linger): the
   # drop stands that much later (_queueScriptAction's `afterMs:`).
   _carryByScript: (pressPoint, dropPoint, milliseconds, startTime, opts = {}) ->
-    notByScript = (why) => if opts.gesture? then @_keepingTheGesture why, opts.gesture else false
+    notByScript = (why) => @_keepingTheGesture why, opts.gesture
     return notByScript "the world its press meets is not standing yet: events are queued before it"  unless world.inputEventsQueue.isEmpty()
     root = (world.hand.topWdgtUnderPointer pressPoint).findRootForGrab()
     return notByScript "no drag lifts what its press meets: its drag is a non-float one"  unless root? and root isnt world and (root.isTemplate or root.detachesWhenDragged())
@@ -4283,20 +4347,23 @@ class MacroToolkit
     # the SAME as a plain syntheticEventsMouseMovePressDragRelease, so the nested result is byte-identical; only the
     # (torn-down-on-release) linger differs. Use THIS wherever a window must NEST — the plain press-drag-release
     # drops with no linger, which after the flip lands a window on the WORLD. Takes NO screenshots. In script mode
-    # (under a mouse) the lift, the carry and the drop by script, the drop standing the linger later in event time
-    # (dwellEmbedByScript_InputEvents), where the press lifts what it meets.
+    # (under a mouse) the lift, the carry and the drop by script, the drop standing the linger later in event time,
+    # where the press lifts what it meets; elsewhere the gesture, kept for its reason (dwellEmbed_InputEvents).
     macroSubroutines.add Macro.fromString """
       dwellDragWindowByGrabToEmbed_InputEvents_Macro = (grabPoint, destPoint) ->
-        if @dwellEmbedByScript_InputEvents grabPoint, destPoint, 600
+        gesture = ->
+          @moveToAndMouseDown_InputEvents grabPoint, "left button", 200
           yield "waitNoInputsOngoing"
-          return
-        @moveToAndMouseDown_InputEvents grabPoint, "left button", 200
-        yield "waitNoInputsOngoing"
-        @syntheticEventsMouseMove_InputEvents destPoint, "left button", 400
-        yield "waitNoInputsOngoing"
-        yield 600
-        @syntheticEventsMouseUp_InputEvents "left button"
-        yield "waitNoInputsOngoing"
+          @syntheticEventsMouseMove_InputEvents destPoint, "left button", 400
+          yield "waitNoInputsOngoing"
+          yield 600
+          @syntheticEventsMouseUp_InputEvents "left button"
+          yield "waitNoInputsOngoing"
+        played = @dwellEmbed_InputEvents grabPoint, destPoint, 600, (=> gesture.call this)
+        if played is true
+          yield "waitNoInputsOngoing"
+        else
+          yield from played
     """
 
     # DWELL-EMBED A FRAME TAKEN BY ITS TITLE STRIP: dwellDragWindowByGrabToEmbed_InputEvents_Macro's

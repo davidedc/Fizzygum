@@ -21,4 +21,11 @@ class InputEvent
   waitsBeforeProcessing: ->
     false
 
+  # WHAT A PERSON DID BY ME, in words, where I am an ACT: a press, a wheel notch, a key going down, a clipboard
+  # command. Every other event is the rest of what an act began (a move, a release) or no act of a person's (a resize,
+  # a check a test queues), and answers undefined. Asked of every event a test queues
+  # (MacroToolkit._queueInputEvent): its account of a test played by script counts the acts it queued as input.
+  asAnAct: ->
+    undefined
+
   processEvent: ->

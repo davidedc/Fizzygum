@@ -421,6 +421,9 @@ const ROWS = {
     'PAINT_ERROR STEP_ERROR INPUT_ERROR': { class: 'A',
       head: "a paint, a step or an input event's handling threw, caught where the world survives it.",
       body: "Quiet fix: `expectsCaughtErrors` declaring the token in a test whose subject is not that catch, which excuses the throw for the whole test. Right: fix what threw. The declaration, with its `caughtErrorsReason`, is right only when the test's SUBJECT is that catch (a person's own code throwing there, and the world telling them), and it names exactly the tokens the test provokes on purpose." },
+    DRIVE_UNCONVERTED: { class: 'B',
+      head: 'a test played by script (--drive=script) queued an act as input — a press, a notch, a key — outside any kept gesture and any verb with a script body: a gesture the drive says nothing about.',
+      body: 'Quiet fixes: a step wrapped round the act whose why could stand on any test ("the gesture is the subject"); the test declared mouse-only, or kept out of the script run, to keep its act uncounted; the act queued through a door the account does not read. Right: say the intent by a verb with a script body (src/macros/CLAUDE.md, "Drive mode", names them); where the gesture IS what the test reads — a state with the press held, a cancel, a stroke on a drawing, a timing — keep it in a step whose why names that subject; where no public method does what the act does, the step says so, and the gap is the product\'s to close.' },
     // every other failing console line: each gate token (Fizzygum-tests/scripts/lib/gate-tokens.js), an untokenized
     // error, an uncaught page error, an error led by a word the list does not hold
     [ANY]: { class: 'A',

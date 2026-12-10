@@ -74,7 +74,7 @@ All of L0–L4 is absent from a production build (the part is not in its profile
 ## The rules to get right
 
 **1. `@` vs `world.`** A running macro has **`@` = the `MacroToolkit` instance**, not the world. So inside
-MacroToolkit methods AND macro source strings: `@x` = a toolkit helper/field (`@syntheticEventsMouseClick_InputEvents`,
+MacroToolkit methods AND macro source strings: `@x` = a toolkit helper/field (`@syntheticEventsMouseMove_InputEvents`,
 `@findWidgetByTextDescription`, `@aMacroIsRunning`); `world.x` = the live world (`world.add`,
 `world.inputEventsQueue`, `world.hand`, `world.topWdgtSuchThat`, `world.freshlyCreatedPopUps`, `world.automator…`).
 **Watch default arguments:** `orig = world.hand.position()` in a signature is world state — a `@`-form there
@@ -317,7 +317,8 @@ conversion's phases: [`docs/plans/two-mode-tests-plan.md`](../../docs/plans/two-
     click on a PALETTE is its pick, by the palette's own door: the click by script whose press, in place of the raise
     (`pressDoes:` — a palette's press stops the climb), is `PaletteWdgt.pickColorAt` at the pointer. A press on a
     DRAWING's glass is a stroke of the tool in its reach, and no public method lays one: a test says so with
-    `strokeOnDrawing` (a press-drag-release) or `clickOnDrawing` (a click), which keep their gesture with that reason
+    `strokeOnDrawing` (a press-drag-release; under a finger a plain touch drag, the glass arming a finger at once) or
+    `clickOnDrawing` (a click), which keep their gesture with that reason
     (`strokeKeptReason`), the seat of the stroke's door when it comes (the plan's Phase 9). Any other click whose
     press does something of its own (a slider's track, a drop) plays its gesture, unconverted, for its test to say
     what it means by a step.
@@ -332,7 +333,7 @@ conversion's phases: [`docs/plans/two-mode-tests-plan.md`](../../docs/plans/two-
   halo's resize or move handle dragged (`dragResizeMoveHandleTo`; `_dragHandleByScript`, the grip's branch too) is
   the same, what the handle's drag asks of its target for the displacement in the handle's plane set by the
   target's public `setExtent`, `moveTo`, `setWidth` or `setHeight` (a rotation by the halo's handle turns by the
-  pointer's angle, read in the screen plane, and plays its gesture). A slider's button dragged (`dragSliderButtonToFraction`; `_slideByScript`) is the button raised, then slid by the
+  pointer's angle, read in the screen plane, which no public method takes: it keeps its gesture, with that reason). A slider's button dragged (`dragSliderButtonToFraction`; `_slideByScript`) is the button raised, then slid by the
   pointer's travel in its plane by its public `slideTo` — each step of its drag — twice, as a drag ends: the step
   that takes the value snaps it to the value's spot, the last steps within it bring it back under the pointer. A
   scroll bar's thumb that a verb drags to bring a row into view (`bringListItemInView`'s reach,
@@ -355,8 +356,10 @@ conversion's phases: [`docs/plans/two-mode-tests-plan.md`](../../docs/plans/two-
   rests, after a linger (`dropCarriedWidgetHere`), the same action with no walk, and after a hold the test times in the
   carry's own step (`dropAfterHoldingStill holdMs`), that action standing the hold after the carry's last event. A dwell-embed
   (`dwellDragWindowByGrabToEmbed`, and the title-strip verb riding it) is the carry by script with its drop
-  standing the linger's 600 ms later in event time (`dwellEmbedByScript`): the hand reads its dwell from event
-  times and its `drop` runs the dwell once more, so the drop arms it and nests the window, as the release does. A left click on bare desktop
+  standing the linger's 600 ms later in event time (`dwellEmbed_InputEvents`): the hand reads its dwell from event
+  times and its `drop` runs the dwell once more, so the drop arms it and nests the window, as the release does; under
+  a finger, and where the press lifts nothing, it keeps its gesture, each with its reason (a kept gesture that yields
+  is kept while it runs: `_keepingTheGesture` answers a generator). A left click on bare desktop
   (`clickOnDesktopAt`) is the click by script aimed at the world (`_clickOnAControl`, at the spot): the world's own
   activation does nothing, so it is the press's and the release's effects alone. A click on a text's slot
   (`clickOnTextSlot` and its double, triple and Shift twins; `clickOnCodeBoxFromTopInspectorAtCodeString`, into a
@@ -372,31 +375,38 @@ conversion's phases: [`docs/plans/two-mode-tests-plan.md`](../../docs/plans/two-
   sent, but F2's opens the test menu, so F2 keeps its gesture. Keys are the keyboard's, whatever the pointer: they
   convert under a finger too. A cut and a paste (`cutSelection`, `pasteText`) are one action each through the
   caret's own door, the one their events take (`CaretWdgt.processCut`, `processPaste`); a copy queues nothing, its
-  event changing nothing in the world (the browser's clipboard is written as the browser's event is read). A verb
+  event changing nothing in the world (the browser's clipboard is written as the browser's event is read). A key a
+  rule reads by its physical CODE (a PC's AltGr character, a chord on a non-Latin layout, a digit with no Shift before
+  it) goes the same way, `syntheticEventsKeystrokeWithCode_InputEvents key, code, keysHeld`. A verb
   KEEPS its gesture, counted as kept with its reason
   (`_keepingTheGesture`), where no call does what the gesture does: a window dragged out of a container (that ejects
   it), a drag on an inspector's divider or its tab (`dragSplitControlBy`: the divider's own solve reads the
   pointer's travel, and no public method states a column's width or the strip's height), and, under a finger, a click on a control or a right click (a finger places the hand only by touching, and
   what they open may stand at the hand).
-- **The account.** In script mode every ACT the toolkit queues is counted at its own door (`_noteActQueued`, from
-  `_queuePress` — every press and wheel notch —, the key primitives and the clipboard verbs): KEPT when a step running
-  its gesture queued it (a step's, or a verb's kept one), UNCONVERTED otherwise; a verb's script branch counts the
-  call it queues as an ACTION. A move is no act (a buttonless one is the pointer coming to rest, a
-  pressed one belongs to its press). The harness prints one
-  `DRIVE_ACCOUNT <test> …` line per test (`driveAccountSummary`), the suite runner relays it, and
-  `Fizzygum-tests/scripts/drive-census.js <log>` sums a run's — the conversion's remaining work, a report until the
-  plan makes the unconverted count a gate.
+- **The account, and its gate.** In script mode every ACT a test queues is counted at the one door every event a
+  macro queues goes through (`_queueInputEvent` → `_noteActQueued`), by the event's own answer
+  (`InputEvent.asAnAct`: a press, a wheel notch, a key going down, a cut, a copy, a paste; a move or a release is no
+  act — a buttonless move is the pointer coming to rest, the rest belong to their press): KEPT when queued while a
+  gesture is kept (a step running its events body, a verb keeping its gesture — a translated wheel's later swipes
+  keep the reason its first one had), UNCONVERTED otherwise; a verb's script branch counts the call it queues as an
+  ACTION. The harness prints one `DRIVE_ACCOUNT <test> …` line per test (`driveAccountSummary`; summed by
+  `Fizzygum-tests/scripts/drive-census.js <log>`), and FAILS a test with an unconverted act by a gate token,
+  `DRIVE_UNCONVERTED <test>: …`, naming the first (`driveUnconvertedSummary`: which act of the test, what it was, the
+  step it came in or after). A gesture kept without a reason is refused by name (`KEPT GESTURE WITHOUT WHY`, beside a
+  step's STEP WITHOUT WHY). The `script` leg of `fg presuite` and the gauntlet runs the suite so.
 
 ## The verb library (index)
 
 Full signatures + behaviour are the **doc-comments in `MacroToolkit.coffee`**; usage patterns are in
 **`MACRO-PATTERNS.md`**. The families:
 
-- **L1 primitives** (`syntheticEvents…_InputEvents`): `MouseMove`, `MouseClick`, `MouseClickHolding keysHeld`,
+- **L1 primitives** (`syntheticEvents…_InputEvents`): `MouseMove`, `MouseClickHolding keysHeld`,
   `MouseMovePressDragRelease`, `MouseMoveWhileDragging`, `MouseDown`, `MouseUp`, `PointerCancel`, `Wheel`,
   `ConsecutiveLeftClicks`, `StringKeys`,
-  `ShortcutsAndSpecialKeys` ("Shift+ArrowRight" | "Meta+a" | "Enter" | …); plus `repeatSpecialKey`, `moveToAndMouseDown`.
-  `MouseClickHolding` is the ONE modifier click: `MouseClick`'s left click (guarded, its hold floored) with the keys
+  `ShortcutsAndSpecialKeys` ("Shift+ArrowRight" | "Meta+a" | "Enter" | …), `KeystrokeWithCode key, code, keysHeld` (one
+  keystroke with the physical code a rule reads: "KeyQ", "Digit1"); plus `repeatSpecialKey`, `moveToAndMouseDown`.
+  `MouseClickHolding` is the ONE modifier click: the toolkit's own left click (`_syntheticEventsMouseClick_InputEvents`,
+  private: a plain click is said by meaning, rule 4 — guarded, its hold floored) with the keys
   `keysHeld` names held through its press and its release ("Shift", "Meta", "Shift+Meta"), a TAP with them held
   under a finger, since a modifier is the keyboard's, whatever the pointer. `MouseDown` and `MouseUp` take the same
   `keysHeld` (default `""`, none); `ConsecutiveLeftClicks` takes `keysOfEachClick`, the keys CLICK BY CLICK (default
