@@ -2301,9 +2301,13 @@ class FrameWdgt extends ClippingWdgt
   #   Both callers are top-level gestures, so the pin goes through the SELF-SETTLING lifetime entry:
   # the change marks my strip, and a public mutator declares its own flush rather than leaving the
   # mark for the end of the cycle. The sweep that follows settles per closed pop-up, as it always has.
-  pinPopUp: (pinMenuItem)->
+  # PIN ME: I become furniture, staying when the pointer acts elsewhere. `askingRow` is the row of ANOTHER
+  # pop-up that asked (my context menu's "Pin" row, ButtonWdgt.trigger handing itself in): that pop-up and the
+  # transient chain it opened from close, as a row's action closes its menu. A pin with no row -- my own strip's
+  # press (FrameBarWdgt.activated), a script -- closes nothing but what is already marked for closing.
+  pinPopUp: (askingRow) ->
     @setLifetime 'persistent'
-    pinMenuItem.enclosingFrame().propagateKillPopUps()
+    askingRow?.enclosingFrame().propagateKillPopUps()
     world.closePopUpsMarkedForClosure()
 
   #: drawing

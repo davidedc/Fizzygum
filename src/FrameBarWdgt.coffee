@@ -828,7 +828,8 @@ class FrameBarWdgt extends Widget
     if @frame.contents?.collapsed
       @expandFromATapOnMyStrip()
       return
-    @frame.pinPopUp @ if @frame.isTransientPopUp()
+    # my strip names no other pop-up to close (FrameWdgt.pinPopUp): my frame is the one being pinned
+    @frame.pinPopUp() if @frame.isTransientPopUp()
 
   # A tap on my collapsed strip, here or on the grip standing on it (FrameGripWdgt.activated). It IS a
   # press of the collapse switch: the frame's verb does the expanding, and the switch shows the expanded
