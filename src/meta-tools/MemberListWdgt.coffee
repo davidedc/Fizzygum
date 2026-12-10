@@ -39,13 +39,6 @@
 # subject's own version of an inherited member is made by choosing that member and pressing Save.
 class MemberListWdgt extends Widget
 
-  # I show what the class MEMBER MAPS record and edit a class through them (my gestures' class steps
-  # read a member's recorded source), and they exist only once the reflective layer has arrived, which
-  # on a `sources: "lazy"` build it has not until someone asks. Opening an inspector asks first
-  # (Widget.spawnInspector); restoring me from a file asks because of this declaration
-  # (Deserializer._needsTheReflectiveLayer, which both file doors consult).
-  readsClassMemberMaps: true
-
   # the object whose members I list, and deliberately not called `target`: `@target` elsewhere means
   # information flow (a dataflow consumer, a dispatch receiver) or a tracked reference edge, and
   # reading one as the other is the hazard this name exists to remove

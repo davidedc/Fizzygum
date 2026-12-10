@@ -60,21 +60,6 @@
 # inspector's body (InspectorBodyAppearance).
 class ObjectListWdgt extends Widget
 
-  # A class's CATEGORIES list reads what the class MEMBER MAPS record (the categories its members are
-  # filed under, _categoriesOfMySubject), and they exist only once the reflective layer has arrived. In
-  # an inspector, the inspector's own declaration brings the layer before I am restored; restoring me
-  # from a file APART from it (picked out of it and saved alone) asks because of this one
-  # (Deserializer._needsTheReflectiveLayer, which both file doors consult) -- as MemberListWdgt says.
-  # A package's CLASSES list needs the layer as much, for the core package: it reads the source vault
-  # (_classesOfMySubject), and on a pre-compiled tree the vault holds no core class's source until the
-  # layer has brought it (a lazy part's sources arrive with its part), so a list of core's classes
-  # restored alone, before the layer, would list nothing. A Subclasses list's VERBS read what the layer
-  # brings as much -- the package its Add puts a subclass in (the vault's tag of its class's text), and
-  # whether another class's code names a class made here (the member maps) --; a Children, Instances
-  # or Packages list reads neither, and asks for a layer it then never reads: one declaration per
-  # class, and the class is one.
-  readsClassMemberMaps: true
-
   # the object whose objects I list, and deliberately not called `target` (MemberListWdgt says why)
   inspectedObject: undefined
   # the name of my method that derives my objects: "_childrenOfMySubject", "_instancesOfMySubject",

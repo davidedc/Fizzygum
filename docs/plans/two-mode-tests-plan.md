@@ -712,7 +712,13 @@ its hold while code loads (`noCodeLoading()`) covers a part a door fetches, the 
   promise once every class named is usable — the reflective layer loaded by the registry as something a part requires
   (`meta-tools` requires it), so "code is editable" is "the code tools' classes are in", and the code tools'
   hand-rolled "the part, then the layer" waits fold into it; checked first that the layer CAN load that way (it is boot
-  code, `ensureReflectiveLayerLoaded`). On it, a one-call `world.changeMethod className, name, source`.
+  code, `ensureReflectiveLayerLoaded`). On it, a one-call `world.changeMethod className, name, source`. The check
+  found one cost: the console, then in `meta-tools`, would have fetched the layer for a text box. Ruled the same day:
+  **the console is a part of its own** (`console`, one class, lazy, beside `meta-tools` wherever it ships). BUILT
+  2026-12-10: `parts.json` `requiresSources` (on `meta-tools`; lazy parts only, refused under `sources: "none"`),
+  `PartsRegistry.whenAvailable classNames, thenDo` (`whenClassAvailable` folded into it), the three code tools' waits
+  and the Deserializer's `readsClassMemberMaps` gone into the part's load; its test
+  `SystemTest_scriptWhenAvailableAnswersTheClasses`.
 - **Refusals are thrown by the model**, an error carrying the reason, and the gestures catch them and show today's
   bubble.
 - **A scripted Maker launch opens no info doc**: the desktop icon asks for it.

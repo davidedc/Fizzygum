@@ -466,6 +466,8 @@ function main(args, sink) {
       // lazy ones, because the manifest is also what a reader consults to understand the
       // shape; it costs a few bytes and an absent key would read as "none" rather than "n/a".
       ['requires', partSpec.requires ?? []],
+      // Whether the part reads the class source text: PartsRegistry loads the reflective layer before it.
+      ['requiresSources', partSpec.requiresSources ?? false],
       // Only the OUTPUT path reaches the runtime: PartsRegistry consumes each vendor entry as
       // a URL to inject (loadJSFilePromise), so how the payload was assembled from vendored
       // pieces is build-time detail that must not leak into the manifest.

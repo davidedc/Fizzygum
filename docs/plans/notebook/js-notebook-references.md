@@ -30,7 +30,7 @@ A Fizzygum notebook would not start from zero. Three pieces overlap with what th
 below do:
 
 - **`ConsoleWdgt`** already runs typed code, with *Run selection* and *Run contents*, against a target
-  widget — [source](../../../src/meta-tools/ConsoleWdgt.coffee).
+  widget — [source](../../../src/console/ConsoleWdgt.coffee).
 - **`DataflowEngine`** is the world's one calculation engine. It already serves wired circuits and the
   spreadsheet, and a notebook could be its third client for recalculating cells and marking stale
   results — [source](../../../src/dataflow/DataflowEngine.coffee),

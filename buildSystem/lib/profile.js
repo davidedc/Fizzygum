@@ -251,10 +251,6 @@ const HARNESS_PART = 'harness';
 // The entry page whose whole point is that part (resolve() refuses one without the other).
 const HARNESS_PAGE = 'worldWithSystemTestHarness.html';
 
-// The part that CANNOT ship without the reflective layer: the in-world inspectors read the member
-// maps that only the ingest pass builds, so shipping them with sources: "none" is a broken window.
-const META_TOOLS_PART = 'meta-tools';
-
 // A NAME THAT READS AS AN ARRAY INDEX -- a canonical non-negative integer below 2^32 - 1, "0" or "12" but not "01" --
 // is one JavaScript orders AHEAD of every other key of an object, in ascending numeric order, wherever it was written.
 // Part names are object keys (parts.json's "parts"), so such a part would move to the head of every walk over the
@@ -301,6 +297,11 @@ function loadParts(p = PARTS_MANIFEST_FILE) {
     if (!isPlainObject(part)) fail(`${p}: part '${name}' must be an object -- got ${JSON.stringify(part)}`);
     if (!Object.hasOwn(part, 'dirs')) fail(`${field('dirs')} is missing -- every part names the directories it owns`);
     if (Object.hasOwn(part, 'eager') && typeof part.eager !== 'boolean') fail(`${field('eager')} must be true or false -- got ${JSON.stringify(part.eager)}`);
+    if (Object.hasOwn(part, 'requiresSources') && typeof part.requiresSources !== 'boolean') fail(`${field('requiresSources')} must be true or false -- got ${JSON.stringify(part.requiresSources)}`);
+    // A part that reads the class source text arrives WITH it (PartsRegistry._loadPartPromise loads the
+    // reflective layer first), which only a LAZY part's load can do: an eager part is in a pre-compiled
+    // image, where the text is not, and would read as in with the layer still missing.
+    if (part.requiresSources === true && part.eager !== false) fail(`${field('requiresSources')} is true on a part that is not lazy -- only a part loaded on demand ("eager": false) can bring the class source text in with it`);
     for (const [key, shape, isWellShapedItem] of PART_LIST_FIELDS) {
       if (!Object.hasOwn(part, key)) continue;
       const value = part[key];
@@ -569,13 +570,17 @@ function resolve(name) {
   const selectedParts = resolveSelection(declared.parts, partNames(parts), 'parts', name);
   if (!selectedParts.includes(CORE_PART)) fail(`profile '${name}' does not ship the 'core' part -- core IS the product`);
 
-  // An incoherent pairing, in the same family as "precompiled needs index.html": the in-world
-  // inspectors read the member maps that only the ingest pass builds, so with no source text they
-  // would open onto nothing.
-  if (sources === 'none' && selectedParts.includes(META_TOOLS_PART)) {
-    fail(`profile '${name}' ships the '${META_TOOLS_PART}' part with sources "none" -- the inspectors read the `
-      + 'member maps that only ingesting the source text builds, so they would open onto '
-      + 'nothing. Drop the part, or pick sources "background"/"lazy".');
+  // An incoherent pairing, in the same family as "precompiled needs index.html": a part that READS the
+  // class source text (parts.json `requiresSources`: the in-world inspectors read the member maps that
+  // only the ingest pass builds) would, with no source text, open onto nothing. Said by the part, not
+  // by its name, before the lazy-part rule below (which such a part, lazy by loadParts' rule, meets
+  // too) so the refusal names the reason that matters.
+  const readersOfTheText = selectedParts.filter((partName) => parts[partName].requiresSources === true);
+  if (sources === 'none' && readersOfTheText.length) {
+    fail(`profile '${name}' ships ${readersOfTheText.map((p) => `'${p}'`).join(', ')} with sources "none" -- `
+      + 'a part that requires the source text (parts.json `requiresSources`: the inspectors read the member '
+      + 'maps that only ingesting it builds) would open onto nothing. Drop the part, or pick sources '
+      + '"background"/"lazy".');
   }
 
   // A LAZY part arrives AS SOURCE -- PartsRegistry fetches its batches and compiles them at launch
@@ -702,7 +707,7 @@ function finishCommandLine(error, program) {
 module.exports = {
   // the profile
   PROFILES_DIRECTORY, DEFAULT_PROFILE_NAME, PARTS_MANIFEST_FILE, CORE_PART, ENTRY_PAGES, FORMS, SOURCES_POLICIES,
-  HARNESS_PART, HARNESS_PAGE, META_TOOLS_PART, BOOT_DIRECTORY,
+  HARNESS_PART, HARNESS_PAGE, BOOT_DIRECTORY,
   loadParts, checkRequiresGraph, partNames, resolveSelection, Profile, shippingParts, bootPrelude, bootScripts,
   bootFiles, availableProfileNames, resolve, profileNameFromArgv, profileForBuild,
   // the reading and writing build.js shares

@@ -28,13 +28,12 @@ class MenusHelper
   # which is about no widget: the browser opens on the code, whatever widget the menu was opened on;
   # and of the desktop menu's own row (WorldWdgt.buildContextMenu, in developer mode, where this
   # artifact ships the part), the door a production desktop has, with no demos part to reach Dev tools.
-  #   The THIRD door through which core reaches the lazy `meta-tools` part, under the law of the other
-  # two (Widget.spawnInspector, whose comment has it whole, and Widget.createConsole; the fourth, a find
-  # in code, is findInCode below): the part asked
-  # for at the PART level (world.parts.isAvailable: a `lean` build ships none, and nothing opens), then
-  # awaited, then the reflective layer, since the packages' classes, a class's categories, its members
-  # and its comment are read off the class source text the layer ingests; both already-loaded cases
-  # synchronous; the tool's classes named under the await, which buildSystem/check-part-edges.js reads
+  #   The SECOND door through which core reaches the lazy `meta-tools` part, under the law of the other
+  # two (Widget.spawnInspector, whose comment has it whole; the third, a find in code, is findInCode
+  # below): the part asked for at the PART level (world.parts.isAvailable: a `lean` build ships none, and
+  # nothing opens), then awaited -- its load bringing the class source text the packages' classes, a
+  # class's categories, its members and its comment are read off (parts.json `requiresSources`); the
+  # already-loaded case synchronous; the tool's classes named under the await, which buildSystem/check-part-edges.js reads
   # as their guard. It acts on no widget, so no subject of it can die during the waits, and the
   # door-callback law (PartsRegistry.whenAllLoaded) has nothing to guard. The door's body is its
   # sibling's (openCodeBrowserAt), opened at no class, and so is its answer.
@@ -53,31 +52,27 @@ class MenusHelper
   openCodeBrowserAt: (className, categoryName) ->
     return Promise.resolve undefined unless world.parts.isAvailable "meta-tools"
     Promise.resolve world.parts.whenAllLoaded ["meta-tools"], ->
-      openTheBrowser = ->
-        browser = InspectorBrowserWdgt.openInAWindowOn new PackagesRef()
-        browser.standOnTheCategory className, categoryName  if className?
-        browser
-      if reflectiveLayerIsLoaded() then openTheBrowser() else ensureReflectiveLayerLoaded().then openTheBrowser
+      browser = InspectorBrowserWdgt.openInAWindowOn new PackagesRef()
+      browser.standOnTheCategory className, categoryName  if className?
+      browser
 
   # FIND IN CODE: the class or the member `text` names (TextWdgt.nameReadInCode), found among every class's
   # code and shown in a code browser beside the window `asker` stands in, or in a menu or a bubble by the
   # hand (InspectorBrowserWdgt.findInCode says which). The action behind a code text's "Find in code" row
   # (TextWdgt.findSelectionInCode, `asker` that text) and behind a row of the menu a find opens
   # (findInCodeChosen).
-  #   The FOURTH door through which core reaches the lazy `meta-tools` part, under the law of the other
-  # three (Widget.spawnInspector has it whole): the part asked for at the PART level, then awaited, then
-  # the reflective layer, since a class's members and categories are read off the source text the layer
-  # ingests; both already-loaded cases synchronous; the tool's classes named under the await. It acts
+  #   The THIRD door through which core reaches the lazy `meta-tools` part, under the law of the other
+  # two (Widget.spawnInspector has it whole): the part asked for at the PART level, then awaited -- its
+  # load bringing the source text a class's members and categories are read off; the already-loaded
+  # case synchronous; the tool's classes named under the await. It acts
   # for `asker`, which can die during the waits (its window closed), so the callback asks first (the
   # door-callback law, PartsRegistry.whenAllLoaded).
   findInCode: (text, asker) ->
     return unless world.parts.isAvailable "meta-tools"
     world.parts.whenAllLoaded ["meta-tools"], ->
-      findIt = ->
-        return if asker.destroyed
-        InspectorBrowserWdgt.findInCode text, asker
-        return
-      if reflectiveLayerIsLoaded() then findIt() else ensureReflectiveLayerLoaded().then findIt
+      return if asker.destroyed
+      InspectorBrowserWdgt.findInCode text, asker
+      return
     return
 
   # A ROW OF THE MENU A FIND IN CODE OPENS, CHOSEN (InspectorBrowserWdgt.findInCode, where several classes

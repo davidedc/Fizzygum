@@ -232,7 +232,10 @@
     and <code>findLoadOrder</code> — neither of which a precompiled tree has until
     something fetches them. <code>PartsRegistry</code> awaits the green box and
     <strong>must never await the whole layer instead</strong>: that would drag in step 4, every eager
-    batch, and hand back the entire saving that made the part lazy.</figcaption>
+    batch, and hand back the entire saving that made the part lazy. The one exception says so in
+    <code>parts.json</code>: a part that READS the text (<code>"requiresSources": true</code>, the
+    inspectors' <code>meta-tools</code>) loads the whole layer first, so it is not in until the text is
+    — and the console, which reads none, is a part of its own.</figcaption>
   </figure>
 
   <p>Both promises are memoized, so a part load and a later inspector open share one fetch. When the
@@ -325,9 +328,11 @@
         <td>asked when deciding whether to draw a control at all — <code>createDesktop</code> asks it per
         icon, so a profile that ships neither the door nor its app draws none rather than icons whose
         click could only reject</td></tr>
-    <tr><td>Run this with that class present</td><td class="k">whenClassAvailable name, -&gt; …</td>
-        <td>the CLASS-keyed twin of <code>whenAllLoaded</code>: the caller names a class, never a part.
-        Inline when the class is already defined</td></tr>
+    <tr><td>Run this with those classes present</td><td class="k">whenAvailable [classNames], thenDo</td>
+        <td>the CLASS-keyed twin of <code>whenAllLoaded</code>, for a script or a class name that is data: the caller
+        names classes, never a part, and takes them — <code>thenDo</code> gets them, inline when they are already in,
+        and the answer is a promise of what it answers (the classes, with no <code>thenDo</code>). A name this build
+        can never provide is a rejected answer</td></tr>
     <tr><td>Which parts does this snapshot need?</td><td class="k">partsNeededFor [classNames]</td>
         <td>reads the build MANIFEST, never the SourceVault — the vault only knows sources already loaded, so for a lazy part it cannot answer before the load, which is exactly when it is asked</td></tr>
   </table>

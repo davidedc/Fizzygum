@@ -20,7 +20,9 @@
     "the one shape that keeps the Examples whole while still taking the artwork off the first load.",
     "'plots' and 'meta-tools' are lazy for the same reason: the samples build plots, and the",
     "inspectors are the definition of on-demand -- nobody opens one during a normal session, and",
-    "opening one already had to await the reflective layer, so the part load joins an existing wait.",
+    "opening one already had to await the reflective layer, so the part load joins an existing wait",
+    "(meta-tools `requiresSources`: its load brings the layer). 'console' is the console alone, lazy",
+    "too, and apart from meta-tools because it reads no source text: opening one fetches one class.",
     "",
     "The five 'example-*' parts are the Examples folder's doors -- ONE CLASS EACH, because the part is",
     "the loading unit and five doors in one part would mean opening any of them fetched all five.",
@@ -65,7 +67,7 @@
     "                          fizzytiles 3D payload, no harness pointer icons)"
   ],
 
-  "parts": ["core", "app-kit", "meta-tools", "examples-icons", "example-degrees-converter", "example-doc", "example-slide", "example-dashboard", "example-sheet", "authoring", "maps", "plots", "spreadsheet"],
+  "parts": ["core", "app-kit", "meta-tools", "console", "examples-icons", "example-degrees-converter", "example-doc", "example-slide", "example-dashboard", "example-sheet", "authoring", "maps", "plots", "spreadsheet"],
   "form": "precompiled",
   "sources": "lazy",
   "entries": ["index.html"]

@@ -179,6 +179,15 @@ reflective layer's `reflectiveLayerIsLoaded()` fast path in §5.) It is one meth
 conditional copied into each door because one rule in two places is how arc 4 produced four bugs of
 one shape.
 
+⭐ **A caller that knows the CLASSES it needs, not their part, asks `world.parts.whenAvailable [classNames],
+thenDo`** — the door for a script, and for a class name that is DATA (an app's, `launchApp`): it loads
+whatever parts own the classes (`partsNeededFor`), runs `thenDo` with the classes, in the order named,
+INLINE where they are in (it rides `whenAllLoaded`), and answers a promise of what `thenDo` answers — the
+classes where none is given. A name this build can never provide (`canEverProvideClass`) is refused by a
+rejected answer naming it, nothing run. Code that names a part's classes BARE stays on `whenAllLoaded`
+with the part's name: `check-part-edges.js` reads that await as their guard, and a class name that is a
+string is nothing it can read.
+
 ⚠ **Two different questions, two different methods.** `isAvailable` asks "did this artifact ship this
 part at all" — a `lean` build did not ship the inspectors, and there is genuinely nothing to open. A
 name read out of a FILE reaches it too (the package a file's record names, the package a class a file defines is
@@ -186,11 +195,13 @@ made in), so it answers only a part its map holds as its OWN: `constructor`, `to
 every plain object answers from `Object.prototype`, and no part. `_isLoaded` (private; `whenAllLoaded` is its only caller) asks "is it here YET". A class-existence
 test answers NEITHER for a lazy part: an undefined class means both at once, and they want opposite
 responses. That is why each of core's three doors into `meta-tools` — `Widget.spawnInspector` (the
-inspector), `Widget.createConsole` (the console) and `MenusHelper.openCodeBrowser` (the code browser,
-the Dev tools menu's "Code browser" row, and in developer mode the desktop menu's own — the door a production
-desktop has, with no demos part to reach Dev tools) — asks `world.parts.isAvailable "meta-tools"` and then awaits
-the part (the inspector and the code browser the reflective layer after it, §5), rather than guarding on
-`InspectorBrowserWdgt?`; each names the
+inspector), `MenusHelper.openCodeBrowserAt` (the code browser, the Dev tools menu's "Code browser" row, and in
+developer mode the desktop menu's own — the door a production desktop has, with no demos part to reach Dev
+tools) and `MenusHelper.findInCode` (a code text's "Find in code") — asks `world.parts.isAvailable "meta-tools"`
+and then awaits the part, whose load brings the reflective layer with it (`requiresSources`, §5), rather than
+guarding on `InspectorBrowserWdgt?`; and so does the console's one door, `Widget.createConsole`, for its own
+part, `console` (a part apart because it reads no source text, so a console opened on a lazy tree fetches one
+class, never the layer); each names the
 part's classes only inside the awaited callback, which is what `check-part-edges.js` reads as their
 guard.
 
@@ -401,7 +412,7 @@ ARE its world, so it has no policy to state, and a field that can hold only one 
 | `dev` (default) | all | compile-at-boot | — | all | the inner loop and the whole SystemTest suite |
 | `dev-notests` | all except `harness` | compile-at-boot | — | all except `worldWithSystemTestHarness.html` | dev without the test machinery (the harness and the macro engine it owns) |
 | `dev-precompiled` | all | precompiled | `lazy` | `index.html` | the dev world booted from an image — 59 ms instead of 3219; opt-in, never the default |
-| `homepage` | `core` + LAZY `app-kit` `meta-tools` `examples-icons` `example-degrees-converter` `example-doc` `example-slide` `example-dashboard` `example-sheet` `authoring` `maps` `plots` `spreadsheet` | precompiled | `lazy` | `index.html` | **production** |
+| `homepage` | `core` + LAZY `app-kit` `meta-tools` `console` `examples-icons` `example-degrees-converter` `example-doc` `example-slide` `example-dashboard` `example-sheet` `authoring` `maps` `plots` `spreadsheet` | precompiled | `lazy` | `index.html` | **production** |
 | `lean` | `core` | precompiled | `none` | `index.html` | the appliance |
 
 ⚠ **`dev-precompiled` ships `index.html` ALONE, and that is FORCED rather than a simplification.** An
@@ -413,8 +424,8 @@ run on this tree and does not need to: `dev` stays the default and stays compile
 inner loop pays nothing. This is the profile for the human who opens `index.html` and drives the
 world by hand.
 
-⭐ **Production names TWELVE parts beside core, and EVERY ONE OF THEM IS LAZY.** That is the whole
-shape of production now: `app-kit`, `meta-tools`, `maps`, `plots`, `spreadsheet`, `authoring`,
+⭐ **Production names THIRTEEN parts beside core, and EVERY ONE OF THEM IS LAZY.** That is the whole
+shape of production now: `app-kit`, `meta-tools`, `console`, `maps`, `plots`, `spreadsheet`, `authoring`,
 `examples-icons` and the five one-class `example-*` doors. Naming a lazy part is nearly free — its
 classes are absent from `js/pre-compiled.js`, so it costs the image nothing and the first load
 carries none of it — and the artifact still offers everything it always did.
@@ -422,7 +433,7 @@ carries none of it — and the artifact still offers everything it always did.
 ⚠⚠ **A consequence worth knowing before you reason about either profile: `homepage` and `lean` now
 emit a BYTE-IDENTICAL `js/pre-compiled.js`.** The image contains only what is EAGER, and after the
 launcher parts were dissolved that set is exactly `core` in both. The two artifacts differ in what
-they can FETCH (production ships twelve lazy parts and ≈2.5 MB of source text — measure it on a built
+they can FETCH (production ships thirteen lazy parts and ≈2.5 MB of source text — measure it on a built
 tree, `du` over `js/coffeescript-sources/`, rather than quoting it; the appliance ships
 neither), not in what they start from. So an image-size measurement cannot distinguish them, and a
 change that moves a class between core and any lazy part moves BOTH numbers identically.
@@ -484,13 +495,18 @@ Facts worth knowing before touching any of this:
 - **Of the classes the boot defines, `Class` is the one ABSENT from `js/pre-compiled.js`** — it compiled
   everything else, so nothing accumulated it into it. The meta-system reaches a precompiled world only through
   this layer.
-- ⚠⚠ **A LAZY PART NEEDS THE META-SYSTEM, AND ONLY THE META-SYSTEM.** Ingesting a part's sources means `new Class`,
-  and ordering them means `findLoadOrder` — neither of which a precompiled tree has until something fetches
-  them. So steps 1–3 are factored out as `ensureMetaSystemLoaded()` (tens of KB: the `Class` source plus
-  `dependencies-finding-min.js`), and `PartsRegistry._loadPartPromise` awaits **that**, never
-  `ensureReflectiveLayerLoaded()` — which would also fetch step 4, every eager batch: on production that is the whole
-  of core's source text, ≈1.9 MB of the tree's ≈2.5 MB, which is the entire saving that made the part lazy.
-  Both are memoized, so a part load and a later inspector open share one fetch.
+- ⚠⚠ **A LAZY PART NEEDS THE META-SYSTEM, AND ONLY THE META-SYSTEM — unless it reads the text.** Ingesting a
+  part's sources means `new Class`, and ordering them means `findLoadOrder` — neither of which a precompiled tree
+  has until something fetches them. So steps 1–3 are factored out as `ensureMetaSystemLoaded()` (tens of KB: the
+  `Class` source plus `dependencies-finding-min.js`), and `PartsRegistry._loadPartPromise` awaits **that** —
+  not `ensureReflectiveLayerLoaded()`, which would also fetch step 4, every eager batch: on production that is the
+  whole of core's source text, ≈1.9 MB of the tree's ≈2.5 MB, which is the entire saving that made the part lazy.
+  The one exception says so in `parts.json`: a part whose classes READ the text, `"requiresSources": true`
+  (`meta-tools`: a member's code, a class's categories, a package's classes), loads the whole layer before
+  itself, so the part is not in until the layer is, and a door awaiting the part awaits the layer with it.
+  Only a LAZY part may say so (`lib/profile.js`: an eager part is in the image, where the text is not), and a
+  profile shipping one refuses `sources: "none"`. Both loads are memoized, so a part load and a later one share
+  one fetch.
   Before this split existed, any lazy part on a production tree died with `findLoadOrder is not defined`; nothing
   caught it, because the only lazy part until then (`fizzytiles`) does not ship in production, and the dev-tree rigs
   run compile-at-boot where the meta-system is present anyway. `fg homepage` now asserts it (§8).
@@ -521,9 +537,10 @@ Facts worth knowing before touching any of this:
   skipped before it. This is also why `globalFunctions` skips the layer on
   `window.preCompiled and BUILDFLAG_SOURCES isnt "background"`: the `preCompiled` half is load-bearing.
 - ⚠ A consumer that awaits the layer must keep its **already-loaded path synchronous**
-  (`if reflectiveLayerIsLoaded() then … else ensureReflectiveLayerLoaded().then …`). On every non-lazy build the layer
-  is long since present, and deferring by even a microtask moves the effect a world CYCLE later — which the
-  SystemTest suite measures.
+  (`if reflectiveLayerIsLoaded() then … else ensureReflectiveLayerLoaded().then …`, the file doors' wait for a
+  file's class-scope source edits, `Deserializer.loadWhatItNeeds`; a code tool awaits its part instead, which
+  brings the layer). On every non-lazy build the layer is long since present, and deferring by even a microtask
+  moves the effect a world CYCLE later — which the SystemTest suite measures.
 - **The layer's promise covers the layer and nothing after it.** On a compile-at-boot page the world is built FROM the
   layer, but its start and the post-boot actions (the test manifests, `?startupActions=`) are the boot's tail,
   chained after the layer resolves (`finishBootAfterTheLayer`), apart from it: a tail that throws leaves
@@ -743,8 +760,8 @@ started, and for a stale one why, naming at most three of the inputs.
 - **A new profile** — add a file. Validation refuses: an unknown key, a missing/forbidden `sources`, a part or entry
   page that does not exist (this is the one that matters at a RENAME — it turns "production silently ships less" into
   a build failure), a profile without `core`, `precompiled` without `index.html`, `worldWithSystemTestHarness.html`
-  without the `harness` part (the page exists to run the harness), `sources: "none"` with either `meta-tools` or
-  a lazy part, and a profile or entry-page name that reads as an array index.
+  without the `harness` part (the page exists to run the harness), `sources: "none"` with either a part that
+  requires the source text (`requiresSources`) or a lazy part, and a profile or entry-page name that reads as an array index.
 - **A new entry page** — add a row to `ENTRY_PAGES` in `lib/profile.js` (filename, renders-through-SWCanvas,
   loads-every-part-at-boot). `"entries": "all"` picks it up.
 - **A new non-source file** — give it to the part that owns it (`assets`), never to the build script. A

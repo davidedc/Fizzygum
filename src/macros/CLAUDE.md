@@ -264,7 +264,9 @@ and saved) — that API has tests of its own, paired with none of these and judg
 `SystemTest_script<Intent>`, tagged `scriptingApi` (the plan's Phase 9). There a door answers a promise of what it
 opened, taken by `yield`: `world.parts.launchApp` the app's window, a widget's `inspect` / `spawnInspector` and
 `menusHelper.openCodeBrowserAt` their browser; a browser's `chooseMember` answers at once the inspector showing the
-member. The design and the
+member; and anything loaded on demand is asked for by the classes a test means to use, `world.parts.whenAvailable
+[names]`, which answers them once whatever parts they need are in (the class source text with them, where a part reads
+it). The design and the
 conversion's phases: [`docs/plans/two-mode-tests-plan.md`](../../docs/plans/two-mode-tests-plan.md).
 
 - **A test's step: `step_Macro what, bodies`** (L3). `bodies` holds `events: ->` (the intent by gesture), `script: ->`

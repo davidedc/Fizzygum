@@ -111,8 +111,8 @@ Keeping this in one doc is what stops the two walkers from drifting silently.
   ORDINARY records of their class, as a member's reference is, each `holder` the class's prototype by its well-known
   key (§4a); their classes are `meta-tools`', so a file holding one needs that lazy part first, which the pre-scan
   finds by the record's class name as for any lazy class (§9), a package's record then naming its own part for the
-  same trip (`PackageRef.partsNeededByARecord`, §9), and the inspector holding one, or a list on its own,
-  brings the reflective layer by its class's declaration (`readsClassMemberMaps`, §9). A restored packages, classes or categories list derives its rows
+  same trip (`PackageRef.partsNeededByARecord`, §9), and that part's load brings the reflective layer with it
+  (`meta-tools` reads the source text, parts.json `requiresSources`, §9). A restored packages, classes or categories list derives its rows
   at its first press (`ObjectListWdgt.objects` is transient, below), and a subject made afresh names the same thing
   as the one carried (`sameSubjectAs`).
 - A `Widget` NOT in the **in-structure set** is **external**: duplication keeps the live
@@ -764,16 +764,12 @@ before it makes:
    loaded, beside its package's own classes, as it was made), the two lists filtered as one to the parts still to load
    (`PartsRegistry.partsStillToLoadAmong`, the filter `partsNeededFor` shares);
 2. then the reflective layer, when `Deserializer._needsTheReflectiveLayer` says the file needs it: it
-   is absent but can load, and the file carries class-scope source edits (§12) or holds a
-   widget whose class declares `readsClassMemberMaps` — an inspector and its views (`InspectorWdgt`,
-   `MemberListWdgt`, `MemberEditorWdgt`, which show and edit a member's recorded source, and before the layer would
-   show compiled JS; and `ObjectListWdgt`, since a class's categories list reads the categories the member maps
-   record, so one saved APART from its inspector, picked out of it and saved alone, still brings the layer before its
-   first press reads them; a package's Classes list reads the vault, which on a pre-compiled tree holds core's texts
-   only once the layer has brought them; and a Subclasses list's verbs read what the layer brings, the package its
-   Add puts a subclass in and whether another class's code names a class made here — a Children, Instances or
-   Packages list asks for a layer it never reads, the declaration being one per class). That declaration is read off
-   the resident class, which is why it is asked on the trip after the parts;
+   is absent but can load, and the file carries class-scope source edits (§12). A file holding an inspector or one of
+   its views (`InspectorWdgt`, `MemberListWdgt`, `MemberEditorWdgt`, which show and edit a member's recorded source,
+   and before the layer would show compiled JS; `ObjectListWdgt`, whose categories, classes and verbs read what the
+   layer brings, saved APART from its inspector too) needs the layer as well, and has it from step 1: their part,
+   `meta-tools`, reads the text (parts.json `requiresSources`), so its load brings the layer before the part
+   (`PartsRegistry._loadPartPromise`), and a part already in came with it;
 3. then the CLASSES A WORLD FILE DEFINES that this page does not have, made at run time from their one-line texts
    (`SourceEditsRegistry.defineTheClassesStillAbsent`, through `Class.makeEachAtRunTime`: in the file's order, all
    or none), once the first two trips have brought in what they extend and the meta-system that makes them — BEFORE
@@ -992,7 +988,7 @@ page's code are the registry's, its confirm's clause and its notice side by side
      (`SourceEditsRegistry.namesOfTheCodeEditedIn`), and the parts its records name as data
      (`Deserializer._partNamesIn`: a code browser's package, the package a class the file defines is made in), then
      the reflective layer when the file carries
-     class-scope source edits or holds an inspector or one of its views (`readsClassMemberMaps`: a member list, a member editor, an object list),
+     class-scope source edits (an inspector or one of its views brings it with its part, `meta-tools`, which requires the text),
      then — the THIRD trip — the classes the file defines that this page does not have, made at run time
      (`SourceEditsRegistry.defineTheClassesStillAbsent`, §12), so the re-entry judges each as any class the page
      has and the restore finds every class its records name. It sits after the confirm

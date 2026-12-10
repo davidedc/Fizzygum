@@ -285,21 +285,18 @@ class Deserializer
   # maps the meta-system registers from it -- which has NOT loaded but still could? False wherever it
   # has loaded (a compile-at-boot page once booted, any page once something has asked for it) and on a
   # build that can never load it, so in practice a wait is paid only on a `sources: "lazy"` build, and
-  # there only for a file that needs the layer:
-  #   - one carrying class-scope source edits, which are replayed against the meta-system;
-  #   - one holding a widget whose class READS the member maps (`readsClassMemberMaps`, an inspector,
-  #     which shows and edits a member's source: before the layer it would show compiled JS, and its
-  #     edits would have no class record to go to). The declaration is read off the RESIDENT class of a
-  #     record, so this is asked once the file's parts have arrived (loadWhatItNeeds' order).
+  # there only for a file carrying class-scope source edits, which are replayed against the
+  # meta-system. A file holding an inspector or one of its views (which show and edit a member's
+  # source) needs the layer too, and gets it with their part: meta-tools reads the text
+  # (parts.json `requiresSources`), so its load brings the layer first (PartsRegistry._loadPartPromise),
+  # and a part a file names is loaded before this is asked (loadWhatItNeeds' order).
   # The question is whether the layer has LOADED, not whether the meta-system is here: a lazy part's
   # load brings Class in on its own (PartsRegistry._loadPartPromise), without the eager
   # classes' sources.
   @_needsTheReflectiveLayer: (envelope) ->
     return false if reflectiveLayerIsLoaded()
     return false unless reflectiveLayerCanLoad()
-    replaysClassEdits = (envelope.world?.sourceEdits ? []).some (eachRecord) -> SourceEditsRegistry.isClassLevel eachRecord
-    holdsAMemberMapsReader = envelope.objects.some (record) -> record? and classNamed(record.class)?.prototype.readsClassMemberMaps is true
-    replaysClassEdits or holdsAMemberMapsReader
+    (envelope.world?.sourceEdits ? []).some (eachRecord) -> SourceEditsRegistry.isClassLevel eachRecord
 
   # What makes an envelope unrestorable WHOEVER restores it and whatever this build contains — a
   # clause in whyItCanNeverBeRestored's form, or undefined (its two id rules, which need the widget's class,

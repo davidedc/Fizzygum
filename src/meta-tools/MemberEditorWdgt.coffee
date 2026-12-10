@@ -35,10 +35,6 @@
 # the slack of my inspector's column is mine.
 class MemberEditorWdgt extends CodeAreaWdgt
 
-  # a file holding me needs the class member maps before I am restored: the text I show of a class's
-  # member is its recorded source (Deserializer._needsTheReflectiveLayer, which both file doors consult)
-  readsClassMemberMaps: true
-
   # the member I show and edit (a MemberRef: an object's member, or a ClassMemberRef: a class's), or a
   # class's comment (a ClassCommentRef), which answers what I ask of a member's reference: its holder,
   # its text (shownText) and its Save (save)

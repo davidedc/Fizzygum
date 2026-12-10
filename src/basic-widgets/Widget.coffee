@@ -5266,14 +5266,15 @@ class Widget extends TreeNode
   # unguarded -- which is why each door builds its widget under the await.
   #
   # An inspector also reads class MEMBER MAPS, which exist only once the class source text has been
-  # ingested -- and on a `sources: "lazy"` build that has deliberately not happened yet. And a subject
-  # can name PARTS it needs in before it is shown: a package of the code browser its own, whose classes
+  # ingested -- and on a `sources: "lazy"` build that has deliberately not happened yet: the part says
+  # so (parts.json `requiresSources`), so its load brings that text in first, and the await on the part
+  # is the await on the text. And a subject can name PARTS it needs in before it is shown: a package of the code browser its own, whose classes
   # the source vault holds only once that part is in (InspectorWdgt.partsNeededToShow: a value of the
   # tool's partsNeededToShowMe, the parts this artifact ships) -- "Open in a new inspector" on a package
   # not loaded yet, as a press on its row loads it (ObjectListWdgt.chooseRow, decision D15). So the
-  # part, the subject's parts and the reflective layer are all awaited here, in that order.
-  # ⚠ Every already-loaded case stays SYNCHRONOUS (whenAllLoaded runs its callback inline, and the
-  # layer keeps its own `if loaded then ... else ...` branch): every build the suite runs has all of them
+  # part (with the text) and then the subject's parts are awaited here, in that order.
+  # ⚠ Every already-loaded case stays SYNCHRONOUS (whenAllLoaded runs its callback inline): every build
+  # the suite runs has all of them
   # long before anything asks, and deferring the open by even a microtask would move the inspector's
   # appearance a world cycle later -- which the SystemTest suite measures (it drives the world cycle
   # by cycle, ../Fizzygum-tests/DETERMINISM.md), across the ~15 tests that open one.
@@ -5299,25 +5300,22 @@ class Widget extends TreeNode
   spawnInspector: (inspectee, opts = {}) ->
     return Promise.resolve undefined unless world.parts.isAvailable "meta-tools"
     Promise.resolve world.parts.whenAllLoaded ["meta-tools"], ->
-      openTheInspector = ->
+      world.parts.whenAllLoaded (InspectorWdgt.partsNeededToShow inspectee), ->
         # door-callback law (PartsRegistry's header), guarding here rather than at each
-        # whenAllLoaded hop because this closure runs after two more awaits (the subject's parts,
-        # the reflective layer) — one guard at the acting site covers every wait
+        # whenAllLoaded hop because this runs after one more await (the subject's parts) — one
+        # guard at the acting site covers every wait
         return if inspectee.destroyed
         inspectee.noteEditDoorOpenedFor? opts.holder
         browser = InspectorBrowserWdgt.openInAWindowOn inspectee, beside: opts.beside
         browser.chooseMember opts.member  if opts.member?
         browser
-      openOnceTheLayerIsIn = ->
-        if reflectiveLayerIsLoaded() then openTheInspector() else ensureReflectiveLayerLoaded().then openTheInspector
-      world.parts.whenAllLoaded (InspectorWdgt.partsNeededToShow inspectee), openOnceTheLayerIsIn
 
-  # The console does NOT read the class member maps, so it needs the part but not the reflective
-  # layer. See spawnInspector above for why the guard is part-level and the console is built under
-  # the await.
+  # The console reads no class source text, so it is a part of its own, `console` (parts.json), and
+  # opening one fetches that one class, never the text meta-tools brings. See spawnInspector above
+  # for why the guard is part-level and the console is built under the await.
   createConsole: ->
-    return unless world.parts.isAvailable "meta-tools"
-    world.parts.whenAllLoaded ["meta-tools"], =>
+    return unless world.parts.isAvailable "console"
+    world.parts.whenAllLoaded ["console"], =>
       # door-callback law (PartsRegistry's header): I can die while the part is in flight
       return if @destroyed
       consoleWdgt = new ConsoleWdgt @

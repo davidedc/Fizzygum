@@ -30,7 +30,7 @@ Sheets Maker. The new work is layout and naming.
   `_runningTypedCodeAgainst` compiles first (`compileFGCode`; text that is not code is reported beside
   the hand, nothing runs), then `_runningAPersonsCode` runs `receiver.evaluateString code` and tells
   the receiver (`sourceChanged`). Code is CoffeeScript; `@` is the receiver.
-- `ConsoleWdgt` (`src/meta-tools/ConsoleWdgt.coffee`) is a code area with *Run selection* / *Run
+- `ConsoleWdgt` (`src/console/ConsoleWdgt.coffee`) is a code area with *Run selection* / *Run
   contents* buttons against its target; `CodeAreaWdgt` is the family's shared base.
 
 **The calculation engine.** `DataflowEngine` (`src/dataflow/DataflowEngine.coffee`, spec

@@ -193,7 +193,7 @@ class PartsRegistry
       inFlight = withRequirements.then ->
         # ⚠ THE ONE PLACE A PART BECOMES PRESENT, so the one place the page-lifetime record is
         # written. `ensureAllLoaded`, `whenAllLoaded`, `whenOptionalPartsLoaded`, `launch`,
-        # `whenClassAvailable` and the file doors' pre-load all reach a part through
+        # `whenAvailable` and the file doors' pre-load all reach a part through
         # `ensureLoaded`, and a required part is loaded by its own trip through it -- so one write
         # here covers every caller AND the transitive closure. A path that ever flips a part to
         # LOADED without coming through this continuation must record it here too, or a later world
@@ -293,17 +293,17 @@ class PartsRegistry
   # OPEN AN APP BY ITS CLASS NAME, as a press on its desktop tile does (AppLauncherWdgt._activateMyTile calls
   # this, and so may any script): once the class's part is in, an app class is made and launched; a name that
   # is no app's is said, nothing made. `launch` above constructs ANY class by name and launches nothing.
-  #   whenClassAvailable runs its callback INLINE when the class is already in -- the usual case after the
+  #   whenAvailable runs the launch INLINE when the class is already in -- the usual case after the
   # first open -- and inline is correctness, not economy: deferring by a microtask moves the launch a whole
   # world cycle later, and the suite measures cycles. The name is data -- a file carries it, as it carries an
   # app key -- so it is resolved by classNamed, and only an app is made (WellKnownObjects.isAppClass).
   #   ANSWERS A PROMISE OF THE APP'S WINDOW (WindowedApp.launch), whether the launch ran inline or waited for a
   # part, so a program has one way to take it (`launchApp(name).then (window) -> …`; a macro, `yield`): the
   # launch itself is never deferred by the answer. Undefined in it where nothing opened: a name that is no
-  # app's, a class this build cannot have.
+  # app's, a class this build cannot have (asked first, canEverProvideClass, so such a name is no refusal).
   launchApp: (appClassName) ->
-    Promise.resolve @whenClassAvailable appClassName, ->
-      appClass = classNamed appClassName
+    return Promise.resolve undefined  unless @canEverProvideClass appClassName
+    @whenAvailable [appClassName], ([appClass]) ->
       unless WellKnownObjects.isAppClass appClass
         world.inform "This launcher cannot launch: " + WellKnownObjects.notAnAppReason([appClassName]) + "."
         return
@@ -313,7 +313,7 @@ class PartsRegistry
   # ships own it? Asked by whoever is deciding whether to put a control on screen at all: an icon
   # whose class can never arrive is a button whose only possible outcome is a rejected load, which
   # is worse than no icon (the `lean` dead-icon bug). ⚠ This is the isAvailable question, keyed by
-  # CLASS instead of by part -- not "is it here yet", which is whenClassAvailable's business.
+  # CLASS instead of by part -- not "is it here yet", which is whenAvailable's business.
   # "Already here" is classNamed's answer -- the one Deserializer.instantiate builds by, so a name
   # read out of a file (a launcher's app, a record class) is never answered by a native global or an
   # inherited property of window.
@@ -333,19 +333,31 @@ class PartsRegistry
   isAClassOfAPartNotShipped: (className) ->
     className in (window.FIZZYGUM_CLASSES_NOT_SHIPPED ? [])
 
-  # Run `callback` with this class present, fetching whatever part owns it if need be. The caller
-  # names a CLASS, never a part: which slice of the partition holds it is not its business, and
-  # keying off the name is what lets a launcher be built at boot out of a string.
-  # ⚠ INLINE when the class is already defined -- correctness, not economy. Deferring by a microtask
-  # moves the effect a whole world CYCLE later and the SystemTest suite measures cycles
-  # (../Fizzygum-tests/DETERMINISM.md), the same rule as whenAllLoaded's fast path.
-  whenClassAvailable: (className, callback) ->
-    return callback() if classNamed(className)?
-    part = @_partOf className
-    # nothing owns it: a build that simply does not have this class. The caller decided whether to
-    # offer the control at all (canEverProvideClass); reaching here means it is genuinely absent.
-    return unless part?
-    @whenAllLoaded [part], callback
+  # THE DOOR TO ANYTHING LOADED ON DEMAND, by the CLASSES a caller needs: once each class in
+  # `classNames` is in and usable -- its part fetched and ingested, with what that part requires, the
+  # class source text among it where the part reads it (`requiresSources`) -- `thenDo` runs with the
+  # classes, in the order named, and the door ANSWERS A PROMISE of what `thenDo` answers: the classes
+  # themselves where no `thenDo` is given. So a script asks for what it means to use, never for a part
+  # (which slice of the partition holds a class is not its business), and takes it from the answer:
+  # `world.parts.whenAvailable(["InspectorBrowserWdgt"]).then ([theClass]) -> …`; a macro, by `yield`.
+  # A name read out of data is a class only by classNamed (an own property of window carrying the
+  # class marker), so `constructor` or `Object` is no class here.
+  #   REFUSES, by a rejected answer naming them, the names this build can never provide
+  # (canEverProvideClass: not here, and no part it ships owns them), running nothing; a part that
+  # fails to load rejects with the load's own reason.
+  #   ⚠ INLINE when every class is already in -- correctness, not economy. Deferring by a microtask
+  # moves the effect a whole world CYCLE later, and the SystemTest suite measures cycles
+  # (../Fizzygum-tests/DETERMINISM.md): whenAllLoaded's fast path, which this rides. The ANSWER is a
+  # promise either way; what `thenDo` does is never deferred by it.
+  #   Code that knows the PART it needs, and names that part's classes bare under the await, asks
+  # whenAllLoaded instead: buildSystem/check-part-edges.js reads that await as the guard of every line
+  # indented under it, and cannot read a class name that is data.
+  whenAvailable: (classNames, thenDo = (classes) -> classes) ->
+    cannotBe = (eachName for eachName in classNames when not @canEverProvideClass eachName)
+    if cannotBe.length
+      return Promise.reject new Error "Fizzygum: this build cannot provide " + cannotBe.join(", ") + "."
+    Promise.resolve @whenAllLoaded (@partsNeededFor classNames), ->
+      thenDo (classNamed eachName for eachName in classNames)
 
   # Which not-yet-loaded parts a set of class names needs: the parts that own them, those still to load
   # (partsStillToLoadAmong; a core class's, owned by no part, none). Used by both file doors, through
@@ -371,11 +383,16 @@ class PartsRegistry
     # 0. THE META-SYSTEM. Ingesting this part's sources means `new Class`, and ordering them means
     # findLoadOrder -- and a PRECOMPILED tree has neither until something asks: of the classes the
     # boot defines, Class is the one absent from js/pre-compiled.js.
-    # ⚠⚠ Do NOT "simplify" this to ensureReflectiveLayerLoaded(): that also fetches every EAGER
-    # part's batches (core's numbered batches, ≈1.9 MB on production), which is the entire saving
-    # this part being lazy bought; the meta-system's two files are a small fraction of that. A
-    # compile-at-boot tree has already loaded it, and the promise is memoized, so there it costs nothing.
-    chain = ensureMetaSystemLoaded()
+    # ⚠⚠ Do NOT "simplify" this to ensureReflectiveLayerLoaded() for every part: that also fetches
+    # every EAGER part's batches (core's numbered batches, ≈1.9 MB on production), which is the entire
+    # saving this part being lazy bought; the meta-system's two files are a small fraction of that.
+    # Only a part that READS that text says so (`requiresSources`, meta-tools: a member's code, a
+    # class's categories), and for it the layer -- the meta-system among it -- comes first, so the part
+    # is not in until the text is: a door awaiting the part awaits the layer with it. The build allows
+    # the field on a lazy part only (lib/profile.js), so a part in the page is one whose load ran this.
+    # A compile-at-boot tree has already loaded both, and the promises are memoized, so there it costs
+    # nothing.
+    chain = if spec.requiresSources then ensureReflectiveLayerLoaded() else ensureMetaSystemLoaded()
     # 1. vendor payloads next: a part's classes may need them at first use.
     for eachVendorFile in (spec.vendor ? [])
       chain = chain.then @_createVendorLoadClosure eachVendorFile

@@ -76,10 +76,6 @@ class InspectorWdgt extends Widget
   # value I show follows its rename, the same thing under its new name (_codeChangedNoSettle).
   inspectedObject: undefined
 
-  # a file holding me needs the class member maps before I am restored, as my views do
-  # (Deserializer._needsTheReflectiveLayer, which both file doors consult)
-  readsClassMemberMaps: true
-
   # my header band, its title (my subject's name) and its class button (undefined while my subject
   # stands below no class of its own: _classAbove), each built once, with me
   header: undefined
