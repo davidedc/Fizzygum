@@ -10,11 +10,12 @@ this document is the design and the protocol, written so a session without the l
 
 **MANDATE: complete transformation.** At the end of this plan every SystemTest runs in two modes against ONE set of
 reference pictures: by gesture (events, as a person does it, today's only mode) and by script (the same steps done
-through the product's public methods, no synthesized input). In script mode no input event is queued that is not
-accounted for: each one is the pointer resting where a person's hand would be, or a gesture a step keeps and SAYS
-WHY, and those are as few as possible. Every step a script cannot do names a gap in the product's scripting API,
-and the gap is closed by a public method, not by a private reach. End-to-end tests call no private member. A gate
-holds all of this at zero once the conversion is done, so it cannot drift back.
+through the widgets' own public methods, no synthesized input: the screen driven by its own methods). In script mode
+no input event is queued that is not accounted for: each one is the pointer resting where a person's hand would be,
+or a gesture a step keeps and SAYS WHY, and those are as few as possible. Every step a script cannot do names a gap,
+closed by a public method, not by a private reach. End-to-end tests call no private member. A gate holds all of this
+at zero once the conversion is done, so it cannot drift back. And the product's scripting API at the level of INTENT
+(a method changed by a call, not typed and saved) is proven by tests of its own, paired with none of these (§5.9).
 
 Lines cited as `file:line` were current at Fizzygum `acb25023` and Fizzygum-tests `f341228a34`. They drift: the
 method name or the quoted code is authoritative, grep it fresh before trusting a line number. Paths are relative to
@@ -78,6 +79,12 @@ Measured (scratch data under `Fizzygum-tests/.scratch/test-review/`, gitignored)
    true exceptions … they should be the least number possible."
 3. Which gauntlet runs get which mode: "all" (finger has no script twin: a finger is a gesture).
 4. Commits granted for this arc; push not; a mass recapture not.
+5. (2026-12-10 08:10, asked whether the script bodies are events under another name — largely yes, below) "I think
+   you should finish what you started, I think what you are doing still makes sense, we'll just need to make sure we
+   have some proper high-level scripting tests TOO, possibly not paired to existing tests directly, which don't
+   reference the existing screenshots for the reasons you mentioned, and cover the existence and functionality of a
+   proper scripted API." So script mode is what the conversion built, the UI driven by its widgets' own methods, and
+   the intent-level scripting API is a phase of its own (§5.9).
 
 ### 0.5 Critical reframes (read these twice)
 
@@ -90,10 +97,18 @@ Measured (scratch data under `Fizzygum-tests/.scratch/test-review/`, gitignored)
 - **R-B. Only a raw gesture needs the test to say what it means.** `moveToAndClick` a point, a press-drag-release,
   typed keys: the toolkit cannot know the intent, only the test can. Those become STEPS in the test (`step_Macro`,
   §4.3) with two bodies. A buttonless move is not an action at all: it is the pointer coming to rest (§3.2 rule 2).
+  As built (Phase 5), the toolkit took several of them at their primitives instead, where a screen-level door does
+  what the gesture does without knowing why: a typed key through the keyboard's own door (`WorldWdgt.pressKey`), a
+  left click whose press only raises as the activation of what it presses. That is UI automation, the screen driven
+  by its widgets' methods, not the intent ("change this method", not "type it and press Save"); the owner ruled
+  (§0.4, 5) that it stands, and that the intent-level API is proven by tests of its own (§5.9), where what R-B asks
+  for — the test saying what it means — is the whole test.
 - **R-C. The same pictures hold only if a script body leaves the SAME WORLD a gesture leaves — including what a
   person's hand leaves behind.** Four rules (§3.2), each learned from a measured failure. They are what makes one
   reference set possible; without them script mode needs a second set of pictures, which the owner has not granted.
-- **R-D. Script mode is an audit of the scripting API that runs on every gauntlet.** Every step that cannot be done
+- **R-D. Script mode is an audit of the UI's own methods that runs on every gauntlet** (the intent-level scripting
+  API is audited by §5.9's tests: held to the gestures' pictures, a script body must leave the screen the hand
+  leaves, so its doors are the screen's). Every step that cannot be done
   by public method is either a true gesture subject (it says why) or a missing public method. The prototype found
   three missing methods and one product bug in five tests (§6.3). The count of unaccounted events in script mode is
   the conversion's progress, measured at the toolkit's one queueing door (§4.5), and its end state is a gate at zero.
@@ -519,6 +534,14 @@ named `…Button` or `…Toggle`, the gesture unchanged in events mode; the tool
 (`clickOnCodeBoxFromTopInspectorAtCodeString`) take the click by script; and the clipboard verbs go through the
 caret's own doors (a cut `CaretWdgt.processCut`, a paste `processPaste`; a copy changes nothing in the world, its
 event having no `processEvent`, so it queues nothing). Measured, this batch: the whole suite in script mode, 585/585 at dpr 1 and 2, 568/568 under a finger, every picture unchanged; the census's unconverted acts / actions 1,371 / 4,540 -> 1,090 / 4,817, tests with none 230 -> 259.
+Then two more verbs: a scroll bar's thumb dragged to bring a row into view (`_dragSliderButtonFromTo`, the
+`bringListItemInView` reach and its one-pixel nudge: 178 acts in 48 tests) is the slider's slide (`_slideByScript`);
+and a plain left click (`moveToAndClick` and the fraction verbs riding it) whose press only raises is the activation
+of what it presses (`_aPressOnlyRaisesAt`: every receiver its climb reaches keeps `Widget.pressBegan` and declares no
+press ending, judged as the pointer's arrival meets them, the hand carrying nothing). Its first form judged the press
+as the world stood before the arrival and missed two (a thin bar's track the arrival fattens; a press that drops what
+the hand carries). Measured: unconverted acts / actions 1,090 / 4,817 -> 822 / 5,085, tests with none 259 -> 314.
+
 
 ### 5.6 Phase 6 — the gate
 
@@ -540,8 +563,44 @@ loop can run twice (~90 min), that is a question for the owner (§9), not a cut 
 `Fizzygum-tests/CLAUDE.md` (the `--drive=` flag, one paragraph beside "The finger axis"; the file is at its byte
 ceiling — 66,791 of 66,850 on 2026-12-09 — so raise the ceiling in
 `Fizzygum/buildSystem/check-doc-narration-baseline.json` with a dated reason, owner rule: a ratchet never dictates
-the design), `MACRO-PATTERNS.md` (the step pattern), `/author-macro-test` skill (new tests are written in steps), and
-a present-tense architecture section (`Fizzygum/docs/architecture/` — the scripting API's map, its gaps closed).
+the design), `MACRO-PATTERNS.md` (the step pattern), and `/author-macro-test` skill (new tests are written in steps).
+
+### 5.9 Phase 9 — the scripting API's own tests (owner, 2026-12-10)
+
+Script mode drives the screen by its widgets' methods and holds the gestures' pictures; it cannot show that the
+product has a scripting API at the level of INTENT, because an intent-level call leaves a different screen (a method
+changed by a call shows no typed text, no scrolled code area, no pressed Save). So this phase adds tests of that API
+of their own, paired with no existing test and judged by none of their pictures (§0.4, 5):
+1. **The survey.** For each family of the suite (paint, spreadsheet, text and caret, menus, windows and docking,
+   inspector and code browser, serialization, layout, apps), what a program would want to do (open an app, change a
+   method's source, set a cell, draw a stroke with a tool, dock a window, save and load a world, run a menu command
+   on a widget), the public method that does it today, or the gap. Written here, a table per family.
+2. **The gaps closed** by public methods, each its own product commit, named for the intent (`changeMethod`-kind),
+   never an event handler under another name (§10).
+3. **The tests**: `SystemTest_script<Intent>` tests (the stage built by script, the intent done by its call, the
+   outcome asserted by VALUE; a picture only where the outcome is a picture, captured fresh as any new test's are),
+   one or more per family, each proving the call exists and does what it says; tagged `scriptingApi`.
+4. **The map**: a present-tense architecture section (`Fizzygum/docs/architecture/scripting-api.md`): the API by
+   family, each call's contract, and the test that proves it.
+
+**The design choices to settle before the survey's gaps are closed (the owner raised them, 2026-12-10).** Take
+"change a method". There are three levels at which a program could do it:
+- **No tool at all.** The model already nearly has this door: `ClassMemberRef.save txt` (`MemberRef.save` for an
+  object's own member) does everything a person's Save does — the edit through the class's meta-object
+  (`Class.applyMemberEdit`), the record a world snapshot carries, every open list and editor told, a compile error
+  refused with the typed line — and builds no widget. What it lacks is an entry point a program can take: the ref
+  lives in the lazy `meta-tools` part and needs the reflective layer, and nothing intent-named
+  (`SomeClass.class.changeMethod name, source`-kind) awaits what it needs and answers when it is done.
+- **A tool built but not in the world.** Not a state the product supports (layout and settling belong to a world, and
+  a widget with no owner is never drawn); a test of a state no person reaches proves little. Avoid it.
+- **A tool opened through its door, in the world.** Needed only where the TOOL is the subject (an open inspector
+  follows a change made elsewhere; a find walks a browser). The door has a gap of its own: `Widget.spawnInspector`
+  answers nothing — it opens through up to three waits (its part, the subject's parts, the reflective layer) and hands
+  back no browser, so a program cannot say "open it, then act on what opened".
+This plan's default, to be ruled on: the intent API at the model level (the first), every entry point that may need
+a lazy part answering a promise of its result (a door included: `spawnInspector` answering the browser it opened),
+and tools opened through those doors only in the tests whose subject is the tool. The macro engine then needs a step
+that waits on a promise (a `yield` of one), which it may not have yet: the survey checks.
 
 ## 6. The measurements this plan rests on
 
@@ -614,6 +673,9 @@ that test adds no coverage of its own in 15.
   the rest path-independent and the body exact? It moves the pictures of the slider drags that end unsnapped (a
   recapture, so asked, not done).
 
+- Phase 9 (§5.9): at which level the scripting API's tests act — the model with no tool (this plan's default), or
+  tools opened through their doors — and whether every entry point that may need a lazy part answers a promise.
+
 ## 10. Rejected alternatives (do not re-attempt)
 
 - **Two test files per test, one per mode.** Duplicates every assertion and picture name; drifts. One source with two
@@ -622,7 +684,9 @@ that test adds no coverage of its own in 15.
   desktop" spots where icons would sit, and the desktop clock is a known source of nondeterminism. The real desktop's
   icons are exercised on `index.html` by the `apps` and `parts` legs already.
 - **Calling event handlers as "script"** (`mouseClickLeft`, `processMouseDown`). That is the gesture by another name:
-  it proves nothing about the scripting API.
+  it proves nothing about the scripting API. ⚠ The conversion's keys stand at that line: `WorldWdgt.pressKey` is the
+  keydown's own body made one door, so typing by script is the keystroke, renamed — kept by the owner's ruling (§0.4,
+  5) as what script mode is, the screen driven by its own methods; the scripting API is §5.9's to prove.
 - **A script body that skips rule 2 or 3 and asks for a second picture set instead.** Measured: the rules close the
   gaps; a second set would hide them.
 - **Deleting tests the coverage says add nothing.** 15 of 39 single-noticer faults are noticed only by such a test.

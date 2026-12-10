@@ -1405,14 +1405,39 @@ class MacroToolkit
   # verifies that the press lands on that widget or on something inside it; given a Point, it
   # checks nothing of its own — the caller states what the press must meet (pressMustLandOn), or
   # the verb that computed the point already has. A RIGHT click is the same intent for any widget, the menu of
-  # what the press meets, so script mode plays every one by that widget's own request (_rightClickByScript).
+  # what the press meets, so script mode plays every one by that widget's own request (_rightClickByScript). A LEFT
+  # click whose press only raises (_aPressOnlyRaisesAt) is the click's own act, what it presses activated, as a
+  # control's is (_clickOnAControl); a left click whose press does something of its own plays its gesture, for its
+  # test to say what it means by a step.
   moveToAndClick_InputEvents: (positionOrWidget, whichButton = "left button", milliseconds = 1000, startTime = @stepTimeNow()) ->
     gesture = =>
       @_aimingAt positionOrWidget, "moveToAndClick", =>
         @syntheticEventsMouseMove_InputEvents positionOrWidget, "no button", milliseconds, startTime
         @syntheticEventsMouseClick_InputEvents whichButton, 100, startTime + milliseconds + 100
-    return gesture()  unless whichButton is "right button" and @_drivesByScript()
-    @_rightClickByScript positionOrWidget, gesture
+    return gesture()  unless @_drivesByScript()
+    return @_rightClickByScript positionOrWidget, gesture  if whichButton is "right button"
+    return gesture()  unless whichButton is "left button" and @_aPressOnlyRaisesAt @_screenPointOfTarget positionOrWidget
+    @_clickOnAControl positionOrWidget, "moveToAndClick", gesture
+
+  # DOES A LEFT PRESS AT `place` (a screen point) ONLY RAISE, as the world stands with nothing queued before it to
+  # change it? Every receiver its climb reaches below the world (ActivePointerWdgt._climbPressFrom) hears it as any
+  # widget does (Widget.pressBegan: it raises, and passes the press on) and declares no ending for it (pressEnded,
+  # pressCancelled): then the click is the act of what it presses, its activation, and nothing else of the press is
+  # left to reproduce. A receiver with a press of its own (a slider's track paging it, a text starting a selection,
+  # a pane noting a stroke it may scroll, a list row showing itself pressed) answers false: what its press does is
+  # its own, and a click there is not its activation alone. So does a press while the hand carries something: it
+  # drops it (processPointerDown). The receiver is the one the press meets once the pointer has ARRIVED, which can
+  # differ from what lies there now: a thin scroll bar the arrival fattens is its own track or thumb by then
+  # (_widgetAPressMeets, asked as an arrival).
+  _aPressOnlyRaisesAt: (place) ->
+    return false  unless world.inputEventsQueue.isEmpty()
+    return false  if world.hand.isThisPointerFloatDraggingSomething()
+    receiver = @_widgetAPressMeets place, true
+    while receiver? and receiver isnt world
+      return false  unless receiver.pressBegan is Widget::pressBegan
+      return false  if receiver.pressEnded? or receiver.pressCancelled?
+      receiver = receiver.parent
+    true
 
   # A RIGHT CLICK BY SCRIPT at a widget or a point (_clickByScript, `secondary: true`: a secondary press makes no
   # climb, so nothing rises; the aim, the verb's or a declaration, is checked at the place as a press is). Its act is
@@ -2107,11 +2132,18 @@ class MacroToolkit
 
   # Drag a slider's button by the displacement a verb measured between two screen points of it:
   # pressed where a press takes the button (sliderButtonPressPoint, preferring `seenFrom`), and
-  # released that same displacement further on. Verifies that the press lands on the button.
-  _dragSliderButtonFromTo_InputEvents: (slider, seenFrom, seenTo) ->
+  # released that same displacement further on. Verifies that the press lands on the button. In script
+  # mode, under a mouse, the button slid by that drag's travel (_slideByScript), as
+  # dragSliderButtonToFraction's is: so a list's row brought into view by its bar's thumb
+  # (bringListItemInView, nudgeListTowardItem) is brought by script.
+  _dragSliderButtonFromTo_InputEvents: (slider, seenFrom, seenTo, milliseconds = 1000, startTime = @stepTimeNow()) ->
     @_aimingAt slider.button, "a slider-button drag", =>
       from = @sliderButtonPressPoint slider, seenFrom
-      @_dragChromeFromTo_InputEvents from, (if from is seenFrom then seenTo else from.add seenTo.subtract seenFrom)
+      to = if from is seenFrom then seenTo else from.add seenTo.subtract seenFrom
+      gesture = => @_dragChromeFromTo_InputEvents from, to, milliseconds, startTime
+      return gesture()  unless @_drivesByScript()
+      return @_keepingTheGesture "a finger places the hand only by touching", gesture  if @fingerMode()
+      @_slideByScript slider, from, to, milliseconds, startTime
 
   # Clipboard CUT / COPY / PASTE for the active editing caret, driven through the INPUT-EVENT QUEUE like
   # the browser's real clipboard events (oncut/oncopy/onpaste → ClipboardInputEvent.fromBrowserEvent →

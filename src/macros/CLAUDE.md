@@ -252,10 +252,13 @@ A third axis beside speed and pointer kind: **`MacroToolkit.currentDriveMode()`*
 LAZILY against `@defaultDriveMode` ("events") from `window.FIZZYGUM_DRIVE_MODE` — set once at boot from
 **`?drive=`** (`src/boot/globalFunctions.coffee`); the runners take `--drive=script`.
 "events" is every path the suite has always taken. "script" plays the same tests by PUBLIC METHOD wherever a step or
-an intent verb has a script body: the purpose is a product every action of which a program can take (a scriptable
-Fizzygum, one day a headless one), and every test keeps proving it. Unlike the pointer kind there is **ONE
-reference set**: a script body must leave the world its gesture leaves, and a capture refuses `--drive=script`. The
-design and the conversion's phases: [`docs/plans/two-mode-tests-plan.md`](../../docs/plans/two-mode-tests-plan.md).
+a verb has a script body: the screen driven by its widgets' own methods (a control's activation, a window's `moveTo`,
+a key through the keyboard's door) instead of by the pointer, every test proving it still drives the same screen.
+Unlike the pointer kind there is **ONE reference set**: a script body must leave the world its gesture leaves, and a
+capture refuses `--drive=script`. That is also its limit: held to the gestures' pictures, a script body's doors are
+the screen's, so it is NOT the product's scripting API at the level of intent (a method changed by a call, not typed
+and saved) — that API has tests of its own, paired with none of these (the plan's Phase 9). The design and the
+conversion's phases: [`docs/plans/two-mode-tests-plan.md`](../../docs/plans/two-mode-tests-plan.md).
 
 - **A test's step: `step_Macro what, bodies`** (L3). `bodies` holds `events: ->` (the intent by gesture), `script: ->`
   (by public method), or one of them and `why:` — the reason the other mode cannot do it, refused by name otherwise
@@ -298,7 +301,13 @@ design and the conversion's phases: [`docs/plans/two-mode-tests-plan.md`](../../
   - every RIGHT click, whatever it presses: `moveToAndClick` with the right button (`openMenuOf`, `openOwnMenuOf`,
     `openOwnMenuAtFractionOf`, a test's own) plays as `_rightClickByScript` — `secondary: true`, since a secondary
     press makes no climb and nothing rises; act = `contextMenuRequested` on what the press meets, the release's own
-    dispatch, which builds the menu and opens it at the hand.
+    dispatch, which builds the menu and opens it at the hand;
+  - a plain LEFT click (`moveToAndClick`, and the fraction verbs riding it) whose press only RAISES
+    (`_aPressOnlyRaisesAt`: the hand carries nothing, and every receiver its climb reaches below the world — as the
+    pointer's arrival meets them, a thin bar fattened — keeps `Widget.pressBegan` and declares no press ending): the
+    activation of what it presses, as a control's (`_clickOnAControl`). A click whose press does something of its own
+    (a slider's track, a text, a scrolling pane, a list row, a drop) plays its gesture, unconverted, for its test to
+    say what it means by a step.
   A wheel (`wheelOn`, and so every verb that brings a row, a column or a menu row into view by one) is the scroll the
   notch makes, `_wheelByScript`: the pointer comes to rest where the notch would, then the action hands the delta to
   the scroller the dispatch picks there (`ActivePointerWdgt.wheelTakerAbove` over what the pointer meets) by its
@@ -309,7 +318,9 @@ design and the conversion's phases: [`docs/plans/two-mode-tests-plan.md`](../../
   (`endOfNonFloatDrag`, the target's proportions re-recorded) and the release's focus where it lands on the grip. A
   slider's button dragged (`dragSliderButtonToFraction`; `_slideByScript`) is the button raised, then slid by the
   pointer's travel in its plane by its public `slideTo` — each step of its drag — twice, as a drag ends: the step
-  that takes the value snaps it to the value's spot, the last steps within it bring it back under the pointer.
+  that takes the value snaps it to the value's spot, the last steps within it bring it back under the pointer. A
+  scroll bar's thumb that a verb drags to bring a row into view (`bringListItemInView`'s reach,
+  `nudgeListTowardItem`; `_dragSliderButtonFromTo`) is the same slide.
   A drag by the strip (`dragWindowByTitleBy`/`To`, `_dragWindowByScript`) adds the pick-up's effects — the edit in
   progress ends (`ActivePointerWdgt.grab`), a transient pop-up picked up stays — and moves the frame by `moveTo`;
   its release, a drop's, puts no menu away. A float-drag (`dragWidgetTo`, `_carryByScript`) is the gesture's
