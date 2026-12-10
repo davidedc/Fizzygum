@@ -44,6 +44,12 @@ class MacroToolkit
   # toolkit).
   lastClickGestureUpTime: undefined
   lastClickGesturePosition: undefined
+  # The same, for the last Cmd click BY SCRIPT (_clickByScript): the hand sees no click of a script's (its multi-click
+  # recognizers are told nothing), so a plain one leaves the record above as it was, but a Cmd click that acts arms the
+  # hand's record of the gesture that acted (ActivePointerWdgt.noteClickActsForItsGesture), which consumes a later
+  # click within its window at that spot. Kept beside the record above, never in its place: the hand holds both.
+  lastCmdClickByScriptTime: undefined
+  lastCmdClickByScriptPosition: undefined
   currentPointerTarget: undefined
 
   # FINGER MODE ONLY: the absolute time at which the press a right-button down translated into
@@ -325,23 +331,25 @@ class MacroToolkit
 
   # QUEUE A SCRIPT'S ACTION behind everything queued so far — the pointer's arrival at the control its gesture would
   # press — at the time that press would land (the latest time queued, else the step's own), unscaled: it drains in
-  # order, like any press, and runs at event time (ScriptActionInputEvent). Counted in the account as an ACTION. The
-  # action stands for the press its gesture makes at `place`, so an aim waiting for that press (a verb's _aimingAt,
-  # the macro's own pressMustLandOn) is consumed here as the press would consume it: its check is queued right
-  # before the action and judges the world at `place` as it finds it then. `waitsWhile`, where given, is the wait the
-  # gesture's own event would make (ScriptActionInputEvent.waitsWhile): a drop's action waits as a release does.
-  # `afterMs` stands the action that much EVENT time later, unscaled, as a numeric `yield` stands the step after it: a
-  # gesture's linger before its release (a dwell's).
-  _queueScriptAction: (place, action, waitsWhile, afterMs = 0) ->
+  # order, like any press, and runs at event time (ScriptActionInputEvent). Counted in the account as an ACTION. An
+  # action that stands for the press its gesture makes at `opts.at` consumes an aim waiting for that press (a verb's
+  # _aimingAt, the macro's own pressMustLandOn) as the press would consume it: its check is queued right before the
+  # action and judges the world at that point as it finds it then; one standing for no press (a key's, a release's)
+  # consumes none. `opts.waitsWhile`, where given, is the wait the gesture's own event would make
+  # (ScriptActionInputEvent.waitsWhile): a drop's action waits as a release does. `opts.afterMs` stands the action that
+  # much EVENT time later, unscaled, as a numeric `yield` stands the step after it: a gesture's linger before its
+  # release (a dwell's), a click's hold before it. Answers the event time the action stands at.
+  _queueScriptAction: (action, opts = {}) ->
+    place = opts.at
     time = @stepTimeNow()
     time = Math.max time, @inputClockLastQueued  if @inputClockLastQueued?
-    time += afterMs
-    # an action that stands for no press (a key: place undefined) consumes no aim: one waits for a press
+    time += opts.afterMs ? 0
     if place?
       pressStandIn = { time: time, worldX: (Math.round place.x), worldY: (Math.round place.y), pointerType: (if @fingerMode() then "touch" else "mouse") }
       @_queueTheWaitingAimCheckBefore pressStandIn, true
     @driveAccount.actions++  if @driveAccount?
-    @_queueInputEvent (new ScriptActionInputEvent action, time, waitsWhile), true
+    @_queueInputEvent (new ScriptActionInputEvent action, time, opts.waitsWhile), true
+    time
 
   # A VERB'S SCRIPT BRANCH KEEPING ITS GESTURE, for a reason it states (an effect of the press no call reproduces):
   # the acts `gesture` queues count as KEPT, as a step's kept gesture's do, and the outer reason (a step's own, or
@@ -362,24 +370,36 @@ class MacroToolkit
   # (cleanupMenuWdgts). Checked as the press is: the aim the verb sets is consumed by the action
   # (_queueScriptAction). Only for a click whose press climb does nothing but raise (a window's chrome, a menu's
   # rows and title): a press on a text starts an edit, one on a palette picks, and those are not this. With
-  # `secondary: true` it is a right click: a secondary press makes no climb, so nothing rises. `at:` is the screen
+  # `secondary: true` it is a right click: a secondary press makes no climb, so nothing rises. `pressDoes:` is what a
+  # press that STOPS where it lands does in place of the raise, handed the widget it meets (a palette's pick: its
+  # press is the pick, and the climb ends there). `at:` is the screen
   # point the gesture's press lands on where that is not `target`'s own press point (a list row aimed inside the
-  # slice of it that shows).
+  # slice of it that shows). A Cmd click by script is remembered for the spacing guard (guardedClickStart): the hand
+  # keeps a record of a click that acted with Cmd held (ActivePointerWdgt.noteClickActsForItsGesture), so a gesture
+  # the macro means as a new one at that spot stands past the hand's window from it. A plain one is not: the hand's
+  # multi-click recognizers see no click by script, so the gesture before it stays the one to stand clear of.
   _clickByScript: (target, setBy, act, opts = {}) ->
     # public-call-sanctioned: the pointer's rest is the L1 move primitive syntheticEventsMouseMove_InputEvents, a
     # buttonless move queued like a gesture's own (no core of its own: it IS the event synthesis).
     place = opts.at ? @_screenPointOfTarget target
     @_aimingAt target, setBy, =>
       @syntheticEventsMouseMove_InputEvents place
-      @_queueScriptAction place, =>
+      clickedAt = @_queueScriptAction (=>
         pressed = @_whatAPressDoesAt place
-        pressed.bringToForeground()  unless opts.secondary
+        if opts.pressDoes?
+          opts.pressDoes pressed
+        else
+          pressed.bringToForeground()  unless opts.secondary
         @_whatAReleaseDoesFirst()
         # settling-call-sanctioned: a script's click, drained as its own queued event (ScriptActionInputEvent) at
         # event time, outside any settle or pass: the focus the click names, through the pointer's own door
         world.hand.focusAsAClickOn pressed
         act pressed
         world.hand.cleanupMenuWdgts pressed
+      ), at: place
+      if (@_keysHeldNamed opts.keys ? "").metaKey
+        @lastCmdClickByScriptTime = clickedAt
+        @lastCmdClickByScriptPosition = place
 
   # WHAT A PRESS AT `place` DOES BEFORE ITS RECEIVER HEARS OF IT (ActivePointerWdgt.processPointerDown), answering the
   # widget it meets: the pointer notes where the press was made (so, resting there, it tells what comes under it of no
@@ -584,11 +604,13 @@ class MacroToolkit
   # the hand's 300ms event-time forget gate measures the gap against. Returns the (possibly
   # delayed) down time. Position-aware so distinct-spot clicks (the common case) are never
   # delayed; at normal, deliberate clicks are already far apart so this never fires.
+  # A Cmd click by script at the same spot, which the hand also keeps a record of, holds it off the same way.
   guardedClickStart: (downAbs, position) ->
-    if @lastClickGestureUpTime? and @lastClickGesturePosition? and position? and
-       (position.distanceTo(@lastClickGesturePosition) < WorldWdgt.preferencesAndSettings.grabDragThreshold) and
-       ((downAbs - @lastClickGestureUpTime) < MacroToolkit.clickGuardWindowMs)
-      return @lastClickGestureUpTime + MacroToolkit.clickGuardWindowMs
+    for [upTime, at] in [[@lastClickGestureUpTime, @lastClickGesturePosition], [@lastCmdClickByScriptTime, @lastCmdClickByScriptPosition]]
+      if upTime? and at? and position? and
+         (position.distanceTo(at) < WorldWdgt.preferencesAndSettings.grabDragThreshold) and
+         ((downAbs - upTime) < MacroToolkit.clickGuardWindowMs)
+        downAbs = upTime + MacroToolkit.clickGuardWindowMs
     downAbs
 
   # Remember a just-scheduled LEFT click gesture's last-release time + position for the
@@ -758,7 +780,7 @@ class MacroToolkit
     return gesture()  unless @_drivesByScript()
     return @_keepingTheGesture "F2's release opens the test menu (KeyupInputEvent), which no door does", gesture  if key is "F2"
     # by script (src/macros/CLAUDE.md, "Drive mode"): the key goes down through the keyboard's own door, in the queue
-    @_queueScriptAction undefined, => world.pressKey key, code, held.shiftKey, held.ctrlKey, held.altKey, held.metaKey
+    @_queueScriptAction => world.pressKey key, code, held.shiftKey, held.ctrlKey, held.altKey, held.metaKey
 
   # THE KEYS HELD DOWN THAT A TEST NAMES, as the four modifier flags an input event carries: `keysHeld`
   # is the names "+"-joined, in the key verb's own words -- "Shift", "Ctrl" (or "Control"), "Alt", "Meta"
@@ -798,7 +820,7 @@ class MacroToolkit
   # key's release changes nothing (no receiver handles one), so none is sent.
   syntheticEventsStringKeys_InputEvents: (theString, millisecondsBetweenKeys = 35, startTime = @stepTimeNow()) ->
     if @_drivesByScript()
-      return @_queueScriptAction undefined, =>
+      return @_queueScriptAction =>
         for character in TextSlots.characters theString
           isUpperCase = character == character.toUpperCase()
           world.pressKey "Shift", "ShiftLeft", true, false, false, false  if isUpperCase
@@ -1167,24 +1189,6 @@ class MacroToolkit
     @syntheticEventsMouseDown_InputEvents whichButton, downAbs, true
     @syntheticEventsMouseUp_InputEvents whichButton, upAbs, true
 
-  # A LEFT CLICK AFTER HOLDING STILL FOR EXACTLY `holdMs` OF EVENT TIME — the EXPLICIT HOLD: its press is
-  # stamped holdMs after the last event still queued, the moment the pointer comes to rest, and its
-  # release the click's usual hold after that, all in the step that queued the gesture. A hold a
-  # recognizer measures (the dwell to arm a drag-embed, judged at the press that drops a carried window)
-  # reads EVENT time, so this is a hold of exactly holdMs at every speed and every load. (A click in a
-  # LATER step holds what the schedule says too — the wait's `yield N`, or MacroToolkit.stepGapMs after a
-  # drain or a screenshot: the macro input clock — so this verb is for a hold the test states inside one
-  # step.) It is called in the same step as the gesture it follows, before anything drains — the queue's
-  # last event is where the hold starts, so an empty queue throws. As a finger, the click is a tap.
-  clickAfterHoldingStill_InputEvents: (holdMs) ->
-    queue = world.inputEventsQueue
-    throw new Error "clickAfterHoldingStill_InputEvents: nothing queued to hold still after — call it in the same step as the gesture it follows" if queue.isEmpty()
-    downAbs = queue[queue.length - 1].time + holdMs
-    upAbs = downAbs + @clickHoldWithFloor 100
-    @_rememberClickGesture upAbs, @currentPointerTarget
-    @syntheticEventsMouseDown_InputEvents "left button", downAbs, true
-    @syntheticEventsMouseUp_InputEvents "left button", upAbs, true
-
   # A LEFT CLICK WITH KEYS HELD, at wherever the pointer stands: the left click
   # syntheticEventsMouseClick_InputEvents queues -- its down guarded against folding into a false double
   # click with a prior same-spot click, its hold floored, the gesture remembered for the next guard --
@@ -1424,15 +1428,22 @@ class MacroToolkit
         @syntheticEventsMouseClick_InputEvents whichButton, 100, startTime + milliseconds + 100
     return gesture()  unless @_drivesByScript()
     return @_rightClickByScript positionOrWidget, gesture  if whichButton is "right button"
-    return gesture()  unless whichButton is "left button" and @_aPressOnlyRaisesAt @_screenPointOfTarget positionOrWidget
+    return gesture()  unless whichButton is "left button"
+    place = @_screenPointOfTarget positionOrWidget
+    if @_aPressPicksAColorAt place
+      # what a palette's press does is its pick (PaletteWdgt.pressBegan, which stops the climb): its own door, at the
+      # pointer in its plane
+      return @_clickOnAControl positionOrWidget, "moveToAndClick", gesture, pressDoes: (palette) ->
+        palette.pickColorAt palette.screenPointToMyPlane world.hand.position()
+    return gesture()  unless @_aPressOnlyRaisesAt place
     @_clickOnAControl positionOrWidget, "moveToAndClick", gesture
 
   # DOES A LEFT PRESS AT `place` (a screen point) ONLY RAISE, as the world stands with nothing queued before it to
   # change it? Every receiver its climb reaches below the world (ActivePointerWdgt._climbPressFrom) hears it as any
   # widget does (Widget.pressBegan: it raises, and passes the press on) and declares no ending for it (pressEnded,
   # pressCancelled): then the click is the act of what it presses, its activation, and nothing else of the press is
-  # left to reproduce. Three presses of their own leave nothing for a click either, each for a reason its class
-  # states (_aPressLeavesNothingForAClick): a scroll pane's, a text's and a row's. Any other receiver with a press of
+  # left to reproduce. Four presses of their own leave nothing for a click either, each for a reason its class
+  # states (_aPressLeavesNothingForAClick): a scroll pane's, the inspector's strip's, a text's and a row's. Any other receiver with a press of
   # its own (a slider's track paging it, a drawing's glass starting a stroke, a palette picking) answers false: what
   # its press does is its own, and a click there is not its activation alone. So does a
   # press while the hand carries something: it drops it (processPointerDown). The receiver is the one the press meets
@@ -1449,6 +1460,14 @@ class MacroToolkit
       receiver = receiver.parent
     true
 
+  # DOES A LEFT PRESS AT `place` (a screen point) PICK A COLOUR, as the world stands with nothing queued before it to
+  # change it? It does where the widget the press meets once the pointer has arrived is a palette: a palette's press
+  # is its pick, and the climb stops there (PaletteWdgt.pressBegan). Not while the hand carries (that press drops).
+  _aPressPicksAColorAt: (place) ->
+    return false  unless world.inputEventsQueue.isEmpty()
+    return false  if world.hand.isThisPointerFloatDraggingSomething()
+    (@_widgetAPressMeets place, true)?.pressBegan is PaletteWdgt::pressBegan
+
   # A PRESS OF ITS OWN THAT LEAVES NOTHING FOR A CLICK at `place` (_aPressOnlyRaisesAt), where its class says why:
   #   - a SCROLL PANE's (ViewportWdgt.pressBegan, a toolbar's among them: it scrolls its tools) starts a stroke it may
   #     scroll, and a click is a stroke that never travels: the step it may install is flushed at the release with
@@ -1459,10 +1478,16 @@ class MacroToolkit
   #     makes — unless the pointer stands at `place` already, where it makes none;
   #   - a ROW's (MenuItemWdgt.pressBegan): a list row hides its panel's shown selection while the press lasts and
   #     shows it again at the press's end (pressEnded), the model untouched, so of a click it leaves only the
-  #     activation, which is what chooses the row.
+  #     activation, which is what chooses the row;
+  #   - the inspector's STRIP's (InspectorRowViewportWdgt.pressBegan, asked by its capability, revealColumn: the class
+  #     is the lazy part's): its scroll pane's press, and a record of where the press found it, by which the press's
+  #     ending brings a stroke that moved it to rest and lets go of its set's held scroll. The release ends the press
+  #     BEFORE it decides the click (ActivePointerWdgt.processPointerUp), so a click's press ends with nothing moved and
+  #     rests nothing: what scrolls the strip, a choice's reveal, comes after the ending, as it does in a script click.
   _aPressLeavesNothingForAClick: (receiver, place) ->
     if receiver.pressBegan is ViewportWdgt::pressBegan
       return not receiver.isScrollGliding()
+    return not receiver.isScrollGliding()  if receiver.revealColumn?
     if receiver.pressBegan is StringWdgt::pressBegan
       return not (receiver.isSelectable and world.hand.position().equals place.round())
     return true  if receiver.pressBegan is MenuItemWdgt::pressBegan
@@ -1531,6 +1556,22 @@ class MacroToolkit
     @_keepingTheGesture "what a drag on a divider or its tab states is the divider's own solve from the pointer's travel (InspectorDividerWdgt.sizeDraggedTo), and no public method states a column's width or the strip's height", =>
       @moveToAndMouseDown_InputEvents control
 
+  # WHY A PRESS ON A DRAWING KEEPS ITS GESTURE in script mode (strokeOnDrawing_InputEvents, clickOnDrawing_InputEvents)
+  strokeKeptReason: "a press on a drawing's glass is a stroke of the tool in its reach (CanvasGlassTopWdgt.pressBegan: an undo step opened, a random source seeded from the drawing's stroke count, the tool's strokeBegan, strokeMoved and strokeEnded run at its pixels), and no public method lays a stroke: the door waits for the paint-tools-as-classes plan (two-mode tests plan, Phase 9)"
+
+  # A STROKE ON A DRAWING: a press on a drawing's glass at `orig`, dragged to `dest`, released -- the press-drag-release
+  # of syntheticEventsMouseMovePressDragRelease_InputEvents, said for what it is. In script mode it KEEPS its gesture,
+  # counted with its reason (strokeKeptReason): no public method lays a stroke yet, and this verb is that door's seat.
+  strokeOnDrawing_InputEvents: (orig, dest, millisecondsForDrag = 1000, startTime = @stepTimeNow()) ->
+    @_keepingTheGesture @strokeKeptReason, =>
+      @syntheticEventsMouseMovePressDragRelease_InputEvents orig, dest, millisecondsForDrag, startTime
+
+  # A CLICK ON A DRAWING: moveToAndClick_InputEvents on a drawing's glass, or a point of it -- a stroke that never
+  # travels (a dab, a fill, a pick of ink, a text placed). Kept in script mode, as a stroke is (strokeOnDrawing).
+  clickOnDrawing_InputEvents: (positionOrWidget, whichButton = "left button", milliseconds = 1000, startTime = @stepTimeNow()) ->
+    @_keepingTheGesture @strokeKeptReason, =>
+      @moveToAndClick_InputEvents positionOrWidget, whichButton, milliseconds, startTime
+
   # CLICK THE BARE DESKTOP at an authored spot — typically a right-click that opens the world's own
   # menu, or a click away from everything. The spot is a literal, so no widget can say what is there;
   # this verb says it instead: the press must meet NOTHING but the desktop, and is verified to (the
@@ -1569,6 +1610,31 @@ class MacroToolkit
     return @_keepingTheGesture "a finger places the hand only by touching", gesture  if @fingerMode()
     @_dropByScript @currentPointerTarget, 0, startTime
 
+  # THE PRESS THAT DROPS what the hand carries after HOLDING STILL for exactly `holdMs` of EVENT time — the EXPLICIT
+  # HOLD: a left click whose press is stamped holdMs after the last event still queued, the moment the pointer comes
+  # to rest, and its release the click's usual hold after that, all in the step that queued the carry. A hold a
+  # recognizer measures (the dwell to arm a drag-embed, judged at the press that drops a carried window) reads EVENT
+  # time, so this is a hold of exactly holdMs at every speed and every load. (A drop in a LATER step holds what the
+  # schedule says too — the wait's `yield N`, or MacroToolkit.stepGapMs after a drain or a screenshot: the macro input
+  # clock — so this verb is for a hold the test states inside one step; dropCarriedWidgetHere is the later one.) It is
+  # called in the same step as the carry it ends, before anything drains — the queue's last event is where the hold
+  # starts, so an empty queue throws. As a finger, the click is a tap. In script mode (under a mouse) the drop by
+  # script where the carry leaves the pointer (_dropByScript), its action standing at that same time, so a drop the
+  # dwell arms, or does not arm, reads the same hold. Unchecked, as every drop is.
+  dropAfterHoldingStill_InputEvents: (holdMs) ->
+    queue = world.inputEventsQueue
+    throw new Error "dropAfterHoldingStill_InputEvents: nothing queued to hold still after — call it in the same step as the carry it ends"  if queue.isEmpty()
+    pressAt = queue[queue.length - 1].time
+    gesture = =>
+      downAbs = pressAt + holdMs
+      upAbs = downAbs + @clickHoldWithFloor 100
+      @_rememberClickGesture upAbs, @currentPointerTarget
+      @syntheticEventsMouseDown_InputEvents "left button", downAbs, true
+      @syntheticEventsMouseUp_InputEvents "left button", upAbs, true
+    return gesture()  unless @_drivesByScript()
+    return @_keepingTheGesture "a finger places the hand only by touching", gesture  if @fingerMode()
+    @_dropByScript @currentPointerTarget, 0, pressAt, holdMs
+
   # A DWELL-EMBED BY SCRIPT, the script body of dwellDragWindowByGrabToEmbed_InputEvents_Macro (under a mouse): what
   # a press at `grabPoint` lifts, carried by script to `destPoint` (_carryByScript), its drop standing `lingerMs` of
   # event time after the carry ends, as the gesture holds still there before its release. The hand's dwell is read
@@ -1580,13 +1646,14 @@ class MacroToolkit
     @_carryByScript grabPoint, destPoint, 400, @stepTimeNow(), lingerMs: lingerMs
 
   # THE PRESS THAT DROPS, BY SCRIPT (dropCarriedWidgetAt in script mode): the hand carries its payload to the point (a
-  # buttonless move, the walk the gesture makes), then ONE queued action (rule 3) does what the press does while the
-  # hand carries (ActivePointerWdgt.processPointerDown: the tooltips go, the hand drops what it carries -- its
-  # receiver, its focus) and then what its release does first (_whatAReleaseDoesFirst), WAITING as the press waits
-  # where landing would stamp text whose letters are not in yet (PointerdownInputEvent.waitsBeforeProcessing). The
+  # buttonless move, the walk the gesture makes), then a queued action (rule 3) does what the press does while the
+  # hand carries (ActivePointerWdgt.processPointerDown: the tooltips go, the place it went down is noted, the hand
+  # drops what it carries -- its receiver, its focus), WAITING as the press waits where landing would stamp text
+  # whose letters are not in yet (PointerdownInputEvent.waitsBeforeProcessing), and a second, a click's hold later,
+  # what its release does first (_whatAReleaseDoesFirst). The
   # drop's place is a placement, unchecked, as the gesture's is. What the hand carries is read when the action drains
   # (a pick-up queued before it has happened by then): carrying nothing there, the verb's meaning fails, by name.
-  _dropByScript: (point, milliseconds, startTime) ->
+  _dropByScript: (point, milliseconds, startTime, afterMs = 0) ->
     dropAt = point.round()
     # public-call-sanctioned: the carry is the L1 move primitive syntheticEventsMouseMove_InputEvents, a buttonless
     # move queued like the gesture's own walk (no core of its own: it IS the event synthesis).
@@ -1594,14 +1661,20 @@ class MacroToolkit
     # the press's wait while the hand carries is the landing's (its other question, a pending stamp's commit, is a
     # press that drops nothing's: ActivePointerWdgt.pressWouldBakeColdText answers no while the hand carries)
     pressWaits = (event) -> world.hand.landingWouldBakeColdText { worldX: dropAt.x, worldY: dropAt.y, time: event.time }
-    @_queueScriptAction dropAt, (=>
+    @_queueScriptAction (=>
       throw new Error "SCRIPT DROP: the hand carries nothing at #{dropAt}: dropCarriedWidgetAt drops what the hand carries"  unless world.hand.isThisPointerFloatDraggingSomething()
       world.destroyToolTips()
+      # the press notes where it went down before it drops (ActivePointerWdgt.processPointerDown), so the resting
+      # pointer tells what the drop puts under it of no hover move: a dropped button raises no tooltip
+      world.hand.notePressMadeAt dropAt
       # settling-call-sanctioned: a script's drop, drained as its own queued event at event time, outside any settle
       # or pass: the drop the press makes, where the hand rests
       world.hand.drop()
-      @_whatAReleaseDoesFirst()
-    ), pressWaits
+    ), at: dropAt, waitsWhile: pressWaits, afterMs: afterMs
+    # the release, a click's hold after the press, as the gesture's (its floor leaves a frame between them): what the
+    # drop put under the resting pointer is hovered at that frame's re-check (a button raising its tooltip there, as a
+    # test plays), and the release's effects then take the tooltip away
+    @_queueScriptAction (=> @_whatAReleaseDoesFirst()), afterMs: @clickHoldWithFloor 100
 
   # Resolve a [widget | text-description identifier | Point] + an [fx, fy] fraction to an absolute
   # world Point inside that widget: (left + round(width*fx), top + round(height*fy)) of the LIVE widget,
@@ -2090,11 +2163,12 @@ class MacroToolkit
     # public-call-sanctioned: the pointer's rest is the L1 move primitive syntheticEventsMouseMove_InputEvents, a
     # buttonless move queued like a gesture's own (no core of its own: it IS the event synthesis).
     @syntheticEventsMouseMove_InputEvents aimPoint, "no button", milliseconds, startTime
-    @_queueScriptAction aimPoint, ->
+    @_queueScriptAction (->
       taker = ActivePointerWdgt.wheelTakerAbove world.hand.topWdgtUnderPointer aimPoint
       # settling-call-sanctioned: a script's wheel notch, drained as its own queued event at event time, outside any
       # settle or pass: the delta handed to the scroller the dispatch picks, as processWheel hands it
       taker?.scrolledBy deltaX, deltaY, 0, false, 0, 0
+    ), at: aimPoint
 
   # Click a SliderWdgt's TRACK (its background, OUTSIDE the button) at a point a fraction along its
   # length, to JUMP the slider button there. For a host's scroll bar — the @vBar / @hBar (both
@@ -2165,7 +2239,7 @@ class MacroToolkit
     # public-call-sanctioned: the pointer's rest is the L1 move primitive syntheticEventsMouseMove_InputEvents, a
     # buttonless move queued like a gesture's own (no core of its own: it IS the event synthesis).
     @syntheticEventsMouseMove_InputEvents dropPoint, "no button", milliseconds, startTime
-    @_queueScriptAction pressPoint, =>
+    @_queueScriptAction (=>
       @_whatAPressDoesAt pressPoint
       button = slider.button
       button.bringToForeground()
@@ -2178,6 +2252,7 @@ class MacroToolkit
       # under the pointer
       button.slideTo target
       @_whatAReleaseDoesFirst()
+    ), at: pressPoint
 
   # WHERE A PRESS TAKES A SLIDER'S BUTTON (a scrollbar's thumb), on the screen. `preferred` is the
   # point a verb would aim at, the button's centre as it measures it; it is KEPT whenever a press
@@ -2243,7 +2318,7 @@ class MacroToolkit
   _selectionToClipboardEvent_InputEvents: (eventClass, startTime = @stepTimeNow()) ->
     text = world.caret?.target?.selection()
     if @_drivesByScript()
-      @_queueScriptAction undefined, (-> world.caret?.processCut text)  if eventClass is CutInputEvent
+      @_queueScriptAction (-> world.caret?.processCut text)  if eventClass is CutInputEvent
       return text
     @_noteActQueued()
     @_queueInputEvent new eventClass text, true, startTime
@@ -2251,7 +2326,7 @@ class MacroToolkit
 
   # In script mode ONE queued action through the caret's own door, the one the paste event takes (CaretWdgt.processPaste).
   pasteText_InputEvents: (text, startTime = @stepTimeNow()) ->
-    return @_queueScriptAction undefined, (-> world.caret?.processPaste text)  if @_drivesByScript()
+    return @_queueScriptAction (-> world.caret?.processPaste text)  if @_drivesByScript()
     @_noteActQueued()
     @queueInputEvent new PasteInputEvent text, true, startTime
 
@@ -2400,7 +2475,7 @@ class MacroToolkit
   # one -- each kept, counted, with its reason: `opts.gesture`, the verb's gesture. Handed none (a verb whose gesture
   # its own source plays), it queues nothing there and answers false; true where it queued the carry. `opts.lingerMs`
   # is how long, in event time, the gesture holds still at the drop point before its release (a dwell's linger): the
-  # drop stands that much later (_queueScriptAction's `afterMs`).
+  # drop stands that much later (_queueScriptAction's `afterMs:`).
   _carryByScript: (pressPoint, dropPoint, milliseconds, startTime, opts = {}) ->
     notByScript = (why) => if opts.gesture? then @_keepingTheGesture why, opts.gesture else false
     return notByScript "the world its press meets is not standing yet: events are queued before it"  unless world.inputEventsQueue.isEmpty()
@@ -2417,21 +2492,22 @@ class MacroToolkit
     @syntheticEventsMouseMove_InputEvents pressAt, "no button", milliseconds, startTime
     # public-call-sanctioned: as above
     @syntheticEventsMouseMove_InputEvents liftAt, "no button", hopMs, startTime + milliseconds, 1, pressAt  unless liftAt.equals pressAt
-    @_queueScriptAction pressAt, =>
+    @_queueScriptAction (=>
       pressed = @_whatAPressDoesAt pressAt
       pressed.bringToForeground()
       lifting = pressed.findRootForGrab()
       throw new Error "SCRIPT CARRY: the press at #{pressAt} meets #{lifting}, which no drag lifts, where it met a widget one lifts as the carry was queued"  unless lifting.isTemplate or lifting.detachesWhenDragged()
       world.hand.liftAsADragLifts lifting, liftAt.subtract pressAt
+    ), at: pressAt
     # public-call-sanctioned: as above
     @syntheticEventsMouseMove_InputEvents dropAt, "no button", milliseconds, startTime + milliseconds + hopMs, 1, liftAt
     landingWaits = (event) -> world.hand.landingWouldBakeColdText { worldX: dropAt.x, worldY: dropAt.y, time: event.time }
-    @_queueScriptAction dropAt, (=>
+    @_queueScriptAction (=>
       @_whatAReleaseDoesFirst()
       # settling-call-sanctioned: a script's carry, drained as its own queued event at event time, outside any settle
       # or pass: the drop the release makes, where the hand rests
       world.hand.drop()
-    ), landingWaits, (opts.lingerMs ? 0)
+    ), at: dropAt, waitsWhile: landingWaits, afterMs: opts.lingerMs ? 0
     true
 
   # WHERE THE GESTURE'S DRAG LIFTS what its press meets: the first point of the drag's sampled path (the
@@ -2588,7 +2664,7 @@ class MacroToolkit
     # public-call-sanctioned: the pointer's rest is the L1 move primitive syntheticEventsMouseMove_InputEvents, a
     # buttonless move queued like a gesture's own (no core of its own: it IS the event synthesis).
     @syntheticEventsMouseMove_InputEvents dropPoint, "no button", milliseconds, startTime
-    @_queueScriptAction pressPoint, =>
+    @_queueScriptAction (=>
       @_whatAPressDoesAt pressPoint
       target = handle.target
       target.bringToForeground()
@@ -2600,6 +2676,7 @@ class MacroToolkit
       released = released.parent  while released? and not released.activated?
       # settling-call-sanctioned: the release's focus, in the same queued event: the click names the handle it lands on
       world.hand.focusAsAClickOn handle  if released is handle
+    ), at: pressPoint
 
   # WHERE A PRESS TAKES HOLD OF A FRAME BY ITS TITLE STRIP, on the screen — the point every title-drag
   # verb presses — answered with the strip PIECE a press there meets, as { point, piece }: the piece is
@@ -2708,7 +2785,7 @@ class MacroToolkit
     releasePoint = grab.point.add screenDelta
     @_aimingAt grab.piece, "dragWindowByTitleBy", =>
       @syntheticEventsMouseMove_InputEvents releasePoint
-      @_queueScriptAction grab.point, =>
+      @_queueScriptAction (=>
         pressed = @_whatAPressDoesAt grab.point
         pressed.bringToForeground()
         world.stopEditing()
@@ -2720,6 +2797,7 @@ class MacroToolkit
         @_whatAReleaseDoesFirst()
         # settling-call-sanctioned: the same drained drag: the focus its drop names, through the pointer's own door
         world.hand.focusAsAClickOn frame
+      ), at: grab.point
 
   # DRAG A FRAME BY ITS TITLE STRIP so its top-left comes to rest on `screenTopLeft` (the corner
   # screenTopLeftOf answers): dragWindowByTitleBy_InputEvents by the vector from where that corner is

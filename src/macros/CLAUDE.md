@@ -305,16 +305,22 @@ conversion's phases: [`docs/plans/two-mode-tests-plan.md`](../../docs/plans/two-
   - a plain LEFT click (`moveToAndClick`, and the fraction verbs riding it) whose press only RAISES
     (`_aPressOnlyRaisesAt`: the hand carries nothing, and every receiver its climb reaches below the world — as the
     pointer's arrival meets them, a thin bar fattened — keeps `Widget.pressBegan` and declares no press ending, or
-    has one of the three presses that leave a click nothing, `_aPressLeavesNothingForAClick`: a scroll pane's, a
-    toolbar's among them, while no glide runs on it — a click is a stroke that never travels —, a text's the click's
+    has one of the four presses that leave a click nothing, `_aPressLeavesNothingForAClick`: a scroll pane's, a
+    toolbar's among them, while no glide runs on it — a click is a stroke that never travels —, the inspector's
+    strip's, whose press's ending rests only a stroke that moved it and comes before the click, a text's the click's
     approach has disarmed, its selecting ended as the pointer crosses it, and a row's, which hides its list's shown
     selection only while it lasts): the activation of what it presses, as a control's (`_clickOnAControl`). So are a
     double or a triple click whose clicks hold the same keys (`doubleClickAtFractionOf`, `tripleClickAtFractionOf`,
     `multiClickOnHolding`) and a Cmd-click (`cmdClickOn`) there: the clicks handed to what the press meets with
     their keys (`clicks:`, `keys:`), except a Cmd click of several, which keeps its gesture — a click that acts with
     Cmd held consumes its gesture's later clicks by the hand's own record of it, which no public method reads. A
-    click whose press does something of its own (a slider's track, a drawing's glass, a palette, a drop) plays its
-    gesture, unconverted, for its test to say what it means by a step.
+    click on a PALETTE is its pick, by the palette's own door: the click by script whose press, in place of the raise
+    (`pressDoes:` — a palette's press stops the climb), is `PaletteWdgt.pickColorAt` at the pointer. A press on a
+    DRAWING's glass is a stroke of the tool in its reach, and no public method lays one: a test says so with
+    `strokeOnDrawing` (a press-drag-release) or `clickOnDrawing` (a click), which keep their gesture with that reason
+    (`strokeKeptReason`), the seat of the stroke's door when it comes (the plan's Phase 9). Any other click whose
+    press does something of its own (a slider's track, a drop) plays its gesture, unconverted, for its test to say
+    what it means by a step.
   A wheel (`wheelOn`, and so every verb that brings a row, a column or a menu row into view by one) is the scroll the
   notch makes, `_wheelByScript`: the pointer comes to rest where the notch would, then the action hands the delta to
   the scroller the dispatch picks there (`ActivePointerWdgt.wheelTakerAbove` over what the pointer meets) by its
@@ -343,9 +349,11 @@ conversion's phases: [`docs/plans/two-mode-tests-plan.md`](../../docs/plans/two-
   and the hand's `drop`, which WAITS as a release waits where landing would stamp text whose letters are not in yet.
   It keeps its gesture where a drag would not lift: a stroke that never travels that far (a click), a press on what
   no float-drag lifts (a non-float drag), a world with events still queued. The press that drops what the hand
-  carries (`dropCarriedWidgetAt`, `_dropByScript`) is the carry to the point, then one action: the tooltips go, the
-  hand's `drop`, the release's effects — waiting as that press waits for cold letters; where the pointer already
-  rests, after a linger (`dropCarriedWidgetHere`), the same action with no walk. A dwell-embed
+  carries (`dropCarriedWidgetAt`, `_dropByScript`) is the carry to the point, then the press's action: the tooltips go, the
+  hand's `drop` — waiting as that press waits for cold letters —, and a click's hold later the release's, its effects
+  (what the drop put under the pointer hovered between them, as the gesture's floored hold leaves a frame); where the pointer already
+  rests, after a linger (`dropCarriedWidgetHere`), the same action with no walk, and after a hold the test times in the
+  carry's own step (`dropAfterHoldingStill holdMs`), that action standing the hold after the carry's last event. A dwell-embed
   (`dwellDragWindowByGrabToEmbed`, and the title-strip verb riding it) is the carry by script with its drop
   standing the linger's 600 ms later in event time (`dwellEmbedByScript`): the hand reads its dwell from event
   times and its `drop` runs the dwell once more, so the drop arms it and nests the window, as the release does. A left click on bare desktop
@@ -434,8 +442,8 @@ Full signatures + behaviour are the **doc-comments in `MacroToolkit.coffee`**; u
 - **L2 actions**: clicks (`moveToAndClick`, `clickOnControl` — a left click on a control, a button, a toggle or a
   row, by its activation in script mode (Drive mode above) —, `moveToAndClickAtFractionOf`, `doubleClickAtFractionOf`,
   `tripleClickAtFractionOf`, `clickOnDesktopAt` — bare desktop, verified; `dropCarriedWidgetAt` — the drop of what
-  the hand carries; `clickAfterHoldingStill holdMs` — the explicit-hold click, its press exactly holdMs of EVENT time
-  after the queue's last event, in the same step); text by slot (`clickOnTextSlot`, `doubleClickOnTextSlot`, `tripleClickOnTextSlot`,
+  the hand carries, `dropCarriedWidgetHere` where the pointer rests, `dropAfterHoldingStill holdMs` after the explicit
+  hold, its press exactly holdMs of EVENT time after the queue's last event, in the carry's own step); text by slot (`clickOnTextSlot`, `doubleClickOnTextSlot`, `tripleClickOnTextSlot`,
   `shiftClickOnTextSlot`); a Cmd-click (`cmdClickOn widget` — a move to the widget's centre, then ONE left click with
   Meta held, `MouseClickHolding "Meta"`, a Cmd-tap under a finger, its press verified on the widget) and its
   many-click twin, `multiClickOnHolding positionOrWidget, keysOfEachClick` — ONE gesture of as many clicks as entries,

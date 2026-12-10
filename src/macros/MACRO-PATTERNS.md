@@ -823,7 +823,7 @@ assertion a recapture after a regression silently stores two different hashes an
   waits' wall-clock length (the macro input clock, `src/macros/CLAUDE.md` "Playback speed"): the `yield N` adds exactly N, and a
   release after a drain or a screenshot holds the carry's rest plus `MacroToolkit.stepGapMs` (16) — so a hold that must stay
   UNDER `dwellToArmMs` is safe after any wait, under any load. An explicit hold inside the carry's own step is
-  `@clickAfterHoldingStill_InputEvents <ms>` (`…ReleaseWhileChargingLandsOnWorld`). To assert deterministically: assert the armed
+  `@dropAfterHoldingStill_InputEvents <ms>` (`…ReleaseWhileChargingLandsOnWorld`). To assert deterministically: assert the armed
   LABEL (binary) or an EMPTY ring (elapsed ~0), NEVER a partial ring (it quantises nondeterministically across densities); and
   avoid a post-drop frame captured right after a rapid move→release (the charging ring's invisible alpha=0 teardown residue can
   differ between capture/run at dpr2 — assert a mid-drag state instead). Prove nesting with `panel.moveTo …` (only the nested
