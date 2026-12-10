@@ -153,8 +153,10 @@ const METHOD_CEILINGS = {
   // itself under every window, after its fill, so its tail paints only the selection ring). Raised 147 -> 148 on
   // 2026-12-10 under the owner's standing ruling of 2026-11-16 (the right shape over the count; the two-mode tests
   // plan, Phase 5): pressKey, the keyboard's one door, taken out of KeydownInputEvent.processEvent so a key event and a
-  // program typing hand a key to the receivers through the same method
-  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 148 },
+  // program typing hand a key to the receivers through the same method. Raised 148 -> 149 on 2026-12-10 under the same
+  // ruling (the two-mode tests plan, Phase 9, gap 1, the owner's ruling of 2026-12-10 15:48 naming the call):
+  // changeMethod, a script's one call to change a class's member, which awaits the code tools through the loading door
+  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 149 },
   // raised 74 -> 77 on 2026-11-27 under the owner's standing ruling of 2026-11-16 (the right shape over the count; the
   // inspector-browser plan's U4): a gesture whose first click opened a thing apart consumes its later clicks, and the hand
   // is where presses and releases are decided — noteClickActsForItsGesture (a button's opening click tells the hand),

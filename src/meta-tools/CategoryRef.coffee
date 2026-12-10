@@ -56,15 +56,17 @@ class CategoryRef
   # telling no one), its ONE record where a world snapshot needs it (SourceEditsRegistry: the list an add
   # or a remove leaves, recordCategories; a rename, recordCategoryRename), and ONE notification
   # (WorldWdgt.noteCodeChanged, which every widget hears, the verbs of a class's categories lists among
-  # them: ObjectListWdgt._codeChangedNoSettle). Each answers whether it made its edit: a step that makes
-  # none changes nothing, records nothing and tells no one.
+  # them: ObjectListWdgt._codeChangedNoSettle), answering true. A step that will not act changes
+  # nothing, records nothing and tells no one, and throws a Refusal saying why, which a list's gesture
+  # says beside the hand (Refusal.saidBy) and a script catches; a rename to my own name, which
+  # has nothing to do, answers false.
 
   # A CATEGORY NAMED `name` at the end of my class's list, standing empty until a method is filed in it:
   # the step of my class's categories as a whole, which reads my holder alone, so any of me on my class
-  # takes it alike, "all" among us. Refused, said beside the hand, a name that can be no new category
-  # (_refusesAsANewCategoryName).
+  # takes it alike, "all" among us. Refused, thrown, a name that can be no new category
+  # (whyNameCannotBeTaken).
   addCategoryNamed: (name) ->
-    return false if @_refusesAsANewCategoryName name, "a new category"
+    Refusal.throwIfAny @whyNameCannotBeTaken name, "a new category"
     theClass = @holder.constructor.class
     theClass.addCategory name
     world?.sourceEditsRegistry?.recordCategories? @holder, theClass.categoryNames
@@ -72,17 +74,18 @@ class CategoryRef
     true
 
   # My category renamed `name` (Class.renameCategory): its entry in my class's list renamed where it
-  # stands, and every member filed under it refiled under `name`, none recompiled. A rename to my own
-  # name changes nothing, so it does nothing and says nothing, as a member's rename to its own name
-  # does (MemberListWdgt.renameProperty); so does a rename of "all", or of a category my class has no
-  # more (whyItCannotBeRenamed), which no button runs: a disabled one says why instead (through
-  # ObjectListWdgt.whyVerbDoesNotApply). Refused, said beside the hand, a name
-  # that can be no category of my class's (_refusesAsANewCategoryName). I still name the old category,
-  # being a value: a list reads its categories again after the step, a fresh one of me naming the new,
-  # and what stands on the old one follows to the new (asItStandsNow).
+  # stands, and every member filed under it refiled under `name`, none recompiled. Refused, thrown: a
+  # rename of "all", or of a category my class has no more (whyItCannotBeRenamed), which no button runs
+  # (a disabled one says why instead, through ObjectListWdgt.whyVerbDoesNotApply); then a name that can
+  # be no category of my class's (whyNameCannotBeTaken). Between the two, a rename to my own name
+  # changes nothing, so it does nothing, says nothing and answers false, as a member's rename to its own
+  # name does (MemberRef.rename). I still name the old category, being a value: a list reads its
+  # categories again after the step, a fresh one of me naming the new, and what stands on the old one
+  # follows to the new (asItStandsNow).
   renameTo: (name) ->
-    return false if @whyItCannotBeRenamed()? or name is @name
-    return false if @_refusesAsANewCategoryName name, "a rename"
+    Refusal.throwIfAny @whyItCannotBeRenamed()
+    return false  if name is @name
+    Refusal.throwIfAny @whyNameCannotBeTaken name, "a rename"
     @holder.constructor.class.renameCategory @name, name
     world?.sourceEditsRegistry?.recordCategoryRename? @holder, @name, name
     world.noteCodeChanged()
@@ -90,34 +93,31 @@ class CategoryRef
 
   # My category taken off my class's list (Class.removeCategory), only while it is EMPTY: no method of my
   # class stands in it (whyItCannotBeRemoved; a field filed there stays filed, and keeps it in no list).
-  # A category a method stands in, "all", and a category my class has no more stay as they are, and
-  # this step says nothing: no button runs it then, and a disabled one says why instead (through
+  # A category a method stands in, "all", and a category my class has no more stay as they are, refused,
+  # thrown: no button runs this step then, and a disabled one says why instead (through
   # ObjectListWdgt.whyVerbDoesNotApply).
   remove: ->
-    return false if @whyItCannotBeRemoved()?
+    Refusal.throwIfAny @whyItCannotBeRemoved()
     theClass = @holder.constructor.class
     theClass.removeCategory @name
     world?.sourceEditsRegistry?.recordCategories? @holder, theClass.categoryNames
     world.noteCodeChanged()
     true
 
-  # A NAME A PERSON GAVE a category of my class -- a new one's, a rename's -- refused, said beside the
-  # hand, where it can be none: no category's name (Class.isACategoryName: lower-case words, one space
-  # between two, none of them opening with "extends", and never "all", the browser's row of every
-  # member, which a category of that name could not be told from), or the name of one of my class's categories
-  # already (Class.categories), which the new category or the rename (`noun`) would take over. The
-  # meta-object's own two rules, asked before its verb is, so its refusal and mine cannot disagree, in
-  # words placed for a bubble, the name quoted, as a message that starts with a member's name quotes it
-  # (MemberListWdgt._refusesAsAnAnsweredName says why: a pop-up capitalises its first character, and a
-  # category's name is lower-case data). Answers whether it refused.
-  _refusesAsANewCategoryName: (name, noun) ->
-    refusal =
-      if !Class.isACategoryName name
-        '"' + name + '" is no category\nname: lower-case words,\none space between two,\nnone opening with\n"extends", and\nnever "all"'
-      else if name in @holder.constructor.class.categories()
-        '"' + name + '" is a category\nalready: ' + noun + "\nreplaces none"
-    world.inform refusal  if refusal?
-    refusal?
+  # WHY A NAME A PERSON GAVE a category of my class -- a new one's, a rename's -- CANNOT BE TAKEN, in
+  # words placed for a bubble, or undefined where it can: no category's name (Class.isACategoryName:
+  # lower-case words, one space between two, none of them opening with "extends", and never "all", the
+  # browser's row of every member, which a category of that name could not be told from), or the name of
+  # one of my class's categories already (Class.categories), which the new category or the rename
+  # (`noun`) would take over. The meta-object's own two rules, asked before its verb is, so its refusal
+  # and mine cannot disagree, the name quoted, as a message that starts with a member's name quotes it
+  # (MemberRef.whyNameCannotBeTaken says why: a pop-up capitalises its first character, and a
+  # category's name is lower-case data). My steps throw it (addCategoryNamed, renameTo). A query.
+  whyNameCannotBeTaken: (name, noun) ->
+    if !Class.isACategoryName name
+      '"' + name + '" is no category\nname: lower-case words,\none space between two,\nnone opening with\n"extends", and\nnever "all"'
+    else if name in @holder.constructor.class.categories()
+      '"' + name + '" is a category\nalready: ' + noun + "\nreplaces none"
 
   # Do I name one of my class's categories as it stands (Class.categories)? Not "all", which is no
   # category, nor one a step renamed or removed since a list read me, which it shows until it reads its
@@ -130,11 +130,11 @@ class CategoryRef
   # member of my class, nor a category a step renamed or removed since a list read me
   # (_namesACategoryOfMyClass); a removal, while that category is also EMPTY, no method of my class
   # standing in it (Class.methodsFiledUnder, the methods a category's list lists). The one statement of
-  # each, which my step asks before it acts (renameTo, remove) and a categories list's verbs
+  # each, which my step throws before it acts (renameTo, remove) and a categories list's verbs
   # band asks as it reflects its buttons and at a press on a disabled one
   # (ObjectListWdgt.whyVerbDoesNotApply), so a button stands enabled exactly where its press would act,
   # and says why where it would not. My category's name quoted, as a message that starts with a
-  # member's name quotes it (_refusesAsANewCategoryName says why). Queries.
+  # member's name quotes it (whyNameCannotBeTaken says why). Queries.
   whyItCannotBeRenamed: ->
     @_whyIAmNoCategoryToChange "renamed"
 

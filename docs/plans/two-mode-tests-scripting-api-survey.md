@@ -279,7 +279,9 @@ This is the plan's default, with three amendments.
    browser stands on the class, then asserts that the browser's list and editor followed. That proves
    `noteCodeChanged`'s reach where a person sees it.
 
-**The three amendments, without which level 1 is not usable as an API.**
+**The three amendments, without which level 1 is not usable as an API.** (All three BUILT 2026-12-10 — (c) as
+`world.parts.whenAvailable`, the general door the owner asked for, (a) and (b) as gap 1 with refusals thrown:
+[`two-mode-tests-plan.md`](two-mode-tests-plan.md), the owner's rulings. The lines below are the survey as written.)
 - **(a) A verb that is not the editor's.** `MemberRef.changeSource source, opts = {}`: on `ClassMemberRef` it is
   `_editClassMember @name, source, opts` (`ClassMemberRef.coffee:29`) then `_notifyOfEdit`, with `opts.comment` and
   `opts.category` handed on only when given. So the comment is KEPT unless the call says otherwise; this is what

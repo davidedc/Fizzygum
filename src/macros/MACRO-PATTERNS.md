@@ -1930,8 +1930,8 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   with the same `Widget.keptSourceOf`. A NEW name the subject already ANSWERS -- its own member's, or one it inherits -- is refused by an
   inform: diff `world.children` across the gesture and read the new pop-ups' `title` ('"probeField" is a member\nalready: a
   duplicate\nreplaces no member'; write `\\n` in the template literal, and a single-quoted CoffeeScript string holds the
-  quotes). "Add…", "Duplicate…" and "Rename…" each refuse it, in the one sentence they share
-  (`MemberListWdgt._refusesAsAnAnsweredName`), naming the gesture's member ("…already: a new member…", "…a duplicate…", "…a
+  quotes). "Add…", "Duplicate…" and "Rename…" each refuse it, in the one sentence their model steps share
+  (`MemberRef.whyNameCannotBeTaken`, thrown as a `Refusal` the gesture says, `Refusal.saidBy`), naming the gesture's member ("…already: a new member…", "…a duplicate…", "…a
   rename…") and starting with the name in quotes: a message that starts with a member's name writes it in quotes, since a
   pop-up SHOWS its message as a sentence, its first character a capital, and a name shown capitalised names another member.
   Read what a bubble SHOWS off its message piece, `bubble.label.textPossiblyCroppedToFit` (the stored words in the piece's

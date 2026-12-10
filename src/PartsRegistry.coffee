@@ -349,6 +349,12 @@ class PartsRegistry
   # moves the effect a whole world CYCLE later, and the SystemTest suite measures cycles
   # (../Fizzygum-tests/DETERMINISM.md): whenAllLoaded's fast path, which this rides. The ANSWER is a
   # promise either way; what `thenDo` does is never deferred by it.
+  #   A THROW OF `thenDo`'s IS A REJECTION ON BOTH PATHS. The answer is made by `new Promise`, whose
+  # executor runs at once (the inline path stays inline) and turns a throw inside it into the answer's
+  # rejection, as the deferred path's `.then` already does -- never `Promise.resolve @whenAllLoaded …`,
+  # which evaluates its argument before a promise exists, so an inline `thenDo`'s throw (a compile
+  # error of world.changeMethod's, a refusal) would escape the call instead, where a script's `.catch`
+  # never sees it.
   #   Code that knows the PART it needs, and names that part's classes bare under the await, asks
   # whenAllLoaded instead: buildSystem/check-part-edges.js reads that await as the guard of every line
   # indented under it, and cannot read a class name that is data.
@@ -356,8 +362,9 @@ class PartsRegistry
     cannotBe = (eachName for eachName in classNames when not @canEverProvideClass eachName)
     if cannotBe.length
       return Promise.reject new Error "Fizzygum: this build cannot provide " + cannotBe.join(", ") + "."
-    Promise.resolve @whenAllLoaded (@partsNeededFor classNames), ->
-      thenDo (classNamed eachName for eachName in classNames)
+    new Promise (resolve) =>
+      resolve @whenAllLoaded (@partsNeededFor classNames), ->
+        thenDo (classNamed eachName for eachName in classNames)
 
   # Which not-yet-loaded parts a set of class names needs: the parts that own them, those still to load
   # (partsStillToLoadAmong; a core class's, owned by no part, none). Used by both file doors, through

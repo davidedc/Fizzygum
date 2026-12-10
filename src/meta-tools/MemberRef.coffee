@@ -10,8 +10,9 @@
 #     holder's private one: a paint tool's is private, since it answers no run verb). A holder that
 #     keeps only some members refuses the others there, thrown like a compile error.
 #   - addOwnProperty (name), duplicateOwnProperty (oldName, newName), renameOwnProperty (oldName,
-#     newName), removeOwnProperty (name): each ANSWERS WHETHER IT MADE ITS EDIT. A widget's always do; a
-#     holder that refuses one changes nothing and says why itself.
+#     newName), removeOwnProperty (name): each makes its edit. A widget's always do; a holder that
+#     refuses one changes nothing and throws a Refusal saying why (a paint tool, a name its surface
+#     answers: DrawingToolBase._refuseAsAToolMemberName).
 #   - sourceChanged (): the ONE notification, made by a person's GESTURE once its edit is made -- my
 #     steps' (_notifyOfEdit) and a run's (Widget._runningAPersonsCode) -- and by nothing else.
 # A second capability, apart from the first: a RECEIVER TYPED CODE RUNS AGAINST answers
@@ -21,14 +22,18 @@
 # rows; the macro toolkit answers an evaluateString of its own and is not edited, so it has none either.
 # Every edit verb but the notification edits alone and tells no one: the product drives them too, as
 # plumbing (a paint surface taking its tool up, a load's {"$src"}). Each of my steps (add, save,
-# duplicate, rename, remove) is a person's gesture: it makes the edit, records it where a world
-# snapshot needs it (a Save of a function: SourceEditsRegistry), tells ONCE (_notifyOfEdit), and
-# answers whether it made the edit -- a step its holder refused tells no one. A class's member is
-# ClassMemberRef's, whose steps go through the class's meta-object instead.
+# changeSource, duplicate, rename, remove) is what a person's gesture takes, and what a script calls: it
+# makes the edit, records it where a world snapshot needs it (a Save of a function: SourceEditsRegistry),
+# tells ONCE (_notifyOfEdit), and answers true. A STEP THAT WILL NOT ACT THROWS A Refusal, its words the
+# bubble's, changing nothing and telling no one: a name no new member can take (whyNameCannotBeTaken), a
+# member it cannot act on (whyItCannotBe), a name its holder refuses. The gesture says it beside the hand
+# (Refusal.saidBy); a script catches it. A step with nothing to do -- a rename to my own name --
+# answers false. A class's member is ClassMemberRef's, whose steps go through the class's meta-object
+# instead.
 #   Three questions about a holder are mine to answer too, so no inspector asks them another way:
 # which reference a member of it takes (of), whether its members are edited at all (canEdit), and
 # what code typed in a member's editor runs against (codeReceiverOf). A gesture asks before it takes
-# a step, and a step of mine assumes it was asked.
+# a step whether its verb applies at all, and a step of mine assumes its holder is one canEdit answers.
 #
 # SHALLOWLY IMMUTABLE (docs/architecture/immutable-value-classes.md): my two fields are never written
 # after construction, though `holder` is a live object. I am a VALUE an inspector's widgets hold: a
@@ -226,7 +231,7 @@ class MemberRef
   # Nor `constructor`, which is my holder's class itself (Class.refuseTheConstructor). The one
   # statement of the rule, which _canBeRenamedOrRemoved derives and a member list's verbs read
   # (MemberListWdgt.whyVerbDoesNotApply). My member's name quoted, as a message that starts with a
-  # member's name quotes it (MemberListWdgt._refusesAsAnAnsweredName says why). A query.
+  # member's name quotes it (whyNameCannotBeTaken says why). A query.
   whyItCannotBe: (done) ->
     if @name is "constructor"
       return '"constructor" is the\nclass itself: it cannot\nbe ' + done
@@ -235,13 +240,44 @@ class MemberRef
     from = if isAClassPrototype link then link.constructor.name else "an object"
     '"' + @name + '" is inherited\nfrom ' + from + ": only a\nmember of its own can\nbe " + done + " here"
 
+  # WHY NO NEW MEMBER OF MY HOLDER CAN TAKE THE NAME `name`, in words placed for a bubble, or undefined
+  # where one can. An add, a duplicate and a rename each make a member under a new name (`noun` names
+  # which: "a new member", "a duplicate", "a rename"), and two names refuse it:
+  #   - `constructor`, which no member can take: a widget's or a prototype's `constructor` is its class,
+  #     what every `.constructor` read answers (Class.refuseTheConstructor);
+  #   - a name my holder already ANSWERS, its own member's or one it inherits: the new member would
+  #     overwrite an own one, or stand over an inherited one and change what my holder answers (an add
+  #     of `color` on a rectangle: an own member holding nothing, so the rectangle paints no fill). An
+  #     own version of an inherited member is made the one way that stays: that member's Save.
+  # The test is the `of` test on my holder, which on a holder my edits reach (canEdit) never throws and
+  # runs no getter. The one statement of the rule and of its words, which my steps throw
+  # (_refuseTheName).
+  #   A MESSAGE THAT STARTS WITH A MEMBER'S NAME QUOTES IT ("color" is a member…): a pop-up shows its
+  # message with its first character a capital (FrameWdgt._titleDisplayCase, "sentence"), and a member's
+  # name is case-sensitive -- `Color` would name another member. Quoted, the first character is the
+  # quote mark and the name keeps its case. Every refusal of the code tools that opens on a name quotes
+  # it by this rule. A query.
+  whyNameCannotBeTaken: (name, noun) ->
+    return '"constructor" is the class\nitself: no member can\ntake its name'  if name is "constructor"
+    '"' + name + '" is a member\nalready: ' + noun + "\nreplaces no member"  if name of @holder
+
+  # the guards every step opens with: a Refusal thrown, nothing done, where my member cannot be acted on
+  # (`done`, whyItCannotBe) or the name a new member would take cannot be taken (whyNameCannotBeTaken)
+  _refuseTheStep: (done) ->
+    Refusal.throwIfAny @whyItCannotBe done
+
+  _refuseTheName: (name, noun) ->
+    Refusal.throwIfAny @whyNameCannotBeTaken name, noun
+
   #: member editing
 
   # the one differing step between an object's and a class's add (mirroring save below): an object's
-  # member goes through its holder's addOwnProperty twin, and a twin that refused (my header) makes
-  # this step change nothing and tell no one. ClassMemberRef overrides this with its class edit step.
+  # member goes through its holder's addOwnProperty twin, which may refuse, throwing (my header).
+  # Refused first, my name taken already (_refuseTheName). ClassMemberRef overrides this with its class
+  # edit step.
   add: ->
-    return false unless @holder.addOwnProperty @name
+    @_refuseTheName @name, "a new member"
+    @holder.addOwnProperty @name
     @_notifyOfEdit()
     true
 
@@ -260,42 +296,50 @@ class MemberRef
     @_notifyOfEdit()
     true
 
+  # MY MEMBER CHANGED TO `source` BY A CALL, a script's (world.changeMethod reaches a class's through
+  # ClassMemberRef's): an object's member is what my Save makes of the source, which has no comment to
+  # keep, so `opts` (a class member's comment and category) asks nothing of it. Answers true; code that
+  # does not compile throws, having changed nothing.
+  changeSource: (source, opts = {}) ->
+    @save source
+
   # the one differing step between an object's and a class's duplicate: my member, kept, and a copy
   # of it under newName on my holder, through its duplicateOwnProperty twin (a field's copy holds the
   # same value; an injected method's is injected again from its kept source, so it keeps a source of
   # its own). Recorded nowhere, as a rename is not: a copied method rides a save as its own {"$src"}.
-  # ClassMemberRef overrides this with an edit under the new name. I have no guard on newName: the
-  # twin overwrites a member my holder has under it, and stands an own one over one my holder
-  # inherits. The guard is my caller's: the member list's Duplicate… refuses `constructor` and a name
-  # my holder already answers, owned or inherited, before it asks me (MemberListWdgt.duplicateProperty,
-  # _refusesAsAnAnsweredName) -- and a holder refusing a name of its own refuses in its twin, which
-  # makes this step change nothing and tell no one (my header).
+  # ClassMemberRef overrides this with an edit under the new name. Refused first: a member that is not
+  # my holder's own, or `constructor` (_refuseTheStep), and a new name no member can take
+  # (_refuseTheName) -- the twin would overwrite a member my holder has under it, and stand an own one
+  # over one it inherits -- then by a holder refusing a name of its own, in its twin (my header).
   duplicate: (newName) ->
-    return false unless @holder.duplicateOwnProperty @name, newName
+    @_refuseTheStep "duplicated"
+    @_refuseTheName newName, "a duplicate"
+    @holder.duplicateOwnProperty @name, newName
     @_notifyOfEdit()
     true
 
   # the one differing step between an object's and a class's rename (mirroring save above): an
   # object's member goes through its holder's renameOwnProperty twin (an injected method's function
   # carries its kept source to the new name). ClassMemberRef overrides this with an edit under the new
-  # name and a removal of the old. I have no guard on newName: the twin overwrites a member my holder
-  # has under it, stands an own one over one my holder inherits, and a move onto my member's own name
-  # would drop it. The guard is my caller's: the member list's Rename… (MemberListWdgt.renameProperty)
-  # asks me with none of three names -- my member's own name, which is nothing to do, so it does
-  # nothing and says nothing; `constructor`, refused; and a name my holder already answers, owned or
-  # inherited, refused (_refusesAsAnAnsweredName) -- and a twin that refused makes this step change
-  # nothing and tell no one.
+  # name and a removal of the old. Refused first, a member that is not my holder's own, or `constructor`
+  # (_refuseTheStep); then a rename onto my member's own name, which is nothing to do (a move onto it
+  # would drop the member), does nothing, says nothing and answers false; then a new name no member can
+  # take (_refuseTheName); then a twin refusing a name of its holder's.
   rename: (newName) ->
-    return false unless @holder.renameOwnProperty @name, newName
+    @_refuseTheStep "renamed"
+    return false  if newName is @name
+    @_refuseTheName newName, "a rename"
+    @holder.renameOwnProperty @name, newName
     @_notifyOfEdit()
     true
 
   # removal's differing step, same seam as rename: an object's member goes through its holder's
-  # removeOwnProperty twin (the member's function goes, and its kept source with it), a twin that
-  # refused making this step change nothing and tell no one.
+  # removeOwnProperty twin (the member's function goes, and its kept source with it). Refused, a member
+  # that is not my holder's own, or `constructor` (_refuseTheStep).
   # (ClassMemberRef overrides this with its class removal step.)
   remove: ->
-    return false unless @holder.removeOwnProperty @name
+    @_refuseTheStep "removed"
+    @holder.removeOwnProperty @name
     @_notifyOfEdit()
     true
 

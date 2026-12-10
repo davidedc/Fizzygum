@@ -720,7 +720,15 @@ its hold while code loads (`noCodeLoading()`) covers a part a door fetches, the 
   and the Deserializer's `readsClassMemberMaps` gone into the part's load; its test
   `SystemTest_scriptWhenAvailableAnswersTheClasses`.
 - **Refusals are thrown by the model**, an error carrying the reason, and the gestures catch them and show today's
-  bubble.
+  bubble. BUILT 2026-12-10 with gap 1: a `Refusal` (a plain class carrying the bubble's words, `Refusal.throwIfAny`)
+  thrown by every step of `MemberRef`, `ClassMemberRef`, `CategoryRef` and `PackageRef` that will not act (a step with
+  nothing to do, a rename to its own name, answers false), the name rules on the model
+  (`MemberRef.whyNameCannotBeTaken`, `CategoryRef.whyNameCannotBeTaken`), the list gestures saying a thrown one
+  through `Refusal.saidBy` (anything else goes on up), `ClassMemberRef.changeSource` keeping the comment unless the
+  call names one (`""` clears it), `PackageRef.addClassNamed` answering the class, and `world.changeMethod className,
+  name, source, opts`, the door's await and the level-1 call; its test `SystemTest_scriptCodeChangesByACall` (five
+  plants, each seen failing it: the door's inline throw escaping, the comment cleared, a refusal informed and not
+  thrown, the call answering nothing, the class not answered).
 - **A scripted Maker launch opens no info doc**: the desktop icon asks for it.
 - **A scripted `moveTo`/`setExtent` on a free-floating widget re-records its place**, as a drop does (the pictures it
   moves measured first).
@@ -779,6 +787,14 @@ that test adds no coverage of its own in 15.
 6. The census after every batch: `node scripts/drive-census.js <script-mode run log>`.
 
 ## 9. Questions for the owner (asked when they arise, the work moving on meanwhile)
+
+**Ruled 2026-12-10 (21:57), every recommendation agreed:** a slider's drag ENDS SNAPPED to its value (the last
+question below: built after gap 4, the pictures it moves measured and looked at first); finger + script stays as it is
+(no "the pointer is here" for a finger); a menu row chosen by its label is script mode's public activation, and a test
+whose subject is the row's action calls the action; `world.parts.launchApp` keeps its name (`world.focusOn` was never
+built: a click's focus is the pointer's own `ActivePointerWdgt.focusAsAClickOn`); Phase 9 was ruled earlier the same
+day (§5.9, the owner's rulings). The two contingent questions never arose: every test held its pictures in both modes,
+and the gauntlet with Phase 7's twins plays in about 70 minutes. The questions as asked:
 
 - If a test cannot hold the same picture in both modes under the four rules: a second reference axis for script mode,
   or an exception list? (Neither is granted.)

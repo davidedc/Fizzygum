@@ -193,7 +193,7 @@ widget not shown is not stamped, and a picture that lays no pixel records no ste
   such a name it would stand over the surface's own (`hoverMoved` / `pressMoved` over the class entries that take
   the tool up; `width` over the surface's own `width()`) or overwrite a field of the surface's and then
   delete it (`bounds`, `parent`). The one rule is asked at TWO doors and no third: the gestures that make a member
-  under a new name, which say it to the person (Add…, Duplicate…, Rename…: `DrawingToolBase._refusesAsAToolMemberName`),
+  under a new name, which refuse it, throwing the words the person reads (Add…, Duplicate…, Rename…: `DrawingToolBase._refuseAsAToolMemberName`),
   and the surface's take-up, the point of damage, which never puts such a member on a surface, whatever brought it
   into the tool (a loaded file's tools, vetted only by their shape: [`toolbars.md`](toolbars.md) §4.4, the load; code run elsewhere). A record carrying
   one is inert on every surface; the inspector on the tool still lists the member, and its Remove removes it.

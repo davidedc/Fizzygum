@@ -9,8 +9,8 @@
 # A list of packages makes a fresh one of me at each read, so two of me naming one part are one subject
 # (sameSubjectAs).
 #   My STEP adds a class to my package, a person's gesture: a class with no superclass, or a subclass of
-# a class, made at run time from its one-line text (Class.makeAtRunTime), recorded, told once
-# (addClassNamed). Its other half REMOVES a class made so, from whichever package it stands in -- a
+# a class, made at run time from its one-line text (Class.makeAtRunTime), recorded, told once, the class
+# answered (addClassNamed). Its other half REMOVES a class made so, from whichever package it stands in -- a
 # package's Classes list and a class's Subclasses list both reach it with the class alone -- once
 # nothing stands on it: no instance of it, no subclass of it, no other class's code naming it
 # (whyClassCannotBeRemoved, the one statement a list's band and the step share); every tool on it
@@ -87,19 +87,17 @@ class PackageRef
   # own path for one class, my part its package), its ONE record where a world snapshot needs it
   # (SourceEditsRegistry.recordClassDefinition) and ONE notification (WorldWdgt.noteCodeChanged,
   # which every widget hears, every list of classes and of subclasses among them:
-  # ObjectListWdgt._codeChangedNoSettle). Refused, said beside the hand, a name that can be no new
-  # class's (_whyANewClassCannotBeNamed). Answers whether it made the class: a step that makes none
-  # changes nothing, records nothing and tells no one.
+  # ObjectListWdgt._codeChangedNoSettle). ANSWERS THE CLASS IT MADE, so a script holds it at once.
+  # Refused, a name that can be no new class's (_whyANewClassCannotBeNamed): a Refusal thrown, which a
+  # list's gesture says beside the hand (Refusal.saidBy) and a script catches, the step having
+  # changed nothing, recorded nothing and told no one.
   addClassNamed: (name, opts = {}) ->
-    refusal = PackageRef._whyANewClassCannotBeNamed name
-    if refusal?
-      world.inform refusal
-      return false
+    Refusal.throwIfAny PackageRef._whyANewClassCannotBeNamed name
     source = SourceEditsRegistry.definingText name, opts.extending?.name
     madeClass = Class.makeAtRunTime source, @name
     world?.sourceEditsRegistry?.recordClassDefinition? madeClass.prototype, source, @name
     world.noteCodeChanged()
-    true
+    madeClass
 
   # WHY NO NEW CLASS CAN BE NAMED `name`, a name a person gave, in words placed for a bubble, or
   # undefined where one can: no class's name (SourceEditsRegistry.isAClassName: a capital letter, then
@@ -110,7 +108,7 @@ class PackageRef
   # source vault holds), or any other name the page holds under it (a browser's global, `Audio`). The
   # two rules the meta-system's make asks too (Class._whatAClassMadeHereIs), asked before it is, so its
   # refusal and mine cannot disagree, the name quoted, as a message that starts with a member's name
-  # quotes it (MemberListWdgt._refusesAsAnAnsweredName says why: a pop-up capitalises its first
+  # quotes it (MemberRef.whyNameCannotBeTaken says why: a pop-up capitalises its first
   # character). The one statement of the rule a new class's name meets, which my step and the name it
   # offers ask (addClassNamed, aNameANewClassCanTake). A query.
   @_whyANewClassCannotBeNamed: (name) ->
@@ -190,8 +188,9 @@ class PackageRef
 
   # THE OTHER HALF OF MY STEP, ONE of a person's gestures: THE CLASS `klass`, made here, REMOVED, as if
   # it had never been made -- from whichever list a person presses its Remove in, a package's Classes or
-  # a class's Subclasses: the class alone says what goes. In this order: refused, said beside the hand,
-  # where it cannot be removed (_whyItCannotBeRemovedAtThePress); every tool standing on it DESTROYED
+  # a class's Subclasses: the class alone says what goes. In this order: refused, a Refusal thrown (said
+  # beside the hand by the list's gesture, Refusal.saidBy; caught by a script), where it cannot
+  # be removed (_whyItCannotBeRemovedAtThePress); every tool standing on it DESTROYED
   # (InspectorBrowserWdgt.destroyEveryToolOn), while the class still answers what their teardown reads,
   # each in its own settle, none open at a press; the class forgotten by the one forget
   # (Class.forgetMadeAtRunTime: its global, its text in the source vault, its line count, an app
@@ -199,13 +198,10 @@ class PackageRef
   # and no replay makes it); and ONE
   # notification (WorldWdgt.noteCodeChanged, which every widget hears: each list that listed the class
   # reads its rows again, ObjectListWdgt._followTheCodeNoSettle). Nothing asks to confirm: the three
-  # guards are the safety, and the methods a person wrote in the class go with it. Answers whether it
-  # removed the class: a step that removes none changes nothing, records nothing and tells no one.
+  # guards are the safety, and the methods a person wrote in the class go with it. Answers true: a step
+  # refused removes nothing, records nothing and tells no one.
   @removeClass: (klass) ->
-    reason = PackageRef._whyItCannotBeRemovedAtThePress klass
-    if reason?
-      world.inform reason
-      return false
+    Refusal.throwIfAny PackageRef._whyItCannotBeRemovedAtThePress klass
     InspectorBrowserWdgt.destroyEveryToolOn klass
     Class.forgetMadeAtRunTime klass.name
     world.noteCodeChanged()

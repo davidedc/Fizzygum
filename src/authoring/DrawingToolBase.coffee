@@ -96,18 +96,18 @@ class DrawingToolBase
     throw refusal
 
   # the add twin: a new own member, undefined until a save gives it a value -- refused under a name the
-  # paint surface answers (_refusesAsAToolMemberName). Answers whether it added.
+  # paint surface answers (_refuseAsAToolMemberName). Answers true.
   addOwnProperty: (propertyName) ->
-    return false if @_refusesAsAToolMemberName propertyName
+    @_refuseAsAToolMemberName propertyName
     @[propertyName] = undefined
     true
 
   # the duplicate twin: my member oldName, kept, and a copy of it under newName -- refused under a name
   # the paint surface answers. A function with its kept source is injected again under the new name, from
   # that source and through my own injectProperty, so the copy keeps a source of its own; anything else
-  # is the slot copied. Answers whether it duplicated.
+  # is the slot copied. Answers true.
   duplicateOwnProperty: (oldName, newName) ->
-    return false if @_refusesAsAToolMemberName newName
+    @_refuseAsAToolMemberName newName
     keptSource = Widget.keptSourceOf @[oldName]
     if keptSource?
       @injectProperty newName, keptSource
@@ -116,9 +116,9 @@ class DrawingToolBase
     true
 
   # the rename twin: my member re-keyed, its function carrying its kept source to the new name --
-  # refused under a name the paint surface answers. Answers whether it renamed.
+  # refused under a name the paint surface answers. Answers true.
   renameOwnProperty: (oldName, newName) ->
-    return false if @_refusesAsAToolMemberName newName
+    @_refuseAsAToolMemberName newName
     @[newName] = @[oldName]
     delete @[oldName]
     true
@@ -136,22 +136,22 @@ class DrawingToolBase
   # under a name the surface answers, it would stand over the surface's own -- a member `width` over its
   # width(), so the surface's own feedback throws at every move; one named hoverMoved or pressBegan over
   # the handlers that take the tool up, so the drawing never paints again -- or overwrite a field of the
-  # surface's and then delete it (`bounds`, `parent`), a drawing no one could mend. The rule a member
-  # list holds a subject's own new names to (MemberListWdgt._refusesAsAnAnsweredName), one level over:
-  # here the surface is what answers. Its ONE statement, asked at TWO doors and no third: the gestures
-  # that make a member under a new name, which SAY it to the person (_refusesAsAToolMemberName: Add…,
-  # Duplicate…, Rename…), and the surface's take-up, the point of damage, which keeps such a member off
+  # surface's and then delete it (`bounds`, `parent`), a drawing no one could mend. The rule a member's
+  # steps hold a holder's own new names to (MemberRef.whyNameCannotBeTaken), one level over: here the
+  # surface is what answers. Its ONE statement, asked at TWO doors and no third: the twins that make a
+  # member under a new name, which REFUSE it (_refuseAsAToolMemberName: an inspector's Add…, Duplicate…,
+  # Rename…, and a script's step), and the surface's take-up, the point of damage, which keeps such a member off
   # every surface whatever brought it into the tool (CanvasGlassTopWdgt._takeUpToolInReach).
   @nameTheSurfaceAnswers: (name) ->
     name of CanvasGlassTopWdgt.prototype
 
-  # A new member's name refused, saying why, when the paint surface answers it (nameTheSurfaceAnswers).
-  # Said through the world (I am no widget to open a bubble from), the name quoted as a message that starts
-  # with a member's name quotes it (MemberListWdgt._refusesAsAnAnsweredName). Answers whether it refused.
-  _refusesAsAToolMemberName: (name) ->
-    return false unless DrawingToolBase.nameTheSurfaceAnswers name
-    world.inform '"' + name + '" is the paint\nsurface\'s own: no tool\nmember takes its name'
-    true
+  # A new member's name refused, when the paint surface answers it (nameTheSurfaceAnswers): a Refusal
+  # thrown, nothing changed, which the inspector's gesture says beside the hand (Refusal.saidBy)
+  # and a script catches, the name quoted as a message that starts with a member's name quotes it
+  # (MemberRef.whyNameCannotBeTaken).
+  _refuseAsAToolMemberName: (name) ->
+    throw new Refusal '"' + name + '" is the paint\nsurface\'s own: no tool\nmember takes its name'  if DrawingToolBase.nameTheSurfaceAnswers name
+    return
 
   # THE ONE NOTIFICATION, a person's gesture's (an inspector's Save, Add…, Duplicate…, Rename… and
   # Remove): I write myself to the person, the record I write being the one I remember making myself

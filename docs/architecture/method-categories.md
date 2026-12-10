@@ -194,8 +194,10 @@ and tells, serialization §12).
   rename of a category only a method keeps off the list refiles and leaves the list as it is. `removeCategory name`
   takes an EMPTY category off the list (`isAnEmptyCategory`: a method standing there refuses it); a field filed
   under it stays filed, and keeps it in no list. Their callers are a categories list's steps
-  (`CategoryRef.addCategoryNamed`, `renameTo`, `remove`: an add and a rename ask the same two rules first and refuse
-  a typed name beside the hand in their own words; each then edits, records and tells once, serialization §12). A
+  (`CategoryRef.addCategoryNamed`, `renameTo`, `remove`: an add and a rename ask the same two rules first,
+  `CategoryRef.whyNameCannotBeTaken`, and refuse a typed name by throwing a `Refusal` in their own words, which a list's
+  gesture says beside the hand and a script catches; each then edits, records, tells once and answers true,
+  serialization §12). A
   world load's replay calls `renameCategory` alone, for a rename's record: an add's or a remove's record is the list as
   the step left it, which the replay sets whole (`setCategories`).
 - A METHOD moves to another category by no verb of its own: a move is `applyMemberEdit` of the source its function

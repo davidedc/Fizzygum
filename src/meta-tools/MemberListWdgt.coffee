@@ -30,11 +30,12 @@
 # with no subject): every gesture of mine asks the browser AFTER its own settle, never inside it.
 #   Each edit is ONE step of the member's reference (MemberRef.of: an object's member through the
 # instance edit protocol, a class's through its meta-object, recorded), which makes the edit, tells
-# once, and answers whether it made it: a step that refuses (a class's member with no source to
-# copy, a paint tool's member under a name its surface owns) changes nothing, so the gesture neither
-# re-filters nor drops the selection.
+# once, and answers true: a step that refuses (a name a new member cannot take, a class's member with
+# no source to copy, a paint tool's member under a name its surface owns) changes nothing and throws
+# its words, which the gesture says beside the hand (Refusal.saidBy), so it neither re-filters
+# nor drops the selection.
 #   A NEW member's name -- the one an Add…, a Duplicate… or a Rename… gives -- is one my subject does
-# not already answer, its own or inherited (_refusesAsAnAnsweredName refuses an answered one, in one
+# not already answer, its own or inherited (MemberRef.whyNameCannotBeTaken refuses an answered one, in one
 # sentence): no gesture of mine overwrites a member or stands an own one over an inherited one. My
 # subject's own version of an inherited member is made by choosing that member and pressing Save.
 class MemberListWdgt extends Widget
@@ -253,7 +254,7 @@ class MemberListWdgt extends Widget
   # (_selectedMemberName: not with nothing selected, nor on my placeholder row), and then only where my
   # member reference can act on it (MemberRef.whyItCannotBe: a member my subject OWNS, never
   # `constructor`). A name of data (a category's) quoted, as a message that starts with a member's
-  # name quotes it (_refusesAsAnAnsweredName says why).
+  # name quotes it (MemberRef.whyNameCannotBeTaken says why).
   whyVerbDoesNotApply: (verb) ->
     if verb is "add"
       return undefined  if @_myCategoryStands()
@@ -581,7 +582,7 @@ class MemberListWdgt extends Widget
   # (toggleShowingInherited), which takes away what followed my inspector; where my other toggles hide
   # it (Methods, Fields, Own props only: a person's re-filter), nothing is turned on and nothing taken
   # away -- an editor following me keeps what is typed in it -- and a bubble by the hand says so, the
-  # name quoted as data (it may begin with a small letter: _refusesAsAnAnsweredName says why). Then its
+  # name quoted as data (it may begin with a small letter: MemberRef.whyNameCannotBeTaken says why). Then its
   # row is clicked (my list's select, which hands me the row: selectionFromList), so my verbs follow it
   # and its editor stands as my browser's body (below the lists, or right of me) -- unless it is my
   # list's choice already and that editor shows it (InspectorBrowserWdgt.showsAfter, the one rule of a
@@ -749,10 +750,11 @@ class MemberListWdgt extends Widget
 
   # MY EDITS. Each of my four edit gestures -- Add…, Duplicate…, Rename…, Remove -- is one STEP of my
   # member's reference (MemberRef.of: its add, duplicate, rename and remove), which makes the edit,
-  # records it where a world snapshot needs it, tells ONCE, and answers whether it made it. My member
-  # set changed, so I re-filter (_refilterMembers), and what followed my inspector for my selection goes
-  # (InspectorBrowserWdgt.showChoice, with no subject), after my settle. A step that refused changed
-  # nothing, so I keep my list and my choice as they are.
+  # records it where a world snapshot needs it, tells ONCE, and answers true. My member set changed, so
+  # I re-filter (_refilterMembers), and what followed my inspector for my selection goes
+  # (InspectorBrowserWdgt.showChoice, with no subject), after my settle. A step that REFUSED throws its
+  # words, which I say beside the hand (Refusal.saidBy), and a step with nothing to do answers
+  # false; either changed nothing, so I keep my list and my choice as they are.
   #   A STEP'S OWN NOTICE CAN TAKE ME AWAY, so after it each gesture goes on only while I am not destroyed:
   # the world's notification (WorldWdgt.noteCodeChanged) has every list on my subject's class follow the
   # change, and a categories list whose chosen category the step emptied of the one method that kept it
@@ -761,58 +763,22 @@ class MemberListWdgt extends Widget
   # keeps, whichever list or editor it stands in (MemberEditorWdgt.save, ObjectListWdgt's category verbs):
   # nothing is built into, nor asked of, a widget its own step destroyed.
 
-  # The add, past the prompt (addPropertyPopout). Refused: the name `constructor`
-  # (_refusesAsANewMemberName), and a name my subject already ANSWERS, its own or one it inherits
-  # (_refusesAsAnAnsweredName) -- an add never overwrites a member nor stands over one my subject
-  # inherits, so I say so, as a duplicate and a rename do. My subject's own version of an inherited
-  # member is made by choosing that member and pressing Save.
+  # The add, past the prompt (addPropertyPopout). Refused by the step, said here: the name
+  # `constructor`, and a name my subject already ANSWERS, its own or one it inherits
+  # (MemberRef.whyNameCannotBeTaken) -- an add never overwrites a member nor stands over one my subject
+  # inherits, as a duplicate and a rename do not. My subject's own version of an inherited member is
+  # made by choosing that member and pressing Save.
   #   In a CATEGORY's list (my category) the member added is a METHOD in that category
   # (ClassMemberRef.addMethodIn: a stub, `->`), so it stands in the list it was added in, which lists that
   # category's methods only -- and only while that category stands (verbApplies: one a Remove took
   # away is no place to file a method); anywhere else the member added holds nothing (MemberRef.add).
   addProperty: (prop) ->
     return unless prop? and @verbApplies "add"
-    return if @_refusesAsANewMemberName(prop) or @_refusesAsAnAnsweredName(prop, "a new member")
     member = MemberRef.of @inspectedObject, prop
-    return unless (if @category? then member.addMethodIn @category else member.add())
+    return unless Refusal.saidBy @, => (if @category? then member.addMethodIn @category else member.add())
     return if @destroyed
     @_refilterMembers()
     InspectorBrowserWdgt.showChoice @, undefined
-
-  # `constructor` is no name a member can take: a widget's or a prototype's `constructor` is its
-  # class, what every `.constructor` read answers (Class.refuseTheConstructor), so Add…, Duplicate…
-  # and Rename… refuse it, saying why, its name quoted as a message that starts with a member's name
-  # quotes it (_refusesAsAnAnsweredName says why). Answers whether it refused.
-  _refusesAsANewMemberName: (name) ->
-    return false unless name is "constructor"
-    @inform '"constructor" is the class\nitself: no member can\ntake its name'
-    true
-
-  # A NAME MY SUBJECT ALREADY ANSWERS is no name a NEW member can take: its own member's, or one it
-  # inherits. Add…, Duplicate… and Rename… each make a member under a new name, and under a name
-  # answered already that member would overwrite an own one, or stand over an inherited one and change
-  # what my subject answers (an Add… of `color` on a rectangle: an own member holding nothing, so the
-  # rectangle paints no fill). So each refuses such a name, saying so in one sentence that names the
-  # gesture's member (`noun`: "a new member", "a duplicate", "a rename"). An own version of an inherited
-  # member -- one object's, or one class's over its superclass's -- is made the one way that stays:
-  # choose that member (the Inherited filter lists it) and press Save.
-  #   The test is the `of` test on my subject. Every caller asks it of a subject my edits reach
-  # (MemberRef.canEdit: a widget, a Fizzygum class's prototype), and on those it never throws and runs
-  # no getter: on a WIDGET it answers its own members, its class's, every superclass's and Object's
-  # (`toString`); on a class's PROTOTYPE, the members the class defines, every superclass's and
-  # Object's. Asked after the refusal of `constructor` (_refusesAsANewMemberName), which every subject
-  # answers and which has words of its own. The one statement of the rule and of its words. Answers
-  # whether it refused.
-  #   A MESSAGE THAT STARTS WITH A MEMBER'S NAME QUOTES IT ("color" is a member…): a pop-up shows its
-  # message with its first character a capital (FrameWdgt._titleDisplayCase, "sentence"), and a
-  # member's name is case-sensitive -- `Color` would name another member. Quoted, the first character
-  # is the quote mark and the name keeps its case. The same rule quotes `constructor`'s refusal
-  # (_refusesAsANewMemberName) and a class member's copy refused for want of a source
-  # (ClassMemberRef._editCopyUnder).
-  _refusesAsAnAnsweredName: (name, noun) ->
-    return false unless name of @inspectedObject
-    @inform '"' + name + '" is a member\nalready: ' + noun + "\nreplaces no member"
-    true
 
   addPropertyPopout: ->
     # an Add… that does not apply (a category's list whose category is gone) asks nothing: my disabled
@@ -823,15 +789,14 @@ class MemberListWdgt extends Widget
 
   # A duplicate, past the prompt (duplicatePropertyPopout): the selected member, kept, and a copy of it
   # under the name given. A duplicate of a member I do not offer to duplicate does nothing and says
-  # nothing (verbApplies), as my disabled button runs nothing. Refused: the name
-  # `constructor` (_refusesAsANewMemberName), and a name my subject already ANSWERS, its own or one it
-  # inherits, the selected member's own included (_refusesAsAnAnsweredName) -- a copy never overwrites
-  # a member nor stands over one my subject inherits, so I say so.
+  # nothing (verbApplies), as my disabled button runs nothing. Refused by the step, said here: the name
+  # `constructor`, and a name my subject already ANSWERS, its own or one it inherits, the selected
+  # member's own included (MemberRef.whyNameCannotBeTaken) -- a copy never overwrites a member nor
+  # stands over one my subject inherits.
   duplicateProperty: (newName) ->
     return unless newName? and @verbApplies "duplicate"
-    propertyName = @_selectedMemberName()
-    return if @_refusesAsANewMemberName(newName) or @_refusesAsAnAnsweredName(newName, "a duplicate")
-    return unless MemberRef.of(@inspectedObject, propertyName).duplicate newName
+    member = MemberRef.of @inspectedObject, @_selectedMemberName()
+    return unless Refusal.saidBy @, => member.duplicate newName
     return if @destroyed
     @_refilterMembers()
     InspectorBrowserWdgt.showChoice @, undefined
@@ -845,20 +810,17 @@ class MemberListWdgt extends Widget
     propertyName = @_selectedMemberName()
     @prompt "name of the copy:", @, "duplicateProperty", defaultContents: propertyName
 
-  # A rename to the name the member already has changes nothing, so it does nothing, and says
-  # nothing, before any refusal is asked (each step's move would otherwise drop the member it moves
-  # onto itself); so does a rename handed no name (a prompt cancelled), as an add and a duplicate do,
-  # and a rename of a member I do not offer to rename (verbApplies), as my disabled button runs
-  # nothing. Refused: the name
-  # `constructor` (_refusesAsANewMemberName), and any other name my subject already ANSWERS, its own or
-  # one it inherits (_refusesAsAnAnsweredName) -- a rename never overwrites another member nor stands
-  # over one my subject inherits, so I say so.
+  # A rename to the name the member already has changes nothing, so the step does nothing, says
+  # nothing and answers false, before any refusal is asked (its move would otherwise drop the member it
+  # moves onto itself); so does a rename handed no name (a prompt cancelled), as an add and a duplicate
+  # do, and a rename of a member I do not offer to rename (verbApplies), as my disabled button runs
+  # nothing. Refused by the step, said here: the name `constructor`, and any other name my subject
+  # already ANSWERS, its own or one it inherits (MemberRef.whyNameCannotBeTaken) -- a rename never
+  # overwrites another member nor stands over one my subject inherits.
   renameProperty: (prop) ->
     return unless prop? and @verbApplies "rename"
-    propertyName = @_selectedMemberName()
-    return if prop is propertyName
-    return if @_refusesAsANewMemberName(prop) or @_refusesAsAnAnsweredName(prop, "a rename")
-    return unless MemberRef.of(@inspectedObject, propertyName).rename prop
+    member = MemberRef.of @inspectedObject, @_selectedMemberName()
+    return unless Refusal.saidBy @, => member.rename prop
     return if @destroyed
     @_refilterMembers()
     InspectorBrowserWdgt.showChoice @, undefined
@@ -874,8 +836,8 @@ class MemberListWdgt extends Widget
   # opens (duplicatePropertyPopout says when it does not): a member I do not offer to remove stays.
   removeProperty: ->
     return unless @verbApplies "remove"
-    propertyName = @_selectedMemberName()
-    return unless MemberRef.of(@inspectedObject, propertyName).remove()
+    member = MemberRef.of @inspectedObject, @_selectedMemberName()
+    return unless Refusal.saidBy @, => member.remove()
     return if @destroyed
     @_refilterMembers()
     InspectorBrowserWdgt.showChoice @, undefined
@@ -892,7 +854,8 @@ class MemberListWdgt extends Widget
   # category the move emptied offers its Remove: ObjectListWdgt._codeChangedNoSettle).
   moveMemberToCategory: (ignored, ignored2, name, category) ->
     return unless category in @_categoriesToMoveTo(name)
-    return unless MemberRef.of(@inspectedObject, name).moveToCategory category
+    member = MemberRef.of @inspectedObject, name
+    return unless Refusal.saidBy @, => member.moveToCategory category
     return if @destroyed
     @_refilterMembers()
     InspectorBrowserWdgt.showChoice @, undefined

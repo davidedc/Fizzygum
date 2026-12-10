@@ -342,7 +342,7 @@ class ObjectListWdgt extends Widget
   # (_whyACategoryVerbDoesNotApply), a list of CLASSES' the class's (_whyAClassVerbDoesNotApply), a
   # CHILDREN list's the child's (_whyAChildVerbDoesNotApply). Each reason says what blocks the verb,
   # then the rule it meets, a name of data (a category's) quoted, as a message that starts with a
-  # member's name quotes it (MemberListWdgt._refusesAsAnAnsweredName says why). A verb that acts on
+  # member's name quotes it (MemberRef.whyNameCannotBeTaken says why). A verb that acts on
   # my chosen row's object says "nothing is chosen" (ListVerbsBandWdgt.nothingChosenWords) while no
   # row of mine stands for one (_chosenObject: none selected, the placeholder row, a row of a stale
   # list, or a copy or a restore of me before its first press, which holds no objects).
@@ -465,8 +465,9 @@ class ObjectListWdgt extends Widget
   # A CATEGORIES list's verbs' actions, each a STEP of the category's value (CategoryRef: the meta-object's
   # edit, its one record, one notification), taken only while its verb applies (verbApplies) and only
   # where the step makes its edit, which it answers: a step that refuses -- a name that is no category's,
-  # or one the class has already, said beside the hand by the step; the chosen name given again to a
-  # rename, said by nothing -- changes nothing, and my list and its choice stay as they are. A step that
+  # or one the class has already -- throws its words, which I say beside the hand (Refusal.saidBy),
+  # and the chosen name given again to a rename answers false, said by nothing; either changes nothing,
+  # and my list and its choice stay as they are. A step that
   # made its edit is followed as my Children verbs are: my list read again (_rereadNoSettle: a fresh list
   # selects nothing), then what followed my inspector goes (InspectorBrowserWdgt.showChoice, with no
   # subject), after that settle -- and a Remove that leaves "all" alone, my list read again as one row,
@@ -482,7 +483,7 @@ class ObjectListWdgt extends Widget
     @prompt "new category name:", @, "addNewCategory", defaultContents: "new category"
 
   addNewCategory: (name) ->
-    if @verbApplies("add") and (new CategoryRef @inspectedObject).addCategoryNamed(name) and !@destroyed
+    if @verbApplies("add") and Refusal.saidBy(@, => (new CategoryRef @inspectedObject).addCategoryNamed name) and !@destroyed
       @_settleLayoutsAfter => @_rereadNoSettle()
       InspectorBrowserWdgt.showChoice @, undefined
     return
@@ -494,7 +495,7 @@ class ObjectListWdgt extends Widget
     @prompt "category name:", @, "renameChosenCategory", defaultContents: @_chosenObject().name
 
   renameChosenCategory: (name) ->
-    if @verbApplies("rename") and @_chosenObject().renameTo(name) and !@destroyed
+    if @verbApplies("rename") and Refusal.saidBy(@, => @_chosenObject().renameTo name) and !@destroyed
       @_settleLayoutsAfter => @_rereadNoSettle()
       InspectorBrowserWdgt.showChoice @, undefined
     return
@@ -502,16 +503,16 @@ class ObjectListWdgt extends Widget
   #   REMOVE: the chosen category taken off the class's list, at once, while it is empty
   # (CategoryRef.remove).
   removeChosenCategory: ->
-    if @verbApplies("remove") and @_chosenObject().remove() and !@destroyed
+    if @verbApplies("remove") and Refusal.saidBy(@, => @_chosenObject().remove()) and !@destroyed
       @_settleLayoutsAfter => @_rereadNoSettle()
       InspectorBrowserWdgt.showChoice @, undefined
     return
 
   # A list of CLASSES' verbs' actions, each a STEP of a package's value (PackageRef: the class made or
   # forgotten, its one record or its records gone, one notification), taken only while its verb
-  # applies (verbApplies) and only where the step acts, which it answers: a step that refuses -- a name
-  # that can be no new class's, a class something stands on, each said beside the hand by the step --
-  # changes nothing, and my list and its choice stay as they are. A step that acted is followed as my
+  # applies (verbApplies) and only where the step acts: a step that refuses -- a name that can be no new
+  # class's, a class something stands on -- changes nothing and throws its words, which I say beside the
+  # hand (Refusal.saidBy), and my list and its choice stay as they are. A step that acted is followed as my
   # category verbs are: my list read again (_rereadNoSettle: a fresh list selects nothing, so the class
   # an Add made is not chosen either), then what followed my inspector goes
   # (InspectorBrowserWdgt.showChoice, with no subject), after that settle; all of it only while I am not
@@ -530,7 +531,7 @@ class ObjectListWdgt extends Widget
 
   addNewClass: (name) ->
     superclass = @inspectedObject.constructor  if @derivationName is "_subclassesOfMySubject"
-    if @verbApplies("add") and (new PackageRef @_packageOfANewClass()).addClassNamed(name, extending: superclass) and !@destroyed
+    if @verbApplies("add") and Refusal.saidBy(@, => (new PackageRef @_packageOfANewClass()).addClassNamed name, extending: superclass) and !@destroyed
       @_settleLayoutsAfter => @_rereadNoSettle()
       InspectorBrowserWdgt.showChoice @, undefined
     return
@@ -539,7 +540,7 @@ class ObjectListWdgt extends Widget
   # with it (PackageRef.removeClass, which asks again at the press whether it can be removed: for a class
   # whose instances do not register, whether a save of this world would write an object of it).
   removeChosenClass: ->
-    if @verbApplies("remove") and PackageRef.removeClass(@_chosenObject().constructor) and !@destroyed
+    if @verbApplies("remove") and Refusal.saidBy(@, => PackageRef.removeClass @_chosenObject().constructor) and !@destroyed
       @_settleLayoutsAfter => @_rereadNoSettle()
       InspectorBrowserWdgt.showChoice @, undefined
     return

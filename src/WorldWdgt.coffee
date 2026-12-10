@@ -217,6 +217,22 @@ class WorldWdgt extends IconGridPanelWdgt
     WorldWdgt.immutableBackBufferGeneration++
     @_fullChanged()
 
+  #: code editing
+
+  # A CLASS'S MEMBER CHANGED BY ONE CALL, a script's: the member `name` of the class named `className`
+  # becomes `source` (CoffeeScript), the edit an inspector's Save makes, recorded and told once
+  # (ClassMemberRef.changeSource: the member's comment and category KEPT unless `opts` names them,
+  # opts.comment as lines of `#`, "" clearing it). Whatever it needs is loaded first, through the one door
+  # to what loads on demand (world.parts.whenAvailable: the class's part, and the member reference's,
+  # which brings the class source text with it), and at once where it is in. ANSWERS A PROMISE of true
+  # once the member runs the new code; rejected, the member as it was, by code that does not compile
+  # (its error's isCompileError), a Refusal (`constructor`, the class itself, is no member to change),
+  # and a class this build can never provide. The classes come from the door's answer, named by string,
+  # since core names no class of a lazy part bare (buildSystem/check-part-edges.js).
+  changeMethod: (className, name, source, opts = {}) ->
+    @parts.whenAvailable [className, "MemberRef"], ([theClass, references]) ->
+      references.of(theClass.prototype, name).changeSource source, opts
+
   #: notifications
 
   # PUBLIC notification: CODE changed under every widget -- an inspector's gesture edited,

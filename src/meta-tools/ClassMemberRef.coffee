@@ -15,8 +15,8 @@
 # a prototype unrecorded, and a world snapshot replays exactly what was done. Those two notify no
 # one: Class leaves that to its caller, and a step can be two of them (a rename is an edit under the
 # new name and a removal of the old; a duplicate and a rename share the copy that tells no one,
-# _editCopyUnder) -- so each step ends in ONE notification (_notifyOfEdit), and answers whether it
-# made its edit.
+# _editCopyUnder) -- so each step ends in ONE notification (_notifyOfEdit), and answers true. A step
+# that will not act throws a Refusal and changes nothing, as each of MemberRef's does (its header).
 class ClassMemberRef extends MemberRef
 
   #: member editing
@@ -75,8 +75,9 @@ class ClassMemberRef extends MemberRef
 
   #: member editing
 
-  # a member added to my class is an edit of it to "undefined"
+  # a member added to my class is an edit of it to "undefined"; refused, a name taken (MemberRef's)
   add: ->
+    @_refuseTheName @name, "a new member"
     @_editClassMember @name, "undefined"
     @_notifyOfEdit()
     true
@@ -85,9 +86,27 @@ class ClassMemberRef extends MemberRef
   # category's member list adds there, MemberListWdgt.addProperty): an edit of my member to a stub, `->`,
   # its category set to `category` (Class.applyMemberEdit's opts.category), recorded with it, then the one
   # notification. A stub, never "undefined": a field stands in no category's list, so the member a person
-  # just added would show nowhere in the list they added it in. Answers true.
+  # just added would show nowhere in the list they added it in. Refused as an add is. Answers true.
   addMethodIn: (category) ->
+    @_refuseTheName @name, "a new member"
     @_editClassMember @name, "->", category: category
+    @_notifyOfEdit()
+    true
+
+  # MY MEMBER CHANGED TO `source` BY A CALL, a script's (world.changeMethod): the edit my Save makes,
+  # recorded and told once, with NO COMMENT IN THE SOURCE -- my member keeps its comment and category
+  # (Class.applyMemberEdit keeps each it is not handed) unless `opts` names them: opts.comment as lines
+  # of `#` ("" clears it), opts.category a category's name. A Save splits a comment off the typed text
+  # because the editor shows one above the code; a call hands the code alone. Refused, `constructor`,
+  # the class itself (whyItCannotBe); a member my class inherits is changed as my Save changes it, made my
+  # class's own over its superclass's. Code that does not compile throws, having changed nothing.
+  # Answers true.
+  changeSource: (source, opts = {}) ->
+    throw new Refusal @whyItCannotBe "changed"  if @name is "constructor"
+    notes = {}
+    notes.comment = opts.comment  if opts.comment?
+    notes.category = opts.category  if opts.category?
+    @_editClassMember @name, source, notes
     @_notifyOfEdit()
     true
 
@@ -95,8 +114,8 @@ class ClassMemberRef extends MemberRef
   # Save that changes only my method's category -- an edit of my member to the source its function
   # keeps, its category set to `category` (Class.applyMemberEdit's opts.category, its comment kept),
   # recorded with it -- then the one notification. Guarded as the copy is (_sourceToRecompileFor: a
-  # method a run replaced has no source to recompile, and is refused, said through the world, rather
-  # than put back to its recorded source). Only a METHOD my class itself holds moves, as a list of its
+  # method a run replaced has no source to recompile, and is refused, thrown, rather than put back to
+  # its recorded source). Only a METHOD my class itself holds moves, as a list of its
   # members shows it (Class.isAListedMethod), never `constructor` (_canBeRenamedOrRemoved: my class's own
   # member), since a category groups methods; any
   # other member, and a move to the category my method stands in already, changes nothing and says
@@ -105,7 +124,6 @@ class ClassMemberRef extends MemberRef
     return false unless @_canBeRenamedOrRemoved() and @holder.constructor.class.isAListedMethod @name
     return false if category is @holder.constructor.class.categoryOf @name
     source = @_sourceToRecompileFor "move"
-    return false unless source?
     @_editClassMember @name, source, category: category
     @_notifyOfEdit()
     true
@@ -164,23 +182,19 @@ class ClassMemberRef extends MemberRef
   # alone made, from a text of its own (a test's class), whose text may hold a `###` block or code above
   # a member (Class._refuseNotes), copies as any other. Its record
   # carries only the notes there are, and a replay keeps newName's for one it does not carry: none,
-  # since newName is a name my holder does not answer, by my callers' guard below
+  # since newName is a name my holder does not answer, by my steps' guard below
   # (Class.applyMemberEdit, SourceEditsRegistry.recordClassEdit). A member with no source to recompile
-  # is refused, changing nothing. Answers whether it made the copy.
+  # is refused, thrown, changing nothing.
   _editCopyUnder: (newName, verb) ->
-    source = @_sourceToRecompileFor verb
-    return false unless source?
-    @_editClassMember newName, source, notesOf: @name
-    true
+    @_editClassMember newName, (@_sourceToRecompileFor verb), notesOf: @name
 
   # THE SOURCE A RECOMPILE OF MY MEMBER STARTS FROM -- a copy's (_editCopyUnder) and a move's
-  # (moveToCategory), the one guard they share -- or undefined, the refusal said. A member with none to
-  # recompile (_sourceToRecompile) is refused, said through the world (I am no widget to open a bubble
-  # from) with the gesture's verb in the words, and my member's name quoted, as a message that starts
-  # with a member's name quotes it (MemberListWdgt._refusesAsAnAnsweredName says why).
+  # (moveToCategory), the one guard they share. A member with none to recompile (_sourceToRecompile) is
+  # refused: a Refusal thrown, with the gesture's verb in the words, and my member's name quoted, as a
+  # message that starts with a member's name quotes it (MemberRef.whyNameCannotBeTaken says why).
   _sourceToRecompileFor: (verb) ->
     source = @_sourceToRecompile()
-    world.inform '"' + @name + '" has no CoffeeScript\nsource in ' + @holder.constructor.class.name + "\nto " + verb  unless source?
+    throw new Refusal '"' + @name + '" has no CoffeeScript\nsource in ' + @holder.constructor.class.name + "\nto " + verb  unless source?
     source
 
   # The guard itself, a query that says nothing: the source I show for my member (shownText) -- a
@@ -197,29 +211,26 @@ class ClassMemberRef extends MemberRef
     source  if theClass.definesMember(@name) and sourceIsWhatItHolds
 
   # A duplicate is the copy alone (_editCopyUnder), recorded as the one edit under the new name, then
-  # the one notification. A refused copy changes nothing and tells no one, and answers false. My one
-  # guard is the copy's, on my member (a member with no source to recompile); on newName I have none:
-  # the edit under it replaces a member my class defines under that name, or defines one over a
-  # superclass's. The guard on newName is my caller's: `constructor` and a name my holder already
-  # answers, my class's own or inherited, never get here (MemberListWdgt.duplicateProperty,
-  # _refusesAsAnAnsweredName).
+  # the one notification. Refused, changing nothing and telling no one, as MemberRef's is: a member my
+  # class does not hold itself, or `constructor` (_refuseTheStep); a new name no member can take
+  # (_refuseTheName: under a name my holder answers, the edit would replace a member my class defines,
+  # or define one over a superclass's); and the copy's own guard, a member with no source to recompile.
   duplicate: (newName) ->
-    return false unless @_editCopyUnder newName, "duplicate"
+    @_refuseTheStep "duplicated"
+    @_refuseTheName newName, "a duplicate"
+    @_editCopyUnder newName, "duplicate"
     @_notifyOfEdit()
     true
 
   # A rename is the copy (_editCopyUnder), then a removal of the old name: the record of it is the two
-  # steps, and it tells once. A refused copy removes nothing and tells no one, and answers false. My one
-  # guard is the copy's, on my member (a member with no source to recompile); on newName I have none:
-  # the edit under it replaces a member my class defines under that name, or defines one over a
-  # superclass's, and a move onto my member's own name would remove the member it just wrote. The guard
-  # on newName is my caller's: the member list's Rename… (MemberListWdgt.renameProperty) asks me with
-  # none of three names -- my member's own name, which is nothing to do, so it does nothing and says
-  # nothing; `constructor`, refused; and a name my holder already answers, my class's own or inherited,
-  # refused (_refusesAsAnAnsweredName). (`constructor` is never my member either: a member list offers
-  # no rename of it, MemberRef.whyItCannotBe.)
+  # steps, and it tells once. Refused as a duplicate is, and as MemberRef's rename: a rename onto my
+  # member's own name, which would remove the member the copy just wrote, is nothing to do -- it does
+  # nothing, says nothing and answers false.
   rename: (newName) ->
-    return false unless @_editCopyUnder newName, "rename"
+    @_refuseTheStep "renamed"
+    return false  if newName is @name
+    @_refuseTheName newName, "a rename"
+    @_editCopyUnder newName, "rename"
     @_removeClassMember @name
     @_notifyOfEdit()
     true
@@ -228,8 +239,10 @@ class ClassMemberRef extends MemberRef
   # on the prototype, after which the class's store of member sources would disagree with what
   # its prototype holds, and neither the next edit nor a snapshot load could tell). Removing a
   # member my class defines over its superclass's leaves the superclass's in force
-  # (Class.removeMember).
+  # (Class.removeMember). Refused, a member my class does not hold itself, or `constructor`
+  # (_refuseTheStep).
   remove: ->
+    @_refuseTheStep "removed"
     @_removeClassMember @name
     @_notifyOfEdit()
     true

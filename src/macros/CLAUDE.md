@@ -266,7 +266,11 @@ opened, taken by `yield`: `world.parts.launchApp` the app's window, a widget's `
 `menusHelper.openCodeBrowserAt` their browser; a browser's `chooseMember` answers at once the inspector showing the
 member; and anything loaded on demand is asked for by the classes a test means to use, `world.parts.whenAvailable
 [names]`, which answers them once whatever parts they need are in (the class source text with them, where a part reads
-it). The design and the
+it). Code is changed by a call: `world.changeMethod className, name, source` awaits the code tools and answers true, and
+the code tools' steps (`MemberRef`, `CategoryRef`, `PackageRef`) answer what they did and THROW a `Refusal` where they
+will not act, its words the bubble a person's gesture shows — a rejection of the call's promise, which a macro's `yield`
+records as a failed assertion, so a test expecting one yields the promise's own `then` with both handlers, and a step
+called directly is caught (`SystemTest_scriptCodeChangesByACall`). The design and the
 conversion's phases: [`docs/plans/two-mode-tests-plan.md`](../../docs/plans/two-mode-tests-plan.md).
 
 - **A test's step: `step_Macro what, bodies`** (L3). `bodies` holds `events: ->` (the intent by gesture), `script: ->`

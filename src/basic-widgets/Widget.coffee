@@ -4657,9 +4657,9 @@ class Widget extends TreeNode
 
   # The add, remove, rename and duplicate twins of injectProperty, edits alone as it is: the gesture
   # that drives one tells me (an inspector's add, duplicate, rename and remove go through MemberRef's
-  # steps, which end in sourceChanged). Each ANSWERS WHETHER IT MADE ITS EDIT, the protocol's answer
-  # (MemberRef's header): mine always do, while a holder that keeps only some members may refuse
-  # (DrawingToolBase), and a refused step then tells no one.
+  # steps, which end in sourceChanged). Each makes its edit and answers true; a holder that keeps only
+  # some members may refuse one (DrawingToolBase), throwing a Refusal, the protocol's way (MemberRef's
+  # header), and a refused step then tells no one. Mine never refuse.
   # the add twin: a new own member, undefined until a save gives it a value
   addOwnProperty: (propertyName) ->
     @[propertyName] = undefined
@@ -4686,8 +4686,8 @@ class Widget extends TreeNode
   # with no kept source (a run's) is copied as the slot, as the rename twin moves it. I have no guard on
   # newName, as the rename twin has none: a member of mine already under it is overwritten, and one I
   # inherit under it gets an own member standing over it. The guard is my caller's gesture: an
-  # inspector's Duplicate… refuses a new name its subject already answers, owned or inherited, before
-  # it gets here (MemberListWdgt.duplicateProperty, _refusesAsAnAnsweredName).
+  # inspector's Duplicate… step refuses a new name its subject already answers, owned or inherited,
+  # before it gets here (MemberRef.duplicate, whyNameCannotBeTaken).
   duplicateOwnProperty: (oldName, newName) ->
     keptSource = Widget.keptSourceOf @[oldName]
     if keptSource?
