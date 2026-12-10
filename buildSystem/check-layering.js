@@ -374,7 +374,10 @@ const SETTLING_CALL_SANCTION = /#\s*settling-call-sanctioned:\s*\S/;
 // Raised 25 -> 27 on 2026-12-10 (the same plan, Phase 4, the resize grips): MacroToolkit._resizeByGrip sets the extent
 // a grip's drag asks by the target's public setExtent, and names the focus the release's click names, in one queued
 // event.
-const SETTLING_CALL_MARKER_CEILING = 27;
+// Raised 27 -> 29 on 2026-12-10 (the same plan, Phase 4, the slider drag): MacroToolkit._slideByScript slides a
+// slider's button by its public slideTo, what each step of its drag does, twice in one queued event (the step that
+// takes the value, then the last steps within it).
+const SETTLING_CALL_MARKER_CEILING = 29;
 // [H] a GUARD return: a bare `return`, or a postfix `return if … / return unless …`. NOT `return <value>`
 // (that is a legit return-the-result, e.g. `return @_settleLayoutsAfter => …` — what follows `return` is an
 // expression, not if/unless/end-of-line). This is the early-return guard that should live INSIDE the

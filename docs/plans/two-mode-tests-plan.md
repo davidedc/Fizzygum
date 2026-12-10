@@ -420,7 +420,13 @@ climb), played from `moveToAndClick` itself (`_rightClickByScript`), so `openMen
 (`resizeWindowBy`/`To`, `resizeWidgetBy`: `_resizeByGrip`), the target raised as the grip's press raises it, the
 extent the drag asks by its public `setExtent` — asked of the grip, `HandleWdgt.extentMyDragAsksOfMyTarget`, made
 public for it (a frame's grip floors the frame, `FrameGripWdgt`) —, the drag's end (`endOfNonFloatDrag`, the
-target's proportions re-recorded) and the release's focus where the release lands on the grip. A drag
+target's proportions re-recorded) and the release's focus where the release lands on the grip; for a SLIDER's
+button dragged (`dragSliderButtonToFraction`: `_slideByScript`), the button raised and slid by the pointer's travel
+in its plane by `SliderButtonWdgt.slideTo`, the drag's own step made a public door, TWICE as a drag ends: the step
+that takes the value snaps the button to that value's spot (`setValue`), and the last steps, within the value, bring
+it back under the pointer (`BindTwoSlidersAndUnbind` image 6 measured the one-step body a pixel off). A drag whose
+very last step crosses a value ends snapped instead: path-dependent, so the body is the common ending, and §9 asks
+whether a drag's end should snap. A drag
 by the strip (`_dragWindowByScript`) adds the pick-up's effects — `world.stopEditing()` (`ActivePointerWdgt.grab`:
 found when `PinnedMenuTicksFollowTheirState` showed a paragraph still edited after a pinned menu's drag) and a picked-up
 transient pop-up made persistent (`FrameWdgt._reactToBeingGrabbed`) — then `moveTo` (an unarmed release lands a frame
@@ -436,13 +442,13 @@ that widget's context menu at the release. Found when script mode's "Pick up" (n
 right-click's pane as `mouseDownWdgt` and the drop landed on it (`PickingUpPartsFromInspector` image 2, a stray
 hierarchy menu); the drop press now clears it, as the acted-gesture press does. Gates: the helpers' event-time calls into public
 settling doors carry the layering gate's `settling-call-sanctioned` marker (ceiling raised 19 -> 24, then 25 for the
-wheel and 27 for the grips, dated), and
+wheel, 27 for the grips and 29 for the slider, dated), and
 `ActivePointerWdgt`'s method ceiling rose 81 -> 84 (dated). Measured, unit 1 (window chrome): the 79 tests calling
 the four verbs, script mode, 79/79 at dpr 1 and 2, 78/78 under a finger, every picture unchanged; 212 actions.
 Then the whole suite in script mode after each later unit, 585/585 at dpr 1 and 2 and 568/568 under a finger every
 time, every picture unchanged, with the census's unconverted acts / actions: the menus 8,616 / 1,400; the controls
-8,066 / 1,950; the right clicks 7,831 / 2,185; the wheel 7,646 / 2,370; the grips 7,524 / 2,492 (146 tests with
-no unconverted act).
+8,066 / 1,950; the right clicks 7,831 / 2,185; the wheel 7,646 / 2,370; the grips 7,524 / 2,492; the slider
+7,484 / 2,532 (151 tests with no unconverted act).
 
 Measured on the prototype (2026-12-10, `.scratch/test-review/two-modes/verbs-script-*.log`): `dragWindowByTitleBy`
 (+To), `closeWindow`, `collapseOrUncollapseWindow` translated → 60/79 tests passed; + rule 4 as "keep the gesture
@@ -554,6 +560,12 @@ that test adds no coverage of its own in 15.
   is the row's ACTION should call the action's method (domain-level). This plan's default: a verb translation may
   activate the row (it is the public activation, as a DOM `click()` is), and test-level conversion prefers the
   domain method where the test's subject is the action.
+- Where a slider's button rests after a drag depends on the drag's PATH: each step moves the button under the
+  pointer, and a step that changes the value snaps it to that value's spot, so a drag whose last step crosses a value
+  ends snapped and one whose last steps stay within it ends up to a pixel off the spot. The script body plays the
+  common ending (two `slideTo` steps). Should a drag's end snap the button to its value (`endOfNonFloatDrag`), making
+  the rest path-independent and the body exact? It moves the pictures of the slider drags that end unsnapped (a
+  recapture, so asked, not done).
 
 ## 10. Rejected alternatives (do not re-attempt)
 

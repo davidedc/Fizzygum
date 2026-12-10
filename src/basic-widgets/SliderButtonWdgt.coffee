@@ -169,30 +169,41 @@ class SliderButtonWdgt extends CircleBoxWdgt
     if world.hand.mouseButton and
     @visibleBasedOnIsVisibleProperty() and
     !@isInCollapsedSubtree()
-      oldButtonPosition = @position()
-      if @parent.autoOrientation() is "vertical"
-        newX = @left()
-        newY = Math.max(
-          Math.min(@dragTargetPosition.y,
-          @parent.bottom() - @height()), @parent.top())
+      @_slideToNoSettle @dragTargetPosition
 
-      else
-        newY = @top()
-        newX = Math.max(
-          Math.min(@dragTargetPosition.x,
-          @parent.right() - @width()), @parent.left())
+  # I SLIDE TO `aPosition` (in my slider's plane, fractional allowed): held to my track, placed on whole pixels,
+  # and my slider's value following where I stand (SliderWdgt.updateValue). What every step of a drag of me does
+  # (nonFloatDragging), and so what a program does to slide me as a person's drag does: I am left where the drag
+  # leaves me, where a value set by setValue would put me on its own spot instead (a drag whose last steps stay
+  # within one value moves me and leaves the value alone).
+  slideTo: (aPosition) ->
+    @_settleLayoutsAfter => @_slideToNoSettle aPosition
 
-      # Integer placement (Layer A): @dragTargetPosition is a plane-local position mapped through the (possibly rotated)
-      # island's inverse transform, so it is fractional; the thumb's committed @bounds must be integer -- round
-      # the target once, and hand the SAME rounded point to updateValue so the derived value stays consistent
-      # with what was applied. docs/archive/fractional-widget-bounds-investigation-plan.md (Path 2).
-      newPosition = (new Point newX, newY).round()
-      if !oldButtonPosition.equals newPosition
-        @_applyMoveTo newPosition
-        # pass the just-applied clamped position so updateValue derives the value
-        # from it rather than reading the thumb's geometry back (byte-identical; the
-        # precondition for deferring this move later — see SliderWdgt.updateValue).
-        @parent.updateValue newPosition
+  _slideToNoSettle: (aPosition) ->
+    oldButtonPosition = @position()
+    if @parent.autoOrientation() is "vertical"
+      newX = @left()
+      newY = Math.max(
+        Math.min(aPosition.y,
+        @parent.bottom() - @height()), @parent.top())
+
+    else
+      newY = @top()
+      newX = Math.max(
+        Math.min(aPosition.x,
+        @parent.right() - @width()), @parent.left())
+
+    # Integer placement (Layer A): a drag's position is a plane-local position mapped through the (possibly rotated)
+    # island's inverse transform, so it is fractional; the thumb's committed @bounds must be integer -- round
+    # the target once, and hand the SAME rounded point to updateValue so the derived value stays consistent
+    # with what was applied. docs/archive/fractional-widget-bounds-investigation-plan.md (Path 2).
+    newPosition = (new Point newX, newY).round()
+    if !oldButtonPosition.equals newPosition
+      @_applyMoveTo newPosition
+      # pass the just-applied clamped position so updateValue derives the value
+      # from it rather than reading the thumb's geometry back (byte-identical; the
+      # precondition for deferring this move later — see SliderWdgt.updateValue).
+      @parent.updateValue newPosition
   
   # The hand's answers about me may have moved (ActivePointerWdgt._tellPointerStateChanged): my look
   # is read from them as I am painted, so I repaint. Neither a press, a hover nor the end of my drag

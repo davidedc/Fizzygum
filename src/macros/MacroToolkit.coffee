@@ -1964,7 +1964,38 @@ class MacroToolkit
       else
         buttonCentre = @sliderButtonPressPoint slider
         trackPoint = @screenPointAtFractionOf slider, fraction
-      @_dragChromeFromTo_InputEvents buttonCentre, trackPoint, milliseconds, startTime
+      gesture = => @_dragChromeFromTo_InputEvents buttonCentre, trackPoint, milliseconds, startTime
+      return gesture()  unless @_drivesByScript()
+      return @_keepingTheGesture "a finger places the hand only by touching", gesture  if @fingerMode()
+      @_slideByScript slider, buttonCentre, trackPoint, milliseconds, startTime
+
+  # A SLIDER'S BUTTON DRAGGED, BY SCRIPT (dragSliderButtonToFraction in script mode, under a mouse): the pointer comes
+  # to rest where the drag's release would (rule 2), then ONE queued action (rule 3), its aim checked at the press
+  # point as the press's is: the press's effects (_whatAPressDoesAt) and its raise (SliderButtonWdgt.pressBegan, its
+  # click the same), then the button slid by the pointer's travel, carried into its plane, by its public slideTo,
+  # what each step of its drag does -- TWICE, as a drag ends: the step that takes the new value puts the button on
+  # that value's own spot (setValue), and the last steps, within that value, bring it back under the pointer
+  # (measured: BindTwoSlidersAndUnbind image 6, a button one pixel off the drag's after one step) -- and the
+  # release's (tooltips, the fresh pop-ups; a slider's button names no editor focus, and a drag's release puts no
+  # menu away). The travel is read in the thumb's geometry as the drag's press met it: a thin scroll indicator stands
+  # fat by then, the pointer resting on it.
+  _slideByScript: (slider, pressPoint, dropPoint, milliseconds, startTime) ->
+    # public-call-sanctioned: the pointer's rest is the L1 move primitive syntheticEventsMouseMove_InputEvents, a
+    # buttonless move queued like a gesture's own (no core of its own: it IS the event synthesis).
+    @syntheticEventsMouseMove_InputEvents dropPoint, "no button", milliseconds, startTime
+    @_queueScriptAction pressPoint, =>
+      @_whatAPressDoesAt pressPoint
+      button = slider.button
+      button.bringToForeground()
+      travel = (button.screenPointToMyPlane dropPoint).subtract button.screenPointToMyPlane pressPoint
+      target = button.position().add travel
+      # settling-call-sanctioned: a script's slider drag, drained as its own queued event at event time, outside any
+      # settle or pass: the drag's step that takes the value
+      button.slideTo target
+      # settling-call-sanctioned: in the same queued event: the drag's last steps, within the value, bring the button
+      # under the pointer
+      button.slideTo target
+      @_whatAReleaseDoesFirst()
 
   # WHERE A PRESS TAKES A SLIDER'S BUTTON (a scrollbar's thumb), on the screen. `preferred` is the
   # point a verb would aim at, the button's centre as it measures it; it is KEPT whenever a press
