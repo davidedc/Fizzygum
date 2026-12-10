@@ -171,6 +171,15 @@ const USAGE_TAIL = [
   "                                            transitively — and (2) SOLE ROUTES: one class holding a",
   "                                            whole subtree in the image. Section 2 is questions, not",
   "                                            findings. `--why <Class>`. (Its self-test runs on every build.)",
+  "  fg coverage                               WHICH TESTS RUN WHAT, measured (~7 min, 8 browsers):",
+  "                                            plays the suite once under Chrome's own coverage, one",
+  "                                            reading per test, each page first proving its readings",
+  "                                            exact, and writes the index fg whoruns reads. A fresh",
+  "                                            build; the index is .scratch/who-runs/ (gitignored).",
+  "  fg whoruns <Class[.method]|method>...     the tests that run it, from that index — a PREDICTION",
+  "                                            of what a change can reach (--csv: the names, for",
+  "                                            --tests=; --count: no names). Says how far the sources",
+  "                                            have moved since the index. Answers mid-gauntlet.",
   "  fg fingerprint [profile] [baseref]        MEASURE a packaging change: build <profile> at <baseref>",
   "                                            in a throwaway sibling worktree, build it from the working",
   "                                            tree, diff the fingerprints. Defaults: homepage HEAD.",
@@ -199,7 +208,7 @@ const inFizzygum = (script, args) => launch(['node', script, ...args], { cwd: FZ
 // leaves `/tmp/fg-<verb>.running` for as long as it runs
 const LONG = new Set(['build', 'suite', 'census', 'revisits', 'storage', 'islandtruth', 'vmtruth', 'test', 'fuzz', 'diffpage', 'run-sequence',
   'recapture', 'recapture-inspector', 'apps', 'presuite', 'gauntlet', 'homepage', 'menusweep', 'finger', 'pinsweep', 'graph',
-  'lazyprobe', 'fingerprint']);
+  'lazyprobe', 'fingerprint', 'coverage']);
 // the verbs that keep a verdict file (`/tmp/fg-<verb>.verdict`): a refused one says REFUSED there
 const VERDICT_VERBS = new Set(['build', 'suite', 'census', 'revisits', 'storage', 'islandtruth', 'vmtruth', 'fuzz', 'recapture', 'recapture-inspector',
   'presuite', 'gauntlet', 'homepage', 'finger', 'fingerprint']);
@@ -355,6 +364,9 @@ const VERBS = {
   },
   // why is each class in the boot image?
   whatpins: (args) => inFizzygum('buildSystem/what-pins-core.js', args),
+  // which tests run what: measure the index (a long op, its own browsers), and ask it (no browser: answers any time)
+  async coverage(args) { await killBrowsers(); return inTests('scripts/who-runs.js', ['--measure', ...args], 900); },
+  whoruns: (args) => inTests('scripts/who-runs.js', args),
   fingerprint: (args) => fingerprint(args),
   async lint() { return (await C.runLint()) ? 1 : 0; },
   async stinks(args) { return (await inFizzygum('buildSystem/check-stinks.js', args)) ? 1 : 0; },
