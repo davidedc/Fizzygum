@@ -322,6 +322,14 @@ A click on a toolbar Template's cell and a drag out of it give one copy, at the 
 - [ ] **The paint arc's first versions, for the owner's second look** — the nine new faces (the family's line weight, the line's slant, Undo's shape and weight, More colors' dots), the twelve inks, the Makers' toolbar hook named `_toolbarClasses` (R-1), the plan's §9 second-look rulings — OWNER-PENDING — low.
 - [ ] **Tools outside paint are not recipes** — "Edit code" and variants exist for paint tools only; a property tool's act is class code, edited for the whole world. Making every tool a person's recipe is its own arc.
 
+### `plans/two-mode-tests-plan.md` — every test runs by gesture and by script, against one set of pictures
+AUTHORED 2026-12-10, Phase 0 done (exact coverage, a fault sample, a prototype with no source change); the owner said "go" on the design, on "all" gauntlet replays in both modes, and on executing it.
+- [ ] **Phase 1, the mechanism** — the `?drive=` axis, `step_Macro`, the queued script action, the census at the toolkit's one door, the `script` leg, `world.focusOn` (§5.1).
+- [ ] **Phase 2, the fixes the prototype found** — a collapse toggle that follows its window's state, a sheet's public `select`, an app opened by name, `pinPopUp` with no argument (§5.2).
+- [ ] **Phases 3 to 6, the conversion** — the pilot tests, the intent verbs once each, the tests by family, then the census gated at zero unconverted (§5.3–5.6).
+- [ ] **Phase 7, the gauntlet's script twins** — every suite replay in both modes, its cost measured first; past ~90 min it is the owner's call (§5.7).
+- [ ] **The 40 planted faults no test noticed** — read each; a real gap gets a test (`Fizzygum-tests/.scratch/test-review/mutants/analysis.out`; the plan's BACKLOG).
+
 ### `plans/paint-tools-as-classes-plan.md` — a paint tool is an ordinary class, and a swatch colours the selection
 AUTHORED 2026-12-08, NOT STARTED; the owner reopened the paint plan's §8 rejection of tools as classes the same day, after a prototype with no source change passed (the plan's §6.1).
 - [ ] **U0, the spikes** — four questions settled on the real build before the first edit: the inspector on a fresh subclass, the verbs no stock tool calls, a file written before the plan, a new text member's pictures (§6.2).
