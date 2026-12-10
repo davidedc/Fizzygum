@@ -207,8 +207,10 @@ step_Macro "rest the pointer on the Demo row, so its help bubble pops up",
   `bootQueryParams.get("drive")` if present. A comment in the house style of the `?pointer=` one (what the axis is,
   why absence is the default, that it is a RUN axis).
 - `MacroToolkit`: `@driveModes: ["events", "script"]`, `@defaultDriveMode: "events"`, `@currentDriveMode()` (lazy,
-  validated, like `currentPointerKind`). A `scriptMode()` predicate (the twin of `fingerMode()`) arrives with the
-  first verb that asks it (Phase 4): the call-separation gate refuses a public query only its own class asks.
+  validated, like `currentPointerKind`). The verbs' predicate arrived with the first verb that asks it (Phase 4) and,
+  as built, is PRIVATE, `_drivesByScript` (the call-separation gate refuses a public query only its own class asks):
+  true in script mode outside a kept gesture, so a verb called inside a kept step (or a verb's kept gesture) keeps
+  its gesture too.
 - `src/macros/CLAUDE.md`: a section "Drive mode (events vs script — a third global axis, tests say little about
   it)" beside "Pointer kind": the four rules, the step verb, the accounting, the verb catalogue.
 
@@ -256,8 +258,10 @@ step runs its gesture in script mode, holds its `why` so the acts it queues coun
 
 **Lands with the first verb that uses it (Phase 4), not in Phase 1**: the dead-methods gate refuses a method no one
 calls, and in Phase 1 no verb queues an action yet (a step's script body runs in the macro, after the queue drained,
-and needs none). `ScriptActionInputEvent` (`src/macros/`, harness part, beside `AimCheckInputEvent`): `constructor: (@toolkit,
-@action, time)`, `processEvent: -> @action()`. `MacroToolkit._queueScriptAction action` stamps it at
+and needs none). `ScriptActionInputEvent` (`src/macros/`, harness part, beside `AimCheckInputEvent`): as built,
+`constructor: (@scriptAction, time)`, `processEvent: -> @scriptAction()` — the field named for what it holds, and
+allowlisted in `buildSystem/unresolved-sends-allowlist.txt` (a property that HOLDS a closure is no definition, so
+the send gate resolves a call of one only through its entry). `MacroToolkit._queueScriptAction action` stamps it at
 `max(@inputClockLastQueued, @stepTimeNow())` and queues it through `_queueInputEvent` (nonScaled), so it drains in
 order behind the pointer's arrival (rule 3) at event time, like any press. It is what an L2 verb's script branch uses
 (an L2 verb cannot yield). The prototype's stand-in: `.scratch/test-review/two-modes/plant-verbs-script.js`,
@@ -276,7 +280,7 @@ buttonless one is the pointer coming to rest (rule 2, needing no conversion), a 
 - **unconverted act** — any other act: a raw gesture no step and no verb has translated yet.
 
 At the test's end the harness prints one line, `DRIVE_ACCOUNT <test> steps=<n> script=<n> kept=<n> keptActs=<n>
-unconvertedActs=<n>` (a `console.log`, not a gate token; `AutomatorPlayer.stopTestPlaying`), the suite
+unconvertedActs=<n> actions=<n>` (a `console.log`, not a gate token; `AutomatorPlayer.stopTestPlaying`), the suite
 runner relays it as it is, and `Fizzygum-tests/scripts/drive-census.js <log>` sums a run's lines and lists the tests
 queueing the most unconverted acts (exit 2 when the log holds fewer accounts than the run played tests). The kept
 steps' reasons are read where they are written, beside each step. **Phase 6 turns `unconverted` into a gate at zero** (a gate token,
@@ -306,7 +310,11 @@ Build §4.1–4.6. With no step and no verb translated, script mode plays every 
 Then the first census: `unconverted` per test = the whole gesture count (the baseline the phases below drive down).
 **`world.focusOn widget`** (product, `WorldWdgt`): the press's ambient effects as one public method — close the
 transient pop-ups `widget` is outside of, end an edit it is elsewhere from, move the editor focus to it, raise its
-window. **Moved to Phase 4, with its first caller** (as built, 2026-12-10): the dead-methods gate refuses a method no
+window. **Moved to Phase 4, with its first caller** (as built, 2026-12-10) — **and, read at Phase 4, not built
+as one method**: a press's effects past the generic ones are the CLIMB's (`pressBegan` from the widget pressed up
+its parents: `Widget.pressBegan` raises, `StringWdgt.pressBegan` starts an edit, `PaletteWdgt.pressBegan` picks a
+colour, a slider's button takes the drag), so no one method can stand for "a press on this widget"; each verb family
+reproduces what a press on ITS control does (§5.4, as built). Was: the dead-methods gate refuses a method no
 one calls, and the press path cannot simply call it — a press raises the window at the press, but the editor focus
 moves only at the RELEASE (`ActivePointerWdgt`, the two `world._setEditorFocusNoSettle` calls in the mouse-up
 paths), so "one seat for the rule" means the press and the release each call their half. Read the press and
@@ -384,6 +392,21 @@ For each intent verb, in order of use (Phase 1's census gives the live order; on
    with the same references. Every failure is diagnosed against the four rules; a picture is looked at, never
    recaptured. A failure the rules do not explain stops that verb: write what was learned in the ledger, go on.
 4. `fg presuite`, commit (one verb or a family per commit).
+
+**As built — the window chrome family (2026-12-10).** One private helper, `MacroToolkit._pressOnWindowChrome frame,
+restPoint, gesture, action`, read off the press path for a press on a window's strip: the pointer rests at the
+press point (rule 2), then one queued action (rule 3) destroys the tooltips (every press does), raises the window
+(the climb: the strip owns its drags, `LayoutChromeWdgt.pressBegan`, and `Widget.pressBegan` raises) and calls the
+frame's own method — `closeButtonInBarPressed`, `collapseButtonInBarPressed`/`uncollapseButtonInBarPressed` read as
+the action drains, `moveTo` for a drag. A press on the strip ends no edit and moves no editor focus (both exclude
+chrome, `FrameBarWdgt.excludedFromEditorFocusTracking`); a DRAG does end the edit — its pick-up calls
+`world.stopEditing()` (`ActivePointerWdgt.grab`), found when `PinnedMenuTicksFollowTheirState` showed the paragraph
+still edited after a pinned menu's drag — and an unarmed release of a frame lands it on the world
+(`_releaseTargetFor`), so `moveTo` is the drop for a frame already on the desktop. The gesture is KEPT, counted, with
+its reason (`_whyAPressOnChromeKeepsItsGesture`, `_keepingTheGesture`) while a transient pop-up is open, handles
+stand, or a `pressMustLandOn` declaration waits; and a drag keeps it for a frame in a container (its drag out ejects
+it). Measured: the 79 tests calling the four verbs, script mode, 79/79 at dpr 1 and 2, 78/78 under a finger (one is
+mouse-only), every picture unchanged; 212 actions in 66 tests, 29 acts kept.
 
 Measured on the prototype (2026-12-10, `.scratch/test-review/two-modes/verbs-script-*.log`): `dragWindowByTitleBy`
 (+To), `closeWindow`, `collapseOrUncollapseWindow` translated → 60/79 tests passed; + rule 4 as "keep the gesture

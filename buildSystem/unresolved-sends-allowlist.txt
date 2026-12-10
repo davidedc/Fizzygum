@@ -27,3 +27,4 @@ ensureMetricsBundleLoaded  # SWCanvas: bitmapText.ensureMetricsBundleLoaded()
 
 # ── a property that HOLDS a closure: genuinely dynamic sends (no definition form can name what it holds) ──
 drawFunction            # LCLProgramRunner.drawFunction holds the compiled LiveCodeLang program, assigned at run time and called each frame
+scriptAction            # ScriptActionInputEvent.scriptAction holds the closure a script-mode verb queues, called when the event drains

@@ -1,6 +1,6 @@
 # CLAUDE.md — `src/macros/` (the "macro" SystemTest subsystem)
 
-The **framework side of the high-level "macro" SystemTests**. Three classes, and the whole directory
+The **framework side of the high-level "macro" SystemTests**. Four classes, and the whole directory
 belongs to the **`harness` part** (`buildSystem/parts.json`), which no production profile ships — nor
 `dev-notests`: the harness is the only thing that starts a macro, and the toolkit reaches back into it,
 so the two ship as one unit:
@@ -9,8 +9,10 @@ so the two ship as one unit:
   links subroutines, installs the per-cycle pump.
 - **`MacroToolkit.coffee`** — the toolkit (L1–L4): input primitives, tree locators, the reusable macro-verb
   library, and the macro-step driver/state. The world HAS-A one, as **`world.macroToolkit`**.
-- **`AimCheckInputEvent.coffee`** — the one queued event no user produces: the toolkit queues it right before
+- **`AimCheckInputEvent.coffee`** — a queued event no user produces: the toolkit queues it right before
   a press whose aim it must verify, and draining it asks the toolkit whether the press meets its widget.
+- **`ScriptActionInputEvent.coffee`** — the other one: in script mode a verb queues its public-method call as one
+  (`_queueScriptAction`), behind the pointer's arrival, and draining it runs the call (Drive mode, below).
 
 This file is the **router**: architecture + the rules you must get right. Two companion docs hold the detail —
 **`MACRO-PATTERNS.md`** (the per-mechanic reuse-pattern catalogue, one entry per test) and the verb
@@ -271,9 +273,18 @@ design and the conversion's phases: [`docs/plans/two-mode-tests-plan.md`](../../
   hand" opens in the same place; and a press's AMBIENT effects (it closes open pop-ups, ends a text edit, keeps a
   grabbed pop-up, makes the pressed window the active one) are reproduced by the script body, or the step keeps its
   gesture and says why.
+- **A verb can carry a script branch too** — the same intent by public method, taken in script mode wherever the
+  verb is called outside a kept gesture (`_drivesByScript`), so every test that calls it converts at once. The window
+  chrome verbs have one (`closeWindow`, `collapseOrUncollapseWindow`, `dragWindowByTitleBy`/`To`: a press on a
+  window's chrome, `_pressOnWindowChrome`): the pointer comes to rest where the press would land, then the window's
+  own method runs in the queue with the press's ambient effects — tooltips gone, the window raised, and for a drag
+  the edit in progress ended, as a float-drag's pick-up ends it (`ActivePointerWdgt.grab`). Where the press would do
+  more than that — close a transient pop-up, put away handles, meet a `pressMustLandOn` declaration, or drag a window
+  out of a container — the verb keeps its gesture, counted as kept with that reason (`_keepingTheGesture`).
 - **The account.** In script mode every ACT the toolkit queues is counted at its own door (`_noteActQueued`, from
   `_queuePress` — every press and wheel notch —, the key primitives and the clipboard verbs): KEPT when a step running
-  its gesture queued it, UNCONVERTED otherwise. A move is no act (a buttonless one is the pointer coming to rest, a
+  its gesture queued it (a step's, or a verb's kept one), UNCONVERTED otherwise; a verb's script branch counts the
+  call it queues as an ACTION. A move is no act (a buttonless one is the pointer coming to rest, a
   pressed one belongs to its press). The harness prints one
   `DRIVE_ACCOUNT <test> …` line per test (`driveAccountSummary`), the suite runner relays it, and
   `Fizzygum-tests/scripts/drive-census.js <log>` sums a run's — the conversion's remaining work, a report until the

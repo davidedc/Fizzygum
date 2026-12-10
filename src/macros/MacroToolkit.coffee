@@ -273,7 +273,7 @@ class MacroToolkit
     @keptGestureReason = undefined
     @driveAccount = undefined
     return unless MacroToolkit.currentDriveMode() is "script"
-    @driveAccount = { steps: 0, scriptSteps: 0, keptSteps: 0, keptActs: 0, unconvertedActs: 0 }
+    @driveAccount = { steps: 0, scriptSteps: 0, keptSteps: 0, keptActs: 0, unconvertedActs: 0, actions: 0 }
 
   # AN ACT WAS QUEUED — what a person does to the world through input, counted at the toolkit's own doors for
   # one: every press (_queuePress: a mouse's, a finger's, a wheel notch), every key a key primitive types (a
@@ -315,7 +315,61 @@ class MacroToolkit
   driveAccountSummary: ->
     a = @driveAccount
     return undefined unless a?
-    "steps=" + a.steps + " script=" + a.scriptSteps + " kept=" + a.keptSteps + " keptActs=" + a.keptActs + " unconvertedActs=" + a.unconvertedActs
+    "steps=" + a.steps + " script=" + a.scriptSteps + " kept=" + a.keptSteps + " keptActs=" + a.keptActs + " unconvertedActs=" + a.unconvertedActs + " actions=" + a.actions
+
+  # WHETHER THIS RUN DRIVES BY SCRIPT where a verb has a script branch (src/macros/CLAUDE.md, "Drive mode"): a verb
+  # does its intent by public method then, as a step's script body does, under the same four rules. Not while a
+  # gesture is being kept (a step's, or a verb's, keptGestureReason): a verb inside a kept gesture is part of it.
+  _drivesByScript: ->
+    MacroToolkit.currentDriveMode() is "script" and not @keptGestureReason?
+
+  # QUEUE A SCRIPT'S ACTION behind everything queued so far — the pointer's arrival at the control its gesture would
+  # press — at the time that press would land (the latest time queued, else the step's own), unscaled: it drains in
+  # order, like any press, and runs at event time (ScriptActionInputEvent). Counted in the account as an ACTION.
+  _queueScriptAction: (action) ->
+    time = @stepTimeNow()
+    time = Math.max time, @inputClockLastQueued  if @inputClockLastQueued?
+    @driveAccount.actions++  if @driveAccount?
+    @_queueInputEvent (new ScriptActionInputEvent action, time), true
+
+  # A VERB'S SCRIPT BRANCH KEEPING ITS GESTURE, for a reason it states (an ambient effect of the press no call
+  # reproduces): the acts `gesture` queues count as KEPT, as a step's kept gesture's do, and the outer reason (a
+  # step's own, or none) is back after.
+  _keepingTheGesture: (why, gesture) ->
+    outerReason = @keptGestureReason
+    @keptGestureReason = why
+    try
+      gesture()
+    finally
+      @keptGestureReason = outerReason
+
+  # A PRESS ON A WINDOW'S CHROME (its close button, its collapse switch, its title strip), BY SCRIPT. The pointer
+  # comes to rest where the press would land (rule 2: a buttonless move, which emits nothing under a finger, whose
+  # lift leaves no hover either), then the window's own method runs in the queue behind it (rule 3), with what the
+  # press does around it (rule 4): every tooltip goes, and the window rises — the press's climb raises it, and the
+  # active window is the frontmost. A press on the strip ends no edit and moves no editor focus (chrome is excluded
+  # from both, FrameBarWdgt.excludedFromEditorFocusTracking), so nothing stands for those. Where the press would do
+  # more than this reproduces, the gesture is kept and counted, with the reason
+  # (_whyAPressOnChromeKeepsItsGesture).
+  _pressOnWindowChrome: (frame, restPoint, gesture, action) ->
+    # public-call-sanctioned: the pointer's rest is the L1 move primitive syntheticEventsMouseMove_InputEvents, a
+    # buttonless move queued like a gesture's own (no core of its own: it IS the event synthesis).
+    reason = @_whyAPressOnChromeKeepsItsGesture()
+    return @_keepingTheGesture reason, gesture  if reason?
+    @syntheticEventsMouseMove_InputEvents restPoint
+    @_queueScriptAction ->
+      world.destroyToolTips()
+      frame.bringToForeground()
+      action()
+
+  # What a press on chrome would do that its script branch does not: close a transient pop-up (a menu, a prompt, an
+  # inform: pinned ones stay), put away handles it does not act on, or meet a press declaration a macro made for it
+  # (`@pressMustLandOn`, which only a press consumes). undefined when there is none of these.
+  _whyAPressOnChromeKeepsItsGesture: ->
+    return "a press declaration waits for this press"  if @pendingAimExpectation?
+    return "a transient pop-up is open: the press closes it"  if (Array.from world.openPopUps).some (eachPopUp) -> eachPopUp.isTransientPopUp() and not eachPopUp.isOrphan()
+    return "handles stand: the press puts them away"  if world.temporaryHandlesAndLayoutAdjusters.size > 0
+    undefined
 
   # THE STEP'S TIME: the base every event a macro step queues is stamped from — every verb's default
   # startTime, and the base the chokepoint compresses a gesture's offsets against. A PURE QUERY: while
@@ -2034,8 +2088,12 @@ class MacroToolkit
   # → the window's closeFromFrameBar()/close(). The reusable window-chrome pattern: get a window (by a
   # kept reference, or by class + its `internal` flag) and close it through its real control button, as
   # a user would. Queues input events — follow with `yield "waitNoInputsOngoing"`.
+  # In script mode the window closes by the method its close button's press ends in, closeButtonInBarPressed
+  # (_pressOnWindowChrome).
   closeWindow_InputEvents: (windowWidget) ->
-    @moveToAndClick_InputEvents windowWidget.closeButton
+    gesture = => @moveToAndClick_InputEvents windowWidget.closeButton
+    return gesture()  unless @_drivesByScript()
+    @_pressOnWindowChrome windowWidget, (@pressPointOf windowWidget.closeButton), gesture, -> windowWidget.closeButtonInBarPressed()
 
   # Collapse or uncollapse a FrameWdgt by clicking the collapse/uncollapse control in its window bar.
   # A frame whose strip offers collapsing builds a `.collapseUncollapseSwitchButton` (a SwitchButtonWdgt
@@ -2051,7 +2109,11 @@ class MacroToolkit
   collapseOrUncollapseWindow_InputEvents: (windowWidget) ->
     piece = windowWidget.collapseUncollapseSwitchButton
     throw new Error "NO COLLAPSE PIECE: #{windowWidget}'s strip offers none to press — a pop-up offers none, nor does a docked band no thicker than its strip, which collapsing would free nothing of"  unless piece?
-    @moveToAndClick_InputEvents piece
+    gesture = => @moveToAndClick_InputEvents piece
+    return gesture()  unless @_drivesByScript()
+    # in script mode by the method the switch's shown face ends in, read when the action drains (_pressOnWindowChrome)
+    @_pressOnWindowChrome windowWidget, (@pressPointOf piece), gesture, ->
+      if windowWidget.contents.collapsed then windowWidget.uncollapseButtonInBarPressed() else windowWidget.collapseButtonInBarPressed()
 
   # RESIZE A FRAME BY ITS OWN GRIP so its EXTENT changes by exactly `extentDelta` (positive grows).
   # The grip's centre travels by the delta: a resize handle keeps the offset it was grabbed at
@@ -2183,10 +2245,20 @@ class MacroToolkit
   # (_dragChromeFromTo_InputEvents). Verifies that the press lands on the strip piece it aimed at.
   # A plain drag never ARMS an embed, so it nests the frame in nothing new; that is
   # dwellDragWindowByTitleToEmbed_InputEvents_Macro's gesture.
+  #   In script mode a frame standing on the desktop moves by moveTo, the pointer resting at the release point
+  # (_pressOnWindowChrome), and an edit in progress ends as the drag's pick-up ends it (ActivePointerWdgt.grab: a
+  # float-drag of anything stops the editing); a frame in a container keeps the gesture, since a drag out of a
+  # container EJECTS the frame, another intent.
   dragWindowByTitleBy_InputEvents: (frame, screenDelta, milliseconds = 1000, startTime = @stepTimeNow()) ->
     grab = @titleGrabPoint frame
-    @_aimingAt grab.piece, "dragWindowByTitleBy", =>
-      @_dragChromeFromTo_InputEvents grab.point, (grab.point.add screenDelta), milliseconds, startTime
+    gesture = =>
+      @_aimingAt grab.piece, "dragWindowByTitleBy", =>
+        @_dragChromeFromTo_InputEvents grab.point, (grab.point.add screenDelta), milliseconds, startTime
+    return gesture()  unless @_drivesByScript()
+    return @_keepingTheGesture "the window stands in a container: a drag out of it ejects the window", gesture  unless frame.parent is world
+    @_pressOnWindowChrome frame, (grab.point.add screenDelta), gesture, ->
+      world.stopEditing()
+      frame.moveTo frame.position().add screenDelta
 
   # DRAG A FRAME BY ITS TITLE STRIP so its top-left comes to rest on `screenTopLeft` (the corner
   # screenTopLeftOf answers): dragWindowByTitleBy_InputEvents by the vector from where that corner is
