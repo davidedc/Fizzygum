@@ -34,6 +34,9 @@
 
 // the headline of a leg whose log relays a suite run's summary
 const SUITE = 'wall-clock|failed tests';
+// where an audit gate's script twin writes its audit dir and suite log (the tests repo's, relative), apart from its
+// events twin's default .scratch/
+const SCRIPT_TWIN_OUT = '.scratch/drive-script';
 
 const LEGS = [
   { name: 'dpr1', in: ['presuite', 'gauntlet'],
@@ -184,6 +187,41 @@ const LEGS = [
   { name: 'finger', in: ['gauntlet'],
     steps: [{ suite: ['--pointer=finger', '--browser=webkit', '--dpr=2', '--shards={SHARDS}'] }],
     headline: SUITE, verb: 'finger' },
+  // THE SCRIPT TWINS (docs/plans/two-mode-tests-plan.md, Phase 7): every other replay of the suite again, driven by
+  // public method wherever a step or a verb has a script body (--drive=script), held to the same references and the
+  // same audits — a script body that leaves a different world, or reaches it by a path an audit refuses, is seen at
+  // every density, on both engines and under every audit, as a gesture is. The `script` leg above is dpr1's twin. An
+  // audit gate's twin writes its audit dir and suite log under an --out= of its own, so the two run side by side.
+  { name: 'dpr2-script', in: ['gauntlet'],
+    steps: [{ suite: ['--dpr=2', '--drive=script', '--shards={SHARDS}'] }],
+    headline: SUITE },
+  { name: 'webkit-script', in: ['gauntlet'],
+    steps: [{ suite: ['--browser=webkit', '--drive=script', '--shards={SHARDS}'] }],
+    headline: SUITE },
+  { name: 'paint-script', in: ['gauntlet'],
+    steps: [{ cwd: 'tests', script: 'scripts/run-paint-audit.js', args: ['--shards={SHARDS}', '--drive=script'] }],
+    headline: SUITE + '|GATE (PASSED|FAILED|INVALID)|OFFENDERS \\(' },
+  { name: 'tiernaming-script', in: ['gauntlet'],
+    steps: [{ cwd: 'tests', script: 'scripts/tier-naming-audit/tier-naming-gate.js', args: ['{SHARDS}', '--drive=script', '--out=' + SCRIPT_TWIN_OUT] }],
+    headline: SUITE + '|GATE (PASSED|FAILED|INVALID)' },
+  { name: 'settle-script', in: ['gauntlet'],
+    steps: [{ cwd: 'tests', script: 'scripts/notification-settle-audit/settle-gate.js', args: ['{SHARDS}', '--drive=script', '--out=' + SCRIPT_TWIN_OUT] }],
+    headline: SUITE + '|GATE (PASSED|FAILED|INVALID)' },
+  { name: 'capstone-script', in: ['gauntlet'],
+    steps: [{ cwd: 'tests', script: 'scripts/end-of-cycle-audit/capstone-gate.js', args: ['{SHARDS}', '--drive=script', '--out=' + SCRIPT_TWIN_OUT] }],
+    headline: SUITE + '|GATE (PASSED|FAILED|INVALID)' },
+  { name: 'revisits-script', in: ['gauntlet'],
+    steps: [{ cwd: 'tests', script: 'scripts/revisit-gate.js', args: ['{SHARDS}', '--drive=script', '--out=' + SCRIPT_TWIN_OUT] }],
+    headline: SUITE + '|revisit-gate: (OK|FAILED|INVALID)|DRIFT |GATE INVALID' },
+  { name: 'storage-script', in: ['gauntlet'],
+    steps: [{ cwd: 'tests', script: 'scripts/storage-invariant-gate.js', args: ['{SHARDS}', '--drive=script', '--out=' + SCRIPT_TWIN_OUT] }],
+    headline: SUITE + '|storage-gate: (OK|FAILED|INVALID)|GATE INVALID' },
+  { name: 'islandtruth-script', in: ['gauntlet'],
+    steps: [{ cwd: 'tests', script: 'scripts/island-truth-gate.js', args: ['{SHARDS}', '--drive=script', '--out=' + SCRIPT_TWIN_OUT] }],
+    headline: SUITE + '|islandtruth-gate: (OK|FAILED|INVALID)|GATE INVALID' },
+  { name: 'vmtruth-script', in: ['gauntlet'],
+    steps: [{ cwd: 'tests', script: 'scripts/vm-truth-gate.js', args: ['{SHARDS}', '--drive=script', '--out=' + SCRIPT_TWIN_OUT] }],
+    headline: SUITE + '|vm-truth-gate: (OK|FAILED|INVALID)|GATE INVALID' },
   // ---- the presuite alone
   // fractional-plane dpr2 rider (PRESUITE-ONLY): the reparent-transparency figure landing is
   // the one legitimately-fractional plane-geometry class, and every pixel divergence it can

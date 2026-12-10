@@ -31,6 +31,36 @@ assertion a recapture after a regression silently stores two different hashes an
 
 ---
 
+## Steps: a test said in acts, each by gesture and by script
+
+A test is written in STEPS, one per act a person makes: `step_Macro what, bodies` (the drive mode and its rules:
+`CLAUDE.md`, "Drive mode"). The suite plays every test both ways — by gesture (`events`, the default) and by public
+method (`--drive=script`) — against the SAME references, and a script run FAILS a test that queues a person's act
+outside a kept gesture and outside every verb with a script body (`DRIVE_UNCONVERTED`, naming the act and the step it
+came in or after). A step takes one of three shapes:
+
+- **Both bodies** (`macroSpreadsheetLiteralEntry`): `events:` the act as a person makes it, `script:` the same act by
+  the widgets' public methods, leaving the world the gesture leaves — a cell entered by `sheet.enterSource "A1", "42"`
+  and the selection moved by `sheet.selectCell "A2"`, as the Enter that commits it moves it. A step hands on what it
+  built: `[sheet] = step_Macro …`, each body ending `return [sheet]`.
+- **A fixture no menu builds** (`macroLonelySliderTargetsWorldOnly`): a `script:` body alone, which both modes run, and
+  `why:` saying so (`"a fixture: no menu or maker builds a bare slider of a chosen size"`).
+- **A gesture that IS the subject** (`macroScrollPanelInWindowMovesWindowWhenDragged`): an `events:` body alone, kept
+  in both modes, and `why:` naming the subject (`"the subject is what a drag on a window's content does (it moves the
+  window): a script drags nothing"`). Every act inside it counts as kept.
+
+Prefer a verb to a step of your own: a click on a control or a row, a window dragged by its title or resized by its
+grip, a wheel on a scroller, a drop, a string typed — the toolkit's verbs play each by script already (`CLAUDE.md`,
+"Drive mode"), so a test that calls them needs no step for them. A step is for an act no verb states, or one whose
+script is the subject's own door (`enterSource`). Its script body meets the four rules there: it leaves everything
+visible the gesture leaves, the pointer rests where the hand would, an action runs in the queue behind the pointer's
+arrival, and a press's ambient effects (pop-ups closed, an edit ended, a window made active) are reproduced — or the
+step keeps its gesture and says why. A raw primitive (`@syntheticEventsMouseDown_InputEvents`, an event a test queues
+itself) outside a step fails the script run: put it in a step whose `why:` names what the test reads mid-gesture.
+
+Run a new test both ways before calling it done: `node scripts/run-macro-test-headless.js SystemTest_<name>
+--drive=script` passes against the references its gesture captured (a capture refuses `--drive`).
+
 ## Text & caret
 
 - **Caret placement by click** (`macroTextWdgtCaretPlacementByClick`): clicking inside an EDITABLE text places

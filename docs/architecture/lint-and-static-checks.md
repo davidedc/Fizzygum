@@ -415,7 +415,9 @@ suite run (dpr 1, fastest, the audit dir wiped first; ONE run, never retried: a 
 failed test fails the embedded suite like any other failure — a retry once read it as an infra flake and re-ran it,
 which turned exactly the fault still unexplained into a pass), the
 every-bucket check (every test the runner's `_tests-to-play.txt` lists must have its bucket, else INVALID), and one
-argument grammar (`[shards=6] [--tests=A,B] [--prelude=FILE] [--out=DIR] [--audit-dir=DIR]`). A runner exit other
+argument grammar (`[shards=6] [--tests=A,B] [--prelude=FILE] [--drive=events|script] [--out=DIR] [--audit-dir=DIR]`;
+a gate's SCRIPT TWIN, its own gauntlet leg `<gate>-script`, passes `--drive=script` and an `--out=` of its own, so the
+two run side by side). A runner exit other
 than 0 or 1 (2: it measured nothing; a signal) reads INVALID in all seven. Its cases, the run's outcome on canned
 runner transcripts included: `lib/audited-suite-selftest.js`.
 ⭐ **And a gate must not restate a rule the product already owns.** The paint-read-only audit (a rider on the `capstone` leg) used to carry its own copy of <!-- narration-ok: the lesson IS the divergence: a gate that copied a product predicate drifted from it -->
