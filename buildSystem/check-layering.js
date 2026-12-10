@@ -366,10 +366,12 @@ const SETTLING_CALL_SANCTION = /#\s*settling-call-sanctioned:\s*\S/;
 // the highlight reconciler's settling destroy of a stale highlighter went with the reconciler and its widgets.
 // Raised 19 -> 24 on 2026-12-10 (the two-mode tests plan, Phase 4: the macro toolkit's script mode). A verb's script
 // branch does what a click or a drag does by public method, and its shared helpers (MacroToolkit._clickByScript,
-// _clickInAMenu, _dragWindowByScript) are private; each call runs inside a ScriptActionInputEvent the queue drains at
+// _clickOnAControl, _dragWindowByScript) are private; each call runs inside a ScriptActionInputEvent the queue drains at
 // event time, outside any settle or pass, and is the click's own door: the focus a click names (twice: a click, a
-// drop), a menu row's activation, and a dragged frame's lifetime and move.
-const SETTLING_CALL_MARKER_CEILING = 24;
+// drop), a control's activation, and a dragged frame's lifetime and move.
+// Raised 24 -> 25 on 2026-12-10 (the same plan, Phase 4, the wheel): MacroToolkit._wheelByScript hands a notch's delta
+// to the scroller the dispatch picks by its public scrolledBy, the notch's own door, in the same queued event.
+const SETTLING_CALL_MARKER_CEILING = 25;
 // [H] a GUARD return: a bare `return`, or a postfix `return if … / return unless …`. NOT `return <value>`
 // (that is a legit return-the-result, e.g. `return @_settleLayoutsAfter => …` — what follows `return` is an
 // expression, not if/unless/end-of-line). This is the early-return guard that should live INSIDE the

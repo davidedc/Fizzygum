@@ -414,7 +414,9 @@ CONTROL — a menu's or a list's row, a button, a toggle, a pop-up's title, one 
 the list row's press point stated, `at:`) — the click handed to the widget the press meets (`activated`, which a row's label escalates to
 the row — §9's default); for every RIGHT click, `contextMenuRequested` on what the press meets (no raise: a secondary press makes no
 climb), played from `moveToAndClick` itself (`_rightClickByScript`), so `openMenuOf`, `openOwnMenuOf`,
-`openOwnMenuAtFractionOf` and a test's own right clicks all convert at that one seat. A drag
+`openOwnMenuAtFractionOf` and a test's own right clicks all convert at that one seat; for a WHEEL notch
+(`wheelOn`, under every bring-into-view verb), `scrolledBy` on the scroller the dispatch picks where the pointer rests
+(`_wheelByScript`, through `ActivePointerWdgt.wheelTakerAbove`, the notch's own choice). A drag
 by the strip (`_dragWindowByScript`) adds the pick-up's effects — `world.stopEditing()` (`ActivePointerWdgt.grab`:
 found when `PinnedMenuTicksFollowTheirState` showed a paragraph still edited after a pinned menu's drag) and a picked-up
 transient pop-up made persistent (`FrameWdgt._reactToBeingGrabbed`) — then `moveTo` (an unarmed release lands a frame
@@ -429,9 +431,13 @@ a press that DROPS what the pointer carries left `mouseDownWdgt` as the press be
 that widget's context menu at the release. Found when script mode's "Pick up" (no press of its own) left the
 right-click's pane as `mouseDownWdgt` and the drop landed on it (`PickingUpPartsFromInspector` image 2, a stray
 hierarchy menu); the drop press now clears it, as the acted-gesture press does. Gates: the helpers' event-time calls into public
-settling doors carry the layering gate's `settling-call-sanctioned` marker (ceiling raised 19 -> 24, dated), and
+settling doors carry the layering gate's `settling-call-sanctioned` marker (ceiling raised 19 -> 24, then 25 for the
+wheel, dated), and
 `ActivePointerWdgt`'s method ceiling rose 81 -> 84 (dated). Measured, unit 1 (window chrome): the 79 tests calling
 the four verbs, script mode, 79/79 at dpr 1 and 2, 78/78 under a finger, every picture unchanged; 212 actions.
+Then the whole suite in script mode after each later unit, 585/585 at dpr 1 and 2 and 568/568 under a finger every
+time, every picture unchanged, with the census's unconverted acts / actions: the menus 8,616 / 1,400; the controls
+8,066 / 1,950; the right clicks 7,831 / 2,185; the wheel 7,646 / 2,370 (134 tests with no unconverted act).
 
 Measured on the prototype (2026-12-10, `.scratch/test-review/two-modes/verbs-script-*.log`): `dragWindowByTitleBy`
 (+To), `closeWindow`, `collapseOrUncollapseWindow` translated → 60/79 tests passed; + rule 4 as "keep the gesture

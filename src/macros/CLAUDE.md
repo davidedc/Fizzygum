@@ -297,6 +297,11 @@ design and the conversion's phases: [`docs/plans/two-mode-tests-plan.md`](../../
     `openOwnMenuAtFractionOf`, a test's own) plays as `_rightClickByScript` — `secondary: true`, since a secondary
     press makes no climb and nothing rises; act = `contextMenuRequested` on what the press meets, the release's own
     dispatch, which builds the menu and opens it at the hand.
+  A wheel (`wheelOn`, and so every verb that brings a row, a column or a menu row into view by one) is the scroll the
+  notch makes, `_wheelByScript`: the pointer comes to rest where the notch would, then the action hands the delta to
+  the scroller the dispatch picks there (`ActivePointerWdgt.wheelTakerAbove` over what the pointer meets) by its
+  public `scrolledBy`, which escalates at its travel limit as it does for a notch; the aim, a scroller's own included,
+  is checked at the point as the notch's is.
   A drag by the strip (`dragWindowByTitleBy`/`To`, `_dragWindowByScript`) adds the pick-up's effects — the edit in
   progress ends (`ActivePointerWdgt.grab`), a transient pop-up picked up stays — and moves the frame by `moveTo`;
   its release, a drop's, puts no menu away. A verb KEEPS its gesture, counted as kept with its reason

@@ -1876,6 +1876,9 @@ class MacroToolkit
   # a SCROLLER, that the scroll is one the dispatch hands to it rather than to another pane: a
   # wheel can go to a scroller nested inside it, a finger's drag to whichever pane the swipe's
   # direction latches (verifyPressLanding, told that direction).
+  #   In script mode (under a mouse) the scroll is the scroller's own: the pointer comes to rest where the notch
+  # would, then, in the queue, the scroller the dispatch hands a notch there takes the delta by its public
+  # scrolledBy (_wheelByScript), checked as the notch is. Kept under a finger, which scrolls by swiping.
   wheelOn_InputEvents: (widgetOrIdentifier, deltaY, deltaX = 0, fraction = [0.5, 0.5], milliseconds = 600, startTime = @stepTimeNow()) ->
     widget = @_widgetOfTarget widgetOrIdentifier
     gesture = =>
@@ -1884,12 +1887,32 @@ class MacroToolkit
         return @_touchScrollBy aimPoint, deltaX, deltaY, startTime, (@_scrollPaneAt aimPoint, widget)
       @syntheticEventsMouseMove_InputEvents aimPoint, "no button", milliseconds, startTime
       @syntheticEventsWheel_InputEvents deltaX, deltaY, startTime + milliseconds + 100
+    body = gesture
+    if @_drivesByScript()
+      body = =>
+        return @_keepingTheGesture "a finger scrolls by swiping, a stroke whose every move is its own", gesture  if @fingerMode()
+        @_wheelByScript (@screenPointAtFractionOf widget, fraction), deltaX, deltaY, milliseconds, startTime
     namesAScroller = widget? and @_takesScrollsItself widget, @fingerMode()
     # the first swipe of a translated wheel travels the wheel's own drag vector (its legs keep the
     # vector's signs, and the wheel's squelch leaves it on one axis), so that is the direction its latch
     # reads; a mouse's notch has none to state
     strokeDirection = if @fingerMode() then @_dragVectorOfWheel deltaX, deltaY else undefined
-    @_aimingAt widget, "wheelOn", gesture, receiverTakesTheScroll: namesAScroller, strokeDirection: strokeDirection
+    @_aimingAt widget, "wheelOn", body, receiverTakesTheScroll: namesAScroller, strokeDirection: strokeDirection
+
+  # A WHEEL NOTCH BY SCRIPT at `aimPoint` (screen): the pointer comes to rest there as the notch's move leaves it
+  # (rule 2), then, in the queue (rule 3), what the notch does — the hand's dispatch hands it to the innermost
+  # widget above what the pointer meets that answers scrolledBy (ActivePointerWdgt.wheelTakerAbove), and that
+  # scroller takes the delta by its public scrolledBy, escalating at its travel limit as it does for a notch. The
+  # aim the verb set is checked at the point as the notch's would be (_queueScriptAction).
+  _wheelByScript: (aimPoint, deltaX, deltaY, milliseconds, startTime) ->
+    # public-call-sanctioned: the pointer's rest is the L1 move primitive syntheticEventsMouseMove_InputEvents, a
+    # buttonless move queued like a gesture's own (no core of its own: it IS the event synthesis).
+    @syntheticEventsMouseMove_InputEvents aimPoint, "no button", milliseconds, startTime
+    @_queueScriptAction aimPoint, ->
+      taker = ActivePointerWdgt.wheelTakerAbove world.hand.topWdgtUnderPointer aimPoint
+      # settling-call-sanctioned: a script's wheel notch, drained as its own queued event at event time, outside any
+      # settle or pass: the delta handed to the scroller the dispatch picks, as processWheel hands it
+      taker?.scrolledBy deltaX, deltaY, 0, false, 0, 0
 
   # Click a SliderWdgt's TRACK (its background, OUTSIDE the button) at a point a fraction along its
   # length, to JUMP the slider button there. For a host's scroll bar — the @vBar / @hBar (both
