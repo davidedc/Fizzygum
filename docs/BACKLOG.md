@@ -323,11 +323,10 @@ A click on a toolbar Template's cell and a drag out of it give one copy, at the 
 - [ ] **Tools outside paint are not recipes** — "Edit code" and variants exist for paint tools only; a property tool's act is class code, edited for the whole world. Making every tool a person's recipe is its own arc.
 
 ### `plans/two-mode-tests-plan.md` — every test runs by gesture and by script, against one set of pictures
-AUTHORED 2026-12-10, Phase 0 done (exact coverage, a fault sample, a prototype with no source change); the owner said "go" on the design, on "all" gauntlet replays in both modes, and on executing it.
-- [ ] **Phase 1, the mechanism** — the `?drive=` axis, `step_Macro`, the queued script action, the census at the toolkit's one door, the `script` leg, `world.focusOn` (§5.1).
-- [ ] **Phase 2, the fixes the prototype found** — a collapse toggle that follows its window's state, a sheet's public `select`, an app opened by name, `pinPopUp` with no argument (§5.2).
-- [ ] **Phases 3 to 6, the conversion** — the pilot tests, the intent verbs once each, the tests by family, then the census gated at zero unconverted (§5.3–5.6).
-- [ ] **Phase 7, the gauntlet's script twins** — every suite replay in both modes, its cost measured first; past ~90 min it is the owner's call (§5.7).
+AUTHORED 2026-12-10; Phases 0–8 EXECUTED the same day (every test runs by gesture and by script against one set of pictures, the census gated at zero, the gauntlet's script twins), and Phase 9 up to its rulings.
+- [ ] **Phase 9, one door for anything loaded on demand** — `world.parts.whenAvailable <class names>`, the reflective layer loaded by the registry as a part's requirement, the code tools' hand-rolled waits folded into it (§5.9; owner "yes" 2026-12-10).
+- [ ] **Phase 9, the gaps after gap 2** — code edited by a call, a stroke by data, load and copy answering their result, text with no caret, sheet readers, a menu command by label, and the rest of the survey's ranking (§5.9).
+- [ ] **A finger's stroke that holds before it travels** — on a drawing it paints a dot, then loses its first moves; four finger references had banked it until the conversion recaptured them (2026-12-10). A test of its own, and a fix?
 - [ ] **The 40 planted faults no test noticed** — read each; a real gap gets a test (`Fizzygum-tests/.scratch/test-review/mutants/analysis.out`; the plan's BACKLOG).
 
 ### `plans/paint-tools-as-classes-plan.md` — a paint tool is an ordinary class, and a swatch colours the selection

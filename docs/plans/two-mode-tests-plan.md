@@ -5,6 +5,9 @@
 **STATUS: AUTHORED 2026-12-10 (night) on Opus, after the owner said "go" on the design (2026-12-09 evening), on
 running every gauntlet replay in both modes ("all"), on the commits, on writing this plan and on executing it, the
 mass conversion of the suite included. Push and any mass recapture of reference pictures were NOT granted.**
+**EXECUTED 2026-12-10: Phases 0–8 done, and Phase 9 as far as it goes without a ruling** — its survey, the macro
+engine's wait on a promise, gap 2 closed (every door answers what it opened), two `SystemTest_script*` tests. The rest
+of Phase 9 runs on the owner's rulings of 2026-12-10 (§5.9, "The owner's rulings"); nothing is pushed.
 Execution state lives in the arc's ledger, `Fizzygum-tests/.scratch/test-review/LEDGER.md` (gitignored, local);
 this document is the design and the protocol, written so a session without the ledger can still run it.
 
@@ -703,13 +706,20 @@ settles and hands back its value (`x = yield world.parts.launchApp "…"`), a re
 assertion, never swallowed — beside the pump's three sentinels and its number (`Macro._addHeaderCode`'s stepper);
 its hold while code loads (`noCodeLoading()`) covers a part a door fetches, the promise the door's answer.
 
-**The owner's rulings this phase waits on** (each in the survey's last section, with its evidence):
-- the name and home of the code-editing door (`world.parts.whenCodeIsEditable()` on `PartsRegistry`, core, and any
-  one-call sugar);
-- whether the refs' refusals become errors thrown by the model, the gestures showing them as bubbles;
-- whether a scripted `launchApp` opens the Makers' info doc beside its window, as a person's launch does;
-- whether a scripted `moveTo`/`setExtent` on a free-floating widget re-records its place, as a drop does;
-- whether `enterSource` should refuse an entry where typing would (a sheet in view mode).
+**The owner's rulings (2026-12-10)**, each the recommendation the survey's last section gives with its evidence:
+- **Level 1 is the API**; level 3 only in tests whose subject is the tool.
+- **One door for anything loaded on demand**, not one for code editing: `world.parts.whenAvailable <class names>`, a
+  promise once every class named is usable — the reflective layer loaded by the registry as something a part requires
+  (`meta-tools` requires it), so "code is editable" is "the code tools' classes are in", and the code tools'
+  hand-rolled "the part, then the layer" waits fold into it; checked first that the layer CAN load that way (it is boot
+  code, `ensureReflectiveLayerLoaded`). On it, a one-call `world.changeMethod className, name, source`.
+- **Refusals are thrown by the model**, an error carrying the reason, and the gestures catch them and show today's
+  bubble.
+- **A scripted Maker launch opens no info doc**: the desktop icon asks for it.
+- **A scripted `moveTo`/`setExtent` on a free-floating widget re-records its place**, as a drop does (the pictures it
+  moves measured first).
+- **`enterSource` keeps working in view mode** (view mode guards a person's accidental typing, not a program); the
+  Enter-like call that imitates typing respects it.
 
 ## 6. The measurements this plan rests on
 
