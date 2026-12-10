@@ -305,11 +305,16 @@ conversion's phases: [`docs/plans/two-mode-tests-plan.md`](../../docs/plans/two-
   - a plain LEFT click (`moveToAndClick`, and the fraction verbs riding it) whose press only RAISES
     (`_aPressOnlyRaisesAt`: the hand carries nothing, and every receiver its climb reaches below the world — as the
     pointer's arrival meets them, a thin bar fattened — keeps `Widget.pressBegan` and declares no press ending, or
-    has one of the two presses that leave a click nothing, `_aPressLeavesNothingForAClick`: a scroll pane's, a
-    toolbar's among them, while no glide runs on it — a click is a stroke that never travels — and a text's the
-    click's approach has disarmed, its selecting ended as the pointer crosses it): the activation of what it presses,
-    as a control's (`_clickOnAControl`). A click whose press does something of its own (a slider's track, a drawing's
-    glass, a palette, a list row, a drop) plays its gesture, unconverted, for its test to say what it means by a step.
+    has one of the three presses that leave a click nothing, `_aPressLeavesNothingForAClick`: a scroll pane's, a
+    toolbar's among them, while no glide runs on it — a click is a stroke that never travels —, a text's the click's
+    approach has disarmed, its selecting ended as the pointer crosses it, and a row's, which hides its list's shown
+    selection only while it lasts): the activation of what it presses, as a control's (`_clickOnAControl`). So are a
+    double or a triple click whose clicks hold the same keys (`doubleClickAtFractionOf`, `tripleClickAtFractionOf`,
+    `multiClickOnHolding`) and a Cmd-click (`cmdClickOn`) there: the clicks handed to what the press meets with
+    their keys (`clicks:`, `keys:`), except a Cmd click of several, which keeps its gesture — a click that acts with
+    Cmd held consumes its gesture's later clicks by the hand's own record of it, which no public method reads. A
+    click whose press does something of its own (a slider's track, a drawing's glass, a palette, a drop) plays its
+    gesture, unconverted, for its test to say what it means by a step.
   A wheel (`wheelOn`, and so every verb that brings a row, a column or a menu row into view by one) is the scroll the
   notch makes, `_wheelByScript`: the pointer comes to rest where the notch would, then the action hands the delta to
   the scroller the dispatch picks there (`ActivePointerWdgt.wheelTakerAbove` over what the pointer meets) by its

@@ -402,24 +402,29 @@ class MacroToolkit
   # events mode; in script mode _clickByScript, its act the click itself handed to the widget the press meets, which
   # climbs as the release's does (a row's label escalates it to the row: the plan's §9, a control's public
   # activation, as a DOM click() is). Kept under a finger, which places the hand only by touching: what a click opens
-  # may stand at the hand. `opts.at` states where the press lands (_clickByScript).
+  # may stand at the hand. `opts.at` states where the press lands (_clickByScript); `opts.clicks` how many clicks the
+  # gesture makes (a double, a triple); `opts.keys` the keys held through every one of them (_keysHeldNamed's words:
+  # "Shift", "Meta"), handed with each click as its event carries them. A Cmd click of several keeps its gesture: a
+  # click that acts with Cmd held (it opens what it names apart) consumes its gesture's later clicks by the hand's
+  # own record of that gesture (ActivePointerWdgt.noteClickActsForItsGesture), which no public method reads.
   _clickOnAControl: (target, setBy, gesture, opts = {}) ->
     return gesture()  unless @_drivesByScript()
     return @_keepingTheGesture "a finger places the hand only by touching, and what a click opens may stand at the hand", gesture  if @fingerMode()
     clicks = opts.clicks ? 1
-    shiftKey = opts.shiftKey ? false
+    held = @_keysHeldNamed opts.keys ? ""
+    return @_keepingTheGesture "a Cmd click that acts consumes its gesture's later clicks by the hand's own record of it, which no public method reads", gesture  if held.metaKey and clicks > 1
     act = (pressed) ->
       for click in [1..clicks]
         # settling-call-sanctioned: a script's click on a control, drained as its own queued event at event time,
         # outside any settle or pass: the click handed to what the press meets, as the release hands it
-        pressed.activated (pressed.screenPointToMyPlane world.hand.position()), 0, 0, false, shiftKey, false, false, (click is 2), (click is 3)
+        pressed.activated (pressed.screenPointToMyPlane world.hand.position()), 0, 0, held.ctrlKey, held.shiftKey, held.altKey, held.metaKey, (click is 2), (click is 3)
         # the click that completes a double or a triple click goes on to the first widget up the chain that takes
         # one, as the hand's dispatch sends it (ActivePointerWdgt.processDoubleClick / processTripleClick)
         multi = { 2: "doubleActivated", 3: "tripleActivated" }[click]
         continue  unless multi?
         taker = pressed
         taker = taker.parent  while taker? and not taker[multi]
-        taker?[multi] (taker.screenPointToMyPlane world.hand.position()), 0, 0, false, shiftKey, false, false
+        taker?[multi] (taker.screenPointToMyPlane world.hand.position()), 0, 0, held.ctrlKey, held.shiftKey, held.altKey, held.metaKey
       return
     @_clickByScript target, setBy, act, opts
 
@@ -1423,10 +1428,10 @@ class MacroToolkit
   # change it? Every receiver its climb reaches below the world (ActivePointerWdgt._climbPressFrom) hears it as any
   # widget does (Widget.pressBegan: it raises, and passes the press on) and declares no ending for it (pressEnded,
   # pressCancelled): then the click is the act of what it presses, its activation, and nothing else of the press is
-  # left to reproduce. Two presses of their own leave nothing for a click either, each for a reason its class
-  # states (_aPressLeavesNothingForAClick): a scroll pane's and a text's. Any other receiver with a press of its own (a
-  # slider's track paging it, a drawing's glass starting a stroke, a palette picking, a list row showing itself
-  # pressed) answers false: what its press does is its own, and a click there is not its activation alone. So does a
+  # left to reproduce. Three presses of their own leave nothing for a click either, each for a reason its class
+  # states (_aPressLeavesNothingForAClick): a scroll pane's, a text's and a row's. Any other receiver with a press of
+  # its own (a slider's track paging it, a drawing's glass starting a stroke, a palette picking) answers false: what
+  # its press does is its own, and a click there is not its activation alone. So does a
   # press while the hand carries something: it drops it (processPointerDown). The receiver is the one the press meets
   # once the pointer has ARRIVED, which can differ from what lies there now: a thin scroll bar the arrival fattens is
   # its own track or thumb by then (_widgetAPressMeets, asked as an arrival).
@@ -1448,12 +1453,16 @@ class MacroToolkit
   #     gesture still running (isScrollGliding) — then it is not a click's alone;
   #   - a TEXT's (StringWdgt.pressBegan) starts a selection only while selecting is armed, and the pointer's approach
   #     ends that for good as it crosses the text (StringWdgt._stepSelectionAt), the approach the click's own rest
-  #     makes — unless the pointer stands at `place` already, where it makes none.
+  #     makes — unless the pointer stands at `place` already, where it makes none;
+  #   - a ROW's (MenuItemWdgt.pressBegan): a list row hides its panel's shown selection while the press lasts and
+  #     shows it again at the press's end (pressEnded), the model untouched, so of a click it leaves only the
+  #     activation, which is what chooses the row.
   _aPressLeavesNothingForAClick: (receiver, place) ->
     if receiver.pressBegan is ViewportWdgt::pressBegan
       return not receiver.isScrollGliding()
     if receiver.pressBegan is StringWdgt::pressBegan
       return not (receiver.isSelectable and world.hand.position().equals place.round())
+    return true  if receiver.pressBegan is MenuItemWdgt::pressBegan
     false
 
   # A RIGHT CLICK BY SCRIPT at a widget or a point (_clickByScript, `secondary: true`: a secondary press makes no
@@ -1662,13 +1671,22 @@ class MacroToolkit
   # _aimingAt does for every point aim); the repeats press the same spot and are not checked again. `setBy`
   # names the verb in the failure message; `keysOfEachClick` (default [], none held) the modifier keys each click
   # is made with, click by click (_syntheticEventsConsecutiveLeftClicks_InputEvents).
+  #   In script mode, a gesture whose clicks all hold the same keys (none, Shift or Cmd; Ctrl makes a click a right
+  # one) and whose press only raises (_aPressOnlyRaisesAt) is the clicks handed to what the press meets, as a
+  # control's are (_clickOnAControl, `clicks:`).
   _nLeftClicksAt_InputEvents: (numberOfClicks, widget, screenPoint, setBy, milliseconds, startTime, keysOfEachClick = []) ->
     # public-call-sanctioned: syntheticEventsMouseMove_InputEvents is an L1 event-synthesis primitive (it
     # pushes a queued mouse-move, not any settling/orchestration) — the positioning move every multi-click
     # verb makes before its clicks.
-    @_aimingAt widget, setBy, =>
-      @syntheticEventsMouseMove_InputEvents screenPoint, "no button", milliseconds, startTime
-      @_syntheticEventsConsecutiveLeftClicks_InputEvents numberOfClicks, startTime + milliseconds + 100, keysOfEachClick
+    gesture = =>
+      @_aimingAt widget, setBy, =>
+        @syntheticEventsMouseMove_InputEvents screenPoint, "no button", milliseconds, startTime
+        @_syntheticEventsConsecutiveLeftClicks_InputEvents numberOfClicks, startTime + milliseconds + 100, keysOfEachClick
+    return gesture()  unless @_drivesByScript()
+    keys = keysOfEachClick[0] ? ""
+    sameKeys = [0...numberOfClicks].every (i) -> (keysOfEachClick[i] ? "") is keys
+    return gesture()  unless sameKeys and not (@_keysHeldNamed keys).ctrlKey and @_aPressOnlyRaisesAt screenPoint
+    @_clickOnAControl widget, setBy, gesture, at: screenPoint, clicks: numberOfClicks, keys: keys
 
   # ── CLICKS INTO TEXT, BY SLOT ───────────────────────────────────────────────────────────────
   # A fraction of a text widget's box picks whichever glyph the font happens to put there, so a font or a
@@ -1750,7 +1768,7 @@ class MacroToolkit
       gesture = =>
         @syntheticEventsMouseMove_InputEvents place, "no button", milliseconds, startTime
         @syntheticEventsMouseClickHolding_InputEvents "Shift", 100, startTime + milliseconds + 100
-      @_clickOnAControl text, "shiftClickOnTextSlot", gesture, at: place, shiftKey: true
+      @_clickOnAControl text, "shiftClickOnTextSlot", gesture, at: place, keys: "Shift"
 
   # CMD-CLICK A WIDGET, as a person clicks it with Cmd held (the key a Mac's keyboard calls Cmd, "Meta" in
   # the toolkit's words): a move to its centre, then a left click with Meta held through its press and its
@@ -1758,12 +1776,17 @@ class MacroToolkit
   # the modifier being the keyboard's, whatever the pointer. A Cmd-click on a thing an inspector names (a row
   # of its lists, its class button, a step of its trail) opens it in a new inspector instead of choosing it
   # (ButtonWdgt._actOnClick). One click: a gesture of several clicks, Cmd held through all of them or some, is
-  # multiClickOnHolding_InputEvents's. Verifies that the press lands on the widget or on something inside it.
+  # multiClickOnHolding_InputEvents's. Verifies that the press lands on the widget or on something inside it. In
+  # script mode, where the press only raises (_aPressOnlyRaisesAt), the click handed to what the press meets with
+  # Cmd held, as a control's (_clickOnAControl, `keys: "Meta"`).
   # Queues input events — follow with `yield "waitNoInputsOngoing"`.
   cmdClickOn_InputEvents: (widget, milliseconds = 1000, startTime = @stepTimeNow()) ->
-    @_aimingAt widget, "cmdClickOn", =>
-      @syntheticEventsMouseMove_InputEvents widget, "no button", milliseconds, startTime
-      @syntheticEventsMouseClickHolding_InputEvents "Meta", 100, startTime + milliseconds + 100
+    gesture = =>
+      @_aimingAt widget, "cmdClickOn", =>
+        @syntheticEventsMouseMove_InputEvents widget, "no button", milliseconds, startTime
+        @syntheticEventsMouseClickHolding_InputEvents "Meta", 100, startTime + milliseconds + 100
+    return gesture()  unless @_drivesByScript() and @_aPressOnlyRaisesAt @_screenPointOfTarget widget
+    @_clickOnAControl widget, "cmdClickOn", gesture, keys: "Meta"
 
   # ONE GESTURE OF SEVERAL CLICKS, each click with the keys its entry of `keysOfEachClick` names held through
   # its press and its release (_keysHeldNamed's words, "" none): as many clicks as entries, at a widget's

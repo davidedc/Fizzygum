@@ -547,6 +547,10 @@ leave a click nothing, each for a reason its class states (`_aPressLeavesNothing
 a scroll step a click flushes with nothing travelled, unless a glide of an earlier gesture is running; a text's starts
 a selection only while selecting is armed, which the click's own approach ends. Measured: 822 / 5,085 -> 549 / 5,358,
 tests with none 314 -> 376.
+Then a row's press (it hides its list's shown selection only while it lasts), a single Cmd-click and the double and
+triple clicks whose clicks hold the same keys, all where the press only raises (`_clickOnAControl` with `clicks:` and
+`keys:`); a Cmd click of several keeps its gesture, counted (the hand consumes its later clicks by a record no public
+method reads). Measured: 549 / 5,358 -> 505 / 5,394, kept 30 -> 32, tests with none 376 -> 385.
 
 
 ### 5.6 Phase 6 — the gate
