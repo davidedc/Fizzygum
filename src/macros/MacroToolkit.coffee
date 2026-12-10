@@ -1373,11 +1373,23 @@ class MacroToolkit
   # Move to a point/widget, then click there. Given a WIDGET (aimed at its on-screen centre), it
   # verifies that the press lands on that widget or on something inside it; given a Point, it
   # checks nothing of its own — the caller states what the press must meet (pressMustLandOn), or
-  # the verb that computed the point already has.
+  # the verb that computed the point already has. A RIGHT click is the same intent for any widget, the menu of
+  # what the press meets, so script mode plays every one by that widget's own request (_rightClickByScript).
   moveToAndClick_InputEvents: (positionOrWidget, whichButton = "left button", milliseconds = 1000, startTime = @stepTimeNow()) ->
-    @_aimingAt positionOrWidget, "moveToAndClick", =>
-      @syntheticEventsMouseMove_InputEvents positionOrWidget, "no button", milliseconds, startTime
-      @syntheticEventsMouseClick_InputEvents whichButton, 100, startTime + milliseconds + 100
+    gesture = =>
+      @_aimingAt positionOrWidget, "moveToAndClick", =>
+        @syntheticEventsMouseMove_InputEvents positionOrWidget, "no button", milliseconds, startTime
+        @syntheticEventsMouseClick_InputEvents whichButton, 100, startTime + milliseconds + 100
+    return gesture()  unless whichButton is "right button" and @_drivesByScript()
+    @_rightClickByScript positionOrWidget, gesture
+
+  # A RIGHT CLICK BY SCRIPT at a widget or a point (_clickByScript, `secondary: true`: a secondary press makes no
+  # climb, so nothing rises; the aim, the verb's or a declaration, is checked at the place as a press is). Its act is
+  # what the release hands the widget the press meets, contextMenuRequested: the hand's own dispatch of the gesture,
+  # which builds the menu and opens it at the hand. Kept under a finger, whose hold places the hand only by touching.
+  _rightClickByScript: (target, gesture) ->
+    return @_keepingTheGesture "a finger places the hand only by touching, and a context menu opens at the hand", gesture  if @fingerMode()
+    @_clickByScript target, "moveToAndClick", ((pressed) -> pressed.contextMenuRequested pressed.screenPointToMyPlane world.hand.position()), secondary: true
 
   # A LEFT CLICK ON A CONTROL — a button, a toggle, a menu's or a list's row, a pop-up's title: a widget whose press
   # only raises what holds it and whose click is its act. By gesture it is moveToAndClick at the control (its press
@@ -2098,14 +2110,10 @@ class MacroToolkit
       dropPoint = if destination instanceof Point then destination else @screenPointAtFractionOf destination, [0.5, 0.5]
       @syntheticEventsMouseMovePressDragRelease_InputEvents (source.localPointToScreen source.center()), dropPoint, milliseconds, startTime
 
-  # In script mode (under a mouse) a right click by script (_clickByScript): the widget the press meets is asked for
-  # its context menu, contextMenuRequested, the hand's own dispatch of the gesture, which opens it at the hand. Kept
-  # under a finger, whose hold places the hand only by touching.
+  # A right click on the widget (moveToAndClick's, which a script mode plays as the widget's own request for its
+  # context menu: _rightClickByScript).
   openMenuOf_InputEvents: (widget, milliseconds = 1000, startTime = @stepTimeNow()) ->
-    gesture = => @moveToAndClick_InputEvents widget, "right button", milliseconds, startTime
-    return gesture()  unless @_drivesByScript()
-    return @_keepingTheGesture "a finger places the hand only by touching, and a context menu opens at the hand", gesture  if @fingerMode()
-    @_clickByScript widget, "openMenuOf", ((pressed) -> pressed.contextMenuRequested pressed.screenPointToMyPlane world.hand.position()), secondary: true
+    @moveToAndClick_InputEvents widget, "right button", milliseconds, startTime
 
   # Open a widget's OWN context menu even where its children cover its centre (a panel full of
   # windows): right-click a spot where the widget ITSELF is what a press would hit — its centre

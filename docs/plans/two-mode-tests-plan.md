@@ -412,7 +412,9 @@ CONTROL — a menu's or a list's row, a button, a toggle, a pop-up's title, one 
 (`_clickOnAControl`) that the verbs on controls call (the menu rows, `clickMenuHeaderToPin`, `clickPromptButton`,
 `clickViewToggle`, `clickListVerb`; `clickOnListItem` and `clickOnSaveButtonFromTopInspector` share its script branch,
 the list row's press point stated, `at:`) — the click handed to the widget the press meets (`activated`, which a row's label escalates to
-the row — §9's default); for `openMenuOf`, `contextMenuRequested` (no raise: a secondary press makes no climb). A drag
+the row — §9's default); for every RIGHT click, `contextMenuRequested` on what the press meets (no raise: a secondary press makes no
+climb), played from `moveToAndClick` itself (`_rightClickByScript`), so `openMenuOf`, `openOwnMenuOf`,
+`openOwnMenuAtFractionOf` and a test's own right clicks all convert at that one seat. A drag
 by the strip (`_dragWindowByScript`) adds the pick-up's effects — `world.stopEditing()` (`ActivePointerWdgt.grab`:
 found when `PinnedMenuTicksFollowTheirState` showed a paragraph still edited after a pinned menu's drag) and a picked-up
 transient pop-up made persistent (`FrameWdgt._reactToBeingGrabbed`) — then `moveTo` (an unarmed release lands a frame
