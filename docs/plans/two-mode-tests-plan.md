@@ -557,6 +557,20 @@ after a fixture's pick-up, `dropCarriedWidgetHere`), and a halo handle's drag (w
 the displacement, by the target's public setters; the grip's script branch generalised to any handle). Measured:
 505 -> 468 after the dwell, tests with none 385 -> 399; the handles 468 -> 467 (most halo-handle drags the suite
 makes are rotations, which keep their gesture), tests with none 400.
+Then the per-test batches, each test read and its acts said by meaning. A test whose gesture IS its subject (a press's
+endings, a cancel, the finger grammar, a drag mapped into an island, a dock armed while the hand holds still over an
+offer) keeps it in a step whose `why:` names that subject; a float-drag by hand becomes `dragWidgetTo` (its options:
+`grabbedAt:` a fraction of the widget); a click that ends a carry says it is a drop (`dropCarriedWidgetHere`, and
+`dropAfterHoldingStill` for a hold timed in the carry's step); a click on a palette is its pick, by the palette's own
+door, `PaletteWdgt.pickColorAt`; a press on a drawing's glass says it is a stroke (`strokeOnDrawing`, `clickOnDrawing`),
+kept with the missing stroke door named (`strokeKeptReason`, a Phase 9 question); the inspector's strip is a fourth
+press that leaves a click nothing (its press's ending comes before the click is decided). Two faults the script path
+had, each found by a test it broke: a Cmd click by script must be remembered by the click guard, which keeps it beside
+the gesture's record, not in its place (the hand's multi-click recognizers see no click by script, so the gesture
+before it stays the one to stand clear of — recording it in its place folded a door's two taps into a double tap); and
+a drop by script is two actions, the press's and the release's a click's hold later, as the gesture leaves a frame
+between them for what the drop put under the pointer to be hovered (a tooltip it raised is then taken away). Measured:
+467 -> 371 (kept 99), then 371 -> 133 (kept 250), script actions 5,703, tests with none 400 -> 439 -> 521.
 
 
 ### 5.6 Phase 6 — the gate
