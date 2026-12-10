@@ -929,8 +929,7 @@ class ActivePointerWdgt extends Widget
       # widget "loses focus" so to speak. So avoiding that here.
       # (By ANCESTRY, §5.D: a drop into an excluded subtree must not steal
       # focus either -- same rule as the click site.)
-      if !(@_excludedFromEditorFocusTrackingByAncestry wdgtToDrop)
-        world._setEditorFocusNoSettle wdgtToDrop
+      @_focusAsAClickOnNoSettle wdgtToDrop
 
       @children = []
       @_applyExtent new Point
@@ -1173,8 +1172,7 @@ class ActivePointerWdgt extends Widget
       # runs from: a drained event, or the per-cycle hover re-sync after the geometry flush (the
       # selection's look is pulled later in that same cycle). A plain finger drag never gets here: it
       # leaves the hold radius first, and it scrolls.
-      if !(@_excludedFromEditorFocusTrackingByAncestry @mouseDownWdgt)
-        world._setEditorFocusNoSettle @mouseDownWdgt
+      @_focusAsAClickOnNoSettle @mouseDownWdgt
       w = @mouseDownWdgt
       until w.contextMenuRequested
         w = w.parent
@@ -1482,9 +1480,14 @@ class ActivePointerWdgt extends Widget
 
     # check whether we are in the middle
     # of a floatDrag/drop operation
+    # A PRESS THAT DROPS what I carry is the drop and nothing else: it lands on no widget
+    # (mouseDownWdgt), so its release is no click and asks for no menu -- the widget an EARLIER press
+    # met may stand under the drop (a widget whose own press picked up what I carry, the drop put back
+    # on it), and its release would otherwise match it as a press of its own.
     if @isThisPointerFloatDraggingSomething()
       @drop()
       @mouseButton = undefined
+      @mouseDownWdgt = undefined
     else if @_pointerContinuesAnActedGesture not (e.button is 2 or e.ctrlKey)
       # A LATER PRESS OF A GESTURE THAT ACTED (noteClickActsForItsGesture): one gesture, one act, so
       # it takes NO audience, wherever it lands -- on the window the gesture's act just opened, or on
@@ -1692,8 +1695,7 @@ class ActivePointerWdgt extends Widget
           # text button, a font-menu item), so the ONE editor-chrome capability
           # is honored over the whole opted-out subtree (D2a folded the former
           # editorContentPropertyChangerButton field into this same walk).
-          if !(@_excludedFromEditorFocusTrackingByAncestry w)
-            world._setEditorFocusNoSettle w
+          @_focusAsAClickOnNoSettle w
           w[expectedClick] @_pointerPositionInPlaneOf(w), e.button, e.buttons, e.ctrlKey, e.shiftKey, e.altKey, e.metaKey, doubleClickInvocation, tripleClickInvocation
 
           # now send the double/triple clicks, each with the facts of the same release
@@ -2083,6 +2085,25 @@ class ActivePointerWdgt extends Widget
   # (probed, not assumed). Lives HERE, not on Widget: the pointer owns the
   # focus-tracking policy (widgets declare only the per-class opt-out), and a
   # Widget-level helper would churn the inherited-members inspector list.
+  # THE FOCUS A CLICK NAMES: a click on `aWdgt`, a drop of it, or a finger's hold on it makes it the editor
+  # focus -- unless it or an ancestor is editor chrome (_excludedFromEditorFocusTrackingByAncestry below),
+  # which names none and leaves the focus where it was. The one seat of that rule, for my three sites (the
+  # release's click, a drop, a hold) and for a script doing what a click does (the macro toolkit's script
+  # mode: src/macros/CLAUDE.md, "Drive mode"). The write itself is the world's one write of the focus,
+  # which settles nothing.
+  # A PRESS A PROGRAM STANDS IN FOR, made at `place` (the macro toolkit's script mode: src/macros/CLAUDE.md, "Drive
+  # mode"): I note where it was made as my own press notes where it lands (processPointerDown), so resting there I
+  # tell the widgets under me of no hover move until I move -- the same as after my own click there
+  # (_dispatchEventsFollowingMouseMove: a move is sent only where I stand off my last press).
+  notePressMadeAt: (place) ->
+    @mouseDownPosition = place
+
+  focusAsAClickOn: (aWdgt) ->
+    @_settleLayoutsAfter => @_focusAsAClickOnNoSettle aWdgt
+
+  _focusAsAClickOnNoSettle: (aWdgt) ->
+    world._setEditorFocusNoSettle aWdgt  unless @_excludedFromEditorFocusTrackingByAncestry aWdgt
+
   _excludedFromEditorFocusTrackingByAncestry: (aWdgt) ->
     ancestorOrHit = aWdgt
     while ancestorOrHit?

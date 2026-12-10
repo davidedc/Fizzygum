@@ -393,20 +393,40 @@ For each intent verb, in order of use (Phase 1's census gives the live order; on
    recaptured. A failure the rules do not explain stops that verb: write what was learned in the ledger, go on.
 4. `fg presuite`, commit (one verb or a family per commit).
 
-**As built — the window chrome family (2026-12-10).** One private helper, `MacroToolkit._pressOnWindowChrome frame,
-restPoint, gesture, action`, read off the press path for a press on a window's strip: the pointer rests at the
-press point (rule 2), then one queued action (rule 3) destroys the tooltips (every press does), raises the window
-(the climb: the strip owns its drags, `LayoutChromeWdgt.pressBegan`, and `Widget.pressBegan` raises) and calls the
-frame's own method — `closeButtonInBarPressed`, `collapseButtonInBarPressed`/`uncollapseButtonInBarPressed` read as
-the action drains, `moveTo` for a drag. A press on the strip ends no edit and moves no editor focus (both exclude
-chrome, `FrameBarWdgt.excludedFromEditorFocusTracking`); a DRAG does end the edit — its pick-up calls
-`world.stopEditing()` (`ActivePointerWdgt.grab`), found when `PinnedMenuTicksFollowTheirState` showed the paragraph
-still edited after a pinned menu's drag — and an unarmed release of a frame lands it on the world
-(`_releaseTargetFor`), so `moveTo` is the drop for a frame already on the desktop. The gesture is KEPT, counted, with
-its reason (`_whyAPressOnChromeKeepsItsGesture`, `_keepingTheGesture`) while a transient pop-up is open, handles
-stand, or a `pressMustLandOn` declaration waits; and a drag keeps it for a frame in a container (its drag out ejects
-it). Measured: the 79 tests calling the four verbs, script mode, 79/79 at dpr 1 and 2, 78/78 under a finger (one is
-mouse-only), every picture unchanged; 212 actions in 66 tests, 29 acts kept.
+**As built — the window chrome family, then the menus (2026-12-10).** A click by script is ONE helper,
+`MacroToolkit._clickByScript target, setBy, act[, secondary: true]`, read off the press and release paths: the pointer
+rests where the gesture's press lands (rule 2), then one queued action (rule 3) does what the click does there,
+through the pointer's own public methods (rule 4) — the press's (`_whatAPressDoesAt`: `world.destroyToolTips`,
+`destroyTemporaryHandlesAndLayoutAdjustersIfHandHasNotActionedThem`, `stopEditingIfWidgetDoesntNeedCaretOrActionIsElsewhere`,
+`cleanupMenuWdgts …, alsoKillFreshMenus: true` unless in a menu) and the left press's climb's raise, the release's
+(tooltips, `freshlyCreatedPopUps` cleared, then `focusAsAClickOn`), `act`, and the release's last step
+(`cleanupMenuWdgts`), the press's place noted on the pointer (`ActivePointerWdgt.notePressMadeAt`: the hover pass
+sends no move where the pointer stands on its last press, so without it a menu closing over a scroller's band fattened
+the band — `ResizingScrollFrameThenImmediatelyScrolling…` image 2 — where the gesture leaves it thin). The action
+consumes the aim its verb set, its `AimCheckInputEvent` queued right before it with a
+stand-in press at the gesture's place (`_queueTheWaitingAimCheckBefore`, shared with `_queuePress`), so a
+`pressMustLandOn` declaration is honoured and a script click is checked as a press is. Because the action replays the
+press's own cleanup, the first unit's reasons to keep a chrome press (a transient pop-up open, handles standing, a
+declaration waiting) are gone. Acts: the frame's `closeButtonInBarPressed` / `(un)collapseButtonInBarPressed`; for a
+menu's rows and title, the click handed to the widget the press meets (`activated`, which a row's label escalates to
+the row — §9's default); for `openMenuOf`, `contextMenuRequested` (no raise: a secondary press makes no climb). A drag
+by the strip (`_dragWindowByScript`) adds the pick-up's effects — `world.stopEditing()` (`ActivePointerWdgt.grab`:
+found when `PinnedMenuTicksFollowTheirState` showed a paragraph still edited after a pinned menu's drag) and a picked-up
+transient pop-up made persistent (`FrameWdgt._reactToBeingGrabbed`) — then `moveTo` (an unarmed release lands a frame
+on the world, `_releaseTargetFor`) and the drop's focus, and NO menu cleanup (a float-drag's release has none:
+`MenusAndSubMenusRemainOpenWhileDraggingMenusOnly` caught an action that had one). Kept, counted, with the reason: a frame dragged out of a
+container (its drag ejects it); and under a FINGER the menu clicks and `openMenuOf`, since a finger places the hand
+only by touching and what they open may stand at the hand (finger has no script twin in the gauntlet; §9 asks).
+Product: `ActivePointerWdgt.focusAsAClickOn` (+ its core), the one seat of "a click, a drop or a hold names the editor
+focus unless it lands on chrome", which its three sites now share; `notePressMadeAt` above; and a latent bug fixed —
+a press that DROPS what the pointer carries left `mouseDownWdgt` as the press before it left it, while its release
+(`mouseButton` cleared) looks for `contextMenuRequested`: a drop back onto the widget the previous press met opened
+that widget's context menu at the release. Found when script mode's "Pick up" (no press of its own) left the
+right-click's pane as `mouseDownWdgt` and the drop landed on it (`PickingUpPartsFromInspector` image 2, a stray
+hierarchy menu); the drop press now clears it, as the acted-gesture press does. Gates: the helpers' event-time calls into public
+settling doors carry the layering gate's `settling-call-sanctioned` marker (ceiling raised 19 -> 24, dated), and
+`ActivePointerWdgt`'s method ceiling rose 81 -> 84 (dated). Measured, unit 1 (window chrome): the 79 tests calling
+the four verbs, script mode, 79/79 at dpr 1 and 2, 78/78 under a finger, every picture unchanged; 212 actions.
 
 Measured on the prototype (2026-12-10, `.scratch/test-review/two-modes/verbs-script-*.log`): `dragWindowByTitleBy`
 (+To), `closeWindow`, `collapseOrUncollapseWindow` translated → 60/79 tests passed; + rule 4 as "keep the gesture
@@ -511,6 +531,9 @@ that test adds no coverage of its own in 15.
   or an exception list? (Neither is granted.)
 - Phase 7's cost, if the gauntlet would grow past ~90 min.
 - The name of the public launch-by-name (§5.2.3) and of `world.focusOn` if the owner prefers other words.
+- Under a FINGER a script cannot place the hand without touching, so verbs whose act opens something at the hand (a
+  menu's click, a context menu) keep their gesture there (Phase 4, as built). A public "the pointer is here" for a
+  finger, or leave finger+script as it is (no gauntlet leg runs it)?
 - Whether choosing a menu row by its label (`row` activation) counts as script mode, or whether a test whose subject
   is the row's ACTION should call the action's method (domain-level). This plan's default: a verb translation may
   activate the row (it is the public activation, as a DOM `click()` is), and test-level conversion prefers the

@@ -274,13 +274,26 @@ design and the conversion's phases: [`docs/plans/two-mode-tests-plan.md`](../../
   grabbed pop-up, makes the pressed window the active one) are reproduced by the script body, or the step keeps its
   gesture and says why.
 - **A verb can carry a script branch too** — the same intent by public method, taken in script mode wherever the
-  verb is called outside a kept gesture (`_drivesByScript`), so every test that calls it converts at once. The window
-  chrome verbs have one (`closeWindow`, `collapseOrUncollapseWindow`, `dragWindowByTitleBy`/`To`: a press on a
-  window's chrome, `_pressOnWindowChrome`): the pointer comes to rest where the press would land, then the window's
-  own method runs in the queue with the press's ambient effects — tooltips gone, the window raised, and for a drag
-  the edit in progress ended, as a float-drag's pick-up ends it (`ActivePointerWdgt.grab`). Where the press would do
-  more than that — close a transient pop-up, put away handles, meet a `pressMustLandOn` declaration, or drag a window
-  out of a container — the verb keeps its gesture, counted as kept with that reason (`_keepingTheGesture`).
+  verb is called outside a kept gesture (`_drivesByScript`), so every test that calls it converts at once. A click by
+  script, `_clickByScript target, setBy, act`: the pointer comes to rest where the gesture's press lands, then ONE
+  queued action does what the click does there, through the pointer's own methods — the press's effects
+  (`_whatAPressDoesAt`: the place the press was made noted, `ActivePointerWdgt.notePressMadeAt`, so the resting
+  pointer tells what comes under it of no hover move, as after its own click; tooltips gone, unused handles put away,
+  an edit elsewhere ended, menus it lands outside of closed) and its climb's raise, the release's (`_whatAReleaseDoesFirst`: tooltips, the fresh pop-ups no longer fresh;
+  then the focus the click names, `ActivePointerWdgt.focusAsAClickOn`, the same door the release, a drop and a hold
+  use), then `act`, then the menus the click leaves put away (`cleanupMenuWdgts`). The action consumes the aim the
+  verb set (or a `pressMustLandOn`), its check queued right before it, so a script click is verified like a press. It
+  serves controls whose press climb only raises: a window's chrome (`closeWindow`, `collapseOrUncollapseWindow`: act =
+  the frame's own `closeButtonInBarPressed` / `(un)collapseButtonInBarPressed`), a menu's rows and title
+  (`moveToItemOf{Menu,TopMenu}AndClick`, `moveToRowOf{Menu,TopMenu}StandingForAndClick`, `clickMenuHeaderToPin`, via
+  `_clickInAMenu`: act = the click handed to what the press meets, `activated`, climbing as the release's does), and a
+  right click (`openMenuOf`, `secondary: true`: no raise, act = `contextMenuRequested`). A drag by the strip
+  (`dragWindowByTitleBy`/`To`, `_dragWindowByScript`) adds the pick-up's effects — the edit in progress ends
+  (`ActivePointerWdgt.grab`), a transient pop-up picked up stays — and moves the frame by `moveTo`; its release, a
+  drop's, puts no menu away. A verb KEEPS its
+  gesture, counted as kept with its reason (`_keepingTheGesture`), where no call does what the gesture does: a
+  window dragged out of a container (that ejects it), and, under a finger, a menu's click or a context menu (a finger
+  places the hand only by touching, and what they open may stand at the hand).
 - **The account.** In script mode every ACT the toolkit queues is counted at its own door (`_noteActQueued`, from
   `_queuePress` — every press and wheel notch —, the key primitives and the clipboard verbs): KEPT when a step running
   its gesture queued it (a step's, or a verb's kept one), UNCONVERTED otherwise; a verb's script branch counts the

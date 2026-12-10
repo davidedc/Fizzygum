@@ -325,16 +325,21 @@ class MacroToolkit
 
   # QUEUE A SCRIPT'S ACTION behind everything queued so far — the pointer's arrival at the control its gesture would
   # press — at the time that press would land (the latest time queued, else the step's own), unscaled: it drains in
-  # order, like any press, and runs at event time (ScriptActionInputEvent). Counted in the account as an ACTION.
-  _queueScriptAction: (action) ->
+  # order, like any press, and runs at event time (ScriptActionInputEvent). Counted in the account as an ACTION. The
+  # action stands for the press its gesture makes at `place`, so an aim waiting for that press (a verb's _aimingAt,
+  # the macro's own pressMustLandOn) is consumed here as the press would consume it: its check is queued right
+  # before the action and judges the world at `place` as it finds it then.
+  _queueScriptAction: (place, action) ->
     time = @stepTimeNow()
     time = Math.max time, @inputClockLastQueued  if @inputClockLastQueued?
+    pressStandIn = { time: time, worldX: (Math.round place.x), worldY: (Math.round place.y), pointerType: (if @fingerMode() then "touch" else "mouse") }
+    @_queueTheWaitingAimCheckBefore pressStandIn, true
     @driveAccount.actions++  if @driveAccount?
     @_queueInputEvent (new ScriptActionInputEvent action, time), true
 
-  # A VERB'S SCRIPT BRANCH KEEPING ITS GESTURE, for a reason it states (an ambient effect of the press no call
-  # reproduces): the acts `gesture` queues count as KEPT, as a step's kept gesture's do, and the outer reason (a
-  # step's own, or none) is back after.
+  # A VERB'S SCRIPT BRANCH KEEPING ITS GESTURE, for a reason it states (an effect of the press no call reproduces):
+  # the acts `gesture` queues count as KEPT, as a step's kept gesture's do, and the outer reason (a step's own, or
+  # none) is back after.
   _keepingTheGesture: (why, gesture) ->
     outerReason = @keptGestureReason
     @keptGestureReason = why
@@ -343,33 +348,62 @@ class MacroToolkit
     finally
       @keptGestureReason = outerReason
 
-  # A PRESS ON A WINDOW'S CHROME (its close button, its collapse switch, its title strip), BY SCRIPT. The pointer
-  # comes to rest where the press would land (rule 2: a buttonless move, which emits nothing under a finger, whose
-  # lift leaves no hover either), then the window's own method runs in the queue behind it (rule 3), with what the
-  # press does around it (rule 4): every tooltip goes, and the window rises — the press's climb raises it, and the
-  # active window is the frontmost. A press on the strip ends no edit and moves no editor focus (chrome is excluded
-  # from both, FrameBarWdgt.excludedFromEditorFocusTracking), so nothing stands for those. Where the press would do
-  # more than this reproduces, the gesture is kept and counted, with the reason
-  # (_whyAPressOnChromeKeepsItsGesture).
-  _pressOnWindowChrome: (frame, restPoint, gesture, action) ->
+  # A LEFT CLICK BY SCRIPT on `target` (src/macros/CLAUDE.md, "Drive mode"): the pointer comes to rest where the
+  # gesture's press lands (rule 2), then, in the queue behind it (rule 3), what the click does there, through the
+  # pointer's own methods (rule 4): the press's effects (_whatAPressDoesAt) and its climb's raise, the release's
+  # (_whatAReleaseDoesFirst, then the focus the click names, ActivePointerWdgt.focusAsAClickOn), then `act` — handed
+  # the widget the press meets — and last the release's own last step, putting away the menus the click leaves
+  # (cleanupMenuWdgts). Checked as the press is: the aim the verb sets is consumed by the action
+  # (_queueScriptAction). Only for a click whose press climb does nothing but raise (a window's chrome, a menu's
+  # rows and title): a press on a text starts an edit, one on a palette picks, and those are not this. With
+  # `secondary: true` it is a right click: a secondary press makes no climb, so nothing rises.
+  _clickByScript: (target, setBy, act, opts = {}) ->
     # public-call-sanctioned: the pointer's rest is the L1 move primitive syntheticEventsMouseMove_InputEvents, a
     # buttonless move queued like a gesture's own (no core of its own: it IS the event synthesis).
-    reason = @_whyAPressOnChromeKeepsItsGesture()
-    return @_keepingTheGesture reason, gesture  if reason?
-    @syntheticEventsMouseMove_InputEvents restPoint
-    @_queueScriptAction ->
-      world.destroyToolTips()
-      frame.bringToForeground()
-      action()
+    place = @_screenPointOfTarget target
+    @_aimingAt target, setBy, =>
+      @syntheticEventsMouseMove_InputEvents place
+      @_queueScriptAction place, =>
+        pressed = @_whatAPressDoesAt place
+        pressed.bringToForeground()  unless opts.secondary
+        @_whatAReleaseDoesFirst()
+        # settling-call-sanctioned: a script's click, drained as its own queued event (ScriptActionInputEvent) at
+        # event time, outside any settle or pass: the focus the click names, through the pointer's own door
+        world.hand.focusAsAClickOn pressed
+        act pressed
+        world.hand.cleanupMenuWdgts pressed
 
-  # What a press on chrome would do that its script branch does not: close a transient pop-up (a menu, a prompt, an
-  # inform: pinned ones stay), put away handles it does not act on, or meet a press declaration a macro made for it
-  # (`@pressMustLandOn`, which only a press consumes). undefined when there is none of these.
-  _whyAPressOnChromeKeepsItsGesture: ->
-    return "a press declaration waits for this press"  if @pendingAimExpectation?
-    return "a transient pop-up is open: the press closes it"  if (Array.from world.openPopUps).some (eachPopUp) -> eachPopUp.isTransientPopUp() and not eachPopUp.isOrphan()
-    return "handles stand: the press puts them away"  if world.temporaryHandlesAndLayoutAdjusters.size > 0
-    undefined
+  # WHAT A PRESS AT `place` DOES BEFORE ITS RECEIVER HEARS OF IT (ActivePointerWdgt.processPointerDown), answering the
+  # widget it meets: the pointer notes where the press was made (so, resting there, it tells what comes under it of no
+  # hover move, as after its own click: ActivePointerWdgt.notePressMadeAt), every tooltip goes, temporary handles it
+  # does not act on are put away, an edit it is not part of ends, and pop-ups it lands outside of close (fresh ones
+  # too) unless it lands in a menu.
+  _whatAPressDoesAt: (place) ->
+    pressed = world.hand.topWdgtUnderPointer place
+    world.hand.notePressMadeAt place.round()
+    world.destroyToolTips()
+    world.hand.destroyTemporaryHandlesAndLayoutAdjustersIfHandHasNotActionedThem pressed
+    world.hand.stopEditingIfWidgetDoesntNeedCaretOrActionIsElsewhere pressed
+    world.hand.cleanupMenuWdgts pressed, alsoKillFreshMenus: true  unless pressed.enclosingFrame()?.isMenu?()
+    pressed
+
+  # WHAT A RELEASE DOES FIRST (ActivePointerWdgt.processPointerUp): every tooltip goes, and the pop-ups built since
+  # the press stop being fresh, so what the click opens is what getMostRecentlyOpenedMenu answers next.
+  _whatAReleaseDoesFirst: ->
+    world.destroyToolTips()
+    world.freshlyCreatedPopUps.clear()
+
+  # A CLICK IN A MENU BY SCRIPT (a row, a pop-up's title): _clickByScript, its act the click itself handed to the
+  # widget the press meets, which climbs as the release's does (a row's label escalates it to the row: the plan's
+  # §9, a menu row's public activation, as a DOM click() is). Kept under a finger, which places the hand only by
+  # touching: what a row opens may stand at the hand.
+  _clickInAMenu: (target, setBy, gesture) ->
+    return gesture()  unless @_drivesByScript()
+    return @_keepingTheGesture "a finger places the hand only by touching, and what a menu's click opens may stand at the hand", gesture  if @fingerMode()
+    @_clickByScript target, setBy, (pressed) ->
+      # settling-call-sanctioned: a script's click in a menu, drained as its own queued event at event time, outside
+      # any settle or pass: the click handed to what the press meets, as the release hands it, its settle the click's
+      pressed.activated (pressed.screenPointToMyPlane world.hand.position()), 0, 0, false, false, false, false, false, false
 
   # THE STEP'S TIME: the base every event a macro step queues is stamped from — every verb's default
   # startTime, and the base the chokepoint compresses a gesture's offsets against. A PURE QUERY: while
@@ -495,12 +529,18 @@ class MacroToolkit
   # through unchecked. The check is built before the press is queued, because the chokepoint
   # rewrites a scaled event's time as it enqueues it.
   _queuePress: (pressEvent, nonScaled = false) ->
-    expectation = @pendingAimExpectation
-    if expectation?
-      @pendingAimExpectation = undefined
-      @_queueInputEvent (new AimCheckInputEvent @, expectation.receiver, expectation.setBy, pressEvent, receiverTakesTheScroll: expectation.receiverTakesTheScroll, strokeDirection: expectation.strokeDirection), nonScaled
+    @_queueTheWaitingAimCheckBefore pressEvent, nonScaled
     @_noteActQueued()
     @_queueInputEvent pressEvent, nonScaled
+
+  # The aim waiting for the next press, consumed by `press` (a press event, or what a script's action stands in
+  # for: _queueScriptAction): its AimCheckInputEvent queued with the press's own time and `nonScaled` choice, so it
+  # drains right before it. Nothing while no aim waits.
+  _queueTheWaitingAimCheckBefore: (press, nonScaled) ->
+    expectation = @pendingAimExpectation
+    return unless expectation?
+    @pendingAimExpectation = undefined
+    @_queueInputEvent (new AimCheckInputEvent @, expectation.receiver, expectation.setBy, press, receiverTakesTheScroll: expectation.receiverTakesTheScroll, strokeDirection: expectation.strokeDirection), nonScaled
 
   # Absolute virtual time that a startTime OFFSET maps to under the active spanFactor —
   # i.e. the timestamp queueInputEvent would stamp it as. The click verbs use this to
@@ -2047,8 +2087,14 @@ class MacroToolkit
       dropPoint = if destination instanceof Point then destination else @screenPointAtFractionOf destination, [0.5, 0.5]
       @syntheticEventsMouseMovePressDragRelease_InputEvents (source.localPointToScreen source.center()), dropPoint, milliseconds, startTime
 
+  # In script mode (under a mouse) a right click by script (_clickByScript): the widget the press meets is asked for
+  # its context menu, contextMenuRequested, the hand's own dispatch of the gesture, which opens it at the hand. Kept
+  # under a finger, whose hold places the hand only by touching.
   openMenuOf_InputEvents: (widget, milliseconds = 1000, startTime = @stepTimeNow()) ->
-    @moveToAndClick_InputEvents widget, "right button", milliseconds, startTime
+    gesture = => @moveToAndClick_InputEvents widget, "right button", milliseconds, startTime
+    return gesture()  unless @_drivesByScript()
+    return @_keepingTheGesture "a finger places the hand only by touching, and a context menu opens at the hand", gesture  if @fingerMode()
+    @_clickByScript widget, "openMenuOf", ((pressed) -> pressed.contextMenuRequested pressed.screenPointToMyPlane world.hand.position()), secondary: true
 
   # Open a widget's OWN context menu even where its children cover its centre (a panel full of
   # windows): right-click a spot where the widget ITSELF is what a press would hit — its centre
@@ -2088,12 +2134,11 @@ class MacroToolkit
   # → the window's closeFromFrameBar()/close(). The reusable window-chrome pattern: get a window (by a
   # kept reference, or by class + its `internal` flag) and close it through its real control button, as
   # a user would. Queues input events — follow with `yield "waitNoInputsOngoing"`.
-  # In script mode the window closes by the method its close button's press ends in, closeButtonInBarPressed
-  # (_pressOnWindowChrome).
+  # In script mode the window closes by the method its close button's click ends in, closeButtonInBarPressed
+  # (_clickByScript).
   closeWindow_InputEvents: (windowWidget) ->
-    gesture = => @moveToAndClick_InputEvents windowWidget.closeButton
-    return gesture()  unless @_drivesByScript()
-    @_pressOnWindowChrome windowWidget, (@pressPointOf windowWidget.closeButton), gesture, -> windowWidget.closeButtonInBarPressed()
+    return @moveToAndClick_InputEvents windowWidget.closeButton  unless @_drivesByScript()
+    @_clickByScript windowWidget.closeButton, "closeWindow", -> windowWidget.closeButtonInBarPressed()
 
   # Collapse or uncollapse a FrameWdgt by clicking the collapse/uncollapse control in its window bar.
   # A frame whose strip offers collapsing builds a `.collapseUncollapseSwitchButton` (a SwitchButtonWdgt
@@ -2109,10 +2154,9 @@ class MacroToolkit
   collapseOrUncollapseWindow_InputEvents: (windowWidget) ->
     piece = windowWidget.collapseUncollapseSwitchButton
     throw new Error "NO COLLAPSE PIECE: #{windowWidget}'s strip offers none to press — a pop-up offers none, nor does a docked band no thicker than its strip, which collapsing would free nothing of"  unless piece?
-    gesture = => @moveToAndClick_InputEvents piece
-    return gesture()  unless @_drivesByScript()
-    # in script mode by the method the switch's shown face ends in, read when the action drains (_pressOnWindowChrome)
-    @_pressOnWindowChrome windowWidget, (@pressPointOf piece), gesture, ->
+    return @moveToAndClick_InputEvents piece  unless @_drivesByScript()
+    # in script mode by the method the switch's shown face ends in, read when the action drains (_clickByScript)
+    @_clickByScript piece, "collapseOrUncollapseWindow", ->
       if windowWidget.contents.collapsed then windowWidget.uncollapseButtonInBarPressed() else windowWidget.collapseButtonInBarPressed()
 
   # RESIZE A FRAME BY ITS OWN GRIP so its EXTENT changes by exactly `extentDelta` (positive grows).
@@ -2245,10 +2289,9 @@ class MacroToolkit
   # (_dragChromeFromTo_InputEvents). Verifies that the press lands on the strip piece it aimed at.
   # A plain drag never ARMS an embed, so it nests the frame in nothing new; that is
   # dwellDragWindowByTitleToEmbed_InputEvents_Macro's gesture.
-  #   In script mode a frame standing on the desktop moves by moveTo, the pointer resting at the release point
-  # (_pressOnWindowChrome), and an edit in progress ends as the drag's pick-up ends it (ActivePointerWdgt.grab: a
-  # float-drag of anything stops the editing); a frame in a container keeps the gesture, since a drag out of a
-  # container EJECTS the frame, another intent.
+  #   In script mode a frame standing on the desktop moves by moveTo, with what the drag does around it
+  # (_dragWindowByScript); a frame in a container keeps the gesture, since a drag out of a container EJECTS the
+  # frame, another intent.
   dragWindowByTitleBy_InputEvents: (frame, screenDelta, milliseconds = 1000, startTime = @stepTimeNow()) ->
     grab = @titleGrabPoint frame
     gesture = =>
@@ -2256,9 +2299,32 @@ class MacroToolkit
         @_dragChromeFromTo_InputEvents grab.point, (grab.point.add screenDelta), milliseconds, startTime
     return gesture()  unless @_drivesByScript()
     return @_keepingTheGesture "the window stands in a container: a drag out of it ejects the window", gesture  unless frame.parent is world
-    @_pressOnWindowChrome frame, (grab.point.add screenDelta), gesture, ->
-      world.stopEditing()
-      frame.moveTo frame.position().add screenDelta
+    @_dragWindowByScript frame, grab, screenDelta
+
+  # A WINDOW'S DRAG BY ITS STRIP, BY SCRIPT, for a frame standing on the desktop: the pointer rests at the release
+  # point, then in the queue what the drag does — the press's effects at the grab point and its raise, the pick-up's
+  # (ActivePointerWdgt.grab: an edit in progress ends; a transient pop-up picked up stays, FrameWdgt's
+  # _reactToBeingGrabbed), the move (an unarmed release lands a frame on the desktop where the drag took it:
+  # _releaseTargetFor), then the release's effects (the focus the drop names; a drop's release puts no menu away,
+  # ActivePointerWdgt.processPointerUp's float-drag branch). The press's aim is checked at the grab point.
+  _dragWindowByScript: (frame, grab, screenDelta) ->
+    # public-call-sanctioned: the pointer's rest is the L1 move primitive syntheticEventsMouseMove_InputEvents, a
+    # buttonless move queued like a gesture's own (no core of its own: it IS the event synthesis).
+    releasePoint = grab.point.add screenDelta
+    @_aimingAt grab.piece, "dragWindowByTitleBy", =>
+      @syntheticEventsMouseMove_InputEvents releasePoint
+      @_queueScriptAction grab.point, =>
+        pressed = @_whatAPressDoesAt grab.point
+        pressed.bringToForeground()
+        world.stopEditing()
+        # settling-call-sanctioned: a script's drag, drained as its own queued event at event time, outside any settle
+        # or pass: a transient pop-up picked up stays, through the frame's own lifetime door
+        frame.setLifetime 'persistent'  if frame.isTransientPopUp()
+        # settling-call-sanctioned: the same drained drag: the frame moved where the drag takes it, by its own door
+        frame.moveTo frame.position().add screenDelta
+        @_whatAReleaseDoesFirst()
+        # settling-call-sanctioned: the same drained drag: the focus its drop names, through the pointer's own door
+        world.hand.focusAsAClickOn frame
 
   # DRAG A FRAME BY ITS TITLE STRIP so its top-left comes to rest on `screenTopLeft` (the corner
   # screenTopLeftOf answers): dragWindowByTitleBy_InputEvents by the vector from where that corner is
@@ -2442,7 +2508,7 @@ class MacroToolkit
   # (bringMenuRowIntoView_InputEvents_Macro, on the row getTextMenuItemFromMenu answers).
   moveToItemOfMenuAndClick_InputEvents: (theMenu, theLabel) ->
     theItem = @getTextMenuItemFromMenu theMenu, theLabel
-    @moveToAndClick_InputEvents theItem
+    @_clickInAMenu theItem, "moveToItemOfMenuAndClick", => @moveToAndClick_InputEvents theItem
 
   moveToItemOfTopMenuAndClick_InputEvents: (theLabel) ->
     @moveToItemOfMenuAndClick_InputEvents @getMostRecentlyOpenedMenu(), theLabel
@@ -2484,7 +2550,8 @@ class MacroToolkit
   # it, exactly as the label verbs' clicks. Hold the menu the way the label verbs do: capture it
   # right after it opens (getMostRecentlyOpenedMenu is cleared by every pointer-up).
   moveToRowOfMenuStandingForAndClick_InputEvents: (theMenu, theWidget) ->
-    @moveToAndClick_InputEvents @rowOfMenuStandingFor theMenu, theWidget
+    row = @rowOfMenuStandingFor theMenu, theWidget
+    @_clickInAMenu row, "moveToRowOfMenuStandingForAndClick", => @moveToAndClick_InputEvents row
 
   # The same, on the most recently opened pop-up — valid only for the first interaction after it
   # opened (see moveToItemOfMenuAndClick_InputEvents on getMostRecentlyOpenedMenu).
@@ -2537,7 +2604,7 @@ class MacroToolkit
   # the pinned menu is then furniture on the desktop and wears the WINDOW manifestation -- window strip with
   # close and collapse, boxy body, desktop shadow. Pass a menu reference (e.g. getMostRecentlyOpenedMenu()).
   clickMenuHeaderToPin_InputEvents: (theMenu) ->
-    @moveToAndClick_InputEvents theMenu.label
+    @_clickInAMenu theMenu.label, "clickMenuHeaderToPin", => @moveToAndClick_InputEvents theMenu.label
 
   # Assert the number of items in the most-recently-opened menu (separators counted too,
   # via testNumberOfItems). A macro-level ASSERTION: it pushes no

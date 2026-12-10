@@ -170,8 +170,14 @@ const METHOD_CEILINGS = {
   // and _wouldBakeColdText, the one trial picture both questions ask, cut out of the landing's question so the two
   // cannot judge a picture differently
   // Lowered 82 -> 81 on 2026-12-08 (island buffer truth, U1): noteCarriedWidgetChanged deleted with the 2015
-  // float-drag shortcut that was its one caller
-  ActivePointerWdgt: { file: 'ActivePointerWdgt.coffee', ceiling: 81 },
+  // float-drag shortcut that was its one caller. Raised 81 -> 84 on 2026-12-10 under the owner's standing ruling of
+  // 2026-11-16 (the right shape over the count; the two-mode tests plan, Phase 4): focusAsAClickOn and its core
+  // _focusAsAClickOnNoSettle, the one seat of the rule that a click, a drop or a hold names the editor focus unless it
+  // lands on chrome -- written out three times before (the release, drop, the hold), now one method they share, and
+  // the public door a script doing what a click does goes through (the macro toolkit's script mode); and
+  // notePressMadeAt, where a press a program stands in for was made, which the hover pass reads as it reads my own
+  // press's place (a resting pointer tells of no hover move where it pressed)
+  ActivePointerWdgt: { file: 'ActivePointerWdgt.coffee', ceiling: 84 },
   // raised 170 -> 171 on 2026-11-17 under the owner's standing ruling of 2026-11-16 (the right shape over the count): a
   // window is a holder of a paint tool and answers the person's pair (armedDrawingTool / armDrawingTool), offers its
   // docked payloads (dockedPayloads) and the window whose edge slot it occupies (dockHost) as generic queries, so a
