@@ -297,8 +297,12 @@ class PartsRegistry
   # first open -- and inline is correctness, not economy: deferring by a microtask moves the launch a whole
   # world cycle later, and the suite measures cycles. The name is data -- a file carries it, as it carries an
   # app key -- so it is resolved by classNamed, and only an app is made (WellKnownObjects.isAppClass).
+  #   ANSWERS A PROMISE OF THE APP'S WINDOW (WindowedApp.launch), whether the launch ran inline or waited for a
+  # part, so a program has one way to take it (`launchApp(name).then (window) -> …`; a macro, `yield`): the
+  # launch itself is never deferred by the answer. Undefined in it where nothing opened: a name that is no
+  # app's, a class this build cannot have.
   launchApp: (appClassName) ->
-    @whenClassAvailable appClassName, ->
+    Promise.resolve @whenClassAvailable appClassName, ->
       appClass = classNamed appClassName
       unless WellKnownObjects.isAppClass appClass
         world.inform "This launcher cannot launch: " + WellKnownObjects.notAnAppReason([appClassName]) + "."

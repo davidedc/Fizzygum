@@ -30,6 +30,9 @@ class MacroToolkit
   msSinceLastExecutedMacroStep: undefined
   aMacroIsRunning: undefined
   returnFromLastMacroStep: undefined
+  # the answer a yielded promise holds the macro for, `{settled, value, rejected, reason}`, until the step after
+  # it takes it (_awaitTheAnswerOf); undefined while no promise holds the macro
+  heldAnswer: undefined
   # the running macro's generator; created at the macro's first pump by the pump header in
   # Macro._addHeaderCode, which clears it (undefined) once the generator is done — so between
   # macros it is undefined, and Macro.start clears it again for the one it starts.
@@ -701,6 +704,38 @@ class MacroToolkit
 
   noCodeLoading: ->
     true
+
+  # A YIELDED PROMISE holds the macro until it settles and hands its value back as the yield's value, as a
+  # script takes a door's answer: `win = yield world.parts.launchApp "SpreadsheetApp"`. The pump
+  # (Macro._addHeaderCode) asks this of whatever the macro yields; anything that is no thenable holds nothing
+  # here (a sentinel, a number of milliseconds). Its step advances the input clock by nothing, as a drain's
+  # does. A rejection is a failed assertion, recorded under the reason it gives and never swallowed, and the
+  # macro goes on with undefined (_takeTheAnswer).
+  _awaitTheAnswerOf: (yielded) ->
+    return unless yielded? and typeof yielded.then is "function"
+    held = settled: false
+    @heldAnswer = held
+    yielded.then ((value) ->
+      held.settled = true
+      held.value = value
+    ), ((reason) ->
+      held.settled = true
+      held.rejected = true
+      held.reason = reason
+    )
+    return
+
+  # The answer the step about to run takes as its yield's value, taken once: undefined where no promise held
+  # the macro, and where the one that did was rejected, recorded as a failed assertion first.
+  _takeTheAnswer: ->
+    held = @heldAnswer
+    return undefined unless held?
+    @heldAnswer = undefined
+    if held.rejected
+      found = held.reason?.message ? String held.reason
+      world.automator.player.recordMacroAssertion false, "a promise the macro waited on was rejected: " + found, "its answer", found
+      return undefined
+    held.value
 
   # "no inputs ongoing" = everything queued has been delivered (_queueDrained) AND no translated
   # wheel still holds swipes it has yet to queue (heldSwipes).

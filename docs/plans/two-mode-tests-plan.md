@@ -596,14 +596,19 @@ declaration per reach rather than per test. Every reach the suite makes (36 test
 one, and each reads or wraps an internal as an oracle or a spy — what a `whiteBox` tag in the metadata was to
 declare, so the tag is not built: one mechanism, not two. The stage's script-only steps are counted, not gated.
 
-### 5.7 Phase 7 — the gauntlet's twins (cost measured first)
+### 5.7 Phase 7 — the gauntlet's twins (cost measured first) — DONE 2026-12-10
 
 Script twins of the suite replays: `dpr2`, `webkit`, the audit legs that replay the suite (`paint`, `tiernaming`,
 `settle`, `capstone`, `revisits`, `storage`, `islandtruth`, `vmtruth`). Measure the gauntlet's time with them (it
 is ~43 min today, 2026-12-09 18:52: total=2550s). The owner said "all"; if the gauntlet grows past what a night
 loop can run twice (~90 min), that is a question for the owner (§9), not a cut made alone.
+Built as ten `<leg>-script` rows of `buildSystem/legs.js`: `--drive=` joins the audited-suite gates' one argument
+grammar (`Fizzygum-tests/scripts/lib/audited-suite.js`) and the paint audit's flags, and an audit twin writes under
+its own `--out=.scratch/drive-script` so the twins run beside their events legs. Measured 2026-12-10: 32 legs, the
+twins ~385–400 s each but `dpr2-script` 571, `webkit-script` 596 and `settle-script` 1053, the legs' run ~66 min at
+width 12 — under the 90-min line.
 
-### 5.8 Phase 8 — the docs
+### 5.8 Phase 8 — the docs — DONE 2026-12-10
 
 `src/macros/CLAUDE.md` (the drive mode section, the step verb, the four rules, the verb catalogue's script column),
 `Fizzygum-tests/CLAUDE.md` (the `--drive=` flag, one paragraph beside "The finger axis"; the file is at its byte
@@ -657,6 +662,12 @@ of their own, paired with no existing test and judged by none of their pictures 
 3. **The tests**: `SystemTest_script<Intent>` tests (the stage built by script, the intent done by its call, the
    outcome asserted by VALUE; a picture only where the outcome is a picture, captured fresh as any new test's are),
    one or more per family, each proving the call exists and does what it says; tagged `scriptingApi`.
+   **The first unit — DONE 2026-12-10**, needing no ruling: the engine's hold on a yielded promise
+   (`MacroToolkit._awaitTheAnswerOf`, `_takeTheAnswer`, the pump's branch), `launchApp` answering a promise of its
+   window (`WindowedApp.launch` and `_launchNow` answer it, the launch still inline), and its test,
+   `SystemTest_scriptLaunchAppAnswersItsWindow` (by value: the window opened, a one-window app's same window twice,
+   a name that is no app's answering undefined; three plants seen failing it — the door answering nothing, no hold,
+   a rejection). The other doors of gap 2 (`spawnInspector`, `openCodeBrowserAt`, `chooseMember`) come next.
 4. **The map**: a present-tense architecture section (`Fizzygum/docs/architecture/scripting-api.md`): the API by
    family, each call's contract, and the test that proves it.
 
@@ -681,8 +692,8 @@ asserts that the browser's list and editor followed, proving `noteCodeChanged`'s
 one-call sugar (`world.changeMethod "Point", "add", source`-kind) would be the door's await and the level-1 call and
 nothing else. The macro engine's first piece of machinery for this phase: a yielded thenable holds the macro until it
 settles and hands back its value (`x = yield world.parts.launchApp "…"`), a rejection recorded as a failed
-assertion, never swallowed — the pump (`Macro._addHeaderCode`'s stepper) knows three sentinels and a number today, and
-its one hold while code loads (`noCodeLoading()`) covers a part a door fetches but not the door's answer.
+assertion, never swallowed — beside the pump's three sentinels and its number (`Macro._addHeaderCode`'s stepper);
+its hold while code loads (`noCodeLoading()`) covers a part a door fetches, the promise the door's answer.
 
 **The owner's rulings this phase waits on** (each in the survey's last section, with its evidence):
 - the name and home of the code-editing door (`world.parts.whenCodeIsEditable()` on `PartsRegistry`, core, and any

@@ -91,11 +91,14 @@ class WindowedApp
   # runs its callback inline when the parts are in, and an EMPTY list is inline too, so an app that
   # declares nothing pays not one microtask. Deferring by even a microtask moves the launch a whole
   # world CYCLE later, and the SystemTest suite measures cycles (../Fizzygum-tests/DETERMINISM.md).
+  #   Answers the app's WINDOW (_launchNow's answer): at once where the parts are in, else a promise of it.
+  # PartsRegistry.launchApp, the door a program takes, answers a promise either way.
   launch: ->
     world.parts.whenAllLoaded @requiredParts, =>
       world.parts.whenOptionalPartsLoaded @optionalParts, =>
         @_launchNow()
 
+  # Opens my window, or brings back the one I keep open (opensOneWindow), and answers it.
   _launchNow: ->
     if @opensOneWindow
       existingWindow = world.appWindows.get @constructor.name
@@ -115,10 +118,14 @@ class WindowedApp
         # after this re-home moves it, its proportional situation must be re-derived
         # explicitly or the next desktop reflow snaps it back to the old spot.
         figure._rememberFractionalSituationInHoldingPanel()
-        return
-      world.appWindows.set @constructor.name, @buildWindow()
+        return existingWindow
+      opened = @buildWindow()
+      world.appWindows.set @constructor.name, opened
       # a registry write is a reachability chokepoint (the registry is what the
       # classifier's furniture marking reads) -- mark for the storage sort
       world.noteStorageMembershipMayHaveChanged()
+      opened
     else
-      @windowOpened @buildWindow()
+      opened = @buildWindow()
+      @windowOpened opened
+      opened

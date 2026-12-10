@@ -101,6 +101,10 @@ class Macro
           # sees the fingerprint and the test cannot finish mid-hash. Native/HTML5 hashing is
           # synchronous, so nothing is pending and this settles instantly.
           return unless world.automator.player.screenshotHashSettled()
+        else if @heldAnswer?
+          # a yielded PROMISE (a door's answer: `win = yield world.parts.launchApp "SpreadsheetApp"`) holds the
+          # macro until it settles; its value is the yield's (MacroToolkit._awaitTheAnswerOf)
+          return unless @heldAnswer.settled
         else if @returnFromLastMacroStep? # it's the number of milliseconds
           # numeric `yield N` = wait at least N ms of REAL wall-clock (msSinceLastExecutedMacroStep
           # accrues real per-cycle deltas), and the step after it is stamped exactly N later in
@@ -116,7 +120,7 @@ class Macro
         # a step boundary: the step about to run is stamped from the macro's schedule, never from the
         # cycle this wait ended in (MacroToolkit._snapInputClockAfter)
         @_snapInputClockAfter @returnFromLastMacroStep
-        next = @macroGenerator.next()
+        next = @macroGenerator.next @_takeTheAnswer()
         @msSinceLastExecutedMacroStep = 0
         if next.done
           # the finished generator goes at once: nothing steps it again, and its context holds the
@@ -128,6 +132,7 @@ class Macro
           @_endMacroOnceDrained()
         else
           @returnFromLastMacroStep = next.value
+          @_awaitTheAnswerOf next.value
     """ + "\n\n\n" + linkedMacro
 
 
@@ -144,6 +149,7 @@ class Macro
     world.macroToolkit.msSinceLastExecutedMacroStep = 0
     world.macroToolkit.macroGenerator = undefined
     world.macroToolkit.returnFromLastMacroStep = undefined
+    world.macroToolkit.heldAnswer = undefined
 
     world.macroToolkit.aMacroIsRunning = true
 

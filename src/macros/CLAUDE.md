@@ -49,7 +49,10 @@ synthesises the real input events. Resilient to layout change.
    holding the macro while swipes remain), then advances the generator whenever the previous `yield` is satisfied: `"waitNoInputsOngoing"` (the input queue drained),
    `"waitForScreenshotReady"` (SWCanvas settled + warm), `"waitForScreenshotHash"` (the ASYNC SWCanvas
    screenshot digest has resolved and its verdict is recorded, so a later `assertScreenshotsIdentical` sees the
-   fingerprint — emitted by the `takeScreenshot` verb itself), or `<number>` (ms). Each step pushes timed synthetic
+   fingerprint — emitted by the `takeScreenshot` verb itself), `<number>` (ms), or a PROMISE — a door's answer,
+   `win = yield world.parts.launchApp "SpreadsheetApp"`: the macro holds until it settles and takes its value as the
+   yield's, a rejection recorded as a failed assertion under its reason (`MacroToolkit._awaitTheAnswerOf`,
+   `_takeTheAnswer`). Each step pushes timed synthetic
    events onto `world.inputEventsQueue`; `playQueuedEvents` (also in `doOneCycle`) executes them.
 5. **Harness bridge:** while a macro runs `world.macroToolkit.aMacroIsRunning` is true and
    `AutomatorPlayer.advanceTestPlaying` waits until the generator reports done, then ends the test. Screenshots:
@@ -257,7 +260,9 @@ a key through the keyboard's door) instead of by the pointer, every test proving
 Unlike the pointer kind there is **ONE reference set**: a script body must leave the world its gesture leaves, and a
 capture refuses `--drive=script`. That is also its limit: held to the gestures' pictures, a script body's doors are
 the screen's, so it is NOT the product's scripting API at the level of intent (a method changed by a call, not typed
-and saved) — that API has tests of its own, paired with none of these (the plan's Phase 9). The design and the
+and saved) — that API has tests of its own, paired with none of these and judged by values, not pictures:
+`SystemTest_script<Intent>`, tagged `scriptingApi` (the plan's Phase 9; the first, `SystemTest_scriptLaunchAppAnswersItsWindow`,
+takes what `world.parts.launchApp` answers). The design and the
 conversion's phases: [`docs/plans/two-mode-tests-plan.md`](../../docs/plans/two-mode-tests-plan.md).
 
 - **A test's step: `step_Macro what, bodies`** (L3). `bodies` holds `events: ->` (the intent by gesture), `script: ->`
@@ -398,7 +403,8 @@ conversion's phases: [`docs/plans/two-mode-tests-plan.md`](../../docs/plans/two-
 ## The verb library (index)
 
 Full signatures + behaviour are the **doc-comments in `MacroToolkit.coffee`**; usage patterns are in
-**`MACRO-PATTERNS.md`**. The families:
+**`MACRO-PATTERNS.md`** (a test's STEPS among them: "Steps"). Which of these verbs play by public method in script
+mode, and which keep their gesture there and why, is "Drive mode" above. The families:
 
 - **L1 primitives** (`syntheticEvents…_InputEvents`): `MouseMove`, `MouseClickHolding keysHeld`,
   `MouseMovePressDragRelease`, `MouseMoveWhileDragging`, `MouseDown`, `MouseUp`, `PointerCancel`, `Wheel`,
@@ -498,7 +504,8 @@ Full signatures + behaviour are the **doc-comments in `MacroToolkit.coffee`**; u
   asserted through `assertValuesEqual`. All `…_InputEvents`.
 - **L3 verbs** (generators, `…_InputEvents_Macro`): `takeScreenshot`, `openApp appClassName` (the app's tile put on the
   harness desktop by the call index.html's desktop makes, `AppLauncherWdgt.addToDesktop`, pressed once, verified, and
-  taken away: an app opened as a person opens it; its script twin is `world.parts.launchApp appClassName`),
+  taken away: an app opened as a person opens it; its script twin is `world.parts.launchApp appClassName`, which
+  answers a promise of the window it opened, taken in a macro by `yield`),
   `clickMenuItemOfWidget`, `clickMenuItemOfWindow
   win, item` (its twin for a window, whose content answers a press on it: a right-click on its title, the hierarchy
   menu's row standing for the window, then its own row), `bringUpInspector`, `bringUpCodeBrowser widget` (its
