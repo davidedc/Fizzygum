@@ -541,6 +541,12 @@ of what it presses (`_aPressOnlyRaisesAt`: every receiver its climb reaches keep
 press ending, judged as the pointer's arrival meets them, the hand carrying nothing). Its first form judged the press
 as the world stood before the arrival and missed two (a thin bar's track the arrival fattens; a press that drops what
 the hand carries). Measured: unconverted acts / actions 1,090 / 4,817 -> 822 / 5,085, tests with none 259 -> 314.
+Then a probe naming, for each click still kept, the first receiver whose press kept it: a scroll pane's press (every
+toolbar inherits it; ~200), a text's (101), the drawing glass's (35), palettes (20), list rows (13). Two of those
+leave a click nothing, each for a reason its class states (`_aPressLeavesNothingForAClick`): a pane's press installs
+a scroll step a click flushes with nothing travelled, unless a glide of an earlier gesture is running; a text's starts
+a selection only while selecting is armed, which the click's own approach ends. Measured: 822 / 5,085 -> 549 / 5,358,
+tests with none 314 -> 376.
 
 
 ### 5.6 Phase 6 — the gate
@@ -600,7 +606,12 @@ of their own, paired with no existing test and judged by none of their pictures 
 This plan's default, to be ruled on: the intent API at the model level (the first), every entry point that may need
 a lazy part answering a promise of its result (a door included: `spawnInspector` answering the browser it opened),
 and tools opened through those doors only in the tests whose subject is the tool. The macro engine then needs a step
-that waits on a promise (a `yield` of one), which it may not have yet: the survey checks.
+that waits on a promise, which it does not have: the pump (`Macro._addHeaderCode`'s stepper) knows three sentinels
+and a number, and a yielded promise falls to the number's branch, `msSinceLastExecutedMacroStep > promise`, false for
+ever — the macro would hang. What it has is a hold while code loads (`noCodeLoading()`, every tick), which covers a
+part a door fetches but not the door's answer. So Phase 9's first piece of machinery: a yielded thenable holds the
+macro until it settles and hands back its value (`x = yield world.parts.launchApp "…"`), a rejection recorded as a
+failed assertion, never swallowed.
 
 ## 6. The measurements this plan rests on
 

@@ -1423,21 +1423,38 @@ class MacroToolkit
   # change it? Every receiver its climb reaches below the world (ActivePointerWdgt._climbPressFrom) hears it as any
   # widget does (Widget.pressBegan: it raises, and passes the press on) and declares no ending for it (pressEnded,
   # pressCancelled): then the click is the act of what it presses, its activation, and nothing else of the press is
-  # left to reproduce. A receiver with a press of its own (a slider's track paging it, a text starting a selection,
-  # a pane noting a stroke it may scroll, a list row showing itself pressed) answers false: what its press does is
-  # its own, and a click there is not its activation alone. So does a press while the hand carries something: it
-  # drops it (processPointerDown). The receiver is the one the press meets once the pointer has ARRIVED, which can
-  # differ from what lies there now: a thin scroll bar the arrival fattens is its own track or thumb by then
-  # (_widgetAPressMeets, asked as an arrival).
+  # left to reproduce. Two presses of their own leave nothing for a click either, each for a reason its class
+  # states (_aPressLeavesNothingForAClick): a scroll pane's and a text's. Any other receiver with a press of its own (a
+  # slider's track paging it, a drawing's glass starting a stroke, a palette picking, a list row showing itself
+  # pressed) answers false: what its press does is its own, and a click there is not its activation alone. So does a
+  # press while the hand carries something: it drops it (processPointerDown). The receiver is the one the press meets
+  # once the pointer has ARRIVED, which can differ from what lies there now: a thin scroll bar the arrival fattens is
+  # its own track or thumb by then (_widgetAPressMeets, asked as an arrival).
   _aPressOnlyRaisesAt: (place) ->
     return false  unless world.inputEventsQueue.isEmpty()
     return false  if world.hand.isThisPointerFloatDraggingSomething()
     receiver = @_widgetAPressMeets place, true
     while receiver? and receiver isnt world
-      return false  unless receiver.pressBegan is Widget::pressBegan
-      return false  if receiver.pressEnded? or receiver.pressCancelled?
+      unless @_aPressLeavesNothingForAClick receiver, place
+        return false  unless receiver.pressBegan is Widget::pressBegan
+        return false  if receiver.pressEnded? or receiver.pressCancelled?
       receiver = receiver.parent
     true
+
+  # A PRESS OF ITS OWN THAT LEAVES NOTHING FOR A CLICK at `place` (_aPressOnlyRaisesAt), where its class says why:
+  #   - a SCROLL PANE's (ViewportWdgt.pressBegan, a toolbar's among them: it scrolls its tools) starts a stroke it may
+  #     scroll, and a click is a stroke that never travels: the step it may install is flushed at the release with
+  #     nothing travelled and stops (pressEnded), so what it leaves is only what it stops, a glide of an earlier
+  #     gesture still running (isScrollGliding) — then it is not a click's alone;
+  #   - a TEXT's (StringWdgt.pressBegan) starts a selection only while selecting is armed, and the pointer's approach
+  #     ends that for good as it crosses the text (StringWdgt._stepSelectionAt), the approach the click's own rest
+  #     makes — unless the pointer stands at `place` already, where it makes none.
+  _aPressLeavesNothingForAClick: (receiver, place) ->
+    if receiver.pressBegan is ViewportWdgt::pressBegan
+      return not receiver.isScrollGliding()
+    if receiver.pressBegan is StringWdgt::pressBegan
+      return not (receiver.isSelectable and world.hand.position().equals place.round())
+    false
 
   # A RIGHT CLICK BY SCRIPT at a widget or a point (_clickByScript, `secondary: true`: a secondary press makes no
   # climb, so nothing rises; the aim, the verb's or a declaration, is checked at the place as a press is). Its act is
