@@ -1918,16 +1918,50 @@ class ActivePointerWdgt extends Widget
     # sample later moves every dragged widget by the sample's own offset (measured: 41 references).
     return [true, undefined] if @pointerType is 'touch' and @mouseDownPosition? and @mouseDownPosition.equals @position()
 
-    # The instant-grab carve-out — no threshold at all for a non-editable widget sitting directly
-    # on the desktop — is a MOUSE-FEEL rule: a mouse is steady, and a desktop widget that lifts on
-    # the first pixel of travel feels immediate. A FINGER is noisy by nature, so a touch stroke
-    # always takes the threshold: 7 px before a lift begins is imperceptible on glass, while
-    # without it a trembling finger could never hold long enough to open anything.
-    if @pointerType is 'touch' or @wdgtToGrab.parent != world or (!@wdgtToGrab.isEditable? or @wdgtToGrab.isEditable )
-      if (@mouseDownPosition.distanceTo @position()) < WorldWdgt.preferencesAndSettings.grabDragThreshold
-        return [true,undefined]
+    if (@mouseDownPosition.distanceTo @position()) < @travelBeforeALiftOf @wdgtToGrab, @pointerType
+      return [true,undefined]
 
     return [false, @position().subtract @mouseDownPosition]
+
+  # HOW FAR A PRESS ON `aWdgt` TRAVELS BEFORE IT LIFTS, in a stroke of `pointerType`: the grab threshold
+  # (grabDragThreshold), or nothing at all under the instant-grab carve-out — a mouse's press on a non-editable
+  # widget sitting directly on the desktop. The carve-out is a MOUSE-FEEL rule: a mouse is steady, and a desktop
+  # widget that lifts on the first pixel of travel feels immediate. A FINGER is noisy by nature, so a touch stroke
+  # always takes the threshold: 7 px before a lift begins is imperceptible on glass, while without it a trembling
+  # finger could never hold long enough to open anything. Asked for the press in flight (checkDraggingThreshold),
+  # and by a program that lifts as a drag lifts, since where the lift begins is where a stand-in comes onto the hand
+  # (grab: centred under it; the macro toolkit's script mode, src/macros/CLAUDE.md, "Drive mode").
+  travelBeforeALiftOf: (aWdgt, pointerType) ->
+    return 0  unless pointerType is 'touch' or aWdgt.parent != world or (!aWdgt.isEditable? or aWdgt.isEditable)
+    WorldWdgt.preferencesAndSettings.grabDragThreshold
+
+  # THE LIFT A FLOAT-DRAG MAKES of `aWdgt` (the root a press met, findRootForGrab), moved by `displacement` (screen)
+  # as it comes onto me: a TEMPLATE lifts a copy of itself, picked up from where the template stands (the grab's
+  # origin); a widget that detaches when dragged lifts what its switcheroo gives (grabbedWidgetSwitcheroo: itself,
+  # or a stand-in, which comes onto me centred), resolved to the figure that comes onto me. Answers what I now carry,
+  # or undefined where nothing lifts (a copy refused, the person told why). The drag's own lift, once its stroke
+  # means a mouse drag (determineGrabs), and so what a program does to lift a widget as a drag lifts it, keeping where
+  # on it the press was made (the macro toolkit's script mode: src/macros/CLAUDE.md, "Drive mode"); the menu's
+  # pickUp centres what it lifts instead.
+  liftAsADragLifts: (aWdgt, displacement) ->
+    if aWdgt.isTemplate
+      copy = aWdgt.fullCopy()
+      return undefined  unless copy?
+      copy.isTemplate = false
+      @grab copy, displacement, false, aWdgt.situation()
+      return copy
+    switched = aWdgt.grabbedWidgetSwitcheroo()
+    return undefined  unless switched?
+    # Affine transforms (§6 Phase 4D-2a): PICK-OUT + Bug-F identity-wrapper dissolve. Resolve the FIGURE that comes
+    # onto me — reuse the sole-content island, extract a genuine sub-part into a fresh island, or (off any island)
+    # the widget UNCHANGED ⇒ byte-identical dormant — then dissolve an identity compensating sugar wrapper so the BARE
+    # content grabs. All three steps are _resolvePickUpFigure, SHARED with the menu "Pick up" entry point
+    # (pickUpMenuAction) so the two cannot drift; its doc comment carries the full pick-out / dissolve reasoning. The
+    # figure is no switcheroo of its own (it is already placed to stay put, then follows the pointer by the
+    # displacement — no centre-under-pointer snap): only a stand-in from the switcheroo comes onto me centred.
+    figure = switched._resolvePickUpFigure()
+    @grab figure, displacement, (switched isnt aWdgt)
+    figure
 
   determineGrabs: (pos, topWdgt, mouseOverNew) ->
     if !@isThisPointerDraggingSomething() and (@mouseButton is "left")
@@ -1948,41 +1982,18 @@ class ActivePointerWdgt extends Widget
         # falls through to nothing here and the scroll surface under it takes the gesture instead
         # (ruling I2). The non-float arm below is untouched: reaching it means the press landed on a
         # value control or a handle, which is chrome and arms at the press.
-        if @wdgtToGrab.isTemplate
+        if @wdgtToGrab.isTemplate or @wdgtToGrab.detachesWhenDragged()
           if skipDragging or !@strokeMeansMouseDrag() then return
 
-          w = @wdgtToGrab.fullCopy()
-          # refused (Widget.fullCopy has told the person why): nothing to carry, and nothing to try again on
-          # the next move of this press
+          w = @liftAsADragLifts @wdgtToGrab, displacementDueToGrabDragThreshold
+          # nothing lifted (a copy refused, and the person told why): nothing to carry, and with nothing left to
+          # grab the next move of this press tries nothing again
           unless w?
             @wdgtToGrab = undefined
             return
-          w.isTemplate = false
-          # the copy is picked up from where the TEMPLATE stands, so that is the grab's origin
-          @grab w, displacementDueToGrabDragThreshold, false, @wdgtToGrab.situation()
-
-        else if @wdgtToGrab.detachesWhenDragged()
-          if skipDragging or !@strokeMeansMouseDrag() then return
-
-          originalWdgtToGrab = @wdgtToGrab
-          @wdgtToGrab = @wdgtToGrab.grabbedWidgetSwitcheroo()
-          # nothing made (a copy refused, and the person told why): nothing to carry, and with nothing left
-          # to grab the next move of this press tries nothing again
-          return unless @wdgtToGrab?
-          switcherooHappened = (originalWdgtToGrab != @wdgtToGrab)
-          # Affine transforms (§6 Phase 4D-2a): PICK-OUT + Bug-F identity-wrapper dissolve. Resolve the
-          # FIGURE that comes onto the hand — reuse the sole-content island, extract a genuine sub-part into
-          # a fresh island, or (off any island) return the widget UNCHANGED ⇒ byte-identical dormant — then
-          # dissolve an identity compensating sugar wrapper so the BARE content grabs. All three steps are
-          # _resolvePickUpFigure, SHARED with the menu "Pick up" entry point (pickUpMenuAction) so the two
-          # cannot drift; its doc comment carries the full pick-out / dissolve reasoning. Resolved HERE (once,
-          # at drag-start) so BOTH the grab below and the "pointer left its bounds, re-centre" re-grab
-          # further down in this method operate on the SAME figure. It does NOT set switcherooHappened
-          # (the fresh figure is already positioned to stay put, then follows the cursor via
-          # displacementDueToGrabDragThreshold — no centre-under-pointer snap).
-          @wdgtToGrab = @wdgtToGrab._resolvePickUpFigure()
-          w = @wdgtToGrab
-          @grab w, displacementDueToGrabDragThreshold, switcherooHappened
+          # the figure on the hand is the press's grab from now on (the "pointer left its bounds, re-centre"
+          # re-grab below reads it); a template's copy leaves the press's grab the template
+          @wdgtToGrab = w  unless @wdgtToGrab.isTemplate
 
         else
           # non-float drags are for things such as sliders

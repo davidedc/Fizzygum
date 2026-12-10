@@ -14,9 +14,16 @@ class ScriptActionInputEvent extends InputEvent
 
   # what the script does: a function of no arguments, run when I drain
   scriptAction: undefined
+  # what makes me WAIT, when the gesture's own event would: a function of me, asked each time the drain reaches me
+  # (InputEvent.waitsBeforeProcessing) -- a drop's, the release's question whether landing what the hand carries
+  # would stamp text whose letters are not in yet (ActivePointerWdgt.landingWouldBakeColdText). Undefined: I never wait.
+  waitsWhile: undefined
 
-  constructor: (@scriptAction, time) ->
+  constructor: (@scriptAction, time, @waitsWhile) ->
     super true, time
+
+  waitsBeforeProcessing: ->
+    (@waitsWhile? @) ? false
 
   processEvent: ->
     @scriptAction()

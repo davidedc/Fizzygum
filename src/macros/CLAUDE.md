@@ -12,7 +12,8 @@ so the two ship as one unit:
 - **`AimCheckInputEvent.coffee`** — a queued event no user produces: the toolkit queues it right before
   a press whose aim it must verify, and draining it asks the toolkit whether the press meets its widget.
 - **`ScriptActionInputEvent.coffee`** — the other one: in script mode a verb queues its public-method call as one
-  (`_queueScriptAction`), behind the pointer's arrival, and draining it runs the call (Drive mode, below).
+  (`_queueScriptAction`), behind the pointer's arrival, and draining it runs the call (Drive mode, below) — or holds
+  the queue first where the gesture's own event would (`waitsWhile`: a drop, as a release, waits for cold letters).
 
 This file is the **router**: architecture + the rules you must get right. Two companion docs hold the detail —
 **`MACRO-PATTERNS.md`** (the per-mechanic reuse-pattern catalogue, one entry per test) and the verb
@@ -310,7 +311,16 @@ design and the conversion's phases: [`docs/plans/two-mode-tests-plan.md`](../../
   that takes the value snaps it to the value's spot, the last steps within it bring it back under the pointer.
   A drag by the strip (`dragWindowByTitleBy`/`To`, `_dragWindowByScript`) adds the pick-up's effects — the edit in
   progress ends (`ActivePointerWdgt.grab`), a transient pop-up picked up stays — and moves the frame by `moveTo`;
-  its release, a drop's, puts no menu away. A verb KEEPS its gesture, counted as kept with its reason
+  its release, a drop's, puts no menu away. A float-drag (`dragWidgetTo`, `_carryByScript`) is the gesture's
+  moments, each where the gesture has it: the pointer at rest on the press point, then on to where the drag's lift
+  begins (`_whereTheDragLifts`: the first point of the drag's own sampled path that has travelled the hand's
+  `ActivePointerWdgt.travelBeforeALiftOf` — a creator's product comes onto the hand centred there, kept on the
+  desktop, so the place is in the picture); one action that lifts there — the press's effects, the raise, and
+  `ActivePointerWdgt.liftAsADragLifts` (a template's copy, a switcheroo's stand-in, an island's figure), carried by
+  the point the press went down on; a buttonless carry to the drop point; and a second action, the release's effects
+  and the hand's `drop`, which WAITS as a release waits where landing would stamp text whose letters are not in yet.
+  It keeps its gesture where a drag would not lift: a stroke that never travels that far (a click), a press on what
+  no float-drag lifts (a non-float drag), a world with events still queued. A verb KEEPS its gesture, counted as kept with its reason
   (`_keepingTheGesture`), where no call does what the gesture does: a window dragged out of a container (that ejects
   it), and, under a finger, a click on a control or a right click (a finger places the hand only by touching, and
   what they open may stand at the hand).

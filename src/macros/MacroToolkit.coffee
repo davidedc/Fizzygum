@@ -328,14 +328,15 @@ class MacroToolkit
   # order, like any press, and runs at event time (ScriptActionInputEvent). Counted in the account as an ACTION. The
   # action stands for the press its gesture makes at `place`, so an aim waiting for that press (a verb's _aimingAt,
   # the macro's own pressMustLandOn) is consumed here as the press would consume it: its check is queued right
-  # before the action and judges the world at `place` as it finds it then.
-  _queueScriptAction: (place, action) ->
+  # before the action and judges the world at `place` as it finds it then. `waitsWhile`, where given, is the wait the
+  # gesture's own event would make (ScriptActionInputEvent.waitsWhile): a drop's action waits as a release does.
+  _queueScriptAction: (place, action, waitsWhile) ->
     time = @stepTimeNow()
     time = Math.max time, @inputClockLastQueued  if @inputClockLastQueued?
     pressStandIn = { time: time, worldX: (Math.round place.x), worldY: (Math.round place.y), pointerType: (if @fingerMode() then "touch" else "mouse") }
     @_queueTheWaitingAimCheckBefore pressStandIn, true
     @driveAccount.actions++  if @driveAccount?
-    @_queueInputEvent (new ScriptActionInputEvent action, time), true
+    @_queueInputEvent (new ScriptActionInputEvent action, time, waitsWhile), true
 
   # A VERB'S SCRIPT BRANCH KEEPING ITS GESTURE, for a reason it states (an effect of the press no call reproduces):
   # the acts `gesture` queues count as KEPT, as a step's kept gesture's do, and the outer reason (a step's own, or
@@ -2162,7 +2163,73 @@ class MacroToolkit
     source = @_widgetOfTarget widgetOrIdentifier
     @_aimingAt source, "dragWidgetTo", =>
       dropPoint = if destination instanceof Point then destination else @screenPointAtFractionOf destination, [0.5, 0.5]
-      @syntheticEventsMouseMovePressDragRelease_InputEvents (source.localPointToScreen source.center()), dropPoint, milliseconds, startTime
+      pressPoint = source.localPointToScreen source.center()
+      gesture = => @syntheticEventsMouseMovePressDragRelease_InputEvents pressPoint, dropPoint, milliseconds, startTime
+      return gesture()  unless @_drivesByScript()
+      return @_keepingTheGesture "a finger places the hand only by touching", gesture  if @fingerMode()
+      @_carryByScript pressPoint, dropPoint, milliseconds, startTime, gesture
+
+  # A FLOAT-DRAG, BY SCRIPT (dragWidgetTo in script mode, under a mouse), in the gesture's moments, each where the
+  # gesture has it: the pointer comes to rest at the press point (rule 2), travels on to where the drag's lift begins
+  # (_whereTheDragLifts: a creator's product comes onto the hand CENTRED under it and kept on the desktop, so that
+  # place is in the picture -- measured: lifted at the press, DrawingTakesNoClickPlacedWidget's new text stood 7 px
+  # off, kept further from the desktop's edge), and ONE queued action LIFTS there (rule 3), its aim checked at the
+  # press point as the press's is -- the press's effects (_whatAPressDoesAt), its climb's raise, and the lift the drag
+  # makes of the root the press meets, carried by the point the press went down on (ActivePointerWdgt.
+  # liftAsADragLifts: a template's copy, a switcheroo's stand-in centred under the hand, an island's figure); then the
+  # hand CARRIES it to the drop point, a buttonless move over the gesture's span, the cycles of the carry passing as a
+  # drag's do; then a second action DROPS it, the release's effects (tooltips, the fresh pop-ups) and the hand's drop
+  # (its receiver, its focus; a drop's release puts no menu away), WAITING as a release waits where landing would
+  # stamp text whose letters are not in yet (measured: ColdTextDroppedOnADrawingStampsItsLetters, whose subject is
+  # that wait, failed it with a lift and a drop in one action). Points are whole pixels, as the gesture's events carry
+  # them. Whether the stroke LIFTS is decided as it is queued, so the gesture can still be queued where it would not:
+  # a stroke whose path never travels as far as a lift needs (a click), a press on a widget no drag lifts (a
+  # non-float drag: a slider's, a handle's, a pane's), or a world not standing yet, events still queued before this
+  # one -- each kept, counted, with its reason.
+  _carryByScript: (pressPoint, dropPoint, milliseconds, startTime, gesture) ->
+    return @_keepingTheGesture "the world its press meets is not standing yet: events are queued before it", gesture  unless world.inputEventsQueue.isEmpty()
+    root = (world.hand.topWdgtUnderPointer pressPoint).findRootForGrab()
+    return @_keepingTheGesture "no drag lifts what its press meets: its drag is a non-float one", gesture  unless root? and root isnt world and (root.isTemplate or root.detachesWhenDragged())
+    liftAt = @_whereTheDragLifts pressPoint, dropPoint, milliseconds, (world.hand.travelBeforeALiftOf root, "mouse")
+    return @_keepingTheGesture "a stroke within the grab threshold is a click, not a lift", gesture  unless liftAt?
+    pressAt = pressPoint.round()
+    dropAt = dropPoint.round()
+    hopMs = MacroToolkit.stepGapMs
+    # public-call-sanctioned: the pointer's rest, its travel to the lift and the carry are the L1 move primitive
+    # syntheticEventsMouseMove_InputEvents, buttonless moves queued like a gesture's own (no core of their own),
+    # each starting where and when the one before it ends (unscaled times: the chokepoint scales them).
+    @syntheticEventsMouseMove_InputEvents pressAt, "no button", milliseconds, startTime
+    # public-call-sanctioned: as above
+    @syntheticEventsMouseMove_InputEvents liftAt, "no button", hopMs, startTime + milliseconds, 1, pressAt  unless liftAt.equals pressAt
+    @_queueScriptAction pressAt, =>
+      pressed = @_whatAPressDoesAt pressAt
+      pressed.bringToForeground()
+      lifting = pressed.findRootForGrab()
+      throw new Error "SCRIPT CARRY: the press at #{pressAt} meets #{lifting}, which no drag lifts, where it met a widget one lifts as the carry was queued"  unless lifting.isTemplate or lifting.detachesWhenDragged()
+      world.hand.liftAsADragLifts lifting, liftAt.subtract pressAt
+    # public-call-sanctioned: as above
+    @syntheticEventsMouseMove_InputEvents dropAt, "no button", milliseconds, startTime + milliseconds + hopMs, 1, liftAt
+    landingWaits = (event) -> world.hand.landingWouldBakeColdText { worldX: dropAt.x, worldY: dropAt.y, time: event.time }
+    @_queueScriptAction dropAt, (=>
+      @_whatAReleaseDoesFirst()
+      # settling-call-sanctioned: a script's carry, drained as its own queued event at event time, outside any settle
+      # or pass: the drop the release makes, where the hand rests
+      world.hand.drop()
+    ), landingWaits
+
+  # WHERE THE GESTURE'S DRAG LIFTS what its press meets: the first point of the drag's sampled path (the
+  # press-drag-release's own, syntheticEventsMouseMovePressDragRelease_InputEvents: the same span and count, so the
+  # same points at every speed) that has travelled `travel` from the press (ActivePointerWdgt.travelBeforeALiftOf: the
+  # grab threshold, or none), the hand's own test (checkDraggingThreshold). Undefined where the path never travels that
+  # far: the stroke is a click.
+  _whereTheDragLifts: (pressPoint, dropPoint, milliseconds, travel) ->
+    pressAt = pressPoint.round()
+    flooredDrag = @dragSpanWithFloor milliseconds
+    liftAt = undefined
+    @_sampleMovePath pressPoint, dropPoint, flooredDrag, 0, milliseconds / flooredDrag, (time, x, y) ->
+      at = new Point x, y
+      liftAt ?= at  if (pressAt.distanceTo at) >= travel
+    liftAt
 
   # A right click on the widget (moveToAndClick's, which a script mode plays as the widget's own request for its
   # context menu: _rightClickByScript).

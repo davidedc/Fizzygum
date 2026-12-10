@@ -426,7 +426,22 @@ in its plane by `SliderButtonWdgt.slideTo`, the drag's own step made a public do
 that takes the value snaps the button to that value's spot (`setValue`), and the last steps, within the value, bring
 it back under the pointer (`BindTwoSlidersAndUnbind` image 6 measured the one-step body a pixel off). A drag whose
 very last step crosses a value ends snapped instead: path-dependent, so the body is the common ending, and §9 asks
-whether a drag's end should snap. A drag
+whether a drag's end should snap. A float-drag (`dragWidgetTo`, `_carryByScript`) is the gesture's moments: rest at
+the press point, a short buttonless travel to where the drag's lift begins, one action that lifts there (the press's
+effects, the raise, `ActivePointerWdgt.liftAsADragLifts`, taken out of `determineGrabs` as the one door a drag and a
+program lifting as a drag does both go through), a buttonless carry over the gesture's span, and a second action
+that drops (`ActivePointerWdgt.drop`). Three tests shaped it, each read from its failure: `ColdTextDroppedOnADrawing
+StampsItsLetters` (whose subject is the release's WAIT for a carried text's cold letters) failed its wait assertions
+with a lift and a drop in one action, so the drop is its own queued action and waits as the release does
+(`ScriptActionInputEvent.waitsWhile`, the release's `landingWouldBakeColdText`); `DrawingTakesNoClickPlacedWidget`'s
+dragged-out text stood 7 px right of its reference, because a creator's product comes onto the hand CENTRED under
+it and kept on the desktop, so where the lift begins is in the picture: the script lifts where the gesture's lift
+begins, the first point of the drag's own sampled path (`_sampleMovePath`, its span and count) that has travelled the
+hand's `travelBeforeALiftOf` (the grab threshold, or none under the instant-grab carve-out: taken out of
+`checkDraggingThreshold`, which asks it); and `TransformFramePickOutStaysRotated` image 2 failed with the first body's
+fractional points (a rotated widget's centre mapped to the screen), and passes on the body with whole-pixel points
+and a separate drop. Kept, counted, with the reason: a stroke whose path never travels as far as a lift needs (a
+click), a press on what no float-drag lifts, a world with events still queued. A drag
 by the strip (`_dragWindowByScript`) adds the pick-up's effects — `world.stopEditing()` (`ActivePointerWdgt.grab`:
 found when `PinnedMenuTicksFollowTheirState` showed a paragraph still edited after a pinned menu's drag) and a picked-up
 transient pop-up made persistent (`FrameWdgt._reactToBeingGrabbed`) — then `moveTo` (an unarmed release lands a frame
@@ -442,13 +457,13 @@ that widget's context menu at the release. Found when script mode's "Pick up" (n
 right-click's pane as `mouseDownWdgt` and the drop landed on it (`PickingUpPartsFromInspector` image 2, a stray
 hierarchy menu); the drop press now clears it, as the acted-gesture press does. Gates: the helpers' event-time calls into public
 settling doors carry the layering gate's `settling-call-sanctioned` marker (ceiling raised 19 -> 24, then 25 for the
-wheel, 27 for the grips and 29 for the slider, dated), and
-`ActivePointerWdgt`'s method ceiling rose 81 -> 84 (dated). Measured, unit 1 (window chrome): the 79 tests calling
+wheel, 27 for the grips, 29 for the slider and 30 for the float-drag's drop, dated), and
+`ActivePointerWdgt`'s method ceiling rose 81 -> 84, then 86 for the lift and its threshold (dated). Measured, unit 1 (window chrome): the 79 tests calling
 the four verbs, script mode, 79/79 at dpr 1 and 2, 78/78 under a finger, every picture unchanged; 212 actions.
 Then the whole suite in script mode after each later unit, 585/585 at dpr 1 and 2 and 568/568 under a finger every
 time, every picture unchanged, with the census's unconverted acts / actions: the menus 8,616 / 1,400; the controls
 8,066 / 1,950; the right clicks 7,831 / 2,185; the wheel 7,646 / 2,370; the grips 7,524 / 2,492; the slider
-7,484 / 2,532 (151 tests with no unconverted act).
+7,484 / 2,532; the float-drag 7,366 / 2,766 (178 tests with no unconverted act).
 
 Measured on the prototype (2026-12-10, `.scratch/test-review/two-modes/verbs-script-*.log`): `dragWindowByTitleBy`
 (+To), `closeWindow`, `collapseOrUncollapseWindow` translated → 60/79 tests passed; + rule 4 as "keep the gesture

@@ -176,8 +176,14 @@ const METHOD_CEILINGS = {
   // lands on chrome -- written out three times before (the release, drop, the hold), now one method they share, and
   // the public door a script doing what a click does goes through (the macro toolkit's script mode); and
   // notePressMadeAt, where a press a program stands in for was made, which the hover pass reads as it reads my own
-  // press's place (a resting pointer tells of no hover move where it pressed)
-  ActivePointerWdgt: { file: 'ActivePointerWdgt.coffee', ceiling: 84 },
+  // press's place (a resting pointer tells of no hover move where it pressed). Raised 84 -> 85 on 2026-12-10 under the
+  // same ruling (the same plan, Phase 4): liftAsADragLifts, the lift a float-drag makes (a template's copy, a
+  // switcheroo's stand-in, an island's figure), taken out of determineGrabs as the one door a drag and a program
+  // lifting as a drag does both go through. Raised 85 -> 86 on 2026-12-10 under the same ruling (the same plan,
+  // Phase 4): travelBeforeALiftOf, how far a press travels before what it met lifts (the grab threshold, or none under
+  // the instant-grab carve-out), cut out of checkDraggingThreshold so a program lifting as a drag lifts asks the hand's
+  // own rule where the lift begins
+  ActivePointerWdgt: { file: 'ActivePointerWdgt.coffee', ceiling: 86 },
   // raised 170 -> 171 on 2026-11-17 under the owner's standing ruling of 2026-11-16 (the right shape over the count): a
   // window is a holder of a paint tool and answers the person's pair (armedDrawingTool / armDrawingTool), offers its
   // docked payloads (dockedPayloads) and the window whose edge slot it occupies (dockHost) as generic queries, so a
