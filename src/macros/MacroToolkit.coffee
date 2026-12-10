@@ -356,11 +356,13 @@ class MacroToolkit
   # (cleanupMenuWdgts). Checked as the press is: the aim the verb sets is consumed by the action
   # (_queueScriptAction). Only for a click whose press climb does nothing but raise (a window's chrome, a menu's
   # rows and title): a press on a text starts an edit, one on a palette picks, and those are not this. With
-  # `secondary: true` it is a right click: a secondary press makes no climb, so nothing rises.
+  # `secondary: true` it is a right click: a secondary press makes no climb, so nothing rises. `at:` is the screen
+  # point the gesture's press lands on where that is not `target`'s own press point (a list row aimed inside the
+  # slice of it that shows).
   _clickByScript: (target, setBy, act, opts = {}) ->
     # public-call-sanctioned: the pointer's rest is the L1 move primitive syntheticEventsMouseMove_InputEvents, a
     # buttonless move queued like a gesture's own (no core of its own: it IS the event synthesis).
-    place = @_screenPointOfTarget target
+    place = opts.at ? @_screenPointOfTarget target
     @_aimingAt target, setBy, =>
       @syntheticEventsMouseMove_InputEvents place
       @_queueScriptAction place, =>
@@ -393,17 +395,19 @@ class MacroToolkit
     world.destroyToolTips()
     world.freshlyCreatedPopUps.clear()
 
-  # A CLICK IN A MENU BY SCRIPT (a row, a pop-up's title): _clickByScript, its act the click itself handed to the
-  # widget the press meets, which climbs as the release's does (a row's label escalates it to the row: the plan's
-  # §9, a menu row's public activation, as a DOM click() is). Kept under a finger, which places the hand only by
-  # touching: what a row opens may stand at the hand.
-  _clickInAMenu: (target, setBy, gesture) ->
+  # A CLICK ON A CONTROL BY SCRIPT (a button, a toggle, a menu's or a list's row, a pop-up's title): `gesture` in
+  # events mode; in script mode _clickByScript, its act the click itself handed to the widget the press meets, which
+  # climbs as the release's does (a row's label escalates it to the row: the plan's §9, a control's public
+  # activation, as a DOM click() is). Kept under a finger, which places the hand only by touching: what a click opens
+  # may stand at the hand. `opts.at` states where the press lands (_clickByScript).
+  _clickOnAControl: (target, setBy, gesture, opts = {}) ->
     return gesture()  unless @_drivesByScript()
-    return @_keepingTheGesture "a finger places the hand only by touching, and what a menu's click opens may stand at the hand", gesture  if @fingerMode()
-    @_clickByScript target, setBy, (pressed) ->
-      # settling-call-sanctioned: a script's click in a menu, drained as its own queued event at event time, outside
-      # any settle or pass: the click handed to what the press meets, as the release hands it, its settle the click's
+    return @_keepingTheGesture "a finger places the hand only by touching, and what a click opens may stand at the hand", gesture  if @fingerMode()
+    act = (pressed) ->
+      # settling-call-sanctioned: a script's click on a control, drained as its own queued event at event time,
+      # outside any settle or pass: the click handed to what the press meets, as the release hands it
       pressed.activated (pressed.screenPointToMyPlane world.hand.position()), 0, 0, false, false, false, false, false, false
+    @_clickByScript target, setBy, act, opts
 
   # THE STEP'S TIME: the base every event a macro step queues is stamped from — every verb's default
   # startTime, and the base the chokepoint compresses a gesture's offsets against. A PURE QUERY: while
@@ -1374,6 +1378,13 @@ class MacroToolkit
     @_aimingAt positionOrWidget, "moveToAndClick", =>
       @syntheticEventsMouseMove_InputEvents positionOrWidget, "no button", milliseconds, startTime
       @syntheticEventsMouseClick_InputEvents whichButton, 100, startTime + milliseconds + 100
+
+  # A LEFT CLICK ON A CONTROL — a button, a toggle, a menu's or a list's row, a pop-up's title: a widget whose press
+  # only raises what holds it and whose click is its act. By gesture it is moveToAndClick at the control (its press
+  # verified on it); in script mode the click's own act, the control's activation, with what the press and the
+  # release do around it (_clickOnAControl); under a finger its gesture still, kept and counted.
+  clickOnControl_InputEvents: (control) ->
+    @_clickOnAControl control, "clickOnControl", => @moveToAndClick_InputEvents control
 
   # Move to a point/widget then MOUSE DOWN and HOLD — the press half of a click, scheduled AFTER the move
   # completes (like moveToAndClick_InputEvents, but with no release). Use it when the press ITSELF produces
@@ -2507,8 +2518,7 @@ class MacroToolkit
   # A row the menu's rows clip is refused (MENU ROW OUT OF VIEW): bring it into view first
   # (bringMenuRowIntoView_InputEvents_Macro, on the row getTextMenuItemFromMenu answers).
   moveToItemOfMenuAndClick_InputEvents: (theMenu, theLabel) ->
-    theItem = @getTextMenuItemFromMenu theMenu, theLabel
-    @_clickInAMenu theItem, "moveToItemOfMenuAndClick", => @moveToAndClick_InputEvents theItem
+    @clickOnControl_InputEvents @getTextMenuItemFromMenu theMenu, theLabel
 
   moveToItemOfTopMenuAndClick_InputEvents: (theLabel) ->
     @moveToItemOfMenuAndClick_InputEvents @getMostRecentlyOpenedMenu(), theLabel
@@ -2550,8 +2560,7 @@ class MacroToolkit
   # it, exactly as the label verbs' clicks. Hold the menu the way the label verbs do: capture it
   # right after it opens (getMostRecentlyOpenedMenu is cleared by every pointer-up).
   moveToRowOfMenuStandingForAndClick_InputEvents: (theMenu, theWidget) ->
-    row = @rowOfMenuStandingFor theMenu, theWidget
-    @_clickInAMenu row, "moveToRowOfMenuStandingForAndClick", => @moveToAndClick_InputEvents row
+    @clickOnControl_InputEvents @rowOfMenuStandingFor theMenu, theWidget
 
   # The same, on the most recently opened pop-up — valid only for the first interaction after it
   # opened (see moveToItemOfMenuAndClick_InputEvents on getMostRecentlyOpenedMenu).
@@ -2589,7 +2598,7 @@ class MacroToolkit
   # opens (getMostRecentlyOpenedMenu is cleared by every pointer-up), then press its buttons through
   # this verb.
   clickPromptButton_InputEvents: (prompt, theLabel) ->
-    @moveToAndClick_InputEvents @_promptButtonLabelled prompt, theLabel
+    @clickOnControl_InputEvents @_promptButtonLabelled prompt, theLabel
 
   # The same, on the most recently opened pop-up — valid only for the first interaction after the
   # prompt opened (see moveToItemOfMenuAndClick_InputEvents on getMostRecentlyOpenedMenu).
@@ -2604,7 +2613,7 @@ class MacroToolkit
   # the pinned menu is then furniture on the desktop and wears the WINDOW manifestation -- window strip with
   # close and collapse, boxy body, desktop shadow. Pass a menu reference (e.g. getMostRecentlyOpenedMenu()).
   clickMenuHeaderToPin_InputEvents: (theMenu) ->
-    @_clickInAMenu theMenu.label, "clickMenuHeaderToPin", => @moveToAndClick_InputEvents theMenu.label
+    @clickOnControl_InputEvents theMenu.label
 
   # Assert the number of items in the most-recently-opened menu (separators counted too,
   # via testNumberOfItems). A macro-level ASSERTION: it pushes no
@@ -3079,8 +3088,11 @@ class MacroToolkit
       else
         Math.min (Math.max (v.label.top() + 2), lowestAim), highestAim
     clickY = Math.round clickY
-    @_aimingAt v.row, "clickOnListItem", =>
-      @moveToAndClick_InputEvents (v.label.localPointToScreen new Point (v.label.left() + 10), clickY), "left button", milliseconds, startTime
+    pressPoint = v.label.localPointToScreen new Point (v.label.left() + 10), clickY
+    gesture = =>
+      @_aimingAt v.row, "clickOnListItem", =>
+        @moveToAndClick_InputEvents pressPoint, "left button", milliseconds, startTime
+    @_clickOnAControl v.row, "clickOnListItem", gesture, at: pressPoint
 
   # ── A COLUMN OF A BROWSER'S SET, BROUGHT INTO VIEW ─────────────────────────────────────────────────
   # An inspector browser's inspectors are the COLUMNS of its set, which is the plane of the set's
@@ -3241,7 +3253,7 @@ class MacroToolkit
     editor = @_topMemberEditorFor "clickOnSaveButtonFromTopInspector"
     unless editor.saveButton?
       throw new Error "NO SAVE BUTTON: clickOnSaveButtonFromTopInspector presses the Save of #{editor}, and its member '#{editor.memberRef.name}' is edited by no Save (MemberRef.canEdit)"
-    @moveToAndClick_InputEvents editor.saveButton, "left button", milliseconds, startTime
+    @_clickOnAControl editor.saveButton, "clickOnSaveButtonFromTopInspector", => @moveToAndClick_InputEvents editor.saveButton, "left button", milliseconds, startTime
 
   # Scroll the top member editor's code area toward the Nth occurrence of `codeString`: drag its
   # vertical bar to the share of its travel that the string's line is of the text's lines. A code
@@ -3465,7 +3477,7 @@ class MacroToolkit
             toggle = piece  if piece.faceWidget.text is face
         unless toggle?
           throw new Error "NO VIEW TOGGLE: clickViewToggle clicks the toggle '" + face + "' of the chooser of " + inspector + ", which shows " + (if faces.length > 0 then faces.join(", ") else "no chooser")
-        @moveToAndClick_InputEvents toggle
+        @clickOnControl_InputEvents toggle
         yield "waitNoInputsOngoing"
     """
 
@@ -3482,7 +3494,7 @@ class MacroToolkit
         unless button?
           offered = @listVerbsOf listView
           throw new Error "NO LIST VERB: clickListVerb presses the '" + verb + "' button of the band of verbs of " + listView + ", which offers " + (if offered.length > 0 then offered.join(", ") else "no verb")
-        @moveToAndClick_InputEvents button
+        @clickOnControl_InputEvents button
         yield "waitNoInputsOngoing"
     """
 

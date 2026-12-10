@@ -408,7 +408,10 @@ stand-in press at the gesture's place (`_queueTheWaitingAimCheckBefore`, shared 
 `pressMustLandOn` declaration is honoured and a script click is checked as a press is. Because the action replays the
 press's own cleanup, the first unit's reasons to keep a chrome press (a transient pop-up open, handles standing, a
 declaration waiting) are gone. Acts: the frame's `closeButtonInBarPressed` / `(un)collapseButtonInBarPressed`; for a
-menu's rows and title, the click handed to the widget the press meets (`activated`, which a row's label escalates to
+CONTROL — a menu's or a list's row, a button, a toggle, a pop-up's title, one public verb `clickOnControl_InputEvents`
+(`_clickOnAControl`) that the verbs on controls call (the menu rows, `clickMenuHeaderToPin`, `clickPromptButton`,
+`clickViewToggle`, `clickListVerb`; `clickOnListItem` and `clickOnSaveButtonFromTopInspector` share its script branch,
+the list row's press point stated, `at:`) — the click handed to the widget the press meets (`activated`, which a row's label escalates to
 the row — §9's default); for `openMenuOf`, `contextMenuRequested` (no raise: a secondary press makes no climb). A drag
 by the strip (`_dragWindowByScript`) adds the pick-up's effects — `world.stopEditing()` (`ActivePointerWdgt.grab`:
 found when `PinnedMenuTicksFollowTheirState` showed a paragraph still edited after a pinned menu's drag) and a picked-up

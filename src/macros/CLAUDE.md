@@ -284,10 +284,12 @@ design and the conversion's phases: [`docs/plans/two-mode-tests-plan.md`](../../
   use), then `act`, then the menus the click leaves put away (`cleanupMenuWdgts`). The action consumes the aim the
   verb set (or a `pressMustLandOn`), its check queued right before it, so a script click is verified like a press. It
   serves controls whose press climb only raises: a window's chrome (`closeWindow`, `collapseOrUncollapseWindow`: act =
-  the frame's own `closeButtonInBarPressed` / `(un)collapseButtonInBarPressed`), a menu's rows and title
-  (`moveToItemOf{Menu,TopMenu}AndClick`, `moveToRowOf{Menu,TopMenu}StandingForAndClick`, `clickMenuHeaderToPin`, via
-  `_clickInAMenu`: act = the click handed to what the press meets, `activated`, climbing as the release's does), and a
-  right click (`openMenuOf`, `secondary: true`: no raise, act = `contextMenuRequested`). A drag by the strip
+  the frame's own `closeButtonInBarPressed` / `(un)collapseButtonInBarPressed`), every CONTROL — a button, a toggle,
+  a menu's or a list's row, a pop-up's title — through `clickOnControl_InputEvents control` (L2; `_clickOnAControl`,
+  act = the click handed to what the press meets, `activated`, climbing as the release's does), which the verbs on
+  controls call (`moveToItemOf{Menu,TopMenu}AndClick`, `moveToRowOf{Menu,TopMenu}StandingForAndClick`,
+  `clickMenuHeaderToPin`, `clickPromptButton`, `clickViewToggle`, `clickListVerb`; `clickOnListItem` and
+  `clickOnSaveButtonFromTopInspector` share its script branch beside their own gestures), and a right click (`openMenuOf`, `secondary: true`: no raise, act = `contextMenuRequested`). A drag by the strip
   (`dragWindowByTitleBy`/`To`, `_dragWindowByScript`) adds the pick-up's effects — the edit in progress ends
   (`ActivePointerWdgt.grab`), a transient pop-up picked up stays — and moves the frame by `moveTo`; its release, a
   drop's, puts no menu away. A verb KEEPS its
@@ -355,7 +357,8 @@ Full signatures + behaviour are the **doc-comments in `MacroToolkit.coffee`**; u
   frame`, `pressPointOf widget` (where a press meets the widget: its centre, or its first exposed point
   when something covers that — a sheet's corner cell under its window's grip), `textSlotScreenPoint text, slot` (where a press picks exactly that caret slot, checked with the
   text's own `slotAt`), `autoScrollBandPointOf viewport, side, depth`, `screenTopLeftOf widget`.
-- **L2 actions**: clicks (`moveToAndClick`, `moveToAndClickAtFractionOf`, `doubleClickAtFractionOf`,
+- **L2 actions**: clicks (`moveToAndClick`, `clickOnControl` — a left click on a control, a button, a toggle or a
+  row, by its activation in script mode (Drive mode above) —, `moveToAndClickAtFractionOf`, `doubleClickAtFractionOf`,
   `tripleClickAtFractionOf`, `clickOnDesktopAt` — bare desktop, verified; `dropCarriedWidgetAt` — the drop of what
   the hand carries; `clickAfterHoldingStill holdMs` — the explicit-hold click, its press exactly holdMs of EVENT time
   after the queue's last event, in the same step); text by slot (`clickOnTextSlot`, `doubleClickOnTextSlot`, `tripleClickOnTextSlot`,
