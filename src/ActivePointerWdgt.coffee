@@ -1129,9 +1129,9 @@ class ActivePointerWdgt extends Widget
         if @mouseDownWdgt?
           # public-call-sanctioned: cleanupMenuWdgts IS my own dismissal sweep — the press path calls
           # it the same way. The hold's menu is FRESH, so the sweep is asked to take it by name, and
-          # no other fresh pop-up: this move's own lift ran before me (determineGrabs), and a pop-up
-          # it raised is fresh too -- the message a refused copy shows -- which the person must still
-          # read.
+          # no other fresh pop-up: a pop-up the drag's own lift raises (determineGrabs) is fresh too --
+          # the message a refused copy shows -- and the person must still read it. A move puts the
+          # menu away before its lift (processPointerMove), a release before its hit test.
           @cleanupMenuWdgts @mouseDownWdgt, alsoKillTheseFreshMenus: [holdMenu]
       return
 
@@ -1878,6 +1878,16 @@ class ActivePointerWdgt extends Widget
 
     # the harness page's pointer indicator (ActivePointerTestSupport)
     @_movePointerIndicatorTo? e if aTestIsPlaying()
+
+    # A HOLD'S MENU GOES BEFORE THE MOVE THAT TAKES IT AWAY IS HIT-TESTED. A finger's hold opens the pressed
+    # widget's menu by the finger; the move that carries the press past the hold radius puts it away and the
+    # drag goes on (_advancePressAndHoldRecognition, the travelling press). That move is the drag's, not the
+    # menu's: hit-tested with the menu still standing, it went to the menu, and a stroke the press had opened
+    # (a drawing's glass) lost it and was told the pointer had left, its line cut in two. The release advances
+    # the recognizer before its hit test for the same reason (processPointerUp). Only while the hold's menu
+    # stands: the hold armed the stroke, so it scrolls nothing, and noting its travel here instead of after
+    # the dispatch changes nothing else.
+    @_advancePressAndHoldRecognition()  if @_pressHoldMenu?
 
     # determine the new mouse-over-list.
     # Spacial multiplexing

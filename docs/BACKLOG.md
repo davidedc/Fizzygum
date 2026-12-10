@@ -326,7 +326,6 @@ A click on a toolbar Template's cell and a drag out of it give one copy, at the 
 AUTHORED 2026-12-10; Phases 0–8 EXECUTED the same day (every test runs by gesture and by script against one set of pictures, the census gated at zero, the gauntlet's script twins), and Phase 9 up to its rulings.
 - [ ] **Phase 9, one door for anything loaded on demand** — `world.parts.whenAvailable <class names>`, the reflective layer loaded by the registry as a part's requirement, the code tools' hand-rolled waits folded into it (§5.9; owner "yes" 2026-12-10).
 - [ ] **Phase 9, the gaps after gap 2** — code edited by a call, a stroke by data, load and copy answering their result, text with no caret, sheet readers, a menu command by label, and the rest of the survey's ranking (§5.9).
-- [ ] **A finger's stroke that holds before it travels** — on a drawing it paints a dot, then loses its first moves; four finger references had banked it until the conversion recaptured them (2026-12-10). A test of its own, and a fix?
 - [ ] **The 40 planted faults no test noticed** — read each; a real gap gets a test (`Fizzygum-tests/.scratch/test-review/mutants/analysis.out`; the plan's BACKLOG).
 
 ### `plans/paint-tools-as-classes-plan.md` — a paint tool is an ordinary class, and a swatch colours the selection

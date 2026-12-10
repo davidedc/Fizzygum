@@ -282,9 +282,14 @@ before the hold fires does NOT re-anchor the way the dwell's linger does: it com
 a plain drag — a scroll — for the rest of its life, and if a hold menu was already standing, that
 move dismisses it: the same dismissal sweep the press-down path runs, asked to take the pop-up the
 hold opened (`_pressHoldMenu`, booked as its menu request opens it) and no other fresh one
-(`cleanupMenuWdgts alsoKillTheseFreshMenus:`). That move's own lift runs first (`determineGrabs`),
-so a pop-up the lift raises — the message a refused copy shows — is fresh too, and stays for the
-person to read. Test: `SystemTest_macroRefusedToolCopyIsNotCarried` under the finger.
+(`cleanupMenuWdgts alsoKillTheseFreshMenus:`). It does so BEFORE the move is hit-tested: while the
+hold's menu stands, `processPointerMove` advances the recognizer ahead of its hit test, as the
+release does, so the move goes to what the drag is about and not to the menu it removes — a stroke
+the press opened on a drawing draws through it as one line, and is never told the pointer left it
+(`SystemTest_macroAStrokeHeldStillBeforeItTravelsIsOneLine`).
+The move's lift runs after (`determineGrabs`), so a pop-up the lift raises — the message a refused
+copy shows — is fresh, and stays for the person to read. Test:
+`SystemTest_macroRefusedToolCopyIsNotCarried` under the finger.
 
 ### Arming and its two capabilities
 
