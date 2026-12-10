@@ -243,6 +243,36 @@ A test that cannot translate by MEANING (a wheel-mechanics test, a hover-asserti
 itself mouse-only in its metadata (`pointerKinds: ["mouse"]` + a `mouseOnlyReason` string, read on
 the `Fizzygum-tests` side) rather than silently failing under `--pointer=finger`.
 
+## Drive mode (events vs script — a third global axis, held to the SAME pictures)
+
+A third axis beside speed and pointer kind: **`MacroToolkit.currentDriveMode()`** ∈ `{events, script}`, resolved
+LAZILY against `@defaultDriveMode` ("events") from `window.FIZZYGUM_DRIVE_MODE` — set once at boot from
+**`?drive=`** (`src/boot/globalFunctions.coffee`); the runners take `--drive=script`.
+"events" is every path the suite has always taken. "script" plays the same tests by PUBLIC METHOD wherever a step or
+an intent verb has a script body: the purpose is a product every action of which a program can take (a scriptable
+Fizzygum, one day a headless one), and every test keeps proving it. Unlike the pointer kind there is **ONE
+reference set**: a script body must leave the world its gesture leaves, and a capture refuses `--drive=script`. The
+design and the conversion's phases: [`docs/plans/two-mode-tests-plan.md`](../../docs/plans/two-mode-tests-plan.md).
+
+- **A test's step: `step_Macro what, bodies`** (L3). `bodies` holds `events: ->` (the intent by gesture), `script: ->`
+  (by public method), or one of them and `why:` — the reason the other mode cannot do it, refused by name otherwise
+  (STEP WITHOUT WHY; STEP WITHOUT A BODY). The mode's body runs, else the only one. The queue drains before the body
+  and after it; a body returns what the step hands on, and a body that yields is a generator, run through.
+- **The four rules** that hold the pictures (each learned from a failure in the plan's prototype): a script body
+  leaves everything visible its gesture leaves, values and UI state alike (Enter in a sheet moves the selection down);
+  the pointer RESTS where the hand would, a buttonless move, since hover looks and tooltips are in the pictures; a
+  script action that runs inside a verb runs in the input QUEUE, behind the pointer's arrival, so what opens "at the
+  hand" opens in the same place; and a press's AMBIENT effects (it closes open pop-ups, ends a text edit, keeps a
+  grabbed pop-up, makes the pressed window the active one) are reproduced by the script body, or the step keeps its
+  gesture and says why.
+- **The account.** In script mode every ACT the toolkit queues is counted at its own door (`_noteActQueued`, from
+  `_queuePress` — every press and wheel notch —, the key primitives and the clipboard verbs): KEPT when a step running
+  its gesture queued it, UNCONVERTED otherwise. A move is no act (a buttonless one is the pointer coming to rest, a
+  pressed one belongs to its press). The harness prints one
+  `DRIVE_ACCOUNT <test> …` line per test (`driveAccountSummary`), the suite runner relays it, and
+  `Fizzygum-tests/scripts/drive-census.js <log>` sums a run's — the conversion's remaining work, a report until the
+  plan makes the unconverted count a gate.
+
 ## The verb library (index)
 
 Full signatures + behaviour are the **doc-comments in `MacroToolkit.coffee`**; usage patterns are in

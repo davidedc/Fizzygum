@@ -458,6 +458,16 @@ boot = ->
   if bootQueryParams? and bootQueryParams.get("pointer")?
     window.FIZZYGUM_POINTER_KIND = bootQueryParams.get("pointer")
 
+  # ?drive=events|script — the run's DRIVE MODE, the lever that makes the macro toolkit
+  # replay the very same tests by PUBLIC METHOD instead of by gesture: a test's steps and
+  # the toolkit's intent verbs carry a script body beside their gesture, and under
+  # "script" that body runs. Stashed raw, as ?keys= below is: MacroToolkit.currentDriveMode
+  # validates it, "events" for an absent or unknown value — every path the suite has
+  # always taken.
+  #   Unlike the pointer kind, the mode is held to the SAME reference pictures: a script
+  # body must leave the world its gesture leaves (docs/plans/two-mode-tests-plan.md §3.2).
+  window.FIZZYGUM_DRIVE_MODE = bootQueryParams?.get "drive"
+
   # ?keys=mac|pc — the KEYBOARD FAMILY whose conventions a caret follows (CaretWdgt.chordVerbs): line and document
   # ends, word jumps, word and line deletes, select-all, undo and redo, and a PC's AltGr typing; its undo and redo
   # chords are the world's too, while no caret is live (WorldWdgt.focusVerbForKey). Sibling of

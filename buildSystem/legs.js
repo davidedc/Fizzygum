@@ -39,6 +39,13 @@ const LEGS = [
   { name: 'dpr1', in: ['presuite', 'gauntlet'],
     steps: [{ suite: ['--shards={SHARDS}'] }],
     headline: SUITE, verb: 'suite' },
+  // the suite in SCRIPT mode (--drive=script): the same tests driven by public method wherever a step or an intent
+  // verb has a script body, judged against the SAME references — in the presuite from the axis's first day, so script
+  // mode cannot rot (docs/plans/two-mode-tests-plan.md §4.6). Each test prints its DRIVE_ACCOUNT line into the log,
+  // which Fizzygum-tests/scripts/drive-census.js reads.
+  { name: 'script', in: ['presuite', 'gauntlet'],
+    steps: [{ suite: ['--drive=script', '--shards={SHARDS}'] }],
+    headline: SUITE },
   { name: 'dpr2', in: ['gauntlet'],
     steps: [{ suite: ['--dpr=2', '--shards={SHARDS}'] }],
     headline: SUITE },

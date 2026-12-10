@@ -244,6 +244,79 @@ class MacroToolkit
   fingerMode: ->
     MacroToolkit.currentPointerKind() is "finger"
 
+  # ─── The run's DRIVE MODE ───────────────────────────────────────────────────
+  # ONE global saying HOW this run's macros act on the world — set once at boot from
+  # ?drive=events|script (src/boot/globalFunctions.coffee) and read LAZILY here, as @currentPointerKind
+  # reads ?pointer=, so an absent or unknown value is "events": every path the suite has always taken.
+  # Asked by the step verb (beginStep) and the account (_openDriveAccount).
+  #   "script" replays the same tests by PUBLIC METHOD: a test's steps (step_Macro) and the intent verbs
+  # carry a script body beside their gesture, and under "script" that body runs. Unlike the pointer kind,
+  # the mode is held to the SAME reference pictures, so a script body must leave the world its gesture
+  # leaves (src/macros/CLAUDE.md, "Drive mode"; the design: docs/plans/two-mode-tests-plan.md).
+  @driveModes: ["events", "script"]
+  @defaultDriveMode: "events"
+
+  @currentDriveMode: ->
+    requested = window.FIZZYGUM_DRIVE_MODE
+    if requested? and (requested in MacroToolkit.driveModes) then requested else MacroToolkit.defaultDriveMode
+
+  # THE DRIVE ACCOUNT of the macro playing in script mode (undefined in events mode): what its steps ran,
+  # and every ACT it queued as input (_noteActQueued) — the conversion's progress, read by the harness at the
+  # test's end (driveAccountSummary).
+  driveAccount: undefined
+  # while a step runs the gesture it keeps in script mode, the reason it gives (beginStep): the door counts the
+  # acts queued meanwhile as KEPT, not unconverted
+  keptGestureReason: undefined
+
+  # Opened at the macro's first tick, beside the input clock (Macro._addHeaderCode).
+  _openDriveAccount: ->
+    @keptGestureReason = undefined
+    @driveAccount = undefined
+    return unless MacroToolkit.currentDriveMode() is "script"
+    @driveAccount = { steps: 0, scriptSteps: 0, keptSteps: 0, keptActs: 0, unconvertedActs: 0 }
+
+  # AN ACT WAS QUEUED — what a person does to the world through input, counted at the toolkit's own doors for
+  # one: every press (_queuePress: a mouse's, a finger's, a wheel notch), every key a key primitive types (a
+  # character, a shortcut; the Shift before a capital is that character's), every clipboard command. In script
+  # mode it is KEPT when a step queues it while running the gesture it keeps (keptGestureReason), UNCONVERTED
+  # otherwise: a raw gesture no step and no verb has a script body for yet. Moves are not acts: a buttonless
+  # one is the pointer coming to rest, a pressed one belongs to its press's gesture.
+  _noteActQueued: ->
+    return unless @driveAccount?
+    if @keptGestureReason? then @driveAccount.keptActs++ else @driveAccount.unconvertedActs++
+
+  # A STEP BEGINS (the step verb, standardMacroSubroutines): a step has an events body, a script body, or both, and one with a single body
+  # says why (`why:`) — refused by name otherwise (_refuseAStepWithoutItsBodies), so the reason is written where the
+  # step is. Answers which body runs: this mode's, else the only one there is; in script mode a step running its
+  # gesture holds its reason while that gesture queues.
+  beginStep: (what, bodies) ->
+    @_refuseAStepWithoutItsBodies what, bodies
+    mode = MacroToolkit.currentDriveMode()
+    ran = if bodies[mode]? then mode else (if bodies.events? then "events" else "script")
+    if @driveAccount?
+      @driveAccount.steps++
+      if ran is "script" then @driveAccount.scriptSteps++ else @driveAccount.keptSteps++
+      @keptGestureReason = bodies.why  if ran is "events"
+    ran
+
+  # A step names at least one body, and a step with one body says why it has no other — both refused by name, in
+  # either mode, so a step written wrong fails the run that plays it whatever its mode.
+  _refuseAStepWithoutItsBodies: (what, bodies) ->
+    unless bodies? and (bodies.events? or bodies.script?)
+      throw new Error "STEP WITHOUT A BODY: the step \"" + what + "\" has neither an events body nor a script body"
+    unless (bodies.events? and bodies.script?) or (typeof bodies.why is "string" and bodies.why.trim().length > 0)
+      throw new Error "STEP WITHOUT WHY: the step \"" + what + "\" has one body and no why — say why the other mode cannot do it"
+
+  # A STEP ENDS: the acts queued from here on are no longer its gesture's.
+  endStep: ->
+    @keptGestureReason = undefined
+
+  # The account as one line for the harness to print at the test's end (undefined in events mode).
+  driveAccountSummary: ->
+    a = @driveAccount
+    return undefined unless a?
+    "steps=" + a.steps + " script=" + a.scriptSteps + " kept=" + a.keptSteps + " keptActs=" + a.keptActs + " unconvertedActs=" + a.unconvertedActs
+
   # THE STEP'S TIME: the base every event a macro step queues is stamped from — every verb's default
   # startTime, and the base the chokepoint compresses a gesture's offsets against. A PURE QUERY: while
   # a macro plays it is the input clock's step time, B (see "THE MACRO INPUT CLOCK" above), constant
@@ -372,6 +445,7 @@ class MacroToolkit
     if expectation?
       @pendingAimExpectation = undefined
       @_queueInputEvent (new AimCheckInputEvent @, expectation.receiver, expectation.setBy, pressEvent, receiverTakesTheScroll: expectation.receiverTakesTheScroll, strokeDirection: expectation.strokeDirection), nonScaled
+    @_noteActQueued()
     @_queueInputEvent pressEvent, nonScaled
 
   # Absolute virtual time that a startTime OFFSET maps to under the active spanFactor —
@@ -557,6 +631,7 @@ class MacroToolkit
     # is no ASCII letter or digit by the place its code names ("Meta+я" sent here carries the code
     # "я" and finds no verb), so a test of either queues KeydownInputEvents with real codes ("KeyA").
     code = if key == "Shift" then "ShiftLeft" else key
+    @_noteActQueued()
     @queueInputEvent new KeydownInputEvent key, code, held.shiftKey, held.ctrlKey, held.altKey, held.metaKey, true, startTime
     @queueInputEvent new KeyupInputEvent  key, code, held.shiftKey, held.ctrlKey, held.altKey, held.metaKey, true, startTime + millisecondsBetweenKeys
 
@@ -603,6 +678,7 @@ class MacroToolkit
         scheduledTimeOfEvent += millisecondsBetweenKeys
 
       # note that the second parameter (code) we are making up, assuming a hypothetical "1:1" key->code layout
+      @_noteActQueued()
       @queueInputEvent new KeydownInputEvent character, character, isUpperCase, false, false, false, true, scheduledTimeOfEvent
       scheduledTimeOfEvent += millisecondsBetweenKeys
 
@@ -1803,10 +1879,12 @@ class MacroToolkit
   # ClipboardInputEvent` edge — so dropping the two literal `new`s here changes nothing).
   _selectionToClipboardEvent_InputEvents: (eventClass, startTime = @stepTimeNow()) ->
     text = world.caret?.target?.selection()
+    @_noteActQueued()
     @_queueInputEvent new eventClass text, true, startTime
     text
 
   pasteText_InputEvents: (text, startTime = @stepTimeNow()) ->
+    @_noteActQueued()
     @queueInputEvent new PasteInputEvent text, true, startTime
 
   # WHERE A SYNTHESISED PRESS GRABS A HANDLE, and where its drag must then end. Answers the
@@ -3061,6 +3139,24 @@ class MacroToolkit
     # its caller never needs an extra wait after calling it.
 
     macroSubroutines = new Set
+
+    macroSubroutines.add Macro.fromString """
+      step_Macro = (what, bodies) ->
+        # ONE STEP OF A TEST, written once with up to two bodies (src/macros/CLAUDE.md, "Drive mode"):
+        # `events: ->` does the intent by gesture, as a person does, `script: ->` by public method, and the run's
+        # drive mode picks one (beginStep: this mode's, else the only one, which then says `why:`). A body
+        # returns what the step hands on (a stage returns the widgets it made, as an array the caller
+        # destructures); a body that yields is a generator and is run through. The queue is drained before the body — a script call meets the world every gesture
+        # before it left — and after it, so the next step starts from a settled world in both modes.
+        ran = @beginStep what, bodies
+        yield "waitNoInputsOngoing"
+        result = bodies[ran].call this
+        if result? and typeof result.next is "function"
+          result = yield from result
+        yield "waitNoInputsOngoing"
+        @endStep()
+        return result
+    """
 
     # The verbs below that press menu rows bring each row into view before pressing it
     # (bringMenuRowIntoView_InputEvents_Macro, which takes no wheel and no cycle for a row that already

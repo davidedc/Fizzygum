@@ -207,7 +207,8 @@ step_Macro "rest the pointer on the Demo row, so its help bubble pops up",
   `bootQueryParams.get("drive")` if present. A comment in the house style of the `?pointer=` one (what the axis is,
   why absence is the default, that it is a RUN axis).
 - `MacroToolkit`: `@driveModes: ["events", "script"]`, `@defaultDriveMode: "events"`, `@currentDriveMode()` (lazy,
-  validated, like `currentPointerKind`), `scriptMode()`.
+  validated, like `currentPointerKind`). A `scriptMode()` predicate (the twin of `fingerMode()`) arrives with the
+  first verb that asks it (Phase 4): the call-separation gate refuses a public query only its own class asks.
 - `src/macros/CLAUDE.md`: a section "Drive mode (events vs script — a third global axis, tests say little about
   it)" beside "Pointer kind": the four rules, the step verb, the accounting, the verb catalogue.
 
@@ -227,16 +228,19 @@ prototype ran it (`Fizzygum-tests/.scratch/test-review/two-modes/step.coffee`), 
 
 ```coffee
 step_Macro = (what, bodies) ->
-  mode = MacroToolkit.currentDriveMode()          # "events" | "script"
-  ran = if bodies[mode]? then mode else (if bodies.events? then "events" else "script")
-  @_noteStepBegins what, mode, ran, bodies.why    # throws STEP WITHOUT WHY for a one-body step with no why
+  ran = @beginStep what, bodies                  # this mode's body, else the only one; throws STEP WITHOUT WHY for
+                                                  # a one-body step with no why, STEP WITHOUT A BODY for none
   yield "waitNoInputsOngoing"                     # nothing queued before the body (rule 3)
   result = bodies[ran].call this
-  result = yield from result if result? and typeof result.next is "function"   # a body may be a generator
+  if result? and typeof result.next is "function"   # a body may be a generator
+    result = yield from result
   yield "waitNoInputsOngoing"
-  @_noteStepEnds()
+  @endStep()
   return result
 ```
+
+(As built in Phase 1: `MacroToolkit.beginStep` validates the bodies, counts the step in the account and, while a
+step runs its gesture in script mode, holds its `why` so the acts it queues count as KEPT; `endStep` lets go of it.)
 
 - Return values carry a stage's widgets out: `[win, panel] = step_Macro …` (prototype-proven).
 - A body may call L3 verbs only through `yield from` — the macro engine's rewrite does not reach inside a plain
@@ -250,7 +254,9 @@ step_Macro = (what, bodies) ->
 
 ### 4.4 The queued script action
 
-`ScriptActionInputEvent` (`src/macros/`, harness part, beside `AimCheckInputEvent`): `constructor: (@toolkit,
+**Lands with the first verb that uses it (Phase 4), not in Phase 1**: the dead-methods gate refuses a method no one
+calls, and in Phase 1 no verb queues an action yet (a step's script body runs in the macro, after the queue drained,
+and needs none). `ScriptActionInputEvent` (`src/macros/`, harness part, beside `AimCheckInputEvent`): `constructor: (@toolkit,
 @action, time)`, `processEvent: -> @action()`. `MacroToolkit._queueScriptAction action` stamps it at
 `max(@inputClockLastQueued, @stepTimeNow())` and queues it through `_queueInputEvent` (nonScaled), so it drains in
 order behind the pointer's arrival (rule 3) at event time, like any press. It is what an L2 verb's script branch uses
@@ -259,17 +265,21 @@ order behind the pointer's arrival (rule 3) at event time, like any press. It is
 
 ### 4.5 The accounting (the conversion's progress, and later its gate)
 
-In script mode the toolkit's one door, `_queueInputEvent`, classifies every event it queues:
-- **rest** — a buttonless move (L1 `syntheticEventsMouseMove…` with no button, or a verb's rule-2 rest);
-- **kept** — inside a step running its events body with a `why`, or inside a verb's script branch that kept its
-  gesture for a stated ambient reason;
-- **action** — a `ScriptActionInputEvent`;
-- **unconverted** — anything else: a raw gesture no step and no verb has translated yet.
+In script mode the toolkit counts every ACT it queues — what a person does to the world through input — at the act's
+own door (`MacroToolkit._noteActQueued`, as built in Phase 1: `_queuePress` for every press and wheel notch, the two
+key primitives for every key, the clipboard verbs). Counting at the doors needs no type test of the queued event (the
+`instanceof-type-test` stink refused the first draft, which sorted events at `_queueInputEvent`). A move is no act: a
+buttonless one is the pointer coming to rest (rule 2, needing no conversion), a pressed one belongs to its press.
+- **kept act** — queued while a step runs its events body with a `why` (Phase 4 adds: inside a verb's script branch
+  that kept its gesture for a stated ambient reason);
+- **action** — a `ScriptActionInputEvent` (Phase 4 adds the count with the class);
+- **unconverted act** — any other act: a raw gesture no step and no verb has translated yet.
 
-At the test's end the harness prints one line, `DRIVE_ACCOUNT <test> mode=script steps=<n> script=<n> kept=<n>
-rests=<n> unconverted=<n>` (a `console.log`, not a gate token), and a census script
-(`Fizzygum-tests/scripts/drive-census.js`, reading a script-mode suite log) sums them and lists, per test, the
-kept steps' reasons and the unconverted verbs. **Phase 6 turns `unconverted` into a gate at zero** (a gate token,
+At the test's end the harness prints one line, `DRIVE_ACCOUNT <test> steps=<n> script=<n> kept=<n> keptActs=<n>
+unconvertedActs=<n>` (a `console.log`, not a gate token; `AutomatorPlayer.stopTestPlaying`), the suite
+runner relays it as it is, and `Fizzygum-tests/scripts/drive-census.js <log>` sums a run's lines and lists the tests
+queueing the most unconverted acts (exit 2 when the log holds fewer accounts than the run played tests). The kept
+steps' reasons are read where they are written, beside each step. **Phase 6 turns `unconverted` into a gate at zero** (a gate token,
 `DRIVE_UNCONVERTED`, failing the test in script mode, with its bite-proof in the suite runner's self-test, per
 `Fizzygum/docs/architecture/lint-and-static-checks.md` §3); until then the count is measured, not gated.
 

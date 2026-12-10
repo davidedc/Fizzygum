@@ -76,6 +76,7 @@ class Macro
         # tick, before the pointer is placed (MacroToolkit._startInputClock)
         if !@macroGenerator?
           @_startInputClock()
+          @_openDriveAccount()
           @_syntheticEventsMousePlace_InputEvents()
           @msSinceLastExecutedMacroStep = 0
           @macroGenerator = #{@_name}.call @
