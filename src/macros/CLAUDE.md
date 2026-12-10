@@ -322,8 +322,11 @@ conversion's phases: [`docs/plans/two-mode-tests-plan.md`](../../docs/plans/two-
   is checked at the point as the notch's is. A resize by a corner grip (`resizeWindowBy`/`To`, `resizeWidgetBy`;
   `_resizeByGrip`) is the press's effects and the grip's raise of its target, then the extent the grip's drag asks
   (`HandleWdgt.extentMyDragAsksOfMyTarget`, a frame's floor) by the target's public `setExtent`, the drag's end
-  (`endOfNonFloatDrag`, the target's proportions re-recorded) and the release's focus where it lands on the grip. A
-  slider's button dragged (`dragSliderButtonToFraction`; `_slideByScript`) is the button raised, then slid by the
+  (`endOfNonFloatDrag`, the target's proportions re-recorded) and the release's focus where it lands on the grip; a
+  halo's resize or move handle dragged (`dragResizeMoveHandleTo`; `_dragHandleByScript`, the grip's branch too) is
+  the same, what the handle's drag asks of its target for the displacement in the handle's plane set by the
+  target's public `setExtent`, `moveTo`, `setWidth` or `setHeight` (a rotation by the halo's handle turns by the
+  pointer's angle, read in the screen plane, and plays its gesture). A slider's button dragged (`dragSliderButtonToFraction`; `_slideByScript`) is the button raised, then slid by the
   pointer's travel in its plane by its public `slideTo` — each step of its drag — twice, as a drag ends: the step
   that takes the value snaps it to the value's spot, the last steps within it bring it back under the pointer. A
   scroll bar's thumb that a verb drags to bring a row into view (`bringListItemInView`'s reach,
@@ -341,7 +344,11 @@ conversion's phases: [`docs/plans/two-mode-tests-plan.md`](../../docs/plans/two-
   It keeps its gesture where a drag would not lift: a stroke that never travels that far (a click), a press on what
   no float-drag lifts (a non-float drag), a world with events still queued. The press that drops what the hand
   carries (`dropCarriedWidgetAt`, `_dropByScript`) is the carry to the point, then one action: the tooltips go, the
-  hand's `drop`, the release's effects — waiting as that press waits for cold letters. A left click on bare desktop
+  hand's `drop`, the release's effects — waiting as that press waits for cold letters; where the pointer already
+  rests, after a linger (`dropCarriedWidgetHere`), the same action with no walk. A dwell-embed
+  (`dwellDragWindowByGrabToEmbed`, and the title-strip verb riding it) is the carry by script with its drop
+  standing the linger's 600 ms later in event time (`dwellEmbedByScript`): the hand reads its dwell from event
+  times and its `drop` runs the dwell once more, so the drop arms it and nests the window, as the release does. A left click on bare desktop
   (`clickOnDesktopAt`) is the click by script aimed at the world (`_clickOnAControl`, at the spot): the world's own
   activation does nothing, so it is the press's and the release's effects alone. A click on a text's slot
   (`clickOnTextSlot` and its double, triple and Shift twins; `clickOnCodeBoxFromTopInspectorAtCodeString`, into a

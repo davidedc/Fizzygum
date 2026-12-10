@@ -330,9 +330,12 @@ class MacroToolkit
   # the macro's own pressMustLandOn) is consumed here as the press would consume it: its check is queued right
   # before the action and judges the world at `place` as it finds it then. `waitsWhile`, where given, is the wait the
   # gesture's own event would make (ScriptActionInputEvent.waitsWhile): a drop's action waits as a release does.
-  _queueScriptAction: (place, action, waitsWhile) ->
+  # `afterMs` stands the action that much EVENT time later, unscaled, as a numeric `yield` stands the step after it: a
+  # gesture's linger before its release (a dwell's).
+  _queueScriptAction: (place, action, waitsWhile, afterMs = 0) ->
     time = @stepTimeNow()
     time = Math.max time, @inputClockLastQueued  if @inputClockLastQueued?
+    time += afterMs
     # an action that stands for no press (a key: place undefined) consumes no aim: one waits for a press
     if place?
       pressStandIn = { time: time, worldX: (Math.round place.x), worldY: (Math.round place.y), pointerType: (if @fingerMode() then "touch" else "mouse") }
@@ -1548,6 +1551,26 @@ class MacroToolkit
     return @_keepingTheGesture "a finger places the hand only by touching", gesture  if @fingerMode()
     @_dropByScript point, milliseconds, startTime
 
+  # THE PRESS THAT DROPS what the hand carries WHERE THE POINTER RESTS: a left click with no walk before it, where a
+  # macro has brought the payload and held it there (a linger past the dwell that arms an embed, which a walk would
+  # leave armed but add events to). In script mode (under a mouse) the drop by script at that point (_dropByScript),
+  # with no walk. Unchecked, as every drop is.
+  dropCarriedWidgetHere_InputEvents: (startTime = @stepTimeNow()) ->
+    gesture = => @syntheticEventsMouseClick_InputEvents "left button", 100, startTime
+    return gesture()  unless @_drivesByScript()
+    return @_keepingTheGesture "a finger places the hand only by touching", gesture  if @fingerMode()
+    @_dropByScript @currentPointerTarget, 0, startTime
+
+  # A DWELL-EMBED BY SCRIPT, the script body of dwellDragWindowByGrabToEmbed_InputEvents_Macro (under a mouse): what
+  # a press at `grabPoint` lifts, carried by script to `destPoint` (_carryByScript), its drop standing `lingerMs` of
+  # event time after the carry ends, as the gesture holds still there before its release. The hand's dwell is read
+  # from event times, and its drop runs the dwell once more (ActivePointerWdgt.drop), so the drop ARMS it and nests
+  # the window, as the release does. Answers whether it queued that: in events mode, under a finger, or where the
+  # press would lift nothing, it queues nothing and answers false, and the verb plays its gesture.
+  dwellEmbedByScript_InputEvents: (grabPoint, destPoint, lingerMs) ->
+    return false  unless @_drivesByScript() and not @fingerMode()
+    @_carryByScript grabPoint, destPoint, 400, @stepTimeNow(), lingerMs: lingerMs
+
   # THE PRESS THAT DROPS, BY SCRIPT (dropCarriedWidgetAt in script mode): the hand carries its payload to the point (a
   # buttonless move, the walk the gesture makes), then ONE queued action (rule 3) does what the press does while the
   # hand carries (ActivePointerWdgt.processPointerDown: the tooltips go, the hand drops what it carries -- its
@@ -2310,12 +2333,23 @@ class MacroToolkit
   # via NON-float dragging (HandleWdgt.nonFloatDragging → setExtent / moveTo), so this is a real
   # press-drag-release. handleType picks the handle: "resizeBothDimensionsHandle" (bottom-right
   # corner — resizes both dimensions), "moveHandle", "resizeHorizontalHandle", "resizeVerticalHandle".
-  # Verifies that the press lands on that handle.
+  # Verifies that the press lands on that handle. In script mode (under a mouse) what the handle's drag asks of its
+  # target for the drag's displacement in the handle's plane (HandleWdgt.nonFloatDragging), by the target's public
+  # setters (_dragHandleByScript): its extent (by what the handle asks, extentMyDragAsksOfMyTarget), its position, its
+  # width or its height. A rotation by the halo's handle turns by the pointer's angle about the island's anchor, read
+  # in the screen plane, and plays its gesture.
   dragResizeMoveHandleTo_InputEvents: (handleType, destination, milliseconds = 1000, startTime = @stepTimeNow()) ->
     handle = world.topWdgtSuchThat (item) -> (item instanceof HandleWdgt) and (item.type == handleType)
     @_aimingAt handle, "dragResizeMoveHandleTo", =>
       [pressPoint, dropPoint] = @_handlePressAndDropPoints handle, destination
-      @_dragChromeFromTo_InputEvents pressPoint, dropPoint, milliseconds, startTime
+      delta = (handle.screenPointToMyPlane dropPoint).subtract handle.screenPointToMyPlane pressPoint
+      change = switch handleType
+        when "resizeBothDimensionsHandle" then (target) -> target.setExtent handle.extentMyDragAsksOfMyTarget target.extent().add delta
+        when "moveHandle" then (target) -> target.moveTo target.position().add delta
+        when "resizeHorizontalHandle" then (target) -> target.setWidth target.width() + delta.x
+        when "resizeVerticalHandle" then (target) -> target.setHeight target.height() + delta.y
+      return @_dragChromeFromTo_InputEvents pressPoint, dropPoint, milliseconds, startTime  unless change?
+      @_dragHandleByScript handle, pressPoint, dropPoint, milliseconds, startTime, change
 
   # Float-DRAG a widget (by reference, or by a recorded text-description identifier) and drop it at a
   # destination — a Point, or another widget / identifier (dropped on that target's centre). Presses at
@@ -2332,7 +2366,7 @@ class MacroToolkit
       gesture = => @syntheticEventsMouseMovePressDragRelease_InputEvents pressPoint, dropPoint, milliseconds, startTime
       return gesture()  unless @_drivesByScript()
       return @_keepingTheGesture "a finger places the hand only by touching", gesture  if @fingerMode()
-      @_carryByScript pressPoint, dropPoint, milliseconds, startTime, gesture
+      @_carryByScript pressPoint, dropPoint, milliseconds, startTime, gesture: gesture
 
   # A FLOAT-DRAG, BY SCRIPT (dragWidgetTo in script mode, under a mouse), in the gesture's moments, each where the
   # gesture has it: the pointer comes to rest at the press point (rule 2), travels on to where the drag's lift begins
@@ -2350,13 +2384,17 @@ class MacroToolkit
   # them. Whether the stroke LIFTS is decided as it is queued, so the gesture can still be queued where it would not:
   # a stroke whose path never travels as far as a lift needs (a click), a press on a widget no drag lifts (a
   # non-float drag: a slider's, a handle's, a pane's), or a world not standing yet, events still queued before this
-  # one -- each kept, counted, with its reason.
-  _carryByScript: (pressPoint, dropPoint, milliseconds, startTime, gesture) ->
-    return @_keepingTheGesture "the world its press meets is not standing yet: events are queued before it", gesture  unless world.inputEventsQueue.isEmpty()
+  # one -- each kept, counted, with its reason: `opts.gesture`, the verb's gesture. Handed none (a verb whose gesture
+  # its own source plays), it queues nothing there and answers false; true where it queued the carry. `opts.lingerMs`
+  # is how long, in event time, the gesture holds still at the drop point before its release (a dwell's linger): the
+  # drop stands that much later (_queueScriptAction's `afterMs`).
+  _carryByScript: (pressPoint, dropPoint, milliseconds, startTime, opts = {}) ->
+    notByScript = (why) => if opts.gesture? then @_keepingTheGesture why, opts.gesture else false
+    return notByScript "the world its press meets is not standing yet: events are queued before it"  unless world.inputEventsQueue.isEmpty()
     root = (world.hand.topWdgtUnderPointer pressPoint).findRootForGrab()
-    return @_keepingTheGesture "no drag lifts what its press meets: its drag is a non-float one", gesture  unless root? and root isnt world and (root.isTemplate or root.detachesWhenDragged())
+    return notByScript "no drag lifts what its press meets: its drag is a non-float one"  unless root? and root isnt world and (root.isTemplate or root.detachesWhenDragged())
     liftAt = @_whereTheDragLifts pressPoint, dropPoint, milliseconds, (world.hand.travelBeforeALiftOf root, "mouse")
-    return @_keepingTheGesture "a stroke within the grab threshold is a click, not a lift", gesture  unless liftAt?
+    return notByScript "a stroke within the grab threshold is a click, not a lift"  unless liftAt?
     pressAt = pressPoint.round()
     dropAt = dropPoint.round()
     hopMs = MacroToolkit.stepGapMs
@@ -2380,7 +2418,8 @@ class MacroToolkit
       # settling-call-sanctioned: a script's carry, drained as its own queued event at event time, outside any settle
       # or pass: the drop the release makes, where the hand rests
       world.hand.drop()
-    ), landingWaits
+    ), landingWaits, (opts.lingerMs ? 0)
+    true
 
   # WHERE THE GESTURE'S DRAG LIFTS what its press meets: the first point of the drag's sampled path (the
   # press-drag-release's own, syntheticEventsMouseMovePressDragRelease_InputEvents: the same span and count, so the
@@ -2511,17 +2550,25 @@ class MacroToolkit
       [pressPoint, dropPoint] = @_handlePressAndDropPoints grip, (grip.localPointToScreen grip.center().add extentDelta)
       @_resizeByGrip grip, extentDelta, pressPoint, dropPoint, milliseconds, startTime
 
-  # A RESIZE BY A CORNER GRIP (resizeWindowBy, resizeWidgetBy): by gesture, the grip dragged from `pressPoint` to
-  # `dropPoint` (screen); in script mode, under a mouse, what that stroke does, by public doors. The pointer comes to
-  # rest where the release would (rule 2), then ONE queued action (rule 3), its aim checked at the press point as the
-  # press's is: the press's effects at the grip (_whatAPressDoesAt) and its climb's one raise, the grip's target
-  # brought to the foreground (HandleWdgt.pressBegan: the climb stops at a handle); the target's new extent, the one
-  # the grip's drag asks of it for the displacement (HandleWdgt.extentMyDragAsksOfMyTarget: a frame's floor), set by
-  # its public setExtent; the drag's end (HandleWdgt.endOfNonFloatDrag: the target's proportions re-recorded); and the
-  # release's: tooltips, the fresh pop-ups, and the focus its click names where it lands on the grip again (a grip's
-  # own click is a collapsed bar's tap, which a drag is not). No menu is put away: a drag's release puts none away.
-  # Kept under a finger, which places the hand only by touching.
+  # A RESIZE BY A CORNER GRIP (resizeWindowBy, resizeWidgetBy): the drag of the grip, by script the target's new
+  # extent, the one the grip's drag asks of it for the displacement (HandleWdgt.extentMyDragAsksOfMyTarget: a frame's
+  # floor), set by its public setExtent (_dragHandleByScript).
   _resizeByGrip: (grip, extentDelta, pressPoint, dropPoint, milliseconds, startTime) ->
+    @_dragHandleByScript grip, pressPoint, dropPoint, milliseconds, startTime, (target) ->
+      # settling-call-sanctioned: a script's grip drag, run inside its queued action at event time, outside any settle
+      # or pass (_dragHandleByScript): the extent the drag asks, set by the target's public setter
+      target.setExtent grip.extentMyDragAsksOfMyTarget target.extent().add extentDelta
+
+  # A HANDLE'S DRAG (a corner grip's, a halo's resize or move handle's): by gesture, the handle dragged from
+  # `pressPoint` to `dropPoint` (screen); in script mode, under a mouse, what that stroke does, by public doors. The
+  # pointer comes to rest where the release would (rule 2), then ONE queued action (rule 3), its aim checked at the
+  # press point as the press's is: the press's effects at the handle (_whatAPressDoesAt) and its climb's one raise,
+  # the handle's target brought to the foreground (HandleWdgt.pressBegan: the climb stops at a handle); `change`,
+  # handed the target, what the drag asks of it, by its public setters; the drag's end (HandleWdgt.endOfNonFloatDrag:
+  # the target's proportions re-recorded); and the release's: tooltips, the fresh pop-ups, and the focus its click
+  # names where it lands on the handle again (a grip's own click is a collapsed bar's tap, which a drag is not). No
+  # menu is put away: a drag's release puts none away. Kept under a finger, which places the hand only by touching.
+  _dragHandleByScript: (handle, pressPoint, dropPoint, milliseconds, startTime, change) ->
     gesture = => @_dragChromeFromTo_InputEvents pressPoint, dropPoint, milliseconds, startTime
     return gesture()  unless @_drivesByScript()
     return @_keepingTheGesture "a finger places the hand only by touching", gesture  if @fingerMode()
@@ -2530,17 +2577,16 @@ class MacroToolkit
     @syntheticEventsMouseMove_InputEvents dropPoint, "no button", milliseconds, startTime
     @_queueScriptAction pressPoint, =>
       @_whatAPressDoesAt pressPoint
-      target = grip.target
+      target = handle.target
       target.bringToForeground()
-      # settling-call-sanctioned: a script's grip drag, drained as its own queued event at event time, outside any
-      # settle or pass: the extent the drag asks, set by the target's public setter
-      target.setExtent grip.extentMyDragAsksOfMyTarget target.extent().add extentDelta
-      grip.endOfNonFloatDrag()
+      # what the drag asks of the target, by its public setters, at event time
+      change target
+      handle.endOfNonFloatDrag()
       @_whatAReleaseDoesFirst()
       released = world.hand.topWdgtUnderPointer dropPoint
       released = released.parent  while released? and not released.activated?
-      # settling-call-sanctioned: the release's focus, in the same queued event: the click names the grip it lands on
-      world.hand.focusAsAClickOn grip  if released is grip
+      # settling-call-sanctioned: the release's focus, in the same queued event: the click names the handle it lands on
+      world.hand.focusAsAClickOn handle  if released is handle
 
   # WHERE A PRESS TAKES HOLD OF A FRAME BY ITS TITLE STRIP, on the screen — the point every title-drag
   # verb presses — answered with the strip PIECE a press there meets, as { point, piece }: the piece is
@@ -4129,7 +4175,7 @@ class MacroToolkit
         # pre-Phase-3 outcome. The affordances are torn down on release, so the
         # composite the callers screenshot AFTER the drop is byte-identical to before.
         yield 600
-        @syntheticEventsMouseClick_InputEvents()
+        @dropCarriedWidgetHere_InputEvents()
         yield "waitNoInputsOngoing"
         return extWin
     """
@@ -4144,9 +4190,14 @@ class MacroToolkit
     # Wdgt.drop re-runs the state machine), so it ARMS and the window embeds at destPoint. The grab point + dest are
     # the SAME as a plain syntheticEventsMouseMovePressDragRelease, so the nested result is byte-identical; only the
     # (torn-down-on-release) linger differs. Use THIS wherever a window must NEST — the plain press-drag-release
-    # drops with no linger, which after the flip lands a window on the WORLD. Takes NO screenshots.
+    # drops with no linger, which after the flip lands a window on the WORLD. Takes NO screenshots. In script mode
+    # (under a mouse) the lift, the carry and the drop by script, the drop standing the linger later in event time
+    # (dwellEmbedByScript_InputEvents), where the press lifts what it meets.
     macroSubroutines.add Macro.fromString """
       dwellDragWindowByGrabToEmbed_InputEvents_Macro = (grabPoint, destPoint) ->
+        if @dwellEmbedByScript_InputEvents grabPoint, destPoint, 600
+          yield "waitNoInputsOngoing"
+          return
         @moveToAndMouseDown_InputEvents grabPoint, "left button", 200
         yield "waitNoInputsOngoing"
         @syntheticEventsMouseMove_InputEvents destPoint, "left button", 400

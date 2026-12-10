@@ -551,6 +551,12 @@ Then a row's press (it hides its list's shown selection only while it lasts), a 
 triple clicks whose clicks hold the same keys, all where the press only raises (`_clickOnAControl` with `clicks:` and
 `keys:`); a Cmd click of several keeps its gesture, counted (the hand consumes its later clicks by a record no public
 method reads). Measured: 549 / 5,358 -> 505 / 5,394, kept 30 -> 32, tests with none 376 -> 385.
+Then the dwell-embed drag (the carry by script, its drop standing the linger later in EVENT time: the hand's dwell is
+read from event times and its drop runs the dwell once more, so the drop arms it; and the drop where the pointer rests
+after a fixture's pick-up, `dropCarriedWidgetHere`), and a halo handle's drag (what the handle asks of its target for
+the displacement, by the target's public setters; the grip's script branch generalised to any handle). Measured:
+505 -> 468 after the dwell, tests with none 385 -> 399; the handles 468 -> 467 (most halo-handle drags the suite
+makes are rotations, which keep their gesture), tests with none 400.
 
 
 ### 5.6 Phase 6 — the gate
