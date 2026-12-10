@@ -257,7 +257,13 @@ design and the conversion's phases: [`docs/plans/two-mode-tests-plan.md`](../../
 - **A test's step: `step_Macro what, bodies`** (L3). `bodies` holds `events: ->` (the intent by gesture), `script: ->`
   (by public method), or one of them and `why:` — the reason the other mode cannot do it, refused by name otherwise
   (STEP WITHOUT WHY; STEP WITHOUT A BODY). The mode's body runs, else the only one. The queue drains before the body
-  and after it; a body returns what the step hands on, and a body that yields is a generator, run through.
+  and after it; a body returns what the step hands on (`[sheet] = step_Macro …`), and a body that yields is a
+  generator, run through — so a body calls an L3 verb by its bare name as any macro does (the engine's rewrite reaches
+  inside it and makes it a generator): `openApp_InputEvents_Macro "SpreadsheetApp"` in an events body, a shared
+  fixture verb in a script body. A step whose gesture IS the test's subject (what a drag on a window's content does,
+  what a press outside a pinned menu leaves) keeps it, `why:` naming that subject; a FIXTURE no menu builds is a step
+  with a script body alone, `why:` saying so. A pointer rest between steps (`@syntheticEventsMouseMove_InputEvents`)
+  stays outside any step: it is no act, and both modes take it.
 - **The four rules** that hold the pictures (each learned from a failure in the plan's prototype): a script body
   leaves everything visible its gesture leaves, values and UI state alike (Enter in a sheet moves the selection down);
   the pointer RESTS where the hand would, a buttonless move, since hover looks and tooltips are in the pictures; a
@@ -370,7 +376,10 @@ Full signatures + behaviour are the **doc-comments in `MacroToolkit.coffee`**; u
   `opensSubmenu` flag, the one its drawn chevron shows — `(@rowOfMenuStandingFor menu, widget).opensSubmenu`
   for a row naming a widget, `(@getTextMenuItemFromMenu menu, "Attach").opensSubmenu` for a wording row —
   asserted through `assertValuesEqual`. All `…_InputEvents`.
-- **L3 verbs** (generators, `…_InputEvents_Macro`): `takeScreenshot`, `clickMenuItemOfWidget`, `clickMenuItemOfWindow
+- **L3 verbs** (generators, `…_InputEvents_Macro`): `takeScreenshot`, `openApp appClassName` (the app's tile put on the
+  harness desktop by the call index.html's desktop makes, `AppLauncherWdgt.addToDesktop`, pressed once, verified, and
+  taken away: an app opened as a person opens it; its script twin is `world.parts.launchApp appClassName`),
+  `clickMenuItemOfWidget`, `clickMenuItemOfWindow
   win, item` (its twin for a window, whose content answers a press on it: a right-click on its title, the hierarchy
   menu's row standing for the window, then its own row), `bringUpInspector`, `bringUpCodeBrowser widget` (its
   twin: the widget's menu's "Dev", then the Dev tools menu's "Code browser", each row brought into view and each press

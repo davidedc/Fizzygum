@@ -59,12 +59,14 @@ class AppLauncherWdgt extends DesktopLinkWdgt
   # desktop arm is this one), and either order lands the icon in the same slot at the same extent:
   # which slot is free is a question of the theme's pitch and origin and of where the OTHER icons
   # stand (IconGridPanelWdgt._placeIconInNextFreeSlotNoSettle), never of this icon's own extent,
-  # and every holder is born at the standard extent anyway.
+  # and every holder is born at the standard extent anyway. Answers the launcher (undefined where this artifact
+  # can never produce the app).
   @addToDesktop: (appClassName) ->
     launcher = @forAppNamed appClassName
     return unless launcher?
     world.add launcher
     launcher.setExtent WidgetHolderWithCaptionWdgt.standardDesktopIconExtent()
+    launcher
 
   # LAZY mode. undefined when this artifact can never produce the app — no widget is constructed and no
   # icon appears, rather than one whose click could only reject. ⚠ The availability question comes

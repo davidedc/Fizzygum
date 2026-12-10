@@ -243,11 +243,11 @@ step_Macro = (what, bodies) ->
 step runs its gesture in script mode, holds its `why` so the acts it queues count as KEPT; `endStep` lets go of it.)
 
 - Return values carry a stage's widgets out: `[win, panel] = step_Macro …` (prototype-proven).
-- A body may call L3 verbs only through `yield from` — the macro engine's rewrite does not reach inside a plain
-  `->` body. The prototype hit this: a fixture verb (`buildOverflowingViewportWithText_Macro`) had to be called
-  outside the step. Decide in Phase 1: either bodies are written as generators when they call a macro verb (the
-  engine already supports `yield from` of a generator result), or such calls stay outside the step. Measure on the
-  pilot tests; write the rule into `src/macros/CLAUDE.md`.
+- A body calls an L3 verb by its bare name, as any macro does (settled by the Phase 3 pilots): the engine's rewrite
+  is textual, so it reaches inside the body, which becomes a generator, and the step runs a generator through. The
+  prototype's note that a fixture verb had to stay outside the step was wrong; the scroll-panel pilot calls
+  `buildOverflowingViewportWithText_Macro` in its script body, the sheet pilot `openApp_InputEvents_Macro` in its
+  events body. The rule is in `src/macros/CLAUDE.md`, "Drive mode".
 - A script body that needs the pointer to rest somewhere declares it: `restsAt: <widget or Point>` — the step queues
   the buttonless move AFTER the body (rule 2). A body whose gesture leaves the hand somewhere that matters says so;
   the measured default (no rest) held for all five pilot tests.
@@ -304,12 +304,24 @@ the reference implementation of §4.3–4.4 and of four verb translations.
 Build §4.1–4.6. With no step and no verb translated, script mode plays every test exactly as events mode does
 (every event `unconverted`), so the `script` leg must be green on the first try: that proves the axis is harmless.
 Then the first census: `unconverted` per test = the whole gesture count (the baseline the phases below drive down).
-Also in Phase 1, **`world.focusOn widget`** (product, `WorldWdgt`): the press's ambient effects as one public
-method — close the transient pop-ups `widget` is outside of, end an edit it is elsewhere from, move the editor focus
-to it, raise its window. Read `ActivePointerWdgt`'s press path first (§1) and make the press path CALL this method
-(one seat for the rule, no copy); the events suite must stay byte-green, which proves the extraction faithful.
+**`world.focusOn widget`** (product, `WorldWdgt`): the press's ambient effects as one public method — close the
+transient pop-ups `widget` is outside of, end an edit it is elsewhere from, move the editor focus to it, raise its
+window. **Moved to Phase 4, with its first caller** (as built, 2026-12-10): the dead-methods gate refuses a method no
+one calls, and the press path cannot simply call it — a press raises the window at the press, but the editor focus
+moves only at the RELEASE (`ActivePointerWdgt`, the two `world._setEditorFocusNoSettle` calls in the mouse-up
+paths), so "one seat for the rule" means the press and the release each call their half. Read the press and
+release paths first (§1); the events suite must stay byte-green, which proves the extraction faithful.
 
 ### 5.2 Phase 2 — the product fixes and API gaps the prototype found
+
+**As built (2026-12-10):** 1, 3 and 4 landed (Fizzygum `dd63852e`, `596fd17d`, `3c9a14c3`); 2 lands with its first
+caller, the spreadsheet pilot test (Phase 3). Fix 1's first shape — the frame setting the face of a switch that
+flips itself — FAILED (20 tests: the collapse icon's action runs before its click reaches the switch, so the switch
+flipped twice); the shape that holds gives `SwitchButtonWdgt` a construction option, `showsAStateHeldElsewhere`:
+its click runs the button's action and leaves the face to the state's holder, and being added resets nothing. One
+picture changed, the one that had recorded the bug (`CollapsingTiltedWindowKeepsTitleBarStill` image_2). Fix 3's
+name is `world.parts.launchApp name` (`PartsRegistry`, beside `launch`, which constructs any class and launches
+nothing); fix 4's form is `pinPopUp()`, its argument now the row of ANOTHER pop-up that asked, when there is one.
 
 One small commit each, events suite green before and after (if a reference changes, LOOK at it and say why):
 1. **A window's collapse toggle follows its content's state.** `Widget.collapse`/`unCollapse` called from anywhere
@@ -318,7 +330,9 @@ One small commit each, events suite green before and after (if a reference chang
    content collapses (the bar already reads `@frame.contents?.collapsed` when it builds the toggle,
    `FrameBarWdgt.coffee` ~362), so the face follows the state whoever collapses it. A person cannot reach it today
    (the bin opener builds a fresh bar).
-2. **A sheet can be told which cell is selected**: a public `SimpleSpreadsheetWdgt.select address` (the private
+2. **A sheet can be told which cell is selected**: a public `SimpleSpreadsheetWdgt.selectCell address` (as built:
+   `select` would share its name with `ListWdgt.select`, a plain method of another kind, which the layering gate's
+   settling-wrapper check reads as one; the private
    moves exist: `_moveSelectionNoSettle` ~1034, `_noteSelectionMovedNoSettle`), and, if Phase 4 shows tests need it,
    "enter source in the selected cell and move as Enter/Tab does" (the accept path exists:
    `acceptCellEdit how` ~1182).
@@ -334,6 +348,16 @@ One small commit each, events suite green before and after (if a reference chang
    (`FrameBarWdgt` calls `@frame.pinPopUp @`); a script has neither. Give it a no-argument public form.
 
 ### 5.3 Phase 3 — the pilot tests
+
+**As built (2026-12-10):** the five prototype tests plus `SystemTest_macroDrawingKeepsItsPixelsWhenItsWindowResizes`
+(paint: the two window resizes by `setExtent`, the stroke kept — no public method strokes a drawing, the paint
+batch's API gap) and `SystemTest_macroWindowResizesToTextContent` (text: the drop into the window by `add`). All seven
+pass in events and script, under a mouse and a finger, at dpr 1, and at dpr 2 in both modes, against their existing
+pictures, each with 0 unconverted acts; three steps keep their gesture, each naming its subject or gap. The sheet
+test (it adds and destroys a desktop tile) leaves no inventory drift in a follower, both pointers, both modes. Two changes from the
+prototype's forms: the sheet opens by `openApp_InputEvents_Macro` / `world.parts.launchApp`, and a body that calls a
+verb calls it in place (§4.3). The prototype's scroll-panel script body (`win.moveTo` for the drag) was dropped:
+the drag on a window's content IS that test's subject, so its step keeps the gesture.
 
 The five prototype tests (`.scratch/test-review/two-modes/tests/*.coffee`, already in step form) land as real
 tests, plus one paint test and one text-editing test chosen by the census. Each passes in both modes against its

@@ -3745,6 +3745,20 @@ class MacroToolkit
         return panel
     """
 
+    # OPEN AN APP AS A PERSON DOES, by one press on its desktop tile. The harness desktop has no app tiles
+    # (index.html's desktop has them): the tile goes there by the very call index.html's desktop makes
+    # (AppLauncherWdgt.addToDesktop), is pressed once (its press verified on it), and is taken away again, so
+    # the world is left as a script's open leaves it (world.parts.launchApp, the door the tile's press takes).
+    macroSubroutines.add Macro.fromString """
+      openApp_InputEvents_Macro = (appClassName) ->
+        launcher = AppLauncherWdgt.addToDesktop appClassName
+        @moveToAndClick_InputEvents launcher
+        yield "waitNoInputsOngoing"
+        launcher.fullDestroy()
+        yield "waitNoInputsOngoing"
+        return
+    """
+
     macroSubroutines.add Macro.fromString """
       takeScreenshot_InputEvents_Macro = (screenShotImageName) ->
         yield "waitNoInputsOngoing"

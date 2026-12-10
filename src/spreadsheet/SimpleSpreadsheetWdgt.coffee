@@ -1038,6 +1038,20 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
     @_noteSelectionMovedNoSettle()
     return
 
+  # PUBLIC: select the cell at `address` ("B3"), as a click on it selects it: an open edit commits first (acting
+  # elsewhere commits), and the selection moves by the one mover, so the view follows it and the bar and the
+  # editing tools hear of it. An address off the sheet selects nothing. A script's way to the state a click, an
+  # arrow or an Enter leaves (Enter commits and moves the selection down).
+  selectCell: (address) ->
+    @_settleLayoutsAfter => @_selectCellNoSettle address
+
+  _selectCellNoSettle: (address) ->
+    colRow = @model.colRowFor address
+    return unless colRow?
+    @_commitEditNoSettle() if @_editing
+    @_moveSelectionNoSettle colRow.col - @selectedCol, colRow.row - @selectedRow
+    return
+
   _noteSelectionMovedNoSettle: ->
     @_formulaBar?.syncNoSettle()
     world.noteStyleChanged @
