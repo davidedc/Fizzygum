@@ -488,6 +488,19 @@ check), keep it and declare it — tag `whiteBox` + `whiteBoxReason` in the meta
 Each batch's ledger line: tests converted, steps by kind (script / kept with reasons / rests), API gaps found,
 time per mode.
 
+**As built (2026-12-10), the verb seats first.** Three of the verbs this phase lists still state their meaning, so
+they convert at one seat each, as Phase 4's did (R-A): `clickOnDesktopAt`'s left click (117 calls) is the click by
+script aimed at the world (`_clickOnAControl`: the world's `activated` does nothing, so it is the press's and the
+release's effects alone); `dropCarriedWidgetAt` (34) is the carry, then one action doing what the press that drops
+does (`_dropByScript`: the tooltips, the hand's `drop`, the release's effects, waiting as that press waits for cold
+letters); the text-slot clicks (`clickOnTextSlot` and its double, triple and Shift twins, 174) are the click handed
+to the text (`_clickOnAControl` with `clicks:` and `shiftKey:`: its `activated`, then `doubleActivated` or
+`tripleActivated` up the chain, as `ActivePointerWdgt.processDoubleClick`/`processTripleClick` send them). A
+click's approach crosses the text and ends its selecting for good (`StringWdgt._stepSelectionAt`), so the press on a
+text only raises, as a control's does. One test's subject was the gesture itself, so it keeps it in a step:
+`PointerCancelAbortsDragWithoutClick` asserts that a completed click ARMS the hand's double-click recognizer, which a
+script click does not touch. Measured: the whole suite in script mode, 585/585 at dpr 1 and 2, 568/568 under a finger, every picture unchanged; the census's unconverted acts / actions 7,366 / 2,766 -> 6,852 / 3,242, tests with none 178 -> 207.
+
 ### 5.6 Phase 6 — the gate
 
 When the census reads `unconverted=0` for the whole suite: `DRIVE_UNCONVERTED` becomes a gate token in script mode

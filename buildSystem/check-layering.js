@@ -379,7 +379,9 @@ const SETTLING_CALL_SANCTION = /#\s*settling-call-sanctioned:\s*\S/;
 // takes the value, then the last steps within it).
 // Raised 29 -> 30 on 2026-12-10 (the same plan, Phase 4, the float-drag): MacroToolkit._carryByScript ends its carry
 // with the hand's public drop, the release's own, in the same queued event as the lift.
-const SETTLING_CALL_MARKER_CEILING = 30;
+// Raised 30 -> 31 on 2026-12-10 (the same plan, Phase 5, its verb seats): MacroToolkit._dropByScript, the press that
+// drops what the hand carries (dropCarriedWidgetAt), through the hand's public drop.
+const SETTLING_CALL_MARKER_CEILING = 31;
 // [H] a GUARD return: a bare `return`, or a postfix `return if … / return unless …`. NOT `return <value>`
 // (that is a legit return-the-result, e.g. `return @_settleLayoutsAfter => …` — what follows `return` is an
 // expression, not if/unless/end-of-line). This is the early-return guard that should live INSIDE the

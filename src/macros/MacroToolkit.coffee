@@ -404,10 +404,21 @@ class MacroToolkit
   _clickOnAControl: (target, setBy, gesture, opts = {}) ->
     return gesture()  unless @_drivesByScript()
     return @_keepingTheGesture "a finger places the hand only by touching, and what a click opens may stand at the hand", gesture  if @fingerMode()
+    clicks = opts.clicks ? 1
+    shiftKey = opts.shiftKey ? false
     act = (pressed) ->
-      # settling-call-sanctioned: a script's click on a control, drained as its own queued event at event time,
-      # outside any settle or pass: the click handed to what the press meets, as the release hands it
-      pressed.activated (pressed.screenPointToMyPlane world.hand.position()), 0, 0, false, false, false, false, false, false
+      for click in [1..clicks]
+        # settling-call-sanctioned: a script's click on a control, drained as its own queued event at event time,
+        # outside any settle or pass: the click handed to what the press meets, as the release hands it
+        pressed.activated (pressed.screenPointToMyPlane world.hand.position()), 0, 0, false, shiftKey, false, false, (click is 2), (click is 3)
+        # the click that completes a double or a triple click goes on to the first widget up the chain that takes
+        # one, as the hand's dispatch sends it (ActivePointerWdgt.processDoubleClick / processTripleClick)
+        multi = { 2: "doubleActivated", 3: "tripleActivated" }[click]
+        continue  unless multi?
+        taker = pressed
+        taker = taker.parent  while taker? and not taker[multi]
+        taker?[multi] (taker.screenPointToMyPlane world.hand.position()), 0, 0, false, shiftKey, false, false
+      return
     @_clickByScript target, setBy, act, opts
 
   # THE STEP'S TIME: the base every event a macro step queues is stamped from — every verb's default
@@ -1444,9 +1455,14 @@ class MacroToolkit
   # this verb says it instead: the press must meet NOTHING but the desktop, and is verified to (the
   # world is its declared receiver, see pressMustLandOn). A window that grows over the spot then
   # fails the test where it happens, instead of silently opening that window's menu.
+  #   In script mode a LEFT click is the click by script aimed at the world (_clickOnAControl, at the spot): the
+  # press's effects (the pop-ups it lands outside of closed, an edit ended, handles put away), the release's, the
+  # focus it names, and the world's own activation, which does nothing; a right click is moveToAndClick's own.
   clickOnDesktopAt_InputEvents: (point, whichButton = "left button", milliseconds = 1000, startTime = @stepTimeNow()) ->
     @_expectNextPressOn world, "clickOnDesktopAt"
-    @moveToAndClick_InputEvents point, whichButton, milliseconds, startTime
+    gesture = => @moveToAndClick_InputEvents point, whichButton, milliseconds, startTime
+    return gesture()  unless whichButton is "left button"
+    @_clickOnAControl world, "clickOnDesktopAt", gesture, at: point
 
   # THE PRESS THAT DROPS what the hand is carrying, at a placement point: a down while the hand
   # float-drags a payload lands the payload instead of pressing anything (ActivePointerWdgt.
@@ -1454,8 +1470,37 @@ class MacroToolkit
   # legitimate placement, so there is no receiver to verify — and it sets no expectation of its own.
   # It queues exactly what `moveToAndClick_InputEvents point` queues, under either pointer kind: the
   # walk there (a finger's buttonless carry), then the left click (a finger's tap) that drops.
+  #   In script mode (under a mouse) the walk is the same buttonless carry, then ONE queued action does what the
+  # press and its release do (_dropByScript).
   dropCarriedWidgetAt_InputEvents: (point, milliseconds = 1000, startTime = @stepTimeNow()) ->
-    @moveToAndClick_InputEvents point, "left button", milliseconds, startTime
+    gesture = => @moveToAndClick_InputEvents point, "left button", milliseconds, startTime
+    return gesture()  unless @_drivesByScript()
+    return @_keepingTheGesture "a finger places the hand only by touching", gesture  if @fingerMode()
+    @_dropByScript point, milliseconds, startTime
+
+  # THE PRESS THAT DROPS, BY SCRIPT (dropCarriedWidgetAt in script mode): the hand carries its payload to the point (a
+  # buttonless move, the walk the gesture makes), then ONE queued action (rule 3) does what the press does while the
+  # hand carries (ActivePointerWdgt.processPointerDown: the tooltips go, the hand drops what it carries -- its
+  # receiver, its focus) and then what its release does first (_whatAReleaseDoesFirst), WAITING as the press waits
+  # where landing would stamp text whose letters are not in yet (PointerdownInputEvent.waitsBeforeProcessing). The
+  # drop's place is a placement, unchecked, as the gesture's is. What the hand carries is read when the action drains
+  # (a pick-up queued before it has happened by then): carrying nothing there, the verb's meaning fails, by name.
+  _dropByScript: (point, milliseconds, startTime) ->
+    dropAt = point.round()
+    # public-call-sanctioned: the carry is the L1 move primitive syntheticEventsMouseMove_InputEvents, a buttonless
+    # move queued like the gesture's own walk (no core of its own: it IS the event synthesis).
+    @syntheticEventsMouseMove_InputEvents dropAt, "no button", milliseconds, startTime
+    # the press's wait while the hand carries is the landing's (its other question, a pending stamp's commit, is a
+    # press that drops nothing's: ActivePointerWdgt.pressWouldBakeColdText answers no while the hand carries)
+    pressWaits = (event) -> world.hand.landingWouldBakeColdText { worldX: dropAt.x, worldY: dropAt.y, time: event.time }
+    @_queueScriptAction dropAt, (=>
+      throw new Error "SCRIPT DROP: the hand carries nothing at #{dropAt}: dropCarriedWidgetAt drops what the hand carries"  unless world.hand.isThisPointerFloatDraggingSomething()
+      world.destroyToolTips()
+      # settling-call-sanctioned: a script's drop, drained as its own queued event at event time, outside any settle
+      # or pass: the drop the press makes, where the hand rests
+      world.hand.drop()
+      @_whatAReleaseDoesFirst()
+    ), pressWaits
 
   # Resolve a [widget | text-description identifier | Point] + an [fx, fy] fraction to an absolute
   # world Point inside that widget: (left + round(width*fx), top + round(height*fy)) of the LIVE widget,
@@ -1600,30 +1645,51 @@ class MacroToolkit
   # Move to where a press picks `slot` of a text widget (textSlotScreenPoint) and click there — the slot form
   # of moveToAndClickAtFractionOf_InputEvents. Verifies that the press lands on the text or on something
   # inside it. Name the slot by meaning and assert the caret it places (see the rule above).
+  #   In script mode a LEFT click on a slot is the click handed to what the press meets (_clickOnAControl): the text's
+  # own activation, which edits it with the caret at the slot the press picks, or, on a text that takes no typing,
+  # climbs on (a sheet's cell starts its edit). A click's approach crosses the text, which ends its selecting for
+  # good (StringWdgt._stepSelectionAt), so the press itself only raises, as a control's does.
   clickOnTextSlot_InputEvents: (text, slot, whichButton = "left button", milliseconds = 1000, startTime = @stepTimeNow()) ->
     @_aimingAt text, "clickOnTextSlot", =>
-      @moveToAndClick_InputEvents (@textSlotScreenPoint text, slot), whichButton, milliseconds, startTime
+      place = @textSlotScreenPoint text, slot
+      gesture = => @moveToAndClick_InputEvents place, whichButton, milliseconds, startTime
+      return gesture()  unless whichButton is "left button"
+      @_clickOnAControl text, "clickOnTextSlot", gesture, at: place
 
   # Double- / triple-click a text widget where a press picks `slot` — the slot forms of
   # double/tripleClickAtFractionOf_InputEvents, with their timing (_nLeftClicksAt_InputEvents). A double click
   # selects the word around the slot the first click placed, a triple click the line it sits on. Verifies that
   # the first press lands on the text or on something inside it. Name the slot by meaning and assert the
   # selection it produces (see the rule above). Queues input events — follow with `yield "waitNoInputsOngoing"`.
+  #   In script mode each is the clicks handed to what the press meets, then the double or the triple click to the
+  # first widget up the chain that takes one (_clickOnAControl with `clicks:`): the text's own doubleActivated
+  # selects the word around the caret the clicks placed, its tripleActivated everything it shows.
   doubleClickOnTextSlot_InputEvents: (text, slot, milliseconds = 600, startTime = @stepTimeNow()) ->
-    @_nLeftClicksAt_InputEvents 2, text, (@textSlotScreenPoint text, slot), "doubleClickOnTextSlot", milliseconds, startTime
+    @_nClicksOnTextSlot 2, text, slot, "doubleClickOnTextSlot", milliseconds, startTime
 
   tripleClickOnTextSlot_InputEvents: (text, slot, milliseconds = 600, startTime = @stepTimeNow()) ->
-    @_nLeftClicksAt_InputEvents 3, text, (@textSlotScreenPoint text, slot), "tripleClickOnTextSlot", milliseconds, startTime
+    @_nClicksOnTextSlot 3, text, slot, "tripleClickOnTextSlot", milliseconds, startTime
+
+  # the double and triple click on a slot, by gesture or by script (above)
+  _nClicksOnTextSlot: (numberOfClicks, text, slot, setBy, milliseconds, startTime) ->
+    place = @textSlotScreenPoint text, slot
+    gesture = => @_nLeftClicksAt_InputEvents numberOfClicks, text, place, setBy, milliseconds, startTime
+    @_aimingAt text, setBy, => @_clickOnAControl text, setBy, gesture, at: place, clicks: numberOfClicks
 
   # SHIFT+left-click a text widget where a press picks `slot` — a move there, then a left click with Shift held
   # (syntheticEventsMouseClickHolding_InputEvents "Shift"; a tap with Shift held under a finger): in editable
   # text a plain click sets the caret, while a shift-click EXTENDS the selection from the caret to that slot.
   # Verifies that the press lands on the text or on something inside it. Name the slot by meaning and assert
   # the selection it produces (see the rule above). Queues input events — follow with `yield "waitNoInputsOngoing"`.
+  #   In script mode: the click handed to what the press meets with Shift held (_clickOnAControl, `shiftKey:`), the
+  # text's own activation extending its selection to the slot.
   shiftClickOnTextSlot_InputEvents: (text, slot, milliseconds = 1000, startTime = @stepTimeNow()) ->
     @_aimingAt text, "shiftClickOnTextSlot", =>
-      @syntheticEventsMouseMove_InputEvents (@textSlotScreenPoint text, slot), "no button", milliseconds, startTime
-      @syntheticEventsMouseClickHolding_InputEvents "Shift", 100, startTime + milliseconds + 100
+      place = @textSlotScreenPoint text, slot
+      gesture = =>
+        @syntheticEventsMouseMove_InputEvents place, "no button", milliseconds, startTime
+        @syntheticEventsMouseClickHolding_InputEvents "Shift", 100, startTime + milliseconds + 100
+      @_clickOnAControl text, "shiftClickOnTextSlot", gesture, at: place, shiftKey: true
 
   # CMD-CLICK A WIDGET, as a person clicks it with Cmd held (the key a Mac's keyboard calls Cmd, "Meta" in
   # the toolkit's words): a move to its centre, then a left click with Meta held through its press and its
