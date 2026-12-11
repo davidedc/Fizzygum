@@ -363,10 +363,20 @@ and no focus moved, a `Refusal` where no drop would land it (`SystemTest_scriptN
     Cmd held consumes its gesture's later clicks by the hand's own record of it, which no public method reads. A
     click on a PALETTE is its pick, by the palette's own door: the click by script whose press, in place of the raise
     (`pressDoes:` — a palette's press stops the climb), is `PaletteWdgt.pickColorAt` at the pointer. A press on a
-    DRAWING's glass is a stroke of the tool in its reach, and no public method lays one: a test says so with
-    `strokeOnDrawing` (a press-drag-release; under a finger a plain touch drag, the glass arming a finger at once) or
-    `clickOnDrawing` (a click), which keep their gesture with that reason
-    (`strokeKeptReason`), the seat of the stroke's door when it comes (the plan's Phase 9). Any other click whose
+    DRAWING's glass is a stroke of the tool in its reach: a test says so with `strokeOnDrawing` (a
+    press-drag-release; under a finger a plain touch drag, the glass arming a finger at once) or `clickOnDrawing` (a
+    left click, a stroke of one point; another button is `moveToAndClick`'s own), and under a mouse each plays as
+    the stroke by script, `_strokeByScript`: the pointer comes to rest where the gesture leaves it (the release
+    point, off the place the press is noted at, so a tool's preview stands there after, as the gesture's does), then
+    one action does the press's effects and the glass's raise, lays the stroke by the glass's public
+    `strokeThrough` through the points the gesture's events hand the glass (the press point, each point of the
+    drag's own sampled path, `_sampleMovePath` with the primitive's count, the release point last), then the
+    release's effects, the focus its click names and the click (`activated`), and the menus it leaves put away. It
+    waits as the press waits where the pending stamp it commits holds cold text, and it lays a stroke only where the
+    world says the gesture is one a call lays (`_glassAStrokeLaysOn`: the press meets a drawing's bare glass with a
+    tool in its reach, and every point stands over that glass), asked as the verb is called and again as the action
+    runs, a change between the two failing by name; any other press, and a stroke that leaves its glass (its run
+    broken where it leaves), keeps its gesture, with that reason, and so does a finger. Any other click whose
     press does something of its own (a slider's track, a drop) plays its gesture, unconverted, for its test to say
     what it means by a step.
   A wheel (`wheelOn`, and so every verb that brings a row, a column or a menu row into view by one) is the scroll the

@@ -12,7 +12,8 @@ decisions D1–D16, §8 rejected alternatives, §9 the architecture questions ru
 **The rule in one paragraph.** A drawing is pixels at its own size; a tool is a CLASS, a subclass of `PaintTool`,
 whose few members speak the paint verbs it inherits, each shape laid in whole pixels by integer rules the same on
 every engine. The paint surface owns the press, the drawing's step, its feedback raster and the pending stamp, and
-makes an instance of the tool class its holder names at each press, which holds that stroke. A stock tool's class
+makes an instance of the tool class its holder names at each press, which holds that stroke; a program lays the
+same stroke by a call, on the same path. A stock tool's class
 is not edited from its cell: "Make my own" makes a subclass of it, a class like any other, which every toolbox of
 the person's shows. Every stroke, stamp and size change is a step its history can take back.
 
@@ -62,10 +63,10 @@ the person's shows. Every stroke, stamp and size change is a step its history ca
 - **The close asks** whether anything is painted (`ImageWdgt.hasStartingContentBeenChangedByUser`, the drawing's
   `anythingPaintedYet`).
 
-## 2. A stroke is a press of one glass
+## 2. A stroke is a press of one glass, or a call
 
 The paint surface, `CanvasGlassTopWdgt` ("the glass", over the drawing's canvas), owns the six pointer handlers as
-CLASS methods. A STROKE is a press, and those handlers are its whole life: each maps its point ONCE, through the
+CLASS methods. A STROKE is a press (or a program's call, below), and those handlers are its whole life: each maps its point ONCE, through the
 canvas's `drawingPointAt` (the one mapping, which a stamp's caller maps the stamped widget's top left through too),
 to a drawing pixel before any tool code sees it. The press that opens a stroke makes an INSTANCE of the tool class
 in reach ([`toolbars.md`](toolbars.md) §4.2), `new toolClass glass`, which holds the stroke's state and runs its
@@ -99,6 +100,25 @@ through the class itself:
   pending stamp, where a press types rather than paints. The glass keeps none.
 - `hoverExited`: the feedback goes and the open stroke's run BREAKS (`PaintTool.strokeRunBreaks`), so the stroke's
   next point over the glass starts it again and no join crosses the drawing where the pointer never went.
+
+A STROKE BY A CALL runs the same path. A program reaches the glass through the drawing it holds,
+`canvas.paintSurface()` (the glass whose canvas it is; `StretchableCanvasWdgt.textStyleSubject` asks it too), and
+`glass.strokeThrough points` lays the stroke of the tool class in reach through `points`, drawing pixels, one or
+more: as a press at the first, pressed moves through the rest and a release at the last lay it. The press and the
+call share their two ends, `_openStrokeAt` (the step opened, the tool made, its stroke opened with the seed a press
+asks) and `_closeStrokeAt` (the feedback gone, `strokeEnded`, the tool let go, the step closed), and between them a
+call's points reach the stroke as a press's moves do (`PaintTool.strokeReaches`); before the stroke opens, each
+clears the feedback and commits a pending stamp. So a call is one step of the drawing's history, laid where the
+press's events would lay it. What a press does as a PRESS stays the pointer's: a call raises no window and names no
+focus. A call is REFUSED, by a thrown `Refusal` and before anything changes, where a press would lay nothing (no
+tool in reach: the drawing in view-mode content, or its holder holding none, "No paint tool / reaches this
+drawing") and while a press holds a stroke open on that glass; a call naming no point is an Error. The tool and the
+pen's size are held by a call too, `glass.holdTool name` (a name `PaintTool.named` answers, else an Error) and
+`glass.holdPenSizeStep step` (1 to `User.DRAWING_SIZE_STEPS`, else an Error), each written to the holder that
+drawing reads (`ToolbarWdgt.holderOfDrawingPieceFor`), a Draw window for its own drawing, so a call never changes a
+choice the drawing does not read. Their test is `SystemTest_scriptStrokeByACall`; in script mode the macro
+toolkit's stroke verbs lay the gesture suite's strokes through `strokeThrough` (`src/macros/CLAUDE.md`, "Drive
+mode").
 
 The step is what an undo takes back: the canvas keeps the picture as the step found it, and its close keeps, in the
 drawing's history, what the step changed (§8).
@@ -329,7 +349,8 @@ SystemTests:
 - the stroke: `SystemTest_macroAStrokeHeldStillPaintsOnce`, `SystemTest_macroFastPencilStrokeHasNoGaps`,
   `SystemTest_macroACancelledStrokeLeavesNoPaint`, `SystemTest_macroHoverOverAFreshDrawingThrowsNothing`,
   `SystemTest_macroPencilAndEraserPaintAtTheirSizes`; the tool made at each press and kept for that press alone, an
-  edit of its class reaching the next stroke: `SystemTest_macroAnEditOfAToolClassReachesTheNextStroke`;
+  edit of its class reaching the next stroke: `SystemTest_macroAnEditOfAToolClassReachesTheNextStroke`; a stroke by
+  a call, its refusals and the tool and pen size held by a call: `SystemTest_scriptStrokeByACall`;
 - a tool's name: `SystemTest_macroAToolNamesItselfFromItsClass`;
 - the tool-code save and its refusal of code that does not compile: `SystemTest_macroToolCodeSaveRefusesCodeThatDoesNotCompile`;
 - the paint verbs (§3), each reached by a tool of its own: `SystemTest_macroPaintVocabularyReachesEveryVerb`;

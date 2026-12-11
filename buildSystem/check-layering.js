@@ -387,7 +387,11 @@ const SETTLING_CALL_SANCTION = /#\s*settling-call-sanctioned:\s*\S/;
 // a drag on an inspector's divider or its split button by script, states the size the drag's own solve answers by the
 // cell's public setStatedSize, then does what the release does where it lands on the widget the press met -- the focus
 // its click names and the click itself -- all three in one queued event, as the gesture's release does them.
-const SETTLING_CALL_MARKER_CEILING = 33;
+// Raised 33 -> 35 on 2026-12-11 (the paint-tools-as-classes plan, U4: a stroke by a call): MacroToolkit._strokeByScript,
+// a stroke on a drawing by script, lays it by the glass's public strokeThrough, then does what the release does on the
+// glass -- the focus its click names (ActivePointerWdgt.focusAsAClickOn) and the click itself (activated) -- in one
+// queued event, as the gesture's release does them.
+const SETTLING_CALL_MARKER_CEILING = 35;
 // [H] a GUARD return: a bare `return`, or a postfix `return if … / return unless …`. NOT `return <value>`
 // (that is a legit return-the-result, e.g. `return @_settleLayoutsAfter => …` — what follows `return` is an
 // expression, not if/unless/end-of-line). This is the early-return guard that should live INSIDE the

@@ -13,13 +13,15 @@
 # class itself. The ink and the pen's size step are read the same way by the tool, each from its own
 # piece's nearest holder, at every use (PaintTool.ink, PaintTool.penSize).
 #
-# A STROKE IS A PRESS. My six pointer handlers are the stroke's whole life, and each maps its point
-# ONCE, through the canvas's drawingPointAt, to a drawing pixel before any tool code sees it. The press
-# that opens a stroke makes an INSTANCE of the tool class in my reach, which holds the stroke's state
+# A STROKE IS A PRESS, OR A CALL. My six pointer handlers are a pressed stroke's whole life, and each maps
+# its point ONCE, through the canvas's drawingPointAt, to a drawing pixel before any tool code sees it; a
+# program lays the same stroke through drawing pixels it names (strokeThrough), and the two run ONE path:
+# the stroke opens at its first pixel (_openStrokeAt), reaches each next one, and closes at its last
+# (_closeStrokeAt). Opening makes an INSTANCE of the tool class in my reach, which holds the stroke's state
 # and runs its hooks (PaintTool: strokeBegan at the press, strokeMoved at each pressed move over me while
-# it is open, strokeEnded at its release), and I keep it until that press ends or is cancelled
+# it is open, strokeEnded at its release), and I keep it until the stroke ends or is cancelled
 # (_strokeTool); a move that lays no paint makes one for its `hovered` alone, and keeps none. A stroke is
-# one STEP of the canvas's (beginStep at its press, endStep at its release), so a press that is cancelled
+# one STEP of the canvas's (beginStep as it opens, endStep as it closes), so a press that is cancelled
 # puts the drawing back as the step found it, its pixels and what a first paint sets (cancelStep), and
 # calls no hook. A hook paints only through the tool's paint verbs (PaintTool's category of that name):
 # the one vocabulary every tool speaks, in whole drawing pixels.
@@ -101,19 +103,14 @@ class CanvasGlassTopWdgt extends CanvasWdgt
   # I take the press as the start of its stroke and KEEP it, as a piece of layout chrome owning its
   # drag does (LayoutChromeWdgt.pressBegan): I raise what I stand in, as every press does, and the
   # press goes no further, so a pane around my drawing that scrolls by a plain drag never takes the
-  # stroke for a drag-scroll and scrolls under it. The stroke opens here: my feedback goes, my pending
-  # stamp, if I hold one, is committed (_commitPendingStamp: stamped as a step of its own, before the
-  # stroke's step opens, so an undo takes the stroke back first and the stamp after it), the canvas
-  # opens a step, and an instance of the tool class in my reach -- THE ONE IN REACH AT THE PRESS: a
-  # colour picker that hands the hand back inside its strokeBegan keeps the rest of its press -- is made
-  # and kept (_strokeTool), its stroke opened at the press's pixel with a random source of its own,
-  # seeded with the drawing's next stroke number (PaintTool.strokeOpensAt, which runs its strokeBegan).
-  # The step opens before the seed is asked, and the tool is kept before its hook runs, so a strokeBegan
-  # that throws does so with the stroke and its step open, and its pressed moves go on and its release
-  # closes both, keeping what was laid. A press ON my pending stamp that the text passes on to me
-  # (StringWdgt.pressBegan: a text that starts no selection there) I keep and open no stroke for: its
-  # release lands on the text, whose click puts the caret back in it. With no tool in reach I pass the
-  # press on, as any widget does.
+  # stroke for a drag-scroll and scrolls under it. My feedback goes, my pending stamp, if I hold one, is committed
+  # (_commitPendingStamp: stamped as a step of its own, before the stroke's step opens, so an undo takes the
+  # stroke back first and the stamp after it), then the stroke opens at the press's pixel, with the tool
+  # class in reach AT THE PRESS (_openStrokeAt). A strokeBegan that throws does so with the stroke and its
+  # step open, so its pressed moves go on and its release closes both, keeping what was laid. A press ON
+  # my pending stamp that the text passes on to me (StringWdgt.pressBegan: a text that starts no selection
+  # there) I keep and open no stroke for: its release lands on the text, whose click puts the caret back
+  # in it. With no tool in reach I pass the press on, as any widget does.
   pressBegan: (pos) ->
     toolClass = @_toolClassInReach()
     if toolClass?
@@ -121,10 +118,7 @@ class CanvasGlassTopWdgt extends CanvasWdgt
       @bringToForeground()
       @clearPreview()
       @_commitPendingStamp()  if @pendingStamp?
-      point = @underlyingCanvasWdgt.drawingPointAt pos
-      @underlyingCanvasWdgt.beginStep()
-      @_strokeTool = new toolClass @
-      @_strokeTool.strokeOpensAt point, @underlyingCanvasWdgt.nextStrokeSeed()
+      @_openStrokeAt (@underlyingCanvasWdgt.drawingPointAt pos), toolClass
       return false
     super
 
@@ -137,18 +131,11 @@ class CanvasGlassTopWdgt extends CanvasWdgt
     return @hoverMoved pos  unless @_strokeTool?
     @_strokeTool.strokeReaches @underlyingCanvasWdgt.drawingPointAt pos
 
-  # THE STROKE'S RELEASE: my feedback goes -- a shape's preview never outlives the release that paints
-  # it, nor waits for a move that, under a finger, never comes -- then the tool's strokeEnded runs at the
-  # release's pixel, then the stroke closes (the tool let go) and the canvas closes the step, whatever
-  # the hook did. A release that ends no stroke of mine does nothing.
+  # THE STROKE'S RELEASE: the stroke closes at the release's pixel (_closeStrokeAt). A release that ends no
+  # stroke of mine does nothing.
   pressEnded: (pos) ->
     return unless @_strokeTool?
-    try
-      @clearPreview()
-      @_strokeTool.strokeEnded? @underlyingCanvasWdgt.drawingPointAt pos
-    finally
-      @_strokeTool = undefined
-      @underlyingCanvasWdgt.endStep()
+    @_closeStrokeAt @underlyingCanvasWdgt.drawingPointAt pos
 
   # A CANCELLED PRESS (a scroll took it, a lift, an abort): my feedback goes, and a stroke it opened
   # leaves no trace -- it closes (the tool let go), the canvas puts the drawing back as the step found
@@ -201,6 +188,60 @@ class CanvasGlassTopWdgt extends CanvasWdgt
       @pendingStamp = undefined
       world.noteStyleChanged @underlyingCanvasWdgt
     super
+
+  #: the stroke
+
+  # A STROKE BY A CALL: the stroke of the tool in my reach through `points`, whole drawing pixels (Points), one or
+  # more -- the stroke a press at the first, pressed moves through the rest and a release at the last lay, on
+  # their path (_openStrokeAt, PaintTool.strokeReaches, _closeStrokeAt): one step of my drawing's history, its
+  # random source seeded as a press's, my feedback gone and a pending stamp I hold committed first, as a press's
+  # are (pressBegan). What a press does as a PRESS is
+  # the pointer's and not done here: no window rises, no focus moves. A program's door, and the macro toolkit's
+  # stroke verbs' in script mode. REFUSED, by a thrown Refusal and before anything changes, where a press would
+  # lay nothing -- no tool in my reach: my drawing in view-mode content, or a holder holding none -- or while a
+  # press holds a stroke open on me. A list with no point is an Error.
+  strokeThrough: (points) ->
+    throw new Error "strokeThrough: a stroke goes through one point at least"  unless points?.length > 0
+    toolClass = @_toolClassInReach()
+    throw new Refusal "No paint tool\nreaches this drawing"  unless toolClass?
+    throw new Refusal "A stroke is being\nlaid here"  if @_strokeTool?
+    @clearPreview()
+    @_commitPendingStamp()  if @pendingStamp?
+    try
+      @_openStrokeAt points[0], toolClass
+      @_strokeTool.strokeReaches each  for each in points[1..]
+    finally
+      @_closeStrokeAt points[points.length - 1]  if @_strokeTool?
+    return
+
+  # A STROKE OPENS at the drawing pixel `point` with an instance of `toolClass` (a press's, pressBegan, and a
+  # call's, strokeThrough, each of which first clears my feedback and commits my pending stamp, with the settle
+  # that commit takes): the canvas opens a step, and an instance of the class -- the one
+  # in reach as the stroke opens: a colour picker that hands the hand back inside its strokeBegan keeps the rest
+  # of its stroke -- is made and kept (_strokeTool), its stroke opened at `point` with a random source of its
+  # own, seeded with the drawing's next stroke number (PaintTool.strokeOpensAt, which runs its strokeBegan). The
+  # step opens before the seed is asked, and the tool is kept before its hook runs, so a strokeBegan that
+  # throws does so with the stroke and its step open.
+  _openStrokeAt: (point, toolClass) ->
+    @underlyingCanvasWdgt.beginStep()
+    @_strokeTool = new toolClass @
+    @_strokeTool.strokeOpensAt point, @underlyingCanvasWdgt.nextStrokeSeed()
+    return
+
+  # THE STROKE CLOSES at the drawing pixel `point` (a release's, pressEnded, and a call's last, strokeThrough):
+  # my feedback goes -- a shape's preview never outlives the stroke that paints it, nor waits for a move that,
+  # under a finger, never comes -- then the tool's strokeEnded runs at `point`, then the stroke closes (the tool
+  # let go) and the canvas closes the step, whatever the hook did.
+  _closeStrokeAt: (point) ->
+    # public-call-sanctioned: clearPreview is my feedback's one door, which my tools call across objects
+    # (PaintTool.strokeReaches); it has no core, and a stroke clears it as it closes, a press's or a call's
+    try
+      @clearPreview()
+      @_strokeTool.strokeEnded? point
+    finally
+      @_strokeTool = undefined
+      @underlyingCanvasWdgt.endStep()
+    return
 
   #: the pending stamp
 
@@ -306,3 +347,22 @@ class CanvasGlassTopWdgt extends CanvasWdgt
   _toolClassInReach: ->
     return undefined if @sitsInViewModeContent()
     PaintTool.named ToolbarWdgt.holderOfDrawingPieceFor(@, "tool").heldDrawingChoice "tool"
+
+  # THE TOOL MY NEXT STROKE LAYS becomes the paint tool class named `name` ("PencilTool", "Spray2Tool"), held by
+  # my holder of the tool (ToolbarWdgt.holderOfDrawingPieceFor: the window I stand in when it wears a toolbar
+  # choosing the tool, else the person) as a press on its cell there holds it. A program's door: the person's
+  # own choice (world.user.holdDrawingChoice) is not what a drawing in a Draw window reads, since that window
+  # wears its own. A name that names no paint tool (PaintTool.named) is an Error.
+  holdTool: (name) ->
+    throw new Error "holdTool: no paint tool is named " + name  unless PaintTool.named(name)?
+    ToolbarWdgt.holderOfDrawingPieceFor(@, "tool").holdDrawingChoice "tool", name
+    return
+
+  # THE PEN'S SIZE STEP my next stroke paints at becomes `step`, counted from 1 (User.DRAWING_SIZE_STEPS of them; a
+  # tool's `sizes` table says the pixels each lays, PaintTool.penSize), held by my holder of the step as a press
+  # on a size cell there holds it. A step that is none of them is an Error.
+  holdPenSizeStep: (step) ->
+    unless Number.isInteger(step) and 1 <= step <= User.DRAWING_SIZE_STEPS
+      throw new Error "holdPenSizeStep: a size step is a whole number from 1 to " + User.DRAWING_SIZE_STEPS + ", not " + step
+    ToolbarWdgt.holderOfDrawingPieceFor(@, "sizeStep").holdDrawingChoice "sizeStep", step
+    return

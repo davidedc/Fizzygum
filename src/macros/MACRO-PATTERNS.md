@@ -3081,13 +3081,20 @@ What a drawing is and how it is painted: `docs/architecture/paint.md`; whom a to
   choice by code through the holder's one write, `win.holdDrawingChoice "ink", Color.BLUE` / `"sizeStep", 3` /
   `"tool", key`, the person's the same way (`world.user.holdDrawingChoice`), and reads it back with
   `heldDrawingChoice piece`. A bare drawing follows the person; a drawing in a window follows it for each piece it
-  wears a cell of (the toolbox: the tool; the colour band: the ink and the size) and the person for the rest. Give back the
+  wears a cell of (the toolbox: the tool; the colour band: the ink and the size) and the person for the rest. A
+  program that means "this drawing's tool" says it to the drawing's glass, `glass.holdTool "PencilTool"` /
+  `glass.holdPenSizeStep 3`, which writes to whichever holder that drawing reads. Give back the
   person's ink, step and tool at the end.
 - **A stroke on a drawing, on both pointers** (`macroStrokeOnAScrollingDrawingPaintsAndDoesNotScroll`): declare the
   glass, `@pressMustLandOn glass`, then `@strokeOnDrawing_InputEvents from, to` — a press-drag-release under a mouse,
   a plain touch drag under a finger (the raw press-drag-release verb HOLDS first under a finger, while a glass with a
-  tool in reach arms a finger's press at once, so a plain touch drag paints), its gesture kept in script mode with its
-  reason (`strokeKeptReason`: no public method lays a stroke). A dab, a fill, a pick of ink is `@clickOnDrawing_InputEvents`. Park the pointer off the drawing after each stroke: a mouse resting over the
+  tool in reach arms a finger's press at once, so a plain touch drag paints); in script mode, under a mouse, the
+  stroke by script, laid by the glass's `strokeThrough` at the very points the gesture's events hand the glass (a
+  stroke leaving its glass, or a press meeting no bare glass with a tool in reach, keeps its gesture; so does a
+  finger). A dab, a fill, a pick of ink is `@clickOnDrawing_InputEvents`, a stroke of one point. A stroke whose
+  subject is its own moves (their sampling, a press held still, what shows mid-stroke) keeps them in a step whose
+  `why:` says so. A scripting test lays a stroke by a call, `canvas.paintSurface().strokeThrough [p, q]` in drawing
+  pixels (`SystemTest_scriptStrokeByACall`). Park the pointer off the drawing after each stroke: a mouse resting over the
   glass shows the tool's preview on the glass's raster. A press held still paints once, and the spray's dots are set
   by the drawing's stroke count (`canvas.strokesBegun`), so the same strokes on a fresh drawing paint the same
   pixels.

@@ -2,7 +2,7 @@
 
 **PLAN ONLY. Written to be executed COLD by an LLM/engineer with ZERO prior context.**
 
-**STATUS: EXECUTING since 2026-12-11 (a `/loop` under §11.2's grants): U0 to U3 LANDED, U4 and U5 to run; the
+**STATUS: EXECUTING since 2026-12-11 (a `/loop` under §11.2's grants): U0 to U4 LANDED, the owner's More colors ruling (built as U2b) and U5 to run; the
 run's ledger is `Fizzygum-tests/.scratch/tool-as-class/LEDGER.md`.** AUTHORED 2026-12-08 on Fable, to be executed
 by an Opus session under the protocol of §0.5 and §0.6, from a start prompt of §11. The owner reopened the paint plan's rejection of "tools as real classes" on
 2026-12-08, saw a no-source-change prototype pass (§6.1) and agreed the three rulings of §0.3. REVISED
@@ -1454,4 +1454,10 @@ digest and does not stop the rest. A stop rule of the plan's §0.5 step 8 stops 
 - [x] **U3, the paint cell's class named for what it is** — `CodeInjectingSimpleRectangularButtonWdgt` injects nothing after U1: `PaintToolButtonWdgt` (§5); the owner may strike it.
   CLOSED by U3 (2026-12-11): the class and its file are `PaintToolButtonWdgt` in both repos; `docs/archive` and
   the plans keep the old name, each a record of its own time.
+- [x] **U4, a stroke by a call** — `CanvasGlassTopWdgt.strokeThrough points`, one path with a press's; `holdTool` / `holdPenSizeStep` through the window's holder; the toolkit's stroke verbs a script body if a spike says the points can be known; the two-mode arc's gap 3, built once on the tool classes (owner 2026-12-11; §5).
+  CLOSED by U4 (2026-12-11): `docs/architecture/paint.md` §2 states the one path and the doors
+  (`strokeThrough`, `holdTool`, `holdPenSizeStep`, the drawing's `paintSurface()`), tested by
+  `SystemTest_scriptStrokeByACall`; the spike said the points can be known, so in script mode the stroke verbs lay
+  their strokes through `strokeThrough` under a mouse (`src/macros/CLAUDE.md`, "Drive mode"), a finger keeping its
+  gesture as every converted drag verb's does, and `strokeKeptReason` is gone.
 

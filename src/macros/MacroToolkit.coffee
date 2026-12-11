@@ -1687,26 +1687,93 @@ class MacroToolkit
       released.activated (released.screenPointToMyPlane dropPoint), 0, 0, false, false, false, false, false, false
     ), at: pressPoint
 
-  # WHY A PRESS ON A DRAWING KEEPS ITS GESTURE in script mode (strokeOnDrawing_InputEvents, clickOnDrawing_InputEvents)
-  strokeKeptReason: "a press on a drawing's glass is a stroke of the tool class in its reach (CanvasGlassTopWdgt.pressBegan: an undo step opened, an instance of the tool made, a random source seeded from the drawing's stroke count, the tool's strokeBegan, strokeMoved and strokeEnded run at its pixels), and no public method lays a stroke yet: the door is the paint-tools-as-classes plan's U4"
-
   # A STROKE ON A DRAWING: a press on a drawing's glass at `orig`, dragged to `dest`, released -- the press-drag-release
   # of syntheticEventsMouseMovePressDragRelease_InputEvents, said for what it is; a FINGER's is its plain touch drag
   # (syntheticEventsTouchDrag_InputEvents), never the hold-then-drag a press-drag-release becomes under a finger: a glass
   # with a tool in reach arms a finger at once (MACRO-PATTERNS.md, "Paint"). Its span `millisecondsForDrag` is by
-  # default each primitive's own, a mouse's 1000 ms, a finger's 600. In script mode it KEEPS its gesture, counted with
-  # its reason (strokeKeptReason): no public method lays a stroke yet, and this verb is that door's seat.
+  # default each primitive's own, a mouse's 1000 ms, a finger's 600. In script mode (under a mouse) the stroke by script
+  # (_strokeByScript) through the points the press-drag-release hands the glass: its press point, then each point its
+  # drag's sampled path makes (_sampleMovePath, with the press-drag-release's own count, a sample a millisecond of the
+  # span asked, whatever the speed), the release point last.
   strokeOnDrawing_InputEvents: (orig, dest, millisecondsForDrag, startTime = @stepTimeNow()) ->
-    @_keepingTheGesture @strokeKeptReason, =>
+    gesture = =>
       if @fingerMode()
         return @syntheticEventsTouchDrag_InputEvents orig, dest, (millisecondsForDrag ? 600), startTime
       @syntheticEventsMouseMovePressDragRelease_InputEvents orig, dest, (millisecondsForDrag ? 1000), startTime
+    return gesture()  unless @_drivesByScript()
+    return @_keepingTheGesture "a finger places the hand only by touching", gesture  if @fingerMode()
+    from = @_screenPointOfTarget orig
+    to = @_screenPointOfTarget dest
+    screenPoints = [from.round()]
+    @_sampleMovePath from, to, (millisecondsForDrag ? 1000), startTime, 1, (time, x, y) -> screenPoints.push new Point x, y
+    @_strokeByScript screenPoints, screenPoints[0], "strokeOnDrawing", gesture, startTime,
+      restAt: (if screenPoints.length > 1 then to else from), walkMs: 100
 
   # A CLICK ON A DRAWING: moveToAndClick_InputEvents on a drawing's glass, or a point of it -- a stroke that never
-  # travels (a dab, a fill, a pick of ink, a text placed). Kept in script mode, as a stroke is (strokeOnDrawing).
+  # travels (a dab, a fill, a pick of ink, a text placed). In script mode (under a mouse) a left click is the stroke by
+  # script of one point (_strokeByScript), the pointer walking there as the click's does; another button is
+  # moveToAndClick's own (a right click is the menu's request by script).
   clickOnDrawing_InputEvents: (positionOrWidget, whichButton = "left button", milliseconds = 1000, startTime = @stepTimeNow()) ->
-    @_keepingTheGesture @strokeKeptReason, =>
-      @moveToAndClick_InputEvents positionOrWidget, whichButton, milliseconds, startTime
+    gesture = => @moveToAndClick_InputEvents positionOrWidget, whichButton, milliseconds, startTime
+    return gesture()  unless @_drivesByScript() and whichButton is "left button"
+    return @_keepingTheGesture "a finger places the hand only by touching", gesture  if @fingerMode()
+    @_strokeByScript [(@_screenPointOfTarget positionOrWidget).round()], positionOrWidget, "clickOnDrawing", gesture, startTime,
+      restAt: positionOrWidget, walkMs: milliseconds
+
+  # A STROKE BY SCRIPT on a drawing (strokeOnDrawing_InputEvents and clickOnDrawing_InputEvents in script mode, under a
+  # mouse) through `screenPoints`, the points the gesture's events hand the glass in order, its press point first and
+  # its release point last. Where the world, as the verb is called, says the gesture is a stroke a call lays
+  # (_glassAStrokeLaysOn), the pointer comes to rest where the gesture leaves it, `opts.restAt`, walking `opts.walkMs`
+  # as the gesture walks (rule 2: resting off the place its press is noted at, it hovers there after as the gesture's
+  # hand does, a tool's preview standing there); then, in the queue behind it (rule 3), one action does what the
+  # gesture does on the glass, through public methods (rule 4): the press's effects at the press point
+  # (_whatAPressDoesAt) and the raise its glass makes; the stroke through the points at their drawing pixels
+  # (CanvasGlassTopWdgt.strokeThrough, the path the glass's press, pressed moves and release run, its pending stamp
+  # committed first); the release's effects (which the release runs before the stroke's ending: they touch tooltips
+  # and fresh pop-ups, which no stroke makes); its click on the glass -- the focus it names, the glass's activation --
+  # and the menus it leaves put away. The action waits as the press does where the stamp it commits holds text whose
+  # letters are not in yet (ActivePointerWdgt.pressWouldBakeColdText), consumes the aim `aim` sets (a widget's, as the
+  # gesture's) or a pressMustLandOn, and asks the world again, once the press's effects are done: a stroke that no
+  # longer lays on the glass it was called for fails by name. Any other gesture keeps itself, for its reason.
+  _strokeByScript: (screenPoints, aim, setBy, gesture, startTime, opts) ->
+    glass = @_glassAStrokeLaysOn screenPoints
+    unless glass?
+      return @_keepingTheGesture "a press that meets no drawing's bare glass with a tool in its reach lays no stroke, and a stroke leaving its glass breaks its run where it leaves (CanvasGlassTopWdgt.hoverExited): no call lays either", gesture
+    pressAt = screenPoints[0]
+    releaseAt = screenPoints[screenPoints.length - 1]
+    @_aimingAt aim, setBy, =>
+      # public-call-sanctioned: the pointer's rest is the L1 move primitive syntheticEventsMouseMove_InputEvents, a
+      # buttonless move queued like a gesture's own (no core of its own: it IS the event synthesis).
+      @syntheticEventsMouseMove_InputEvents opts.restAt, "no button", opts.walkMs, startTime
+      pressWaits = (event) -> world.hand.pressWouldBakeColdText { worldX: pressAt.x, worldY: pressAt.y, time: event.time }
+      @_queueScriptAction (=>
+        @_whatAPressDoesAt pressAt
+        unless (@_glassAStrokeLaysOn screenPoints) is glass
+          throw new Error "SCRIPT STROKE: the stroke from #{pressAt} to #{releaseAt} no longer lays on the drawing's glass it was called for: #{setBy} lays a stroke by a call only where its press meets that glass bare, with a tool in its reach, and every point of it stands over the glass"
+        glass.bringToForeground()
+        drawing = glass.underlyingCanvasWdgt
+        glass.strokeThrough (drawing.drawingPointAt (glass.screenPointToMyPlane each) for each in screenPoints)
+        @_whatAReleaseDoesFirst()
+        # settling-call-sanctioned: a script's stroke, drained as its own queued event (ScriptActionInputEvent) at
+        # event time, outside any settle or pass: the focus the release's click names, through the pointer's own door
+        world.hand.focusAsAClickOn glass
+        # settling-call-sanctioned: the release's click, in the same queued event, handed to the glass as the hand hands it
+        glass.activated (glass.screenPointToMyPlane releaseAt), 0, 0, false, false, false, false, false, false
+        world.hand.cleanupMenuWdgts glass
+      ), at: pressAt, waitsWhile: pressWaits
+
+  # THE DRAWING'S GLASS A STROKE THROUGH `screenPoints` LAYS ON, as the world stands, or undefined: the glass the press
+  # at the first point meets, BARE (no widget on it there, its pending stamp's text included, and not the stamp's own
+  # place, where a press keeps the stamp: CanvasGlassTopWdgt.pressBegan), with a tool in its reach (it owns the drag
+  # that starts on it, CanvasGlassTopWdgt.ownsDragsStartingOnMe), and met bare at every later point too, so the stroke
+  # never leaves it.
+  _glassAStrokeLaysOn: (screenPoints) ->
+    glass = world.hand.topWdgtUnderPointer screenPoints[0]
+    return undefined  unless glass.strokeThrough? and glass.ownsDragsStartingOnMe()
+    return undefined  if glass.pendingStamp?.isPointerTargetAt glass.screenPointToMyPlane screenPoints[0]
+    for each in screenPoints[1..]
+      return undefined  unless (world.hand.topWdgtUnderPointer each) is glass
+    glass
 
   # CLICK THE BARE DESKTOP at an authored spot — typically a right-click that opens the world's own
   # menu, or a click away from everything. The spot is a literal, so no widget can say what is there;

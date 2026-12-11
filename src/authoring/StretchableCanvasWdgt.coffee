@@ -295,12 +295,17 @@ class StretchableCanvasWdgt extends CanvasWdgt
   focusesAsAWhole: -> true
 
   # THE STYLE I HAND THE TEXT TOOLS as the editor focus (WorldWdgt.editorStyleSubject), as a sheet hands
-  # over its selected cell: the text my paint glass holds pending (CanvasGlassTopWdgt.pendingStamp), so
+  # over its selected cell: the text my paint surface holds pending (CanvasGlassTopWdgt.pendingStamp), so
   # Bold from a text toolbar acts on a text being typed on my drawing; undefined while it holds none.
-  # The glass is my child whose underlying canvas is me (I keep no field naming it).
   textStyleSubject: ->
+    @paintSurface()?.pendingStamp
+
+  # MY PAINT SURFACE: the glass a stroke on me is laid on (CanvasGlassTopWdgt: a press's, or a call's, its
+  # strokeThrough, with its holdTool and holdPenSizeStep), my child whose underlying canvas is me; undefined
+  # while none stands on me. I keep no field naming it: it is found here, the one place that finds it.
+  paintSurface: ->
     for each in @children when each.underlyingCanvasWdgt is @
-      return each.pendingStamp
+      return each
     undefined
 
   # Runs inside the drop's single settle: re-home the dropped widget through the non-settling add core.

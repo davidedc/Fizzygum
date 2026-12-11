@@ -353,7 +353,10 @@ Each gap below names the intent method I'd propose, its signature, the class tha
    - **The macro engine:** a yielded thenable holds the step, in the pump of `Macro._addHeaderCode` (`macros/Macro.coffee:72`).
 
 3. **A tool's stroke by data** (§2). `CanvasGlassTopWdgt.strokeThrough(points)` (`authoring`), points in drawing
-   pixels.
+   pixels. BUILT 2026-12-11 by the paint-tools-as-classes plan's U4 (`docs/plans/paint-tools-as-classes-plan.md`;
+   `docs/architecture/paint.md` §2 says how): `strokeThrough`, `holdTool name`, `holdPenSizeStep step` and the
+   drawing's `paintSurface()`, tested by `SystemTest_scriptStrokeByACall`; in script mode the macro toolkit's stroke
+   verbs lay their strokes through it, and `strokeKeptReason` is gone.
    - Factor the inline bodies of `pressBegan` / `pressMoved` / `pressEnded` (`CanvasGlassTopWdgt.coffee:153` /
      `:184` / `:200`) into private cores that both the handlers and the new verb call. The steps are: take up the
      tool in reach (`_takeUpToolInReach` `:769`), `beginStep` (`StretchableCanvasWdgt.coffee:358`), `strokeBegan` /
