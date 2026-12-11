@@ -329,6 +329,7 @@ AUTHORED 2026-12-10; Phases 0–8 EXECUTED the same day (every test runs by gest
 - [ ] **The 40 planted faults no test noticed** — read each; a real gap gets a test (`Fizzygum-tests/.scratch/test-review/mutants/analysis.out`; the plan's BACKLOG).
 - [ ] **One clipboard a script can write, which also feeds the browser's** — copy and cut stay gesture-only: the browser's clipboard takes no write without a keypress (gap 5). If a scriptable product needs them: one product clipboard feeding the browser's, never a second that can disagree (owner 2026-12-11; plan §9).
 - [ ] **Menus as data** — each widget lists its commands, each naming the model step it runs (which throws); the menu builds its rows from that list; a program lists and runs one by its words. About 300 rows in 34 files, an arc of its own; gap 7 built neither shape (owner 2026-12-11; plan §9).
+- [ ] **A class's static members, editable** — no level edits one: every edit path writes the prototype, and a static lives on the class. A static edit would need recording, a replay at load and a place in the inspector and the code browser; built when someone edits a static by hand (owner 2026-12-11; plan §9).
 
 ### `plans/paint-tools-as-classes-plan.md` — a paint tool is an ordinary class, and a swatch colours the selection
 AUTHORED 2026-12-08, NOT STARTED; the owner reopened the paint plan's §8 rejection of tools as classes the same day, after a prototype with no source change passed (the plan's §6.1).

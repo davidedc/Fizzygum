@@ -887,6 +887,12 @@ and the gauntlet with Phase 7's twins plays in about 70 minutes.
   would call. Clearing a drawing, which that plan does not touch, is gap 12's.
 - **Two choices of gap 11 kept:** `restoreFromStorage` requires its place (`at`; a nest `into` is gap 9's second
   half), and an open bin opened with nothing beside stays where it stands.
+- **Gap 12, on what it built (ruled the same day, later):** a class's static members are not made editable now, a
+  BACKLOG line (an edit path writes a class's prototype and a static lives on the class: a static edit would need
+  recording, a replay at load and a place in the inspector and the code browser); `world.undo` / `redo` stay unbuilt
+  (after a click on the desktop the world is the editor focus, so a world answering `undo` would be its own undo
+  subject; `world.undoSubject()` is the door); the names `drawingPixels` and `clear` are kept; and the "Canvas
+  size…" prompt's answer says a refused size in a bubble, where it said nothing.
 
 The questions as asked:
 
