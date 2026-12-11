@@ -213,8 +213,8 @@ class Duplicator
     # know -- an instance of a browser-native class the dispatch above has no handler for (a DOMRect),
     # or of a vendored engine's (an SWCanvas surface an inspector was opened on) -- and is REFUSED
     # here, never cloned into a shell of its prototype that carries none of its internal state: the
-    # walkers' one refusal, as the save's closed set refuses it, which the copy's gesture tells the
-    # person (Widget.fullCopy). Nothing the walk built so far reaches the world (Note 3).
+    # walkers' one refusal, as the save's closed set refuses it, which fullCopy throws on and the copy's
+    # gesture says to the person (Refusal.saidBy). Nothing the walk built so far reaches the world (Note 3).
     unless !ctor? or ctor is Object or classNamed(ctor.name) is ctor
       throw new SerializationError ("a value of an unrecognized type (" + ctor.name + ") cannot be copied"),
         direction: "copy", offender: "an instance of " + ctor.name, remediation: SerializationError.UNRECOGNIZED_TYPE_REMEDY

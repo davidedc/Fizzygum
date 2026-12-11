@@ -111,8 +111,11 @@ const METHOD_CEILINGS = {
   // Raised 408 -> 411 on 2026-12-08 (highlights as paint-time records, the same plan's U3, which deletes the three
   // highlight classes): _paintOverlaysOverMySubtree (the one tail every content-paint calls: the selection ring,
   // then the highlights), _paintMyHighlights (the records the world files under me, painted over my subtree) and
-  // noteHighlightsChanged (the intent-named notification the world sends a painter whose records changed)
-  Widget: { file: 'basic-widgets/Widget.coffee', ceiling: 411 },
+  // noteHighlightsChanged (the intent-named notification the world sends a painter whose records changed).
+  // Raised 411 -> 412 on 2026-12-11 under the owner's standing ruling of 2026-11-16 (the right shape over the count;
+  // the two-mode tests plan, Phase 9, gap 4, ruled 2026-12-10): duplicate, the menu's Duplicate as a step a program
+  // takes, answering the copy and throwing its refusal, which the menu's gesture now says
+  Widget: { file: 'basic-widgets/Widget.coffee', ceiling: 412 },
   // raised 126 -> 128 on 2026-11-16, owner-approved (the right shape over the count): content in view mode refuses
   // restyling through one public door, editableEditorFocus, and the edit-mode flip is announced by its own
   // intent-named notification, noteEditModeChanged. Raised 128 -> 129 on 2026-11-18 for the toolbar residue's U3, on
@@ -155,8 +158,10 @@ const METHOD_CEILINGS = {
   // plan, Phase 5): pressKey, the keyboard's one door, taken out of KeydownInputEvent.processEvent so a key event and a
   // program typing hand a key to the receivers through the same method. Raised 148 -> 149 on 2026-12-10 under the same
   // ruling (the two-mode tests plan, Phase 9, gap 1, the owner's ruling of 2026-12-10 15:48 naming the call):
-  // changeMethod, a script's one call to change a class's member, which awaits the code tools through the loading door
-  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 149 },
+  // changeMethod, a script's one call to change a class's member, which awaits the code tools through the loading door.
+  // Raised 149 -> 151 on 2026-12-11 under the same ruling (the two-mode tests plan, Phase 9, gap 4, ruled 2026-12-10):
+  // loadWorld and loadWidget, a program's loads answering their result and rejecting with their refusal
+  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 151 },
   // raised 74 -> 77 on 2026-11-27 under the owner's standing ruling of 2026-11-16 (the right shape over the count; the
   // inspector-browser plan's U4): a gesture whose first click opened a thing apart consumes its later clicks, and the hand
   // is where presses and releases are decided — noteClickActsForItsGesture (a button's opening click tells the hand),

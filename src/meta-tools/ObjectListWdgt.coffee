@@ -447,7 +447,8 @@ class ObjectListWdgt extends Widget
   # child, as the menu's copy stands on the desktop), so my list, read again, shows it.
   duplicateChosenChild: ->
     if @verbApplies "duplicate"
-      @_chosenObject().duplicateBesideMe()
+      # a copy the copier refuses is said beside the hand (fullCopy throws it), and my list read again
+      Refusal.saidBy @, => @_chosenObject().duplicateBesideMe()
       @_settleLayoutsAfter => @_rereadNoSettle()
       InspectorBrowserWdgt.showChoice @, undefined
     return

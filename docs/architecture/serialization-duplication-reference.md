@@ -514,7 +514,8 @@ NAMED like one.
     value of an unrecognized type (…) cannot be copied", naming its root and the path to the field holding
     the value, as a save's refusal does, with `SerializationError.UNRECOGNIZED_TYPE_REMEDY`,
     the remedy both walkers give, which a class author meets by making the value one its holder
-    rebuilds — the Fix below), which `Widget.fullCopy` tells the person; the copy is built WHOLE before
+    rebuilds — the Fix below), which `Widget.fullCopy` throws on (a `SerializationError` is a `Refusal`) and
+    a person's copy gesture says beside the hand (`Refusal.saidBy`); the copy is built WHOLE before
     any of it reaches the world (the Duplicator's Note 3), so a refusal leaves no half-built widget
     registered or aligned (its shells did take fresh IDs). ⚠ A BUFFER there is not refused:
     it is data, copied silently (`_copyBuffer`), so a view onto a runtime object's buffer kept in an
@@ -819,13 +820,18 @@ routing is on `kind`, never the filename. Both doors take the same guards before
 from the same functions: the refusal of a file this build can never restore
 (`Deserializer.whyItCanNeverBeRestored`, naming every class it lacks), then what the file needs, loaded
 (`Deserializer.loadWhatItNeeds`, §9), re-entering once it arrives. The widget door's "before anything
-changes" is before the first shell (`FileLoading._loadWidgetEnvelope`), the world door's before its
-teardown (§11). Both restore through `FileLoading._reportingSerializationErrors`, so a
-`SerializationError` from a widget file OR a world load is one `inform`, never an uncaught error in
-the reader's callback (anything else is a bug and propagates) — and that holds for a load's
-ASYNCHRONOUS half too: a load that waits answers a promise (`loadEnvelopeString` returns it), and
-its rejection is reported the same way, whether a part the file needs did not load or a re-entered
-load failed. **Ships in every profile** — `src/serialization` is
+changes" is before the first shell (`FileLoading.loadWidgetEnvelope`), the world door's before its
+teardown (§11, `WorldWdgt.loadWorldSnapshot`). Each is a step that THROWS its refusal — a
+`SerializationError`, which is a `Refusal` — and answers what it loaded (the widget; the world loads in
+place) or, where it waits, the promise of it. The person's gesture (`FileLoading.loadEnvelopeString`, a
+dropped or chosen file) takes either step through `Refusal.saidBy`, so a refusal from a widget file OR a
+world load is one `inform`, never an uncaught error in the reader's callback (anything else is a bug
+and propagates) — and that holds for a load's ASYNCHRONOUS half too: a load that waits answers a
+promise (`loadEnvelopeString` returns it), and its rejection is said the same way, whether a part the
+file needs did not load or a re-entered load failed. A program asks the world instead —
+`world.loadWidget(text, at: point)` and `world.loadWorld(text)` answer a promise, always, of the widget
+placed or of the world loaded (asking no confirm), and REJECT with the refusal. The save side has the
+same shape: `serialize` / `serializeWorldSnapshot` throw, and the menu's Save gestures say it. **Ships in every profile** — `src/serialization` is
 `core`-part code and file save/load is a product feature (`buildSystem/parts.json`).
 `file://` capability map: works — Blob
 download, `input type=file`, drag-drop + FileReader, `data:` URLs, script-tag injection;

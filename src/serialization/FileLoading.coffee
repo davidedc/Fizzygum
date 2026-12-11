@@ -10,8 +10,10 @@
 # LAZY part provides, or (on a `sources: "lazy"` build) need the reflective layer, and either is
 # fetched before anything is built (Deserializer.loadWhatItNeeds). A load that waits answers a
 # promise, and a failure in its asynchronous half -- a part that did not load, a re-entered load that
-# threw -- is reported exactly as a synchronous one is (_reportingSerializationErrors). On every
-# build the suite runs, everything is resident, so both doors restore inline.
+# threw -- is said to the person exactly as a synchronous one is: a file this build cannot load is
+# refused by a thrown SerializationError (a Refusal), and the file's gesture says it beside the hand
+# (Refusal.saidBy), whichever half threw it. On every build the suite runs, everything is resident, so
+# both doors restore inline.
 class FileLoading
 
   # A hidden <input type=file>, created on demand and clicked from an "Open from file…" menu
@@ -37,33 +39,42 @@ class FileLoading
     reader.readAsText file
     return
 
-  # Sniff a string as a Fizzygum envelope and route by its `kind`. `dropPoint` (optional) is
-  # where a restored widget should be placed. Answers the load's promise when the load waits for
-  # what the file needs (the header), else undefined.
+  # Sniff a string as a Fizzygum envelope and route by its `kind`: the person's gesture of opening a
+  # file (a drop, the dialog), so a file it cannot load is SAID, never thrown. `dropPoint` (optional) is
+  # where a restored widget should be placed. Answers the load's promise when the load waits for what
+  # the file needs (the header); else, inline, the widget a widget file placed, or undefined (a world
+  # file, or a refusal said). A program asks the world instead, which answers its result and rejects
+  # with its refusal (WorldWdgt.loadWidget / loadWorld).
   @loadEnvelopeString: (string, dropPoint) ->
-    envelope = undefined
-    try
-      envelope = JSON.parse string
-    catch e
-      envelope = undefined
+    envelope = @envelopeIn string
     unless envelope? and envelope.format is Serializer.FORMAT
       world.inform "This is not a Fizzygum file\n(expected a *.fzw.json file)."
       return
     switch envelope.kind
       when "widget"
-        @_reportingSerializationErrors => @_loadWidgetEnvelope envelope, dropPoint
+        Refusal.saidBy world, => @loadWidgetEnvelope envelope, dropPoint
       when "world"
         if world.loadWorldSnapshot?
-          # A file this build can never restore is refused by the loader itself, desktop untouched,
-          # so a SerializationError reported here is one that failed part-way through the restore,
-          # or a part the file needs that did not load (the desktop untouched then too).
-          @_reportingSerializationErrors -> world.loadWorldSnapshot envelope
+          # the world's load, which confirms, and throws every refusal, said here -- a file this build
+          # can never restore (desktop untouched), one that failed part-way through the restore, a part
+          # the file needs that did not load (desktop untouched then too), in the load's first half or
+          # its re-entered one
+          Refusal.saidBy world, -> world.loadWorldSnapshot envelope
         else
           world.inform "This build cannot load whole-world snapshots yet."
           undefined
       else
         world.inform "Unknown Fizzygum file kind: " + envelope.kind
         undefined
+
+  # A file's text read as JSON, or undefined where it is none: what a door asks before it asks what kind
+  # of file it is (its format, its kind), so text that is no JSON at all is no Fizzygum file either,
+  # refused in the same words (the gesture here, WorldWdgt's doors for a program).
+  @envelopeIn: (text) ->
+    try
+      JSON.parse text
+    catch
+      undefined
 
   # Restore a widget file and attach it at the drop point. A widget door has no teardown, so its
   # "before anything changes" is before the first shell is built, and it takes the world door's guards
@@ -75,13 +86,17 @@ class FileLoading
   #      arrived -- which also judges an app key naming a class that just arrived, a {"$src"} on one,
   #      and its records' ids, in deserialize's own pre-pass;
   #   3. then the restore.
-  # Answers undefined when it restored inline, else the re-entered load's promise.
-  @_loadWidgetEnvelope: (envelope, dropPoint) ->
+  # A step that will not act: a file this build can never restore throws a SerializationError (a
+  # Refusal), and so does the restore (Deserializer.deserialize), before any widget reaches the world;
+  # the re-entered load's promise rejects with it. Answers the widget it placed when it restored inline,
+  # else the re-entered load's promise of it. The file's gesture says the refusal (loadEnvelopeString);
+  # a program reads it (WorldWdgt.loadWidget).
+  @loadWidgetEnvelope: (envelope, dropPoint) ->
     whyNot = Deserializer.whyItCanNeverBeRestored envelope, (className) -> world.parts.canEverProvideClass className
     throw new SerializationError whyNot, direction: "load" if whyNot?
     arriving = Deserializer.loadWhatItNeeds envelope
     if arriving?
-      return arriving.then => @_loadWidgetEnvelope envelope, dropPoint
+      return arriving.then => @loadWidgetEnvelope envelope, dropPoint
     result = Deserializer.deserialize envelope
     widget = result.widget
     world.add widget
@@ -98,25 +113,4 @@ class FileLoading
       # image/canvas assets have decoded; the deserializer restores fields directly, so
       # there is no receiver-side method seam for this
       widget._fullChanged?()
-    undefined
-
-  # Run one restore and answer what it answers — or, when it fails with a SerializationError, show that
-  # to the user as one message and answer undefined, so a bad file never surfaces as an uncaught
-  # error in the file reader's callback. Any other error is a bug, and propagates. A restore that
-  # WAITS answers a promise, and its rejection is reported the same way (a non-SerializationError one
-  # stays a rejection: a bug). Both kinds of file come through here, so the two cannot report a
-  # failed load differently, nor can a load's two halves.
-  @_reportingSerializationErrors: (restore) ->
-    try
-      result = restore()
-    catch error
-      return @_informOfLoadError error
-    return result unless typeof result?.then is "function"
-    result.catch (error) => @_informOfLoadError error
-
-  # A SerializationError is a file this build cannot load: one message, and the load answers
-  # undefined. Anything else is a bug, and is thrown on.
-  @_informOfLoadError: (error) ->
-    throw error unless error instanceof SerializationError
-    world.inform error.toString()
-    undefined
+    widget

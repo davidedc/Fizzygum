@@ -2980,21 +2980,44 @@ class WorldWdgt extends IconGridPanelWdgt
       rootDescription: SerializationError.WORLD_ROOT
       remediation: "Use world.serializeWorldSnapshot() to save the whole desktop, or serialize an individual widget subtree."
 
-  # "Save world snapshot…" world-menu action: serialize + download over file://.
+  # "Save world snapshot…" world-menu action: serialize + download over file://, the person's gesture, so
+  # a SerializationError (a value the save cannot encode) is said beside the hand (Refusal.saidBy).
   saveWorldSnapshotToFile: ->
-    try
-      envelope = @serializeWorldSnapshot prettyPrint: true
-    catch error
-      if error instanceof SerializationError
-        world.inform error.toString()
-        return
-      else
-        throw error
-    FileSaving.saveStringAsFile envelope, "world.fzw.json"
+    envelope = Refusal.saidBy @, => @serializeWorldSnapshot prettyPrint: true
+    FileSaving.saveStringAsFile envelope, "world.fzw.json"  if envelope?
 
-  # Load a whole-world snapshot, REPLACING the current desktop. A snapshot can carry code
-  # ($src methods, source edits), so a file/menu load confirms first; programmatic callers
-  # (the rig, a macro) pass opts.skipConfirm. This is a PUBLIC orchestrator (like resetWorld):
+  # A PROGRAM'S LOAD OF A WHOLE WORLD: the snapshot `envelopeOrString` (a file's text, or its parsed
+  # envelope) replacing the desktop as the file's gesture replaces it (loadWorldSnapshot below), but asking
+  # no confirm: the program has asked. Answers a promise, always, that resolves (to undefined) once the
+  # world is the file's, and rejects with the load's refusal where it will not load -- what is no world
+  # file, a file this build can never restore, the desktop left as it was (a Refusal, in the words the
+  # gesture says); a file that failed part-way or a part that did not load (a SerializationError, a Refusal
+  # too) -- or with a fault. Inline stays inline: a file that needs nothing this page lacks is the world
+  # before this answers.
+  loadWorld: (envelopeOrString) ->
+    new Promise (resolve) => resolve @loadWorldSnapshot envelopeOrString, skipConfirm: true
+
+  # A PROGRAM'S LOAD OF A WIDGET FILE: the widget `envelopeOrString` (a file's text, or its parsed envelope)
+  # restored and added to the desktop, at opts.at (a world point) where given, else where it was saved
+  # (FileLoading.loadWidgetEnvelope, the file gesture's own step). Answers a promise, always, of the
+  # widget, rejecting with the refusal where it will not load -- a Refusal for what is no widget file, a
+  # SerializationError (a Refusal too) for one this build cannot restore, nothing added -- or with a
+  # fault. Inline stays inline: a file that needs nothing this page lacks is on the desktop before this
+  # answers.
+  loadWidget: (envelopeOrString, opts = {}) ->
+    new Promise (resolve) =>
+      envelope = if typeof envelopeOrString is "string" then FileLoading.envelopeIn envelopeOrString else envelopeOrString
+      unless envelope? and envelope.format is Serializer.FORMAT and envelope.kind is "widget"
+        throw new Refusal "This is not a Fizzygum widget file."
+      resolve FileLoading.loadWidgetEnvelope envelope, opts.at
+
+  # Load a whole-world snapshot, REPLACING the current desktop: the step both doors take, the person's
+  # (a world file opened, FileLoading.loadEnvelopeString, which says what this throws beside the hand:
+  # Refusal.saidBy) and a program's (loadWorld above, which rejects with it). A step that will not act:
+  # every refusal below is THROWN, before anything changes. A snapshot can carry code ($src methods,
+  # source edits), so it confirms first unless opts.skipConfirm (loadWorld's, the rigs'); a declined
+  # confirm is no refusal (the person said no) and answers undefined. Answers the load's promise when the
+  # load waits for what the file needs, else undefined. This is a PUBLIC orchestrator (like resetWorld):
   # it sequences self-settling operations at the top level, so its setColor / _settleLayoutsAfter
   # calls are the sanctioned public path. NB the teardown is the SHARED shipping core
   # (_teardownWorldStructureNoSettle), the one resetWorld calls too: a reset then dissolves its
@@ -3010,15 +3033,14 @@ class WorldWdgt extends IconGridPanelWdgt
   # deserialized result and its reader).
   loadWorldSnapshot: (envelopeOrString, opts = {}) ->
     # early-return-sanctioned: every guard below MUST precede the settle, and none of them can live
-    # in a core that only runs after the teardown they exist to prevent — a format check that informs
-    # and stops, a refusal of a file this build can never restore (it informs and stops too, leaving
-    # no class step 0 made for the file), a user confirm that may decline, and the branch that loads
-    # what the file needs (lazy parts, the reflective layer, the classes it defines), which RE-ENTERS
-    # this same public method once that arrives rather than continuing.
-    envelope = if typeof envelopeOrString is "string" then JSON.parse(envelopeOrString) else envelopeOrString
+    # in a core that only runs after the teardown they exist to prevent — a format check that throws
+    # its refusal, a refusal of a file this build can never restore (thrown too, leaving no class step 0
+    # made for the file), a user confirm that may decline, and the branch that loads what the file needs
+    # (lazy parts, the reflective layer, the classes it defines), which RE-ENTERS this same public method
+    # once that arrives rather than continuing.
+    envelope = if typeof envelopeOrString is "string" then FileLoading.envelopeIn envelopeOrString else envelopeOrString
     unless envelope? and envelope.format is Serializer.FORMAT and envelope.kind is "world"
-      world.inform "This is not a Fizzygum world snapshot file."
-      return
+      throw new Refusal "This is not a Fizzygum world snapshot file."
     # A FILE THIS BUILD CAN NEVER RESTORE IS REFUSED HERE, before anything changes: a newer format
     # version, a malformed object table or world section (a record's shape, a reference's form, a
     # section field), a method's source where no widget can take it, a record, an
@@ -3048,8 +3070,7 @@ class WorldWdgt extends IconGridPanelWdgt
       # a refusal on the re-entry that step 0's third trip makes leaves none of the classes that trip
       # made for the file (no registry of the page defines them); before it, the trip made none
       @sourceEditsRegistry.forgetClassesMadeFor envelope.world?.sourceEdits
-      @inform "This world snapshot cannot be loaded here: " + whyNot + ".\nYour desktop has been left as it was."
-      return
+      throw new Refusal "This world snapshot cannot be loaded here: " + whyNot + ".\nYour desktop has been left as it was."
     # The confirm names everything the load replaces: the desktop, every class edit this page holds
     # (by a person here, or by an earlier load) -- a member's source, comment or category, a class's
     # own comment or category list -- which step 2b returns to how it stood at boot, and every class
@@ -3081,8 +3102,8 @@ class WorldWdgt extends IconGridPanelWdgt
     #    FAILS to load would leave the user with nothing instead of the desktop they still have.
     #    The scan itself is pure (it only reads the envelope), and it sits after the confirm so the
     #    user is asked exactly once; the re-entry passes skipConfirm for that reason and no other.
-    #    A failure rejects with a load SerializationError, which the file door reports
-    #    (FileLoading._reportingSerializationErrors).
+    #    A failure rejects with a load SerializationError, which the person's door says
+    #    (FileLoading.loadEnvelopeString, through Refusal.saidBy) and a program's rejects with (loadWorld).
     arriving = Deserializer.loadWhatItNeeds envelope
     if arriving?
       # double-settle-sanctioned: BRANCH-EXCLUSIVE, and that is the whole design. This branch

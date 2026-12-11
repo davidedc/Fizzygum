@@ -363,7 +363,9 @@ Each gap below names the intent method I'd propose, its signature, the class tha
    - Why third: it is the one family where the core act has no public door at all. `ImageWdgt.openInWindowAt` alone
      is called 72 times in the paint tests (plan §5.2).
 
-4. **Load and duplicate answer their result** (§8). All in core:
+4. **Load and duplicate answer their result** (§8). All in core. BUILT 2026-12-11 (the plan's §5.9 says how; the
+   doors take no `into`: a program adds the widget answered where it wants it, and `duplicate` puts its copy where the
+   menu's does):
    - `WorldWdgt.loadWorld(str) → Promise`: rejects with the reason from `Deserializer.whyItCanNeverBeRestored`
      (`Deserializer.coffee:171`), never confirms, then calls `loadWorldSnapshot … skipConfirm: true` (`WorldWdgt.coffee:2995`).
    - `WorldWdgt.loadWidget(str, opts = {at, into}) → Promise<Widget>`: the body of

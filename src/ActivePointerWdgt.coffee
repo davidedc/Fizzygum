@@ -1955,7 +1955,8 @@ class ActivePointerWdgt extends Widget
   # pickUp centres what it lifts instead.
   liftAsADragLifts: (aWdgt, displacement) ->
     if aWdgt.isTemplate
-      copy = aWdgt.fullCopy()
+      # a copy refused throws why (Widget.fullCopy), and the template says it beside the hand
+      copy = Refusal.saidBy aWdgt, => aWdgt.fullCopy()
       return undefined  unless copy?
       copy.isTemplate = false
       @grab copy, displacement, false, aWdgt.situation()

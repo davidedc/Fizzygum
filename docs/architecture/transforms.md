@@ -678,9 +678,10 @@ is `Widget::_enclosingIslandFigure` — it climbs through sole-content island(s)
 outermost island (or the widget itself off any island, byte-identical dormant). Entry points
 (`src/basic-widgets/Widget.coffee`):
 
-- **Duplicate** (`duplicateMenuAction`) — `fullCopy` the figure (its `deepCopy` deep-copies the
-  `TransformSpec` for free), stood free on the desktop, offset from the figure's position
-  (`_standCopyFreeIn`); the copy's `_applyMoveTo` rides a pinned anchor along.
+- **Duplicate** (`duplicate`, which the menu's `duplicateMenuAction` calls) — `fullCopy` the figure (its
+  `deepCopy` deep-copies the `TransformSpec` for free), stood free on the desktop, offset from the figure's
+  position (`_standCopyFreeIn`); the copy's `_applyMoveTo` rides a pinned anchor along. It answers the
+  figure's copy (the island, where there is one).
 - **Duplicate beside** (`duplicateBesideMe`, an inspector's Children list's Duplicate) — the same figure
   copied, put beside it in its parent (`copyPlaceBesideMe`); the list offers it only on a child that IS
   its figure (`developerMenuReachesMe`), so the sole content of an island is never copied apart from it.
@@ -696,9 +697,10 @@ outermost island (or the widget itself off any island, byte-identical dormant). 
   mapped through a turn is a fraction): at most half a pixel off, and every widget in whole pixels (§3). A reused figure's transform fold is DECLARED
   instead and rides the grab's first settle, which runs once the release has taken the figure out of its host's
   layout.
-- **Save to file** (`saveToFile`) — serialize the figure, not the bare content: the Serializer
-  clears the root's parent, and serializing bare content actually **throws** a `SerializationError`
-  (the content still references its island). The filename stays derived from the content.
+- **Save** (`serialize`, and so `saveToFile`, the menu's) — serialize the figure, not the bare content:
+  the Serializer clears the root's parent, and serializing bare content would **throw** a
+  `SerializationError` (the content still references its island). The file's name stays derived from the
+  content.
 
 A DOCK is the one drop that sheds the figure instead (`_shedFigureForDockNoSettle`): a frame released on a dock offer
 takes its host's turn, its sugar island set straight and dissolved, since a band lies along its host's edge and turns

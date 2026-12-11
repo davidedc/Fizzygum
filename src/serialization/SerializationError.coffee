@@ -6,14 +6,18 @@
 # value of a type it does not carry (its closed set). A save's and a copy's refusal name where the value is
 # held alike, in the one path vocabulary below. See docs/architecture/serialization-duplication-reference.md.
 #
-# It is DELIBERATELY a plain class (NOT `extends Error`): the boot-time dependency
-# finder (src/boot/dependencies-finding.coffee) treats an `extends X` target as a
-# source-file dependency unless X is one of Set/Array/Map, so `extends Error` would
-# inject a phantom "Error" into the load order. A plain class carries everything the
-# catch sites and headless rigs need — a `.name`, a human `.message`, the structured
-# `.path` / `.rootDescription` / `.offender` fields, a good `.toString()`, and a best-
-# effort `.stack` captured from an inner Error — and `instanceof SerializationError`
-# still works for catch discrimination.
+# It is a REFUSAL (`extends Refusal`): a walker that will not save, load or copy what it was handed
+# changes nothing and throws me, and whoever asked hears why as from any step that will not act -- a
+# script catches me or reads me as a promise's rejection, a person's gesture says my words beside the
+# hand (Refusal.saidBy, which says my toString: the opening below names what failed). NOT `extends
+# Error`, as Refusal is not: the boot-time dependency finder (src/boot/dependencies-finding.coffee)
+# treats an `extends X` target as a source-file dependency unless X is one of Set/Array/Map, so
+# `extends Error` would inject a phantom "Error" into the load order (Refusal is a class of core's, a
+# real edge). I carry everything the catch sites and headless rigs need — a `.name`, a human
+# `.message`, the structured `.path` / `.rootDescription` / `.offender` fields, a good `.toString()`,
+# and a best-effort `.stack` captured from an inner Error — and set them myself (no `super`: Refusal's
+# constructor would set the same three); `instanceof SerializationError` still tells mine from any
+# other refusal.
 #
 # Fields:
 #   rootDescription — the serialization root, e.g. "FrameWdgt#1"
@@ -27,7 +31,7 @@
 #                     file this build cannot restore) or "copy" (the Duplicator's: a value a copy cannot
 #                     carry). The class serves every direction, and this is what lets toString open with
 #                     words that say which one failed
-class SerializationError
+class SerializationError extends Refusal
 
   constructor: (@message = "serialization failed", details = {}) ->
     @name = "SerializationError"

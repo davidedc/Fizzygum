@@ -4297,19 +4297,32 @@ class Widget extends TreeNode
   #: copying and serialization
 
 
-  # The widget menu's Duplicate: a copy of my whole FIGURE — the widget PLUS any enclosing transform-island
-  # plumbing — not just the content widget, standing free on the DESKTOP (_standCopyFreeIn). A widget's
-  # rotation/scale does not live on the widget: it lives on an enclosing TransformFrameWdgt island of which
-  # the widget is the sole content (materialized by the setRotationDegrees/setScaleFactor sugar).
-  # @fullCopy's scope is my own subtree (subtreeCarriedByCopiesAndSaves) — so copying the CONTENT leaves
-  # the island out and the copy "resets" its transform. _enclosingIslandFigure() resolves that island (or
-  # returns me off any island — the entire un-transformed population). The island's fullCopy deep-copies
-  # the transform for free (§1a: TransformSpec rides the Duplicator walk).
+  # The widget menu's Duplicate, the person's gesture: my copy (duplicate), a refusal said beside the hand
+  # (Refusal.saidBy) rather than thrown.
   duplicateMenuAction: ->
+    Refusal.saidBy @, => @duplicate()
+    return
+
+  # A COPY OF ME, the menu's Duplicate as a step a program takes: a copy of my whole FIGURE — the widget
+  # PLUS any enclosing transform-island plumbing — not just the content widget, standing free on the DESKTOP
+  # (_standCopyFreeIn: on top, 10 px right of and below my figure). A widget's rotation/scale does not live
+  # on the widget: it lives on an enclosing TransformFrameWdgt island of which the widget is the sole
+  # content (materialized by the setRotationDegrees/setScaleFactor sugar). @fullCopy's scope is my own
+  # subtree (subtreeCarriedByCopiesAndSaves) — so copying the CONTENT leaves the island out and the copy
+  # "resets" its transform. _enclosingIslandFigure() resolves that island (or returns me off any island —
+  # the entire un-transformed population). The island's fullCopy deep-copies the transform for free (§1a:
+  # TransformSpec rides the Duplicator walk). Answers the copy (my figure's: the island, where I have one).
+  # A step that will not act: a widget that is the only one of its kind (refusesDuplication: the bin's
+  # opener, whose menu offers no Duplicate) throws a Refusal, in the words an inspector's Children list says
+  # of it (ObjectListWdgt._whyAChildVerbDoesNotApply), naming me as a row does (rowName); and so does a copy
+  # refused (fullCopy). Nothing is added either way.
+  duplicate: ->
+    if @refusesDuplication?()
+      throw new Refusal @rowName() + " is the only\none of its kind: it\ncannot be duplicated"
     figure = @_enclosingIslandFigure()
     aFullCopy = figure.fullCopy()
-    @_standCopyFreeIn aFullCopy, figure, world  if aFullCopy?
-    return
+    @_standCopyFreeIn aFullCopy, figure, world
+    aFullCopy
 
   # `aFullCopy`, a fresh copy of `original` (a figure), STANDING FREE IN `container`, ON TOP of what stands
   # there: the one statement of a copy's treatment, for the widget menu's Duplicate (duplicateMenuAction,
@@ -4358,7 +4371,8 @@ class Widget extends TreeNode
   # own: a core add, so no public add's redirect sends the copy elsewhere), its own copy of my spec
   # carrying my sizes; FREE, it stands in my figure's parent as the menu's copy stands on the desktop
   # (_standCopyFreeIn). Where no place stands beside me, nothing is copied. Answers the copy, or
-  # undefined when there is none: no place, or fullCopy refused (and said why).
+  # undefined where no place stands; a copy refused throws its refusal (fullCopy), which the list's
+  # gesture says.
   duplicateBesideMe: ->
     place = @copyPlaceBesideMe()
     figure = @_enclosingIslandFigure()
@@ -4377,12 +4391,13 @@ class Widget extends TreeNode
   # settle is needed here — the grab's own settles, through pickUp, cover it.
   # PUBLIC API WITH NO MENU ITEM, deliberately: arc 3 phase 7 unified the two entry pages onto ONE
   # "Duplicate" item meaning copy-in-place (the less surprising end-user behaviour), so this variant is
-  # reachable only programmatically. Do not re-add it to a context menu without an owner decision.
+  # reachable only programmatically, and a copy refused throws its refusal to the program (fullCopy).
+  # Do not re-add it to a context menu without an owner decision.
   duplicateAndPickItUp: ->
     figure = @_enclosingIslandFigure()
     aFullCopy = figure.fullCopy()
-    aFullCopy?._normalizePinnedAnchorNoSettle?()
-    aFullCopy?.pickUp()
+    aFullCopy._normalizePinnedAnchorNoSettle?()
+    aFullCopy.pickUp()
 
   # in case we copy a widget, if the original was in some
   # data structures related to damaged widgets, then
@@ -4451,22 +4466,16 @@ class Widget extends TreeNode
   # For example, if the Widget appeared in a data
   # structure related to the damage rectangles mechanism,
   # we should place the copied widget there.
-  # double-settle-sanctioned: branch-exclusive — the destroyed arm and the refused arm each inform and
-  # return before the settle-wrapped referent filing can run.
+  # A step that will not act: a widget already destroyed throws a Refusal, and a value of a type the copier
+  # does not carry throws its SerializationError (Duplicator._copyFizzygumObject, a Refusal too), no
+  # half-built widget of the refused copy reaching the world -- as a save throws its own (serialize). A
+  # person's gesture says either beside the hand (Refusal.saidBy: the menu's Duplicate, a template's lift,
+  # a lid's hand-out, a toolbar row's picture); a program reads it.
   fullCopy: ->
-    if @destroyed
-      @inform "The item you are\ntrying to copy\nis dead!"
-      return undefined
+    throw new Refusal "The item you are\ntrying to copy\nis dead!"  if @destroyed
     {structure, referentFigures} = @allWidgetsInStructureForCopy()
     duplicator = new Duplicator structure
-    try
-      copiedWidget = duplicator.duplicate @
-    catch error
-      throw error unless error instanceof SerializationError
-      # a value of a type the copier does not carry (Duplicator._copyFizzygumObject): refused and told,
-      # as a save is (saveToFile), and no half-built widget of the refused copy reached the world
-      @inform error.toString()
-      return undefined
+    copiedWidget = duplicator.duplicate @
     if referentFigures.length > 0
       @_settleLayoutsAfter => @_fileCopiedReferentFiguresToShelfNoSettle duplicator, referentFigures
     return copiedWidget
@@ -4487,9 +4496,15 @@ class Widget extends TreeNode
   # every build, production included: they are a product feature. The dev "Test menu" rows that
   # drive them through memory (serialiseToMemory etc.) are the test harness's (WidgetTestSupport),
   # and DemoMenus.testMenu offers them only where the harness ships. See
-  # docs/architecture/serialization-duplication-reference.md.
+  # docs/architecture/serialization-duplication-reference.md. What is saved is my whole FIGURE (widget +
+  # transform-island plumbing), the same figure resolution as the menu's Duplicate (duplicate), so a
+  # rotated/scaled widget saves WITH its transform. Saving the bare CONTENT would lose it: the Serializer
+  # clears the ROOT's parent by policy (the island is the parent), and because the content also keeps a
+  # non-parent reference to its island the walk would THROW ("… is outside the serialized structure").
+  # Off any island the figure IS me. A step that will not act: a value it cannot encode throws its
+  # SerializationError (a Refusal), which the save's gesture says (saveToFile).
   serialize: (opts) ->
-    Serializer.serializeWidget @, opts
+    Serializer.serializeWidget @_enclosingIslandFigure(), opts
 
 
   #: copying and serialization
@@ -4503,28 +4518,15 @@ class Widget extends TreeNode
     Deserializer.deserialize(serializationString).widget
 
   # Save this widget subtree to a downloaded *.fzw.json file over file:// (a product
-  # feature — ships in all builds). A SerializationError (an external pointer that can't be
-  # encoded, ...) becomes a friendly, path-carrying dialog rather than an uncaught throw.
+  # feature — ships in all builds), the person's gesture: my figure saved (serialize says why the
+  # figure), a SerializationError (an external pointer that can't be encoded, ...) said beside the hand
+  # as a friendly, path-carrying bubble (Refusal.saidBy) rather than an uncaught throw. The filename stays
+  # derived from the CONTENT — the thing the user believes they are saving — not the invisible frame.
+  # Restore needs no change: FileLoading attaches whatever the envelope's root is, and a restored
+  # TransformFrameWdgt root is proven live (§1a).
   saveToFile: ->
-    # Serialize the whole FIGURE (widget + transform-island plumbing), the same figure resolution as
-    # duplicateMenuAction, so a rotated/scaled widget saves WITH its transform. Serializing the bare
-    # CONTENT loses it: the Serializer clears the ROOT's parent by policy (the island is the parent), and
-    # because the content also keeps a non-parent reference to its island the walk actually THROWS a
-    # SerializationError ("… is outside the serialized structure") rather than silently dropping it —
-    # either way the saved *.fzw.json is wrong. Off any island the figure IS me (byte-identical). The
-    # filename stays derived from the CONTENT — the thing the user believes they are saving — not the
-    # invisible frame. Restore needs no change: FileLoading attaches whatever the envelope's root is, and
-    # a restored TransformFrameWdgt root is proven live (§1a).
-    figure = @_enclosingIslandFigure()
-    try
-      envelope = figure.serialize prettyPrint: true
-    catch error
-      if error instanceof SerializationError
-        world.inform error.toString()
-        return
-      else
-        throw error
-    FileSaving.saveStringAsFile envelope, @colloquialName() + ".fzw.json"
+    envelope = Refusal.saidBy world, => @serialize prettyPrint: true
+    FileSaving.saveStringAsFile envelope, @colloquialName() + ".fzw.json"  if envelope?
 
   #: injecting code
 

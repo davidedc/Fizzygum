@@ -728,7 +728,18 @@ its hold while code loads (`noCodeLoading()`) covers a part a door fetches, the 
   call names one (`""` clears it), `PackageRef.addClassNamed` answering the class, and `world.changeMethod className,
   name, source, opts`, the door's await and the level-1 call; its test `SystemTest_scriptCodeChangesByACall` (five
   plants, each seen failing it: the door's inline throw escaping, the comment cleared, a refusal informed and not
-  thrown, the call answering nothing, the class not answered).
+  thrown, the call answering nothing, the class not answered). EXTENDED 2026-12-11 with gap 4 (the owner's ruling of
+  2026-12-10, 21:57): a `SerializationError` is a `Refusal` (`extends Refusal`), so a save, a load and a copy that will
+  not go refuse in the one way; `Refusal.saidBy` says a refusal's `toString`, answers undefined, and says a waiting
+  step's rejection too (FileLoading's own reporter gone into it); `fullCopy` THROWS (a destroyed widget's words, the
+  copier's error), its five gestures saying it; `Widget.duplicate` answers the copy (the menu's Duplicate calls it),
+  refusing the only one of its kind (`refusesDuplication`) in the Children list's words; `serialize` saves the figure,
+  as `saveToFile` did; the world's load (`loadWorldSnapshot`) and the widget file's (`FileLoading.loadWidgetEnvelope`,
+  public) are steps that THROW their refusals, the file's gesture (`loadEnvelopeString`) saying them; and a program's
+  doors `world.loadWidget text, at:` and `world.loadWorld text` answer a promise of the widget placed / the world
+  loaded, asking no confirm, rejecting with the refusal; its test `SystemTest_scriptLoadAndDuplicateAnswerTheirResult`
+  (five plants, each seen failing it: duplicate answering nothing, fullCopy informing, the widget step answering
+  nothing, the world's load saying its refusals, a SerializationError no Refusal).
 - **A scripted Maker launch opens no info doc**: the desktop icon asks for it.
 - **A scripted `moveTo`/`setExtent` on a free-floating widget re-records its place**, as a drop does (the pictures it
   moves measured first).

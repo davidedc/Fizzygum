@@ -2474,9 +2474,8 @@ class FrameWdgt extends ClippingWdgt
   # Both are the CHANGE's consequences, so they run only where there is one — copying furniture
   # copies its skin and its width along with everything else.
   fullCopy: ->
+    # a copy refused throws (Widget.fullCopy) before anything here runs
     copiedWidget = super
-    # refused (Widget.fullCopy has told the person why)
-    return copiedWidget unless copiedWidget?
     lifetimeChanges = copiedWidget.isTransientPopUp()
     copiedWidget.onClickOutsideMeOrAnyOfMyChildren undefined
     copiedWidget.lifetime = 'persistent'

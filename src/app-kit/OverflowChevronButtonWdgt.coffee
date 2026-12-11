@@ -86,14 +86,14 @@ class OverflowChevronButtonWdgt extends IconButtonWdgt
   # prepareForMenuRowPicture before the shot (a speech bubble hides its words), and a tool that has
   # no such answer is pictured whole.
   #   An undefined icon is simply a label-only row (MenuItemWdgt), so a tool that cannot be copied
-  # costs its row its picture (its copy's refusal is told, Widget.fullCopy).
+  # costs its row its picture (its copy's refusal, thrown by Widget.fullCopy, is said: Refusal.saidBy).
   _miniatureOf: (tool) ->
     # settling-call-sanctioned: fullCopy has no NoSettle core -- it self-settles only to file copied
-    # referent figures to the shelf, which a toolbar tool contributes none of, and to tell a refused
-    # copy (an inform). The picture settles too, sizing a copy that has children
+    # referent figures to the shelf, which a toolbar tool contributes none of; a refused copy is told by
+    # an inform (Refusal.saidBy). The picture settles too, sizing a copy that has children
     # (InertIconHolderWdgt._takePictureOf). I am reached ONLY
     # from actOnClick, an event-stream handler, so a settle here is legal and never mid-pass.
-    toolCopy = tool.fullCopy?()
+    toolCopy = Refusal.saidBy tool, => tool.fullCopy?()
     return undefined unless toolCopy?
     toolCopy.prepareForMenuRowPicture?()
     glyphBox = WorldWdgt.theme.menuRowGlyphSize
