@@ -2,7 +2,7 @@
 
 **PLAN ONLY. Written to be executed COLD by an LLM/engineer with ZERO prior context.**
 
-**STATUS: EXECUTING since 2026-12-11 (a `/loop` under §11.2's grants): U0 and U1 LANDED, U2 to U5 to run; the
+**STATUS: EXECUTING since 2026-12-11 (a `/loop` under §11.2's grants): U0, U1 and U2 LANDED, U3 to U5 to run; the
 run's ledger is `Fizzygum-tests/.scratch/tool-as-class/LEDGER.md`.** AUTHORED 2026-12-08 on Fable, to be executed
 by an Opus session under the protocol of §0.5 and §0.6, from a start prompt of §11. The owner reopened the paint plan's rejection of "tools as real classes" on
 2026-12-08, saw a no-source-change prototype pass (§6.1) and agreed the three rulings of §0.3. REVISED
@@ -1443,4 +1443,8 @@ digest and does not stop the rest. A stop rule of the plan's §0.5 step 8 stops 
 - [x] **U1, a paint tool is a class** — `PaintTool` holds the verbs and the stroke, twelve stock tool classes, a person's tool is a class made here, "Make my own" on a cell; the recipe table, the tool object, the variants and their save, load and build rule go (§4, §5).
   CLOSED by U1 (2026-12-11): `docs/architecture/paint.md` §2, §3, §5, §6, §9 and `toolbars.md` §4 state the
   mechanism as it stands.
+- [x] **U2, a swatch colours the text in its reach** — a press holds the ink and calls `setTextColor` on what the editor focus hands the tools, with Bold's reach; a text being typed on a drawing follows the swatches (§4.8).
+  CLOSED by U2 (2026-12-11): `docs/architecture/toolbars.md` §5.5 and `paint.md` §4 state it. More colors is
+  left as it was: a press inside its prompt makes the prompt the editor focus, so its answer cannot ask the reach
+  (the BACKLOG asks the owner, "A colour picked in More colors reaches the ink only").
 

@@ -163,7 +163,7 @@ The kind belongs to the TOOL, never to the toolbar.
 
 | Kind | Classes | Docked on host H | Floating (or in no toolbar) | Dimmed |
 |---|---|---|---|---|
-| **Mode** (a drawing choice) | the choice cells, `HolderChoiceButtonWdgt` (§4.1): the paint tool cell, the ink, the size step, More colors | sets its choice of its piece on H, drawings inside or not | sets the person's choice of its piece | a size step's dot, while the tool in hand takes no size (§4.1); the rest never |
+| **Mode** (a drawing choice) | the choice cells, `HolderChoiceButtonWdgt` (§4.1): the paint tool cell, the ink, the size step, More colors | sets its choice of its piece on H, drawings inside or not; a swatch also colours the text in H's reach (§5.5) | sets the person's choice of its piece; a swatch also colours the text in focus (§5.5) | a size step's dot, while the tool in hand takes no size (§4.1); the rest never |
 | **Property** | the `EditorContentPropertyChangerButtonWdgt` family (Undo and Redo among them) | acts on the editor focus while it is in H's reach, else on H's own subject where H names one (§5.1) | acts on the editor focus wherever it is | while nothing offers its verb (Undo and Redo: while their subject's `canUndo` or `canRedo` answers false, §5.4) |
 | **Creator** | `CreatorWdgt`: `CreatorButtonWdgt`, the lid `GlassBoxTopWdgt` | places into H's content when it takes a placed widget, else makes nothing | places into the topmost window that takes it, else beside the tool on the desktop | never |
 | **Subject-less** | `ToolbarCreatorButtonWdgt` subclasses, `TemplatesButtonWdgt` | unaffected | unaffected | never |
@@ -485,6 +485,25 @@ and `keepsAStateToBringBack`) and a drawing's canvas for its picture (`Stretchab
 - **A drawing's history**, its steps and what an undo or a redo of one swaps: [`paint.md`](paint.md) §8.
 - **A drawing is a whole focus** (`StretchableCanvasWdgt.focusesAsAWhole`): a press on it makes its canvas the
   editor focus, and it shows no selection ring, the drawing being all it edits.
+
+### 5.5 A swatch's second role
+
+An ink cell is a MODE cell (§4) that also acts on the selection, as a property tool does: a press on a swatch
+(`DrawingInkButtonWdgt.activated`) makes its colour the ink its holder holds, then hands it to the text in its
+reach (`_inkTheTextInReach`). The reach is the door's (§5.1), asked for the window the band works for
+(`ToolbarWdgt.hostWindowOf`), so it is Bold's: a band docked on a window colours a focus in that window's reach,
+a floating band the focus anywhere, content in view mode hands over nothing, and a drawing hands over the text
+being typed on it (`StretchableCanvasWdgt.textStyleSubject`), which is then stamped in the colour it took.
+"More colors…" (`MoreColorsButtonWdgt`, the ink cell whose colour a prompt asks) colours no text: the colour
+picked there becomes the ink only (`holdInkFromPrompt`). A press inside a prompt makes what it lands on the editor
+focus (a prompt is no editor chrome, `MenuWdgt`), so by the time the prompt answers, the reach is the prompt's
+own OK. Whether it should colour the text too is the owner's to rule (BACKLOG: "A colour picked in More colors
+reaches the ink only").
+- **The verb is the text's own**, `StringWdgt.setTextColor`, never `Widget.setColor`, which every widget answers:
+  a drawing with no text pending hands over ITSELF (the door's fallback), and a swatch must not repaint its paper.
+  A subject that wants a swatch to colour it answers `setTextColor` its own way.
+- **A swatch is lit by its holder's ink**, never by the text's colour: one meaning of "active" (§4.1). A text's
+  colour is no style a toolbar mirrors, so nothing is announced.
 
 ## 6. Creators
 

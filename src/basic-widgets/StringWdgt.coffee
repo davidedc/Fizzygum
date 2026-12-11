@@ -1697,6 +1697,13 @@ class StringWdgt extends ControllerWdgt
       world.dataflow?.markNonValueChange @
       @_reflowContainedTextThenInvalidateLayout()
 
+  # THE COLOUR I AM WRITTEN IN becomes `color` (a Color; none changes nothing): the verb a colour swatch
+  # calls on the text in its reach (DrawingInkButtonWdgt). My colour is my style, as my font and my
+  # weight are, but nothing mirrors it, so no one is told.
+  setTextColor: (color) ->
+    @setColor color  if color?
+    return
+
   toggleHeaderLine: ->
     @isHeaderLine = not @isHeaderLine
     @_changed()
