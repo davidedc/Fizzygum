@@ -2829,7 +2829,8 @@ class WorldWdgt extends IconGridPanelWdgt
         w._rememberFractionalSituationInHoldingPanel()
     @pendingFractionalBookkeepingSeeds.clear()
 
-  # Drain the pending RE-records (HandleWdgt release enqueues its target): unlike the
+  # Drain the pending RE-records (HandleWdgt release enqueues its target; so does a public
+  # geometry door whose settle was deferred, Widget._reRecordStatedPlace): unlike the
   # fill-only seed drain above, a re-record OVERWRITES -- the gesture deliberately changed
   # the widget's geometry, so its stored proportions are stale by user intent. Runs AFTER
   # recalculateLayouts (the handle's writes are deferred-settle, so only the post-flush

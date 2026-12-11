@@ -419,7 +419,11 @@ Each gap below names the intent method I'd propose, its signature, the class tha
    - `Widget.setDivisionBoundaryAfter(cell, along)` on the division holder lifts the closed form out of
      `StackElementsSizeAdjustingWdgt._maxDimsPuttingMyLeadingEdgeAt` (`:155`), so the drag and the script share one solve.
 
-9. **A placement that stays, and a nest by data** (§1, §7).
+9. **A placement that stays, and a nest by data** (§1, §7). The placement BUILT 2026-12-11 (the plan's §5.9 says
+   how): the five public geometry doors re-record a firmly recorded widget's place at their return, once their own
+   settle has applied it, rather than through the post-flush drain sketched below, which a program's next call could
+   overtake by reflowing the holder before the cycle ends; the drain takes it only where the door's settle was
+   deferred. A non-free-floating target still ignores the call without a word. The nest by data is not built yet.
    - An owner question: should `moveTo` / `setExtent` / `setBounds` on a free-floating widget enqueue the
      re-record (`world.pendingFractionalReRecords.add`, as `HandleWdgt.endOfNonFloatDrag` does at `:284`)? Today a
      script's move is undone at the next desktop reflow, and a non-free-floating target ignores the call without a word.

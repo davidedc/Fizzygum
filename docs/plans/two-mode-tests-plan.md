@@ -763,7 +763,16 @@ its hold while code loads (`noCodeLoading()`) covers a part a door fetches, the 
   press's effects and the raise, that size stated by the call, the drag's end, the release's focus and click where it
   lands on the widget the press met) and keeps its gesture only under a finger; three of its four tests then play by
   script whole, under the same pictures. Its test `SystemTest_scriptSplitSizesStatedByACall` (seven plants, each seen
-  failing it).
+  failing it). EXTENDED 2026-12-11 with gap 9's first half (the ruling below): `moveTo`, `setExtent`, `setBounds`,
+  `setWidth` and `setHeight` re-record a widget's place where its holder keeps proportional records (the desktop, a
+  stretch panel) through one helper, `Widget._reRecordStatedPlace`, so the holder's next reflow scales the stated place
+  instead of the one before the call. Only a firmly recorded widget is re-recorded (a widget its builder has just added
+  and placed is the seed drain's, at the cycle, as before), at the door's return, once its own settle has applied the
+  change (the post-flush drain takes it only where that settle was deferred: a program's next call may reflow the
+  holder before the cycle ends); the doors' cores record nothing, since a holder's reflow reaches them. Measured
+  first, as ruled: no picture moved (presuite; the suite under a finger). Its test
+  `SystemTest_scriptPlaceStatedIsKept` (eight plants, each seen failing it). A nest by data (`embed`) is the gap's
+  second half.
 - **A scripted Maker launch opens no info doc**: the desktop icon asks for it.
 - **A scripted `moveTo`/`setExtent` on a free-floating widget re-records its place**, as a drop does (the pictures it
   moves measured first).

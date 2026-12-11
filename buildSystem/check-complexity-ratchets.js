@@ -114,8 +114,11 @@ const METHOD_CEILINGS = {
   // noteHighlightsChanged (the intent-named notification the world sends a painter whose records changed).
   // Raised 411 -> 412 on 2026-12-11 under the owner's standing ruling of 2026-11-16 (the right shape over the count;
   // the two-mode tests plan, Phase 9, gap 4, ruled 2026-12-10): duplicate, the menu's Duplicate as a step a program
-  // takes, answering the copy and throwing its refusal, which the menu's gesture now says
-  Widget: { file: 'basic-widgets/Widget.coffee', ceiling: 412 },
+  // takes, answering the copy and throwing its refusal, which the menu's gesture now says.
+  // Raised 412 -> 413 on 2026-12-11 under the same ruling (the plan, Phase 9, gap 9, ruled 2026-12-10 15:48):
+  // _reRecordStatedPlace, the one helper the five public geometry doors share to re-record a program's stated place
+  // where a holder keeps proportional records
+  Widget: { file: 'basic-widgets/Widget.coffee', ceiling: 413 },
   // raised 126 -> 128 on 2026-11-16, owner-approved (the right shape over the count): content in view mode refuses
   // restyling through one public door, editableEditorFocus, and the edit-mode flip is announced by its own
   // intent-named notification, noteEditModeChanged. Raised 128 -> 129 on 2026-11-18 for the toolbar residue's U3, on

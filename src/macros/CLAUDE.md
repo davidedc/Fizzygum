@@ -289,7 +289,10 @@ moved as that key moves it), refused in view mode as typing is, and read back by
 `column.setStatedSize width` and the strip of lists' height by `browser.viewport.setStatedSize height`, through the
 clamp a drag on their divider states by (`InspectorDividerWdgt.statableSize`: whole px, never below the cell's least,
 never above the most its browser leaves it), answering the size stated
-(`SystemTest_scriptSplitSizesStatedByACall`). The design and the conversion's phases: [`docs/plans/two-mode-tests-plan.md`](../../docs/plans/two-mode-tests-plan.md).
+(`SystemTest_scriptSplitSizesStatedByACall`). A place a program states is kept: `moveTo`, `setExtent`, `setBounds`,
+`setWidth` and `setHeight` re-record a widget's place where its holder keeps proportional records (the desktop, a
+stretch panel), as the end of a handle's drag does, so the holder's next reflow scales that place instead of the one
+before the call (`Widget._reRecordStatedPlace`; `SystemTest_scriptPlaceStatedIsKept`). The design and the conversion's phases: [`docs/plans/two-mode-tests-plan.md`](../../docs/plans/two-mode-tests-plan.md).
 
 - **A test's step: `step_Macro what, bodies`** (L3). `bodies` holds `events: ->` (the intent by gesture), `script: ->`
   (by public method), or one of them and `why:` — the reason the other mode cannot do it, refused by name otherwise

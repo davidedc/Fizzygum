@@ -1340,8 +1340,11 @@ class Widget extends TreeNode
   # prefer this over a setExtent-then-moveTo pair, which flushes twice). Two call shapes:
   #   setBounds aRectangle            -- the Morphic/Cocoa-setFrame form
   #   setBounds aPosition, anExtent   -- origin + size as Points (the friendly form)
+  # thin-wrap-exempt: a program's stated place is its place -- after the settle the door re-records it where
+  # a holder keeps records (_reRecordStatedPlace); the core stays bare, since a holder's reflow imposes geometry through it
   setBounds: (aRectangleOrPosition, extent) ->
     @_settleLayoutsAfter => @_setBoundsNoSettle aRectangleOrPosition, extent
+    @_reRecordStatedPlace()
 
   # Non-settling bounds core (the setMaxDim/_setMaxDimNoSettle pattern): record @desiredExtent /
   # @desiredPosition + invalidate, no flush -- rides an OUTER settle. Was setBounds' inline thunk.
@@ -2483,15 +2486,19 @@ class Widget extends TreeNode
   # you don't actually change the geometry right away,
   # you just ask for the desired change and wait for the
   # layouting mechanism to do its best to satisfy it
+  # thin-wrap-exempt: a program's stated place is its place -- after the settle the door re-records it where
+  # a holder keeps records (_reRecordStatedPlace); the core stays bare, since a holder's reflow imposes geometry through it
   moveTo: (aPoint) ->
     @_settleLayoutsAfter => @_moveToNoSettle aPoint
+    @_reRecordStatedPlace()
 
   # Non-settling move core (the setMaxDim/_setMaxDimNoSettle pattern): record @desiredPosition + invalidate,
   # no flush -- rides an OUTER settle. Callers: public moveTo (self-settles) + _moveToDeferredSettle
   # (rides the ONE end-of-cycle flush). Feature code uses those PUBLIC entrypoints, never this core directly.
-  # (The per-move-step fractional remember that used to sit here recorded PRE-flush geometry -- the
-  # staleness class the post-flush re-record drain fixed; the handle's release enqueue is the one
-  # gesture record now, so the hook and its widgetStartingTheChange plumbing are deleted.)
+  # (No proportional record is taken here: a core runs before its settle applies the geometry, and a
+  # holder's own reflow reaches it too. A gesture's record is taken at its drag's end, through the
+  # world's post-flush drain (HandleWdgt.endOfNonFloatDrag); a program's at its public door's return
+  # (_reRecordStatedPlace).)
   _moveToNoSettle: (aPoint) ->
     if not @isFreeFloating()
       return
@@ -2530,7 +2537,8 @@ class Widget extends TreeNode
   # place-before-add builder rule is retired). The remaining explicit callers are the
   # RE-RECORD family: sites re-placing or re-sizing a widget that ALREADY carries a recorded
   # spec (drop, duplicate, file-load, app re-home, spawnNextTo of a stored widget, uncollapse,
-  # handle-release via the post-flush drain), which the fill drain deliberately respects.
+  # handle-release via the post-flush drain, a public geometry door's return: _reRecordStatedPlace),
+  # which the fill drain deliberately respects.
   # ⚠ Gated on the figure's parent CONSUMING the record: the F6 sites fire for drops /
   # uncollapses into ARBITRARY containers (stacks, documents, nested windows), and arming an
   # ACTIVE spec there would shadow the container's own adoption (a stack child whose
@@ -2547,6 +2555,27 @@ class Widget extends TreeNode
       spec = new StretchLayoutSpec()
       fig._setLayoutSpec spec
     spec.recordFor fig, provisional
+
+  # A PROGRAM'S STATED PLACE IS ITS PLACE. The public geometry doors (moveTo, setExtent, setBounds,
+  # setWidth, setHeight) ask this after their settle: where a holder keeps proportional records (the
+  # desktop, a stretch panel: consumesFractionalGeometryOf), my record is re-derived from the place the
+  # program just stated, as a handle's drag re-records at its end (HandleWdgt.endOfNonFloatDrag), so the
+  # holder's next reflow keeps it instead of putting me back where I was before the call. Only a RE-record:
+  # a figure with no record yet, or a provisional one, is the seed drain's to fill at builder-final
+  # geometry (WorldWdgt._drainPendingFractionalBookkeepingSeeds), so a builder placing what it just added
+  # records exactly as before. After the settle the door's outcome is applied -- unless the settle was
+  # deferred (an orphan reached inside a flush, see _settleLayoutsAfter): then the world's post-flush
+  # drain takes it, as it takes a handle's. Only the doors ask: their cores are also how a holder's own
+  # reflow imposes geometry (WorldWdgt._reLayoutDesktop through _moveWithin, a frame's payload wrap), and
+  # re-deriving a record from geometry the record itself granted would only drift it.
+  _reRecordStatedPlace: ->
+    return unless world?
+    spec = @_enclosingIslandFigure().layoutSpec
+    return unless spec?.isStretchElement?() and !spec.provisional
+    if world._inLayoutMutation or world._recalculatingLayouts
+      world.pendingFractionalReRecords.add @
+    else
+      @_rememberFractionalSituationInHoldingPanel()
   
   #: geometry
 
@@ -2673,17 +2702,21 @@ class Widget extends TreeNode
   # you don't actually change the geometry right away,
   # you just ask for the desired change and wait for the
   # layouting mechanism to do its best to satisfy it
+  # thin-wrap-exempt: a program's stated place is its place -- after the settle the door re-records it where
+  # a holder keeps records (_reRecordStatedPlace); the core stays bare, since a holder's reflow imposes geometry through it
   setExtent: (aPoint) ->
     @_settleLayoutsAfter => @_setExtentNoSettle aPoint
+    @_reRecordStatedPlace()
 
   # Non-settling extent core (the setMaxDim/_setMaxDimNoSettle pattern): record @desiredExtent + invalidate,
   # but do NOT flush -- so the mutation rides an OUTER settle: the public setExtent's own (_settleLayoutsAfter),
   # the ONE end-of-cycle flush _setExtentDeferredSettle declares, or one already open around a core that
   # resizes a widget (a frame re-wrapping its payload as it is grabbed). Code at event time, inside no
   # settle, reaches it only through those two entrypoints.
-  # (The per-resize-step fractional remember that used to sit here recorded PRE-flush geometry -- the
-  # staleness class the post-flush re-record drain fixed; the handle's release enqueue is the one
-  # gesture record now, so the hook and its widgetStartingTheChange plumbing are deleted.)
+  # (No proportional record is taken here: a core runs before its settle applies the geometry, and a
+  # holder's own reflow reaches it too. A gesture's record is taken at its drag's end, through the
+  # world's post-flush drain (HandleWdgt.endOfNonFloatDrag); a program's at its public door's return
+  # (_reRecordStatedPlace).)
   _setExtentNoSettle: (aPoint) ->
     if not @isFreeFloating()
       return
@@ -2867,8 +2900,11 @@ class Widget extends TreeNode
   # you don't actually change the geometry right away,
   # you just ask for the desired change and wait for the
   # layouting mechanism to do its best to satisfy it
+  # thin-wrap-exempt: a program's stated place is its place -- after the settle the door re-records it where
+  # a holder keeps records (_reRecordStatedPlace); the core stays bare, since a holder's reflow imposes geometry through it
   setWidth: (width) ->
     @_settleLayoutsAfter => @_setWidthNoSettle width
+    @_reRecordStatedPlace()
 
   # Non-settling width core (the setMaxDim/_setMaxDimNoSettle pattern): record @desiredExtent + invalidate,
   # no flush. Callers: public setWidth (self-settles) + _setWidthDeferredSettle (rides the end-of-cycle flush).
@@ -2906,8 +2942,11 @@ class Widget extends TreeNode
   # you don't actually change the geometry right away,
   # you just ask for the desired change and wait for the
   # layouting mechanism to do its best to satisfy it
+  # thin-wrap-exempt: a program's stated place is its place -- after the settle the door re-records it where
+  # a holder keeps records (_reRecordStatedPlace); the core stays bare, since a holder's reflow imposes geometry through it
   setHeight: (height) ->
     @_settleLayoutsAfter => @_setHeightNoSettle height
+    @_reRecordStatedPlace()
 
   # Non-settling height core (the setMaxDim/_setMaxDimNoSettle pattern): record @desiredExtent + invalidate,
   # no flush. Callers: public setHeight (self-settles) + _setHeightDeferredSettle (rides the end-of-cycle flush).
