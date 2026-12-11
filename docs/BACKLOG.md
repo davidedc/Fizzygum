@@ -451,6 +451,14 @@ AUTHORED 2026-11-15, the fourth SURVEY of ten candidate cleanup arcs, ordered by
 
 ## Residual / parked items (owning doc archived)
 
+### Overloaded words 2026-12-11 — residue (no plan doc; filed on the owner's word)
+- [ ] **The word "door" means four things** — a lazy part's entry point (`PartsRegistry`'s door-callback law), the way into a tool or a file, the one method a family of callers goes through (often private), and a program's call in the scripting API: ~760 lines; give each sense its own word — low.
+- [ ] **Other words may carry several meanings, as "door" does** — scout the source, the build and the living docs for them (seen while filing the line above: "verb", "command", "API"), then give each meaning its own word or state them once as a vocabulary law, as damage/dirty did — low.
+
+### Scripting API held by its tests 2026-12-11 — residue (no plan doc; filed on the owner's word; the API itself: `archive/two-mode-tests-plan.md` §5.9)
+- [ ] **Nothing marks the scripting API, so nothing requires a test of each call** — mark its calls in their comments; a check in the suite fails a marked call no `scriptingApi` test makes, a no-op planted in each must fail a test, and a class with gestures of its own names its calls or why it has none — low today.
+- [ ] **A `scriptingApi` test may reach its result through calls outside the API** — its setup and the reads its assertions use are held only to rule [D]'s public line; once the API is marked, hold them to it, in the browser, since names repeat across classes — low.
+
 ### View-mode and dock conformance 2026-11-23 — residue (no plan doc; the arc ran investigation → execution)
 The Sheets Maker gained the edit toggle, a viewing window stopped offering its dock slots, and a dock's outline became the band it makes; seen on the way: → "View-mode and dock conformance 2026-11-23 — the backlog's note"
 - [ ] **The view-only badge reads "view-o…"** — a declining drop target's lock badge is cropped, and a window dragged over a view-mode window's edge now shows it too — reachable, low.

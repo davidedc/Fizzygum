@@ -170,3 +170,123 @@ and `architecture/occlusion-culling.md` §2a. What it deliberately did not take 
       exactly the box its host reserved. `FrameWdgt._bandBoxTakenOf` states the case, so the outline of the
       dock shows it truthfully. Open question for the owner: should a band always span its slot?
 
+### The word "door" means four things
+
+- [ ] (no plan; filed on the owner's word 2026-12-11, found while asking how a gate could hold every call of the
+      scripting API to a test) "Door" stands on about 760 lines of `src/`, `buildSystem/`, the living docs
+      (`architecture/`, both instruction files) and the tests repo's scripts and harness (counted 2026-12-11: the
+      word alone, identifiers apart), in four senses:
+      - **A lazy part's entry point**, the call site that brings a part in before it acts — the most formal
+        sense: `PartsRegistry`'s header ("the lazy doors", THE DOOR-CALLBACK LAW),
+        `architecture/build-and-packaging.md` ("ONE idiom and every door uses it"), the build's part analysis
+        (`buildSystem/what-pins-core.js`: `behindDoor`, `doorParts`, `doorSites`), the Examples folder's five
+        `example-*` doors (`SystemTest_macroExamplesDoorsNameTheirWindows`).
+      - **The way into a tool or a file**: the inspector's door on a member (`Widget.spawnInspector subject,
+        member:`; `SystemTest_macroInspectorDoorOpensOnAMember`), the code browser's
+        (`SystemTest_macroCodeBrowserDoorOnAMemberGoesThroughItsCategory`), the two file doors (`FileLoading`,
+        both asking `Deserializer.loadWhatItNeeds`). Most of these await a part, so they are the first sense too.
+      - **The one method a family of callers goes through**, often a private one: `_writePlaneMargin` ("ONE
+        door", `architecture/viewports-and-planes.md`), the drop door `Widget.wantsDropOfChild` and its mirror
+        `grabsToParentWhenDragged` (`architecture/toolbars.md`), the text's door `StringWdgt.isTextEntryField`,
+        `scrollTo` ("that pair's public door"), `StretchableCanvasWdgt.getContextForPainting`. The source also
+        says "funnel" for this (55 lines of `src/`).
+      - **A call a program makes for an intent, answering what it did** — the two-mode plan's Phase 9
+        (`archive/two-mode-tests-plan.md` §5.9; living truth `src/macros/CLAUDE.md`, "Drive mode"): "a program's
+        door to what the icon opens" (`WorldWdgt`), "the loading door" `world.parts.whenAvailable`, the stroke
+        door (`plans/paint-tools-as-classes-plan.md` U4). It grew out of the first two (Phase 9 began from the
+        lazy doors answering nothing), so for `launchApp`, `spawnInspector`, `openCodeBrowserAt` and
+        `whenAvailable` the senses agree.
+
+      In prose each use reads in its context. A term a gate checks cannot be ambiguous: a gate holding every call
+      of the scripting API to a values test (the `scriptingApi` tests) needs a marker and rule names, and spelled
+      "door", every method the third sense names, private ones among them, would read as owing both. That
+      proposal ("Nothing marks the scripting API, so nothing requires a test of each call", below) takes
+      "scripting API" — the tests' tag, and what
+      `buildSystem/public-api-allowlist.txt` calls "deliberate end-user inspector/scripting API" — not "door".
+
+      Options, the owner's call: (a) "door" keeps the first sense alone and the others take their own words —
+      the third "funnel", the fourth "scripting API", the second to choose — a rename of comments, docs and
+      identifiers, and of the test directories whose names carry the word; (b) the word keeps its senses, stated
+      once as a vocabulary law, as `archive/damage-vocabulary-unification-plan.md` left one in
+      `architecture/appearance-paint-convention.md` (pixels say DAMAGE, layout says DIRTY); (c) the prose stays
+      as it is and only new, gate-checked terms take other words. Reach: none through the product; a reader's
+      and a gate's — low.
+
+### Other words may carry several meanings, as "door" does
+
+- [ ] (no plan; filed on the owner's word 2026-12-11, beside the "door" item) Scout the source, the build and the
+      living docs for other words used in several senses a reader can confuse, and fix each as the "door" item
+      is fixed. Seen while filing that item, unmeasured:
+      - **"verb"**: the macro toolkit's L3 verbs (`…_InputEvents_Macro`, `src/macros/CLAUDE.md`), the
+        inspector's verbs band (`ObjectListWdgt.verbsOffered`), a drawing's paint verbs (`architecture/paint.md`),
+        the caret's keyboard verbs (`buildSystem/public-api-allowlist.txt`).
+      - **"command"**: the call-separation gate's public COMMAND (a settling or effectful method, as against a
+        query: `architecture/lint-and-static-checks.md`, row 21), the menu's file commands (the menu sweep's),
+        a menu command by its label (the two-mode plan's gap 7), the caret's keyboard command surface.
+      - **"API"**: any method with no `_` (`architecture/layering-naming-convention.md`, "public API") and the
+        scripting API (the `scriptingApi` tests, `src/macros/CLAUDE.md`, "Drive mode").
+
+      How: measure each candidate as "door" was measured — count its lines, then sort them by meaning by
+      READING (a keyword filter misfiles: the "door" count's crude buckets overlapped), and find more candidates
+      the same way (the words the docs define, the words a gate or a marker names). `/naming-audit` is the
+      nearest existing sweep, but it judges identifiers through their comments, not one word across prose. A
+      word whose senses never meet — each in a subsystem of its own, reading clearly there — is no finding.
+      Each finding's fix takes the "door" item's options, a word for each sense or a vocabulary law stating them
+      once, proposed to the owner with its counts before the rename lands. Reach: none through the product; a
+      reader's — low.
+
+### Nothing marks the scripting API, so nothing requires a test of each call
+
+- [ ] (no plan; filed on the owner's word 2026-12-11) The two-mode plan's Phase 9 (`archive/two-mode-tests-plan.md`
+      §5.9) built the scripting API: the public calls PROMISED to a program, each named for an intent, leaving
+      the world as the gesture would, answering what it made or opened, refusing by a thrown `Refusal`, and
+      proven by a values test, a `SystemTest_script*` tagged `scriptingApi` (14 of them). Every public method
+      is callable — JavaScript has no access control, and "public" here means called by other objects (the
+      call-separation gate) — so the API is a promise, not a reach: `Class.applyMemberEdit` is public, and the
+      plan rules it must never be the API (it tells no one, so a save loses the edit). Today that promise is
+      written only in prose (`src/macros/CLAUDE.md`, "Drive mode"): no call is marked, so a call added without
+      a test, or a test deleted, fails nothing, and a new widget owes nothing. `DRIVE_UNCONVERTED` holds every
+      gesture a TEST makes to a script body, but not a gesture no test makes, and judges by pictures.
+      The shape, in its order:
+      1. **Mark the API in the code**: a marker in each call's own comment (`# scripting API`), which the parse
+         in `src/meta/Class.coffee` keeps beside the member, so a build gate and a running page both read it.
+         Not a method category: a method stands in one, named for its purpose. Seed it from the calls the 14
+         tests make.
+      2. **Every marked call made by a `scriptingApi` test**: wrap each marked call in the suite, log the calls
+         made straight from a test's macro, and fail a marked call none made (`SCRIPTING_API_UNTESTED`), a run
+         that logged none (vacuous), and a marker on no method. In the browser: names repeat across classes, so
+         a text scan of the macros cannot tell the receiver, and `fg whoruns` knows what ran, not who called it
+         (and gates nothing, by its header). Each rule planted and seen failing, as every gate's is.
+      3. **Each marked call noticed**: one at a time, a planted no-op (it answers nothing, does nothing), with
+         the tests the log says call it replayed; one must fail (`SCRIPTING_API_UNNOTICED`). Written plants
+         need none. Its cost is unmeasured (calls × one or two replays): a probe first.
+      4. **A new widget states its calls**: the method a two-mode test's script body calls for its act must be
+         a marked call (or a toolkit verb), so a new widget's test owes a script body, a marked call, and a
+         values test; and each class with gestures of its own (its own press handlers — `pressBegan` has 14
+         definitions today — drop and key hooks) names its calls or carries `# no-scripting-api: <why>`, the
+         ones with neither today under a budget that only falls. That class list is read from method NAMES,
+         not checked against what each does: confirm it first. Menu rows and pins need no such rule: each has
+         one generic call (a row by its label, `wirePinTo`) and a sweep (menusweep, pinsweep).
+      No gate sees whether a call is at the level of intent rather than a gesture under another name: that
+      stays a review question (`architecture/widget-authoring-guidelines.md`'s checklist). The name is open
+      too: `architecture/layering-naming-convention.md` calls every public name "public API", so "scripting
+      API" can read as "whatever a script can call" — the "Other words may carry several meanings" item above
+      weighs a name that says the promise. Low today: what exists has its 14 tests.
+
+### A `scriptingApi` test may reach its result through calls outside the API
+
+- [ ] (no plan; filed on the owner's word 2026-12-11) Rule [D] of the layering gate holds every macro source —
+      each test's and each toolkit verb's — to PUBLIC calls: no `_` method, no `raw*` pixel accessor, an
+      exception marked `# macro-private-call-sanctioned: <why>` (109 today, 105 in the tests, 4 in the
+      toolkit's verbs). Nothing narrower holds the `scriptingApi` tests: they make the API's call for their
+      intent because they were written so, and their setup and the reads their assertions use may be any
+      public method — a test proving the API through a reader a program is not promised. Once the API is
+      marked (the item above), hold those tests to it: marked calls, the toolkit's verbs and its assertions.
+      In the browser, inside that item's log, since names repeat across classes. Only those tests: a gesture
+      test drives by events and reads state to judge, and a two-mode script body calls screen-level methods on
+      purpose (the plan: they are not the API). Scripts outside the tests — a `ScriptWdgt`, the console, a
+      method edited in an inspector, a file's `{"$src"}` text — are held to nothing, and can be held to no
+      more than a warning (a class's own method must call its private ones, and JavaScript blocks no call):
+      whether the code editor should warn when a standalone script leaves the API is a product call for the
+      owner, not filed. Low.
+
