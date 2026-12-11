@@ -4,7 +4,9 @@
 
 **STATUS: AUTHORED 2026-12-08 on Fable, ready for execution (an Opus session executes §5 under the protocol of
 §0.5 and the start prompt of §11).** The owner reopened the paint plan's rejection of "tools as real classes" on
-2026-12-08, saw a no-source-change prototype pass (§6.1) and agreed the three rulings of §0.3.
+2026-12-08, saw a no-source-change prototype pass (§6.1) and agreed the three rulings of §0.3. REVISED
+2026-12-11: a unit added, U4, a stroke by a call (the owner's ruling that the two-mode tests arc's stroke door is
+built here, on the tool classes, so it is built once); the close became U5.
 
 **MANDATE: complete elimination.** After this plan the drawing app has NO tool mechanism of its own. A paint tool
 is an ordinary class, edited by the ordinary inspector, saved with the world by the ordinary registry, and its code
@@ -87,14 +89,14 @@ hold (§3.2); and toolbar reuse is a separate, smaller matter (§3.4). The owner
    the owner. After a context compaction, the ledger and `fg status` are the state; do not trust a summary.
 4. **Baseline first.** Before the first edit, run `fg presuite` and record its verdict in the ledger. A failure
    that exists before your first edit is not yours: report it and stop.
-5. **Units run in order: U0 (spikes), U1, U2, U3, U4.** A unit is done when its own gates pass (§7). U1 is one
+5. **Units run in order: U0 (spikes), U1, U2, U3, U4, U5.** A unit is done when its own gates pass (§7). U1 is one
    landing: its build cannot be green half-way (§5, U1, "Why one landing").
 6. **Long operations:** launch each `fg presuite` or `fg gauntlet` ONCE with `run_in_background: true`,
    redirected to a log; wait for the notification; peek at `/tmp/fg-<cmd>.verdict` at most every five minutes.
    Never pipe a gating `fg` call through `| tail` or `| grep`. While one runs, source and tests are read-only.
 7. **Never commit or push on your own.** At the end of each unit, write the summary and the proposed commit
    message (as a file, used with `git commit -F`) into the ledger, show them to the owner, and WAIT. The owner has
-   said "fewer gauntlets": one full `fg gauntlet` closes U1, one closes U2+U3 together.
+   said "fewer gauntlets": one full `fg gauntlet` closes U1, one closes U2, U3 and U4 together (U5).
 8. **Stop rules.** Stop and report, do not improvise, when: (a) a reference picture of a DRAWING differs (§7.2:
    no drawing may be recaptured in U1); (b) a gate finding of the invariant class cannot be fixed at its cause;
    (c) two fix shapes for one problem have been tried and falsified; (d) a step asks for a change outside §4 that
@@ -1007,9 +1009,64 @@ self-test), in one commit pair of its own. A class name is written in saved worl
 Check its drawn name first: the cell answers its own `colloquialName`, so no menu title moves; if a picture
 moves, look at it before recapturing. The owner may strike this unit; nothing depends on it.
 
-### U4 — Close
+### U4 — A stroke by a call (added 2026-12-11)
 
-One `fg gauntlet` over U2 and U3 together. Then: every BACKLOG line of §9.2 handled as written there; the closed
+**Why it is here.** Every SystemTest also runs in SCRIPT mode, which plays each act by a public method wherever one
+exists, against the same reference pictures (`docs/plans/two-mode-tests-plan.md`, or `docs/archive/` once that arc
+closes; `src/macros/CLAUDE.md`, "Drive mode"). A tool's stroke has no public method: the toolkit's
+`strokeOnDrawing_InputEvents` and `clickOnDrawing_InputEvents` (`src/macros/MacroToolkit.coffee`) keep their gesture
+in script mode, giving `strokeKeptReason`, in 50 tests. The scripting API survey's gap 3
+(`docs/plans/two-mode-tests-scripting-api-survey.md`) names the door. The owner ruled on 2026-12-11 that it is
+built HERE, after U1, because U1 deletes and rewrites exactly what it would call (`_takeUpToolInReach`, the stroke
+fields, the three handlers' bodies: §4.4), so it is built once. Clearing a drawing (`clearDrawing`) is NOT part of
+this unit: the two-mode arc builds it (its gap 12); grep it before starting.
+
+1. **Spike first (no source change; a script under `Fizzygum-tests/.scratch/tool-as-class/`).** Can the toolkit
+   know, without playing the gesture, the drawing pixels the gesture's events deliver, in order: the press point,
+   each move the primitive's schedule makes (`syntheticEventsMouseMovePressDragRelease_InputEvents` for a mouse,
+   `syntheticEventsTouchDrag_InputEvents` for a finger, at the run's speed), the release point? Record a stroke's
+   points from the handlers (a `--prelude=` plant logging each `pressMoved` point) and compare them with the
+   schedule computed from the primitive's arguments. Decision rule: equal at both pointers and both densities on
+   five paint tests → step 4 converts the verbs; not equal → the verbs keep their gesture (the door and its test
+   still land), and the ledger says why.
+2. **Source, `CanvasGlassTopWdgt`: one path for a press and a call.** Split the three handlers of §4.4 into private
+   cores both the handlers and the door call: `_openStrokeAt point, toolClass` (from `@clearPreview()` to the
+   tool's `strokeOpensAt`: the pending stamp committed, the drawing's step opened, the tool made, its seed asked),
+   `_strokeReaches point`, `_closeStrokeAt point` (the release's `try`/`finally`). The handlers keep what is the
+   pointer's (the pending stamp's target test, `bringToForeground`, `pos` mapped to drawing pixels) and call the
+   cores, so a press and a call run one path. Then the door:
+
+   ```coffee
+   # A STROKE BY A CALL: the stroke of the tool in my reach through `points` (drawing pixels, one or more), as a
+   # press at the first, moves through the rest and a release at the last lay it -- one undo step, the same seed
+   # a press asks. Refused, by a thrown Refusal, where a press would lay nothing (no tool in my reach: my drawing
+   # in view-mode content, or a holder holding none); a list with no point is an Error.
+   strokeThrough: (points) ->
+   ```
+
+   Refusals follow the two-mode arc's contract: the model THROWS a `Refusal`, and the screen shows it as today's
+   bubble (`src/Refusal.coffee`'s header).
+3. **Tool choice by a call.** `CanvasGlassTopWdgt.holdTool name` and `holdPenSizeStep n`, each writing through
+   `ToolbarWdgt.holderOfDrawingPieceFor @, piece`, the holder my window wears: `world.user.holdDrawingChoice`
+   silently changes nothing for a drawing in a Draw window, which wears its own (the survey's §2, "a trap"). A name
+   `PaintTool.named` does not answer is an Error.
+4. **The toolkit (if the spike said so):** `strokeOnDrawing_InputEvents` and `clickOnDrawing_InputEvents` get a
+   script body handing the spike's points to `strokeThrough` (a left click is a stroke of one point; another
+   button keeps its gesture); `strokeKeptReason` is deleted. Measure first: the suite in script mode
+   (`fg suite --drive=script`, then `--pointer=finger`, and at dpr 2). A picture of paint that differs is a stop
+   (§0.5 step 8 (a)): fix the points, never recapture.
+5. **Test** `SystemTest_scriptStrokeByACall`, values only, by call: a stroke paints its ink at its points
+   (`paintingColorAt`) and the paper beside them; it is one undo step (`undo` brings the paper back); a drawing
+   in view-mode content refuses (a `Refusal`, the paper unchanged); `holdTool` in a Draw window changes that
+   drawing's next stroke and not `world.user`'s choice; an empty list is an Error. A plant for each (§0.5 step
+   10); the follower on both pointers.
+6. **Docs:** `paint.md` (a stroke by a call; the one path), the survey's item 3 (BUILT), `src/macros/CLAUDE.md`
+   ("Drive mode": the stroke verbs' script body) and `src/macros/MACRO-PATTERNS.md` ("Paint").
+7. **Gates:** `fg presuite`; the plants on the final build; the gauntlet is U5's.
+
+### U5 — Close
+
+One `fg gauntlet` over U2, U3 and U4 together. Then: every BACKLOG line of §9.2 handled as written there; the closed
 ones moved VERBATIM into this file's "BACKLOG ledger" section (`docs/README.md`, rule 3); the memory note and
 this plan's status updated; the final summary and the commit messages shown to the owner. The plan moves to
 `docs/archive/` (with its `archive/INDEX.md` line) only when the owner says the arc is closed.
@@ -1213,7 +1270,7 @@ Execute the plan Fizzygum/docs/plans/paint-tools-as-classes-plan.md, cold.
 1. Orient: run /Users/davidedellacasa/code/Fizzygum-all/fg status; read Fizzygum-all/CLAUDE.md,
    Fizzygum/CLAUDE.md, Fizzygum-tests/CLAUDE.md; then read the plan WHOLE before any edit.
 2. Follow its §0.5 protocol exactly: ledger at Fizzygum-tests/.scratch/tool-as-class/LEDGER.md, a
-   green `fg presuite` baseline before the first edit, units in order U0 (spikes), U1, U2, U3, U4.
+   green `fg presuite` baseline before the first edit, units in order U0 (spikes), U1, U2, U3, U4, U5.
 3. U1 is one landing: source steps 1-7 without building, then `fg build` and the gates, then the rigs
    and the 61 tests by the plan's tables, then `fg presuite`, plants, followers, one `fg gauntlet`,
    `fg homepage`.

@@ -327,6 +327,8 @@ AUTHORED 2026-12-10; Phases 0–8 EXECUTED the same day (every test runs by gest
 - [ ] **Phase 9, one door for anything loaded on demand** — `world.parts.whenAvailable <class names>`, the reflective layer loaded by the registry as a part's requirement, the code tools' hand-rolled waits folded into it (§5.9; owner "yes" 2026-12-10).
 - [ ] **Phase 9, the gaps after gap 2** — code edited by a call, a stroke by data, load and copy answering their result, text with no caret, sheet readers, a menu command by label, and the rest of the survey's ranking (§5.9).
 - [ ] **The 40 planted faults no test noticed** — read each; a real gap gets a test (`Fizzygum-tests/.scratch/test-review/mutants/analysis.out`; the plan's BACKLOG).
+- [ ] **One clipboard a script can write, which also feeds the browser's** — copy and cut stay gesture-only: the browser's clipboard takes no write without a keypress (gap 5). If a scriptable product needs them: one product clipboard feeding the browser's, never a second that can disagree (owner 2026-12-11; plan §9).
+- [ ] **Menus as data** — each widget lists its commands, each naming the model step it runs (which throws); the menu builds its rows from that list; a program lists and runs one by its words. About 300 rows in 34 files, an arc of its own; gap 7 built neither shape (owner 2026-12-11; plan §9).
 
 ### `plans/paint-tools-as-classes-plan.md` — a paint tool is an ordinary class, and a swatch colours the selection
 AUTHORED 2026-12-08, NOT STARTED; the owner reopened the paint plan's §8 rejection of tools as classes the same day, after a prototype with no source change passed (the plan's §6.1).
@@ -334,7 +336,8 @@ AUTHORED 2026-12-08, NOT STARTED; the owner reopened the paint plan's §8 reject
 - [ ] **U1, a paint tool is a class** — `PaintTool` holds the verbs and the stroke, twelve stock tool classes, a person's tool is a class made here, "Make my own" on a cell; the recipe table, the tool object, the variants and their save, load and build rule go (§4, §5).
 - [ ] **U2, a swatch colours the text in its reach** — a press holds the ink and calls `setTextColor` on what the editor focus hands the tools, with Bold's reach; a text being typed on a drawing follows the swatches (§4.8).
 - [ ] **U3, the paint cell's class named for what it is** — `CodeInjectingSimpleRectangularButtonWdgt` injects nothing after U1: `PaintToolButtonWdgt` (§5); the owner may strike it.
-- [ ] **U4, close** — the lines above under `plans/paint-app-plan.md` that this plan closes or re-words, and seven questions with the default each takes (§9.2).
+- [ ] **U4, a stroke by a call** — `CanvasGlassTopWdgt.strokeThrough points`, one path with a press's; `holdTool` / `holdPenSizeStep` through the window's holder; the toolkit's stroke verbs a script body if a spike says the points can be known; the two-mode arc's gap 3, built once on the tool classes (owner 2026-12-11; §5).
+- [ ] **U5, close** — the lines above under `plans/paint-app-plan.md` that this plan closes or re-words, and seven questions with the default each takes (§9.2).
 
 ### `archive/code-in-colours-plan.md` — a code pane draws its CoffeeScript in the looks of code (✅ CLOSED 2026-12-06: U0–U5 landed, see its §5; living truth `architecture/visual-design-system.md` §2 and §5)
 The look ruled 2026-12-06 from a prototype of eight (F: bold keywords, arrows and definitions, tinted strings, constants and comment notes, every glyph in the code's ink); the 19 tests U0 predicted recaptured in one wave, one green gauntlet. Its §9 limits, and what its units measured:

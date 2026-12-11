@@ -362,6 +362,9 @@ Each gap below names the intent method I'd propose, its signature, the class tha
      `world.user` trap.
    - Why third: it is the one family where the core act has no public door at all. `ImageWdgt.openInWindowAt` alone
      is called 72 times in the paint tests (plan §5.2).
+   - SPLIT 2026-12-11 (owner): the stroke door and the tool choice are the paint-tools plan's U4
+     (`docs/plans/paint-tools-as-classes-plan.md`), built once, on the tool classes, after its U1 deletes and
+     rewrites what they would call; `clearDrawing`, which that plan does not touch, moved to gap 12.
 
 4. **Load and duplicate answer their result** (§8). All in core. BUILT 2026-12-11 (the plan's §5.9 says how; the
    doors take no `into`: a program adds the widget answered where it wants it, and `duplicate` puts its copy where the
@@ -451,6 +454,8 @@ Each gap below names the intent method I'd propose, its signature, the class tha
     - `world.focusOn(w)`: plan §5.1 extracts it from the press path.
     - `WorldWdgt.undo()` / `redo()` over `undoSubject` (`:3932`).
     - `StretchableCanvasWdgt.drawingImage()` and `setDrawingExtent(extent)`.
+    - `StretchableCanvasWdgt.clearDrawing()` (from gap 3, 2026-12-11): replaces the `clear` that throws, one
+      undoable step of paper over `drawingExtent()`.
     - A class's static members are not editable at any level (§6, last row).
 
 **What to settle with the owner before step 2:**

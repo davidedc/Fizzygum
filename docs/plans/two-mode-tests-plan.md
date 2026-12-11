@@ -678,7 +678,9 @@ of their own, paired with no existing test and judged by none of their pictures 
    answer what they opened once the part arrived. Gap 2 is closed. Each gap after it meets a case its call must
    refuse (gap 1's names taken; gap 4's file naming a class the build lacks, a widget refusing a copy; gap 5's text
    no one may edit; gap 7's label no row has) and so waits on the refusal contract (ruling 2 below), gap 1 on the
-   door's name (ruling 1) too, gap 3 on the paint-tools plan, whose tool-as-class rework seats the stroke's door.
+   door's name (ruling 1) too, gap 3 on the paint-tools plan, whose tool-as-class rework seats the stroke's door
+   (owner 2026-12-11: the stroke door and the tool choice are that plan's U4, built once, on the tool classes;
+   clearing a drawing moved to gap 12).
 4. **The map**: a present-tense architecture section (`Fizzygum/docs/architecture/scripting-api.md`): the API by
    family, each call's contract, and the test that proves it.
 
@@ -846,7 +848,28 @@ image 6, its knob one pixel lower, the same picture in both modes, recaptured fo
 whose subject is the row's action calls the action; `world.parts.launchApp` keeps its name (`world.focusOn` was never
 built: a click's focus is the pointer's own `ActivePointerWdgt.focusAsAClickOn`); Phase 9 was ruled earlier the same
 day (§5.9, the owner's rulings). The two contingent questions never arose: every test held its pictures in both modes,
-and the gauntlet with Phase 7's twins plays in about 70 minutes. The questions as asked:
+and the gauntlet with Phase 7's twins plays in about 70 minutes.
+
+**Ruled 2026-12-11, every recommendation agreed:**
+- **A menu command by its label (gap 7): neither shape now.** The cheap door (build a widget's menu unshown, run the
+  row whose words match) would run the GESTURE's adapter: a row like Duplicate's wraps the model's step in
+  `Refusal.saidBy`, which SHOWS a refusal as a bubble and answers nothing, where a program's call throws. The right
+  shape is menus as DATA (each widget lists its commands, each naming the model step it runs; the menu builds its rows
+  from that list; a program lists and runs one by its words): about 300 rows in 34 files, an arc of its own, a
+  BACKLOG line. Every row's action is a public method a program already calls.
+- **Copy and cut by script: the clipboard stays the browser's.** It is also how Fizzygum trades text with other
+  programs, and a browser takes no clipboard write without a person's keypress, so copy and cut stay gesture-only.
+  If a scriptable product needs them: ONE clipboard of the product's own that also feeds the browser's, never a
+  second one that can disagree with it (a BACKLOG line).
+- **A nest by data (gap 9's second half): its own step after gaps 10–12, measured first** (where a program's `at`
+  lands inside a turned container), the grab's and the drop's halves made shared, the hand and the door calling them.
+- **A tool's stroke by data (gap 3): split.** The stroke door and the tool choice are the paint-tools plan's U4
+  (`paint-tools-as-classes-plan.md`), built once, on the tool classes: its U1 deletes and rewrites exactly what they
+  would call. Clearing a drawing, which that plan does not touch, is gap 12's.
+- **Two choices of gap 11 kept:** `restoreFromStorage` requires its place (`at`; a nest `into` is gap 9's second
+  half), and an open bin opened with nothing beside stays where it stands.
+
+The questions as asked:
 
 - If a test cannot hold the same picture in both modes under the four rules: a second reference axis for script mode,
   or an exception list? (Neither is granted.)
