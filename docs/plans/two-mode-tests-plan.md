@@ -739,7 +739,14 @@ its hold while code loads (`noCodeLoading()`) covers a part a door fetches, the 
   doors `world.loadWidget text, at:` and `world.loadWorld text` answer a promise of the widget placed / the world
   loaded, asking no confirm, rejecting with the refusal; its test `SystemTest_scriptLoadAndDuplicateAnswerTheirResult`
   (five plants, each seen failing it: duplicate answering nothing, fullCopy informing, the widget step answering
-  nothing, the world's load saying its refusals, a SerializationError no Refusal).
+  nothing, the world's load saying its refusals, a SerializationError no Refusal). EXTENDED 2026-12-11 with gap 5:
+  a program edits a text with no caret — `StringWdgt.replaceRange start, end, text` is typing over a selection (the
+  slots snapped to whole characters, the undo states pushed as typing pushes them, a caret editing the text kept
+  beside the text around it, a numeric text refusing letters by a thrown `Refusal`), answering the slot after the new
+  text; `editAt slot` puts the caret there, answering it; a text area's `setText` / `getText` and a string field's
+  `setValue` set and read them by their own doors; its test `SystemTest_scriptTextEditsWithNoCaret` (eight plants,
+  each seen failing it). The clipboard's copy and cut are left out: a clipboard of the product's own is the owner's
+  question.
 - **A scripted Maker launch opens no info doc**: the desktop icon asks for it.
 - **A scripted `moveTo`/`setExtent` on a free-floating widget re-records its place**, as a drop does (the pictures it
   moves measured first).

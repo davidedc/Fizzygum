@@ -275,7 +275,11 @@ same shape: `widget.duplicate()` answers the copy (standing 10 px beside it on t
 puts it), `world.loadWidget text, at: point` a promise of the widget placed, `world.loadWorld text` a promise that
 resolves once the world is the file's, asking no confirm; each refuses by throwing a `Refusal` or rejecting with one —
 a `SerializationError` (a save, a load or a copy that will not go) is a `Refusal` too
-(`SystemTest_scriptLoadAndDuplicateAnswerTheirResult`). The design and the conversion's phases: [`docs/plans/two-mode-tests-plan.md`](../../docs/plans/two-mode-tests-plan.md).
+(`SystemTest_scriptLoadAndDuplicateAnswerTheirResult`). A text is edited with no caret: `text.replaceRange start, end,
+newText` is typing over a selection (whole characters, its undo states, a caret on the text kept beside the text
+around it, a numeric text's refusal thrown), answering the slot after the new text; `text.editAt slot` answers the
+caret placed there; a text area and a string field are set and read by `setText`/`getText` and `setValue`/`getValue`
+(`SystemTest_scriptTextEditsWithNoCaret`). The design and the conversion's phases: [`docs/plans/two-mode-tests-plan.md`](../../docs/plans/two-mode-tests-plan.md).
 
 - **A test's step: `step_Macro what, bodies`** (L3). `bodies` holds `events: ->` (the intent by gesture), `script: ->`
   (by public method), or one of them and `why:` — the reason the other mode cannot do it, refused by name otherwise

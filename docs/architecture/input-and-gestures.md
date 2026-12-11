@@ -558,7 +558,9 @@ own (`User.keyboardFamilyOfThisPage`: a Mac, an iPhone or an iPad is "mac", ever
   state before and after the change, so an undone delete brings back what it took, selected if it took a
   selection (a further undo then only drops that selection), and the caret where it stood, unless it had
   moved by one character only since the last state, a move `StringWdgt.pushUndoState` merges as it
-  merges typing's; a delete of nothing pushes nothing. A cut or a copy with nothing selected does nothing,
+  merges typing's; a delete of nothing pushes nothing. A program's edit of a text, `StringWdgt.replaceRange`, is
+  typing over a selection made with no caret: it pushes the same two states, so the undo chord brings back what a
+  script replaced, and a caret editing that text stays beside the text around it. A cut or a copy with nothing selected does nothing,
   as in a platform's text field: `CaretWdgt.processCut` deletes only a selection, and
   `ClipboardInputEvent.fromBrowserEvent`, which both clipboard listeners call, claims the browser's event
   (`preventDefault` + `setData`) only while the edited text has something selected, so otherwise the

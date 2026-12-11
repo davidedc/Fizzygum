@@ -145,8 +145,13 @@ class StringFieldWdgt extends PanelWdgt
   getValue: ->
     @text.text
 
+  # MY VALUE, set as a program sets it: my text's own door (StringWdgt.setText), any value taken as its text
+  setValue: (aValue) ->
+    @text.setText aValue
+
   # READ-ONLY principal pin: I hold my string in a child StringWdgt (@text is that WIDGET, not a
-  # string), so getValue reaches through it and there is no one-call setter twin to pair it with.
+  # string), so getValue reaches through it. A program sets it with setValue; no wire does, the pin
+  # declaring no setter (a wire's write into a field is a wiring question of its own, never asked).
   # Declaring the pin is what makes my exported value `@text.text` rather than the child widget
   # itself — see the warning on Widget.exportedValue.
   # (no `announces` question here: a follower follows the pin its own wire DRIVES, and a wire's

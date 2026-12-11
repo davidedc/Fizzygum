@@ -375,7 +375,10 @@ Each gap below names the intent method I'd propose, its signature, the class tha
      `fullCopy` + `_standCopyFreeIn` (`Widget.coffee:4322`).
    - `Widget.serialize` resolved to the figure, as `saveToFile` already is (`:4518`).
 
-5. **Text edits with no caret** (§4).
+5. **Text edits with no caret** (§4). BUILT 2026-12-11 (the plan's §5.9 says how), all but the clipboard's copy and
+   cut, left to the owner; two slots that meet snap to the START of the character holding them (an insertion), two
+   that differ out to whole characters; `StringFieldWdgt.setValue` is a plain setter (a numeric field's refusal is
+   `replaceRange`'s), its pin still read-only:
    - `StringWdgt.replaceRange(start, end, text)`: snaps through `TextSlots.slotAtOrBefore` / `slotAtOrAfter`
      (`TextSlots.coffee:57` / `:77`), `setText`, `pushUndoState` before and after as `CaretWdgt.insert` does
      (`CaretWdgt.coffee:707`), and moves a live caret on the text with `gotoSlot` (`:327`).
