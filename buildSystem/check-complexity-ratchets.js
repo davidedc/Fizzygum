@@ -166,8 +166,10 @@ const METHOD_CEILINGS = {
   // Raised 149 -> 151 on 2026-12-11 under the same ruling (the two-mode tests plan, Phase 9, gap 4, ruled 2026-12-10):
   // loadWorld and loadWidget, a program's loads answering their result and rejecting with their refusal. Raised
   // 151 -> 154 on 2026-12-11 under the same ruling (gap 11): binContents, shelfContents and openBin, the bin and the
-  // shelf read by a program and the bin's window opened by the call its icon's press makes, on the world that owns them
-  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 154 },
+  // shelf read by a program and the bin's window opened by the call its icon's press makes, on the world that owns them.
+  // Raised 154 -> 156 on 2026-12-11 under the same ruling (gap 12): windows and windowTitled, the desktop's windows
+  // listed front first and found by title, on the world whose children they are (the focused frame reads the list too)
+  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 156 },
   // raised 74 -> 77 on 2026-11-27 under the owner's standing ruling of 2026-11-16 (the right shape over the count; the
   // inspector-browser plan's U4): a gesture whose first click opened a thing apart consumes its later clicks, and the hand
   // is where presses and releases are decided — noteClickActsForItsGesture (a button's opening click tells the hand),

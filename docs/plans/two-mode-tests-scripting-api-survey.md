@@ -463,6 +463,18 @@ Each gap below names the intent method I'd propose, its signature, the class tha
       undoable step of paper over `drawingExtent()`.
     - A class's static members are not editable at any level (§6, last row).
 
+    BUILT 2026-12-11 (the plan's §5.9 says how), all but three. `world.focusOn` is not built (ruled 2026-12-10: past
+    a few generic effects a press does what each widget's own handler does). `world.undo()` / `redo()` are not built:
+    a click on the desktop makes the world the editor focus, so a world answering `undo` would be its own undo subject
+    (`undoSubject` asks the focus for `undo`) and its undo would call itself (probed); `world.undoSubject()?.undo()`
+    is already the public door the Undo cell and the keys go through. The statics are a BACKLOG line (owner
+    2026-12-11): a static edit would have to be recorded, replayed and saved as a member edit is, and no edit path
+    carries one today. Two names
+    differ from the list: the drawing's whole read is `drawingPixels()` (an ImageData at drawing pixels, the same at
+    every pixel ratio), and its clear is the canvas's own `clear(color)`, made the drawing's (a second name would have
+    left the inherited clear, which lays its colour on the picture shown and not on the drawing, reachable on a
+    drawing).
+
 **What to settle with the owner before step 2:**
 - the name and home of the code-editing door (`world.parts.whenCodeIsEditable` and any one-call sugar);
 - whether refusals become throws on the model, with the gestures showing them;

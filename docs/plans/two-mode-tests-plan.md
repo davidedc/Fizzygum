@@ -790,7 +790,16 @@ its hold while code loads (`noCodeLoading()`) covers a part a door fetches, the 
   ask too (`FrameWdgt.asksToBeSavedAtClose`), a window that asks closed with no name, or a name where nothing asks,
   an Error. Its test `SystemTest_scriptBinAndShelfByData` (ten plants, each seen failing it; two more, planted as
   faults, were none: a widget closed off the desktop holds no desktop record, so the cycle's seed records the place
-  it comes back to and no re-record is owed).
+  it comes back to and no re-record is owed). EXTENDED 2026-12-11 with gap 12, the small ones: `world.windows()`
+  lists the desktop's windows the front one first (a hidden or turned window included, seen through its island),
+  the list the focused frame now reads too, and `world.windowTitled title` finds the front one by the title it
+  keeps; a drawing's `clear color` lays its paper, or a colour, as one undoable step (joining a step already open; a
+  drawing never painted cleared to its paper changes nothing), in place of the `clear` that threw; its
+  `setDrawingExtent extent` is the size door the "Canvas size…" prompt's answer now goes through, a size it cannot
+  take a `Refusal` (off 1 to 2000 a side, or wherever it takes no size), which the prompt's answer says in a
+  bubble; and its `drawingPixels()` reads it whole at drawing pixels. Not built, with the reasons in the survey's
+  item 12: `world.focusOn`, `world.undo` / `redo`, and a class's static members (a BACKLOG line). Its test
+  `SystemTest_scriptWindowsAndADrawingByData` (fifteen plants, each seen failing it).
 - **A scripted Maker launch opens no info doc**: the desktop icon asks for it.
 - **A scripted `moveTo`/`setExtent` on a free-floating widget re-records its place**, as a drop does (the pictures it
   moves measured first).

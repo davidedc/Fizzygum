@@ -117,14 +117,6 @@ class StretchableCanvasWdgt extends CanvasWdgt
     @backBuffer.canvasContext.useLogicalPixelsUntilRestore()
     return @backBuffer
 
-
-  # don't need this at the moment, you'd need to
-  # clear both backbuffers and invoke a @parent?.resetRatio?()
-  # since once it's empty you can really let the user re-think
-  # the aspect ratio of her painting
-  clear: (color = @color) ->
-    throw new Error "not implemented yet"
-
   _createNewBehindTheScenesBuffer: (extent) ->
     @behindTheScenesBackBuffer = HTMLCanvasElement.createOfPhysicalDimensions extent.scaleBy ceilPixelRatio
     @behindTheScenesBackBufferContext = @behindTheScenesBackBuffer.getContext "2d"
@@ -266,6 +258,24 @@ class StretchableCanvasWdgt extends CanvasWdgt
     for alpha in [3...channels.length] by 4
       return false if channels[alpha] isnt 0
     true
+
+  # CLEAR MY DRAWING to `color`, my paper unless another is given: the colour laid over the whole drawing
+  # (drawingExtent) as ONE STEP of my history, which an undo takes back whole -- painted inside the step open on
+  # me, if one is (it joins that step), else inside a step of its own, as a stamp is (stampPictureOf). A drawing
+  # never painted is paper through and through: cleared to its paper, it changes nothing and opens no step, so it
+  # still reads as never painted. The canvas's clear (CanvasWdgt.clear, which lays its colour over the raster it
+  # shows) made the drawing's: what I show is my painting, so my painting is what my clear lays its colour on.
+  clear: (color = @paperColor()) ->
+    return if !@anythingPaintedYet and color.equals @paperColor()
+    opensItsOwnStep = !@_openStep?
+    @beginStep()  if opensItsOwnStep
+    try
+      context = @getContextForPainting()
+      grid = @drawingExtent()
+      context.fillStyle = color.toString()
+      context.fillRect 0, 0, grid.x, grid.y
+    finally
+      @endStep()  if opensItsOwnStep
 
   # I STAMP WHAT IS DROPPED ON ME: a drop paints the dropped widget's picture into my image and hands
   # the widget itself back to the world (_reactToChildDropped below), so a drop never leaves a live
@@ -458,6 +468,22 @@ class StretchableCanvasWdgt extends CanvasWdgt
     @_makePaintingBuffersIfMissing()
     return undefined unless @_paintingPixelOf(at)?
     new BackBuffer(@behindTheScenesBackBuffer, @behindTheScenesBackBufferContext).pixelColorAt at
+
+  # MY DRAWING'S PIXELS, read whole: an ImageData the drawing's size (drawingExtent), each pixel the colour of that
+  # drawing pixel as paintingColorAt reads it -- my painting's pixel at the square's top left -- so a program reads
+  # the same pixels at every pixel ratio. A read of the whole drawing where paintingColorAt reads one pixel; as it
+  # does, it makes my buffers if I have none, marks nothing painted and opens no step.
+  drawingPixels: ->
+    @_makePaintingBuffersIfMissing()
+    grid = @drawingExtent()
+    whole = @_wholePainting()
+    pixels = @behindTheScenesBackBufferContext.createImageData grid.x, grid.y
+    for y in [0...grid.y]
+      for x in [0...grid.x]
+        from = (y * ceilPixelRatio * whole.width + x * ceilPixelRatio) * 4
+        to = (y * grid.x + x) * 4
+        pixels.data[to + channel] = whole.data[from + channel] for channel in [0...4]
+    pixels
 
   # FILL FROM THE DRAWING PIXEL `at` with `ink`: the region of my painting joined to the pixel there side
   # by side and above and below -- never corner to corner, so a line 1 pixel wide, whose steps meet at
@@ -665,24 +691,30 @@ class StretchableCanvasWdgt extends CanvasWdgt
     grid = @drawingExtent()
     new Point @left() + Math.ceil(at.x * @width() / grid.x), @top() + Math.ceil(at.y * @height() / grid.y)
 
-  # SET THE DRAWING'S SIZE to `extent`, in whole pixels, keeping what is painted where it is and at its
-  # scale: the picture stays at the top left, a larger drawing adds paper right and below, a smaller
-  # one crops it. A size change is one step of my history, an undo takes it back. Mine: the "Canvas
-  # size…" prompt's answer reaches it (setDrawingExtentFromText).
-  _setDrawingExtent: (extent) ->
+  # SET THE DRAWING'S SIZE to `extent`, a Point of whole pixels from 1 to 2000 a side (a fraction is rounded),
+  # keeping what is painted where it is and at its scale: the picture stays at the top left, a larger drawing adds
+  # paper right and below, a smaller one crops it. A size change is one step of my history, an undo takes it back;
+  # the size the drawing has is nothing to do, and records nothing. A size I cannot take is REFUSED (a Refusal,
+  # thrown by my core before anything changes): one off that range, or any while I take no size where I stand
+  # (_takesADrawingSize). A program's door, and the "Canvas size…" prompt's: its answer reaches me
+  # (setDrawingExtentFromText).
+  setDrawingExtent: (extent) ->
+    return if extent.round().equals @drawingExtent()
     @_settleLayoutsAfter => @_setDrawingExtentNoSettle extent
 
   # The non-settling core. I size my drawing through the page I stand in, while it places itself
-  # (_takesADrawingSize); anywhere else I keep my size -- a stack or a window grants its page its size,
-  # so a size set there would only regrid my picture into a box that does not follow (a prompt left
+  # (_takesADrawingSize); anywhere else I take no size, and say so -- a stack or a window grants its page its
+  # size, so a size set there would only regrid my picture into a box that does not follow (a prompt left
   # pinned can still answer after my page has moved into one). The drawing takes the size through the
   # core an undo and a redo take theirs through (_takeDrawingSizeNoSettle): a drawing never painted
   # just takes the extent, a painted one a fresh painting at it, onto which its old painting is drawn
   # at its top left at the old grid's physical size, 1:1 (_drawAtItsTopLeft). The drawing as it stood
   # is recorded as the step, its old painting whole (_drawingSizeAsItStands).
   _setDrawingExtentNoSettle: (extent) ->
-    return unless @_takesADrawingSize()
+    throw new Refusal "This drawing takes\nno size here" unless @_takesADrawingSize()
     extent = extent.round()
+    unless 1 <= extent.x <= 2000 and 1 <= extent.y <= 2000
+      throw new Refusal "A drawing is 1 to 2000\npixels a side"
     step = @_drawingSizeAsItStands()
     @_takeDrawingSizeNoSettle undefined, extent, extent
     @_drawAtItsTopLeft step.painting, step.grid  if step.painting?
@@ -733,16 +765,16 @@ class StretchableCanvasWdgt extends CanvasWdgt
       0, 0, grid.x * ceilPixelRatio, grid.y * ceilPixelRatio
     context.restore()
 
-  # THE "Canvas size…" PROMPT'S ANSWER, as typed: two whole numbers from 1 to 2000 with an `x` or a
-  # `×` between them, spaces free around each ("542 x 415"). Anything else, and a size equal to the
-  # drawing's, changes nothing and says nothing. A prompt callback: it takes the one value delivered.
+  # THE "Canvas size…" PROMPT'S ANSWER, as typed: two whole numbers with an `x` or a `×` between them, spaces
+  # free around each ("542 x 415"), handed to my size door (setDrawingExtent) as a person's gesture: a size the
+  # door refuses (off its range, or a prompt left pinned answering after my page moved where I take no size)
+  # is said in a bubble beside the hand (Refusal.saidBy). Text that is no size, and the size the drawing has,
+  # change nothing and say nothing. A prompt callback: it takes the one value delivered.
   setDrawingExtentFromText: (text) ->
     typed = /^\s*(\d+)\s*[x×]\s*(\d+)\s*$/.exec String text
     return unless typed?
     extent = new Point (parseInt typed[1], 10), (parseInt typed[2], 10)
-    return if extent.x < 1 or extent.y < 1 or extent.x > 2000 or extent.y > 2000
-    return if extent.equals @drawingExtent()
-    @_setDrawingExtent extent
+    Refusal.saidBy @, => @setDrawingExtent extent
 
   # the "Canvas size…" row's action: the house's text prompt, pre-filled with the drawing's size as
   # "W x H", its answer handed to setDrawingExtentFromText

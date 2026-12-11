@@ -2362,18 +2362,15 @@ class WorldWdgt extends IconGridPanelWdgt
   #   - A persistent frame the hand carries -- directly, or as the frame of a carried transform island
   #     -- is focused for the whole carry (D2): the press that took hold of it raised it first, so focus
   #     stays with it rather than passing to the window behind for the length of the drag.
-  #   - Otherwise the FRONTMOST visible top-level window (FrameWdgt.isTopLevelWindow): my children are
-  #     back-to-front, so the walk starts at the last, looks through a transform island to the frame it
-  #     wraps, and passes over every non-frame (an icon, the clock, an inspector with no window) and
-  #     every frame that is no top-level window (a transient menu or prompt).
+  #   - Otherwise the FRONTMOST visible top-level window: the first of the desktop's windows (windows, the
+  #     front one first, each seen through a transform island that wraps it) that shows.
   #   - Neither: undefined, and nothing is focused.
   _deriveFocusedFrame: ->
     for carried in (@hand?.children ? [])
       frame = @_frameSeenThroughIslands carried
       return frame if frame?.isPersistent()
-    for child in @children by -1
-      frame = @_frameSeenThroughIslands child
-      return frame if frame?.isTopLevelWindow() and frame.visibleBasedOnIsVisibleProperty()
+    for frame in @windows()
+      return frame if frame.visibleBasedOnIsVisibleProperty()
     undefined
 
   # The frame `aWdgt` is, or the frame a transform island `aWdgt` wraps as its sole content (through
@@ -3843,6 +3840,27 @@ class WorldWdgt extends IconGridPanelWdgt
   _frameAround: (contentWidget) ->
     return contentWidget if contentWidget.isFrame?()
     new FrameWdgt contentWidget
+
+  # THE DESKTOP'S WINDOWS, the front one first: each of my children that is a top-level window
+  # (FrameWdgt.isTopLevelWindow), seen through a transform island that wraps one (_frameSeenThroughIslands), shown
+  # or not -- a collapsed window, or a hidden one, is a window still. An icon, the clock, an inspector with no
+  # window and a pop-up open for a moment are none; a pinned pop-up is one. A program's list of the windows a
+  # person sees on the desk; the focused frame is the first of them that shows (_deriveFocusedFrame).
+  windows: ->
+    frames = []
+    for child in @children by -1
+      frame = @_frameSeenThroughIslands child
+      frames.push frame  if frame?.isTopLevelWindow()
+    frames
+
+  # THE FRONT WINDOW TITLED `title` (windows), or undefined where none is. A title is read as the window keeps it,
+  # its title piece's text (FrameWdgt._retitleNoSettle, the one write of it): the words its strip shows, as stored,
+  # before any display case it shows them in (FrameWdgt._titleDisplayCase), matched whole and in their case ("Bin",
+  # "Drawings Maker"). A program finds a window by what it is called, as a person does.
+  windowTitled: (title) ->
+    for frame in @windows()
+      return frame  if frame.label?.text is title
+    undefined
 
   #: menus
 

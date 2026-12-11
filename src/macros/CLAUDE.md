@@ -299,7 +299,10 @@ a code text's Find in code asks before it opens anything; a text that is no name
 (the pending storage sort run first), `widget.restoreFromStorage at: aPoint` (a window's content brings its window),
 `world.openBin()` (the call the bin's icon makes) and `window.closeWindow saveAs: aName` (the bar's close, the save
 prompt answered by the program; `FrameWdgt.asksToBeSavedAtClose` says whether it asks)
-(`SystemTest_scriptBinAndShelfByData`). The design and the conversion's phases: [`docs/plans/two-mode-tests-plan.md`](../../docs/plans/two-mode-tests-plan.md).
+(`SystemTest_scriptBinAndShelfByData`). The desktop's windows are data too, `world.windows()` (the front one
+first) and `world.windowTitled title`, and so is a drawing: its `clear color` (one undoable step),
+`setDrawingExtent extent` (a `Refusal` for a size it cannot take) and `drawingPixels()` (the whole drawing, at
+drawing pixels) (`SystemTest_scriptWindowsAndADrawingByData`). The design and the conversion's phases: [`docs/plans/two-mode-tests-plan.md`](../../docs/plans/two-mode-tests-plan.md).
 
 - **A test's step: `step_Macro what, bodies`** (L3). `bodies` holds `events: ->` (the intent by gesture), `script: ->`
   (by public method), or one of them and `why:` — the reason the other mode cannot do it, refused by name otherwise

@@ -42,16 +42,21 @@ shows. Every stroke, stamp and size change is a step its history can take back.
   a resize keeps it, only once it is marked. A paint on a page holding no ratio also locks the page's ratio to the
   canvas's shape (`getContextForPainting`, `StretchableWidgetContainerWdgt.setRatio`); a cancelled first stroke gives
   back what its paint set, a ratio only where it took one (§2, `pressCancelled`). The painting is `behindTheScenesBackBuffer`, in physical pixels (`ceilPixelRatio` of them
-  across a drawing pixel), and what shows is that painting drawn at the canvas's extent.
+  across a drawing pixel), and what shows is that painting drawn at the canvas's extent. A program reads it at
+  drawing pixels, one (`paintingColorAt`) or the whole drawing (`drawingPixels`, an ImageData the drawing's size),
+  each the painting's pixel at the square's top left, so a read is the same at every pixel ratio.
 - **Rasters are made at use**: a drawing laid out but never shown has neither its painting nor the glass's raster.
   The canvas's painting door makes the painting at the first paint (`getContextForPainting`), and the glass makes its
   own raster when it first shows an outline (`_previewContext`), so a drawing that appears under a resting pointer
   can be hovered, and painted, before anything has drawn it.
-- **Its size.** "Canvas size…" (`canvasSizePopout`), offered while the page places itself and the drawing is not in
-  view-mode content (`_takesADrawingSize`), takes two whole numbers from 1 to 2000 with an `x` or a `×` between them
-  (`setDrawingExtentFromText`); anything else, or the size the drawing has, changes nothing. The picture stays at its
-  top left: a larger size adds paper, a smaller one crops (`_setDrawingExtentNoSettle`, through the one core an undo
-  and a redo take, `_takeDrawingSizeNoSettle`). A size change is a step of its own (§8).
+- **Its size.** One door, `setDrawingExtent`, which a program calls and the "Canvas size…" prompt's answer reaches
+  (`canvasSizePopout`, offered while the page places itself and the drawing is not in view-mode content,
+  `_takesADrawingSize`; its answer, two whole numbers with an `x` or a `×` between them, read by
+  `setDrawingExtentFromText`). A size is 1 to 2000 a side (a fraction rounded); one off that range, and any while the
+  drawing takes no size, is refused (a `Refusal`, which the prompt's answer says in a bubble); the size the drawing
+  has, and words that are no size, change nothing. The picture stays at its top left: a larger size adds paper, a
+  smaller one crops (`_setDrawingExtentNoSettle`, through the one core an undo and a redo take,
+  `_takeDrawingSizeNoSettle`). A size change is a step of its own (§8).
 - **The close asks** whether anything is painted (`ImageWdgt.hasStartingContentBeenChangedByUser`, the drawing's
   `anythingPaintedYet`).
 
@@ -283,8 +288,9 @@ on, the cells, the keys).
   damage, rounded outward and clipped to the painting) cut from the copy `beginStep` took; a SIZE step is the
   whole painting, grid and extent the change found. A step is one press to release on the glass (§2), one
   stamp (`stampPictureOf`, the one stamp verb: a dropped widget, a committed pending stamp, a tool's `stamp`; a step
-  of its own unless one is open, and none for a picture that lays no pixel) and one size change ("Canvas
-  size…"); a step that touched no pixel records nothing, and neither does a cancelled one, nor one whose painting took
+  of its own unless one is open, and none for a picture that lays no pixel), one clear (`clear`, the drawing's paper
+  or a colour laid over all of it: a step of its own unless one is open, and none for a drawing never painted
+  cleared to its paper) and one size change (`setDrawingExtent`); a step that touched no pixel records nothing, and neither does a cancelled one, nor one whose painting took
   another size while it stood open. An undo SWAPS the step
   with the drawing, so the step holds what it replaced and a redo takes that back (the world's key route sends
   the verb and the canvas refuses it when it has nothing); a size step goes through the
