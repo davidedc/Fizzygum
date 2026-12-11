@@ -3,10 +3,12 @@
 **PLAN ONLY. Written to be executed COLD by an LLM/engineer with ZERO prior context.**
 
 **STATUS: AUTHORED 2026-12-08 on Fable, ready for execution (an Opus session executes §5 under the protocol of
-§0.5 and the start prompt of §11).** The owner reopened the paint plan's rejection of "tools as real classes" on
+§0.5 and §0.6, from a start prompt of §11).** The owner reopened the paint plan's rejection of "tools as real classes" on
 2026-12-08, saw a no-source-change prototype pass (§6.1) and agreed the three rulings of §0.3. REVISED
 2026-12-11: a unit added, U4, a stroke by a call (the owner's ruling that the two-mode tests arc's stroke door is
-built here, on the tool classes, so it is built once); the close became U5.
+built here, on the tool classes, so it is built once); the close became U5. RE-VERIFIED 2026-12-11 against the
+tree as the two-mode tests arc left it (§0.2's last paragraph): every citation, the code of §4.5, the tests' count,
+both drive modes, the times of the long operations; the prototype run again, 41 of 41 (§6.1).
 
 **MANDATE: complete elimination.** After this plan the drawing app has NO tool mechanism of its own. A paint tool
 is an ordinary class, edited by the ordinary inspector, saved with the world by the ordinary registry, and its code
@@ -14,7 +16,7 @@ runs where it is written: nothing copies code onto the paint surface. Everything
 copy is DELETED, not kept beside the new shape (§4.9 lists it). A second, small unit lets a colour swatch act on
 the selection, so the colour band is a toolbar a text can use.
 
-Lines cited as `file:line` were current at Fizzygum `9b0fadd3` and Fizzygum-tests `04f6438cc7`. They drift. The
+Lines cited as `file:line` were current at Fizzygum `7474f6b1` and Fizzygum-tests `6f823a630f`. They drift. The
 method name or the quoted code is authoritative: grep it fresh before trusting a line number. Paths are relative to
 `Fizzygum/src/` unless they start with another directory.
 
@@ -44,6 +46,24 @@ REJECTED "tools as real classes". On 2026-12-08 the owner asked whether that mec
 uniform with the rest of Fizzygum, and whether it is why the paint toolbars cannot be used elsewhere. The
 investigation found: the mechanism is paint's alone (code in four forms, §1.1); the rejection's two reasons do not
 hold (§3.2); and toolbar reuse is a separate, smaller matter (§3.4). The owner reopened the rejection.
+
+**The tree this plan runs on** is the one the two-mode tests arc left (`docs/archive/two-mode-tests-plan.md`,
+closed 2026-12-11). Four things of it bear on every unit here:
+
+- **Every SystemTest runs in two DRIVE MODES against one set of pictures**: by gesture (`events`), and by public
+  method wherever a verb has a script body (`script`: `--drive=script`). In script mode an act a test queues with
+  no script path and no stated reason FAILS the test (`DRIVE_UNCONVERTED`). So a test ported or written here passes
+  in both modes, and reaches the screen through the toolkit's verbs. `src/macros/CLAUDE.md`, "Drive mode", has it
+  whole.
+- **A step that will not act THROWS a `Refusal`** (`src/Refusal.coffee`), where it once said a bubble and answered
+  false: the code tools' steps (`PackageRef`, `MemberRef`, `CategoryRef`), a copy, a load. A person's gesture says
+  the refusal beside the hand through one seat, `Refusal.saidBy widget, step`; a script catches it.
+- **A door answers what it opened or made**: `PackageRef.addClassNamed` the class, `Widget.spawnInspector` and
+  `menusHelper.openCodeBrowserAt` a promise of their browser, `world.changeMethod className, name, source` a
+  promise of true once the member runs the new code.
+- **A drawing is data to a program**: `clear color`, `setDrawingExtent extent`, `drawingPixels()`,
+  `paintingColorAt at`, `undo` / `redo` on the drawing (`authoring/StretchableCanvasWdgt.coffee`). What it still
+  lacks is a tool's stroke by a call: unit U4.
 
 ### 0.3 The three rulings (owner, 2026-12-08)
 
@@ -82,21 +102,26 @@ hold (§3.2); and toolbar reuse is a separate, smaller matter (§3.4). The owner
 
 1. **Orient.** Run `/Users/davidedellacasa/code/Fizzygum-all/fg status`. All three repos must be clean. Read the
    three `CLAUDE.md` files, then `docs/architecture/paint.md` (whole), `docs/architecture/toolbars.md` §3 to §5,
-   and `docs/architecture/lint-and-static-checks.md` §3b (how a gate finding is answered by its class).
+   `docs/architecture/lint-and-static-checks.md` §3b (how a gate finding is answered by its class), and
+   `src/macros/CLAUDE.md` from "Drive mode" to the end of "The account, and its gate" (how a test plays by script).
 2. **Read this plan whole** before editing anything. §4 is the target, §5 the units, §6 the risks.
 3. **Keep a ledger** at `Fizzygum-tests/.scratch/tool-as-class/LEDGER.md` (the directory exists, gitignored; it
    holds the prototype). One dated line per step done, per decision taken, per picture changed, per question for
    the owner. After a context compaction, the ledger and `fg status` are the state; do not trust a summary.
-4. **Baseline first.** Before the first edit, run `fg presuite` and record its verdict in the ledger. A failure
-   that exists before your first edit is not yours: report it and stop.
+4. **Baseline first.** Before the first edit, run `fg presuite` (about 8 minutes: the suite by gesture and by
+   script, the paint audit, a dpr-2 rider) and record its verdict in the ledger. A failure that exists before your
+   first edit is not yours: report it and stop.
 5. **Units run in order: U0 (spikes), U1, U2, U3, U4, U5.** A unit is done when its own gates pass (§7). U1 is one
    landing: its build cannot be green half-way (§5, U1, "Why one landing").
 6. **Long operations:** launch each `fg presuite` or `fg gauntlet` ONCE with `run_in_background: true`,
    redirected to a log; wait for the notification; peek at `/tmp/fg-<cmd>.verdict` at most every five minutes.
    Never pipe a gating `fg` call through `| tail` or `| grep`. While one runs, source and tests are read-only.
+   `fg` runs ONE long operation at a time and refuses a second (exit 2): never set `FG_ALLOW_CONCURRENT`. The
+   gauntlet is 32 legs and about 70 minutes (`fg gauntlet` prints the live list), so it runs at a commit point only.
 7. **Never commit or push on your own.** At the end of each unit, write the summary and the proposed commit
    message (as a file, used with `git commit -F`) into the ledger, show them to the owner, and WAIT. The owner has
-   said "fewer gauntlets": one full `fg gauntlet` closes U1, one closes U2, U3 and U4 together (U5).
+   said "fewer gauntlets": one full `fg gauntlet` closes U1, one closes U2, U3 and U4 together (U5). A starting
+   prompt may GRANT the commit (§0.6 step 3); with no grant, this step holds as written.
 8. **Stop rules.** Stop and report, do not improvise, when: (a) a reference picture of a DRAWING differs (§7.2:
    no drawing may be recaptured in U1); (b) a gate finding of the invariant class cannot be fixed at its cause;
    (c) two fix shapes for one problem have been tried and falsified; (d) a step asks for a change outside §4 that
@@ -106,6 +131,35 @@ hold (§3.2); and toolbar reuse is a separate, smaller matter (§3.4). The owner
 10. **Plants.** Every new test is proven by a plant: break the rule it guards (a `--prelude=` file under
     `.scratch/`, or a temporary source edit you revert), watch that test fail with a line naming the rule, undo,
     watch it pass. Re-run every plant on the FINAL build of its unit.
+
+## 0.6 A run of several sessions
+
+This plan is longer than one session: U1 alone ports about seventy-five tests and ends in a gauntlet of about
+seventy minutes. It is run either one session at a time, each started with §11's first prompt, or as a loop that
+schedules its own wake-ups (§11's second prompt). Either way:
+
+1. **Every start, and every wake-up:** `fg status`, then the ledger's `## For the owner` digest and its last
+   entry. A unit in flight is CONTINUED from the step the ledger records, never restarted. If a long operation of
+   yours is still running (a RUNNING verdict), wait for its notification; never start a second beside it.
+2. **The ledger's shape:** `## Start` (both heads, the test count, the build's state, the time from `date`, the
+   grants as the prompt states them, word for word); `## For the owner` (a digest rewritten at each unit's end:
+   what is asked of the owner first, then one line per unit, CLOSED with its commits, or in flight, or stopped and
+   why); then one `## U<N>` section of timed entries per unit (each build, each plant, each verdict with its
+   failing set, each picture changed and why). Nothing in it is guessed: a thing not run is said not run, a count
+   is measured.
+3. **Grants.** What may be done without asking is what the starting prompt grants, and nothing more; with no
+   grant, §0.5 step 7 holds (stop at each commit point and wait). No grant covers: a recapture of a picture of
+   paint on a drawing in U1 (stop rule (a)); a change to what an existing gate's rule judges, beyond the one
+   this plan states (§4.9: the stock-recipe rule goes with its subject); a new product decision; the plan's move
+   to `docs/archive/`.
+4. **A question only the owner can answer does not stop the rest:** take the plan's default where it states one
+   (§9.2), write the question in the digest, and go on with what does not depend on the answer.
+5. **A stop rule (§0.5 step 8) stops the run, not just the unit:** U3 and U4 stand on U1, and a tree left in the
+   middle of U1 carries nothing else. Leave the tree as it stands, write in the ledger exactly where (the step, the
+   command, its output's file), and tell the owner. Never `git stash`; never revert a half-done unit to get on.
+6. **In a loop:** before ending any turn while work remains, schedule a wake-up 20 to 30 minutes on; a background
+   operation's notification comes sooner. No foreground polling. The loop ends when U5 is closed or a stop rule
+   fires, its last entry the digest and the review page (§7 step 5).
 
 ---
 
@@ -193,14 +247,14 @@ What exists only to serve forms 2 to 4:
 
 | Where | What |
 |---|---|
-| `authoring/DrawingToolBase.coffee` (whole file) | the non-widget holder: `injectProperty`, add / duplicate / rename / remove of own members, `nameTheSurfaceAnswers` (a member may not take a name the surface answers), `sourceChanged` and `_writeMyselfToThePersonNoSettle` (the first edit of a stock tool makes a variant and re-keys the object), `noteEditDoorOpenedFor` (which holder to arm then), `memberSources`, `memberCode`, `_takeMembersFrom`, `_standInFor` (a member whose text does not compile) |
+| `authoring/DrawingToolBase.coffee` (whole file) | the non-widget holder: `injectProperty`, add / duplicate / rename / remove of own members, `nameTheSurfaceAnswers` (a member may not take a name the surface answers: a `Refusal` thrown, `_refuseAsAToolMemberName`), `sourceChanged` and `_writeMyselfToThePersonNoSettle` (the first edit of a stock tool makes a variant and re-keys the object), `noteEditDoorOpenedFor` (which holder to arm then), `memberSources`, `memberCode`, `_takeMembersFrom`, `_standInFor` (a member whose text does not compile) |
 | `authoring/DrawingTool.coffee` (whole file) | `stockRecipes`, `stockMembers`, `takesASize`, `of` |
 | `User.coffee` lines 84 to 102 and 161 to 254 | `drawingToolVariants`, `drawingTools`, `drawingToolVariantFor`, `addDrawingToolVariant`, `_nextDrawingToolVariantNumber`, `rewriteDrawingToolVariant`, `removeDrawingToolVariant`, `replaceDrawingToolVariants`, `_sameMembers` |
 | `CanvasGlassTopWdgt.coffee` | `_takenUpToolCode`, `_takenUpMemberNames`, `_takeUpToolInReach`, `_toolInReach` |
 | `serialization/Serializer.coffee` `_userRecord` (255) | writes the person's variants; near line 350, a save refusal for a tool's stand-in |
-| `serialization/Deserializer.coffee` | `_toolVariantsProblem` (610), `_toolMembersProblem` (631), called from the user record's vetting (near 592) |
-| `WorldWdgt.coffee` | `_restoreSnapshotToolVariants` (3215), the load's step 2c (called near 3144) |
-| `basic-widgets/Widget.coffee` `spawnInspector` (5295) | the `holder:` option and the line `inspectee.noteEditDoorOpenedFor? opts.holder`; `inspectMemberToEdit` (5236) passes `holder: edit.holder` |
+| `serialization/Deserializer.coffee` | `_toolVariantsProblem` (607), `_toolMembersProblem` (617), called from the user record's vetting (near 589) |
+| `WorldWdgt.coffee` | `_restoreSnapshotToolVariants` (3250), the load's step 2c (called near 3179) |
+| `basic-widgets/Widget.coffee` `spawnInspector` (5471) | the `holder:` option and the line `inspectee.noteEditDoorOpenedFor? opts.holder`; `inspectMemberToEdit` (5407) passes `holder: edit.holder` |
 | `meta-tools/InspectorBrowserWdgt.coffee` `showChoice` (near 434) | `subject?.noteEditDoorOpenedFor? undefined` |
 | `meta-tools/MemberRef.coffee` | its header and `canEdit` / `codeReceiverOf` comments name the paint tool as "the worked case of a holder that is no widget" |
 | `Fizzygum/buildSystem/check-coffee-syntax.js` | a third check and its rule `STOCK_RECIPE_UNCOMPILABLE` (the table is strings no other gate reads), with its plants in `check-coffee-syntax-selftest.js` and its advice in `lib/gate-advice.js:197` |
@@ -210,19 +264,25 @@ What exists only to serve forms 2 to 4:
 
 ### 1.4 The uniform mechanisms the rest of Fizzygum uses
 
-- **A class's member** is edited through `ClassMemberRef` (`meta-tools/ClassMemberRef.coffee`: `add` 79, `save`
-  138) → `Class.applyMemberEdit` (`meta/Class.coffee:310`), recorded by `SourceEditsRegistry.recordClassEdit`
-  (`serialization/SourceEditsRegistry.coffee:75`), and every widget hears `WorldWdgt.noteCodeChanged`
-  (`WorldWdgt.coffee:251`). `MemberRef.of holder, name` answers a `ClassMemberRef` when `holder` is a class's
-  prototype, so an inspector opened on a prototype edits the class.
-- **A class made at run time**: `PackageRef.addClassNamed(name, {extending})` (`meta-tools/PackageRef.coffee:93`)
+- **A class's member** is edited through `ClassMemberRef` (`meta-tools/ClassMemberRef.coffee`: `add` 79, a
+  person's `save` 156, a program's `changeSource` 104) → `Class.applyMemberEdit` (`meta/Class.coffee:310`),
+  recorded by `SourceEditsRegistry.recordClassEdit` (`serialization/SourceEditsRegistry.coffee:75`), and every
+  widget hears `WorldWdgt.noteCodeChanged` (`WorldWdgt.coffee:267`). `MemberRef.of holder, name` answers a
+  `ClassMemberRef` when `holder` is a class's prototype, so an inspector opened on a prototype edits the class. A
+  program changes a member by one call, `world.changeMethod className, name, source` (`WorldWdgt.coffee:232`: it
+  awaits the code tools, then `changeSource`, which makes an inherited member the class's own), answering a
+  promise.
+- **A class made at run time**: `PackageRef.addClassNamed(name, {extending})` (`meta-tools/PackageRef.coffee:94`)
   → `Class.makeAtRunTime(source, part)` (`Class.coffee:1135`) from the one-line text
   `SourceEditsRegistry.definingText` gives (`class Spray2Tool extends SprayTool`), stored in the `SourceVault`
   marked as made here (`SourceVault.isMadeHere`, `boot/source-vault.coffee:68`), recorded by
-  `recordClassDefinition` (137). A class that writes no constructor forwards every argument to its superclass's
-  (`Class.coffee`, the constructor's comment near line 838). `PackageRef.removeClass` (204) removes one, refusing
-  a class with instances a save holds, with a subclass, or named by another class's code
-  (`whyClassCannotBeRemoved`, 147), and destroys every inspector standing on it. A world load brings in the parts
+  `recordClassDefinition` (137). It ANSWERS THE CLASS it made, and a name no new class can take is refused by a
+  thrown `Refusal`. A class that writes no constructor forwards every argument to its superclass's
+  (`Class.coffee`, the generated `constructor: -> super`, near line 841). `PackageRef.removeClass` (203) removes
+  one, refusing (a `Refusal` thrown, nothing changed) a class with instances a save holds, with a subclass, or
+  named by another class's code (`whyClassCannotBeRemoved`, 145), and destroys every inspector standing on it. A
+  person's gesture that takes such a step runs it through `Refusal.saidBy widget, step` (`src/Refusal.coffee`),
+  which says a refusal beside the hand and answers undefined. A world load brings in the parts
   a file's definitions name, then makes the classes still absent, before it tears the world down
   (`Deserializer.loadWhatItNeeds`, 271; `SourceEditsRegistry.defineTheClassesStillAbsent`, 431); a class made
   here that the loaded file does not define is forgotten.
@@ -286,7 +346,7 @@ paint feature (selection, a movable stamp: the paint plan's phase 2) would other
 `docs/architecture/toolbars.md` §3 names the kinds of tool. A swatch is a mode cell: it writes the ink to its
 holder (`HolderChoiceButtonWdgt.activated`). Bold is a property cell: it calls a verb on what the editor focus
 hands over (`EditorContentPropertyChangerButtonWdgt`, through the one door `WorldWdgt.editorStyleSubject`,
-`WorldWdgt.coffee:2101`). The other direction already works: Bold acts on a text being typed on a drawing, Undo
+`WorldWdgt.coffee:2117`). The other direction already works: Bold acts on a text being typed on a drawing, Undo
 and Redo act on a text and on a drawing, a paint toolbox docked on a Docs window paints the drawings in it. What
 is missing is a colour that acts on a selection. U2 adds it to the swatch, through the same door.
 
@@ -657,52 +717,51 @@ a class's first member is what "Edit code" opens on.
 - `openPaintVerbs`: `menusHelper.openCodeBrowserAt "PaintTool", "paint verbs"`.
 - `makeMyOwn`, the ruling's "duplicate first", ONE gesture: a subclass of my tool, in its package, under the
   next free name; my holder takes it in hand; the inspector opens on it. Through the door every reach into the
-  lazy `meta-tools` part takes (`Widget.spawnInspector`'s comment has the law; `MenusHelper.openCodeBrowserAt`,
-  `basic-widgets/menu-system/MenusHelper.coffee:51`, is the model):
+  lazy `meta-tools` part takes (`Widget.spawnInspector`, `basic-widgets/Widget.coffee:5471`, is the model and its
+  comment has the law; `MenusHelper.openCodeBrowserAt`, `basic-widgets/menu-system/MenusHelper.coffee:52`, is its
+  sibling). As they do, it ANSWERS A PROMISE of the browser it opened, undefined in it where nothing opened:
 
   ```coffee
   makeMyOwn: ->
-    return unless world.parts.isAvailable "meta-tools"
-    world.parts.whenAllLoaded ["meta-tools"], =>
-      makeIt = =>
-        # door-callback law (PartsRegistry's header): I can die while the part or the layer is in flight
-        return if @destroyed
-        original = PaintTool.named @drawingChoice
-        return unless original?
-        name = PaintTool.aNameAToolMadeFromCanTake original
-        return unless (new PackageRef SourceVault.partOf original.name).addClassNamed name, extending: original
-        @_holder().holdDrawingChoice "tool", name
-        made = classNamed name
-        @spawnInspector made.prototype, member: @_leadMemberOf made
-        return
-      if reflectiveLayerIsLoaded() then makeIt() else ensureReflectiveLayerLoaded().then makeIt
-    return
+    return Promise.resolve undefined unless world.parts.isAvailable "meta-tools"
+    Promise.resolve world.parts.whenAllLoaded ["meta-tools"], =>
+      # door-callback law (PartsRegistry's header): I can die while the part is in flight
+      return if @destroyed
+      original = PaintTool.named @drawingChoice
+      return unless original?
+      made = Refusal.saidBy @, => (new PackageRef SourceVault.partOf original.name).addClassNamed (PaintTool.aNameAToolMadeFromCanTake original), extending: original
+      return unless made?
+      @_holder().holdDrawingChoice "tool", made.name
+      @spawnInspector made.prototype, member: @_leadMemberOf made
   ```
 
-  `makeIt` is defined UNDER the `whenAllLoaded` line on purpose: `buildSystem/check-part-edges.js` reads a line
-  indented under it as guarded, one line at a time.
-- `removeThisTool`: the ordinary class removal (`PackageRef.removeClass`, which refuses and says why beside the
-  hand, destroys every inspector on the class, forgets it and tells the world), then every holder that held it
-  holds the tool it was made from:
+  `PackageRef` is named UNDER the `whenAllLoaded` line on purpose: `buildSystem/check-part-edges.js` reads a line
+  indented under it as guarded. The part's load brings the class source text the code tools read (its
+  `requiresSources`), so the door awaits nothing else; where the part is in already, the callback runs INLINE, so
+  the class, the cell and the inspector stand in the cycle of the press (`spawnInspector`'s comment says why that
+  matters to the suite). `Refusal.saidBy` is the seat a step's refusal is said from (§1.4): the name asked is a
+  free one, so none is expected, and one that comes is said beside the hand instead of reaching the Error log.
+- `removeThisTool`: the ordinary class removal (`PackageRef.removeClass`, which refuses by a thrown `Refusal`,
+  destroys every inspector on the class, forgets it and tells the world), then every holder that held it holds the
+  tool it was made from:
 
   ```coffee
   removeThisTool: ->
     return unless world.parts.isAvailable "meta-tools"
     world.parts.whenAllLoaded ["meta-tools"], =>
-      removeIt = =>
-        toolClass = PaintTool.named @drawingChoice
-        return unless toolClass? and SourceVault.isMadeHere toolClass.name
-        name = toolClass.name
-        original = toolClass.__super__.constructor.name
-        return unless PackageRef.removeClass toolClass
-        User.everyHolderOfTheToolHolds name, original
-        return
-      if reflectiveLayerIsLoaded() then removeIt() else ensureReflectiveLayerLoaded().then removeIt
+      return if @destroyed
+      toolClass = PaintTool.named @drawingChoice
+      return unless toolClass? and SourceVault.isMadeHere toolClass.name
+      name = toolClass.name
+      original = toolClass.__super__.constructor.name
+      return unless Refusal.saidBy @, => PackageRef.removeClass toolClass
+      User.everyHolderOfTheToolHolds name, original
+      return
     return
   ```
 
-  The removal's own notification destroys this very cell (§4.6), so `removeIt` reads everything it needs of the
-  cell before it removes.
+  The removal's own notification destroys this very cell (§4.6), so everything read of the cell is read before
+  the removal; a refusal (the tool has a tool made from it) leaves the cell standing to say it.
 
 **`User`** keeps the holders' half and loses the variants' half (§4.9). One static replaces
 `removeDrawingToolVariant`, its loop unchanged:
@@ -818,14 +877,17 @@ drawing saved with injected members loads them as inert instance members; a user
   paint tool's stand-in (read the surrounding refusal; keep whatever serves a widget's own injected members).
 - `Deserializer`: `_toolVariantsProblem`, `_toolMembersProblem` and their call (confirm by grep that nothing
   else calls them; a helper only they used goes too).
-- `WorldWdgt`: `_restoreSnapshotToolVariants` and its call; the comments near 3244 that name it.
+- `WorldWdgt`: `_restoreSnapshotToolVariants` and its call; the comments near 3279 that name it.
 - `Widget.spawnInspector`: the `opts.holder` paragraph of its comment and the line
-  `inspectee.noteEditDoorOpenedFor? opts.holder`; `inspectMemberToEdit` passes no `holder`.
+  `inspectee.noteEditDoorOpenedFor? opts.holder`; `inspectMemberToEdit` passes no `holder`, and its comment states
+  the declaration as `{subject, member}`.
   `InspectorBrowserWdgt.showChoice`: the line `subject?.noteEditDoorOpenedFor? undefined` and its comment.
 - Comments that name `DrawingToolBase` / `DrawingTool` as a case: `MemberRef.coffee` (header, `canEdit`,
-  `codeReceiverOf`, `_notifyOfEdit`), `InspectorWdgt.coffee` (near 684 and 696), `Widget.coffee` (near 4544 to
-  4662, 5501, 6101, 6177), `Serializer.coffee:56`, `SourceEditsRegistry.coffee:58`, `MemberListWdgt.coffee`
-  (header), `ToolVariantNumberWdgt.coffee`. Rule: re-word each to what is true now. `MemberRef.canEdit` stays a
+  `codeReceiverOf`, `_notifyOfEdit`), `InspectorWdgt.coffee` (near 694 and 703), `Widget.coffee` (near 4610 to
+  4727, 5398, 5676, 6276, 6352), `Serializer.coffee:56`, `SourceEditsRegistry.coffee:58`, `MemberListWdgt.coffee`
+  (header), `MenusHelper.coffee` (`openCodeBrowserAt`'s comment), `ToolVariantNumberWdgt.coffee`,
+  `src/macros/MacroToolkit.coffee` (`strokeKeptReason`'s words, until U4 deletes it). The sweep of U1's step 6
+  finds every one. Rule: re-word each to what is true now. `MemberRef.canEdit` stays a
   capability query. KEEP the call `InspectorWdgt.noteSubjectsNameMayHaveChanged` in `MemberRef._notifyOfEdit`:
   an edit of a widget's own `colloquialName` still renames it; its comments take that example. Delete a
   PARAMETER or a BRANCH only where it served the paint tool alone and nothing else can reach it (say so in the
@@ -895,22 +957,29 @@ search finds):
   row, so "Make my own" runs on each root: a root that leaves a class behind changes the next root's menu.
   Its self-test `menu-click-sweep-selftest-headless.js` (near 176 and 374) plants on this cell's
   `_memberToEdit`: re-prove that plant on the final build and re-aim it if it no longer bites.
-- `serialization-roundtrip-headless.js` (near 2602 to 2646 and 3404) and `lib/serialization-expectations.js`:
-  remove the expectations whose subject is gone (`world.loadGuard.toolVariantMembersAsOneTextRefused`,
-  `…toolMemberNotASourceRefused`, `…toolMemberWithASecondStatementRefused`,
-  `world.users.toolVariantsBecomeTheFiles`, `world.users.aToolStandInRefusesTheSave`); re-aim
-  `world.users.aToolSurvivesASnapshot` and `world.inspector.onAToolSurvivesSnapshot` at a tool class made here
-  (the class, its edited member, a window holding its name, and the same stroke painting the same pixels after
-  the round trip); keep `userPreviousToolNotAKeyRefused`; edit the fixtures of `wellFormedEdgeShapesAccepted`
-  and `serialize2.aStatementAfterAFunctionIsRefused` that name a paint tool. ⚠ An `EXPECTATIONS` name no
+- `serialization-roundtrip-headless.js` and `lib/serialization-expectations.js`. The rig names the mechanism in
+  about ten blocks between its lines 2600 and 6110 (list them:
+  `grep -nE "DrawingTool|drawingToolVariant|drawingTools\b|armedDrawingTool|previousDrawingTool" scripts/serialization-roundtrip-headless.js`).
+  Remove the expectations whose subject is gone, each with its check
+  (`world.loadGuard.toolVariantMembersAsOneTextRefused`, `…toolMemberNotASourceRefused`,
+  `…toolMemberWithASecondStatementRefused`, `world.users.toolVariantsBecomeTheFiles`,
+  `world.users.aToolStandInRefusesTheSave`); re-aim `world.users.aToolSurvivesASnapshot` and
+  `world.inspector.onAToolSurvivesSnapshot` at a tool class made here (the class, its edited member, a window
+  holding its name, and the same stroke painting the same pixels after the round trip); in
+  `userPreviousToolNotAKeyRefused`, `world.users.previousToolSurvivesASnapshot` and
+  `world.users.inkAndStepSurviveASnapshot` only the keys become class names; edit the fixtures of
+  `wellFormedEdgeShapesAccepted` and `serialize2.aStatementAfterAFunctionIsRefused` that name a paint tool. ⚠ An `EXPECTATIONS` name no
   backend reports is itself a MISMATCH: remove a name and its check together.
 
-**Tests** (`Fizzygum-tests/tests/`). Sixty-one tests name the mechanism; regenerate the list with
-`grep -rlE "DrawingTool|drawingToolVariant|_takenUp|memberCode|memberSources|stockMembers|armedDrawingTool|holdDrawingChoice\s*\(?\s*[\"']tool|CodeInjecting|ToolVariantNumber" tests`.
-Macro source is CoffeeScript inside a JavaScript template literal: grep the `.js` files. Three classes:
+**Tests** (`Fizzygum-tests/tests/`, 600 at the stamp). Seventy-five name a tool key or the tool mechanism;
+regenerate the list (run in `Fizzygum-tests/`, then reduce the paths to test names) with
+`grep -rlE 'DrawingTool|drawingToolVariant|_takenUp|memberCode|memberSources|stockMembers|CodeInjecting|ToolVariantNumber|PaintToolbar|takesASize|DrawingChoice[ (]+"tool"|drawingChoice is|drawingPiece is "tool"|armedDrawingTool|previousDrawingTool' tests --include='SystemTest_*.js'`
+Macro source is CoffeeScript inside a JavaScript template literal, in each test's
+`<name>_automationCommands.js`; its four descriptive fields are in `<name>.js`. Three classes:
 
-- **K, key only** (about forty): the test arms a tool or states one as a premise. Apply the idiom table and
-  nothing else; its pictures must not change.
+- **K, key only** (about fifty-five): the test arms a tool or states one as a premise, most through a helper of its
+  own (`toolCellOf "pencil"`: the cell whose `drawingChoice` is the key). Apply the idiom table and nothing else;
+  its pictures must not change.
 - **G, reads the surface's private state** (about sixteen files name `_strokeOpen`, `_previousPoint`, `_strokeTrail`,
   `_toolInReach`, `_takeUpToolInReach`, `_holderOf`…): re-aim each read at where the fact lives now
   (`glass._strokeTool?` for "a stroke is open", `glass._toolClassInReach()` for the tool in reach, a tool
@@ -926,8 +995,9 @@ Macro source is CoffeeScript inside a JavaScript template literal: grep the `.js
 | `DrawingTool.of "spray"` (the object an inspector edits) | `SprayTool.prototype` (a class is edited through its prototype) |
 | `tool.memberSources()` | `SprayTool.class.nonStaticPropertiesSources` (the class's own members' texts) |
 | `person.drawingToolVariants` (what the person made) | `PaintTool.namesMadeHere()` |
-| `person.addDrawingToolVariant "spray", members` (setup) | `(new PackageRef "authoring").addClassNamed "Spray2Tool", extending: SprayTool`, then per member `ref = MemberRef.of Spray2Tool.prototype, name`, `ref.add()` unless the class records it, `ref.save text` |
-| `person.removeDrawingToolVariant key` (cleanup) | `PackageRef.removeClass classNamed name` (a subclass first), holders put back |
+| `person.addDrawingToolVariant "spray", members` (setup) | `made = (new PackageRef "authoring").addClassNamed "Spray2Tool", extending: SprayTool` (it answers the class), then per member `yield world.changeMethod "Spray2Tool", name, source` (a promise, taken by `yield`; `source` the code alone, no comment line) |
+| `person.removeDrawingToolVariant key` (cleanup) | `PackageRef.removeClass classNamed name` (a subclass first; it THROWS a `Refusal` where it will not remove), holders put back |
+| a refusal read off `world.inform`'s bubble after a direct call | the call inside `try` / `catch`, the caught `Refusal`'s `message` compared; a refusal through a menu row is still the bubble (`Refusal.saidBy`) |
 | `DrawingTool.takesASize key` | `PaintTool.takesASize name` |
 | the cell's "Edit code" on a STOCK cell | the row "Make my own" (then the inspector on the class it made) |
 | an inspector titled "spray 2 tool" | titled by the class, `Spray2Tool` (the ordinary class inspector) |
@@ -950,13 +1020,21 @@ Macro source is CoffeeScript inside a JavaScript template literal: grep the `.js
 | `DrawingToolReachesEveryDrawingOfItsHolder`, `TwoDrawingsKeepTheirOwnTools`, `PaletteDockUndockKeepsTheTool`, `ColorBandUndockedWorksForThePerson` | K+G | the holder rules are unchanged; an EDIT of a tool's class reaches every drawing's next stroke with nothing told (assert it where the test asserted the take-up) |
 | `ACancelledStrokeLeavesNoPaint`, `PencilAndEraserPaintAtTheirSizes`, `OverflowRowPicturesTheWholeTool`, `ToolbarBandIsAsDeepAsAStrip`, `FindInCodeInUserModeAndWithNoReceiver` | K (they make or name a variant in passing) | the idiom table |
 
+**Both drive modes.** Every test ported or written here passes by gesture and by script:
+`fg test SystemTest_<name>` and `fg test SystemTest_<name> --drive=script`, each also with `--pointer=finger`
+unless the test is mouse-only by its metadata. A test reaches the screen through the toolkit's verbs (a menu row
+by `moveToItemOfMenuAndClick_InputEvents` and its siblings, a stroke by `strokeOnDrawing_InputEvents`, a click on a drawing
+by `clickOnDrawing_InputEvents`): each carries its script body or its stated reason, and an act queued any other
+way fails the script run with `DRIVE_UNCONVERTED`. Port an act as it is written today; do not replace a verb by
+raw events. Pictures are captured by gesture only (a capture refuses `--drive=script`), and there is one set.
+
 Rules for every test that makes a tool class: it removes the class and puts every holder back before it ends, and
 its LAST assertion is `PaintTool.namesMadeHere().length is 0`. ⚠ A world reset between tests does NOT forget a
 class made at run time (only a world load does: `SourceEditsRegistry.returnThePageToBootSources`), so a class
 left behind adds a cell to every toolbox of every later test on that page. Prove each such test with a FOLLOWER
 that pictures a toolbox, on both pointers:
-`node scripts/run-sequence-headless.js SystemTest_<new> SystemTest_macroDrawWindowShowsEveryCellAtItsDefaultSize`
-and `… --pointer=finger`.
+`node scripts/run-sequence-headless.js SystemTest_<new> SystemTest_macroDrawWindowShowsEveryCellAtItsDefaultSize`,
+then `… --pointer=finger`, then `… --drive=script`.
 
 **New tests** (one plant per rule, §0.5 step 10):
 
@@ -976,12 +1054,15 @@ made here; "Make my own"), §7 (the random source is the stroke's tool's), §9 (
 `@surface` for what no verb says, `super`), §10 (what guards it); `docs/architecture/toolbars.md` §3's table row
 for the paint tool cell, §4.2 (the surface asks for the class at use), §4.3 (a key is a class's name; the roster
 follows the classes that stand), §8; `docs/architecture/serialization-duplication-reference.md` where it
-describes the user record; `docs/architecture/lint-and-static-checks.md` (the retired rule); the three
+describes the user record; `docs/architecture/lint-and-static-checks.md` (the retired rule);
+`docs/architecture/widget-authoring-guidelines.md` and `src/macros/MACRO-PATTERNS.md` where they name the mechanism
+(grep `DrawingTool`, `CodeInjecting` and a tool key in each); the three
 `CLAUDE.md` files only if a sentence in them became false (each has a byte ceiling: `fg doc-narration`).
 `docs/plans/paint-app-plan.md` §8: at "P3, tools as real classes" and at "Stock recipes as methods of a recipe
 class", and §9 O9: one sentence each, "superseded 2026-12-08: `paint-tools-as-classes-plan.md`".
 
-**Closes when:** §7.1 to §7.4 pass and the owner has approved the commit pair (Fizzygum, Fizzygum-tests).
+**Closes when:** §7.1 to §7.4 pass and the commit pair (Fizzygum, Fizzygum-tests) is made, on the owner's word
+or the starting prompt's grant (§0.6 step 3).
 
 ### U2 — A swatch colours the text in its reach
 
@@ -990,7 +1071,8 @@ class", and §9 O9: one sentence each, "superseded 2026-12-08: `paint-tools-as-c
 3. `fg build`; then the inspector member-list churn: `node scripts/derive-inspector-churn-set.js --check` (in
    `Fizzygum-tests/`), then `fg recapture-inspector`, looking at each picture (a new row `setTextColor` in a
    text's member list is the only change allowed).
-4. New test `ASwatchColoursTheTextInItsReach`, on both pointers, with these assertions and a plant for each:
+4. New test `ASwatchColoursTheTextInItsReach`, on both pointers and in both drive modes (a swatch's press is a
+   control's click, which plays by script as its activation), with these assertions and a plant for each:
    a floating colour band and a text in focus in a Docs window: a swatch's press makes the text that colour AND
    the person's ink that colour; a band docked on window A leaves a text in focus in window B as it was and
    colours one in A; a text in view-mode content is left as it was while the ink still changes; a text being
@@ -1018,8 +1100,9 @@ exists, against the same reference pictures (`docs/archive/two-mode-tests-plan.m
 in script mode, giving `strokeKeptReason`, in 50 tests. The scripting API survey's gap 3
 (`docs/archive/two-mode-tests-scripting-api-survey.md`) names the door. The owner ruled on 2026-12-11 that it is
 built HERE, after U1, because U1 deletes and rewrites exactly what it would call (`_takeUpToolInReach`, the stroke
-fields, the three handlers' bodies: §4.4), so it is built once. Clearing a drawing (`clearDrawing`) is NOT part of
-this unit: the two-mode arc builds it (its gap 12); grep it before starting.
+fields, the three handlers' bodies: §4.4), so it is built once. Clearing a drawing is NOT part of this unit: the
+two-mode arc built it, as `StretchableCanvasWdgt.clear color` (one undoable step), with `setDrawingExtent` and
+`drawingPixels()` beside it (`SystemTest_scriptWindowsAndADrawingByData`).
 
 1. **Spike first (no source change; a script under `Fizzygum-tests/.scratch/tool-as-class/`).** Can the toolkit
    know, without playing the gesture, the drawing pixels the gesture's events deliver, in order: the press point,
@@ -1050,12 +1133,19 @@ this unit: the two-mode arc builds it (its gap 12); grep it before starting.
    `ToolbarWdgt.holderOfDrawingPieceFor @, piece`, the holder my window wears: `world.user.holdDrawingChoice`
    silently changes nothing for a drawing in a Draw window, which wears its own (the survey's §2, "a trap"). A name
    `PaintTool.named` does not answer is an Error.
+   **Reaching the surface.** A program holds the DRAWING (`win.contents.drawingCanvas()`), and the drawing keeps no
+   name for its surface: it finds it inline where it needs it (`StretchableCanvasWdgt.textStyleSubject`:
+   `for each in @children when each.underlyingCanvasWdgt is @`), as forty tests do by hand. Give the drawing ONE
+   query, `paintSurface()`, answering that child, and have `textStyleSubject` ask it, so the find is stated once;
+   step 5's test reaches the surface through it. This is the default taken for §9.2's Q8 (whether the drawing
+   should answer the stroke's doors itself, beside `clear` and `drawingPixels`).
 4. **The toolkit (if the spike said so):** `strokeOnDrawing_InputEvents` and `clickOnDrawing_InputEvents` get a
    script body handing the spike's points to `strokeThrough` (a left click is a stroke of one point; another
    button keeps its gesture); `strokeKeptReason` is deleted. Measure first: the suite in script mode
-   (`fg suite --drive=script`, then `--pointer=finger`, and at dpr 2). A picture of paint that differs is a stop
+   (`fg suite --drive=script`, then `--pointer=finger`, and at dpr 2), whose account then counts the strokes as
+   actions where it counted them kept (`node scripts/drive-census.js <log>` in `Fizzygum-tests/`). A picture of paint that differs is a stop
    (§0.5 step 8 (a)): fix the points, never recapture.
-5. **Test** `SystemTest_scriptStrokeByACall`, values only, by call: a stroke paints its ink at its points
+5. **Test** `SystemTest_scriptStrokeByACall` (tagged `scriptingApi`, as its family is), values only, by call: a stroke paints its ink at its points
    (`paintingColorAt`) and the paper beside them; it is one undo step (`undo` brings the paper back); a drawing
    in view-mode content refuses (a `Refusal`, the paper unchanged); `holdTool` in a Draw window changes that
    drawing's next stroke and not `world.user`'s choice; an empty list is an Error. A plant for each (§0.5 step
@@ -1093,6 +1183,10 @@ pointed the surface's hooks at an instance of the class the holder names. Measur
   its superclass, a run-time subclass of a lazy part's class stands, the restored window holds `"Pencil2Tool"`
   and paints on, no console error.
 
+Run again on 2026-12-11, on the tree of this plan's stamp: 41 of 41, every hash above unchanged
+(`run2-2026-12-11.log` beside it). Its one change since: a member a class does not record yet is made its own by
+`changeSource`, where `add()` now throws a `Refusal` for a name the subject already answers (an inherited member).
+
 It does not run on a tree where U1 has landed (it drives the stock mechanism as its control). What it did NOT
 cover is this plan's work: the verbs really moved (it forwarded them), strokes through the real pointer, the
 cells and rows, the test ports, the production profile.
@@ -1118,7 +1212,7 @@ cells and rows, the test ports, the production profile.
   refused by the vetter, that is acceptable only if it is refused in words, up front, with the world untouched.
   Write the outcome in `paint.md` §6 in one sentence.
 - **S4. Which pictures does a new `StringWdgt` member move (U2)?** In a `--prelude=` file, add the member
-  through the meta-object (`MemberRef.of(StringWdgt.prototype, "setTextColor")`, `add()`, `save(...)`, as the
+  through the meta-object (`MemberRef.of(StringWdgt.prototype, "setTextColor").changeSource source`, as the
   prototype's `p.setMember` does) and run the suite once: the failing set is the prediction. Compare it with
   `scripts/inspector-churn-set.json`. *Rule:* a failing test outside the churn set is looked at before U2 starts.
 
@@ -1138,6 +1232,9 @@ cells and rows, the test ports, the production profile.
 | R10 | "Make my own" lands a cycle late and a test measures it | every already-loaded case of the door is synchronous, as `spawnInspector`'s is; the harness page ships every part eagerly |
 | R11 | A removal is refused for a reason the row's words do not prepare a person for | the refusal is the ordinary one, said beside the hand (`PackageRef.whyClassCannotBeRemoved`); the test of §5 asserts its words for a tool with a subclass |
 | R12 | A drawn name moves (a tooltip, a menu title, an overflow row) | `PaintTool.wordsFor` gives today's words exactly; the test `AToolNamesItselfFromItsClass` writes them out |
+| R13 | A ported test passes by gesture and fails by script (an act with no script path, a refusal read off a bubble a direct call no longer shows) | each ported test run in both modes before the presuite (§5, "Both drive modes"); the presuite's `script` leg; `DRIVE_UNCONVERTED` names the act |
+| R14 | A step now throws where the plan's reader expects an answer of false (`addClassNamed`, `removeClass`, a member's `add`) | §1.4 states the contract; the cell's two doors take their step through `Refusal.saidBy`; a test calling a step directly catches |
+| R15 | A commit point costs about seventy minutes, so a failure found there costs a second run | everything the gauntlet runs that the unit touches is run alone first, one at a time: `fg menusweep`, `fg lazyprobe` (the gauntlet's `parts` leg), the two serialization rigs (`node scripts/serialization-roundtrip-headless.js`, then `node scripts/serialization-file-roundtrip-headless.js`, in `Fizzygum-tests/`), `fg finger`, `fg suite --dpr=2` |
 
 ---
 
@@ -1146,8 +1243,9 @@ cells and rows, the test ports, the production profile.
 All commands by absolute path; `fg` prints its own usage when run bare.
 
 1. **Inner loop:** `/Users/davidedellacasa/code/Fizzygum-all/fg build`, then one test:
-   `/Users/davidedellacasa/code/Fizzygum-all/fg test SystemTest_<name>` (several at once need
-   `FIZZYGUM_KEEP_STALE_BROWSERS=1`). Then `/Users/davidedellacasa/code/Fizzygum-all/fg presuite` (~4 min).
+   `/Users/davidedellacasa/code/Fizzygum-all/fg test SystemTest_<name>`, and again with `--drive=script` (one run
+   at a time: `fg` refuses a second beside it). Then `/Users/davidedellacasa/code/Fizzygum-all/fg presuite` (about
+   8 minutes: the suite at dpr 1 by gesture and by script, the paint audit, the dpr-2 rider).
 2. **The pixel oracle of U1.** After U1 the suite passes with NO drawing recaptured. The only pictures U1 may
    change are of (a) an inspector on a tool (its title and member list are a class's now), (b) a paint cell's
    menu (its rows changed). List each changed picture in the ledger with its one-line reason, after looking at it
@@ -1157,9 +1255,11 @@ All commands by absolute path; `fg` prints its own usage when run bare.
 3. **Plants and followers** (§0.5 step 10, §5): every new test's plants, re-run on the unit's final build; the
    follower sequences on both pointers, zero `WORLD_INVENTORY_` lines.
 4. **Commit point:** `/Users/davidedellacasa/code/Fizzygum-all/fg gauntlet > /tmp/fg-gauntlet-run.log 2>&1` in
-   the background (21 legs, ~15 min); then `/Users/davidedellacasa/code/Fizzygum-all/fg homepage` (the
-   production tree boots, round-trips a world and loads worlds that define classes). A leg that passes only on
-   its serial retry is a load flake: note it, do not chase it.
+   the background (32 legs, about 70 minutes: every suite replay has a `-script` twin); then
+   `/Users/davidedellacasa/code/Fizzygum-all/fg homepage` (the production tree boots, round-trips a world and
+   loads worlds that define classes). A leg that fails is run once more alone, as a diagnostic, and the run fails
+   either way: `FAIL(passed-alone)` points at load, `FAIL` at the change. Read the leg's log
+   (`/tmp/fg-<leg>.log`) before running anything again.
 5. **By hand, once, for the owner** (pictures into `Fizzygum-tests/.scratch/tool-as-class/review/`, a local HTML
    page, opened): a Draw window; "Make my own" on the spray; the inspector that opens; an edit of `sizes`; the
    next stroke; the toolbox with its new cell; U2's swatch colouring a paragraph in a Docs window and a text
@@ -1226,6 +1326,7 @@ Execute the default; file each as written (a BACKLOG item is one line of at most
 | Q5 | Should a size cell restyle a pending text? | no | the re-worded "A pending text keeps the size…" |
 | Q6 | The word "variant" in `ToolVariantNumberWdgt`, its appearance and the theme's roles | keep the names | noted in this plan's ledger only |
 | Q7 | A guard at every test reset for a class made here and left behind (R4) | not in this arc | new line, low |
+| Q8 | The stroke's doors sit on the paint surface (the survey's gap 3). Should a program reach them through the drawing's query (`drawing.paintSurface().strokeThrough points`), or should the drawing answer `strokeThrough`, `holdTool` and `holdPenSizeStep` itself, beside `clear` and `drawingPixels`? | the query (U4 step 3) | new line, owner-pending |
 
 Existing lines under `plans/paint-app-plan.md`:
 
@@ -1251,6 +1352,9 @@ Existing lines under `plans/paint-app-plan.md`:
   O21.
 - `docs/architecture/lint-and-static-checks.md` — every gate, its blind spot, and §3b (answering a finding).
 - `docs/architecture/widget-authoring-guidelines.md`, `constructor-and-parameter-conventions.md`.
+- `src/macros/CLAUDE.md`, "Drive mode" (a test by gesture and by script; the account and its gate), and
+  `docs/archive/two-mode-tests-plan.md` with its survey, `two-mode-tests-scripting-api-survey.md` (§2 and gap 3:
+  the stroke's door, U4). `src/Refusal.coffee` (how a step refuses, and the seat that says it).
 - `docs/architecture/serialization-duplication-reference.md`; `docs/architecture/build-and-packaging.md`
   (parts, lazy parts, the reflective layer).
 - `Fizzygum-tests/CLAUDE.md` (macro tests, plants, followers, recapture), `Fizzygum-tests/DETERMINISM.md`.
@@ -1262,23 +1366,64 @@ Existing lines under `plans/paint-app-plan.md`:
 
 ---
 
-## 11. Start prompt for the executing session
+## 11. Start prompts
+
+The run is longer than one session (§0.6). Two ways to start it; in both, the LEDGER carries the state from one
+session, or one wake-up, to the next.
+
+### 11.1 One session at a time (the owner approves each commit)
+
+Paste into a fresh session; paste it again, unchanged, into each later one.
 
 ```
-Execute the plan Fizzygum/docs/plans/paint-tools-as-classes-plan.md, cold.
+Execute the plan /Users/davidedellacasa/code/Fizzygum-all/Fizzygum/docs/plans/paint-tools-as-classes-plan.md,
+cold, continuing from where its LEDGER says.
 
 1. Orient: run /Users/davidedellacasa/code/Fizzygum-all/fg status; read Fizzygum-all/CLAUDE.md,
-   Fizzygum/CLAUDE.md, Fizzygum-tests/CLAUDE.md; then read the plan WHOLE before any edit.
-2. Follow its §0.5 protocol exactly: ledger at Fizzygum-tests/.scratch/tool-as-class/LEDGER.md, a
+   Fizzygum/CLAUDE.md, Fizzygum-tests/CLAUDE.md; then the plan WHOLE before any edit (a later session:
+   its §0.5, §0.6, the unit in flight, and the LEDGER).
+2. Follow its §0.5 and §0.6 exactly: the LEDGER at Fizzygum-tests/.scratch/tool-as-class/LEDGER.md, a
    green `fg presuite` baseline before the first edit, units in order U0 (spikes), U1, U2, U3, U4, U5.
 3. U1 is one landing: source steps 1-7 without building, then `fg build` and the gates, then the rigs
-   and the 61 tests by the plan's tables, then `fg presuite`, plants, followers, one `fg gauntlet`,
-   `fg homepage`.
+   and the tests by the plan's tables, each test in both drive modes, then `fg presuite`, plants,
+   followers, one `fg gauntlet`, `fg homepage`.
 4. The pixel oracle: no picture of paint on a drawing may be recaptured in U1. If one differs, stop
    and report.
 5. Never commit or push without my word: at the end of each unit show me the summary, the changed
    pictures (a local HTML review page) and the commit message, and wait.
 6. Stop and report on any of the plan's stop rules (§0.5 step 8).
+```
+
+### 11.2 As a loop (unattended, under stated grants)
+
+Paste into a fresh session, once. Strike a unit from "Units:" to leave it out (U3 is the one nothing depends on;
+U4 needs U1). Strike a grant not given: without grant 1 the loop stops at each unit's commit and waits. To rule a
+question of §9.2 yourself, replace "take the defaults" with the rulings.
+
+```
+/loop Execute the plan
+/Users/davidedellacasa/code/Fizzygum-all/Fizzygum/docs/plans/paint-tools-as-classes-plan.md. Read it whole
+at the first firing; at every firing re-orient as its §0.6 says (fg status, then
+/Users/davidedellacasa/code/Fizzygum-all/Fizzygum-tests/.scratch/tool-as-class/LEDGER.md) and continue from
+where the LEDGER says.
+
+Units: U0, U1, U2, U3, U4, U5.
+Attended: no, schedule your own wake-ups. I read the LEDGER's digest and the review page when you stop.
+Open questions of the plan's §9.2 (Q1 to Q8): take the defaults.
+
+Grants for this loop:
+1. commit each unit when its gates pass as the plan's §7 states them, one commit per repo, Fizzygum first,
+   each message written to a file and copied into the LEDGER; push U1 after its green gauntlet and
+   `fg homepage`; push U2, U3 and U4 together after U5's green gauntlet;
+2. recapture the pictures the plan allows to change (U1: a tool's inspector and a paint cell's menu; U2: the
+   inspector member lists a new text member moves; U3: what the rename moves), each looked at first and
+   explained in the LEDGER, mouse then finger; never a picture of paint on a drawing in U1;
+3. ratchet moves as the plan's U1 step 8 states them (a budget raised with a dated reason beside the
+   number; an invariant fixed at its cause, or the loop stops);
+4. the rigs and expectations ported as the plan's U1 lists them, and the syntax gate's stock-recipe rule
+   retired with its plants.
+Anything needing a new product decision, or a change to what another gate's rule judges, is asked in the
+digest and does not stop the rest. A stop rule of the plan's §0.5 step 8 stops the loop.
 ```
 
 ---

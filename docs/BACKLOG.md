@@ -336,7 +336,7 @@ AUTHORED 2026-12-08, NOT STARTED; the owner reopened the paint plan's §8 reject
 - [ ] **U2, a swatch colours the text in its reach** — a press holds the ink and calls `setTextColor` on what the editor focus hands the tools, with Bold's reach; a text being typed on a drawing follows the swatches (§4.8).
 - [ ] **U3, the paint cell's class named for what it is** — `CodeInjectingSimpleRectangularButtonWdgt` injects nothing after U1: `PaintToolButtonWdgt` (§5); the owner may strike it.
 - [ ] **U4, a stroke by a call** — `CanvasGlassTopWdgt.strokeThrough points`, one path with a press's; `holdTool` / `holdPenSizeStep` through the window's holder; the toolkit's stroke verbs a script body if a spike says the points can be known; the two-mode arc's gap 3, built once on the tool classes (owner 2026-12-11; §5).
-- [ ] **U5, close** — the lines above under `plans/paint-app-plan.md` that this plan closes or re-words, and seven questions with the default each takes (§9.2).
+- [ ] **U5, close** — the lines above under `plans/paint-app-plan.md` that this plan closes or re-words, and eight questions with the default each takes (§9.2).
 
 ### `archive/code-in-colours-plan.md` — a code pane draws its CoffeeScript in the looks of code (✅ CLOSED 2026-12-06: U0–U5 landed, see its §5; living truth `architecture/visual-design-system.md` §2 and §5)
 The look ruled 2026-12-06 from a prototype of eight (F: bold keywords, arrows and definitions, tinted strings, constants and comment notes, every glyph in the code's ink); the 19 tests U0 predicted recaptured in one wave, one green gauntlet. Its §9 limits, and what its units measured:
