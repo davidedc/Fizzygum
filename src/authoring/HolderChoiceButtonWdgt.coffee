@@ -8,7 +8,7 @@
 # is used, from its own nearest holder of that piece (CanvasGlassTopWdgt._holderOf).
 #   A subclass names its piece (a class's cells all choose one), its face and its name as a tool;
 # the paint tool cell adds what a press on a TOOL means beyond holding it
-# (CodeInjectingSimpleRectangularButtonWdgt).
+# (PaintToolButtonWdgt).
 #
 # I LOOK LIKE EVERY OTHER TOOL: my hover / press state shows on the tool cell I stand in
 # (lightsAToolCell, notePointerStateChanged), which also shows whether I am the ACTIVE tool

@@ -124,7 +124,7 @@ class User
   # IDEMPOTENT -- holding what is already held (sameDrawingChoice) changes nothing and announces
   # nothing -- so re-stating a recorded hand, as a restored snapshot does, is as safe as changing it.
   # That a SECOND TAP on the tool in hand means "put it down" is the meaning of a gesture, not of this
-  # fact, so it is decided where the gesture is (CodeInjectingSimpleRectangularButtonWdgt._choiceAPressHolds).
+  # fact, so it is decided where the gesture is (PaintToolButtonWdgt._choiceAPressHolds).
   holdDrawingChoice: (piece, value) ->
     return if !value? and piece in User.DRAWING_PIECES_ALWAYS_HELD
     return unless User.writeDrawingChoice @, piece, value

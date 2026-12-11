@@ -2,7 +2,7 @@
 
 **PLAN ONLY. Written to be executed COLD by an LLM/engineer with ZERO prior context.**
 
-**STATUS: EXECUTING since 2026-12-11 (a `/loop` under §11.2's grants): U0, U1 and U2 LANDED, U3 to U5 to run; the
+**STATUS: EXECUTING since 2026-12-11 (a `/loop` under §11.2's grants): U0 to U3 LANDED, U4 and U5 to run; the
 run's ledger is `Fizzygum-tests/.scratch/tool-as-class/LEDGER.md`.** AUTHORED 2026-12-08 on Fable, to be executed
 by an Opus session under the protocol of §0.5 and §0.6, from a start prompt of §11. The owner reopened the paint plan's rejection of "tools as real classes" on
 2026-12-08, saw a no-source-change prototype pass (§6.1) and agreed the three rulings of §0.3. REVISED
@@ -1311,6 +1311,10 @@ All commands by absolute path; `fg` prints its own usage when run bare.
 - "Make my own" arms the new tool on the holder its cell works for (the paint plan's open questions on which
   hand a first Save arms dissolve: the make and the arm are one gesture, at the cell).
 - A tool made from a tool made here is its subclass (§8).
+- More colors colours the text in reach too, as a swatch does: a colour prompt is editor chrome (it has no field a
+  person types into), so the editor focus survives a press inside it and its answer asks the reach a swatch's press
+  asks; More colors does not keep the text its press found (owner, 2026-12-11, choosing (A) of the BACKLOG item
+  "A colour picked in More colors reaches the ink only", which U2 measured and asked).
 
 ### 9.2 Open, each with the default this plan takes, and the BACKLOG
 
@@ -1447,4 +1451,7 @@ digest and does not stop the rest. A stop rule of the plan's §0.5 step 8 stops 
   CLOSED by U2 (2026-12-11): `docs/architecture/toolbars.md` §5.5 and `paint.md` §4 state it. More colors is
   left as it was: a press inside its prompt makes the prompt the editor focus, so its answer cannot ask the reach
   (the BACKLOG asks the owner, "A colour picked in More colors reaches the ink only").
+- [x] **U3, the paint cell's class named for what it is** — `CodeInjectingSimpleRectangularButtonWdgt` injects nothing after U1: `PaintToolButtonWdgt` (§5); the owner may strike it.
+  CLOSED by U3 (2026-12-11): the class and its file are `PaintToolButtonWdgt` in both repos; `docs/archive` and
+  the plans keep the old name, each a record of its own time.
 

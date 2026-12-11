@@ -62,13 +62,13 @@ class PaintToolbarWdgt extends ToolbarWdgt
   _rosterKeyOf: (item) ->
     item.drawingChoice  if item?.drawingPiece is "tool"
 
-  # THE CELL FOR the tool class `key` names: a tool cell choosing it (CodeInjectingSimpleRectangularButtonWdgt),
+  # THE CELL FOR the tool class `key` names: a tool cell choosing it (PaintToolButtonWdgt),
   # on its face (_faceClassFor), the cell typing the number its name carries on it, built in the toolbar
   # glyph ink, the ink of every toolbar's glyphs (a creator button takes it in its createAppearance, a text
   # tool reads it as it paints), where an icon built without a colour would take the plain icon ink
   # (IconWdgt). The key is my roster's, so it has a face.
   _toolbarItemFor: (key) ->
-    new CodeInjectingSimpleRectangularButtonWdgt (new (@_faceClassFor key) WorldWdgt.theme.toolbarGlyph), key
+    new PaintToolButtonWdgt (new (@_faceClassFor key) WorldWdgt.theme.toolbarGlyph), key
 
   # THE FACE of the tool class `name` names: my table's for it, else for the nearest superclass my table
   # holds (a tool made from the spray wears the spray can); undefined for a name of no tool or a tool

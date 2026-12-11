@@ -272,7 +272,7 @@ press. Its holder is `ToolbarWdgt.hostWindowOf(@) ? world.user`, read at every a
 `holder.holdDrawingChoice drawingPiece, <the choice a press holds>`; `isActiveTool` reads the same holder. "The same choice" has one
 meaning, `User.sameDrawingChoice` (the same value, or an equal `Color`): a cell is lit by it, and a holder's write
 finds by it that what it is handed is already held, so re-stating an equal ink announces nothing. The paint tool cell
-(`CodeInjectingSimpleRectangularButtonWdgt`) is one, and a second tap on the tool in hand puts it down, an empty
+(`PaintToolButtonWdgt`) is one, and a second tap on the tool in hand puts it down, an empty
 hand: a meaning of the GESTURE, so nothing that merely re-states a tool (a restored snapshot) can be mistaken for
 one. The colour band (`PaintColorsToolbarWdgt`, docked along a Drawings Maker's bottom, two cells deep) holds the
 others: an ink cell per colour of its palette (`DrawingInkButtonWdgt`, a swatch), a cell per size step

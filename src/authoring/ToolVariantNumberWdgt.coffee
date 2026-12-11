@@ -1,7 +1,7 @@
 # THE NUMBER ON A TOOL'S CELL: the "2" of "Spray2Tool" (PaintTool.numberIn), shown on the cell of a tool
 # made from another, which wears its original's face (PaintToolbarWdgt._faceClassFor), so the cell says
 # which of the family it is. The paint tool cell builds me with itself, as its child
-# (CodeInjectingSimpleRectangularButtonWdgt), and I stand at its lower-right corner (cornerSpec), 1 px
+# (PaintToolButtonWdgt), and I stand at its lower-right corner (cornerSpec), 1 px
 # inside the plate the cell's state lights (toolCellPlateInset). A class's name never changes, so I am
 # built once and never told of a change.
 #   I AM WORDING, so my number is TYPED, never drawn, by my appearance (ToolVariantNumberAppearance: the

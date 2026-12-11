@@ -228,7 +228,7 @@ widget not shown is not stamped, and a picture that lays no pixel records no ste
 ## 6. The person's own tools
 
 - **A person's own tool is a CLASS MADE HERE**, a subclass of the tool it was made from. A stock tool's class is not
-  edited from its cell: the cell's "Make my own" row (`CodeInjectingSimpleRectangularButtonWdgt.makeMyOwn`, offered
+  edited from its cell: the cell's "Make my own" row (`PaintToolButtonWdgt.makeMyOwn`, offered
   where the artifact ships the code tools, through the door every reach into the lazy `meta-tools` part takes) makes
   a subclass of the cell's tool class in that class's package (`PackageRef.addClassNamed`, `SourceVault.partOf`)
   under the first name free (`PaintTool.aNameAToolMadeFromCanTake`: `"Spray2Tool"` from `SprayTool`, then
@@ -250,7 +250,7 @@ widget not shown is not stamped, and a picture that lays no pixel records no ste
   in words while a class stands on it: "Spray3Tool is a subclass of Spray2Tool"), then every holder that held it —
   every window, `FrameWdgt.instances`, the bin's and the shelf's among them, and the person — and every tool held
   before that names it, given the class it was made from (`User.everyHolderOfTheToolHolds`). Both modes offer the
-  same rows (`CodeInjectingSimpleRectangularButtonWdgt._addPaintToolMenuEntries`), a menu titled by the tool's words
+  same rows (`PaintToolButtonWdgt._addPaintToolMenuEntries`), a menu titled by the tool's words
   ("spray 2 tool").
 - **A made tool's cell** wears its original's face with its number TYPED at the lower right, 1 px inside the plate,
   on a knockout of the colour behind it, read as it paints (`ToolVariantNumberWdgt`, the theme's `toolVariantNumber`

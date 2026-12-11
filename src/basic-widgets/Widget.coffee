@@ -5394,7 +5394,7 @@ class Widget extends TreeNode
   #   _memberToEdit is the ONE declaration a widget makes to be edited this way -- what code of mine a
   # person edits, and where: `{subject, member}`, the door's own operands, or undefined. A capability
   # question, asked with `?()` and only by my own verbs: nothing on Widget answers it, so no widget's
-  # member list grows a row for it (CodeInjectingSimpleRectangularButtonWdgt answers it: the tool class
+  # member list grows a row for it (PaintToolButtonWdgt answers it: the tool class
   # made here that its name names, through its prototype, on its lead member).
   inspectMemberToEdit: ->
     edit = @_memberToEdit?()

@@ -20,7 +20,7 @@
 # press state and whether I am the ACTIVE tool show on the tool cell I stand in. A tool whose name carries
 # a number shows it too, at my lower-right corner (ToolVariantNumberWdgt), a child of mine built with me.
 
-class CodeInjectingSimpleRectangularButtonWdgt extends HolderChoiceButtonWdgt
+class PaintToolButtonWdgt extends HolderChoiceButtonWdgt
 
   # the piece I choose: the TOOL in hand. My choice is a tool class's NAME ("PencilTool" | … | a tool made
   # here, "Spray2Tool"): the name I set on my holder, what my rows act on, and my name's source. A NAME
