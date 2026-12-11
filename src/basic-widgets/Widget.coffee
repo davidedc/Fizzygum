@@ -2556,8 +2556,10 @@ class Widget extends TreeNode
   # adding, since the arrange-time heal's pre-placement guess is marked PROVISIONAL and the
   # drain re-derives it once at builder-final geometry (the D8 provenance gate; the historical
   # place-before-add builder rule is retired). The remaining explicit callers are the
-  # RE-RECORD family: sites re-placing or re-sizing a widget that ALREADY carries a recorded
-  # spec (drop, duplicate, file-load, app re-home, uncollapse,
+  # RE-RECORD family: a drop's and a copy's landing (their add has just cleared any record, and
+  # recording at once keeps a holder a program reflows before the fill drain from granting a
+  # provisional guess the drain re-derives from imposed integers), and sites re-placing or
+  # re-sizing a widget that ALREADY carries a recorded spec (file-load, app re-home, uncollapse,
   # handle-release via the post-flush drain, a public geometry door's return: _reRecordStatedPlace),
   # which the fill drain deliberately respects.
   # ⚠ Gated on the figure's parent CONSUMING the record: the F6 sites fire for drops /
@@ -4396,9 +4398,11 @@ class Widget extends TreeNode
     aFullCopy._unlockFromPanels()
     container.add aFullCopy
     aFullCopy._applyMoveTo original.position().add new Point 10, 10
-    # RE-RECORD (the F6 family, auto-bookkeeping arc): the copy deep-copied the ORIGINAL's
-    # fractional bookkeeping, which the fill-only seed respects -- re-derive at the offset
-    # position or the next desktop reflow snaps the copy onto the original.
+    # RECORD AT ONCE (the F6 family), as a drop records (_reactToBeingDropped): the add cleared the record
+    # the copy carried from the original and asked the fill drain for one at the cycle. Recorded here, at
+    # the offset place, the copy's place is FIRM at once, so a holder a program reflows before that drain
+    # (a stretch panel's setExtent after duplicateBesideMe) grants it, never a provisional guess the drain
+    # re-derives from imposed integers (a pixel of drift, measured).
     aFullCopy._rememberFractionalSituationInHoldingPanel()
     return
 
@@ -5071,10 +5075,13 @@ class Widget extends TreeNode
   #: drag and drop
 
   _reactToBeingDropped: (whereIn) ->
-    # RE-RECORD (the F6 family, auto-bookkeeping arc): a dropped widget usually carries
-    # fractional bookkeeping from wherever it lived before, and the fill-only seed respects
-    # existing values -- so every drop re-derives at the drop position explicitly. (For a
-    # first-ever drop this coincides with what the seed's drain would fill.)
+    # RECORD AT ONCE (the F6 family, auto-bookkeeping arc): the drop's add cleared any record I carried
+    # (an add arms the spec its caller gives, none for a plain widget) and asked the fill drain for a fresh
+    # one at the cycle. Recorded here instead, my landed place is FIRM at once, so a holder reflowed before
+    # that drain -- a program's next call, a stretch panel's setExtent after an embed -- grants the place I
+    # landed at, never a provisional guess the drain then re-derives from imposed integers (a pixel of
+    # rounding drift at a later size, measured). A person's drop meets the drain first: for it this records
+    # what the drain would.
     @_rememberFractionalSituationInHoldingPanel()
 
   # A NEST BY PROGRAM: I take `aWdgt` in as a person's drop into me takes it, from wherever it stands -- the
