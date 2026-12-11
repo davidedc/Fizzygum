@@ -81,8 +81,9 @@ const UNMARKED_CLASSES_BUDGET = {
   // classes (EditableMarkWdgt, UpperRightTriangleWdgt, UpperRightTriangleIconicButtonWdgt); 429 -> 428 on 2026-12-03: the
   // paint app's U3 marked the paint tool cell (PaintToolButtonWdgt) whole; 428 -> 425 on
   // 2026-12-11: the paint-tools-as-classes plan's U1 deleted DrawingTool and DrawingToolBase and landed PaintTool and
-  // its twelve stock tools marked whole
-  fizzygum: 425,
+  // its twelve stock tools marked whole; 425 -> 424 on 2026-12-11: the same plan's U2b marked ColorPromptWdgt whole as
+  // it gained its editor-chrome answer (the owner's More colors ruling)
+  fizzygum: 424,
   tests: 13,
 };
 const HALVES = [

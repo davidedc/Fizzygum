@@ -189,8 +189,8 @@ from the drawing's top left (the drawing's layout moves its glass with the glass
 on it (a tool in reach, `ownsDragsStartingOnMe`), COMMITS it:
 its picture is stamped into the drawing with no shadow, where it shows, then it is destroyed; Esc while it is
 typed in CANCELS it (the caret's `cancel`, escalated to the glass); a press elsewhere only ends its edit. A
-swatch pressed while it is pending colours it, as it colours any text in its reach ([`toolbars.md`](toolbars.md)
-§5.5), so it is stamped in the colour it took; a size cell changes the tool, not the text. Its
+swatch pressed while it is pending colours it, as it colours any text in its reach, and so does a colour picked
+in More colors ([`toolbars.md`](toolbars.md) §5.5), so it is stamped in the colour it took; a size cell changes the tool, not the text. Its
 arrival and its leaving are announced (`WorldWdgt.noteStyleChanged` of the drawing), the field cleared in one
 place, as it leaves (`_reactToChildRemoved`). A press that would commit one whose letters are not in yet waits in
 the input queue, as a drop does (`ActivePointerWdgt.pressWouldBakeColdText`, [`input-and-gestures.md`](input-and-gestures.md)).

@@ -2,7 +2,7 @@
 
 **PLAN ONLY. Written to be executed COLD by an LLM/engineer with ZERO prior context.**
 
-**STATUS: EXECUTING since 2026-12-11 (a `/loop` under §11.2's grants): U0 to U4 LANDED, the owner's More colors ruling (built as U2b) and U5 to run; the
+**STATUS: EXECUTING since 2026-12-11 (a `/loop` under §11.2's grants): U0 to U4 and U2b (the owner's More colors ruling) LANDED, U5 to run; the
 run's ledger is `Fizzygum-tests/.scratch/tool-as-class/LEDGER.md`.** AUTHORED 2026-12-08 on Fable, to be executed
 by an Opus session under the protocol of §0.5 and §0.6, from a start prompt of §11. The owner reopened the paint plan's rejection of "tools as real classes" on
 2026-12-08, saw a no-source-change prototype pass (§6.1) and agreed the three rulings of §0.3. REVISED
@@ -1460,4 +1460,9 @@ digest and does not stop the rest. A stop rule of the plan's §0.5 step 8 stops 
   `SystemTest_scriptStrokeByACall`; the spike said the points can be known, so in script mode the stroke verbs lay
   their strokes through `strokeThrough` under a mouse (`src/macros/CLAUDE.md`, "Drive mode"), a finger keeping its
   gesture as every converted drag verb's does, and `strokeKeptReason` is gone.
+- [x] **A colour picked in More colors reaches the ink only** — a press inside a prompt makes what it lands on the editor focus (a prompt is no editor chrome, `MenuWdgt.excludedFromEditorFocusTracking`), so More colors' answer cannot ask the text in reach as a swatch's press does: it would find the prompt's own OK (measured in U2; `MoreColorsButtonWdgt.holdInkFromPrompt`), so the plan's §4.8 for More colors waits: its answer inking the text, and its class becoming a `DrawingInkButtonWdgt` to share that verb (six tests read that class as "a swatch holding a colour") — RULED (owner, 2026-12-11): (A), a colour prompt is editor chrome (`ColorPromptWdgt.excludedFromEditorFocusTracking`: it has no field a person types into, the reason `MenuWdgt` gives a prompt the focus), so the focus survives it and the answer colours the text a swatch's press would; not (B), More colors keeping the text its press found (a widget held from press to answer, which a Close would leave held). To land before U5's gauntlet, with a test of its own — reachable, low.
+  CLOSED by U2b (2026-12-11, the owner's ruling (A)): `ColorPromptWdgt` answers editor chrome, and More colors'
+  answer colours the text in reach through the ink cells' one verb (`HolderChoiceButtonWdgt._inkTheTextInReach`,
+  moved up from the swatch's class; More colors stays its own class); `toolbars.md` §5.5 states it, and
+  `SystemTest_macroASwatchColoursTheTextInItsReach` gains its check (f).
 

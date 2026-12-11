@@ -144,3 +144,13 @@ class HolderChoiceButtonWdgt extends SimpleRectangularButtonWdgt
   # THE CHOICE A PRESS ON ME HOLDS: mine. A cell whose press means more answers its own.
   _choiceAPressHolds: ->
     @drawingChoice
+
+  # AN INK CELL'S SECOND ROLE (a swatch's press, DrawingInkButtonWdgt; More colors' answer,
+  # MoreColorsButtonWdgt): the text in my reach is written in `ink` from now on -- what the editor focus
+  # hands the tools of the window I work for (WorldWdgt.editorStyleSubject), where it answers setTextColor.
+  # Nothing in reach, or a subject that takes no text colour (a drawing with no text pending), and only the
+  # ink changes.
+  _inkTheTextInReach: (ink) ->
+    subject = world.editorStyleSubject ToolbarWdgt.hostWindowOf @
+    subject.setTextColor ink  if subject?.setTextColor?
+    return

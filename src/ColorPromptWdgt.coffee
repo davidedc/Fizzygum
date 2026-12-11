@@ -9,6 +9,8 @@ class ColorPromptWdgt extends PromptWdgt
   # base's tempPromptEntryField stays undefined); declared for duplicate remapping.
   colorPicker: undefined
 
+  #: initialization
+
   constructor: (widgetOpeningThePopUp, target, opts = {}) ->
     super widgetOpeningThePopUp, target, opts
     @_buildPromptRows()
@@ -20,6 +22,17 @@ class ColorPromptWdgt extends PromptWdgt
     # @__add ran to size the picker into the panel's width); run it explicitly.
     @colorPicker.calculateAndUpdateExtent?()
 
+  #: accessing
+
   # my value is the picker's colour, not an entry field's string.
   _promptValue: ->
     @colorPicker.getColor()
+
+  #: testing
+
+  # I am editor CHROME (Frame-model plan §5.D D2a), as a menu is: I hold no text a person types into, only a
+  # picker and my buttons, so a press anywhere in me neither takes the editor focus nor clears it, and ends no
+  # edit (the pointer asks by ANCESTRY: my picker, its palette, my bar and buttons). So the text in a tool's reach
+  # stays in reach while a colour is picked here, and the answer reaches it (MoreColorsButtonWdgt.holdInkFromPrompt).
+  excludedFromEditorFocusTracking: ->
+    true

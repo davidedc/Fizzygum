@@ -52,7 +52,8 @@ class MenuWdgt extends FrameWdgt
   # are never content a person edits, so a press anywhere in a menu neither takes the editor focus nor
   # clears it, and does not end the ongoing edit. The pointer honours this by ANCESTRY, so my answer
   # covers my rows, their labels and icons, my dividers, my rows panel and its scroll bar. A prompt is no
-  # menu (PromptWdgt extends FrameWdgt), so the field a person types into there takes the focus.
+  # menu (PromptWdgt extends FrameWdgt), so the field a person types into there takes the focus; a colour prompt,
+  # which has no such field, answers chrome on its own (ColorPromptWdgt).
   excludedFromEditorFocusTracking: ->
     true
 

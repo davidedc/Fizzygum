@@ -1,9 +1,10 @@
 # "MORE COLORS…", the colour band's last cell (PaintColorsToolbarWdgt): a drawing choice cell of the
 # piece "ink" (HolderChoiceButtonWdgt) with NO choice of its own. A press opens the colour prompt
 # (Widget.pickColor), seeded with the ink my holder holds, and the colour the person picks there
-# becomes my holder's ink (holdInkFromPrompt). I am the ACTIVE tool while my holder's ink is none of the
-# band's twelve (PaintColorsToolbarWdgt.paletteInks): a custom ink shows as mine. I keep no colour: the
-# band's size dots show the ink in hand.
+# becomes my holder's ink and the colour of the text in my reach, as a swatch's press does (holdInkFromPrompt:
+# the prompt is editor chrome, so the text stays in reach while it stands). I am the ACTIVE tool while my
+# holder's ink is none of the band's twelve (PaintColorsToolbarWdgt.paletteInks): a custom ink shows as
+# mine. I keep no colour: the band's size dots show the ink in hand.
 #   MY FACE is my own appearance, an artist's palette in the toolbar glyph ink (MoreColorsIconAppearance),
 # drawn in the mark box my cell names.
 
@@ -41,7 +42,10 @@ class MoreColorsButtonWdgt extends HolderChoiceButtonWdgt
 
   # THE COLOUR PROMPT'S ANSWER (its callback, named by my press: one parameter, the colour picked):
   # the ink my holder holds from now on -- my holder as it is when the answer comes, so a band that
-  # docked or floated while the prompt stood open writes where it works now.
+  # docked or floated while the prompt stood open writes where it works now -- and the colour of the
+  # text in my reach, as it is then (HolderChoiceButtonWdgt._inkTheTextInReach): the prompt is editor
+  # chrome (ColorPromptWdgt), so a press in it leaves the text the focus.
   holdInkFromPrompt: (ink) ->
     @_holder().holdDrawingChoice @drawingPiece, ink
+    @_inkTheTextInReach ink
     return
