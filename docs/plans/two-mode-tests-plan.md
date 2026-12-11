@@ -753,7 +753,17 @@ its hold while code loads (`noCodeLoading()`) covers a part a door fetches, the 
   refusing by a thrown `Refusal` in view mode (ruled below) and off the sheet; `sourceAt` and `valueAt` read what a
   cell says and what a reference to it reads; `ControllerWdgt.wirePinTo target, label` wires a pin by the label the
   "Connect to" menu shows, refusing a pin that menu would not offer. Its tests `SystemTest_scriptSheetEntryAndReaders`
-  (nine plants) and `SystemTest_scriptWirePinByItsLabel` (four plants), each plant seen failing its test.
+  (nine plants) and `SystemTest_scriptWirePinByItsLabel` (four plants), each plant seen failing its test. EXTENDED
+  2026-12-11 with gap 8: an inspector browser's split is stated by a call — `setStatedSize` on a column
+  (`InspectorWdgt`, its width) and on the strip of lists (`InspectorRowViewportWdgt`, its height), each through the
+  clamp the divider's drag states by, factored out of its solve (`InspectorDividerWdgt.statableSize`: whole px, never
+  below the cell's least, never above the most its browser leaves it), settled, answering the size stated; a width
+  that is no number is an Error, a program's mistake. Both split controls answer what a drag on them from one screen
+  point to another states (`sizeADragStates`), so `dragSplitControlBy` has a script body (`_splitByScript`: the
+  press's effects and the raise, that size stated by the call, the drag's end, the release's focus and click where it
+  lands on the widget the press met) and keeps its gesture only under a finger; three of its four tests then play by
+  script whole, under the same pictures. Its test `SystemTest_scriptSplitSizesStatedByACall` (seven plants, each seen
+  failing it).
 - **A scripted Maker launch opens no info doc**: the desktop icon asks for it.
 - **A scripted `moveTo`/`setExtent` on a free-floating widget re-records its place**, as a drop does (the pictures it
   moves measured first).

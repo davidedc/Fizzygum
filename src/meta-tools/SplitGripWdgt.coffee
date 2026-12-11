@@ -176,6 +176,12 @@ class SplitGripWdgt extends LayoutChromeWdgt
     # restricts to stream handlers like this one, its layout flush riding the one end-of-cycle settle
     sized?.cell._setStatedSizeDeferredSettle sized.size
 
+  # WHAT A DRAG ON ME FROM `from` TO `to` STATES, both SCREEN points: my divider's answer for the same drag
+  # (InspectorDividerWdgt.sizeADragStates), my drag being its drag; undefined while I drag no divider. A
+  # query, asked by a script doing what my drag does (MacroToolkit._splitByScript).
+  sizeADragStates: (from, to) ->
+    @_mySplitter()?.sizeADragStates from, to
+
   # my drag is over: its anchor goes, and my base restores the cursor
   endOfNonFloatDrag: ->
     @_dragAnchor = undefined

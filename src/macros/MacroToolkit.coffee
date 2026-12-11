@@ -1636,12 +1636,56 @@ class MacroToolkit
       @syntheticEventsTouchHold_InputEvents positionOrWidget, false, startTime
 
   # THE PRESS THAT STARTS A DRAG ON ONE OF A SPLIT'S CONTROLS (dragSplitControlBy_InputEvents_Macro, which continues it
-  # with a held move and a release): a press on the control, verified (moveToAndMouseDown_InputEvents). In script mode it
-  # KEEPS its gesture, counted with its reason: what the drag states is the divider's own solve from the pointer's
-  # travel (InspectorDividerWdgt.sizeDraggedTo), and no public method states a column's width or the strip's height.
+  # with a held move and a release): a press on the control, verified (moveToAndMouseDown_InputEvents). Played where the
+  # drag plays by its gesture; in script mode that is under a finger alone, which places the hand only by touching, so
+  # it KEEPS its gesture there, counted with that reason (under a mouse the verb plays by script:
+  # dragSplitControlByScript_InputEvents).
   pressSplitControl_InputEvents: (control) ->
-    @_keepingTheGesture "what a drag on a divider or its tab states is the divider's own solve from the pointer's travel (InspectorDividerWdgt.sizeDraggedTo), and no public method states a column's width or the strip's height", =>
+    @_keepingTheGesture "a finger places the hand only by touching", =>
       @moveToAndMouseDown_InputEvents control
+
+  # DOES A DRAG ON A SPLIT'S CONTROL PLAY BY SCRIPT here? In script mode, under a mouse (a finger places the hand only
+  # by touching). Asked by dragSplitControlBy_InputEvents_Macro, whose gesture is in legs a script body replaces whole.
+  splitControlDragsByScript: ->
+    @_drivesByScript() and not @fingerMode()
+
+  # A DRAG ON ONE OF A SPLIT'S CONTROLS BY `delta`, BY SCRIPT (dragSplitControlBy_InputEvents_Macro in script mode,
+  # under a mouse): the press where the gesture's press lands, the control's centre, its aim verified there, and the
+  # release `delta` from it, done by _splitByScript.
+  dragSplitControlByScript_InputEvents: (control, delta, milliseconds = 1000, startTime = @stepTimeNow()) ->
+    @_aimingAt control, "dragSplitControlBy", =>
+      pressPoint = @_screenPointOfTarget control
+      @_splitByScript control, pressPoint, (pressPoint.add delta), milliseconds, startTime
+
+  # A SPLIT'S CONTROL DRAGGED, BY SCRIPT: the pointer comes to rest where the drag's release would (rule 2), then ONE
+  # queued action (rule 3), its aim checked at the press point as the press's is: the press's effects
+  # (_whatAPressDoesAt) and its raise (LayoutChromeWdgt.pressBegan: a control owning its drags brings itself to the
+  # foreground and stops the climb); then the size the drag states for its travel, by the control's own solve
+  # (sizeADragStates: the divider's, its anchor at the press, where the drag's first move takes it), stated by the
+  # cell's public setStatedSize (a column's width, the strip's height); the drag's end (endOfNonFloatDrag); and the
+  # release's: tooltips, the fresh pop-ups, then -- where the release lands on the very widget the press met, as a
+  # drag the control follows does -- the focus its click names and the click itself (ActivePointerWdgt.processPointerUp:
+  # the click goes to the widget the press met when the release meets it again). A drag's release puts no menu away.
+  _splitByScript: (control, pressPoint, dropPoint, milliseconds, startTime) ->
+    # public-call-sanctioned: the pointer's rest is the L1 move primitive syntheticEventsMouseMove_InputEvents, a
+    # buttonless move queued like a gesture's own (no core of its own: it IS the event synthesis).
+    @syntheticEventsMouseMove_InputEvents dropPoint, "no button", milliseconds, startTime
+    @_queueScriptAction (=>
+      pressed = @_whatAPressDoesAt pressPoint
+      control.bringToForeground()
+      sized = control.sizeADragStates pressPoint, dropPoint
+      # settling-call-sanctioned: a script's split drag, drained as its own queued event at event time, outside any
+      # settle or pass: the size the drag states, by the cell's public setter
+      sized?.cell.setStatedSize sized.size
+      control.endOfNonFloatDrag()
+      @_whatAReleaseDoesFirst()
+      released = world.hand.topWdgtUnderPointer dropPoint
+      return  unless released is pressed
+      # settling-call-sanctioned: the release's focus, in the same queued event: its click names the widget it lands on
+      world.hand.focusAsAClickOn released
+      # settling-call-sanctioned: the release's click, in the same queued event, handed to that widget as the hand hands it
+      released.activated (released.screenPointToMyPlane dropPoint), 0, 0, false, false, false, false, false, false
+    ), at: pressPoint
 
   # WHY A PRESS ON A DRAWING KEEPS ITS GESTURE in script mode (strokeOnDrawing_InputEvents, clickOnDrawing_InputEvents)
   strokeKeptReason: "a press on a drawing's glass is a stroke of the tool in its reach (CanvasGlassTopWdgt.pressBegan: an undo step opened, a random source seeded from the drawing's stroke count, the tool's strokeBegan, strokeMoved and strokeEnded run at its pixels), and no public method lays a stroke: the door waits for the paint-tools-as-classes plan (two-mode tests plan, Phase 9)"
@@ -4161,10 +4205,15 @@ class MacroToolkit
     # lands on the press point, where the drag takes its anchor, so both pointers size what the divider
     # sizes by exactly delta along its axis, never below that cell's least size nor above the most its
     # holder allows. The control is chrome: it stays where it stands, keeps the press (no pane around it
-    # scrolls), and its nonFloatDragging sizes the cell. In script mode it KEEPS its gesture, counted with its
-    # reason (pressSplitControl_InputEvents, its press).
+    # scrolls), and its nonFloatDragging sizes the cell. In script mode, under a mouse, the drag is done by script
+    # (dragSplitControlByScript_InputEvents: the size the drag states, by the cell's public setStatedSize); under a
+    # finger it KEEPS its gesture, counted with its reason (pressSplitControl_InputEvents, its press).
     macroSubroutines.add Macro.fromString """
       dragSplitControlBy_InputEvents_Macro = (control, delta) ->
+        if @splitControlDragsByScript()
+          @dragSplitControlByScript_InputEvents control, delta
+          yield "waitNoInputsOngoing"
+          return
         @pressSplitControl_InputEvents control
         yield "waitNoInputsOngoing"
         pressedAt = world.hand.position()

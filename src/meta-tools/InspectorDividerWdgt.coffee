@@ -70,10 +70,27 @@ class InspectorDividerWdgt extends StackElementsSizeAdjustingWdgt
   _along: (point) ->
     if @splitAxis() is 'y' then point.y else point.x
 
-  # THE MOST `cell` MAY TAKE along my axis, as my holder states it (mostSizeOf: my browser, so its stack
-  # still fits it at every cell's desired size), or undefined for no cap (my set: a column overflows it)
-  _mostSizeOf: (cell) ->
-    @parent?.mostSizeOf? cell
+  # THE MOST `cell` MAY TAKE along the axis it is sized on, as its holder states it -- the holder a divider
+  # sizing it stands in too (mostSizeOf: my browser, so its stack still fits it at every cell's desired
+  # size), or undefined for no cap (my set: a column overflows it). Asked by a drag's anchor and by the
+  # one clamp (dragAnchorAt, statableSize).
+  @mostSizeOf: (cell) ->
+    cell.parent?.mostSizeOf? cell
+
+  # THE SIZE `cell` CAN BE STATED AT along `axis` ('x' across, 'y' down) for an asked `size`: whole px,
+  # never above the most its holder allows (mostSizeOf), never below its least taken up to a whole px --
+  # or undefined while that most is no more than that least (sizeDraggedTo says why nothing is stated
+  # then). The ONE clamp a drag's solve (sizeDraggedTo) and a program's call (setStatedSize, on a column,
+  # InspectorWdgt, and on the strip, InspectorRowViewportWdgt) share, so a drag and a call asking the same
+  # size state the same. Reads the cell's fields and its holder's, and changes nothing.
+  @statableSize: (cell, axis, size) ->
+    along = (point) -> if axis is 'y' then point.y else point.x
+    least = Math.ceil along cell.getMinDim()
+    most = InspectorDividerWdgt.mostSizeOf cell
+    return  if most? and most <= least
+    size = Math.round size
+    size = Math.min most, size  if most?
+    Math.max least, size
 
   # THE PLANE A DRAG ON ME, OR ON MY SPLIT BUTTON, IS MEASURED IN: the one my holder's scroll leaves
   # still (planeItsScrollLeavesStill: my set's viewport's, or my browser's own), or undefined standing in
@@ -87,7 +104,7 @@ class InspectorDividerWdgt extends StackElementsSizeAdjustingWdgt
   # (getDesiredDim: a column's stated width, else its natural one, which is the width it lies at, since
   # only my set's last column takes more and a column I size has me after it; the strip's stated height,
   # never below the least a column of its set needs: InspectorRowViewportWdgt.getDesiredDim),
-  # down to the most my holder allows (_mostSizeOf). My browser's division stack has three regimes
+  # down to the most my holder allows (mostSizeOf). My browser's division stack has three regimes
   # (StackLayoutEngine), and the strip lies at that answer in the two a drag can size it in: with room
   # for every cell's desired (the third), at its desired, which is never above that most; with room for
   # every cell's least but not for every desired (the second), at that most exactly, since each of its
@@ -100,16 +117,16 @@ class InspectorDividerWdgt extends StackElementsSizeAdjustingWdgt
     cell = @_cellISize()
     return unless cell?
     size = @_along cell.getDesiredDim()
-    most = @_mostSizeOf cell
+    most = InspectorDividerWdgt.mostSizeOf cell
     size = Math.min size, most  if most?
     @_along(point) - size
 
   # THE ONE SOLVE, a query of the seam both drags ask: the cell I size, and its size along my axis for a
   # drag that began at `anchor` (dragAnchorAt) and has the pointer at `point` (in dragPlane) -- the size
-  # it had then plus the travel since, in whole px, never above the most my holder allows
-  # (_mostSizeOf), never below its least size (that least taken up to a whole px) -- as {cell, size};
-  # undefined while I size no cell or the drag has no anchor, and undefined while that most is no more
-  # than that least: my holder is then no taller than its cells' least sizes summed (my browser's
+  # it had then plus the travel since, through the one clamp (statableSize: in whole px, never above the
+  # most my holder allows, never below its least size, that least taken up to a whole px) -- as {cell,
+  # size}; undefined while I size no cell or the drag has no anchor, and undefined while that most is no
+  # more than that least: my holder is then no taller than its cells' least sizes summed (my browser's
   # division stack in its first regime, every cell at or below its least: dragAnchorAt says why the
   # two meet there), no size I could state would change what shows, and stating the least would lose
   # the size the person stated for when it grows back, so I state nothing and it stands. It reads the
@@ -117,12 +134,18 @@ class InspectorDividerWdgt extends StackElementsSizeAdjustingWdgt
   sizeDraggedTo: (anchor, point) ->
     cell = @_cellISize()
     return unless cell? and anchor?
-    least = Math.ceil @_along cell.getMinDim()
-    most = @_mostSizeOf cell
-    return  if most? and most <= least
-    size = Math.round(@_along(point) - anchor)
-    size = Math.min most, size  if most?
-    {cell: cell, size: Math.max least, size}
+    size = InspectorDividerWdgt.statableSize cell, @splitAxis(), @_along(point) - anchor
+    {cell: cell, size: size}  if size?
+
+  # WHAT A DRAG ON ME FROM `from` TO `to` STATES, both SCREEN points: the cell I size and its size, as
+  # {cell, size} (sizeDraggedTo), the drag's anchor taken at `from`, where its first move takes it
+  # (dragAnchorAt) -- or undefined where such a drag states nothing. A query: it changes nothing. Asked
+  # by my split button for the same drag on it (SplitGripWdgt.sizeADragStates), and by a script doing
+  # what the drag does (MacroToolkit._splitByScript).
+  sizeADragStates: (from, to) ->
+    plane = @dragPlane()
+    return unless plane?
+    @sizeDraggedTo (@dragAnchorAt plane.screenPointToMyPlane from), plane.screenPointToMyPlane to
 
   #: event handling
 

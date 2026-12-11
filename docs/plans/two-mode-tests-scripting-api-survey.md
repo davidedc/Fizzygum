@@ -408,7 +408,10 @@ Each gap below names the intent method I'd propose, its signature, the class tha
    - Ranked here because most commands already have their domain method (plan §9's default for a test whose subject
      is the action).
 
-8. **State a split** (§7).
+8. **State a split** (§7). BUILT 2026-12-11 for the inspector browser (the plan's §5.9 says how), by one name on both
+   cells rather than the two sketched below: `setStatedSize` on a column and on the strip, through the clamp the
+   divider's drag uses, factored out of its solve (`InspectorDividerWdgt.statableSize`). The generic stack divider's
+   step (the third bullet) is left unbuilt: one test drags one, and its subject is the gesture's own plane mapping.
    - `InspectorWdgt.setStatedWidth(width)` is a settling twin over `_setStatedSizeNoSettle` (`meta-tools/InspectorWdgt.coffee:232`),
      clamped as `getDesiredDim` clamps (`:196`).
    - `InspectorBrowserWdgt.setStripHeight(height)` clamps to the least and most (`mostSizeOf` `:371`), then calls

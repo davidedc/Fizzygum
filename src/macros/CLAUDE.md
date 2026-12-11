@@ -285,7 +285,11 @@ moved as that key moves it), refused in view mode as typing is, and read back by
 `valueAt` (what a reference to it reads, as of the last dataflow drain: read it after a yield)
 (`SystemTest_scriptSheetEntryAndReaders`); a controller is wired to a pin named by the label the "Connect to" menu shows,
 `controller.wirePinTo target, label`, refused where that menu would offer no such row
-(`SystemTest_scriptWirePinByItsLabel`). The design and the conversion's phases: [`docs/plans/two-mode-tests-plan.md`](../../docs/plans/two-mode-tests-plan.md).
+(`SystemTest_scriptWirePinByItsLabel`). An inspector browser's split is stated by a call, a column's width by
+`column.setStatedSize width` and the strip of lists' height by `browser.viewport.setStatedSize height`, through the
+clamp a drag on their divider states by (`InspectorDividerWdgt.statableSize`: whole px, never below the cell's least,
+never above the most its browser leaves it), answering the size stated
+(`SystemTest_scriptSplitSizesStatedByACall`). The design and the conversion's phases: [`docs/plans/two-mode-tests-plan.md`](../../docs/plans/two-mode-tests-plan.md).
 
 - **A test's step: `step_Macro what, bodies`** (L3). `bodies` holds `events: ->` (the intent by gesture), `script: ->`
   (by public method), or one of them and `why:` — the reason the other mode cannot do it, refused by name otherwise
@@ -364,7 +368,11 @@ moved as that key moves it), refused in view mode as typing is, and read back by
   pointer's travel in its plane by its public `slideTo` — each step of its drag —, then the drag's end
   (`endOfNonFloatDrag`), which puts the button on its value's own spot, as every drag of it ends. A
   scroll bar's thumb that a verb drags to bring a row into view (`bringListItemInView`'s reach,
-  `nudgeListTowardItem`; `_dragSliderButtonFromTo`) is the same slide.
+  `nudgeListTowardItem`; `_dragSliderButtonFromTo`) is the same slide. A drag on an inspector's divider or its tab
+  (`dragSplitControlBy`; `_splitByScript`) is the press's effects and the control's raise, then the size the drag
+  states for its travel — the control's own solve, `sizeADragStates`, its anchor taken at the press — stated by the
+  cell's public `setStatedSize`, the drag's end, and, where the release lands on the widget the press met, the focus
+  its click names and the click.
   A drag by the strip (`dragWindowByTitleBy`/`To`, `_dragWindowByScript`) adds the pick-up's effects — the edit in
   progress ends (`ActivePointerWdgt.grab`), a transient pop-up picked up stays — and moves the frame by `moveTo`;
   its release, a drop's, puts no menu away. A float-drag (`dragWidgetTo`, `_carryByScript`) is the gesture's
@@ -407,9 +415,9 @@ moved as that key moves it), refused in view mode as typing is, and read back by
   it) goes the same way, `syntheticEventsKeystrokeWithCode_InputEvents key, code, keysHeld`. A verb
   KEEPS its gesture, counted as kept with its reason
   (`_keepingTheGesture`), where no call does what the gesture does: a window dragged out of a container (that ejects
-  it), a drag on an inspector's divider or its tab (`dragSplitControlBy`: the divider's own solve reads the
-  pointer's travel, and no public method states a column's width or the strip's height), and, under a finger, a click on a control or a right click (a finger places the hand only by touching, and
-  what they open may stand at the hand).
+  it), and, under a finger, a click on a control or a right click (a finger places the hand only by touching, and
+  what they open may stand at the hand) and a drag on an inspector's divider or its tab (`dragSplitControlBy`, for
+  that first reason).
 - **The account, and its gate.** In script mode every ACT a test queues is counted at the one door every event a
   macro queues goes through (`_queueInputEvent` → `_noteActQueued`), by the event's own answer
   (`InputEvent.asAnAct`: a press, a wheel notch, a key going down, a cut, a copy, a paste; a move or a release is no
@@ -556,7 +564,7 @@ mode, and which keep their gesture there and why, is "Drive mode" above. The fam
   inspector entry below), `dragSplitControlBy control, delta` (a drag on an inspector browser's divider or the
   split button joined to it, by `delta`, a Point read along the divider's axis — a column divider's x, the body's
   divider's y — in legs: a verified press, a held move, a release — a plain touch stroke under a finger, both
-  controls owning the drags that start on them),
+  controls owning the drags that start on them; by script under a mouse in script mode),
   `bringMenuRowIntoView row` (a menu row the locators answered, brought into view through the input queue: ONE wheel
   over the pop-up's rows by the delta that CENTRES the row — the list wheel's rule, `_centringDelta`; a finger run
   swipes the rows — then `assertMenuRowInView`, never a retry; a row already showing takes no wheel and no cycle. Hold
@@ -816,7 +824,8 @@ mode, and which keep their gesture there and why, is "Drive mode" above. The fam
   (its toggles band, Fields among it) and 225 under a named category (no Fields: its band of verbs, four 44 × 36
   buttons 8 apart, 225, least 224, the widest there and nowhere else); a list of VALUES, the packages or a package's
   classes, `theme.inspectorValueListWidth`, 236, whatever its labels, a longer one cut off with "…")
-  until a drag on the divider at its right, or on the split button joined to it, STATES its width;
+  until a drag on the divider at its right, or on the split button joined to it, or a call (`setStatedSize`), STATES
+  its width;
   the set's last column takes the spare room, and a set wider than its viewport SCROLLS — never squeezes a column —,
   its scroll resting on a column's left edge (a sideways wheel notch moves one column; a stroke rests at its end). A
   choice brings the inspector it SHOWS whole into view, the least way, when that is a column
@@ -825,8 +834,8 @@ mode, and which keep their gesture there and why, is "Drive mode" above. The fam
   (`row._heldScrollOffset`: the set stays at least that offset plus its viewport's width, its last column taking the
   room, while its viewport keeps the width it had then), and the set's next scroll lets go of it — a stroke where it
   comes to rest. The strip's height is STATED: a drag on the divider above the body,
-  or on its tab, the split button turned a quarter (44 × 32) at the left end of the body's header, states it (the
-  strip's least 190, or the tallest least of its columns where that is more, 236 under a chooser; its most what leaves
+  or on its tab, the split button turned a quarter (44 × 32) at the left end of the body's header, states it, as a
+  call does, `browser.viewport.setStatedSize` (the strip's least 190, or the tallest least of its columns where that is more, 236 under a chooser; its most what leaves
   every other cell its desired height), and a window resized after keeps it. The trail names the sequence, one plain button per
   step (`action` `"revealTrailLevel"`, `argumentToAction1` the step's index, `faceWidget.text` its words), a drawn
   chevron (`MenuRowIndicatorWdgt`) between two: each step named as the step before it names the choice made in it

@@ -156,6 +156,20 @@ class InspectorRowViewportWdgt extends ViewportWdgt
     box._setMaxMainDimNoSettle height
     box._setDesiredMainDimNoSettle height
 
+  # MY HEIGHT STATED BY A CALL, as a drag of the divider below me states it: `height` through that drag's
+  # own clamp (InspectorDividerWdgt.statableSize: a whole px, never below my least, never above the most
+  # my browser leaves me), written by my core and settled. Answers the height stated, or undefined where
+  # none can be (my browser no taller than its cells' least sizes summed). A height that is no number is
+  # a program's mistake, an Error. A column's twin (InspectorWdgt.setStatedSize).
+  # thin-wrap-exempt: a program's door -- it checks the height it is handed and takes it through the drag's clamp, then
+  # answers what it stated; the core takes a height a drag's solve has clamped already, as the drag streams hand it one
+  setStatedSize: (height) ->
+    unless typeof height is "number" and isFinite height
+      throw new Error "setStatedSize: a height is a number of pixels, not #{height}"
+    stated = InspectorDividerWdgt.statableSize @, 'y', height
+    @_settleLayoutsAfter (=> @_setStatedSizeNoSettle stated)  if stated?
+    stated
+
   #: testing
 
   # my plane holds the tool's own columns, not loose content: a mouse drag on a column moves the window
