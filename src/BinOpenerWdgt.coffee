@@ -51,23 +51,9 @@ class BinOpenerWdgt extends DesktopLinkWdgt
     if doubleClickInvocation
       return
 
-    if @target.isOrphan()
-      # settling-call-sanctioned: a press on my tile, at event time and outside any settle or pass
-      # (WidgetHolderWithCaptionWdgt.activated hands it here): the bin's own unCollapse settles here, before the
-      # world's one fresh-window door (WorldWdgt.openFrameWith) wraps the bin in a window, sizes and places it while
-      # it is still detached, and then adds it
-      @target.unCollapse()
-      world.openFrameWith @target, (new Point 460, 400), (new Point 140, 90)
-    else
-      # if the bin is not an orphan, then it's
-      # visible somewhere and it's in a window
-      @target.parent.spawnNextTo @
-      # RE-RECORD (the F6 family, auto-bookkeeping arc): the bin window already carries
-      # fractional bookkeeping from its previous desktop life, so the fill-only seed will
-      # not touch it -- after spawnNextTo re-places it, its proportional situation must be
-      # re-derived explicitly. (The fresh-window branch above needs nothing: the seed's
-      # drain fills a fresh widget at its post-placement geometry.)
-      @target.parent._rememberFractionalSituationInHoldingPanel()
+    # a press on my tile, at event time and outside any settle or pass (WidgetHolderWithCaptionWdgt.activated
+    # hands it here): the bin's window opens through the world's one door, which a program calls too, beside me
+    world.openBin beside: @
 
 
   # Runs inside the drop's single settle, so it moves to trash through the non-settling core.

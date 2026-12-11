@@ -51,13 +51,18 @@ class FolderWindowWdgt extends FrameWdgt
   # A folder always has real content, so no "nothing to save" branch (§5.E E2:
   # the 'saveOrAsk' hook, routed through FrameWdgt.closeFromFrameBar's dispatch).
   _closeFromFrameBarWhenSaveOrAsk: ->
-    if !world.anyReferenceOrWireIntoWdgt @
+    if @_asksToBeSavedWhenSaveOrAsk()
       prompt = new SaveShortcutPromptWdgt @, @
       prompt.popUpAtHand()
     else
       # the close-from-bar press, at event time and outside any settle: my close, as the one settle round my
       # own close core (what Widget.close is), so the world is settled after the press
       @_settleLayoutsAfter => @_closeNoSettle()
+
+  # My say in FrameWdgt.asksToBeSavedAtClose, which my close above asks too: I ask whenever nothing reaches
+  # in, since a folder always holds something to lose.
+  _asksToBeSavedWhenSaveOrAsk: ->
+    !world.anyReferenceOrWireIntoWdgt @
 
   addWidgetSpecificMenuEntries: (widgetOpeningThePopUp, menu) ->
     super

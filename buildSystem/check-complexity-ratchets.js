@@ -117,8 +117,9 @@ const METHOD_CEILINGS = {
   // takes, answering the copy and throwing its refusal, which the menu's gesture now says.
   // Raised 412 -> 413 on 2026-12-11 under the same ruling (the plan, Phase 9, gap 9, ruled 2026-12-10 15:48):
   // _reRecordStatedPlace, the one helper the five public geometry doors share to re-record a program's stated place
-  // where a holder keeps proportional records
-  Widget: { file: 'basic-widgets/Widget.coffee', ceiling: 413 },
+  // where a holder keeps proportional records. Raised 413 -> 414 on 2026-12-11 under the same ruling (gap 11):
+  // restoreFromStorage, a program's way back out of the bin or the shelf, close's twin on the class that closes
+  Widget: { file: 'basic-widgets/Widget.coffee', ceiling: 414 },
   // raised 126 -> 128 on 2026-11-16, owner-approved (the right shape over the count): content in view mode refuses
   // restyling through one public door, editableEditorFocus, and the edit-mode flip is announced by its own
   // intent-named notification, noteEditModeChanged. Raised 128 -> 129 on 2026-11-18 for the toolbar residue's U3, on
@@ -163,8 +164,10 @@ const METHOD_CEILINGS = {
   // ruling (the two-mode tests plan, Phase 9, gap 1, the owner's ruling of 2026-12-10 15:48 naming the call):
   // changeMethod, a script's one call to change a class's member, which awaits the code tools through the loading door.
   // Raised 149 -> 151 on 2026-12-11 under the same ruling (the two-mode tests plan, Phase 9, gap 4, ruled 2026-12-10):
-  // loadWorld and loadWidget, a program's loads answering their result and rejecting with their refusal
-  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 151 },
+  // loadWorld and loadWidget, a program's loads answering their result and rejecting with their refusal. Raised
+  // 151 -> 154 on 2026-12-11 under the same ruling (gap 11): binContents, shelfContents and openBin, the bin and the
+  // shelf read by a program and the bin's window opened by the call its icon's press makes, on the world that owns them
+  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 154 },
   // raised 74 -> 77 on 2026-11-27 under the owner's standing ruling of 2026-11-16 (the right shape over the count; the
   // inspector-browser plan's U4): a gesture whose first click opened a thing apart consumes its later clicks, and the hand
   // is where presses and releases are decided — noteClickActsForItsGesture (a button's opening click tells the hand),
@@ -252,8 +255,11 @@ const METHOD_CEILINGS = {
   // §3.1, U1): _keepsRoomRoundMyContent, the ROOM question split from the PAGE one (_hostsAPage): my body margin and
   // the room a content asks of me read it, while the page services keep reading _hostsAPage. Raised 187 -> 188 on
   // 2026-12-05 (the plan's §3.2, U2): showsContentExtentOf, the one window question a content's fill reads (room kept
-  // round it and edit mode), so the tone is one rule for the document, the drawing area, the sheet and the page
-  FrameWdgt: { file: 'FrameWdgt.coffee', ceiling: 188 },
+  // round it and edit mode), so the tone is one rule for the document, the drawing area, the sheet and the page.
+  // Raised 188 -> 191 on 2026-12-11 (the two-mode tests plan, Phase 9, gap 11, ruled 2026-12-10 15:48): closeWindow,
+  // a program's close of a window as its bar closes it, the save prompt answered by the program; asksToBeSavedAtClose,
+  // the one statement of whether that close asks, which the prompt's three sites ask too; and its per-kind say
+  FrameWdgt: { file: 'FrameWdgt.coffee', ceiling: 191 },
 };
 
 const COMPLEXITY_CEILING = 15;

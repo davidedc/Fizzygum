@@ -43,21 +43,27 @@ class MakerDocumentWdgt extends FrameWdgt
 
   #: lifecycle
 
-  # The 'saveOrAsk' close (FrameWdgt.closeFromFrameBar). Nothing put in it and nothing reaching in:
-  # destroy it. Something put in it and nothing reaching in: offer to save it, the save prompt
-  # taking me in both roles (I am the window and the thing saved). Something reaching in: just close
-  # it, since what references or wires into it keeps it reachable already.
+  # The 'saveOrAsk' close (FrameWdgt.closeFromFrameBar). Something put in it and nothing reaching in:
+  # offer to save it (my say in FrameWdgt.asksToBeSavedAtClose, below), the save prompt taking me in both
+  # roles (I am the window and the thing saved). Nothing put in it and nothing reaching in: destroy it.
+  # Something reaching in: just close it, since what references or wires into it keeps it reachable
+  # already.
   _closeFromFrameBarWhenSaveOrAsk: ->
     # the close-from-bar press (a top-level bar-button event handler), at event time and outside any
     # settle: each branch that ends me is ONE settle round my own core, as Widget.fullDestroy and
     # Widget.close are, so the world is settled after the press
-    if !@hasStartingContentBeenChangedByUser() and !world.anyReferenceOrWireIntoWdgt @
-      @_settleLayoutsAfter => @_fullDestroyNoSettle()
-    else if !world.anyReferenceOrWireIntoWdgt @
+    if @_asksToBeSavedWhenSaveOrAsk()
       prompt = new SaveShortcutPromptWdgt @, @
       prompt.popUpAtHand()
+    else if !world.anyReferenceOrWireIntoWdgt @
+      @_settleLayoutsAfter => @_fullDestroyNoSettle()
     else
       @_settleLayoutsAfter => @_closeNoSettle()
+
+  # My say in FrameWdgt.asksToBeSavedAtClose, which my close above asks too: I ask when something was put
+  # in me and nothing reaches in.
+  _asksToBeSavedWhenSaveOrAsk: ->
+    @hasStartingContentBeenChangedByUser() and !world.anyReferenceOrWireIntoWdgt @
 
   #: structure
 

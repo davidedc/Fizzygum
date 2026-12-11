@@ -449,6 +449,11 @@ Each gap below names the intent method I'd propose, its signature, the class tha
     - `WorldWdgt.openBin() → window`: the body of `BinOpenerWdgt._activateMyTile` (`:50`).
     - `FrameWdgt.closeWindow(opts = {saveAs})`: the bar's policy with no prompt at the hand.
 
+    BUILT 2026-12-11 (the plan's §5.9 says how), with two departures: `restoreFromStorage` takes `at` alone and
+    requires it (a nest `into` a container is gap 9's second half, `embed`, which waits on its own design), and the
+    bar's question "would this close ask to be saved?" became one query, `FrameWdgt.asksToBeSavedAtClose`, which the
+    save prompt's three sites ask as well as `closeWindow`, so the two cannot disagree.
+
 12. **Small ones.**
     - `WorldWdgt.windows()` / `windowTitled(title)`.
     - `world.focusOn(w)`: plan §5.1 extracts it from the press path.

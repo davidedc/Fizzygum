@@ -42,8 +42,14 @@ class ScriptWdgt extends CodeAreaWdgt
   specialFrameReferenceShortcut: (window, referenceName, opts = {}) ->
     new ScriptShortcutWdgt window, referenceName, representsContents: opts.representsContents
 
+  # Does closing my window ask whether to save me? When nothing reaches into it: a script no shortcut or
+  # wire keeps is saved at its close or lost. My close below asks it, and so does my window's
+  # FrameWdgt.asksToBeSavedAtClose, which a program's closeWindow asks.
+  asksToBeSavedWhenItsWindowCloses: (containerWindow) ->
+    !world.anyReferenceOrWireIntoWdgt containerWindow
+
   closeFromContainerFrame: (containerWindow) ->
-    if !world.anyReferenceOrWireIntoWdgt containerWindow
+    if @asksToBeSavedWhenItsWindowCloses containerWindow
       prompt = new SaveShortcutPromptWdgt @, containerWindow
       prompt.popUpAtHand()
     else

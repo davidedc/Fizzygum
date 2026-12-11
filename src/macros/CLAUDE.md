@@ -295,7 +295,11 @@ stretch panel), as the end of a handle's drag does, so the holder's next reflow 
 before the call (`Widget._reRecordStatedPlace`; `SystemTest_scriptPlaceStatedIsKept`). What a name names in code is
 a query, `PackagesRef.codeNamed text` (each class or member named, `{className, packageName, memberName}`; the query
 a code text's Find in code asks before it opens anything; a text that is no name an Error)
-(`SystemTest_scriptCodeNamedAsAQuery`). The design and the conversion's phases: [`docs/plans/two-mode-tests-plan.md`](../../docs/plans/two-mode-tests-plan.md).
+(`SystemTest_scriptCodeNamedAsAQuery`). The bin and the shelf are data: `world.binContents()` / `shelfContents()`
+(the pending storage sort run first), `widget.restoreFromStorage at: aPoint` (a window's content brings its window),
+`world.openBin()` (the call the bin's icon makes) and `window.closeWindow saveAs: aName` (the bar's close, the save
+prompt answered by the program; `FrameWdgt.asksToBeSavedAtClose` says whether it asks)
+(`SystemTest_scriptBinAndShelfByData`). The design and the conversion's phases: [`docs/plans/two-mode-tests-plan.md`](../../docs/plans/two-mode-tests-plan.md).
 
 - **A test's step: `step_Macro what, bodies`** (L3). `bodies` holds `events: ->` (the intent by gesture), `script: ->`
   (by public method), or one of them and `why:` — the reason the other mode cannot do it, refused by name otherwise

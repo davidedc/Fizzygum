@@ -780,7 +780,17 @@ its hold while code loads (`noCodeLoading()`) covers a part a door fetches, the 
   query before it opens anything (the browser's private matcher moved to the model, with the two queries it stands
   on: `PackagesRef.classesIn`, the classes packages hold, and `PackagesRef.membersOf`, a class's members, which the
   browser's typed find asks too). No picture moved. Its test `SystemTest_scriptCodeNamedAsAQuery` (six plants, each
-  seen failing it).
+  seen failing it). EXTENDED 2026-12-11 with gap 11, the bin and the shelf by data: `world.binContents()` and
+  `world.shelfContents()` read what rests there, each figure as it rests, the pending storage sort run first (as
+  emptying the bin runs it); `widget.restoreFromStorage at: aPoint` brings a widget back to the desktop at a place
+  stated and kept (close's twin, with close's redirect: a window's content brings its window, a turned widget its
+  island), a widget resting nowhere or a place not stated an Error; `world.openBin beside: aWidget` opens the bin's
+  window as its icon's press does (the icon now calls it); and `window.closeWindow saveAs: aName` closes a window as
+  its bar's button does, the program answering the save prompt a person is asked, over one query the prompt's sites
+  ask too (`FrameWdgt.asksToBeSavedAtClose`), a window that asks closed with no name, or a name where nothing asks,
+  an Error. Its test `SystemTest_scriptBinAndShelfByData` (ten plants, each seen failing it; two more, planted as
+  faults, were none: a widget closed off the desktop holds no desktop record, so the cycle's seed records the place
+  it comes back to and no re-record is owed).
 - **A scripted Maker launch opens no info doc**: the desktop icon asks for it.
 - **A scripted `moveTo`/`setExtent` on a free-floating widget re-records its place**, as a drop does (the pictures it
   moves measured first).

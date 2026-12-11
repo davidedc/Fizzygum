@@ -4134,6 +4134,38 @@ class WorldWdgt extends IconGridPanelWdgt
 
   #: storage
 
+  # WHAT RESTS IN THE BIN, by data: the widgets resting there, each as it rests (a turned widget rests
+  # in the island that turns it, as every re-home moves it: Widget._enclosingIslandFigure). The bin
+  # holds what is LOST and the shelf what is closed but still reached, and a sort that may still be
+  # pending from this very cycle is run first (StorageSorter.drainPendingSort), as emptying the bin
+  # runs it, so the answer is the one the sort keeps true. A fresh list. A query a program asks; a
+  # person reads the bin's window.
+  binContents: ->
+    @storageSorter.drainPendingSort()
+    @binWdgt.viewport.contents.childrenNotHandlesNorCarets()
+
+  # WHAT RESTS ON THE SHELF, by data: the widgets closed but still reached (through a shortcut or a
+  # wire), each as it rests, the pending sort run first, as binContents runs it. A fresh list. The
+  # shelf has no view at all (ShelfWdgt): this is the only way to read it.
+  shelfContents: ->
+    @storageSorter.drainPendingSort()
+    @shelfWdgt.childrenNotHandlesNorCarets()
+
+  # THE BIN'S WINDOW, opened as a press on the bin's icon opens it (BinOpenerWdgt._activateMyTile asks
+  # me, `beside` its icon): a bin not on the desktop unfolds in a fresh window at its first place; an
+  # open one comes `beside` what opened it, or, opened with nothing beside, stays where it stands. Either
+  # way the desktop's record of the window is the cycle's seed's: a record belongs to one attachment, so the
+  # re-add spawnNextTo makes drops the old one, and the seed records the place the window comes to.
+  # Answers the window. A program's door to what the icon opens.
+  openBin: (opts = {}) ->
+    bin = @binWdgt
+    if bin.isOrphan()
+      bin.unCollapse()
+      return @openFrameWith bin, (new Point 460, 400), (new Point 140, 90)
+    window = bin.parent
+    window.spawnNextTo opts.beside  if opts.beside?
+    window
+
   # Is any liveness edge -- a REFERENCE or a declared WIRE (flow), the same two
   # kinds that confer reachability in the storage classifier (graph-edges plan
   # §4.3, decisions G5/G8 there) -- aimed at this widget or anything inside it,

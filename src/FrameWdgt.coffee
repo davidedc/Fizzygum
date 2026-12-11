@@ -1131,6 +1131,38 @@ class FrameWdgt extends ClippingWdgt
   _closeFromFrameBarWhenSaveOrAsk: ->
     @contents?.closeFromContainerFrame @
 
+  # WOULD MY BAR'S CLOSE ASK, at the hand, whether to save me? The one statement of it: each close that
+  # asks (the save prompt's three sites -- MakerDocumentWdgt's and FolderWindowWdgt's
+  # _closeFromFrameBarWhenSaveOrAsk, ScriptWdgt.closeFromContainerFrame) asks its own part of it before it
+  # prompts, and a program's closeWindow asks it whole, so the two cannot disagree. Only a window with
+  # content and the 'saveOrAsk' policy can ask; which of those does is its kind's say.
+  asksToBeSavedAtClose: ->
+    @contents? and @closeFromFrameBarPolicy is 'saveOrAsk' and @_asksToBeSavedWhenSaveOrAsk()
+
+  # The kind's say, for a 'saveOrAsk' window with content. Base = a plain frame: its CONTENT says, as it
+  # says how the window closes (closeFromContainerFrame) -- a script asks when nothing reaches its window
+  # (ScriptWdgt.asksToBeSavedWhenItsWindowCloses), other content asks nothing. The Makers' documents and the
+  # folder windows answer for themselves.
+  _asksToBeSavedWhenSaveOrAsk: ->
+    !!@contents.asksToBeSavedWhenItsWindowCloses?(@)
+
+  # A WINDOW CLOSED AS ITS BAR'S BUTTON CLOSES IT, by a program (closeButtonInBarPressed: my policy, my
+  # content's say), except where that close would ASK, at the hand, whether to save me
+  # (asksToBeSavedAtClose): there the program has answered already, `saveAs: <name>` saving me under that
+  # name as the prompt's OK does (a shortcut of that name on the desktop, me on the shelf:
+  # createReferenceAndClose). Not saving me is destroying me, as the prompt's Don't save does: fullDestroy.
+  # A window that asks, closed with no name, is a program's mistake (a person is asked there, and the
+  # program said nothing), and so is a name where nothing asks: an Error, before anything closes.
+  closeWindow: (opts = {}) ->
+    if @asksToBeSavedAtClose()
+      unless typeof opts.saveAs is "string"
+        throw new Error "closeWindow: this #{@colloquialName()} asks whether to save it as it closes -- say saveAs: a name, or destroy it (fullDestroy)"
+      @createReferenceAndClose world, opts.saveAs
+    else
+      if opts.saveAs?
+        throw new Error "closeWindow: this #{@colloquialName()} asks nothing as it closes, so it is saved under no name"
+      @closeButtonInBarPressed()
+
   #: title bar
 
   # The title-bar buttons announce their press to their holder (the bar, which

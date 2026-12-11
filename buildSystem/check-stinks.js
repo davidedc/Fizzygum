@@ -148,6 +148,7 @@ const STINKS = [
     sanctioned: [
       { file: 'harness/WidgetTestSupport.coffee', member: 'serialiseToMemory', count: 1, why: "a catch telling the serializer's own refusal (SerializationError) from a bug: an exception's class is what it is" },
       { file: 'Refusal.coffee', member: '@saidBy', count: 1, why: "a catch telling a step's refusal (Refusal), which a gesture says beside the hand, from a compile error or a bug, which go on up: an exception's class is what it is" },
+      { file: 'basic-widgets/Widget.coffee', member: 'restoreFromStorage', count: 1, why: "a program's argument checked before anything moves (2026-12-11, the two-mode tests plan's gap 11): a place is a Point, a value class, and only its class says so — a check, not a dispatch, so no polymorphism stands in for it" },
       { file: 'serialization/Deserializer.coffee', member: '@_couldBeAWidgetClass', count: 1, why: "a class a file's record names, judged before any instance of it exists: no widget can answer for a class it has not built" },
     ],
     re: /\binstanceof\b/ },

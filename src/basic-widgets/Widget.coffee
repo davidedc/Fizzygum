@@ -766,6 +766,27 @@ class Widget extends TreeNode
     # mutates nothing and settles nothing), the same ask the close sites make.
     world.anyReferenceOrWireIntoWdgt @_enclosingIslandFigure()
 
+  # THE WAY BACK OUT OF STORAGE, by a program: I come back from the bin or the shelf onto the desktop, my
+  # top-left `at` the place the program states, and that place is kept: a record belongs to one attachment,
+  # so I come back holding none, and the cycle's seed records me where I was put. Close's twin, with
+  # close's redirect: closing a window's content closes its window (windowClosedInMyPlace), so restoring that
+  # content restores the window. What comes back is the figure that rests, a turned widget in the island that
+  # turns it (as binContents lists it), and it is answered. A widget resting in neither, or a place not
+  # stated, is a program's mistake: an Error, before anything moves. A person's ways back are a shortcut's
+  # press (ShortcutWdgt._bringUpReferencedWidget, which brings its referent beside it from wherever it is)
+  # and a drag out of the bin's window.
+  restoreFromStorage: (opts = {}) ->
+    frame = @windowClosedInMyPlace()
+    return frame.restoreFromStorage opts  if frame?
+    unless world.binWdgt.holds(@) or world.shelfWdgt.holds(@)
+      throw new Error "restoreFromStorage: this #{@colloquialName()} rests neither in the bin nor on the shelf"
+    unless opts.at instanceof Point
+      throw new Error "restoreFromStorage: say where it comes back, at: a Point"
+    figure = @_enclosingIslandFigure()
+    world.add figure
+    figure.moveTo opts.at
+    figure
+
   # THE WINDOW A CLOSE OF ME CLOSES IN MY PLACE, or undefined. Closing a frame's content closes the
   # FRAME: the chrome is there to manipulate what it holds, so the two leave together -- and so does
   # any other part of it that is no frame (its strip, its resizer). The frame is the one I really live
@@ -774,8 +795,8 @@ class Widget extends TreeNode
   # of content -- it is its own thing, with its own chrome and its own identity -- so it closes ALONE
   # (undefined) and its host stays. ONE step: the frame answered is a frame, which answers undefined
   # itself. The one statement of that redirect, asked by every close path -- a close (_closeNoSettle), a
-  # trash (_moveToTrashNoSettle), whether a trash differs from a close (_wouldTrashSeverAnything) -- and
-  # by an inspector's Children list, which offers its Remove, the widget menu's Delete, only on a child
+  # trash (_moveToTrashNoSettle), whether a trash differs from a close (_wouldTrashSeverAnything) -- by
+  # the way back out of storage (restoreFromStorage), and by an inspector's Children list, which offers its Remove, the widget menu's Delete, only on a child
   # this redirect leaves as itself (ObjectListWdgt.verbApplies): on a window's part, the menu's Delete
   # closes the window itself, the subject whose children that list shows.
   windowClosedInMyPlace: ->
