@@ -5,9 +5,11 @@
 **STATUS: AUTHORED 2026-12-10 (night) on Opus, after the owner said "go" on the design (2026-12-09 evening), on
 running every gauntlet replay in both modes ("all"), on the commits, on writing this plan and on executing it, the
 mass conversion of the suite included. Push and any mass recapture of reference pictures were NOT granted.**
-**EXECUTED 2026-12-10: Phases 0–8 done, and Phase 9 as far as it goes without a ruling** — its survey, the macro
-engine's wait on a promise, gap 2 closed (every door answers what it opened), two `SystemTest_script*` tests. The rest
-of Phase 9 runs on the owner's rulings of 2026-12-10 (§5.9, "The owner's rulings"); nothing is pushed.
+**EXECUTED 2026-12-10/11: Phases 0–9 done.** Every test plays in both modes against one set of pictures, the
+`DRIVE_UNCONVERTED` gate at zero; Phase 9's survey gaps are each built with its `SystemTest_script*` test, or ruled
+by the owner to a later home (§9: gap 7's menus as data, a product clipboard and a class's statics are BACKLOG lines;
+gap 3's stroke door is the paint-tools plan's U4). What is left is this plan's BACKLOG section; the owner decides
+when the plan moves to `archive/`.
 Execution state lives in the arc's ledger, `Fizzygum-tests/.scratch/test-review/LEDGER.md` (gitignored, local);
 this document is the design and the protocol, written so a session without the ledger can still run it.
 
