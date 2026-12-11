@@ -799,7 +799,20 @@ its hold while code loads (`noCodeLoading()`) covers a part a door fetches, the 
   take a `Refusal` (off 1 to 2000 a side, or wherever it takes no size), which the prompt's answer says in a
   bubble; and its `drawingPixels()` reads it whole at drawing pixels. Not built, with the reasons in the survey's
   item 12: `world.focusOn`, `world.undo` / `redo`, and a class's static members (a BACKLOG line). Its test
-  `SystemTest_scriptWindowsAndADrawingByData` (fifteen plants, each seen failing it).
+  `SystemTest_scriptWindowsAndADrawingByData` (fifteen plants, each seen failing it). EXTENDED 2026-12-11 with gap
+  9's second half, the nest by data, measured first as ruled (where a program's point lands in a turned container:
+  the drop wraps a bare payload in an island that keeps its upright look, the island's top-left in the container's
+  plane): `container.embed widget, at: aPoint` takes a widget in as a person's drop takes it, through the way in the
+  hand's drop now shares, `Widget._takeInAsDropped` (the target's pre-hook, the placement at `at` or where it shows,
+  the gutter's keep-inside, the receiver's own `add` with the point a stack slots by, the identity unwrap), and the
+  grab's and the drop's hooks in their order, each in the settle the gestures give it; it re-expresses inside a
+  settle where the hand only declares one, its payload still standing in a holder that hears it leave. `at` is the
+  figure's top-left in the container's plane; with none it lands where it shows. No dwell, dock, gutter or focus.
+  Refused, a `Refusal`: into itself or inside itself, a part no right-click reaches as itself
+  (`developerMenuReachesMe`, asked of what moves with it: a window's strip, a viewport's plane, while a window's title
+  or a stack's element, which a menu's "Pick up" lifts, is moved), a container that takes no such drop
+  (`wantsDropOfChild`); an edit open in what moves ends first. Its test `SystemTest_scriptNestByData` (eleven plants,
+  each seen failing it).
 - **A scripted Maker launch opens no info doc**: the desktop icon asks for it.
 - **A scripted `moveTo`/`setExtent` on a free-floating widget re-records its place**, as a drop does (the pictures it
   moves measured first).
@@ -882,6 +895,8 @@ and the gauntlet with Phase 7's twins plays in about 70 minutes.
   second one that can disagree with it (a BACKLOG line).
 - **A nest by data (gap 9's second half): its own step after gaps 10–12, measured first** (where a program's `at`
   lands inside a turned container), the grab's and the drop's halves made shared, the hand and the door calling them.
+  Built 2026-12-11 (§5.9's last extension): the way in is shared; the way out stays each caller's own sequence of
+  hooks, since the layering gate sees a gesture settle only where its body settles.
 - **A tool's stroke by data (gap 3): split.** The stroke door and the tool choice are the paint-tools plan's U4
   (`paint-tools-as-classes-plan.md`), built once, on the tool classes: its U1 deletes and rewrites exactly what they
   would call. Clearing a drawing, which that plan does not touch, is gap 12's.

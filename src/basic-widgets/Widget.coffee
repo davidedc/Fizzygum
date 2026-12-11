@@ -5076,7 +5076,109 @@ class Widget extends TreeNode
     # existing values -- so every drop re-derives at the drop position explicitly. (For a
     # first-ever drop this coincides with what the seed's drain would fill.)
     @_rememberFractionalSituationInHoldingPanel()
-    
+
+  # A NEST BY PROGRAM: I take `aWdgt` in as a person's drop into me takes it, from wherever it stands -- the
+  # desktop, another container, a turned or scrolled one, nowhere yet -- through the steps the hand's grab and
+  # drop take (ActivePointerWdgt.grab, drop), the way in shared with the drop (_takeInAsDropped), so the drop's
+  # rules are the program's: an empty window takes it as its content, a stack slots it among its elements, a
+  # sheet's cell takes it as its entry and wires it, a turned container wraps it so it keeps the look it had,
+  # the desktop records where it lands; and the holder it leaves hears it go (a cell un-wires its entry, a
+  # viewport re-fits, a pop-up becomes furniture). `opts.at` is where it lands: its figure's top-left in MY
+  # plane -- the coordinates my children's positions are in, as a child's `moveTo` takes them -- and, for a
+  # stack, the point its slot is picked by (before the first element whose middle is below it); with no `at`
+  # it lands where it shows now, as a drop where it stands would. What a drop takes from the gesture is no
+  # program's to give: no dwell (a program's nest is deliberate), no dock (a frame docks by its own door), no
+  # gutter, and the focus stays where it was. An edit open in what moves ends first, as a grab ends it: its
+  # caret stands beside its text and would stay behind.
+  #   Refused, with words a person reads (a Refusal), before anything moves (the pick-up's resolution may wrap
+  # what it lifts), each asked of what moves with `aWdgt` (_enclosingIslandFigure: its island where it turns):
+  # into itself or into something inside it; a part of another widget that no person moves as itself -- one
+  # whose own menu no developer's right-click reaches (developerMenuReachesMe: a window's strip, a viewport's
+  # plane, a band's spaces), while what a menu's "Pick up" lifts, a window's title or a stack's element among
+  # it, a program moves too; and into a container that takes no such drop (wantsDropOfChild: an occupied
+  # window, a cell offered a window, content in view mode).
+  #   The settles are the grab's and the drop's, in their order, since every hook here is a notification that
+  # declares no settle of its own (layering rule [J]): the release from the holder's layout settles BEFORE the
+  # figure moves (a document flows it back to its slot in that pass); the re-expression for my plane settles
+  # too, where the hand's drop only declares one -- the figure still stands in its holder, which hears it leave
+  # when a turned plane wraps it and may answer by building (Widget._deferredSettleDeclare); the way in settles
+  # its add and its unwrap; the figure and the holder it left hear it go, each in a settle (a pop-up's new
+  # lifetime marks its title strip, a holder's re-fit marks the holder); and the reactions that end a drop run
+  # in one last settle, after the add's, since they read the figure's settled geometry.
+  embed: (aWdgt, opts = {}) ->
+    whole = aWdgt._enclosingIslandFigure()
+    throw new Refusal "A widget cannot go\ninside itself"  if whole.isAncestorOf @
+    throw new Refusal "This is a part of\nanother widget"  unless whole.developerMenuReachesMe()
+    throw new Refusal "This takes in\nno such widget"  unless @wantsDropOfChild aWdgt._dropPolicyProxy()
+    figure = aWdgt._resolvePickUpFigure()
+    world.stopEditing()  if world.caret? and figure.isAncestorOf world.caret.target
+    oldParent = figure.parent
+    # double-settle-sanctioned: the grab's and the drop's deliberate sequential flushes, each a step of one
+    # nest, in their order (above).
+    @_settleLayoutsAfter => figure._beforeBeingGrabbed()
+    landing = @_settleLayoutsAfter => figure._reExpressFigureForPlaneOfNoSettle @
+    landed = @_takeInAsDropped landing, at: opts.at, positionInPlane: opts.at
+    @_settleLayoutsAfter => figure._reactToBeingGrabbed? oldParent
+    @_settleLayoutsAfter => oldParent?._reactToChildGrabbed? figure
+    @_settleLayoutsAfter =>
+      @_reactToChildDropped? landed
+      landed._reactToBeingDropped? @
+    return
+
+  # THE WAY INTO ME, the steps a person's drop (ActivePointerWdgt.drop) and a program's nest (embed) share:
+  # `figure` -- released from its holder, and already re-expressed for my plane by its caller (the payload
+  # itself, or the island a turned plane wraps it in to keep its look: _reExpressFigureForPlaneOfNoSettle) --
+  # is taken in as my child, and the figure that stands in me for it answered. In order:
+  #   - I hear it is coming (_beforeChildDropped: an empty window lets its placeholder go, an open folder
+  #     brings it inside), unless it comes to an edge slot (`opts.dockSide`): a dock is no content drop;
+  #   - it is placed: at `opts.at`, its figure's top-left in my plane, where the caller states one; else where
+  #     it shows -- its visual centre mapped into my plane where that plane is mapped (Affine transforms 4D-1:
+  #     the figure arrives in SCREEN space, and as my child renders THROUGH my plane's mapping, so its bounds
+  #     are re-expressed or the mapping double-applies; centre-preserving, not a corner-bbox map, which would
+  #     inflate and mis-centre a turned box; extent left native), and left as it is where it is not;
+  #   - kept inside my visible box when `opts.keptInside` asks: a payload released BESIDE me -- in a window's
+  #     gutter, a letterboxed page's margin, a viewport's margin, a window's own body beside a document
+  #     (ActivePointerWdgt._targetReachedThroughAGutter) -- moves by the least offset that brings its box inside
+  #     my visible box (clippedThroughBounds; a box larger than that on an axis aligned to its top/left edge,
+  #     _clampedPositionWithin), since a receiver that keeps what it is given where it is given it (a slide's
+  #     panel places it, a drawing's canvas stamps it) would keep it, or stamp it, out of sight; when nothing
+  #     of me shows there is no box to keep it in;
+  #   - added `beingDropped`, with `opts.positionInPlane` (the point a stack or a tool panel picks its slot by,
+  #     in my plane: a receiver that reads none ignores it) and `opts.dockSide` (my edge slot, else my content),
+  #     by my own `add` (a viewport forwards it to its contents), which settles it;
+  #   - an identity wrapper the re-expression left dissolved (a round trip back to the plane it came from
+  #     leaves no island behind), in a settle of its own: the dematerialize's re-home runs after the add's
+  #     settle has closed, so with no settle it would be a careless end-of-cycle push.
+  # The placement is a NoSettle mutator -- the add's settle carries it. The reactions that end a drop are my
+  # caller's, once its own bookkeeping is done.
+  _takeInAsDropped: (figure, opts = {}) ->
+    @_beforeChildDropped? figure  unless opts.dockSide?
+    if opts.at?
+      figure._applyMoveTo opts.at.round()
+    else if @_isInsideMappedPlane()
+      # §7.5 Bug-D interplay: an undefined anchor makes center() the rotation fixed point, so it IS the on-screen
+      # visual centre -- but a figure picked up after a resize can carry a PINNED anchor (anchor-stability),
+      # and then its bounds center() is spun about the pinned anchor and is NOT the visual centre: map the
+      # bounds centre through the figure's OWN spec to get the true visual centre first (a plain widget has no
+      # transformSpec: bare center()).
+      visualCentre = if figure.transformSpec? then figure.transformSpec.mapPoint(figure.center(), figure.bounds) else figure.center()
+      figure._applyMoveTo (@screenPointToMyPlane visualCentre).subtract figure.extent().floorDivideBy 2
+    if opts.keptInside
+      visibleBox = @clippedThroughBounds()
+      figure._applyMoveTo figure._clampedPositionWithin visibleBox, figure.position(), figure.extent()  unless visibleBox.isEmpty()
+    # settling-call-sanctioned: the drop's add is MINE, whichever class I am -- a viewport or a stretchable
+    # container forwards it to its contents, an icon grid places by it -- so no core serves; reached by the
+    # hand's drop and by embed, each outside any settle or pass, and it settles its own re-home.
+    # public-call-sanctioned: the add above, for the same reason: _addNoSettle skips every override of add.
+    # double-settle-sanctioned: the add's flush, then the unwrap's, two deliberate sequential steps of one drop.
+    @add figure, beingDropped: true, positionInPlane: opts.positionInPlane, dockSide: opts.dockSide
+    if figure._materializedBySugar
+      figure = @_settleLayoutsAfter => figure._unwrapIfIdentitySugarNoSettle()
+    # cross-invalidation-sanctioned: the way in -- it invalidates the widget being dropped (structural-move
+    # orchestration, like _addNoSettle's)
+    figure._fullChanged()
+    figure
+
   # Do I take `aWdgt`? While my drops are on (@_acceptsDrops, which a mode flip writes on the holder it
   # flips) and I sit in no view-mode content (sitsInViewModeContent: a holder nested in a view-mode
   # document keeps its own flag on, and content in view mode takes no drop). Every override that can
@@ -5470,7 +5572,8 @@ class Widget extends TreeNode
   # (refusesDuplication), and where a copy made beside me can go (copyPlaceBesideMe); the Delete's
   # redirect to my window (windowClosedInMyPlace). In developer mode only does the menu stand
   # (buildContextMenu); the mode is the asker's to read. Asked by an inspector's Children list
-  # (ObjectListWdgt.verbApplies).
+  # (ObjectListWdgt.verbApplies), and by a program's nest (embed), which moves what a menu's "Pick up" lifts and
+  # refuses a part no right-click reaches.
   developerMenuReachesMe: ->
     return false  unless @_widgetToAskMenuTo() is @
     return false  unless @parent is world or @ in @getHierarchyMenuWidgets()
@@ -6513,7 +6616,8 @@ class Widget extends TreeNode
   # only to an OPEN one) lays the whole world out there and then. So a core that takes a widget out of a holder
   # that ANSWERS its removal (_reactToChildRemoved, a notification the holder may answer by building) runs inside
   # a settle, never in a declaration window (Widget._resolvePickUpFigure's extraction). The drop's re-expression
-  # (ActivePointerWdgt.drop) may stay declared: it re-homes the payload out of the hand, which answers no removal.
+  # (ActivePointerWdgt.drop) may stay declared: it re-homes the payload out of the hand, which answers no removal;
+  # a program's nest (embed) re-expresses inside a settle, its payload still standing in its holder.
   _deferredSettleDeclare: (coreThunk) ->
     return coreThunk() unless world?
     world._deferredSettleDeclarationDepth += 1

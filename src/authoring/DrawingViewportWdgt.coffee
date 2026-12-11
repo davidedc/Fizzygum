@@ -121,7 +121,7 @@ class DrawingViewportWdgt extends ViewportWdgt
   # page is collapsed. Asked through ?() by my plane for its body
   # (ScrolledPaneWdgt.dropReceiverForPointsOnMyBody) and by me for mine (below), so a payload released
   # anywhere in me beside the drawing is stamped on it, moved first inside the drawing's visible box
-  # (ActivePointerWdgt._moveGutterDropInsideTarget), as one released in a window's page gutter is.
+  # (Widget._takeInAsDropped, `keptInside`), as one released in a window's page gutter is.
   receiverOfDropsAroundMe: ->
     page = @drawingPage()
     return undefined if !page? or page.collapsed

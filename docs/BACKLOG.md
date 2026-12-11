@@ -169,7 +169,7 @@ One design system (a `Theme` token layer, seam rules, drawn chrome icons, size-a
 ### `archive/window-page-gutter-plan.md` — one gutter around a window's page, its bands and its selection ring (✅ CLOSED 2026-10-23: Fizzygum 6e4946cd, Fizzygum-tests cc9aa0e1e, pushed)
 A window's PAGE keeps one 8 px gutter on every side and between it and its bands; PANES stay flush; a document's inset yields to the gutter; a page's selection ring lies in the gutter, painted by the window; gutter and letterbox-margin drops go to the page; a Stretchable page in a gutter is a four-edged sheet; a document's caret scroll margin is its own. Rule: `architecture/visual-design-system.md` §4.10.
 - [ ] Observation — a world snapshot restores bounds as saved and re-lays nothing, so a window saved under another theme keeps its old geometry until re-laid (a Docs Maker saved at gutter 0 loads flush). → "Observation — a world snapshot restores bounds and re-lays nothing"
-- [ ] Naming follow-up — `_insetEdgeRects`, `_targetReachedThroughAGutter`, `_moveGutterDropInsideTarget` and `releasedInAGutter` cover more than their names say; `_clampedPositionWithin`'s comment says `aWdgt` for a `Rectangle`. → "Naming follow-up — gutter names narrower than what they do"
+- [ ] Naming follow-up — `_insetEdgeRects`, `_targetReachedThroughAGutter`, `releasedInAGutter` and `_takeInAsDropped`'s `keptInside` cover more than their names say; `_clampedPositionWithin`'s comment says `aWdgt` for a `Rectangle`. → "Naming follow-up — gutter names narrower than what they do"
 
 ### `archive/spreadsheet-ux-plan.md` — the spreadsheet as a page, with a formula bar, zoom, its own toolbar and the Sheets Maker (✅ COMPLETE 2026-11-04)
 Owner rulings R1–R13 (the plan's §1); what the arc left out on purpose:

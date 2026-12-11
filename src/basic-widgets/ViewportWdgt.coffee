@@ -320,7 +320,7 @@ class ViewportWdgt extends ScrollIndicatorHostWdgt
   # (planeMargin), where my plane is cropped away and my thin indicators let the pointer through.
   # That room is my plane's, as a window's page gutter is its page's, so a payload released there
   # goes to my plane by my plane's own drop rules, moved first inside the box it shows through
-  # (ActivePointerWdgt._moveGutterDropInsideTarget). With no margin, nobody. PUBLIC: the hand asks it,
+  # (Widget._takeInAsDropped, `keptInside`). With no margin, nobody. PUBLIC: the hand asks it,
   # through ?(), of the top widget under the pointer (ActivePointerWdgt._dropClimbStart,
   # _targetReachedThroughAGutter), and a window holding me as its pane asks it for the points of its
   # own body (FrameWdgt.dropReceiverForPointsOnMyBody); the hand's dock offer and a press never ask it.

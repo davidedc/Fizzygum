@@ -119,7 +119,10 @@ const METHOD_CEILINGS = {
   // _reRecordStatedPlace, the one helper the five public geometry doors share to re-record a program's stated place
   // where a holder keeps proportional records. Raised 413 -> 414 on 2026-12-11 under the same ruling (gap 11):
   // restoreFromStorage, a program's way back out of the bin or the shelf, close's twin on the class that closes
-  Widget: { file: 'basic-widgets/Widget.coffee', ceiling: 414 },
+  // Raised 414 -> 416 on 2026-12-11 under the same ruling (gap 9's second half, a nest by data, ruled 10:07): embed,
+  // a program's nest, and _takeInAsDropped, the way into a container the hand's drop and the nest share, so a nest
+  // takes the drop's own steps (the hand's gutter move went into it: ActivePointerWdgt one fewer).
+  Widget: { file: 'basic-widgets/Widget.coffee', ceiling: 416 },
   // raised 126 -> 128 on 2026-11-16, owner-approved (the right shape over the count): content in view mode refuses
   // restyling through one public door, editableEditorFocus, and the edit-mode flip is announced by its own
   // intent-named notification, noteEditModeChanged. Raised 128 -> 129 on 2026-11-18 for the toolbar residue's U3, on
@@ -201,7 +204,9 @@ const METHOD_CEILINGS = {
   // Phase 4): travelBeforeALiftOf, how far a press travels before what it met lifts (the grab threshold, or none under
   // the instant-grab carve-out), cut out of checkDraggingThreshold so a program lifting as a drag lifts asks the hand's
   // own rule where the lift begins
-  ActivePointerWdgt: { file: 'ActivePointerWdgt.coffee', ceiling: 86 },
+  // Lowered 86 -> 85 on 2026-12-11: the drop's gutter move became a step of the way into a container the drop shares
+  // with a program's nest (Widget._takeInAsDropped, keptInside).
+  ActivePointerWdgt: { file: 'ActivePointerWdgt.coffee', ceiling: 85 },
   // raised 170 -> 171 on 2026-11-17 under the owner's standing ruling of 2026-11-16 (the right shape over the count): a
   // window is a holder of a paint tool and answers the person's pair (armedDrawingTool / armDrawingTool), offers its
   // docked payloads (dockedPayloads) and the window whose edge slot it occupies (dockHost) as generic queries, so a
@@ -284,11 +289,6 @@ const RECORDED = {
   // twin of the Template arm's own guard beside it, at its arm's nesting depth; the lid of a tool cell drags through
   // this arm (toolbar-template-one-size plan, Phase 2)
   'ActivePointerWdgt#determineGrabs': 41,
-  // 42 -> 18 on 2026-11-28, a gain locked: its choice of destination became _releaseTargetFor, which a queued release
-  // is judged by too (ActivePointerWdgt.landingWouldBakeColdText). Raised 18 -> 22 on 2026-12-08 (a turned frame
-  // docks, docs/archive/highlights-paint-time-records-plan.md U1): a release on a dock offer sheds the figure the frame
-  // rides in where every other release re-expresses it, one choice inside the declared settle window both need
-  'ActivePointerWdgt#drop': 22,
   // 17 -> 19 on 2026-11-27 (U4): the press that continues an opened-apart gesture takes no audience, its own branch
   'ActivePointerWdgt#processPointerDown': 19,
   // 76 -> 77 on 2026-11-27 (U4): the no-click branch also takes a later release of an opened-apart gesture

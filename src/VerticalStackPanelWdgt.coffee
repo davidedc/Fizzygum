@@ -98,8 +98,9 @@ class VerticalStackPanelWdgt extends ClippingWdgt
   # only uses immediate mutators / structural cores, so build-time / layout-time / teardown adders
   # can call it directly without flushing layouts.
   # opts.positionInPlane -- where the widget was released: the POINTER's position at the release
-  # (the hand's), expressed in MY plane (the drop dispatcher maps it through screenPointToMyPlane
-  # before handing it over -- ActivePointerWdgt.drop -- and a viewport holding me takes its scroll
+  # (the hand's), or the point a program's nest names (Widget.embed's `at`), expressed in MY plane (the drop
+  # dispatcher maps it through screenPointToMyPlane before handing it over -- ActivePointerWdgt.drop --
+  # and a viewport holding me takes its scroll
   # off it on the way in -- ViewportWdgt.add), so the stack can compare it against its children's
   # plane-local middles to work out which sibling it goes before (_indexForDropAt). opts.atIndex
   # names that slot outright, and wins over it.

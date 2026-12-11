@@ -374,7 +374,9 @@ class ActivePointerWdgt extends Widget
   #   wantsDropOfChild(wdgtToDrop) ->  newParent
   #   _beforeChildDropped(wdgtToDrop) -> newParent
   #   _reactToBeingDropped(whereIn) -> droppedWdgt
-  #   _reactToChildDropped(droppedWdgt, activePointerWdgt) -> newParent
+  #   _reactToChildDropped(droppedWdgt) -> newParent
+  #
+  # The drop's way into its target is the one a program's nest (Widget.embed) takes too: Widget._takeInAsDropped.
   #
   dropTargetFor: (aWdgt, screenPoint = @position()) ->
     # §6 4D-2b: a container decides acceptance by the payload's real class, not the transient sugar wrapper's
@@ -481,21 +483,6 @@ class ActivePointerWdgt extends Widget
     top = @topWdgtUnderPointer()
     return false unless top.dropReceiverForPointsOnMyBody?()?
     target isnt top and top.isAncestorOf target
-
-  # A payload released BESIDE the widget it goes to -- in a window's gutter, in a letterboxed page's
-  # margin, in a viewport's margin, on a window's own body beside a document
-  # (_targetReachedThroughAGutter) -- lands INSIDE it: moved by the least offset that brings its box
-  # inside `target`'s visible box (clippedThroughBounds), and a box larger than that on an axis
-  # aligned to its top/left edge (the one clamp home, _clampedPositionWithin). Released beside the
-  # receiver, its box can lie partly or wholly outside it, and a receiver that keeps what it is
-  # given where it is given it (a slide's panel places it, a drawing's canvas stamps it) would keep
-  # it, or stamp it, out of sight. The payload's box and `target`'s must be in one plane: drop calls
-  # me once the payload's box is in `target`'s plane (re-expressed there when that plane is mapped).
-  # When nothing of `target` shows, there is no box to keep it inside.
-  _moveGutterDropInsideTarget: (wdgtToDrop, target) ->
-    visibleBox = target.clippedThroughBounds()
-    return if visibleBox.isEmpty()
-    wdgtToDrop._applyMoveTo wdgtToDrop._clampedPositionWithin visibleBox, wdgtToDrop.position(), wdgtToDrop.extent()
 
   # === drag-embed dwell-to-arm state machine (docs/specs/drag-embed-interaction-spec.md §6) =======
   # Runs once per pointer dispatch while float-dragging a payload (from _dispatchEventsFollowingMouseMove,
@@ -838,97 +825,38 @@ class ActivePointerWdgt extends Widget
 
       # Affine transforms 4D-2b (§6): a dropped SUGAR FIGURE is re-spec'd RELATIVE to the destination plane, so
       # a rotated/scaled figure dropped INTO a rotated container composites to its original absolute look
-      # instead of double-applying the plane transform on top of its own spec. Runs AFTER @_fullChanged (which
-      # damages the hand's CURRENT footprint) but BEFORE the 4D-1 position map / target.add / _beforeChildDropped
-      # so all of them see the re-spec'd figure; when the relative similitude is identity the figure becomes an
-      # identity sugar island that _unwrapIfIdentitySugarNoSettle then dissolves AFTER target.add (below). Off
-      # any sugar figure, or into an identity plane (target == world, or a plain container), returns wdgtToDrop
-      # unchanged ⇒ byte-identical dormant.
+      # instead of double-applying the plane transform on top of its own spec; a bare payload dropped into a
+      # turned plane is wrapped so it keeps its upright look. Off any sugar figure, or into an identity plane
+      # (target == world, or a plain container), it returns wdgtToDrop unchanged ⇒ byte-identical dormant.
       # DECLARED deferred settle (claimsSpace arc S2): the re-spec's _set*NoSettle cores fire the
-      # island's claim reflow (_invalidateLayout) now that sugar figures default to 'footprint' —
-      # an off-settle push whose settle target.add below carries, exactly as this seam's contract
-      # always stated ("the drop's target.add carries the settle"). The declaration window makes
-      # that contract explicit to the end-of-cycle capstone audit instead of implicit.
+      # island's claim reflow (_invalidateLayout) now that sugar figures default to 'footprint' --
+      # an off-settle push whose settle the target's add carries (_takeInAsDropped). A declaration, not a
+      # settle, because the payload is re-homed out of ME, and I answer no removal (Widget._deferredSettleDeclare;
+      # a program's embed re-expresses inside a settle, its payload still standing in a holder that may).
       # A DOCK keeps no look from the hand: its band stands in the host's plane, laid out along the
       # host's edge, so the frame sheds the figure it rides in and the dock takes the frame itself
       # (Widget._shedFigureForDockNoSettle). Every other drop keeps the look the payload had on the hand.
       wdgtToDrop = wdgtToDrop._deferredSettleDeclare =>
         if dockSide? then wdgtToDrop._shedFigureForDockNoSettle() else wdgtToDrop._reExpressFigureForPlaneOfNoSettle target
 
-      # a DOCK is not a content drop, so the content pre-hook (which clears the target's current
-      # payload to make room) does not apply: the band takes a slot the target keeps beside it.
-      target._beforeChildDropped? wdgtToDrop unless dockSide?
-
-      # Affine transforms 4D-1 (§6): DROP-IN into a widget whose plane is MAPPED — inside a
-      # non-identity island, or (once the paint-time-scroll model is live) inside a scrolled pane.
-      # The payload arrives in SCREEN space (it was float-dragged on the hand, a world-level widget),
-      # but once it becomes target's child it renders THROUGH target's plane mapping — so its
-      # bounds must be re-expressed in that plane or the mapping double-applies and the
-      # payload jumps off the release point (lands rotated/scaled/offset away from where it was dropped).
-      # Preserve the on-screen CENTRE (drag continuity): map it into target's plane and re-home the
-      # payload's UNCHANGED-size bounds there, so it appears at its native virtual size, correctly
-      # rotated/scaled, centred where it was released. (Centre-preserving, NOT a corner-bbox
-      # inverseMapRect: a rotated rect's screen-corner bounding box would inflate + mis-centre — the
-      # same reason 4A-2 point-maps instead of adding an inverseMapVector; extent is deliberately left
-      # native, the payload simply becomes content of the transformed thing.) screenPointToMyPlane
-      # composes ALL mapping ancestors (N-deep) and returns the point UNCHANGED off any mapped
-      # plane, so the whole block is a no-op when dormant (byte-identical). The GATE stays (unlike
-      # the always-mapped positionInPlane below) because the block's _applyMoveTo is a real
-      # mutation the common unmapped drop must not pay. NoSettle mutator — the target.add below
-      # carries the single settle.
-      if target._isInsideMappedPlane()
-        # §7.5 Bug-D interplay: an undefined anchor makes center() the rotation fixed point, so it IS the on-screen
-        # visual centre — but a figure picked up after a resize can carry a PINNED anchor (anchor-stability),
-        # and then its bounds center() is spun about the pinned anchor and is NOT the visual centre. Map the
-        # bounds centre through the payload's OWN spec to get the true visual centre before mapping it into
-        # target's plane (an undefined/centre anchor makes mapPoint the identity on the centre ⇒ unchanged for fresh
-        # pick-out islands; a plain-widget payload has no transformSpec ⇒ bare center()).
-        payloadVisualCentre = if wdgtToDrop.transformSpec? then wdgtToDrop.transformSpec.mapPoint(wdgtToDrop.center(), wdgtToDrop.bounds) else wdgtToDrop.center()
-        virtualCentre = target.screenPointToMyPlane payloadVisualCentre
-        wdgtToDrop._applyMoveTo virtualCentre.subtract wdgtToDrop.extent().floorDivideBy 2
-
-      # a payload released in a window's gutter, a letterboxed page's margin, a viewport's margin
-      # or a window's own body beside a document goes inside the widget it lands in, its box and
-      # target's both in target's plane here (the re-expression above); a release over that widget
-      # itself keeps its placement.
-      # NoSettle mutator -- the target.add below carries the settle.
-      @_moveGutterDropInsideTarget wdgtToDrop, target if releasedInAGutter
-
-      # Affine transforms §7.13: positionInPlane is consumed by the stack/menu panels
-      # (VerticalStackPanelWdgt / ToolPanelWdgt) to derive a
-      # child-INSERT index by comparing against their children's PLANE-LOCAL spans — for a target
-      # inside a non-identity island or a scrolled pane the raw screen point picks the wrong slot
-      # (a 180°-tilted stack inverts the visual order, so a drop on the first child inserted after
-      # the last). ALWAYS mapped, no gate: screenPointToMyPlane is the identity (same object) off
-      # any mapped plane, so the dormant path still passes @position() through, byte-identical.
-      # This one call addresses every container in the add family: a receiver that does not read
-      # positionInPlane simply ignores it, which is what the options tail buys over the six
-      # positional slots (four of them holes) this used to need.
-      dropPositionInTargetPlane = target.screenPointToMyPlane @position()
-      # dockSide (undefined on every ordinary drop) routes the add into the target's EDGE SLOT
-      # instead of its content slot — one structural entry either way.
-      target.add wdgtToDrop, beingDropped: true, positionInPlane: dropPositionInTargetPlane, dockSide: dockSide
-      # Affine transforms 4D-2b (§6): the UNWRAP half of the re-expression. _reExpressFigureForPlaneOfNoSettle
-      # above re-spec'd a dropped sugar figure to its RELATIVE similitude; when that was identity the figure is
-      # now a _materializedBySugar island at identity NESTED in target, so the 4C auto-unwrap dissolves it in
-      # place (content becomes target's own child at the figure's slot). This runs AFTER target.add so the
-      # figure is placed by the SAME proven path a non-identity re-expressed figure uses (no bespoke re-home).
-      # _unwrapIfIdentitySugar SELF-SETTLES (its own thin wrap): the dematerialize's NoSettle re-home runs
-      # after target.add's settle has closed, so a bare NoSettle call here would be a careless end-of-cycle
-      # push (capstone gate). Gated on _materializedBySugar so a plain-widget drop -- the common path --
-      # neither calls in nor pays the settle; a non-identity sugar figure (a cross-plane drop) returns
-      # unchanged (the wrapper survives).
-      if wdgtToDrop._materializedBySugar
-        wdgtToDrop = wdgtToDrop._unwrapIfIdentitySugar()
-      # cross-invalidation-sanctioned: drop dispatcher — the hand invalidates the widget
-      # being dropped (structural-move orchestration, like _addNoSettle's)
-      wdgtToDrop._fullChanged()
+      # Into the target by the way a program's embed puts a widget in too (Widget._takeInAsDropped: the target's
+      # pre-hook, the placement, the add and the unwrap, each settling as the add and the unwrap settle). It is placed where it shows on me -- the call states no
+      # place, so a payload over a mapped plane keeps its on-screen centre -- and, released in a gutter beside the
+      # target, kept inside its visible box. positionInPlane is the POINTER's place in the target's plane, which
+      # the stack and menu panels pick an insert slot by (Affine transforms §7.13: always mapped, the identity
+      # off any mapped plane). dockSide (undefined on every ordinary drop) routes the add into the target's
+      # EDGE SLOT instead of its content slot.
+      wdgtToDrop = target._takeInAsDropped wdgtToDrop,
+        positionInPlane: target.screenPointToMyPlane @position()
+        dockSide: dockSide
+        keptInside: releasedInAGutter
 
       # when you click the buttons, sometimes you end up
       # clicking between the buttons, and so the "proper"
       # widget "loses focus" so to speak. So avoiding that here.
       # (By ANCESTRY, §5.D: a drop into an excluded subtree must not steal
-      # focus either -- same rule as the click site.)
+      # focus either -- same rule as the click site.) A person's drop alone moves the focus: a program's
+      # embed leaves it where it was.
       @_focusAsAClickOnNoSettle wdgtToDrop
 
       @children = []
@@ -936,19 +864,18 @@ class ActivePointerWdgt extends Widget
 
       # Notify the recipient (it may initialise the dropped widget's layout spec) and then the dropped
       # widget (it may tweak its OWN spec -- e.g. _constrainToRatio when dropped into a ratio container).
-      # Both run AFTER add()'s self-settle ON PURPOSE -- _reactToBeingDropped reads the dropped widget's SETTLED
+      # Both run AFTER the add's self-settle ON PURPOSE -- _reactToBeingDropped reads the dropped widget's SETTLED
       # geometry (_rememberFractionalSituationInHoldingPanel, _constrainToRatio's @width()/@height()), so we
-      # must NOT absorb add's settle. The recipient re-fit (_reactToChildDropped) + the post-_reactToBeingDropped spec
-      # change used to DEFER to end-of-cycle. A drop is one discrete re-parent gesture, so settle them HERE:
+      # must NOT absorb the add's settle. A drop is one discrete re-parent gesture, so settle them HERE:
       # consistent on return, not on the next doOneCycle. SINGLE settle (_settleLayoutsAfter): every
       # _reactToChildDropped / _reactToBeingDropped override re-homes / rebuilds / re-fits through the NON-settling cores
       # (FrameWdgt._buildAndConnectChildrenNoSettle, _fullDestroyNoSettle, _addNoSettle / _addInPseudoRandom
       # PositionNoSettle, _createReferenceAndCloseNoSettle, and immediate
       # mutators), so nothing re-enters the flush guard mid-pass; the single tier flushes ONCE at the end and
-      # THROWS if a future override sneaks in a public setter (the wanted cores-call-cores discipline -- the
-      # batch tier used to silently absorb that).
+      # THROWS if a future override sneaks in a public setter (the wanted cores-call-cores discipline).
+      # A program's nest (Widget.embed) ends with the same settle.
       @_settleLayoutsAfter =>
-        target._reactToChildDropped? wdgtToDrop, @
+        target._reactToChildDropped? wdgtToDrop
         wdgtToDrop._reactToBeingDropped? target
 
   

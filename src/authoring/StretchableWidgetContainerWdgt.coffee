@@ -152,7 +152,7 @@ class StretchableWidgetContainerWdgt extends Widget
   # ?() by a window keeping its page gutter around me (FrameWdgt.dropReceiverForPointsOnMyBody), and
   # by me for my own letterbox margin (dropReceiverForPointsOnMyBody below), so a payload released
   # in that gutter or that margin goes to my content by its own rules (a panel places it, a canvas
-  # stamps it), moved first inside its visible box (ActivePointerWdgt._moveGutterDropInsideTarget).
+  # stamps it), moved first inside its visible box (Widget._takeInAsDropped, `keptInside`).
   receiverOfDropsAroundMe: ->
     @contents
 

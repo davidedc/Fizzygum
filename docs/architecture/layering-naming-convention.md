@@ -125,7 +125,8 @@ answering "why isn't the thunk always a `*NoSettle` core?"):
    hook is settle-neutral **by rule [J]** (deliberately NOT `NoSettle`-suffixed — §3.2), so it plays the same
    role as a core inside the thunk; there is no self-core to name because the callee is the counterparty's
    polymorphic hook. Confined to the re-parent gestures, `ActivePointerWdgt.grab` (`_beforeBeingGrabbed`,
-   `_reactToBeingGrabbed`, the trailing `_reactToChildGrabbed`) and `.drop` (its re-fits), where the body is an
+   `_reactToBeingGrabbed`, the trailing `_reactToChildGrabbed`) and `.drop` (its re-fits), and a program's nest,
+   `Widget.embed`, which takes both gestures' steps in their order, where the body is an
    inherent SEQUENCE of settles (grab hand-rolls its own), so a `_<name>NoSettle` restructure is impossible
    without re-entering the flush guard. (`Widget.pickUp` is a grab that centres the widget under the hand, and
    opens no settle of its own.) A `_before<Event>` hook needs its settle as much as a `_reactTo<Event>` one: a
@@ -206,8 +207,8 @@ How widgets tell *each other* that a structural/geometric EVENT happened (drag/d
 destroy/collapse/uncollapse, z-order, copy). The container re-fit is deliberately NOT in this family — it is the
 settle-time up-edge (§2.6), a valve call from the settle loop, not a notification. The behaviour is uniform — the **dispatcher owns
 the `_settleLayoutsAfter` round each callback it dispatches**, the callbacks being settle-neutral cores inside it (the
-gestures hand-roll their settles in `ActivePointerWdgt.grab`/`.drop`, one per callback where a settling step stands
-between two of them; the structural ops wrap one in a public `verb()` over a `_verbNoSettle()` core). So this family is pure naming + a settle-discipline (rule [J]).
+gestures hand-roll their settles in `ActivePointerWdgt.grab`/`.drop` and a program's nest in `Widget.embed`, one per
+callback where a settling step stands between two of them; the structural ops wrap one in a public `verb()` over a `_verbNoSettle()` core). So this family is pure naming + a settle-discipline (rule [J]).
 
 ### 3.1 The decomposition
 Every notification is `(event × perspective × phase)`:

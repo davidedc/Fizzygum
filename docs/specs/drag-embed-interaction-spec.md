@@ -72,7 +72,9 @@ exactly as cheap as today; (f) stay deterministic (event-time, byte-exact screen
 
 **Non-goals.** Drag-out of view-mode containers (owner decision 2: stays blocked — no long-press-to-tear).
 Ghost/preview insertion (feedforward rendering of the embedded result) — good future work, out of scope.
-Menu-verb channels ("embed into…") — compatible, separate work. No global world edit mode.
+Menu-verb channels ("embed into…") — compatible, separate work. No global world edit mode. A PROGRAM nests by a call,
+`container.embed widget, at:` (`Widget.embed`), with no dwell: a call is deliberate, and it takes the drop's own way
+into the container (`Widget._takeInAsDropped`).
 
 **Design principle** (the one rule everything below instantiates): **permission scales with demonstrated intent
 strength.** Flick-drag < drag-release < drag-linger-release < explicit click on a pill/menu — matched against
@@ -84,7 +86,7 @@ how much the destination has to lose.
 |---|---|
 | Self drop-gate: `wantsToBeDropped()` → `@internal`; base default true | `FrameWdgt.coffee:256` · `Widget.coffee:2910` |
 | Drop routing: if `!wantsToBeDropped()` → target forced to `world`, else climb | `ActivePointerWdgt.drop`, `ActivePointerWdgt.coffee:247-287` |
-| Target resolution: cursor hit-test then parent-climb until `wantsDropOfChild`; the climb STARTS at what the hit widget names for points on its own body (`dropReceiverForPointsOnMyBody`: a page window's gutter and a letterboxed Stretchable page's margin name the page's receiver, a viewport keeping a plane margin names its plane, a plane names what its viewport names for drops around its content (a Drawings Maker's pane: its drawing's canvas), and a window around such a viewport names what its margin names), and a payload released there is moved inside that receiver | `ActivePointerWdgt.dropTargetFor`, `_dropClimbStart`, `_moveGutterDropInsideTarget`, `topWdgtUnderPointer` |
+| Target resolution: cursor hit-test then parent-climb until `wantsDropOfChild`; the climb STARTS at what the hit widget names for points on its own body (`dropReceiverForPointsOnMyBody`: a page window's gutter and a letterboxed Stretchable page's margin name the page's receiver, a viewport keeping a plane margin names its plane, a plane names what its viewport names for drops around its content (a Drawings Maker's pane: its drawing's canvas), and a window around such a viewport names what its margin names), and a payload released there is moved inside that receiver | `ActivePointerWdgt.dropTargetFor`, `_dropClimbStart`, `topWdgtUnderPointer`; the move inside, `Widget._takeInAsDropped` (`keptInside`) |
 | Accept predicate: `wantsDropOfChild` → `@_acceptsDrops` (default false; `enableDrops`/`disableDrops`) and not `sitsInViewModeContent` (content in view mode takes no drop; every override that can take a drop asks through `super`) | `Widget.wantsDropOfChild` |
 | Grab mirror: content in view mode gives nothing up — a widget whose holder sits in view-mode content grabs to its parent, so a drag that would lift it out climbs and takes the content as a whole (non-float drags keep their own answers; folders, the bin and their links bound the walk); a button there is no detachable payload | `Widget.grabsToParentWhenDragged` (`@parent?.sitsInViewModeContent()`), `ButtonWdgt.isDetachablePayloadOfMyParent` |
 | Edit/view toggle: pencil → window relay → content `dragsDropsAndEditingEnabled` | `EditIconButtonWdgt` → `FrameBarWdgt` → `FrameWdgt.editButtonInBarPressed` → the content's base `Widget.editButtonPressedFromFrameBar` (the fused editor middle layer dissolved — Frame-model §5.B/§5.D) |

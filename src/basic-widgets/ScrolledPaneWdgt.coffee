@@ -39,7 +39,7 @@ class ScrolledPaneWdgt extends PanelWdgt
   # content, asked through ?(): a viewport showing one page, whose room all of me around it is, names
   # that page's receiver (DrawingViewportWdgt.receiverOfDropsAroundMe), so a payload released on me
   # beside the page goes to it by its own drop rules, moved first inside its visible box
-  # (ActivePointerWdgt._moveGutterDropInsideTarget). A viewport that names none, and a plane outside
+  # (Widget._takeInAsDropped, `keptInside`). A viewport that names none, and a plane outside
   # a viewport, answer nobody: the drop lands on me, as on any panel. PUBLIC: the hand asks it, through
   # ?(), of the top widget under the pointer (ActivePointerWdgt._dropClimbStart,
   # _targetReachedThroughAGutter).

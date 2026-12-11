@@ -254,7 +254,7 @@ class CellWdgt extends Widget
   # (FormulaCompiler.commit stays pure source machinery): blank-commit first — clears any old
   # formula's compiledFn AND its edges through the normal path — then record the entry and mark
   # stale; the drain's recompute takes the entry-first branch and RETAINS the mounted instance.
-  _reactToChildDropped: (droppedWdgt, activePointerWdgt) ->
+  _reactToChildDropped: (droppedWdgt) ->
     return unless @_sheetWidget?
     @hostNoSettle droppedWdgt
     @wireValueWidget droppedWdgt
