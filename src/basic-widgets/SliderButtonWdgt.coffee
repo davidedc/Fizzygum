@@ -107,12 +107,15 @@ class SliderButtonWdgt extends CircleBoxWdgt
     super()
 
     if @parent?
-      # how much of my track's cross axis the surround takes — 2 (1px each side) on an ordinary
-      # slider, 0 on a thin scroll indicator, which paints no track for me to sit inside.
-      # Capability via ?(), so any other parent keeps the surround.
-      box = @boxInSliderFrame @parent.extent(), (@parent.thumbInsetInTrack?() ? 2)
+      box = @_myValuesBox()
       @__commitExtent box.extent()
       @__commitMoveTo box.origin.add @parent.position()
+
+  # My box for my slider's value in the frame my slider has, the track taking its surround: 2 (1px
+  # each side) on an ordinary slider, 0 on a thin scroll indicator, which paints no track for me to sit
+  # inside. Capability via ?(), so any other parent keeps the surround.
+  _myValuesBox: ->
+    @boxInSliderFrame @parent.extent(), (@parent.thumbInsetInTrack?() ? 2)
 
   # My box inside a slider frame of `frameExtent` whose track takes `surround` of the cross axis,
   # relative to the frame's top-left. It reads my slider's value and range and NOT my slider's
@@ -173,9 +176,9 @@ class SliderButtonWdgt extends CircleBoxWdgt
 
   # I SLIDE TO `aPosition` (in my slider's plane, fractional allowed): held to my track, placed on whole pixels,
   # and my slider's value following where I stand (SliderWdgt.updateValue). What every step of a drag of me does
-  # (nonFloatDragging), and so what a program does to slide me as a person's drag does: I am left where the drag
-  # leaves me, where a value set by setValue would put me on its own spot instead (a drag whose last steps stay
-  # within one value moves me and leaves the value alone).
+  # (nonFloatDragging), and so what a program does to slide me as a person's drag does: I am left where it puts
+  # me, between two values' spots where the value it takes covers several pixels — until the drag ends
+  # (endOfNonFloatDrag), which puts me on my value's own spot.
   slideTo: (aPosition) ->
     @_settleLayoutsAfter => @_slideToNoSettle aPosition
 
@@ -205,6 +208,13 @@ class SliderButtonWdgt extends CircleBoxWdgt
       # precondition for deferring this move later — see SliderWdgt.updateValue).
       @parent.updateValue newPosition
   
+  # MY DRAG IS OVER, however it ended (a release, a cancel, my slider closed): I come to rest on my value's own
+  # spot, where setValue puts me, so where I rest is the value the drag left and never the path it took there — a
+  # drag whose last steps stay within one value would leave me up to a pixel off that spot otherwise. The value
+  # stays: my drag's end only places me. A script ends its slide of me so too (MacroToolkit._slideByScript).
+  endOfNonFloatDrag: ->
+    @_applyMoveTo @_myValuesBox().origin.add @parent.position()
+
   # The hand's answers about me may have moved (ActivePointerWdgt._tellPointerStateChanged): my look
   # is read from them as I am painted, so I repaint. Neither a press, a hover nor the end of my drag
   # writes a look: the presentation my slider wears and the hand's answers decide it together.

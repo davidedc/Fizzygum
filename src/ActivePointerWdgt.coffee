@@ -1583,11 +1583,10 @@ class ActivePointerWdgt extends Widget
       @_endPressAt e
     else
 
-      # used right now for the slider button:
-      # it's likely that the non-float drag will end
-      # up outside of its bounds, and yet we need to
-      # notify the button that the drag is over so it
-      # can repaint itself of another color.
+      # the drag is likely to end with the pointer outside
+      # what it dragged, which is told all the same that the
+      # drag is over (a slider's button comes to rest on its
+      # value's spot, a piece of chrome restores the cursor)
       if @isThisPointerNonFloatDraggingSomething()
         @nonFloatDraggedWdgt.endOfNonFloatDrag?()
 

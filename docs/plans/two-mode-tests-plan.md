@@ -800,7 +800,9 @@ that test adds no coverage of its own in 15.
 ## 9. Questions for the owner (asked when they arise, the work moving on meanwhile)
 
 **Ruled 2026-12-10 (21:57), every recommendation agreed:** a slider's drag ENDS SNAPPED to its value (the last
-question below: built after gap 4, the pictures it moves measured and looked at first); finger + script stays as it is
+question below: built after gap 4 — `SliderButtonWdgt.endOfNonFloatDrag` puts the button on its value's spot, the value
+untouched, and the script body `_slideByScript` ends with that call; it moved one picture, `macroBindTwoSlidersAndUnbind`
+image 6, its knob one pixel lower, the same picture in both modes, recaptured for both pointers at both densities); finger + script stays as it is
 (no "the pointer is here" for a finger); a menu row chosen by its label is script mode's public activation, and a test
 whose subject is the row's action calls the action; `world.parts.launchApp` keeps its name (`world.focusOn` was never
 built: a click's focus is the pointer's own `ActivePointerWdgt.focusAsAClickOn`); Phase 9 was ruled earlier the same

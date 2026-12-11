@@ -351,8 +351,8 @@ a `SerializationError` (a save, a load or a copy that will not go) is a `Refusal
   the same, what the handle's drag asks of its target for the displacement in the handle's plane set by the
   target's public `setExtent`, `moveTo`, `setWidth` or `setHeight` (a rotation by the halo's handle turns by the
   pointer's angle, read in the screen plane, which no public method takes: it keeps its gesture, with that reason). A slider's button dragged (`dragSliderButtonToFraction`; `_slideByScript`) is the button raised, then slid by the
-  pointer's travel in its plane by its public `slideTo` — each step of its drag — twice, as a drag ends: the step
-  that takes the value snaps it to the value's spot, the last steps within it bring it back under the pointer. A
+  pointer's travel in its plane by its public `slideTo` — each step of its drag —, then the drag's end
+  (`endOfNonFloatDrag`), which puts the button on its value's own spot, as every drag of it ends. A
   scroll bar's thumb that a verb drags to bring a row into view (`bringListItemInView`'s reach,
   `nudgeListTowardItem`; `_dragSliderButtonFromTo`) is the same slide.
   A drag by the strip (`dragWindowByTitleBy`/`To`, `_dragWindowByScript`) adds the pick-up's effects — the edit in
