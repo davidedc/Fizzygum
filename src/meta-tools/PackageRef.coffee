@@ -73,7 +73,7 @@ class PackageRef
   # (PartsRegistry.classNamesOfPart: a lazy part's, not loaded), so a class is named before my part is
   # in. The ONE statement of my classes: my list of classes shows the ones defined
   # (ObjectListWdgt._classesOfMySubject), and the code browser's find reads them all
-  # (InspectorBrowserWdgt._classesIn), its walk loading my part first. A query.
+  # (PackagesRef.classesIn), its walk loading my part first. A query.
   namesOfMyClasses: ->
     defined = (each for each in SourceVault.namesForPart(@name) when isAClassPrototype classNamed(each)?.prototype)
     notYet = (each for each in world.parts.classNamesOfPart(@name) when !classNamed(each)?)

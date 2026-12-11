@@ -227,7 +227,7 @@ browser on the package loads that part before it is restored (`Deserializer.load
 parts a file's records name as data: `PackageRef.partsNeededByARecord`).
 
 The browser's FIND reads the package's same statement, so it names a lazy part's class before that part is in
-(`InspectorBrowserWdgt._classesIn`), and a find that names one awaits its package through the same wait
+(`PackagesRef.classesIn`), and a find that names one awaits its package through the same wait
 (`InspectorBrowserWdgt._walkToWhatWasFound`): inline where the part is in, as on every page the suite drives;
 otherwise the walk to the class is made at the arrival only while the browser is not destroyed and stands where it
 stood as the find began — no later find begun, each step on the subject it was on (`_standsWhereAFindStood`) — and

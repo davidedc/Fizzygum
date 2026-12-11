@@ -772,7 +772,13 @@ its hold while code loads (`noCodeLoading()`) covers a part a door fetches, the 
   holder before the cycle ends); the doors' cores record nothing, since a holder's reflow reaches them. Measured
   first, as ruled: no picture moved (presuite; the suite under a finger). Its test
   `SystemTest_scriptPlaceStatedIsKept` (eight plants, each seen failing it). A nest by data (`embed`) is the gap's
-  second half.
+  second half. EXTENDED 2026-12-11 with gap 10: what a name names in code is a query a program asks,
+  `PackagesRef.codeNamed text` — each class or member named, `{className, packageName, memberName}`, matched whole
+  and in its case, a text that is no name as code writes one an Error — and a code text's Find in code asks the same
+  query before it opens anything (the browser's private matcher moved to the model, with the two queries it stands
+  on: `PackagesRef.classesIn`, the classes packages hold, and `PackagesRef.membersOf`, a class's members, which the
+  browser's typed find asks too). No picture moved. Its test `SystemTest_scriptCodeNamedAsAQuery` (six plants, each
+  seen failing it).
 - **A scripted Maker launch opens no info doc**: the desktop icon asks for it.
 - **A scripted `moveTo`/`setExtent` on a free-floating widget re-records its place**, as a drop does (the pictures it
   moves measured first).

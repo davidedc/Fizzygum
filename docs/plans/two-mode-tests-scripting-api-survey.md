@@ -433,6 +433,8 @@ Each gap below names the intent method I'd propose, its signature, the class tha
      the hand and a script share it.
 
 10. **Find in code as a query** (§6). `PackagesRef.codeNamed(text) → [{className, packageName, memberName?}]`.
+    BUILT 2026-12-11 as sketched (the plan's §5.9 says how), the two queries it stands on moved with it
+    (`PackagesRef.classesIn`, `PackagesRef.membersOf`), since no other class could call the browser's private ones.
     - It is the matcher `InspectorBrowserWdgt._whatCodeNames(TextWdgt.nameReadInCode text)` (`:1417`), moved to the
       model so the find and the query share it.
     - It needs `meta-tools`, so it belongs behind gap 1's door.
