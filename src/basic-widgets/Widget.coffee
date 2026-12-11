@@ -2557,7 +2557,7 @@ class Widget extends TreeNode
   # drain re-derives it once at builder-final geometry (the D8 provenance gate; the historical
   # place-before-add builder rule is retired). The remaining explicit callers are the
   # RE-RECORD family: sites re-placing or re-sizing a widget that ALREADY carries a recorded
-  # spec (drop, duplicate, file-load, app re-home, spawnNextTo of a stored widget, uncollapse,
+  # spec (drop, duplicate, file-load, app re-home, uncollapse,
   # handle-release via the post-flush drain, a public geometry door's return: _reRecordStatedPlace),
   # which the fill drain deliberately respects.
   # ⚠ Gated on the figure's parent CONSUMING the record: the F6 sites fire for drops /

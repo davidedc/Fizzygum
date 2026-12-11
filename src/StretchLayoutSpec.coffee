@@ -19,8 +19,8 @@
 #
 # The record LAW (stretch-fractional auto-bookkeeping arc, measured): edges are recorded
 # at INTENT moments — the world's fill drain when the child enters a holder, and the F6
-# re-record family (drop / duplicate / file-load / app re-home / spawnNextTo-of-stored /
-# uncollapse / handle-release) — and never re-derived from imposed integers (rounding
+# re-record family (drop / duplicate / file-load / app re-home / uncollapse /
+# handle-release) — and never re-derived from imposed integers (rounding
 # drift). `provisional` is the ONE sanctioned overwrite gate: the stretch arrange's
 # pre-placement heal marks its guess provisional, and the fill drain re-derives
 # provisional records ONCE at builder-final geometry, recording them.

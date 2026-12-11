@@ -384,7 +384,7 @@ not style. The family (`src/LayoutSpec.coffee` is the abstract base):
   routing); `WorldWdgt`'s desktop imposes POSITION only (`_moveInDesktopToFractionalPosition`,
   negative-edge dimensions deliberately skipped). RECORD LAW: edges are recorded at INTENT moments
   — the fill drain after a child enters a holder (post-builder-turn, last-write-wins) and the F6
-  re-record family (drop / duplicate / file-load / app re-home / spawnNextTo-of-stored /
+  re-record family (drop / duplicate / file-load / app re-home /
   uncollapse / handle-release via the post-flush drain / a public geometry door's return:
   `moveTo`, `setExtent`, `setBounds`, `setWidth`, `setHeight` re-record a FIRMLY recorded widget's
   place after their own settle, `Widget._reRecordStatedPlace`, the post-flush drain taking it where

@@ -163,11 +163,9 @@ class ShortcutWdgt extends DesktopLinkWdgt
     if !whatToBringUp?
       @inform "The referenced item does exist\nhowever it's part of something\nthat can't be grabbed!"
     else
+      # the desktop records where it comes: the add drops any record it held, and the cycle's seed records
+      # the place it is spawned at (docs/architecture/layout.md, the RECORD LAW)
       whatToBringUp.spawnNextTo @, world
-      # RE-RECORD (the F6 family, auto-bookkeeping arc): the brought-up widget may carry
-      # fractional bookkeeping from an earlier desktop/storage life, which the fill-only
-      # seed respects -- re-derive at the spawned position explicitly.
-      whatToBringUp._rememberFractionalSituationInHoldingPanel()
       # settling-call-sanctioned: reached from my bring-up (_bringUpReferencedWidget: a press on my tile, or a
       # script shortcut's "Edit script" row) at once, or when my referent's part arrives (a promise callback),
       # never inside a settle or pass: the referent's own re-title settles here, as spawnNextTo does
