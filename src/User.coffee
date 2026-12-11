@@ -12,12 +12,9 @@
 # holders answer the same keyed pair (heldDrawingChoice, holdDrawingChoice), so a toolbar's cell and a
 # paint surface each find their nearest holder of a piece without asking which kind it is. A toolbar
 # is a VIEW of its holder's facts and a CONTROLLER that writes them; each fact has one home per holder.
-#   The person also holds their OWN TOOLS, the ONE list of the variants of the stock tools they made
-# (drawingToolVariants): a stock tool is never edited, so an edit of one, made through any palette's
-# cell, docked or floating, makes a variant of it ("spray 2") that every toolbox of theirs shows, and an
-# edit of a variant rewrites it; either means that tool everywhere, since holders hold only a KEY and a
-# key means the same members for every holder. And the person holds the TOOL OBJECTS those edits are
-# made on (drawingTools), one per key, stock and variant, which the authoring part builds and keeps here.
+#   A tool is held by its class's NAME ("PencilTool"), never as an object: what a name means is the
+# paint tool class of that name (PaintTool.named), the same for every holder, and a tool a person makes
+# is a class like any other, kept by the world's code (SourceEditsRegistry), never by me.
 #
 # ── THE ANNOUNCE SEAM ────────────────────────────────────────────────────────────────────────
 # I am a dataflow NODE (DataflowEngine's duck-typed node protocol: any object the engine holds by
@@ -33,8 +30,8 @@
 # here.
 #   Multi-user INPUT ATTRIBUTION is out of scope: `world.users` is a list because the concept is
 # per-person, and it holds ONE member today. Nothing here decides which person an incoming event
-# belongs to: what reads me at a pointer event -- a toolbar cell's press, a paint surface finding its
-# holder of a piece (CanvasGlassTopWdgt._holderOf) -- reads `world.user`, the one acting.
+# belongs to: what reads me at a pointer event -- a toolbar cell's press, a paint surface or its tool
+# finding its holder of a piece (ToolbarWdgt.holderOfDrawingPieceFor) -- reads `world.user`, the one acting.
 class User
 
   # THE PIECES OF A DRAWING CHOICE, each to the field that holds it: the ONE map from a piece to its
@@ -44,62 +41,42 @@ class User
 
   # THE PIECES A PERSON ALWAYS HOLDS: the ink and the pen's size step. Of either, none is NO choice: a
   # window holding none of it has chosen nothing, and its drawings paint with mine
-  # (CanvasGlassTopWdgt._choiceToPaintWith), so I always hold one, and my write keeps what I hold when
+  # (PaintTool._choiceToPaintWith), so I always hold one, and my write keeps what I hold when
   # handed none (holdDrawingChoice). Not the tool: a tool of none IS a choice, the empty hand, handed
   # over and held like any tool.
   @DRAWING_PIECES_ALWAYS_HELD: ["ink", "sizeStep"]
 
   # HOW MANY STEPS a pen size has: a size step counts from 1 to this, and every tool's `sizes` table
-  # lists its pen's pixels at each of them (DrawingTool). What a loaded record's step is checked
+  # lists its pen's pixels at each of them (PaintTool.penSize). What a loaded record's step is checked
   # against (Deserializer._userRecordProblem).
   @DRAWING_SIZE_STEPS: 3
 
-  # THE TOOL IN HAND: a tool KEY ('pencil' | 'toothpaste' | 'spray' | …: DrawingTool.stockRecipes' keys), or
-  # undefined for an empty hand. A KEY and never a widget: the person holds a pencil, not one particular
-  # palette's pencil button, and a key survives the death of every palette that ever showed it.
+  # THE TOOL IN HAND: a paint tool class's NAME ('PencilTool' | 'SprayTool' | … | a tool made here,
+  # 'Spray2Tool': PaintTool.named), or undefined for an empty hand. A NAME and never a widget: the person
+  # holds a pencil, not one particular palette's pencil button, and a name survives the death of every
+  # palette that ever showed it. A name that names no tool is an empty hand too.
   #   Born holding a pencil, so a drawing born under the hand is born ready to draw.
-  armedDrawingTool: 'pencil'
+  armedDrawingTool: 'PencilTool'
 
-  # THE TOOL IN HAND BEFORE IT: the key the tool in hand replaced (undefined: an empty hand then, or no
+  # THE TOOL IN HAND BEFORE IT: the name the tool in hand replaced (undefined: an empty hand then, or no
   # change yet), kept by the one write of a choice as the tool changes (writeDrawingChoice), so a tool
   # that hands the hand back -- the colour picker, once it has picked -- re-arms it
-  # (CanvasGlassTopWdgt.armPreviousTool). Saved with the world in my record, as the tool in hand is
+  # (PaintTool.armPreviousTool). Saved with the world in my record, as the tool in hand is
   # (Serializer._userRecord).
   previousDrawingTool: undefined
 
   # THE INK IN HAND (a Color): a tool that lays ink reads its holder's at each stroke, through a paint
-  # surface's ink verb (CanvasGlassTopWdgt.ink), so a stroke paints in the ink its nearest holder of
+  # tool's ink verb (PaintTool.ink), so a stroke paints in the ink its nearest holder of
   # the ink holds as it starts -- mine for a drawing in no window wearing an ink of its own. Black for
   # every person until they choose another; saved with the world, in my record
   # (Serializer._userRecord), by reference, as the desktop's colour is.
   drawingInk: Color.BLACK
 
   # THE PEN SIZE IN HAND, as a STEP counted from 1 to DRAWING_SIZE_STEPS: a tool's `sizes` table
-  # lists its pen's pixels at each step, and a paint surface's penSize verb reads the table at its
-  # nearest holder's step (CanvasGlassTopWdgt.penSize), so one step gives each tool its own size. The
+  # lists its pen's pixels at each step, and a paint tool's penSize verb reads the table at its
+  # nearest holder's step (PaintTool.penSize), so one step gives each tool its own size. The
   # second, the middle of three, for every person until they choose another; saved, as the ink.
   drawingSizeStep: 2
-
-  # THE PERSON'S OWN TOOLS, the variants of the stock tools they made: an ordered list of records
-  # {key, basedOn, number, members}, in the order made, which every keyed roster of their tools follows
-  # after the stock ones (PaintToolbarWdgt._rosterKeys). "spray 2" (`key`, the family's key, a space and
-  # the number) is the second of the spray's family: `basedOn` is a stock key (DrawingTool.stockRecipes'
-  # keys), the family's first, and `number` counts from 2. `members` is its MEMBER RECORD, a plain record
-  # of member name -> source text, in the tool's member order, as the tool last wrote itself
-  # (DrawingToolBase.sourceChanged, after an inspector's edit of it) -- the WHOLE tool's members, never a
-  # change over its original's, so a Remove of a member is kept too. A stock key has no record here and
-  # always means its stock members (DrawingTool.stockMembers): the first edit of a stock tool makes a
-  # variant instead. TEXT, never a function: the person types text, and the CoffeeScript must stay around
-  # to be opened and edited again. undefined until the first variant builds my own list -- never a list
-  # on the prototype, which every person would share.
-  drawingToolVariants: undefined
-
-  # THE TOOLS I HOLD: tool key -> the person's tool for it (a DrawingTool), built and kept by
-  # DrawingTool.of, which re-makes one from its key's record whenever the key means another one. A part's
-  # objects, held here as the person's (the authoring part builds them; I name no class of it), and
-  # never saved (my record names its fields: Serializer._userRecord) nor copied (I am in no tree).
-  # undefined until the first ask builds my own object.
-  drawingTools: undefined
 
   # THE KEYBOARD FAMILY I type on: "mac" (Cmd and Option) or "pc" (Ctrl), whose conventions every caret follows
   # for line and document ends, word jumps, word and line deletes, select-all, undo and redo
@@ -159,96 +136,13 @@ class User
   heldDrawingChoice: (piece) ->
     @[User.DRAWING_CHOICE_FIELDS[piece]]
 
-  # My variant under `key`, its record ({key, basedOn, number, members}: drawingToolVariants), or
-  # undefined: a stock key and a key no variant of mine has among them. The one reader of a variant by
-  # its key.
-  drawingToolVariantFor: (key) ->
-    @drawingToolVariants?.find (each) -> each.key is key
-
-  # A NEW VARIANT of the stock tool `basedOn`, holding `members` (a member record), made mine, last in my
-  # list: the family's next number (_nextDrawingToolVariantNumber), its key the family's, a space and
-  # that number ("spray 2"). I keep the record I am handed: the tool that wrote it remembers making itself
-  # from it (DrawingToolBase.sourceChanged), and a duplicate hands me a copy of its own
-  # (CodeInjectingSimpleRectangularButtonWdgt.duplicateThisTool). Announced like the hand: every toolbox
-  # of mine gives it a cell as my announcement reaches it, in the next dataflow drain
-  # (ToolbarWdgt.notePersonsDrawingChoicesOrToolsChanged). Answers the new key.
-  addDrawingToolVariant: (basedOn, members) ->
-    number = @_nextDrawingToolVariantNumber basedOn
-    key = basedOn + " " + number
-    (@drawingToolVariants ?= []).push {key, basedOn, number, members}
-    world.dataflow?.markNonValueChange @
-    key
-
-  # The next number of the family `basedOn`: one more than the highest a variant of mine in it holds,
-  # 2 while it has none (the stock tool is the family's first). Counted over the variants that stand, so
-  # the number of the highest, once removed, is given again.
-  _nextDrawingToolVariantNumber: (basedOn) ->
-    highest = 1
-    for each in @drawingToolVariants ? [] when each.basedOn is basedOn
-      highest = Math.max highest, each.number
-    highest + 1
-
-  # My variant `key` holds `members` from now on (a member record, kept as I am handed it, as an add
-  # keeps it): the person's own tool for that key rewrote itself (DrawingToolBase.sourceChanged). Its
-  # key, family, number and place stay. Every surface using that key takes it up at its next use;
-  # announced like the hand. A key no variant of mine has changes nothing.
-  rewriteDrawingToolVariant: (key, members) ->
-    variant = @drawingToolVariantFor key
-    return unless variant?
-    variant.members = members
-    world.dataflow?.markNonValueChange @
-    return
-
-  # MY VARIANT `key` REMOVED, and every holder holding it falls back to its original (`basedOn`): each
-  # window holding it (FrameWdgt.instances: the bin's and the shelf's among them, since a window filed
-  # there is a window still) and I, each through its own write (holdDrawingChoice); and in each of us a
-  # tool held before (previousDrawingTool) that names it names its original, so a tool that hands the
-  # hand back never re-arms a key that means nothing. A window's write tells its docked toolboxes at
-  # once (FrameWdgt.holdDrawingChoice), and they re-derive their LOOKS only: no cell changes there, the
-  # cells follow my announcement. Then the variant goes, with the tool I hold for it (drawingTools), and
-  # the announce lets every toolbox of mine let its cell go, in the next dataflow drain
-  # (ToolbarWdgt.notePersonsDrawingChoicesOrToolsChanged). A key no variant of mine has changes nothing.
-  removeDrawingToolVariant: (key) ->
-    variant = @drawingToolVariantFor key
-    return unless variant?
-    holders = (each for each in Array.from(FrameWdgt.instances) when !each.destroyed).concat [@]
+  # EVERY HOLDER HOLDING THE TOOL `name` HOLDS `instead` from now on -- each window (FrameWdgt.instances:
+  # the bin's and the shelf's among them) and each person, through its own write (holdDrawingChoice) --,
+  # and in each a tool held before (previousDrawingTool) that names it names `instead`. Asked by what
+  # removes a tool (the paint tool cell's "Remove this tool"), so no hand is left holding a name of nothing.
+  @everyHolderOfTheToolHolds: (name, instead) ->
+    holders = (each for each in Array.from(FrameWdgt.instances) when !each.destroyed).concat world.users
     for holder in holders
-      holder.holdDrawingChoice "tool", variant.basedOn  if holder.heldDrawingChoice("tool") is key
-      holder.previousDrawingTool = variant.basedOn  if holder.previousDrawingTool is key
-    @drawingToolVariants = (each for each in @drawingToolVariants when each isnt variant)
-    @drawingToolVariants = undefined  if @drawingToolVariants.length is 0
-    delete @drawingTools[key]  if @drawingTools? and Object::hasOwnProperty.call @drawingTools, key
-    world.dataflow?.markNonValueChange @
+      holder.holdDrawingChoice "tool", instead  if holder.heldDrawingChoice("tool") is name
+      holder.previousDrawingTool = instead  if holder.previousDrawingTool is name
     return
-
-  # My variants BECOME `list`'s (each {key, basedOn, number, members}, in its order): a variant `list`
-  # lacks is gone, and an undefined or empty `list` means none. A loaded world states its file's list
-  # this way, before its widgets are made (WorldWdgt._restoreSnapshotToolVariants, the list vetted whole
-  # first: Deserializer._toolVariantsProblem): the load keeps its users, so a variant made before it must
-  # not outlive it. "Unchanged" is read record by record: the same keys in the same order, each of the same
-  # family and number, with the same member names in the same order and the same sources (_sameMembers).
-  # The records are objects of my own, never `list`'s, each member record made by Object.fromEntries, an
-  # own entry whatever its member name spells (read out of a file, it is data) -- fresh records, so each
-  # tool I hold, which compares its key's record by identity, re-makes itself at its next ask
-  # (DrawingTool.of). The tools themselves stay mine: an inspector open on one goes on editing my tool.
-  # Announced like the hand, and only when my variants changed.
-  replaceDrawingToolVariants: (list) ->
-    incoming = list ? []
-    current = @drawingToolVariants ? []
-    unchanged = incoming.length is current.length and
-      incoming.every (each, i) ->
-        mine = current[i]
-        each.key is mine.key and each.basedOn is mine.basedOn and each.number is mine.number and User._sameMembers mine.members, each.members
-    return if unchanged
-    fresh = ({key: each.key, basedOn: each.basedOn, number: each.number, members: Object.fromEntries Object.entries each.members} for each in incoming)
-    @drawingToolVariants = if fresh.length > 0 then fresh else undefined
-    world.dataflow?.markNonValueChange @
-    return
-
-  # Do two member records hold the same members: the same names, in the same order, each with the same
-  # source?
-  @_sameMembers: (one, other) ->
-    oneEntries = Object.entries one
-    otherEntries = Object.entries other
-    oneEntries.length is otherEntries.length and
-      oneEntries.every ([name, source], i) -> otherEntries[i][0] is name and otherEntries[i][1] is source

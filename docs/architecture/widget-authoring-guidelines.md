@@ -1119,8 +1119,8 @@ editor (`MemberRef.codeReceiverOf`), so an object whose code means nothing run a
 protocol on a BASE class the object's class extends and declare nothing on the
 class itself, so a member list on it (its default filter: what the subject's own class declares, and what no class
 declares) shows the object's own members, not the plumbing. It is a plain class, never a widget kept off the tree
-([`world-lifetime-and-inventory.md`](world-lifetime-and-inventory.md)). The worked case: a paint tool
-(`DrawingToolBase`, `DrawingTool`, `src/authoring`; [`paint.md`](paint.md) §5).
+([`world-lifetime-and-inventory.md`](world-lifetime-and-inventory.md)). A paint tool is not one: a tool is a class,
+whose members an inspector on its prototype edits as a class's ([`paint.md`](paint.md) §5).
 
 **Moving a member up to a base class** changes exactly these lookups, and nothing else: the class's own
 same-named members still win; (a) a `super` in a member that shadows a moved one now reaches the base's member;
@@ -1317,7 +1317,7 @@ the debt.
 - [`visual-design-system.md`](visual-design-system.md) — where a widget's look is decided (`Theme`: palette, roles, font roles, metrics, shadows) and the rules it follows.
 - [`serialization-duplication-reference.md`](serialization-duplication-reference.md) · [`immutable-value-classes.md`](immutable-value-classes.md) · [`build-and-packaging.md`](build-and-packaging.md).
 - [`toolbars.md`](toolbars.md) — a toolbar tool: whom it works for, docked or floating, by its kind (mode, property, creator, subject-less), and how to write one of each.
-- [`paint.md`](paint.md) — a drawing, its paint surface and paint verbs, a tool as a recipe of members, the person's own tools.
+- [`paint.md`](paint.md) — a drawing, its paint surface and paint verbs, a tool as a class, the person's own tools.
 - [`lint-and-static-checks.md`](lint-and-static-checks.md) — every gate cited above.
 - [`../measurements/widget-practices-survey-2026-08-14.md`](../measurements/widget-practices-survey-2026-08-14.md) — how the existing widget population scores against these rules (dated snapshot; re-run `buildSystem/census-widget-conformance.js` for the mechanical facets).
 - [`../archive/widget-practices-convergence-plan.md`](../archive/widget-practices-convergence-plan.md) — the arc bringing the existing tree to these rules.

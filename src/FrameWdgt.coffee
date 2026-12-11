@@ -79,20 +79,20 @@ class FrameWdgt extends ClippingWdgt
   dockedFrames: undefined
 
   # THE DRAWING CHOICES I HOLD, one field per PIECE (User.DRAWING_CHOICE_FIELDS), each while I wear,
-  # in an edge slot, a toolbar whose cells choose that piece: the tool (a KEY), the ink (a Color), the
+  # in an edge slot, a toolbar whose cells choose that piece: the tool (a class's NAME), the ink (a Color), the
   # pen's size step (a number from 1); undefined for a piece I do not hold. I am one of the two holders
   # of a choice (the person, User, is the other) and answer the same keyed pair, heldDrawingChoice /
   # holdDrawingChoice, so what reads a holder never asks which kind it found. I hold only the value:
-  # what a tool's key means is the parts' business, and the payloads I dock tell me when to adopt or
+  # what a tool's name means is its class's business (PaintTool.named), and the payloads I dock tell me when to adopt or
   # give up a piece (they are told of their own arrival and departure: _dockFrameNoSettle,
   # _reactToChildRemoved). Ordinary fields -- a string, a value-class Color, a number -- so they ride
   # my save and my copy as they stand.
   armedDrawingTool: undefined
   drawingInk: undefined
   drawingSizeStep: undefined
-  # THE TOOL I HELD BEFORE the one I hold (a KEY; undefined: none then, or no change yet), kept by the
+  # THE TOOL I HELD BEFORE the one I hold (a NAME; undefined: none then, or no change yet), kept by the
   # one write of a choice as my tool changes (User.writeDrawingChoice), so a tool that hands the tool
-  # back -- the colour picker, once it has picked -- re-arms it (CanvasGlassTopWdgt.armPreviousTool).
+  # back -- the colour picker, once it has picked -- re-arms it (PaintTool.armPreviousTool).
   # An ordinary field too, riding my save and my copy as the three above do.
   previousDrawingTool: undefined
 
@@ -1953,8 +1953,8 @@ class FrameWdgt extends ClippingWdgt
   # (User.sameDrawingChoice), changes nothing and tells no one. After a real change each payload I wear
   # is told its tools' states may have moved (noteToolStatesChanged, a capability: a payload with no
   # tools to show answers nothing), so a toolbar docked on me shows my choice at once. That tell re-derives
-  # LOOKS only: what I hold changes no toolbar's cells, which follow the person's tools alone
-  # (ToolbarWdgt.notePersonsDrawingChoicesOrToolsChanged), so my write is settle-free wherever it runs --
+  # LOOKS only: what I hold changes no toolbar's cells, which follow the tool classes that stand
+  # (ToolbarWdgt.noteDrawingChoicesOrToolsChanged), so my write is settle-free wherever it runs --
   # at event time, from a macro, inside a settle. The paint surfaces in my content need no telling: each
   # reads its holder's choices at its next use.
   holdDrawingChoice: (piece, value) ->

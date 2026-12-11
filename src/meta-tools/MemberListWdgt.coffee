@@ -31,7 +31,7 @@
 #   Each edit is ONE step of the member's reference (MemberRef.of: an object's member through the
 # instance edit protocol, a class's through its meta-object, recorded), which makes the edit, tells
 # once, and answers true: a step that refuses (a name a new member cannot take, a class's member with
-# no source to copy, a paint tool's member under a name its surface owns) changes nothing and throws
+# no source to copy) changes nothing and throws
 # its words, which the gesture says beside the hand (Refusal.saidBy), so it neither re-filters
 # nor drops the selection.
 #   A NEW member's name -- the one an Add…, a Duplicate… or a Rename… gives -- is one my subject does

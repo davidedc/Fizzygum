@@ -24,3 +24,11 @@ processTripleClick  # ActivePointerWdgt public process* event-dispatch family (d
 subWidgetsMergedPreferredBounds  # Widget §4.1 pure-measure API, sibling of the cross-called subWidgetsMergedFullBounds; the P5 scrolled-content contract implementations (scrolledContentMeasure) call it on THEMSELVES, which is what left it with only self-calls
 closeFromFrameBar         # FrameWdgt's close-from-the-bar ACTION — it runs the closeFromFrameBarPolicy (save-or-ask / close / destroy) that plain close() does not, so it is the verb a person or a script means by "close this window as its button would", prompt included (a program that answers the prompt itself calls closeWindow); the bar-press handler is its only in-tree caller (a deliberate verb whose one in-tree caller is its own user-facing adapter)
 tree                      # PenWdgt's turtle demo op, sibling of sierpinski: a pen-scripting verb a user calls from a script or the inspector; its only in-tree caller is its own recursion
+# The paint vocabulary (2026-12-11, the paint-tools-as-classes plan's U1): PaintTool's paint verbs are the words a
+# person's tool code speaks (a subclass of PaintTool made from a paint tool cell's "Make my own"); the stock tools that
+# use these few call them on themselves, which is what leaves them with only self-calls:
+previewShape     # PaintTool paint verb: a shape's preview on the surface's raster — a person's tool calls it
+setInk           # PaintTool paint verb: the ink its holder holds becomes a colour — a person's tool calls it
+armPreviousTool  # PaintTool paint verb: the tool held before is held again — a person's tool calls it
+fillAt           # PaintTool paint verb: a flood fill of the ink — a person's tool calls it
+pixelAt          # PaintTool paint verb: a drawing pixel's colour, read — a person's tool calls it

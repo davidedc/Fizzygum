@@ -199,7 +199,7 @@ getContext measureText beginPath closePath stroke clip save restore translate sc
 getImageData subarray
 preventDefault appendChild createElement getElementById getElementsByTagName querySelectorAll focus blur click
 then resolve all call bind test exec
-has get clear next deref
+has get clear next
 isInteger isFinite isView from
 getTime getHours getMinutes getSeconds getMilliseconds
 Math.abs Math.floor Math.ceil Math.round Math.min Math.max Array.isArray

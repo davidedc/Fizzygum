@@ -579,58 +579,18 @@ class Deserializer
     undefined
 
   # One record of a world section's `users`, in the shape a save writes it (Serializer._userRecord): a plain
-  # record whose armed tool and the tool it replaced, each when present, are keys (strings); whose own
-  # tools, when present, are a list of variants (_toolVariantsProblem); whose ink, when present, is a
+  # record whose armed tool and the tool it replaced, each when present, are a tool class's name (a
+  # string; one that names no tool is an empty hand, PaintTool.named); whose ink, when present, is a
   # reference to a Color's record in `objects`; and whose size step, when present, is a whole step from 1
-  # to User.DRAWING_SIZE_STEPS (a tool's `sizes` has one size per step). The restore makes the variants
-  # the person's own (User.replaceDrawingToolVariants). A clause naming `where`, or undefined.
+  # to User.DRAWING_SIZE_STEPS (a tool's `sizes` has one size per step). A clause naming `where`, or
+  # undefined.
   @_userRecordProblem: (where, user, objects) ->
     return where + " is " + @_shown(user) + ", not a user's record" unless @_isAPlainRecord(user) and (!user.armedDrawingTool? or typeof user.armedDrawingTool is "string") and (!user.previousDrawingTool? or typeof user.previousDrawingTool is "string")
-    return problem if (problem = @_toolVariantsProblem where + ".drawingToolVariants", user.drawingToolVariants)?
     if user.drawingInk?
       return problem if (problem = @_heldReferenceProblem where + ".drawingInk", user.drawingInk, "Color", objects)?
     step = user.drawingSizeStep
     if step? and !(Number.isInteger(step) and 1 <= step <= User.DRAWING_SIZE_STEPS)
       return where + ".drawingSizeStep is " + @_shown(step) + ", not a size step from 1 to " + User.DRAWING_SIZE_STEPS
-    undefined
-
-  # A USER'S OWN TOOLS in a user's record (_userRecordProblem), in the shape a save writes them
-  # (Serializer._userRecord), vetted WHOLE, so a list with one bad variant is refused whole, as a tool's
-  # members are (_toolMembersProblem): absent, or a list of plain records, each a VARIANT -- its family
-  # (`basedOn`) a key (a non-empty string), its `number` a whole number from 2 (the stock tool is its
-  # family's first), its `key` the family's key, a space and the number ("spray 2"), no key twice in the
-  # list, and its `members` a tool's members (_toolMembersProblem). The family is vetted by its shape and
-  # never against the stock tools: what each stock key means lives in a part core may not have loaded, so
-  # such a check would take a file on one page and refuse it on another, and a key naming no tool is
-  # harmless already (DrawingTool.of answers nothing for it, and PaintToolbarWdgt._rosterKeys gives a
-  # variant of no stock family no cell). A clause naming `where`, or undefined.
-  @_toolVariantsProblem: (where, variants) ->
-    return undefined unless variants?
-    return where + " is " + @_shown(variants) + ", not a list" unless Array.isArray variants
-    keys = []
-    for variant, i in variants
-      at = where + "[" + i + "]"
-      return at + " is " + @_shown(variant) + ", not a tool's variant" unless @_isAPlainRecord(variant) and typeof variant.basedOn is "string" and variant.basedOn isnt "" and Number.isInteger(variant.number) and variant.number >= 2
-      return at + ".key is " + @_shown(variant.key) + ", not " + @_shown(variant.basedOn + " " + variant.number) unless variant.key is variant.basedOn + " " + variant.number
-      return at + ".key is " + @_shown(variant.key) + ", which an earlier variant has" if variant.key in keys
-      keys.push variant.key
-      return problem if (problem = @_toolMembersProblem at + ".members", variant.members)?
-    undefined
-
-  # One tool's MEMBERS in a user's record (_userRecordProblem), in the shape a save writes them: a plain
-  # record whose every own value is a member's source text. Each is injected again at every use of its
-  # tool, so a source with a statement after its function is refused here as a {"$src"} and a source-edit
-  # record are (no door stores one: Widget.refuseCodeAfterAFunction). Neither a source nor a member's
-  # NAME is judged further here: a source that does not compile, or throws as it is evaluated, stands in
-  # its tool as a stand-in, said once when the tool is made (DrawingToolBase._takeMembersFrom), and a
-  # member under a name the paint surface answers is kept off every surface (CanvasGlassTopWdgt
-  # ._takeUpToolInReach), both in the part that knows them. A clause naming `where`, or undefined.
-  @_toolMembersProblem: (where, members) ->
-    return where + " is " + @_shown(members) + ", not a tool's members" unless @_isAPlainRecord members
-    for own memberName, source of members
-      member = where + "[" + @_shown(memberName) + "]"
-      return member + " is " + @_shown(source) + ", not a member's source" unless typeof source is "string"
-      return member + " holds a member's code with a statement after its function, which no save writes" if Widget.functionLiteralReading(source)?.after?
     undefined
 
   @_sectionSourceEditsProblem: (section) ->

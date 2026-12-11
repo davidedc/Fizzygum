@@ -1688,7 +1688,7 @@ class MacroToolkit
     ), at: pressPoint
 
   # WHY A PRESS ON A DRAWING KEEPS ITS GESTURE in script mode (strokeOnDrawing_InputEvents, clickOnDrawing_InputEvents)
-  strokeKeptReason: "a press on a drawing's glass is a stroke of the tool in its reach (CanvasGlassTopWdgt.pressBegan: an undo step opened, a random source seeded from the drawing's stroke count, the tool's strokeBegan, strokeMoved and strokeEnded run at its pixels), and no public method lays a stroke: the door waits for the paint-tools-as-classes plan (two-mode tests plan, Phase 9)"
+  strokeKeptReason: "a press on a drawing's glass is a stroke of the tool class in its reach (CanvasGlassTopWdgt.pressBegan: an undo step opened, an instance of the tool made, a random source seeded from the drawing's stroke count, the tool's strokeBegan, strokeMoved and strokeEnded run at its pixels), and no public method lays a stroke yet: the door is the paint-tools-as-classes plan's U4"
 
   # A STROKE ON A DRAWING: a press on a drawing's glass at `orig`, dragged to `dest`, released -- the press-drag-release
   # of syntheticEventsMouseMovePressDragRelease_InputEvents, said for what it is; a FINGER's is its plain touch drag

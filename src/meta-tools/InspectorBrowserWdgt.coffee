@@ -429,9 +429,6 @@ class InspectorBrowserWdgt extends ClippingWdgt
   # shows in the body and scrolls nothing, and the column stands still under the pointer for a second
   # click (a double-click opens the member's value: MemberListWdgt.inspectMemberValue).
   @showChoice: (chooser, subject) ->
-    # a step is a door that names no holder: the subject is told so before it shows, as the other caller,
-    # Widget.spawnInspector, tells the subject it opens on the holder its door names (a paint tool answers)
-    subject?.noteEditDoorOpenedFor? undefined
     {inspector, browser} = InspectorBrowserWdgt._stepOf chooser
     if browser?
       shown = browser.showNextTo inspector, subject

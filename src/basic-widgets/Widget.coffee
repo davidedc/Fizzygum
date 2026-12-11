@@ -4606,17 +4606,16 @@ class Widget extends TreeNode
 
   # Give `holder` the member `propertyName`, the value txt evaluates to (a function's txt holds its
   # parameters, its arrow and its body): THE ONE BODY of an injection, for every holder that services
-  # the instance edit protocol (MemberRef's header states it) -- a widget's injectProperty, below, and
-  # a paint tool's (DrawingToolBase.injectProperty). The edit alone: it tells no one and records
+  # the instance edit protocol (MemberRef's header states it) -- a widget's injectProperty, below. The
+  # edit alone: it tells no one and records
   # nothing, as a class's meta-object does not (Class.applyMemberEdit) -- an inspector's Save, the
   # person's gesture, records the edit and tells the holder (its member reference's step,
-  # MemberRef.save), while the product's own injections (a paint surface taking its tool up, a load's
-  # {"$src"}) are plumbing with nothing to tell. `evaluate` is the HOLDER's own evaluation of the
-  # assignment against itself, called `evaluate assignment, typedFrom: …`, and it is handed in because
-  # this body may not reach for it: a paint tool's is PRIVATE (DrawingToolBase._evaluateAgainstMe),
-  # since a tool answers no public run verb (no code is run against a tool: MemberRef.codeReceiverOf),
-  # and a private method is called by its own class alone. A widget hands its public evaluateString
-  # (injectProperty, below), so its injection evaluates in the very method its runs go through.
+  # MemberRef.save), while the product's own injections (a load's {"$src"}) are plumbing with nothing
+  # to tell. `evaluate` is the HOLDER's own evaluation of the assignment against itself, called
+  # `evaluate assignment, typedFrom: …`, handed in so a holder whose evaluation is private to it (a
+  # private method is called by its own class alone) can still use this one body. A widget hands its
+  # public evaluateString (injectProperty, below), so its injection evaluates in the very method its
+  # runs go through.
   # A function the injection MAKES -- txt spells a function literal -- is kept with its source
   # (Widget.keptSourceOf), so it stays editable as CoffeeScript and rides serialization as {"$src"}. A
   # txt that names a function (`@f`, a class member, `Math.max`) makes none: what it names keeps the
@@ -4679,14 +4678,13 @@ class Widget extends TreeNode
     reading? and !reading.after?
 
   # A member's code that opens with a function IS that function: a statement after it is no part of the
-  # function, yet every load and copy compiling the code back (an injection, a replayed class edit,
-  # a paint tool made again from the person's record) would run it again. So every door that stores
-  # a member's code -- an object's (injectPropertyInto, a widget's and a paint tool's members alike), a
-  # class's (Class.applyMemberEdit) -- refuses such code before it changes
+  # function, yet every load and copy compiling the code back (an injection, a replayed class edit)
+  # would run it again. So every door that stores a member's code -- an object's (injectPropertyInto),
+  # a class's (Class.applyMemberEdit) -- refuses such code before it changes
   # anything, as code that does not compile is refused: the refusal reads like a compile error
   # (`isCompileError`), placed on the statement's line as typed (`typedLocation`, a line and no column),
   # which the saving gesture tells the person (Widget._savingTypedCode). The load holds a file to the
-  # same (Deserializer: a {"$src"}, a source-edit record, a member of a person's own tool).
+  # same (Deserializer: a {"$src"}, a source-edit record).
   @refuseCodeAfterAFunction: (txt) ->
     after = Widget.functionLiteralReading(txt)?.after
     return unless after?
@@ -4703,20 +4701,15 @@ class Widget extends TreeNode
   # compiles its own function from that source, as a load does (Duplicator._compileInjectedMethods), so
   # a fat arrow binds the copy; an alias of it (`@g = @f`) holds the same function, and so has it too.
   # undefined for any function no injection made -- a class member keeps its source on its
-  # meta-object (Class.applyMemberEdit) -- but one: a paint tool's STAND-IN for a member it could not
-  # make keeps the person's text of that member (DrawingToolBase._standInFor), a text that spells no
-  # function literal, so a save writes no {"$src"} for it (Serializer). Read by an inspector
-  # (MemberRef.shownText), the own-code key (_sourceChangedNoSettle), the save's {"$src"} (Serializer)
-  # and a paint tool writing its members as the person's record (DrawingToolBase._sourceOfMember). The
-  # store is weak: it writes to no function and keeps none alive.
+  # meta-object (Class.applyMemberEdit). Read by an inspector (MemberRef.shownText), the own-code key
+  # (_sourceChangedNoSettle) and the save's {"$src"} (Serializer). The store is weak: it writes to no
+  # function and keeps none alive.
   @_keptSources: new WeakMap
   @keptSourceOf: (aFunction) ->
     Widget._keptSources.get aFunction if Utils.isFunction aFunction
 
-  # txt KEPT AS aFunction's SOURCE (keptSourceOf answers it): the store's one writer, for its two
-  # writes -- the injection's, of a function it makes from a function literal (injectPropertyInto), and
-  # a paint tool's, of the stand-in that keeps a member's text it could not make
-  # (DrawingToolBase._standInFor).
+  # txt KEPT AS aFunction's SOURCE (keptSourceOf answers it): the store's one writer, for the
+  # injection's write of a function it makes from a function literal (injectPropertyInto).
   @keepSourceWith: (aFunction, txt) ->
     Widget._keptSources.set aFunction, txt
     return
@@ -4724,7 +4717,7 @@ class Widget extends TreeNode
   # The add, remove, rename and duplicate twins of injectProperty, edits alone as it is: the gesture
   # that drives one tells me (an inspector's add, duplicate, rename and remove go through MemberRef's
   # steps, which end in sourceChanged). Each makes its edit and answers true; a holder that keeps only
-  # some members may refuse one (DrawingToolBase), throwing a Refusal, the protocol's way (MemberRef's
+  # some members may refuse one, throwing a Refusal, the protocol's way (MemberRef's
   # header), and a refused step then tells no one. Mine never refuse.
   # the add twin: a new own member, undefined until a save gives it a value
   addOwnProperty: (propertyName) ->
@@ -5399,14 +5392,13 @@ class Widget extends TreeNode
   # (spawnInspector's door). The action of my "Edit code" row (_addEditCodeMenuEntry). A widget that
   # names no code opens nothing.
   #   _memberToEdit is the ONE declaration a widget makes to be edited this way -- what code of mine a
-  # person edits, where, and for whom: `{subject, member, holder}`, the door's own operands (holder only
-  # where a press of mine arms one), or undefined. A capability question, asked with `?()` and only by
-  # my own verbs: nothing on Widget answers it, so no widget's member list grows a row for it
-  # (CodeInjectingSimpleRectangularButtonWdgt answers it: the person's tool its key names, on its first
-  # member, for the holder its press arms).
+  # person edits, and where: `{subject, member}`, the door's own operands, or undefined. A capability
+  # question, asked with `?()` and only by my own verbs: nothing on Widget answers it, so no widget's
+  # member list grows a row for it (CodeInjectingSimpleRectangularButtonWdgt answers it: the tool class
+  # made here that its name names, through its prototype, on its lead member).
   inspectMemberToEdit: ->
     edit = @_memberToEdit?()
-    @spawnInspector edit.subject, member: edit.member, holder: edit.holder  if edit?
+    @spawnInspector edit.subject, member: edit.member  if edit?
 
   # the single inspector entry point. Every inspect path routes here:
   # the world menu and widget context-menu "Inspect" items, the "Dev -> Inspect"
@@ -5457,13 +5449,6 @@ class Widget extends TreeNode
   # the window lands beside the one that widget stands in rather than by the hand
   # (InspectorBrowserWdgt.openInAWindowOn says where, and what it does when that widget stands on no
   # desktop any more by the time the window opens).
-  #   opts.holder names the holder a press of the door's widget arms (a paint cell's "Edit code": the
-  # window its toolbox works for, or the person), undefined for any other door. The inspectee is told
-  # it as its inspector opens (noteEditDoorOpenedFor, a capability: a paint tool answers it, since an
-  # edit of it making a variant arms the variant there), none included. Both callers tell the subject:
-  # this door, and a step in a browser (InspectorBrowserWdgt.showChoice), a door that names no holder.
-  # So the last door opened on a subject is the one it remembers, and a door that names none leaves it
-  # none.
   #   ANSWERS A PROMISE OF THE BROWSER it opened, once it stands (its member chosen where opts.member names
   # one), whether the opening ran inline or waited, so a program takes what it opened (a macro: `yield`); the
   # opening itself is never deferred by the answer. Undefined in it where nothing opened: a build shipping no
@@ -5476,7 +5461,6 @@ class Widget extends TreeNode
         # whenAllLoaded hop because this runs after one more await (the subject's parts) — one
         # guard at the acting site covers every wait
         return if inspectee.destroyed
-        inspectee.noteEditDoorOpenedFor? opts.holder
         browser = InspectorBrowserWdgt.openInAWindowOn inspectee, beside: opts.beside
         browser.chooseMember opts.member  if opts.member?
         browser
@@ -5533,8 +5517,8 @@ class Widget extends TreeNode
     # (ActivePointerWdgt.openContextMenuAtPointer) -- unless I name code a person edits (_memberToEdit):
     # then I build a menu of my own holding that row, titled by my name, the way a person reaches
     # that code in user mode (_addEditCodeMenuEntry), and after it the rows I offer a person in user mode,
-    # when I offer any (_addUserModeMenuEntries, asked through ?(): a paint tool's cell offers "Paint
-    # verbs" there, and a variant's cell its Duplicate and Remove). Or unless I name a thing to open in a new
+    # when I offer any (_addUserModeMenuEntries, asked through ?(): a paint tool's cell offers "Make my
+    # own" and "Paint verbs" there, and a tool made here its Remove). Or unless I name a thing to open in a new
     # inspector (ButtonWdgt.toOpenInANewInspector: a row of an inspector's list, its class button, a step
     # of its trail; asked where I offer the rows it builds, the method sent): then a menu of my own
     # holding my rows for that thing (ButtonWdgt.addMenuEntriesForWhatIName: "Open in a new inspector",
@@ -5671,10 +5655,9 @@ class Widget extends TreeNode
   buildBaseWidgetClassContextMenu: (widgetOpeningThePopUp) ->
 
     # what code of mine a person edits (_memberToEdit), asked ONCE and FIRST, before my menu exists, its
-    # answer handed to my "Edit code" row (_addEditCodeMenuEntry): the question may throw -- a person's
-    # tool made from a record with a member it cannot make throws once, to the asking gesture's catch
-    # (DrawingToolBase._takeMembersFrom) -- and a menu built before it would be left behind, never shown
-    # and never destroyed
+    # answer handed to my "Edit code" row (_addEditCodeMenuEntry): the question is a widget's own code,
+    # which may throw, and a menu built before it would be left behind, never shown and never
+    # destroyed
     edit = @_memberToEdit?()
 
     # titled with my HUMAN name, the one a sentence would use ("rectangle"), which my header shows in
@@ -6272,10 +6255,7 @@ class Widget extends TreeNode
   # in codeSource the text a person typed begins, for a caller that wraps it (an injection's
   # assignment: injectProperty hands me to Widget.injectPropertyInto); it only places a compile error.
   #   I am the RUN verb: answering me is what makes an object a receiver typed code runs against
-  # (MemberRef.codeReceiverOf), a capability apart from being edited as an object. A paint tool's
-  # evaluation (DrawingToolBase._evaluateAgainstMe) is my one line again, written there and not shared:
-  # a widget's injections and its runs keep evaluating here, in me, and the tool's must be private,
-  # since a tool answers no run verb.
+  # (MemberRef.codeReceiverOf), a capability apart from being edited as an object.
   evaluateString: (codeSource, opts = {}) ->
     eval compileFGCode codeSource, true, typedFrom: opts.typedFrom
 
@@ -6331,7 +6311,7 @@ class Widget extends TreeNode
       receiver.sourceChanged() unless receiver.destroyed
 
   # The SAVE gestures -- a button that STORES code a person typed (a script window's "Save + close",
-  # an inspector's "Save", a paint tool's member included) -- run their apply through
+  # an inspector's "Save", a paint tool class's member included) -- run their apply through
   # me, and I answer whether it applied. A save refuses text that is not CoffeeScript AS A WHOLE:
   # every apply compiles before it stores anything, so nothing has changed when I say so beside the
   # hand ("Cannot save this as code …") and answer false -- and the gesture then neither marks the
@@ -6349,7 +6329,7 @@ class Widget extends TreeNode
   # throws (`isCompileError`) and carries the compiler's own as its `cause` (or the engine's, when the
   # JavaScript the compiler wrote does not parse); its place in the text the
   # person typed is `typedLocation`, absent when that place is not in it or the compiler gave none
-  # (a paint tool's refusal of a member it cannot keep: DrawingToolBase.injectProperty), and a line
+  # (a refusal that names no place in the text), and a line
   # with no column when the fault is the whole line (a statement after a method's function:
   # refuseCodeAfterAFunction). What the text was to be is "code", unless the refusal names another kind
   # of text as `typedAs` (a class's comment saved that is no lines of comment: ClassCommentRef.save,

@@ -52,8 +52,8 @@ class Serializer
     new Set classStaticListMergedUpTheChain klass, "serializationTransients"
 
   # Can an instance of `klass` carry a {"$src"}, a method injected into it? Only a class whose
-  # instances answer injectProperty -- a widget's, and a non-widget's that services the instance edit
-  # protocol (a paint tool's, DrawingToolBase): the load compiles a {"$src"} with that very method.
+  # instances answer injectProperty (Widget.injectProperty, the instance edit protocol): the load
+  # compiles a {"$src"} with that very method.
   # The one test of it, asked by the save (encodeFunction), by the load's refusal
   # (Deserializer._functionSourceOnANonWidget), so a save cannot write one the load refuses, and by a copy,
   # which compiles afresh, on the same widgets, every injected method it holds (Duplicator._compileInjectedMethods).
@@ -242,23 +242,17 @@ class Serializer
     if opts.prettyPrint then JSON.stringify(envelope, null, 2) else JSON.stringify(envelope)
 
   # The record of `user`, the `i`th person in a world section's `users`: their drawing choices (User
-  # .DRAWING_CHOICE_FIELDS) -- the tool in their hand, a KEY, as itself, and so the tool it replaced
-  # (User.previousDrawingTool, a key too); their ink, a Color, as a
-  # reference into the object table (`ref`, the table's encoder, at the ink's path in the world), as
-  # the desktop's colour is; their size step, a number, as itself -- and their own tools
-  # (User.drawingToolVariants) as a list, in its order, of one plain record per variant: its key, its
-  # family (basedOn) and its number as themselves, and its member record (member name -> source text, in
-  # the tool's member order), left out while they have none. Each member record written entry by entry
-  # (Object.fromEntries), so each member name is an own entry of its record whatever it spells: a name
-  # is data. The tools the person holds (User.drawingTools) and the keyboard family they type on
-  # (User.keyboardFamily, the page's) are no part of it: the tools are made again from these records.
+  # .DRAWING_CHOICE_FIELDS) -- the tool in their hand, a tool class's NAME, as itself, and so the tool it
+  # replaced (User.previousDrawingTool, a name too); their ink, a Color, as a reference into the object
+  # table (`ref`, the table's encoder, at the ink's path in the world), as the desktop's colour is; their
+  # size step, a number, as itself. A tool class a person made is no part of it: it is code, which the
+  # world's source edits carry (SourceEditsRegistry). Nor is the keyboard family they type on
+  # (User.keyboardFamily, the page's).
   @_userRecord: (user, ref, i) ->
     record = {armedDrawingTool: user.armedDrawingTool, previousDrawingTool: user.previousDrawingTool}
     userPath = SerializationError.WORLD_ROOT + SerializationError.intoProperty("users") + SerializationError.intoItem(i)
     record.drawingInk = ref user.drawingInk, userPath + SerializationError.intoProperty("drawingInk") if user.drawingInk?
     record.drawingSizeStep = user.drawingSizeStep if user.drawingSizeStep?
-    variants = user.drawingToolVariants ? []
-    record.drawingToolVariants = ({key: each.key, basedOn: each.basedOn, number: each.number, members: Object.fromEntries Object.entries each.members} for each in variants) if variants.length > 0
     record
 
   # The per-class ID counters to restore. The SAME enumeration as
@@ -343,12 +337,11 @@ class Serializer
     encodeFunction = (fn, owner, propName, path) ->
       # an INJECTED method is kept with its source (Widget.keptSourceOf), and that is the one function
       # the load restores, with its holder's own injectProperty: so a {"$src"} is written for nothing
-      # else, and only from the own field of a holder whose class takes injected methods (a widget's, a
-      # paint tool's). The source is the function's, so it describes the function the field holds now:
-      # one a run assigned has none. And it is written only where it spells a function literal, the load's
-      # own test of a {"$src"} (Deserializer._refProblem), so a save never writes one its load refuses: a
-      # paint tool's stand-in keeps a member's text that is none (DrawingToolBase._standInFor), and is
-      # refused below by its name, until it is mended or removed.
+      # else, and only from the own field of a holder whose class takes injected methods (a widget's).
+      # The source is the function's, so it describes the function the field holds now: one a run
+      # assigned has none. And it is written only where it spells a function literal, the load's own
+      # test of a {"$src"} (Deserializer._refProblem), so a save never writes one its load refuses: a
+      # function whose kept text is none is refused below by its name.
       keptSource = Widget.keptSourceOf fn
       if owner? and propName? and Serializer.classTakesInjectedMethods(owner.constructor) and typeof keptSource is "string" and Widget.spellsAFunctionLiteral keptSource
         return {$src: keptSource}
@@ -362,9 +355,8 @@ class Serializer
       # has no property name: its path says where it is.
       held = if propName? then "the function-valued property ." + propName else "a function"
       if propName? and owner? and Serializer.classTakesInjectedMethods owner.constructor
-        # the holder is named by its identity, a widget's; one with none by its class (a paint tool: no
-        # run is offered against it, but code a person runs elsewhere can reach it and leave it holding
-        # a function with no source)
+        # the holder is named by its identity, a widget's; one answering none (a class of a person's that
+        # answers injectProperty) by its class
         remediation = "Remove ." + propName + " with an inspector on " + (owner.uniqueIDString?() ? owner.constructor.name) + ", or Save it there as CoffeeScript (an inspector's Save keeps a method's source). If " + owner.constructor.name + "'s own code sets it, declare it in that class's @serializationTransients and recompute it on restore."
         fail (held + " has no editable source and is not a serialization transient"), path, "a function (" + propName + ")", remediation
       fail (held + " has no editable source"), path, "a function",

@@ -2,8 +2,9 @@
 
 **PLAN ONLY. Written to be executed COLD by an LLM/engineer with ZERO prior context.**
 
-**STATUS: AUTHORED 2026-12-08 on Fable, ready for execution (an Opus session executes §5 under the protocol of
-§0.5 and §0.6, from a start prompt of §11).** The owner reopened the paint plan's rejection of "tools as real classes" on
+**STATUS: EXECUTING since 2026-12-11 (a `/loop` under §11.2's grants): U0 and U1 LANDED, U2 to U5 to run; the
+run's ledger is `Fizzygum-tests/.scratch/tool-as-class/LEDGER.md`.** AUTHORED 2026-12-08 on Fable, to be executed
+by an Opus session under the protocol of §0.5 and §0.6, from a start prompt of §11. The owner reopened the paint plan's rejection of "tools as real classes" on
 2026-12-08, saw a no-source-change prototype pass (§6.1) and agreed the three rulings of §0.3. REVISED
 2026-12-11: a unit added, U4, a stroke by a call (the owner's ruling that the two-mode tests arc's stroke door is
 built here, on the tool classes, so it is built once); the close became U5. RE-VERIFIED 2026-12-11 against the
@@ -1435,3 +1436,11 @@ digest and does not stop the rest. A stop rule of the plan's §0.5 step 8 stops 
 ## BACKLOG ledger (closed items, moved from docs/BACKLOG.md)
 
 (the executing session moves the lines §9.2 closes here, verbatim, as it closes them)
+
+- [x] **U0, the spikes** — four questions settled on the real build before the first edit: the inspector on a fresh subclass, the verbs no stock tool calls, a file written before the plan, a new text member's pictures (§6.2).
+  CLOSED by U0 (2026-12-11): S1 to S4 answered on the real build before the first edit; their results in the
+  arc's ledger (`Fizzygum-tests/.scratch/tool-as-class/LEDGER.md`).
+- [x] **U1, a paint tool is a class** — `PaintTool` holds the verbs and the stroke, twelve stock tool classes, a person's tool is a class made here, "Make my own" on a cell; the recipe table, the tool object, the variants and their save, load and build rule go (§4, §5).
+  CLOSED by U1 (2026-12-11): `docs/architecture/paint.md` §2, §3, §5, §6, §9 and `toolbars.md` §4 state the
+  mechanism as it stands.
+

@@ -3023,7 +3023,7 @@ class WorldWdgt extends IconGridPanelWdgt
   # every step below is one half of that core's split contract: the core drops all references to
   # what it destroyed, and this method fills the world back in.
   #   The steps run in the order their comments argue. Each one that settles nothing and leaves no
-  # local for a later step is a private core below this method (steps 2, 2c, 4, 5 and 6, and step 7's
+  # local for a later step is a private core below this method (steps 2, 4, 5 and 6, and step 7's
   # body inside its settle), and the notice's text is composed by a pure core; what stays here is
   # what must: the guards, every settle (the teardown, the note that code changed, the attach, the
   # colour, the wallpaper and the informs), step 3's declared deferral, the try that guarantees a bin
@@ -3173,15 +3173,11 @@ class WorldWdgt extends IconGridPanelWdgt
       # did -- or, if the restore throws, before its error, without it (the return and the replay changed
       # the page's code either way)
       sourceEditsNotice = SourceEditsRegistry.whatALoadDidNotDoToThisPagesCode unreplayedCount, stillEditedCount
-      # 2c. the people's own tools become the file's BEFORE deserializing, as the class edits are replayed
-      #     before it: a restored toolbar reconciles its cells to its person's tools as it is made
-      #     (ToolbarWdgt._afterDeserialization), so it must meet the file's tools, never this page's.
-      @_restoreSnapshotToolVariants section
       # 3. deserialize the object table (kind:"world" preserves each widget's iid), a deferral DECLARED as
       #    such (_deferredSettleDeclare): each desktop child comes back with the world as its parent, so
       #    what a restored widget lays out at the next settle as it is made (a viewport's own layout,
-      #    ViewportWdgt._afterDeserialization; a toolbar meeting its person's tools,
-      #    ToolbarWdgt._afterDeserialization) is pushed on a widget that reads as attached, and step 7's
+      #    ViewportWdgt._afterDeserialization; a toolbar meeting the tool classes that stand -- the file's,
+      #    its class edits replayed above -- ToolbarWdgt._afterDeserialization) is pushed on a widget that reads as attached, and step 7's
       #    settle, in this call, lays it out (a load that throws before it leaves it to the world's next
       #    layout pass).
       result = @_deferredSettleDeclare => Deserializer.deserialize envelope
@@ -3237,21 +3233,6 @@ class WorldWdgt extends IconGridPanelWdgt
         klass.lastBuiltInstanceNumericID = n if klass?
     return
 
-  # loadWorldSnapshot's step 2c: reads the file's people (section.users) and makes each one's own tools
-  # the LIVE person's at its place, positionally, a record with no live person at its place skipped
-  # (User.replaceDrawingToolVariants: a tool made here that the file lacks does not survive the load, a
-  # record carrying none means none; vetted whole up front, Deserializer._toolVariantsProblem). Plain
-  # data, read through no reference, so it needs no object table and runs before the table is read:
-  # every toolbar the table restores then meets the file's tools as it reconciles, and a floating one
-  # keeps the size it was saved at. A load that throws after this step leaves the people holding the
-  # file's tools, as it leaves the page running the file's class edits (step 2b), on a desktop already
-  # torn down; a hand step 5 never re-stated may then still name a tool of this page's the file lacks,
-  # which means no tool (DrawingTool.of answers none) until the person chooses another. Returns nothing.
-  _restoreSnapshotToolVariants: (section) ->
-    for eachRecord, i in (section.users or [])
-      @users?[i]?.replaceDrawingToolVariants eachRecord.drawingToolVariants
-    return
-
   # loadWorldSnapshot's step 4: reads the file's preferences record (section.preferences, through
   # the deserialized result's reader) and writes its values into the static preferences bag,
   # WorldWdgt.preferencesAndSettings; returns nothing.
@@ -3275,9 +3256,9 @@ class WorldWdgt extends IconGridPanelWdgt
     # the people at this world: the file's state onto the LIVE users, positionally, a record with no
     # live user at its place skipped. Through the write VERBS, so the announcement reaches every
     # toolbar the load has just restored -- and each verb states a fact and announces only a change,
-    # so re-stating what the live user already holds is simply quiet. The person's own tools are the
-    # file's already (step 2c, _restoreSnapshotToolVariants), so the keys the record holds here may name
-    # them. The hand is re-stated
+    # so re-stating what the live user already holds is simply quiet. The tool classes a person made are
+    # the file's already (step 2b's replay), so the names the record holds here may name them. The hand
+    # is re-stated
     # (User.holdDrawingChoice), an absent tool being an empty hand, and then the tool it replaced is
     # the record's (User.previousDrawingTool, an absent one none): a re-stated tool that changes keeps
     # the live tool it replaced, which is not the file's. The ink (a reference to the file's Color

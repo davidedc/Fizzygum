@@ -57,9 +57,8 @@ const GATE = args.includes('--gate');
 const JSON_OUT = args.includes('--json');
 
 // Every source is read through lib/coffee-mask.js, and every facet reads its BARE code: comments and literal contents
-// blanked, every line in place. A block string ('''…''' or """…""") is DATA even when it holds CoffeeScript —
-// DrawingTool.stockRecipes' member sources are injected onto the paint surface and run with @ bound to IT, so an
-// `@<field> =` in one is the surface's field, never DrawingTool's.
+// blanked, every line in place. A block string ('''…''' or """…""") is DATA even when it holds CoffeeScript: code a
+// string carries runs where it is compiled, so an `@<field> =` in one is no field of the class whose file holds it.
 const { coffeeMask, isCommentOnly } = require('./lib/coffee-mask');
 
 // ── parse every source once ─────────────────────────────────────────────────────────────────────

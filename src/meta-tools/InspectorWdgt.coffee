@@ -691,8 +691,8 @@ class InspectorWdgt extends Widget
   # MY SUBJECT'S NAME READ AGAIN: my header's title reads it (_subjectName), and my browser names my step
   # anew (InspectorBrowserWdgt.noteAStepsNameChangedNoSettle: its trail, and its window's title where I am
   # its first). Run where my name may have changed under me: my subject followed its rename
-  # (_codeChangedNoSettle), or an edit of it may have renamed it (noteSubjectsNameMayHaveChanged: a paint
-  # tool an edit made a new variant of, "spray tool" now "spray 2 tool"). A name that reads as it did
+  # (_codeChangedNoSettle), or an edit of it may have renamed it (noteSubjectsNameMayHaveChanged: an edit
+  # of a widget's own colloquialName). A name that reads as it did
   # changes nothing. A core.
   _reReadMySubjectsNameNoSettle: ->
     @headerTitle._setTextNoSettle String @_subjectName()
@@ -700,7 +700,7 @@ class InspectorWdgt extends Widget
     return
 
   # AN EDIT OF `subject` MAY HAVE CHANGED ITS NAME (MemberRef._notifyOfEdit, after the edit's holder was
-  # told it: a paint tool's edit can re-key it as a new variant of the person's): every inspector of mine
+  # told it: an edit of a widget's own colloquialName renames it): every inspector of mine
   # standing on it reads its name again, in one settle of the world's around the core below. At event
   # time, as the edit's notification is.
   @noteSubjectsNameMayHaveChanged: (subject) ->

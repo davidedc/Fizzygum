@@ -150,6 +150,7 @@ const STINKS = [
       { file: 'Refusal.coffee', member: '@saidBy', count: 1, why: "a catch telling a step's refusal (Refusal), which a gesture says beside the hand, from a compile error or a bug, which go on up: an exception's class is what it is" },
       { file: 'basic-widgets/Widget.coffee', member: 'restoreFromStorage', count: 1, why: "a program's argument checked before anything moves (2026-12-11, the two-mode tests plan's gap 11): a place is a Point, a value class, and only its class says so — a check, not a dispatch, so no polymorphism stands in for it" },
       { file: 'serialization/Deserializer.coffee', member: '@_couldBeAWidgetClass', count: 1, why: "a class a file's record names, judged before any instance of it exists: no widget can answer for a class it has not built" },
+      { file: 'authoring/PaintTool.coffee', member: '@named', count: 1, why: "a class a NAME names (a holder's field, a file's: data), judged a paint tool class before any tool of it exists: no tool can answer for a class nothing has made (2026-12-11, the paint-tools-as-classes plan's U1)" },
     ],
     re: /\binstanceof\b/ },
   // (No stink for CoffeeScript helper-compiling constructs such as `%%`: check-coffee-syntax.js compiles every

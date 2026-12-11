@@ -79,8 +79,10 @@ const UNMARKED_CLASSES_BUDGET = {
   // part, the named classes, the desktop's and the Examples folder's apps, what their windows hold, every superclass);
   // 433 -> 429 on 2026-12-03: the paint app's U2 marked the paint glass's members and deleted the three edit-mark
   // classes (EditableMarkWdgt, UpperRightTriangleWdgt, UpperRightTriangleIconicButtonWdgt); 429 -> 428 on 2026-12-03: the
-  // paint app's U3 marked the paint tool cell (CodeInjectingSimpleRectangularButtonWdgt) whole
-  fizzygum: 428,
+  // paint app's U3 marked the paint tool cell (CodeInjectingSimpleRectangularButtonWdgt) whole; 428 -> 425 on
+  // 2026-12-11: the paint-tools-as-classes plan's U1 deleted DrawingTool and DrawingToolBase and landed PaintTool and
+  // its twelve stock tools marked whole
+  fizzygum: 425,
   tests: 13,
 };
 const HALVES = [

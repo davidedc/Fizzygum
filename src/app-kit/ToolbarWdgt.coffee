@@ -21,18 +21,18 @@
 # I HOLD THE ONE REFRESH of my tools' looks (noteToolStatesChanged) and the TWO EDGES a tool's look
 # can depend on (_subscribeToWhatMyToolsShow): world -> me (the selection, its style, the mode
 # holding it, what an undo would do), delivering the refresh, and world.user -> me (the person's
-# drawing choices, their own tools), delivering the person's change
-# (notePersonsDrawingChoicesOrToolsChanged), which runs the refresh. A host window tells me itself
-# when a drawing choice of its own changes (FrameWdgt.holdDrawingChoice), and I tell myself when I
-# dock or leave.
+# drawing choices), delivering the person's change (noteDrawingChoicesOrToolsChanged), which runs the
+# refresh. A host window tells me itself when a drawing choice of its own changes
+# (FrameWdgt.holdDrawingChoice), I tell myself when I dock or leave, and a code change tells me too
+# (_codeChangedNoSettle), since what my tools are can be code.
 #
 # A subclass is an ITEM LIST (_toolbarItems) and, where they differ, its docking side and its depth
-# in cells. The paint toolbox's cells name their tools by KEY: the stock tools' sources are no
-# toolbar's, they are DrawingTool.stockRecipes. A subclass whose items stand for KEYS that change
-# under it declares a KEYED ROSTER (_rosterKeys, the keys it shows now, in order; _toolbarItemFor, the
-# item for a key; _rosterKeyOf, the key an item stands for), and the person's change reconciles my cells
-# to it before it runs my refresh (_reconcileRosterNoSettle): the paint toolbox's keys are the stock tools'
-# and the person's own, so only the person changes them.
+# in cells. The paint toolbox's cells name their tools by KEY: a key is a paint tool CLASS's name, and
+# the tools are classes. A subclass whose items stand for KEYS that change under it declares a KEYED
+# ROSTER (_rosterKeys, the keys it shows now, in order; _toolbarItemFor, the item for a key;
+# _rosterKeyOf, the key an item stands for), and my cells are reconciled to it before my refresh runs
+# (_reconcileRosterNoSettle): the paint toolbox's keys are the stock tool classes' and those of each
+# tool class made here, so the classes that stand change them, and a code change is where they do.
 #
 # Colloquial name rides the contents: ToolPanelWdgt.viewportColloquialName
 # names the whole strip "toolbar" in hierarchy menus.
@@ -242,10 +242,11 @@ class ToolbarWdgt extends ViewportWdgt
 
   # MY TOOLS' STATES MAY HAVE MOVED: the selection, its style or where it stands moved, an edit
   # mode flipped, or what an undo would do changed (the world's announcement), the person's drawing
-  # choices or own tools did (the user's, run by notePersonsDrawingChoicesOrToolsChanged), the window I
-  # work for changed a drawing choice (FrameWdgt.holdDrawingChoice), or I changed whom I work for by
-  # docking or leaving. LOOKS ONLY: I add, remove and move no cell (only the person's change does), so
-  # whoever tells me may tell me where it stands, at event time too.
+  # choices did (the user's, run by noteDrawingChoicesOrToolsChanged), the window I work for changed a
+  # drawing choice (FrameWdgt.holdDrawingChoice), code changed (_codeChangedNoSettle), or I changed whom
+  # I work for by docking or leaving. LOOKS ONLY: I add, remove and move no cell (only
+  # noteDrawingChoicesOrToolsChanged does), so whoever tells me may tell me where it stands, at event
+  # time too.
   # Every one of my cells re-derives its look, asking its tool (a tool with no state to show answers
   # nothing and stays at rest), the hidden ones too, so a cell my strip shows later is already right;
   # each cell passes the news on to what shows it through it (a toolbar overflow menu's row). And I
@@ -259,15 +260,15 @@ class ToolbarWdgt extends ViewportWdgt
     world.dataflow?.markNonValueChange @
     return
 
-  # THE PERSON'S DRAWING CHOICES OR OWN TOOLS CHANGED: the user's announcement, which the world.user -> me
-  # edge delivers (_subscribeToWhatMyToolsShow) inside the dataflow drain's settle, and which my subscribe
-  # runs once as I am made, restored or copied (its marker says where each of those runs). Only the person
-  # changes my keys (_rosterKeys, while I declare a keyed roster: the stock keys, then the person's
-  # variants), so it is here, and nowhere else, that my cells are reconciled to them
-  # (_reconcileRosterNoSettle: equal keys change nothing), and a tool of the person's that came or went has
-  # its cell or has none before any look is read; then every look is re-derived (noteToolStatesChanged),
-  # the person's choices among what my tools read.
-  notePersonsDrawingChoicesOrToolsChanged: ->
+  # THE DRAWING CHOICES OR THE TOOLS CHANGED: the user's announcement, which the world.user -> me edge
+  # delivers (_subscribeToWhatMyToolsShow) inside the dataflow drain's settle, a code change, which
+  # WorldWdgt.noteCodeChanged runs inside its one settle (_codeChangedNoSettle), and my subscribe, run once
+  # as I am made, restored or copied (its marker says where each of those runs). It is here, and nowhere
+  # else, that my cells are reconciled to my keys (_rosterKeys, while I declare a keyed roster: the stock
+  # tool classes, then each made here; _reconcileRosterNoSettle: equal keys change nothing), so a tool class
+  # that came or went has its cell or has none before any look is read; then every look is re-derived
+  # (noteToolStatesChanged), the person's choices and the tools' own answers among what my tools read.
+  noteDrawingChoicesOrToolsChanged: ->
     @_reconcileRosterNoSettle()  if @_rosterKeys?
     @noteToolStatesChanged()
     return
@@ -283,9 +284,9 @@ class ToolbarWdgt extends ViewportWdgt
   # way I run (ToolPanelWdgt.runsVerticallyIn: a person who laid me wider than tall keeps that), through
   # FrameWdgt._sizeToPayloadNaturalExtentNoSettle, which sizes only a free-floating window, so a cell
   # that came stands in a line of its own when the last is full; docked, my band keeps its depth and my
-  # overflow chevron offers what my strip does not show. A core, run only where the person's change
-  # arrives (notePersonsDrawingChoicesOrToolsChanged): inside the dataflow drain's settle, which the
-  # person's edge delivers it in, or where my subscribe runs it as I am made, restored or copied (its
+  # overflow chevron offers what my strip does not show. A core, run only by noteDrawingChoicesOrToolsChanged:
+  # inside the dataflow drain's settle, which the person's edge delivers it in, inside a code change's one
+  # settle (_codeChangedNoSettle), or where my subscribe runs it as I am made, restored or copied (its
   # marker says where each of those runs) -- never by a look refresh, which any caller may run at event
   # time.
   _reconcileRosterNoSettle: ->
@@ -309,7 +310,7 @@ class ToolbarWdgt extends ViewportWdgt
   # `keys` lacks is destroyed, and the cells of the keys that stay are kept while they stand in the keys'
   # order. From the first that does not, they are destroyed too, to be made again in order
   # (_addRosterCellsNoSettle): only a load reorders them -- a file whose toolbar's cells stand in another
-  # order than its person's variants, or with two cells for one key -- and rebuilding from there is the
+  # order than the tool classes it names, or with two cells for one key -- and rebuilding from there is the
   # simplest answer that leaves my cells in the keys' order whatever the file held. Answers the kept
   # cells, in order.
   _keepTheCellsOfStayingKeysNoSettle: (held, keys) ->
@@ -356,17 +357,16 @@ class ToolbarWdgt extends ViewportWdgt
   # hold one): world -> me, which announces the editor focus, its style, where it stands, every
   # edit-mode flip and every flip of what an undo would do (WorldWdgt._setEditorFocusNoSettle /
   # noteStyleChanged / _keepEditingOnScreenNoSettle / noteEditModeChanged / noteUndoAnswersChanged), and
-  # world.user -> me, which announces the person's drawing choices and their own tools (User). The
-  # first delivers my refresh (noteToolStatesChanged), the second the person's change
-  # (notePersonsDrawingChoicesOrToolsChanged: my keyed roster reconciled, then my refresh). Both
+  # world.user -> me, which announces the person's drawing choices (User). The first delivers my
+  # refresh (noteToolStatesChanged), the second the person's change (noteDrawingChoicesOrToolsChanged:
+  # my keyed roster reconciled, then my refresh). Both
   # firesOnAnyChange, because neither announcement is the producer's VALUE (each is a
   # markNonValueChange); I never read what is delivered, my tools re-read their subjects. There is no
   # list of toolbars anywhere: the engine's edge index is the set, and Widget._destroyNoSettle takes
   # me out of it as I die. The drain runs in the cycle's dataflow station, ahead of layout and
-  # paint, so what my cells show is a function of the event stream. Then I meet the person's tools and
-  # show the state as it stands (the person's change, run once), so a toolbar built, loaded or copied
-  # has a cell for each tool of the person's, and while a bold text is being edited shows B active from
-  # the start. Made with my tools, and again by a deserialized shell and by a duplicate, neither of
+  # paint, so what my cells show is a function of the event stream. Then I meet the tools and show the
+  # state as it stands (the person's change, run once), so a toolbar built, loaded or copied has a cell
+  # for each tool that stands, and while a bold text is being edited shows B active from the start. Made with my tools, and again by a deserialized shell and by a duplicate, neither of
   # which runs a constructor.
   _subscribeToWhatMyToolsShow: ->
     return unless world?.dataflow?
@@ -374,18 +374,30 @@ class ToolbarWdgt extends ViewportWdgt
       world.dataflow.addEdge world, @, action: "noteToolStatesChanged", firesOnAnyChange: true
     if world.user? and !world.dataflow.hasEdge world.user, @
       world.dataflow.addEdge world.user, @,
-        action: "notePersonsDrawingChoicesOrToolsChanged", firesOnAnyChange: true
-    # public-call-sanctioned: notePersonsDrawingChoicesOrToolsChanged is public because the person's edge
+        action: "noteDrawingChoicesOrToolsChanged", firesOnAnyChange: true
+    # public-call-sanctioned: noteDrawingChoicesOrToolsChanged is public because the person's edge
     # above delivers it by name, inside the dataflow drain's settle, where a settle of mine would throw
     # (Widget._settleLayoutsAfter refuses an attached widget inside a mutation window); so it settles
     # nothing itself, and it cannot be a settling wrapper over a core of its own, the shape this rule
-    # otherwise asks for. Run once here, it is how I meet the person's tools as I come to be, and each
+    # otherwise asks for. Run once here, it is how I meet the tools as I come to be, and each
     # of my callers runs it where what it changes is laid out: my build inside its own settle, on the
     # orphan I am as I am constructed (_buildAndConnectChildren); a copy (_reactToBeingCopied) and a
     # widget file's restore (_afterDeserialization) on an orphan, laid out as it is attached; a world
     # load's restore (_afterDeserialization) inside step 3's declared deferral, laid out by step 7's
     # settle in the same call (WorldWdgt.loadWorldSnapshot).
-    @notePersonsDrawingChoicesOrToolsChanged()
+    @noteDrawingChoicesOrToolsChanged()
+    return
+
+  # CODE CHANGED UNDER ME (WorldWdgt.noteCodeChanged, inside its one settle): a tool class may have come
+  # or gone, or a tool's `sizes` changed, so my keyed roster is reconciled and every look re-derived, as
+  # when the person's choices change.
+  _codeChangedNoSettle: ->
+    super
+    # public-call-sanctioned: noteDrawingChoicesOrToolsChanged is public because the person's edge
+    # delivers it by name inside the dataflow drain's settle (_subscribeToWhatMyToolsShow), so it settles
+    # nothing itself; here it runs inside the one settle WorldWdgt.noteCodeChanged wraps every widget's
+    # code-change step in, where its cells are laid out.
+    @noteDrawingChoicesOrToolsChanged()
     return
 
   #: copying and serialization

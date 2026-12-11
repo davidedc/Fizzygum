@@ -49,32 +49,8 @@
  * globals) and held against the `window.<name> = [].<m>` / `{}.<m>` assignments in
  * core's boot files (lib/boot-pieces.js) that actually provide them: if the two disagree, the gate stops.
  *
- * THE THIRD CHECK: A STOCK RECIPE MUST COMPILE AS A TOOL COMPILES A MEMBER. The stock paint tools are TEXT: a
- * class-side table of strings, DrawingTool.stockRecipes (tool key -> record of member name -> CoffeeScript source),
- * which no fragment compiles as code, so a recipe that does not compile passes both checks above and throws only when
- * a person takes the tool up. So this gate reads the table from the meta-system's own fragment of DrawingTool (the
- * parse's record of the class-side member, staticPropertiesSources), compiles it bare, as the meta-compiler compiles a
- * field (a literal holds no super to rewrite), and evaluates it in a context of its own (node:vm, never this gate's: a
- * table naming anything outside itself is no literal), then compiles EACH member exactly as a tool's injection does
- * (Widget.injectPropertyInto): the product's refusal of code after a function (Widget.refuseCodeAfterAFunction,
- * through the product's reading of a function literal, Widget.functionLiteralReading), the assignment the injection
- * compiles (`@[<name>] = <text>`, Widget.propertyAssignmentSource, through the name's code form, Utils.codeFormOf) —
- * each compiled from its class's record and run in a context of their own — CoffeeScript bare, and the engine's two
- * readings of what that compiles to (compileFGCode's engineRefusalOf: as a function body, and as eval code in a
- * function). engineRefusalOf lives in a boot file, which is no class record, so it is the one piece this check
- * COPIES (ENGINE_REFUSAL_OF, in the original's own CoffeeScript), and check-coffee-syntax-selftest.js holds the copy to
- * the boot file's text. It never runs a member: one that compiles and then throws as a tool makes it is met where the
- * tool is made, at run time. A member any of them refuses FAILS, the line naming the file, the tool key, the member
- * and the message (its place in the member's text, and the file line its text opens at); a table that is not a
- * literal of string records fails once. DrawingTool not among the files checked (a --files subset: the listing below
- * is every part's, whatever the profile) checks nothing and fails nothing; DrawingTool checked with no table, a table
- * of no member, or no Widget or no Utils among the files checked (with --files, name Widget.coffee and Utils.coffee
- * beside it), is a check that saw nothing.
- *
- * Exit codes: 0 = clean, 1 = syntax error(s), a member losing a helper, or a stock recipe that does not compile as a
- * tool compiles a member, 2 = operational (including: the PROVIDED set cannot be established, the tap on the
- * strip saw no fragment, or the stock recipes cannot be read where DrawingTool is checked — a check that sees nothing
- * must not pass).
+ * Exit codes: 0 = clean, 1 = syntax error(s) or a member losing a helper, 2 = operational (including: the PROVIDED
+ * set cannot be established, or the tap on the strip saw no fragment — a check that sees nothing must not pass).
  *
  * FILE SET: obtained from `buildSystem/build.js`'s `--list-shippable <args>` listing (required in-process) — the
  * single source of truth for what the build ships, so this gate can't drift from it.
@@ -94,7 +70,6 @@
 
 const path = require('path');
 const fs = require('fs');
-const vm = require('vm');
 const { listShippable, IS_CLASS } = require('./build');
 const { sourceRoots, SOURCE_RAILS } = require('./lib/source-files');
 const { bootPieces, onDiskIn } = require('./lib/boot-pieces');
@@ -207,19 +182,6 @@ Class.prototype._removeHelperFunctions = function (compiled) {
   return realRemoveHelperFunctions.apply(this, arguments);
 };
 
-// ---- 2c. THE STOCK RECIPES (header: THE THIRD CHECK) ----
-// where they live, the class whose class side holds the product's reading of a member's code and the assignment an
-// injection compiles, and the class whose class side writes a name's code form into that assignment
-const STOCK_CLASS = 'DrawingTool';
-const STOCK_TABLE = 'stockRecipes';
-const READING_CLASS = 'Widget';
-const CODE_FORM_CLASS = 'Utils';
-// the name a class file defines, read by the meta-system's own class line, so a source whose compile fails is known too
-const classLine = Class.prototype.classRegex;
-if (!(classLine instanceof RegExp)) fail('Class.prototype.classRegex is gone — the stock recipe check cannot tell which file defines ' + STOCK_CLASS + '; re-read THE THIRD CHECK against src/meta/Class.coffee');
-// the three classes that check reads, by name -> { rel, src, record } (record absent when the source failed to compile)
-const readForStock = new Map();
-
 // ---- 3. get the shipped-source file list (single source of truth = build.js) ----
 //   …or, with the --files testing hook, exactly the files named after it.
 let files;
@@ -260,11 +222,7 @@ try {
     try {
       if (IS_CLASS.test(src)) {
         nClass++;
-        const name = (classLine.exec(src) || [])[1];
-        const kept = [STOCK_CLASS, READING_CLASS, CODE_FORM_CLASS].includes(name) ? { rel, src } : undefined;
-        if (kept) readForStock.set(name, kept);
-        const record = new Class(src, true, false);
-        if (kept) kept.record = record;
+        new Class(src, true, false);
       }
       else { nSkip++; }  // not a class file: the build wraps none of these as text
     } catch (e) {
@@ -274,142 +232,6 @@ try {
 } finally {
   console.log = realLog; console.info = realInfo; console.warn = realWarn;
 }
-
-// ---- 4b. the stock recipes, each member compiled as a tool compiles it (header: THE THIRD CHECK) ----
-const firstLineOf = (thrown) => String(thrown && thrown.message !== undefined ? thrown.message : thrown).split('\n')[0];
-
-// The table, evaluated from its source in a context of its own: { value: tool key -> record } when it is a literal of
-// string records, else { notLiteral: why }.
-function stockTable(source) {
-  const context = vm.createContext(Object.create(null));
-  let value;
-  try {
-    value = vm.runInContext(CoffeeScript.compile(source, { bare: true }), context, { timeout: 5000 });
-  } catch (e) {
-    return { notLiteral: `it does not evaluate on its own: ${e && e.name ? e.name + ': ' : ''}${firstLineOf(e)}` };
-  }
-  const objectPrototype = vm.runInContext('Object.prototype', context);
-  const isRecord = (v) => v !== null && typeof v === 'object' && Object.getPrototypeOf(v) === objectPrototype;
-  if (!isRecord(value)) return { notLiteral: `it evaluates to ${Array.isArray(value) ? 'an array' : typeof value}, not a record of tool keys` };
-  for (const [key, record] of Object.entries(value)) {
-    if (!isRecord(record)) return { notLiteral: `${key} is ${Array.isArray(record) ? 'an array' : typeof record}, not a record of member name -> source` };
-    for (const [member, text] of Object.entries(record)) {
-      if (typeof text !== 'string') return { notLiteral: `${key}.${member} is ${typeof text}, not source text` };
-    }
-  }
-  return { value };
-}
-
-// THE ENGINE'S TWO READINGS, the one piece of a tool's compile this check COPIES: compileFGCode's engineRefusalOf
-// lives in src/boot/loading-and-compiling-coffeescript-sources.coffee, and a boot file is no class record, so it cannot
-// be loaded as the members below are. The copy is the original's own CoffeeScript, line for line (a String.raw, so the
-// text here is the text there), compiled bare as they are; check-coffee-syntax-selftest.js reads both texts and fails
-// on any difference.
-const ENGINE_REFUSAL_OF = String.raw`
-engineRefusalOf = (javaScript) ->
-  try
-    new Function javaScript
-  catch thrown
-    return thrown
-  try
-    eval "throw 'it parses';\n" + javaScript
-  catch thrown
-    return thrown unless thrown is "it parses"
-  undefined
-`;
-
-// How a tool compiles one member of its record (Widget.injectPropertyInto, through DrawingToolBase._evaluateAgainstMe),
-// run in a context of its own: the product's refusal, its reading and its assignment compiled from their classes'
-// records (Widget's, and Utils' code form of a name, the one branch of it a name reaches), and the engine's two
-// readings (the copy above: as a function body, which honours a 'use strict' the text opens with, and as eval code in
-// a function, which refuses a top-level `return` — the first statement throwing, so nothing the text says runs).
-// Answers (name, text) -> why the tool would refuse the member, or undefined when it compiles; throws when the
-// product's reading cannot run here.
-function toolCompilerOf(widgetRecord, codeFormRecord) {
-  const context = vm.createContext(Object.create(null));
-  context.CoffeeScript = CoffeeScript;
-  vm.runInContext('var ' + READING_CLASS + ' = {}, ' + CODE_FORM_CLASS + ' = {};', context);
-  const install = (className, record, member) => {
-    const source = record.staticPropertiesSources[member];
-    if (typeof source !== 'string') throw new Error(`${className} records no class-side ${member}`);
-    vm.runInContext(CoffeeScript.compile(className + '.' + member + ' = ' + source, { bare: true }), context);
-  };
-  install(READING_CLASS, widgetRecord, 'functionLiteralReading');
-  install(READING_CLASS, widgetRecord, 'refuseCodeAfterAFunction');
-  install(READING_CLASS, widgetRecord, 'propertyAssignmentSource');
-  install(CODE_FORM_CLASS, codeFormRecord, 'codeFormOf');
-  install(CODE_FORM_CLASS, codeFormRecord, '_codeFormOf');
-  vm.runInContext(CoffeeScript.compile(ENGINE_REFUSAL_OF, { bare: true }), context);
-  const { refuseCodeAfterAFunction, propertyAssignmentSource } = context[READING_CLASS];
-  return (name, text) => {
-    try { refuseCodeAfterAFunction(text); } catch (e) {
-      if (e && e.isCompileError === true) return `${firstLineOf(e)} (${READING_CLASS}.refuseCodeAfterAFunction)`;
-      throw new Error(`${READING_CLASS}.refuseCodeAfterAFunction threw no refusal: ${firstLineOf(e)}`);
-    }
-    // the injection's assignment, as the product writes it (Widget.propertyAssignmentSource): the name's code form,
-    // then the text a person reads, which begins at the assignment's length minus its own (compileFGCode's typedFrom)
-    const assignment = propertyAssignmentSource(name, text);
-    const typedFrom = assignment.length - text.length;
-    let compiled;
-    try { compiled = CoffeeScript.compile(assignment, { bare: true }); } catch (e) {
-      // placed in the member's text as compileFGCode places it: line 0's column is past what precedes the text
-      const at = e && e.location;
-      const place = at ? ` at ${at.first_line + 1}:${(at.first_line === 0 ? at.first_column - typedFrom : at.first_column) + 1} of its text` : '';
-      return `${firstLineOf(e)}${place}`;
-    }
-    const thrown = context.engineRefusalOf(compiled);
-    if (thrown !== undefined) return `the engine refuses what it compiles to: ${thrown && thrown.name ? thrown.name + ': ' : ''}${firstLineOf(thrown)}`;
-    return undefined;
-  };
-}
-
-// -> { findings: [line], compiled: N, note } — `note` says why nothing was compiled — or { invalid: why }
-function checkStockRecipes() {
-  const stock = readForStock.get(STOCK_CLASS);
-  if (!stock) return { findings: [], compiled: 0, note: `no ${STOCK_CLASS} among the files checked` };
-  if (!stock.record) return { findings: [], compiled: 0, note: `${STOCK_CLASS} does not compile` };
-  const where = `FAIL ${stock.rel}  ${STOCK_CLASS}.${STOCK_TABLE}`;
-  const source = stock.record.staticPropertiesSources[STOCK_TABLE];
-  if (typeof source !== 'string') {
-    return { invalid: `${stock.rel} defines no class-side ${STOCK_TABLE}, so no stock recipe was compiled — the stock tools moved; re-read THE THIRD CHECK against ${STOCK_CLASS}` };
-  }
-  const table = stockTable(source);
-  if (table.notLiteral) {
-    return { findings: [rules.fired('STOCK_RECIPE_UNCOMPILABLE', `${where}: not a literal of string records — ${table.notLiteral}`)], compiled: 0, note: 'the table is no literal' };
-  }
-  const members = Object.entries(table.value).flatMap(([key, record]) => Object.entries(record).map(([member, text]) => ({ key, member, text })));
-  if (!members.length) return { invalid: `${STOCK_CLASS}.${STOCK_TABLE} (${stock.rel}) holds no member, so no stock recipe was compiled` };
-  const reader = readForStock.get(READING_CLASS);
-  if (!reader) {
-    return { invalid: `${READING_CLASS}, whose reading of a member's code a tool compiles through, is not among the files checked, so no stock recipe was compiled — with --files, name its file beside ${STOCK_CLASS}'s` };
-  }
-  if (!reader.record) return { findings: [], compiled: 0, note: `${READING_CLASS}, whose reading of a member's code a tool compiles through, does not compile` };
-  const codeForm = readForStock.get(CODE_FORM_CLASS);
-  if (!codeForm) {
-    return { invalid: `${CODE_FORM_CLASS}, whose code form of a name a tool's assignment writes, is not among the files checked, so no stock recipe was compiled — with --files, name its file beside ${STOCK_CLASS}'s` };
-  }
-  if (!codeForm.record) return { findings: [], compiled: 0, note: `${CODE_FORM_CLASS}, whose code form of a name a tool's assignment writes, does not compile` };
-  let refusalOf;
-  try { refusalOf = toolCompilerOf(reader.record, codeForm.record); } catch (e) {
-    return { invalid: `the product's reading of a member's code (${READING_CLASS}'s and ${CODE_FORM_CLASS}' records) cannot run here: ${firstLineOf(e)} — re-read THE THIRD CHECK against ${reader.rel} and ${codeForm.rel}` };
-  }
-  const srcLines = stock.src.split('\n');
-  const findings = [];
-  for (const { key, member, text } of members) {
-    let why;
-    try { why = refusalOf(member, text); } catch (e) {
-      return { invalid: `the product's reading of a member's code cannot run here: ${firstLineOf(e)} — re-read THE THIRD CHECK against ${reader.rel} and ${codeForm.rel}` };
-    }
-    if (why === undefined) continue;
-    // the file line holding the member's first line of text, when exactly one does
-    const first = text.split('\n').find((l) => l.trim()) || '';
-    const at = first.trim() ? srcLines.map((l, i) => (l.trim() === first.trim() ? i + 1 : 0)).filter(Boolean) : [];
-    findings.push(rules.fired('STOCK_RECIPE_UNCOMPILABLE', `${where}.${key}.${member}: does not compile as a tool compiles a member — ${why}`
-      + (at.length === 1 ? `; its text opens at line ${at[0]}` : '')));
-  }
-  return { findings, compiled: members.length };
-}
-const stockCheck = checkStockRecipes();
 
 // ---- 5. report + exit ----
 // A class member compiles as its own FRAGMENT, so its error's line is the fragment's: report the file line whose text
@@ -434,18 +256,13 @@ for (const h of helperLosses) {
     + ` (a helper is named for its construct; a temporary comes from a parameter default — move the default's logic into the body,`
     + ` or spell it so it needs no temporary).`));
 }
-for (const line of stockCheck.findings || []) console.error(line);
 // a tap that saw nothing checked nothing: with classes compiled, the strip must have run
 if (nClass > 0 && strippedFragments === 0) {
   fail(`the helper tap saw no stripped fragment across ${nClass} classes — Class no longer routes members through _removeHelperFunctions, so the helper check is vacuous; re-read THE SECOND CHECK against src/meta/Class.coffee`);
 }
-// with DrawingTool checked, a stock recipe check that compiled nothing checked nothing
-if (stockCheck.invalid) fail(stockCheck.invalid);
 console.log(`syntax check: ${nClass} files (${nClass} classes, ${nSkip} skipped) — ${failures.length} error(s); `
-  + `${strippedFragments} class-member fragments checked against the provided helpers [${[...PROVIDED].join(', ')}] — ${helperLosses.length} losing a helper; `
-  + `${stockCheck.compiled} stock recipe members compiled as a tool compiles a member (${STOCK_CLASS}.${STOCK_TABLE}) — `
-  + (stockCheck.note ? stockCheck.note : `${stockCheck.findings.length} not compiling`));
+  + `${strippedFragments} class-member fragments checked against the provided helpers [${[...PROVIDED].join(', ')}] — ${helperLosses.length} losing a helper`);
 // after the whole report: what a failure means, its quiet fix and the right answer (lib/gate-advice.js)
 const advised = advisedAmong(rules.gate, rules.firedIds);
 if (advised.length) { console.error(''); for (const l of adviceLines(rules.gate, advised)) console.error(l); }
-process.exit(failures.length || helperLosses.length || stockCheck.findings.length ? 1 : 0);
+process.exit(failures.length || helperLosses.length ? 1 : 0);

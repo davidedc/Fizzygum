@@ -105,7 +105,7 @@ class MemberEditorWdgt extends CodeAreaWdgt
 
   # What code typed in me runs against (TextWdgt._codeReceiver): my member's holder, exactly while it
   # is an object my Save edits as an object's and a receiver typed code runs against
-  # (MemberRef.codeReceiverOf); a class's member, a paint tool's, or a value no Save edits, gets no run
+  # (MemberRef.codeReceiverOf); a class's member (a paint tool's among them), or a value no Save edits, gets no run
   # rows.
   codeReceiver: ->
     MemberRef.codeReceiverOf @memberRef.holder

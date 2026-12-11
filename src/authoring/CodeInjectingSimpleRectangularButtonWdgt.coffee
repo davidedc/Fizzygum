@@ -1,49 +1,47 @@
 # A TOOLBOX'S TOOL: a drawing choice cell of the piece "tool" (HolderChoiceButtonWdgt), naming one
-# paint tool by its KEY (drawingChoice). I set my key on my holder and am the ACTIVE tool exactly while
-# my holder holds it, as every choice cell does; what is mine is what a press on a TOOL means beyond
-# holding it, what a person edits of me, and my name.
+# paint tool by its class's NAME (drawingChoice: "PencilTool", "Spray2Tool"). I set that name on my
+# holder and am the ACTIVE tool exactly while my holder holds it, as every choice cell does; what is mine
+# is what a press on a TOOL means beyond holding it, what a person may make or edit of me, and my name.
 #
-# WHAT A PERSON EDITS OF ME is the person's tool my key names (_memberToEdit: DrawingTool.of, one per
-# key per person), opened on its first member: my menu's "Edit code" row opens the inspector on it
-# (Widget.inspectMemberToEdit), and the door tells the tool the holder my press arms as it opens
-# (Widget.spawnInspector's holder). An edit there writes the person's tools
-# (DrawingToolBase.sourceChanged): an edit of a STOCK tool makes a variant of it, the person's own
-# ("spray 2"), which every toolbox of theirs shows in a cell of its own and the holder I stand for takes
-# in hand; an edit of a variant rewrites it. So every toolbox's cell for my key, docked or floating,
-# opens the same tool, and every surface using my key takes the edit up at its next use.
+# A STOCK TOOL IS NEVER EDITED FROM ME: "Make my own" (makeMyOwn) makes a tool of the person's own from
+# mine -- a SUBCLASS of my tool class, made here in its package under the next free name ("Spray2Tool"
+# from SprayTool), which every toolbox shows in a cell of its own (ToolbarWdgt._codeChangedNoSettle) --,
+# has the holder my press arms take it in hand, and opens the ordinary inspector on it. A tool MADE HERE
+# (SourceVault.isMadeHere) is edited from me: my "Edit code" row opens the inspector on its class
+# (_memberToEdit, Widget.inspectMemberToEdit), and every drawing's next stroke runs the edit, the class
+# being what a surface makes its tool from.
 #
-# MY ROWS, the same in both modes (_addPaintToolMenuEntries): "Paint verbs", where the verbs a tool's
-# code speaks are found (openPaintVerbs); and, on a variant's cell, "Duplicate tool" (duplicateThisTool)
-# and "Remove this tool" (removeThisTool).
+# MY ROWS, the same in both modes (_addPaintToolMenuEntries): "Make my own" where the code tools can
+# come (makeMyOwn); "Paint verbs", where the verbs a tool's code speaks are found (openPaintVerbs); and,
+# on a tool made here, "Remove this tool" (removeThisTool).
 #
 # I LOOK LIKE EVERY OTHER TOOL: I paint nothing of my own -- my face is my picture, a face widget in
-# the toolbarGlyph ink (my toolbox builds it so; a variant's cell wears its original's), and my hover /
-# press state and whether I am the ACTIVE tool show on the tool cell I stand in. A variant's cell shows
-# its number too, at my lower-right corner (ToolVariantNumberWdgt), a child of mine built with me.
+# the toolbarGlyph ink (my toolbox builds it so; a tool made from another wears its face), and my hover /
+# press state and whether I am the ACTIVE tool show on the tool cell I stand in. A tool whose name carries
+# a number shows it too, at my lower-right corner (ToolVariantNumberWdgt), a child of mine built with me.
 
 class CodeInjectingSimpleRectangularButtonWdgt extends HolderChoiceButtonWdgt
 
-  # the piece I choose: the TOOL in hand. My choice is a tool KEY ('pencil' | 'toothpaste' | … | a variant's
-  # "spray 2"): the key I set on my holder, the key my "Edit code" row edits, and my name. A KEY rather
-  # than my identity, because the fact outlives every toolbox that shows it (User).
+  # the piece I choose: the TOOL in hand. My choice is a tool class's NAME ("PencilTool" | … | a tool made
+  # here, "Spray2Tool"): the name I set on my holder, what my rows act on, and my name's source. A NAME
+  # rather than my identity, because the fact outlives every toolbox that shows it (User).
   drawingPiece: "tool"
 
   #: initialization
 
-  # `face` is the icon I show; `toolKey` names the command I am, and names me as a tool too (my
-  # toolName: my tooltip, the row a toolbar's overflow shows for me), whatever my face would say -- a
-  # face may be no tool's (the spray can is also Draw's own icon; a variant wears its original's), and
-  # a key IS the tool's name.
+  # `face` is the icon I show; `toolKey` is the name of the tool class I choose, and names me as a tool
+  # too, in a person's words (my toolName: my tooltip, the row a toolbar's overflow shows for me,
+  # PaintTool.wordsFor), whatever my face would say -- a face may be no tool's (the spray can is also
+  # Draw's own icon; a tool made from another wears its face).
   constructor: (face, toolKey) ->
-    super toolKey, face: face, toolName: toolKey
+    super toolKey, face: face, toolName: PaintTool.wordsFor toolKey
 
-  # MY CHILDREN: my face (ButtonWdgt's), then, while my key is a variant of the person's
-  # (User.drawingToolVariantFor), its number, at my lower-right corner (ToolVariantNumberWdgt, placed by
-  # its corner knob). Built with me, once: a variant's number never changes, and a stock key never
-  # becomes a variant's.
+  # MY CHILDREN: my face (ButtonWdgt's), then, while my tool's name carries a number (PaintTool.numberIn:
+  # "Spray2Tool", a tool made from the spray), that number, at my lower-right corner
+  # (ToolVariantNumberWdgt, placed by its corner knob). Built with me, once: a class's name never changes.
   _buildAndConnectChildrenNoSettle: ->
     super
-    number = world.user.drawingToolVariantFor(@drawingChoice)?.number
+    number = PaintTool.numberIn @drawingChoice
     return unless number?
     numberWdgt = new ToolVariantNumberWdgt number
     @_addNoSettle numberWdgt, layoutSpec: numberWdgt.cornerSpec
@@ -51,11 +49,10 @@ class CodeInjectingSimpleRectangularButtonWdgt extends HolderChoiceButtonWdgt
 
   #: printing
 
-  # WHAT A PERSON CALLS ME: the tool my key names, in the very words that tool answers
-  # (DrawingToolBase.colloquialNameForKey: "pencil tool"), so my own menu's title, the row naming me in a
-  # hierarchy menu or a chooser, and an inspector's window title say what my "Edit code" row opens.
+  # WHAT A PERSON CALLS ME: my tool, in a person's words (PaintTool.wordsFor: "pencil tool"), so my own
+  # menu's title, the row naming me in a hierarchy menu or a chooser say what I choose.
   colloquialName: ->
-    DrawingToolBase.colloquialNameForKey @drawingChoice
+    PaintTool.wordsFor(@drawingChoice) + " tool"
 
   #: event handling
 
@@ -67,69 +64,105 @@ class CodeInjectingSimpleRectangularButtonWdgt extends HolderChoiceButtonWdgt
 
   #: member editing
 
-  # WHAT A PERSON EDITS OF ME: the person's tool my key names (DrawingTool.of: one per key per person,
-  # whichever toolbox's cell asks, docked or floating), opened on its FIRST member -- a stock tool's
-  # leads with the hook a stroke opens with and the verbs the tool uses (DrawingTool.stockRecipes), and
-  # a variant keeps its members' order. Asked by my menu's "Edit code" row
-  # (Widget.inspectMemberToEdit). A key naming no tool answers nothing, and a tool with no member
-  # opens on none. For the holder a press on me arms (HolderChoiceButtonWdgt._holder: the window my
-  # toolbox works for, else the person), which the door tells the tool as its inspector opens
-  # (Widget.spawnInspector), so that an edit of it making a variant arms the variant there
-  # (DrawingToolBase.noteEditDoorOpenedFor).
+  # WHAT A PERSON EDITS OF ME: only a tool MADE HERE (SourceVault.isMadeHere) -- a stock tool is never
+  # edited from me, "Make my own" makes one that is (makeMyOwn) -- its class edited through its
+  # prototype (MemberRef.of: a class's prototype is edited as its class), opened on its lead member
+  # (_leadMemberOf). Asked by my menu's "Edit code" row (Widget.inspectMemberToEdit). A name of no tool,
+  # and a stock tool's, answer nothing, so neither offers the row.
   _memberToEdit: ->
-    tool = DrawingTool.of @drawingChoice
-    {subject: tool, member: Object.keys(tool.memberSources())[0], holder: @_holder()}  if tool?
+    toolClass = PaintTool.named @drawingChoice
+    return undefined unless toolClass? and SourceVault.isMadeHere toolClass.name
+    {subject: toolClass.prototype, member: @_leadMemberOf toolClass}
+
+  # THE MEMBER AN INSPECTOR ON `toolClass` OPENS ON: its first own member (the class's member record, in
+  # its order), else the first own member of the nearest tool class it descends from that has any -- for
+  # a tool just made from a stock one, that stock tool's first, a hook of its stroke -- below PaintTool,
+  # whose members are the vocabulary rather than a tool's; none where no class in between has a member.
+  # An inherited one is chosen as an own one is (the inspector turns its list's Inherited on:
+  # MemberListWdgt.chooseMember).
+  _leadMemberOf: (toolClass) ->
+    klass = toolClass
+    while klass? and klass isnt PaintTool
+      own = Object.keys klass.class?.nonStaticPropertiesSources ? {}
+      return own[0]  if own.length > 0
+      klass = klass.__super__?.constructor
+    undefined
 
   #: menus
 
   # MY ROWS IN A DEVELOPER'S MENU: my base menu's (Widget.buildWidgetContextMenu, its "Edit code" among
-  # them), then mine (_addPaintToolMenuEntries).
+  # them on a tool made here), then mine (_addPaintToolMenuEntries).
   addWidgetSpecificMenuEntries: (widgetOpeningThePopUp, menu) ->
     super
     @_addPaintToolMenuEntries menu
 
-  # MY ROWS IN USER MODE, after my "Edit code" row in the menu of my own I get there
+  # MY ROWS IN USER MODE, after my "Edit code" row where I offer one, in the menu of my own I get there
   # (Widget.buildContextMenu): mine (_addPaintToolMenuEntries).
   _addUserModeMenuEntries: (menu) ->
     @_addPaintToolMenuEntries menu
 
-  # MY USER-MODE MENU'S TITLE, asked where my key names no tool, so "Edit code" has nothing to open
-  # (Widget.buildContextMenu): my name, as the menu holding "Edit code" is titled, since I offer my
-  # rows (_addPaintToolMenuEntries) all the same.
+  # MY USER-MODE MENU'S TITLE, asked where I name no code to edit (a stock tool's cell, a name of no tool:
+  # Widget.buildContextMenu): my name, as the menu holding "Edit code" is titled, since I offer my rows
+  # (_addPaintToolMenuEntries) all the same.
   _userModeMenuTitle: ->
     @colloquialName()
 
   # MY PAINT TOOL ROWS, the one statement of them in the two menus that offer them (my developer's rows,
-  # addWidgetSpecificMenuEntries; my user-mode rows, _addUserModeMenuEntries): "Paint verbs" on every tool
-  # (openPaintVerbs); and, while my key is a variant of the person's (User.drawingToolVariantFor),
-  # "Duplicate tool" (duplicateThisTool) and "Remove this tool" (removeThisTool). No row opens a submenu.
+  # addWidgetSpecificMenuEntries; my user-mode rows, _addUserModeMenuEntries): "Make my own" where this
+  # artifact ships the code tools (makeMyOwn); "Paint verbs" on every tool (openPaintVerbs); and, on a
+  # tool made here (SourceVault.isMadeHere), "Remove this tool" (removeThisTool). No row opens a submenu.
   _addPaintToolMenuEntries: (menu) ->
+    if world.parts.isAvailable "meta-tools"
+      menu.addMenuItem "Make my own", @, "makeMyOwn", toolTip: "a tool of your own,\nmade from this one"
     menu.addMenuItem "Paint verbs", @, "openPaintVerbs", toolTip: "the verbs a tool's\ncode can use"
-    return unless world.user.drawingToolVariantFor(@drawingChoice)?
-    menu.addMenuItem "Duplicate tool", @, "duplicateThisTool", toolTip: "a new tool with\nthis one's code"
+    return unless SourceVault.isMadeHere @drawingChoice
     menu.addMenuItem "Remove this tool", @, "removeThisTool", toolTip: "remove this tool\nfrom every toolbox"
     return
 
-  # "Paint verbs": the code browser opened on the paint surface's class at its paint verbs, the category
+  # "Paint verbs": the code browser opened on the paint tools' class at its paint verbs, the category
   # holding every verb a tool's code speaks (MenusHelper.openCodeBrowserAt), so the verbs are found from
   # where a tool is edited. The four slots of a row's dispatch carry nothing I need.
   openPaintVerbs: ->
-    menusHelper.openCodeBrowserAt "CanvasGlassTopWdgt", "paint verbs"
+    menusHelper.openCodeBrowserAt "PaintTool", "paint verbs"
     return
 
-  # "Duplicate tool": a new variant of the person's, of my variant's family and with a copy of its
-  # members, the family's next number (User.addDrawingToolVariant: "spray 3" from "spray 2"), which every
-  # toolbox of theirs shows; it is armed nowhere. Nothing, once my key is no variant of theirs. The four
-  # slots of a row's dispatch carry nothing I need.
-  duplicateThisTool: ->
-    variant = world.user.drawingToolVariantFor @drawingChoice
-    return unless variant?
-    world.user.addDrawingToolVariant variant.basedOn, Object.fromEntries Object.entries variant.members
-    return
+  # "Make my own", the one gesture of "duplicate first": a SUBCLASS of my tool class, made here in its
+  # package (PackageRef.addClassNamed: recorded for the world's save, every widget told, so every toolbox
+  # gains its cell) under the next free name (PaintTool.aNameAToolMadeFromCanTake: "Spray2Tool" from
+  # SprayTool), taken in hand by the holder my press arms (_holder: the window my toolbox works for, else
+  # the person), and the ordinary inspector opened on it, on its lead member (_leadMemberOf). Through the
+  # door every reach into the lazy `meta-tools` part takes (Widget.spawnInspector's comment has the law:
+  # every already-loaded case runs inline, so the class, the cell and the inspector stand in the cycle of
+  # the press). ANSWERS A PROMISE of the browser it opened, undefined in it where nothing opened: an
+  # artifact without the code tools, a cell destroyed while the part came, a name of no tool, a refusal
+  # (said beside the hand: Refusal.saidBy). The four slots of a row's dispatch carry nothing I need.
+  makeMyOwn: ->
+    return Promise.resolve undefined unless world.parts.isAvailable "meta-tools"
+    Promise.resolve world.parts.whenAllLoaded ["meta-tools"], =>
+      # door-callback law (PartsRegistry's header): I can die while the part is in flight
+      return if @destroyed
+      original = PaintTool.named @drawingChoice
+      return unless original?
+      made = Refusal.saidBy @, => (new PackageRef SourceVault.partOf original.name).addClassNamed (PaintTool.aNameAToolMadeFromCanTake original), extending: original
+      return unless made?
+      @_holder().holdDrawingChoice "tool", made.name
+      @spawnInspector made.prototype, member: @_leadMemberOf made
 
-  # "Remove this tool": my variant removed from the person's tools, every holder holding it falling back
-  # to its original (User.removeDrawingToolVariant), and every toolbox letting its cell go, mine among
-  # them. The four slots of a row's dispatch carry nothing I need.
+  # "Remove this tool": my tool class, made here, removed as any class made here is (PackageRef.removeClass:
+  # refused, by a thrown Refusal said beside the hand, where it cannot go -- a tool made from it among the
+  # reasons; else every inspector on it destroyed, the class forgotten, every widget told, so every
+  # toolbox lets its cell go, mine among them), then every holder that held it holds the tool it was made
+  # from (User.everyHolderOfTheToolHolds). Everything read of me is read before the removal, whose
+  # notification destroys me. The four slots of a row's dispatch carry nothing I need.
   removeThisTool: ->
-    world.user.removeDrawingToolVariant @drawingChoice
+    return unless world.parts.isAvailable "meta-tools"
+    world.parts.whenAllLoaded ["meta-tools"], =>
+      return if @destroyed
+      toolClass = PaintTool.named @drawingChoice
+      return unless toolClass? and SourceVault.isMadeHere toolClass.name
+      name = toolClass.name
+      original = toolClass.__super__.constructor.name
+      return unless Refusal.saidBy @, => PackageRef.removeClass toolClass
+      User.everyHolderOfTheToolHolds name, original
+      return
     return

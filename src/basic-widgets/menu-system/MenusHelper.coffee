@@ -44,8 +44,8 @@ class MenusHelper
   # on that class at its category `categoryName`, through the browser's own walk, as a find of the class
   # walks there (InspectorBrowserWdgt.standOnTheCategory): the package's row, the class's, the category's,
   # each chosen as a click chooses it, the last brought into view. The action of a paint tool cell's
-  # "Paint verbs" (CodeInjectingSimpleRectangularButtonWdgt.openPaintVerbs: the paint surface's class at
-  # its paint verbs). A class or a category the browser does not list stops the walk where it stands.
+  # "Paint verbs" (CodeInjectingSimpleRectangularButtonWdgt.openPaintVerbs: the paint tools' class,
+  # PaintTool, at its paint verbs). A class or a category the browser does not list stops the walk where it stands.
   #   ANSWERS A PROMISE OF THE BROWSER, once it stands and its walk is made (a walk that waits for a package's
   # part goes on after it, on a lazy tree), as Widget.spawnInspector answers its own; undefined in it on a build
   # shipping no meta-tools.

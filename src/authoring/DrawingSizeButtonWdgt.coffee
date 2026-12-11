@@ -1,6 +1,6 @@
 # A PEN SIZE CELL of the colour band (PaintColorsToolbarWdgt): a drawing choice cell of the piece
 # "sizeStep" (HolderChoiceButtonWdgt) standing for one size step, its drawingChoice, counted from 1 (a
-# tool's `sizes` table gives its pen's pixels at each: DrawingTool). A press makes my step the one my
+# tool's `sizes` table gives its pen's pixels at each: PaintTool.penSize). A press makes my step the one my
 # holder holds, and I am the ACTIVE tool while it is.
 #   MY FACE is my own appearance, a DOT as many px across as my step's nominal diameter
 # (DOT_DIAMETERS: the steps' sizes as a person compares them, whatever each tool lays at that step),
@@ -50,7 +50,7 @@ class DrawingSizeButtonWdgt extends HolderChoiceButtonWdgt
 
   #: testing
 
-  # HAVE I SOMETHING TO ACT ON now -- does the tool in hand take a size (DrawingTool.takesASize)? A
+  # HAVE I SOMETHING TO ACT ON now -- does the tool in hand take a size (PaintTool.takesASize)? A
   # capability query, read by the cell I stand in for its look and for my ink
   # (GlassBoxBottomWdgt.holdsToolWithNothingToActOn), and by an overflow row standing for me for its
   # enablement. The tool in hand is the one a drawing in my window's content paints with: its nearest
@@ -60,7 +60,7 @@ class DrawingSizeButtonWdgt extends HolderChoiceButtonWdgt
     return false if @destroyed
     host = ToolbarWdgt.hostWindowOf @
     holder = if host?.contents? then ToolbarWdgt.holderOfDrawingPieceFor(host.contents, "tool") else world.user
-    DrawingTool.takesASize holder.heldDrawingChoice "tool"
+    PaintTool.takesASize holder.heldDrawingChoice "tool"
 
   #: event handling
 

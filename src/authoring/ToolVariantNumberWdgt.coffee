@@ -1,9 +1,9 @@
-# THE NUMBER ON A VARIANT'S CELL: the "2" of "spray 2" (User.drawingToolVariants), shown on the cell of a
-# person's own tool, which wears its original's face (PaintToolbarWdgt._toolbarItemFor), so the cell says
+# THE NUMBER ON A TOOL'S CELL: the "2" of "Spray2Tool" (PaintTool.numberIn), shown on the cell of a tool
+# made from another, which wears its original's face (PaintToolbarWdgt._faceClassFor), so the cell says
 # which of the family it is. The paint tool cell builds me with itself, as its child
 # (CodeInjectingSimpleRectangularButtonWdgt), and I stand at its lower-right corner (cornerSpec), 1 px
-# inside the plate the cell's state lights (toolCellPlateInset). A number is fixed once given
-# (User.addDrawingToolVariant), so I am built once and never told of a change.
+# inside the plate the cell's state lights (toolCellPlateInset). A class's name never changes, so I am
+# built once and never told of a change.
 #   I AM WORDING, so my number is TYPED, never drawn, by my appearance (ToolVariantNumberAppearance: the
 # theme's toolVariantNumber font role, the atlas-safe way a typed face is typed, the toolbar glyph ink),
 # on a KNOCKOUT: my whole box filled first in the colour behind me (knockoutColor), which changes with
@@ -24,7 +24,7 @@ class ToolVariantNumberWdgt extends Widget
 
   #: initialization
 
-  # `number` is the variant's number (2 and up), which I show as long as I stand: it never changes.
+  # `number` is the number the tool's name carries (2 and up), which I show as long as I stand: it never changes.
   constructor: (number) ->
     super()
     @numberText = String number

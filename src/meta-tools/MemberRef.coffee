@@ -1,27 +1,26 @@
 # ONE MEMBER OF ONE OBJECT: the member `name` of `holder`. I say what an inspector shows of that
 # member (shownText), and I am the one place that knows HOW it is edited. An OBJECT's member is
-# edited through THE INSTANCE EDIT PROTOCOL, which its holder services -- a widget (Widget), and a
-# paint tool (DrawingToolBase, the worked case of a holder that is no widget). Its verbs make a holder
-# EDITED AS AN OBJECT (canEdit asks for them):
+# edited through THE INSTANCE EDIT PROTOCOL, which its holder services -- a widget (Widget), or any
+# object that answers the same verbs. Its verbs make a holder EDITED AS AN OBJECT (canEdit asks for
+# them):
 #   - injectProperty (name, txt): the member becomes the value txt evaluates to, compiled before
 #     anything changes (a compile error is thrown, changing nothing), a function made from txt kept
 #     with its source -- through the one body every holder shares, Widget.injectPropertyInto, which
 #     each holder hands its own evaluation of an assignment against itself (that body may not call a
-#     holder's private one: a paint tool's is private, since it answers no run verb). A holder that
-#     keeps only some members refuses the others there, thrown like a compile error.
+#     holder's private one). A holder that keeps only some members refuses the others there, thrown
+#     like a compile error.
 #   - addOwnProperty (name), duplicateOwnProperty (oldName, newName), renameOwnProperty (oldName,
 #     newName), removeOwnProperty (name): each makes its edit. A widget's always do; a holder that
-#     refuses one changes nothing and throws a Refusal saying why (a paint tool, a name its surface
-#     answers: DrawingToolBase._refuseAsAToolMemberName).
+#     refuses one changes nothing and throws a Refusal saying why.
 #   - sourceChanged (): the ONE notification, made by a person's GESTURE once its edit is made -- my
 #     steps' (_notifyOfEdit) and a run's (Widget._runningAPersonsCode) -- and by nothing else.
 # A second capability, apart from the first: a RECEIVER TYPED CODE RUNS AGAINST answers
 # evaluateString (code, opts), the RUN verb, code run with the holder as `this` -- what a member
-# editor's run rows run (codeReceiverOf). A widget is both; a paint tool is edited as an object and is
-# no receiver (its members run with `@` the paint surface, never the tool), so its editor has no run
-# rows; the macro toolkit answers an evaluateString of its own and is not edited, so it has none either.
+# editor's run rows run (codeReceiverOf). A widget is both; the macro toolkit answers an evaluateString
+# of its own and is not edited, so its editor has no run rows. (A paint tool is a class, edited as its
+# class through its prototype: ClassMemberRef.)
 # Every edit verb but the notification edits alone and tells no one: the product drives them too, as
-# plumbing (a paint surface taking its tool up, a load's {"$src"}). Each of my steps (add, save,
+# plumbing (a load's {"$src"}). Each of my steps (add, save,
 # changeSource, duplicate, rename, remove) is what a person's gesture takes, and what a script calls: it
 # makes the edit, records it where a world snapshot needs it (a Save of a function: SourceEditsRegistry),
 # tells ONCE (_notifyOfEdit), and answers true. A STEP THAT WILL NOT ACT THROWS A Refusal, its words the
@@ -67,9 +66,9 @@ class MemberRef
     if isAClassPrototype holder then new ClassMemberRef holder, name else new MemberRef holder, name
 
   # Can `holder`'s members be edited at all? A Fizzygum class's prototype, through its class; an
-  # object that services the instance edit protocol (my header: its verbs arrive together, on a
-  # widget and on a paint tool alike, so one probe answers for them all) -- a CAPABILITY query, never
-  # `instanceof Widget`, so a non-widget that services the protocol is edited too (DrawingToolBase). A
+  # object that services the instance edit protocol (my header: its verbs arrive together, so one probe
+  # answers for them all) -- a CAPABILITY query, never `instanceof Widget`, so a non-widget that
+  # services the protocol is edited too. A
   # number, a string, a Point, a plain object, a built-in class's prototype, a class function: no --
   # you cannot inject a property into 42. Asked by every edit gesture, not only by the builds that
   # offer them: a restored list or editor keeps the buttons its file holds.
@@ -81,9 +80,7 @@ class MemberRef
   # EDITED AS AN OBJECT (injectProperty, the protocol canEdit asks for, whose notification, sourceChanged,
   # a run ends in) AND it is a RECEIVER TYPED CODE RUNS AGAINST (evaluateString, the run verb), and it is
   # no class's prototype, whose class code run against it would change unrecorded. Two capabilities,
-  # both asked (my header names them apart). A widget answers both. A paint tool is edited but no
-  # receiver: its members run with `@` the paint surface, never the tool, so it gets no run rows, and no
-  # run can stitch a member onto it that its person's record could not keep. The macro toolkit answers
+  # both asked (my header names them apart). A widget answers both. The macro toolkit answers
   # a run verb of its own but is not edited, so it has no notification for a run to end in: no run rows
   # either. A holder no edit reaches -- a number, an immutable Point, a plain object, a function -- gets
   # none at all, rather than rows that throw or write to a value meant to stay as it is.
@@ -286,9 +283,8 @@ class MemberRef
   # meta-object); an injection that refuses throws, as one that does not compile does, so nothing
   # follows it. A function saved is logged as an instance-scope source edit, which a world snapshot
   # carries (SourceEditsRegistry, §12): this Save is the one writer of that record, so the product's
-  # own injections (a paint surface taking its tool up, a load's re-injections) log nothing; and the
-  # registry records only a holder with an identity (a widget's), so a paint tool's Save, which the
-  # person's own record already carries, logs nothing either.
+  # own injections (a load's re-injections) log nothing; and the registry records only a holder with an
+  # identity (a widget's).
   save: (txt) ->
     @holder.injectProperty @name, txt
     if Utils.isFunction @holder[@name]
@@ -353,7 +349,7 @@ class MemberRef
   # it has, a Save of an inherited member whether that member is its own -- and the list a step was
   # taken in (or the editor a Save was pressed in) is not the only list that may stand on my holder.
   # Last, every inspector on my holder reads its name again (InspectorWdgt.noteSubjectsNameMayHaveChanged):
-  # what was told may have renamed it (a paint tool an edit made a new variant of: "spray 2 tool"). Last
+  # what was told may have renamed it (an edit of a widget's own colloquialName). Last
   # because a name is read through code the person may have written (a colloquialName of their own,
   # Utils.colloquialNameOf), which may throw: the edit, and every list showing what it changed, stand
   # by then.
@@ -362,9 +358,8 @@ class MemberRef
     MemberListWdgt.noteMembersMayHaveChanged @holder
     InspectorWdgt.noteSubjectsNameMayHaveChanged @holder
 
-  # what my edit reaches, told: my holder's sourceChanged (a widget's, Widget.sourceChanged; a paint
-  # tool's, which writes it to the person), since the edit was made under it. ClassMemberRef's is the
-  # world's.
+  # what my edit reaches, told: my holder's sourceChanged (a widget's, Widget.sourceChanged), since the
+  # edit was made under it. ClassMemberRef's is the world's.
   _tellWhatTheEditReaches: ->
     # settling-call-sanctioned: the tail of my edit steps (_notifyOfEdit), which only an inspector's edit
     # gestures reach (a member list's Add…, Duplicate…, Rename… and Remove, a member editor's Save), at event

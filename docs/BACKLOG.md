@@ -330,9 +330,7 @@ AUTHORED 2026-12-10; Phases 0–9 EXECUTED 2026-12-10/11 (every test runs by ges
 - [ ] **A class's static members, editable** — no level edits one: every edit path writes the prototype, and a static lives on the class. A static edit would need recording, a replay at load and a place in the inspector and the code browser; built when someone edits a static by hand (owner 2026-12-11; plan §9).
 
 ### `plans/paint-tools-as-classes-plan.md` — a paint tool is an ordinary class, and a swatch colours the selection
-AUTHORED 2026-12-08, NOT STARTED; the owner reopened the paint plan's §8 rejection of tools as classes the same day, after a prototype with no source change passed (the plan's §6.1).
-- [ ] **U0, the spikes** — four questions settled on the real build before the first edit: the inspector on a fresh subclass, the verbs no stock tool calls, a file written before the plan, a new text member's pictures (§6.2).
-- [ ] **U1, a paint tool is a class** — `PaintTool` holds the verbs and the stroke, twelve stock tool classes, a person's tool is a class made here, "Make my own" on a cell; the recipe table, the tool object, the variants and their save, load and build rule go (§4, §5).
+AUTHORED 2026-12-08; the owner reopened the paint plan's §8 rejection of tools as classes the same day, after a prototype with no source change passed (the plan's §6.1); landed: U0, the spikes, and U1, a paint tool is a class, 2026-12-11.
 - [ ] **U2, a swatch colours the text in its reach** — a press holds the ink and calls `setTextColor` on what the editor focus hands the tools, with Bold's reach; a text being typed on a drawing follows the swatches (§4.8).
 - [ ] **U3, the paint cell's class named for what it is** — `CodeInjectingSimpleRectangularButtonWdgt` injects nothing after U1: `PaintToolButtonWdgt` (§5); the owner may strike it.
 - [ ] **U4, a stroke by a call** — `CanvasGlassTopWdgt.strokeThrough points`, one path with a press's; `holdTool` / `holdPenSizeStep` through the window's holder; the toolkit's stroke verbs a script body if a spike says the points can be known; the two-mode arc's gap 3, built once on the tool classes (owner 2026-12-11; §5).

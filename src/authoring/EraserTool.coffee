@@ -1,0 +1,16 @@
+# THE ERASER: the pencil's nib in the drawing's paper
+class EraserTool extends PaintTool
+
+  #: the stroke
+
+  # verbs: dot, segment, previousPoint, paper, penSize, previewDot
+  strokeBegan: (pos) -> @dot pos, @paper(), @penSize()
+
+  strokeMoved: (pos) -> @segment @previousPoint(), pos, @paper(), @penSize()
+
+  #: the hover
+
+  hovered: (pos) -> @previewDot pos, @penSize()
+
+  # my pen's pixels at the size steps 1, 2 and 3 (User.DRAWING_SIZE_STEPS)
+  sizes: [6, 14, 30]
