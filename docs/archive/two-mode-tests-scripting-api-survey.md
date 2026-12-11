@@ -1,7 +1,9 @@
 # Phase 9, step 1 — the survey: the scripting API at the level of intent
 
-2026-12-10. Read-only survey for `two-mode-tests-plan.md` §5.9 step 1 (this file's companion, beside it in
-`docs/plans/`). No source changed. Line numbers are as of that day and drift: the method name is authoritative, so
+**ARCHIVED 2026-12-11 with its plan (✅ COMPLETE).**
+
+2026-12-10. Read-only survey for `two-mode-tests-plan.md` §5.9 step 1 (this file's companion, beside it). No source
+changed. Line numbers are as of that day and drift: the method name is authoritative, so
 grep it before trusting a `:N`.
 
 **What a row says.** For each family, a row covers one thing a PROGRAM wants to do: a script typed in a console, or a

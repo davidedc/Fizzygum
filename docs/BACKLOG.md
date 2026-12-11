@@ -322,7 +322,7 @@ A click on a toolbar Template's cell and a drag out of it give one copy, at the 
 - [ ] **The paint arc's first versions, for the owner's second look** — the nine new faces (the family's line weight, the line's slant, Undo's shape and weight, More colors' dots), the twelve inks, the Makers' toolbar hook named `_toolbarClasses` (R-1), the plan's §9 second-look rulings — OWNER-PENDING — low.
 - [ ] **Tools outside paint are not recipes** — "Edit code" and variants exist for paint tools only; a property tool's act is class code, edited for the whole world. Making every tool a person's recipe is its own arc.
 
-### `plans/two-mode-tests-plan.md` — every test runs by gesture and by script, against one set of pictures
+### `archive/two-mode-tests-plan.md` — every test runs by gesture and by script, against one set of pictures (✅ CLOSED 2026-12-11: Phases 0–9; its closed items in its ledger)
 AUTHORED 2026-12-10; Phases 0–9 EXECUTED 2026-12-10/11 (every test runs by gesture and by script against one set of pictures, the census gated at zero, the gauntlet's script twins; the scripting API's survey gaps each built with its `SystemTest_script*` test, or ruled to a line below or to the paint-tools plan's U4).
 - [ ] **The 40 planted faults no test noticed** — read each; a real gap gets a test (`Fizzygum-tests/.scratch/test-review/mutants/analysis.out`; the plan's BACKLOG).
 - [ ] **One clipboard a script can write, which also feeds the browser's** — copy and cut stay gesture-only: the browser's clipboard takes no write without a keypress (gap 5). If a scriptable product needs them: one product clipboard feeding the browser's, never a second that can disagree (owner 2026-12-11; plan §9).

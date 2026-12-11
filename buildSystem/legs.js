@@ -44,7 +44,7 @@ const LEGS = [
     headline: SUITE, verb: 'suite' },
   // the suite in SCRIPT mode (--drive=script): the same tests driven by public method wherever a step or an intent
   // verb has a script body, judged against the SAME references — in the presuite from the axis's first day, so script
-  // mode cannot rot (docs/plans/two-mode-tests-plan.md §4.6). Each test prints its DRIVE_ACCOUNT line into the log,
+  // mode cannot rot (docs/archive/two-mode-tests-plan.md §4.6). Each test prints its DRIVE_ACCOUNT line into the log,
   // which Fizzygum-tests/scripts/drive-census.js reads.
   { name: 'script', in: ['presuite', 'gauntlet'],
     steps: [{ suite: ['--drive=script', '--shards={SHARDS}'] }],
@@ -187,7 +187,7 @@ const LEGS = [
   { name: 'finger', in: ['gauntlet'],
     steps: [{ suite: ['--pointer=finger', '--browser=webkit', '--dpr=2', '--shards={SHARDS}'] }],
     headline: SUITE, verb: 'finger' },
-  // THE SCRIPT TWINS (docs/plans/two-mode-tests-plan.md, Phase 7): every other replay of the suite again, driven by
+  // THE SCRIPT TWINS (docs/archive/two-mode-tests-plan.md, Phase 7): every other replay of the suite again, driven by
   // public method wherever a step or a verb has a script body (--drive=script), held to the same references and the
   // same audits — a script body that leaves a different world, or reaches it by a path an audit refuses, is seen at
   // every density, on both engines and under every audit, as a gesture is. The `script` leg above is dpr1's twin. An

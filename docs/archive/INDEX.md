@@ -797,6 +797,13 @@ Archived docs are immutable history — the current-state truth lives in
 
 ## Process & workflow
 
+- **`two-mode-tests-plan.md`** (+ its companion `two-mode-tests-scripting-api-survey.md`) — COMPLETE 2026-12-11 (authored 2026-12-10 on the owner's "go" on the design; Phases 0–9 in one night loop, each phase closed by a green `fg gauntlet`). Every SystemTest plays by gesture and by script (`--drive=script`: the screen driven by its widgets' own methods) against ONE set of reference pictures; a test played by script that queues an act outside a kept gesture fails `DRIVE_UNCONVERTED`; the gauntlet runs a `<leg>-script` twin of every suite replay but finger. Phase 9 built the scripting API at the level of intent, each door with a values-only `SystemTest_script*` test proven by planted faults (the loading door `world.parts.whenAvailable`, `world.changeMethod`, refusals thrown as `Refusal`, copy and load answering their result, text and sheet edits by call, bin and shelf by data, `container.embed`, …). Living truth: `src/macros/CLAUDE.md` ("Drive mode", the scripting API) and `Fizzygum-tests/CLAUDE.md` ("The drive axis").
+  - ⚖ one picture set holds in both modes only under four rules (§3.2: a script body leaves what its gesture leaves; the pointer rests where the hand would; the script call is queued behind the pointer's arrival; a press's side effects are reproduced or the gesture kept) — a second picture set would hide the gaps the rules close (§10)
+  - ⚖ "covers nothing new" ≠ "catches nothing new": 15 of 39 single-noticer planted faults were noticed only by a test adding no coverage (§6.2) — never delete tests by coverage
+  - ⚖ Chrome's block-level precise coverage loses a method once the optimizing compiler takes it: exact readings run with `--no-turbofan,--no-maglev`, proven by a canary (§6.1; `fg coverage`)
+  - ⚖ script mode's keys and clicks are screen-level doors by design (`world.pressKey` is the keydown's own body): the scripting API is proven by Phase 9's own tests, never by the conversion (§10)
+  - ⚖ the layering gate sees a gesture's settle only in the gesture's own body: a shared half moved into helpers blinds it, and stale `settling-call-sanctioned` markers are the symptom (§5.9, gap 9's second half)
+
 - **`dev-workflow-optimization-plan.md`** — COMPLETE. Post-transcript-audit plan to parallelize the gauntlet, shard the paint audit, and add fg lint/status/recapture-inspector tooling.
   - ⚖ P7h arity assert FALSIFIED — a live 6-arg polymorphic add() contract exists, reverted not re-tuned
   - ⚖ P2 inspector churn driver is ctor-assigned INSTANCE FIELDS, not prototype methods

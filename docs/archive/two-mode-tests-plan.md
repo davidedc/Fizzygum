@@ -5,11 +5,11 @@
 **STATUS: AUTHORED 2026-12-10 (night) on Opus, after the owner said "go" on the design (2026-12-09 evening), on
 running every gauntlet replay in both modes ("all"), on the commits, on writing this plan and on executing it, the
 mass conversion of the suite included. Push and any mass recapture of reference pictures were NOT granted.**
-**EXECUTED 2026-12-10/11: Phases 0–9 done.** Every test plays in both modes against one set of pictures, the
-`DRIVE_UNCONVERTED` gate at zero; Phase 9's survey gaps are each built with its `SystemTest_script*` test, or ruled
-by the owner to a later home (§9: gap 7's menus as data, a product clipboard and a class's statics are BACKLOG lines;
-gap 3's stroke door is the paint-tools plan's U4). What is left is this plan's BACKLOG section; the owner decides
-when the plan moves to `archive/`.
+**✅ COMPLETE 2026-12-11 — Phases 0–9 executed 2026-12-10/11, archived on the owner's word (2026-12-11 16:08).**
+Every test plays in both modes against one set of pictures, the `DRIVE_UNCONVERTED` gate at zero; Phase 9's survey
+gaps are each built with its `SystemTest_script*` test, or ruled by the owner to a later home (§9: gap 7's menus as
+data, a product clipboard and a class's statics are BACKLOG lines; gap 3's stroke door is the paint-tools plan's U4).
+Its open items stay in `docs/BACKLOG.md` under this file; its closed ones are in the ledger at its end.
 Execution state lives in the arc's ledger, `Fizzygum-tests/.scratch/test-review/LEDGER.md` (gitignored, local);
 this document is the design and the protocol, written so a session without the ledger can still run it.
 
@@ -975,3 +975,23 @@ The questions as asked:
 > before each commit, `fg gauntlet` to close a phase, every changed picture looked at, never push, never a mass
 > recapture. Keep the ledger: a line per unit (what changed, what was measured, API gaps found), the census after each
 > batch, and every question for the owner in its digest.
+
+## BACKLOG ledger (closed items, moved from docs/BACKLOG.md)
+
+The closed items this plan owned, relocated VERBATIM from `docs/BACKLOG.md` (`docs/README.md` filing rule 2; they
+left it 2026-12-11 in Fizzygum `9af256f7`, and land here with the archive). Its items still OPEN stay in
+`docs/BACKLOG.md`, under `archive/two-mode-tests-plan.md`.
+
+- [x] **Phase 9, one door for anything loaded on demand** — `world.parts.whenAvailable <class names>`, the reflective layer loaded by the registry as a part's requirement, the code tools' hand-rolled waits folded into it (§5.9; owner "yes" 2026-12-10).
+  — DONE 2026-12-10 (Fizzygum `6db39d93`, with the console's one-class part, the owner's option A; §5.9).
+- [x] **Phase 9, the gaps after gap 2** — code edited by a call, a stroke by data, load and copy answering their result, text with no caret, sheet readers, a menu command by label, and the rest of the survey's ranking (§5.9).
+  — DONE 2026-12-11: each gap built with its `SystemTest_script*` test (§5.9's EXTENDED paragraphs, the last gap 9's
+  second half, Fizzygum `49145dfc`), or ruled by the owner to a later home (§9: menus as data, a product clipboard and
+  a class's statics as BACKLOG lines; the stroke door as the paint-tools plan's U4).
+
+Two of this plan's own BACKLOG items never had a `docs/BACKLOG.md` line, and stay without one:
+- **Tags: check how they are used before collapsing them** (this plan's BACKLOG, second item) — a caution on a future
+  proposal, not work.
+  — noted, not queued (below the 2026-11-11 bar: no person reaches it through the product).
+- **A `fg whoruns`-driven pre-run** (this plan's BACKLOG, third item) — a tooling idea; the full suite stays the gate.
+  — noted, not queued (below the 2026-11-11 bar: no person reaches it through the product).

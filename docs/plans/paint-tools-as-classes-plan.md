@@ -1012,11 +1012,11 @@ moves, look at it before recapturing. The owner may strike this unit; nothing de
 ### U4 — A stroke by a call (added 2026-12-11)
 
 **Why it is here.** Every SystemTest also runs in SCRIPT mode, which plays each act by a public method wherever one
-exists, against the same reference pictures (`docs/plans/two-mode-tests-plan.md`, or `docs/archive/` once that arc
-closes; `src/macros/CLAUDE.md`, "Drive mode"). A tool's stroke has no public method: the toolkit's
+exists, against the same reference pictures (`docs/archive/two-mode-tests-plan.md`, that arc closed 2026-12-11;
+`src/macros/CLAUDE.md`, "Drive mode"). A tool's stroke has no public method: the toolkit's
 `strokeOnDrawing_InputEvents` and `clickOnDrawing_InputEvents` (`src/macros/MacroToolkit.coffee`) keep their gesture
 in script mode, giving `strokeKeptReason`, in 50 tests. The scripting API survey's gap 3
-(`docs/plans/two-mode-tests-scripting-api-survey.md`) names the door. The owner ruled on 2026-12-11 that it is
+(`docs/archive/two-mode-tests-scripting-api-survey.md`) names the door. The owner ruled on 2026-12-11 that it is
 built HERE, after U1, because U1 deletes and rewrites exactly what it would call (`_takeUpToolInReach`, the stroke
 fields, the three handlers' bodies: §4.4), so it is built once. Clearing a drawing (`clearDrawing`) is NOT part of
 this unit: the two-mode arc builds it (its gap 12); grep it before starting.

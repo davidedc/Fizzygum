@@ -261,7 +261,7 @@ class MacroToolkit
   #   "script" replays the same tests by PUBLIC METHOD: a test's steps (step_Macro) and the intent verbs
   # carry a script body beside their gesture, and under "script" that body runs. Unlike the pointer kind,
   # the mode is held to the SAME reference pictures, so a script body must leave the world its gesture
-  # leaves (src/macros/CLAUDE.md, "Drive mode"; the design: docs/plans/two-mode-tests-plan.md).
+  # leaves (src/macros/CLAUDE.md, "Drive mode"; the design: docs/archive/two-mode-tests-plan.md).
   @driveModes: ["events", "script"]
   @defaultDriveMode: "events"
 

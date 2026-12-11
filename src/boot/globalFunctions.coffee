@@ -465,7 +465,7 @@ boot = ->
   # validates it, "events" for an absent or unknown value — every path the suite has
   # always taken.
   #   Unlike the pointer kind, the mode is held to the SAME reference pictures: a script
-  # body must leave the world its gesture leaves (docs/plans/two-mode-tests-plan.md §3.2).
+  # body must leave the world its gesture leaves (docs/archive/two-mode-tests-plan.md §3.2).
   window.FIZZYGUM_DRIVE_MODE = bootQueryParams?.get "drive"
 
   # ?keys=mac|pc — the KEYBOARD FAMILY whose conventions a caret follows (CaretWdgt.chordVerbs): line and document
