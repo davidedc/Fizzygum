@@ -427,7 +427,11 @@ time, so a saved or duplicated sheet wears the current look.
 - **Keys.** One "commit and move" verb: Enter down, Shift+Enter up (the caret's `accept` carries the
   key, `CaretWdgt.accept how`), Tab right, Shift+Tab left (`nextTab`/`previousTab` on the cell and the
   bar → `tabFromEdit`); acting elsewhere commits without moving; Tab/Shift+Tab move in selection mode
-  too; Delete/Backspace clear the content and keep the format. Errors never block a commit.
+  too; Delete/Backspace clear the content and keep the format. Errors never block a commit. A program enters a cell
+  as that verb does, `enterSourceAndMove address, source, how` (the moves are one table, `entryMoves`, the caret's
+  accept reads too), refused where typing is (`_takesEntry`); `enterSource`, a tool's entry, moves nothing and enters in
+  view mode too. Every entry writes through one core, `_writeSourceNoSettle`. A program reads a cell by `sourceAt`
+  (what it says) and `valueAt` (what a reference to it reads, as of the last drain).
 - **Text spill.** Left-aligned text runs on into empty cells to its right (`_reflowSpillOfRowNoSettle`,
   per row, whenever a cell of the row is presented and for every row after a viewport change); a
   covered cell strokes no left edge; numbers, errors, centre/right-aligned text and the editing cell

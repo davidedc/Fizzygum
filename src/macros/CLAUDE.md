@@ -279,7 +279,13 @@ a `SerializationError` (a save, a load or a copy that will not go) is a `Refusal
 newText` is typing over a selection (whole characters, its undo states, a caret on the text kept beside the text
 around it, a numeric text's refusal thrown), answering the slot after the new text; `text.editAt slot` answers the
 caret placed there; a text area and a string field are set and read by `setText`/`getText` and `setValue`/`getValue`
-(`SystemTest_scriptTextEditsWithNoCaret`). The design and the conversion's phases: [`docs/plans/two-mode-tests-plan.md`](../../docs/plans/two-mode-tests-plan.md).
+(`SystemTest_scriptTextEditsWithNoCaret`). A sheet's cell is entered as typing and a key ending the edit enter it,
+`sheet.enterSourceAndMove address, source, how` ("Enter", "Shift+Enter", "Tab", "Shift+Tab", or none: the selection
+moved as that key moves it), refused in view mode as typing is, and read back by `sourceAt` (what it says) and
+`valueAt` (what a reference to it reads, as of the last dataflow drain: read it after a yield)
+(`SystemTest_scriptSheetEntryAndReaders`); a controller is wired to a pin named by the label the "Connect to" menu shows,
+`controller.wirePinTo target, label`, refused where that menu would offer no such row
+(`SystemTest_scriptWirePinByItsLabel`). The design and the conversion's phases: [`docs/plans/two-mode-tests-plan.md`](../../docs/plans/two-mode-tests-plan.md).
 
 - **A test's step: `step_Macro what, bodies`** (L3). `bodies` holds `events: ->` (the intent by gesture), `script: ->`
   (by public method), or one of them and `why:` — the reason the other mode cannot do it, refused by name otherwise

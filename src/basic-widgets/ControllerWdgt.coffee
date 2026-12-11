@@ -61,6 +61,19 @@ class ControllerWdgt extends Widget
     # one-edit-per-ring rule needs told apart (DataflowEngine.duringWireConnection).
     world.dataflow.duringWireConnection => @reactToTargetConnection?()
 
+  # THE WIRE VERB BY A PIN'S LABEL — what a program says where a person picks the "Connect to" menu's last row:
+  # drive `theTarget`'s pin labelled `pinLabel`, as its pins() declare it and that menu shows it ("alpha 0-100"),
+  # never the setter behind it. Only a pin the menu would offer me is wired: one with a setter (a read-only pin is
+  # never driven), of a kind I produce (PinSpec.acceptsKind, the filter of the menu's own list, pinsOfKind). Any
+  # other REFUSES by a thrown Refusal, wiring nothing (the owner's ruling, 2026-12-10). Answers nothing.
+  wirePinTo: (theTarget, pinLabel) ->
+    pin = theTarget.pinLabelled pinLabel
+    throw new Refusal "#{theTarget.rowName()} has no\npin \"#{pinLabel}\"" unless pin?
+    throw new Refusal "\"#{pinLabel}\" is only read,\nnever set" if pin.isReadOnly()
+    throw new Refusal "\"#{pinLabel}\" takes no\n#{@producesPinKind} value" unless pin.acceptsKind @producesPinKind
+    @wireTo theTarget, pin.setterName
+    return
+
   # THE RECIPROCAL WIRE (connector plan §P8): I drive `action` on `theTarget` AND I follow it, so
   # the two stay welded however the property changes. Same binding as wireTo, plus the reverse
   # edge — and with the on-connect push turned around.

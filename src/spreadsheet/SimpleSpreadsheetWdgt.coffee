@@ -988,6 +988,20 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
     "ArrowDown": [0, 1]
     "ArrowUp": [0, -1]
 
+  # the keys that END an edit and move my selection, each as (dCol, dRow): Enter's one "commit and move" verb on two
+  # axes. Read by the caret's accept (acceptCellEdit) and by a program's entry (enterSourceAndMove, which looks a
+  # key up among the table's OWN names: _entryMoveFor); Tab and Shift+Tab out of an edit come by tabFromEdit.
+  @entryMoves:
+    "Enter": [0, 1]
+    "Shift+Enter": [0, -1]
+    "Tab": [1, 0]
+    "Shift+Tab": [-1, 0]
+
+  # the move an edit ended by the key `how` makes (entryMoves), undefined for no key and for any key not among the
+  # table's own names ("constructor" too, which every plain object answers)
+  _entryMoveFor: (how) ->
+    if how? and Object::hasOwnProperty.call(SimpleSpreadsheetWdgt.entryMoves, how) then SimpleSpreadsheetWdgt.entryMoves[how]
+
   # whether I act on this key as a COMMAND, asked of every keyboard receiver by the browser bridge so that the
   # browser's own default stays off such a key (BrowserInputBridge._aKeyboardReceiverActsOnAsCommand): an arrow,
   # while the keys are mine. I move my selection on it whatever modifier is held, so the page's scroll must stay off
@@ -1040,13 +1054,21 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
 
   # PUBLIC: select the cell at `address` ("B3"), as a click on it selects it: an open edit commits first (acting
   # elsewhere commits), and the selection moves by the one mover, so the view follows it and the bar and the
-  # editing tools hear of it. An address off the sheet selects nothing. A script's way to the state a click, an
-  # arrow or an Enter leaves (Enter commits and moves the selection down).
+  # editing tools hear of it. An address off the sheet selects nothing (_colRowOnMySheet). A script's way to the
+  # state a click, an arrow or an Enter leaves (Enter commits and moves the selection down).
   selectCell: (address) ->
     @_settleLayoutsAfter => @_selectCellNoSettle address
 
-  _selectCellNoSettle: (address) ->
+  # the {col, row} of `address` where it names a cell of my LOGICAL sheet (sheetCols × sheetRows), else undefined:
+  # a name that is no address ("a1"), or an address past my last column or row ("AA1", "A101"), which my selection
+  # could only reach clamped onto another cell
+  _colRowOnMySheet: (address) ->
     colRow = @model.colRowFor address
+    return undefined unless colRow? and colRow.col < @sheetCols and colRow.row < @sheetRows
+    colRow
+
+  _selectCellNoSettle: (address) ->
+    colRow = @_colRowOnMySheet address
     return unless colRow?
     @_commitEditNoSettle() if @_editing
     @_moveSelectionNoSettle colRow.col - @selectedCol, colRow.row - @selectedRow
@@ -1076,7 +1098,7 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
   # All NoSettle: they run inside the ONE settle opened by the public event entry above.
 
   _currentCellSource: ->
-    @model.cellAt(@model.addressFor @selectedCol, @selectedRow)?.source ? ""
+    @sourceAt @model.addressFor @selectedCol, @selectedRow
 
   # Start an edit of the selected cell, its text `seedText`, with the caret in the cell's editor —
   # or, `inBar`, in the formula bar's text. Both show the text either way: the cell's editor is
@@ -1131,16 +1153,21 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
     unless source?
       @_teardownEditorNoSettle()
       return
-    cell = @model.getOrCreateCellAt @model.addressFor @_editCol, @_editRow
-    # F4: typed content of ANY kind — including blank — REPLACES a dropped widget-entry (the
-    # gestures own the entry lifecycle, commit stays pure source machinery). The ex-entry
-    # widget is destroyed by the drain's reconcile (the unhost), its engine edges by
-    # Widget._destroyNoSettle. (Eject-to-world instead of destroying was considered and
-    # rejected for v1 — see src/spreadsheet/CLAUDE.md.)
+    @_writeSourceNoSettle (@model.addressFor @_editCol, @_editRow), source
+    @_teardownEditorNoSettle()
+    return
+
+  # WRITE `source` AS THE ENTRY OF THE CELL AT `address` — the one path every entry takes, an edit's commit and a
+  # program's (enterSource, enterSourceAndMove) alike; its value follows at the drain. F4: an entry of ANY kind —
+  # including blank — REPLACES a dropped widget-entry (the gestures own the entry lifecycle, commit stays pure
+  # source machinery). The ex-entry widget is destroyed by the drain's reconcile (the unhost), its engine edges by
+  # Widget._destroyNoSettle. (Eject-to-world instead of destroying was considered and rejected for v1 — see
+  # src/spreadsheet/CLAUDE.md.)
+  _writeSourceNoSettle: (address, source) ->
+    cell = @model.getOrCreateCellAt address
     cell.widgetEntry = undefined if cell.widgetEntry?
     FormulaCompiler.commit cell, source
     world.dataflow.markStale cell
-    @_teardownEditorNoSettle()
     return
 
   _cancelEditNoSettle: ->
@@ -1198,11 +1225,10 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
     # editable text reaches us too, and for that case this method is the documented no-op above.
     # A no-op must not open a settle.
     return unless @_editing
+    move = @_entryMoveFor how
     @_settleLayoutsAfter =>
       @_commitEditNoSettle()
-      switch how
-        when "Enter" then @_moveSelectionNoSettle 0, 1
-        when "Shift+Enter" then @_moveSelectionNoSettle 0, -1
+      @_moveSelectionNoSettle move[0], move[1] if move?
     return
 
   cancelCellEdit: ->
@@ -1319,15 +1345,49 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
     return
 
   # PUBLIC (SheetCellStyle): enter `source` in the cell at `address` through the ordinary commit
-  # path, as if typed (the slider-in-cell tool)
+  # path (the slider-in-cell tool). A TOOL's entry, imitating no typing: it moves no selection, and it
+  # enters in view mode too, where no typing does (the owner's ruling, 2026-12-10: view mode guards a
+  # person's accidental typing, not a program). The entry that imitates typing is enterSourceAndMove.
   enterSource: (address, source) ->
     @_settleLayoutsAfter =>
       @_commitEditNoSettle() if @_editing
-      cell = @model.getOrCreateCellAt address
-      cell.widgetEntry = undefined if cell.widgetEntry?
-      FormulaCompiler.commit cell, source
-      world.dataflow.markStale cell
+      @_writeSourceNoSettle address, source
       @_formulaBar?.syncNoSettle()
+    return
+
+  # PUBLIC: what the cell at `address` SAYS — its source as typed, as my formula bar shows it while the
+  # cell is selected; "" for a cell holding none (never written, cleared, or holding a dropped widget).
+  # What it computes to is valueAt.
+  sourceAt: (address) ->
+    @model.cellAt(address)?.source ? ""
+
+  # PUBLIC: what the cell at `address` computes to — what a reference to it reads (`B3` in another
+  # cell's formula): its formula's result, a widget-valued cell's EXPORTED value (a slider's number), its
+  # error (a SheetError) where its formula failed, undefined for a cell holding nothing. As of the world's
+  # last dataflow drain: an entry is computed at the drain of the cycle it is made in, after the call that
+  # made it returns, so a program reads its value from a later cycle (a macro, after a yield).
+  valueAt: (address) ->
+    @model.exportedValueAt address
+
+  # PUBLIC: enter `source` in the cell at `address` as typing it there and ending the edit with the key
+  # `how` does: the cell selected (an edit open elsewhere committed first, as acting elsewhere commits
+  # it), the source written by the one path a typed commit takes (_writeSourceNoSettle: a widget dropped
+  # in the cell replaced), then the selection moved as that key moves it (entryMoves: "Enter" down,
+  # "Shift+Enter" up, "Tab" right, "Shift+Tab" left) — or, with no `how`, kept on the cell, as an edit
+  # ended by acting elsewhere keeps it. A sheet that takes no typing takes no entry imitating it: in view
+  # mode, or in view-mode content (_takesEntry; the owner's ruling, 2026-12-10), it REFUSES by a thrown
+  # Refusal, changing nothing; so does an address that is no cell of the sheet. A key no edit ends with is
+  # a mistake in the call, thrown as an Error. Answers nothing: the value follows at the drain (valueAt).
+  enterSourceAndMove: (address, source, how) ->
+    throw new Refusal "#{address} is not a\ncell of this sheet" unless @_colRowOnMySheet(address)?
+    throw new Refusal "This sheet is shown\nin view mode: it\ntakes no entry" unless @_takesEntry()
+    move = @_entryMoveFor how
+    if how? and !move?
+      throw new Error "enterSourceAndMove: an edit ends with Enter, Shift+Enter, Tab, Shift+Tab or no key, not #{how}"
+    @_settleLayoutsAfter =>
+      @_selectCellNoSettle address
+      @_writeSourceNoSettle address, source
+      if move? then @_moveSelectionNoSettle move[0], move[1] else @_formulaBar?.syncNoSettle()
     return
 
   # PUBLIC (SheetCellStyle): the fill tool's colour prompt, for the cell at `address`; the

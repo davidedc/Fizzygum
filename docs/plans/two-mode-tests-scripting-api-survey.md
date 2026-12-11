@@ -387,7 +387,9 @@ Each gap below names the intent method I'd propose, its signature, the class tha
    - `CaretWdgt.copySelection() → text` / `cutSelection() → text`. A clipboard of the product's own is an owner
      decision.
 
-6. **Sheet readers and Enter-like entry** (§3, `spreadsheet`).
+6. **Sheet readers and Enter-like entry** (§3, `spreadsheet`). BUILT 2026-12-11 (the plan's §5.9 says how): the entry
+   refuses where typing does, by a thrown Refusal, and off the sheet; `enterSource` enters in view mode still (the
+   owner's ruling); `selectCell` now selects nothing off the sheet, as its comment said:
    - `SimpleSpreadsheetWdgt.sourceAt(address)` reads `@model.cellAt(address)?.source` (`SheetModel.coffee:73`).
    - `valueAt(address)` reads `@model.exportedValueAt` (`:90`).
    - `enterSourceAndMove(address, source, how)`: `_selectCellNoSettle`, the commit core of `enterSource` (`:1323`),

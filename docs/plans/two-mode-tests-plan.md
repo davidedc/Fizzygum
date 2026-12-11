@@ -746,7 +746,14 @@ its hold while code loads (`noCodeLoading()`) covers a part a door fetches, the 
   text; `editAt slot` puts the caret there, answering it; a text area's `setText` / `getText` and a string field's
   `setValue` set and read them by their own doors; its test `SystemTest_scriptTextEditsWithNoCaret` (eight plants,
   each seen failing it). The clipboard's copy and cut are left out: a clipboard of the product's own is the owner's
-  question.
+  question. EXTENDED 2026-12-11 with gap 6: a program enters a sheet's cell as typing and a key ending the edit do —
+  `SimpleSpreadsheetWdgt.enterSourceAndMove address, source, how` selects the cell (an open edit committed first),
+  writes the source by the one path a typed commit takes (`_writeSourceNoSettle`, shared with the edit's commit and
+  `enterSource`), and moves the selection as the key moves it (`entryMoves`, the table the caret's accept reads too) —,
+  refusing by a thrown `Refusal` in view mode (ruled below) and off the sheet; `sourceAt` and `valueAt` read what a
+  cell says and what a reference to it reads; `ControllerWdgt.wirePinTo target, label` wires a pin by the label the
+  "Connect to" menu shows, refusing a pin that menu would not offer. Its tests `SystemTest_scriptSheetEntryAndReaders`
+  (nine plants) and `SystemTest_scriptWirePinByItsLabel` (four plants), each plant seen failing its test.
 - **A scripted Maker launch opens no info doc**: the desktop icon asks for it.
 - **A scripted `moveTo`/`setExtent` on a free-floating widget re-records its place**, as a drop does (the pictures it
   moves measured first).
