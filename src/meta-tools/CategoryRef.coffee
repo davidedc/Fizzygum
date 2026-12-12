@@ -1,7 +1,10 @@
 # ONE METHOD CATEGORY OF ONE CLASS: the category `name` of the class whose prototype is `holder` (its
 # record's categories, Class.categories: docs/architecture/method-categories.md), or, with no name,
-# "all" of that class's members. A row of a class's Categories list (ObjectListWdgt.
-# _categoriesOfMySubject: "all" first, then the class's categories in order), and the subject of the
+# "all" of that class's members, or, named SCRIPTING_API_ROW, the class's scripting-API calls, its methods
+# its own text marks (Class.isAScriptingApiCall): a row computed as "all" is, standing for no category the
+# text names, so each of those methods stays in its own category too. A row of a class's Categories list
+# (ObjectListWdgt._categoriesOfMySubject: "all" first, then "scripting API" where the class marks a call of
+# its own, then the class's categories in order), and the subject of the
 # inspector chosen there, which offers one view, the members of my holder's class (InspectorWdgt._views
 # asks what I answer: namesCategory). I am a VALUE, as MemberRef is: my two fields are never written
 # after construction, though `holder` is a live object; a class's prototype is a well-known object to a
@@ -17,8 +20,13 @@ class CategoryRef
 
   # the prototype of the class whose category I am: a live object, read where it is
   holder: undefined
-  # my category's name, as the class's record keeps it, or undefined for "all": every member of the class
+  # my category's name, as the class's record keeps it, or undefined for "all": every member of the class;
+  # or SCRIPTING_API_ROW for the class's scripting-API calls
   name: undefined
+
+  # THE NAME OF THE ROW of a class's scripting-API calls, what the row reads as data, never re-cased: words no
+  # category can be named (Class.isACategoryName: lower-case words), so the row is never told from a category's
+  @SCRIPTING_API_ROW: "scripting API"
 
   #: initialization
 
@@ -29,7 +37,8 @@ class CategoryRef
   #: printing
 
   # what an inspector titles me, how a list's row reads me, and how a browser's trail names my step
-  # (Utils.colloquialNameOf asks): my category's name, as DATA, never re-cased ("choosing"), or "all"
+  # (Utils.colloquialNameOf asks): my category's name, as DATA, never re-cased ("choosing"), "scripting API"
+  # as it is written (SCRIPTING_API_ROW), or "all"
   colloquialName: -> @name ? "all"
 
   #: comparing
@@ -149,11 +158,14 @@ class CategoryRef
     '"' + @name + '" holds ' + count + (if count is 1 then " method" else " methods") + ":\nonly an empty category\ncan be removed"
 
   # why I name no category of my class a step could change (`done`: "renamed", "removed"), or undefined
-  # where I name one (_namesACategoryOfMyClass): "all", or a category my class has no more
+  # where I name one (_namesACategoryOfMyClass): "all", the row of my class's scripting-API calls
+  # (SCRIPTING_API_ROW), each a row no text names, or a category my class has no more
   _whyIAmNoCategoryToChange: (done) ->
     className = @holder.constructor.name
     unless @name?
       return '"all" is every member\nof ' + className + ": it cannot\nbe " + done
+    if @name is CategoryRef.SCRIPTING_API_ROW
+      return '"scripting API" is the\ncalls ' + className + "\nmarks: it cannot\nbe " + done
     unless @_namesACategoryOfMyClass()
       return '"' + @name + '" is no category\nof ' + className + " now"
     undefined
@@ -161,7 +173,9 @@ class CategoryRef
   #: comparing
 
   # ME AS MY CATEGORY STANDS NOW, after a step in any list or in none: myself while I name "all" or one
-  # of my class's categories (_namesACategoryOfMyClass); a fresh one of me on the new name when a RENAME
+  # of my class's categories (_namesACategoryOfMyClass), and, as the row of my class's scripting-API calls
+  # (SCRIPTING_API_ROW), while my class marks a call of its own (Class.scriptingApiCallNames: a Save that
+  # takes its last marker away takes the row with it); a fresh one of me on the new name when a RENAME
   # just gave my category that name (SourceEditsRegistry.categoryJustRenamedTo: the world's last source
   # edit, when it is that rename -- a step records its edit, then tells every widget once, so what hears
   # that telling finds the step's record last); undefined when my category is gone (a Remove, which only
@@ -170,6 +184,8 @@ class CategoryRef
   # chosen there, a category's member list -- so each follows a rename and lets go of a removal, never
   # by a path of its own. A query: I am a value, and stay as I am.
   asItStandsNow: ->
+    if @name is CategoryRef.SCRIPTING_API_ROW
+      return (if @holder.constructor.class.scriptingApiCallNames().length > 0 then @ else undefined)
     return @  unless @name? and !@_namesACategoryOfMyClass()
     to = world?.sourceEditsRegistry?.categoryJustRenamedTo? @holder, @name
     new CategoryRef @holder, to  if to? and to in @holder.constructor.class.categories()

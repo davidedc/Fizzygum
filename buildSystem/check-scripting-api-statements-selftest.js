@@ -82,7 +82,7 @@ proveGate({
         'BiteProofNoReason.coffee': NO_REASON, 'BiteProofTwoStatements.coffee': TWO, 'BiteProofBadName.coffee': BAD_NAME,
         'BiteProofNoGesture.coffee': NO_GESTURE, 'BiteProofVerbUnstated.coffee': VERB_UNSTATED },
       expect: {
-        STATEMENT_NAMES_AN_UNMARKED_CALL: /^ {2}STATEMENT_NAMES_AN_UNMARKED_CALL {2}BiteProofUnmarkedCall\.coffee:1 {2}BiteProofUnmarkedCall names BiteProofUnmarkedCall\.plain: its own comment carries no `# scripting API` line$/m,
+        STATEMENT_NAMES_AN_UNMARKED_CALL: /^ {2}STATEMENT_NAMES_AN_UNMARKED_CALL {2}BiteProofUnmarkedCall\.coffee:1 {2}BiteProofUnmarkedCall names BiteProofUnmarkedCall\.plain: its own comment does not end in the `# scripting API` line$/m,
         STATEMENT_MALFORMED: /^ {2}STATEMENT_MALFORMED {2}BiteProofNoCall\.coffee:1 {2}BiteProofNoCall's `# scripting API calls:` names no call$/m,
         STATEMENT_WITHOUT_A_GESTURE: /^ {2}STATEMENT_WITHOUT_A_GESTURE {2}BiteProofNoGesture\.coffee:1 {2}BiteProofNoGesture owns none of the gesture hooks \(.*\) and declares no verb: its statement states nothing$/m,
         VERB_UNSTATED: /^ {2}VERB_UNSTATED {2}BiteProofVerbUnstated\.coffee:3 {2}BiteProofVerbUnstated declares the verb "doIt", the act its press performs, and states neither the calls a program makes for it nor why it has none$/m,

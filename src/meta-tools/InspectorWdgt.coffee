@@ -337,8 +337,9 @@ class InspectorWdgt extends Widget
   # holds) for an inspector on it, in its chooser's order -- a question of my class, so the code browser
   # reads the views a class's column offers before one stands (InspectorBrowserWdgt._codePathWidth: its
   # chooser's width), from these rows, never from a copy of them:
-  #   CATEGORIES -- the class's method categories, "all" first (ObjectListWdgt._categoriesOfMySubject: a
-  #     CategoryRef each, chosen to show that category's members in the inspector after me);
+  #   CATEGORIES -- the class's method categories, "all" first, "scripting API" next where the class marks a
+  #     call (ObjectListWdgt._categoriesOfMySubject: a CategoryRef each, chosen to show that category's members
+  #     in the inspector after me);
   #   COMMENT -- a CHOICE row (it names no builder): a press on its toggle chooses the class's comment
   #     (_classCommentOfMySubject: a ClassCommentRef, shown as one text, in my browser's body), switching
   #     no view of mine, so my view stays the one shown and lit (showViewNamed);
@@ -414,8 +415,9 @@ class InspectorWdgt extends Widget
 
   # A CATEGORY'S MEMBERS, my subject a category of a class (CategoryRef): a member list on the class's
   # prototype it names (its holder), so a member chosen there is the class's (MemberRef.of), listing the
-  # METHODS of that category (MemberListWdgt's opts.category: the category's name), or, for "all" (no
-  # name), every member, as a class's member list lists them.
+  # METHODS of that category (MemberListWdgt's opts.category: the category's name), the class's
+  # scripting-API calls for "scripting API" (CategoryRef.SCRIPTING_API_ROW), or, for "all" (no name), every
+  # member, as a class's member list lists them.
   _newCategoryMemberList: ->
     new MemberListWdgt @inspectedObject.holder, category: @inspectedObject.name
 

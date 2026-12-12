@@ -608,13 +608,16 @@ class ObjectListWdgt extends Widget
     (classNamed(name).prototype for name in @inspectedObject.namesOfMyClasses() when classNamed(name)?)
 
   # A class's CATEGORIES, my subject a class's prototype: "all" first (a CategoryRef with no name: every
-  # member of the class), then a CategoryRef per category of the class's record, in the order a reader
-  # meets them (Class.categories: its markers' names, then any other category a METHOD stands in). A
-  # class that names no category lists "all" alone.
+  # member of the class), then "scripting API" while the class marks a call of its own (a CategoryRef named
+  # CategoryRef.SCRIPTING_API_ROW: Class.scriptingApiCallNames), then a CategoryRef per category of the
+  # class's record, in the order a reader meets them (Class.categories: its markers' names, then any other
+  # category a METHOD stands in). A class that names no category and marks no call lists "all" alone.
   _categoriesOfMySubject: ->
     holder = @inspectedObject
-    named = (new CategoryRef holder, name for name in holder.constructor.class.categories())
-    [new CategoryRef holder].concat named
+    theClass = holder.constructor.class
+    calls = if theClass.scriptingApiCallNames().length > 0 then [new CategoryRef holder, CategoryRef.SCRIPTING_API_ROW] else []
+    named = (new CategoryRef holder, name for name in theClass.categories())
+    [new CategoryRef holder].concat calls, named
 
   # MY LIST, built from my labels and added at `atIndex` among my children (_rereadNoSettle says where,
   # and has removed what it replaces). A member list's look, its tag column empty (objectRowFactsOf); a
@@ -815,8 +818,9 @@ class ObjectListWdgt extends Widget
     true
 
   # MY LONE CHOICE, MARKED AND ANSWERED: a LIST OF ONE NEEDS NO CHOICE where its one row is the whole of
-  # my subject -- a class's CATEGORIES list of a class that names no category, its one row "all", every
-  # member of the class (decision D13) -- so that row is chosen as I open, by my inspector's browser,
+  # my subject -- a class's CATEGORIES list of a class that names no category, its first row "all", every
+  # member of the class (decision D13), beside it at most the row of the class's scripting-API calls, some
+  # of those members (CategoryRef.SCRIPTING_API_ROW) -- so "all" is chosen as I open, by my inspector's browser,
   # never by me on my own: a choice adds an inspector after mine, which is the browser's to place, in
   # its own settle (InspectorBrowserWdgt._chooseALoneChoiceNoSettle, through my inspector:
   # InspectorWdgt.markMyViewsLoneChoice). Here my row is marked chosen, dispatching nothing
@@ -836,7 +840,8 @@ class ObjectListWdgt extends Widget
   markMyLoneChoice: ->
     opening = @_loneChoiceUnasked
     @_loneChoiceUnasked = false
-    return undefined  unless opening and @derivationName is "_categoriesOfMySubject" and @objects?.length is 1
+    return undefined  unless opening and @derivationName is "_categoriesOfMySubject" and @objects?.length > 0
+    return undefined  unless @objects.every (each) -> !each.name? or each.name is CategoryRef.SCRIPTING_API_ROW
     return undefined  unless @list?.parent is @ and !@list.selected?
     row = @list.rowLabelled @labels[0]
     return undefined  unless row?

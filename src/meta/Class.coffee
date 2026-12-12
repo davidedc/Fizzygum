@@ -536,6 +536,28 @@ class Class
   commentOf: (memberName) ->
     @nonStaticPropertiesComments[memberName] ? ""
 
+  # DOES `comment`, a member's kept comment (commentOf; a static's, staticPropertiesComments), MARK THE MEMBER A
+  # SCRIPTING-API CALL: is its last line, past its indent, `# scripting API` (docs/architecture/words.md, "scripting
+  # API")? The ONE reading of the marker: my own (isAScriptingApiCall, and through it the code browser's "scripting API"
+  # row), the scripting-API gate's prelude in the page, and the build's statements gate, which loads this very file
+  # through the meta-compiler, all ask it. A query.
+  @marksAScriptingApiCall: (comment) ->
+    return false  unless typeof comment is "string"
+    lines = (line for line in comment.split("\n") when line.trim() isnt "")
+    lines.length > 0 and lines[lines.length - 1].trim() is "# scripting API"
+
+  # IS MY INSTANCE MEMBER `memberName` A SCRIPTING-API CALL: a method a list of my members shows (isAListedMethod) whose
+  # kept comment marks it (marksAScriptingApiCall)? What the code browser's "scripting API" row lists of mine
+  # (MemberListWdgt._standsUnder). A class gone from the page has none (isAListedMethod). A query.
+  isAScriptingApiCall: (memberName) ->
+    @isAListedMethod(memberName) and Class.marksAScriptingApiCall @commentOf memberName
+
+  # MY OWN INSTANCE METHODS THAT ARE SCRIPTING-API CALLS (isAScriptingApiCall), in my comment store's order: while I
+  # have one, my categories list shows its "scripting API" row (ObjectListWdgt._categoriesOfMySubject). A static call
+  # stands in no list of my prototype's members, so it counts for none. A query.
+  scriptingApiCallNames: ->
+    (memberName for own memberName of @nonStaticPropertiesComments when @isAScriptingApiCall memberName)
+
   # The category my instance member `memberName` stands in: the name of the last marker above it in my text, or the
   # one an edit put it in since; "" for none (a member above my first marker), or a name I define no member under.
   categoryOf: (memberName) ->

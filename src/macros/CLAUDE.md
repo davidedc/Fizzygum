@@ -263,8 +263,10 @@ screen a script body leaves, not the product's scripting API at the level of int
 typed and saved) — that API has tests of its own, paired with none of these and judged by values, not pictures:
 `SystemTest_script<Intent>`, tagged `scriptingApi` (the plan's Phase 9; the word's one meaning:
 `../../docs/architecture/words.md`). The API is written in the code, not here: each call promised carries the line
-`# scripting API` in its own comment, which `Class` keeps beside the member, and what follows names them by what they
-do; the `script` leg's second step (`Fizzygum-tests/scripts/scripting-api-gate.js`) fails a marked call that no
+`# scripting API` as the last line of its own comment, which `Class` keeps beside the member and reads by one method
+(`Class.marksAScriptingApiCall`), a person sees a class's in the code browser's "scripting API" row
+(`../../docs/architecture/method-categories.md` §1), and what follows names them by what they do; the `script` leg's
+second step (`Fizzygum-tests/scripts/scripting-api-gate.js`) fails a marked call that no
 `scriptingApi` test makes straight from its own macro, and a TWO-MODE step's script body (one beside an `events:` body)
 that does its act through any method but a marked call or a toolkit verb (a verb's own script branch is the screen's:
 a menu opened, a row chosen, a control activated), and holds the `scriptingApi` tests' own other calls (set-up, reads,

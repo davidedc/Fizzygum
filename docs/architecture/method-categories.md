@@ -31,8 +31,9 @@ no constructor source), which no person wrote and no list shows.
 The CODE BROWSER shows them (the Dev tools menu's "Code browser" row, and in developer mode the desktop menu's own,
 both `MenusHelper.openCodeBrowser`): an inspector on
 a class's prototype opens on its CATEGORIES list (`ObjectListWdgt._categoriesOfMySubject`), a `CategoryRef` per row,
-"all" first (its name `undefined`), then the class's `categories()` in their order, nothing chosen; a class that names
-none lists "all" alone, chosen as the list opens, so its members stand beside it at once. A category chosen opens, in
+"all" first (its name `undefined`), then "scripting API" where the class marks a call of its own, then the class's
+`categories()` in their order, nothing chosen; a class that names none lists "all" alone (beside it at most its
+"scripting API" row), "all" chosen as the list opens, so its members stand beside it at once. A category chosen opens, in
 the next column, a member list on the class's prototype (`MemberListWdgt` with `opts.category`) listing the METHODS
 whose category, as their OWN class gives it, is that name (the first link of the chain owning the name, then that
 class's `categoryOf`: `MemberListWdgt.categoryOfMember`), so a field kept under a marker is never listed and Inherited
@@ -43,8 +44,8 @@ Inherited, no Fields; "all" lists every member, as a class's member list does. A
 chosen (a step of a fresh "all" of the class, since it reads the class alone); Rename… the chosen one, never "all";
 and Remove it while it is EMPTY, no METHOD standing in it (`Class.methodsFiledUnder`, the methods a category's list
 lists) — those two the chosen row's own steps, each asking its category's one statement of why it cannot act
-(`CategoryRef.whyItCannotBeRenamed`, `whyItCannotBeRemoved`: "all", a category the class has no more, a category
-holding methods, counted), which the band's buttons read: a disabled one's tooltip gives that reason as its second
+(`CategoryRef.whyItCannotBeRenamed`, `whyItCannotBeRemoved`: "all", "scripting API", a category the class has no more,
+a category holding methods, counted), which the band's buttons read: a disabled one's tooltip gives that reason as its second
 paragraph, and a press on it says it in a bubble beside the hand, acting on nothing. A METHOD the class
 itself holds moves to another of its categories by "Move to category" on the menu over its row, in a category's list
 or in "all" (§3). What stands on a category another list's step changed follows it at that step's notification: a
@@ -59,6 +60,18 @@ class's field a method) — a chosen member that left it departing (`_followMyMe
 member of a class (`Widget.spawnInspector subject, member: name`) chooses that member's category first, "all" for a
 method in none and for a field (`ObjectListWdgt.chooseTheCategoryOfMember`). The other readers are the meta-object's
 accessors, a world snapshot's records (`serialization-duplication-reference.md` §12) and the gate.
+
+The "scripting API" row (`CategoryRef.SCRIPTING_API_ROW`, the row's name as data, never re-cased) is no category: it
+is computed as "all" is, standing for the class's own methods whose comment ENDS in the line `# scripting API`
+(`Class.scriptingApiCallNames`, each `Class.isAScriptingApiCall`), so each of those methods stays in its own category
+too. The marker has ONE reader, `Class.marksAScriptingApiCall`, which this row, the scripting-API gate's prelude and
+the build's statements gate all ask ([`words.md`](words.md), "scripting API"). Its list lists the class's own marked
+methods; Inherited on adds a superclass's, where that superclass marks it (`MemberListWdgt._standsUnder`, as a
+category's list asks `categoryOfMember`). It is neither renamed nor removed, is no "Move to category" target (that
+menu offers `categories()`), and its list's Add… stands disabled, its reason saying that a method joins the API by the
+last line of its comment, with its values test. It shows only while the class marks a call of its own: a code change
+that takes the last marker away takes the row with it (`CategoryRef.asItStandsNow`), and a marker given back brings it
+back. A static call stands in no list of a prototype's members, so it counts for none.
 
 ## 2. The marker
 

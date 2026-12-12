@@ -45,7 +45,9 @@ class MemberListWdgt extends Widget
   # reading one as the other is the hazard this name exists to remove
   inspectedObject: undefined
   # the METHOD CATEGORY I list, a category's name as my subject's class's record keeps it
-  # (Class.categories), or undefined to list every member: a CATEGORY's list, on a class's prototype
+  # (Class.categories), CategoryRef.SCRIPTING_API_ROW to list the class's scripting-API calls (Add… off
+  # there: a method joins them by its marker, whyVerbDoesNotApply), or undefined to list every member: a
+  # CATEGORY's list, on a class's prototype
   # (InspectorWdgt._newCategoryMemberList), lists only the methods of that category (_filteredMemberNames),
   # has no Fields toggle (fields stand in no category) and adds a METHOD there (addProperty). A
   # configuration given as I am built (opts.category), an own field only then, so a copy and a save
@@ -257,6 +259,8 @@ class MemberListWdgt extends Widget
   # name quotes it (MemberRef.whyNameCannotBeTaken says why).
   whyVerbDoesNotApply: (verb) ->
     if verb is "add"
+      if @category is CategoryRef.SCRIPTING_API_ROW
+        return "a method joins the\nscripting API by the\nlast line of its comment,\n\"# scripting API\", with\nits values test"
       return undefined  if @_myCategoryStands()
       return '"' + @category + '" is no category\nof ' + @inspectedObject.constructor.name + " now: nothing\ncan be added in it"
     name = @_selectedMemberName()
@@ -417,7 +421,7 @@ class MemberListWdgt extends Widget
     attribs = MemberListWdgt._listableNames @inspectedObject, named
 
     if @category?
-      attribs = attribs.filter (prop) => MemberListWdgt.categoryOfMember(@inspectedObject, prop) is @category
+      attribs = attribs.filter (prop) => MemberListWdgt._standsUnder @inspectedObject, prop, @category
 
     if !@showingMethods
       attribs = attribs.filter (prop) => !Utils.isFunction @inspectedObject[prop]
@@ -486,6 +490,18 @@ class MemberListWdgt extends Widget
   @categoryOfMember: (holder, name) ->
     theClass = MemberListWdgt._linkHolding(holder, name)?.constructor?.class
     if theClass?.isAListedMethod?(name) then theClass.categoryOf(name) else ""
+
+  # DOES THE MEMBER `name` OF `holder` STAND UNDER `category`, a row of a class's categories list (my category):
+  # under a category's name, where the class holding it files it there (categoryOfMember); under "scripting API"
+  # (CategoryRef.SCRIPTING_API_ROW), where the class holding it marks it a scripting-API call
+  # (Class.isAScriptingApiCall), so with Inherited a superclass's marked method is listed where its own class marks
+  # it, as a superclass's method is where its class files it. What a category's list lists (_filteredMemberNames).
+  # A query.
+  @_standsUnder: (holder, name, category) ->
+    if category is CategoryRef.SCRIPTING_API_ROW
+      MemberListWdgt._linkHolding(holder, name)?.constructor?.class?.isAScriptingApiCall?(name) is true
+    else
+      MemberListWdgt.categoryOfMember(holder, name) is category
 
   # DOES A MEMBER LIST SHOW `holder`'s `constructor` ROW: unless the link of its prototype chain that
   # holds it (_linkHolding) is a class's prototype whose class lists it as no method (Class.isAListedMethod:

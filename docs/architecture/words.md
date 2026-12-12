@@ -40,9 +40,11 @@ role") applied to prose, and the same shape as the damage/dirty law in
   make, and that keep their meaning as the code underneath changes. One of them is **a scripting-API call**: a
   promise answered by a value, never by a picture, held by the `SystemTest_script<Intent>` tests tagged
   `scriptingApi` (`src/macros/CLAUDE.md`, "Drive mode"). Each one says so in its own comment, a line
-  `# scripting API`, which `Class` keeps beside the member: the marker, not a list, is where the API is written, and
-  the scripting-API gate fails a marked call that no `scriptingApi` test makes, or whose no-op none of them notices
-  ([`lint-and-static-checks.md`](lint-and-static-checks.md)).
+  `# scripting API`, its last, which `Class` keeps beside the member and reads by one method,
+  `Class.marksAScriptingApiCall`, the one every reader asks (the code browser's "scripting API" row, which lists a
+  class's own: [`method-categories.md`](method-categories.md) §1, and the gates): the marker, not a list, is where the
+  API is written, and the scripting-API gate fails a marked call that no `scriptingApi` test makes, or whose no-op
+  none of them notices ([`lint-and-static-checks.md`](lint-and-static-checks.md)).
   A class with gestures of its own names the calls that do their acts in its own comment (`# scripting API calls: …`),
   or says why it owes none (`# no-scripting-api: …`).
 - **A public method** is any method whose name has no `_` (the tier scheme:

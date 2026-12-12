@@ -416,8 +416,9 @@ than 0 or 1 (2: it measured nothing; a signal) reads INVALID in all seven. Its c
 runner transcripts included: `lib/audited-suite-selftest.js`.
 **The scripting-API gate** (`Fizzygum-tests/scripts/scripting-api-gate.js`, the `script` leg's second step) rides the
 same driver over the tests tagged `scriptingApi` alone (it takes no `--tests=`: which calls they make is a fact about
-all of them). A call promised to a program carries `# scripting API` in its own comment ([`words.md`](words.md)); the
-prelude wraps each marked method on the class that declares it and logs the marked calls each test makes STRAIGHT:
+all of them). A call promised to a program carries `# scripting API` as the last line of its own comment
+([`words.md`](words.md)), read by the page's one reader of the marker, `Class.marksAScriptingApiCall`, which the
+statements gate asks too; the prelude wraps each marked method on the class that declares it and logs the marked calls each test makes STRAIGHT:
 from a frame written in the test's own macros, read by its line in the one text the player links a test's macros and
 the toolkit's verbs into, never a verb's call or a product method's. It fails a marked call no tagged test makes
 (`SCRIPTING_API_UNTESTED`), a marker on no method (`SCRIPTING_API_MARKER_STALE`), and a run that marked or saw nothing

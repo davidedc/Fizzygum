@@ -25,7 +25,8 @@
 //
 // RULES:
 //   STATEMENT_NAMES_AN_UNMARKED_CALL (B, zero)  a `# scripting API calls:` naming a member no class declares, or one
-//                                               whose own comment carries no `# scripting API` line
+//                                               whose own comment does not end in the `# scripting API` line (the
+//                                               page's one reader of it, Class.marksAScriptingApiCall)
 //   STATEMENT_MALFORMED (B, zero)               a statement naming no call or giving no reason, a name that is not
 //                                               `<Class>.<member>` or `<Class>.@<member>`, or two statements in one class
 //   STATEMENT_WITHOUT_A_GESTURE (B, zero)       a statement in a class that owns no gesture hook and declares no verb: there
@@ -98,6 +99,10 @@ try {
 const proto = Class.prototype;
 if (typeof proto._parsedSource !== 'function') stop('Class.prototype._parsedSource is gone: re-read src/meta/Class.coffee');
 const parse = (text) => proto._parsedSource.call(Object.create(proto), text);
+// the ONE reader of the marker, the page's own (Class.marksAScriptingApiCall): asked here of a kept comment, as the code
+// browser's "scripting API" row and the scripting-API gate's prelude ask it, never a copy of its reading
+if (typeof Class.marksAScriptingApiCall !== 'function') stop('Class.marksAScriptingApiCall is gone: re-read src/meta/Class.coffee');
+const marksACall = (comment) => Class.marksAScriptingApiCall(comment) === true;
 
 const problems = [];
 const files = [];
@@ -206,7 +211,7 @@ for (const f of files) {
     const comment = owner && owner.rec[isStatic ? 'staticPropertiesComments' : 'nonStaticPropertiesComments'][member];
     const why = !owner ? `no class ${cls}`
       : !isMethodOf(owner.rec, member, isStatic) && !(isStatic && typeof owner.rec.staticPropertiesSources[member] === 'string') ? `${cls} declares no method ${at}${member}`
-      : !(typeof comment === 'string' && comment.split('\n').some((l) => l.trim() === MARK)) ? `its own comment carries no \`${MARK}\` line`
+      : !marksACall(comment) ? `its own comment does not end in the \`${MARK}\` line`
       : undefined;
     if (why) {
       sound = false;
