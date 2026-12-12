@@ -425,10 +425,16 @@ every test holding a step's `script:` body, the whole set in script mode, and ho
 beside an `events:` body) to the API: the body found by its own text in that same compiled text, every class method it
 calls as `.name(` wrapped, and one that is no marked call fails (`SCRIPT_BODY_CALL_UNMARKED`: call a marked one, or the
 toolkit verb the events body uses, which has a script branch of its own); no two-mode body played is
-`SCRIPT_BODY_CHECK_VACUOUS`, a body whose text is not found INVALID. Blind to whether
+`SCRIPT_BODY_CHECK_VACUOUS`, a body whose text is not found INVALID. And a tagged test holds a program's view: every
+name its own macros call as a method is wrapped alike, and the unmarked ones it calls straight (its set-up, its reads,
+its clean-up) are held to a budget that falls (`SCRIPTING_API_TEST_CALLS_ABOVE_BUDGET`, distinct test-and-call pairs);
+a toolkit verb or assertion helper is the toolkit's and never wrapped, an override of a marked method keeps its promise,
+and a value the API answers or throws (a class with a code form, `codeForm`; a `Refusal`) is read freely; a tagged
+test whose own calls were not scanned is INVALID. Blind to whether
 a marked call is at the level of an intent (a review question: `widget-authoring-guidelines.md`'s checklist), to a call
 no marker names, to a marked method reached only through a same-named override, which is another method, and, in a
-script body, to a call not written `.name(`, a helper the test defines outside the body, and a property read or write.
+script body or a tagged test, to a call not written `.name(`, a constructor, a global function, a helper the test
+defines outside a body, and a property read or write, which is no call.
 ⭐ **And a gate must not restate a rule the product already owns.** The paint-read-only audit (a rider on the `capstone` leg) used to carry its own copy of <!-- narration-ok: the lesson IS the divergence: a gate that copied a product predicate drifted from it -->
 `Widget._invalidateLayout`'s predicate; the two had silently diverged (the copy excluded freefloating-triggered
 schedules, the product's never did) while its comment claimed to record "the EXACT set". The prelude now observes the
@@ -707,6 +713,7 @@ Every gate, rule and token, by class:
 | `buildSystem/check-scripting-api-statements.js` `STATEMENT_NAMES_AN_UNMARKED_CALL`, `STATEMENT_MALFORMED`, `STATEMENT_WITHOUT_A_GESTURE` | B | a class's statement of its scripting-API calls that names no marked call, says nothing, or stands in a class with no gesture: name the marked call that does the gesture's act (marking a call is a promise: its values test comes with it), give the reason, or take the statement off |
 | `buildSystem/check-scripting-api-statements.js` `UNSTATED_CLASSES_ABOVE_BUDGET` (`UNSTATED_CLASSES_BUDGET`) | C | one more class with gestures of its own that states neither its calls nor why it has none: a new widget states it as it is written; a raise only with its dated reason |
 | `Fizzygum-tests/scripts/scripting-api-gate.js` `SCRIPT_BODY_CALL_UNMARKED` (the `script` leg's second step) | B | a two-mode step's script body doing its act through a method that is no scripting-API call: call the marked one, or the toolkit verb its events body uses; a call that should be the API is marked with its values test, never to silence the line |
+| `Fizzygum-tests/scripts/scripting-api-gate.js` `SCRIPTING_API_TEST_CALLS_ABOVE_BUDGET` (`UNMARKED_TEST_CALLS_BUDGET`) | C | one more unmarked call a `scriptingApi` test makes straight: read and act through the API's calls, a toolkit verb or an assertion helper; a reader a program needs and lacks is marked with its values test where it meets the API's properties, never a property read swapped in for the count |
 | `Fizzygum-tests/scripts/scripting-api-gate.js` `SCRIPTING_API_UNTESTED`, `SCRIPTING_API_MARKER_STALE` (the `script` leg's second step) | B | a call promised to a program that no `scriptingApi` test makes, or a promise naming no method: give the call its test, or take the marker off a call that is no promise; its `SCRIPTING_API_CHECK_VACUOUS` and INVALID are measurement, never answered in the product |
 | every gauntlet leg (`fg gauntlet` lists them; `refs` also runs `check-doc-narration.js`, classed above) and the presuite's `fracplane` rider | A | a wrong pixel, a broken settle, a leak, a nondeterminism, a part, menu or pin that does not work |
 | `fg fuzz` | none | not a gate: a read that does not wait for its screenshot, fixed at the read, never by a recapture |

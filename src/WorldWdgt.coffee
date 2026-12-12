@@ -2390,6 +2390,7 @@ class WorldWdgt extends IconGridPanelWdgt
 
   # Is `aFrame` the focused frame this cycle? PUBLIC query (a frame's look asks it of the world:
   # FrameWdgt._frameLook): an O(1) identity check against the station's cache, like isEditorSelected.
+  # scripting API
   isFocusedFrame: (aFrame) ->
     aFrame? and aFrame is @_focusedFrame
 

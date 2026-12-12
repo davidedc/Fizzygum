@@ -267,7 +267,8 @@ typed and saved) — that API has tests of its own, paired with none of these an
 do; the `script` leg's second step (`Fizzygum-tests/scripts/scripting-api-gate.js`) fails a marked call that no
 `scriptingApi` test makes straight from its own macro, and a TWO-MODE step's script body (one beside an `events:` body)
 that does its act through any method but a marked call or a toolkit verb (a verb's own script branch is the screen's:
-a menu opened, a row chosen, a control activated); a class with gestures of its own names its calls in its comment
+a menu opened, a row chosen, a control activated), and holds the `scriptingApi` tests' own other calls (set-up, reads,
+clean-up) to a budget that falls; a class with gestures of its own names its calls in its comment
 (`Fizzygum/buildSystem/check-scripting-api-statements.js`). There a scripting-API call answers a promise of
 what it opened, taken by `yield`: `world.parts.launchApp` the app's window, a widget's `inspect` / `spawnInspector` and
 `menusHelper.openCodeBrowserAt` their browser; a browser's `chooseMember` answers at once the inspector showing the

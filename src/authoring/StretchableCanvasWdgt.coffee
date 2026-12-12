@@ -612,10 +612,12 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # closes.
 
   # Have I a step to undo?
+  # scripting API
   canUndo: ->
     !!@_history?.canUndo()
 
   # Have I a step to redo?
+  # scripting API
   canRedo: ->
     !!@_history?.canRedo()
 
@@ -679,6 +681,7 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # THE DRAWING'S SIZE, in pixels: the grid my painting lives on (extentWhenCanvasGotDirty, fixed at
   # the first paint) once anything is painted, else my extent, which a first paint would fix as the
   # grid. The paint glass reads it to lay its feedback over the drawing's pixels.
+  # scripting API
   drawingExtent: ->
     @extentWhenCanvasGotDirty ? @extent()
 

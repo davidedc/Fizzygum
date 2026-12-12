@@ -372,6 +372,7 @@ class SliderWdgt extends ControllerWdgt
   # `value` is my principal pin: a slider-valued spreadsheet cell reads as its number, and a
   # reference to that cell yields the number. The duck-typed cluster already probed `x.getValue?()`
   # at the setStart/setStop/setSize call sites; this makes a SliderWdgt answer it on itself too.
+  # scripting API
   getValue: -> @value
 
   #: menus

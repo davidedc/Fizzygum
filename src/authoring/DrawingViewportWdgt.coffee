@@ -73,6 +73,7 @@ class DrawingViewportWdgt extends ViewportWdgt
     content  if content.setRatio?
 
   # MY DRAWING: my page's canvas, the one whose painting my Maker's close asks about.
+  # scripting API
   drawingCanvas: ->
     @drawingPage()?.contents
 

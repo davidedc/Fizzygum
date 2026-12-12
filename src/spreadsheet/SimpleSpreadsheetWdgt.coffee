@@ -823,6 +823,7 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
 
   # PUBLIC (F2/F5): is `address` the currently-selected cell? The cells ask this to render
   # their own selection ring — they never reach into @selectedCol/@selectedRow directly.
+  # scripting API
   isSelectedAddress: (address) ->
     @selectedCol? and @selectedRow? and (address is @model.addressFor @selectedCol, @selectedRow)
 
@@ -1591,6 +1592,7 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
   # PUBLIC: the live widget a cell currently hosts — its value-widget (branch 1, a slider) or
   # presenter (branch 2, a swatch), or undefined for a scalar / empty cell. The public reach into a
   # mounted cell widget (a macro drags `sheet.hostedWidgetAt "A1"`, never the private cell index).
+  # scripting API
   hostedWidgetAt: (address) -> @_cells.get(address)?.hostedWidget
 
   # ── serialization / duplication (spec §2: the engine index is derived + disposable) ──────────
