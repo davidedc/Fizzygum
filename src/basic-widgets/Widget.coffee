@@ -1421,10 +1421,16 @@ class Widget extends TreeNode
   
   topRight: ->
     @bounds.topRight()
-  
+
+  # WHERE I STAND: my top-left, in the coordinates my parent places its children in -- the point moveTo
+  # takes, so a program reads back the place it stated.
+  # scripting API
   position: ->
     @bounds.origin
 
+  # MY SIZE, as a point: my width and my height -- what setExtent takes, so a program reads back the size it
+  # stated.
+  # scripting API
   extent: ->
     @bounds.extent()
   
