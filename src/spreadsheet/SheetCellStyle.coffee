@@ -4,8 +4,8 @@
 # the focus itself), so this answers the same small protocol a StringWdgt does — the FIELDS they read
 # (isBold, isItalic, fontName, originallySetFontSize, horizontalAlignment, and the font stacks a font
 # tool picks from) and the METHODS they call (setBold, setItalic, setFontName, setFontSize, the three
-# aligns) — plus the sheet's own tools' (pickFillColor, setDecimals and the decimalsShown it steps
-# from, enterSource).
+# aligns) — plus the sheet's own tools' (pickFillColor, setDecimals and the field decimalsShown its
+# decimals tools step from, none on a cell showing no number, enterSource).
 #   It holds no style of its own. The style is the cell's FORMAT (SheetCellRecord.format, document
 # state, so it survives scroll, zoom, save/load and duplicate); the fields below are read from it as
 # this object is made, which is when a tool asks, and every method writes it through the sheet's one
@@ -17,7 +17,8 @@ class SheetCellStyle
 
   # the default a cell without a format of its own shows: the theme's cell role at 100%
   constructor: (@sheet, @address) ->
-    format = @sheet.model.cellAt(@address)?.format
+    record = @sheet.model.cellAt @address
+    format = record?.format
     base = WorldWdgt.theme.fonts.spreadsheetCell
     @isBold = (format?.bold ? base.bold) is true
     @isItalic = format?.italic is true
@@ -31,6 +32,9 @@ class SheetCellStyle
     # text widget's, so a cell and a text agree on what "mono" is
     for own key, value of StringWdgt.prototype when /FontStack$/.test key
       @[key] = value
+    # the decimal places the cell shows, or undefined when it shows no number: what the decimals tools step one
+    # fewer or one more from, their verb, so a cell showing no number offers them nothing (they show dimmed there)
+    @decimalsShown = @_decimalsShownBy record
 
   setBold: (bold) ->
     @sheet.setCellStyle @address, bold: bold
@@ -64,10 +68,9 @@ class SheetCellStyle
   setDecimals: (count) ->
     @sheet.setCellStyle @address, decimals: count
 
-  # the decimal places the cell shows now, or undefined when it shows no number: what the decimals tools
-  # step one fewer or one more from, counted from the number's own text where the format sets none
-  decimalsShown: ->
-    record = @sheet.model.cellAt @address
+  # the decimal places the cell `record` shows, or undefined when it shows no number (decimalsShown): what its
+  # format sets, else counted from the number's own text
+  _decimalsShownBy: (record) ->
     return undefined unless typeof record?.value is "number"
     return record.format.decimals if record.format?.decimals?
     text = record.value.toString()

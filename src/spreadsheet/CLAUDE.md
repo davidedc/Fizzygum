@@ -81,8 +81,9 @@ part: `src/dataflow/` is core. Reference: `docs/architecture/build-and-packaging
   sheet's thin scroll indicators stand clear of the line where there is one and 1 px in where there is none.
 - `SheetCellStyle.coffee` — what the editing tools act on while the sheet is the editor focus: the
   selected cell's STYLE, answering the StringWdgt style protocol the text tools duck-type (`isBold`,
-  `setBold`, …) plus the sheet tools' (`pickFillColor`, `setDecimals` and the `decimalsShown` the
-  decimals tools step from, `enterSource`). A plain class made fresh per ask; it holds nothing — every
+  `setBold`, …) plus the sheet tools' (`pickFillColor`, `setDecimals` and the field `decimalsShown` the
+  decimals tools step from, their verb — none on a cell showing no number, where they show dimmed —
+  `enterSource`). A plain class made fresh per ask; it holds nothing — every
   write goes to the record's format through `SimpleSpreadsheetWdgt.setCellStyle`, the program's call too.
 - `SheetCellsPanelWdgt.coffee` (F5) — the TRANSPARENT `PanelWdgt` subclass spanning the data
   region and hosting the `CellWdgt`s (owner direction: cells attach into a container
