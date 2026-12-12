@@ -65,7 +65,8 @@ class ControllerWdgt extends Widget
   # drive `theTarget`'s pin labelled `pinLabel`, as its pins() declare it and that menu shows it ("alpha 0-100"),
   # never the setter behind it. Only a pin the menu would offer me is wired: one with a setter (a read-only pin is
   # never driven), of a kind I produce (PinSpec.acceptsKind, the filter of the menu's own list, pinsOfKind). Any
-  # other REFUSES by a thrown Refusal, wiring nothing (the owner's ruling, 2026-12-10). Answers nothing.
+  # other REFUSES by a thrown Refusal, wiring nothing (the owner's ruling, 2026-12-10). Answers the wire, its record
+  # (WireSpec): the one it made, or the one already driving that pin, since a pin is wired once (_addWire).
   # scripting API
   wirePinTo: (theTarget, pinLabel) ->
     pin = theTarget.pinLabelled pinLabel
@@ -73,7 +74,7 @@ class ControllerWdgt extends Widget
     throw new Refusal "\"#{pinLabel}\" is only read,\nnever set" if pin.isReadOnly()
     throw new Refusal "\"#{pinLabel}\" takes no\n#{@producesPinKind} value" unless pin.acceptsKind @producesPinKind
     @wireTo theTarget, pin.setterName
-    return
+    @_wireFor theTarget, pin.setterName
 
   # THE RECIPROCAL WIRE (connector plan §P8): I drive `action` on `theTarget` AND I follow it, so
   # the two stay welded however the property changes. Same binding as wireTo, plus the reverse

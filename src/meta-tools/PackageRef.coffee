@@ -199,12 +199,12 @@ class PackageRef
   # and no replay makes it); and ONE
   # notification (WorldWdgt.noteCodeChanged, which every widget hears: each list that listed the class
   # reads its rows again, ObjectListWdgt._followTheCodeNoSettle). Nothing asks to confirm: the three
-  # guards are the safety, and the methods a person wrote in the class go with it. Answers true: a step
-  # refused removes nothing, records nothing and tells no one.
+  # guards are the safety, and the methods a person wrote in the class go with it. Answers nothing, nothing being
+  # made; a step refused removes nothing, records nothing and tells no one.
   # scripting API
   @removeClass: (klass) ->
     Refusal.throwIfAny PackageRef._whyItCannotBeRemovedAtThePress klass
     InspectorBrowserWdgt.destroyEveryToolOn klass
     Class.forgetMadeAtRunTime klass.name
     world.noteCodeChanged()
-    true
+    return

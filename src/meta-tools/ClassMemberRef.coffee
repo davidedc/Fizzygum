@@ -75,24 +75,25 @@ class ClassMemberRef extends MemberRef
 
   #: member editing
 
-  # a member added to my class is an edit of it to "undefined"; refused, a name taken (MemberRef's)
+  # a member added to my class is an edit of it to "undefined"; refused, a name taken (MemberRef's). Answers me,
+  # the member as it now exists.
   # scripting API
   add: ->
     @_refuseTheName @name, "a new member"
     @_editClassMember @name, "undefined"
     @_notifyOfEdit()
-    true
+    @
 
   # A METHOD added to my class IN `category` (a category's name, as my class's record keeps one: a
   # category's member list adds there, MemberListWdgt.addProperty): an edit of my member to a stub, `->`,
   # its category set to `category` (Class.applyMemberEdit's opts.category), recorded with it, then the one
   # notification. A stub, never "undefined": a field stands in no category's list, so the member a person
-  # just added would show nowhere in the list they added it in. Refused as an add is. Answers true.
+  # just added would show nowhere in the list they added it in. Refused as an add is. Answers me, as an add does.
   addMethodIn: (category) ->
     @_refuseTheName @name, "a new member"
     @_editClassMember @name, "->", category: category
     @_notifyOfEdit()
-    true
+    @
 
   # MY MEMBER CHANGED TO `source` BY A CALL, a script's (world.changeMethod): the edit my Save makes,
   # recorded and told once, with NO COMMENT IN THE SOURCE -- my member keeps its comment and category
@@ -101,7 +102,7 @@ class ClassMemberRef extends MemberRef
   # because the editor shows one above the code; a call hands the code alone. Refused, `constructor`,
   # the class itself (whyItCannotBe); a member my class inherits is changed as my Save changes it, made my
   # class's own over its superclass's. Code that does not compile throws, having changed nothing.
-  # Answers true.
+  # Answers me, the member as it now exists.
   # scripting API
   changeSource: (source, opts = {}) ->
     throw new Refusal @whyItCannotBe "changed"  if @name is "constructor"
@@ -110,7 +111,7 @@ class ClassMemberRef extends MemberRef
     notes.category = opts.category  if opts.category?
     @_editClassMember @name, source, notes
     @_notifyOfEdit()
-    true
+    @
 
   # MY METHOD MOVED to `category` (a category of my class's, Class.categories): a person's gesture, a
   # Save that changes only my method's category -- an edit of my member to the source its function
@@ -217,18 +218,19 @@ class ClassMemberRef extends MemberRef
   # class does not hold itself, or `constructor` (_refuseTheStep); a new name no member can take
   # (_refuseTheName: under a name my holder answers, the edit would replace a member my class defines,
   # or define one over a superclass's); and the copy's own guard, a member with no source to recompile.
+  # Answers the copy, the member under `newName`.
   # scripting API
   duplicate: (newName) ->
     @_refuseTheStep "duplicated"
     @_refuseTheName newName, "a duplicate"
     @_editCopyUnder newName, "duplicate"
     @_notifyOfEdit()
-    true
+    MemberRef.of @holder, newName
 
   # A rename is the copy (_editCopyUnder), then a removal of the old name: the record of it is the two
   # steps, and it tells once. Refused as a duplicate is, and as MemberRef's rename: a rename onto my
   # member's own name, which would remove the member the copy just wrote, is nothing to do -- it does
-  # nothing, says nothing and answers false.
+  # nothing, says nothing and answers false. Otherwise it answers the member under its new name.
   # scripting API
   rename: (newName) ->
     @_refuseTheStep "renamed"
@@ -237,17 +239,17 @@ class ClassMemberRef extends MemberRef
     @_editCopyUnder newName, "rename"
     @_removeClassMember @name
     @_notifyOfEdit()
-    true
+    MemberRef.of @holder, newName
 
   # My class's member, through the Class meta-object (never a raw delete, re-key or assignment
   # on the prototype, after which the class's store of member sources would disagree with what
   # its prototype holds, and neither the next edit nor a snapshot load could tell). Removing a
   # member my class defines over its superclass's leaves the superclass's in force
   # (Class.removeMember). Refused, a member my class does not hold itself, or `constructor`
-  # (_refuseTheStep).
+  # (_refuseTheStep). Answers nothing: nothing is made.
   # scripting API
   remove: ->
     @_refuseTheStep "removed"
     @_removeClassMember @name
     @_notifyOfEdit()
-    true
+    return

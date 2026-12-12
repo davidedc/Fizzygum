@@ -287,8 +287,10 @@ lists (`world.windows()`, `world.desktopWidgets()`, each widget seen through an 
 `enclosingFrame`, `isAncestorOf` and `isOrphan`, never by a raw `.parent` or `.children`, which hold handles and carets
 (the scripting-API gate holds a `scriptingApi` test to that); and anything loaded on demand is asked for by the classes a test means to use, `world.parts.whenAvailable
 [names]`, which answers them once whatever parts they need are in (the class source text with them, where a part reads
-it), and rejects with a `Refusal` the names this build can never provide. Code is changed by a call: `world.changeMethod className, name, source` awaits the code tools and answers true, and
-the code tools' steps (`MemberRef`, `CategoryRef`, `PackageRef`) answer what they did and THROW a `Refusal` where they
+it), and rejects with a `Refusal` the names this build can never provide. Code is changed by a call: `world.changeMethod className, name, source` awaits the code tools and answers the member
+(its reference) as it now exists, and the code tools' steps (`MemberRef`, `CategoryRef`, `PackageRef`) answer what
+they made — the member or category as it now exists (a copy, a renamed one), the class `addClassNamed` made; a
+removal answers nothing and a rename onto its own name `false` — and THROW a `Refusal` where they
 will not act, its words the bubble a person's gesture shows — a rejection of the call's promise, which a macro's `yield`
 records as a failed assertion, so a test expecting one yields the promise's own `then` with both handlers, and a step
 called directly is caught (`SystemTest_scriptCodeChangesByACall`). A copy and a load answer what they made in the
@@ -312,8 +314,8 @@ in the style the text toolbar's tools set by `setBold`, `setItalic`, `setFontNam
 aligns, read back by `drawsBold`, `drawsItalic`, `currentFontName`, `currentFontSize` and
 `currentHorizontalAlignment`, and a widget standing in a document's column aligned in it by `alignInStack`, read
 back by `alignmentInStack` (`SystemTest_scriptTextStyleStatedByACall`); a controller is wired to a pin named by the label the "Connect to" menu shows,
-`controller.wirePinTo target, label`, refused where that menu would offer no such row
-(`SystemTest_scriptWirePinByItsLabel`). An inspector browser's split is stated by a call, a column's width by
+`controller.wirePinTo target, label`, answering the wire (its `WireSpec`), refused where that menu would offer no
+such row (`SystemTest_scriptWirePinByItsLabel`). An inspector browser's split is stated by a call, a column's width by
 `column.setStatedSize width` and the strip of lists' height by `browser.viewport.setStatedSize height`, through the
 clamp a drag on their divider states by (`InspectorDividerWdgt.statableSize`: whole px, never below the cell's least,
 never above the most its browser leaves it), answering the size stated
@@ -328,14 +330,17 @@ a code text's Find in code asks before it opens anything; a text that is no name
 `widget.restoreFromStorage at: aPoint` (a window's content brings its window; a turned widget comes back turned, and
 is answered as itself),
 `world.openBin()` (the call the bin's icon makes) and `window.closeWindow saveAs: aName` (the bar's close, the save
-prompt answered by the program; `FrameWdgt.asksToBeSavedAtClose` says whether it asks)
+prompt answered by the program, answering the shortcut it leaves on the desktop; `FrameWdgt.asksToBeSavedAtClose`
+says whether it asks)
 (`SystemTest_scriptBinAndShelfByData`). The desktop's windows are data too, `world.windows()` (the front one
-first) and `world.windowTitled title`, and so is a drawing: its `clear color` (one undoable step),
-`setDrawingExtent extent` (a `Refusal` for a size it cannot take) and `drawingPixels()` (the whole drawing, at
+first) and `world.windowTitled title`, and so is a drawing: its `clear color` (one undoable step, refused in view
+mode), `setDrawingExtent extent` (a `Refusal` for a size it cannot take) — each answering nothing, its step undo's to
+take back — and `drawingPixels()` (the whole drawing, at
 drawing pixels) (`SystemTest_scriptWindowsAndADrawingByData`). A widget is nested by a call, `container.embed
 widget, at: aPoint` (the figure's top-left in the container's plane; with none, where it shows), as a person's drop
 nests it (a window's content, a stack's slot, a sheet's cell, a turned container keeping its look), with no dwell
-and no focus moved, a `Refusal` where no drop would land it (`SystemTest_scriptNestByData`); it is a program's one
+and no focus moved, answering the widget that landed (never the island a turned container wraps it in), a
+`Refusal` where no drop would land it (`SystemTest_scriptNestByData`); it is a program's one
 way to put a widget anywhere, the desktop included (`world.embed widget`), and where the holder keeps records it
 records the place at once, as a drop does (`SystemTest_scriptPlaceStatedIsKept`). The design and the conversion's phases: [`docs/archive/two-mode-tests-plan.md`](../../docs/archive/two-mode-tests-plan.md).
 

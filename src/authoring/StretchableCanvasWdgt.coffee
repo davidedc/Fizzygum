@@ -267,7 +267,8 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # still reads as never painted. The canvas's clear (CanvasWdgt.clear, which lays its colour over the raster it
   # shows) made the drawing's: what I show is my painting, so my painting is what my clear lays its colour on.
   # REFUSED in view-mode content (sitsInViewModeContent), by a thrown Refusal and before anything changes, as a
-  # stroke is there (CanvasGlassTopWdgt.strokeThrough: no paint tool reaches a drawing in view mode).
+  # stroke is there (CanvasGlassTopWdgt.strokeThrough: no paint tool reaches a drawing in view mode). Answers
+  # nothing: the step it records is my undo's to take back.
   # scripting API
   clear: (color = @paperColor()) ->
     throw new Refusal "This drawing is shown\nin view mode: it\ntakes no paint"  if @sitsInViewModeContent()
@@ -281,6 +282,7 @@ class StretchableCanvasWdgt extends CanvasWdgt
       context.fillRect 0, 0, grid.x, grid.y
     finally
       @endStep()  if opensItsOwnStep
+    return
 
   # I STAMP WHAT IS DROPPED ON ME: a drop paints the dropped widget's picture into my image and hands
   # the widget itself back to the world (_reactToChildDropped below), so a drop never leaves a live
@@ -722,7 +724,7 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # the size the drawing has is nothing to do, and records nothing. A size I cannot take is REFUSED (a Refusal,
   # thrown by my core before anything changes): one off that range, or any while I take no size where I stand
   # (_takesADrawingSize). A program's scripting-API call, and where the "Canvas size…" prompt's answer reaches me
-  # (setDrawingExtentFromText).
+  # (setDrawingExtentFromText). Answers nothing: the step it records is my undo's to take back.
   # scripting API
   setDrawingExtent: (extent) ->
     return if extent.round().equals @drawingExtent()
@@ -745,6 +747,7 @@ class StretchableCanvasWdgt extends CanvasWdgt
     @_takeDrawingSizeNoSettle undefined, extent, extent
     @_drawAtItsTopLeft step.painting, step.grid  if step.painting?
     @_recordStep step
+    return
 
   # THE DRAWING'S SIZE AS IT STANDS, as a size step keeps it (DrawingHistory): my painting while
   # anything is painted (none for a drawing never painted, whose painting my re-lay remakes at my

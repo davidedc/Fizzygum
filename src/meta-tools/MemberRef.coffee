@@ -272,13 +272,13 @@ class MemberRef
   # the one differing step between an object's and a class's add (mirroring save below): an object's
   # member goes through its holder's addOwnProperty twin, which may refuse, throwing (my header).
   # Refused first, my name taken already (_refuseTheName). ClassMemberRef overrides this with its class
-  # edit step.
+  # edit step. Answers me, the member as it now exists.
   # scripting API
   add: ->
     @_refuseTheName @name, "a new member"
     @holder.addOwnProperty @name
     @_notifyOfEdit()
-    true
+    @
 
   # the one differing step between an object's and a class's save: an object's member is injected
   # onto my holder (ClassMemberRef overrides this to edit the class's member through its
@@ -296,11 +296,12 @@ class MemberRef
 
   # MY MEMBER CHANGED TO `source` BY A CALL, a script's (world.changeMethod reaches a class's through
   # ClassMemberRef's): an object's member is what my Save makes of the source, which has no comment to
-  # keep, so `opts` (a class member's comment and category) asks nothing of it. Answers true; code that
-  # does not compile throws, having changed nothing.
+  # keep, so `opts` (a class member's comment and category) asks nothing of it. Answers me, the member as it
+  # now exists; code that does not compile throws, having changed nothing.
   # scripting API
   changeSource: (source, opts = {}) ->
     @save source
+    @
 
   # the one differing step between an object's and a class's duplicate: my member, kept, and a copy
   # of it under newName on my holder, through its duplicateOwnProperty twin (a field's copy holds the
@@ -309,14 +310,15 @@ class MemberRef
   # ClassMemberRef overrides this with an edit under the new name. Refused first: a member that is not
   # my holder's own, or `constructor` (_refuseTheStep), and a new name no member can take
   # (_refuseTheName) -- the twin would overwrite a member my holder has under it, and stand an own one
-  # over one it inherits -- then by a holder refusing a name of its own, in its twin (my header).
+  # over one it inherits -- then by a holder refusing a name of its own, in its twin (my header). Answers the
+  # copy, the member under `newName`.
   # scripting API
   duplicate: (newName) ->
     @_refuseTheStep "duplicated"
     @_refuseTheName newName, "a duplicate"
     @holder.duplicateOwnProperty @name, newName
     @_notifyOfEdit()
-    true
+    MemberRef.of @holder, newName
 
   # the one differing step between an object's and a class's rename (mirroring save above): an
   # object's member goes through its holder's renameOwnProperty twin (an injected method's function
@@ -324,7 +326,7 @@ class MemberRef
   # name and a removal of the old. Refused first, a member that is not my holder's own, or `constructor`
   # (_refuseTheStep); then a rename onto my member's own name, which is nothing to do (a move onto it
   # would drop the member), does nothing, says nothing and answers false; then a new name no member can
-  # take (_refuseTheName); then a twin refusing a name of its holder's.
+  # take (_refuseTheName); then a twin refusing a name of its holder's. Answers the member under its new name.
   # scripting API
   rename: (newName) ->
     @_refuseTheStep "renamed"
@@ -332,18 +334,18 @@ class MemberRef
     @_refuseTheName newName, "a rename"
     @holder.renameOwnProperty @name, newName
     @_notifyOfEdit()
-    true
+    MemberRef.of @holder, newName
 
   # removal's differing step, same seam as rename: an object's member goes through its holder's
   # removeOwnProperty twin (the member's function goes, and its kept source with it). Refused, a member
-  # that is not my holder's own, or `constructor` (_refuseTheStep).
+  # that is not my holder's own, or `constructor` (_refuseTheStep). Answers nothing: nothing is made.
   # (ClassMemberRef overrides this with its class removal step.)
   # scripting API
   remove: ->
     @_refuseTheStep "removed"
     @holder.removeOwnProperty @name
     @_notifyOfEdit()
-    true
+    return
 
   #: notifications
 

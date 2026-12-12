@@ -853,7 +853,8 @@ class MemberListWdgt extends Widget
   removeProperty: ->
     return unless @verbApplies "remove"
     member = MemberRef.of @inspectedObject, @_selectedMemberName()
-    return unless Refusal.saidBy @, => member.remove()
+    # a removal answers nothing, so `true` says it ran: saidBy answers undefined for a step refused
+    return unless Refusal.saidBy @, => (member.remove(); true)
     return if @destroyed
     @_refilterMembers()
     InspectorBrowserWdgt.showChoice @, undefined

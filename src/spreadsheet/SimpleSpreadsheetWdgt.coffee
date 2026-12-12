@@ -1445,7 +1445,8 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
   # ended by acting elsewhere keeps it. A sheet that takes no typing takes no entry imitating it: in view
   # mode, or in view-mode content (_takesEntry; the owner's ruling, 2026-12-10), it REFUSES by a thrown
   # Refusal, changing nothing; so does an address that is no cell of the sheet. A key no edit ends with is
-  # a mistake in the call, thrown as an Error. Answers nothing: the value follows at the drain (valueAt).
+  # a mistake in the call, thrown as an Error. Answers nothing: the value follows at the drain (valueAt), and so
+  # does a widget a widget-valued source makes, read then by hostedWidgetAt.
   # scripting API
   enterSourceAndMove: (address, source, how) ->
     throw new Refusal "#{address} is not a\ncell of this sheet" unless @_colRowOnMySheet(address)?

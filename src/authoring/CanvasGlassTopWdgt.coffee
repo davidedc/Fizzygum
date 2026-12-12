@@ -200,7 +200,8 @@ class CanvasGlassTopWdgt extends CanvasWdgt
   # the pointer's and not done here: no window rises, no focus moves. A program's scripting-API call, and the
   # macro toolkit's stroke verbs' in script mode. REFUSED, by a thrown Refusal and before anything changes, where
   # a press would lay nothing -- no tool in my reach: my drawing in view-mode content, or a holder holding none --
-  # or while a press holds a stroke open on me. A list with no point is an Error.
+  # or while a press holds a stroke open on me. A list with no point is an Error. Answers nothing: what it lays is
+  # one step of my drawing's history, which its undo takes back (StretchableCanvasWdgt.undo).
   # scripting API
   strokeThrough: (points) ->
     throw new Error "strokeThrough: a stroke goes through one point at least"  unless points?.length > 0

@@ -3939,10 +3939,11 @@ class Widget extends TreeNode
     @_settleLayoutsAfter => @_createReferenceAndCloseNoSettle placeToDropItIn, referenceName
 
   _createReferenceAndCloseNoSettle: (placeToDropItIn = world, referenceName) ->
-    @_createReferenceNoSettle placeToDropItIn, referenceName, representsContents: true
+    shortcut = @_createReferenceNoSettle placeToDropItIn, referenceName, representsContents: true
     # the reference just created (or already existing -- the create dedups)
     # keeps me reachable, so file straight to the SHELF
     @_closeNoSettle world.shelfWdgt
+    shortcut
 
   #: drawing
   # Fixes https://github.com/jmoenig/morphic.js/issues/7
@@ -5151,7 +5152,10 @@ class Widget extends TreeNode
   # it lands where it shows now, as a drop where it stands would. What a drop takes from the gesture is no
   # program's to give: no dwell (a program's nest is deliberate), no dock (a frame docks by its own public
   # method), no gutter, and the focus stays where it was. An edit open in what moves ends first, as a grab ends
-  # it: its caret stands beside its text and would stay behind.
+  # it: its caret stands beside its text and would stay behind. ANSWERS THE WIDGET THAT LANDED: the figure the
+  # pick-up resolved (`aWdgt`, or the window a menu's "Pick up" lifts with its title), never the island a turned
+  # container wraps it in, which a program never holds (the world's lists see a turned widget as itself:
+  # WorldWdgt.desktopWidgets).
   #   Refused, with words a person reads (a Refusal), before anything moves (the pick-up's resolution may wrap
   # what it lifts), each asked of what moves with `aWdgt` (_enclosingIslandFigure: its island where it turns):
   # into itself or into something inside it; a part of another widget that no person moves as itself -- one
@@ -5186,7 +5190,7 @@ class Widget extends TreeNode
     @_settleLayoutsAfter =>
       @_reactToChildDropped? landed
       landed._reactToBeingDropped? @
-    return
+    figure
 
   # THE WAY INTO ME, the steps a person's drop (ActivePointerWdgt.drop) and a program's nest (embed) share:
   # `figure` -- released from its holder, and already re-expressed for my plane by its caller (the payload

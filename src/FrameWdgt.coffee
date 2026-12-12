@@ -1154,17 +1154,18 @@ class FrameWdgt extends ClippingWdgt
   # name as the prompt's OK does (a shortcut of that name on the desktop, me on the shelf:
   # createReferenceAndClose). Not saving me is destroying me, as the prompt's Don't save does: fullDestroy.
   # A window that asks, closed with no name, is a program's mistake (a person is asked there, and the
-  # program said nothing), and so is a name where nothing asks: an Error, before anything closes.
+  # program said nothing), and so is a name where nothing asks: an Error, before anything closes. Answers the
+  # shortcut it left on the desktop when it saved me, and nothing when it closed me another way.
   # scripting API
   closeWindow: (opts = {}) ->
     if @asksToBeSavedAtClose()
       unless typeof opts.saveAs is "string"
         throw new Error "closeWindow: this #{@colloquialName()} asks whether to save it as it closes -- say saveAs: a name, or destroy it (fullDestroy)"
-      @createReferenceAndClose world, opts.saveAs
-    else
-      if opts.saveAs?
-        throw new Error "closeWindow: this #{@colloquialName()} asks nothing as it closes, so it is saved under no name"
-      @closeButtonInBarPressed()
+      return @createReferenceAndClose world, opts.saveAs
+    if opts.saveAs?
+      throw new Error "closeWindow: this #{@colloquialName()} asks nothing as it closes, so it is saved under no name"
+    @closeButtonInBarPressed()
+    return
 
   #: title bar
 

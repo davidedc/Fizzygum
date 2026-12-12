@@ -74,7 +74,8 @@ class CategoryRef
   # telling no one), its ONE record where a world snapshot needs it (SourceEditsRegistry: the list an add
   # or a remove leaves, recordCategories; a rename, recordCategoryRename), and ONE notification
   # (WorldWdgt.noteCodeChanged, which every widget hears, the verbs of a class's categories lists among
-  # them: ObjectListWdgt._codeChangedNoSettle), answering true. A step that will not act changes
+  # them: ObjectListWdgt._codeChangedNoSettle), answering the category it made or renamed as it now exists (one
+  # of me on my holder, under its name), a removal nothing. A step that will not act changes
   # nothing, records nothing and tells no one, and throws a Refusal saying why, which a list's gesture
   # says beside the hand (Refusal.saidBy) and a script catches; a rename to my own name, which
   # has nothing to do, answers false.
@@ -90,7 +91,7 @@ class CategoryRef
     theClass.addCategory name
     world?.sourceEditsRegistry?.recordCategories? @holder, theClass.categoryNames
     world.noteCodeChanged()
-    true
+    new CategoryRef @holder, name
 
   # My category renamed `name` (Class.renameCategory): its entry in my class's list renamed where it
   # stands, and every member filed under it refiled under `name`, none recompiled. Refused, thrown: a
@@ -109,7 +110,7 @@ class CategoryRef
     @holder.constructor.class.renameCategory @name, name
     world?.sourceEditsRegistry?.recordCategoryRename? @holder, @name, name
     world.noteCodeChanged()
-    true
+    new CategoryRef @holder, name
 
   # My category taken off my class's list (Class.removeCategory), only while it is EMPTY: no method of my
   # class stands in it (whyItCannotBeRemoved; a field filed there stays filed, and keeps it in no list).
@@ -123,7 +124,7 @@ class CategoryRef
     theClass.removeCategory @name
     world?.sourceEditsRegistry?.recordCategories? @holder, theClass.categoryNames
     world.noteCodeChanged()
-    true
+    return
 
   # WHY A NAME A PERSON GAVE a category of my class -- a new one's, a rename's -- CANNOT BE TAKEN, in
   # words placed for a bubble, or undefined where it can: no category's name (Class.isACategoryName:

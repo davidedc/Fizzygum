@@ -504,7 +504,8 @@ class ObjectListWdgt extends Widget
   #   REMOVE: the chosen category taken off the class's list, at once, while it is empty
   # (CategoryRef.remove).
   removeChosenCategory: ->
-    if @verbApplies("remove") and Refusal.saidBy(@, => @_chosenObject().remove()) and !@destroyed
+    # (a removal answers nothing: `true` says the step ran, saidBy answering undefined for one refused)
+    if @verbApplies("remove") and Refusal.saidBy(@, => (@_chosenObject().remove(); true)) and !@destroyed
       @_settleLayoutsAfter => @_rereadNoSettle()
       InspectorBrowserWdgt.showChoice @, undefined
     return
@@ -541,7 +542,8 @@ class ObjectListWdgt extends Widget
   # with it (PackageRef.removeClass, which asks again at the press whether it can be removed: for a class
   # whose instances do not register, whether a save of this world would write an object of it).
   removeChosenClass: ->
-    if @verbApplies("remove") and Refusal.saidBy(@, => PackageRef.removeClass @_chosenObject().constructor) and !@destroyed
+    # (removeClass answers nothing: `true` says the step ran, as for a category's removal above)
+    if @verbApplies("remove") and Refusal.saidBy(@, => (PackageRef.removeClass @_chosenObject().constructor; true)) and !@destroyed
       @_settleLayoutsAfter => @_rereadNoSettle()
       InspectorBrowserWdgt.showChoice @, undefined
     return

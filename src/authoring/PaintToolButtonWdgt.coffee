@@ -162,7 +162,8 @@ class PaintToolButtonWdgt extends HolderChoiceButtonWdgt
       return unless toolClass? and SourceVault.isMadeHere toolClass.name
       name = toolClass.name
       original = toolClass.__super__.constructor.name
-      return unless Refusal.saidBy @, => PackageRef.removeClass toolClass
+      # removeClass answers nothing: `true` says it ran (saidBy answers undefined for a step refused)
+      return unless Refusal.saidBy @, => (PackageRef.removeClass toolClass; true)
       User.everyHolderOfTheToolHolds name, original
       return
     return
