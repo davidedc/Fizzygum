@@ -1087,7 +1087,7 @@ other gate applies as always.
     `fg fuzz` OK. Fourteen tests' pictures recaptured, mouse and finger, dpr 1 and 2: exactly the set the stand-in
     measured (every Draw toolbox one cell longer, the pinned tool menu's Text row, a docked band's order).
     ActivePointerWdgt's method ceiling moves 80 to 82 (the press's question and the trial it shares); the
-    tier-naming gate's NON_GEOMETRY names `_commitPendingStamp` and `_commitPendingStampNoSettle` (pixels stamped,
+    tier-naming gate's NON_GEOMETRY names `_layPendingStamp` and `_layPendingStampNoSettle` (pixels stamped,
     not a frame). R-g (a fitted text refitting when its style changes) is PARKED: it moves a picture outside the
     unit. Thirteen questions for the owner are filed in BACKLOG (the paint revamp's section).
 

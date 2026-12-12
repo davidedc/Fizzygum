@@ -13,7 +13,7 @@
 # the Duplicator remaps it to the copy — save AND duplicate free (spec §2). Its LIFECYCLE is
 # owned by the GESTURES, never by FormulaCompiler.commit (pure source machinery): SET by the drop
 # (CellWdgt._reactToChildDropped), CLEARED by a user edit-commit on the cell
-# (SimpleSpreadsheetWdgt._commitEditNoSettle — typed content of any kind replaces the widget) and by
+# (SimpleSpreadsheetWdgt._acceptEditNoSettle — typed content of any kind replaces the widget) and by
 # the drag-out (CellWdgt._reactToChildGrabbed).
 # Derived (rebuilt on load and on duplicate, so neither a save nor a copy carries them — declared in
 # @serializationTransients and @copyTransients):

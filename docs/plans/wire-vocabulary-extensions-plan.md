@@ -205,11 +205,11 @@ a state a consumer can go and look at.
 
 **Engine sketch (decide at implementation):** the natural shape is: a producer's
 change still *applies* its cold out-edges' values (store via the action's
-`_<action>Connector`/bare-mutator routing, exactly `_applyWireValue`) but cold edges
+`_<action>Connector`/bare-mutator routing, exactly `_deliverWireValue`) but cold edges
 are excluded from downstream-closure traversal, so the consumer neither recomputes nor
 propagates. Options for WHEN the store happens: (a) eagerly during the producer's
 `_processNode` (walk its cold out-edges after `changed`), or (b) treat cold edges as
-closure-terminal but still apply-on-changed-producer in `_applyIncomingWireEdges`
+closure-terminal but still apply-on-changed-producer in `_deliverIncomingWireValues`
 (requires the consumer to be visited — it isn't, absent a hot path — so (a) is likely
 right). Verify against spec §8's "cold edge: updates the stored input, doesn't mark
 stale".

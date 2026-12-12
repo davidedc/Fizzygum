@@ -38,12 +38,12 @@ class NumberPromptWdgt extends PromptWdgt
     @_settleLayoutsAfter => @_takeSliderValueNoSettle num
 
   # The reactive-CONNECTOR entrypoint (check-layering [P]): the dataflow engine delivers the prompt slider's wire
-  # HERE (its @action is "takeSliderValue", so _applyWireValue / _fireConnection resolve `_<action>Connector`
+  # HERE (its @action is "takeSliderValue", so _deliverWireValue / _fireConnection resolve `_<action>Connector`
   # first). It JOINS the drain's enclosing settle instead of opening its own, so the mid-drain _editNoSettle in the
   # core below is legal (edit() is public/self-settling -- illegal mid-flush; see Widget._settleLayoutsAfter's
   # re-entrancy throw). Same NoSettle core as the public takeSliderValue above -- the setFontSize /
   # _setFontSizeConnector pattern. No cycle guard needed: this is a pure SINK (it never calls updateTarget),
-  # so a circuit cannot cycle through it. The engine delivers ONE argument (_applyWireValue passes the pulled
+  # so a circuit cannot cycle through it. The engine delivers ONE argument (_deliverWireValue passes the pulled
   # value and nothing else), which is all this takes.
   _takeSliderValueConnector: (num) ->
     @_settleLayoutsAfterOrJoinEnclosingPass => @_takeSliderValueNoSettle num

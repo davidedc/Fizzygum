@@ -567,7 +567,7 @@ class DataflowEngine
   # drive two different pins of the SAME target, which is two records with one producer and one
   # consumer. Reading a single record per pair would deliver one of them and silently drop the other —
   # and could pick a valueless subscription record and deliver NEITHER.
-  _applyIncomingWireEdges: (consumer, changed, noted) ->
+  _deliverIncomingWireValues: (consumer, changed, noted) ->
     producers = @edgesTo.get consumer
     return unless producers?
     producers.forEach (producer) =>
@@ -575,7 +575,7 @@ class DataflowEngine
         continue unless rec.action?
         # a value change fires every edge; a non-value change fires only the re-reading ones
         continue unless changed.has(producer) or (noted.has(producer) and rec.firesOnAnyChange)
-        @_applyWireValue consumer, rec.action, @pullValue(producer)
+        @_deliverWireValue consumer, rec.action, @pullValue(producer)
     return
 
   # EVERY edge record from producer to consumer. A pair can carry more than one, in two ways that are
@@ -597,7 +597,7 @@ class DataflowEngine
   _wireEdgeRecords: (producer, consumer) ->
     rec for rec in @_edgeRecords(producer, consumer) when not rec.firesOnAnyChange
 
-  _applyWireValue: (consumer, action, value) ->
+  _deliverWireValue: (consumer, action, value) ->
     connectorName = "_#{action}Connector"
     actionToCall = if consumer[connectorName]? then connectorName else action
     consumer[actionToCall]?.call consumer, value
@@ -618,7 +618,7 @@ class DataflowEngine
       # producer changed this pass, pushing the producer's pulled value onto this node via the wire's action
       # (routed through the target's _<action>Connector lane, exactly as _fireConnection would). Sheet
       # reference edges carry no action, so they are skipped — the spreadsheet client is unaffected.
-      @_applyIncomingWireEdges node, changed, noted
+      @_deliverIncomingWireValues node, changed, noted
       newVal = undefined
       if node.dataflowRecompute?
         oldVal = @lastValues.get node

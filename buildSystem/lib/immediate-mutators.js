@@ -20,9 +20,8 @@
 // ASSERTED, both ways: the groups are a stated table held to the compiled sources (lib/source-files.js compiledFiles:
 // src and the tests repo's harness). Every entry must name an instance method defined in them — an entry naming
 // nothing is a group that moved, and a rule keyed on it checks less with a clean verdict. And every Widget-own `_apply*` / `_commit*` method (the corner SHAPE; Widget is where the
-// corners are defined — a subclass overrides one, it does not introduce one) must be claimed by a group or
-// listed in NOT_CORNERS with what it is instead; a NOT_CORNERS entry that is no Widget method, or that a group
-// also claims, is stale. Any of these THROWS, and a caller exits 2 naming it: the table is the tool's own
+// corners are defined — a subclass overrides one, it does not introduce one) must be claimed by a group: a method
+// that is no corner takes another word (docs/architecture/words.md). Either of these THROWS, and a caller exits 2 naming it: the table is the tool's own
 // definition, so a stale one is an operational fault, not a finding about src.
 const fs = require('fs');
 const path = require('path');
@@ -40,10 +39,8 @@ const GROUPS = {
                        '_moveInDesktopToFractionalPosition', '_setWidthSizeHeightAccordingly', '_resizeToWithoutSpacing'],
 };
 
-// Widget-own `_apply*` / `_commit*` methods that are NOT geometry corners, name -> what it is instead.
-const NOT_CORNERS = {
-  _applyTransformSugarNoSettle: 'a *NoSettle core: a rotate/scale sugar change materialised on the enclosing island (a transform spec, not a frame)',
-};
+// A Widget-own `_apply*` / `_commit*` method IS a geometry corner, claimed by its group; no other method takes the
+// words (docs/architecture/words.md).
 const CORNER_SHAPE = /^_(apply|commit)[A-Z]/;
 
 // { polymorphicApplies, bypassTwins, commitCorners, conveniences, all } — each an array of method names, `all`
@@ -66,13 +63,9 @@ function immediateMutators(roots) {
   for (const [n, group] of claimed) {
     if (!defined.has(n)) problems.push(`STALE_ALLOWLIST_ENTRY ${group}: ${n} names no method defined in the compiled sources`);
   }
-  for (const n of Object.keys(NOT_CORNERS)) {
-    if (!widgetOwn.includes(n)) problems.push(`STALE_ALLOWLIST_ENTRY NOT_CORNERS: ${n} is not a Widget method`);
-    else if (claimed.has(n)) problems.push(`STALE_ALLOWLIST_ENTRY NOT_CORNERS: ${n} is also claimed by ${claimed.get(n)} — a name is a corner or it is not`);
-  }
   for (const n of new Set(widgetOwn)) {
-    if (CORNER_SHAPE.test(n) && !claimed.has(n) && !(n in NOT_CORNERS)) {
-      problems.push(`Widget.${n} has a geometry-corner shape but no group claims it — add it to its group in GROUPS, or to NOT_CORNERS with what it is instead`);
+    if (CORNER_SHAPE.test(n) && !claimed.has(n)) {
+      problems.push(`Widget.${n} has a geometry-corner shape but no group claims it — add it to its group in GROUPS, or, when it is no corner, name it for what it does (docs/architecture/words.md)`);
     }
   }
   if (problems.length) {

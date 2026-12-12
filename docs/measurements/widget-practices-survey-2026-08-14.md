@@ -528,7 +528,7 @@ prototype `iconToolTipMessage` copied after `super` (the three F5 classes), or w
 A pin setter can be invoked along **two different paths, which put the value in different argument
 slots**:
 
-- a **wire**: `DataflowEngine._applyWireValue` calls `consumer[action](value)` — raw value in **slot 1**;
+- a **wire**: `DataflowEngine._deliverWireValue` calls `consumer[action](value)` — raw value in **slot 1**;
 - a **menu / prompt / button**: `ButtonWdgt.trigger` calls
   `@target[@action].call @target, @dataSourceWidgetForTarget, @widgetEnv, arg1, arg2`, and
   `CodePromptWdgt` calls `@target[@callback].call @target, undefined, @textWidget` — the value-giving

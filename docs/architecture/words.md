@@ -50,6 +50,21 @@ role") applied to prose, and the same shape as the damage/dirty law in
   most public methods are not scripting-API calls. A class's public methods as a group are its public methods, never
   "its API".
 
+## apply, commit — a geometry corner
+
+- **In a private method's name, `_apply…`, `_commit…` and `__commit…` name a geometry corner**: the widget's write
+  of its own extent or place, sorted into the families of
+  [`layering-naming-convention.md`](layering-naming-convention.md) §2. `lib/immediate-mutators.js` and the
+  tier-naming gate hold every such method to its family, so a corner cannot go unchecked. A private method that is
+  no corner is named for what it does: a cell edit accepted (`_acceptEditNoSettle`), a pending stamp laid
+  (`_layPendingStamp`), a wire value delivered (`_deliverWireValue`), a row's reflection re-read
+  (`_rereadReflectionNoSettle`), a saved class record replayed (`SourceEditsRegistry._replayClassRecord`).
+- In prose, commit is a person's act, in two subsystems of their own, nowhere near a corner: a source entered into a
+  spreadsheet cell (its public `FormulaCompiler.commit`, called by scripts and tests:
+  [`../../src/spreadsheet/CLAUDE.md`](../../src/spreadsheet/CLAUDE.md)) and a pending text laid into a drawing
+  ([`paint.md`](paint.md)). `Class.applyMemberEdit` is the meta-object's one way to change a member; a rule or a verb
+  applies; a commit point is git's.
+
 ## Deliberately none of these
 
 - A route to an act that is not one method ("each way content leaves a window", "one plant per path") is a way, a

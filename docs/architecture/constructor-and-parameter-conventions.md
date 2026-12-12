@@ -105,7 +105,7 @@ Three worked cases:
 | site | verdict | why |
 |---|---|---|
 | `Appearance._paintInLocalScope aContext, clip, undefined, bodyFn` | **value** | every caller passes all 4 arguments — `bodyFn` is a required trailing block, so there is no shorter form to punch past. The `undefined` is an `appliedShadow` that is genuinely absent |
-| `_applyTransformSugarNoSettle undefined, s` | **HOLE**, though it reads like a value | a two-slot partial update whose two callers each want the OTHER slot (`deg, undefined` and `undefined, s`). "No order removes it" is precisely the SliderWdgt signature above — disjoint tails — so the slots are options: `_applyTransformSugarNoSettle rotation: deg` / `scale: s` |
+| `_changeTransformSugarNoSettle undefined, s` | **HOLE**, though it reads like a value | a two-slot partial update whose two callers each want the OTHER slot (`deg, undefined` and `undefined, s`). "No order removes it" is precisely the SliderWdgt signature above — disjoint tails — so the slots are options: `_changeTransformSugarNoSettle rotation: deg` / `scale: s` |
 | `_insertAddersSuchThat scan, insert, undefined, isMember` | **HOLE** | the other caller stops at arity 3, omitting `isMember` — so this one is filling a slot purely to reach past it. Two callers, disjoint tails, textbook |
 
 The distinction matters in both directions: converting a value costs a real signature and buys
@@ -401,7 +401,7 @@ polymorphic **`add`** family — 7 overrides of inconsistent arity (4, 5 and 6 s
 the meta-compiler's own `Class.findUpTo`; the button family's own head — `(target, action, opts)` →
 ONE options object with `target:` and `action:` keys (a face-only button, a toggle's two faces and the
 rigs' fixtures had to write `undefined, undefined` to reach the options); and
-`_applyTransformSugarNoSettle`'s keyed partial update (R3's table).
+`_changeTransformSugarNoSettle`'s keyed partial update (R3's table).
 
 ⭐ **The convention is not constructor-specific, and the method phases are the proof.** Of the 51
 holes originally counted, 25 were ordinary **method** calls, and the last three phases were all

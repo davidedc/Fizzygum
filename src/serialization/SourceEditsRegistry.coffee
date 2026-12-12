@@ -599,7 +599,7 @@ class SourceEditsRegistry
     (eachClass.class for eachClass in allClassFunctions() when eachClass.class?)
 
   # replay the CLASS-scope records IN ORDER against the live prototypes, each by its kind
-  # (_applyClassRecord): an edit re-runs Class.applyMemberEdit, a removal (deleted: true)
+  # (_replayClassRecord): an edit re-runs Class.applyMemberEdit, a removal (deleted: true)
   # Class.removeMember — the same choke points ClassMemberRef's live steps use, so the replay
   # compiles exactly what the session compiled (incl. the super rewrite) — a class's comment and
   # category list their two verbs, a category's rename Class.renameCategory, which compiles
@@ -619,7 +619,7 @@ class SourceEditsRegistry
       metaObject = classNamed(r.className)?.class
       continue unless metaObject?
       try
-        SourceEditsRegistry._applyClassRecord metaObject, r
+        SourceEditsRegistry._replayClassRecord metaObject, r
         applied++
       catch error
         console?.log "world snapshot: class-scope source edit " + SourceEditsRegistry._whatItEdits(r) + " could not be replayed: " + (error?.message ? textOfThrownValue error)
@@ -630,7 +630,7 @@ class SourceEditsRegistry
   # anything changed, or found it made), the class's comment, its category list, a rename of one of
   # its categories, a member's removal, or a member's edit with the comment and category it carries
   # (one it does not carry is undefined, which keeps the member's).
-  @_applyClassRecord: (metaObject, r) ->
+  @_replayClassRecord: (metaObject, r) ->
     if r.defines? then SourceEditsRegistry._holdsToItsDefinition r
     else if r.classComment? then metaObject.setClassComment r.classComment
     else if r.categories? then metaObject.setCategories r.categories
@@ -639,7 +639,7 @@ class SourceEditsRegistry
     else metaObject.applyMemberEdit r.propertyName, r.source, comment: r.comment, category: r.category
     return
 
-  # A class's definition replayed (_applyClassRecord): it holds where the page's class of its name
+  # A class's definition replayed (_replayClassRecord): it holds where the page's class of its name
   # stands made here from exactly its text in its package (_standsAsDefined), and is refused, thrown,
   # otherwise -- a
   # record the replay does not apply, counted as any other.

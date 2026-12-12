@@ -59,7 +59,7 @@ on any hot path when no non-identity island exists. This is why the subsystem ca
 Any widget can be rotated/scaled without an author ever naming an island. `Widget`
 (`src/basic-widgets/Widget.coffee`) exposes the property sugar `setRotationDegrees` /
 `setScaleFactor` (self-settling wrappers over `_setRotationDegreesNoSettle` /
-`_setScaleFactorNoSettle` → `_applyTransformSugarNoSettle`). The shared core finds the enclosing
+`_setScaleFactorNoSettle` → `_changeTransformSugarNoSettle`). The shared core finds the enclosing
 **sugar** island (`_enclosingSugarIsland` — one that `_materializedBySugar` **and** wraps exactly
 this widget as sole content), applies the partial spec change, and:
 

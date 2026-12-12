@@ -1007,9 +1007,9 @@ byte-identical (every change is gated), so the whole suite runs legacy and stays
 - **The switch** — `WorldWdgt.dataflowWiresEnabled: false` (PROTOTYPE default beside `deferredSettlingEnabled`,
   ~92; own-only-when-set → serialized surface unchanged, no fixture ever writes it).
 - **The core is EDGE application in the engine, not a per-node hook.** When ON, `_processNode` (guarded)
-  first calls NEW `_applyIncomingWireEdges`: for each incoming wire edge whose producer CHANGED this pass, it
+  first calls NEW `_deliverIncomingWireValues`: for each incoming wire edge whose producer CHANGED this pass, it
   pushes `pullValue(producer)` onto the consumer via the wire's action, routed through the target's
-  `_<action>Connector` lane if present else the public action (NEW `_applyWireValue`/`_wireEdgeRecord` — the
+  `_<action>Connector` lane if present else the public action (NEW `_deliverWireValue`/`_wireEdgeRecord` — the
   SAME routing `_fireConnection` used, so the non-settling connector lane §1.5/§1.14 is preserved and joins the
   pass settle). Sheet reference edges carry no `action` and are skipped → the spreadsheet client is untouched.
   A widget SINK (a node with incoming edges) then takes an equal-value CUTOFF on its pulled value (NEW else-branch,
@@ -1153,7 +1153,7 @@ plan's estimated ~146 across 19 files — the true count was 21 files.)
   `_fireConnection` keeps only the engine body (`ensureWireEdge` + `markStale @`); each patch node's
   `updateTarget` keeps only `markStale` and DROPS the whole legacy `allConnectedInputsAreFresh` FRESHNESS GATE
   (the spec-§8 two-independent-inputs deadlock) with its per-input token threading and the collapsed Diffing
-  "hot input" mode; `markStale`'s echo-suppression, `_applyIncomingWireEdges`, `_processNode`'s sink cutoff, and
+  "hot input" mode; `markStale`'s echo-suppression, `_deliverIncomingWireValues`, `_processNode`'s sink cutoff, and
   `Widget._destroyNoSettle`'s edge-drop lose their switch guards.
 - **Why behaviour-invariant (VERIFIED, not assumed):** with the switch ON since 6c, the ONLY site threading a
   stored token into a setter was `_fireConnection`'s legacy tail — dead behind the ON-branch's early return. So
@@ -1173,7 +1173,7 @@ plan's estimated ~146 across 19 files — the true count was 21 files.)
 - **Docs swept:** `NOMENCLATURE.md` (token/cascade rows RETIRED, `_fireConnection`/wire/target/action rows
   clarified as surviving); `MACRO-PATTERNS.md` (the 2-node slider↔text loop terminates by the engine's
   visit-once, not a re-seen token); `src/dataflow/CLAUDE.md` (a 6d bullet records the end-state); `ControllerMixin`
-  `_fireConnection` header (the `_<action>Connector` routing lives in the engine's `_applyWireValue` now); this
+  `_fireConnection` header (the `_<action>Connector` routing lives in the engine's `_deliverWireValue` now); this
   ledger + the §6 checkbox. Tests-repo docs carried NO token vocabulary (verified) → no change there.
 - **Verification:** `fg build` 0 violations (dead-methods 0 new — no method orphaned by the deletion); `fg
   gauntlet` dpr1/dpr2/webkit **181/0** + apps + tiernaming/settle/**capstone (careless pushes=0)** all PASS; `fg
@@ -1732,7 +1732,7 @@ candidate-highlight visuals during drags for free (any `wantsDropOfChild`-true w
   - **Entry lifecycle is owned by the GESTURES, never by `FormulaCompiler.commit`** (which
     stays pure source machinery and does not read or write `widgetEntry`). Set by: the drop
     (above; it also clears `@source`). Cleared by: a USER edit-commit on the cell — the
-    sheet's `_commitEditNoSettle` clears the entry (typed content of ANY kind, including
+    sheet's `_acceptEditNoSettle` clears the entry (typed content of ANY kind, including
     blank, replaces the dropped widget, which is destroyed with the unhost, exactly like a
     formula-widget class change today; alternative considered: eject to the world instead of
     destroying — rejected for v1 scope, record in `src/spreadsheet/CLAUDE.md` beside the

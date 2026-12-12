@@ -311,7 +311,7 @@ class ControllerWdgt extends Widget
 
   # A wire's producer marks ITSELF stale -- the ONE onward-fire every controller's updateTarget calls. It
   # derives my producer->target edges from my wire list (ensureWireEdges) and marks me stale; the engine's
-  # drain then PULLS my dataflowValue and DELIVERS it along each edge (DataflowEngine._applyWireValue),
+  # drain then PULLS my dataflowValue and DELIVERS it along each edge (DataflowEngine._deliverWireValue),
   # routing to the target's dedicated _<action>Connector variant when it defines one (the reactive settle
   # lane that JOINS an enclosing settle -- Widget._settleLayoutsAfterOrJoinEnclosingPass / check-layering
   # [P]) and to the public action otherwise (setValue / setInput1 / setColor / ... never open a settle, so

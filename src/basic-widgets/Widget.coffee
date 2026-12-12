@@ -2037,19 +2037,19 @@ class Widget extends TreeNode
     @_settleLayoutsAfter => @_setRotationDegreesNoSettle deg
 
   _setRotationDegreesNoSettle: (deg) ->
-    @_applyTransformSugarNoSettle rotation: deg
+    @_changeTransformSugarNoSettle rotation: deg
 
   setScaleFactor: (s) ->
     @_settleLayoutsAfter => @_setScaleFactorNoSettle s
 
   _setScaleFactorNoSettle: (s) ->
-    @_applyTransformSugarNoSettle scale: s
+    @_changeTransformSugarNoSettle scale: s
 
   # shared core: find-or-materialize the enclosing sugar island, apply the PARTIAL change, then
   # dematerialize if it returned to identity. The change is keyed — `rotation:` (degrees) and/or
   # `scale:` — and an absent key leaves that part of the transform as it is: the two callers each
   # want a different one, so no positional order could serve both (R3's options case).
-  _applyTransformSugarNoSettle: (change = {}) ->
+  _changeTransformSugarNoSettle: (change = {}) ->
     island = @_enclosingSugarIsland()
     if !island?
       # nothing exists yet: materialize only if the target is non-identity (else it is a no-op).

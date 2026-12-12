@@ -8,7 +8,7 @@
 # clicked, by walking `rowsPanel.children` by INDEX — so a second open copy of the same menu
 # disagrees, and so does one open across a change made by a script, the loader, or another menu.
 # This record says instead: *my tick is a function of that object's value*, and each reflecting row
-# re-reads it (MenuItemWdgt._applyRowReflectionConnector) whenever a move of the value is announced
+# re-reads it (MenuItemWdgt._rereadReflectionConnector) whenever a move of the value is announced
 # through the dataflow drain -- by the record's `announcer`, else by the source itself.
 #   The tick is DRAWN (MenuItemWdgt's tick indicator), never typed into the label: the label is the
 # row's plain wording, the same whether or not it is ticked.

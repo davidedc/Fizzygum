@@ -62,7 +62,8 @@ const isImmediateMutator = (name) =>
 
 `MUTATORS` is `buildSystem/lib/immediate-mutators.js`: the apply 2x2's NAMED groups (`polymorphicApplies`,
 `bypassTwins`, `commitCorners`, `conveniences`), asserted against src both ways — every entry names a method defined in
-src, and every Widget-own `_apply*`/`_commit*` method is claimed by a group or stated in its `NOT_CORNERS` table — so a
+src, and every Widget-own `_apply*`/`_commit*` method is claimed by a group (a method that is no corner takes another word:
+`words.md`) — so a
 renamed corner makes the gate exit 2 instead of quietly leaving rule [E]'s subject. The predicate deliberately reads two
 groups: the `_apply*Base` bypass twins and the silent `_commitBounds` are not [E]'s subject (rule [K] reads all three
 corner groups; `census-nosettle-naming.js` reads every group). `isLowLevel ⊃ isImmediateMutator` (every immediate

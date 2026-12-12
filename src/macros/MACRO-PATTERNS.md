@@ -3024,7 +3024,7 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   ticked at once there (bold and an alignment); `tickedRowLabelOfMenu` answers the first, so read a row's own
   `isTicked()` when that matters. A toggle row: click the PINNED row twice and assert the state both times — a row
   whose action was fixed when it was built does nothing the second time. Prove such a test by planting the stale
-  row through a `--prelude=` plant (`MenuItemWdgt::_applyRowReflectionNoSettle` made a no-op, polled in once the class
+  row through a `--prelude=` plant (`MenuItemWdgt::_rereadReflectionNoSettle` made a no-op, polled in once the class
   exists). No new verb.
 
 ## Spreadsheets

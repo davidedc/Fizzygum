@@ -54,7 +54,7 @@ class MenuItemWdgt extends LabelButtonWdgt
 
   # MY TICK: undefined for a row that never ticks; true or false for one that does -- read from my
   # reflection when I am born and re-read whenever its announcer, else its source, announces a change
-  # (_applyRowReflectionNoSettle). A reflection is the only way a row ticks: a tick shows somebody's
+  # (_rereadReflectionNoSettle). A reflection is the only way a row ticks: a tick shows somebody's
   # state, so it is read from them, never fixed when the menu is built. Shown as a drawn tick in my
   # leading tick column, never as text in my label, which stays my plain wording.
   ticked: undefined
@@ -210,7 +210,7 @@ class MenuItemWdgt extends LabelButtonWdgt
   _subscribeToWhatIShow: ->
     return unless world?.dataflow?
     if @rowReflection?.source?
-      world.dataflow.addEdge (@rowReflection.announcer ? @rowReflection.source), @, action: "applyRowReflection", firesOnAnyChange: true
+      world.dataflow.addEdge (@rowReflection.announcer ? @rowReflection.source), @, action: "rereadReflection", firesOnAnyChange: true
     if @rowEnablement?.source?
       world.dataflow.addEdge (@rowEnablement.announcer ? @rowEnablement.source), @, action: "refreshRowEnablement", firesOnAnyChange: true
     return
@@ -481,13 +481,13 @@ class MenuItemWdgt extends LabelButtonWdgt
   #   There is deliberately no public twin: nothing calls one. A row is born showing the right value
   # (the constructor reads the reflection into its tick), so the only re-derive that ever has to
   # happen is the reactive one.
-  _applyRowReflectionConnector: (ignored) ->
-    @_settleLayoutsAfterOrJoinEnclosingPass => @_applyRowReflectionNoSettle()
+  _rereadReflectionConnector: (ignored) ->
+    @_settleLayoutsAfterOrJoinEnclosingPass => @_rereadReflectionNoSettle()
 
   # Re-derive my tick from the value I reflect, and show or hide it to match. My label and my width
   # stay as they are: the tick column is reserved whether or not I am ticked. NoSettle: every
   # caller runs inside a settle — the connector lane above joins the drain's.
-  _applyRowReflectionNoSettle: ->
+  _rereadReflectionNoSettle: ->
     return unless @rowReflection?
     ticked = @rowReflection.holds()
     return if ticked is @ticked

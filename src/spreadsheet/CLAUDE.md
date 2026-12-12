@@ -258,7 +258,7 @@ the SAME cycle as the Enter event (deterministic, spec §10). `@` inside a formu
   `widgetEntry`** (pure source machinery). SET by the drop (`CellWdgt._reactToChildDropped`:
   re-host through `hostNoSettle` — which tolerates the already-a-child dropped widget — wire,
   blank-commit the source, set the entry, mark stale). CLEARED by (a) a USER edit-commit on
-  the cell (`SimpleSpreadsheetWdgt._commitEditNoSettle`) — typed content of ANY kind, including
+  the cell (`SimpleSpreadsheetWdgt._acceptEditNoSettle`) — typed content of ANY kind, including
   blank, replaces the dropped widget, which is DESTROYED with the unhost exactly like a
   formula-widget class change (eject-to-world instead was considered and REJECTED for v1
   scope) — and (b) the drag-OUT (`CellWdgt._reactToChildGrabbed`): grabbing the entry widget
@@ -353,7 +353,7 @@ edit mode, and in view mode takes no entry.** The mode is the grid's own (`provi
 `dragsDropsAndEditingEnabled`, its two mode cores), switched by the pencil of the window around it: every Maker's
 document offers the toggle (`MakerDocumentWdgt`). It takes no entry in its own view mode, nor while it sits in
 view-mode content (`Widget.sitsInViewModeContent`: a grid nested bare in a document whose window shows the eye):
-`_startEditNoSettle`, `_commitEditNoSettle` and `_clearSelectedCellNoSettle` ask ONE funnel, `_takesEntry` (its own
+`_startEditNoSettle`, `_acceptEditNoSettle` and `_clearSelectedCellNoSettle` ask ONE funnel, `_takesEntry` (its own
 mode and the content around it), and `CellWdgt`'s drop funnel asks the walk, which a viewing grid answers for its
 cells; no drag takes anything out of a cell there, since the grab funnel (`Widget.grabsToParentWhenDragged`) and a
 button's `isDetachablePayloadOfMyParent` ask it of every holder first. The grid's own flip to view mode commits an

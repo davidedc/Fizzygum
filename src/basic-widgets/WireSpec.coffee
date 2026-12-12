@@ -22,7 +22,7 @@
 # ⚠ `action` holds a METHOD NAME, not a function — the same late binding PinSpec.setterName and
 # MenuRowReflectionSpec.readerName use, and for the same reason: a name survives serialization and
 # duplication where a closure would not. The engine dispatches it by name
-# (DataflowEngine._applyWireValue).
+# (DataflowEngine._deliverWireValue).
 #
 # A MENU NEVER HOLDS ME: my wire menu's rows name me by my identity, the (target, action) pair, and
 # tick by asking my controller about me (ControllerWdgt.isWireFiringPerEvent, isWireTracking), which

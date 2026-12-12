@@ -29,7 +29,7 @@
  * WHERE THE NAMES COME FROM. The settle tiers are READ from Widget by lib/settle-tiers.js, the
  * repaint verbs by lib/repaint-verbs.js, and the immediate geometry mutators are the named groups of
  * lib/immediate-mutators.js, which holds them to the compiled sources both ways (every entry names a method
- * defined there; every Widget-own `_apply*`/`_commit*` method is claimed by a group or listed in its NOT_CORNERS);
+ * defined there; every Widget-own `_apply*`/`_commit*` method is claimed by a group);
  * each library throws when its names are stale. The rest of FAMILIES is a stated table held to the compiled
  * sources here: every entry must match a method defined there. An entry that matches nothing is a family that
  * moved, and the methods it should recognise would fall to 'plain' with nothing said.

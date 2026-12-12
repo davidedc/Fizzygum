@@ -102,7 +102,7 @@ class SwitchButtonWdgt extends Widget
   #   It is also my `shown button` pin's setter (the pin-setter contract in
   # docs/architecture/widget-authoring-guidelines.md): the canonical thin settle over the funnel
   # core below, returning the clamped index through it. The engine's edge apply never lands HERE
-  # (DataflowEngine._applyWireValue prefers the _setToggleStateConnector twin), and in-flush
+  # (DataflowEngine._deliverWireValue prefers the _setToggleStateConnector twin), and in-flush
   # reflectors (the paint toolbar's mode hooks, my own click/reset) reach the core directly --
   # this wrapper is the DIRECT entry (an in-world script, discrete framework code), which gets a
   # settled world on return like every public setter.

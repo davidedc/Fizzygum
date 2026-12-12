@@ -69,7 +69,7 @@
 #     key while its editor stands, shows and takes typing, the key acting as on the live edit;
 #     otherwise that key ends it through the commit, as a click elsewhere in the sheet does
 #     either way: the commit writes what the editor holds, but nothing in view mode or once the
-#     editor's cell has left the viewport (processKeyDown, _commitEditNoSettle). While the caret
+#     editor's cell has left the viewport (processKeyDown, _acceptEditNoSettle). While the caret
 #     edit is live this widget's processKeyDown IGNORES keys (the caret owns them; the
 #     receivers-Set dispatch snapshot in KeydownInputEvent keeps the edit-starting key from
 #     double-delivering into the fresh caret); Tab is swallowed at the cell. Multi-line
@@ -256,7 +256,7 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
   # sit in no view-mode content. Both halves, as every holder's own funnel asks them: my own mode
   # is mine to read (the walk of sitsInViewModeContent starts at my parent, so it never asks me
   # about me), and content in view mode around me holds me whatever my own mode. The ONE funnel of
-  # my three entries (_startEditNoSettle, _commitEditNoSettle, _clearSelectedCellNoSettle); my
+  # my three entries (_startEditNoSettle, _acceptEditNoSettle, _clearSelectedCellNoSettle); my
   # cells' drop and drag-out ask the walk, which my own view mode answers for them.
   _takesEntry: ->
     @isInEditMode() and not @sitsInViewModeContent()
@@ -284,7 +284,7 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
 
   _disableDragsDropsAndEditingNoSettle: ->
     return unless @dragsDropsAndEditingEnabled
-    @_commitEditNoSettle() if @_editing
+    @_acceptEditNoSettle() if @_editing
     @dragsDropsAndEditingEnabled = false
     @_noteMyModeFlippedNoSettle()
     @parent?.showViewModeInBar?()
@@ -721,7 +721,7 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
   # The pin-setter contract (widget-authoring-guidelines, "The pin-setter contract") in its three
   # parts, because a scroll builds and recycles my children: the public setter is the thin settle
   # over the core, so a script's call returns to a settled sheet; the connector twin is where a
-  # WIRE's delivery lands (DataflowEngine._applyWireValue prefers it) and JOINS the drain's open
+  # WIRE's delivery lands (DataflowEngine._deliverWireValue prefers it) and JOINS the drain's open
   # settle, which the public wrapper refuses mid-drain; the core does the work. A setter and its
   # twin are per pin (a PinSpec names its setter by string, and the engine the twin by the setter's
   # name); the core is ONE, told the axis, so both pins refuse, round and commit alike.
@@ -752,7 +752,7 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
     alongColumns = axis is "column"
     delta = (Math.round value) - (if alongColumns then @viewOriginCol else @viewOriginRow)
     if delta isnt 0
-      @_commitEditNoSettle() if @_editing
+      @_acceptEditNoSettle() if @_editing
       @_scrollByNoSettle (if alongColumns then delta else 0), (if alongColumns then 0 else delta)
     if alongColumns then @viewOriginCol else @viewOriginRow
 
@@ -847,7 +847,7 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
   # through NoSettle cores below — the layering discipline, like world.edit).
   activated: (pos) ->
     @_settleLayoutsAfter =>
-      @_commitEditNoSettle() if @_editing
+      @_acceptEditNoSettle() if @_editing
       localPos = pos.subtract @position()
       cell = @_cellAtLocal localPos
       if cell?
@@ -901,7 +901,7 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
       @escalateEvent 'scrolledBy', xArg, yArg, zArg, altKeyArg, buttonArg, buttonsArg
     if colDelta isnt 0 or rowDelta isnt 0
       @_settleLayoutsAfter =>
-        @_commitEditNoSettle() if @_editing
+        @_acceptEditNoSettle() if @_editing
         @_scrollByNoSettle colDelta, rowDelta
     return
 
@@ -967,11 +967,11 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
       world.caret.processKeyDown key, code, shiftKey, ctrlKey, altKey, metaKey
       return
     @_settleLayoutsAfter =>
-      # the key ENDS any other edit left open through the commit (_commitEditNoSettle), which writes what its
+      # the key ENDS any other edit left open through the commit (_acceptEditNoSettle), which writes what its
       # editor holds, but nothing while I sit in view-mode content or once its cell has left my viewport (the
       # commit's unreachable-editor branch drops it); then I handle the key in selection mode. A click
       # elsewhere in me ends an edit left open the same way (activated).
-      @_commitEditNoSettle() if @_editing
+      @_acceptEditNoSettle() if @_editing
       @_processKeyWhileSelectingNoSettle key, code, shiftKey, ctrlKey, altKey, metaKey
     return
 
@@ -1072,7 +1072,7 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
   _selectCellNoSettle: (address) ->
     colRow = @_colRowOnMySheet address
     return unless colRow?
-    @_commitEditNoSettle() if @_editing
+    @_acceptEditNoSettle() if @_editing
     @_moveSelectionNoSettle colRow.col - @selectedCol, colRow.row - @selectedRow
     return
 
@@ -1146,7 +1146,7 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
   # pencil of a document I stand in, pressed mid-edit; my own flip commits first) ends WITHOUT
   # writing when it is committed while I take no entry: content in view mode takes none, on any
   # commit path. Flipped back to edit mode first, a key resumes it instead (processKeyDown).
-  _commitEditNoSettle: ->
+  _acceptEditNoSettle: ->
     return unless @_editing
     unless @_takesEntry()
       @_teardownEditorNoSettle()
@@ -1191,7 +1191,7 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
     colRow = @model.colRowFor address
     return unless colRow?
     @_settleLayoutsAfter =>
-      @_commitEditNoSettle() if @_editing
+      @_acceptEditNoSettle() if @_editing
       @selectedCol = colRow.col
       @selectedRow = colRow.row
       @_noteSelectionMovedNoSettle()
@@ -1209,7 +1209,7 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
     # the caret's own placement, nothing for me to settle.
     return if @_editing and @_editInBar and @_isCaretEditLive()
     @_settleLayoutsAfter =>
-      @_commitEditNoSettle() if @_editing
+      @_acceptEditNoSettle() if @_editing
       @_startEditNoSettle @_currentCellSource(), true
     editor = @_liveEditorWdgt()
     world.caret.gotoSlot editor.slotAt pos if editor? and world.caret?
@@ -1229,7 +1229,7 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
     return unless @_editing
     move = @_entryMoveFor how
     @_settleLayoutsAfter =>
-      @_commitEditNoSettle()
+      @_acceptEditNoSettle()
       @_moveSelectionNoSettle move[0], move[1] if move?
     return
 
@@ -1246,7 +1246,7 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
     # early-return-sanctioned: the escalation twin of acceptCellEdit's guard.
     return unless @_editing
     @_settleLayoutsAfter =>
-      @_commitEditNoSettle()
+      @_acceptEditNoSettle()
       @_moveSelectionNoSettle direction, 0
     return
 
@@ -1352,7 +1352,7 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
   # person's accidental typing, not a program). The entry that imitates typing is enterSourceAndMove.
   enterSource: (address, source) ->
     @_settleLayoutsAfter =>
-      @_commitEditNoSettle() if @_editing
+      @_acceptEditNoSettle() if @_editing
       @_writeSourceNoSettle address, source
       @_formulaBar?.syncNoSettle()
     return
@@ -1420,7 +1420,7 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
 
   _setZoomFactorNoSettle: (factor) ->
     return if factor is @zoomFactor
-    @_commitEditNoSettle() if @_editing
+    @_acceptEditNoSettle() if @_editing
     @zoomFactor = factor
     @minimumExtent = @_leastExtent()
     @_reDeriveViewNoSettle()

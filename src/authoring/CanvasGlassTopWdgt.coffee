@@ -105,7 +105,7 @@ class CanvasGlassTopWdgt extends CanvasWdgt
   # drag does (LayoutChromeWdgt.pressBegan): I raise what I stand in, as every press does, and the
   # press goes no further, so a pane around my drawing that scrolls by a plain drag never takes the
   # stroke for a drag-scroll and scrolls under it. My feedback goes, my pending stamp, if I hold one, is committed
-  # (_commitPendingStamp: stamped as a step of its own, before the stroke's step opens, so an undo takes the
+  # (_layPendingStamp: stamped as a step of its own, before the stroke's step opens, so an undo takes the
   # stroke back first and the stamp after it), then the stroke opens at the press's pixel, with the tool
   # class in reach AT THE PRESS (_openStrokeAt). A strokeBegan that throws does so with the stroke and its
   # step open, so its pressed moves go on and its release closes both, keeping what was laid. A press ON
@@ -118,7 +118,7 @@ class CanvasGlassTopWdgt extends CanvasWdgt
       return false if @pendingStamp?.isPointerTargetAt pos
       @bringToForeground()
       @clearPreview()
-      @_commitPendingStamp()  if @pendingStamp?
+      @_layPendingStamp()  if @pendingStamp?
       @_openStrokeAt (@underlyingCanvasWdgt.drawingPointAt pos), toolClass
       return false
     super
@@ -208,7 +208,7 @@ class CanvasGlassTopWdgt extends CanvasWdgt
     throw new Refusal "No paint tool\nreaches this drawing"  unless toolClass?
     throw new Refusal "A stroke is being\nlaid here"  if @_strokeTool?
     @clearPreview()
-    @_commitPendingStamp()  if @pendingStamp?
+    @_layPendingStamp()  if @pendingStamp?
     try
       @_openStrokeAt points[0], toolClass
       @_strokeTool.strokeReaches each  for each in points[1..]
@@ -273,7 +273,7 @@ class CanvasGlassTopWdgt extends CanvasWdgt
   # re-reads it.
   # The core openPendingText settles.
   _holdPendingStampNoSettle: (widget, planePoint) ->
-    @_commitPendingStampNoSettle()
+    @_layPendingStampNoSettle()
     @_addNoSettle widget
     widget._moveToNoSettle planePoint
     @pendingStamp = widget
@@ -283,8 +283,8 @@ class CanvasGlassTopWdgt extends CanvasWdgt
     @clearPreview()
 
   # COMMIT MY PENDING STAMP, for a press on me off it (pressBegan), where no settle is open
-  _commitPendingStamp: ->
-    @_settleLayoutsAfter => @_commitPendingStampNoSettle()
+  _layPendingStamp: ->
+    @_settleLayoutsAfter => @_layPendingStampNoSettle()
 
   # The core: my pending stamp, if I hold one, stamped into the drawing where it shows, with no shadow (the
   # canvas's one stamp verb, StretchableCanvasWdgt.stampPictureOf: one step of the drawing's history,
@@ -294,7 +294,7 @@ class CanvasGlassTopWdgt extends CanvasWdgt
   # no marks has none to clear). A text typed in until this press has had its marks cleared already, by
   # the edit the press ended (WorldWdgt.stopEditing), but a copied or loaded pending text carries its
   # marks -- a copy and a save keep a text's selection -- with no caret to clear them.
-  _commitPendingStampNoSettle: ->
+  _layPendingStampNoSettle: ->
     pending = @pendingStamp
     return unless pending?
     canvas = @underlyingCanvasWdgt

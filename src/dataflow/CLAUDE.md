@@ -75,7 +75,7 @@ and engine delivery is the only path:
   "takeSliderValue"`).
 - **A wire carries no value; the drain PULLS it.** `_fireConnection` is `ensureWireEdges` +
   `_ensureTrackingEdges` + `markStale @` for a wired controller, and a bare `markNonValueChange @`
-  for an unwired one. `_processNode` → `_applyIncomingWireEdges` pushes each changed producer's
+  for an unwired one. `_processNode` → `_deliverIncomingWireValues` pushes each changed producer's
   value onto the consumer via the wire action, routed through the target's `_<action>Connector`
   lane, which joins the pass settle. A widget SINK then takes the equal-value cutoff on its pulled
   `dataflowValue` (`Widget.dataflowValue -> @exportedValue()`, which resolves through the widget's
@@ -135,7 +135,7 @@ A node is any object held by identity. It MAY implement:
 |---|---|
 | `dataflowRecompute() -> value` | a COMPUTING node's thunk (a cell's formula, a calc patch node). Absence = a pure source/sink. |
 | `dataflowValue() -> value` | current value, pulled by consumers and by the cutoff for non-computing nodes (a widget's `exportedValue()`). |
-| `dataflowApply(value)` | a RESERVED sink hook — no node implements it today; wire delivery goes through the engine's own `_applyWireValue` instead. If ever implemented it must route via the target's `_<action>Connector` lane or a bare mutator, NEVER a public self-settling setter. |
+| `dataflowApply(value)` | a RESERVED sink hook — no node implements it today; wire delivery goes through the engine's own `_deliverWireValue` instead. If ever implemented it must route via the target's `_<action>Connector` lane or a bare mutator, NEVER a public self-settling setter. |
 | `dataflowNoteError(error) -> value` | optional: turn a mid-recompute throw into the node's own error VALUE (a cell → a `SheetError`). |
 
 A node with neither `dataflowRecompute` nor `dataflowValue` is treated as **always-changed**

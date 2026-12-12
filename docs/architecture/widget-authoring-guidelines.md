@@ -933,7 +933,7 @@ the settle grammar like any other public mutator, in three parts:** the `_<set>N
 (coercion, clamp, idempotence guard, mutation, announce — shared by every entry), the public `<set>`
 as the canonical thin settle over it (`@_settleLayoutsAfter => @_<set>NoSettle v` — the direct/API
 entry, settled world on return), and a `_<set>Connector` twin that JOINS the drain's open settle
-(`_settleLayoutsAfterOrJoinEnclosingPass`) — the engine's `DataflowEngine._applyWireValue` prefers
+(`_settleLayoutsAfterOrJoinEnclosingPass`) — the engine's `DataflowEngine._deliverWireValue` prefers
 `_<action>Connector` when one exists, so a wired delivery never reaches the settling wrapper
 mid-window. Worked examples: `StringWdgt.setText`/`setFontSize` (the pattern's origin) and
 `SwitchButtonWdgt.setToggleState`. The connector is dispatched only by the computed name

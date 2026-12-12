@@ -16,7 +16,7 @@
 #
 # ⚠ `setterName` / `getterName` hold METHOD NAMES, not functions. That is deliberate and it is the
 # same late binding the wires already use: a wire stores its `@action` as the setter's name and the
-# engine dispatches it by name (DataflowEngine._applyWireValue, which also prefers a
+# engine dispatches it by name (DataflowEngine._deliverWireValue, which also prefers a
 # `_<action>Connector` lane when the target defines one). Names survive serialization and
 # duplication; function references would not. Read a pin with `node[pin.getterName]?()`.
 # (The plan's sketch called these `set`/`get`; they are spelled out here so that `pin.get()` --

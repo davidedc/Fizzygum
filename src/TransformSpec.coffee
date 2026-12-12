@@ -230,17 +230,17 @@ class TransformSpec
     f = A.y - inv * (-s * A.x + c * A.y)
     { a: a, b: b, c: cc, d: d, e: e, f: f }
 
-  _applyMatrixToPoint: (m, p) ->
+  _mapPointThroughMatrix: (m, p) ->
     new Point m.a * p.x + m.c * p.y + m.e, m.b * p.x + m.d * p.y + m.f
 
   inverseMapPoint: (p, slotBounds) ->
-    @_applyMatrixToPoint @inverseMatrixForSlot(slotBounds), p
+    @_mapPointThroughMatrix @inverseMatrixForSlot(slotBounds), p
 
   # Forward point map (the exact inverse of inverseMapPoint): a slot/virtual-plane point up
   # to the island's PARENT plane. First caller: Widget::localPointToScreen, which a macro uses
   # to click an island-inner widget at the on-screen pixel its virtual point maps to.
   mapPoint: (p, slotBounds) ->
-    @_applyMatrixToPoint @matrixForSlot(slotBounds), p
+    @_mapPointThroughMatrix @matrixForSlot(slotBounds), p
 
   # (There is deliberately NO inverseMapRect / inverseMapVector / compose: all three were PROVEN
   # unneeded during 4D — point-map both endpoints and subtract for deltas; match one point for

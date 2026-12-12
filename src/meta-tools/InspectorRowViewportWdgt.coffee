@@ -288,7 +288,7 @@ class InspectorRowViewportWdgt extends ViewportWdgt
   # MY SCROLL PIN'S SETTER RESTS TOO, as a sheet's comes to rest on a whole cell
   # (SimpleSpreadsheetWdgt._setViewOriginAlongNoSettle): an offset delivered goes to the rest point
   # nearest it, through my base's setter. It is where my own bar writes -- a thumb drag and a track
-  # click are each a wire's delivery onto my "scroll x" pin (DataflowEngine._applyWireValue: I have no
+  # click are each a wire's delivery onto my "scroll x" pin (DataflowEngine._deliverWireValue: I have no
   # connector lane), as any other wire's is -- and it is no step of any other scroll of mine: a stroke,
   # a notch and the reveal of a column each move me through my movement core (_scrollX), and my clamp
   # through my base's write funnel, so nothing rests twice. My bar follows the offset I rest on without writing it

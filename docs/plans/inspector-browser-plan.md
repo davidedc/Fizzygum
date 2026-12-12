@@ -1236,7 +1236,7 @@ No pop-out button stands in a column's header (owner, 2026-11-26).
     `Deserializer._sourceEditsCategoryProblem`, the last rule of `_sectionSourceEditsProblem`: dev at once, a
     production tree at the load's re-entry after the layer, lean applying no class record and saying how many); a
     comment that is no comment, or a list naming one twice, refused by the meta-object at the replay, logged and
-    counted as unapplied (`_applyClassRecord`); `recordMembersStillRunning` writes the member's notes with its source.
+    counted as unapplied (`_replayClassRecord`); `recordMembersStillRunning` writes the member's notes with its source.
   - **U5.4 HELD for U7** (PREP §2): `shownText` and the Save's split are not built; `ClassMemberRef._editClassMember`
     takes `opts` for edit and record alike, and `_editCopyUnder` carries a member's comment and category through a
     duplicate and a rename (`notesOf: @name`; the copy's record gets the carried notes, each only where there is one).
@@ -2065,7 +2065,7 @@ record, `Class.classNotesAwayFrom`, `editsAwayFromBoot` (§5.9 as built); `Sourc
 two notes and its two class-level kinds, `recordClassEdit`'s `opts`, `serializableRecords` copying a category list,
 `isARecord` by shape (`_isAName`, `_isAMembersEdit`, `_isAClassRecordsBody`), `malformedCategoryIn`, the return to
 boot by `_returnMember` and `_returnClassNotes`, `recordMembersStillRunning` with the notes, `editsAwayFromBootCount`,
-`replayClassEdits` through `_applyClassRecord` and `_whatItEdits`; `Deserializer._sourceEditsCategoryProblem`;
+`replayClassEdits` through `_replayClassRecord` and `_whatItEdits`; `Deserializer._sourceEditsCategoryProblem`;
 `ClassMemberRef._editClassMember`'s `opts` (a copy's record getting the carried notes) and `_editCopyUnder`'s
 `notesOf: @name`; the load's confirm wording
 (`WorldWdgt.loadWorldSnapshot`); the gate `buildSystem/check-method-categories.js` with its registry, its five advice
