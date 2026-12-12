@@ -220,14 +220,18 @@ shard dropped twice: the audited-suite gates' shared retry gave up, re-run):
 - **Heap floor** — one post-GC `usedJSHeapSize` sample per teardown
   (`LAYOUTAUDIT VMHEAP`), less the bytes the glyph atlases hold in that heap (its `atlas:`
   reading, `SWCanvas.fonts._raw.AtlasDataStore.pixelArrayBytes()`); per page,
-  `min(last 10) − min(samples 3..15)` must stay ≤ 96 MB (the heap legitimately balloons and
-  deflates with test composition, so only the FLOOR is a leak signal; endpoint statistics are
-  noise). The atlases come off because they are a PAGE-lifetime cache (§1): one atlas per font,
+  `min(last 10) − min(samples 3..15)` must stay ≤ 20 MB + 0.1 MB for each test the page
+  played (the heap legitimately balloons and deflates with test composition, so only the FLOOR
+  is a leak signal; endpoint statistics are noise). The atlases come off because they are a PAGE-lifetime cache (§1): one atlas per font,
   size and density a page has drawn, fetched once and kept, so every size an earlier test drew
   stays in the heap — one test dragging a font-size slider adds 39.5 MB of them. A sample with
   no atlas reading (`atlas:none`: the engine has no such reader) is unmeasured, never a zero.
-  Suite worst page, atlases subtracted: +29.7 MB over the gauntlet's three pages (measured
-  2026-12-12).
+  The limit grows with the tests a page played because the floor does — page-lifetime engine
+  state the code they run leaves, ~0.1 MB a test — and how many a page plays is the machine's
+  to deal (the gauntlet's share is a quarter of its width: 3 pages at 12, 1 below 8), so one
+  total would be a verdict on the width, not on the code. Suite worst page, atlases subtracted
+  (measured 2026-12-12): +29.7 MB at ~203 tests (limit 40.3), +38.5 at 305 (50.5), +66.1 at
+  610 (81.0).
 - **INVALID (exit 2)** — the run measured NOTHING and must never read as a pass: a test the
   runner played with no bucket, a test bucket with no heap sample (prelude not installed, or no stackless collection:
   no `window.gc`, or a `gc(options)` that answers no promise), a heap sample with no atlas reading, no reset ever
