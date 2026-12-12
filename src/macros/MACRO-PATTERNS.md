@@ -2124,7 +2124,7 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   first (`macroCodeBrowserOpenedOnAMemberGoesThroughItsCategory`). Read the choice off the
   list: `memberList.list.selected.labelString`, the editor below it, in the browser's body (`@memberEditorFedBy memberList`, its `memberRef.name`),
   the scroll (`memberList.list.scrollOffsetY > 0`), and "WHOLE in view" in the ROW's plane — the list's box mapped into it
-  (`row.screenPointToMyPlane new Point list.left(), list.top()`), the arithmetic the list verbs aim by, since a row of a
+  (`row.screenPointToMyPlane new Point list.left(), list.top()`), the arithmetic the toolkit's list-choosing verbs aim by, since a row of a
   scrolled list never moves when it scrolls. Pick the member by a fact the list itself states (its LAST element, past its
   fifth, read as the fixture's premise); a member only the default filter hides (a rectangle's `color`, Widget's) is
   revealed by Inherited turned on (`memberList.showingInherited`, `showInheritedToggle.isOn`); a name the subject does not

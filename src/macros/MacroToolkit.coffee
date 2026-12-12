@@ -3597,9 +3597,9 @@ class MacroToolkit
   topMemberEditor: ->
     @memberEditorFedBy @topMemberList()
 
-  # The `list` (a ListWdgt) of the top member list — the list the `…FromTopInspector…` list verbs act
-  # on, named by a public locator so macro source can hand it to the list verbs below; undefined when
-  # no member list shows.
+  # The `list` (a ListWdgt) of the top member list — the list the `…FromTopInspector…` toolkit verbs act
+  # on, named by a public locator so macro source can hand it to the toolkit verbs below, which press a
+  # list's verbs; undefined when no member list shows.
   topInspectorList: ->
     @topMemberList()?.list
 
@@ -4005,7 +4005,7 @@ class MacroToolkit
     # their list. bringInViewAndClickOnListItemFromTopInspector chooses a member in the top member list
     # (topInspectorList), which puts an inspector on that member next in the browser's sequence (its
     # body, below the lists), its view the member editor the code-pane verbs act on (topMemberEditor);
-    # bringUpInspectorAndSelectListItem is the two, one after the other. Below the list verbs,
+    # bringUpInspectorAndSelectListItem is the two, one after the other. Further down,
     # bringColumnIntoView scrolls a browser's set to a column of it its viewport does not show whole,
     # chooseRowOfColumn chooses a row of a column's list wherever the column stands (a package, a
     # class, a category, a member: the column brought into view, then its row brought into view and

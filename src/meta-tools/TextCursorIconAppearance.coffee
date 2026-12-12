@@ -1,6 +1,6 @@
 # A TEXT CURSOR IN A FIELD: a one-line field with the text cursor standing at the end of what is typed
 # in it, the mark a list's RENAME button wears (ListVerbsBandWdgt) -- a name, typed again. Never a
-# pencil: a pencil means "edit" in this house. A PLACEHOLDER: the list verbs' final icons are the
+# pencil: a pencil means "edit" in this house. A PLACEHOLDER: the final icons of a list's verbs are the
 # owner's, still to be drawn.
 #   A SIZE-AWARE control glyph (visual-design-system §4.6), INK ONLY -- the button's fill shows
 # through it -- on ONE line t, the control glyph's (SizeAwareIconAppearance._controlGlyphLine: LINE of

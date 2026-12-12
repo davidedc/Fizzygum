@@ -75,6 +75,21 @@ role") applied to prose, and the same shape as the damage/dirty law in
   shell's command, a drawing context's drawing commands and LiveCodeLang's commands are the platform's words, each
   in its own place.
 
+## verb — a named act, said with its family
+
+- **A verb** is an act named by a word, most often the one method that does it, and it is always said with its
+  family:
+  - a **toolkit verb**, a `MacroToolkit` subroutine a macro calls (`src/macros/CLAUDE.md`), among them its row verbs
+    (a menu's row, chosen by its label) and the verbs that press a list's verbs (below);
+  - **a list's verbs**, the acts a list view offers, one button each in the band it ends in (`ListVerbsBandWdgt`:
+    "add", "duplicate", "rename", "remove");
+  - the **paint verbs**, the methods every paint tool inherits and paints through ([`paint.md`](paint.md) §3);
+  - the **repaint verbs**, `_changed`/`_fullChanged` (`buildSystem/lib/repaint-verbs.js`);
+  - the **wire verbs** (the one that wires, `unwireFrom` the one that un-wires), the **history verbs** (undo and
+    redo) and the caret's **keyboard verbs** (`deleteLeft`, `deleteRight`: what a key asks for, callable by name).
+- "Verb" keeps every family rather than a word each: the family always comes with it, so each reads clearly where
+  it is written. Where two meet (a toolkit verb that presses a list's verb) the sentence names both families.
+
 ## Deliberately none of these
 
 - A route to an act that is not one method ("each way content leaves a window", "one plant per path") is a way, a

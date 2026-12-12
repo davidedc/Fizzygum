@@ -1,7 +1,7 @@
 # A BIN, IN OUTLINE: a lidded can, the mark a list's REMOVE button wears (ListVerbsBandWdgt). Not the
 # desktop's bin (BinIconAppearance): that one is an icon in the design's style, its interiors paper,
 # which would show as patches on a button's hover and pressed fills, its lines the desktop's glyph
-# line unit, a hairline beside a control glyph. A PLACEHOLDER: the list verbs' final icons are the
+# line unit, a hairline beside a control glyph. A PLACEHOLDER: the final icons of a list's verbs are the
 # owner's, still to be drawn.
 #   A SIZE-AWARE control glyph (visual-design-system §4.6), INK ONLY -- the button's fill shows
 # through it -- on ONE line t, the control glyph's (SizeAwareIconAppearance._controlGlyphLine: LINE of
