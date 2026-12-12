@@ -668,34 +668,37 @@ class CaretWdgt extends BlinkerWdgt
 
   # THE UNDO PROTOCOL for the text I edit, as a drawing answers it for its picture (StretchableCanvasWdgt): what an
   # Undo or Redo cell and the undo keys ask of whatever they act on (WorldWdgt.undoSubject). My text keeps its
-  # history and says what it keeps (StringWdgt.keepsAStateToGoBackTo, keepsAStateToBringBack); I answer from that.
+  # history and answers the same protocol to a program (StringWdgt.canUndo, canRedo, undo, redo); I answer from it,
+  # and its undo and redo hand over to mine while I edit it, since mine bring back my slot and its selection too.
 
   # Can my text go back a state?
   canUndo: ->
-    @target.keepsAStateToGoBackTo()
+    @target.canUndo()
 
   # Has my text a state undone to bring back?
   canRedo: ->
-    @target.keepsAStateToBringBack()
+    @target.canRedo()
 
-  # The undo chord (Cmd+Z on a Mac, Ctrl+Z on a PC: historyVerbFor), or an Undo cell: my text goes back a state
+  # The undo chord (Cmd+Z on a Mac, Ctrl+Z on a PC: historyVerbFor), an Undo cell, or a program's undo of my text
+  # (StringWdgt.undo): my text goes back a state
   undo: ->
     return unless @canUndo()
     @target.popUndoState()
     @_bringTextAndCaretToState @target.undoHistory[@target.undoHistory.length - 1]
 
-  # The undo chord with Shift, or Ctrl+Y on a PC (historyVerbFor), or a Redo cell: the state undone last comes back
+  # The undo chord with Shift, or Ctrl+Y on a PC (historyVerbFor), a Redo cell, or a program's redo of my text
+  # (StringWdgt.redo): the state undone last comes back
   redo: ->
     return unless @canRedo()
     @_bringTextAndCaretToState @target.popRedoState()
 
-  # AN UNDO OR REDO RESTORE (undo, redo), at event time and outside any pass: two settles in turn. My target's own
+  # AN UNDO OR REDO RESTORE (undo, redo), at event time or a program's call, outside any pass: two settles in turn. My target's own
   # text setter first -- a subclass extends it (FizzytilesCodeWdgt recompiles its pane after it) -- then my move,
   # one settle round my own core, on the settled text: the order insert keeps. setText drops the selection, so the
   # selection is restored last.
   _bringTextAndCaretToState: (state) ->
-    # settling-call-sanctioned: an undo or redo -- a key, or an Undo or Redo cell's press -- at event time, outside
-    #   any pass (undo and redo are my only callers): my target's own public text setter settles the text, as
+    # settling-call-sanctioned: an undo or redo -- a key, an Undo or Redo cell's press, a program's call on my text --
+    #   outside any pass (undo and redo are my only callers): my target's own public text setter settles the text, as
     #   insert's does, before my caret moves on it
     @target.setText state.textContent
     @_settleLayoutsAfter => @_gotoSlotNoSettle state.cursorPos

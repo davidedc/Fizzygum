@@ -523,17 +523,48 @@ class StringWdgt extends ControllerWdgt
   #: undo
 
   # WHAT MY HISTORY KEEPS, stated here and nowhere else: my undo list ends at the state I stand in, so a state to go
-  # back to is one before that last; my redo list holds the states undone, the one undone last at its end. I keep the
-  # history and the caret editing me is what an undo acts on: it answers the undo protocol for me from these two
-  # (CaretWdgt.canUndo, canRedo), and my writers tell the world when either flips (_changingUndoHistory).
+  # back to is one before that last; my redo list holds the states undone, the one undone last at its end. I answer
+  # the undo protocol from it (canUndo, canRedo, undo, redo) to a program, and to the caret editing me, which a
+  # person's undo keys and Undo and Redo cells act on while it is live (WorldWdgt.undoSubject) and which asks me in
+  # turn (CaretWdgt.canUndo, canRedo); my writers tell the world when either answer flips (_changingUndoHistory).
 
-  # Do I keep a state before the one I stand in?
-  keepsAStateToGoBackTo: ->
+  # Have I a state before the one I stand in, to go back to?
+  # scripting API
+  canUndo: ->
     @undoHistory?.length > 1
 
-  # Do I keep a state undone, to bring back?
-  keepsAStateToBringBack: ->
+  # Have I a state undone, to bring back?
+  # scripting API
+  canRedo: ->
     @redoHistory?.length > 0
+
+  # GO BACK A STATE: a program's undo of my text, as the undo key's while a caret edits me. With a caret editing me
+  # it is the caret's undo, which brings back my text, its own slot and my selection (CaretWdgt.undo); with none, my
+  # text alone, through my public setter (setText), as a program's replaceRange sets it. Refuses with nothing to undo,
+  # a thrown Refusal: the keys and the cells ask canUndo first, so only a program's call meets it. Read back by canUndo
+  # and canRedo.
+  # scripting API
+  undo: ->
+    throw new Refusal "Nothing\nto undo"  unless @canUndo()
+    caret = world.caret  if world.caret?.target is @
+    if caret?
+      caret.undo()
+    else
+      @popUndoState()
+      @setText @undoHistory[@undoHistory.length - 1].textContent
+    return
+
+  # BRING BACK THE STATE UNDONE LAST: a program's redo of my text, as the redo key's, the caret's while one edits me
+  # (CaretWdgt.redo), else my text alone. Refuses with nothing to redo. Read back by canRedo and canUndo.
+  # scripting API
+  redo: ->
+    throw new Refusal "Nothing\nto redo"  unless @canRedo()
+    caret = world.caret  if world.caret?.target is @
+    if caret?
+      caret.redo()
+    else
+      @setText @popRedoState().textContent
+    return
 
   # MY HISTORY'S FIVE WRITERS (pushUndoState, popRedoState, popUndoState, clearUndoHistoryIfOnlyFirstClickPositioning,
   # forgetUndoHistory) each change it through _changingUndoHistory, so the world hears whenever what I keep, and so
@@ -596,14 +627,14 @@ class StringWdgt extends ControllerWdgt
         @redoHistory.push poppedElement
       poppedElement
 
-  # RUN `change`, a change of my history, and answer what it answers; where it flips what I keep
-  # (keepsAStateToGoBackTo, keepsAStateToBringBack), which is what a caret answers for me to canUndo and canRedo, the
-  # world hears of it (WorldWdgt.noteUndoAnswersChanged), so the Undo and Redo cells read their subject again.
+  # RUN `change`, a change of my history, and answer what it answers; where it flips my answer to canUndo or canRedo,
+  # which a caret editing me answers for me too, the world hears of it (WorldWdgt.noteUndoAnswersChanged), so the Undo
+  # and Redo cells read their subject again.
   _changingUndoHistory: (change) ->
-    couldGoBack = @keepsAStateToGoBackTo()
-    couldBringBack = @keepsAStateToBringBack()
+    couldUndo = @canUndo()
+    couldRedo = @canRedo()
     answer = change()
-    if @keepsAStateToGoBackTo() isnt couldGoBack or @keepsAStateToBringBack() isnt couldBringBack
+    if @canUndo() isnt couldUndo or @canRedo() isnt couldRedo
       world.noteUndoAnswersChanged()
     answer
 

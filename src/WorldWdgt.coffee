@@ -3999,7 +3999,7 @@ class WorldWdgt extends IconGridPanelWdgt
   # `hostWindow`'s reach or no window is given -- a caret's text has its own history, whatever the focus; else the
   # editor focus the editing tools may act on (editableEditorFocus: within `hostWindow`'s reach, else the window's
   # own subject, never content in view mode nor anything on no screen), where it answers the protocol (a drawing's
-  # canvas); else undefined. PUBLIC query: what moves its answer is announced (noteUndoAnswersChanged, and the
+  # canvas, a text that keeps its history with no caret live); else undefined. PUBLIC query: what moves its answer is announced (noteUndoAnswersChanged, and the
   # focus's own announcements), so a cell's look follows it.
   undoSubject: (hostWindow) ->
     return @caret if @caret? and (!hostWindow? or hostWindow.contents?.isAncestorOf @caret.target)

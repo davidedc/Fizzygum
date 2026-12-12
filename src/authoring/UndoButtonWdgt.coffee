@@ -13,7 +13,7 @@
 # the active tool.
 #   My face is the undo arrow (UndoIconAppearance). The redo cell (RedoButtonWdgt) is me with another verb,
 # can-reader and face.
-# scripting API calls: StretchableCanvasWdgt.undo
+# scripting API calls: StretchableCanvasWdgt.undo, StringWdgt.undo
 
 class UndoButtonWdgt extends EditorContentPropertyChangerButtonWdgt
 

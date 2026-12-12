@@ -475,12 +475,14 @@ by the world at every flip).
 ### 5.4 Undo and redo
 
 The UNDO PROTOCOL is four messages, `undo`, `redo`, `canUndo` and `canRedo`, answered by whatever keeps a history:
-the caret for the text it edits (`CaretWdgt`, from the text's own two readers, `StringWdgt.keepsAStateToGoBackTo`
-and `keepsAStateToBringBack`) and a drawing's canvas for its picture (`StretchableCanvasWdgt`, over its
-`DrawingHistory`). Each acts only when it has something to take back or bring again: a caret's does nothing
-otherwise, a canvas's refuses in words ("Nothing to undo", a program's call of the scripting API), so the cells and
-the keys ask `canUndo` or `canRedo` first. A canvas also refuses while a stroke is under way ("A stroke is under
-way"), which the cells and the keys meet too, and say in a bubble beside the hand (`Refusal.saidBy`).
+a text for itself (`StringWdgt`, its own history), the caret for the text it edits (`CaretWdgt`, asking the text,
+and bringing back its own slot and the text's selection with the text) and a drawing's canvas for its picture
+(`StretchableCanvasWdgt`, over its `DrawingHistory`). Each acts only when it has something to take back or bring
+again: a caret's does nothing otherwise, a text's and a canvas's refuse in words ("Nothing to undo", a program's
+call of the scripting API), so the cells and the keys ask `canUndo` or `canRedo` first. A text's undo hands over to
+the caret's while one edits it, so a program's undo and a person's leave the same text, slot and selection. A
+canvas also refuses while a stroke is under way ("A stroke is under way"), which the cells and the keys meet too,
+and say in a bubble beside the hand (`Refusal.saidBy`).
 
 - **What an undo acts on** is ONE query in core, `WorldWdgt.undoSubject(hostWindow)`: the live caret, while the
   text it edits stands in the host's reach (or no host is given); else the funnel's answer (§5.1), where it answers
