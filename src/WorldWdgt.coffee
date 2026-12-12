@@ -2381,12 +2381,20 @@ class WorldWdgt extends IconGridPanelWdgt
   # keeping a margin answers it too, and its plane and two bars leave it no sole content, so it wraps
   # no frame.
   _frameSeenThroughIslands: (aWdgt) ->
+    figure = @_widgetSeenThroughIslands aWdgt
+    return undefined  if figure.resolvesEditorSelectionToContent?()
+    if figure.isFrame?() then figure else undefined
+
+  # The widget a person sees where `aWdgt` stands: through each transform island that turns ONE widget, that widget
+  # (the island an embed, a turn or a drop wrapped round it: TransformFrameWdgt.resolvesEditorSelectionToContent); an
+  # island holding none or several stops the look, and is what is seen. Anything else is itself.
+  _widgetSeenThroughIslands: (aWdgt) ->
     figure = aWdgt
     while figure.resolvesEditorSelectionToContent?()
       onlyContents = figure.childrenNotHandlesNorCarets()
-      return undefined unless onlyContents.length is 1
+      break unless onlyContents.length is 1
       figure = onlyContents[0]
-    if figure.isFrame?() then figure else undefined
+    figure
 
   # Is `aFrame` the focused frame this cycle? PUBLIC query (a frame's look asks it of the world:
   # FrameWdgt._frameLook): an O(1) identity check against the station's cache, like isEditorSelected.
@@ -3846,6 +3854,19 @@ class WorldWdgt extends IconGridPanelWdgt
       frame = @_frameSeenThroughIslands child
       frames.push frame  if frame?.isTopLevelWindow()
     frames
+
+  # THE DESKTOP'S WIDGETS, the front one first: each widget standing on the desktop -- a window, an icon, a shortcut,
+  # a widget put there by a program or a drop -- seen through a transform island that turns one
+  # (_widgetSeenThroughIslands), as a person sees it standing there and as the program that turned it holds it. A
+  # handle, a caret and a pop-up open for a moment (a transient frame: FrameWdgt.isTransientPopUp) are none; the windows
+  # among them are what windows answers. A program's way to learn what a call put on the desktop or took off it.
+  # scripting API
+  desktopWidgets: ->
+    widgets = []
+    for child in @childrenNotHandlesNorCarets() by -1
+      widget = @_widgetSeenThroughIslands child
+      widgets.push widget  unless widget.isTransientPopUp?()
+    widgets
 
   # THE FRONT WINDOW TITLED `title` (windows), or undefined where none is. A title is read as the window keeps it,
   # its title piece's text (FrameWdgt._retitleNoSettle, the one write of it): the words its strip shows, as stored,

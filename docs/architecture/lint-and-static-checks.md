@@ -434,7 +434,11 @@ that check makes in its metadata, `"scriptingApiInternals": {"reason": …, "cal
 the page holds it and the gate excuses for that test alone — a listed call the test no longer makes unmarked fails
 (`SCRIPTING_API_INTERNALS_STALE`), and so does a field with no reason, no calls, a malformed or repeated key, a key
 beside the two, or one on a test not tagged (`SCRIPTING_API_INTERNALS_MALFORMED`); set-up and clean-up are never
-listed, they are the API's;
+listed, they are the API's; and a tagged test reads the tree by the API's readers (`enclosingFrame`, `isAncestorOf`,
+`isOrphan`, `world.windows`, `world.desktopWidgets`, a window's `workpiece`, a sheet's `cellWidgetAt`), never by a
+widget's raw `.parent`, `.children` or `.contents`: a read is no call, so the prelude scans the test's own macro lines as
+they compile, by the field's NAME whatever the receiver, a two-mode body's lines set aside, and the reads are held to a
+budget that falls (`SCRIPTING_API_TREE_READS_ABOVE_BUDGET`);
 a toolkit verb or assertion helper is the toolkit's and never wrapped, an override of a marked method keeps its promise,
 and a value the API answers or throws (a class with a code form, `codeForm`; a `Refusal`) is read freely; a tagged
 test whose own calls were not scanned is INVALID. In the gauntlet alone (the leg's third step, `--unnoticed`: about
@@ -727,6 +731,7 @@ Every gate, rule and token, by class:
 | `buildSystem/check-scripting-api-statements.js` `UNSTATED_CLASSES_ABOVE_BUDGET` (`UNSTATED_CLASSES_BUDGET`) | C | one more class with gestures of its own that states neither its calls nor why it has none: a new widget states it as it is written; a raise only with its dated reason |
 | `Fizzygum-tests/scripts/scripting-api-gate.js` `SCRIPT_BODY_CALL_UNMARKED` (the `script` leg's second step) | B | a two-mode step's script body doing its act through a method that is no scripting-API call: call the marked one, or the toolkit verb its events body uses; a call that should be the API is marked with its values test, never to silence the line |
 | `Fizzygum-tests/scripts/scripting-api-gate.js` `SCRIPTING_API_TEST_CALLS_ABOVE_BUDGET` (`UNMARKED_TEST_CALLS_BUDGET`) | C | one more unmarked call a `scriptingApi` test makes straight: read and act through the API's calls, a toolkit verb or an assertion helper; a reader a program needs and lacks is marked with its values test where it meets the API's properties, never a property read swapped in for the count |
+| `Fizzygum-tests/scripts/scripting-api-gate.js` `SCRIPTING_API_TREE_READS_ABOVE_BUDGET` (`TREE_READS_BUDGET`) | C | one more raw read of the tree (`.parent`, `.children`, `.contents`) on a `scriptingApi` test's own macro line: read it by a marked reader, or mark the reader a program needs with its values test; never a computed name (`w["parent"]`) or an unmarked call swapped in for the count |
 | `Fizzygum-tests/scripts/scripting-api-gate.js` `SCRIPTING_API_INTERNALS_STALE`, `SCRIPTING_API_INTERNALS_MALFORMED` | B | a `scriptingApi` test's list of the calls its check makes that the API cannot (its metadata's `scriptingApiInternals`) naming a call it no longer makes, or standing without its reason: take the call off, give the reason; a set-up or clean-up call is the API's, never listed |
 | `Fizzygum-tests/scripts/scripting-api-gate.js` `SCRIPTING_API_UNTESTED`, `SCRIPTING_API_MARKER_STALE` (the `script` leg's second step), `SCRIPTING_API_UNNOTICED` (its gauntlet-only third) | B | a call promised to a program that no `scriptingApi` test makes, one whose no-op none of its tests notices, or a promise naming no method: give the call its test, assert what it answers or leaves, or take the marker off a call that is no promise; its `SCRIPTING_API_CHECK_VACUOUS` and INVALID are measurement, never answered in the product |
 | every gauntlet leg (`fg gauntlet` lists them; `refs` also runs `check-doc-narration.js`, classed above) and the presuite's `fracplane` rider | A | a wrong pixel, a broken settle, a leak, a nondeterminism, a part, menu or pin that does not work |

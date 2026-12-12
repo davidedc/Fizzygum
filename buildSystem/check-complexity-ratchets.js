@@ -172,7 +172,11 @@ const METHOD_CEILINGS = {
   // the shelf read by a program and the bin's window opened by the call its icon's press makes, on the world that owns
   // them. Raised 154 -> 156 on 2026-12-11 under the same ruling (gap 12): windows and windowTitled, the desktop's windows
   // listed front first and found by title, on the world whose children they are (the focused frame reads the list too)
-  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 156 },
+  // Raised 156 -> 157 on 2026-12-12 (the words-and-api follow-up's Q8, the owner's ruling of 11:52: the scripting-API
+  // tests read the tree by marked readers, never by a widget's raw children): desktopWidgets, the widgets standing on
+  // the desktop as a program holds them -- and its look through a turning island, _widgetSeenThroughIslands, now the
+  // one walk windows' _frameSeenThroughIslands reads too, which is a member more and a copy of the walk fewer.
+  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 157 },
   // raised 74 -> 77 on 2026-11-27 under the owner's standing ruling of 2026-11-16 (the right shape over the count; the
   // inspector-browser plan's U4): a gesture whose first click opened a thing apart consumes its later clicks, and the hand
   // is where presses and releases are decided — noteClickActsForItsGesture (a button's opening click tells the hand),
