@@ -2,7 +2,7 @@
 
 **PLAN ONLY. Written to be executed COLD by an LLM/engineer with ZERO prior context.**
 
-**STATUS: EXECUTING since 2026-12-11 (a `/loop` under §11.2's grants): U0 to U4 and U2b (the owner's More colors ruling) LANDED, U5 to run; the
+**STATUS: EXECUTED 2026-12-11 to 12 (a `/loop` under §11.2's grants): U0 to U5 and U2b (the owner's More colors ruling) LANDED, the last gauntlet green 2026-12-12 00:32 and everything pushed; it moves to the archive when the owner closes the arc; the
 run's ledger is `Fizzygum-tests/.scratch/tool-as-class/LEDGER.md`.** AUTHORED 2026-12-08 on Fable, to be executed
 by an Opus session under the protocol of §0.5 and §0.6, from a start prompt of §11. The owner reopened the paint plan's rejection of "tools as real classes" on
 2026-12-08, saw a no-source-change prototype pass (§6.1) and agreed the three rulings of §0.3. REVISED
@@ -864,6 +864,11 @@ drawing saved with injected members loads them as inert instance members; a user
   and `MoreColorsButtonWdgt` becomes a subclass of `DrawingInkButtonWdgt` (it is the ink cell whose colour is
   asked at the press; it drops its own `drawingPiece` line), its `holdInkFromPrompt` ending with
   `@_inkTheTextInReach ink`.
+  AS BUILT (U2b, after the owner's ruling (A)): the verb lives on the ink cells' common base instead,
+  `HolderChoiceButtonWdgt._inkTheTextInReach`, and More colors stays its own class, its `holdInkFromPrompt` ending
+  with that call: U2 measured six tests reading `instanceof DrawingInkButtonWdgt` as "a swatch holding a colour",
+  which a More colors cell holding none would break; and a colour prompt answers editor chrome
+  (`ColorPromptWdgt.excludedFromEditorFocusTracking`), so the text is still in reach when it answers.
 - A swatch stays lit by its HOLDER's ink, never by the text's colour: one meaning of "active".
 
 ### 4.9 What is deleted (the mandate's list)
@@ -1465,4 +1470,24 @@ digest and does not stop the rest. A stop rule of the plan's §0.5 step 8 stops 
   answer colours the text in reach through the ink cells' one verb (`HolderChoiceButtonWdgt._inkTheTextInReach`,
   moved up from the swatch's class; More colors stays its own class); `toolbars.md` §5.5 states it, and
   `SystemTest_macroASwatchColoursTheTextInItsReach` gains its check (f).
+- [x] **The holder a cell's "Edit code" came from takes the new variant, whatever it held** — opened from a palette's pencil cell while its window held the eraser, the first Save leaves the window holding "pencil 2" (U7, the plan's §4.8) — OWNER-PENDING: keep, or arm only a holder holding the original? — reachable, low.
+  CLOSED by U1 (2026-12-11, filed at U5): an edit writes the class it was opened on and makes no new tool, so no holder is armed by a Save; "Make my own" makes the class and arms the holder a press on its cell arms (`PaintToolButtonWdgt.makeMyOwn`, `paint.md` §6).
+- [x] **A tool edited from no cell arms its new variant nowhere** — an inspector restored from a file, opened by "Open in a new inspector" or reached by a browser's step names no holder, so its first Save makes a variant no hand holds (U7) — OWNER-PENDING: arm the person's hand then? — reachable, low.
+  CLOSED by U1 (2026-12-11, filed at U5): a Save makes no tool, from any door: it writes the class's member, and only "Make my own" arms a holder.
+- [x] **Two cells opening one tool: the last door opened is armed** — the tool remembers one holder, the one whose "Edit code" opened it last (U7) — OWNER-PENDING: keep? — reachable, low.
+  CLOSED by U1 (2026-12-11, filed at U5): a tool remembers no holder: "Make my own" arms its own cell's holder as it makes the class, and an edit arms none.
+- [x] **Add…, Duplicate…, Rename… and Remove on a standard tool each make a variant** — a standard tool is never edited, whatever the member gesture (U7) — OWNER-PENDING: keep, or have some gestures refuse on a standard tool? — reachable, low.
+  CLOSED by U1 (2026-12-11, filed at U5): a stock tool is a shipped class, edited as one, never by making a tool; a person's own is a subclass made by "Make my own".
+- [x] **"Duplicate tool" arms nothing** — the copy ("spray 3") gets a cell in every toolbox, and every hand keeps what it held (U7) — OWNER-PENDING: arm the copy where its menu was opened? — reachable, low.
+  CLOSED by U1 (2026-12-11, filed at U5): the row is gone; "Make my own" makes a subclass and arms the holder a press on its cell arms.
+- [x] **A Save in an inspector left open on a removed variant makes a new one** — the tool is no longer the person's own, so its edit makes its family's next variant (U7) — OWNER-PENDING: keep, or refuse the Save? — reachable, low.
+  CLOSED by U1 (2026-12-11, filed at U5): "Remove this tool" destroys every inspector on the class it removes (`PackageRef.removeClass`).
+- [x] **A Save in an inspector restored from a file makes a new variant** — the restored tool is a copy, so its edit makes "spray 3" and never writes over the person's "spray 2" (U7) — OWNER-PENDING: keep? — reachable, low.
+  CLOSED by U1 (2026-12-11, filed at U5): a Save writes the class the inspector names, as any member edit does; a class the file defines rides its `sourceEdits` and is made again before the inspector comes back.
+- [x] **U5, close** — the lines above under `plans/paint-app-plan.md` that this plan closes or re-words, and eight questions with the default each takes (§9.2).
+  CLOSED by U5 (2026-12-11): the seven lines this plan closes are above, each with its note; the seven it re-words
+  and Q1, Q2, Q4, Q7 and Q8's new lines stand in `docs/BACKLOG.md`; Q5's line was re-worded by U2.
+- Noted here only (§9.2): Q3, a tool class named by hand with no number shows no badge, and one extending
+  `PaintTool` directly has no face and no cell (a developer's reach; as is); Q6, the word "variant" stays in
+  `ToolVariantNumberWdgt`, its appearance and the theme's `toolVariantNumber` role (the names kept).
 
