@@ -62,7 +62,7 @@ class SheetCellRecord
   # whose keys, each optional, are bold, italic, fontName, fontSize (px at 100%), align ("LEFT" /
   # "CENTER" / "RIGHT"), fill (a Color) and decimals. DOCUMENT state, so it is saved, copied with
   # the sheet, and survives scroll and zoom; never touched by a commit, so clearing a cell keeps it.
-  # Written through SimpleSpreadsheetWdgt.restyleCell (a fresh object each time, never mutated in
+  # Written through SimpleSpreadsheetWdgt.setCellStyle (a fresh object each time, never mutated in
   # place), or set whole as a sheet is built (SampleSheetApp). A PROTOTYPE default: only a formatted
   # cell carries the own property.
   format: undefined

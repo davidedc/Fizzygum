@@ -1334,19 +1334,78 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
   textStyleSubject: ->
     new SheetCellStyle @, @model.addressFor @selectedCol, @selectedRow
 
-  # PUBLIC (SheetCellStyle): change the format of the cell at `address` — `change` mutates a
-  # format object, a copy of the cell's (or a fresh one) — then show the cell in it and tell the
-  # tools. Formatting an empty cell gives it a record (blank source) to hold the format.
-  restyleCell: (address, change) ->
+  # PUBLIC: set the cell at `address` in `style`, an object naming, each optional, what the cell is set in --
+  # bold and italic (true or false), fontName (a font every fonts menu offers: StringWdgt.isOfferedFont),
+  # fontSize (whole px at 100%, in a text's range: StringWdgt.LEAST_FONT_SIZE to MOST_FONT_SIZE), align
+  # ("LEFT", "CENTER" or "RIGHT"), fill (a Color) and decimals (a whole number from 0 to 10) -- then show
+  # the cell in it and tell the tools; what `style` does not name stays as the cell's format sets it. THE
+  # ONE WRITER of a cell's format (SheetCellRecord.format): every tool acting on my selected cell reaches it
+  # through the cell's style (SheetCellStyle), the fill tool's colour prompt through setFillOfSelection. An
+  # address off the sheet, a font no fonts menu offers, a size or a count of decimals off its range is
+  # refused in words, nothing changed; a key no style has, or a value of the wrong kind, is a mistake in the
+  # call, thrown as an Error. Every entry is judged before any is written. Formatting an empty cell gives it
+  # a record (blank source) to hold the format. Answers nothing: cellStyleAt reads the style back.
+  # scripting API
+  setCellStyle: (address, style) ->
+    throw new Refusal "#{address} is not a\ncell of this sheet"  unless @_colRowOnMySheet(address)?
+    throw new Error "setCellStyle: a style is an object, not #{style}"  unless style? and typeof style is "object"
+    @_judgeCellStyleEntry key, value  for own key, value of style
     cell = @model.getOrCreateCellAt address
-    format = Object.assign {}, (cell.format ? {})
-    change format
-    cell.format = format
+    cell.format = Object.assign {}, (cell.format ? {}), style
     @_settleLayoutsAfter =>
       @_reconcileCellNoSettle cell, cell.value
       @_cells.get(address)?.noteFormatChanged()
     world.noteStyleChanged @
     return
+
+  # THE KEYS OF A CELL'S STYLE (setCellStyle, cellStyleAt), each with its judge: `takes`, the values of its
+  # kind, said in an Error's words by `kind`; and `refusal`, for a value of that kind no cell is set in, the
+  # words refusing it (none where every value of the kind is taken). A fill is a Color, as the fill tool's
+  # colour prompt hands it over: the cell's appearance paints any value's toString() (CellAppearance), so a
+  # value of another kind would paint wrong or not at all (a canvas ignores a colour it cannot read) instead
+  # of failing; its kind is told by its class, a program's argument judged before anything is written.
+  @CELL_STYLE_KEYS:
+    bold:
+      kind: "true or false", takes: (value) -> typeof value is "boolean"
+    italic:
+      kind: "true or false", takes: (value) -> typeof value is "boolean"
+    fontName:
+      kind: "a font's name", takes: ((value) -> typeof value is "string")
+      refusal: (value) -> "Not a font the\nfonts menu offers"  unless StringWdgt.isOfferedFont value
+    fontSize:
+      kind: "a whole number", takes: ((value) -> Number.isInteger value)
+      refusal: (value) ->
+        least = StringWdgt.LEAST_FONT_SIZE
+        most = StringWdgt.MOST_FONT_SIZE
+        "A font size goes\nfrom #{least} to #{most}"  unless least <= value <= most
+    align:
+      kind: "an alignment's name (LEFT, CENTER or RIGHT)", takes: (value) -> AlignmentSpecHorizontal.isAlignmentName value
+    fill:
+      kind: "a Color", takes: (value) -> value instanceof Color
+    decimals:
+      kind: "a whole number", takes: ((value) -> Number.isInteger value)
+      refusal: (value) -> "A cell shows from\n0 to 10 decimals"  unless 0 <= value <= 10
+
+  # one entry of a style setCellStyle is handed, by its key's judge (CELL_STYLE_KEYS): a key no style has, or
+  # a value of the wrong kind, throws an Error; a value of the right kind that no cell is set in is refused
+  # in words
+  _judgeCellStyleEntry: (key, value) ->
+    keys = SimpleSpreadsheetWdgt.CELL_STYLE_KEYS
+    unless Object.prototype.hasOwnProperty.call keys, key
+      throw new Error "setCellStyle: a style names #{Object.keys(keys).join ", "}, not #{key}"
+    judge = keys[key]
+    throw new Error "setCellStyle: #{key} is #{judge.kind}, not #{value}"  unless judge.takes value
+    refusal = judge.refusal? value
+    throw new Refusal refusal  if refusal?
+    return
+
+  # PUBLIC: what the cell at `address` is SET in -- a fresh object of the style keys its format states
+  # (setCellStyle's), each absent where it states none: the cell then shows the theme's cell font, its
+  # content's alignment (numbers right, the rest left), no fill, and a number's own decimals. {} for a
+  # cell with no format, and for an address off the sheet (as sourceAt answers "" there).
+  # scripting API
+  cellStyleAt: (address) ->
+    Object.assign {}, @model.cellAt(address)?.format
 
   # PUBLIC (SheetCellStyle): enter `source` in the cell at `address` through the ordinary commit
   # path (the slider-in-cell tool). A TOOL's entry, imitating no typing: it moves no selection, and it
@@ -1406,10 +1465,10 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
     @_fillPickAddress = address
     @pickColor "fill:", "setFillOfSelection", (@fillOfAddress(address) ? WorldWdgt.theme.paper)
 
-  # the colour prompt's callback (Widget.pickColor)
+  # the colour prompt's callback (Widget.pickColor): its colour fills the cell through the one writer
   setFillOfSelection: (aColor) ->
     address = @_fillPickAddress ? @model.addressFor @selectedCol, @selectedRow
-    @restyleCell address, (format) -> format.fill = aColor
+    @setCellStyle address, fill: aColor
     return
 
   # ── zoom (R3) ───────────────────────────────────────────────────────────────────────────

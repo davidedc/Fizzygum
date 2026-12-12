@@ -81,9 +81,9 @@ part: `src/dataflow/` is core. Reference: `docs/architecture/build-and-packaging
   sheet's thin scroll indicators stand clear of the line where there is one and 1 px in where there is none.
 - `SheetCellStyle.coffee` — what the editing tools act on while the sheet is the editor focus: the
   selected cell's STYLE, answering the StringWdgt style protocol the text tools duck-type (`isBold`,
-  `toggleWeight`, …) plus the sheet tools' (`pickFillColor`, `fewerDecimals`, `moreDecimals`,
-  `enterSource`). A plain class made fresh per ask; it holds nothing — every write goes to the
-  record's format through `SimpleSpreadsheetWdgt.restyleCell`.
+  `toggleWeight`, …) plus the sheet tools' (`pickFillColor`, `setDecimals` and the `decimalsShown` the
+  decimals tools step from, `enterSource`). A plain class made fresh per ask; it holds nothing — every
+  write goes to the record's format through `SimpleSpreadsheetWdgt.setCellStyle`, the program's call too.
 - `SheetCellsPanelWdgt.coffee` (F5) — the TRANSPARENT `PanelWdgt` subclass spanning the data
   region and hosting the `CellWdgt`s (owner direction: cells attach into a container
   subclass). Undefined appearance (the sheet never painted a data background — the backdrop shows
@@ -421,7 +421,9 @@ time, so a saved or duplicated sheet wears the current look.
   keys only while it is the focus. The text tools ask the focus for its `textStyleSubject` and
   the sheet hands over a `SheetCellStyle` of the selected cell. Formatting is the record's `format`
   (bold, italic, fontName, fontSize, align, fill, decimals — DOCUMENT state, kept by a clear), written
-  only through `restyleCell`; the cell's look derives from it (`_textLookFor`: numbers right, the
+  only through `setCellStyle` (a scripting-API call: an address, a style object; a font no fonts menu
+  offers, a size off a text's range or decimals off 0–10 refused in words, read back by `cellStyleAt`);
+  the cell's look derives from it (`_textLookFor`: numbers right, the
   rest left unless the format aligns them; `_displayTextFor`: a number to its decimals). The style
   answers only the alignment the format SETS, so no alignment tool is active on a cell that sets
   none and the tools hold still as the selection crosses numbers and text. Every

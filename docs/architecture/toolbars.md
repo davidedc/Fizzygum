@@ -422,7 +422,14 @@ to decide which is ticked, and what an undo acts on (`WorldWdgt.undoSubject`, §
 - **Whether it has something to act on** (`hasSomethingToActOn`): the same answer, asked without pressing.
 - **One refusal** (`activated`): act on the subject, or do nothing when there is none. A tap on the cell and a
   toolbar overflow row (`OverflowChevronButtonWdgt.triggerToolFromMenu`) both arrive here. The refusal holds
-  wherever the tool stands, in a cell or not: the font tool with nothing selected opens no menu.
+  wherever the tool stands, in a cell or not: the font tool with nothing selected opens no menu. A refusal the act
+  itself meets, thrown by the subject (a sheet's cell asked for decimals past ten, a drawing asked to undo in the
+  middle of a stroke), is said in a bubble beside the hand (`Refusal.saidBy`).
+- **The program's call** for the act: the setter on the content that the press reaches too, naming the target and
+  the result, so there is one path. A sheet's cell: `SimpleSpreadsheetWdgt.setCellStyle address, style`, the
+  scripting API's one writer of a cell's format (every style tool's act on a cell, the fill tool's colour, the
+  decimals tools' count; a value no cell is set in refused in words), read back by `cellStyleAt`; the slider tool's
+  act is `enterSource`.
 - **The act** (`_actOn`): by default the verb called on the subject; an override does more (the size tools step a
   ladder, the font tool opens its Fonts menu instead). It is the family's private act hook, reached only by
   `activated`, so at event time and outside any pass: an act that sets a property of the subject calls the subject's

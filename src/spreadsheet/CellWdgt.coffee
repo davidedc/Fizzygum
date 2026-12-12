@@ -177,7 +177,7 @@ class CellWdgt extends Widget
     return undefined unless text?
     (Math.ceil text.calculateTextWidth text.text, text.originallySetFontSize) + 2 * inset
 
-  # my cell's FORMAT moved (SimpleSpreadsheetWdgt.restyleCell): my own pixels read it — the fill
+  # my cell's FORMAT moved (SimpleSpreadsheetWdgt.setCellStyle): my own pixels read it — the fill
   # my appearance paints under my edges — so I repaint
   noteFormatChanged: ->
     @_changed()

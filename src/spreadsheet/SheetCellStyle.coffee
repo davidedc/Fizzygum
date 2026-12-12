@@ -4,11 +4,13 @@
 # the focus itself), so this answers the same small protocol a StringWdgt does — the FIELDS they read
 # (isBold, isItalic, fontName, originallySetFontSize, horizontalAlignment, and the font stacks a font
 # tool picks from) and the METHODS they call (toggleWeight, toggleItalic, setFontName, setFontSize, the
-# three aligns) — plus the sheet's own tools' (pickFillColor, fewerDecimals, moreDecimals, enterSource).
+# three aligns) — plus the sheet's own tools' (pickFillColor, setDecimals and the decimalsShown it steps
+# from, enterSource).
 #   It holds no style of its own. The style is the cell's FORMAT (SheetCellRecord.format, document
 # state, so it survives scroll, zoom, save/load and duplicate); the fields below are read from it as
-# this object is made, which is when a tool asks, and every method writes it through the sheet
-# (SimpleSpreadsheetWdgt.restyleCell), which shows the cell in its new style and tells the tools.
+# this object is made, which is when a tool asks, and every method writes it through the sheet's one
+# writer, the program's call too (SimpleSpreadsheetWdgt.setCellStyle), which refuses what no cell is set
+# in, shows the cell in its new style and tells the tools.
 #   A plain class, never a widget, never kept: the sheet makes a fresh one per ask.
 
 class SheetCellStyle
@@ -31,27 +33,25 @@ class SheetCellStyle
       @[key] = value
 
   toggleWeight: ->
-    bold = not @isBold
-    @sheet.restyleCell @address, (format) -> format.bold = bold
+    @sheet.setCellStyle @address, bold: not @isBold
 
   toggleItalic: ->
-    italic = not @isItalic
-    @sheet.restyleCell @address, (format) -> format.italic = italic
+    @sheet.setCellStyle @address, italic: not @isItalic
 
   setFontName: (fontName) ->
-    @sheet.restyleCell @address, (format) -> format.fontName = fontName
+    @sheet.setCellStyle @address, fontName: fontName
 
   setFontSize: (size) ->
-    @sheet.restyleCell @address, (format) -> format.fontSize = size
+    @sheet.setCellStyle @address, fontSize: size
 
   alignLeft: ->
-    @sheet.restyleCell @address, (format) -> format.align = "LEFT"
+    @sheet.setCellStyle @address, align: "LEFT"
 
   alignCenter: ->
-    @sheet.restyleCell @address, (format) -> format.align = "CENTER"
+    @sheet.setCellStyle @address, align: "CENTER"
 
   alignRight: ->
-    @sheet.restyleCell @address, (format) -> format.align = "RIGHT"
+    @sheet.setCellStyle @address, align: "RIGHT"
 
   # ── the sheet's own tools ───────────────────────────────────────────────────────────────
 
@@ -59,20 +59,14 @@ class SheetCellStyle
   pickFillColor: ->
     @sheet.pickFillFor @address
 
-  # the decimals tools: one place fewer or more, counted from what the cell shows when its format
-  # sets none (the decimals of the number's own text)
-  fewerDecimals: ->
-    current = @_decimalsShown()
-    return unless current?
-    @sheet.restyleCell @address, (format) -> format.decimals = Math.max 0, current - 1
+  # the decimals tools' write: the cell shows its number to `count` places (the sheet refuses a count off
+  # 0 to 10, which a step past either end meets, and the tool's press says beside the hand)
+  setDecimals: (count) ->
+    @sheet.setCellStyle @address, decimals: count
 
-  moreDecimals: ->
-    current = @_decimalsShown()
-    return unless current?
-    @sheet.restyleCell @address, (format) -> format.decimals = Math.min 10, current + 1
-
-  # the decimal places the cell shows now, or undefined when it shows no number
-  _decimalsShown: ->
+  # the decimal places the cell shows now, or undefined when it shows no number: what the decimals tools
+  # step one fewer or one more from, counted from the number's own text where the format sets none
+  decimalsShown: ->
     record = @sheet.model.cellAt @address
     return undefined unless typeof record?.value is "number"
     return record.format.decimals if record.format?.decimals?

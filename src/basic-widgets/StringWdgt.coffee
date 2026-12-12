@@ -243,6 +243,11 @@ class StringWdgt extends ControllerWdgt
   # These stacks have been taken from
   # http://www.sitepoint.com/eight-definitive-font-stacks/
   justArialFontStack: 'Arial, sans-serif'
+
+  # THE FONT SIZES a text is set in, in px: a size set past either end stands at it
+  # (_setFontSizeNoSettle); a sheet's cell is set in the same range (SimpleSpreadsheetWdgt.setCellStyle)
+  @LEAST_FONT_SIZE: 4
+  @MOST_FONT_SIZE: 500
   timesFontStack: 'Cambria, "Hoefler Text", Utopia, "Liberation Serif", "Nimbus Roman No9 L Regular", Times, "Times New Roman", serif'
   georgiaFontStack: 'Constantia, "Lucida Bright", Lucidabright, "Lucida Serif", Lucida, "DejaVu Serif", "Bitstream Vera Serif", "Liberation Serif", Georgia, serif'
   garamoFontStack: '"Palatino Linotype", Palatino, Palladio, "URW Palladio L", "Book Antiqua", Baskerville, "Bookman Old Style", "Bitstream Charter", "Nimbus Roman No9 L", Garamond, "Apple Garamond", "ITC Garamond Narrow", "New Century Schoolbook", "Century Schoolbook", "Century Schoolbook L", Georgia, serif'
@@ -1528,6 +1533,11 @@ class StringWdgt extends ControllerWdgt
       [ @::monoFontStack,      "Mono"    ]
     ]
 
+  # Is `fontName` a font every fonts menu offers (fontStackMenuEntries)? What a sheet's cell may be set
+  # in (SimpleSpreadsheetWdgt.setCellStyle).
+  @isOfferedFont: (fontName) ->
+    fontName in (fontStack for [ fontStack ] in @fontStackMenuEntries())
+
   # My text menu's "Font" submenu, opened by that row (slot 1), beside which it stands
   # (MenuWdgt.popUpAtHand).
   fontsMenu: (menuItem, targetWidget)->
@@ -1915,10 +1925,10 @@ class StringWdgt extends ControllerWdgt
 
   _setFontSizeNoSettle: (size) ->
     if typeof size is "number"
-      newSize = Math.round Math.min Math.max(size, 4), 500
+      newSize = Math.round Math.min Math.max(size, StringWdgt.LEAST_FONT_SIZE), StringWdgt.MOST_FONT_SIZE
     else
       newSize = parseFloat size
-      newSize = Math.round Math.min Math.max(newSize, 4), 500  unless isNaN newSize
+      newSize = Math.round Math.min Math.max(newSize, StringWdgt.LEAST_FONT_SIZE), StringWdgt.MOST_FONT_SIZE  unless isNaN newSize
 
     if newSize != @originallySetFontSize
       @originallySetFontSize = newSize
