@@ -3064,8 +3064,8 @@ class FrameWdgt extends ClippingWdgt
     @showEditModeInBar()
 
   _disableDragsDropsAndEditingNoSettle: ->
-    # a mode held fixed (alwaysInEditMode) stays on when I am asked to give it up (Widget's core says
-    # the same)
+    # a mode held fixed (alwaysInEditMode) stays on (Widget's core says the same; a program's call is
+    # refused before it reaches me)
     return if @alwaysInEditMode
     @contents?._disableDragsDropsAndEditingNoSettle()
     # public-call-sanctioned: showViewModeInBar is the window-bar mode PROTOCOL, driven

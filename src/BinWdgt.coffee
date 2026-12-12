@@ -12,7 +12,7 @@ class BinWdgt extends Widget
   externalPadding: 0
 
   # I HOLD A FIXED EDIT MODE, as a folder does (FolderWindowWdgt.alwaysInEditMode): taking what is
-  # thrown away and giving it back is my job, so a script's disable of me leaves me on, and view mode
+  # thrown away and giving it back is my job, so a program's disable of me is refused, and view mode
   # around the window I am the content of does not reach me or my pane (Widget.sitsInViewModeContent).
   alwaysInEditMode: true
 

@@ -6031,15 +6031,21 @@ class Widget extends TreeNode
   # live in the core; world.stopEditing routes to the NON-settling _stopEditingNoSettle (a caret teardown re-fits its
   # text, so the public stopEditing self-settles -- reaching it inside this flush would throw).
   # A program's "Disable editing", the row's and a window's pencil's: a program's way to lock a widget for
-  # viewing. Read back by isInEditMode.
+  # viewing. A mode held FIXED -- mine or, for a window, my content's (alwaysInEditMode: a folder window, the
+  # bin, the links to them) -- is never given up, and no row or pencil offers to: a program's call is refused
+  # before anything changes. Read back by isInEditMode.
+  # thin-wrap-exempt: the refusal is the program's alone -- the core is also the step a container's own lock
+  # runs on what it holds (a viewport's, a page's, a window's content), where a fixed mode stays on and says nothing
   # scripting API
   disableDragsDropsAndEditing: ->
+    throw new Refusal "This is always\nin edit mode"  if @alwaysInEditMode or @contents?.alwaysInEditMode
     @_settleLayoutsAfter => @_disableDragsDropsAndEditingNoSettle()
 
   _disableDragsDropsAndEditingNoSettle: ->
-    # a mode held FIXED stays on when I am asked to give it up (a script's "Disable editing"): a
-    # folder, the bin and the links to them (alwaysInEditMode) take widgets and give them up by their
-    # job, so my flag stays true and I answer edit mode by it (isInEditMode)
+    # a mode held FIXED stays on: a folder, the bin and the links to them (alwaysInEditMode) take widgets
+    # and give them up by their job, so my flag stays true and I answer edit mode by it (isInEditMode).
+    # A program's call is refused before it reaches me (disableDragsDropsAndEditing); a core reached
+    # another way leaves the mode on
     return if @alwaysInEditMode
     if !@dragsDropsAndEditingEnabled
       return
