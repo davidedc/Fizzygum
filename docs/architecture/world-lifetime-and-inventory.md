@@ -218,12 +218,19 @@ shard dropped twice: the audited-suite gates' shared retry gave up, re-run):
   is the PREVIOUS test on that shard page (same semantics as every reset-seam gate); the
   last test of a shard is never swept (same stated hole as the storage prelude).
 - **Heap floor** — one post-GC `usedJSHeapSize` sample per teardown
-  (`LAYOUTAUDIT VMHEAP`); per page, `min(last 10) − min(samples 3..15)` must stay ≤ 96 MB
-  (green-suite worst: +44 MB — the heap legitimately balloons and deflates with test
-  composition, so only the FLOOR is a leak signal; endpoint statistics are noise).
+  (`LAYOUTAUDIT VMHEAP`), less the bytes the glyph atlases hold in that heap (its `atlas:`
+  reading, `SWCanvas.fonts._raw.AtlasDataStore.pixelArrayBytes()`); per page,
+  `min(last 10) − min(samples 3..15)` must stay ≤ 96 MB (the heap legitimately balloons and
+  deflates with test composition, so only the FLOOR is a leak signal; endpoint statistics are
+  noise). The atlases come off because they are a PAGE-lifetime cache (§1): one atlas per font,
+  size and density a page has drawn, fetched once and kept, so every size an earlier test drew
+  stays in the heap — one test dragging a font-size slider adds 39.5 MB of them. A sample with
+  no atlas reading (`atlas:none`: the engine has no such reader) is unmeasured, never a zero.
+  Suite worst page, atlases subtracted: +29.7 MB over the gauntlet's three pages (measured
+  2026-12-12).
 - **INVALID (exit 2)** — the run measured NOTHING and must never read as a pass: a test the
   runner played with no bucket, a test bucket with no heap sample (prelude not installed, or no stackless collection:
-  no `window.gc`, or a `gc(options)` that answers no promise), no reset ever
+  no `window.gc`, or a `gc(options)` that answers no promise), a heap sample with no atlas reading, no reset ever
   observed to REPLACE the world, or — the tier-2 case — **a suspect tier 1 raised that
   tier 2 never answered**, whether because the confirmation broke on a shard or because it
   never ran at all. A suspect nobody asked the snapshot about is not a suspect that came
