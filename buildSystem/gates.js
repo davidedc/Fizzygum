@@ -281,7 +281,7 @@ const GATES = [
     ok: "... constructor-build check OK" },
   // --- build-time CALL-SEPARATION gate ([S]/[U]) ----------------------------------------
   // Enforces the public/private call-separation ratchets (docs/archive/public-private-call-separation-plan.md):
-  // [S] a PRIVATE method must not @-self-call a public COMMAND (settling / effectful callee -- queries and
+  // [S] a PRIVATE method must not @-self-call a public SETTLING or EFFECTFUL method (queries and
   // the changed/fullChanged react verbs stay free); [U] a public method referenced ONLY by @-self calls is
   // provably called from no outside and must be _-tier (a deliberate end-user inspector/scripting method goes in
   // buildSystem/kept-public-allowlist.txt). Both are inline count-BASELINES (the check-stinks idiom): the

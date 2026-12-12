@@ -6,11 +6,11 @@
  * The MEASUREMENT lives in buildSystem/census-public-private-calls.js (one engine, two entry points:
  * that file's CLI reports, this gate enforces).
  *
- * [S] — a PRIVATE method (leading `_`/`__` or `*NoSettle`) must not @-self-call a public COMMAND:
- *       a callee that (transitively, over @-self calls) SETTLES, or is EFFECTFUL (mutates own
+ * [S] — a PRIVATE method (leading `_`/`__` or `*NoSettle`) must not @-self-call a public method
+ *       that (transitively, over @-self calls) SETTLES, or is EFFECTFUL (mutates own
  *       state / repaints / schedules layout). Public QUERIES are expressly allowed (the repaint
  *       verbs `_changed`/`_fullChanged…` are private, so calling one is no private→public call
- *       at all) — that command/query cut is the whole point (the literal
+ *       at all) — that effect/query cut is the whole point (the literal
  *       "no public self-calls from private code" was measured 2026-07-12 to be ~85% benign query
  *       noise and REJECTED — plan §8). A site whose CALLER method carries
  *       `# public-call-sanctioned: <why>` is exempt (the census reports it as sanctioned).
@@ -22,7 +22,7 @@
  * [U] — a public method whose EVERY reference (src, plus the tests repo's CODE: its harness, macro
  *       sources and scripts/ rigs, strings included, comments and prose not — lib/tests-repo-code.js)
  *       is a `@`-self call is provably NOT called from outside and must be `_`-tier. Counted split
- *       EFFECTFUL (the commands rule [S] cares about — rename first) / QUERY (cosmetic). The QUERY
+ *       EFFECTFUL (the kind rule [S] cares about — rename first) / QUERY (cosmetic). The QUERY
  *       count, above zero, is a BUDGET (docs/architecture/lint-and-static-checks.md §3b): when it
  *       rises, the run prints what the number holds back and when a raise is the answer
  *       (lib/gate-advice.js).
@@ -46,7 +46,7 @@
  * Run from the Fizzygum/ repo root (build_it_please.sh does): node ./buildSystem/check-call-separation.js [--src=DIR]
  * [--tests-repo=DIR] (the rails check another src tree or tests repo: a copy carrying a plant). That it BITES is proven on every build by
  * check-call-separation-selftest.js: the real gate, on a copy of src/ carrying a throwaway class whose private
- * method self-calls a public settling command, must fail [S] naming the site, and the same method marked
+ * method self-calls a public settling method, must fail [S] naming the site, and the same method marked
  * `# public-call-sanctioned:` must pass (lib/planted-src.js). Its call-shape decisions are
  * census-public-private-calls-selftest.js.
  */
@@ -99,8 +99,8 @@ function checkRatchet(label, rows, baseline, describe, rule) {
     notes.push(`[S] ${label}: ${rows.length} < baseline ${baseline} — tighten BASELINE_S_${label} in check-call-separation.js to lock the gain.`);
   }
 }
-checkRatchet('SETTLING', sSettling, BASELINE_S_SETTLING, 'settling command (it opens a second flush)', (text) => rules.fired('S_SETTLING_SELF_CALL', text));
-checkRatchet('EFFECTFUL', sEffectful, BASELINE_S_EFFECTFUL, 'effectful command', (text) => rules.fired('S_EFFECTFUL_SELF_CALL', text));
+checkRatchet('SETTLING', sSettling, BASELINE_S_SETTLING, 'settling method (it opens a second flush)', (text) => rules.fired('S_SETTLING_SELF_CALL', text));
+checkRatchet('EFFECTFUL', sEffectful, BASELINE_S_EFFECTFUL, 'effectful method', (text) => rules.fired('S_EFFECTFUL_SELF_CALL', text));
 
 // ---------- [U] ----------
 const allow = new Set(readAllowlist(ALLOWLIST).keys());
@@ -115,7 +115,7 @@ if (stale.length) {
   for (const n of stale) problems.push(rules.fired('U_STALE_ALLOWLIST_ENTRY', `    STALE_ALLOWLIST_ENTRY ${n} — no longer a self-only public method (it gained a reference that is not an @-self call, went _-tier, or was deleted)`));
 }
 if (uEff.length > BASELINE_U_EFFECTFUL) {
-  problems.push(rules.fired('U_EFFECTFUL_SELF_ONLY', `[U] EFFECTFUL self-only public methods: ${uEff.length} EXCEEDS the baseline ${BASELINE_U_EFFECTFUL} — a NEW public command is referenced only by @-self calls, i.e. nothing outside its class calls it.`));
+  problems.push(rules.fired('U_EFFECTFUL_SELF_ONLY', `[U] EFFECTFUL self-only public methods: ${uEff.length} EXCEEDS the baseline ${BASELINE_U_EFFECTFUL} — a NEW effectful public method is referenced only by @-self calls, i.e. nothing outside its class calls it.`));
   const newest = uEff.slice(0, 10).map(r => `${r.name} (${r.defs.slice(0, 3).join(', ')})`);
   problems.push(`    candidates include: ${newest.join('; ')}  — run  node ./buildSystem/census-public-private-calls.js --full  to identify the new one`);
 } else if (uEff.length < BASELINE_U_EFFECTFUL) {
@@ -140,5 +140,5 @@ if (problems.length) {
   if (advised.length) { console.error(''); for (const l of adviceLines(rules.gate, advised)) console.error(l); }
   process.exit(1);
 }
-console.log(`[call-separation] OK — [S] ${sSettling.length}/${BASELINE_S_SETTLING} settling + ${sEffectful.length}/${BASELINE_S_EFFECTFUL} effectful unsanctioned private->public-command sites (${sanctionedCount} sanctioned); [U] ${uMsg}.`);
+console.log(`[call-separation] OK — [S] ${sSettling.length}/${BASELINE_S_SETTLING} settling + ${sEffectful.length}/${BASELINE_S_EFFECTFUL} effectful unsanctioned private->public sites (${sanctionedCount} sanctioned); [U] ${uMsg}.`);
 process.exit(0);

@@ -4,7 +4,7 @@
 // `_fullChanged…` variants such as the shadow-aware `_fullChangedIncludingShadowOwner`). READ from
 // Widget's own definitions, never spelled out, by every gate that recognises a repaint by name:
 // check-layering.js (rule [I]: a `__` leaf must not repaint; rule [K]: a notify-only corner must not
-// react) and census-public-private-calls.js (a repaint is an EFFECT, which makes its caller a command).
+// react) and census-public-private-calls.js (a repaint is an EFFECT, which makes its caller effectful).
 //
 // WHY DERIVED. A hand-spelled verb list keeps matching the old names after a rename of the family, and a
 // matcher that matches nothing reports nothing: the rule built on it goes vacuous with a clean verdict.

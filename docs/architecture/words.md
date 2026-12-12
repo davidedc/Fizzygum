@@ -65,6 +65,16 @@ role") applied to prose, and the same shape as the damage/dirty law in
   ([`paint.md`](paint.md)). `Class.applyMemberEdit` is the meta-object's one way to change a member; a rule or a verb
   applies; a commit point is git's.
 
+## command — an act a person asks for
+
+- **A command** is an act a person asks for by choosing it: a menu's or a command panel's row (`CommandSpec`,
+  `CommandPanelWdgt`), a button's target (the graph's command edge, which confers nothing on storage), a key a
+  keyboard receiver acts on rather than leaving it to the browser (`actsOnKeyAsCommand`).
+- A method that changes something, as against one that only answers (a query), is a **settling** or an
+  **effectful** method, the call-separation gate's two kinds (`check-call-separation.js`), never a command. A
+  shell's command, a drawing context's drawing commands and LiveCodeLang's commands are the platform's words, each
+  in its own place.
+
 ## Deliberately none of these
 
 - A route to an act that is not one method ("each way content leaves a window", "one plant per path") is a way, a

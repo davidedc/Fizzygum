@@ -133,10 +133,10 @@ const ROWS = {
   },
   'check-call-separation': {
     'S_SETTLING_SELF_CALL S_EFFECTFUL_SELF_CALL': { class: 'B',
-      head: 'a private method self-calling a public command: a second flush ([S] settling), or a public method used as an internal step.',
-      body: 'Quiet fixes: either member re-tiered only so the line goes quiet; `# public-call-sanctioned:` with a reason that names no command it reuses; a raise of the baseline. Right: a tier states the member\'s role — when the callee\'s role is internal, re-tier it `_`, or call its `_<name>NoSettle` core; when the private method genuinely reuses a public command, mark the CALLER `# public-call-sanctioned: <which command it reuses, and why its core does not serve>`.' },
+      head: 'a private method self-calling a settling or effectful public method: a second flush ([S] settling), or a public method used as an internal step.',
+      body: 'Quiet fixes: either member re-tiered only so the line goes quiet; `# public-call-sanctioned:` with a reason that names no method it reuses; a raise of the baseline. Right: a tier states the member\'s role — when the callee\'s role is internal, re-tier it `_`, or call its `_<name>NoSettle` core; when the private method genuinely reuses a settling or effectful public method, mark the CALLER `# public-call-sanctioned: <which method it reuses, and why its core does not serve>`.' },
     U_EFFECTFUL_SELF_ONLY: { class: 'B',
-      head: 'a public command only its own class calls: a tier claiming outside callers the code does not have.',
+      head: 'an effectful public method only its own class calls: a tier claiming outside callers the code does not have.',
       body: 'Quiet fixes: an entry in buildSystem/kept-public-allowlist.txt calling an internal method an end-user method because a layering rule refuses its `_` form; a reference from outside written only to take it out of the count. Right: a method only its own class calls takes the `_` form; where [A] or [G] then refuses a settling call it makes, it reaches its OWN non-settling core first (`_<name>NoSettle`, or a part\'s it built and holds, inside one settle), and only a call into ANOTHER object at event time, whose own settle is the point, carries `# settling-call-sanctioned:` on its line; where [S] refuses one, the method carries `# public-call-sanctioned:`; each with its reason. The allowlist holds what a person calls from the in-world inspector or a script, each entry naming that surface.' },
     U_QUERY_SELF_ONLY: { class: 'C',
       head: 'BASELINE_U_QUERY holds back public queries nothing outside their class asks: a tier claiming outside callers the code does not have.',

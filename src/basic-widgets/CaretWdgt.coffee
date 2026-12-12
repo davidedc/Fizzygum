@@ -288,7 +288,7 @@ class CaretWdgt extends BlinkerWdgt
   # a letter, a digit, a symbol, an emoji. Any other key arrives by its NAME ("PageDown", "F3", "Insert", the
   # "Dead" of an accent waiting for its letter, "Unidentified"), and a name is not text.
   _typeKey: (key, shiftKey) ->
-    # public-call-sanctioned: the keystroke DISPATCHER branch -- insert is the public typing command, one
+    # public-call-sanctioned: the keystroke DISPATCHER branch -- insert is the public typing method, one
     # settle per discrete keystroke.
     if !key? then console.error "INVARIANT_VIOLATED: a keystroke to insert has no key"
     @insert key, shiftKey if TextSlots.isOneCharacter key

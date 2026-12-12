@@ -25,13 +25,13 @@
  *                       A repaint is a call to one of the repaint verbs (`_changed`/`_fullChanged…`,
  *                       read from Widget by lib/repaint-verbs.js). Those verbs are PRIVATE, so this
  *                       census never meets one as a callee: they count as an effect of the method
- *                       that calls them, never as a public command of their own.
+ *                       that calls them, never as a public method of their own.
  *         QUERY       — none of the above (pure by this analysis). Legitimate from private code.
  *       Rule [S]'s subject is SETTLING + EFFECTFUL ("hard sites"); a site whose CALLER method
  *       carries a `# public-call-sanctioned: <why>` marker is reported but not counted.
  *
  *   R2  public → public SETTLING self-call. Most hits are the DESIGNED dispatcher pattern (a
- *       public event entry delegating to one settling command per event — processKeyDown→goLeft,
+ *       public event entry delegating to one settling method per event — processKeyDown→goLeft,
  *       closeButtonInBarPressed→close) and are NOT violations. The NARROWED subset — the caller's
  *       OWN body settles directly AND it calls another settling public method — is the true
  *       double-flush shape; the static twin is check-layering.js rule [T] (which keys off the

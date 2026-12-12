@@ -1,9 +1,9 @@
 'use strict';
 // check-call-separation-selftest.js — check-call-separation.js proved able to BITE, by running the REAL gate (its census
 // over the src copy and the tests repo's references) on a planted copy of src/ and of the tests repo's code
-// (lib/planted-src.js). [S]: a private method self-calling a public SETTLING command fails, in src and in a harness
-// file (named harness/<path>, in a run of its own) alike, and one self-calling a public EFFECTFUL command fails. [U]: a
-// public command referenced only by @-self calls fails; public queries referenced only by @-self calls fail once they
+// (lib/planted-src.js). [S]: a private method self-calling a public SETTLING method fails, in src and in a harness
+// file (named harness/<path>, in a run of its own) alike, and one self-calling a public EFFECTFUL method fails. [U]:
+// an effectful public method referenced only by @-self calls fails; public queries referenced only by @-self calls fail once they
 // take the query count over its baseline (the plant is sized from the count the control prints); an allowlist entry
 // that gained a real outside reference fails as stale. A self-call is seen whatever comes before it on its line or
 // as its argument: one after a regex holding `#`, and a paren-less one given a string. The caller marked
@@ -30,7 +30,7 @@ proveGate({
     const m = /\+ (\d+)\/(\d+) query self-only public methods/.exec(control.out) || [0, 0, 0];
     const k = Math.max(1, Number(m[2]) - Number(m[1]) + 1);   // queries enough to exceed the baseline
     return [{
-      label: 'private calls to public commands; self-only public methods; a stale allowlist entry',
+      label: 'private calls to settling and effectful public methods; self-only public methods; a stale allowlist entry',
       plants: {
         'BiteProofCallSeparationWdgt.coffee': cls('BiteProofCallSeparationWdgt',
           '  _bpPlantedPrivate: ->', '    @destroy()',
