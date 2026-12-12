@@ -65,6 +65,7 @@ class CategoryRef
   # the step of my class's categories as a whole, which reads my holder alone, so any of me on my class
   # takes it alike, "all" among us. Refused, thrown, a name that can be no new category
   # (whyNameCannotBeTaken).
+  # scripting API
   addCategoryNamed: (name) ->
     Refusal.throwIfAny @whyNameCannotBeTaken name, "a new category"
     theClass = @holder.constructor.class
@@ -82,6 +83,7 @@ class CategoryRef
   # name does (MemberRef.rename). I still name the old category, being a value: a list reads its
   # categories again after the step, a fresh one of me naming the new, and what stands on the old one
   # follows to the new (asItStandsNow).
+  # scripting API
   renameTo: (name) ->
     Refusal.throwIfAny @whyItCannotBeRenamed()
     return false  if name is @name
@@ -96,6 +98,7 @@ class CategoryRef
   # A category a method stands in, "all", and a category my class has no more stay as they are, refused,
   # thrown: no button runs this step then, and a disabled one says why instead (through
   # ObjectListWdgt.whyVerbDoesNotApply).
+  # scripting API
   remove: ->
     Refusal.throwIfAny @whyItCannotBeRemoved()
     theClass = @holder.constructor.class

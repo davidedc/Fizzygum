@@ -66,6 +66,7 @@ class PackagesRef
   # words, an expression, no text at all) is a program's mistake: an Error, no refusal. Asked by a code
   # text's Find in code (InspectorBrowserWdgt.findInCode), which opens what it names, and by a program,
   # which reads it. A query.
+  # scripting API
   @codeNamed: (text) ->
     unless typeof text is "string"
       throw new Error "codeNamed: a name in code is read from a text, not #{text}"

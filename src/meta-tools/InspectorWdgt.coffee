@@ -238,6 +238,7 @@ class InspectorWdgt extends Widget
   # thin-wrap-exempt: a program's scripting-API call -- it checks the width it is handed and takes it through the
   # drag's clamp, then answers what it stated; the core takes a width a drag's solve has clamped already, as the drag
   # streams hand it one
+  # scripting API
   setStatedSize: (width) ->
     unless typeof width is "number" and isFinite width
       throw new Error "setStatedSize: a width is a number of pixels, not #{width}"

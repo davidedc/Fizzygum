@@ -97,9 +97,12 @@ class TextAreaWdgt extends ViewportWdgt
 
   # MY TEXT, set and read as a program sets and reads it: the text I show, through its own scripting-API calls
   # (StringWdgt.setText, getText), so a script needs no reach into my textWdgt
+  # scripting API
   setText: (aString) ->
     @textWdgt.setText aString
 
+  # MY TEXT, read: setText's pair above.
+  # scripting API
   getText: ->
     @textWdgt.getText()
 

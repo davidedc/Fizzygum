@@ -91,6 +91,7 @@ class PackageRef
   # Refused, a name that can be no new class's (_whyANewClassCannotBeNamed): a Refusal thrown, which a
   # list's gesture says beside the hand (Refusal.saidBy) and a script catches, the step having
   # changed nothing, recorded nothing and told no one.
+  # scripting API
   addClassNamed: (name, opts = {}) ->
     Refusal.throwIfAny PackageRef._whyANewClassCannotBeNamed name
     source = SourceEditsRegistry.definingText name, opts.extending?.name
@@ -200,6 +201,7 @@ class PackageRef
   # reads its rows again, ObjectListWdgt._followTheCodeNoSettle). Nothing asks to confirm: the three
   # guards are the safety, and the methods a person wrote in the class go with it. Answers true: a step
   # refused removes nothing, records nothing and tells no one.
+  # scripting API
   @removeClass: (klass) ->
     Refusal.throwIfAny PackageRef._whyItCannotBeRemovedAtThePress klass
     InspectorBrowserWdgt.destroyEveryToolOn klass

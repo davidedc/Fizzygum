@@ -200,6 +200,7 @@ class CanvasGlassTopWdgt extends CanvasWdgt
   # macro toolkit's stroke verbs' in script mode. REFUSED, by a thrown Refusal and before anything changes, where
   # a press would lay nothing -- no tool in my reach: my drawing in view-mode content, or a holder holding none --
   # or while a press holds a stroke open on me. A list with no point is an Error.
+  # scripting API
   strokeThrough: (points) ->
     throw new Error "strokeThrough: a stroke goes through one point at least"  unless points?.length > 0
     toolClass = @_toolClassInReach()
@@ -353,6 +354,7 @@ class CanvasGlassTopWdgt extends CanvasWdgt
   # choosing the tool, else the person) as a press on its cell there holds it. A program's scripting-API call:
   # the person's own choice (world.user.holdDrawingChoice) is not what a drawing in a Draw window reads, since
   # that window wears its own. A name that names no paint tool (PaintTool.named) is an Error.
+  # scripting API
   holdTool: (name) ->
     throw new Error "holdTool: no paint tool is named " + name  unless PaintTool.named(name)?
     ToolbarWdgt.holderOfDrawingPieceFor(@, "tool").holdDrawingChoice "tool", name
@@ -361,6 +363,7 @@ class CanvasGlassTopWdgt extends CanvasWdgt
   # THE PEN'S SIZE STEP my next stroke paints at becomes `step`, counted from 1 (User.DRAWING_SIZE_STEPS of them; a
   # tool's `sizes` table says the pixels each lays, PaintTool.penSize), held by my holder of the step as a press
   # on a size cell there holds it. A step that is none of them is an Error.
+  # scripting API
   holdPenSizeStep: (step) ->
     unless Number.isInteger(step) and 1 <= step <= User.DRAWING_SIZE_STEPS
       throw new Error "holdPenSizeStep: a size step is a whole number from 1 to " + User.DRAWING_SIZE_STEPS + ", not " + step

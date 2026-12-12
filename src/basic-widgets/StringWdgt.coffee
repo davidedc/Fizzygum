@@ -1883,6 +1883,7 @@ class StringWdgt extends ControllerWdgt
   # flow-violation throw stays as the NET: if some future caller (e.g. a connection's updateTarget
   # dynamically dispatching to setText) reaches it mid-pass, it SURFACES the violation rather than
   # silently deferring it.
+  # scripting API
   setText: (theTextContent) ->
     @_settleLayoutsAfter => @_setTextNoSettle theTextContent
 
@@ -1946,6 +1947,7 @@ class StringWdgt extends ControllerWdgt
   # which is why the two classes where `@text` holds a child WIDGET rather than a string exported a
   # widget (see Widget.exportedValue). setText's reader twin is now spelled out, so a pin can promise
   # it and the reverse edge can dispatch it.
+  # scripting API
   getText: -> @text
 
   # `text` accepts a number's string spelling as readily as a string, hence the two kinds.
@@ -2037,6 +2039,7 @@ class StringWdgt extends ControllerWdgt
   # EDIT ME WITH THE CARET AT `slot`, as a program puts it there: my public edit method (edit), then the caret moved
   # to the slot, snapped to the start of the character it falls in (TextSlots). Answers the caret; a text cropped
   # too short to edit in place opens its pop-out prompt instead, as a click on it does, and answers undefined.
+  # scripting API
   editAt: (slot) ->
     return undefined unless @edit()
     world.caret.gotoSlot TextSlots.slotAtOrBefore @text, slot
@@ -2052,6 +2055,7 @@ class StringWdgt extends ControllerWdgt
   # and a text grown past a cropped field's fit hands its caret to the pop-out prompt, as typing does. A numeric
   # text refuses a text that is no number, as its typing ignores such a key: a thrown Refusal, my text unchanged.
   # Answers the slot after the new text.
+  # scripting API
   replaceRange: (start, end, newText) ->
     newText += ""
     if @isNumeric and newText isnt "" and isNaN(parseFloat newText) and newText not in ["-", "."]

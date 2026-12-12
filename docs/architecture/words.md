@@ -39,7 +39,8 @@ role") applied to prose, and the same shape as the damage/dirty law in
 - **The scripting API** is the set of calls a program — a script, a wire, a test's script — is promised it can
   make, and that keep their meaning as the code underneath changes. One of them is **a scripting-API call**: a
   promise answered by a value, never by a picture, held by the `SystemTest_script<Intent>` tests tagged
-  `scriptingApi` (`src/macros/CLAUDE.md`, "Drive mode").
+  `scriptingApi` (`src/macros/CLAUDE.md`, "Drive mode"). Each one says so in its own comment, a line
+  `# scripting API`, which `Class` keeps beside the member: the marker, not a list, is where the API is written.
 - **A public method** is any method whose name has no `_` (the tier scheme:
   [`layering-naming-convention.md`](layering-naming-convention.md) §1). Every scripting-API call is a public method;
   most public methods are not scripting-API calls. A class's public methods as a group are its public methods, never

@@ -775,6 +775,7 @@ class Widget extends TreeNode
   # stated, is a program's mistake: an Error, before anything moves. A person's ways back are a shortcut's
   # press (ShortcutWdgt._bringUpReferencedWidget, which brings its referent beside it from wherever it is)
   # and a drag out of the bin's window.
+  # scripting API
   restoreFromStorage: (opts = {}) ->
     frame = @windowClosedInMyPlace()
     return frame.restoreFromStorage opts  if frame?
@@ -1363,6 +1364,7 @@ class Widget extends TreeNode
   #   setBounds aPosition, anExtent   -- origin + size as Points (the friendly form)
   # thin-wrap-exempt: a program's stated place is its place -- after the settle the setter re-records it where
   # a holder keeps records (_reRecordStatedPlace); the core stays bare, since a holder's reflow imposes geometry through it
+  # scripting API
   setBounds: (aRectangleOrPosition, extent) ->
     @_settleLayoutsAfter => @_setBoundsNoSettle aRectangleOrPosition, extent
     @_reRecordStatedPlace()
@@ -2509,6 +2511,7 @@ class Widget extends TreeNode
   # layouting mechanism to do its best to satisfy it
   # thin-wrap-exempt: a program's stated place is its place -- after the settle the setter re-records it where
   # a holder keeps records (_reRecordStatedPlace); the core stays bare, since a holder's reflow imposes geometry through it
+  # scripting API
   moveTo: (aPoint) ->
     @_settleLayoutsAfter => @_moveToNoSettle aPoint
     @_reRecordStatedPlace()
@@ -2727,6 +2730,7 @@ class Widget extends TreeNode
   # layouting mechanism to do its best to satisfy it
   # thin-wrap-exempt: a program's stated place is its place -- after the settle the setter re-records it where
   # a holder keeps records (_reRecordStatedPlace); the core stays bare, since a holder's reflow imposes geometry through it
+  # scripting API
   setExtent: (aPoint) ->
     @_settleLayoutsAfter => @_setExtentNoSettle aPoint
     @_reRecordStatedPlace()
@@ -2925,6 +2929,7 @@ class Widget extends TreeNode
   # layouting mechanism to do its best to satisfy it
   # thin-wrap-exempt: a program's stated place is its place -- after the settle the setter re-records it where
   # a holder keeps records (_reRecordStatedPlace); the core stays bare, since a holder's reflow imposes geometry through it
+  # scripting API
   setWidth: (width) ->
     @_settleLayoutsAfter => @_setWidthNoSettle width
     @_reRecordStatedPlace()
@@ -2967,6 +2972,7 @@ class Widget extends TreeNode
   # layouting mechanism to do its best to satisfy it
   # thin-wrap-exempt: a program's stated place is its place -- after the settle the setter re-records it where
   # a holder keeps records (_reRecordStatedPlace); the core stays bare, since a holder's reflow imposes geometry through it
+  # scripting API
   setHeight: (height) ->
     @_settleLayoutsAfter => @_setHeightNoSettle height
     @_reRecordStatedPlace()
@@ -4378,6 +4384,7 @@ class Widget extends TreeNode
   # opener, whose menu offers no Duplicate) throws a Refusal, in the words an inspector's Children list says
   # of it (ObjectListWdgt._whyAChildVerbDoesNotApply), naming me as a row does (rowName); and so does a copy
   # refused (fullCopy). Nothing is added either way.
+  # scripting API
   duplicate: ->
     if @refusesDuplication?()
       throw new Refusal @rowName() + " is the only\none of its kind: it\ncannot be duplicated"
@@ -5105,6 +5112,7 @@ class Widget extends TreeNode
   # its add and its unwrap; the figure and the holder it left hear it go, each in a settle (a pop-up's new
   # lifetime marks its title strip, a holder's re-fit marks the holder); and the reactions that end a drop run
   # in one last settle, after the add's, since they read the figure's settled geometry.
+  # scripting API
   embed: (aWdgt, opts = {}) ->
     whole = aWdgt._enclosingIslandFigure()
     throw new Refusal "A widget cannot go\ninside itself"  if whole.isAncestorOf @
@@ -5385,6 +5393,8 @@ class Widget extends TreeNode
 
   #: inspecting
 
+  # MY INSPECTOR, opened as the menus' Inspect row opens it: spawnInspector on me, a promise of the browser.
+  # scripting API
   inspect: ->
     @spawnInspector @
 
@@ -5453,6 +5463,7 @@ class Widget extends TreeNode
   # one), whether the opening ran inline or waited, so a program takes what it opened (a macro: `yield`); the
   # opening itself is never deferred by the answer. Undefined in it where nothing opened: a build shipping no
   # meta-tools, an inspectee destroyed during the waits.
+  # scripting API
   spawnInspector: (inspectee, opts = {}) ->
     return Promise.resolve undefined unless world.parts.isAvailable "meta-tools"
     Promise.resolve world.parts.whenAllLoaded ["meta-tools"], ->

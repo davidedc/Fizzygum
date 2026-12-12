@@ -1359,6 +1359,7 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
   # PUBLIC: what the cell at `address` SAYS — its source as typed, as my formula bar shows it while the
   # cell is selected; "" for a cell holding none (never written, cleared, or holding a dropped widget).
   # What it computes to is valueAt.
+  # scripting API
   sourceAt: (address) ->
     @model.cellAt(address)?.source ? ""
 
@@ -1367,6 +1368,7 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
   # error (a SheetError) where its formula failed, undefined for a cell holding nothing. As of the world's
   # last dataflow drain: an entry is computed at the drain of the cycle it is made in, after the call that
   # made it returns, so a program reads its value from a later cycle (a macro, after a yield).
+  # scripting API
   valueAt: (address) ->
     @model.exportedValueAt address
 
@@ -1379,6 +1381,7 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
   # mode, or in view-mode content (_takesEntry; the owner's ruling, 2026-12-10), it REFUSES by a thrown
   # Refusal, changing nothing; so does an address that is no cell of the sheet. A key no edit ends with is
   # a mistake in the call, thrown as an Error. Answers nothing: the value follows at the drain (valueAt).
+  # scripting API
   enterSourceAndMove: (address, source, how) ->
     throw new Refusal "#{address} is not a\ncell of this sheet" unless @_colRowOnMySheet(address)?
     throw new Refusal "This sheet is shown\nin view mode: it\ntakes no entry" unless @_takesEntry()

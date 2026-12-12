@@ -229,6 +229,7 @@ class WorldWdgt extends IconGridPanelWdgt
   # (its error's isCompileError), a Refusal (`constructor`, the class itself, is no member to change),
   # and a class this build can never provide. The classes come from the door's answer, named by string,
   # since core names no class of a lazy part bare (buildSystem/check-part-edges.js).
+  # scripting API
   changeMethod: (className, name, source, opts = {}) ->
     @parts.whenAvailable [className, "MemberRef"], ([theClass, references]) ->
       references.of(theClass.prototype, name).changeSource source, opts
@@ -2994,6 +2995,7 @@ class WorldWdgt extends IconGridPanelWdgt
   # gesture says); a file that failed part-way or a part that did not load (a SerializationError, a Refusal
   # too) -- or with a fault. Inline stays inline: a file that needs nothing this page lacks is the world
   # before this answers.
+  # scripting API
   loadWorld: (envelopeOrString) ->
     new Promise (resolve) => resolve @loadWorldSnapshot envelopeOrString, skipConfirm: true
 
@@ -3004,6 +3006,7 @@ class WorldWdgt extends IconGridPanelWdgt
   # SerializationError (a Refusal too) for one this build cannot restore, nothing added -- or with a
   # fault. Inline stays inline: a file that needs nothing this page lacks is on the desktop before this
   # answers.
+  # scripting API
   loadWidget: (envelopeOrString, opts = {}) ->
     new Promise (resolve) =>
       envelope = if typeof envelopeOrString is "string" then FileLoading.envelopeIn envelopeOrString else envelopeOrString
@@ -3829,6 +3832,7 @@ class WorldWdgt extends IconGridPanelWdgt
   # or not -- a collapsed window, or a hidden one, is a window still. An icon, the clock, an inspector with no
   # window and a pop-up open for a moment are none; a pinned pop-up is one. A program's list of the windows a
   # person sees on the desk; the focused frame is the first of them that shows (_deriveFocusedFrame).
+  # scripting API
   windows: ->
     frames = []
     for child in @children by -1
@@ -3840,6 +3844,7 @@ class WorldWdgt extends IconGridPanelWdgt
   # its title piece's text (FrameWdgt._retitleNoSettle, the one write of it): the words its strip shows, as stored,
   # before any display case it shows them in (FrameWdgt._titleDisplayCase), matched whole and in their case ("Bin",
   # "Drawings Maker"). A program finds a window by what it is called, as a person does.
+  # scripting API
   windowTitled: (title) ->
     for frame in @windows()
       return frame  if frame.label?.text is title
@@ -4141,6 +4146,7 @@ class WorldWdgt extends IconGridPanelWdgt
   # pending from this very cycle is run first (StorageSorter.drainPendingSort), as emptying the bin
   # runs it, so the answer is the one the sort keeps true. A fresh list. A query a program asks; a
   # person reads the bin's window.
+  # scripting API
   binContents: ->
     @storageSorter.drainPendingSort()
     @binWdgt.viewport.contents.childrenNotHandlesNorCarets()
@@ -4148,6 +4154,7 @@ class WorldWdgt extends IconGridPanelWdgt
   # WHAT RESTS ON THE SHELF, by data: the widgets closed but still reached (through a shortcut or a
   # wire), each as it rests, the pending sort run first, as binContents runs it. A fresh list. The
   # shelf has no view at all (ShelfWdgt): this is the only way to read it.
+  # scripting API
   shelfContents: ->
     @storageSorter.drainPendingSort()
     @shelfWdgt.childrenNotHandlesNorCarets()
@@ -4158,6 +4165,7 @@ class WorldWdgt extends IconGridPanelWdgt
   # way the desktop's record of the window is the cycle's seed's: a record belongs to one attachment, so the
   # re-add spawnNextTo makes drops the old one, and the seed records the place the window comes to.
   # Answers the window. A program's scripting-API call for what the icon opens.
+  # scripting API
   openBin: (opts = {}) ->
     bin = @binWdgt
     if bin.isOrphan()

@@ -76,6 +76,7 @@ class ClassMemberRef extends MemberRef
   #: member editing
 
   # a member added to my class is an edit of it to "undefined"; refused, a name taken (MemberRef's)
+  # scripting API
   add: ->
     @_refuseTheName @name, "a new member"
     @_editClassMember @name, "undefined"
@@ -101,6 +102,7 @@ class ClassMemberRef extends MemberRef
   # the class itself (whyItCannotBe); a member my class inherits is changed as my Save changes it, made my
   # class's own over its superclass's. Code that does not compile throws, having changed nothing.
   # Answers true.
+  # scripting API
   changeSource: (source, opts = {}) ->
     throw new Refusal @whyItCannotBe "changed"  if @name is "constructor"
     notes = {}
@@ -215,6 +217,7 @@ class ClassMemberRef extends MemberRef
   # class does not hold itself, or `constructor` (_refuseTheStep); a new name no member can take
   # (_refuseTheName: under a name my holder answers, the edit would replace a member my class defines,
   # or define one over a superclass's); and the copy's own guard, a member with no source to recompile.
+  # scripting API
   duplicate: (newName) ->
     @_refuseTheStep "duplicated"
     @_refuseTheName newName, "a duplicate"
@@ -226,6 +229,7 @@ class ClassMemberRef extends MemberRef
   # steps, and it tells once. Refused as a duplicate is, and as MemberRef's rename: a rename onto my
   # member's own name, which would remove the member the copy just wrote, is nothing to do -- it does
   # nothing, says nothing and answers false.
+  # scripting API
   rename: (newName) ->
     @_refuseTheStep "renamed"
     return false  if newName is @name
@@ -241,6 +245,7 @@ class ClassMemberRef extends MemberRef
   # member my class defines over its superclass's leaves the superclass's in force
   # (Class.removeMember). Refused, a member my class does not hold itself, or `constructor`
   # (_refuseTheStep).
+  # scripting API
   remove: ->
     @_refuseTheStep "removed"
     @_removeClassMember @name

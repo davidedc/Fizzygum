@@ -302,6 +302,7 @@ class PartsRegistry
   # part, so a program has one way to take it (`launchApp(name).then (window) -> …`; a macro, `yield`): the
   # launch itself is never deferred by the answer. Undefined in it where nothing opened: a name that is no
   # app's, a class this build cannot have (asked first, canEverProvideClass, so such a name is no refusal).
+  # scripting API
   launchApp: (appClassName) ->
     return Promise.resolve undefined  unless @canEverProvideClass appClassName
     @whenAvailable [appClassName], ([appClass]) ->
@@ -359,6 +360,7 @@ class PartsRegistry
   #   Code that knows the PART it needs, and names that part's classes bare under the await, asks
   # whenAllLoaded instead: buildSystem/check-part-edges.js reads that await as the guard of every line
   # indented under it, and cannot read a class name that is data.
+  # scripting API
   whenAvailable: (classNames, thenDo = (classes) -> classes) ->
     cannotBe = (eachName for eachName in classNames when not @canEverProvideClass eachName)
     if cannotBe.length

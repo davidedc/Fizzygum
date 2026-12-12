@@ -49,6 +49,7 @@ class MenusHelper
   #   ANSWERS A PROMISE OF THE BROWSER, once it stands and its walk is made (a walk that waits for a package's
   # part goes on after it, on a lazy tree), as Widget.spawnInspector answers its own; undefined in it on a build
   # shipping no meta-tools.
+  # scripting API
   openCodeBrowserAt: (className, categoryName) ->
     return Promise.resolve undefined unless world.parts.isAvailable "meta-tools"
     Promise.resolve world.parts.whenAllLoaded ["meta-tools"], ->

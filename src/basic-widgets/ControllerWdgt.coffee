@@ -66,6 +66,7 @@ class ControllerWdgt extends Widget
   # never the setter behind it. Only a pin the menu would offer me is wired: one with a setter (a read-only pin is
   # never driven), of a kind I produce (PinSpec.acceptsKind, the filter of the menu's own list, pinsOfKind). Any
   # other REFUSES by a thrown Refusal, wiring nothing (the owner's ruling, 2026-12-10). Answers nothing.
+  # scripting API
   wirePinTo: (theTarget, pinLabel) ->
     pin = theTarget.pinLabelled pinLabel
     throw new Refusal "#{theTarget.rowName()} has no\npin \"#{pinLabel}\"" unless pin?

@@ -164,6 +164,7 @@ class InspectorRowViewportWdgt extends ViewportWdgt
   # thin-wrap-exempt: a program's scripting-API call -- it checks the height it is handed and takes it through the
   # drag's clamp, then answers what it stated; the core takes a height a drag's solve has clamped already, as the drag
   # streams hand it one
+  # scripting API
   setStatedSize: (height) ->
     unless typeof height is "number" and isFinite height
       throw new Error "setStatedSize: a height is a number of pixels, not #{height}"

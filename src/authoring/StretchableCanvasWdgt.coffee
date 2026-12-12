@@ -266,6 +266,7 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # never painted is paper through and through: cleared to its paper, it changes nothing and opens no step, so it
   # still reads as never painted. The canvas's clear (CanvasWdgt.clear, which lays its colour over the raster it
   # shows) made the drawing's: what I show is my painting, so my painting is what my clear lays its colour on.
+  # scripting API
   clear: (color = @paperColor()) ->
     return if !@anythingPaintedYet and color.equals @paperColor()
     opensItsOwnStep = !@_openStep?
@@ -304,6 +305,7 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # MY PAINT SURFACE: the glass a stroke on me is laid on (CanvasGlassTopWdgt: a press's, or a call's, its
   # strokeThrough, with its holdTool and holdPenSizeStep), my child whose underlying canvas is me; undefined
   # while none stands on me. I keep no field naming it: it is found here, the one place that finds it.
+  # scripting API
   paintSurface: ->
     for each in @children when each.underlyingCanvasWdgt is @
       return each
@@ -479,6 +481,7 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # drawing pixel as paintingColorAt reads it -- my painting's pixel at the square's top left -- so a program reads
   # the same pixels at every pixel ratio. A read of the whole drawing where paintingColorAt reads one pixel; as it
   # does, it makes my buffers if I have none, marks nothing painted and opens no step.
+  # scripting API
   drawingPixels: ->
     @_makePaintingBuffersIfMissing()
     grid = @drawingExtent()
@@ -704,6 +707,7 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # thrown by my core before anything changes): one off that range, or any while I take no size where I stand
   # (_takesADrawingSize). A program's scripting-API call, and where the "Canvas size…" prompt's answer reaches me
   # (setDrawingExtentFromText).
+  # scripting API
   setDrawingExtent: (extent) ->
     return if extent.round().equals @drawingExtent()
     @_settleLayoutsAfter => @_setDrawingExtentNoSettle extent

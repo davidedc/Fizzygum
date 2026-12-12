@@ -262,7 +262,9 @@ capture refuses `--drive=script`. That is also its limit: held to the gestures' 
 the screen's, so it is NOT the product's scripting API at the level of intent (a method changed by a call, not typed
 and saved) — that API has tests of its own, paired with none of these and judged by values, not pictures:
 `SystemTest_script<Intent>`, tagged `scriptingApi` (the plan's Phase 9; the word's one meaning:
-`../../docs/architecture/words.md`). There a scripting-API call answers a promise of
+`../../docs/architecture/words.md`). The API is written in the code, not here: each call promised carries the line
+`# scripting API` in its own comment, which `Class` keeps beside the member, and what follows names them by what they
+do. There a scripting-API call answers a promise of
 what it opened, taken by `yield`: `world.parts.launchApp` the app's window, a widget's `inspect` / `spawnInspector` and
 `menusHelper.openCodeBrowserAt` their browser; a browser's `chooseMember` answers at once the inspector showing the
 member; and anything loaded on demand is asked for by the classes a test means to use, `world.parts.whenAvailable

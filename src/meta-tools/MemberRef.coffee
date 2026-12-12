@@ -62,6 +62,7 @@ class MemberRef
   # class's prototype (isAClassPrototype), whose members are its class's, edited through the class's
   # meta-object and recorded, never as an object's; an object's otherwise. The one place that decision
   # is made, so no opener that shows a class's prototype has to send it anywhere else.
+  # scripting API
   @of: (holder, name) ->
     if isAClassPrototype holder then new ClassMemberRef holder, name else new MemberRef holder, name
 
@@ -272,6 +273,7 @@ class MemberRef
   # member goes through its holder's addOwnProperty twin, which may refuse, throwing (my header).
   # Refused first, my name taken already (_refuseTheName). ClassMemberRef overrides this with its class
   # edit step.
+  # scripting API
   add: ->
     @_refuseTheName @name, "a new member"
     @holder.addOwnProperty @name
@@ -296,6 +298,7 @@ class MemberRef
   # ClassMemberRef's): an object's member is what my Save makes of the source, which has no comment to
   # keep, so `opts` (a class member's comment and category) asks nothing of it. Answers true; code that
   # does not compile throws, having changed nothing.
+  # scripting API
   changeSource: (source, opts = {}) ->
     @save source
 
@@ -307,6 +310,7 @@ class MemberRef
   # my holder's own, or `constructor` (_refuseTheStep), and a new name no member can take
   # (_refuseTheName) -- the twin would overwrite a member my holder has under it, and stand an own one
   # over one it inherits -- then by a holder refusing a name of its own, in its twin (my header).
+  # scripting API
   duplicate: (newName) ->
     @_refuseTheStep "duplicated"
     @_refuseTheName newName, "a duplicate"
@@ -321,6 +325,7 @@ class MemberRef
   # (_refuseTheStep); then a rename onto my member's own name, which is nothing to do (a move onto it
   # would drop the member), does nothing, says nothing and answers false; then a new name no member can
   # take (_refuseTheName); then a twin refusing a name of its holder's.
+  # scripting API
   rename: (newName) ->
     @_refuseTheStep "renamed"
     return false  if newName is @name
@@ -333,6 +338,7 @@ class MemberRef
   # removeOwnProperty twin (the member's function goes, and its kept source with it). Refused, a member
   # that is not my holder's own, or `constructor` (_refuseTheStep).
   # (ClassMemberRef overrides this with its class removal step.)
+  # scripting API
   remove: ->
     @_refuseTheStep "removed"
     @holder.removeOwnProperty @name

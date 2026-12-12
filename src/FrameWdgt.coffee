@@ -1136,6 +1136,7 @@ class FrameWdgt extends ClippingWdgt
   # _closeFromFrameBarWhenSaveOrAsk, ScriptWdgt.closeFromContainerFrame) asks its own part of it before it
   # prompts, and a program's closeWindow asks it whole, so the two cannot disagree. Only a window with
   # content and the 'saveOrAsk' policy can ask; which of those does is its kind's say.
+  # scripting API
   asksToBeSavedAtClose: ->
     @contents? and @closeFromFrameBarPolicy is 'saveOrAsk' and @_asksToBeSavedWhenSaveOrAsk()
 
@@ -1153,6 +1154,7 @@ class FrameWdgt extends ClippingWdgt
   # createReferenceAndClose). Not saving me is destroying me, as the prompt's Don't save does: fullDestroy.
   # A window that asks, closed with no name, is a program's mistake (a person is asked there, and the
   # program said nothing), and so is a name where nothing asks: an Error, before anything closes.
+  # scripting API
   closeWindow: (opts = {}) ->
     if @asksToBeSavedAtClose()
       unless typeof opts.saveAs is "string"

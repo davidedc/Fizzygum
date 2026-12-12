@@ -554,6 +554,7 @@ class InspectorBrowserWdgt extends ClippingWdgt
   # (_chooseMemberThrough): what opens me ON a member (Widget.spawnInspector's opts.member:
   # "Open in a new inspector" on a member's row or on my body's step of my trail, the paint tools'
   # "Edit code"). Answers the inspector of mine that shows the member, or undefined where none does.
+  # scripting API
   chooseMember: (name) ->
     @_chooseMemberThrough @inspectors()[0], name
 

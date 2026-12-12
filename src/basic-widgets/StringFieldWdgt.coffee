@@ -142,10 +142,13 @@ class StringFieldWdgt extends PanelWdgt
     @_reLayoutChildren()
     @__commitExtent new Point @width(), 18
 
+  # MY VALUE, read as a program reads it: my text's own text.
+  # scripting API
   getValue: ->
     @text.text
 
   # MY VALUE, set as a program sets it: my text's own setter (StringWdgt.setText), any value taken as its text
+  # scripting API
   setValue: (aValue) ->
     @text.setText aValue
 
