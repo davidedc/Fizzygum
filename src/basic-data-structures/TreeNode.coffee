@@ -133,8 +133,9 @@ class TreeNode
   
   #: structure
 
-  # is this Widget attached to neither the world nor to
-  # the hand?
+  # Am I attached to neither the world nor the hand -- off the screen and not carried: closed, filed in the
+  # bin or on the shelf, or never placed? A program's way to learn whether a widget it holds is still out.
+  # scripting API
   isOrphan: ->
     root = @root()
     if root == world or root == world.hand
@@ -342,11 +343,10 @@ class TreeNode
       collected = collected.concat @parent.allParentsTopToBottomSuchThat predicate
     return collected
 
-  # quicker version that doesn't need us
-  # to create any intermediate arrays
-  # but rather just loops up the chain
-  # and lets us return as soon as
-  # we find a match
+  # Am I `widget` or one of the widgets holding it (self included)? A program's way to learn whether a
+  # widget it holds is inside another, nested by embed or by a person's drop. A loop up the chain,
+  # answering at the first match, with no list built.
+  # scripting API
   isAncestorOf: (widget) ->
 
     if Automator? and !widget?

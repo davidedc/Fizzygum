@@ -1595,6 +1595,16 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
   # scripting API
   hostedWidgetAt: (address) -> @_cells.get(address)?.hostedWidget
 
+  # PUBLIC: the cell widget standing for `address` in my grid -- the one a person drops a widget on, and a
+  # program nests one in by `(sheet.cellWidgetAt "A1").embed widget`. I build only the cells in view (and a
+  # hidden one hosting a widget), so an address off my sheet, and one with no cell built, are refused in words.
+  # scripting API
+  cellWidgetAt: (address) ->
+    throw new Refusal "#{address} is not a\ncell of this sheet"  unless @_colRowOnMySheet(address)?
+    cell = @_cells.get address
+    throw new Refusal "#{address} is not\nin view"  unless cell?
+    cell
+
   # ── serialization / duplication (spec §2: the engine index is derived + disposable) ──────────
 
   # Rebuild every cell's DERIVED state (compiledFn / value / edges) from its persisted @source,

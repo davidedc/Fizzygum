@@ -4994,6 +4994,8 @@ class Widget extends TreeNode
   # The innermost enclosing frame, self included — a frame marked for closure (on its way out)
   # is transparent to the climb, so it passes through to whatever holds it (FrameWdgt's
   # override). The root when no frame encloses: this base answer just climbs to the top.
+  # A program's way to the window a widget stands in (the one an inspector or a browser opened in, say).
+  # scripting API
   enclosingFrame: ->
     if !@parent? then return @
     return @parent.enclosingFrame()

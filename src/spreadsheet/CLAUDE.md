@@ -233,7 +233,10 @@ the SAME cycle as the Enter event (deterministic, spec §10). `@` inside a formu
   cells is OUT of Phase-4 scope (deferred).
 - **`SliderWdgt.getValue: -> @value`** joins the export chain (§1.15) — without it `exportedValue`
   falls through for a slider. `SimpleSpreadsheetWdgt.hostedWidgetAt address` is the PUBLIC reach into a
-  mounted cell widget (a macro drags `sheet.hostedWidgetAt "A1"`, never the private `_cells`).
+  mounted cell widget (a macro drags `sheet.hostedWidgetAt "A1"`, never the private `_cells`), and
+  `cellWidgetAt address` the public reach into the CELL, the widget a program nests one in
+  (`(sheet.cellWidgetAt "A1").embed w`): it refuses, in words, an address off the sheet and one with no cell built
+  (only the cells in view are).
 - **Save/load semantics — retain-and-remount (decided, spec §13).** The cell serializes its
   `@address` + its hosted widget, so a widget-valued cell's live widget (with its dragged position)
   RIDES the tree. On restore `_recommitAllCells` RE-INDEXES the cells (address→`CellWdgt`) and recompute
