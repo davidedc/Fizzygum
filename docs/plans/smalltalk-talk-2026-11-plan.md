@@ -118,7 +118,7 @@ against the current tree. This plan is its executable distillation.
 | D1 | Talk date and length | **LOCKED**: 2026-11-25, 45 min |
 | D2 | Protocols: inferred, written markers, or hybrid | **OPEN. Default: HYBRID** (below) |
 | D3 | Explorer shell: one pager window, or a window per object | **OPEN. Default: windows that line up, pager as ☆** (below) |
-| D4 | The new tool's name and door | Default: **"Explore"** in the Dev tools submenu. "Inspect" stays as it is until after the talk |
+| D4 | The new tool's name and opener | Default: **"Explore"** in the Dev tools submenu. "Inspect" stays as it is until after the talk |
 | D5 | Commits | Per house rule, **ask before every commit/push**. At the start, ask the owner whether this plan gets a standing commit grant ("commit and continue while gates pass; ask before push"), as the affine-transforms plan did |
 | D6 | Where talk-only assets live (stage snapshots, demo mbox, deck) | Default: **outside the three repos**, in `~/Desktop/talk-2026-11-25/` |
 | D7 | Mixins in the talk | **LOCKED 2026-11-10**: none. Nothing on stage names a mixin and no unit builds a mixin-aware view, group or query; the mechanism is being removed (`archive/mixin-removal-plan.md`). What that leaves uncovered while it is still in the tree is stated once, in §1.1 |
@@ -552,7 +552,7 @@ class JobsScrollTextAreaWdgt extends TextAreaWdgt
 - **Content:** the text to scroll is Fizzygum's own `Widget` source,
   `SourceVault.get("Widget")`, 6,209 lines. That is a nice line for the talk: "the text is the
   system's own source".
-- **Door:** a demo-menu entry, "Jobs 1979 scrolling", following `createWrappingTextAreaWdgt`.
+- **Opener:** a demo-menu entry, "Jobs 1979 scrolling", following `createWrappingTextAreaWdgt`.
 - **Field rules:** `_pendingWheelY` is per-gesture input state. Read
   `serialization-duplication-reference.md` and declare it a serialization transient if the
   `storage`/`serialization` legs require it.
@@ -612,7 +612,7 @@ green.
     world-dissolution path in `world-lifetime-and-inventory.md`) destroys it, or that the profiler
     unwraps itself on dissolution. **A wrapper must never outlive its world**, or it leaks into the
     next SystemTest.
-- **Doors** (Dev tools submenu, `MenusHelper.popUpDevToolsMenu`):
+- **Openers** (Dev tools submenu, `MenusHelper.popUpDevToolsMenu`):
   - **"Profile this class"** profiles the subject widget's own class.
   - **"Profile class + superclasses"** profiles the class chain up to, and excluding, `Widget`. The
     `Widget` methods run thousands of times per cycle, so they are opt-in.
@@ -698,7 +698,7 @@ wrapped. If one cannot, add a `SKIP` entry with its reason.
 | plain object | **Items** (key · preview, drill → value) |
 | string | **Text** |
 
-- **Door:** Dev tools → **"Explore"**. The door targets `world`, not `Widget`; follow the comment at
+- **Opener:** Dev tools → **"Explore"**. The door targets `world`, not `Widget`; follow the comment at
   the "Test menu" row. It awaits `meta-tools` and `ensureReflectiveLayerLoaded()` like
   `spawnInspector`.
 
@@ -816,7 +816,7 @@ explorer panes.
   - **No `setTimeout`** (timer stink, determinism).
   - **Limitation, stated in its header:** the interpreter is a module-level singleton (`rWorkspace`,
     `outerMostContext`, `mainTurtle`, the canvas). One workspace runs at a time, and Run re-binds it.
-- **The door:** a `FizzylogoApp` door if `WindowedApp` fits (read `app-fit-criteria.md` and
+- **The opener:** a `FizzylogoApp` opener if `WindowedApp` fits (read `app-fit-criteria.md` and
   `FridgeMagnetsApp`). Otherwise a Dev tools / demo-menu row that opens the workspace in a frame.
 
 **Stage demos** (Appendix B has the code):
@@ -857,14 +857,14 @@ macro toolkit, Run, wait until done, and take a screenshot of the canvas. It is 
       `Automator.testsAssetsManifest`, loaded **as the `.js` wrappers** per S6. Never load the
       `.png` straight over `file://` (taint);
     - **Macro:** the macro source text, located per S6.
-- **Door:** Dev tools → "System tests", offered only if `world.parts.isAvailable "harness"` and the
+- **Opener:** Dev tools → "System tests", offered only if `world.parts.isAvailable "harness"` and the
   manifests exist (S6).
 - **"Run" is ☆, harness page only, with a warning row.** Running a test resets the world, so never
   offer it on `index.html`.
 
 **U6b. Files and email ☆ (2 days).** This is the owner's "browse the filesystem, read email" ask, done
 honestly under `file://`.
-- **Door:** "Open folder…" opens a hidden `<input type=file webkitdirectory multiple>`, in the same
+- **Opener:** "Open folder…" opens a hidden `<input type=file webkitdirectory multiple>`, in the same
   style as `FileLoading`'s hidden input.
 - **Data:** the `File` list with its `webkitRelativePath` becomes an in-memory `FolderNode` tree.
 - **Views:**

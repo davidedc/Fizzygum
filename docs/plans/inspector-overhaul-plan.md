@@ -4,8 +4,8 @@
 **STATUS: EVERY UNIT CLOSED, the arc not yet closed by the owner** (authored and spiked on 2026-11-24). U1 and U1b
 landed on 2026-11-24, U2, U3, U4 and U5 on 2026-11-25, and each landed unit's paragraph (§6) says what it corrected
 here; U3b, the finger icon on the split button, closed unrun on 2026-11-25 (§6 U3b: the owner's dotted split button
-has no glyph to put a finger beside); and the owner's three follow-ups of 2026-11-25, a value shown as code, a door
-that opens the inspector on a member, the split's one flat piece, landed after the loop (§6, "Follow-ups"). The plan
+has no glyph to put a finger beside); and the owner's three follow-ups of 2026-11-25, a value shown as code, an opener
+of the inspector on a member, the split's one flat piece, landed after the loop (§6, "Follow-ups"). The plan
 stays in `docs/plans/` until the owner closes the arc. What the arc leaves open is filed in its BACKLOG section, each
 item's text in `## BACKLOG detail` below.
 **`docs/plans/inspector-browser-plan.md` (authored 2026-11-26, nothing of it built) follows this plan and OVERTURNS
@@ -24,7 +24,7 @@ step to verify.
 **Replace** the object inspector and the class inspector with ONE tool, and leave nothing of the old
 shape behind:
 
-- one door ("Inspect"), one window: a **row of inspectors**, each on one subject, each subject chosen
+- one opener ("Inspect"), one window: a **row of inspectors**, each on one subject, each subject chosen
   in the inspector to its left;
 - the inspector **decomposed** into small widgets that each do one thing (a member list, a member
   editor, a band of controls), composed by the layout mechanisms the tree already has, with **no
@@ -228,7 +228,7 @@ Its parts, by line (grep the names):
   `_applyPropertyAddition`, `_applyPropertyRename`, `_applyPropertyRemoval`, and ending in
   `_notifyOfEdit`. Guards: `_subjectIsEditable`, `_selectedMemberCanBeRenamedOrRemoved`,
   `_refusesAsANewMemberName`.
-- **Doors and hooks:** `@inspectorClassFor(value)` (a class's prototype gets the class inspector),
+- **Openers and hooks:** `@inspectorClassFor(value)` (a class's prototype gets the class inspector),
   `openClassInspector` (a chip's action; opens a new window), `codeReceiver`, `readsClassMemberMaps:
   true`, and for the windowless case a `HandleWdgt` resizer with `bottomRightCornerReachedBy` and
   `footerRightClearance`.
@@ -244,7 +244,7 @@ overrides: `_editClassMember`/`_removeClassMember` (the meta-object's edit plus 
 
 | Thing | Where | What this plan needs of it |
 |---|---|---|
-| The door | `Widget.inspect` (:4961) → `Widget.spawnInspector(inspectee)` (:4997): `isAvailable "meta-tools"`, `whenAllLoaded ["meta-tools"]`, the reflective layer (synchronous when loaded), `new (InspectorWdgt.inspectorClassFor inspectee) inspectee`, `world.openFrameWith inspector, (new Point 560, 410), …` | Stays; builds the row instead, and takes `opts.member`, a member chosen in the window once it stands (`InspectorRowWdgt.chooseMember`, §5.9). The class is named bare INSIDE the `whenAllLoaded` callback, which `check-part-edges.js` reads as the guard |
+| The opener | `Widget.inspect` (:4961) → `Widget.spawnInspector(inspectee)` (:4997): `isAvailable "meta-tools"`, `whenAllLoaded ["meta-tools"]`, the reflective layer (synchronous when loaded), `new (InspectorWdgt.inspectorClassFor inspectee) inspectee`, `world.openFrameWith inspector, (new Point 560, 410), …` | Stays; builds the row instead, and takes `opts.member`, a member chosen in the window once it stands (`InspectorRowWdgt.chooseMember`, §5.9). The class is named bare INSIDE the `whenAllLoaded` callback, which `check-part-edges.js` reads as the guard |
 | Menu rows | "Inspect" in the widget context menu (`Widget.coffee:5163`), the desktop menu (`WorldWdgt.coffee:3504`), Dev tools (`MenusHelper.coffee:15`); "Inspect selection" in a text's run rows (`TextWdgt.coffee:655` → `inspectSelection` → `spawnInspector result`) | Unchanged |
 | Instance edit protocol | `Widget.injectProperty(name, txt)` (:4273), `addOwnProperty(name)` (:4448), `removeOwnProperty(name)` (:4456), `renameOwnProperty(old, new)` (:4461), `sourceChanged()` (:3980); `Widget.keptSourceOf(fn)` (static, :4353) | Called from `MemberRef` |
 | Class edit protocol | `Class.applyMemberEdit(name, source)`, `removeMember(name)`, `definesMember(name)`, statics `Class.memberRecordOf(fn)`, `Class.fieldRecordHolds(proto, name, value)`, `Class.refuseTheConstructor`; `nonStaticPropertiesSources`; `WorldWdgt.noteCodeChanged()` (:232) | Called from `ClassMemberRef` |
@@ -288,7 +288,7 @@ fifteen architecture docs describe it.
 - **Member edits go through named steps so a snapshot can replay them.** A class edit must go through
   the meta-object and be recorded (`SourceEditsRegistry`), or the class's store of sources and its
   prototype disagree. That is why a class's prototype is never edited as an object, and why
-  `inspectorClassFor` exists: so no door can open a prototype in the object inspector. In this plan
+  `inspectorClassFor` exists: so no opener can open a prototype in the object inspector. In this plan
   the same rule is one line in `MemberRef.of`.
 - **Lists dispatch method names, never closures,** so a copy of an inspector is driven by its own
   list and a saved world holds no function.
@@ -359,7 +359,7 @@ All in `src/meta-tools/` (the lazy `meta-tools` part), one class per file, file 
 
 | Class | Is | Replaces | Lines (as built, comments included) |
 |---|---|---|---|
-| `InspectorRowWdgt extends ClippingWdgt` | the tool: a window's content (or a widget with no window), inspectors side by side, a splitter between two, derived from them; where a choice goes, a split a person set kept across it; the default extent (`defaultExtent`); widening on the desktop, toward an added inspector's normal width; the door's member choice (`chooseMember`); it clips its children to its box | the welded body, `inspectMemberValue`'s windowless inspector, `openClassInspector`'s window | 326 |
+| `InspectorRowWdgt extends ClippingWdgt` | the tool: a window's content (or a widget with no window), inspectors side by side, a splitter between two, derived from them; where a choice goes, a split a person set kept across it; the default extent (`defaultExtent`); widening on the desktop, toward an added inspector's normal width; the opener's member choice (`chooseMember`); it clips its children to its box | the welded body, `inspectMemberValue`'s windowless inspector, `openClassInspector`'s window | 326 |
 | `InspectorWdgt extends Widget` | ONE subject (`inspectedObject`), one view of it at a time among those it offers (`_views`): a header band (name, class chip; a split button while a splitter stands before it), a chooser band when the subject offers more than one view, the view; the switch between views | `InspectorWdgt` (rewritten whole), `ClassInspectorWdgt` | 501 |
 | `MemberListWdgt extends Widget` | the view of an object's members: filter toggles, the list, a cut notice, Add… Duplicate… Rename… Remove, and the one rule for a new member's name | the inspector's left half | 585, moved |
 | `ObjectListWdgt extends Widget` | the view of the OBJECTS a subject holds in one way: a widget's Children, a class's Instances, its Subclasses; its objects derived, never carried | (new, U4) | 208 |
@@ -385,7 +385,7 @@ index, `arg1: place`, fixed at the build) and has `ListWdgt.select` / `openRow` 
 that place (an object list resolves a pressed row by it: §5.11), and deleted `Utils.isObject`
 (no caller left once a double-click drills only into an object or a Fizzygum class: §5.6). In core the follow-ups
 (§6) added the one printer of values (`Utils.codeFormOf`, `Utils.printedFormOf`, each value class's `codeForm`: §5.6),
-the value funnel (`Widget._informOfValue`, a menu's `titleKind`), the door's member choice (`ListWdgt.rowLabelled`,
+the value funnel (`Widget._informOfValue`, a menu's `titleKind`), the opener's member choice (`ListWdgt.rowLabelled`,
 `ListWdgt.scrollRowIntoView`: §5.9) and the verb that opens it on what a widget names (`Widget.inspectMemberToEdit`,
 `_memberToEdit`), the injection's one body (`Widget.injectPropertyInto`: §5.7), and the split's piece
 (`SplitPieceAppearance`, `LayoutChromeWdgt.joinedPiece`: §5.10); they deleted `CodePromptWdgt.coffee` and
@@ -656,7 +656,7 @@ The rest, in words (each written in the house voice, with its comment):
   division row then shrinks every cell below its own least, buttons narrower than their labels: as built; by the
   owner's ruling (A3, 2026-11-25) it stays, and "a window honours its content's least size" is filed as a feature
   for every window (U5).
-- **`chooseMember(name)`**, the door's member choice (§5.9): my first inspector's view chooses the member as a click
+- **`chooseMember(name)`**, the opener's member choice (§5.9): my first inspector's view chooses the member as a click
   on its row chooses it (`MemberListWdgt.chooseMember`, §5.6); an inspector on one member lists none and chooses
   nothing. No settle of its own: each step the choice takes settles itself.
 - **No `readsClassMemberMaps` here**: I read no member map. The classes that do declare it (§5.5–5.6).
@@ -980,7 +980,7 @@ What changes inside it:
   click right of x 372 lands on the splitter or the editor and the double-click shows the member's editor, not its
   value (a double-click on the NAME is unaffected): as built, and by the owner's ruling (A4) it stays; a visible
   "open the value" control in the editor's header is filed as an idea (U5).
-- **`chooseMember(name)`**: the door's member choice, made as a person's clicks would make it (§5.9 says how: my
+- **`chooseMember(name)`**: the opener's member choice, made as a person's clicks would make it (§5.9 says how: my
   Inherited toggle turned on where only it hides the member, the row clicked, then scrolled whole into my list's
   view). A name my subject does not answer, or a member my filter hides some other way (Fields, Methods, Own props
   only), chooses nothing and says nothing.
@@ -1277,7 +1277,7 @@ class BandWdgt extends Widget
 - A band and its spaces take no drops: `Widget`'s own answer, with no call (only the member list's `ListWdgt`
   needs `disableDrops`).
 
-### 5.9 Theme, door, part
+### 5.9 Theme, opener, part
 
 - **Theme (`src/Theme.coffee`).** Deleted, each with its last reader: `inspectorBreadcrumbCaption`,
   `inspectorBreadcrumbSeparator`, `breadcrumbGap`, `breadcrumbSeparatorSize`, `inspectorListColumnWidth`, and
@@ -1289,7 +1289,7 @@ class BandWdgt extends Widget
   (`chip`) and `splitPiecePressFill` (`line`) and the metrics `splitButtonWidth` (32) and `splitButtonGripDots` (4).
   The comment above each inspector metric says what reads it. Colours stay Theme roles
   (`raw-chrome-color` is held at 0).
-- **Door (`Widget.spawnInspector inspectee, opts = {}`).** Inside the same two awaits:
+- **Opener (`Widget.spawnInspector inspectee, opts = {}`).** Inside the same two awaits:
   `row = new InspectorRowWdgt inspectee` then
   `world.openFrameWith row, row.extent(), world.hand.position().subtract(new Point 50, 100)`, then, with
   `opts.member`, `row.chooseMember opts.member`: the row's first inspector's view chooses it
@@ -1633,7 +1633,7 @@ As built:
 | U0 | Orient, decisions, a green baseline | `fg presuite` | [x] 2026-11-24 |
 | U1 | `MemberRef` / `ClassMemberRef` under the OLD inspectors: no pixel changes | `fg gauntlet` | [x] 2026-11-24 |
 | U1b | The divider's look: every division stack's splitter 12 px wide with grip dots (D11, D14) | `fg gauntlet` | [x] 2026-11-24 |
-| U2 | The switch: the new widget classes, the door, the toolkit, 32 tests, the rigs, recapture | `fg gauntlet` + `fg homepage` | [x] 2026-11-25 |
+| U2 | The switch: the new widget classes, the opener, the toolkit, 32 tests, the rigs, recapture | `fg gauntlet` + `fg homepage` | [x] 2026-11-25 |
 | U3 | Tests of what is new, each proven to bite | `fg presuite` | [x] 2026-11-25 |
 | U3b | The finger icon on the split button: candidates, then the owner's choice (D11) | `fg presuite` after the choice | [x] 2026-11-25, closed unrun |
 | U4 | Object-list views (Children, Instances, Subclasses) and the chooser (D12); the owner's A2, A5, A6, the naming rule, a taller window | `fg gauntlet` + `fg homepage` | [x] 2026-11-25 |
@@ -1803,7 +1803,7 @@ order and check at each numbered checkpoint; the suite is red between U2.1 and U
 
 **U2.1 Source.** (The divider already has its look: U1b.) Write `BandSpaceWdgt`, `BandWdgt`, `SplitGripWdgt`, `MemberEditorWdgt` (with `CodeAreaWdgt`'s
 derived footer question), `MemberListWdgt`, `InspectorWdgt` (rewritten whole), `InspectorRowWdgt`,
-per §5. Delete `ClassInspectorWdgt.coffee` and `BreadcrumbSeparatorWdgt.coffee`. Change the door and
+per §5. Delete `ClassInspectorWdgt.coffee` and `BreadcrumbSeparatorWdgt.coffee`. Change the opener and
 the Theme (§5.9). Remove U1's temporary prototype guard: `MemberRef.canEdit` is the one answer now.
 
 **U2.2 What loses its last definer (D8).** With the resizer gone, nothing defines
@@ -2493,7 +2493,7 @@ record, the owner's words and every ruling: `Fizzygum-tests/.scratch/inspector-f
 Research, design notes and implementation by agents; the rulings are the coordinating session's unless named as the
 owner's. The three were built on one tree and gated together: the first suite run on their first build failed exactly
 the 23 tests the three predictions, written before it, named, 23 of 23, every failure a picture (one of the 23, D's new
-door test, also an assertion: a fixture fault, below).
+opener test, also an assertion: a fixture fault, below).
 
 **Landed 2026-11-25 (S: a value shown as code, and a value shown as a value).**
 - **The premise was wrong.** The research read, and one real press confirmed (on the build of 19:07), that a Save of a
@@ -2546,13 +2546,13 @@ door test, also an assertion: a fixture fault, below).
   skill; the ⛔ BACKLOG line on a function with no kept source, and its detail in
   `archive/argument-holes-both-repos-plan.md`, keep only what remains (the ledger, below).
 
-**Landed 2026-11-25 (D: a door that opens the inspector on a member, and the paint tools edited through it).**
+**Landed 2026-11-25 (D: an opener of the inspector on a member, and the paint tools edited through it).**
 - **What the research found** (read-only): `CodePromptWdgt` and `Widget.textPrompt` had one client, the paint tools (a
   census rig built one, the menu sweep listed it, a spreadsheet use was planned and never built); a tool's code was ONE
   text of `name = value` assignments, kept per person and per tool key, injected into the paint surface as its own
   members at use. A tool's code was no member of any object.
 - **Ruled** over a design note with eleven stop points (the scratch's `door/RULINGS.md` wins over `door/DESIGN.md`):
-  ONE door, `Widget.spawnInspector inspectee, member: name`, choosing the member as a person's clicks would (§5.9); a
+  ONE opener, `Widget.spawnInspector inspectee, member: name`, choosing the member as a person's clicks would (§5.9); a
   GENERAL edit mark that asks the widget it marks what to open, its look unchanged, and a menu row with the same action
   ("Edit code"), since the mark is about 23 px and a finger needs a way of its own; the verb on `Widget`
   (`inspectMemberToEdit`, on what a widget's `_memberToEdit` names, private because only Widget's own verbs ask it); a
@@ -2584,7 +2584,7 @@ door test, also an assertion: a fixture fault, below).
   `Deserializer._toolMembersProblem` split out of the user record's check (its complexity); `ListWdgt.scrollRowIntoView`
   in the caret follow's arithmetic, the plane-discipline count unmoved; the Serializer's remediation line made safe for
   a tool's member with no source.
-- **Built:** the door (`Widget.spawnInspector (inspectee, opts = {})`, `InspectorRowWdgt.chooseMember`,
+- **Built:** the opener (`Widget.spawnInspector (inspectee, opts = {})`, `InspectorRowWdgt.chooseMember`,
   `MemberListWdgt.chooseMember`, `ListWdgt.rowLabelled`, `ListWdgt.scrollRowIntoView`); the mark (`EditableMarkWdgt`,
   one operand, its `activated` its button's `inspectMemberToEdit`) and the row; the tool (`DrawingToolBase`,
   `DrawingTool.of key`, `src/authoring`; `User.drawingTools`; member records in `User.drawingToolOverrides` through
@@ -2602,18 +2602,18 @@ door test, also an assertion: a fixture fault, below).
   menu-actions gate knows one prompt door; `PROMPTS_DRIVEN_FLOOR` 85 → 87, by the comment's own practice (the new roots
   add the tool button's developer menu, Color… and Transparency…; the old code prompt was never driven, being no
   `PromptWdgt`), both bounds measured again (37 and 110).
-- **Tests:** two new, `macroInspectorDoorOpensOnAMember` (one shot) and `macroEditMarkAndMenuRowOpenTheSameMember`
+- **Tests:** two new, `macroInspectorOpensOnAMember` (one shot) and `macroEditMarkAndMenuRowOpenTheSameMember`
   (assertion-only); the five paint-tool tests ported through real gestures (the mark's press, the editor's Save, the
   window's close button): `macroToolCodeSaveRefusesCodeThatDoesNotCompile` (with new lines: Add… on a tool, a member
   stitched on by code), `macroDrawingToolReachesEveryDrawingOfItsHolder`, `macroPaletteDockUndockKeepsTheTool`,
   `macroTwoDrawingsKeepTheirOwnTools`, `macroViewModeBareDrawingTakesNoPaint`; two more in prose. 38 plants (30 on the
   tests, 8 on the serialization rig), each failing first on its own line, the gesture lines under both pointers. The
-  rigs: the census (the code prompt's row out, a row opening the door on a tool in), the serialization rig (five
+  rigs: the census (the code prompt's row out, a row opening the inspector on a tool in), the serialization rig (five
   expectations: the old record shape refused, a member that is no source refused, a member with a statement after its
   function refused, a tool surviving a snapshot, an inspector on a tool surviving one), the menu sweep (a tool button's
-  recipe and a USER-MODE root; its self-test plants a tool button that names no member). The door test's line "one
+  recipe and a USER-MODE root; its self-test plants a tool button that names no member). The opener test's line "one
   window opens" counted two new desktop children in the suite: the second was the resize grip's hover outline (a
-  highlight widget of the time, a record its painter paints since 2026-12-08; the door opens each window at the hand, where the test parks the pointer), so the line leaves out
+  highlight widget of the time, a record its painter paints since 2026-12-08; the opener opens each window at the hand, where the test parks the pointer), so the line leaves out
   ephemeral overlays, its expected value unchanged; no product defect. The prediction, before any run, was two shots of
   one test (`macroDuplicatedInspectorDrivesCopiedTargetOnly` image_2 and image_3): it held by name and was wrong in
   detail, the list standing 22 px lower with TWO new members before `alpha` (`_addEditCodeMenuEntry`, and S's
@@ -2683,8 +2683,8 @@ door test, also an assertion: a fixture fault, below).
 **The reviews' round (2026-11-26).** Two independent read-only reviews of the three units together: A of the source
 and the gates, B of the tests, the rigs and the docs (`review/REVIEW-A.txt`, `review/REVIEW-B.txt` in the follow-ups'
 scratch). Neither found a shape bent to a number or a gate, nor a test shaped to pass (every expected value a written
-literal; `307 | 12 | 204`'s arithmetic, the sweep's floor 87 inside its two bounds and the door test's ephemeral filter
-checked). Each finding was ruled by the coordinating session (the dated record:
+literal; `307 | 12 | 204`'s arithmetic, the sweep's floor 87 inside its two bounds and the opener test's ephemeral
+filter checked). Each finding was ruled by the coordinating session (the dated record:
 `Fizzygum-tests/.scratch/inspector-completion-loop/LEDGER.md`); the fixes:
 - **A1, the name rule (confirmed, medium).** A tool member could take any name the paint surface answers but its two
   entries: Add… `width` threw at every pointer move over a drawing using the tool, and Add… `bounds`, `parent` or
@@ -2699,7 +2699,7 @@ checked). Each finding was ruled by the coordinating session (the dated record:
   elsewhere. Not at the load (core may not name the lazy part's class), not in `memberSources`, no part fetched at a
   load. A record carrying such a member is inert; the inspector lists it, and its Remove removes it.
 - **A2, a tool that cannot be made (confirmed by reading).** A field member saved as a lazy part's class, in a world
-  loaded where that part is not, made every `DrawingTool.of` throw, the tool's own repair doors (its button's menu,
+  loaded where that part is not, made every `DrawingTool.of` throw, the tool's own repair openers (its button's menu,
   its edit mark) included. Ruled: the record remembered FIRST, every member tried, the first failure rethrown ONCE
   by the road a person's code that throws already takes (the gesture's catch, the Error log); the member that cannot
   be made stands as a do-nothing function that keeps the typed text (`DrawingToolBase._standInFor`: shown, mendable
@@ -2736,11 +2736,11 @@ checked). Each finding was ruled by the coordinating session (the dated record:
 - **Docs:** `toolbars.md` §4.2 and §4.3 (both doors of the name rule, the take-up's one reading and its own tries, the
   stand-in), `widget-authoring-guidelines.md` §16 (why the injection's body is handed each holder's evaluation: the
   body may not call a private one), `serialization-duplication-reference.md` (a `{"$src"}` only for a function
-  literal, the store's one writer, the take-up's names), `MACRO-PATTERNS.md` (the name rule, the door entry's count of
+  literal, the store's one writer, the take-up's names), `MACRO-PATTERNS.md` (the name rule, the opener entry's count of
   new children, what a Save shows after), §0.3, §5.6 and §5.10 here, the BACKLOG and this plan's ledger.
 - **Tests:** one new test, `macroToolMemberThatCannotBeMadeErrsOnce`, the one test that declares its error: a
   tool one of whose members cannot be made errs once at its making and once at each paint surface's first
-  take-up, never after; the member stands in the inspector with its typed text, both edit doors still open, and a
+  take-up, never after; the member stands in the inspector with its typed text, both edit openers still work, and a
   Save of mended text ends it. `macroToolCodeSaveRefusesCodeThatDoesNotCompile` takes the refusal's new words and
   gains the name rule's lines: Add… `width`, `bounds`, `parent` and `queue` refused and the drawing still painting;
   a member written into a tool by code leaving nothing on the glass after a change of tool; a record stated as a
@@ -2748,7 +2748,7 @@ checked). Each finding was ruled by the coordinating session (the dated record:
   inspector and removed by its Remove. Each of `macroEditMarkAndMenuRowOpenTheSameMember`'s four lines that had no
   plant of its own has one. The serialization rig refuses, by the member's name, a world saved with an inspector
   open on a tool that holds such a stand-in. Every new assertion was seen failing first on its own line under a
-  one-change plant, the door lines under both pointers; the plants that copied a changed body were re-copied and
+  one-change plant, the opener lines under both pointers; the plants that copied a changed body were re-copied and
   re-run (`CanvasGlassTopWdgt._takeUpToolInReach`, `MemberEditorWdgt.save`); the split piece's plants copy none of
   the changed bodies and were re-run unchanged, each still failing first on its own line. The split test's and
   the taken-out test's provenances record their plants as run.
@@ -2819,7 +2819,7 @@ reference touched; no test outside the 32 changes. Any other failure is a findin
 
 | File | What | Do |
 |---|---|---|
-| `src/basic-widgets/Widget.coffee` | `spawnInspector` (:4997); comments naming the inspectors (:190, :3467 the titles, :4266, :4446–4454, :4599, :4964–4996, :5201, :5615, :5700, :5718, :5755); `noteCornerChainChanged` (:1040–1047) | door per §5.9; comments to the new shape; U2.2 |
+| `src/basic-widgets/Widget.coffee` | `spawnInspector` (:4997); comments naming the inspectors (:190, :3467 the titles, :4266, :4446–4454, :4599, :4964–4996, :5201, :5615, :5700, :5718, :5755); `noteCornerChainChanged` (:1040–1047) | opener per §5.9; comments to the new shape; U2.2 |
 | `src/basic-widgets/TextWdgt.coffee` | `_codeReceiver` comment (:684–687) names both inspectors as receivers | name the member editor |
 | `src/WorldWdgt.coffee` | comments (:215, :703, :763, :1710–1716, :2207, :2854, :3146, :3485, :3535, :3600, :3664) | correct what names a deleted class or method |
 | `src/basic-widgets/menu-system/MenusHelper.coffee` | comment :9 | check |
@@ -2925,7 +2925,7 @@ Each is present-tense and must be true when U5 ends. Lines are of 2026-11-24.
 
 | Alternative | Why rejected |
 |---|---|
-| A second tool ("Explore") beside the inspector, embedding `InspectorWdgt` and `ClassInspectorWdgt` as views (the talk plan's U3) | Two tools, two doors, two drill behaviours; a whole class inspector per method to show one method. Owner, 2026-11-24 |
+| A second tool ("Explore") beside the inspector, embedding `InspectorWdgt` and `ClassInspectorWdgt` as views (the talk plan's U3) | Two tools, two openers, two drill behaviours; a whole class inspector per method to show one method. Owner, 2026-11-24 |
 | A horizontally scrolling row (Finder columns, the GT pager) | Measured: as a viewport's content the row does not follow the viewport's height. It needs a new arrange in the viewport family, whose two-writer law (`viewports-and-planes.md`, the scrolled-content contract) has a history of livelocks. **OVERTURNED 2026-11-26: no longer rejected.** Run for the first time (the comparison of 2026-11-26, `Fizzygum-tests/.scratch/inspector-columns/compare/`), a row that declares its measure to be its frame settled at every size; `inspector-browser-plan.md` builds it |
 | Dropping inspectors off the left when the row is full | An inspector with unsaved typing would vanish on its own; keeping it alive off the tree is forbidden (`serialization-duplication-reference.md` §2: an owner keeps no widget off its tree) |
 | One window per drill, placed to the right of its parent (the talk plan's D3 default) | Windows clutter and the path is lost; the row gives the same picture in one window |
@@ -3293,7 +3293,7 @@ signal, and one that fails without one makes the run INVALID, so nothing is writ
 design keeps every member off `DrawingTool` so that a tool's list shows only the tool's own, and that line is what
 catches a member declared there. The derivation's plant declares one there. So the plant is the test's own planted
 bug, and no wording of the line keeps its claim and survives the plant: every run of the derivation ends INVALID
-while both stand. The two additions it did confirm that day (`macroInspectorDoorOpensOnAMember`,
+while both stand. The two additions it did confirm that day (`macroInspectorOpensOnAMember`,
 `macroInspectorShowsAValueAsCode`) were applied to `scripts/inspector-churn-set.json` by hand, in the tool's own
 format. The rule is the owner's: (a) a test that takes no screenshot cannot be churn, so its failure is noted and
 does not invalidate the run (derived, no list; it would also quieten a future no-picture test that an extra member
@@ -3323,7 +3323,7 @@ is lost. Reachable, low.
 - [x] ⛔ **A Save of a value whose shown text is not code fails with no word** — a value shows by its printed form (a Color's `rgb(80,80,80)`); edited and Saved it saves nothing and says nothing; a value shown as code that evaluates, or a Save that says why: the owner's call — reachable, medium. — CLOSED 2026-11-25 (the follow-ups, S; the owner: "I trust your recommendation"): a value shows as code that evaluates back to it (`Utils.printedFormOf`, each value class's `codeForm`), so a Save of the text as shown stores what is held, and a Save of a value reads it back. ⚠ THE RECORD CORRECTED: this item's premise was WRONG. It did not fail "with no word" and did not "say nothing": one real press (2026-11-25) showed nothing saved and no bubble, but the Error log open on `ReferenceError: rgb is not defined` with its stack, where the house puts code a person typed that throws. U4's probe saw no bubble, and the filing read that as silence. So "a Save that says why" was not built (one failure would get two answers). The same unit answered half of the ⛔ "A function held with no kept source shows compiled JavaScript in an editable CoffeeScript pane": an editor takes typing exactly while a Save can apply it (`MemberEditorWdgt`: `MemberRef.canEdit` of its holder, and not `constructor`), so a read-only subject's pane (a class function's statics) takes no typing, and a field holding a Fizzygum class reads by its name; that line now holds what remains.
 - [x] **"Show selection" shows its result with a capital first letter** — `TextWdgt.showSelection` hands the value typed code returns to `@inform`, which shows a message as a sentence: the string `color` reads "Color"; quotes, or a result shown as it is — reachable, low. — CLOSED 2026-11-25 (the follow-ups, S): a value is shown AS A VALUE, through `Widget._informOfValue`, a bubble titled by the value's printed form with the title kind "value" (`MenuWdgt.titleKind`, in place of `titleIsAMessage`), never re-cased, pinned or not: "Show selection" shows every result so, `undefined` included (`color` reads `"color"`), and a slider's "Show value" goes through the same funnel.
 - [x] U3b: the finger icon on the split button — candidates, then the owner's choice (not run in the inspector-overhaul loop, by the owner's ruling of 2026-11-24: the button ships with the double arrow alone) — CLOSED UNRUN 2026-11-25 (the follow-ups, G): the owner's follow-up redrew the split button as a dotted tab joined to the divider, one flat piece with no glyph (§0.4 D11), so there is no arrow left to put a finger beside; nothing was drawn or built (§6 U3b). The owner's to reopen.
-- [x] ⛔ Plan §7d-D, deliberately left open: `Widget.textPrompt` keeps a `msg` operand its only receiver (`CodePromptWdgt`) has no title bar to display, so the value goes nowhere. The dead FIELD is gone; whether the funnel should shed the operand is an owner call, not a unilateral one. (Filed under `archive/constructor-parameter-conformance-plan.md`, its detail moved from that plan's `## BACKLOG detail`.) — CLOSED 2026-11-25 (the follow-ups, D), moot: the door of 2026-11-25 deleted the prompt it described. The paint tools are edited in the inspector, opened on a member (`Widget.spawnInspector`'s `member:`), and `Widget.textPrompt` and `CodePromptWdgt` are gone with the one-text machinery they served, so no funnel keeps the operand.
+- [x] ⛔ Plan §7d-D, deliberately left open: `Widget.textPrompt` keeps a `msg` operand its only receiver (`CodePromptWdgt`) has no title bar to display, so the value goes nowhere. The dead FIELD is gone; whether the funnel should shed the operand is an owner call, not a unilateral one. (Filed under `archive/constructor-parameter-conformance-plan.md`, its detail moved from that plan's `## BACKLOG detail`.) — CLOSED 2026-11-25 (the follow-ups, D), moot: the opener of 2026-11-25 deleted the prompt it described. The paint tools are edited in the inspector, opened on a member (`Widget.spawnInspector`'s `member:`), and `Widget.textPrompt` and `CodePromptWdgt` are gone with the one-text machinery they served, so no funnel keeps the operand.
 - [x] **A paint tool takes a member under any name its paint surface answers** — Add… `width` in the pencil's inspector (its edit mark) is not refused, so every drawing using it shadows its own `width` and the tool's `applyToolAt` throws at each pointer move — reachable, low-medium; by reading, not pressed. — CLOSED 2026-11-26 (the follow-ups' reviews' round, review A's A1, which found it worse than filed: under a field's name, `bounds` or `parent`, the next change of tool deleted the surface's own field for good): ONE derived rule, `DrawingToolBase.nameTheSurfaceAnswers` (`name of CanvasGlassTopWdgt.prototype`, owned or inherited), asked at TWO doors and no third: the gestures that make a member under a new name, which say it to the person (Add…, Duplicate…, Rename…: `_refusesAsAToolMemberName`), and the surface's take-up (`CanvasGlassTopWdgt._takeUpToolInReach`), which never puts such a member on a surface whatever brought it into the tool. The hand list `CanvasGlassTopWdgt.TOOL_ENTRIES` is deleted. No stock member's name is one the surface's chain answers (read before it was built).
 
 Noted, not queued (filed by the inspector-overhaul loop's U5 from U2's, U3's and U4's reviews, and by the follow-ups

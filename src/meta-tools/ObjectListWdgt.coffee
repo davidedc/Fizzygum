@@ -11,7 +11,7 @@
 # and the row's label (chosenRowLabelFor, InspectorWdgt.nameOfMyChoice) -- a list of the code browser's
 # states no relation, so what a row of it chose names itself there. A class's categories list whose one
 # row is "all" (a class that names no category) has that row chosen as it opens, and only then, by its
-# browser (markMyLoneChoice); a categories list chooses, for the door on a member, the category
+# browser (markMyLoneChoice); a categories list chooses, for the opener on a member, the category
 # that member stands in (chooseTheCategoryOfMember); and a list chooses the row a find names, as a
 # click on it would (chooseRowLabelled). A package whose part is not loaded yet is chosen
 # once its part has arrived (_chooseOnceItsPartsAreIn). I stand in an inspector (InspectorWdgt), whose
@@ -758,7 +758,7 @@ class ObjectListWdgt extends Widget
     {subject: object, name: label}  if object?
 
   # THE CATEGORY OF MY SUBJECT'S MEMBER `name` CHOSEN, as a person's click on its row chooses it: I am a
-  # class's CATEGORIES list, the first view of an inspector on a class's prototype, and the door on a
+  # class's CATEGORIES list, the first view of an inspector on a class's prototype, and the opener on a
   # member goes through me (InspectorBrowserWdgt.chooseMember: the member is chosen next in the list my
   # choice opens). A METHOD goes through the category it stands in as the class that holds it files it
   # (MemberListWdgt.categoryOfMember, the rule a category's list filters by, so the method is in the

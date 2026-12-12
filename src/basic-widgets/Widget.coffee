@@ -1002,7 +1002,7 @@ class Widget extends TreeNode
 
     # THE REFERENCE HALF of node-death (reference-widgets plan §4.3): no reference edge
     # outlives its referent, the twin of the wire invariant above — a shortcut left pointing
-    # at my corpse is a dead door whose click can only apologise. The tracker enumerates
+    # at my corpse is a dead opener whose click can only apologise. The tracker enumerates
     # every holder wherever it lives (orphans and storage residents included), so this is
     # total where the classifier's walk is deliberately not. O(tracker) per death, the tracker
     # is small, so bulk destroy storms stay cheap.
@@ -5389,10 +5389,10 @@ class Widget extends TreeNode
     @spawnInspector @
 
   # THE CODE A PERSON EDITS OF ME, opened: the inspector on what _memberToEdit names, the member chosen
-  # (spawnInspector's door). The action of my "Edit code" row (_addEditCodeMenuEntry). A widget that
+  # (spawnInspector's opener). The action of my "Edit code" row (_addEditCodeMenuEntry). A widget that
   # names no code opens nothing.
   #   _memberToEdit is the ONE declaration a widget makes to be edited this way -- what code of mine a
-  # person edits, and where: `{subject, member}`, the door's own operands, or undefined. A capability
+  # person edits, and where: `{subject, member}`, the opener's own operands, or undefined. A capability
   # question, asked with `?()` and only by my own verbs: nothing on Widget answers it, so no widget's
   # member list grows a row for it (PaintToolButtonWdgt answers it: the tool class
   # made here that its name names, through its prototype, on its lead member).
@@ -5406,9 +5406,9 @@ class Widget extends TreeNode
   # inspector as a TOOL: a BROWSER of inspectors (InspectorBrowserWdgt), its first on
   # the inspectee, in a window of the browser's own extent, which supplies the chrome
   # and the resizer (InspectorBrowserWdgt.openInAWindowOn). Whatever the inspectee is,
-  # the browser is the one door: its inspector asks the member reference how its
+  # the browser is the one thing opened: its inspector asks the member reference how its
   # subject is edited (MemberRef.of: a class's prototype is edited as its class,
-  # through the class's meta-object), so no door picks a kind of inspector. A browser
+  # through the class's meta-object), so no opener picks a kind of inspector. A browser
   # stands with no window too (`world.add new InspectorBrowserWdgt target`), and is
   # then resized by the halo, as any widget.
   # The inspector is the LAZY `meta-tools` part, and these two methods and the code browser's door

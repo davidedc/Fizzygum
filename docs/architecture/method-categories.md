@@ -55,10 +55,10 @@ opened on it and its member list following, the chosen row brought into view onc
 (`MemberListWdgt._followMyCategoryNoSettle`), and on a category gone its Add… turns off; and at every code change
 every member list re-filters where what it lists changed, wherever the step was taken — the methods standing in its
 category (a move in another browser), or what a member it lists IS, its row's kind and dimming (a Save that makes a
-class's field a method) — a chosen member that left it departing (`_followMyMembersNoSettle`). The door on a member of a class
-(`Widget.spawnInspector subject, member: name`) chooses that member's category first, "all" for a method in none and
-for a field (`ObjectListWdgt.chooseTheCategoryOfMember`). The other readers are the meta-object's accessors, a world
-snapshot's records (`serialization-duplication-reference.md` §12) and the gate.
+class's field a method) — a chosen member that left it departing (`_followMyMembersNoSettle`). The opener on a
+member of a class (`Widget.spawnInspector subject, member: name`) chooses that member's category first, "all" for a
+method in none and for a field (`ObjectListWdgt.chooseTheCategoryOfMember`). The other readers are the meta-object's
+accessors, a world snapshot's records (`serialization-duplication-reference.md` §12) and the gate.
 
 ## 2. The marker
 
@@ -128,7 +128,7 @@ where there is something to say of it (`Class._keepIn`: `""` is no entry).
 | a member's category | the name of the last marker at or above it; none above the first marker | `categoryOf name` (`""` for none) |
 | the class's category list | its markers' names, each once, in the order first met | `categoryNames` |
 | the class's categories | the category list, then each other category a METHOD stands in, once, in the store's order: a field filed under a name off the list keeps it in no list; none for a class gone from the page (its global deleted or another class's) | `categories()` |
-| whether a member is a METHOD | a function the class's prototype, as the page holds it, OWNS and ENUMERATES — what a list of its members shows (it walks a subject's enumerable names), so a root class's default `constructor` is none, nor the constructor the page generates for a class made here (`_myConstructorIsGenerated`): the one rule the categories, the empty test, a category's member list, the door on a member and whether a member list shows a `constructor` row (`MemberListWdgt._showsTheConstructorOf`) all read | `isAListedMethod name` |
+| whether a member is a METHOD | a function the class's prototype, as the page holds it, OWNS and ENUMERATES — what a list of its members shows (it walks a subject's enumerable names), so a root class's default `constructor` is none, nor the constructor the page generates for a class made here (`_myConstructorIsGenerated`): the one rule the categories, the empty test, a category's member list, the opener on a member and whether a member list shows a `constructor` row (`MemberListWdgt._showsTheConstructorOf`) all read | `isAListedMethod name` |
 | the methods standing in a category | the class's members filed under it that `isAListedMethod` answers, in the category store's order: what a category's member list lists of the class's own, and what a refused Remove counts (`CategoryRef.whyItCannotBeRemoved`) | `methodsFiledUnder name` |
 | whether a category is empty | no METHOD of the class stands in it (`methodsFiledUnder` answers none), as the category's member list shows none: a field filed there leaves it empty, and so does a constructor no list shows filed there alone (such a category is offered to Remove); never, for a class gone from the page | `isAnEmptyCategory name` |
 

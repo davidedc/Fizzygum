@@ -481,7 +481,7 @@ class MemberListWdgt extends Widget
   # that is no class's prototype. So an inherited method is filed where its own class files it, and a
   # method a class writes over its superclass's is filed where that class files it. The ONE statement of
   # the rule here: a category's list filters by it (_filteredMemberNames, `holder` my subject), and the
-  # door on a member chooses the category it names, so the member stands in the list that opens
+  # opener on a member chooses the category it names, so the member stands in the list that opens
   # (ObjectListWdgt.chooseTheCategoryOfMember).
   @categoryOfMember: (holder, name) ->
     theClass = MemberListWdgt._linkHolding(holder, name)?.constructor?.class
@@ -628,7 +628,7 @@ class MemberListWdgt extends Widget
   # WHAT A ROW OF MINE OPENS IN A NEW INSPECTOR (my list's newInspectorQuery: ListWdgt.toOpenInANewInspectorBy
   # hands me the row's label): for a label that names a member (_memberNamedBy), the member's VALUE when
   # it has members of its own to show (_valueWithMembersToShow: what my double click adds as a column),
-  # else the MEMBER, opened as the door on a member opens it -- its holder, my subject, with the member
+  # else the MEMBER, opened as the opener on a member opens it -- its holder, my subject, with the member
   # chosen in it (Widget.spawnInspector's opts.member); named, either way, by the member's name, the
   # words its row shows. A label that names no member opens nothing: my placeholder row, "(empty)" --
   # unless my subject has a member of that very name, one my filter hides, which the placeholder then

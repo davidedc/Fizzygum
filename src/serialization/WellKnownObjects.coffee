@@ -90,8 +90,8 @@ class WellKnownObjects
     @keyFor(Object.create klass.prototype) is "app:" + klass.name
 
   # The words of a refusal of app keys -- or a launcher's app name -- naming classes that are not apps
-  # (isAppClass): the file doors' up-front one (Deserializer.whyItCanNeverBeRestored), resolveApp's (the
-  # net) and a launcher's click (AppLauncherWdgt).
+  # (isAppClass): the file openers' up-front one (Deserializer.whyItCanNeverBeRestored), resolveApp's
+  # (the net) and a launcher's click (AppLauncherWdgt).
   @notAnAppReason: (classNames) ->
     if classNames.length is 1
       "it names " + classNames[0] + " as an app, and that class is not an app"
@@ -131,7 +131,7 @@ class WellKnownObjects
   # e.g. a world with no wallpaper yet). A class key resolves to the class, or its prototype, in THIS
   # page, an app key to the app's singleton (resolveApp), and one naming a class the page does not have
   # THROWS, in the words Deserializer.instantiate uses for a record of such a class
-  # (SerializationError.forMissingClass): both file doors refuse such a file up front
+  # (SerializationError.forMissingClass): both file openers refuse such a file up front
   # (Deserializer.whyItCanNeverBeRestored), so the throw is the net for every other caller. A key no
   # Fizzygum build writes THROWS too: the deserializer refuses such a file up front
   # (Deserializer._envelopeShapeProblem asks isKnownKey, through its _unknownWellKnownKeyProblem).
@@ -160,7 +160,7 @@ class WellKnownObjects
   # The name comes out of a file, so it is resolved by classNamed: an "app:" key naming a native
   # global or an inherited property of window is not a class, and THROWS like any class this page
   # lacks (resolve's header), never `new`-ed; and one naming a class that is not an app (isAppClass)
-  # THROWS too, in the file doors' own words.
+  # THROWS too, in the file openers' own words.
   @resolveApp: (className) ->
     appClass = classNamed className
     throw SerializationError.forMissingClass className unless appClass?

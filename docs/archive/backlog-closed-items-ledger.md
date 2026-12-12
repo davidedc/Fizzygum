@@ -455,7 +455,7 @@ The five items the residue arc left in BACKLOG, assessed in parallel by three re
       transient of the class chain or declared `# saved-content:`), which reads every part; it fails on HEAD's two classes and on a
       stripped marker.
 - [x] **A drawn raster saved at one pixel ratio and loaded at another was copied 1:1.** **DONE 2026-10-25, no recapture.** Worse
-      than filed: through the SWCanvas file door the drawing was lost outright (the door attaches before the decode, and the
+      than filed: through the SWCanvas file opener the drawing was lost outright (the opener attaches before the decode, and the
       first paint's resize copied the still-empty canvas). FizzyPaint's half (filed INFERRED) measured TRUE, and a third carrier
       was found: a pinned menu's row icons (`InertIconHolderWdgt.raster`). The `$Canvas` record now states the ratio its physical
       pixels were made at (`pr`), and the Deserializer builds the canvas at this page's size and resamples at the DECODE
@@ -502,7 +502,7 @@ Two items from the redesign section and three from the residue-2 arc's residue, 
       widget is kept off-tree and `@offTreeOwnedWidgetFields` and the inventory's walk of it are deleted. Accepted cost (owner):
       a customized hint reverts to "Drop a widget in here" after a fill/empty cycle. Covered by four rig checks
       (`window.holdingContentSerializes`, `window.holdingContentRestoredEmptiesToPlaceholder`,
-      `duplicate.windowOwnsItsPlaceholder`, `examples.iconSerializesAlone`), two file-door checks
+      `duplicate.windowOwnsItsPlaceholder`, `examples.iconSerializesAlone`), two file-opener checks
       (`file.windowHoldingContentSaves`, `file.examplesIconSaves`) and the rewritten
       `world.teardownHygiene.loadLeavesNoOrphanedWidgets` ("no frame keeps a placeholder it does not show"), each failing on the
       old code.

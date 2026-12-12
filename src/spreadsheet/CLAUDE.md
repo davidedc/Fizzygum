@@ -62,8 +62,8 @@ part: `src/dataflow/` is core. Reference: `docs/architecture/build-and-packaging
   `SheetModel.isBlank`), nothing else. Closed with something in it, a sheet offers to be saved as a
   desktop icon; closed blank, it is destroyed. `SpreadsheetApp` and `SampleSheetApp` open this one
   (the sample sets its close policy to `'close'`, so it never offers).
-- `SpreadsheetApp.coffee` — the "Sheets Maker" desktop door (see Packaging); opens a sheet at its
-  `defaultExtent` (the formula bar over a 5 × 10 grid at 100%).
+- `SpreadsheetApp.coffee` — the "Sheets Maker" desktop opener (see Packaging); opens a sheet at
+  its `defaultExtent` (the formula bar over a 5 × 10 grid at 100%).
 - `SheetFormulaBarWdgt.coffee` + `SheetFormulaBarAppearance.coffee` — the FORMULA BAR, a frozen
   row across the sheet's top, above the column headers: the selected cell's address, its source in
   a text field (where a cell can also be edited, the cell following as it is typed), an error's

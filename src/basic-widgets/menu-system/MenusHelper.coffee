@@ -27,7 +27,7 @@ class MenusHelper
   # (InspectorBrowserWdgt.openInAWindowOn). The action of my Dev tools menu's "Code browser" row,
   # which is about no widget: the browser opens on the code, whatever widget the menu was opened on;
   # and of the desktop menu's own row (WorldWdgt.buildContextMenu, in developer mode, where this
-  # artifact ships the part), the door a production desktop has, with no demos part to reach Dev tools.
+  # artifact ships the part), the opener a production desktop has, with no demos part to reach Dev tools.
   #   The SECOND door through which core reaches the lazy `meta-tools` part, under the law of the other
   # two (Widget.spawnInspector, whose comment has it whole; the third, a find in code, is findInCode
   # below): the part asked for at the PART level (world.parts.isAvailable: a `lean` build ships none, and
@@ -35,7 +35,7 @@ class MenusHelper
   # class's categories, its members and its comment are read off (parts.json `requiresSources`); the
   # already-loaded case synchronous; the tool's classes named under the await, which buildSystem/check-part-edges.js reads
   # as their guard. It acts on no widget, so no subject of it can die during the waits, and the
-  # door-callback law (PartsRegistry.whenAllLoaded) has nothing to guard. The door's body is its
+  # door-callback law (PartsRegistry.whenAllLoaded) has nothing to guard. The opener's body is its
   # sibling's (openCodeBrowserAt), opened at no class, and so is its answer.
   openCodeBrowser: ->
     @openCodeBrowserAt()
@@ -77,7 +77,7 @@ class MenusHelper
 
   # A ROW OF THE MENU A FIND IN CODE OPENS, CHOSEN (InspectorBrowserWdgt.findInCode, where several classes
   # declare the name): slot 2 is the menu's subject, the text the find was asked from, and slot 3 the
-  # row's words ("Point.add"), found again through the same door (findInCode), so the row is honoured as
+  # row's words ("Point.add"), found again through the same find (findInCode), so the row is honoured as
   # the code stands at the press. Slot 1, the row, carries nothing I need.
   findInCodeChosen: (ignored, asker, words) ->
     @findInCode words, asker

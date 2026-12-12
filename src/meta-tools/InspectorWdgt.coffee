@@ -137,7 +137,7 @@ class InspectorWdgt extends Widget
   # the source vault holds only once that part is in), each one world.parts.isAvailable answers for --
   # a part this artifact never shipped can never arrive, so it is no wait, and its package rightly lists
   # nothing -- else none. Asked where a person's gesture brings a package into a browser: a press on its
-  # row (ObjectListWdgt.chooseRow) and the door that opens a browser on it (Widget.spawnInspector: "Open
+  # row (ObjectListWdgt.chooseRow) and the opener of a browser on it (Widget.spawnInspector: "Open
   # in a new inspector" on that row), each showing it once they are in (PartsRegistry.whenAllLoaded:
   # inline where they are, as every part is on the suite's pages). A file that holds a browser on a
   # package loads its part before it is restored (PackageRef.partsNeededByARecord, which the file doors'

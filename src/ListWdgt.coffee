@@ -219,8 +219,8 @@ class ListWdgt extends ViewportWdgt
 
   # MY ROW AT `place`, or undefined: the row of my rows panel built for my element of that index (its
   # argumentToAction1, the place select hands my target), so of two rows that read alike the one asked
-  # for (a class's categories list choosing a category for the door on a member, where a category may
-  # read as its "all" row does: ObjectListWdgt.chooseTheCategoryOfMember).
+  # for (a class's categories list choosing a category for the opener on a member, where a category
+  # may read as its "all" row does: ObjectListWdgt.chooseTheCategoryOfMember).
   rowAt: (place) ->
     (row for row in @listContents.children when row.argumentToAction1 is place)[0]
 

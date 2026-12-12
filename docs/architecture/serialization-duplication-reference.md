@@ -103,7 +103,7 @@ Keeping this in one doc is what stops the two walkers from drifting silently.
   Widget-branch prototype is `instanceof Widget`, so the external-widget rule below would read it
   as a widget, and a non-widget one would be copied into an object posing as its class's prototype.
   (A class FUNCTION rides a copy uncopied, as every function does but a widget's injected method,
-  which the copy compiles afresh — §5's Functions — and a save names it by its class too.) An inspector on a class has one as its subject, whichever door opened it (a class button, a
+  which the copy compiles afresh — §5's Functions — and a save names it by its class too.) An inspector on a class has one as its subject, whatever opened it (a class button, a
   `__super__` row, a row of a class's Subclasses list, Inspect selection), and a class member's reference holds one (`ClassMemberRef.holder`).
   The code browser's VALUES are no class's prototype and no widget: the packages (`PackagesRef`), a package
   (`PackageRef`, its `name`), a category of a class (`CategoryRef`, its `holder` and its `name`, "all" `undefined`,
@@ -313,7 +313,7 @@ derived/disposable and never serialized), `bin`, `shelf`, `preferences`, and
   when that singleton is absent (a world with no wallpaper yet). A key that names a CLASS — an
   `app:` key, a class key (below) — naming a class this page lacks THROWS, in the words
   `Deserializer.instantiate` uses for a record of such a class (`SerializationError.forMissingClass`),
-  and both file doors refuse such a file before anything is built (§9). So does a key no build
+  and both file openers refuse such a file before anything is built (§9). So does a key no build
   writes — `Deserializer._envelopeShapeProblem` refuses a file carrying one up front
   (`WellKnownObjects.isKnownKey` over `Deserializer.wellKnownKeysIn`, which reads a key only where the format puts a
   reference — a record's references, never a props container, whose own keys are property names; an `app:` or class key with no
@@ -335,7 +335,7 @@ boot's `classNamed` (a key is a name read out of a file, so one naming a native 
 property of `window` is no class, and throws like any class this page lacks — never `new`-ed), refuses a
 class that is not an app (`WellKnownObjects.isAppClass`: a class whose instances a save writes as that very key,
 through their `wellKnownKey` — a load accepts exactly what a save writes, and core names no app-kit class;
-the file doors refuse such a key up front, `Deserializer.whyItCanNeverBeRestored`, so `app:WorldWdgt` never
+the file openers refuse such a key up front, `Deserializer.whyItCanNeverBeRestored`, so `app:WorldWdgt` never
 runs a constructor that makes itself `window.world`; a launcher's lazy click asks the same of the app name
 it carries, `AppLauncherWdgt`), `new`s the named app — a `WindowedApp` subclass, or the stateless base itself —
 and MEMOIZES one instance per class
@@ -364,7 +364,7 @@ would restore as a fake instance, and its methods have no source a file can carr
   page cannot provide is REFUSED, never left undefined: the widget holding it would have nothing to
   show, edit or launch (an eager launcher whose app is undefined throws on its first click).
   `WellKnownObjects.resolve` throws in `Deserializer.instantiate`'s words, and
-  `Deserializer.whyItCanNeverBeRestored` refuses such a file at either door before anything is
+  `Deserializer.whyItCanNeverBeRestored` refuses such a file at either opener before anything is
   built, reading its names from `Deserializer.classNamesIn` — the ONE list of the classes a file needs,
   record classes and both kinds of key, which the lazy-part pre-load reads too (§9), so a class a
   lazy part provides is loaded before the restore rather than refused.
@@ -428,7 +428,7 @@ NAMED like one.
   paint tools lay the page's ratio on it — comes back at its own logical size and takes the next
   stroke where a fresh one would. Rig checks: `canvas.drawnRasterRoundtrip`,
   `world.drawnCanvasSurvives`, `canvas.duplicateDrawsAtPixelRatio`, `stretchable.paintableAfterRestore`,
-  `canvas.crossRatio.2to1`/`.1to2` (through the file door), `stretchable.crossRatio.2to1`/`.1to2`,
+  `canvas.crossRatio.2to1`/`.1to2` (through the file opener), `stretchable.crossRatio.2to1`/`.1to2`,
   `canvas.crossRatio.2to1to2KeepsPlace`, `pinnedMenu.crossRatioIcons.2to1`/`.1to2` (three SWCanvas
   pages pinned to ratios 2, 1, 2 whatever the run's `--dpr`) (`serialization-roundtrip-headless.js`)
   and `file.drawnCanvasPixels` (`serialization-file-roundtrip-headless.js`).
@@ -654,7 +654,7 @@ could not restore it and a copy would hold an object that throws on use:
 | `Array` | `$Array` `items` | element-wise; own table slot; can be shared between properties |
 | `Date` | `$Date` `ms` | the tagged record is what keeps it restorable — a raw `Date` stringifies to a bare ISO string and cannot be deserialized back; an invalid date's `ms` is `{"$num":"NaN"}` (§3), so it restores invalid, not as the epoch |
 | `Image` | *(no encoder)* | an element the page loads (§5): the SERIALIZER refuses it in any field that is not a declared transient, with the element remediation; DUPLICATION leaves the field `undefined` and the holder's `_reactToBeingCopied` re-makes it from its path |
-| `HTMLCanvasElement` | `$Canvas` `w`/`h`/`pr`/`data`(dataURL) | SWCanvas decode is async → `whenReady`; factory yields the SWCanvas variant when `FIZZYGUM_USE_SWCANVAS`. The data is PHYSICAL pixels made at the saving page's `ceilPixelRatio`, which rides as `pr`. Every canvas that rides a save is its widget's logical size × that ratio (a drawn canvas's `drawnRaster`, FizzyPaint's `behindTheScenesBackBuffer`, a pinned menu row's `InertIconHolderWdgt.raster`), so at another ratio the builder makes the canvas at `w·cpr/pr × h·cpr/pr` and draws the decoded image into it: smoothing on when it shrinks (at 2 → 1 a box of four pixels), off when it enlarges (pixel replication — so 1 → 2 → 1 gives back the very pixels it started from, and no edge pixel is left part-transparent, which a smoothed SWCanvas enlargement does); 2 → 1 → 2 is lossy. Equal ratios take the unscaled draw, byte for byte, and a record without `pr` is taken at the loading page's ratio. The resample happens at the DECODE, never in the adopting widget: the canvas exists at its final size before its pixels arrive, and the file door attaches the widget before the decode lands — an adopter that copied a canvas still waiting for its pixels into a resized raster would lose the drawing outright under SWCanvas. The decode draws at the IDENTITY transform under save/restore: it lands after the restore has handed the canvas to its widget, and a canvas has one context, which that widget may already have scaled (its `_afterDeserialization`, its first paint); the save/restore keeps the smoothing setting off that context too. A resample is not what drawing at the new ratio would give, pixel for pixel — a cross-ratio restore has no reference to match. SWCanvas's `toDataURL` is its own deterministic encoder (per-row PNG filters + fixed-Huffman deflate, alpha kept): identical pixels give identical bytes on every engine, at ~1.2× the browser's own size on a drawn canvas |
+| `HTMLCanvasElement` | `$Canvas` `w`/`h`/`pr`/`data`(dataURL) | SWCanvas decode is async → `whenReady`; factory yields the SWCanvas variant when `FIZZYGUM_USE_SWCANVAS`. The data is PHYSICAL pixels made at the saving page's `ceilPixelRatio`, which rides as `pr`. Every canvas that rides a save is its widget's logical size × that ratio (a drawn canvas's `drawnRaster`, FizzyPaint's `behindTheScenesBackBuffer`, a pinned menu row's `InertIconHolderWdgt.raster`), so at another ratio the builder makes the canvas at `w·cpr/pr × h·cpr/pr` and draws the decoded image into it: smoothing on when it shrinks (at 2 → 1 a box of four pixels), off when it enlarges (pixel replication — so 1 → 2 → 1 gives back the very pixels it started from, and no edge pixel is left part-transparent, which a smoothed SWCanvas enlargement does); 2 → 1 → 2 is lossy. Equal ratios take the unscaled draw, byte for byte, and a record without `pr` is taken at the loading page's ratio. The resample happens at the DECODE, never in the adopting widget: the canvas exists at its final size before its pixels arrive, and the file opener attaches the widget before the decode lands — an adopter that copied a canvas still waiting for its pixels into a resized raster would lose the drawing outright under SWCanvas. The decode draws at the IDENTITY transform under save/restore: it lands after the restore has handed the canvas to its widget, and a canvas has one context, which that widget may already have scaled (its `_afterDeserialization`, its first paint); the save/restore keeps the smoothing setting off that context too. A resample is not what drawing at the new ratio would give, pixel for pixel — a cross-ratio restore has no reference to match. SWCanvas's `toDataURL` is its own deterministic encoder (per-row PNG filters + fixed-Huffman deflate, alpha kept): identical pixels give identical bytes on every engine, at ~1.2× the browser's own size on a drawn canvas |
 | `HTMLVideoElement` | *(no encoder)* | the same as `Image`: refused by a save, left `undefined` by a copy, re-made by its holder |
 | `CanvasGradient` | *(no encoder)* | DUPLICATION clones it as `undefined` (`Duplicator._copyGradient`, via `NativeValueKinds.isGradientLike` — its one caller) and consumers rebuild. The SERIALIZER has no gradient branch: a gradient in an own property raises the unrecognized-type `SerializationError` under both backends (under native the closed-set guard refuses it: `classNamed` answers no class for a browser-native one). Keep gradients out of serialized own properties, or declare the property transient (§5). |
 | plain `{}` / `Map` / `Set` | `$Object` / `$Map` / `$Set` | each has its own encoder; without one the walker throws |
@@ -732,7 +732,7 @@ an `app:` or class key naming one (§4a). The three nets share one message,
 `SerializationError.forMissingClass`, and it is true: a class a LAZY part of this build provides is
 "…which this page has not loaded", and only one no part provides "…which this build does not have" — the
 refusal's own words.
-(The file doors never reach the net with a lazy class, since they load its part first; a synchronous
+(The file openers never reach the net with a lazy class, since they load its part first; a synchronous
 caller — `Widget.deserialize`, a direct `Deserializer.deserialize` — can.) The rig's
 `world.loadGuard.notAClassRefused.*`, `widgetFileNotAClassIsALoadError`, `appKeyNotAClassRefused`
 and `idCountersRestoreOnlyClasses` hold it; `boot.classNamedIsTheOneDefinition` holds the predicate.
@@ -777,10 +777,10 @@ before it makes:
    records name. A make that fails fails the load ("a class it defines could not be made: …"), leaving none of them;
    a build with no meta-system makes none, and its replay counts each definition among the records it did not apply.
    A widget file defines none.
-A failed load rejects with a load `SerializationError` naming what did not arrive, which the file door
+A failed load rejects with a load `SerializationError` naming what did not arrive, which the file opener
 reports (§10). `parts-snapshot-load-headless.js` holds the parts half on the dev `index.html`
-(`WIDGET_FILE_LOADS_ITS_PARTS`, `WIDGET_FILE_REFUSED_UP_FRONT`, `FILE_DOOR_REPORTS_A_FAILED_PART`,
-beside the world door's sections, among them `CLASS_DEFINITION_LOADS_ITS_PART`: a world file defining a subclass of a
+(`WIDGET_FILE_LOADS_ITS_PARTS`, `WIDGET_FILE_REFUSED_UP_FRONT`, `FILE_OPENER_REPORTS_A_FAILED_PART`, beside the
+world-file opener's sections, among them `CLASS_DEFINITION_LOADS_ITS_PART`: a world file defining a subclass of a
 lazy part's class, loaded on a fresh page where no class the file names needs that part, brings the part in for the
 definition and makes the class before its teardown; each of the first trip's two readers of a definition brings it
 alone — the superclass, the definition standing in an eager package, and the package, a class with no superclass
@@ -815,11 +815,11 @@ holds that a `{"$src"}` is written only for the function a widget's field holds 
 Safari `data:` fallback) and `FileLoading.coffee` (drag-drop via `WorldWdgt`'s drop
 handler + a hidden `<input type=file>`; envelope-sniff router on the `kind` field). Single
 extension `*.fzw.json` for both widget and world files (owner decision, plan §8.3);
-routing is on `kind`, never the filename. Both doors take the same guards before anything is built,
+routing is on `kind`, never the filename. Both openers take the same guards before anything is built,
 from the same functions: the refusal of a file this build can never restore
 (`Deserializer.whyItCanNeverBeRestored`, naming every class it lacks), then what the file needs, loaded
-(`Deserializer.loadWhatItNeeds`, §9), re-entering once it arrives. The widget door's "before anything
-changes" is before the first shell (`FileLoading.loadWidgetEnvelope`), the world door's before its
+(`Deserializer.loadWhatItNeeds`, §9), re-entering once it arrives. The widget-file opener's "before anything
+changes" is before the first shell (`FileLoading.loadWidgetEnvelope`), the world-file opener's before its
 teardown (§11, `WorldWdgt.loadWorldSnapshot`). Each is a step that THROWS its refusal — a
 `SerializationError`, which is a `Refusal` — and answers what it loaded (the widget; the world loads in
 place) or, where it waits, the promise of it. The person's gesture (`FileLoading.loadEnvelopeString`, a
@@ -985,7 +985,7 @@ page's code are the registry's, its confirm's clause and its notice side by side
      has and the restore finds every class its records name. It sits after the confirm
      so the user is asked exactly once (the re-entry passes `skipConfirm` for that reason and no
      other). A part that fails to load rejects with a load `SerializationError`, the desktop as it was,
-     and the file door reports it (§10); so does a class that cannot be made ("a class it defines could not be
+     and the file opener reports it (§10); so does a class that cannot be made ("a class it defines could not be
      made: …"), leaving none of the classes the trip made, and a trip that fails on a re-entry after the third made
      them leaves none either (the re-entry's rejection handler, `forgetClassesMadeFor`: it hears that trip's promise
      alone, which settles before any teardown, never the re-entered load). A build that can NEVER load the layer
@@ -1180,7 +1180,7 @@ rename is its one record, which a replay applies as the rename was made, in the 
 recompiled, so no replay writes a field's value from its source again). Each step makes the edit
 AND its record (`ClassMemberRef`, one step per operation), so no gesture changes a prototype unrecorded. And no
 gesture edits one as an object: which reference a member gets is decided by its holder, in one place
-(`MemberRef.of`: a Fizzygum class's prototype gets a `ClassMemberRef`, whatever door showed it), and every edit
+(`MemberRef.of`: a Fizzygum class's prototype gets a `ClassMemberRef`, whatever opener showed it), and every edit
 gesture asks whether its subject's members are edited at all (`MemberRef.canEdit`), since a restored list or editor
 keeps the buttons its file holds. A `ClassMemberRef` edits the prototype of ANY Fizzygum class, a value class's
 included. Replay is EXACT because the live state is a function of one store: each `Class`
@@ -1324,10 +1324,10 @@ and the teardown, saying why, the desktop, the classes and the vault's texts kep
 under another superclass or from its very text in another package this build has, or of a browser global's name,
 refused the same way, the page's own class in the words that say what to do
 (`world.loadGuard.defineOfAClassThePageHasRefused`; a file defining a name a LAZY part provides is the parts rig's,
-on `index.html`, where that part is absent — §9). Through the FILE door (`serialization-file-roundtrip-headless.js`,
+on `index.html`, where that part is absent — §9). Through the FILE opener (`serialization-file-roundtrip-headless.js`,
 `FileLoading` on a fresh page): a world file holding a class made here makes it, as a subclass of its superclass, its
 instance keeping its id (`file.madeHereClassWorldLoads`); a WIDGET file holding an instance of one, which carries no
 definition, is refused as a person sees it — one inform naming the class, nothing added, the desktop kept
-(`file.madeHereWidgetFileRefused`, which pins that outcome alone: the door's up-front refusal and the deserialize's
-own refusal of a class the page lacks give it alike, so that the widget door refuses UP FRONT is the parts rig's
-`WIDGET_FILE_REFUSED_UP_FRONT`, §9).
+(`file.madeHereWidgetFileRefused`, which pins that outcome alone: the opener's up-front refusal and the deserialize's
+own refusal of a class the page lacks give it alike, so that the widget-file opener refuses UP FRONT is the parts
+rig's `WIDGET_FILE_REFUSED_UP_FRONT`, §9).

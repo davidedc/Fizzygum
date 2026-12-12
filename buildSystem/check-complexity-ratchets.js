@@ -77,7 +77,7 @@ const METHOD_CEILINGS = {
   // titled with a value's printed form, shown as it is, never re-cased as a message is. Lowered 397 -> 395 on
   // 2026-11-25: the code prompt's funnel (textPrompt) and the one-text reader of a paint tool's code (injectProperties,
   // compilePropertyAssignments and its two helpers) are gone, a tool being an object the inspector edits; in their
-  // place the door's verb for "edit my code" (inspectMemberToEdit), its menu row (_addEditCodeMenuEntry) and the one
+  // place the opener's verb for "edit my code" (inspectMemberToEdit), its menu row (_addEditCodeMenuEntry) and the one
   // body every holder's member edit shares (injectPropertyInto). Raised 395 -> 396 on 2026-11-26 under the
   // owner's standing ruling of 2026-11-16 (the right shape over the count): keepSourceWith, the kept-source store's
   // one writer, so a paint tool keeping the text of a member it could not make writes no private field of Widget's

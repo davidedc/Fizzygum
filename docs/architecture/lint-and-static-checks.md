@@ -450,7 +450,7 @@ blind spot is structural:
   browser's first subject — a class's lone "all" list, a chosen category's —, and their prompts open from the buttons
   of a band of verbs no menu walk can reach, which a section of their own finds by verb and presses), the editor on a
   class's comment (a browser on the sweep's own class, its Comment toggle pressed: its text offers no run row), the
-  code browser opened through its door (the Dev tools menu's "Code browser" row: a row of each of its lists,
+  code browser opened through its opener (the Dev tools menu's "Code browser" row: a row of each of its lists,
   packages, classes and categories), a Children list in developer mode
   (`ObjectListWdgt[a children list in developer mode]`: a panel holding two rectangles, so both of its band's verbs act,
   every button of the band pressed and its words judged), a class's categories list
@@ -503,7 +503,7 @@ blind spot is structural:
   "demos"`, `Automator?`) rather than forked on which page booted the world, and the rig sweeps it as two roots
   (`world[product]`, `world[desktop]`) so both dev-mode shapes are walked. ⇒ **when a rig STATES a coverage, check the
   statement**: for as long as the desktop menu forked on `isIndexPage`, the world root walked 4 of its 13 rows while the
-  rig's own comment called it "the door to the demo tree" — which is how a dispatch to `WorldWdgt.about`, a method
+  rig's own comment called it the demo tree's opener — which is how a dispatch to `WorldWdgt.about`, a method
   deleted in 2017 whose menu row stayed, survived nine years in the first menu anyone opens.
 - **pin sweep** (`Fizzygum-tests/scripts/pin-sweep-headless.js`, `npm run pin-sweep`, `fg pinsweep`; a gauntlet
   leg beside `menusweep`) — EVERY PIN A CLASS ADVERTISES
@@ -1217,7 +1217,7 @@ exactly two; the module's own header comment carries that account. What widening
 ⚠ **It happened a THIRD time, 2026-08-24**, found while building RULE 1b of `check-menu-actions` (which
 must know whether a class defines a method at all): the matcher demanded EXACTLY ONE space after the
 colon, so nine methods whose author aligned a short body — `softWrapOn:  -> @setSoftWrap true`, the six
-`buildWindow:  -> …` app doors, `DataflowEngine.frameSource`, `DoubleLinkedList.constructor` — were
+`buildWindow:  -> …` app openers, `DataflowEngine.frameSource`, `DoubleLinkedList.constructor` — were
 checked by no gate. The guard could not see them either: its own precondition demanded `: \S`, and a
 second space is not `\S`. Both now read `: +`. The lesson each time is the same one, and it is about
 where the matcher's authority comes from: write it against the LANGUAGE, never against a house

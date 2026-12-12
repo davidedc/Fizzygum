@@ -306,7 +306,7 @@ class InspectorBrowserWdgt extends ClippingWdgt
   # inspector a person attached into a column or onto my set free-floating; then, with my body below,
   # my body while it shows a subject (an empty body is no step of it: nobody chose it). Derived from my
   # children each time, never stored. Whatever reads the sequence asks me, never my set: my rule of
-  # choice, my name, my trail, the door on a member.
+  # choice, my name, my trail, the opener on a member.
   inspectors: ->
     columns = @row.columns()
     body = @_bodyStanding()
@@ -527,7 +527,7 @@ class InspectorBrowserWdgt extends ClippingWdgt
 
   # A BROWSER ON `subject` IN A WINDOW of its own, at my default extent (the browser states it, and its
   # window opens at it), its body where my class puts it (bodyPlace's default): the ONE statement of
-  # that opening, for the doors (Widget.spawnInspector, MenusHelper.openCodeBrowser), for a find in code
+  # that opening, for the openers (Widget.spawnInspector, MenusHelper.openCodeBrowser), for a find in code
   # (findInCode) and for a choice made under no browser (showChoice). It opens by the hand -- or, opened APART from what
   # `opts.beside` (a widget) stands in, beside the window holding it: the top widget on the desktop
   # that holds it (rootForFocus), its box read once, as the window opens, and nothing of it kept
@@ -551,14 +551,14 @@ class InspectorBrowserWdgt extends ClippingWdgt
     browser
 
   # THE MEMBER `name` CHOSEN THROUGH MY FIRST INSPECTOR, as a person's clicks would choose it
-  # (_chooseMemberThrough): the door that opens me ON a member (Widget.spawnInspector's opts.member:
+  # (_chooseMemberThrough): what opens me ON a member (Widget.spawnInspector's opts.member:
   # "Open in a new inspector" on a member's row or on my body's step of my trail, the paint tools'
   # "Edit code"). Answers the inspector of mine that shows the member, or undefined where none does.
   chooseMember: (name) ->
     @_chooseMemberThrough @inspectors()[0], name
 
   # THE MEMBER `name` CHOSEN THROUGH `step`, an inspector of mine, as a person's clicks would choose it:
-  # the one path of the door on a member (chooseMember, through my first step) and of my find's walks
+  # the one path of the opener on a member (chooseMember, through my first step) and of my find's walks
   # (_walkTo: through my first step; _walkToTheClass: through a class's step). The step
   # shows the view that lists its subject's members first, as a press on that view's toggle shows it,
   # when another stands in it (InspectorWdgt.showMyFirstView: a widget's Children, a class's
@@ -1274,7 +1274,7 @@ class InspectorBrowserWdgt extends ClippingWdgt
 
   # THE WALK ITSELF, through the funnels a person's clicks go through, each level chosen as a click
   # chooses it, and one chosen already and followed not pressed again (InspectorBrowserWdgt.showsAfter):
-  # to a member of my first step's subject, through that step (_chooseMemberThrough, the door on a
+  # to a member of my first step's subject, through that step (_chooseMemberThrough, the opener on a
   # member's own path); to a class, and a member of it, from my first step (_walkToTheClass). Then my
   # last level is revealed, as a press on its button reveals it (_revealLevel): its column whole in my
   # set's view and its row in its list's, so a walk shows where it ends -- a find of what is chosen
@@ -1304,7 +1304,7 @@ class InspectorBrowserWdgt extends ClippingWdgt
   # _packagesMyFindSearches), the class `className` among the classes my find searches (PackagesRef.classesIn) is
   # walked to as a find of it walks (_walkToWhatWasFound: its package in first), its category
   # `categoryName` chosen at the walk's end (_walkToTheClass), and the walk's last level revealed
-  # (_walkTo), the category's row scrolled into its list's view as its choice scrolls it. The door that
+  # (_walkTo), the category's row scrolled into its list's view as its choice scrolls it. The opener that
   # opens the code browser at a class's category stands me there (MenusHelper.openCodeBrowserAt). A
   # class my find does not search, and any class in a browser of mine of no classes, stand me nowhere.
   standOnTheCategory: (className, categoryName) ->
@@ -1348,7 +1348,7 @@ class InspectorBrowserWdgt extends ClippingWdgt
   # found, and a fresh code browser of mine opens beside `asker`'s window and walks to it, its find handed
   # the words that name it ("Point", "Point.add": _wordsOfWhatWasFound), which it reads as a person's typed
   # "Class" or "Class.member", awaiting a lazy part where it must; SEVERAL, a menu by the hand titled
-  # "Which class?", one row each, its words as written, each pressing the door again with its words
+  # "Which class?", one row each, its words as written, each running the find again with its words
   # (MenusHelper.findInCodeChosen), which then find that one; more than MOST_FOUND_LISTED, the code browser
   # opens beside all the same and says how many classes declare the name, and how to name one
   # (_wordsOfTooManyInCode); NOTHING, a bubble by the hand quoting what was selected, as data. A text
@@ -1386,9 +1386,9 @@ class InspectorBrowserWdgt extends ClippingWdgt
   # button's target): the subject of the step its index names among my trail's steps (_trailSteps), as
   # my sequence stands now -- the sequence a press on it reveals in (revealTrailLevel) -- and a step
   # showing one MEMBER (my body: its inspector showsOneText, its subject a member's reference, which
-  # answers namesMember: MemberRef) as the door on a member opens it, the member's holder with the member
-  # chosen in it (its reference's holder and name), as a member row of a list opens one, since a member
-  # alone has no list to be chosen in; any other step that shows one text (a class's comment:
+  # answers namesMember: MemberRef) as the opener on a member opens it, the member's holder with the
+  # member chosen in it (its reference's holder and name), as a member row of a list opens one, since a
+  # member alone has no list to be chosen in; any other step that shows one text (a class's comment:
   # ClassCommentRef) opens ALONE, its subject itself, a browser whose first inspector is that body, its
   # strip hidden, as a browser opened on a member is; named by
   # the words its button SHOWS, its face's text, read off the button rather than derived again

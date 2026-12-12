@@ -237,7 +237,7 @@ class ButtonWdgt extends Widget
     metaKey and not (partOfDoubleClick or partOfTripleClick) and @toOpenInANewInspector()?
 
   # WHAT I OPEN IN A NEW INSPECTOR, asked of my TARGET, the widget that built me and knows what I mean
-  # (toOpenInANewInspectorBy, handed me): {subject, member, name} -- the door's two operands
+  # (toOpenInANewInspectorBy, handed me): {subject, member, name} -- the opener's two operands
   # (Widget.spawnInspector: the subject, and the member chosen in it, or none) and the words I show,
   # which title the menu that offers it -- or undefined. Only a target that answers names anything: an
   # inspector's list for its row (ListWdgt, through its view), an inspector for its class button
@@ -251,8 +251,8 @@ class ButtonWdgt extends Widget
   toOpenInANewInspector: ->
     @target?.toOpenInANewInspectorBy? @
 
-  # WHAT I NAME, OPENED IN A NEW INSPECTOR, through the one door (Widget.spawnInspector): a browser of its
-  # own on the thing, in a window that lands BESIDE the one I stand in (opts.beside: me), the member
+  # WHAT I NAME, OPENED IN A NEW INSPECTOR, through the one opener (Widget.spawnInspector): a browser of
+  # its own on the thing, in a window that lands BESIDE the one I stand in (opts.beside: me), the member
   # chosen in it when I name one. The original is left as it was. The action of my "Open in a new
   # inspector" row (addMenuEntriesForWhatIName) and of my click with Cmd held (_actOnClick). I
   # name nothing: nothing opens.

@@ -98,7 +98,7 @@ class StorageSorter
 
     # phase B -- system furniture parked in storage is reachable through WORLD
     # FIELDS: the windows of the apps that open ONE window (world.appWindows,
-    # revived by their doors -- a launcher, or for TemplatesApp the editor's
+    # revived by their openers -- a launcher, or for TemplatesApp the editor's
     # templates button). Marked before the fixpoint so edges held INSIDE them
     # relay like any other reachable resident's.
     appWindow.markItAndItsParentsAsReachable newGcSessionId for appWindow from world.appWindows.values()

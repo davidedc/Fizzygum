@@ -295,7 +295,7 @@ otherwise. The research that read all of it, every fact with its line, is
 - **`MemberEditorWdgt`** (the code-area family): the text its member reference shows (`MemberRef.shownText`) and a
   Save that hands the text to `MemberRef.save`. Everything the editor asks of its subject is five things:
   `holder`, `name`, `shownText()`, `save(text)`, and the class question `MemberRef.canEdit holder`.
-- **The door on a member**: `Widget.spawnInspector inspectee, member: name` opens the row and calls
+- **The opener on a member**: `Widget.spawnInspector inspectee, member: name` opens the row and calls
   `InspectorRowWdgt.chooseMember`, which asks the FIRST inspector's view to choose it
   (`MemberListWdgt.chooseMember`). The paint tools are edited through it (`_memberToEdit`, "Edit code").
 - **A click already carries its modifiers**: `ActivePointerWdgt` hands `activated` the event's `ctrlKey`,
@@ -501,7 +501,7 @@ file and line, each number with how it was measured).
 
 The prototype's chosen shape (round 5: the set in a viewport, the body below with its divider, the trail, the plain
 class button, icon footers, the menu row) was assembled as ONE prelude that installs itself in the harness page for
-every test and opens it through the product's own doors (`spikes/s4-shape-prelude.js`, built by
+every test and opens it through the product's own openers (`spikes/s4-shape-prelude.js`, built by
 `s4-build-prelude.js` from the seven patch files copied unchanged; a second file, `s4-shape-prelude-locator.js`, is
 the same with the macro toolkit's `memberEditorFedBy` taught to find a body that stands below). Proved on single
 tests first (a test that opens no inspector passes byte for byte with the prelude installed; the picture
@@ -530,7 +530,7 @@ run under each (`node scripts/run-all-headless.js --prelude=<file> --max-stalls=
   chooser, toggles, footer) shows ONE row and the body two lines of code (`spikes/s4-proof-inspect.png`). Decision
   D5 is not a nicety.
 - **What this run cannot see**: it is the WHOLE shape at once, so each unit still predicts its own set (U1 claims
-  far fewer); the prelude stands in no packages and no comments (a door on a class opens on that class's stood-in
+  far fewer); the prelude stands in no packages and no comments (an opener on a class opens on that class's stood-in
   categories); a row built with no window keeps its body beside; Cmd-click is inert (the toolkit queues world
   events, never DOM ones); finger, dpr 2 and WebKit were not run.
 - **A run under a prelude that makes macros throw needs `--max-stalls=60`**: a macro that throws never ends its
@@ -715,10 +715,10 @@ class InspectorBrowserWdgt extends ClippingWdgt
   constructor: (subject, opts = {}) ->          # opts.bodyPlace
   inspectors: ->                                # my sequence, in order: my set's, then my body when it stands below
   @holding: (widget) ->                         # the browser a widget stands in: the nearest ancestor answering showNextTo
-  @openInAWindowOn: (subject) ->                # a browser in a window by the hand: the door's and a lone chooser's one statement
+  @openInAWindowOn: (subject) ->                # a browser in a window by the hand: the opener's and a lone chooser's one statement
   @showChoice: (chooser, subject) ->            # from the chooser up to its inspector, then up to its browser
   showNextTo: (inspector, subject) ->
-  chooseMember: (name) ->                       # the door on a member (§5.12)
+  chooseMember: (name) ->                       # the opener on a member (§5.12)
   revealTrailLevel: (ignored, ignored2, index) ->
   colloquialName: ->                            # my first inspector's
   @defaultExtent: ->                            # §5.13
@@ -999,7 +999,7 @@ open and their refusals (`addPropertyPopout` and its twins) stay as they are.
 ### 5.8 "Open in a new inspector" (U4)
 
 **What.** On every thing whose press would add a column: a row of an object list (the object), a row of a member
-list (the value, when it holds an object worth a list; else the member, opened as the door on a member opens it),
+list (the value, when it holds an object worth a list; else the member, opened as the opener on a member opens it),
 the class button (the class), a trail level (its subject). The thing opens in a NEW browser in a window of its own;
 the original stays exactly as it was (round 5 compared its trail, columns, chosen rows and body before and after,
 in every run: identical).
@@ -1009,7 +1009,7 @@ in every run: identical).
   precedent being `Widget.buildContextMenu`'s branch for `_memberToEdit` and its "Edit code" row; in developer mode
   one more row, first, of the menu that is already there. The widget under the pointer is a generic list row, a
   button: it cannot know what an inspector is. The thing is named by a capability the menu's climb reaches, a
-  method that answers the door's own two operands or nothing (`{subject, member}`, exactly what `_memberToEdit`
+  method that answers the opener's own two operands or nothing (`{subject, member}`, exactly what `_memberToEdit`
   answers), asked of the list view through its list by a method NAME (`ListWdgt`'s `memberFactsQuery` is the
   precedent for a list asking its target about a row). The unit's research reads
   `ActivePointerWdgt.openContextMenuAtPointer` and the two menu builders and chooses the seat.
@@ -1027,13 +1027,13 @@ No pop-out button stands in a column's header (owner, 2026-11-26).
 - **As built in U4** (the loop's rulings, `u4/PREP.md` §2, on the research's findings, `u4/research/R4-A-product.md`,
   `R4-B-tests-rigs.md`, and on the two reviews' findings, `u4/REVIEWS-FINDINGS.md`, fixed in the unit's fix pass):
   - **FIVE cases, not four.** A row of an object list opens its OBJECT; a member row whose member holds an object worth
-    a list of its own opens that VALUE; any other member row opens the MEMBER as the door on a member opens it, its
+    a list of its own opens that VALUE; any other member row opens the MEMBER as the opener on a member opens it, its
     holder with the member chosen in it (`Widget.spawnInspector`'s `member:`); the class button opens the CLASS (the
     prototype its press chooses, `InspectorWdgt._classAbove`); a trail level opens its step's subject, and the body's
     level the member it shows, in its holder. "Worth a list" is the double press's own test, which stood inline in
     `inspectMemberValue`, extracted into ONE query both read (`MemberListWdgt._valueWithMembersToShow`: an object, or a
     Fizzygum class function, the `constructor` row included, as the double press takes it).
-  - **The capability answers `{subject, member, name}`, not the door's two operands alone**: the user-mode menu's title
+  - **The capability answers `{subject, member, name}`, not the opener's two operands alone**: the user-mode menu's title
     is the thing's name, the words it shows (a row's label, a button's face), and core cannot restate the inspector's
     naming rule. It is ONE question on `ButtonWdgt`, `toOpenInANewInspector()`, asked of the button's TARGET by a method
     name, `toOpenInANewInspectorBy button` (never a closure, never a type test on an inspector in a generic row):
@@ -1064,7 +1064,7 @@ No pop-out button stands in a column's header (owner, 2026-11-26).
   - **Cmd-click**: ONE seat, `ButtonWdgt._actOnClick`, called by both clicks of the button family
     (`ButtonWdgt.activated`, `LabelButtonWdgt.activated`, the only two places a click triggers a button's action) BEFORE
     any action runs: with `metaKey`, on a gesture's FIRST click, and a thing named (`_opensApartOnClick`), the thing
-    opens apart INSTEAD (`openInANewInspector`, through the door with `beside:`), so nothing is chosen, selected or
+    opens apart INSTEAD (`openInANewInspector`, through the opener with `beside:`), so nothing is chosen, selected or
     scrolled in the original. That click is CONSUMED (Review A's A4: `activated` escalated after the act, and inside a
     panel-based holder the climb reached `PanelWdgt.activated`, which raised the holder over the new window):
     `ButtonWdgt.activated` escalates only a click `_actOnClick` answers goes on. §1.2's "no widget reads `metaKey` at a
@@ -1109,10 +1109,10 @@ No pop-out button stands in a column's header (owner, 2026-11-26).
     through `opts.beside` on `Widget.spawnInspector` and `InspectorBrowserWdgt.openInAWindowOn(subject, opts)`: the box
     of the top widget on the desktop holding the pressed thing (`rootForFocus`), read once as the window opens; a thing
     held by nothing on the desktop opens it by the hand.
-  - **The title, by the door's rule**: the new window is titled by its first inspector, as every window the door opens
-    is (`InspectorBrowserWdgt.colloquialName`). D12's "Inspector — color" is the VALUE case; a member opened apart is
-    titled by its HOLDER ("Inspector — apart probe"), as the door on a member titles one. The new browser opens as the
-    door opens one, at its default extent and its class's `bodyPlace`, whatever the original's.
+  - **The title, by the opener's rule**: the new window is titled by its first inspector, as every window the opener
+    opens is (`InspectorBrowserWdgt.colloquialName`). D12's "Inspector — color" is the VALUE case; a member opened apart
+    is titled by its HOLDER ("Inspector — apart probe"), as the opener on a member titles one. The new browser opens as
+    the opener opens one, at its default extent and its class's `bodyPlace`, whatever the original's.
   - **PC keyboards**: Ctrl+click opens the context menu at the press (`ActivePointerWdgt.processPointerDown`, `e.button
     is 2 or e.ctrlKey`), so a PC has no Ctrl+click to give, and that menu carries the row: on a PC the row IS the way,
     one click more. No other shortcut (a note for the owner on the review page, PREP §0).
@@ -1392,7 +1392,7 @@ there" ask one question of every value).
   (§6 U12).
 - **A member's comment above its code** (§5.9) shows in every editor from this unit on.
 
-### 5.12 The doors (U7)
+### 5.12 The openers (U7)
 
 - **"Inspect"** (every existing row, `Widget.spawnInspector`) opens the browser on the thing, as today.
 - **"Code browser"**, a new row of the "Dev tools" menu (`MenusHelper.popUpDevToolsMenu`, beside "Inspect" and
@@ -1404,15 +1404,15 @@ there" ask one question of every value).
   "Inspect", in developer mode and only where the inspector's part ships (`world.parts.isAvailable "meta-tools"`: a
   `lean` build shows none), running the Dev tools row's own action (`menusHelper`, `openCodeBrowser`), so a production
   desktop, which ships no demos part to reach Dev tools through, reaches the code browser.
-- **The door on a member** (`spawnInspector subject, member: name`, the paint tools' "Edit code", a trail level
+- **The opener on a member** (`spawnInspector subject, member: name`, the paint tools' "Edit code", a trail level
   that names a member opened separately): `InspectorBrowserWdgt.chooseMember name`. Where the first inspector's
   view lists members, as today. Where it lists a class's CATEGORIES, the member's own category is chosen first
   ("all" when it has none), then the member in the list that opens.
-- **As built in U12**: the door and the browser's find walk ONE path to a member (`_chooseMemberThrough`), which shows
+- **As built in U12**: the opener and the browser's find walk ONE path to a member (`_chooseMemberThrough`), which shows
   the step's first view where another stands in it (`InspectorWdgt.showMyFirstView`: a widget's Children, a class's
   Instances or Subclasses), presses no row its list has chosen that the next step follows
   (`InspectorBrowserWdgt.showsAfter`), and turns Inherited on only where the standing list shows the name with it on (a
-  member another toggle hides is not chosen, and a bubble says so); on the fresh browser the door opens nothing is
+  member another toggle hides is not chosen, and a bubble says so); on the fresh browser the opener opens nothing is
   chosen and its first view stands, so every level is pressed as before (§6 U12).
 
 ### 5.13 The default window (U2, decision D5)
@@ -1521,11 +1521,11 @@ rig and doc it touches before any edit (§7 is the starting list).
 | U4 | "Open in a new inspector": the menu row and Cmd-click | U2 | 1–1.5 | ✓ 2026-11-27 |
 | U5 | The meta-object keeps comments and method categories; edits and snapshots keep them; the marker gate | — | 2 | ✓ 2026-11-28 |
 | U6 | The first classes get their categories (comment-only edits, D1) | U5 | 1–2 | ✓ 2026-11-28 |
-| U7 | The code browser: packages, classes, categories, a class's comment, comments above code, its door | U2, U3, U5, U6 | 2–3 | ✓ 2026-11-28 |
+| U7 | The code browser: packages, classes, categories, a class's comment, comments above code, its opener | U2, U3, U5, U6 | 2–3 | ✓ 2026-11-28 |
 | U8 | The verbs of categories; a method moved to a category | U7 | 1.5 | ✓ 2026-11-29 |
 | U9 | The verbs of classes: add, and remove of a class made at run time (D2) | U7 | 2–3 | ✓ 2026-11-29 |
 | UR1 | The owner's rulings on the class verbs: the smoke and lifetime rules, a greyed press says why, the generated constructor hidden, the refusal's words, the tooltip (L21–L26) | U9 | 1–1.5 | ✓ 2026-11-29 (one landing) |
-| UR2 | The owner's rulings on the code browser: its width, its title, its lists' height, the categories-list check, the desktop door (L27–L32) | UR1 | 1–1.5 | ✓ 2026-11-29 (one landing) |
+| UR2 | The owner's rulings on the code browser: its width, its title, its lists' height, the categories-list check, the desktop opener (L27–L32) | UR1 | 1–1.5 | ✓ 2026-11-29 (one landing) |
 | UR3 | The owner's general rulings: submenus beside their row, prompts with their default selected (L33, L34) | UR2 | 1–2 | ✓ 2026-11-29 (one landing) |
 | U10 | Finding by name: candidates on a review page, parked for the owner (D7) | U7 | 0.5 | PARKED 2026-11-29 (by design) |
 | U11 | Close: docs, BACKLOG, the churn set, the review page | all CLOSED or PARKED | 0.5 | ✓ 2026-11-29 (with UR1–UR3) |
@@ -1597,7 +1597,7 @@ would starve: PARK U1.4's general home and keep the press in the column divider 
 
 **Docs.** `viewports-and-planes.md` (the family gains a member; the contract's fifth declaration gains a second
 user), `layout.md` where it describes the row, `src/macros/CLAUDE.md` and `MACRO-PATTERNS.md` (the locators),
-`build-and-packaging.md` §2 and `parts.json`'s note for `meta-tools` (the door's class), the three CLAUDE.md files
+`build-and-packaging.md` §2 and `parts.json`'s note for `meta-tools` (the opener's class), the three CLAUDE.md files
 where they name the row as the tool.
 
 **Landed 2026-11-26** (inspector-browser loop; one commit per repo, this unit's). **Built**: `InspectorBrowserWdgt` (a
@@ -1927,7 +1927,7 @@ over an inspector's list row (the research greps for one).
 `newInspectorQuery` (`ObjectListWdgt.objectToOpenInANewInspector`, from the objects the list holds, on `chooseRow`'s
 lookup extracted into the query `_objectOfRow`; `MemberListWdgt.memberToOpenInANewInspector`, on the double press's test
 extracted into `_valueWithMembersToShow`, which `inspectMemberValue` reads too), `InspectorWdgt` for its class button,
-`InspectorBrowserWdgt` for a trail button (the step named by its button's face); `openInANewInspector` (the door,
+`InspectorBrowserWdgt` for a trail button (the step named by its button's face); `openInANewInspector` (the opener,
 `member:` and `beside:`) and the row's one statement `addMenuEntriesForWhatIName`, offered by
 `Widget.buildContextMenu`'s user branch (a one-row menu titled with the thing's name as written, `titleKind: "value"`)
 and led by `Widget.buildHierarchyMenu` (the row, then a line), each probing the method it sends; the Cmd core
@@ -1957,7 +1957,7 @@ words, no "…", no submenu, standing for no widget; the developer's row first i
 seat before any action; ONE GESTURE, ONE ACT, kept by the hand by the gesture's event-time measures, its later presses
 taking no audience; a plain first click keeping the gesture plain; the opening click consumed; a menu build running
 nothing of a person's; the title as data; D12's alignment (tops level beside, lefts level below) and the static reading
-three values alone; the window titled by the door's rule; on a PC the menu row is the way; ONE test under both pointers,
+three values alone; the window titled by the opener's rule; on a PC the menu row is the way; ONE test under both pointers,
 no `pointerKinds`; a second test on a desktop of its own; the churn set re-derived in U11, not here. **Reviews**
 (`u4/REVIEWS-FINDINGS.md`: A read the source, B the tests, plants, rigs and docs; nothing bent for a number, nothing
 blocking), each finding and what it led to: A1 (medium-low, reached), A2 and A3 → one gesture, one act (§5.8); A4 → the
@@ -2218,8 +2218,8 @@ categories and real comments.
 
 **Checkpoints.** U7.1 the four values and `sameSubjectAs`. U7.2 `ObjectListWdgt`'s three derivations and how a row
 of values reads; `_views` for each subject. U7.3 a class's column: "Categories" first, "Comment" in the body. U7.4
-a category's member list (the filter, the toggles, Add… in the category, D13's lone "all"). U7.5 the door and the
-"Code browser" row; `PartsRegistry`'s list of parts; a package loaded on its choice. U7.6 the door on a member
+a category's member list (the filter, the toggles, Add… in the category, D13's lone "all"). U7.5 the opener and the
+"Code browser" row; `PartsRegistry`'s list of parts; a package loaded on its choice. U7.6 the opener on a member
 through a class's categories (the paint tools' "Edit code" opens on an object, so it is unchanged: prove it).
 U7.7 the footers of the new lists by §5.7's table (packages none; categories and classes built with the verbs U8
 and U9 give them, so in this unit categories and classes have NO band yet). U7.8 the toolkit (a verb to choose a
@@ -2228,7 +2228,7 @@ gain the new parts of the tool in their places; `smoke-apps` and the parts rigs 
 walked).
 
 **Tests.** New:
-- `macroCodeBrowserWalksPackageClassCategoryMethod`: the door; a package, a class, a category, a method; the trail
+- `macroCodeBrowserWalksPackageClassCategoryMethod`: the opener; a package, a class, a category, a method; the trail
   at each step; the lists' widths and what stands whole at 1366 × 768 (the owner's picture, taken as a reference);
   the body showing the method's comment above its code.
 - `macroCodeBrowserCategoriesListAndFilter`: "all" first and not chosen; a category's list shows its methods only,
@@ -2236,7 +2236,7 @@ walked).
   "all" chosen.
 - `macroCodeBrowserClassCommentShowsAndSaves`: the Comment view in the body; an edit saved; the member's comment
   edited above its code and kept across a choice of another member and back.
-- `macroCodeBrowserDoorOnAMemberGoesThroughItsCategory`; and `macroInspectorDoorOpensOnAMember` ported (an object:
+- `macroCodeBrowserOpenedOnAMemberGoesThroughItsCategory`; and `macroInspectorOpensOnAMember` ported (an object:
   unchanged).
 - `macroCodeBrowserLoadsAPackageOnItsChoice` cannot be a SystemTest (the harness page has every part eager):
   it is a section of `parts-lazy-load-headless.js` on `index.html`, its rule planted.
@@ -2250,7 +2250,7 @@ class's member that has a comment (if U5.4 lands here); the ports.
 **Pictures for the owner before the gauntlet**: the code path at 1366 × 768, 760 × 720, a tablet and a phone,
 beside round 5's `c5-icons-*` pictures.
 
-**Docs.** `src/macros/CLAUDE.md` (the tool's levels, the door), `build-and-packaging.md` §2 (the third door),
+**Docs.** `src/macros/CLAUDE.md` (the tool's levels, the opener), `build-and-packaging.md` §2 (the third door),
 `visual-design-system.md` where it pictures the inspector, `method-categories.md` (how the browser reads them).
 
 **Status: LANDED 2026-11-28.** As built (the loop's rulings N1–N12 on the plan's defaults): a value list stands at one
@@ -2462,7 +2462,7 @@ name, else a member of the class stood on, else the classes it begins, else the 
 as its own (F9, the order the owner ruled on, in place of F2's); in any other browser it is a member of the first step's
 subject, read with no switch of its view (F12), and Inherited is turned on only where the standing list shows the name
 with it on, a bubble saying so otherwise (F11). ONE thing found is walked to through the lists' own doors
-(`ObjectListWdgt.chooseRowLabelled`, `MemberListWdgt.chooseMember`, the door on a member's path `_chooseMemberThrough`):
+(`ObjectListWdgt.chooseRowLabelled`, `MemberListWdgt.chooseMember`, the opener on a member's path `_chooseMemberThrough`):
 a row its list has chosen and the next step follows is not pressed again, one chosen that nothing follows is
 (`InspectorBrowserWdgt.showsAfter`, the one rule of a row chosen already), and every walk ends with its last level
 revealed (`_revealLevel`, which a level's press shares; F4, F14); SEVERAL, up to `MOST_FOUND_LISTED` (40), a menu by the
@@ -2533,7 +2533,7 @@ changes in U2, most again in U3, those on a class again in U7): `macroAddEditSav
 `macroAnalogClockInspectEdit`, `macroDuplicateComplexWidgetPaintsCleanly`,
 `macroDuplicatedInspectorDrivesCopiedTargetOnly`, `macroDuplicatedInspectorsCloseIndependently`,
 `macroInspectorChildrenViewWalksTheWidgetTree`, `macroInspectorCodePaneRunsAgainstItsSubject`,
-`macroInspectorDoorOpensOnAMember`, `macroInspectorDrillWidensItsWindow`, `macroInspectorRejectsDrops`,
+`macroInspectorOpensOnAMember`, `macroInspectorDrillWidensItsWindow`, `macroInspectorRejectsDrops`,
 `macroInspectorResizingOKEvenWhenTakenApart`, `macroInspectorScrollbarUnplugged`,
 `macroInspectorShowsAValueAsCode`, `macroInspectorSplitMovesByDividerAndByButton`,
 `macroMovingSlidersSidewaysDoesntCauseContentToMoveSideways`, `macroMultilineTextInputScrollsWell`,
@@ -2575,7 +2575,7 @@ window without a member list's rows deciding them: `macroClassEditShowsOnTheNext
 
 ### 7.2 Product code outside `src/meta-tools/`
 
-- `src/basic-widgets/Widget.coffee`: `inspect`, `inspectMemberToEdit`, **`spawnInspector`** (the door: the
+- `src/basic-widgets/Widget.coffee`: `inspect`, `inspectMemberToEdit`, **`spawnInspector`** (the opener: the
   browser's construction, its opening extent, `chooseMember`); `buildContextMenu`'s user-mode branch (U4's
   precedent); `buildBaseWidgetClassContextMenu` ("Inspect"), `_addEditCodeMenuEntry` ("Edit code").
 - `src/WorldWdgt.coffee`: the desktop's "Inspect" row; `openFrameWith`; `noteCodeChanged`; `loadWorldSnapshot`
@@ -2875,7 +2875,7 @@ way; the list's rebuild already reads both only while the list is their parent (
 - [x] The build's shared method-header matcher misses 7 real methods (fizzytiles: `name:(…) ->` with no space; a header continued by a backslash): the ten gates grouping code into methods never read those bodies — RULED 2026-11-27 (L19): fixed in its own change, before U5 (plan §6 U5). — CLOSED 2026-11-27 (inspector-browser loop, UM): both matchers read `: *`, the guard four shapes, its self-test, the six steps it revealed `_`-tiered (§0.4 L19, lint §6b).
 - [x] U5: the meta-object keeps a class's comments and its methods' categories, edits and snapshots keep them, and a build gate holds the `#:` marker (§5.9, §5.10). — CLOSED 2026-11-28 (inspector-browser loop, U5): the parse, the edits, the records, the marker gate (§6 U5, its Landed paragraph).
 - [x] U6: the 64 classes a person opens first get their categories, as marker comments only (decision D1). — CLOSED 2026-11-28 (inspector-browser loop, U6): 87 classes by D1's own words, every instance method categorised, the budget 520 → 433 (§6 U6, its Landed paragraph).
-- [x] U7: the code browser: packages, classes, method categories, a class's comment, a member's comment above its code, and its door in the Dev tools menu (§5.11, §5.12). — CLOSED 2026-11-28 (inspector-browser loop, U7): Fizzygum 1aa3a706, Fizzygum-tests 9489689a4; as built in §6 U7's status paragraph.
+- [x] U7: the code browser: packages, classes, method categories, a class's comment, a member's comment above its code, and its opener in the Dev tools menu (§5.11, §5.12). — CLOSED 2026-11-28 (inspector-browser loop, U7): Fizzygum 1aa3a706, Fizzygum-tests 9489689a4; as built in §6 U7's status paragraph.
 - [x] L20 (granted 2026-11-28): the production smoke refuses a world file whose class record names a malformed category, at the load's re-entry on a production tree, with its plant. — CLOSED 2026-11-28 with U7: the smoke's `MALFORMED_CATEGORY_REFUSED`, planted by `CATEGORY_REFUSAL_OFF`.
 - [x] Filed by U7's gauntlet: a text stamped into a drawing during a slow cycle can keep block glyphs for good (SWCanvas). — CLOSED 2026-11-28 (the loop's unit US, the owner's instruction "reproduce, investigate, root cause, fix"): the release that would stamp cold text waits for its letters (`Fizzygum-tests/DETERMINISM.md` §3q).
 - [x] U8: the verbs of categories (add, rename, remove an empty one) and a method moved to another category (§5.14). — CLOSED 2026-11-29 (inspector-browser loop, U8); as built in §6 U8's status paragraph.

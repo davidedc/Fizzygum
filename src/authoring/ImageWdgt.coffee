@@ -10,7 +10,7 @@
 # APPARATUS -- a StretchableWidgetContainerWdgt over a StretchableCanvasWdgt with
 # a CanvasGlassTopWdgt overlay -- at the drawing's own size, scrolled when my
 # window is smaller and never scaled to it. The two sizes are stated here: a fresh
-# drawing's, and the window my one door opens it in (openInWindowAt), which shows
+# drawing's, and the window my one funnel opens it in (openInWindowAt), which shows
 # that drawing whole. A page that leaves the pane leaves a fresh one behind
 # (_reactToChildRemovedInViewport). There is no bitmap loader: a load-image-file
 # flow, when one is built, decides where a loader lives (docs/BACKLOG.md).
@@ -18,7 +18,7 @@
 class ImageWdgt extends GenericPanelWdgt
 
   # THE TWO SIZES: a fresh drawing's, in pixels (its page's, which lays its canvas at 1:1), and the
-  # window my door opens around it, in which that drawing, its pane's margin, the room I keep round
+  # window my funnel opens around it, in which that drawing, its pane's margin, the room I keep round
   # my pane, my docked toolbox and colour band and my chrome all fit, so a fresh drawing opens shown
   # whole. Methods, never
   # class-level Points: a class constant may not name another class.

@@ -39,7 +39,7 @@ class Deserializer
       return shells[ref.$r] if ref.$r?              # $r may legitimately be 0
       # a singleton absent from this world (no wallpaper yet, say) resolves to undefined and the widget
       # loses that link; a key naming a CLASS this page lacks throws instead (WellKnownObjects.resolve),
-      # and both file doors refuse such a file before anything is built (whyItCanNeverBeRestored)
+      # and both file openers refuse such a file before anything is built (whyItCanNeverBeRestored)
       return WellKnownObjects.resolve ref.$wk if ref.$wk?
       if ref.$ext?
         # prefer a shell being restored (world snapshot); fall back to the live world.
@@ -66,8 +66,9 @@ class Deserializer
       throw new SerializationError "not a Fizzygum serialization envelope",
         offender: "format=" + envelope?.format
         direction: "load"
-    # the same envelope-level verdict both file doors ask for before anything changes (through
-    # whyItCanNeverBeRestored), so a file they let through cannot fail one of these after it
+    # the same envelope-level verdict both file openers ask for before anything changes
+    # (through whyItCanNeverBeRestored), so a file they let through cannot fail one of these
+    # after it
     shapeProblem = @_envelopeShapeProblem envelope
     throw new SerializationError shapeProblem, direction: "load" if shapeProblem?
     # and asked before the first shell is built, so a refused file leaves nothing registered
@@ -145,8 +146,8 @@ class Deserializer
 
   # WHY THIS BUILD CAN NEVER RESTORE THIS ENVELOPE, as a clause to follow "cannot be loaded here: "
   # (no closing full stop), or undefined when it can. PURE — it only reads the envelope — which is
-  # what lets both file doors ask it before anything changes (WorldWdgt.loadWorldSnapshot before its
-  # teardown destroys the desktop, FileLoading's widget door before the first shell). It predicts
+  # what lets both file openers ask it before anything changes (WorldWdgt.loadWorldSnapshot before its
+  # teardown destroys the desktop, FileLoading's widget-file opener before the first shell). It predicts
   # exactly the refusals @deserialize raises up front -- the same two helpers answer both, so the two
   # cannot drift: the envelope's shape (which also refuses what a restore would silently drop or get
   # wrong: each record's shape, each reference's form, memberships, a second record of one widget with
@@ -164,7 +165,7 @@ class Deserializer
   # by whether it will stand once the load has made what it needs (@_classesItUsesThatCanNeverStand) --
   # resident, one that can still arrive, or one the world file defines where the meta-system can make
   # it --; and an app key's class, once resident, must be an app (WellKnownObjects.isAppClass), as
-  # resolveApp asks. WHAT can still arrive is the caller's to say: both file doors pass
+  # resolveApp asks. WHAT can still arrive is the caller's to say: both file openers pass
   # PartsRegistry.canEverProvideClass, so a class a LAZY part provides is not a reason (that file loads
   # the part first). The format check stays with each caller (the world loader's also wants
   # kind:"world"), so the envelope is taken to be a Fizzygum one.
@@ -315,13 +316,13 @@ class Deserializer
     return problem if (problem = @_secondIdentityProblem envelope)?
     return problem if (problem = @_unknownWellKnownKeyProblem envelope)?
     # a world file's section, which the world loader reads beside the table; a widget file carries none (no
-    # widget save writes one), so neither the door's part loading nor its reflective-layer test reads source
-    # edits that door never replays
+    # widget save writes one), so neither the opener's part loading nor its reflective-layer test reads
+    # source edits that opener never replays
     return "it carries a world section, which no widget file has" if envelope.kind isnt "world" and envelope.world?
     if envelope.world? and (sectionProblem = @_worldSectionProblem envelope.world, envelope.objects)?
       return "its world section is malformed (" + sectionProblem + ")"
     return problem if (problem = @_idAboveItsCountProblem envelope)?
-    # a widget file's root, the widget its door adds to the world
+    # a widget file's root, the widget its opener adds to the world
     if envelope.kind isnt "world" and (rootProblem = @_recordReferenceProblem {$r: envelope.root}, envelope.objects, "a widget")?
       return "its root is malformed (" + rootProblem + ")"
     undefined
@@ -712,8 +713,8 @@ class Deserializer
         # painting, a pinned menu's icon). At another ratio it is resampled to the size it has on this
         # page -- here, at the decode, never by the widget that adopts it: the canvas exists at its
         # final size before its pixels arrive, so a widget that takes it before the decode lands (the
-        # file door attaches first) holds the very object the pixels land in. A record without `pr` is
-        # taken to be at this page's ratio, and is drawn as it was saved.
+        # file opener attaches first) holds the very object the pixels land in. A record without `pr`
+        # is taken to be at this page's ratio, and is drawn as it was saved.
         scale = if record.pr? then ceilPixelRatio / record.pr else 1
         w = Math.round record.w * scale
         h = Math.round record.h * scale
@@ -774,8 +775,8 @@ class Deserializer
     # classNamed, so a record naming a native global or an inherited/accessor property of window
     # fails here as a load error instead of building a non-Fizzygum shell or throwing a TypeError
     klass = classNamed record.class
-    # both file doors refuse such a file before anything is built (whyItCanNeverBeRestored mirrors
-    # this test); this throw is the net for every other caller
+    # both file openers refuse such a file before anything is built (whyItCanNeverBeRestored
+    # mirrors this test); this throw is the net for every other caller
     throw SerializationError.forMissingClass record.class unless klass?
     Object.create klass.prototype
 

@@ -911,8 +911,8 @@ class FrameWdgt extends ClippingWdgt
   # (_setExtentNoSettle). One standing on the desktop then keeps inside it, as every window sized or
   # placed by code is kept (moveWithin's core, _moveWithinNoSettle, reading the size just asked for):
   # the room caps how big I grow, never where I stand, so a window low on the desktop that grows would
-  # reach past its bottom edge. A window being built stands on no desktop yet, and its door places it,
-  # then keeps it inside (WorldWdgt.openFrameWith, ToolbarCreatorButtonWdgt._buildToolWindow).
+  # reach past its bottom edge. A window being built stands on no desktop yet, and its opener places
+  # it, then keeps it inside (WorldWdgt.openFrameWith, ToolbarCreatorButtonWdgt._buildToolWindow).
   _sizeToPayloadNaturalExtentNoSettle: (depthInCells, runsVertically) ->
     return unless @contents?.naturalPayloadExtentWithin?
     return unless @contents.contentStackSpec()?

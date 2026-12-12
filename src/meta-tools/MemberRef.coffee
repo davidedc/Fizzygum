@@ -61,7 +61,7 @@ class MemberRef
   # THE REFERENCE for the member `name` of `holder`: a CLASS's member when holder is a Fizzygum
   # class's prototype (isAClassPrototype), whose members are its class's, edited through the class's
   # meta-object and recorded, never as an object's; an object's otherwise. The one place that decision
-  # is made, so no door that shows a class's prototype has to send it anywhere else.
+  # is made, so no opener that shows a class's prototype has to send it anywhere else.
   @of: (holder, name) ->
     if isAClassPrototype holder then new ClassMemberRef holder, name else new MemberRef holder, name
 

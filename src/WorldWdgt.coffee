@@ -3011,7 +3011,7 @@ class WorldWdgt extends IconGridPanelWdgt
         throw new Refusal "This is not a Fizzygum widget file."
       resolve FileLoading.loadWidgetEnvelope envelope, opts.at
 
-  # Load a whole-world snapshot, REPLACING the current desktop: the step both doors take, the person's
+  # Load a whole-world snapshot, REPLACING the current desktop: the step both openers take, the person's
   # (a world file opened, FileLoading.loadEnvelopeString, which says what this throws beside the hand:
   # Refusal.saidBy) and a program's (loadWorld above, which rejects with it). A step that will not act:
   # every refusal below is THROWN, before anything changes. A snapshot can carry code ($src methods,
@@ -3102,7 +3102,7 @@ class WorldWdgt extends IconGridPanelWdgt
     #    FAILS to load would leave the user with nothing instead of the desktop they still have.
     #    The scan itself is pure (it only reads the envelope), and it sits after the confirm so the
     #    user is asked exactly once; the re-entry passes skipConfirm for that reason and no other.
-    #    A failure rejects with a load SerializationError, which the person's door says
+    #    A failure rejects with a load SerializationError, which the person's opener says
     #    (FileLoading.loadEnvelopeString, through Refusal.saidBy) and a program's rejects with (loadWorld).
     arriving = Deserializer.loadWhatItNeeds envelope
     if arriving?

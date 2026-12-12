@@ -5,7 +5,7 @@
 # liveness roots, a snapshot, the teardown -- reads the registry like any other app window, with no
 # world field of its own and no special case anywhere.
 # ⚠ NO AppCatalog ENTRY, and none is owed: the catalog states what an app looks like as a DESKTOP
-# citizen (its launcher's caption and art), and this app has no launcher -- its door is a toolbar
+# citizen (its launcher's caption and art), and this app has no launcher -- its opener is a toolbar
 # button. Its window titles itself (TemplatesWindowWdgt.create), so _title is never read for it.
 # (The super toolbar's UsefulTextSnippetsToolbarCreatorButtonWdgt builds a FRESH templates window per
 # drag through TemplatesWindowWdgt.create: that one is a widget handed to the user, not this app's.)

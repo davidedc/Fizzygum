@@ -91,7 +91,7 @@ citizen:
    (`world._fullChanged()` + `world._repaintDamagedRects()`), each under an explained sanction marker
    (see `check-layering.js` rule [D] and the harness paint audit's in-file sanction).
 3. **It handles its own input**, and exposes its affordances uniformly: the right-click menu
-   is the universal front door (edit, inspect, resize, attach, duplicate…), so every widget
+   is the universal way in (edit, inspect, resize, attach, duplicate…), so every widget
    is automatically editable and inspectable without any per-widget tooling.
 4. **It exposes pins.** A citizen is *wireable*: it enumerates the properties others may
    drive (`pins()`, one `PinSpec` each — which populate the target-chooser menus)

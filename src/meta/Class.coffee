@@ -442,7 +442,7 @@ class Class
   # `constructor`, which no source of mine wrote and no list shows, is none -- holding a function, now, and no
   # constructor the page GENERATED for a class made here (_myConstructorIsGenerated)? The ONE rule of what stands in a
   # category and of which constructor a list shows: what my categories are (categories), what is empty
-  # (isAnEmptyCategory, methodsFiledUnder), what a category's member list lists, the category the door on a member
+  # (isAnEmptyCategory, methodsFiledUnder), what a category's member list lists, the category the opener on a member
   # chooses (MemberListWdgt.categoryOfMember), and whether a member list shows my `constructor` row at all
   # (MemberListWdgt._showsTheConstructorOf) all read it, so a category means the same methods to my record as to the
   # list that shows it. A class gone from the page has none (_myLivePrototype).

@@ -44,9 +44,9 @@ the hacking trick but making it unintrusive.
 
 ### 0.3 The critical reframes (read these before anything else)
 
-1. **The "change behaviour" door already exists.** Every paint tool's context menu already has an "Edit code"
+1. **The "change behaviour" opener already exists.** Every paint tool's context menu already has an "Edit code"
    row (`Widget._addEditCodeMenuEntry`, offered when the widget answers `_memberToEdit`). The corner mark is a
-   second door to the same action, added by ONE line (`PaintToolbarWdgt._toolbarItems`:
+   second opener for the same action, added by ONE line (`PaintToolbarWdgt._toolbarItems`:
    `new EditableMarkWdgt tool for tool in @_tools()`). Removing the marks keeps the trick whole.
 2. **Thin editable recipes over a thick surface vocabulary.** Today a tool is raw canvas code in a string, so
    every real feature (joined strokes, fill, shape preview, undo capture) would make the strings long, and no gate
@@ -131,7 +131,7 @@ pictures (`Fizzygum-tests/.scratch/paint-app/review/index.html`). **All are made
 
 ### 1.1 The Draw window
 
-- Two doors open it, both at a hard-coded 460 × 400: `authoring/FizzyPaintApp.coffee:12`
+- Two openers open it, both at a hard-coded 460 × 400: `authoring/FizzyPaintApp.coffee:12`
   (`world.openFrameWith (new ImageWdgt), (new Point 460, 400), (new Point 174, 114)`) and
   `demos/DemoMenus.coffee:70` (`createImageWdgt`, the dev menu's "Fizzypaint" row).
 - `authoring/ImageWdgt.coffee`: `class ImageWdgt extends GenericPanelWdgt` (which extends `MakerDocumentWdgt`,
@@ -208,11 +208,11 @@ pictures (`Fizzygum-tests/.scratch/paint-app/review/index.html`). **All are made
   names. `pressEnded` is free (the toothpaste uses it). So today **a tool cannot hear its stroke begin**, and
   nothing answers a cancelled press.
 
-### 1.3 The edit door
+### 1.3 The edit opener
 
 - `Widget._addEditCodeMenuEntry` (`basic-widgets/Widget.coffee:5416`), added when `_memberToEdit?()?` answers;
   action `inspectMemberToEdit` (line 5099), which opens the inspector on that member. Only the paint tool button
-  defines `_memberToEdit` today. The door is general: any widget that answers `_memberToEdit` gets the row.
+  defines `_memberToEdit` today. The opener is general: any widget that answers `_memberToEdit` gets the row.
 - `authoring/EditableMarkWdgt.coffee` (extends `UpperRightTriangleIconicButtonWdgt`): `activated: ->
   @parent?.inspectMemberToEdit()`. Only `PaintToolbarWdgt._toolbarItems` (line 369) creates it, and it is the only
   subclass of `UpperRightTriangleIconicButtonWdgt`. The Theme roles `editMarkFill`, `editMarkHoverFill`,
@@ -462,7 +462,7 @@ and how a drawing is shown in its own Maker (at its own size).
 | A widget dropped on a drawing | P6 | N1 (one step) |
 | The text tool | P6, P13, P4 (the drawing hands its pending text to the text tools), the text widget and its caret | N7, N1 (typing is the caret's; the commit is one step) |
 | Variants | P7, P8, P10 (the typed number) | N5 |
-| The edit door | P7 (`_memberToEdit`) | — |
+| The edit opener | P7 (`_memberToEdit`) | — |
 
 ### 3.2 The audit's four answers, with the evidence
 
@@ -475,7 +475,7 @@ and how a drawing is shown in its own Maker (at its own size).
    undoes typing in a Docs text, with no code that knows either (the test `macroFloatingUndoUndoesTypingInAText`
    proves it). What is NOT consistent, and is out of this arc (D15): Sheets, Slides and Dashboards have no undo of
    their own operations; when they answer the four verbs, the cells and the keys already reach them.
-2. **Can every tool in every app be edited the same way?** The DOOR is one and already general:
+2. **Can every tool in every app be edited the same way?** The OPENER is one and already general:
    `Widget._addEditCodeMenuEntry` offers "Edit code" to any widget that answers `_memberToEdit`
    (`Widget.coffee:5416`). What a tool's code IS differs. A paint tool is a recipe (P7): text the person owns,
    keyed, compiled at use, so it can have variants. A property tool's act is class code (`BoldButtonWdgt` names
@@ -551,7 +551,7 @@ and how a drawing is shown in its own Maker (at its own size).
   The wheel and the scroll bars scroll in every state. Measured in all four combinations of backend and dpr (§6 S1).
 - **"Canvas size…"**: a row on the drawing's canvas's menu, offered while the drawing's page places itself (a Draw
   window's page on its pane's plane, a page bare on the desktop; not a page a stack or a window lays out, whose
-  holder grants it its size) and not in view mode (`StretchableCanvasWdgt._takesADrawingSize`). Two doors
+  holder grants it its size) and not in view mode (`StretchableCanvasWdgt._takesADrawingSize`). Two openers
   reach it: the developer's, the canvas's row in the hierarchy menu; and, by the owner's ruling of 2026-12-02, the
   person's: in user mode a right-click (a finger's hold) on the drawing opens the canvas's own menu, titled by its
   pane's name, "drawing", holding that one row (`Widget.buildContextMenu`'s third user-mode case, a widget
@@ -753,7 +753,7 @@ meaning (its members) is the tool's class's.
   chevron take the rest). A toolbar that declares no keys is built once, as today. The paint toolbox's keys are
   the stock roster, then the person's variants.
 
-### 4.9 The edit door, and finding the verbs
+### 4.9 The edit opener, and finding the verbs
 
 - `new EditableMarkWdgt …` goes from `_toolbarItems`. `EditableMarkWdgt`, `UpperRightTriangleIconicButtonWdgt`
   and the four `editMark*` Theme roles are deleted (§1.3: no other reader), with every mention §1.12 lists.
@@ -762,7 +762,7 @@ meaning (its members) is the tool's class's.
 - **Finding the verbs** (§3.2, answer 4): each stock recipe's first member opens with one comment line naming the
   verbs it uses; the vocabulary's methods carry the category `#: paint verbs`; a paint tool cell's menu has a
   "Paint verbs" row that opens the code browser on `CanvasGlassTopWdgt` at that category, through the code
-  browser's existing door (if that door takes no category, it opens on the class and the jump is filed).
+  browser's existing opener (if that opener takes no category, it opens on the class and the jump is filed).
 
 ### 4.10 Icons
 
@@ -831,7 +831,7 @@ other gate applies as always.
     their own pane, page and ink (measured), and both serialization rigs pass, their expectations unchanged (none
     names the payload); the window's reset (`MakerDocumentWdgt._resetToDefaultContents`, when its content leaves)
     builds a fresh pane through `ImageWdgt._makeStartingPayload`. "Canvas size…" as §4.2 says, with the owner's user-mode
-    door. A focused drawing's selection ring stands inside its own box (no host: the pane hosts its plane's ring
+    opener. A focused drawing's selection ring stands inside its own box (no host: the pane hosts its plane's ring
     alone); a ring in the window gutter is U4's (a whole focus). Eight new tests: the six above (the stroke
     test also drags the pane's scroll bar with a tool in reach: it scrolls and lays no ink, D16), and
     `macroDropAroundOrOnAScrolledDrawingStampsIt` (a drop in the margin, below the drawing, on the window's strip, and
@@ -898,7 +898,7 @@ other gate applies as always.
     `macroEditCodeRowOpensTheToolsFirstMember`) and eight more made true in their comments or descriptions alone;
     `macroColdTextDroppedOnADrawingStampsItsLetters` asserts no outline under a carried widget, and
     `macroCanvasSizeGrowsAndCropsADrawing` puts the tool down before its
-    doors (a finger's hold with a tool in hand lays the press dot: BACKLOG). The method-category budget moves 433 to
+    openers (a finger's hold with a tool in hand lays the press dot: BACKLOG). The method-category budget moves 433 to
     429 (the glass marked, three classes gone); the four `raw-chrome-color` entries make way for one, the person's
     ink. From the unit's review: a step keeps the state a first paint sets beside the pixels, so a cancelled first
     stroke leaves the drawing as never painted (its page's ratio given back by
@@ -1111,9 +1111,9 @@ other gate applies as always.
     makes a NEW variant of its family, numbered one past its family's highest standing (`DrawingToolBase.sourceChanged`
     → `_writeMyselfToThePersonNoSettle`); the same object is re-keyed, so the open inspector goes on editing it, and
     its title follows (`InspectorWdgt.noteSubjectsNameMayHaveChanged`, from `MemberRef._notifyOfEdit` after the member
-    list hears). The holder armed is the one the LAST door opened on the tool named: `Widget.spawnInspector`'s
+    list hears). The holder armed is the one the LAST opener used on the tool named: `Widget.spawnInspector`'s
     `holder:` (a paint cell's "Edit code": its window, else the person) tells the tool through
-    `noteEditDoorOpenedFor` (a `WeakRef`), and every other door, a browser's step included
+    `noteEditOpenerUsedFor` (a `WeakRef`), and every other opener, a browser's step included
     (`InspectorBrowserWdgt.showChoice`), tells it none. A keyed roster (`_rosterKeys`, `_toolbarItemFor`,
     `_rosterKeyOf`) reconciles on the person's announcement only, since only the person changes its keys
     (`ToolbarWdgt.notePersonsDrawingChoicesOrToolsChanged`, the user edge's action, in the drain's settle, and once as a
@@ -1356,7 +1356,7 @@ missed. Each is ruled by the review (2026-12-02) unless it says the owner ruled 
   the one chord table; receivers stay for keys that are a widget's own (§4.6, §8).
 - **O3 — The docked fallback.** RULED: a family rule, in one line of `editableEditorFocus` (N3): a window may name
   its own subject for its tools. Harmless where no window names one.
-- **O4 — Editing tools beyond paint.** RULED: paint only in this arc (§3.2, answer 2). The door is already general;
+- **O4 — Editing tools beyond paint.** RULED: paint only in this arc (§3.2, answer 2). The opener is already general;
   what differs is whose the code is. The variant record holds nothing paint-specific, so a later arc that makes
   property tools recipes reuses it. Named for what it is today (`drawingToolVariants`): a generic name with one
   kind behind it would be a guess. Filed in BACKLOG.
@@ -1497,7 +1497,7 @@ Filed by U2's preparation, from the pointer's contract (`ActivePointerWdgt`'s he
 its press normally, `pressEnded` at the release; `pressCancelled` comes at a scroll, a lift, an abort, a close).
 OWNER-PENDING (what a person feels). A stroke opens at its press and the stock tools lay a dot there (§4.4: a tap
 paints a dot), so a finger held on a drawing with the pencil in hand leaves the dot under it, then the drawing's menu
-opens ("Canvas size…", the user-mode door). A mouse's right-click lays nothing. Landed: the dot stays (the two rules
+opens ("Canvas size…", the user-mode opener). A mouse's right-click lays nothing. Landed: the dot stays (the two rules
 as written). The other answers: the hold takes its dot back when the menu opens (the pointer's ending contract would
 read a hold that opens a menu as a cancelled press), or a tool's first dot waits for the finger to move or lift.
 

@@ -687,7 +687,7 @@ mode, and which keep their gesture there and why, is "Drive mode" above. The fam
   `StringWdgt` face centred in its box and cropped on `setText`) — but for an editable-label or flat-centred-label button use `MenuItemWdgt` (its `TextWdgt` label re-measures
   on `setText`); see `macroBareButtonFloatDragsWithoutTriggering` / `macroEditButtonLabelText`.
 - **One inspector tool — a BROWSER of inspectors, in a window by default, and a widget like any other with none:** "Dev →
-  Inspect" (`inspect` → `Widget.spawnInspector`, the door on a subject; `spawnInspector subject, member: name` opens it
+  Inspect" (`inspect` → `Widget.spawnInspector`, the opener on a subject; `spawnInspector subject, member: name` opens it
   with that member chosen as a click on its row chooses it, its row scrolled whole into view and Inherited turned on where
   only that hid it — `InspectorBrowserWdgt.chooseMember`; on a class's prototype the member's CATEGORY is chosen first in
   the class's categories list, a method's own, "all" for a method in none and for a field, then the member in the list
@@ -895,7 +895,7 @@ mode, and which keep their gesture there and why, is "Drive mode" above. The fam
   apart, `thing.toOpenInANewInspector()` (`{subject, member, name}`, or undefined; asked of the button's TARGET: the
   list for its row, the inspector for its class button, the browser for a trail step) — a row of an object list its
   object; a member row its member's VALUE when that is worth a list of its own (what a double click adds as a column,
-  `MemberListWdgt._valueWithMembersToShow`), else the MEMBER as the door on a member opens it (its holder, the member
+  `MemberListWdgt._valueWithMembersToShow`), else the MEMBER as the opener on a member opens it (its holder, the member
   chosen in it, through its category on a class's prototype); the class button its class; a trail step its subject
   (the body's step the member it shows, in its holder; a class's comment's step that comment alone, a browser whose
   one step is its body). Three ways open it in a browser of its OWN and leave the original EXACTLY as it was: in USER mode a
@@ -922,8 +922,8 @@ mode, and which keep their gesture there and why, is "Drive mode" above. The fam
   click climbs to no holder, so the new window stands on top of a panel holding the original too
   (`Widget.isInForeground` reads it). A button that names nothing keeps its plain
   click, and in user mode its right-click climbs on to the desktop's menu, as any widget's does that names no code to
-  edit either (`_memberToEdit`). Each way opens ONE window, titled by its
-  first inspector as the door titles one (a widget by its colloquial name, a value by its class's, "Inspector — point",
+  edit either (`_memberToEdit`). Each way opens ONE window, titled by its first inspector
+  as the opener titles one (a widget by its colloquial name, a value by its class's, "Inspector — point",
   a class's prototype by the class's name), at the default extent, landing BESIDE the top widget on the desktop that
   holds the thing, its window (`rootForFocus`; `InspectorBrowserWdgt._landingBeside`: right of it, else left of it,
   tops level, else below it, lefts level, `APART_GAP` 16 between — the first where the whole window lies inside the

@@ -67,18 +67,19 @@ class FileLoading
         world.inform "Unknown Fizzygum file kind: " + envelope.kind
         undefined
 
-  # A file's text read as JSON, or undefined where it is none: what a door asks before it asks what kind
-  # of file it is (its format, its kind), so text that is no JSON at all is no Fizzygum file either,
-  # refused in the same words (the gesture here, WorldWdgt's scripting-API calls for a program).
+  # A file's text read as JSON, or undefined where it is none: what an opener asks before it asks what
+  # kind of file it is (its format, its kind), so text that is no JSON at all is no Fizzygum file
+  # either, refused in the same words (the gesture here, WorldWdgt's scripting-API calls for a program).
   @envelopeIn: (text) ->
     try
       JSON.parse text
     catch
       undefined
 
-  # Restore a widget file and attach it at the drop point. A widget door has no teardown, so its
-  # "before anything changes" is before the first shell is built, and it takes the world door's guards
-  # there, from the same functions and in the same order (WorldWdgt.loadWorldSnapshot):
+  # Restore a widget file and attach it at the drop point. A widget-file opener has no teardown, so
+  # its "before anything changes" is before the first shell is built, and it takes the world-file
+  # opener's guards there, from the same functions and in the same order
+  # (WorldWdgt.loadWorldSnapshot):
   #   1. a file this build can NEVER restore is refused, naming every class it lacks (a class a LAZY
   #      part provides is not a reason) or every app key naming a class that is not an app, and no part
   #      is fetched for it;

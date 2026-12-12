@@ -1097,18 +1097,18 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   `@assertScreenshotsIdentical` between the pre-view and post-edit shots (byte-identical, GHOST-conform:
   visibility never feeds back into state). No new verb (drives the same `editButton` click the edit-toggle
   entries elsewhere in this file use).
-- **Open an app from its door, and tell the window it opened** (`macroExamplesDoorsNameTheirWindows`): build doors as the
+- **Open an app from its opener, and tell the window it opened** (`macroExamplesDoorsNameTheirWindows`): build openers as the
   desktop does — `AppLauncherWdgt.addToDesktop "HowToSaveMessageApp"`, and the Examples folder with
   `world.makeFolder "Examples", new ExamplesFolderWindowWdgt` (EMPTY until first opened; its shortcut's click,
   `@moveToAndClick_InputEvents (world.topWdgtSuchThat (w) -> w instanceof FolderShortcutWdgt)`, fills it, and on the harness
-  page every part is eager, so that is inline). The doors are `examples.contents.contents.children.filter (w) -> w instanceof
-  AppLauncherWdgt`, in the folder's order, and a door is opened by `@moveToAndClick_InputEvents door`: its centre is on its
-  glyph, a press on the tile. The window a click opened is the desktop child it ADDED — `before = world.children.slice()`,
-  then `world.children.filter (w) -> (w not in before) and w instanceof FrameWdgt` — never a window found by its title (the
-  New York City slide holds a map window of the same name) or by its class (the door decides the class). Close each with
-  `@closeWindow_InputEvents` before the next click: a door's window opens at a fixed spot over the folder. Open a desktop
-  door before the folder, which opens over the desktop's icon column. No new verb.
-- **Close a Maker's document and save it** (`macroMakerDocumentsOfferToSaveOnClose`): a Maker's door is
+  page every part is eager, so that is inline). The Examples doors are `examples.contents.contents.children.filter (w) -> w
+  instanceof AppLauncherWdgt`, in the folder's order, and a door is opened by `@moveToAndClick_InputEvents door`: its centre
+  is on its glyph, a press on the tile. The window a click opened is the desktop child it ADDED —
+  `before = world.children.slice()`, then `world.children.filter (w) -> (w not in before) and w instanceof FrameWdgt` — never
+  a window found by its title (the New York City slide holds a map window of the same name) or by its class (the door decides
+  the class). Close each with `@closeWindow_InputEvents` before the next click: a door's window opens at a fixed spot over
+  the folder. Open a desktop opener before the folder, which opens over the desktop's icon column. No new verb.
+- **Close a Maker's document and save it** (`macroMakerDocumentsOfferToSaveOnClose`): a Maker's opener is
   `AppLauncherWdgt.addToDesktop "SpreadsheetApp"` (or `"SimpleDocumentApp"`, `"SimpleSlideApp"`, …), found again by its
   caption, `world.topWdgtSuchThat (w) -> w instanceof AppLauncherWdgt and w.label.text is "Sheets Maker"`. A Maker's FIRST
   launch in a world also opens its one-shot info window, itself a `DocumentWdgt`: the document the click opened is the
@@ -1119,7 +1119,7 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   `@clickPromptButton_InputEvents prompt, "OK"`; it leaves one `ShortcutWdgt` on the desktop with
   `referencedWidget` the document and `representsContents` true, and files the window to the shelf. An unchanged one
   opens no prompt and ends `destroyed`. (`MakerDocumentWdgt._closeFromFrameBarWhenSaveOrAsk` is the whole rule.) The
-  test's door-opening subroutine RETURNS the document window (`sheetWindow = openMakerDocument_InputEvents_Macro
+  test's opening subroutine RETURNS the document window (`sheetWindow = openMakerDocument_InputEvents_Macro
   "Sheets Maker", SpreadsheetWdgt`, an explicit `return`). No new verb.
 
 ## Scroll & scrollbars
@@ -1757,7 +1757,7 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   as one string the same way ("band" the trail, "lists" the child that is `browser.viewport`, "divider", "inspector" the body); the
   body as the `InspectorWdgt` among the browser's own children — `browser.inspectors()` and `splitterBefore` are the product's own
   answers. Read the cells BEFORE the first click too (one column alone, the empty body below it), in the same line as after it.
-  Build the browser by code through the door's own two calls
+  Build the browser by code through the opener's own two calls
   (`browser = new InspectorBrowserWdgt subject; win = world.openFrameWith browser, browser.extent(), topLeft`, the subject never mounted, so destroyed
   beside the window in a `finally`). A RectangleWdgt's own class fields `toolName` and `toolExtent` show without the Inherited toggle.
   The reload's text and undo are `macroFormulaBarUndoStaysInItsEdit`'s. A DOUBLE-CLICK drills only into a value with members to show
@@ -2115,13 +2115,13 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   that error, never in a broad one: the runners excuse a declared token for the test's whole window, with no count and no message
   (`scripts/lib/gate-tokens.js`), so in a broad test it excuses every other throw too — a regression that throws after its visible work
   anywhere in it passes. The before-and-after reading of the log is what keeps even this test's excuse to the one press.
-- **The door ON a member, read as values** (`macroInspectorDoorOpensOnAMember`, one shot): `world.spawnInspector subject,
+- **The opener ON a member, read as values** (`macroInspectorOpensOnAMember`, one shot): `world.spawnInspector subject,
   member: name` opens the window with that member chosen as a click on its row chooses it (`InspectorBrowserWdgt.chooseMember`).
-  Call it BY CODE — the claim is the door's, and no gesture calls it but through its callers (the next entry) — then find the
+  Call it BY CODE — the claim is the opener's, and no gesture calls it but through its callers (the next entry) — then find the
   window as after "Inspect" (`memberList = @topMemberList()`, `memberList.enclosingFrame()`). On an OBJECT (here a clock)
   the first view is the member list itself, its chooser Members and Children, and no step stands on a class's prototype
-  or a category: say so in a line of its own, since on a class's prototype the door goes through the member's category
-  first (`macroCodeBrowserDoorOnAMemberGoesThroughItsCategory`). Read the choice off the
+  or a category: say so in a line of its own, since on a class's prototype the opener goes through the member's category
+  first (`macroCodeBrowserOpenedOnAMemberGoesThroughItsCategory`). Read the choice off the
   list: `memberList.list.selected.labelString`, the editor below it, in the browser's body (`@memberEditorFedBy memberList`, its `memberRef.name`),
   the scroll (`memberList.list.scrollOffsetY > 0`), and "WHOLE in view" in the ROW's plane — the list's box mapped into it
   (`row.screenPointToMyPlane new Point list.left(), list.top()`), the arithmetic the list verbs aim by, since a row of a
@@ -2129,7 +2129,7 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   fifth, read as the fixture's premise); a member only the default filter hides (a rectangle's `color`, Widget's) is
   revealed by Inherited turned on (`memberList.showingInherited`, `showInheritedToggle.isOn`); a name the subject does not
   answer opens the window with nothing chosen and nothing said (exactly one new desktop child that is no ephemeral
-  overlay, `isEphemeral()` left out, and no Error log: the door opens each window at the hand, so under a mouse the new
+  overlay, `isEphemeral()` left out, and no Error log: the opener opens each window at the hand, so under a mouse the new
   window's resize grip stands under the parked pointer and brings a hover outline, a second new child). A subject on
   no desktop (an analog clock never added) keeps its face out of the picture. Each call opens a window of its own.
 - **One declaration, two ways in: the "Edit code" row and the user-mode menu**
@@ -2169,7 +2169,7 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   (`macroInspectorOpensAThingInANewInspector`, three shots, both pointers): every thing an inspector browser names
   (`ButtonWdgt.toOpenInANewInspector`, asked of the button's target) — column 1's object row (it opens that object), column
   2's member row on a Point (a value worth a list: it opens the VALUE), column 2's member row on a number (it opens the
-  MEMBER, as the door on a member opens it: its holder, the member chosen, its row selected and its editor below the list on
+  MEMBER, as the opener on a member opens it: its holder, the member chosen, its row selected and its editor below the list on
   it), column 2's class button (the class's prototype: the new window on its CATEGORIES, a class of the test's own naming
   none, so its lone "all" is chosen and its member list stands beside — the one case whose chosen row is no member, while
   no member is chosen), a trail level (its step's subject) and the body's trail level (the
@@ -2186,7 +2186,7 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   plain press on the step would move it (the walk gone on into the Point, a third column, so the set rests at 194: the
   trail level whose column is scrolled out; then, the set brought back to 0, the body's level 'x', whose column reaches
   past the viewport). After each: ONE new desktop child that is no ephemeral overlay (`!w.isEphemeral()`), a window whose
-  browser's first inspector is on the thing, its title by the door's rule held to a WRITTEN string ('Inspector —
+  browser's first inspector is on the thing, its title by the opener's rule held to a WRITTEN string ('Inspector —
   rectangle', 'Inspector — point', 'Inspector — apart probe', 'Inspector — ApartProbeWdgt'), '1000x808' (the default extent
   against 1920 × 880, the smaller of each) at '896,40' (right of the original, 0 + 880 + 16, its top 40); and the ORIGINAL
   read as ONE string before the gesture and after it — its window's box and title, its trail's faces (its levels', the
@@ -2244,7 +2244,7 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   expected value a written string, its arithmetic in the macro. No new verb.
 - **The CODE BROWSER walked as a person walks it: a package, a class, a category, a method**
   (`macroCodeBrowserWalksPackageClassCategoryMethod`, one shot, both pointers, `testScreenExtent` 1366 × 768): open it
-  through its door, the Dev tools menu's "Code browser" row (`MenusHelper.openCodeBrowser`), twice — from a widget's
+  through its opener, the Dev tools menu's "Code browser" row (`MenusHelper.openCodeBrowser`), twice — from a widget's
   menu by the toolkit's `bringUpCodeBrowser_InputEvents_Macro widget` ("Dev", then "Code browser"), and from the
   DESKTOP's menu, which has no "Dev" row: a right-click at bare desktop, then "Test menu", "Others 2" (its menu titled
   "others"), "Dev tools", each row brought into view (`bringMenuRowIntoView_InputEvents_Macro`) and pressed in the menu
@@ -2272,7 +2272,7 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   (`macroCodeBrowserCategoriesListAndFilter`, assertion-only, both pointers): make the classes from BLOCK STRINGS inside
   the `try` and delete them in the `finally`, as `macroClassKeepsItsCommentsAndCategories` does (a base filing a method
   and a FIELD under one marker and a method under another; a subclass filing two methods out of name order and a field
-  under that same marker, and a method under a second; a bare class with no marker), and open the door BY CODE,
+  under that same marker, and a method under a second; a bare class with no marker), and call the opener BY CODE,
   `world.spawnInspector K.prototype` (a class the meta-system's constructor alone makes from the test's own text belongs to
   no package, so no walk reaches it), every step
   after it by real input. Read the class's column: "all" FIRST, then the class's categories in the order its markers are
@@ -2301,7 +2301,7 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   text's line, comment lines counted). ⚠ A multi-line member's recorded source ENDS WITH A LINE BREAK (an empty last line
   in its editor): type an error right after the body's last character, never at the text's end, and hold the refusal's
   PLACE, not the compiler's words. No new verb.
-- **The door on a member of a CLASS goes through its category** (`macroCodeBrowserDoorOnAMemberGoesThroughItsCategory`,
+- **The opener on a member of a CLASS goes through its category** (`macroCodeBrowserOpenedOnAMemberGoesThroughItsCategory`,
   assertion-only, both pointers): `world.spawnInspector K.prototype, member: name`, by code as its product callers call it,
   on classes of the test's own; read each browser's choices off its sequence as ONE string — its steps, the class
   column's chosen row, the category column's category and chosen row, its Inherited, the body's member, the trail. A
@@ -2309,12 +2309,12 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   (a category lists methods only) and an inherited method filed under a category the class names nowhere go through
   "all", the inherited one with Inherited turned on. A Cmd-click on a member's row of a category's list
   (`bringListItemInView_InputEvents_Macro` first, then `@cmdClickOn_InputEvents row`, a Cmd-tap under a finger) opens ONE
-  new window through the same door — the original read as one string before and after, unchanged. No new verb.
+  new window through the same opener — the original read as one string before and after, unchanged. No new verb.
 - **Find by name: a browser's Find…, its walks, its menu and its bubbles** (`macroInspectorFindsByName`, one shot, both
-  pointers): open the code browser through its door (`bringUpCodeBrowser_InputEvents_Macro widget`) and carry its window
-  by its title, then make every find as a person does, `found = findByName_InputEvents_Macro browser, typed` (Find…
-  found by what it presses, `@findButtonOf browser`; its prompt answered by `answerPrompt`; `pressingEnter: true` for
-  the Enter path), and READ WHAT IT ANSWERS: the pop-up the find BUILT once the answer began and shows — its menu
+  pointers): open the code browser through its opener (`bringUpCodeBrowser_InputEvents_Macro widget`) and carry its
+  window by its title, then make every find as a person does, `found = findByName_InputEvents_Macro browser, typed`
+  (Find… found by what it presses, `@findButtonOf browser`; its prompt answered by `answerPrompt`; `pressingEnter: true`
+  for the Enter path), and READ WHAT IT ANSWERS: the pop-up the find BUILT once the answer began and shows — its menu
   ("Which class?" / "Which member?", its rows read by their labels as written, then a row chosen by
   `answerFindMenu_InputEvents_Macro menu, words`) or its bubble (its `title`, the words, then dismissed by its "OK") —
   or undefined for a walk. (A key clears nothing: after Enter the fresh pop-ups still hold the prompt it closed, which
@@ -3067,7 +3067,7 @@ What a drawing is and how it is painted: `docs/architecture/paint.md`; whom a to
 
 - **A Draw window as a fixture: find its parts by meaning** (`macroUndoRemovesTheLastStrokeAndRedoBringsItBack`,
   `macroBrushAndEraserPaintAtTheirSizes`, `macroDrawingLargerThanItsWindowScrolls`):
-  open it through its one door, `win = ImageWdgt.openInWindowAt new Point 40, 40` (680 × 640, its fresh drawing
+  open it through its one funnel, `win = ImageWdgt.openInWindowAt new Point 40, 40` (680 × 640, its fresh drawing
   542 × 415 shown one to one, the toolbox docked left, the colour band along the bottom). The drawing is
   `canvas = win.contents.drawingCanvas()`, its paint surface `glass = canvas.children.find (c) ->
   c.underlyingCanvasWdgt is canvas`, the toolbox `win.dockedFrames.left[0]?.contents`. Read the toolbox's tools as
