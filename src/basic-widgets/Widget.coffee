@@ -822,6 +822,7 @@ class Widget extends TreeNode
   # edited in place? My own dragsDropsAndEditingEnabled. A window answers for its content, which
   # holds the mode (FrameWdgt.isInEditMode), so a reader that may be handed a window asks this and
   # never reads the field.
+  # scripting API
   isInEditMode: ->
     @dragsDropsAndEditingEnabled
 
@@ -1956,6 +1957,8 @@ class Widget extends TreeNode
   # (reads what they wrote). 0 / 1 for a bare widget AND for a widget that is CONTENT of an EXPLICIT
   # (non-sugar) island: the sugar getters mirror the sugar setters' scope. For the TOTAL visual
   # transform of my rendering (through explicit + nested islands) use accumulated*() below.
+  # A program reads back the turn it stated by setRotationDegrees.
+  # scripting API
   rotationDegrees: ->
     @_enclosingSugarIsland()?.transformSpec.rotationDegrees ? 0
 
@@ -2036,6 +2039,9 @@ class Widget extends TreeNode
   # name collision and calling them on a bare widget is unambiguous. Public tier owns the single
   # settle (the wrap/adjust/unwrap all run NoSettle inside it).
   # ---------------------------------------------------------------------------
+  # A program's turn of a widget, in degrees, as its halo's rotate handle turns it (rotationHalo_apply); 0 takes
+  # the turn off. Read back by rotationDegrees.
+  # scripting API
   setRotationDegrees: (deg) ->
     @_settleLayoutsAfter => @_setRotationDegreesNoSettle deg
 
@@ -3621,6 +3627,8 @@ class Widget extends TreeNode
     @isVisible = false
     WorldWdgt.noteVisibilityOrCollapseChange()
 
+  # I stop showing and keep my place: the dev menu's "Hide". Read back by isVisible.
+  # scripting API
   hide: ->
     if !@isVisible
       return
@@ -3630,6 +3638,9 @@ class Widget extends TreeNode
     @_fullChangedIncludingShadowOwner()
 
 
+  # I show again: a hidden widget's way back, which no product menu offers (only the dev tools). Read back by
+  # isVisible.
+  # scripting API
   show: ->
     if @isVisible
       return
@@ -5963,6 +5974,9 @@ class Widget extends TreeNode
   # SELF-SETTLE (single-mutation tier): unlock the contents settle-free, then flush ONCE (mirror of
   # disableDragsDropsAndEditing). Any entry point self-settles, so ordering vs world.add no longer matters;
   # the idempotency guard + per-child work live in the core.
+  # A program's "Enable editing", the row's and a window's pencil's: what I hold can be dragged in and out and
+  # edited in place. Read back by isInEditMode.
+  # scripting API
   enableDragsDropsAndEditing: ->
     @_settleLayoutsAfter => @_enableDragsDropsAndEditingNoSettle()
 
@@ -6016,6 +6030,9 @@ class Widget extends TreeNode
   # world.add is equally legal (an orphan defers in-flush, orphan-settledness). Idempotency guard + per-child work
   # live in the core; world.stopEditing routes to the NON-settling _stopEditingNoSettle (a caret teardown re-fits its
   # text, so the public stopEditing self-settles -- reaching it inside this flush would throw).
+  # A program's "Disable editing", the row's and a window's pencil's: a program's way to lock a widget for
+  # viewing. Read back by isInEditMode.
+  # scripting API
   disableDragsDropsAndEditing: ->
     @_settleLayoutsAfter => @_disableDragsDropsAndEditingNoSettle()
 
