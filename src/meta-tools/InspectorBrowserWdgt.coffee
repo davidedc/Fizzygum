@@ -306,7 +306,8 @@ class InspectorBrowserWdgt extends ClippingWdgt
   # inspector a person attached into a column or onto my set free-floating; then, with my body below,
   # my body while it shows a subject (an empty body is no step of it: nobody chose it). Derived from my
   # children each time, never stored. Whatever reads the sequence asks me, never my set: my rule of
-  # choice, my name, my trail, the opener on a member.
+  # choice, my name, my trail, the opener on a member. A program reads what a browser it opened shows by it.
+  # scripting API
   inspectors: ->
     columns = @row.columns()
     body = @_bodyStanding()
