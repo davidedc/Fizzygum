@@ -314,7 +314,9 @@ first) and `world.windowTitled title`, and so is a drawing: its `clear color` (o
 drawing pixels) (`SystemTest_scriptWindowsAndADrawingByData`). A widget is nested by a call, `container.embed
 widget, at: aPoint` (the figure's top-left in the container's plane; with none, where it shows), as a person's drop
 nests it (a window's content, a stack's slot, a sheet's cell, a turned container keeping its look), with no dwell
-and no focus moved, a `Refusal` where no drop would land it (`SystemTest_scriptNestByData`). The design and the conversion's phases: [`docs/archive/two-mode-tests-plan.md`](../../docs/archive/two-mode-tests-plan.md).
+and no focus moved, a `Refusal` where no drop would land it (`SystemTest_scriptNestByData`); it is a program's one
+way to put a widget anywhere, the desktop included (`world.embed widget`), and where the holder keeps records it
+records the place at once, as a drop does (`SystemTest_scriptPlaceStatedIsKept`). The design and the conversion's phases: [`docs/archive/two-mode-tests-plan.md`](../../docs/archive/two-mode-tests-plan.md).
 
 - **A test's step: `step_Macro what, bodies`** (L3). `bodies` holds `events: ->` (the intent by gesture), `script: ->`
   (by public method), or one of them and `why:` — the reason the other mode cannot do it, refused by name otherwise
