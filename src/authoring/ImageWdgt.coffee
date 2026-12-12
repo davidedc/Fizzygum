@@ -12,7 +12,8 @@
 # window is smaller and never scaled to it. The two sizes are stated here: a fresh
 # drawing's, and the window my one funnel opens it in (openInWindowAt), which shows
 # that drawing whole. A page that leaves the pane leaves a fresh one behind
-# (_reactToChildRemovedInViewport). There is no bitmap loader: a load-image-file
+# (_reactToChildRemovedInViewport), and a drawing that leaves its page, destroyed or
+# carried away, a fresh drawing (StretchableCanvasWdgt.freshPageOfMyKind). There is no bitmap loader: a load-image-file
 # flow, when one is built, decides where a loader lives (docs/BACKLOG.md).
 
 class ImageWdgt extends GenericPanelWdgt
@@ -61,23 +62,13 @@ class ImageWdgt extends GenericPanelWdgt
     pane.setContents @_makeStartingPage(), WorldWdgt.theme.drawingPaneMargin
     pane
 
-  # A FRESH PAGE, at a fresh drawing's extent: the paint apparatus, built for my payload and for my
-  # pane once its page leaves it (_reactToChildRemovedInViewport). It refuses drops itself, and so does
-  # its glass: a drop on the drawing reaches its canvas, which stamps it.
+  # A FRESH PAGE, at a fresh drawing's extent: the paint apparatus, a page over a fresh drawing and its
+  # glass (StretchableCanvasWdgt.withItsGlass), built for my payload and for my pane once its page leaves
+  # it (_reactToChildRemovedInViewport). It refuses drops itself, and so does its glass: a drop on the
+  # drawing reaches its canvas, which stamps it.
   _makeStartingPage: ->
-    # mainCanvas
-    container = new StretchableWidgetContainerWdgt new StretchableCanvasWdgt
+    container = new StretchableWidgetContainerWdgt StretchableCanvasWdgt.withItsGlass()
     container.disableDrops()
-    mainCanvas = container.contents
-
-    # overlayCanvas: the glass, the paint surface. It takes its tool up itself whenever it is used
-    # (CanvasGlassTopWdgt), so nothing is given to it here. Feedback draws on the glass; the actual
-    # painting reaches the canvas through @underlyingCanvasWdgt.getContextForPainting().
-    overlayCanvas = new CanvasGlassTopWdgt
-    overlayCanvas.underlyingCanvasWdgt = mainCanvas
-    overlayCanvas.disableDrops()
-    mainCanvas.add overlayCanvas
-
     container._applyExtent ImageWdgt.freshDrawingExtent()
     container
 

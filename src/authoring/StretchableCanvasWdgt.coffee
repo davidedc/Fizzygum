@@ -80,6 +80,26 @@ class StretchableCanvasWdgt extends CanvasWdgt
   @serializationTransients: ["_openStep", "_openStepDamage", "_history"]
   @copyTransients: ["_openStep", "_openStepDamage", "_history"]
 
+  # A FRESH DRAWING WITH ITS GLASS: a blank canvas and the paint surface over it, the glass (CanvasGlassTopWdgt), whose
+  # canvas it names. The glass takes its tool up itself whenever it is used, so nothing is given to it here; its
+  # feedback draws on it, and its painting reaches the canvas through underlyingCanvasWdgt.getContextForPainting().
+  # It refuses drops itself: a drop on the drawing reaches the canvas, which stamps it. Built for a Drawings Maker's
+  # page (ImageWdgt._makeStartingPage) and in my place once I leave that page (freshPageOfMyKind).
+  @withItsGlass: ->
+    canvas = new StretchableCanvasWdgt
+    glass = new CanvasGlassTopWdgt
+    glass.underlyingCanvasWdgt = canvas
+    glass.disableDrops()
+    canvas.add glass
+    canvas
+
+  # A FRESH, BLANK DRAWING OF MY KIND, its glass laid over it: what my page builds in my place once I leave it,
+  # destroyed or carried away (StretchableWidgetContainerWdgt._reactToChildRemoved, which gives it the page's mode
+  # and box), so a Drawings Maker that loses its drawing has a fresh one, as a Sheets window that loses its sheet
+  # does. My picture and my history go with me: the drawing left behind is blank, with nothing to undo.
+  freshPageOfMyKind: ->
+    StretchableCanvasWdgt.withItsGlass()
+
 
   # No changes of position or extent should be
   # performed in here.

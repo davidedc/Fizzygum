@@ -49,8 +49,10 @@ class StretchableWidgetContainerWdgt extends Widget
   # that still stands under me has not left (a rotation wraps it in an island IN PLACE), and only a
   # departure that carries my page away concerns me.
   #   The fresh page is the departed page's own kind, which only the page can name (freshPageOfMyKind,
-  # asked through ?(): a page that names none -- a drawing's canvas, whose glass its Maker lays,
-  # ImageWdgt._makeStartingPage -- is not replaced). It holds MY mode, taken through its own mode
+  # asked through ?(): a panel names a blank panel, a drawing's canvas a blank drawing with its glass; a page
+  # that names none is not replaced). A page that keeps a history (a drawing's canvas: canUndo) takes it
+  # with it, so the world hears, once for the departure, that what an undo would do has changed: the
+  # drawing a Drawings Maker's tools act on is another one. It holds MY mode, taken through its own mode
   # core while it still stands alone, the core every page flips by: once in me it would hand the
   # flip to me (StretchablePanelWdgt's relay), and I already hold the mode. It is empty, so the ratio
   # the departed page crystallized goes (resetRatio), and it takes my box, as my construction gives
@@ -72,6 +74,7 @@ class StretchableWidgetContainerWdgt extends Widget
     freshPage._applyExtent @extent()
     @_addNoSettle freshPage
     @_invalidateLayout()
+    world.noteUndoAnswersChanged()  if freshPage.canUndo?
 
   # Consulted at the child-departure hook above; set here at the subtree's destroy ENTRY so every
   # teardown path (resetWorld's fullDestroyChildren, a direct fullDestroy, the bin's, my window's)
