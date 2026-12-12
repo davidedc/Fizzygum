@@ -266,8 +266,11 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # never painted is paper through and through: cleared to its paper, it changes nothing and opens no step, so it
   # still reads as never painted. The canvas's clear (CanvasWdgt.clear, which lays its colour over the raster it
   # shows) made the drawing's: what I show is my painting, so my painting is what my clear lays its colour on.
+  # REFUSED in view-mode content (sitsInViewModeContent), by a thrown Refusal and before anything changes, as a
+  # stroke is there (CanvasGlassTopWdgt.strokeThrough: no paint tool reaches a drawing in view mode).
   # scripting API
   clear: (color = @paperColor()) ->
+    throw new Refusal "This drawing is shown\nin view mode: it\ntakes no paint"  if @sitsInViewModeContent()
     return if !@anythingPaintedYet and color.equals @paperColor()
     opensItsOwnStep = !@_openStep?
     @beginStep()  if opensItsOwnStep

@@ -313,7 +313,7 @@ on, the cells, the keys).
   stamp (`stampPictureOf`, the one stamp verb: a dropped widget, a committed pending stamp, a tool's `stamp`; a step
   of its own unless one is open, and none for a picture that lays no pixel), one clear (`clear`, the drawing's paper
   or a colour laid over all of it: a step of its own unless one is open, and none for a drawing never painted
-  cleared to its paper) and one size change (`setDrawingExtent`); a step that touched no pixel records nothing, and neither does a cancelled one, nor one whose painting took
+  cleared to its paper; refused in view-mode content, as a stroke is) and one size change (`setDrawingExtent`); a step that touched no pixel records nothing, and neither does a cancelled one, nor one whose painting took
   another size while it stood open. An undo SWAPS the step
   with the drawing, so the step holds what it replaced and a redo takes that back (the world's key route sends
   the verb while `canUndo` or `canRedo` answers yes; a program's undo or redo with nothing to act on is refused in

@@ -4076,9 +4076,10 @@ class WorldWdgt extends IconGridPanelWdgt
       ((parent, caret) -> parent._addNoSettle caret)
 
   _editTearingAndAddingCaretWith: (aStringWidgetOrTextWidget, tearDownCaret, addCaret) ->
-    # first off, if the Widget is not editable
-    # then there is nothing to do
-    # return undefined  unless aStringWidgetOrTextWidget.isEditable
+    # No "is it editable?" here: that is asked where an edit STARTS -- a person's by the text
+    # (StringWdgt.isTextEntryField), a program's scripting door by StringWdgt.editAt, which refuses -- and the
+    # starts the system makes itself (a prompt's field, a sheet mounting its cell editor, the hand-off to the
+    # pop-out editor) edit the text they mean to.
 
     # there is only one caret in the World, so destroy
     # the previous one if there was one.

@@ -298,8 +298,9 @@ resolves once the world is the file's, asking no confirm; each refuses by throwi
 a `SerializationError` (a save, a load or a copy that will not go) is a `Refusal` too
 (`SystemTest_scriptLoadAndDuplicateAnswerTheirResult`). A text is edited with no caret: `text.replaceRange start, end,
 newText` is typing over a selection (whole characters, its undo states, a caret on the text kept beside the text
-around it, a numeric text's refusal thrown), answering the slot after the new text; `text.editAt slot` answers the
-caret placed there; a text area and a string field are set and read by `setText`/`getText` and `setValue`/`getValue`
+around it, a numeric text's refusal thrown, and a text in view-mode content refused), answering the slot after the
+new text; `text.editAt slot` answers the caret placed there, refused where no click puts a caret (view-mode content, a
+text that takes no typing); a text area and a string field are set and read by `setText`/`getText` and `setValue`/`getValue`
 (`SystemTest_scriptTextEditsWithNoCaret`). A sheet's cell is entered as typing and a key ending the edit enter it,
 `sheet.enterSourceAndMove address, source, how` ("Enter", "Shift+Enter", "Tab", "Shift+Tab", or none: the selection
 moved as that key moves it), refused in view mode as typing is, and read back by `sourceAt` (what it says) and

@@ -2143,6 +2143,13 @@ class StringWdgt extends ControllerWdgt
     @prompt "edit:", @, "setText", @_myTextPromptOptions continuesTyping: true
     return true
 
+  # WHY NO EDIT REACHES ME, in words for a bubble, or undefined where one does: content in view mode takes no edit
+  # (sitsInViewModeContent: no click edits me there, and my menu offers no Edit… row, _addTextMenuEntries), unless
+  # I am an input view mode leaves live (isTextEntryField). Asked by a program's two edits of me, replaceRange and
+  # editAt, each refusing where no edit of a person's reaches me. A query.
+  _whyNoEditReachesMe: ->
+    "This text is shown\nin view mode: it\ntakes no edit"  if @sitsInViewModeContent() and not @isTextEntryField()
+
   # WHY I CANNOT TAKE `aText` AS TEXT, in words for a bubble, or undefined where I can: a numeric text takes only a
   # number, or what starts one ("-", "."), and the empty text. The one statement of that rule: my caret's typing
   # ignores a key I cannot take (CaretWdgt.insert), my range edit refuses a text I cannot take (replaceRange), and
@@ -2155,8 +2162,12 @@ class StringWdgt extends ControllerWdgt
   # EDIT ME WITH THE CARET AT `slot`, as a program puts it there: my public edit method (edit), then the caret moved
   # to the slot, snapped to the start of the character it falls in (TextSlots). Answers the caret; a text cropped
   # too short to edit in place opens its pop-out prompt instead, as a click on it does, and answers undefined.
+  # REFUSES, by a thrown Refusal and before any caret is made, a text no click puts a caret in: one in view-mode
+  # content (_whyNoEditReachesMe), and one that takes no typing (isTextEntryField: its author made it no input).
   # scripting API
   editAt: (slot) ->
+    Refusal.throwIfAny @_whyNoEditReachesMe()
+    throw new Refusal "This text takes\nno typing"  unless @isTextEntryField()
     return undefined unless @edit()
     world.caret.gotoSlot TextSlots.slotAtOrBefore @text, slot
     world.caret
@@ -2169,10 +2180,12 @@ class StringWdgt extends ControllerWdgt
   # setter (setText); and a caret editing me stays beside the text around it: before the range it stays, after the
   # range it moves with the text, on or inside the range it stands after the new text -- where typing leaves it --
   # and a text grown past a cropped field's fit hands its caret to the pop-out prompt, as typing does. A numeric
-  # text refuses a text that is no number, as its typing ignores such a key (whyCannotTake): a thrown Refusal, my
-  # text unchanged. Answers the slot after the new text.
+  # text refuses a text that is no number, as its typing ignores such a key (whyCannotTake), and a text in view-mode
+  # content refuses any (_whyNoEditReachesMe): a thrown Refusal, my text unchanged. Answers the slot after the new
+  # text.
   # scripting API
   replaceRange: (start, end, newText) ->
+    Refusal.throwIfAny @_whyNoEditReachesMe()
     newText += ""
     Refusal.throwIfAny @whyCannotTake newText
     [start, end] = @_wholeCharactersBetween start, end
