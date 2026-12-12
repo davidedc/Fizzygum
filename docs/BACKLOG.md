@@ -443,7 +443,6 @@ AUTHORED 2026-11-15, the fourth SURVEY of ten candidate cleanup arcs, ordered by
 ## Residual / parked items (owning doc archived)
 
 ### Overloaded words 2026-12-11 — residue (no plan doc; filed on the owner's word)
-- [ ] **The word "door" means four things** — a lazy part's entry point (`PartsRegistry`'s door-callback law), the way into a tool or a file, the one method a family of callers goes through (often private), and a program's call in the scripting API: ~760 lines; give each sense its own word — low.
 - [ ] **Other words may carry several meanings, as "door" does** — scout the source, the build and the living docs for them (seen while filing the line above: "verb", "command", "API"), then give each meaning its own word or state them once as a vocabulary law, as damage/dirty did — low.
 
 ### Scripting API held by its tests 2026-12-11 — residue (no plan doc; filed on the owner's word; the API itself: `archive/two-mode-tests-plan.md` §5.9)

@@ -1,0 +1,55 @@
+# Words — one word per meaning
+
+The words this codebase uses for a ROLE, stated once. Each means one thing wherever it is written: in a comment, a
+doc, a test's name or text, an identifier. A second meaning gets its own word, and a thing no word here names is said
+in plain words. It is the house law of [`regularity-principles.md`](regularity-principles.md) ("the name encodes the
+role") applied to prose, and the same shape as the damage/dirty law in
+[`appearance-paint-convention.md`](appearance-paint-convention.md).
+
+## door — where a lazy part comes in
+
+- **A door** is a place that awaits a lazy part before it names the part's classes: core's three doors into
+  `meta-tools` (`Widget.spawnInspector`, `MenusHelper.openCodeBrowserAt`, `MenusHelper.findInCode`), the console's
+  (`Widget.createConsole`), a launcher whose app is in a lazy part, a folder whose icons are, a file whose classes are.
+  Every door awaits through ONE idiom, `world.parts.whenAllLoaded [parts], => …`, which runs inline when the parts
+  are already in ([`build-and-packaging.md`](build-and-packaging.md) §2); `check-part-edges.js` reads that await as
+  the guard of the class names inside it; and a door's callback that acts on a widget opens with a destroyed-check,
+  the door-callback law (`PartsRegistry.whenAllLoaded`'s comment).
+- **The Examples doors** are the Examples folder's five icons, each the door of a one-class part.
+- A door is about the part's ARRIVAL. The same press, seen for what it opens, is an opener (below).
+
+## opener — what opens a tool, a window or a file
+
+- **An opener** is what a person or a program uses to open something: an app's desktop icon
+  (`WindowedApp.createOpener`, `BinOpenerWdgt`), a menu's caller (a menu's rows are composed through its opener), the
+  inspector's opener on a member (`Widget.spawnInspector subject, member:`), the code browser's
+  (`MenusHelper.openCodeBrowserAt`), the world-file opener (`WorldWdgt.loadWorldSnapshot`) and the widget-file opener
+  (`FileLoading`).
+- When an opener's tool is in a lazy part, the opener is also a door. A sentence about the part arriving (the await,
+  the door-callback law) says door; a sentence about what it opens, reads, refuses or titles says opener.
+
+## funnel — the one method every caller goes through
+
+- **A funnel** is the one method every path to an act passes, so the act's rule is kept in one place:
+  `Widget._destroyNoSettle` (every death), `Widget._closeNoSettle` (every close), the drop funnel
+  (`Widget.wantsDropOfChild`), `ImageWdgt.openInWindowAt` (every fresh drawing's window, whoever opens it).
+
+## scripting API — the calls promised to a program
+
+- **The scripting API** is the set of calls a program — a script, a wire, a test's script — is promised it can
+  make, and that keep their meaning as the code underneath changes. One of them is **a scripting-API call**: a
+  promise answered by a value, never by a picture, held by the `SystemTest_script<Intent>` tests tagged
+  `scriptingApi` (`src/macros/CLAUDE.md`, "Drive mode").
+- **A public method** is any method whose name has no `_` (the tier scheme:
+  [`layering-naming-convention.md`](layering-naming-convention.md) §1). Every scripting-API call is a public method;
+  most public methods are not scripting-API calls. A class's public methods as a group are its public methods, never
+  "its API".
+
+## Deliberately none of these
+
+- A route to an act that is not one method ("each way content leaves a window", "one plant per path") is a way, a
+  path or a route.
+- A public setter a program or a wire calls, as against its private core, is a public setter.
+- A menu that reaches a command row is the menu.
+- An inspector list's own call that chooses for the person, as a click would (`chooseMember`, `chooseRowLabelled`,
+  `_chooseRowAt`), is a choice call.

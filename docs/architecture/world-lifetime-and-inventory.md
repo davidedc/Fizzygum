@@ -248,7 +248,7 @@ lazy-part door callback that acts ON A WIDGET must open with a destroyed-check �
 is exactly when the subject can die, and acting anyway silently mounts fresh chrome on a
 corpse the destroy cascade can never reach (measured on `index.html`: `editLayout` +
 destroy-mid-load left a permanent escaped widget pinning its corpse parent, with zero
-errors). The guards live at each funnel-callback head (`Widget.editLayout`,
+errors). The guards live at each door-callback head (`Widget.editLayout`,
 `spawnInspector`/`createConsole` — the inspector's member choice, `member:`, runs under the same guard —
 `ExamplesFolderWindowWdgt.whenReadyToBeBroughtUp`, `WorldWdgt.popUpDemoTestMenu`, and the inspector browser's one
 wait for a part, `InspectorBrowserWdgt.whenPartsAreIn`, which the code browser's choice of a package not loaded yet

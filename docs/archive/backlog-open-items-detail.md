@@ -170,48 +170,6 @@ and `architecture/occlusion-culling.md` §2a. What it deliberately did not take 
       exactly the box its host reserved. `FrameWdgt._bandBoxTakenOf` states the case, so the outline of the
       dock shows it truthfully. Open question for the owner: should a band always span its slot?
 
-### The word "door" means four things
-
-- [ ] (no plan; filed on the owner's word 2026-12-11, found while asking how a gate could hold every call of the
-      scripting API to a test) "Door" stands on about 760 lines of `src/`, `buildSystem/`, the living docs
-      (`architecture/`, both instruction files) and the tests repo's scripts and harness (counted 2026-12-11: the
-      word alone, identifiers apart), in four senses:
-      - **A lazy part's entry point**, the call site that brings a part in before it acts — the most formal
-        sense: `PartsRegistry`'s header ("the lazy doors", THE DOOR-CALLBACK LAW),
-        `architecture/build-and-packaging.md` ("ONE idiom and every door uses it"), the build's part analysis
-        (`buildSystem/what-pins-core.js`: `behindDoor`, `doorParts`, `doorSites`), the Examples folder's five
-        `example-*` doors (`SystemTest_macroExamplesDoorsNameTheirWindows`).
-      - **The way into a tool or a file**: the inspector's door on a member (`Widget.spawnInspector subject,
-        member:`; `SystemTest_macroInspectorDoorOpensOnAMember`), the code browser's
-        (`SystemTest_macroCodeBrowserDoorOnAMemberGoesThroughItsCategory`), the two file doors (`FileLoading`,
-        both asking `Deserializer.loadWhatItNeeds`). Most of these await a part, so they are the first sense too.
-      - **The one method a family of callers goes through**, often a private one: `_writePlaneMargin` ("ONE
-        door", `architecture/viewports-and-planes.md`), the drop door `Widget.wantsDropOfChild` and its mirror
-        `grabsToParentWhenDragged` (`architecture/toolbars.md`), the text's door `StringWdgt.isTextEntryField`,
-        `scrollTo` ("that pair's public door"), `StretchableCanvasWdgt.getContextForPainting`. The source also
-        says "funnel" for this (55 lines of `src/`).
-      - **A call a program makes for an intent, answering what it did** — the two-mode plan's Phase 9
-        (`archive/two-mode-tests-plan.md` §5.9; living truth `src/macros/CLAUDE.md`, "Drive mode"): "a program's
-        door to what the icon opens" (`WorldWdgt`), "the loading door" `world.parts.whenAvailable`, the stroke
-        door (`archive/paint-tools-as-classes-plan.md` U4). It grew out of the first two (Phase 9 began from the
-        lazy doors answering nothing), so for `launchApp`, `spawnInspector`, `openCodeBrowserAt` and
-        `whenAvailable` the senses agree.
-
-      In prose each use reads in its context. A term a gate checks cannot be ambiguous: a gate holding every call
-      of the scripting API to a values test (the `scriptingApi` tests) needs a marker and rule names, and spelled
-      "door", every method the third sense names, private ones among them, would read as owing both. That
-      proposal ("Nothing marks the scripting API, so nothing requires a test of each call", below) takes
-      "scripting API" — the tests' tag, and what
-      `buildSystem/public-api-allowlist.txt` calls "deliberate end-user inspector/scripting API" — not "door".
-
-      Options, the owner's call: (a) "door" keeps the first sense alone and the others take their own words —
-      the third "funnel", the fourth "scripting API", the second to choose — a rename of comments, docs and
-      identifiers, and of the test directories whose names carry the word; (b) the word keeps its senses, stated
-      once as a vocabulary law, as `archive/damage-vocabulary-unification-plan.md` left one in
-      `architecture/appearance-paint-convention.md` (pixels say DAMAGE, layout says DIRTY); (c) the prose stays
-      as it is and only new, gate-checked terms take other words. Reach: none through the product; a reader's
-      and a gate's — low.
-
 ### Other words may carry several meanings, as "door" does
 
 - [ ] (no plan; filed on the owner's word 2026-12-11, beside the "door" item) Scout the source, the build and the

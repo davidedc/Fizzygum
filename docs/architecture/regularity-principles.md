@@ -27,6 +27,9 @@ two-step, and new code is expected to follow it from the start:
   `(event × perspective × phase)` grid — `_beforeChildDropped`, `_reactToBeingAdded`, … — so
   the name spells out which event, seen from whose side, at which phase. Callbacks are
   settle-neutral; the dispatcher owns the one settle.
+- **Words** ([`words.md`](words.md)). A word that names a role means one thing in comments, docs, test names and
+  identifiers alike: a lazy part comes in at a door, a tool opens from its opener, every caller of an act passes
+  its funnel, and a program is promised the scripting API.
 - **`*Appearance`.** What a widget *is* (behaviour, geometry, children) is separate from how
   it *draws*: painting lives in pluggable `*Appearance` objects. A skin swap never changes
   identity — a window flips `BoxyAppearance`/`RectangularAppearance` on (un)nesting without

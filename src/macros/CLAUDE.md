@@ -261,7 +261,8 @@ Unlike the pointer kind there is **ONE reference set**: a script body must leave
 capture refuses `--drive=script`. That is also its limit: held to the gestures' pictures, a script body's calls are
 the screen's, so it is NOT the product's scripting API at the level of intent (a method changed by a call, not typed
 and saved) — that API has tests of its own, paired with none of these and judged by values, not pictures:
-`SystemTest_script<Intent>`, tagged `scriptingApi` (the plan's Phase 9). There a scripting-API call answers a promise of
+`SystemTest_script<Intent>`, tagged `scriptingApi` (the plan's Phase 9; the word's one meaning:
+`../../docs/architecture/words.md`). There a scripting-API call answers a promise of
 what it opened, taken by `yield`: `world.parts.launchApp` the app's window, a widget's `inspect` / `spawnInspector` and
 `menusHelper.openCodeBrowserAt` their browser; a browser's `chooseMember` answers at once the inspector showing the
 member; and anything loaded on demand is asked for by the classes a test means to use, `world.parts.whenAvailable

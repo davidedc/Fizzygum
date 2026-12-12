@@ -169,6 +169,9 @@ cross a part boundary under `requires` (a `class X extends Y` line has no seam t
 there is no per-site alternative to weigh), and an **eager** part therefore cannot participate at
 all — which is what still holds `CanvasWdgt` and `PatchNodeWdgt` in core (§5).
 
+A place that awaits a lazy part before it names the part's classes is a **door**, the word's one meaning
+([`words.md`](words.md)).
+
 ⚠⚠ **An awaiting entry point must keep its already-loaded path SYNCHRONOUS**, which is why there is
 ONE idiom and every door uses it: `world.parts.whenAllLoaded ["maps", "plots"], => super()`.
 `whenAllLoaded` runs its callback **inline** when the parts are already in, and only falls back to a

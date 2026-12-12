@@ -12,7 +12,8 @@
 # window.SourceCompileScheduler compiles sources behind the running world at END of frame, fitting
 # as many per frame as the leftover frame budget allows (at least one). This class is the
 # bookkeeping around that: which sources belong to the part, in what order to compile them, and one
-# promise per part so concurrent callers coalesce.
+# promise per part so concurrent callers coalesce. A place that awaits a part before it names the part's
+# classes is a DOOR (whenAllLoaded below; the word's one meaning: docs/architecture/words.md).
 #
 # ⚠ A PART IS CODE, NOT STATE. Parts load monotonically within a page session and are never
 # unloaded: resetWorld replaces the WORLD — every bit of state, by reconstruction — while the
