@@ -862,7 +862,7 @@ class MacroToolkit
       @queueInputEvent new KeydownInputEvent key, code, held.shiftKey, held.ctrlKey, held.altKey, held.metaKey, true, startTime
       @queueInputEvent new KeyupInputEvent  key, code, held.shiftKey, held.ctrlKey, held.altKey, held.metaKey, true, startTime + millisecondsBetweenKeys
     return gesture()  unless @_drivesByScript()
-    return @_keepingTheGesture "F2's release opens the test menu (KeyupInputEvent), which no door does", gesture  if key is "F2"
+    return @_keepingTheGesture "F2's release opens the test menu (KeyupInputEvent), which no call does", gesture  if key is "F2"
     # by script (src/macros/CLAUDE.md, "Drive mode"): the key goes down through the keyboard's own funnel, in the queue
     @_queueScriptAction => world.pressKey key, code, held.shiftKey, held.ctrlKey, held.altKey, held.metaKey
 
@@ -2856,7 +2856,7 @@ class MacroToolkit
       target.setExtent grip.extentMyDragAsksOfMyTarget target.extent().add extentDelta
 
   # A HANDLE'S DRAG (a corner grip's, a halo's resize or move handle's): by gesture, the handle dragged from
-  # `pressPoint` to `dropPoint` (screen); in script mode, under a mouse, what that stroke does, by public doors. The
+  # `pressPoint` to `dropPoint` (screen); in script mode, under a mouse, what that stroke does, by public calls. The
   # pointer comes to rest where the release would (rule 2), then ONE queued action (rule 3), its aim checked at the
   # press point as the press's is: the press's effects at the handle (_whatAPressDoesAt) and its climb's one raise,
   # the handle's target brought to the foreground (HandleWdgt.pressBegan: the climb stops at a handle); `change`,
@@ -2997,9 +2997,9 @@ class MacroToolkit
         pressed.bringToForeground()
         world.stopEditing()
         # settling-call-sanctioned: a script's drag, drained as its own queued event at event time, outside any settle
-        # or pass: a transient pop-up picked up stays, through the frame's own lifetime door
+        # or pass: a transient pop-up picked up stays, through the frame's own lifetime setter
         frame.setLifetime 'persistent'  if frame.isTransientPopUp()
-        # settling-call-sanctioned: the same drained drag: the frame moved where the drag takes it, by its own door
+        # settling-call-sanctioned: the same drained drag: the frame moved where the drag takes it, by its own setter
         frame.moveTo frame.position().add screenDelta
         @_whatAReleaseDoesFirst()
         # settling-call-sanctioned: the same drained drag: the focus its drop names, through the pointer's own funnel

@@ -249,7 +249,7 @@ Rules:
   into the hand (gated by `detachesWhenDragged()`). A **non-float drag** (sliders, resize handles) leaves the widget IN
   PLACE and uses the SEPARATE `nonFloatDragging` / `endOfNonFloatDrag` family, firing NONE of these notifications — so
   dragging a slider is NOT a pickup. `grab` (mouse) and `pickUp` (programmatic: a grab that centres) are two entry
-  points to "detach into hand". A holder that must react to its part LEAVING it does so where every door tells it,
+  points to "detach into hand". A holder that must react to its part LEAVING it does so where every way out tells it,
   `_reactToChildRemoved`, after the fact, not in a per-verb before-hook that answers an intent: a window showing its
   default content again whether its content was picked up, dragged, attached elsewhere, closed or destroyed is
   `FrameWdgt._reactToChildRemoved`, as a stretchable container's fresh page is.
@@ -282,7 +282,7 @@ The convention is also why the flow rules work: because every immediate geometry
 self-flushing layer) and **[E]** (an immediate mutator must MUTATE, never SCHEDULE) have no blind spot. Where
 low-level code reaches a self-settling method deliberately and soundly — where no settle or pass is open (at event
 time, a lazy part's arrival, a catch path, the cycle's own reconciler), driving ANOTHER object's public setter or wrapper whose own settle is
-the point (a text door a subclass extends, a style subject that settles itself, a free-floating widget handed in, the
+the point (a text's public setter a subclass extends, a style subject that settles itself, a free-floating widget handed in, the
 hand's drop in the error recovery), with no core of its own or of a part it holds to serve — the CALL carries
 `# settling-call-sanctioned: <why>` on its line, the one form [A] and [G] take, counted
 (`docs/architecture/lint-and-static-checks.md` §5); it never reaches that object's `_<name>NoSettle` core instead. See

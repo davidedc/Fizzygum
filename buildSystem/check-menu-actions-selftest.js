@@ -35,7 +35,7 @@ proveGate({
     },
   },
   runs: [{
-    label: 'the hard rules, through both doors',
+    label: 'the hard rules, at both kinds of call site',
     plants: {
       'BiteProofMenuHardWdgt.coffee': cls('BiteProofMenuHardWdgt', 'Widget', '  bpWire: (menu) ->',
         '    menu.addMenuItem "bp fn", world, (-> 1)',

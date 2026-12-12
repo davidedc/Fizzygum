@@ -550,7 +550,7 @@ NAMED like one.
     for a function it MAKES, a txt that IS one function
     literal (`Widget.spellsAFunctionLiteral`, read off the lexer's tokens); a txt naming one, `@f`,
     keeps nothing, so the function it names keeps the source it has, or none; and a txt with a
-    statement after its function is stored by no door — an object's or a class's member edit
+    statement after its function is stored by no edit — an object's or a class's member edit
     refuses it like a compile error, `Widget.refuseCodeAfterAFunction` — since
     every load and copy compiling it back would run that statement again) → serialize
     `{"$src": <source>}`; restore recompiles it with `injectProperty` on the owning object. The save

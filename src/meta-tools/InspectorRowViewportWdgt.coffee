@@ -107,9 +107,9 @@ class InspectorRowViewportWdgt extends ViewportWdgt
   #   reaches me), an edge auto-scroll (ViewportWdgt._autoScroll, which my refusal of drops never
   #   starts), the rest at a press's ending (_restAfterAStroke), which clears that press's record first --
   #   whose release is a DECLARED deferral (_letGoOfMySetsHold): my set's re-measure rides the flush that
-  #   follows the stream in its cycle, as the stream's own layout does (my base's door to a place,
-  #   scrollTo, which no part of the tool asks of me, a script's alone, takes the same release, as my
-  #   base's every scroll path applies itself and settles nothing);
+  #   follows the stream in its cycle, as the stream's own layout does (my base's public method for a
+  #   scroll to a place, scrollTo, which no part of the tool asks of me, a script's alone, takes the same
+  #   release, as my base's every scroll path applies itself and settles nothing);
   #   a STROKE's, while the press that reached me is under way (_offsetWhenPressed stands) -- its frames
   #   and the flush at its ending (ViewportWdgt.takeStrokeScrollFrom), and any other scroll of mine
   #   while the press lasts -- which lets go of nothing here: the stroke lets go of the hold where it
@@ -274,9 +274,9 @@ class InspectorRowViewportWdgt extends ViewportWdgt
     @_comeToRestAt @_nearestOf @_restOffsets(), @scrollOffsetX
 
   # MY OFFSET MOVED TO `rest`, one of my rest points, through my movement core (_scrollX) and its
-  # post-scroll pair, as every scroll path of my base ends (scrollTo is that pair's public door): the one
-  # statement the rest at a stroke's ending and the reveal of a column share. At `rest` already, I move
-  # nothing, and my bar is laid out again all the same.
+  # post-scroll pair, as every scroll path of my base ends (scrollTo is that pair's public method): the
+  # one statement the rest at a stroke's ending and the reveal of a column share. At `rest` already, I
+  # move nothing, and my bar is laid out again all the same.
   _comeToRestAt: (rest) ->
     if @_scrollX @scrollOffsetX - rest
       @_positionAndResizeChildren()

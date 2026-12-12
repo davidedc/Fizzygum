@@ -115,7 +115,7 @@ class ClippingWdgt extends Widget
   # container that shows a child through a box or a plane of its own answers for that child: a
   # viewport for its contents (its plane box, through its scroll translation), a window for its
   # content (the box it gives it). Asked of me only by myself: by the clip-through walk, per child edge,
-  # through its public door (clipThroughForDescendant below), and by my children's paint
+  # through its public method (clipThroughForDescendant below), and by my children's paint
   # (Widget._paintChildrenOver), so the paint, every visible box, damage and the pointer read one answer.
   _clipThroughForChild: (clipSoFar, child) ->
     clipSoFar

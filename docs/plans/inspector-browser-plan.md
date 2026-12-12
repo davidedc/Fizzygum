@@ -2202,7 +2202,7 @@ while every `step` method is lifecycle — only moving the field fixes it, and a
 The review's vocabulary census went into `docs/architecture/method-categories.md` §4: the names used across
 batches with one meaning (docking, scrolling, colour roles, edit mode, visibility — lifecycle no longer holds showing
 and hiding —, shortcuts, evaluating code, storage, handles, hit testing), the four rules the batches followed (a
-child's callback vs my own event's; a pin's getter or setter vs a field setter a pin also names; a `note…` door with
+child's callback vs my own event's; a pin's getter or setter vs a field setter a pin also names; a `note…` method with
 its class's topic; a menu builder in menus), and the class-own names. **Ratchet moved**:
 `UNMARKED_CLASSES_BUDGET.fizzygum` lowered 520 → 433, its dated reason beside it (the tests repo's 13 unchanged);
 the gate "716 marker(s) … Fizzygum 433 (budget 433), Fizzygum-tests 13 (budget 13) -- OK". **Evidence** (so far):
@@ -2461,7 +2461,7 @@ none, those it BEGINS (F1, F2). In the code browser, and in a browser on a packa
 name, else a member of the class stood on, else the classes it begins, else the members each defined class declares
 as its own (F9, the order the owner ruled on, in place of F2's); in any other browser it is a member of the first step's
 subject, read with no switch of its view (F12), and Inherited is turned on only where the standing list shows the name
-with it on, a bubble saying so otherwise (F11). ONE thing found is walked to through the lists' own doors
+with it on, a bubble saying so otherwise (F11). ONE thing found is walked to through the lists' own choice calls
 (`ObjectListWdgt.chooseRowLabelled`, `MemberListWdgt.chooseMember`, the opener on a member's path `_chooseMemberThrough`):
 a row its list has chosen and the next step follows is not pressed again, one chosen that nothing follows is
 (`InspectorBrowserWdgt.showsAfter`, the one rule of a row chosen already), and every walk ends with its last level

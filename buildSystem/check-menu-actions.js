@@ -19,7 +19,7 @@
 // tripwire for it, but a runtime tripwire only fires when something CLICKS, and nothing in the suite
 // clicks a slider's "floor..." — three such items sat broken behind that tripwire. A build-time
 // check needs no one to click.
-// RULE 1 has TWO doors, because there are two ways into a name-dispatched slot. Besides
+// RULE 1 reads TWO kinds of call site, because there are two ways into a name-dispatched slot. Besides
 // addMenuItem, `prompt` takes a `callback` that the prompt's Ok
 // dispatches by name (`PromptWdgt.deliverValue`:
 // `@target[@callback].call @target, @_promptValue()`)
@@ -93,7 +93,7 @@ const { adviceLines, advisedAmong } = require('./lib/gate-advice');
 // It reads the compiled sources (lib/source-files.js compiledFiles: src/ and the tests repo's harness).
 // Run from the Fizzygum/ repo root (build_it_please.sh does): node ./buildSystem/check-menu-actions.js [--src=DIR]
 // [--tests-repo=DIR] — the rails check another src tree or tests repo (a copy carrying a plant), read whole: the class
-// model (runCensus) and the boot install edges come from them too. That every rule BITES, through both doors, and
+// model (runCensus) and the boot install edges come from them too. That every rule BITES, at both kinds of call site, and
 // that every accepted form passes, is proven on every build by check-menu-actions-selftest.js.
 const ARGV = process.argv.slice(2);
 rejectUnknownArgs(ARGV, [...SOURCE_RAILS], 'menu-actions');
@@ -131,7 +131,7 @@ const files = compiledFiles(ROOTS);
 const hard = [];        // rule 1 + 2 violations
 const actionNames = new Set();   // every verb reached from a menu
 // RULE 1b's harvest: every row whose TARGET is literally `@`. One class per file, so the enclosing
-// class IS the file's basename. { cls, rel, line, action, door, text }
+// class IS the file's basename. { cls, rel, line, action, siteKind, text }
 const atTargetSites = [];
 
 // ---- pass 1: read every addMenuItem call site -------------------------------
@@ -156,7 +156,7 @@ for (const p of files) {
   const rel = sourceName(p, ROOTS);
   const cls = path.basename(p, '.coffee');
   const { lines: allLines, code } = readingOf(p);
-  // ---- RULE 1, second door: prompt ---------------------------------------------------------
+  // ---- RULE 1, second kind of call site: prompt -------------------------------------------
   // `prompt: (msg, target, callback, opts = {})` does not dispatch the callback itself — the prompt's
   // Ok does, by name (`PromptWdgt.deliverValue`:
   // `@target[@callback].call @target, @_promptValue()`),
@@ -164,7 +164,8 @@ for (const p of files) {
   // reason, one hop later. Same proof, same severity, so it lives here rather than in its own gate.
   // ⓘ Deliberately NOT the stricter "the 3rd argument must be a string LITERAL": that would flag a
   // variable holding a method name, which is legitimate and which RULE 1 already tolerates for
-  // addMenuItem. Keeping both doors to the same standard is what keeps this gate a sound negative.
+  // addMenuItem. Keeping both kinds of call site to the same standard is what keeps this gate a sound
+  // negative.
   allLines.forEach((raw, i) => {
     // keyed on the RECEIVER (`@prompt …` / `@element.prompt …`), which is what tells a CALL apart
     // from the definition `prompt: (msg, target, callback, opts = {}) ->`. ⚠ An earlier spelling
@@ -185,7 +186,7 @@ for (const p of files) {
     const nm = /^["']([A-Za-z_]\w*)["']$/.exec(cb);
     if (nm) {
       actionNames.add(nm[1]);
-      if (parts[1].trim() === '@') atTargetSites.push({ cls, rel, line: i + 1, action: nm[1], door: 'prompt callback', text: raw.trim() });
+      if (parts[1].trim() === '@') atTargetSites.push({ cls, rel, line: i + 1, action: nm[1], siteKind: 'prompt callback', text: raw.trim() });
     }
   });
   allLines.forEach((raw, i) => {
@@ -207,7 +208,7 @@ for (const p of files) {
     const nameMatch = /^["']([A-Za-z_]\w*)["']$/.exec(action);
     if (nameMatch) {
       actionNames.add(nameMatch[1]);
-      if (parts[1].trim() === '@') atTargetSites.push({ cls, rel, line: i + 1, action: nameMatch[1], door: 'menu row', text: raw.trim() });
+      if (parts[1].trim() === '@') atTargetSites.push({ cls, rel, line: i + 1, action: nameMatch[1], siteKind: 'menu row', text: raw.trim() });
     }
 
     if (parts.length >= 4) {
@@ -325,7 +326,7 @@ for (const s of atTargetSites) {
   }
   if (found) continue;
   hard.push({ rel: s.rel, line: s.line, rule: '1b', text: s.text,
-    why: `the ${s.door} targets \`@\` with action "${s.action}", and NO class that \`@\` could be here — ${s.cls}, its subclasses, their chains — defines it, so \`@target[@action]\` is undefined and the row throws when clicked` });
+    why: `the ${s.siteKind} targets \`@\` with action "${s.action}", and NO class that \`@\` could be here — ${s.cls}, its subclasses, their chains — defines it, so \`@target[@action]\` is undefined and the row throws when clicked` });
 }
 
 let bad = 0;

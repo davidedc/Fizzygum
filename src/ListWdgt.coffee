@@ -213,7 +213,7 @@ class ListWdgt extends ViewportWdgt
     return
 
   # MY ROW LABELLED `label`, or undefined: a row of my rows panel, as select is handed one (a member
-  # list's door asks for its member's row: MemberListWdgt.chooseMember).
+  # list's choice call asks for its member's row: MemberListWdgt.chooseMember).
   rowLabelled: (label) ->
     (row for row in @listContents.children when row.labelString is label)[0]
 

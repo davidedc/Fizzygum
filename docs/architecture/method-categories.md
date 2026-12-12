@@ -234,7 +234,7 @@ and what belongs there. A name is never bent to fit the list, and the list never
 | handles | the resize and move handles, a window's resize grip and what keeps them usable (`Widget.showResizeAndMoveHandlesAndLayoutAdjusters`, `FrameWdgt.offersAResizeHandle`) |
 | visibility | a widget's own showing, hiding and collapsing, and the queries that ask whether it shows (`show`, `hide`, `collapse`, `isInCollapsedSubtree`): these stand here, never in lifecycle |
 | edit mode | the edit/view switch and what it turns on and off (`isInEditMode`, `enableDragsDropsAndEditing` / `disableDragsDropsAndEditing`, a window's edit toggle) |
-| notifications | what it is told of a CHILD's change and what it tells others: the `_reactToChild…` callbacks, the `note…` doors of a class with no topic for them (`WorldWdgt.noteCodeChanged`) |
+| notifications | what it is told of a CHILD's change and what it tells others: the `_reactToChild…` callbacks, the `note…` methods of a class with no topic for them (`WorldWdgt.noteCodeChanged`) |
 | structure | its place in the widget tree: adding and removing children, its parent, the queries that walk the tree |
 | storage | the bin and the shelf: what keeps a widget reachable there, and the edges the storage classifier reads (`graphEdgesOut`, `TreeNode.isInStorageButReachable`) |
 | shortcuts | the shortcut widgets that stand for another (`createReference`, `_buildShortcutWidget`) and the icon that represents a thing (`representativeIcon`) |
@@ -260,7 +260,7 @@ and what belongs there. A name is never bent to fit the list, and the list never
 - **A getter or setter that exists FOR a pin stands in pins and dataflow; a field setter a pin also names stays in
   accessing or its own topic.** `ViewportWdgt.getScrollX` and `SliderWdgt.getValue` exist to be read by a wire;
   `Widget.setColor` is a field's setter that `Widget.pins` also offers.
-- **A `note…` door goes with its class's topic where it has one**, else notifications: `ToolbarWdgt.noteDockedOn`
+- **A `note…` method goes with its class's topic where it has one**, else notifications: `ToolbarWdgt.noteDockedOn`
   is docking, `FrameWdgt.noteMyGripCameOrWent` handles, `WorldWdgt.noteCodeChanged` a notification.
 - **A menu BUILDER stands in menus even when its rows' actions stand in a topic of their own**: the chooser
   `Widget.openTargetPropertySelector` is menus, while the setters its rows call are pins and dataflow.

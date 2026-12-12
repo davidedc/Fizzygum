@@ -771,7 +771,7 @@ class ObjectListWdgt extends Widget
   # shows the category, and the browser brings it into view -- unless it is my list's choice already and
   # what follows my inspector shows it (a class's lone "all", chosen as I opened: markMyLoneChoice, its
   # list following my inspector) -- and scrolled whole into my list's view (_chooseRowAt, the tail my two
-  # doors share). Answers
+  # choice calls share). Answers
   # whether the category stands chosen: false, nothing pressed, from any list of mine but a categories
   # one, for a name my subject does not answer, and while I hold no objects or my list stands in no
   # child of mine.
@@ -783,26 +783,26 @@ class ObjectListWdgt extends Widget
     place = (k for each, k in @objects when category and each.name is category)[0] ? 0
     @_chooseRowAt place
 
-  # THE ROW READING `label` CHOSEN as a person's click on it chooses it: a door for a choice made for
+  # THE ROW READING `label` CHOSEN as a person's click on it chooses it: a call for a choice made for
   # the person, through which the browser's find walks the code browser's lists, a package's row in the
   # packages' and a class's in a package's (InspectorBrowserWdgt._chooseRowIn). The first row of my list
   # that reads it, found by its place among my labels (a package's name and a class's are each one row's
-  # own), chosen and scrolled into view as my categories' door chooses its row (_chooseRowAt): a row that
-  # is my list's choice already and followed is not pressed again. Answers whether it stands chosen: false
-  # while my list stands in no child of mine (a person took it out: it is theirs, and nothing of it is
-  # touched), and for a label none of my rows reads.
+  # own), chosen and scrolled into view as my categories' choice call chooses its row (_chooseRowAt): a
+  # row that is my list's choice already and followed is not pressed again. Answers whether it stands
+  # chosen: false while my list stands in no child of mine (a person took it out: it is theirs, and
+  # nothing of it is touched), and for a label none of my rows reads.
   chooseRowLabelled: (label) ->
     return false  unless @list?.parent is @
     @_chooseRowAt @labels.indexOf label
 
-  # MY ROW AT `place` CHOSEN, the tail my two doors share (chooseTheCategoryOfMember, chooseRowLabelled):
+  # MY ROW AT `place` CHOSEN, the tail my two calls share (chooseTheCategoryOfMember, chooseRowLabelled):
   # pressed (my list's select, which hands me the row: chooseRow, so what follows my inspector shows its
   # object) -- unless it is my list's choice already and what follows my inspector shows its object
   # (InspectorBrowserWdgt.showsAfter, the one rule of a row chosen already), so nothing is pressed again,
   # nothing reloaded and nothing settled; a row my list has chosen that nothing follows (a person took
   # the step after mine out, or picked up what showed it) is pressed again, as a click on it presses it,
   # and no other row's choice is dropped for it --, then scrolled whole into my list's view, read off the
-  # geometry that choice's settle left, as a member list's door scrolls its member's row
+  # geometry that choice's settle left, as a member list's choice call scrolls its member's row
   # (MemberListWdgt.chooseMember). Answers whether the row stands chosen after: false where no row stands
   # at that place, and where the press chose nothing (a copy's stale list, read again by its first
   # press, whose fresh list selects nothing: chooseRow).

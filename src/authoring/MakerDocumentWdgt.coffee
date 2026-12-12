@@ -8,8 +8,8 @@
 #   - closed from its bar, it offers to be SAVED as an icon when the user has put something in it,
 #     is destroyed when they have not, and simply closes when a reference or a wire reaches into it
 #     (_closeFromFrameBarWhenSaveOrAsk below);
-#   - losing its payload, by any door, builds a fresh one of its kind, in its mode and at its extent,
-#     rather than falling back to the empty-window placeholder, and keeps its bands, its own
+#   - losing its payload, by any route, builds a fresh one of its kind, in its mode and at its
+#     extent, rather than falling back to the empty-window placeholder, and keeps its bands, its own
 #     toolbar's among them;
 #   - it holds an EDIT MODE, which its strip's toggle switches between the pencil and the eye
 #     (providesAmenitiesForEditing, below).

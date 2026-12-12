@@ -52,7 +52,7 @@ came in or after). A step takes one of three shapes:
 Prefer a verb to a step of your own: a click on a control or a row, a window dragged by its title or resized by its
 grip, a wheel on a scroller, a drop, a string typed — the toolkit's verbs play each by script already (`CLAUDE.md`,
 "Drive mode"), so a test that calls them needs no step for them. A step is for an act no verb states, or one whose
-script is the subject's own door (`enterSource`). Its script body meets the four rules there: it leaves everything
+script is the subject's own method (`enterSource`). Its script body meets the four rules there: it leaves everything
 visible the gesture leaves, the pointer rests where the hand would, an action runs in the queue behind the pointer's
 arrival, and a press's ambient effects (pop-ups closed, an edit ended, a window made active) are reproduced — or the
 step keeps its gesture and says why. A raw primitive (`@syntheticEventsMouseDown_InputEvents`, an event a test queues
@@ -1081,7 +1081,7 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   (`macroBandStripOffersCollapseOnlyWhereItGivesRoom`): read the roster by meaning (`band.collapseUncollapseSwitchButton?`,
   `band.bar.gripMarkShows`) and the dots by the canvas, counting the pixels in the strip that are not its fill (16 dots
   of 2 × 2 at dpr 1), never by a literal position. A band that collapses is told apart by the room it gives back: the
-  page grows by exactly the band's thickness less its strip's. A one-row band collapsed by a door other than its piece
+  page grows by exactly the band's thickness less its strip's. A one-row band collapsed by something other than its piece
   (the dev Test menu) shows its piece as the way back, the uncollapse glyph. A press on a marked strip is still the
   strip's: a drag lifts the band. No new verb.
 - **View mode puts away the TOOL bands; the user's own collapse state survives the round trip**
@@ -1412,7 +1412,7 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   into the cell at (the cell keeps it, `toolOwnExtent`: a tool's `toolExtent` where its class states one, a speech
   bubble's 130 x 100, else the size it was built at), centred under the pointer, so its top-left is the drop point minus
   half its extent, floored. A CLICK on the cell (`@moveToAndClick_InputEvents cell`) places the very same copy, at the
-  same size, through the lid's creator door (`CreatorWdgt.activated`: floating, with no window to take it, beside the
+  same size, through the lid, a creator (`CreatorWdgt.activated`: floating, with no window to take it, beside the
   tool on the desktop). Assert the copy's extent and place by value; the size is the cell's, so prove such a test by
   making `copyOfToolToHandOut` skip its resize through a `--prelude=` plant (the copy then leaves at the thumbnail's
   32 x 32). A tool whose copy is refused hands out nothing, by either gesture

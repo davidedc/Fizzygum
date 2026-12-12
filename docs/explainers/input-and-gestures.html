@@ -121,17 +121,17 @@
       (a <span class="mono">BACKLOG</span> item — today the system is single-pointer).</li>
   </ul>
 
-  <h2>2 · The event family, and the two doors into the one queue</h2>
+  <h2>2 · The event family, and the two ways into the one queue</h2>
 
   <p><strong>Every input — mouse, touch, pen, real or synthesized — becomes a value of the same
   <code>PointerInputEvent</code> family</strong> (<code>src/events-input/</code>: one base + the four
   down/move/up/cancel subclasses), carrying <code>pointerType</code>, <code>pointerId</code>,
   <code>isPrimary</code>, <code>pressure</code>, buttons/modifiers and a world-coordinate position.
-  There are exactly two ways such a value is born — and they are only two <em>doors into the same
+  There are exactly two ways such a value is born — and they are only two <em>ways into the same
   room</em>: a browser listener calls <code>@fromBrowserEvent</code>, a test macro calls
   <code>@synthetic</code> or <code>@syntheticTouch</code>, and what comes out of either is the
   identical value shape. Everything downstream — the queue, the hand, the widgets — consumes these
-  values and only these values, with no memory of which door they came through:</p>
+  values and only these values, with no memory of which way they came in:</p>
 
   <figure>
   <svg viewBox="0 0 820 470" width="820" height="470" role="img"

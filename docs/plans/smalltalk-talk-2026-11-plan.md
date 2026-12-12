@@ -267,9 +267,9 @@ against the current tree. This plan is its executable distillation.
   - **Dev tools submenu:** `MenusHelper.popUpDevToolsMenu` (`src/basic-widgets/menu-system/MenusHelper.coffee`)
     offers "Inspect" and "Console". It is reached from a widget's context menu as "Dev", shown only
     when `world.isDevMode` (boot sets it true in `finishWorldSetup`).
-  - **Doors on `world`:** the comment at `Widget.buildBaseWidgetClassContextMenu`'s "Test menu" line
-    explains why doors are put on `world` and not on `Widget`: every public member added to `Widget`
-    is listed by the inspector and churns references.
+  - **Menu actions on `world`:** the comment at `Widget.buildBaseWidgetClassContextMenu`'s "Test menu"
+    line explains why menu actions are put on `world` and not on `Widget`: every public member added
+    to `Widget` is listed by the inspector and churns references.
 - **Inspector SystemTests (16):** AnalogClockInspectEdit, InspectorSaveOfAClassMemberRefusesCodeThatDoesNotCompile,
   DuplicatedInspectorDrivesCopiedTargetOnly, DuplicatedInspectorsCloseIndependently,
   ErrorConsolePopsClean, InspectorClassButtonShowsTheClassBesideIt, InspectorOnNonWidgetIsReadOnly,
@@ -410,10 +410,10 @@ stink counts and sanctions by its member (2026-11-11): U2's timer is read the sa
 
 ## 2. Why things are shaped this way
 
-- **The inspector lists enumerable members of the whole prototype chain.** That is why core doors
-  avoid adding public members to `Widget`: each one shows up in inspector screenshots. It is also why
-  the new explorer's *default* views live in the lazy `meta-tools` part, keyed by capability, and not
-  as methods on `Widget`.
+- **The inspector lists enumerable members of the whole prototype chain.** That is why core's menu
+  actions avoid adding public members to `Widget`: each one shows up in inspector screenshots. It is
+  also why the new explorer's *default* views live in the lazy `meta-tools` part, keyed by capability,
+  and not as methods on `Widget`.
 - **PinSpec names methods as strings** so that declarations survive serialization and duplication. A
   composed `super().concat` list lets a subclass narrow what it inherits. Views have the same needs:
   ordered, narrowable, late-bound.
@@ -698,7 +698,7 @@ wrapped. If one cannot, add a `SKIP` entry with its reason.
 | plain object | **Items** (key · preview, drill → value) |
 | string | **Text** |
 
-- **Opener:** Dev tools → **"Explore"**. The door targets `world`, not `Widget`; follow the comment at
+- **Opener:** Dev tools → **"Explore"**. Its row targets `world`, not `Widget`; follow the comment at
   the "Test menu" row. It awaits `meta-tools` and `ensureReflectiveLayerLoaded()` like
   `spawnInspector`.
 

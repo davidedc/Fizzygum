@@ -468,7 +468,7 @@ class InspectorWdgt extends Widget
   # class's Categories (my views' table's first row, _views) -- as a press on its toggle shows it
   # (_switchToView), while another stands in me in its place (a widget's Children, a class's Instances
   # or Subclasses) or none does (a person took it out), and what followed me goes. Nothing while it is
-  # the view standing in me already. A door that asks for the view by what it lists, with none of a
+  # the view standing in me already. A call that asks for the view by what it lists, with none of a
   # toggle's four slots to fill: the browser's walk to a member goes through it
   # (InspectorBrowserWdgt._chooseMemberThrough), its find's walks among them, while its find READS my
   # members with no switch (InspectorBrowserWdgt._foundAmongMembers).
@@ -482,7 +482,7 @@ class InspectorWdgt extends Widget
   # goes, as after any choice of no subject in me (InspectorBrowserWdgt.showChoice) -- after a switch
   # that threw too, which leaves me showing my first view (_showViewNoSettle says how): the browser's
   # settle then lays that out before the error goes on. A view toggle's press (showViewNamed), and my
-  # first view asked for by a door (showMyFirstView).
+  # first view asked for by a call (showMyFirstView).
   _switchToView: (title) ->
     try
       @_settleLayoutsAfter => @_showViewNoSettle title
@@ -635,7 +635,7 @@ class InspectorWdgt extends Widget
   #: notifications
 
   # MY VIEW LEFT ME -- picked out, carried off by a drag, deleted into the bin, attached elsewhere,
-  # destroyed, itself or the island that wrapped it in place: heard here, the one seat every door
+  # destroyed, itself or the island that wrapped it in place: heard here, the one seat every path
   # reaches, inside the settle of the verb that took it. Its PLACE is kept (my header says why), once:
   # a SPRING of my stack (BandSpaceWdgt), desiring 1 px each way, as a band's spring does, with a
   # spacer's spreadability, so it takes my spare height and claims none of my width; it stands where

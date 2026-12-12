@@ -111,7 +111,7 @@ others but the colour band, which comes with its window).
   each, recording its band as one its content BROUGHT on the band's spec (`EdgeDockLayoutSpec.broughtByContent`). A
   plain window declares none, whatever it holds: a Maker dropped into an empty window wears its own toolbars, and the
   outer window docks nothing for it. So a content change retires no
-  band: a widget dropped into an empty window, or a content leaving by any door (`FrameWdgt._reactToChildRemoved`),
+  band: a widget dropped into an empty window, or a content leaving by any path (`FrameWdgt._reactToChildRemoved`),
   leaves every band where it is, alive, and a Maker whose payload is rebuilt keeps its own bands, with their sides,
   their places and their collapse. A declared toolbar no band its content brought holds is MISSING
   (`FrameWdgt._missingToolbarClasses`, a band holding a toolbar of exactly that class, whatever else is docked): the
@@ -216,7 +216,7 @@ windows.
   flag on: its surface carries no tool and its canvas stamps no drop.
 - A sheet holds an edit mode of its own (`SimpleSpreadsheetWdgt.providesAmenitiesForEditing`), which its
   window's pencil switches, as every Maker's document does (`MakerDocumentWdgt` declares the toggle once for
-  them all). In view mode, its own or that of a document it stands in, it takes no entry. Every door to a
+  them all). In view mode, its own or that of a document it stands in, it takes no entry. Every act on a
   cell asks: an edit start, a commit, a clear (`_takesEntry`: its own mode, and the content around it), a drop
   into a cell, a drag out of one (the walk, which a viewing sheet answers for its cells). Its own flip commits
   an open edit first; an edit open across a flip of the document around it ends without writing at its next

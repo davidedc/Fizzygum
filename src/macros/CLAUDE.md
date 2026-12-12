@@ -258,7 +258,7 @@ LAZILY against `@defaultDriveMode` ("events") from `window.FIZZYGUM_DRIVE_MODE` 
 a verb has a script body: the screen driven by its widgets' own methods (a control's activation, a window's `moveTo`,
 a key through the keyboard's funnel) instead of by the pointer, every test proving it still drives the same screen.
 Unlike the pointer kind there is **ONE reference set**: a script body must leave the world its gesture leaves, and a
-capture refuses `--drive=script`. That is also its limit: held to the gestures' pictures, a script body's doors are
+capture refuses `--drive=script`. That is also its limit: held to the gestures' pictures, a script body's calls are
 the screen's, so it is NOT the product's scripting API at the level of intent (a method changed by a call, not typed
 and saved) — that API has tests of its own, paired with none of these and judged by values, not pictures:
 `SystemTest_script<Intent>`, tagged `scriptingApi` (the plan's Phase 9). There a scripting-API call answers a promise of

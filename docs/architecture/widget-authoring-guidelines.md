@@ -589,7 +589,7 @@ mark after `add` + `setExtent` adds nothing.
   (`dragsDropsAndEditingEnabled`) and writes the two mode cores when the base's do not fit it
   (`_enableDragsDropsAndEditingNoSettle` / `_disable…`: the flag, `@root().noteEditModeChanged?()`,
   `@parent?.showEditModeInBar?()` / `showViewModeInBar?()` after the flag, and what a flip means for its kind;
-  `ViewportWdgt`'s and `SimpleSpreadsheetWdgt`'s are the models). Its own doors ask BOTH halves, its own mode and
+  `ViewportWdgt`'s and `SimpleSpreadsheetWdgt`'s are the models). Its own ways in ask BOTH halves, its own mode and
   the content around it (`Widget.sitsInViewModeContent` starts at the parent, so it never asks a holder about
   itself: `SimpleSpreadsheetWdgt._takesEntry`); what stands in it is held by the walk. A LOOK that changes with
   the mode follows the widget's OWN mode, heard at its own flip, never the content around it, whose flips it does
@@ -675,7 +675,7 @@ mark after `add` + `setExtent` adds nothing.
   `PromptWdgt`'s OK button targets the prompt itself (`new SimpleButtonWdgt target: @, action: "deliverValue", face: "OK"`)
   and `deliverValue` dispatches your callback by name one hop later
   (`@target[@callback].call @target, @_promptValue()`) — the same slot, so the same proof applies; the
-  gate holds both doors to one standard, and those callbacks also count as menu-dispatched verbs for
+  gate holds both kinds of call site to one standard, and those callbacks also count as menu-dispatched verbs for
   its unread-parameter ratchet.
 - **A bubble tells a MESSAGE or shows a VALUE, each through its own funnel.** [convention] `@inform msg` is
   for what a gesture has to say: its title reads as a sentence. `@_informOfValue value` (private: a widget
@@ -1040,7 +1040,7 @@ and nothing else, and none of them meets a widget its owner hid on the side
 A holder that keeps a part by pointer (`@contents`) and rebuilds a fresh part of its kind when the part leaves
 guards the rebuild with a `_beingFullDestroyed` flag its `_fullDestroyNoSettle` sets at entry, so destroying it
 until it is empty never meets a fresh part. Both such holders rebuild in `_reactToChildRemoved`, the one seat every
-door reaches (every re-home and destroy of the holder's own child, inside the settle of the verb that took it):
+way out reaches (every re-home and destroy of the holder's own child, inside the settle of the verb that took it):
 `FrameWdgt` (a window's content, keeping the window's size and, for a Maker, its mode) and
 `StretchableWidgetContainerWdgt` (a page). A holder whose parts are DERIVED from its other children re-derives them
 in the same seat, under the same flag: an inspector browser's set its column dividers, one between two inspectors and

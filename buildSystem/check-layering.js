@@ -206,7 +206,7 @@ const isImmediateMutator = (name) =>
 // a line that READS or WRAPS a private member as an oracle or a spy, never one that drives the world. Two reasons: (1) the low-level geometry setters bypass the layout settle,
 // so a macro poking one on an ATTACHED widget leaks an off-settle container re-fit onto the per-frame
 // end-of-cycle flush (the end-of-cycle drawdown); (2) a macro reaching past the public methods is testing
-// through a back door instead of the surface a user actually drives. This is also the gate that catches the
+// by a route no user takes instead of the surface a user actually drives. This is also the gate that catches the
 // original 16-macro private-call mess.
 //
 // The one historical carve-out -- the construction "measure-and-size" read-back (size a soft-wrapping text
@@ -332,9 +332,9 @@ const everyCall = (code, re) => {
 const SETTLING_CALL_MARKER = 'settling-call-sanctioned';
 const SETTLING_CALL_SANCTION = /#\s*settling-call-sanctioned:\s*\S/;
 // the calls the marker excuses, each one counted, a BUDGET and a tripwire (docs/architecture/lint-and-static-checks.md §3b): a new marked
-// call raises this number in the same change, its dated reason beside it naming the member and the door that reaches
+// call raises this number in the same change, its dated reason beside it naming the member and the path that reaches
 // it. Seeded 7 on 2026-11-22 under the owner's ruling of that day: CaretWdgt._bringTextAndCaretToState (the undo/redo
-// restore) and _deleteSelectionOrCharacter (Backspace and Delete), each driving its target's own text door; the font
+// restore) and _deleteSelectionOrCharacter (Backspace and Delete), each driving its target's own public text setter; the font
 // tools' _actOn (IncreaseFontSize, DecreaseFontSize, FormatAsCode: the subject's own style setter, a text's or a
 // SheetCellStyle's, settles it); InertIconHolderWdgt._takePictureOf (sizing the free-floating widget it is handed, so
 // its children are re-laid before the shot); SliderInCellButtonWdgt._actOn ([G]: a SheetCellStyle's plain enterSource,
@@ -351,7 +351,7 @@ const SETTLING_CALL_SANCTION = /#\s*settling-call-sanctioned:\s*\S/;
 // caller's own thin wraps, in FolderWindowWdgt's and MakerDocumentWdgt's close-from-bar hooks: those take their own
 // close and destroy cores inside one settle, and no marker.
 // Lowered 19 -> 18 on 2026-11-23 (toolbar-template-one-size Phase 2): GlassBoxTopWdgt._createWidgetToBeHandled asks its
-// cell for the copy it hands out (GlassBoxBottomWdgt.copyOfToolToHandOut, a public door), so its marked fullCopy goes.
+// cell for the copy it hands out (GlassBoxBottomWdgt.copyOfToolToHandOut, a public method), so its marked fullCopy goes.
 // Unchanged at 18 on 2026-11-24: the two inspectors' _notifyOfEdit, and their two marked calls with them, are
 // MemberRef's and ClassMemberRef's (an inspector's edit steps are its member reference's).
 // Raised 18 -> 19 on 2026-11-30 (inspector browser U12, the find): the trail's reveal (InspectorBrowserWdgt._revealLevel)

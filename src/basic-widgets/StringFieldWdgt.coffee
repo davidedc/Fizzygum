@@ -145,7 +145,7 @@ class StringFieldWdgt extends PanelWdgt
   getValue: ->
     @text.text
 
-  # MY VALUE, set as a program sets it: my text's own door (StringWdgt.setText), any value taken as its text
+  # MY VALUE, set as a program sets it: my text's own setter (StringWdgt.setText), any value taken as its text
   setValue: (aValue) ->
     @text.setText aValue
 

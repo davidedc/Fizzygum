@@ -86,8 +86,8 @@ class GlassBoxBottomWdgt extends BoxWdgt
 
   # THE ONE THING I HAND OUT, whichever gesture takes it: a fresh copy of my tool, no Template itself, at
   # the size my tool came in at. A click on my lid places it and a drag out of my lid carries it
-  # (GlassBoxTopWdgt, through CreatorWdgt's two doors), so the two cannot disagree. Undefined when the copy
-  # is refused (Widget.fullCopy throws why, and the tool says it beside the hand: Refusal.saidBy).
+  # (GlassBoxTopWdgt, through CreatorWdgt's two handlers), so the two cannot disagree. Undefined when the
+  # copy is refused (Widget.fullCopy throws why, and the tool says it beside the hand: Refusal.saidBy).
   copyOfToolToHandOut: ->
     tool = @glassBoxItem()
     copy = Refusal.saidBy tool, => tool.fullCopy()

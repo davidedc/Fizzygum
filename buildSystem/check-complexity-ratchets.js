@@ -10,7 +10,7 @@
 // STATIC_METHOD_HEADER — a wrapped signature counts once, a parameter default holding a call counts). Methods, not
 // lines: a line ceiling would punish the comments this project asks for. A class under its ceiling prints UNDER:
 // lower the ceiling here, to lock the gain in. A class over it fails; when the right shape needs the member — a named
-// helper, a public door, an intent-named notification, the member's natural home, a long method split into its
+// helper, a public method, an intent-named notification, the member's natural home, a long method split into its
 // phases — the ceiling rises in the same change.
 //
 // COGNITIVE COMPLEXITY. No function of the compiled sources (src/ and the tests repo's harness, lib/source-files.js
@@ -116,7 +116,7 @@ const METHOD_CEILINGS = {
   // the two-mode tests plan, Phase 9, gap 4, ruled 2026-12-10): duplicate, the menu's Duplicate as a step a program
   // takes, answering the copy and throwing its refusal, which the menu's gesture now says.
   // Raised 412 -> 413 on 2026-12-11 under the same ruling (the plan, Phase 9, gap 9, ruled 2026-12-10 15:48):
-  // _reRecordStatedPlace, the one helper the five public geometry doors share to re-record a program's stated place
+  // _reRecordStatedPlace, the one helper the five public geometry setters share to re-record a program's stated place
   // where a holder keeps proportional records. Raised 413 -> 414 on 2026-12-11 under the same ruling (gap 11):
   // restoreFromStorage, a program's way back out of the bin or the shelf, close's twin on the class that closes
   // Raised 414 -> 416 on 2026-12-11 under the same ruling (gap 9's second half, a nest by data, ruled 10:07): embed,
@@ -195,7 +195,7 @@ const METHOD_CEILINGS = {
   // 2026-11-16 (the right shape over the count; the two-mode tests plan, Phase 4): focusAsAClickOn and its core
   // _focusAsAClickOnNoSettle, the one seat of the rule that a click, a drop or a hold names the editor focus unless it
   // lands on chrome -- written out three times before (the release, drop, the hold), now one method they share, and
-  // the public door a script doing what a click does goes through (the macro toolkit's script mode); and
+  // the public method a script doing what a click does goes through (the macro toolkit's script mode); and
   // notePressMadeAt, where a press a program stands in for was made, which the hover pass reads as it reads my own
   // press's place (a resting pointer tells of no hover move where it pressed). Raised 84 -> 85 on 2026-12-10 under the
   // same ruling (the same plan, Phase 4): liftAsADragLifts, the lift a float-drag makes (a template's copy, a
@@ -218,7 +218,7 @@ const METHOD_CEILINGS = {
   // Raised 172 -> 173 on 2026-11-18, owner-granted for the toolbar residue's U5: offersEditToggle, the ONE definition
   // of a window's pencil, which its strip reads and which bounds view mode's downward inheritance. Lowered 173 -> 170
   // on 2026-11-20 for the scroll indicators' U2b: a window hears its content leave in ONE seat, _reactToChildRemoved,
-  // whatever the door, so its three per-verb hooks (_beforeChildPickedUp, _beforeChildClosed, _beforeChildDestroyed)
+  // whatever the verb, so its three per-verb hooks (_beforeChildPickedUp, _beforeChildClosed, _beforeChildDestroyed)
   // are gone. Lowered 170 -> 168 on 2026-11-21 for the scroll indicators' U3: a document keeps its margin itself, so
   // no viewport stands between a window and the page whose ring it paints (_visibleBoxOnMyPage's translation climb
   // went, its island test folded into hostsSelectionRingOf), and the ring's reach is one derived theme value

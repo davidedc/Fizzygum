@@ -60,7 +60,7 @@ class FrameWdgt extends ClippingWdgt
   # defined it is my mounted @contents. It is built when I start empty or lose my contents, and
   # destroyed the moment real contents arrive -- never kept off my tree, so a copy, a save and the
   # world inventory meet it as an ordinary child or not at all. A placeholder that LEAVES me,
-  # by any door, stops being mine: the next one is built fresh.
+  # by any route, stops being mine: the next one is built fresh.
   defaultContents: undefined
   # MY FOUR EDGE SLOTS (program ruling C12): a `side -> [FrameWdgt, …]` map, each side's docked
   # frames in a list OUTERMOST FIRST. A frame docked at a side joins its list at the END, nearest my
@@ -369,7 +369,7 @@ class FrameWdgt extends ClippingWdgt
     undefined
 
   # The window whose edge slot I occupy, or undefined when I am docked in none (a desktop window, a
-  # window nested in another's content, a pop-up). PUBLIC, the door to the private question above: my
+  # window nested in another's content, a pop-up). PUBLIC, built on the private question above: my
   # payload asks it to learn whom it works for (ToolbarWdgt.hostWindow).
   dockHost: ->
     @parent if @_myEdgeDockSpec()?
@@ -900,7 +900,7 @@ class FrameWdgt extends ClippingWdgt
   # is the world minus my chrome: C10's never-bigger-than-the-world, handed to the payload as a
   # budget so a payload that must give something up knows exactly how much there is.
   #   Capability-dispatched (the isFrame?() idiom): a payload with no answer is untouched, so this
-  # is a door a payload opts into, never a type test here.
+  # is a capability a payload opts into, never a type test here.
   sizeToPayloadNaturalExtent: ->
     @_settleLayoutsAfter => @_sizeToPayloadNaturalExtentNoSettle()
 
@@ -1426,7 +1426,7 @@ class FrameWdgt extends ClippingWdgt
   # is already marked destroyed), and a destroy is no departure. (A re-side by the band's "Dock" row
   # never reaches this hook: the band stays my child. One by its strip does, twice: the grab lifts it
   # out, and the drop docks it again.)
-  #   MY CONTENT LEAVING ME is heard here too, and here alone: this is the one seat for every door.
+  #   MY CONTENT LEAVING ME is heard here too, and here alone: this is the one seat for every way out.
   # Whatever takes it away -- the hand (a "Pick up", a drag of a tilted content), another parent
   # ("Attach"), the bin (a nested window's "Close") or its own destroy -- re-homes it through
   # _addNoSettle or ends it through _destroyNoSettle, and each tells me once it is gone. So I show my

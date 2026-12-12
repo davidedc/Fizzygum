@@ -2034,9 +2034,9 @@ class StringWdgt extends ControllerWdgt
     @prompt "edit:", @, "setText", @_myTextPromptOptions continuesTyping: true
     return true
 
-  # EDIT ME WITH THE CARET AT `slot`, as a program puts it there: my edit door (edit), then the caret moved to the
-  # slot, snapped to the start of the character it falls in (TextSlots). Answers the caret; a text cropped too short
-  # to edit in place opens its pop-out prompt instead, as a click on it does, and answers undefined.
+  # EDIT ME WITH THE CARET AT `slot`, as a program puts it there: my public edit method (edit), then the caret moved
+  # to the slot, snapped to the start of the character it falls in (TextSlots). Answers the caret; a text cropped
+  # too short to edit in place opens its pop-out prompt instead, as a click on it does, and answers undefined.
   editAt: (slot) ->
     return undefined unless @edit()
     world.caret.gotoSlot TextSlots.slotAtOrBefore @text, slot
@@ -2046,12 +2046,12 @@ class StringWdgt extends ControllerWdgt
   # (CaretWdgt.insert), with no caret and no selection needed. The slots come in either order and are snapped to
   # whole characters (TextSlots): two that meet, an insertion, to the start of the character holding them; two that
   # differ, out to the whole characters they reach into. The state before and the state after are pushed on my undo
-  # history, as typing pushes them, so an undo brings back what was replaced; my text changes through my public door
-  # (setText); and a caret editing me stays beside the text around it: before the range it stays, after the range it
-  # moves with the text, on or inside the range it stands after the new text -- where typing leaves it -- and a text
-  # grown past a cropped field's fit hands its caret to the pop-out prompt, as typing does. A numeric text refuses a
-  # text that is no number, as its typing ignores such a key: a thrown Refusal, my text unchanged. Answers the slot
-  # after the new text.
+  # history, as typing pushes them, so an undo brings back what was replaced; my text changes through my public
+  # setter (setText); and a caret editing me stays beside the text around it: before the range it stays, after the
+  # range it moves with the text, on or inside the range it stands after the new text -- where typing leaves it --
+  # and a text grown past a cropped field's fit hands its caret to the pop-out prompt, as typing does. A numeric
+  # text refuses a text that is no number, as its typing ignores such a key: a thrown Refusal, my text unchanged.
+  # Answers the slot after the new text.
   replaceRange: (start, end, newText) ->
     newText += ""
     if @isNumeric and newText isnt "" and isNaN(parseFloat newText) and newText not in ["-", "."]

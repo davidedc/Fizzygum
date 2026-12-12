@@ -2167,7 +2167,7 @@ class WorldWdgt extends IconGridPanelWdgt
   #               …) target it, so it shows the same outline. It must have an editing-amenities ANCESTOR
   #               (excluding the world) — a bare selection on the desktop is NOT framed (the world is an
   #               editable panel but is not an "editor" holding selected items).
-  # NEVER content in VIEW mode (Widget.sitsInViewModeContent, the question every editing door asks): the
+  # NEVER content in VIEW mode (Widget.sitsInViewModeContent, the question every edit asks): the
   # outline frames what an op may act on, and in view mode none may.
   # NEVER a desktop icon: an icon shows its selection in its own look, not in the ring (the SELECTED
   # ICON, isSelectedIcon), so a holder in a folder window or a document -- an item of an editable
@@ -2181,7 +2181,7 @@ class WorldWdgt extends IconGridPanelWdgt
     # selected cell; a drawing's canvas is the drawing it edits), and one that EXPLICITLY opts out of
     # editing amenities (a list's rows panel)
     return undefined if focus.focusesAsAWhole?() or focus.providesAmenitiesForEditing is false
-    # content in VIEW mode is selected for no editing: the one question every editing door asks
+    # content in VIEW mode is selected for no editing: the one question every edit asks
     # (Widget.sitsInViewModeContent), so the outline never frames what the tools refuse -- however
     # near a holder that keeps its own flag on (a drawing's canvas, a bare slide panel) stands
     return undefined if focus.sitsInViewModeContent()
@@ -2829,7 +2829,7 @@ class WorldWdgt extends IconGridPanelWdgt
     @pendingFractionalBookkeepingSeeds.clear()
 
   # Drain the pending RE-records (HandleWdgt release enqueues its target; so does a public
-  # geometry door whose settle was deferred, Widget._reRecordStatedPlace): unlike the
+  # geometry setter whose settle was deferred, Widget._reRecordStatedPlace): unlike the
   # fill-only seed drain above, a re-record OVERWRITES -- the gesture deliberately changed
   # the widget's geometry, so its stored proportions are stale by user intent. Runs AFTER
   # recalculateLayouts (the handle's writes are deferred-settle, so only the post-flush
@@ -3458,7 +3458,7 @@ class WorldWdgt extends IconGridPanelWdgt
   # would land a destroyed widget (this one) in the LIVE world's per-cycle queues, which is exactly
   # what the object-lifetime audit calls a zombie: the new world would then walk a dead world's
   # geometry on its way to paint.
-  # This is the SECOND lock on that door, not the first — nothing pumps a corpse, because doOneCycle
+  # This is the SECOND lock on that path, not the first — nothing pumps a corpse, because doOneCycle
   # returns at its dissolution seam and the animation loop reads the global. Both are cheap and the
   # failure they prevent is silent, so both stay.
   _changed: ->
@@ -3772,7 +3772,7 @@ class WorldWdgt extends IconGridPanelWdgt
     if Automator?
       menu.addMenuItem "System tests", @, "popUpSystemTestsMenu", closesUnpinnedPopUps: false, opensSubmenu: true, toolTip: ""
 
-    # the door, and it swings both ways from every page — a desktop that cannot be switched INTO
+    # the switch, and it goes both ways from every page — a desktop that cannot be switched INTO
     # dev mode is a desktop whose developer affordances do not exist
     if @isDevMode
       menu.addMenuItem "Switch to user mode", @, "toggleDevMode", toolTip: "disable developers'\ncontext menus"

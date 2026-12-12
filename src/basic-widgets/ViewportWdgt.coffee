@@ -1107,7 +1107,7 @@ class ViewportWdgt extends ScrollIndicatorHostWdgt
   # origin), so the result is independent of where I am in the world -- a caller's scroll survives
   # my being moved/resized (e.g. the sample-slide edit->view container shift). Not `-whereTo.x/.y`
   # (absolute world coords): those only land right for a frame at the world origin -- the root
-  # of a real mis-scrolled-slide bug. The public door to a scroll to a place: a holder pins my
+  # of a real mis-scrolled-slide bug. The public method for a scroll to a place: a holder pins my
   # content where it wants it (SampleSlideApp), and a subclass brings a part of its plane into view
   # through it (ListWdgt.scrollRowIntoView).
   #

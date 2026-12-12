@@ -4,7 +4,7 @@
 #
 # I am the cell's CREATOR: what I make is the one copy my cell hands out (copyOfToolToHandOut: a fresh
 # copy of its tool, at the size the tool came into the cell at). A click on me places it and a drag
-# out of me carries it, through CreatorWdgt's two doors (activated, grabbedWidgetSwitcheroo), so the
+# out of me carries it, through CreatorWdgt's two handlers (activated, grabbedWidgetSwitcheroo), so the
 # two gestures make one thing.
 #
 # I paint nothing. My hover / press state is the one the cell under me shows (CreatorWdgt tells it;

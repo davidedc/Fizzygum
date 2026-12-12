@@ -449,7 +449,7 @@ class InspectorBrowserWdgt extends ClippingWdgt
 
   # IS A CHOICE OF `subject` MADE IN `chooser` FOLLOWED: does the step after the inspector `chooser` stands
   # in, in its browser's sequence (_stepOf), show `subject` (InspectorWdgt.showsSubject: its view standing
-  # in it)? The ONE rule of a row its list has chosen already, which every door a choice made for the
+  # in it)? The ONE rule of a row its list has chosen already, which every call a choice made for the
   # person goes through asks of its row (ObjectListWdgt._chooseRowAt: a package's, a class's and a
   # category's; MemberListWdgt.chooseMember: a member's): a row its list has chosen and the next step
   # shows is not pressed again, so nothing is reloaded and an editor keeps what is typed in it; a row its
@@ -1316,10 +1316,10 @@ class InspectorBrowserWdgt extends ClippingWdgt
     return
 
   # THE ROW READING `label` CHOSEN IN `step`'s LIST as a click chooses it, and the step its choice opens
-  # answered: the list's own door (ObjectListWdgt.chooseRowLabelled: a row that is its choice already and
+  # answered: the list's own call (ObjectListWdgt.chooseRowLabelled: a row that is its choice already and
   # followed is not pressed again, one that is its choice and followed by nothing -- a person took that
   # step out of me -- is pressed again, as InspectorBrowserWdgt.showsAfter rules; the row scrolled whole
-  # into its list's view), so once the door answers its row chosen, the step after `step` is the one that
+  # into its list's view), so once the call answers its row chosen, the step after `step` is the one that
   # row chose, or none while a package's part loads (ObjectListWdgt._chooseOnceItsPartsAreIn: never on my
   # find's walk, which awaits the part first). Undefined where `step` lists no such row -- its list taken
   # out of it among them, which is the person's, and left as it is.

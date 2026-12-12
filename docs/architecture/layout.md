@@ -385,10 +385,10 @@ not style. The family (`src/LayoutSpec.coffee` is the abstract base):
   negative-edge dimensions deliberately skipped). RECORD LAW: edges are recorded at INTENT moments
   — the fill drain after a child enters a holder (post-builder-turn, last-write-wins) and the F6
   re-record family (drop / duplicate / file-load / app re-home /
-  uncollapse / handle-release via the post-flush drain / a public geometry door's return:
+  uncollapse / handle-release via the post-flush drain / a public geometry setter's return:
   `moveTo`, `setExtent`, `setBounds`, `setWidth`, `setHeight` re-record a FIRMLY recorded widget's
   place after their own settle, `Widget._reRecordStatedPlace`, the post-flush drain taking it where
-  that settle was deferred) — and never re-derived from imposed integers (so the doors' cores, which
+  that settle was deferred) — and never re-derived from imposed integers (so the setters' cores, which
   a holder's reflow reaches, record nothing); `provisional` is the one sanctioned overwrite gate. LIFECYCLE: per ATTACHMENT —
   created at record moments, cleared by grab/reparent like any active spec, re-derived fresh on
   re-entry (its values are derivable placement memory with no user-edited knobs, so nothing is

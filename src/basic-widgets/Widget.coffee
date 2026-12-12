@@ -1361,7 +1361,7 @@ class Widget extends TreeNode
   # prefer this over a setExtent-then-moveTo pair, which flushes twice). Two call shapes:
   #   setBounds aRectangle            -- the Morphic/Cocoa-setFrame form
   #   setBounds aPosition, anExtent   -- origin + size as Points (the friendly form)
-  # thin-wrap-exempt: a program's stated place is its place -- after the settle the door re-records it where
+  # thin-wrap-exempt: a program's stated place is its place -- after the settle the setter re-records it where
   # a holder keeps records (_reRecordStatedPlace); the core stays bare, since a holder's reflow imposes geometry through it
   setBounds: (aRectangleOrPosition, extent) ->
     @_settleLayoutsAfter => @_setBoundsNoSettle aRectangleOrPosition, extent
@@ -2507,7 +2507,7 @@ class Widget extends TreeNode
   # you don't actually change the geometry right away,
   # you just ask for the desired change and wait for the
   # layouting mechanism to do its best to satisfy it
-  # thin-wrap-exempt: a program's stated place is its place -- after the settle the door re-records it where
+  # thin-wrap-exempt: a program's stated place is its place -- after the settle the setter re-records it where
   # a holder keeps records (_reRecordStatedPlace); the core stays bare, since a holder's reflow imposes geometry through it
   moveTo: (aPoint) ->
     @_settleLayoutsAfter => @_moveToNoSettle aPoint
@@ -2518,7 +2518,7 @@ class Widget extends TreeNode
   # (rides the ONE end-of-cycle flush). Feature code uses those PUBLIC entrypoints, never this core directly.
   # (No proportional record is taken here: a core runs before its settle applies the geometry, and a
   # holder's own reflow reaches it too. A gesture's record is taken at its drag's end, through the
-  # world's post-flush drain (HandleWdgt.endOfNonFloatDrag); a program's at its public door's return
+  # world's post-flush drain (HandleWdgt.endOfNonFloatDrag); a program's at its public setter's return
   # (_reRecordStatedPlace).)
   _moveToNoSettle: (aPoint) ->
     if not @isFreeFloating()
@@ -2560,8 +2560,8 @@ class Widget extends TreeNode
   # recording at once keeps a holder a program reflows before the fill drain from granting a
   # provisional guess the drain re-derives from imposed integers), and sites re-placing or
   # re-sizing a widget that ALREADY carries a recorded spec (file-load, app re-home, uncollapse,
-  # handle-release via the post-flush drain, a public geometry door's return: _reRecordStatedPlace),
-  # which the fill drain deliberately respects.
+  # handle-release via the post-flush drain, a public geometry setter's return:
+  # _reRecordStatedPlace), which the fill drain deliberately respects.
   # ⚠ Gated on the figure's parent CONSUMING the record: the F6 sites fire for drops /
   # uncollapses into ARBITRARY containers (stacks, documents, nested windows), and arming an
   # ACTIVE spec there would shadow the container's own adoption (a stack child whose
@@ -2579,16 +2579,16 @@ class Widget extends TreeNode
       fig._setLayoutSpec spec
     spec.recordFor fig, provisional
 
-  # A PROGRAM'S STATED PLACE IS ITS PLACE. The public geometry doors (moveTo, setExtent, setBounds,
+  # A PROGRAM'S STATED PLACE IS ITS PLACE. The public geometry setters (moveTo, setExtent, setBounds,
   # setWidth, setHeight) ask this after their settle: where a holder keeps proportional records (the
   # desktop, a stretch panel: consumesFractionalGeometryOf), my record is re-derived from the place the
   # program just stated, as a handle's drag re-records at its end (HandleWdgt.endOfNonFloatDrag), so the
   # holder's next reflow keeps it instead of putting me back where I was before the call. Only a RE-record:
   # a figure with no record yet, or a provisional one, is the seed drain's to fill at builder-final
   # geometry (WorldWdgt._drainPendingFractionalBookkeepingSeeds), so a builder placing what it just added
-  # records exactly as before. After the settle the door's outcome is applied -- unless the settle was
+  # records exactly as before. After the settle the setter's outcome is applied -- unless the settle was
   # deferred (an orphan reached inside a flush, see _settleLayoutsAfter): then the world's post-flush
-  # drain takes it, as it takes a handle's. Only the doors ask: their cores are also how a holder's own
+  # drain takes it, as it takes a handle's. Only the setters ask: their cores are also how a holder's own
   # reflow imposes geometry (WorldWdgt._reLayoutDesktop through _moveWithin, a frame's payload wrap), and
   # re-deriving a record from geometry the record itself granted would only drift it.
   _reRecordStatedPlace: ->
@@ -2725,7 +2725,7 @@ class Widget extends TreeNode
   # you don't actually change the geometry right away,
   # you just ask for the desired change and wait for the
   # layouting mechanism to do its best to satisfy it
-  # thin-wrap-exempt: a program's stated place is its place -- after the settle the door re-records it where
+  # thin-wrap-exempt: a program's stated place is its place -- after the settle the setter re-records it where
   # a holder keeps records (_reRecordStatedPlace); the core stays bare, since a holder's reflow imposes geometry through it
   setExtent: (aPoint) ->
     @_settleLayoutsAfter => @_setExtentNoSettle aPoint
@@ -2738,7 +2738,7 @@ class Widget extends TreeNode
   # settle, reaches it only through those two entrypoints.
   # (No proportional record is taken here: a core runs before its settle applies the geometry, and a
   # holder's own reflow reaches it too. A gesture's record is taken at its drag's end, through the
-  # world's post-flush drain (HandleWdgt.endOfNonFloatDrag); a program's at its public door's return
+  # world's post-flush drain (HandleWdgt.endOfNonFloatDrag); a program's at its public setter's return
   # (_reRecordStatedPlace).)
   _setExtentNoSettle: (aPoint) ->
     if not @isFreeFloating()
@@ -2923,7 +2923,7 @@ class Widget extends TreeNode
   # you don't actually change the geometry right away,
   # you just ask for the desired change and wait for the
   # layouting mechanism to do its best to satisfy it
-  # thin-wrap-exempt: a program's stated place is its place -- after the settle the door re-records it where
+  # thin-wrap-exempt: a program's stated place is its place -- after the settle the setter re-records it where
   # a holder keeps records (_reRecordStatedPlace); the core stays bare, since a holder's reflow imposes geometry through it
   setWidth: (width) ->
     @_settleLayoutsAfter => @_setWidthNoSettle width
@@ -2965,7 +2965,7 @@ class Widget extends TreeNode
   # you don't actually change the geometry right away,
   # you just ask for the desired change and wait for the
   # layouting mechanism to do its best to satisfy it
-  # thin-wrap-exempt: a program's stated place is its place -- after the settle the door re-records it where
+  # thin-wrap-exempt: a program's stated place is its place -- after the settle the setter re-records it where
   # a holder keeps records (_reRecordStatedPlace); the core stays bare, since a holder's reflow imposes geometry through it
   setHeight: (height) ->
     @_settleLayoutsAfter => @_setHeightNoSettle height
@@ -3822,7 +3822,7 @@ class Widget extends TreeNode
   # adapter separate from the verb is what lets createReference take the parameters IT wants: a menu
   # click means "a shortcut to me, on the desktop, auto-named", which is exactly the no-argument call.
   # ⚠ Point menu items and triggers at THIS, never at createReference: the verb has no defence of its
-  # own, and the three overrides of it that would each need one are the reason to have a door here.
+  # own, and the three overrides of it that would each need one are the reason to have an adapter here.
   createReferenceFromMenu: ->
     @createReference()
 
@@ -5087,9 +5087,9 @@ class Widget extends TreeNode
   # plane -- the coordinates my children's positions are in, as a child's `moveTo` takes them -- and, for a
   # stack, the point its slot is picked by (before the first element whose middle is below it); with no `at`
   # it lands where it shows now, as a drop where it stands would. What a drop takes from the gesture is no
-  # program's to give: no dwell (a program's nest is deliberate), no dock (a frame docks by its own door), no
-  # gutter, and the focus stays where it was. An edit open in what moves ends first, as a grab ends it: its
-  # caret stands beside its text and would stay behind.
+  # program's to give: no dwell (a program's nest is deliberate), no dock (a frame docks by its own public
+  # method), no gutter, and the focus stays where it was. An edit open in what moves ends first, as a grab ends
+  # it: its caret stands beside its text and would stay behind.
   #   Refused, with words a person reads (a Refusal), before anything moves (the pick-up's resolution may wrap
   # what it lifts), each asked of what moves with `aWdgt` (_enclosingIslandFigure: its island where it turns):
   # into itself or into something inside it; a part of another widget that no person moves as itself -- one
@@ -5718,12 +5718,12 @@ class Widget extends TreeNode
     if world.isDevMode
       menu.addLine()
       menu.addMenuItem "Dev", menusHelper, "popUpDevToolsMenu", closesUnpinnedPopUps: false, opensSubmenu: true, toolTip: "dev tools"
-      # ⚠ target is `world`, NOT `@`. The door has to live on ONE class, and putting it on Widget
+      # ⚠ target is `world`, NOT `@`. The action has to live on ONE class, and putting it on Widget
       # adds a public member to every widget's prototype -- which the inspector faithfully lists, so
       # it churns the inspector-list reference screenshots for a method that has nothing to do with
       # the widget being inspected. The menu machinery passes the widget through the ARGUMENTS
       # (`@target[@action].call @target, @, @subjectOfAction`) rather than
-      # through the target, so the door receives the same widget whatever the target is.
+      # through the target, so the action receives the same widget whatever the target is.
       menu.addMenuItem "Test menu", world, "popUpDemoTestMenu", closesUnpinnedPopUps: false, opensSubmenu: true, toolTip: "debugging and testing operations"  if world.parts.isAvailable "demos"
       menu.addMenuItem "Destroy", @, "fullDestroy"
 
@@ -6421,8 +6421,8 @@ class Widget extends TreeNode
     else
       @_contentStackSpec
 
-  # THE LAYOUT MENUS' DOOR. Menu-dispatched (slot 1 is the row, slot 2 the dispatcher's subject): a row of
-  # a layout spec's menu ("Layout in stack", "Layout in row", and every row of the submenus they open)
+  # THE LAYOUT MENUS' FUNNEL. Menu-dispatched (slot 1 is the row, slot 2 the dispatcher's subject): a row
+  # of a layout spec's menu ("Layout in stack", "Layout in row", and every row of the submenus they open)
   # targets ME and names my KNOB by its reader (contentStackSpec, divisionBox) and the verb to send it,
   # never holding the spec itself. A menu is a widget a person can copy, and a copy deep-copies a spec its
   # rows hold, so a copied row would act on a clone while I re-lay out with the real one

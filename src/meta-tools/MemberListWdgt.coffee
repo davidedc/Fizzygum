@@ -446,9 +446,9 @@ class MemberListWdgt extends Widget
 
   # THE NAMES I LIST WITH MY INHERITED TOGGLE ON, my other toggles as they stand (_filteredMemberNames),
   # my filter left as it is: what a find offers in my browser (InspectorBrowserWdgt._foundAmongMembers),
-  # and where my door turns Inherited on (chooseMember), so a member that only Inherited hides is found,
-  # and chosen with Inherited turned on, while one another toggle hides -- Methods, Fields, Own props
-  # only -- is not. A query.
+  # and where my choice call turns Inherited on (chooseMember), so a member that only Inherited hides is
+  # found, and chosen with Inherited turned on, while one another toggle hides -- Methods, Fields, Own
+  # props only -- is not. A query.
   namesListedWithInherited: ->
     @_filteredMemberNames true
 
@@ -586,8 +586,8 @@ class MemberListWdgt extends Widget
   # row is clicked (my list's select, which hands me the row: selectionFromList), so my verbs follow it
   # and its editor stands as my browser's body (below the lists, or right of me) -- unless it is my
   # list's choice already and that editor shows it (InspectorBrowserWdgt.showsAfter, the one rule of a
-  # row chosen already, which an object list's door follows too: ObjectListWdgt._chooseRowAt), which is
-  # not pressed again, so the editor keeps what is typed in it; a row my list has chosen whose editor a
+  # row chosen already, which an object list's choice call follows too: ObjectListWdgt._chooseRowAt), which
+  # is not pressed again, so the editor keeps what is typed in it; a row my list has chosen whose editor a
   # person picked up is pressed again -- and last the row is scrolled WHOLE into my list's view
   # (ListWdgt.scrollRowIntoView), read off the geometry that choice's settle left. A name my subject does
   # not answer (_memberNamedBy) chooses nothing, and says nothing: the window stands with nothing chosen.
@@ -640,10 +640,10 @@ class MemberListWdgt extends Widget
 
   # NO ROW OF MINE IS CHOSEN any more: what follows my inspector shows something other than my choice,
   # or nothing, so my list drops its selection (ListWdgt.clearSelection) and my verbs follow.
-  # One act, two doors: my inspector's class button pressed (InspectorWdgt.chooseMyClass, at the press,
+  # One act, two paths: my inspector's class button pressed (InspectorWdgt.chooseMyClass, at the press,
   # before my browser settles the choice), and my subject chosen again (my inspector's reload, inside
   # my browser's settle, which removes what stood right of it): a list holds no text to put back, so
-  # this is its reload. Paint only -- my selected row's look and my verbs' -- so a core both doors
+  # this is its reload. Paint only -- my selected row's look and my verbs' -- so a core both paths
   # reach.
   clearChoice: ->
     @_reloadNoSettle()

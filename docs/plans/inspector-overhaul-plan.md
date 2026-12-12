@@ -987,10 +987,10 @@ What changes inside it:
 - **`clearChoice()`** and the list's **`_reloadNoSettle()`** are ONE act, "drop my choice": what stands on my
   right shows something other than my choice, or nothing, so `@list?.clearSelection()` (`ListWdgt.clearSelection`:
   `@selected = undefined`, then `@listContents.noteShownSelectionChanged()`, the two lines `select` opens with),
-  then `_reflectMemberSelection()`. Two doors reach it: my inspector's chip pressed (`chooseMyClass` asks
+  then `_reflectMemberSelection()`. Two paths reach it: my inspector's chip pressed (`chooseMyClass` asks
   `clearChoice`, at the press) and my subject chosen again (my inspector's `_reloadNoSettle`, inside my row's
   settle, which removes what stood right of me), so the chip pressed again leaves the class's list on its right
-  with no selection. Paint only, so a core both doors reach. The storyboard's frame 5 shows what happens without
+  with no selection. Paint only, so a core both paths reach. The storyboard's frame 5 shows what happens without
   it: the row stays highlighted beside an inspector on something else.
 - the four edits (`addProperty`, `duplicateProperty`, `renameProperty`, `removeProperty`) call the ref's step
   (`MemberRef.of(@inspectedObject, name).add()` …); when it answers true, `_refilterMembers()`, then, after that
@@ -1211,7 +1211,7 @@ subject).
 "this file needs that class first", and its walk has no cycle guard. A `new X` inside a method body it
 does not read, so `@of` above names both classes plainly.
 
-The steps are public doors a widget calls, named for what they do (`add`, `save`, `rename`,
+The steps are public methods a widget calls, named for what they do (`add`, `save`, `rename`,
 `remove`). (A consequence, not the reason: no member here is named `_apply…` or `_commit…`, a prefix
 the tier-naming audit reads as a geometry corner: §7.3, `tier-naming-prelude.js`.)
 
@@ -2599,7 +2599,7 @@ opener test, also an assertion: a fixture fault, below).
 - **Gates moved, each with its reason:** Widget's method ceiling 397 → 395, dated (the prompt's funnel and the one-text
   reader gone, the verb, the row's helper and the injection's one body in); `public-api-allowlist.txt`'s stale `textPrompt` line removed; the four
   `raw-chrome-color` sanctions re-keyed to the stock tools' member records, their counts unchanged (3, 3, 5, 3); the
-  menu-actions gate knows one prompt door; `PROMPTS_DRIVEN_FLOOR` 85 → 87, by the comment's own practice (the new roots
+  menu-actions gate knows one kind of prompt call site; `PROMPTS_DRIVEN_FLOOR` 85 → 87, by the comment's own practice (the new roots
   add the tool button's developer menu, Color… and Transparency…; the old code prompt was never driven, being no
   `PromptWdgt`), both bounds measured again (37 and 110).
 - **Tests:** two new, `macroInspectorOpensOnAMember` (one shot) and `macroEditMarkAndMenuRowOpenTheSameMember`
@@ -2693,7 +2693,7 @@ filter checked). Each finding was ruled by the coordinating session (the dated r
   statement, `DrawingToolBase.nameTheSurfaceAnswers` (`name of CanvasGlassTopWdgt.prototype`), once it was read that no
   stock member's name is on the surface's chain and that every field a surface owns is declared at class level;
   `CanvasGlassTopWdgt.TOOL_ENTRIES` deleted; the gestures' bubble in words that fit every such name. WHERE it is
-  asked was ruled after the source agent stopped on it: at TWO doors and no third, the gestures, which say it to the
+  asked was ruled after the source agent stopped on it: at TWO places and no third, the gestures, which say it to the
   person, and the surface's take-up (`CanvasGlassTopWdgt._takeUpToolInReach`), the point of damage, so such a member
   reaches no surface by construction whatever brought it into the tool, a file (review A's A3) or code run
   elsewhere. Not at the load (core may not name the lazy part's class), not in `memberSources`, no part fetched at a
@@ -2733,7 +2733,7 @@ filter checked). Each finding was ruled by the coordinating session (the dated r
   serialization rig's world leg runs on the SWCanvas page only) noted.
 - **Gates moved:** Widget's method ceiling 395 → 396, dated (`keepSourceWith`, so a paint tool writes no private field
   of Widget's). The sweep's prompt floor (85 → 87) is D's, above.
-- **Docs:** `toolbars.md` §4.2 and §4.3 (both doors of the name rule, the take-up's one reading and its own tries, the
+- **Docs:** `toolbars.md` §4.2 and §4.3 (the name rule's two places, the take-up's one reading and its own tries, the
   stand-in), `widget-authoring-guidelines.md` §16 (why the injection's body is handed each holder's evaluation: the
   body may not call a private one), `serialization-duplication-reference.md` (a `{"$src"}` only for a function
   literal, the store's one writer, the take-up's names), `MACRO-PATTERNS.md` (the name rule, the opener entry's count of
@@ -2744,7 +2744,7 @@ filter checked). Each finding was ruled by the coordinating session (the dated r
   Save of mended text ends it. `macroToolCodeSaveRefusesCodeThatDoesNotCompile` takes the refusal's new words and
   gains the name rule's lines: Add… `width`, `bounds`, `parent` and `queue` refused and the drawing still painting;
   a member written into a tool by code leaving nothing on the glass after a change of tool; a record stated as a
-  file would bring it (`User.replaceDrawingToolOverrides`, the load's own door) inert on the surface, listed by the
+  file would bring it (`User.replaceDrawingToolOverrides`, the load's own call) inert on the surface, listed by the
   inspector and removed by its Remove. Each of `macroEditMarkAndMenuRowOpenTheSameMember`'s four lines that had no
   plant of its own has one. The serialization rig refuses, by the member's name, a world saved with an inspector
   open on a tool that holds such a stand-in. Every new assertion was seen failing first on its own line under a
@@ -3324,7 +3324,7 @@ is lost. Reachable, low.
 - [x] **"Show selection" shows its result with a capital first letter** — `TextWdgt.showSelection` hands the value typed code returns to `@inform`, which shows a message as a sentence: the string `color` reads "Color"; quotes, or a result shown as it is — reachable, low. — CLOSED 2026-11-25 (the follow-ups, S): a value is shown AS A VALUE, through `Widget._informOfValue`, a bubble titled by the value's printed form with the title kind "value" (`MenuWdgt.titleKind`, in place of `titleIsAMessage`), never re-cased, pinned or not: "Show selection" shows every result so, `undefined` included (`color` reads `"color"`), and a slider's "Show value" goes through the same funnel.
 - [x] U3b: the finger icon on the split button — candidates, then the owner's choice (not run in the inspector-overhaul loop, by the owner's ruling of 2026-11-24: the button ships with the double arrow alone) — CLOSED UNRUN 2026-11-25 (the follow-ups, G): the owner's follow-up redrew the split button as a dotted tab joined to the divider, one flat piece with no glyph (§0.4 D11), so there is no arrow left to put a finger beside; nothing was drawn or built (§6 U3b). The owner's to reopen.
 - [x] ⛔ Plan §7d-D, deliberately left open: `Widget.textPrompt` keeps a `msg` operand its only receiver (`CodePromptWdgt`) has no title bar to display, so the value goes nowhere. The dead FIELD is gone; whether the funnel should shed the operand is an owner call, not a unilateral one. (Filed under `archive/constructor-parameter-conformance-plan.md`, its detail moved from that plan's `## BACKLOG detail`.) — CLOSED 2026-11-25 (the follow-ups, D), moot: the opener of 2026-11-25 deleted the prompt it described. The paint tools are edited in the inspector, opened on a member (`Widget.spawnInspector`'s `member:`), and `Widget.textPrompt` and `CodePromptWdgt` are gone with the one-text machinery they served, so no funnel keeps the operand.
-- [x] **A paint tool takes a member under any name its paint surface answers** — Add… `width` in the pencil's inspector (its edit mark) is not refused, so every drawing using it shadows its own `width` and the tool's `applyToolAt` throws at each pointer move — reachable, low-medium; by reading, not pressed. — CLOSED 2026-11-26 (the follow-ups' reviews' round, review A's A1, which found it worse than filed: under a field's name, `bounds` or `parent`, the next change of tool deleted the surface's own field for good): ONE derived rule, `DrawingToolBase.nameTheSurfaceAnswers` (`name of CanvasGlassTopWdgt.prototype`, owned or inherited), asked at TWO doors and no third: the gestures that make a member under a new name, which say it to the person (Add…, Duplicate…, Rename…: `_refusesAsAToolMemberName`), and the surface's take-up (`CanvasGlassTopWdgt._takeUpToolInReach`), which never puts such a member on a surface whatever brought it into the tool. The hand list `CanvasGlassTopWdgt.TOOL_ENTRIES` is deleted. No stock member's name is one the surface's chain answers (read before it was built).
+- [x] **A paint tool takes a member under any name its paint surface answers** — Add… `width` in the pencil's inspector (its edit mark) is not refused, so every drawing using it shadows its own `width` and the tool's `applyToolAt` throws at each pointer move — reachable, low-medium; by reading, not pressed. — CLOSED 2026-11-26 (the follow-ups' reviews' round, review A's A1, which found it worse than filed: under a field's name, `bounds` or `parent`, the next change of tool deleted the surface's own field for good): ONE derived rule, `DrawingToolBase.nameTheSurfaceAnswers` (`name of CanvasGlassTopWdgt.prototype`, owned or inherited), asked at TWO places and no third: the gestures that make a member under a new name, which say it to the person (Add…, Duplicate…, Rename…: `_refusesAsAToolMemberName`), and the surface's take-up (`CanvasGlassTopWdgt._takeUpToolInReach`), which never puts such a member on a surface whatever brought it into the tool. The hand list `CanvasGlassTopWdgt.TOOL_ENTRIES` is deleted. No stock member's name is one the surface's chain answers (read before it was built).
 
 Noted, not queued (filed by the inspector-overhaul loop's U5 from U2's, U3's and U4's reviews, and by the follow-ups
 of 2026-11-25 and their reviews, the last four):

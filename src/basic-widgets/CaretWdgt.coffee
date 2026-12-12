@@ -690,13 +690,13 @@ class CaretWdgt extends BlinkerWdgt
     @_bringTextAndCaretToState @target.popRedoState()
 
   # AN UNDO OR REDO RESTORE (undo, redo), at event time and outside any pass: two settles in turn. My target's own
-  # text door first -- a subclass extends it (FizzytilesCodeWdgt recompiles its pane after it) -- then my move, one
-  # settle round my own core, on the settled text: the order insert keeps. setText drops the selection, so the
+  # text setter first -- a subclass extends it (FizzytilesCodeWdgt recompiles its pane after it) -- then my move,
+  # one settle round my own core, on the settled text: the order insert keeps. setText drops the selection, so the
   # selection is restored last.
   _bringTextAndCaretToState: (state) ->
     # settling-call-sanctioned: an undo or redo -- a key, or an Undo or Redo cell's press -- at event time, outside
-    #   any pass (undo and redo are my only callers): my target's own public text door settles the text, as insert's
-    #   does, before my caret moves on it
+    #   any pass (undo and redo are my only callers): my target's own public text setter settles the text, as
+    #   insert's does, before my caret moves on it
     @target.setText state.textContent
     @_settleLayoutsAfter => @_gotoSlotNoSettle state.cursorPos
     if state.selectionStart? and state.selectionEnd?
@@ -759,7 +759,7 @@ class CaretWdgt extends BlinkerWdgt
   # two meet, at the text's start or end). A character before me I step back over: to where it began, or to the
   # start of the character its two neighbours joined into once it went (two flag halves); one after me leaves me
   # where I am. Every path here is a key or a cut, an event, so I run outside any pass, and the text changes
-  # through my target's own public text door, as insert's typing does. Like insert, it pushes an undo state
+  # through my target's own public text setter, as insert's typing does. Like insert, it pushes an undo state
   # before the change and one after it, so undo brings back what it deleted, the caret where it stood (one
   # character off after a move of just one since the last state, which the dedupe merges, as in typing) and what
   # was selected selected again, and redo deletes it again. The state after is what the delete leaves: setText
@@ -778,7 +778,7 @@ class CaretWdgt extends BlinkerWdgt
     else
       text = @target.text
       # settling-call-sanctioned: a Backspace, Delete or delete-chord key at event time, outside any pass (deleteLeft
-      #   and deleteRight are my only callers): my target's own public text door settles the text, as insert's does
+      #   and deleteRight are my only callers): my target's own public text setter settles the text, as insert's does
       @target.setText text.slice(0, characterStart) + text.slice characterEnd
       # internal: settles at the handler's tail, NOT early (see goLeft/goRight)
       @_gotoSlotNoSettle TextSlots.slotAtOrBefore @target.text, characterStart  if characterStart < @slot
