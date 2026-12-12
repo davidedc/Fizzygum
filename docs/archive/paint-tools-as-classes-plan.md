@@ -2,10 +2,16 @@
 
 **PLAN ONLY. Written to be executed COLD by an LLM/engineer with ZERO prior context.**
 
-**STATUS: EXECUTED 2026-12-11 to 12 (a `/loop` under §11.2's grants): U0 to U5 and U2b (the owner's More colors ruling) LANDED, the last gauntlet green 2026-12-12 00:32 and everything pushed; it moves to the archive when the owner closes the arc; the
-run's ledger is `Fizzygum-tests/.scratch/tool-as-class/LEDGER.md`.** AUTHORED 2026-12-08 on Fable, to be executed
-by an Opus session under the protocol of §0.5 and §0.6, from a start prompt of §11. The owner reopened the paint plan's rejection of "tools as real classes" on
-2026-12-08, saw a no-source-change prototype pass (§6.1) and agreed the three rulings of §0.3. REVISED
+**✅ COMPLETE 2026-12-12 — U0 to U5 and U2b (the owner's More colors ruling) executed 2026-12-11/12 by a `/loop`
+under §11.2's grants, each unit committed on its gates, U1 pushed after its gauntlet and `fg homepage`, the rest
+after U5's (32 of 32 legs, 2026-12-12 00:32) and a last `fg homepage`; archived on the owner's word (2026-12-12 00:41).**
+A paint tool is an ordinary class under `PaintTool`, edited by the ordinary inspector and saved by the ordinary
+registry; a swatch, and More colors' pick, colour the text in reach; a program lays a stroke by a call. Its open
+items stand in `docs/BACKLOG.md` under `plans/paint-app-plan.md`; its closed ones are in the ledger at its end. The
+run's ledger is `Fizzygum-tests/.scratch/tool-as-class/LEDGER.md` (gitignored, local), its pictures in `review/` there.
+AUTHORED 2026-12-08 on Fable, to be executed by an Opus session under the protocol of §0.5 and §0.6, from a start
+prompt of §11. The owner reopened the paint plan's rejection of "tools as real classes" on 2026-12-08, saw a
+no-source-change prototype pass (§6.1) and agreed the three rulings of §0.3. REVISED
 2026-12-11: a unit added, U4, a stroke by a call (the owner's ruling that the two-mode tests arc's stroke door is
 built here, on the tool classes, so it is built once); the close became U5. RE-VERIFIED 2026-12-11 against the
 tree as the two-mode tests arc left it (§0.2's last paragraph): every citation, the code of §4.5, the tests' count,
@@ -1487,6 +1493,8 @@ digest and does not stop the rest. A stop rule of the plan's §0.5 step 8 stops 
 - [x] **U5, close** — the lines above under `plans/paint-app-plan.md` that this plan closes or re-words, and eight questions with the default each takes (§9.2).
   CLOSED by U5 (2026-12-11): the seven lines this plan closes are above, each with its note; the seven it re-words
   and Q1, Q2, Q4, Q7 and Q8's new lines stand in `docs/BACKLOG.md`; Q5's line was re-worded by U2.
+- The BACKLOG section's note, moved here when the section left the index with no open item (2026-12-12):
+  AUTHORED 2026-12-08; the owner reopened the paint plan's §8 rejection of tools as classes the same day, after a prototype with no source change passed (the plan's §6.1); landed: U0, the spikes, U1, a paint tool is a class, U2, a swatch colours the text in its reach, U3, the cell's class named for what it is, U4, a stroke by a call, U2b, More colors colours the text too, and U5, the close, 2026-12-11; the plan stays in plans/ until the owner closes it.
 - Noted here only (§9.2): Q3, a tool class named by hand with no number shows no badge, and one extending
   `PaintTool` directly has no face and no cell (a developer's reach; as is); Q6, the word "variant" stays in
   `ToolVariantNumberWdgt`, its appearance and the theme's `toolVariantNumber` role (the names kept).

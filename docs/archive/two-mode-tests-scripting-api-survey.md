@@ -65,7 +65,7 @@ recur in the ranked gaps.
 
 `MacroToolkit::strokeKeptReason` (`macros/MacroToolkit.coffee:1560`) is **right for a TOOL's stroke** and wrong as
 a blanket claim. The glass's paint verbs lay primitives by data. Its reason also says the door "waits for the
-paint-tools-as-classes plan", but `docs/plans/paint-tools-as-classes-plan.md` mentions no stroke door: that door is
+paint-tools-as-classes plan", but `docs/archive/paint-tools-as-classes-plan.md` mentions no stroke door: that door is
 Phase 9's to make.
 
 | intent | method today, `path:line` | level | note |
@@ -353,7 +353,7 @@ Each gap below names the intent method I'd propose, its signature, the class tha
    - **The macro engine:** a yielded thenable holds the step, in the pump of `Macro._addHeaderCode` (`macros/Macro.coffee:72`).
 
 3. **A tool's stroke by data** (§2). `CanvasGlassTopWdgt.strokeThrough(points)` (`authoring`), points in drawing
-   pixels. BUILT 2026-12-11 by the paint-tools-as-classes plan's U4 (`docs/plans/paint-tools-as-classes-plan.md`;
+   pixels. BUILT 2026-12-11 by the paint-tools-as-classes plan's U4 (`docs/archive/paint-tools-as-classes-plan.md`;
    `docs/architecture/paint.md` §2 says how): `strokeThrough`, `holdTool name`, `holdPenSizeStep step` and the
    drawing's `paintSurface()`, tested by `SystemTest_scriptStrokeByACall`; in script mode the macro toolkit's stroke
    verbs lay their strokes through it, and `strokeKeptReason` is gone.
@@ -368,7 +368,7 @@ Each gap below names the intent method I'd propose, its signature, the class tha
    - Why third: it is the one family where the core act has no public door at all. `ImageWdgt.openInWindowAt` alone
      is called 72 times in the paint tests (plan §5.2).
    - SPLIT 2026-12-11 (owner): the stroke door and the tool choice are the paint-tools plan's U4
-     (`docs/plans/paint-tools-as-classes-plan.md`), built once, on the tool classes, after its U1 deletes and
+     (`docs/archive/paint-tools-as-classes-plan.md`), built once, on the tool classes, after its U1 deletes and
      rewrites what they would call; `clearDrawing`, which that plan does not touch, moved to gap 12.
 
 4. **Load and duplicate answer their result** (§8). All in core. BUILT 2026-12-11 (the plan's §5.9 says how; the

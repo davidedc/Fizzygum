@@ -193,7 +193,7 @@ and `architecture/occlusion-culling.md` §2a. What it deliberately did not take 
       - **A call a program makes for an intent, answering what it did** — the two-mode plan's Phase 9
         (`archive/two-mode-tests-plan.md` §5.9; living truth `src/macros/CLAUDE.md`, "Drive mode"): "a program's
         door to what the icon opens" (`WorldWdgt`), "the loading door" `world.parts.whenAvailable`, the stroke
-        door (`plans/paint-tools-as-classes-plan.md` U4). It grew out of the first two (Phase 9 began from the
+        door (`archive/paint-tools-as-classes-plan.md` U4). It grew out of the first two (Phase 9 began from the
         lazy doors answering nothing), so for `launchApp`, `spawnInspector`, `openCodeBrowserAt` and
         `whenAvailable` the senses agree.
 

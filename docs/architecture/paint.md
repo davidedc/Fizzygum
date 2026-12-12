@@ -7,7 +7,7 @@ drawing choice, the tool asked for at use, docking a toolbar of drawing choices,
 [`toolbars.md`](toolbars.md) §4, and the undo protocol a drawing answers is its §5.4. The rulings this describes,
 the alternatives they rejected and the measurements behind them live in `docs/plans/paint-app-plan.md` (§0.5
 decisions D1–D16, §8 rejected alternatives, §9 the architecture questions ruled) and
-`docs/plans/paint-tools-as-classes-plan.md` (a tool as a class).
+`docs/archive/paint-tools-as-classes-plan.md` (a tool as a class).
 
 **The rule in one paragraph.** A drawing is pixels at its own size; a tool is a CLASS, a subclass of `PaintTool`,
 whose few members speak the paint verbs it inherits, each shape laid in whole pixels by integer rules the same on

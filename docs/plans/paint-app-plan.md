@@ -1295,12 +1295,12 @@ runs used the mouse at dpr 1; the finger and dpr 2 sets are measured by each uni
 - **P1, two apps** (keep the old Draw as "Hackable paint"): two paint systems to maintain. Owner chose P2.
 - **P3, tools as real classes** edited in the code browser: undoes the November tool-as-object work, and a class
   edit changes the tool for everyone in the world, which is the "system" edit scope rejected below. Superseded
-  2026-12-08: `paint-tools-as-classes-plan.md`.
+  2026-12-08: `archive/paint-tools-as-classes-plan.md`.
 - **Stock recipes as methods of a recipe class, their text read from the meta-object**
   (`Class.nonStaticPropertiesSources`): every gate would read them with no gate work. Not chosen: a surface takes
   its tool up synchronously, and whether a class's member text is at hand synchronously in a page booted from a
   pre-compiled image with lazy sources was not verified. Strings are always present (D11 as decided), and the
-  syntax gate learns to compile them (§9 O9). Superseded 2026-12-08: `paint-tools-as-classes-plan.md`.
+  syntax gate learns to compile them (§9 O9). Superseded 2026-12-08: `archive/paint-tools-as-classes-plan.md`.
 - **K1, keep stretching**: every reference paint app has its own pixel size; a rescale on resize reads as a bug.
 - **A drawing pixel grid independent of the page's pixel ratio** (the draft's proposal): its premise was false.
   A saved drawing carries its ratio and is resampled at load (§1.1), so nothing mismatches, and a second pixel
@@ -1378,7 +1378,7 @@ missed. Each is ruled by the review (2026-12-02) unless it says the owner ruled 
   recipes call is reached, with no gate work. (3) A misspelt verb in a recipe is caught at RUN time: every stock
   tool has a test that paints with it (U2, U5), and a tool member that throws fails that test. The
   unresolved-sends gate is left alone: it would see paren calls only, and recipes are written without them.
-  Superseded 2026-12-08: `paint-tools-as-classes-plan.md`.
+  Superseded 2026-12-08: `archive/paint-tools-as-classes-plan.md`.
 - **O10 — One seeded random source.** RULED: `SeededRandom` in core, integer-only; the plots classes move onto it
   in U5 and their own generator is deleted, their pictures recaptured as a predicted set.
 - **O11 — The pending stamp as a general mechanism.** RULED: a child of the GLASS, one commit verb shared with the
