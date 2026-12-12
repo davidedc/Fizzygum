@@ -445,6 +445,9 @@ AUTHORED 2026-11-15, the fourth SURVEY of ten candidate cleanup arcs, ordered by
 ### Scripting API held by its tests 2026-12-11 — residue (no plan doc; filed on the owner's word; the API itself: `archive/two-mode-tests-plan.md` §5.9)
 - [ ] **An inspector on a live widget cannot list just the calls a program may make** — a "Scripting API only" toggle on an object inspector would list the object's marked calls, inherited ones included (the code browser's row lists a class's own) — RULED 2026-12-12: wanted, a small unit — a feature, low.
 
+### Undo in the other apps 2026-12-12 — a plan to write (no plan doc yet; filed on the owner's word)
+- [ ] **Only a text and a drawing keep an undo history** — a sheet's entries and styles, a document's structure, slides, patch wiring and a desktop's moves and deletes have no undo, for a person or a program; a plan to write: what one step is in each app, its history answering canUndo, canRedo, undo, redo — a feature.
+
 ### View-mode and dock conformance 2026-11-23 — residue (no plan doc; the arc ran investigation → execution)
 The Sheets Maker gained the edit toggle, a viewing window stopped offering its dock slots, and a dock's outline became the band it makes; seen on the way: → "View-mode and dock conformance 2026-11-23 — the backlog's note"
 - [ ] **The view-only badge reads "view-o…"** — a declining drop target's lock badge is cropped, and a window dragged over a view-mode window's edge now shows it too — reachable, low.

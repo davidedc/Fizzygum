@@ -176,8 +176,31 @@ and `architecture/occlusion-culling.md` §2a. What it deliberately did not take 
       members by category, as the code browser lists a class's. A "Scripting API only" toggle there would cut the
       list down to the calls a program may make on that object — its class's marked calls and every superclass's,
       always inherited, since for an object "what can I call on this?" is the whole chain. It answers the
-      discoverability gap the code browser's narrow row (above) leaves, where it matters. Recommended: build it, a
+      discoverability gap the code browser's narrow row leaves (kept by ruling: archive/backlog-closed-items-ledger.md),
+      where it matters. Recommended: build it, a
       small unit: the toggle beside the inspector's existing filters, its list read through
       `Class.isAScriptingApiCall` over the chain; a test and the pictures it adds. Reach: a feature — low.
       **RULED 2026-12-12** (the owner: "I agree with your recommendations"): wanted, built as a small unit
-      when one is queued; the code browser's row stays as it is (the item above it, closed).
+      when one is queued; the code browser's row stays as it is (closed by ruling, no change).
+
+### Only a text and a drawing keep an undo history
+
+- [ ] (no plan doc yet; filed on the owner's word 2026-12-12: "file a BACKLOG plan item for undo in the other apps",
+      asked while the words-and-API follow-up's F1 gave a text its undo by a call)
+      **What holds.** The UNDO PROTOCOL (`architecture/toolbars.md` §5.4) is four calls, `canUndo`, `canRedo`, `undo`
+      and `redo`, answered by whatever keeps a history; a program's are scripting-API calls, refusing with nothing to
+      do. Two things keep one: a text (`StringWdgt`, so every text: a field, a code pane, a cell's editor, each
+      paragraph of a document) and a drawing (`StretchableCanvasWdgt`, over its `DrawingHistory`); the caret answers
+      for the text it edits.
+      **The gap.** Nothing else records its operations: a sheet's entries and styles; a document's structure
+      (paragraphs added, removed, moved) and typing across paragraphs (each paragraph keeps a history of its own);
+      slides; patch wiring; a desktop's moves, resizes and deletes; an inspector's edits. None answers the protocol,
+      since an undo with nothing behind it would do nothing silently, which a scripting-API call never does.
+      **The plan to write** (planned on Fable, executed on Opus, the owner's working rule): for each app, what one step
+      is (a sheet: a cell entry, a style change; a document: a structural edit, typing across paragraphs; a desktop: a
+      move, a resize, a delete); where its history lives (the app's model, as `DrawingHistory` is the drawing's); how
+      it meets the histories of the texts inside it (one history or one per text, and what the undo keys act on while
+      a caret is live: `WorldWdgt.undoSubject`); its bound; and what a save keeps of it. A person's undo and a
+      program's arrive together, one act by our rule; then the Undo and Redo cells join each app's toolbar (the paint
+      plan's item "Undo and Redo cells in the other Makers' toolbars"). Recommended first: the spreadsheet, where a step
+      is clearest. Reach: every app a person edits beyond a text or a drawing — a feature.
