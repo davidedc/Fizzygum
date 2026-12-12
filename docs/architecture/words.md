@@ -50,6 +50,14 @@ role") applied to prose, and the same shape as the damage/dirty law in
   most public methods are not scripting-API calls. A class's public methods as a group are its public methods, never
   "its API".
 
+## workpiece — what an app works on
+
+- **A workpiece** is what the app a window holds works on, the object a program's calls for that app live on: a
+  sheet, a document, a drawing, a panel, the widget a plain window was opened with. A window answers it
+  (`FrameWdgt.workpiece`, each kind its own: `GenericPanelWdgt` its panel, `ImageWdgt` its drawing); an empty window
+  has none. A window's `contents` is its PAYLOAD, which can be a pane or a container around the workpiece, and which a
+  Maker builds afresh when it loses it.
+
 ## apply, commit — a geometry corner
 
 - **In a private method's name, `_apply…`, `_commit…` and `__commit…` name a geometry corner**: the widget's write

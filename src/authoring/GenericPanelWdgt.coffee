@@ -35,6 +35,15 @@ class GenericPanelWdgt extends MakerDocumentWdgt
   representativeIcon: ->
     new GenericPanelIconWdgt
 
+  #: accessing
+
+  # MY WORKPIECE (FrameWdgt.workpiece): the panel my container holds, where a program puts and places what the panel
+  # shows -- my payload is the container that keeps the panel's ratio (StretchableWidgetContainerWdgt), and a slide,
+  # a dashboard and a patch work on their panel alike
+  # scripting API
+  workpiece: ->
+    @contents.contents
+
   #: testing
 
   # content dropped in crystallizes the container's ratio -- that IS the

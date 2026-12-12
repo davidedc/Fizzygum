@@ -1950,6 +1950,16 @@ class FrameWdgt extends ClippingWdgt
 
   #: accessing
 
+  # MY WORKPIECE: what the app I hold works on, the object a program's calls for it live on -- my content: the sheet
+  # a Sheets window holds, the document a Docs window holds, the widget a window was opened with (openFrameWith). Read
+  # afresh at each ask, so it follows a payload a Maker rebuilt after losing one (MakerDocumentWdgt
+  # ._resetToDefaultContents). An empty window works on nothing: undefined (my placeholder text is my own chrome). A
+  # Maker whose payload only wraps what it works on answers that (GenericPanelWdgt its panel, ImageWdgt its drawing).
+  # scripting API
+  workpiece: ->
+    return undefined  if @contents is @defaultContents
+    @contents
+
   # MY WRITE of a drawing choice I hold (the fields above), the User's twin, the same for every piece,
   # through the one write both holders share (User.writeDrawingChoice): it only states the fact, and
   # IDEMPOTENTLY -- holding what I already hold, by the one meaning of the same choice

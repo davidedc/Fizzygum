@@ -276,7 +276,9 @@ making it must fail (`SCRIPTING_API_UNNOTICED`); a class with gestures of its ow
 (`Fizzygum/buildSystem/check-scripting-api-statements.js`). There a scripting-API call answers a promise of
 what it opened, taken by `yield`: `world.parts.launchApp` the app's window, a widget's `inspect` / `spawnInspector` and
 `menusHelper.openCodeBrowserAt` their browser; a browser's `chooseMember` answers at once the inspector showing the
-member; and anything loaded on demand is asked for by the classes a test means to use, `world.parts.whenAvailable
+member; a window answers what its app works on, its workpiece (`workpiece()`: a sheet, a document, a drawing, a panel,
+the widget a plain window was opened with; `../../docs/architecture/words.md`), never read as its `contents`, which is
+a different kind of thing in each app and a removed widget once a Maker has rebuilt it; and anything loaded on demand is asked for by the classes a test means to use, `world.parts.whenAvailable
 [names]`, which answers them once whatever parts they need are in (the class source text with them, where a part reads
 it). Code is changed by a call: `world.changeMethod className, name, source` awaits the code tools and answers true, and
 the code tools' steps (`MemberRef`, `CategoryRef`, `PackageRef`) answer what they did and THROW a `Refusal` where they

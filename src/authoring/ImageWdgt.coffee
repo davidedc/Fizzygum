@@ -98,6 +98,14 @@ class ImageWdgt extends GenericPanelWdgt
   subjectForToolsWithNoFocusInReach: ->
     @contents?.drawingCanvas?()
 
+  #: accessing
+
+  # MY WORKPIECE (FrameWdgt.workpiece): the drawing, where a drawing's calls live (its strokes, its undo, its
+  # extent) -- my payload is the pane that scrolls it (DrawingViewportWdgt.drawingCanvas)
+  # scripting API
+  workpiece: ->
+    @contents.drawingCanvas()
+
   #: structure
 
   # A DRAWINGS MAKER ALWAYS HAS A DRAWING. When my page leaves my pane alive -- the dev hierarchy's

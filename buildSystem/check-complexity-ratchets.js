@@ -266,7 +266,10 @@ const METHOD_CEILINGS = {
   // Raised 188 -> 191 on 2026-12-11 (the two-mode tests plan, Phase 9, gap 11, ruled 2026-12-10 15:48): closeWindow,
   // a program's close of a window as its bar closes it, the save prompt answered by the program; asksToBeSavedAtClose,
   // the one statement of whether that close asks, which the prompt's three sites ask too; and its per-kind say
-  FrameWdgt: { file: 'FrameWdgt.coffee', ceiling: 191 },
+  // Raised 191 -> 192 on 2026-12-12 (the words-and-api follow-up's Q8, the owner's ruling of 11:52: ONE marked reader
+  // on the window, under one name for every app): workpiece, what the app a window holds works on, answered by every
+  // window and overridden by the Makers whose payload only wraps it (GenericPanelWdgt, ImageWdgt).
+  FrameWdgt: { file: 'FrameWdgt.coffee', ceiling: 192 },
 };
 
 const COMPLEXITY_CEILING = 15;

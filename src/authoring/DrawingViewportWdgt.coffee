@@ -72,8 +72,8 @@ class DrawingViewportWdgt extends ViewportWdgt
     content = figure._dropPolicyProxy()
     content  if content.setRatio?
 
-  # MY DRAWING: my page's canvas, the one whose painting my Maker's close asks about.
-  # scripting API
+  # MY DRAWING: my page's canvas, the one whose painting my Maker's close asks about. A program reaches it by my
+  # window's workpiece (ImageWdgt.workpiece), which reads it here.
   drawingCanvas: ->
     @drawingPage()?.contents
 
