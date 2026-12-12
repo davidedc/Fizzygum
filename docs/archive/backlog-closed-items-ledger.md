@@ -866,6 +866,76 @@ added.
       not absorb it), each marked call's no-op must fail one of its tests (`SCRIPTING_API_UNNOTICED`, the `script`
       leg's gauntlet-only third step) — committed with this stamp. The rules: `architecture/lint-and-static-checks.md`.
 
+### Calls the `scriptingApi` tests make straight that are not the API's
+
+- [ ] (no plan; filed on the owner's word 2026-12-11; built 2026-12-12) A `scriptingApi` test holds a program's view:
+      every class method its own macros call straight — its set-up, the reads its assertions use, its clean-up — is
+      a marked call, a toolkit verb or an assertion helper; a value the API answers or throws is read freely. The
+      scripting-API gate holds the rest to a budget that falls (`SCRIPTING_API_TEST_CALLS_ABOVE_BUDGET`; 127 found
+      the day it was built, 40 answered — eight readers a program needs marked, two tests moved onto them — 87 left
+      on 2026-12-12). Each left is a question of what a program is promised, the owner's call, in seven groups:
+      1. **Clean-up** (`fullDestroy`, `destroy`): mark `fullDestroy` as a program's "remove what I made, all of it"
+         and move the `destroy` calls to it, since `destroy` orphans the subtree (recommended); or a toolkit verb
+         for a test's clean-up, outside the API; or leave clean-up out of the rule.
+      2. **Putting a widget on the desktop** (`world.add`, `Widget.add`): place by the marked `embed` (the drop's
+         rules, one way in; recommended); or mark `add` beside `embed`, two calls for one intent; or leave set-up
+         placement out.
+      3. **Set-up acts** (`setRotationDegrees`, `show`, `hide`, `enable`/`disableDragsDropsAndEditing`): mark the
+         first three (recommended); is the drags-drops-editing pair the API's view-mode call, or is there to be one?
+      4. **Geometry and tree reads** (`height`, `center`, `localPointToScreen`, `enclosingFrame`, `getMinDim`,
+         `accumulatedRotationDegrees`, `sitsInViewModeContent`, `childrenNotHandlesNorCarets`, `topWdgtSuchThat`,
+         `isOrphan`, `isAncestorOf`, `allChildrenBottomToTop`): mark the few a program needs (`enclosingFrame`,
+         `isAncestorOf`, `isOrphan`) and read the rest through them and `position`/`extent`; or read the tree by
+         its properties (`parent`, `children`), which `architecture/words.md` would then name as the API's.
+      5. **The drawing** (`undo`/`redo`, `beginStep`/`endStep`, `setDrawingExtentFromText`, `openInWindowAt`,
+         `holdDrawingChoice`, `heldDrawingChoice`, `holderOfDrawingPieceFor`): `undo`/`redo` do nothing, silently,
+         when there is no step, and a bad piece name answers undefined, so marking them asks a refusal first; the
+         recommendation: mark `openInWindowAt`, `undo`/`redo` with a refusal added and the held choice with a bad
+         piece refused, and move the stroke test to `setDrawingExtent`.
+      6. **Sheet, slider, caret, parts, files, windows, keys** (`enterSource`, `selectCell`, `SliderWdgt.setValue`,
+         the caret's `undo`/`redo`, `classNamesOfPart`, `openFrameWith`, `close`, `createReference`, `serialize`,
+         `serializeWorldSnapshot`, `WorldWdgt.edit`/`stopEditing`/`pressKey`): which are promises (`selectCell`
+         says "a script's way to the state a click leaves"; `serialize` is `archive/two-mode-tests-plan.md`
+         §5.9's gap 4), the rest leaving the tests.
+      7. **Two tests whose check is the layout itself** (`SystemTest_scriptSplitSizesStatedByACall`,
+         `SystemTest_scriptPlaceStatedIsKept`): they prove a call states what a drag or a layout states, so the
+         internals are what they check against: a per-test exemption with its reason (recommended), or each split
+         into an API half and a non-API half.
+      Outside the tests nothing is held: a `ScriptWdgt`, the console, a method edited in an inspector or a file's
+      `{"$src"}` text can call anything (JavaScript blocks no call), and whether the code editor should warn when a
+      standalone script leaves the API is a product call for the owner, not filed. Low.
+      **✅ DONE 2026-12-12** (the owner's rulings on the seven questions, 08:40, "go with your recommendations", and
+      on the follow-up's own questions during the day, carried out by the words-and-api follow-up loop; its ledger
+      is `Fizzygum-tests/.scratch/words-and-api/LEDGER.md`, "Follow-up"). The budget is 0 and stays a budget no
+      more (`UNMARKED_TEST_CALLS_BUDGET = 0`): 1. `fullDestroy` is marked, the `destroy` calls moved to it
+      (`ca66ef21`, `61427cf80c`); 2. the `add` calls place by the marked `embed` (`acd45679`, `bc264d22f4`); 3.
+      `setRotationDegrees`, `show`, `hide` and the drags-drops-editing pair are marked, the pair refusing a widget
+      held in edit mode (`883e3869`, `98dd1829ac`; `d578e0fc`, `a14585fc54`); 4. `enclosingFrame`, `isAncestorOf`,
+      `isOrphan` are marked and `SimpleSpreadsheetWdgt.cellWidgetAt` added (`50a7a103`, `a1522a6654`), the tagged
+      tests read no `.parent`/`.children`/`.contents` (`SCRIPTING_API_TREE_READ`, zero: `fa0dd072`, `33288c2d`,
+      `7d5cb7933d`, `b5b81c6904`) and a turned widget's island stays out of the API (`2ed355bf`, `227d03c314`); 5.
+      `undo`/`redo` refuse with nothing to undo, `openInWindowAt` and the held drawing choice (a bad piece refused)
+      are marked (`5f734a25`, `310aea7e69`; `bc79545a`, `64c7b7b5c8`); 6. `selectCell`, `enterSource`,
+      `SliderWdgt.setValue`, `close`, `serialize` and their kin are marked (`13efa5fe`, `d31d5b8fc1`); 7. the two
+      layout tests name the calls they excuse and why, a stale entry failing (`b22c1458`, `7828413ee3`).
+
+### The code browser's "scripting API" row shows on a class marking calls of its own only
+
+- [ ] (no plan; filed on the owner's word 2026-12-12, the ruling postponed) The code browser's categories list
+      holds a derived "scripting API" row after "all" (`ObjectListWdgt._categoriesOfMySubject`, `CategoryRef`;
+      `architecture/method-categories.md` §1). It appears on a class that marks a call of its own (a method whose
+      comment ends in `# scripting API`, `Class.isAScriptingApiCall`) and lists those calls; Inherited, off by
+      default as on every row, adds the superclasses' marked calls. So `TextWdgt`, which marks nothing itself but
+      inherits `setBold`, `setFontSize` and the rest from `StringWdgt`, shows no row, though a program can make
+      every one of those calls on it. The other reading: show the row wherever a class or a superclass marks a call.
+      Nearly every widget class inherits `Widget`'s marked calls (`moveTo`, `fullDestroy`, …), so the row would then
+      appear almost everywhere, often empty with Inherited off. Recommended: keep the narrow reading (it works as
+      every category row does, and says "this class adds calls of its own"); the question of what a program can call
+      on an OBJECT is the toggle's, below. Reach: a person reading classes in the code browser — low.
+      **✅ CLOSED 2026-12-12 by ruling** (the owner: "I agree with your recommendations"): the narrow reading stays —
+      the row appears on a class that marks calls of its own and works as every category row does; what a program
+      can call on an OBJECT, inherited calls included, is the inspector toggle's (open, ruled wanted). No change.
+
 ### Overloaded words 2026-12-11 — residue: other words (no plan doc; filed on the owner's word)
 
 ### Other words may carry several meanings, as "door" does

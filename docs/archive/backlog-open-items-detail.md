@@ -170,42 +170,14 @@ and `architecture/occlusion-culling.md` §2a. What it deliberately did not take 
       exactly the box its host reserved. `FrameWdgt._bandBoxTakenOf` states the case, so the outline of the
       dock shows it truthfully. Open question for the owner: should a band always span its slot?
 
-### Calls the `scriptingApi` tests make straight that are not the API's
+### An inspector on a live widget cannot list just the calls a program may make
 
-- [ ] (no plan; filed on the owner's word 2026-12-11; built 2026-12-12) A `scriptingApi` test holds a program's view:
-      every class method its own macros call straight — its set-up, the reads its assertions use, its clean-up — is
-      a marked call, a toolkit verb or an assertion helper; a value the API answers or throws is read freely. The
-      scripting-API gate holds the rest to a budget that falls (`SCRIPTING_API_TEST_CALLS_ABOVE_BUDGET`; 127 found
-      the day it was built, 40 answered — eight readers a program needs marked, two tests moved onto them — 87 left
-      on 2026-12-12). Each left is a question of what a program is promised, the owner's call, in seven groups:
-      1. **Clean-up** (`fullDestroy`, `destroy`): mark `fullDestroy` as a program's "remove what I made, all of it"
-         and move the `destroy` calls to it, since `destroy` orphans the subtree (recommended); or a toolkit verb
-         for a test's clean-up, outside the API; or leave clean-up out of the rule.
-      2. **Putting a widget on the desktop** (`world.add`, `Widget.add`): place by the marked `embed` (the drop's
-         rules, one way in; recommended); or mark `add` beside `embed`, two calls for one intent; or leave set-up
-         placement out.
-      3. **Set-up acts** (`setRotationDegrees`, `show`, `hide`, `enable`/`disableDragsDropsAndEditing`): mark the
-         first three (recommended); is the drags-drops-editing pair the API's view-mode call, or is there to be one?
-      4. **Geometry and tree reads** (`height`, `center`, `localPointToScreen`, `enclosingFrame`, `getMinDim`,
-         `accumulatedRotationDegrees`, `sitsInViewModeContent`, `childrenNotHandlesNorCarets`, `topWdgtSuchThat`,
-         `isOrphan`, `isAncestorOf`, `allChildrenBottomToTop`): mark the few a program needs (`enclosingFrame`,
-         `isAncestorOf`, `isOrphan`) and read the rest through them and `position`/`extent`; or read the tree by
-         its properties (`parent`, `children`), which `architecture/words.md` would then name as the API's.
-      5. **The drawing** (`undo`/`redo`, `beginStep`/`endStep`, `setDrawingExtentFromText`, `openInWindowAt`,
-         `holdDrawingChoice`, `heldDrawingChoice`, `holderOfDrawingPieceFor`): `undo`/`redo` do nothing, silently,
-         when there is no step, and a bad piece name answers undefined, so marking them asks a refusal first; the
-         recommendation: mark `openInWindowAt`, `undo`/`redo` with a refusal added and the held choice with a bad
-         piece refused, and move the stroke test to `setDrawingExtent`.
-      6. **Sheet, slider, caret, parts, files, windows, keys** (`enterSource`, `selectCell`, `SliderWdgt.setValue`,
-         the caret's `undo`/`redo`, `classNamesOfPart`, `openFrameWith`, `close`, `createReference`, `serialize`,
-         `serializeWorldSnapshot`, `WorldWdgt.edit`/`stopEditing`/`pressKey`): which are promises (`selectCell`
-         says "a script's way to the state a click leaves"; `serialize` is `archive/two-mode-tests-plan.md`
-         §5.9's gap 4), the rest leaving the tests.
-      7. **Two tests whose check is the layout itself** (`SystemTest_scriptSplitSizesStatedByACall`,
-         `SystemTest_scriptPlaceStatedIsKept`): they prove a call states what a drag or a layout states, so the
-         internals are what they check against: a per-test exemption with its reason (recommended), or each split
-         into an API half and a non-API half.
-      Outside the tests nothing is held: a `ScriptWdgt`, the console, a method edited in an inspector or a file's
-      `{"$src"}` text can call anything (JavaScript blocks no call), and whether the code editor should warn when a
-      standalone script leaves the API is a product call for the owner, not filed. Low.
-
+- [ ] (no plan; filed on the owner's word 2026-12-12) An inspector opened on a live widget lists the object's
+      members by category, as the code browser lists a class's. A "Scripting API only" toggle there would cut the
+      list down to the calls a program may make on that object — its class's marked calls and every superclass's,
+      always inherited, since for an object "what can I call on this?" is the whole chain. It answers the
+      discoverability gap the code browser's narrow row (above) leaves, where it matters. Recommended: build it, a
+      small unit: the toggle beside the inspector's existing filters, its list read through
+      `Class.isAScriptingApiCall` over the chain; a test and the pictures it adds. Reach: a feature — low.
+      **RULED 2026-12-12** (the owner: "I agree with your recommendations"): wanted, built as a small unit
+      when one is queued; the code browser's row stays as it is (the item above it, closed).

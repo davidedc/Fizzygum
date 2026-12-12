@@ -443,7 +443,7 @@ AUTHORED 2026-11-15, the fourth SURVEY of ten candidate cleanup arcs, ordered by
 ## Residual / parked items (owning doc archived)
 
 ### Scripting API held by its tests 2026-12-11 — residue (no plan doc; filed on the owner's word; the API itself: `archive/two-mode-tests-plan.md` §5.9)
-- [ ] **Calls the `scriptingApi` tests make straight that are not the API's** — held to a budget that falls; which of them a program is promised (clean-up, placement, set-up acts, reads, the drawing's, the sheet's and others', two tests that check layout) is the owner's seven questions — low.
+- [ ] **An inspector on a live widget cannot list just the calls a program may make** — a "Scripting API only" toggle on an object inspector would list the object's marked calls, inherited ones included (the code browser's row lists a class's own) — RULED 2026-12-12: wanted, a small unit — a feature, low.
 
 ### View-mode and dock conformance 2026-11-23 — residue (no plan doc; the arc ran investigation → execution)
 The Sheets Maker gained the edit toggle, a viewing window stopped offering its dock slots, and a dock's outline became the band it makes; seen on the way: → "View-mode and dock conformance 2026-11-23 — the backlog's note"
