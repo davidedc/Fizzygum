@@ -216,7 +216,7 @@ Two facts make this a *fixed-point* loop, not a fixed count of passes:
 
 2. **A settle can re-dirty something outside the subtree it just settled — the settle-time up-edge.** After the walk
    settles ANY node, `Widget._reFitMyTrackingContainerAfterSettle` re-fits that node's size-tracking container via
-   `_reFitContainer`, **iff the node's frame actually changed** (the settle step gates the call on the frame delta). Because the
+   `_reFitContainer`, **iff the node's box actually changed** (the settle step gates the call on the box delta). Because the
    container reads the node's *final*, just-settled geometry, it re-fits correctly in one visit. This is the only
    source of genuine iteration, and it is concentrated at container boundaries that re-dirty each other
    (free-floating content ↔ its tracking container).

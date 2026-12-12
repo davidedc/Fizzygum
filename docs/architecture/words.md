@@ -90,6 +90,13 @@ role") applied to prose, and the same shape as the damage/dirty law in
 - "Verb" keeps every family rather than a word each: the family always comes with it, so each reads clearly where
   it is written. Where two meet (a toolkit verb that presses a list's verb) the sentence names both families.
 
+## frame — a window
+
+- **A frame** is a window, a `FrameWdgt`: its bar, its grip, its docked bands, the frame a widget sits in
+  (`enclosingFrame`). A widget's rectangle, the one the arrange engine grants and commits, is its **box** (the box
+  commit, a box delta), never its frame. The browser's animation frame, one world cycle drawn (`frameCount`, "per
+  frame"), keeps the platform's word.
+
 ## Deliberately none of these
 
 - A route to an act that is not one method ("each way content leaves a window", "one plant per path") is a way, a

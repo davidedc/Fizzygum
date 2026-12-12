@@ -71,7 +71,7 @@ const EXEMPT = /#\s*relayout-bounds-first-exempt:\s*\S/;     // marker WITH a no
 // own-geometry accessor reads that indicate positioning children against MY (about-to-change) frame:
 const GEOM = /@(?:left|right|top|bottom|width|height|position|topLeft|topRight|bottomLeft|bottomRight|center)\(\)|@bounds\b(?!\s*=)/;
 // SELF-bounds applications -- the `@_` prefix distinguishes self from a `child.apply`:
-const APPLY_BOUNDS = /@_apply(Granted)?Bounds\b/;   // granted (arrange frame-commit) OR the setBounds twin — both commit own bounds
+const APPLY_BOUNDS = /@_apply(Granted)?Bounds\b/;   // granted (arrange box commit) OR the setBounds twin — both commit own bounds
 const APPLY_MOVE   = /@_applyMoveTo\b/;
 const APPLY_EXTENT = /@_applyExtent\b/;
 const SUPER        = /\bsuper\b|Widget::_reLayout\b/;

@@ -428,10 +428,10 @@ class ViewportWdgt extends ScrollIndicatorHostWdgt
 
   # The plane→screen translation for my contents subtree: the visible window's plane rect is
   # [contents.position() + offset, … + my extent] and it renders at my own box, so a plane
-  # point p appears at p + t with t below. Measured from the FRAME's origin (not my own
-  # position) so a frame the arrange legitimately extends above/left of my origin — loose
+  # point p appears at p + t with t below. Measured from the CONTENTS' origin (not my own
+  # position) so a contents box the arrange legitimately extends above/left of my origin — loose
   # content dragged past the top edge — keeps its old reachability arithmetic: the offset
-  # grows with the frame (the arrange's origin-shift bookkeeping) and t stays 0 until a real
+  # grows with the box (the arrange's origin-shift bookkeeping) and t stays 0 until a real
   # scroll happens.
   _scrollTranslation: ->
     new Point @left() - (@contents.left() + @scrollOffsetX), @top() - (@contents.top() + @scrollOffsetY)
@@ -940,7 +940,7 @@ class ViewportWdgt extends ScrollIndicatorHostWdgt
       if @contents.viewportConstrainsMyWidth?() and @contents.width() != @width()
         @contents._applyWidth @width()
       # arrange the content stack's children; I OWN its frame regardless (I size it from the §4.1 pure
-      # measure -- subBounds -> the frame commit below), and the stack's terminal self-resize notifies nobody
+      # measure -- subBounds -> the box commit below), and the stack's terminal self-resize notifies nobody
       # (the notify-by-mutation seam is deleted).
       @contents._positionAndResizeChildren()
     else if @isTextLineWrapping
@@ -1024,11 +1024,11 @@ class ViewportWdgt extends ScrollIndicatorHostWdgt
       @contents._reLayoutSelf()
       # (schedule-valve V1; gate made STRUCTURAL by §9-N4, docs/archive/ordered-downwalk-stage-b-plan.md)
       # a contents WITH ITS OWN ARRANGE places its children in its _reLayout (ToolPanelWdgt wraps its
-      # buttons); committing its new frame via the non-notifying twin re-fits only its SELF layer, so
+      # buttons); committing its new box via the non-notifying twin re-fits only its SELF layer, so
       # schedule its full re-lay through the phase-valve -- in-pass the same flush's next round heals
       # it, off-pass the wrapping settle does. The engine heals the interior; this arrange never
       # re-lays it synchronously. (Also covers the FrameWdgt early-settle route, where the later
-      # engine re-visit sees no frame delta for the injection to act on.) The gate is
+      # engine re-visit sees no box delta for the injection to act on.) The gate is
       # implementsDeferredLayout, NOT children.length: a base-_reLayout contents (the plain PanelWdgt
       # of every ordinary viewport) gets nothing from a full re-lay beyond the _reLayoutSelf
       # above, and this arrange is ALSO reached off-settle by the sanctioned synchronous

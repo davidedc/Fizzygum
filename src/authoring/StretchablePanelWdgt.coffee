@@ -141,7 +141,7 @@ class StretchablePanelWdgt extends PanelWdgt
         # builder-final geometry — which is what retired the place-before-add builder rule.
         # (No-op when the record is already present — the common case.)
         w._rememberFractionalSituationInHoldingPanel true if !w.layoutSpec?.isStretchElement?()
-        # the panel OWNS a spec-carrying child's frame: a pending desire against it is stale
+        # the panel OWNS a spec-carrying child's box: a pending desire against it is stale
         # by definition (user intent arrives through the post-flush re-record drain), and a
         # desire left to linger would fire at the child's next own settle — clear both.
         w.desiredPosition = undefined

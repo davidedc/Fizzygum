@@ -5,7 +5,7 @@
 // (docs/architecture/layering-naming-convention.md §2):
 //   polymorphicApplies  `_apply<Geom>`       the polymorphic apply corners, the override DISPATCH point; they
 //                                            react (repaint, re-fit in place). `_applyGrantedBounds`, the arrange
-//                                            engine's frame-commit, is one of them: it repaints and applies its
+//                                            engine's box commit, is one of them: it repaints and applies its
 //                                            extent polymorphically (the tier-naming audit's runtime `notify`
 //                                            family, Fizzygum-tests/scripts/tier-naming-audit/tier-naming-prelude.js,
 //                                            holds it with the other `_apply<Geom>` corners).

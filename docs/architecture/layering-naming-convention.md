@@ -70,8 +70,8 @@ list; moveBy overrides: the transform island + `ClippingWdgt`; moveTo has no pol
 `*Base` twin is itself overridden by the transform island to ride its pinned anchor).
 Bounds / width / height are polymorphic-only (no override to bypass). The bounds corner has two
 apply forms: `_applyBounds` — `setBounds`'s twin, a subtree-FOLLOWING place+size one-shot for the ubiquitous
-`_applyMoveTo p; _applyExtent e` idiom — and `_applyGrantedBounds`, the arrange engine's frame-commit whose
-translate deliberately does NOT carry children (the widget re-places them from the new frame right after). (`moveWithin` is a public
+`_applyMoveTo p; _applyExtent e` idiom — and `_applyGrantedBounds`, the arrange engine's box commit whose
+translate deliberately does NOT carry children (the widget re-places them from the new box right after). (`moveWithin` is a public
 CONVENIENCE that delegates to the one-settle `moveTo`, so it is deliberately NOT in the gate's `PUBLIC_SETTERS` —
 listing it would false-trip rule [C] on its `moveWithin → moveTo` call.)
 
@@ -171,7 +171,7 @@ content it tracks changes size. This *was* a notify-by-mutation **seam** — the
 container mid-arrange — and it is **DELETED** (the endgame's "proven irreducible" verdict was
 over-general). It is replaced by a **settle-time up-edge** in the settle loop: after the loop `_reLayout`s a
 walk-visited node (EVERY such node, since the ordered down-walk — assessment §2.3), it calls
-`_reFitMyTrackingContainerAfterSettle`, which — *iff that node's frame actually changed* —
+`_reFitMyTrackingContainerAfterSettle`, which — *iff that node's box actually changed* —
 re-fits the container through the **retained** `_reFitContainer(container)` phase-valve → in-pass `__markForRelayout`
 / off-pass `_invalidateLayout` → container `_reLayoutChildren`. Because the container reads the node's *final*,
 just-settled geometry (not a half-applied mid-arrange value), it re-fits correctly in one visit — a bounded O(depth)

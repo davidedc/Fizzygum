@@ -19,7 +19,7 @@
 # My contents plane IS the pop-up's CommandPanelWdgt, directly — no intermediate pane.
 # That is legal for that self-sizing panel because its hug is also a pure measure I commit
 # VERBATIM (its scrolledContentMeasure + scrolledContentMeasureIsMyFrame declarations), so
-# its arrange and my frame commit write byte-the-same box in every state; the two-writer
+# its arrange and my box commit write byte-the-same box in every state; the two-writer
 # oscillation that used a middle pane to keep the writers apart is dissolved at the root
 # (falsification history: docs/archive/menu-sandwich-dissolution-plan.md, Phase 0).
 #

@@ -426,7 +426,7 @@ _reLayout: (newBoundsForThisLayout) ->
   @_reLayoutWithOwnContents newBoundsForThisLayout
 
 _layOutOwnContents: ->
-  # my frame is already committed, so @width()/@height()/@topLeft() read the NEW frame
+  # my box is already committed, so @width()/@height()/@topLeft() read the NEW box
 ```
 
 The template commits the granted bounds, runs the hook as one damage unit, then runs the base pass and

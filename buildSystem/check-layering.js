@@ -195,7 +195,7 @@ const isLowLevel = (name) =>
 // two groups it means; it deliberately EXCLUDES the bypassTwins (`_apply*Base`, the top-down arrange's override-bypass
 // primitives) and the commitCorners (the silent `_commitBounds`), which [E] has never covered.
 const isImmediateMutator = (name) =>
-  MUTATORS.polymorphicApplies.includes(name) ||   // the polymorphic apply corners `_apply<Geom>`, the arrange engine's frame-commit `_applyGrantedBounds` among them
+  MUTATORS.polymorphicApplies.includes(name) ||   // the polymorphic apply corners `_apply<Geom>`, the arrange engine's box commit `_applyGrantedBounds` among them
   MUTATORS.conveniences.includes(name);           // the convenience movers / setters / resizer (`_move*`, `_setWidthSizeHeightAccordingly`, `_resizeToWithoutSpacing`)
 // (the __commit* leaves are deliberately NOT matched here -- rule [I] governs them more strictly.)
 
@@ -297,7 +297,7 @@ const LEAF_FORBIDDEN = new RegExp('@\\s*(_reFitContainer\\w*|_announce\\w*|_reLa
 // override _applyMoveByBase must skip). The old "*AndNotify REACHES the seam" POSITIVE is retired with the seam (it was
 // the RUNTIME auditTierAndApplyNaming's job; the settle-time up-edge replaced the seam). The commit half holds the
 // silent commit corner (_commitBounds: no repaint, no self-relayout) to not REACTING; its reacting sibling is the
-// polymorphic frame-commit _applyGrantedBounds. Scoped to the 2x2 CORNERS only: the convenience movers/setters
+// polymorphic box commit _applyGrantedBounds. Scoped to the 2x2 CORNERS only: the convenience movers/setters
 // (_move*/_set*/_resize*) delegate to a polymorphic _apply* corner freely, so they are NOT subjects. The corners are
 // the groups of lib/immediate-mutators.js (asserted against src there), read by membership, never by name shape.
 const BYPASS_TWINS = new Set(MUTATORS.bypassTwins);           // the override-bypass _apply*Base twins
@@ -759,7 +759,7 @@ function checkFile(file, violations, gCtx, warnings) {
         else { const kc = code.match(K_POLY_APPLY); if (kc) violations.push(rules.fired('K_TWIN_DISPATCH', `[K] bypass twin ${method}() dispatches to polymorphic ${kc[0].replace(/^[@.]\s*/, '')}() — a _apply*Base must bypass the override, not route the arrange apply back through it (layering/naming convention §2)  — ${at}`)); }
       } else if (COMMIT_CORNERS.has(tier) && K_REACT_CALL.test(code)) {
         // the silent commit corner commits — must NOT react (repaint / re-layout)
-        violations.push(rules.fired('K_COMMIT_REACTS', `[K] commit corner ${method}() reacts via ${code.match(K_REACT_CALL)[1]}() — a commit corner only commits; the reacting sibling is the polymorphic _apply* (the frame-commit _applyGrantedBounds) (layering/naming convention §2)  — ${at}`));
+        violations.push(rules.fired('K_COMMIT_REACTS', `[K] commit corner ${method}() reacts via ${code.match(K_REACT_CALL)[1]}() — a commit corner only commits; the reacting sibling is the polymorphic _apply* (the box commit _applyGrantedBounds) (layering/naming convention §2)  — ${at}`));
       }
       // the clean polymorphic _apply* (ex *AndNotify) reacts + IS the override dispatch point — no static negative:
       // its "reaches the container re-fit" is now the settle-time up-edge's job, not a corner-name invariant.

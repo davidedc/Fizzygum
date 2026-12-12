@@ -348,7 +348,7 @@ class CommandPanelWdgt extends VerticalStackPanelWdgt
   # (which _childWidthInStack then hands to every row, mirroring the arrange).
   # The panel is a hug-class stack on BOTH axes — the base already hugs height
   # (tight: true); these make the width story symmetric. THE consumer is the
-  # pop-up rows viewport's frame committer, through scrolledContentMeasure
+  # pop-up rows viewport's box committer, through scrolledContentMeasure
   # below (the menu-sandwich dissolution).
   preferredExtentForWidth: (availW) ->
     hugW = @_myArrangedWidth()

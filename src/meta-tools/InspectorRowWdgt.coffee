@@ -151,7 +151,7 @@ class InspectorRowWdgt extends Widget
   _placedByMyHolder: ->
     @parent?.isMyContentsPanel?(@) is true
 
-  # My cells are placed in MY OWN layout pass, my division row's arrange, so a frame committed onto me
+  # My cells are placed in MY OWN layout pass, my division row's arrange, so a box committed onto me
   # owes my re-lay: my viewport commits my measure silently and schedules my re-lay only for a plane
   # that says so (ViewportWdgt._positionAndResizeChildren), and my columns would otherwise stay placed
   # for my old width whenever my viewport is itself sized inside my browser's arrange. My own pass

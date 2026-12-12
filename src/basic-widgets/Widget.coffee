@@ -1249,17 +1249,17 @@ class Widget extends TreeNode
   # place AND size in ONE immediate call. The move is subtree-FOLLOWING (_applyMoveTo — children
   # ride along, like every unmarked move verb): the one-shot for the ubiquitous construction
   # idiom `w._applyMoveTo p; w._applyExtent e`. CONTRAST _applyGrantedBounds below, the arrange
-  # engine's frame-commit, whose translate deliberately does NOT carry children.
+  # engine's box commit, whose translate deliberately does NOT carry children.
   _applyBounds: (aRectangleOrPosition, extent) ->
     aRectangle = if extent? then aRectangleOrPosition.extent extent else aRectangleOrPosition
     # deliberately NOT re-fusable into a self-call: this IS the one-shot the pairs fuse into
     @_applyMoveTo aRectangle.origin
     @_applyExtent aRectangle.extent()
 
-  # The ARRANGE engine's frame-commit (the bounds-first rule: a _reLayout override applies the
+  # The ARRANGE engine's box commit (the bounds-first rule: a _reLayout override applies the
   # bounds the layout pass GRANTED it before its first own-geometry read — enforced by
   # buildSystem/check-relayout-bounds-first.js). The translate deliberately does NOT carry
-  # children: the widget's own arrange places them from the new frame right after, and
+  # children: the widget's own arrange places them from the new box right after, and
   # float-followers ride the float-follow machinery — auto-following here would double-move them.
   _applyGrantedBounds: (newBounds) ->
     if @bounds.equals newBounds
@@ -1393,7 +1393,7 @@ class Widget extends TreeNode
   # leaf -- NO repaint, NO self-relayout. Used for construction-time sizing and by the top-down arrange (a container
   # sizing my frame already knows my new bounds, so no repaint/relayout is owed here). The silent-commit corner of
   # the apply 2x2 (layering-naming-convention.md §2), a leaf-like bottom; its REACTING sibling is
-  # _applyGrantedBounds, the arrange engine's frame-commit, which repaints and applies its extent polymorphically.
+  # _applyGrantedBounds, the arrange engine's box commit, which repaints and applies its extent polymorphically.
   _commitBounds: (newBounds) ->
     if @bounds.equals newBounds
       return
@@ -2827,7 +2827,7 @@ class Widget extends TreeNode
   # single body of the extent-apply pair -- the polymorphic _applyExtent base is a pure pass-through to
   # this. A container arranging a child top-down uses this to apply the child's measured extent while BYPASSING
   # the child's own _applyExtent override (e.g. VerticalStackPanelWdgt applies its arranged height
-  # via _applyExtentBase so it does NOT re-enter its own _reLayoutChildren -- the frame commit that follows handles
+  # via _applyExtentBase so it does NOT re-enter its own _reLayoutChildren -- the box commit that follows handles
   # that). The re-fit seam this pair used to differ on is gone (2026-07-01); the override-bypass keeps the two
   # NAMES distinct.
   _applyExtentBase: (aPoint) ->
@@ -6836,8 +6836,8 @@ class Widget extends TreeNode
   #
   # Override _layOutOwnContents, never this. The ORDER here is the whole point and is why the shape
   # is worth having in one place at all:
-  #   - the granted frame is applied FIRST, so the contents pass reads @width()/@height()/@topLeft()
-  #     at the NEW frame rather than the previous pass's (children lagging one layout cadence on a
+  #   - the granted box is applied FIRST, so the contents pass reads @width()/@height()/@topLeft()
+  #     at the NEW box rather than the previous pass's (children lagging one layout cadence on a
   #     resize was a real dpr2 flake -- buildSystem/check-relayout-bounds-first.js is the gate);
   #   - the contents pass runs as ONE damage unit, so N child rects collapse to my one box;
   #   - the base pass runs AFTER the contents, because its trailing corner-internal placement and its

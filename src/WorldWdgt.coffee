@@ -1497,7 +1497,7 @@ class WorldWdgt extends IconGridPanelWdgt
     return
 
   # (ordered down-walk Stage B2) settle ONE node: the old drain's per-chain-top processing --
-  # snapshot frame, _reLayout, settle-time up-edge when the frame changed, minimal error
+  # snapshot box, _reLayout, settle-time up-edge when the box changed, minimal error
   # containment -- shared verbatim by the walk and by the unreachable-entry fallback.
   __reLayoutOneSettleNode: (node) ->
     try
@@ -1527,8 +1527,8 @@ class WorldWdgt extends IconGridPanelWdgt
       # never calls the child's _reLayout: a leaf heals (the base fires _reLayoutSelf) but a
       # composite that places ITS children inside _reLayout stayed stale — the census's shipping
       # BinWdgt instance (viewport ~100px short after the bin opens). The predicate is
-      # PER-CHILD frame delta (not my own frame delta, which the plan sketched): a divider drag
-      # redistributes children while MY frame stays put, so gating on me would miss it. Snapshot
+      # PER-CHILD box delta (not my own box delta, which the plan sketched): a divider drag
+      # redistributes children while MY box stays put, so gating on me would miss it. Snapshot
       # EVERY valid child (§9-N4, 2026-07-16: the _placesChildrenInLayout capability gate is GONE —
       # the engine guarantees every arrange-moved child a re-lay, no per-class declaration; a moved
       # LEAF's re-visit is a no-op via the equal-extent top guard, measured ~27 extra idempotent
