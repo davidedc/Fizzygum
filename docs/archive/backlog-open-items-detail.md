@@ -170,29 +170,6 @@ and `architecture/occlusion-culling.md` §2a. What it deliberately did not take 
       exactly the box its host reserved. `FrameWdgt._bandBoxTakenOf` states the case, so the outline of the
       dock shows it truthfully. Open question for the owner: should a band always span its slot?
 
-### Other words may carry several meanings, as "door" does
-
-- [ ] (no plan; filed on the owner's word 2026-12-11, beside the "door" item) Scout the source, the build and the
-      living docs for other words used in several senses a reader can confuse, and fix each as the "door" item
-      is fixed. Seen while filing that item, unmeasured:
-      - **"verb"**: the macro toolkit's L3 verbs (`…_InputEvents_Macro`, `src/macros/CLAUDE.md`), the
-        inspector's verbs band (`ObjectListWdgt.verbsOffered`), a drawing's paint verbs (`architecture/paint.md`),
-        the caret's keyboard verbs (`buildSystem/public-api-allowlist.txt`).
-      - **"command"**: the call-separation gate's public COMMAND (a settling or effectful method, as against a
-        query: `architecture/lint-and-static-checks.md`, row 21), the menu's file commands (the menu sweep's),
-        a menu command by its label (the two-mode plan's gap 7), the caret's keyboard command surface.
-      - **"API"**: any method with no `_` (`architecture/layering-naming-convention.md`, "public API") and the
-        scripting API (the `scriptingApi` tests, `src/macros/CLAUDE.md`, "Drive mode").
-
-      How: measure each candidate as "door" was measured — count its lines, then sort them by meaning by
-      READING (a keyword filter misfiles: the "door" count's crude buckets overlapped), and find more candidates
-      the same way (the words the docs define, the words a gate or a marker names). `/naming-audit` is the
-      nearest existing sweep, but it judges identifiers through their comments, not one word across prose. A
-      word whose senses never meet — each in a subsystem of its own, reading clearly there — is no finding.
-      Each finding's fix takes the "door" item's options, a word for each sense or a vocabulary law stating them
-      once, proposed to the owner with its counts before the rename lands. Reach: none through the product; a
-      reader's — low.
-
 ### Calls the `scriptingApi` tests make straight that are not the API's
 
 - [ ] (no plan; filed on the owner's word 2026-12-11; built 2026-12-12) A `scriptingApi` test holds a program's view:

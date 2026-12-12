@@ -865,3 +865,39 @@ added.
       cost probe having fitted the gauntlet (72 calls, 103 replays, every no-op noticed; the presuite's share could
       not absorb it), each marked call's no-op must fail one of its tests (`SCRIPTING_API_UNNOTICED`, the `script`
       leg's gauntlet-only third step) — committed with this stamp. The rules: `architecture/lint-and-static-checks.md`.
+
+### Overloaded words 2026-12-11 — residue: other words (no plan doc; filed on the owner's word)
+
+### Other words may carry several meanings, as "door" does
+
+- [x] (no plan; filed on the owner's word 2026-12-11, beside the "door" item) Scout the source, the build and the
+      living docs for other words used in several senses a reader can confuse, and fix each as the "door" item
+      is fixed. Seen while filing that item, unmeasured:
+      - **"verb"**: the macro toolkit's L3 verbs (`…_InputEvents_Macro`, `src/macros/CLAUDE.md`), the
+        inspector's verbs band (`ObjectListWdgt.verbsOffered`), a drawing's paint verbs (`architecture/paint.md`),
+        the caret's keyboard verbs (`buildSystem/public-api-allowlist.txt`).
+      - **"command"**: the call-separation gate's public COMMAND (a settling or effectful method, as against a
+        query: `architecture/lint-and-static-checks.md`, row 21), the menu's file commands (the menu sweep's),
+        a menu command by its label (the two-mode plan's gap 7), the caret's keyboard command surface.
+      - **"API"**: any method with no `_` (`architecture/layering-naming-convention.md`, "public API") and the
+        scripting API (the `scriptingApi` tests, `src/macros/CLAUDE.md`, "Drive mode").
+
+      How: measure each candidate as "door" was measured — count its lines, then sort them by meaning by
+      READING (a keyword filter misfiles: the "door" count's crude buckets overlapped), and find more candidates
+      the same way (the words the docs define, the words a gate or a marker names). `/naming-audit` is the
+      nearest existing sweep, but it judges identifiers through their comments, not one word across prose. A
+      word whose senses never meet — each in a subsystem of its own, reading clearly there — is no finding.
+      Each finding's fix takes the "door" item's options, a word for each sense or a vocabulary law stating them
+      once, proposed to the owner with its counts before the rename lands. Reach: none through the product; a
+      reader's — low.
+      **✅ DONE 2026-12-12** (the owner's ruling "loop picks, commits", carried out by a night loop; the measurements
+      are the words-and-api loop's ledger, W1, and its scout `Fizzygum-tests/.scratch/words-and-api/w1/`). Six words
+      fixed, one commit each, each stated in `architecture/words.md`: **API** is the scripting API alone, a public
+      method otherwise (the allowlist now `kept-public-allowlist.txt`, three tests renamed; `9e56b092`,
+      `dfa936b908`); **apply/commit** in a private method's name is a geometry corner alone (ten methods renamed, the
+      tier-naming and immediate-mutators exception tables deleted; `7a2bd5fa`, `17afcb61de`); **command** is a
+      person's act, the call-separation gate's sense a settling or effectful method (`4ecfbb16`); **verb** is said with
+      its family (`d87f95b9`); **frame** is a window, a widget's rectangle its box (`83bbbb37`, `52f1b26805`); **tier** is a method's
+      settle tier, the checks' tiers stated, and a promise's settling is JavaScript's word (the commit closing this item). Read, no
+      finding: part, plane, slot, edge, surface, holder, leg, rig, plant, reach — each one sense, or senses that
+      never share a sentence.

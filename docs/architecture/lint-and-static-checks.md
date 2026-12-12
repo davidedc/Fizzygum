@@ -69,7 +69,7 @@ groups: the `_apply*Base` bypass twins and the silent `_commitBounds` are not [E
 corner groups; `census-nosettle-naming.js` reads every group). `isLowLevel ⊃ isImmediateMutator` (every immediate
 mutator is `_`-prefixed). **Prose must POINT at these predicates, never re-define the tiers** — any doc that says
 "low-level"/"immediate mutator" means *exactly whatever these match*.
-The names come from the geometry-apply **2×2** of the naming convention (post-Tier-B REACT × DISPATCH: `__commit*` leaf /
+The names come from the geometry-apply **2×2** of the naming convention (since the `*AndNotify` rename, REACT × DISPATCH: `__commit*` leaf /
 `_apply*Base` override-bypass arrange twin / `_apply*` polymorphic apply / `_commit*AndNotify` notify-only); the old
 `raw`/`silent`/`fullRaw` prefixes were
 retired (a build-time fragment-ban, rule **[M]**, keeps them out) and the `__` leaf tier has its own no-orchestration
@@ -1179,7 +1179,7 @@ behaviour). This section covers just *why the names and the regexes fit together
 geometry-apply **2×2** + the notification **(perspective × phase)** grid) and its two runtime audits live in
 `docs/architecture/layering-naming-convention.md`.
 - **The geometry-apply tiers are all `_`/`__`-prefixed** — the leaf `__commit<Geom>`, the override-bypass arrange twin
-  `_apply<Geom>Base`, the polymorphic apply `_apply<Geom>` (ex `_apply<Geom>AndNotify` — Tier B), the notify-only
+  `_apply<Geom>Base`, the polymorphic apply `_apply<Geom>` (ex `_apply<Geom>AndNotify`), the notify-only
   `_commit<Geom>AndNotify`, and the `_move*`/`_set*`/`_resize*` convenience. The leading underscore sits between the
   `@`/`.` and the verb, so `@_applyExtent`/`@_applyExtentBase` do NOT match the public-setter regex `[@.]\s*setExtent`. (`raw*` survives only in locals and fields, never as a method;
   rule **[M]** bans any new `raw*`/`silent*`/`fullRaw*` geometry/structural name.)

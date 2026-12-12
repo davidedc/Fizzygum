@@ -97,6 +97,19 @@ role") applied to prose, and the same shape as the damage/dirty law in
   commit, a box delta), never its frame. The browser's animation frame, one world cycle drawn (`frameCount`, "per
   frame"), keeps the platform's word.
 
+## tier — a method's settle tier
+
+- **A tier** is where a method stands in the settle scheme, and its name says so: public, `_`, `__`, `NoSettle`
+  ([`layering-naming-convention.md`](layering-naming-convention.md) §1; the tier-naming gate holds the corners to it).
+- A check's tiers keep the word in their own places, always with the check's name beside them: the self-tests' node
+  and headless tiers, the vm-truth gate's tier 1 and tier 2, the storage audit's Tier A and Tier B. So does an icon's
+  detail tier. No sentence was found where one of them meets a method's tier, and a rename would reach every rig's
+  header for none. A past campaign's phase is named for what it did (the `*AndNotify` rename), not by its tier.
+- **A settle** is the layout's: the cycle's settle of geometry, a method's settle tier
+  ([`layout.md`](layout.md)). A promise **settles** in JavaScript's own word, fulfilled or rejected
+  (`Promise.allSettled`; the macro toolkit's held answer, `{settled, value, rejected, reason}`); the toolkit has
+  both, each said with its subject.
+
 ## Deliberately none of these
 
 - A route to an act that is not one method ("each way content leaves a window", "one plant per path") is a way, a

@@ -442,9 +442,6 @@ AUTHORED 2026-11-15, the fourth SURVEY of ten candidate cleanup arcs, ordered by
 
 ## Residual / parked items (owning doc archived)
 
-### Overloaded words 2026-12-11 — residue (no plan doc; filed on the owner's word)
-- [ ] **Other words may carry several meanings, as "door" does** — scout the source, the build and the living docs for them (seen while filing the line above: "verb", "command", "API"), then give each meaning its own word or state them once as a vocabulary law, as damage/dirty did — low.
-
 ### Scripting API held by its tests 2026-12-11 — residue (no plan doc; filed on the owner's word; the API itself: `archive/two-mode-tests-plan.md` §5.9)
 - [ ] **Calls the `scriptingApi` tests make straight that are not the API's** — held to a budget that falls; which of them a program is promised (clean-up, placement, set-up acts, reads, the drawing's, the sheet's and others', two tests that check layout) is the owner's seven questions — low.
 

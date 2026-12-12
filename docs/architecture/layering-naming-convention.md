@@ -51,7 +51,7 @@ An immediate geometry **apply** that REACTS is split by **two independent boolea
 
 The lattice's *third* boolean — **NOTIFY** (fire the up-notify seam so a size-tracking container re-fits) — is **GONE**:
 the seam is deleted (the settle loop re-fits containers after their content settles) and its `…AndNotify` suffix was
-renamed away with it (Tier B — see the note below). **Only the leaf** (no react) is `__`;
+renamed away with it (the `*AndNotify` rename — see the note below). **Only the leaf** (no react) is `__`;
 any corner that REACTS is `_`, because `_changed`/`_reLayout*` are orchestration a `__` may not trigger.
 
 ### 2.2 The corners
@@ -181,7 +181,7 @@ climbs THROUGH a freefloating boundary off-pass when the parent is a size-tracki
 
 The two announce-up verbs are **deleted** and are now BANNED as DEFs by rule **[N]** (do not revive them):
 `_announceGeometryChangeToContainer` (geometry) and `_announceLayoutPropertyChangeToContainer` (a layout property).
-One verb of the family was **renamed** rather than deleted in the Tier B sweep:
+One verb of the family was **renamed** rather than deleted in the `*AndNotify` rename:
 - `_reflowContainedTextThenAnnounce` → **`_reflowContainedTextThenInvalidateLayout`** — self-reflow contained text, then
   invalidate. **Still live** (`StringWdgt` + a handful of sites); its old "Announce" tail named the deleted seam, so the
   rider renamed it to the dirty-tree-climb verb it actually ends in.
@@ -269,7 +269,7 @@ predicates, the markers, and the gate mechanics live in `docs/architecture/lint-
 |---|---|
 | **[I]** `__` leaf no-orchestration (HARD-FAIL) | inside a `__` method, an `@`-self call to the re-fit seam (`_reFitContainer*`/`_announce*`), a react step (`_reLayout*`/`_changed`/`_fullChanged`), a schedule/settle (`_invalidateLayout`/`recalculateLayouts`/`_settleLayoutsAfter*`), or a public setter → FAIL. A DENYLIST (§1), `@`-self-scoped; the runtime audit (§5) covers dynamic dispatch. *(⚠ the repaint half of this arm is currently carried by the RUNTIME audit alone — §5.1 — because the scanner's alternation spells the two verbs without their leading underscore and so predates the `_changed`/`_fullChanged` privatisation.)* |
 | **[J]** callback settle-neutrality (HARD-FAIL) | a `_reactTo*`/`_before*` hook calling `_settleLayoutsAfter` in its OWN body → FAIL (the dispatcher owns the one settle). *(Textual rule; a constructor reached via dynamic dispatch FROM a callback is the runtime audit's concern, §5.2 — which now PERMITS the orphan-construction case, since it auto-defers.)* |
-| **[K]** apply-2×2 name-consistency (HARD-FAIL) | the surviving statically-sound NEGATIVE (post-Tier-B, REACT × DISPATCH): a `_apply*Base` override-bypass twin must not fire the container re-fit seam nor DISPATCH to its polymorphic `_apply*` sibling (routing an arrange apply back through the override it exists to bypass); a `_commit*AndNotify` notify-only corner must not react (`_changed`/`_reLayout*`). The old POSITIVE "every `*AndNotify` reaches the seam" is RETIRED with the seam (it was the runtime audit's job — §5). *(The anti-seam half is VACUOUS — the `_announce*` seam and the `_commit*AndNotify` corner are both deleted — kept only as belt-and-braces beside rule [N]. The Tier B sweep renamed `_apply*AndNotify` → the bare polymorphic `_apply*` and re-derived this row under the truthful names; `AndNotify` now joins the [M] retired-fragment ban, §3.)* |
+| **[K]** apply-2×2 name-consistency (HARD-FAIL) | the surviving statically-sound NEGATIVE (since the `*AndNotify` rename, REACT × DISPATCH): a `_apply*Base` override-bypass twin must not fire the container re-fit seam nor DISPATCH to its polymorphic `_apply*` sibling (routing an arrange apply back through the override it exists to bypass); a `_commit*AndNotify` notify-only corner must not react (`_changed`/`_reLayout*`). The old POSITIVE "every `*AndNotify` reaches the seam" is RETIRED with the seam (it was the runtime audit's job — §5). *(The anti-seam half is VACUOUS — the `_announce*` seam and the `_commit*AndNotify` corner are both deleted — kept only as belt-and-braces beside rule [N]. The Tier B sweep renamed `_apply*AndNotify` → the bare polymorphic `_apply*` and re-derived this row under the truthful names; `AndNotify` now joins the [M] retired-fragment ban, §3.)* |
 | **[L]** callback-shape (HARD-FAIL) | at each def, a `_reactTo*`/`_before*` name MUST match `_(reactTo\|before)(Being\|Child\|HolderFrame)<Event>` and carry no `NoSettle`; the legacy fragments (`childX` / `justBeen` / `iHaveBeen` / `aboutTo` / `prepareTo`) are banned outright. |
 | **[M]** retired-fragment ban (HARD-FAIL) | a method DEF named with a retired geometry/structural prefix — `raw[A-Z]…` / `^silent[A-Z]` / `^fullRaw` → FAIL, unconditionally over the compiled sources, src and the tests-repo harness alike (no compiled source defines a `raw*` method — a `raw*` name that remains is a local or a field — so the ban needs no allowlist). `full[A-Z]` is NOT banned — `full*` remains a legitimate SUBTREE-AWARE vocabulary (`fullBounds` / `_fullChanged` / `fullPaintIntoAreaOrBlitFromBackBuffer` / …). | <!-- narration-ok: the ban IS on reviving retired fragments, so naming them as retired is the rule, not history -->
 | **[N]** seam-verb DEF ban (HARD-FAIL) | a method DEF named `_announce…ToContainer` (`/^_announce\w*ToContainer$/`) → FAIL — the notify-by-mutation re-fit seam is deleted (§2.6) and replaced by the settle-time up-edge, so this bans reviving the retired announce-up verbs on the DEF side (the CALL side is already covered by the [I]/[K] denylists). Analogous to [M]'s retired-fragment ban. |
@@ -400,8 +400,8 @@ were falsified — is in the archived plans, indexed in `docs/archive/INDEX.md`:
 
 - **`layout-system-architecture-assessment.md`** — the canonical long-form description of the runtime the convention
   serves: the flush model, the convergence invariant, and the verified code map.
-- **`layout-optimizations-and-oo-cleanup-plan.md`** — the tier sweep this convention came out of, in order: the
-  NOTIFY seam's deletion, then **Tier B** (the `*AndNotify` rename and the ⚠ MEANING SWAP of §2.2, plus the
+- **`layout-optimizations-and-oo-cleanup-plan.md`** — the sweep this convention came out of, in the phases it calls
+  tiers: the NOTIFY seam's deletion, then **Tier B** (the `*AndNotify` rename and the ⚠ MEANING SWAP of §2.2, plus the
   `_reflowContainedTextThenAnnounce` rename of §2.6), **Tier C** (the deferred-settle caller allowlist, rule [O]),
   and **Tier I** (the userland-public-methods rule [R], `MenusHelper` as the standard-user exemplar).
 - **`connection-cascade-settle-fix-plan.md`** — the reactive-connector settle lane (§2.5) and the two rules that
