@@ -38,6 +38,8 @@ const SMALL = [
   { name: P + 'd1', in: ['gauntlet'], steps: [STEP('tests', 'scripts/exit.js', '3')], headline: 'x' },
   { name: P + 'p1', in: ['presuite'], steps: [STEP('tests', 'scripts/ok.js', 'VERDICT LINE')], passLine: 'VERDICT LINE', headline: 'x' },
   { name: P + 'p2', in: ['presuite'], steps: [STEP('tests', 'scripts/ok.js', 'no verdict')], passLine: 'VERDICT LINE', headline: 'x' },
+  // a step the gauntlet alone runs, in a row both runs hold
+  { name: P + 'g1', in: ['gauntlet', 'presuite'], steps: [STEP('tests', 'scripts/ok.js', 'every run'), { ...STEP('tests', 'scripts/ok.js', 'gauntlet only'), in: ['gauntlet'] }], headline: 'x' },
   // the budget's legs: three sharded, one of one browser, one of three, one asking more than any width here
   { name: P + 'k1', in: ['presuite'], steps: [HOLD('k1', '--shards={SHARDS}')], headline: 'x' },
   { name: P + 'k2', in: ['presuite'], steps: [HOLD('k2', '--shards={SHARDS}')], headline: 'x' },
@@ -78,9 +80,10 @@ function node(code, env = {}) {
 const logOf = (name) => { try { return fs.readFileSync(path.join(TMP, 'fg-' + name + '.log'), 'utf8'); } catch (e) { return ''; } };
 // run_leg <name> with `shards` from the budget (undefined: fg's default, the width), the shell variables set as fg sets
 // them (never exported to the steps)
-const runLeg = (name, shards, vars = {}, env = {}) => {
+const runLeg = (name, shards, vars = {}, env = {}, place = undefined) => {
   const r = node(Object.entries(vars).map(([k, v]) => 'C.setVar(' + JSON.stringify(k) + ', ' + JSON.stringify(v) + ');').join('') +
-    'console.log("rc=" + await C.runLeg(' + JSON.stringify(name) + ', {}' + (shards === undefined ? '' : ', ' + shards) + '));', env);
+    'console.log("rc=" + await C.runLeg(' + JSON.stringify(name) + ', {}' + (shards === undefined ? (place === undefined ? '' : ', undefined') : ', ' + shards) +
+    (place === undefined ? '' : ', ' + JSON.stringify(place)) + '));', env);
   return { rc: Number((/rc=(\d+)/.exec(r.out) || [])[1]), log: logOf(name), err: r.err };
 };
 const names = (where) => { const r = node('const x = C.tableNames(' + JSON.stringify(where) + '); console.log(x.error ? "ERROR " + x.error : x.names.join(" "));'); return r.out + r.err; };
@@ -88,9 +91,9 @@ const names = (where) => { const r = node('const x = C.tableNames(' + JSON.strin
 try {
   // the lists: a run's legs in table order
   let r = names('gauntlet');
-  t.check(r === [P + 'a1', P + 'a2', P + 'b1', P + 'd1'].join(' '), 'the gauntlet\'s legs, in table order', r);
+  t.check(r === [P + 'a1', P + 'a2', P + 'b1', P + 'd1', P + 'g1'].join(' '), 'the gauntlet\'s legs, in table order', r);
   r = names('presuite');
-  t.check(r === ['a2', 'p1', 'p2', 'k1', 'k2', 'k3', 'k4', 'k5', 'k6'].map((n) => P + n).join(' '), 'the presuite\'s legs, in table order', r);
+  t.check(r === ['a2', 'p1', 'p2', 'g1', 'k1', 'k2', 'k3', 'k4', 'k5', 'k6'].map((n) => P + n).join(' '), 'the presuite\'s legs, in table order', r);
   r = names('nowhere');
   t.check(/^ERROR legs\.js: no place "nowhere"/.test(r), 'an unknown place: fg refuses it, saying why', r);
 
@@ -123,6 +126,16 @@ try {
   // a pass line
   t.check(runLeg(P + 'p1').rc === 0, 'a leg with a pass line passes when its log holds the line');
   t.check(runLeg(P + 'p2').rc === 1, 'a leg with a pass line FAILS (exit 1) when its log lacks it, though its steps passed');
+
+  // a step the gauntlet alone runs: the presuite leaves it out, saying so; the gauntlet, and a leg run on its own, run it
+  leg = runLeg(P + 'g1', 1, {}, {}, 'presuite');
+  t.check(leg.rc === 0 && leg.log.includes('ran every run') && !leg.log.includes('ran gauntlet only') &&
+    leg.log.includes('a step of ' + P + 'g1 the gauntlet alone runs: not in this presuite'),
+    'a step whose `in` names the gauntlet alone is left out of the presuite, its log saying so', leg.log);
+  leg = runLeg(P + 'g1', 1, {}, {}, 'gauntlet');
+  t.check(leg.rc === 0 && leg.log.includes('ran every run') && leg.log.includes('ran gauntlet only'), 'the gauntlet runs it', leg.log);
+  leg = runLeg(P + 'g1', 1);
+  t.check(leg.rc === 0 && leg.log.includes('ran gauntlet only'), 'a leg run on its own, in no run, runs every step', leg.log);
 
   // a leg the table does not hold
   leg = runLeg(P + 'nosuch');
@@ -169,6 +182,10 @@ try {
   t.check(/the presuite holds no leg/.test(errs([ok])), 'a run that holds no leg is refused');
   t.check(/a step is \{ suite \}/.test(errs([...both, { ...ok, name: 's', steps: [{ cwd: 'elsewhere', script: 's.js', args: [] }] }])),
     'a step with an unknown cwd is refused');
+  t.check(/a step's `in` names some of its row's runs/.test(errs([...both, { ...ok, name: 'si', steps: [STEP('tests', 's.js'), { ...STEP('tests', 's.js'), in: ['presuite'] }] }])),
+    'a step whose `in` names a run its row is not in is refused');
+  t.check(/the presuite runs none of its steps/.test(errs([...both, { ...ok, name: 'sn', in: ['gauntlet', 'presuite'], steps: [{ ...STEP('tests', 's.js'), in: ['gauntlet'] }] }])),
+    'a row one of whose runs plays none of its steps is refused');
   t.check(/a step is \{ suite \}/.test(errs([...both, { ...ok, name: 'a', steps: [{ ...STEP('tests', 's.js'), alarm: 900 }] }])),
     'a step carrying an alarm is refused: fg bounds every step by its QUIET rule');
   t.check(/its browsers is a positive whole number/.test(errs([...both, { ...ok, name: 'b', browsers: 0 }])), 'a `browsers` that is no positive whole number is refused');

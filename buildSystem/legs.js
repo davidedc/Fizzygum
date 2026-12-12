@@ -17,6 +17,9 @@
 //             leg with its exit code. A step is
 //               { suite: [flags…] }                   fg's suite step (the suite runner, its browsers culled first), or
 //               { cwd: 'tests'|'fizzygum', script, args: [] }  `node <script> <args>` from that repo
+//             and either may carry `in`, the runs of its row's it plays in — a step a run leaves out (the presuite's
+//             inner loop spared a check only the gauntlet can afford); absent, every run of its row. Each run of a
+//             row keeps a step of its own
 //             Every step is bounded by fg's QUIET rule, never by a time: a step whose log has not grown for
 //             QUIET_SECS is killed with every process it started (a program that is slow but advancing prints).
 //             An argument `{SHARDS}` is the number of browsers fg gives the leg, expanded when the leg starts: a row
@@ -47,10 +50,13 @@ const LEGS = [
   // mode cannot rot (docs/archive/two-mode-tests-plan.md §4.6). Each test prints its DRIVE_ACCOUNT line into the log,
   // which Fizzygum-tests/scripts/drive-census.js reads. Then the scripting API's own gate: every call marked
   // `# scripting API` made straight by a test tagged scriptingApi (those tests alone, ~15 s;
-  // Fizzygum-tests/scripts/scripting-api-gate.js; exit 2 = INVALID).
+  // Fizzygum-tests/scripts/scripting-api-gate.js; exit 2 = INVALID). And in the gauntlet alone, the same gate with
+  // --unnoticed: each marked call made a no-op in turn while its tests replay, one of which must fail — about 1200
+  // browser-seconds (measured 2026-12-12), which the gauntlet's budget absorbs and the presuite's share would not.
   { name: 'script', in: ['presuite', 'gauntlet'],
     steps: [{ suite: ['--drive=script', '--shards={SHARDS}'] },
-            { cwd: 'tests', script: 'scripts/scripting-api-gate.js', args: ['{SHARDS}'] }],
+            { cwd: 'tests', script: 'scripts/scripting-api-gate.js', args: ['{SHARDS}'] },
+            { cwd: 'tests', script: 'scripts/scripting-api-gate.js', args: ['{SHARDS}', '--unnoticed'], in: ['gauntlet'] }],
     headline: SUITE + '|scripting-api-gate: (OK|FAILED|INVALID)' },
   { name: 'dpr2', in: ['gauntlet'],
     steps: [{ suite: ['--dpr=2', '--shards={SHARDS}'] }],
@@ -247,13 +253,17 @@ const SUITE_RUNNER = 'scripts/run-all-headless.js';
 
 // Does the row take its browsers from the budget as shards? (a step whose arguments hold {SHARDS})
 const isSharded = (r) => (r.steps || []).some((s) => (s.suite || s.args || []).some((w) => String(w).includes(SHARDS)));
+// Does a step play in this run? Every step does where no run is named (a leg run on its own); one with an `in` only
+// in a run it names.
+const stepRunsIn = (s, place) => typeof place !== 'string' || !Array.isArray(s.in) || s.in.includes(place);
 // The browsers a row holds at once: its shards (given) times its `perShard`, or its `browsers` (default 1 each).
 const browsersOf = (r, shards) => (isSharded(r) ? shards * (r.perShard || 1) : (r.browsers || 1));
 
 // Every reason the table cannot be run, as lines (empty: it can). A name twice; a row no run schedules (it would vouch,
 // in lib/what-runs.js, for programs nothing runs); an unknown run; a run holding no leg; a step that is neither a suite
 // step nor a script step with a known cwd and a script (a step carries no alarm: fg bounds every step by its QUIET
-// rule); a placeholder this table does not define; a `browsers` that is not a positive whole number, or one on a
+// rule); a step's `in` naming a run its row is not in, or a run of the row none of whose steps plays; a placeholder this
+// table does not define; a `browsers` that is not a positive whole number, or one on a
 // sharded row (which takes its shards instead); a `perShard` that is not one, or one on a row that is not sharded; a
 // headline that is no regular expression.
 function tableErrors(legs = LEGS) {
@@ -268,11 +278,17 @@ function tableErrors(legs = LEGS) {
     if (!Array.isArray(r.steps) || !r.steps.length) errors.push(at + ': no step');
     else for (const s of r.steps) {
       const words = s.suite || s.args || [];
+      if (s.in !== undefined && (!Array.isArray(s.in) || !s.in.length || !s.in.every((w) => (r.in || []).includes(w)))) {
+        errors.push(at + ': a step\'s `in` names some of its row\'s runs');
+      }
       if (s.suite) { if (s.script || s.cwd || s.alarm !== undefined) errors.push(at + ': a suite step is fg\'s suite step alone'); }
       else if (!CWDS.has(s.cwd) || !s.script || !Array.isArray(s.args) || s.alarm !== undefined) errors.push(at + ': a step is { suite } or { cwd, script, args }');
       for (const w of words) for (const m of String(w).match(/\{[A-Z_]+\}/g) || []) if (m !== SHARDS) errors.push(at + ': unknown placeholder ' + m);
       for (const w of words) if (typeof w !== 'string' || !w.length || /[\t\n]/.test(w)) errors.push(at + ': an argument is a non-empty string with no tab or line break');
       if (s.script !== undefined && (typeof s.script !== 'string' || /[\t\n ]/.test(s.script))) errors.push(at + ': a script is a path with no tab, space or line break');
+    }
+    if (Array.isArray(r.in) && Array.isArray(r.steps)) {
+      for (const w of r.in) if (!r.steps.some((s) => stepRunsIn(s, w))) errors.push(at + ': the ' + w + ' runs none of its steps');
     }
     if (r.browsers !== undefined && (!Number.isInteger(r.browsers) || r.browsers < 1)) errors.push(at + ': its browsers is a positive whole number');
     if (r.browsers !== undefined && isSharded(r)) errors.push(at + ': a sharded row takes its shards, never `browsers`');
@@ -309,4 +325,4 @@ function roster(legs = LEGS) {
     pad + 'FAIL(passed-alone) or FAIL; the run fails either way.'];
 }
 
-module.exports = { LEGS, RUNS, SUITE_RUNNER, isSharded, browsersOf, tableErrors, legsIn, legNamed, roster };
+module.exports = { LEGS, RUNS, SUITE_RUNNER, isSharded, browsersOf, stepRunsIn, tableErrors, legsIn, legNamed, roster };

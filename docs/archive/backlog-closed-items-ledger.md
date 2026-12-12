@@ -817,3 +817,51 @@ added.
       (`6ced8d94`, `56c2aa91f3`), the second "opener" with three tests renamed (`ea5316ed`, `3eaa2dd02c` +
       `f1e658fdc2`), and the lines that meant none of the four say what they are (`b7cfe641`, `8ae78c62f2`); the four
       words and their one meaning each: `architecture/words.md`.
+
+### Scripting API held by its tests 2026-12-11 — residue (no plan doc; filed on the owner's word; the API itself: `archive/two-mode-tests-plan.md` §5.9)
+
+### Nothing marks the scripting API, so nothing requires a test of each call
+
+- [x] (no plan; filed on the owner's word 2026-12-11) The two-mode plan's Phase 9 (`archive/two-mode-tests-plan.md`
+      §5.9) built the scripting API: the public calls PROMISED to a program, each named for an intent, leaving
+      the world as the gesture would, answering what it made or opened, refusing by a thrown `Refusal`, and
+      proven by a values test, a `SystemTest_script*` tagged `scriptingApi` (14 of them). Every public method
+      is callable — JavaScript has no access control, and "public" here means called by other objects (the
+      call-separation gate) — so the API is a promise, not a reach: `Class.applyMemberEdit` is public, and the
+      plan rules it must never be the API (it tells no one, so a save loses the edit). Today that promise is
+      written only in prose (`src/macros/CLAUDE.md`, "Drive mode"): no call is marked, so a call added without
+      a test, or a test deleted, fails nothing, and a new widget owes nothing. `DRIVE_UNCONVERTED` holds every
+      gesture a TEST makes to a script body, but not a gesture no test makes, and judges by pictures.
+      The shape, in its order:
+      1. **Mark the API in the code**: a marker in each call's own comment (`# scripting API`), which the parse
+         in `src/meta/Class.coffee` keeps beside the member, so a build gate and a running page both read it.
+         Not a method category: a method stands in one, named for its purpose. Seed it from the calls the 14
+         tests make.
+      2. **Every marked call made by a `scriptingApi` test**: wrap each marked call in the suite, log the calls
+         made straight from a test's macro, and fail a marked call none made (`SCRIPTING_API_UNTESTED`), a run
+         that logged none (vacuous), and a marker on no method. In the browser: names repeat across classes, so
+         a text scan of the macros cannot tell the receiver, and `fg whoruns` knows what ran, not who called it
+         (and gates nothing, by its header). Each rule planted and seen failing, as every gate's is.
+      3. **Each marked call noticed**: one at a time, a planted no-op (it answers nothing, does nothing), with
+         the tests the log says call it replayed; one must fail (`SCRIPTING_API_UNNOTICED`). Written plants
+         need none. Its cost is unmeasured (calls × one or two replays): a probe first.
+      4. **A new widget states its calls**: the method a two-mode test's script body calls for its act must be
+         a marked call (or a toolkit verb), so a new widget's test owes a script body, a marked call, and a
+         values test; and each class with gestures of its own (its own press handlers — `pressBegan` has 14
+         definitions today — drop and key hooks) names its calls or carries `# no-scripting-api: <why>`, the
+         ones with neither today under a budget that only falls. That class list is read from method NAMES,
+         not checked against what each does: confirm it first. Menu rows and pins need no such rule: each has
+         one generic call (a row by its label, `wirePinTo`) and a sweep (menusweep, pinsweep).
+      No gate sees whether a call is at the level of intent rather than a gesture under another name: that
+      stays a review question (`architecture/widget-authoring-guidelines.md`'s checklist). The name is open
+      too: `architecture/layering-naming-convention.md` calls every public name "public API", so "scripting
+      API" can read as "whatever a script can call" — the "Other words may carry several meanings" item above
+      weighs a name that says the promise. Low today: what exists has its 14 tests.
+      **✅ DONE 2026-12-12** (the owner's ruling "all, step 3 after a probe", 2026-12-12 ~00:45, carried out by a
+      night loop): the calls are marked (`# scripting API`, Fizzygum `c1e8acdd`); every marked call is made straight
+      by a `scriptingApi` test (`SCRIPTING_API_UNTESTED`, `2e7ba5dc` + tests `d2846803e9`); a class with gestures of
+      its own states its calls or why it has none (`check-scripting-api-statements.js`, under a budget that falls)
+      and a two-mode step's script body calls a marked call or a toolkit verb (`0b7c1ea3` + `9bea15a77e`); and, the
+      cost probe having fitted the gauntlet (72 calls, 103 replays, every no-op noticed; the presuite's share could
+      not absorb it), each marked call's no-op must fail one of its tests (`SCRIPTING_API_UNNOTICED`, the `script`
+      leg's gauntlet-only third step) — committed with this stamp. The rules: `architecture/lint-and-static-checks.md`.

@@ -193,58 +193,42 @@ and `architecture/occlusion-culling.md` §2a. What it deliberately did not take 
       once, proposed to the owner with its counts before the rename lands. Reach: none through the product; a
       reader's — low.
 
-### Nothing marks the scripting API, so nothing requires a test of each call
+### Calls the `scriptingApi` tests make straight that are not the API's
 
-- [ ] (no plan; filed on the owner's word 2026-12-11) The two-mode plan's Phase 9 (`archive/two-mode-tests-plan.md`
-      §5.9) built the scripting API: the public calls PROMISED to a program, each named for an intent, leaving
-      the world as the gesture would, answering what it made or opened, refusing by a thrown `Refusal`, and
-      proven by a values test, a `SystemTest_script*` tagged `scriptingApi` (14 of them). Every public method
-      is callable — JavaScript has no access control, and "public" here means called by other objects (the
-      call-separation gate) — so the API is a promise, not a reach: `Class.applyMemberEdit` is public, and the
-      plan rules it must never be the API (it tells no one, so a save loses the edit). Today that promise is
-      written only in prose (`src/macros/CLAUDE.md`, "Drive mode"): no call is marked, so a call added without
-      a test, or a test deleted, fails nothing, and a new widget owes nothing. `DRIVE_UNCONVERTED` holds every
-      gesture a TEST makes to a script body, but not a gesture no test makes, and judges by pictures.
-      The shape, in its order:
-      1. **Mark the API in the code**: a marker in each call's own comment (`# scripting API`), which the parse
-         in `src/meta/Class.coffee` keeps beside the member, so a build gate and a running page both read it.
-         Not a method category: a method stands in one, named for its purpose. Seed it from the calls the 14
-         tests make.
-      2. **Every marked call made by a `scriptingApi` test**: wrap each marked call in the suite, log the calls
-         made straight from a test's macro, and fail a marked call none made (`SCRIPTING_API_UNTESTED`), a run
-         that logged none (vacuous), and a marker on no method. In the browser: names repeat across classes, so
-         a text scan of the macros cannot tell the receiver, and `fg whoruns` knows what ran, not who called it
-         (and gates nothing, by its header). Each rule planted and seen failing, as every gate's is.
-      3. **Each marked call noticed**: one at a time, a planted no-op (it answers nothing, does nothing), with
-         the tests the log says call it replayed; one must fail (`SCRIPTING_API_UNNOTICED`). Written plants
-         need none. Its cost is unmeasured (calls × one or two replays): a probe first.
-      4. **A new widget states its calls**: the method a two-mode test's script body calls for its act must be
-         a marked call (or a toolkit verb), so a new widget's test owes a script body, a marked call, and a
-         values test; and each class with gestures of its own (its own press handlers — `pressBegan` has 14
-         definitions today — drop and key hooks) names its calls or carries `# no-scripting-api: <why>`, the
-         ones with neither today under a budget that only falls. That class list is read from method NAMES,
-         not checked against what each does: confirm it first. Menu rows and pins need no such rule: each has
-         one generic call (a row by its label, `wirePinTo`) and a sweep (menusweep, pinsweep).
-      No gate sees whether a call is at the level of intent rather than a gesture under another name: that
-      stays a review question (`architecture/widget-authoring-guidelines.md`'s checklist). The name is open
-      too: `architecture/layering-naming-convention.md` calls every public name "public API", so "scripting
-      API" can read as "whatever a script can call" — the "Other words may carry several meanings" item above
-      weighs a name that says the promise. Low today: what exists has its 14 tests.
-
-### A `scriptingApi` test may reach its result through calls outside the API
-
-- [ ] (no plan; filed on the owner's word 2026-12-11) Rule [D] of the layering gate holds every macro source —
-      each test's and each toolkit verb's — to PUBLIC calls: no `_` method, no `raw*` pixel accessor, an
-      exception marked `# macro-private-call-sanctioned: <why>` (109 today, 105 in the tests, 4 in the
-      toolkit's verbs). Nothing narrower holds the `scriptingApi` tests: they make the API's call for their
-      intent because they were written so, and their setup and the reads their assertions use may be any
-      public method — a test proving the API through a reader a program is not promised. Once the API is
-      marked (the item above), hold those tests to it: marked calls, the toolkit's verbs and its assertions.
-      In the browser, inside that item's log, since names repeat across classes. Only those tests: a gesture
-      test drives by events and reads state to judge, and a two-mode script body calls screen-level methods on
-      purpose (the plan: they are not the API). Scripts outside the tests — a `ScriptWdgt`, the console, a
-      method edited in an inspector, a file's `{"$src"}` text — are held to nothing, and can be held to no
-      more than a warning (a class's own method must call its private ones, and JavaScript blocks no call):
-      whether the code editor should warn when a standalone script leaves the API is a product call for the
-      owner, not filed. Low.
+- [ ] (no plan; filed on the owner's word 2026-12-11; built 2026-12-12) A `scriptingApi` test holds a program's view:
+      every class method its own macros call straight — its set-up, the reads its assertions use, its clean-up — is
+      a marked call, a toolkit verb or an assertion helper; a value the API answers or throws is read freely. The
+      scripting-API gate holds the rest to a budget that falls (`SCRIPTING_API_TEST_CALLS_ABOVE_BUDGET`; 127 found
+      the day it was built, 40 answered — eight readers a program needs marked, two tests moved onto them — 87 left
+      on 2026-12-12). Each left is a question of what a program is promised, the owner's call, in seven groups:
+      1. **Clean-up** (`fullDestroy`, `destroy`): mark `fullDestroy` as a program's "remove what I made, all of it"
+         and move the `destroy` calls to it, since `destroy` orphans the subtree (recommended); or a toolkit verb
+         for a test's clean-up, outside the API; or leave clean-up out of the rule.
+      2. **Putting a widget on the desktop** (`world.add`, `Widget.add`): place by the marked `embed` (the drop's
+         rules, one way in; recommended); or mark `add` beside `embed`, two calls for one intent; or leave set-up
+         placement out.
+      3. **Set-up acts** (`setRotationDegrees`, `show`, `hide`, `enable`/`disableDragsDropsAndEditing`): mark the
+         first three (recommended); is the drags-drops-editing pair the API's view-mode call, or is there to be one?
+      4. **Geometry and tree reads** (`height`, `center`, `localPointToScreen`, `enclosingFrame`, `getMinDim`,
+         `accumulatedRotationDegrees`, `sitsInViewModeContent`, `childrenNotHandlesNorCarets`, `topWdgtSuchThat`,
+         `isOrphan`, `isAncestorOf`, `allChildrenBottomToTop`): mark the few a program needs (`enclosingFrame`,
+         `isAncestorOf`, `isOrphan`) and read the rest through them and `position`/`extent`; or read the tree by
+         its properties (`parent`, `children`), which `architecture/words.md` would then name as the API's.
+      5. **The drawing** (`undo`/`redo`, `beginStep`/`endStep`, `setDrawingExtentFromText`, `openInWindowAt`,
+         `holdDrawingChoice`, `heldDrawingChoice`, `holderOfDrawingPieceFor`): `undo`/`redo` do nothing, silently,
+         when there is no step, and a bad piece name answers undefined, so marking them asks a refusal first; the
+         recommendation: mark `openInWindowAt`, `undo`/`redo` with a refusal added and the held choice with a bad
+         piece refused, and move the stroke test to `setDrawingExtent`.
+      6. **Sheet, slider, caret, parts, files, windows, keys** (`enterSource`, `selectCell`, `SliderWdgt.setValue`,
+         the caret's `undo`/`redo`, `classNamesOfPart`, `openFrameWith`, `close`, `createReference`, `serialize`,
+         `serializeWorldSnapshot`, `WorldWdgt.edit`/`stopEditing`/`pressKey`): which are promises (`selectCell`
+         says "a script's way to the state a click leaves"; `serialize` is `archive/two-mode-tests-plan.md`
+         §5.9's gap 4), the rest leaving the tests.
+      7. **Two tests whose check is the layout itself** (`SystemTest_scriptSplitSizesStatedByACall`,
+         `SystemTest_scriptPlaceStatedIsKept`): they prove a call states what a drag or a layout states, so the
+         internals are what they check against: a per-test exemption with its reason (recommended), or each split
+         into an API half and a non-API half.
+      Outside the tests nothing is held: a `ScriptWdgt`, the console, a method edited in an inspector or a file's
+      `{"$src"}` text can call anything (JavaScript blocks no call), and whether the code editor should warn when a
+      standalone script leaves the API is a product call for the owner, not filed. Low.
 

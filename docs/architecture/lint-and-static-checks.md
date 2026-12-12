@@ -430,7 +430,13 @@ name its own macros call as a method is wrapped alike, and the unmarked ones it 
 its clean-up) are held to a budget that falls (`SCRIPTING_API_TEST_CALLS_ABOVE_BUDGET`, distinct test-and-call pairs);
 a toolkit verb or assertion helper is the toolkit's and never wrapped, an override of a marked method keeps its promise,
 and a value the API answers or throws (a class with a code form, `codeForm`; a `Refusal`) is read freely; a tagged
-test whose own calls were not scanned is INVALID. Blind to whether
+test whose own calls were not scanned is INVALID. In the gauntlet alone (the leg's third step, `--unnoticed`: about
+1200 browser-seconds, which the presuite's share would not absorb), each marked call is then HELD: made a no-op in turn
+(`audit-preludes/scripting-api-noop-prelude.js`) while the tagged tests that make it straight replay on a page of their
+own, one of which must fail (`SCRIPTING_API_UNNOTICED`; a stall is a failure, and so is a world the no-op keeps from
+being built); a replay whose no-op was not in place, or whose tests did not all play under it with none failing, is
+INVALID. That step cannot tell a test noticing for the right reason (an assertion on the answer) from one whose
+set-up the no-op broke, nor see a no-op noticed only as a leak (a replay's last test is never swept). Blind to whether
 a marked call is at the level of an intent (a review question: `widget-authoring-guidelines.md`'s checklist), to a call
 no marker names, to a marked method reached only through a same-named override, which is another method, and, in a
 script body or a tagged test, to a call not written `.name(`, a constructor, a global function, a helper the test
@@ -714,7 +720,7 @@ Every gate, rule and token, by class:
 | `buildSystem/check-scripting-api-statements.js` `UNSTATED_CLASSES_ABOVE_BUDGET` (`UNSTATED_CLASSES_BUDGET`) | C | one more class with gestures of its own that states neither its calls nor why it has none: a new widget states it as it is written; a raise only with its dated reason |
 | `Fizzygum-tests/scripts/scripting-api-gate.js` `SCRIPT_BODY_CALL_UNMARKED` (the `script` leg's second step) | B | a two-mode step's script body doing its act through a method that is no scripting-API call: call the marked one, or the toolkit verb its events body uses; a call that should be the API is marked with its values test, never to silence the line |
 | `Fizzygum-tests/scripts/scripting-api-gate.js` `SCRIPTING_API_TEST_CALLS_ABOVE_BUDGET` (`UNMARKED_TEST_CALLS_BUDGET`) | C | one more unmarked call a `scriptingApi` test makes straight: read and act through the API's calls, a toolkit verb or an assertion helper; a reader a program needs and lacks is marked with its values test where it meets the API's properties, never a property read swapped in for the count |
-| `Fizzygum-tests/scripts/scripting-api-gate.js` `SCRIPTING_API_UNTESTED`, `SCRIPTING_API_MARKER_STALE` (the `script` leg's second step) | B | a call promised to a program that no `scriptingApi` test makes, or a promise naming no method: give the call its test, or take the marker off a call that is no promise; its `SCRIPTING_API_CHECK_VACUOUS` and INVALID are measurement, never answered in the product |
+| `Fizzygum-tests/scripts/scripting-api-gate.js` `SCRIPTING_API_UNTESTED`, `SCRIPTING_API_MARKER_STALE` (the `script` leg's second step), `SCRIPTING_API_UNNOTICED` (its gauntlet-only third) | B | a call promised to a program that no `scriptingApi` test makes, one whose no-op none of its tests notices, or a promise naming no method: give the call its test, assert what it answers or leaves, or take the marker off a call that is no promise; its `SCRIPTING_API_CHECK_VACUOUS` and INVALID are measurement, never answered in the product |
 | every gauntlet leg (`fg gauntlet` lists them; `refs` also runs `check-doc-narration.js`, classed above) and the presuite's `fracplane` rider | A | a wrong pixel, a broken settle, a leak, a nondeterminism, a part, menu or pin that does not work |
 | `fg fuzz` | none | not a gate: a read that does not wait for its screenshot, fixed at the read, never by a recapture |
 
