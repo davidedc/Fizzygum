@@ -42,7 +42,7 @@ class TemplatesWindowWdgt extends FrameWdgt
     startingContent = new SimpleTextWdgt "Section X",
       backgroundColor: WorldWdgt.theme.editableItemFill
       backgroundTransparency: 1
-    startingContent.toggleWeight()
+    startingContent.setBold true
     startingContent.isEditable = true
     startingContent.enableSelecting()
     startingContent.setFontSize 28
@@ -61,7 +61,7 @@ class TemplatesWindowWdgt extends FrameWdgt
     startingContent = new SimpleTextWdgt '"Be careful--with quotations, you can damn anything."\n— André Malraux',
       backgroundColor: WorldWdgt.theme.editableItemFill
       backgroundTransparency: 1
-    startingContent.toggleItalic()
+    startingContent.setItalic true
     startingContent.alignRight()
     startingContent.isEditable = true
     startingContent.enableSelecting()

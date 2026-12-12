@@ -391,7 +391,11 @@ const SETTLING_CALL_SANCTION = /#\s*settling-call-sanctioned:\s*\S/;
 // a stroke on a drawing by script, lays it by the glass's public strokeThrough, then does what the release does on the
 // glass -- the focus its click names (ActivePointerWdgt.focusAsAClickOn) and the click itself (activated) -- in one
 // queued event, as the gesture's release does them.
-const SETTLING_CALL_MARKER_CEILING = 35;
+// Raised 35 -> 37 on 2026-12-12 (the words-and-api follow-up's Q9b, the owner's ruling on gap 2, option (a), 11:52:
+// a tool's toggle lives in the tool, the subject's setter states the result): BoldButtonWdgt._actOn and
+// ItalicButtonWdgt._actOn, a press at event time, call their subject's public setBold / setItalic with the flipped
+// value, where their verb used to be a toggle the family's default act called by name.
+const SETTLING_CALL_MARKER_CEILING = 37;
 // [H] a GUARD return: a bare `return`, or a postfix `return if … / return unless …`. NOT `return <value>`
 // (that is a legit return-the-result, e.g. `return @_settleLayoutsAfter => …` — what follows `return` is an
 // expression, not if/unless/end-of-line). This is the early-return guard that should live INSIDE the

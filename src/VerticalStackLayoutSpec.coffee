@@ -130,6 +130,12 @@ class VerticalStackLayoutSpec extends LayoutSpec
   setAlignmentToCenter: ->
     @element._settleLayoutsAfter => @_setAlignmentNoSettle "center"
 
+  # thin-wrap-exempt: settles on @element (not @) -- not a Widget; canonical otherwise (see setAlignmentToLeft).
+  # My element aligned by the alignment's own name, "left", "center" or "right": what a widget's alignInStack
+  # (the scripting API's call, and the alignment tools' press) reaches me by.
+  setAlignment: (alignment) ->
+    @element._settleLayoutsAfter => @_setAlignmentNoSettle alignment
+
   # ONE parameterized core for the three alignment wrappers above (they collapse onto it -- identical bar
   # the "left"|"right"|"center" string; the wrappers stay separate because vertStackMenu addresses them BY NAME).
   _setAlignmentNoSettle: (newAlignment) ->

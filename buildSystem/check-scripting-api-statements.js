@@ -14,6 +14,10 @@
 // as check-method-categories.js reads it); what it inherits is stated where it is declared. A right click is not among
 // them: it opens a menu, whose rows have one generic call (a row by its label) and a sweep (menusweep), as a pin has
 // (`wirePinTo`, pinsweep).
+//   A tool whose act is DATA -- a `verb:` its own class declares, a method's name as a string
+// (EditorContentPropertyChangerButtonWdgt's family: the press calls it on the subject the tool acts on) -- owns that
+// act as a class owning a hook owns its gesture, wherever the press itself is handled: it states, in the same one line,
+// the marked calls a program makes for the act, or why it has none.
 //
 // THE PRODUCT'S OWN READING: the tree's Class.coffee, loaded by lib/meta-compiler.js, parses every class file
 // (`_parsedSource`), so a member, its comment and the class's comment are what the page reads. Only src/ is judged: a
@@ -24,7 +28,10 @@
 //                                               whose own comment carries no `# scripting API` line
 //   STATEMENT_MALFORMED (B, zero)               a statement naming no call or giving no reason, a name that is not
 //                                               `<Class>.<member>` or `<Class>.@<member>`, or two statements in one class
-//   STATEMENT_WITHOUT_A_GESTURE (B, zero)       a statement in a class that owns no gesture hook: there is nothing to state
+//   STATEMENT_WITHOUT_A_GESTURE (B, zero)       a statement in a class that owns no gesture hook and declares no verb: there
+//                                               is nothing to state
+//   VERB_UNSTATED (B, zero)                     a class declaring a `verb:` of its own that states neither the calls a
+//                                               program makes for its act nor why it has none
 //   UNSTATED_CLASSES_ABOVE_BUDGET (C)           the classes owning a gesture hook and stating neither are more than
 //                                               UNSTATED_CLASSES_BUDGET
 //
@@ -67,8 +74,9 @@ const GESTURE_HOOKS = ['pressBegan', 'pressMoved', 'pressEnded', 'pressCancelled
 // the classes owning a gesture hook and stating neither — recorded 2026-12-12, the day this gate first read the tree:
 // 50 own one, and 7 were stated with it (Widget, PanelWdgt, VerticalStackPanelWdgt, CellWdgt and CanvasGlassTopWdgt their
 // calls; WorldWdgt and MenuItemWdgt why none); lowered whenever fewer remain, and raised only in the change that needs
-// it, its dated reason beside the number
-const UNSTATED_CLASSES_BUDGET = 43;
+// it, its dated reason beside the number. Lowered 43 -> 42 on 2026-12-12 (the words-and-api follow-up's Q9c): the tool
+// family's base, EditorContentPropertyChangerButtonWdgt, says why its press owes none -- each tool states its verb's.
+const UNSTATED_CLASSES_BUDGET = 42;
 
 const MARK = '# scripting API';
 const CALLS = /^#\s*scripting API calls:(.*)$/;
@@ -122,6 +130,13 @@ const isMethodOf = (rec, member, isStatic) => {
   const source = rec[isStatic ? 'staticPropertiesSources' : 'nonStaticPropertiesSources'][member];
   return typeof source === 'string' && isAFunction(source) !== undefined;
 };
+// the verb a class declares of its own -- `verb: "setBold"`, a method's name as a string -- or undefined
+const VERB = /^\s*(["'])([A-Za-z_$][\w$]*)\1\s*$/;
+const ownVerbOf = (rec) => {
+  const source = rec.nonStaticPropertiesSources.verb;
+  const m = typeof source === 'string' ? VERB.exec(source) : null;
+  return m ? m[2] : undefined;
+};
 
 // every hook still dispatched: some src code names it, as a member called (`.hook`) or a name handed on (`"hook"`),
 // other than its own definitions
@@ -136,7 +151,7 @@ if (uncalled.length) {
 
 // ---- judge
 const failures = [];
-let owning = 0, stating = 0, reasoned = 0, unstated = 0;
+let owning = 0, verbs = 0, stating = 0, reasoned = 0, unstated = 0;
 const unstatedNames = [];
 for (const f of files) {
   if (f.harness || !f.rec) continue;
@@ -148,18 +163,23 @@ for (const f of files) {
     return `${f.name}:${i + 1}`;
   };
   const statements = rec.classComment.split('\n').map((l) => l.trim()).filter((l) => CALLS.test(l) || NONE.test(l));
+  const verb = ownVerbOf(rec);
   if (hooks.length) owning++;
+  if (verb) verbs++;
   if (statements.length > 1) {
     failures.push(rules.fired('STATEMENT_MALFORMED', `  STATEMENT_MALFORMED  ${lineOf(statements[1])}  ${rec.name}'s comment holds ${statements.length} statements: one says it`));
     continue;
   }
   if (!statements.length) {
-    if (hooks.length) { unstated++; unstatedNames.push(rec.name); }
+    if (verb) {
+      const at = f.lines.findIndex((l) => /^ {2}verb:/.test(l));
+      failures.push(rules.fired('VERB_UNSTATED', `  VERB_UNSTATED  ${f.name}:${at + 1}  ${rec.name} declares the verb "${verb}", the act its press performs, and states neither the calls a program makes for it nor why it has none`));
+    } else if (hooks.length) { unstated++; unstatedNames.push(rec.name); }
     continue;
   }
   const s = statements[0];
-  if (!hooks.length) {
-    failures.push(rules.fired('STATEMENT_WITHOUT_A_GESTURE', `  STATEMENT_WITHOUT_A_GESTURE  ${lineOf(s)}  ${rec.name} owns none of the gesture hooks (${GESTURE_HOOKS.join(', ')}): its statement states nothing`));
+  if (!hooks.length && !verb) {
+    failures.push(rules.fired('STATEMENT_WITHOUT_A_GESTURE', `  STATEMENT_WITHOUT_A_GESTURE  ${lineOf(s)}  ${rec.name} owns none of the gesture hooks (${GESTURE_HOOKS.join(', ')}) and declares no verb: its statement states nothing`));
     continue;
   }
   const none = NONE.exec(s);
@@ -204,7 +224,7 @@ if (unstated > UNSTATED_CLASSES_BUDGET) {
   notes.push(`  NOTE ${unstated} classes own a gesture hook and state nothing: lower UNSTATED_CLASSES_BUDGET to ${unstated} here, to lock the gain in`);
 }
 
-console.log(`${TAG} ${owning} classes own a gesture hook: ${stating} state their calls, ${reasoned} say why they have none, ` +
+console.log(`${TAG} ${owning} classes own a gesture hook and ${verbs} declare a verb: ${stating} state their calls, ${reasoned} say why they have none, ` +
   `${unstated} state neither (budget ${UNSTATED_CLASSES_BUDGET}) -- ${notes.length ? 'UNDER' : 'OK'}`);
 for (const n of notes) console.log(n);
 if (ARGV.includes('--list')) for (const n of unstatedNames.sort()) console.log(`  unstated: ${n}`);
@@ -213,5 +233,5 @@ if (failures.length) {
   for (const l of failures) console.error(l);
   process.exit(1);
 }
-console.log(`${TAG} OK -- every statement names marked calls or a reason, in a class with a gesture of its own; the unstated classes at or under their budget.`);
+console.log(`${TAG} OK -- every statement names marked calls or a reason, in a class with a gesture or a verb of its own; every verb stated; the unstated classes at or under their budget.`);
 process.exit(0);

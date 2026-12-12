@@ -122,7 +122,10 @@ const METHOD_CEILINGS = {
   // Raised 414 -> 416 on 2026-12-11 under the same ruling (gap 9's second half, a nest by data, ruled 10:07): embed,
   // a program's nest, and _takeInAsDropped, the way into a container the hand's drop and the nest share, so a nest
   // takes the drop's own steps (the hand's gutter move went into it: ActivePointerWdgt one fewer).
-  Widget: { file: 'basic-widgets/Widget.coffee', ceiling: 416 },
+  // Raised 416 -> 418 on 2026-12-12 (the words-and-api follow-up's Q9b, the owner's ruling QB6 (a) of 13:45: a widget
+  // standing in a document is aligned by a marked call on the widget, its layout spec staying internal): alignInStack,
+  // the alignment tools' act on a stack element and a program's call, and alignmentInStack, its reader.
+  Widget: { file: 'basic-widgets/Widget.coffee', ceiling: 418 },
   // raised 126 -> 128 on 2026-11-16, owner-approved (the right shape over the count): content in view mode refuses
   // restyling through one public funnel, editableEditorFocus, and the edit-mode flip is announced by its own
   // intent-named notification, noteEditModeChanged. Raised 128 -> 129 on 2026-11-18 for the toolbar residue's U3, on

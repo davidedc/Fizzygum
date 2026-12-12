@@ -9,6 +9,7 @@
 # (currentFontName) and who announces a move of either is picked as the menu is
 # built (_fontsMenuAnnouncer). So a copy of me -- my own "Duplicate", or a copy of
 # the window I stand in -- is a tool of its own and opens a menu of its own.
+# scripting API calls: StringWdgt.setFontName, SimpleSpreadsheetWdgt.setCellStyle
 
 class ChangeFontButtonWdgt extends EditorContentPropertyChangerButtonWdgt
 

@@ -1,6 +1,7 @@
 # Toggles the last-clicked widget's font between monospace and Arial, and shows active while that
 # text is monospaced.
 # See EditorContentPropertyChangerButtonWdgt for the shared family contract.
+# scripting API calls: StringWdgt.setFontName, SimpleSpreadsheetWdgt.setCellStyle
 
 class FormatAsCodeButtonWdgt extends EditorContentPropertyChangerButtonWdgt
 

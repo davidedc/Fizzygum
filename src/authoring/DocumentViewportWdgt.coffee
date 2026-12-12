@@ -143,7 +143,7 @@ class DocumentViewportWdgt extends VerticalStackViewportWdgt
   # section labels)
   addSectionHeading: (text) ->
     heading = @getNormalParagraph text
-    heading.toggleWeight()
+    heading.setBold true
     @add heading
     return heading
 

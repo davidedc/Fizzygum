@@ -12,7 +12,7 @@
 #
 # THE FAMILY CONTRACT: a SUBJECT, a VERB, ONE REFUSAL.
 #   - My VERB is the one method or field my act needs a subject to offer, which
-#     a subclass names once, as data (verb: bold "toggleWeight"; a font size
+#     a subclass names once, as data (verb: bold "setBold"; a font size
 #     "originallySetFontSize", the size it steps from).
 #   - My SUBJECT is what I would act on now (_subjectOfferingMyVerb): the style
 #     the focus hands over, when it offers my verb. A tool with a second kind of
@@ -56,6 +56,7 @@
 # appearances, like every other glyph-faced tool. Bold, italic and format-as-code
 # TYPE their face (a "B", an "I", a "</>") from the glyph atlases in a theme font
 # role (TypedFaceIconAppearance); the others draw theirs.
+# no-scripting-api: my press acts by my verb, and each tool naming one states the call a program makes for its act
 
 class EditorContentPropertyChangerButtonWdgt extends IconWdgt
 
@@ -155,7 +156,7 @@ class EditorContentPropertyChangerButtonWdgt extends IconWdgt
   # subclass whose act is more than that names its own (a size stepped along a ladder, an alignment
   # chosen by the subject's kind, a menu opened instead: ChangeFontButtonWdgt). Reached only through
   # activated, so at event time and outside any pass: an act that sets a property of the subject calls
-  # the subject's own public setter (toggleWeight, setFontSize, ...), whose settle is the point -- a
+  # the subject's own public setter (setBold, setFontSize, ...), whose settle is the point -- a
   # text's settles the text, a SheetCellStyle's re-styles its cell through its sheet's settle -- and an
   # override that names such a call marks it there.
   _actOn: (subject) ->

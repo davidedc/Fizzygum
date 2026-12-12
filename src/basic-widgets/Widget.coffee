@@ -6488,6 +6488,26 @@ class Widget extends TreeNode
   actOnLayoutKnobFromMenu: (menuItem, ignored, knobReader, verb) ->
     @[knobReader]()?[verb] menuItem, @
 
+  # PUBLIC: I stand aligned `alignment` ("LEFT", "CENTER" or "RIGHT": AlignmentSpecHorizontal.isAlignmentName) in
+  # the column of the vertical stack I am an element of -- a document's, where a widget dropped in it stands --
+  # as the alignment tools set it on a widget in a document (AlignButtonWdgt) and as my "Layout in stack" menu's
+  # rows set it (VerticalStackLayoutSpec.setAlignment). Refused in words while I stand in no stack (no
+  # stack-element layout spec is active on me: on the desktop, or as a window's content); a name no alignment has
+  # is a mistake in the call, an Error. Answers nothing: alignmentInStack reads it back.
+  # scripting API
+  alignInStack: (alignment) ->
+    unless AlignmentSpecHorizontal.isAlignmentName alignment
+      throw new Error "alignInStack: an alignment is LEFT, CENTER or RIGHT, not #{alignment}"
+    throw new Refusal "This stands in\nno stack"  unless @layoutSpec?.isStackElementActive?()
+    @layoutSpec.setAlignment alignment.toLowerCase()
+    return
+
+  # PUBLIC: how I stand aligned in the vertical stack I am an element of ("LEFT", "CENTER" or "RIGHT", as
+  # alignInStack names it), or undefined while I stand in no stack
+  # scripting API
+  alignmentInStack: ->
+    @layoutSpec.alignment.toUpperCase()  if @layoutSpec?.isStackElementActive?()
+
   # The bare layout-enqueue ATOM: put me into the recalculateLayouts until-loop and mark my layout invalid, WITHOUT
   # climbing to ancestors and WITHOUT the flow-rule throw / careless-push audit that _invalidateLayout wraps around it
   # for the climbing content-widget case. This is the ONE primitive under all three enqueue paths: _invalidateLayout

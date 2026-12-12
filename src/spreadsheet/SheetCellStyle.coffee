@@ -3,8 +3,8 @@
 # (EditorContentPropertyChangerButtonWdgt._styleSubject asks the focus for textStyleSubject, else uses
 # the focus itself), so this answers the same small protocol a StringWdgt does — the FIELDS they read
 # (isBold, isItalic, fontName, originallySetFontSize, horizontalAlignment, and the font stacks a font
-# tool picks from) and the METHODS they call (toggleWeight, toggleItalic, setFontName, setFontSize, the
-# three aligns) — plus the sheet's own tools' (pickFillColor, setDecimals and the decimalsShown it steps
+# tool picks from) and the METHODS they call (setBold, setItalic, setFontName, setFontSize, the three
+# aligns) — plus the sheet's own tools' (pickFillColor, setDecimals and the decimalsShown it steps
 # from, enterSource).
 #   It holds no style of its own. The style is the cell's FORMAT (SheetCellRecord.format, document
 # state, so it survives scroll, zoom, save/load and duplicate); the fields below are read from it as
@@ -32,11 +32,11 @@ class SheetCellStyle
     for own key, value of StringWdgt.prototype when /FontStack$/.test key
       @[key] = value
 
-  toggleWeight: ->
-    @sheet.setCellStyle @address, bold: not @isBold
+  setBold: (bold) ->
+    @sheet.setCellStyle @address, bold: bold
 
-  toggleItalic: ->
-    @sheet.setCellStyle @address, italic: not @isItalic
+  setItalic: (italic) ->
+    @sheet.setCellStyle @address, italic: italic
 
   setFontName: (fontName) ->
     @sheet.setCellStyle @address, fontName: fontName

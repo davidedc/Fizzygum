@@ -302,7 +302,11 @@ moved as that key moves it), refused in view mode as typing is, and read back by
 `valueAt` (what a reference to it reads, as of the last dataflow drain: read it after a yield)
 (`SystemTest_scriptSheetEntryAndReaders`), and set in the style the sheet toolbar's tools set by
 `sheet.setCellStyle address, style` (bold, italic, fontName, fontSize, align, fill, decimals; a value no cell is set
-in refused in words), read back as stated by `cellStyleAt` (`SystemTest_scriptCellStyleStatedByACall`); a controller is wired to a pin named by the label the "Connect to" menu shows,
+in refused in words), read back as stated by `cellStyleAt` (`SystemTest_scriptCellStyleStatedByACall`); a text set
+in the style the text toolbar's tools set by `setBold`, `setItalic`, `setFontName`, `setFontSize` and the three
+aligns, read back by `drawsBold`, `drawsItalic`, `currentFontName`, `currentFontSize` and
+`currentHorizontalAlignment`, and a widget standing in a document's column aligned in it by `alignInStack`, read
+back by `alignmentInStack` (`SystemTest_scriptTextStyleStatedByACall`); a controller is wired to a pin named by the label the "Connect to" menu shows,
 `controller.wirePinTo target, label`, refused where that menu would offer no such row
 (`SystemTest_scriptWirePinByItsLabel`). An inspector browser's split is stated by a call, a column's width by
 `column.setStatedSize width` and the strip of lists' height by `browser.viewport.setStatedSize height`, through the

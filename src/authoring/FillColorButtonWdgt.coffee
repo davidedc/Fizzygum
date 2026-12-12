@@ -2,6 +2,7 @@
 # prompt for the colour (SheetCellStyle.pickFillColor), and has nothing to act on while the editor
 # focus hands over no fill (a text, say). See EditorContentPropertyChangerButtonWdgt for the shared
 # family contract.
+# scripting API calls: SimpleSpreadsheetWdgt.setCellStyle
 
 class FillColorButtonWdgt extends EditorContentPropertyChangerButtonWdgt
 

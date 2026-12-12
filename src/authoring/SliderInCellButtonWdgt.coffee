@@ -2,6 +2,7 @@
 # (SheetCellStyle.enterSource), so the formula bar shows where the slider came from and its range can be
 # edited there. A slider-valued cell exports the slider's number to the formulas that read it. See
 # EditorContentPropertyChangerButtonWdgt for the shared family contract.
+# scripting API calls: SimpleSpreadsheetWdgt.enterSource
 
 class SliderInCellButtonWdgt extends EditorContentPropertyChangerButtonWdgt
 

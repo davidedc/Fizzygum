@@ -3,6 +3,7 @@
 # which refuses a count above 10 in words, said beside the hand. A display format, the value itself
 # unchanged; a cell showing no number has nothing to step from, and a press on me there does nothing. See
 # EditorContentPropertyChangerButtonWdgt for the shared family contract.
+# scripting API calls: SimpleSpreadsheetWdgt.setCellStyle
 
 class MoreDecimalsButtonWdgt extends EditorContentPropertyChangerButtonWdgt
 

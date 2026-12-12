@@ -49,7 +49,7 @@ class HowToSaveMessageApp extends WindowedApp
     sdspw.addSpacer()
 
     startingContent = sdspw.getNormalParagraph "Footnotes"
-    startingContent.toggleWeight()
+    startingContent.setBold true
     startingContent.toggleHeaderLine()
     sdspw.add startingContent
 

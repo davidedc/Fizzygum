@@ -1,5 +1,6 @@
 # Steps the last-clicked widget's font size up through a fixed ladder.
 # See EditorContentPropertyChangerButtonWdgt for the shared family contract.
+# scripting API calls: StringWdgt.setFontSize, SimpleSpreadsheetWdgt.setCellStyle
 
 class IncreaseFontSizeButtonWdgt extends EditorContentPropertyChangerButtonWdgt
 

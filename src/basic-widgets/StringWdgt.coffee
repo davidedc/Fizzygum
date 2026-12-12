@@ -654,12 +654,19 @@ class StringWdgt extends ControllerWdgt
       @_changed()
       world.dataflow?.markNonValueChange @
 
+  # PUBLIC: my text stands at my left edge (the alignment tools' act, a text's half; read back by
+  # currentHorizontalAlignment). Answers me, so a text being built can be aligned in one line.
+  # scripting API
   alignLeft: ->
     @setHorizontalAlignment AlignmentSpecHorizontal.LEFT
     @
+  # PUBLIC: my text stands centred between my edges (as alignLeft).
+  # scripting API
   alignCenter: ->
     @setHorizontalAlignment AlignmentSpecHorizontal.CENTER
     @
+  # PUBLIC: my text stands at my right edge (as alignLeft).
+  # scripting API
   alignRight: ->
     @setHorizontalAlignment AlignmentSpecHorizontal.RIGHT
     @
@@ -1443,7 +1450,7 @@ class StringWdgt extends ControllerWdgt
   #: menus
 
   fontSizePopout: (menuItem)->
-    @prompt menuItem.parent.promptTitleAsking("font\nsize:"), @, "setFontSize",
+    @prompt menuItem.parent.promptTitleAsking("font\nsize:"), @, "setFontSizeFromText",
       defaultContents: @originallySetFontSize.toString()
       floorNum: 6
       ceilingNum: 500
@@ -1471,8 +1478,16 @@ class StringWdgt extends ControllerWdgt
 
   #: style
 
-  # SELF-SETTLES via the single @_settleLayoutsAfter, like the other text setters.
+  # PUBLIC: I am set in the font named `theNewFontName`, one every fonts menu offers (isOfferedFont: the font
+  # tools' act and a fonts menu's rows; read back by currentFontName). A font no fonts menu offers is refused in
+  # words, as a sheet's cell refuses it (SimpleSpreadsheetWdgt.setCellStyle); a name that is no string is a
+  # mistake in the call, an Error. SELF-SETTLES via the single @_settleLayoutsAfter, like the other text setters.
+  # thin-wrap-exempt: judges a program's argument before its settle, throwing its refusal or its Error; the core
+  #   it settles over is the font's writer for code holding a settle already, which hands it no such argument
+  # scripting API
   setFontName: (theNewFontName) ->
+    throw new Error "setFontName: a font's name is a string, not #{theNewFontName}"  unless typeof theNewFontName is "string"
+    throw new Refusal "Not a font the\nfonts menu offers"  unless StringWdgt.isOfferedFont theNewFontName
     @_settleLayoutsAfter => @_setFontNameNoSettle theNewFontName
 
   # The NON-settling core of setFontName. The public setFontName self-settles over this; low-level code
@@ -1501,16 +1516,24 @@ class StringWdgt extends ControllerWdgt
   #: menus
 
   # what a reflecting menu row reads to decide whether it is the ticked one
-  # (MenuRowReflectionSpec.readerName)
+  # (MenuRowReflectionSpec.readerName); the font a program set (setFontName), read back
+  # scripting API
   currentFontName: -> @fontName
 
   # ONE READER PER STATE my text menu's rows tick on (_addTextMenuEntries), each announced where it changes: the
   # three rows of an alignment axis share their axis's reader, each ticked at its own value. A weight, slant,
-  # header line or mask never set answers false, not undefined, so a row's comparison to true holds.
+  # header line or mask never set answers false, not undefined, so a row's comparison to true holds. Of
+  # them, a program reads my weight, my slant and my alignment back by the same readers. Here: am I drawn
+  # bold (setBold)?
+  # scripting API
   drawsBold: -> !!@isBold
+  # am I drawn italic (setItalic)?
+  # scripting API
   drawsItalic: -> !!@isItalic
   drawsHeaderLine: -> !!@isHeaderLine
   hidesCharacters: -> !!@isPassword
+  # where my text stands between my edges, an AlignmentSpecHorizontal (alignLeft, alignCenter, alignRight)
+  # scripting API
   currentHorizontalAlignment: -> @horizontalAlignment
   currentVerticalAlignment: -> @verticalAlignment
   currentFittingWhenBoundsTooLarge: -> @fittingSpecWhenBoundsTooLarge
@@ -1670,12 +1693,22 @@ class StringWdgt extends ControllerWdgt
 
   #: style
 
-  # weight and slant are my style: see setHorizontalAlignment for who mirrors it. The toggle flips
-  # the weight I draw in; the weight my fit is measured in (fitBold) stays what it is.
-  toggleWeight: ->
+  # weight and slant are my style: see setHorizontalAlignment for who mirrors it.
+  # PUBLIC: I am drawn bold, or not (`bold`, true or false: the bold tool's act, which flips what I draw now;
+  # read back by drawsBold). The weight my fit is measured in (fitBold) stays what it is. A `bold` that is
+  # neither is a mistake in the call, an Error.
+  # thin-wrap-exempt: judges a program's argument before its settle, throwing its Error, and tells the world my
+  #   style moved inside it; the core is my weights' one writer, a frame's title weights included, which tell no one
+  # scripting API
+  setBold: (bold) ->
+    throw new Error "setBold: bold is true or false, not #{bold}"  unless typeof bold is "boolean"
     @_settleLayoutsAfter =>
-      @_setBoldNoSettle (not @isBold), @fitBold
+      @_setBoldNoSettle bold, @fitBold
       world.noteStyleChanged @
+
+  # my text menu's "Bold" row: the weight I draw in flipped
+  toggleWeight: ->
+    @setBold not @isBold
 
   # The NON-settling core of a weight change: my two weights set -- `bold` the one I draw in,
   # `fitBold` the one my fit is measured in (fitBold; undefined measures me in `bold`) -- my repaint
@@ -1699,13 +1732,23 @@ class StringWdgt extends ControllerWdgt
     world.dataflow?.markNonValueChange @
     true
 
-  toggleItalic: ->
+  # PUBLIC: I am drawn italic, or not (`italic`, true or false: the italic tool's act; read back by
+  # drawsItalic). Already so, nothing moves and no one is told. An `italic` that is neither is a mistake in the
+  # call, an Error.
+  # scripting API
+  setItalic: (italic) ->
+    throw new Error "setItalic: italic is true or false, not #{italic}"  unless typeof italic is "boolean"
     @_settleLayoutsAfter =>
-      @isItalic = not @isItalic
+      return if !!@isItalic is italic
+      @isItalic = italic
       @_changed()
       world.noteStyleChanged @
       world.dataflow?.markNonValueChange @
       @_reflowContainedTextThenInvalidateLayout()
+
+  # my text menu's "Italic" row: my slant flipped
+  toggleItalic: ->
+    @setItalic not @isItalic
 
   # THE COLOUR I AM WRITTEN IN becomes `color` (a Color; none changes nothing): the verb a colour swatch
   # calls on the text in its reach (DrawingInkButtonWdgt). My colour is my style, as my font and my
@@ -1829,7 +1872,7 @@ class StringWdgt extends ControllerWdgt
 
   # ── Contained-text (FIT_BOX_TO_TEXT) edit: the re-fit core ───────────────────
   # The NON-settling re-fit behind the six text-property setters (setText / setFontSize
-  # / setFontName / toggleWeight / toggleItalic / toggleIsPassword).
+  # / setFontName / setBold / setItalic / toggleIsPassword).
   # A FIT_BOX_TO_TEXT widget re-flows its box to the new text measure (_reLayoutSelf)
   # and, ONLY if the box actually changed size, invalidates its tracking container so it
   # re-fits (@parent._invalidateLayout, the uniform dirty-tree climb). An edit that leaves the
@@ -1941,8 +1984,31 @@ class StringWdgt extends ControllerWdgt
       @_changed()
     @_reflowContainedTextThenInvalidateLayout()
 
+  # PUBLIC: I am set in `size` px, a whole number from LEAST_FONT_SIZE to MOST_FONT_SIZE (the size tools' act,
+  # which steps from the size I am set in; read back by currentFontSize). A size off that range is refused in
+  # words, as a sheet's cell refuses it (SimpleSpreadsheetWdgt.setCellStyle); one that is no whole number is a
+  # mistake in the call, an Error. A wire into my "font size" pin is no call of this: it reaches my core
+  # through _setFontSizeConnector, which stands a size past either end at it.
+  # thin-wrap-exempt: judges a program's argument before its settle, throwing its refusal or its Error; the core
+  #   it settles over is shared with a wire's connector, which hands it any number and stands it in my range
+  # scripting API
   setFontSize: (size) ->
+    throw new Error "setFontSize: a font size is a whole number, not #{size}"  unless Number.isInteger size
+    unless StringWdgt.LEAST_FONT_SIZE <= size <= StringWdgt.MOST_FONT_SIZE
+      throw new Refusal "A font size goes\nfrom #{StringWdgt.LEAST_FONT_SIZE} to #{StringWdgt.MOST_FONT_SIZE}"
     @_settleLayoutsAfter => @_setFontSizeNoSettle size
+
+  # the size I am set in, in px, as set (setFontSize): what the size tools step from
+  # scripting API
+  currentFontSize: -> @originallySetFontSize
+
+  # THE "Font size…" PROMPT'S ANSWER, as typed: a number, rounded to whole px, handed to setFontSize as a person's
+  # gesture: a size it refuses (off its range) is said in a bubble beside the hand (Refusal.saidBy). Text that is
+  # no number changes nothing and says nothing. A prompt callback: it takes the one value delivered.
+  setFontSizeFromText: (text) ->
+    size = parseFloat text
+    return if isNaN size
+    Refusal.saidBy @, => @setFontSize Math.round size
 
   #: pins and dataflow
 
