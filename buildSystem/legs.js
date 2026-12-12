@@ -45,10 +45,13 @@ const LEGS = [
   // the suite in SCRIPT mode (--drive=script): the same tests driven by public method wherever a step or an intent
   // verb has a script body, judged against the SAME references — in the presuite from the axis's first day, so script
   // mode cannot rot (docs/archive/two-mode-tests-plan.md §4.6). Each test prints its DRIVE_ACCOUNT line into the log,
-  // which Fizzygum-tests/scripts/drive-census.js reads.
+  // which Fizzygum-tests/scripts/drive-census.js reads. Then the scripting API's own gate: every call marked
+  // `# scripting API` made straight by a test tagged scriptingApi (those tests alone, ~15 s;
+  // Fizzygum-tests/scripts/scripting-api-gate.js; exit 2 = INVALID).
   { name: 'script', in: ['presuite', 'gauntlet'],
-    steps: [{ suite: ['--drive=script', '--shards={SHARDS}'] }],
-    headline: SUITE },
+    steps: [{ suite: ['--drive=script', '--shards={SHARDS}'] },
+            { cwd: 'tests', script: 'scripts/scripting-api-gate.js', args: ['{SHARDS}'] }],
+    headline: SUITE + '|scripting-api-gate: (OK|FAILED|INVALID)' },
   { name: 'dpr2', in: ['gauntlet'],
     steps: [{ suite: ['--dpr=2', '--shards={SHARDS}'] }],
     headline: SUITE },

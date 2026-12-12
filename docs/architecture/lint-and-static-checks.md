@@ -412,6 +412,16 @@ a gate's SCRIPT TWIN, its own gauntlet leg `<gate>-script`, passes `--drive=scri
 two run side by side). A runner exit other
 than 0 or 1 (2: it measured nothing; a signal) reads INVALID in all seven. Its cases, the run's outcome on canned
 runner transcripts included: `lib/audited-suite-selftest.js`.
+**The scripting-API gate** (`Fizzygum-tests/scripts/scripting-api-gate.js`, the `script` leg's second step) rides the
+same driver over the tests tagged `scriptingApi` alone (it takes no `--tests=`: which calls they make is a fact about
+all of them). A call promised to a program carries `# scripting API` in its own comment ([`words.md`](words.md)); the
+prelude wraps each marked method on the class that declares it and logs the marked calls each test makes STRAIGHT:
+from a frame written in the test's own macros, read by its line in the one text the player links a test's macros and
+the toolkit's verbs into, never a verb's call or a product method's. It fails a marked call no tagged test makes
+(`SCRIPTING_API_UNTESTED`), a marker on no method (`SCRIPTING_API_MARKER_STALE`), and a run that marked or saw nothing
+(`SCRIPTING_API_CHECK_VACUOUS`); a bucket whose test's macros it did not find in that text is INVALID. Blind to whether
+a marked call is at the level of an intent (a review question: `widget-authoring-guidelines.md`'s checklist), to a call
+no marker names, and to a marked method reached only through a same-named override, which is another method.
 ⭐ **And a gate must not restate a rule the product already owns.** The paint-read-only audit (a rider on the `capstone` leg) used to carry its own copy of <!-- narration-ok: the lesson IS the divergence: a gate that copied a product predicate drifted from it -->
 `Widget._invalidateLayout`'s predicate; the two had silently diverged (the copy excluded freefloating-triggered
 schedules, the product's never did) while its comment claimed to record "the EXACT set". The prelude now observes the
@@ -687,6 +697,7 @@ Every gate, rule and token, by class:
 | every token of `GATE_TOKENS` (`Fizzygum-tests/scripts/lib/gate-tokens.js`), and the runners' `UNTOKENIZED_CONSOLE_ERROR` and `UNCAUGHT_PAGE_ERROR` | A | the world is wrong: geometry, layout, paint, step, input, storage, lifetime, boot (a stale allowlist entry's one answer is to delete it). `PAINT_ERROR`, `STEP_ERROR` and `INPUT_ERROR` are excused only in a test whose subject throws on purpose (`expectsCaughtErrors`, with its reason) |
 | `NOT_GATED` (`DATAFLOW_ERROR`, `FIZZYGUM_USE_SWCANVAS`) | none | not a gate: a green run emits it, or the word is too common to match |
 | the macro discipline: `AIM MISSED`, `MENU ROW OUT OF VIEW`, the `pointerKinds` declaration | B | an aim that names no meaning; a press aimed at a menu row its pop-up does not show (bring it in first: `bringMenuRowIntoView_InputEvents_Macro`); a test declared mouse-only whose subject is no mouse mechanism |
+| `Fizzygum-tests/scripts/scripting-api-gate.js` `SCRIPTING_API_UNTESTED`, `SCRIPTING_API_MARKER_STALE` (the `script` leg's second step) | B | a call promised to a program that no `scriptingApi` test makes, or a promise naming no method: give the call its test, or take the marker off a call that is no promise; its `SCRIPTING_API_CHECK_VACUOUS` and INVALID are measurement, never answered in the product |
 | every gauntlet leg (`fg gauntlet` lists them; `refs` also runs `check-doc-narration.js`, classed above) and the presuite's `fracplane` rider | A | a wrong pixel, a broken settle, a leak, a nondeterminism, a part, menu or pin that does not work |
 | `fg fuzz` | none | not a gate: a read that does not wait for its screenshot, fixed at the read, never by a recapture |
 
