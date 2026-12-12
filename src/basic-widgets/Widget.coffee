@@ -775,9 +775,10 @@ class Widget extends TreeNode
   # top-left `at` the place the program states, and that place is kept: a record belongs to one attachment,
   # so I come back holding none, and the cycle's seed records me where I was put. Close's twin, with
   # close's redirect: closing a window's content closes its window (windowClosedInMyPlace), so restoring that
-  # content restores the window. What comes back is the figure that rests, a turned widget in the island that
-  # turns it (as binContents lists it), and it is answered. A widget resting in neither, or a place not
-  # stated, is a program's mistake: an Error, before anything moves. A person's ways back are a shortcut's
+  # content restores the window, and the window is answered. What comes back is the figure that rests, a turned
+  # widget in the island that turns it, its top-left `at`; what is answered is the widget a program holds, me (as
+  # binContents lists me), never the island. A widget resting in neither, or a place not stated, is a program's
+  # mistake: an Error, before anything moves. A person's ways back are a shortcut's
   # press (ShortcutWdgt._bringUpReferencedWidget, which brings its referent beside it from wherever it is)
   # and a drag out of the bin's window.
   # scripting API
@@ -791,7 +792,7 @@ class Widget extends TreeNode
     figure = @_enclosingIslandFigure()
     world.add figure
     figure.moveTo opts.at
-    figure
+    @
 
   # THE WINDOW A CLOSE OF ME CLOSES IN MY PLACE, or undefined. Closing a frame's content closes the
   # FRAME: the chrome is there to manipulate what it holds, so the two leave together -- and so does
@@ -1035,12 +1036,15 @@ class Widget extends TreeNode
   # from the bottom (leaf widgets, drawn on top
   # of everything) to the top
   # A program's "remove what I made, all of it", and the dev menu's "Destroy": I and everything inside me
-  # are destroyed, so nothing is left orphaned (destroy alone orphans what I hold). Answers nothing.
+  # are destroyed, so nothing is left orphaned (destroy alone orphans what I hold). What goes is my FIGURE: where
+  # an island turns me, the island goes with me (_enclosingIslandFigure, the unit close and every re-home move),
+  # since an island left turning nothing would stand on where I stood, empty and unseen. Answers nothing.
+  # thin-wrap-exempt: destroys my figure, the island turning me or me, through the core each widget recurses on
   # scripting API
   fullDestroy: ->
-    # SELF-SETTLE (single-mutation tier, the canonical wrap). _fullDestroyNoSettle is a PURE core (recurses
-    # cores). Anchored on @: attached at entry so the orphan guard passes, then the global flush re-fits.
-    @_settleLayoutsAfter => @_fullDestroyNoSettle()
+    # SELF-SETTLE (single-mutation tier). _fullDestroyNoSettle is a PURE core (recurses cores). Anchored on @:
+    # attached at entry so the orphan guard passes, then the global flush re-fits.
+    @_settleLayoutsAfter => @_enclosingIslandFigure()._fullDestroyNoSettle()
 
   _fullDestroyNoSettle: ->
     WorldWdgt.noteStructureChange()

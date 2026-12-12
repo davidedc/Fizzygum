@@ -670,7 +670,7 @@ the claim lies inside the turned body. The native page's island claims nothing.
 
 ---
 
-## 10. Duplication, save, and pick-up preserve the transform
+## 10. Duplication, save, pick-up, close and destroy take the figure
 
 A widget's rotation/scale lives on its enclosing island, not on the widget, so any operation that
 "takes the widget" must take the **figure** (widget + island plumbing). The one look-through idiom
@@ -701,6 +701,17 @@ outermost island (or the widget itself off any island, byte-identical dormant). 
   the Serializer clears the root's parent, and serializing bare content would **throw** a
   `SerializationError` (the content still references its island). The file's name stays derived from the
   content.
+- **Close, and the way back** (`close`, `restoreFromStorage`) — the figure is filed in the bin or on the shelf and
+  comes back whole (`_closeNoSettle`), its top-left at the place a restore states.
+- **Destroy** (`fullDestroy`, the menu's "Destroy" and a program's call) — the figure is destroyed: an island left
+  turning nothing would stand where the widget stood, empty and unseen.
+
+What a PROGRAM holds is the widget, never the island a turn put round it: the world's lists (`windows`,
+`desktopWidgets`, `binContents`, `shelfContents`) see through an island that turns one widget
+(`WorldWdgt._widgetSeenThroughIslands`), and `restoreFromStorage` answers the widget it restored. A widget turned by
+`setRotationDegrees` stands in a tracking island (`TrackingTransformFrameWdgt`) whose top-left is its own, so its
+`position()` reads back the place a program states for it: after a turn, a restore or a `moveTo`, widget and island
+read the same top-left.
 
 A DOCK is the one drop that sheds the figure instead (`_shedFigureForDockNoSettle`): a frame released on a dock offer
 takes its host's turn, its sugar island set straight and dissolved, since a band lies along its host's edge and turns

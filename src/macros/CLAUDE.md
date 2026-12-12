@@ -319,7 +319,9 @@ before the call (`Widget._reRecordStatedPlace`; `SystemTest_scriptPlaceStatedIsK
 a query, `PackagesRef.codeNamed text` (each class or member named, `{className, packageName, memberName}`; the query
 a code text's Find in code asks before it opens anything; a text that is no name an Error)
 (`SystemTest_scriptCodeNamedAsAQuery`). The bin and the shelf are data: `world.binContents()` / `shelfContents()`
-(the pending storage sort run first), `widget.restoreFromStorage at: aPoint` (a window's content brings its window),
+(the pending storage sort run first; a turned widget listed as itself, as the desktop's lists list it),
+`widget.restoreFromStorage at: aPoint` (a window's content brings its window; a turned widget comes back turned, and
+is answered as itself),
 `world.openBin()` (the call the bin's icon makes) and `window.closeWindow saveAs: aName` (the bar's close, the save
 prompt answered by the program; `FrameWdgt.asksToBeSavedAtClose` says whether it asks)
 (`SystemTest_scriptBinAndShelfByData`). The desktop's windows are data too, `world.windows()` (the front one

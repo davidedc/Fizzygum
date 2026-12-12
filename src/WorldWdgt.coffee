@@ -4171,8 +4171,9 @@ class WorldWdgt extends IconGridPanelWdgt
 
   #: storage
 
-  # WHAT RESTS IN THE BIN, by data: the widgets resting there, each as it rests (a turned widget rests
-  # in the island that turns it, as every re-home moves it: Widget._enclosingIslandFigure). The bin
+  # WHAT RESTS IN THE BIN, by data: the widgets resting there, each seen through a transform island that turns it
+  # (_widgetSeenThroughIslands), as the desktop's widgets are: a turned widget rests in its island, as every re-home
+  # moves it (Widget._enclosingIslandFigure), and is listed as itself, the widget a program holds. The bin
   # holds what is LOST and the shelf what is closed but still reached, and a sort that may still be
   # pending from this very cycle is run first (StorageSorter.drainPendingSort), as emptying the bin
   # runs it, so the answer is the one the sort keeps true. A fresh list. A query a program asks; a
@@ -4180,15 +4181,15 @@ class WorldWdgt extends IconGridPanelWdgt
   # scripting API
   binContents: ->
     @storageSorter.drainPendingSort()
-    @binWdgt.viewport.contents.childrenNotHandlesNorCarets()
+    (@_widgetSeenThroughIslands each for each in @binWdgt.viewport.contents.childrenNotHandlesNorCarets())
 
   # WHAT RESTS ON THE SHELF, by data: the widgets closed but still reached (through a shortcut or a
-  # wire), each as it rests, the pending sort run first, as binContents runs it. A fresh list. The
-  # shelf has no view at all (ShelfWdgt): this is the only way to read it.
+  # wire), each seen through the island that turns it, the pending sort run first, as binContents runs and
+  # lists it. A fresh list. The shelf has no view at all (ShelfWdgt): this is the only way to read it.
   # scripting API
   shelfContents: ->
     @storageSorter.drainPendingSort()
-    @shelfWdgt.childrenNotHandlesNorCarets()
+    (@_widgetSeenThroughIslands each for each in @shelfWdgt.childrenNotHandlesNorCarets())
 
   # THE BIN'S WINDOW, opened as a press on the bin's icon opens it (BinOpenerWdgt._activateMyTile asks
   # me, `beside` its icon): a bin not on the desktop unfolds in a fresh window at its first place; an
