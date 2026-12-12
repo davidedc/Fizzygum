@@ -4453,7 +4453,7 @@ class Widget extends TreeNode
   # seam — the whole hand-carry pipeline assumes a slot-centre pivot. Only islands define
   # _normalizePinnedAnchorNoSettle (the `?.` no-ops off any island); the copy is a detached root, so no
   # settle is needed here — the grab's own settles, through pickUp, cover it.
-  # PUBLIC API WITH NO MENU ITEM, deliberately: arc 3 phase 7 unified the two entry pages onto ONE
+  # A PUBLIC METHOD WITH NO MENU ITEM, deliberately: arc 3 phase 7 unified the two entry pages onto ONE
   # "Duplicate" item meaning copy-in-place (the less surprising end-user behaviour), so this variant is
   # reachable only programmatically, and a copy refused throws its refusal to the program (fullCopy).
   # Do not re-add it to a context menu without an owner decision.

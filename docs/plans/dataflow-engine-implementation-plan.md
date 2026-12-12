@@ -685,7 +685,7 @@ classify→present chain), `SheetCellRecord._cacheValue` (the reconcile trigger)
 - **`Widget.exportedValue: -> @getColor?() ? @getValue?() ? @text`** — defined now (spec §9.3); its
   CONSUMER (a reference to a widget-valued cell) lands with widget-valued cells in Phase 4, so it is
   exercised DIRECTLY in the ColorCell test (a bare `StringWdgt`'s `@text` arm) to satisfy the
-  dead-method gate — the Phase-1 precedent of driving dark public API from a macro rather than
+  dead-method gate — the Phase-1 precedent of driving dark public methods from a macro rather than
   allowlisting. §1.15 honoured: no `SliderWdgt.getValue` added here (that is Phase 4).
 - **`Color.mixed` promoted + alpha semantics decided.** Removed the `# »>> … <<«` homepage-exclusion
   markers (it now ships — it backs lighter/darker + `mix`); switched its body from `new
@@ -796,7 +796,7 @@ classify→present chain), `SheetCellRecord._cacheValue` (the reconcile trigger)
   the read site) AND what `dataflowRecompute`/`dataflowValue` return for the engine cutoff — because a
   `Widget` has no `.equals`, so an identity cutoff would stop a dragged slider from propagating.
   `SliderWdgt.getValue: -> @value` added (§1.15). `SpreadsheetWdgt.hostedWidgetAt` is the PUBLIC
-  accessor (a macro's `._cellSockets` reach tripped layering gate [D] — added the public API instead).
+  accessor (a macro's `._cellSockets` reach tripped layering gate [D] — added a public method instead).
 - **Interactivity IN wired per Scenario A** (`setTargetAndActionWithOnesPickedFromMenu nil, nil, socket,
   "cellInput"`; signature verified — first two args ignored, no `_cellInputConnector` so it routes to
   the plain public `cellInput` = no settle). The wire fires once at mount (`reactToTargetConnection`),

@@ -70,8 +70,8 @@ for (const p of compiledFiles(ROOTS)) {
     if (!m) continue;                                   // not a *NoSettle method
     const base = m[1];                                  // _fullDestroyNoSettle -> fullDestroy
     // The settling twin is either the PUBLIC <base> (e.g. setLabel) or a PRIVATE _<base> (e.g. the
-    // construction wrapper _buildAndConnectChildren): a core can be wrapped by a public self-settling API
-    // OR a private self-settling internal step -- same canonical body either way.
+    // construction wrapper _buildAndConnectChildren): a core can be wrapped by a public self-settling
+    // method OR a private self-settling internal step -- same canonical body either way.
     const twinName = byName.has(base) ? base : (byName.has('_' + base) ? '_' + base : null);
     if (!twinName) continue;                            // no same-class twin -> nothing to constrain
     const twinIdx = byName.get(twinName);

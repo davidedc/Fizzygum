@@ -242,7 +242,7 @@ for (const rec of allMethods) {
 //
 // Why not just walk the census's bodyLines? Because a use can live in a place no method body covers
 // — above all a MULTI-LINE CONSTRUCTOR PARAMETER LIST. CoffeeScript's `constructor: (@elements = [],
-// @labelGetter = …) ->` auto-assigns from the CALLER, which makes the property public API, the exact
+// @labelGetter = …) ->` auto-assigns from the CALLER, which makes the property public, the exact
 // opposite of demotable. Real case: an early cut of this census called ListWdgt.elements demotable
 // — wrong; `new ListWdgt(someElements)` is how it is fed. Attributing such a line to '@classlevel'
 // makes it a second user, so the finding correctly disappears. (Same lesson as

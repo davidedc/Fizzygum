@@ -70,7 +70,7 @@ const GATES = [
     banner: "checking shippable-source coverage of the compiled sources (src/ and the harness) ...",
     failure: "!!!!!!!!!!! error: shippable-coverage check failed -- aborting build.",
     ok: "... shippable-source coverage OK" },
-  // --- build-time layering / flow-soundness gate (self-settling public geometry API) -----
+  // --- build-time layering / flow-soundness gate (self-settling public geometry methods) -----
   // Enforces the call-graph layering the self-settling API relies on. A low-level method (raw*/silent*/
   // fullRaw*/_*, a *NoSettle core, or the _reLayout* / _positionAndResizeChildren / _reLayoutScrollbars
   // layout passes) must NOT reach UP into the public self-flushing layer: [A] no public geometry/text
@@ -85,7 +85,7 @@ const GATES = [
   { script: path.join(BUILD_SYSTEM, "check-layering.js"),
     args: [],
     when: "checked",
-    banner: "checking public-API layering of all shipped sources ...",
+    banner: "checking public-method layering of all shipped sources ...",
     failure: "!!!!!!!!!!! error: layering gate failed -- aborting build.",
     ok: "... layering OK" },
   // --- build-time INVALIDATION-RECEIVERS gate -------------------------------------------

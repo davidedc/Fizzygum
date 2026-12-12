@@ -361,7 +361,7 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   re-derived its HEIGHT from the wrapped line count — a recording written against that behaviour asserts the opposite
   of what the modern box does. Fixture: build the `TextWdgt` directly (the "Demo" → "Text" item makes an UNSIZED
   TextWdgt, not the old self-sizing 300-wide column), pin `fittingSpecWhenBoundsTooLarge = FittingSpecTextInLargerBounds.FLOAT`
-  so only the wrapping changes, `isEditable = true`, then size it through the PUBLIC API on the ATTACHED widget —
+  so only the wrapping changes, `isEditable = true`, then size it through PUBLIC methods on the ATTACHED widget —
   `world.add`, `setWidth 300` (self-settles, so the wrap is in place), measure that wrapped height with
   `breakTextIntoLines`, `setHeight` to it, `reflowText()`, `moveTo`. Then the REAL resize path:
   `@openMenuOf_InputEvents textM` → `"Resize/move…"` →
@@ -1498,7 +1498,7 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   place; copy-in-place won as the single behaviour.
 - **Duplicate ONTO THE HAND — the verb with no menu item** (`macroDuplicateAndPickItUpRidesHand`): `Widget.duplicateAndPickItUp`
   is the second duplication verb — same FIGURE resolution, but the copy is anchor-normalised and `pickUp()`'d onto the hand
-  instead of standing beside the original. It is **public API with NO context-menu item** (phase 7 left one "Duplicate" item,
+  instead of standing beside the original. It is **a public method with NO context-menu item** (phase 7 left one "Duplicate" item,
   meaning copy-in-place), so a **direct call** `widget.duplicateAndPickItUp()` from macro source is the only way to reach it —
   and is the sanctioned form: the "drive input through the event queue" rule (`src/macros/CLAUDE.md` rule 2) exempts behaviour
   whose UI trigger is genuinely absent. Everything AFTER the call is still real input (no-button move to carry, mouse-DOWN to

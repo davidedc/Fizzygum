@@ -92,7 +92,7 @@ class WindowedApp
   # declares nothing pays not one microtask. Deferring by even a microtask moves the launch a whole
   # world CYCLE later, and the SystemTest suite measures cycles (../Fizzygum-tests/DETERMINISM.md).
   #   Answers the app's WINDOW (_launchNow's answer): at once where the parts are in, else a promise of it.
-  # PartsRegistry.launchApp, the door a program takes, answers a promise either way.
+  # PartsRegistry.launchApp, the scripting-API call a program makes, answers a promise either way.
   launch: ->
     world.parts.whenAllLoaded @requiredParts, =>
       world.parts.whenOptionalPartsLoaded @optionalParts, =>

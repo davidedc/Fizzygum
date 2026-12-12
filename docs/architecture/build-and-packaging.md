@@ -180,7 +180,7 @@ conditional copied into each door because one rule in two places is how arc 4 pr
 one shape.
 
 ⭐ **A caller that knows the CLASSES it needs, not their part, asks `world.parts.whenAvailable [classNames],
-thenDo`** — the door for a script, and for a class name that is DATA (an app's, `launchApp`): it loads
+thenDo`** — a scripting-API call, also for a class name that is DATA (an app's, `launchApp`): it loads
 whatever parts own the classes (`partsNeededFor`), runs `thenDo` with the classes, in the order named,
 INLINE where they are in (it rides `whenAllLoaded`), and answers a promise of what `thenDo` answers — the
 classes where none is given. A name this build can never provide (`canEverProvideClass`) is refused by a

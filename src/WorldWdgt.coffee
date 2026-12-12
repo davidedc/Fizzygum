@@ -2460,9 +2460,10 @@ class WorldWdgt extends IconGridPanelWdgt
       # throws (a console's Run, a script shortcut's press), which is why a test that runs such code
       # on purpose declares INPUT_ERROR among the caught errors it expects.
       console.error "INPUT_ERROR: handling an input event threw: " + reportOfThrownValue(err)
-      # public-call-sanctioned: createErrorConsole is public API (macros and rigs build the console
-      # with it; its body drives the public setExtent/setBounds and the settling add, which [A] and [G]
-      # keep out of a _-form); this discrete error-recovery path consciously pops it outside any pass.
+      # public-call-sanctioned: createErrorConsole is a public method (macros and rigs build the
+      # console with it; its body drives the public setExtent/setBounds and the settling add, which [A]
+      # and [G] keep out of a _-form); this discrete error-recovery path consciously pops it outside
+      # any pass.
       @_softResetWorld()
       if !@errorConsole? then @createErrorConsole()
       @errorConsole.contents.showUpWithError err
@@ -2487,9 +2488,9 @@ class WorldWdgt extends IconGridPanelWdgt
   #: error handling
 
   _showErrorsHappenedInRepaintingStepInPreviousCycle: ->
-    # public-call-sanctioned: createErrorConsole is public API (macros and rigs build the console
-    # with it; its body drives the public setExtent/setBounds and the settling add, which [A] and [G]
-    # keep out of a _-form); this discrete error-report path consciously pops it.
+    # public-call-sanctioned: createErrorConsole is a public method (macros and rigs build the
+    # console with it; its body drives the public setExtent/setBounds and the settling add, which [A]
+    # and [G] keep out of a _-form); this discrete error-report path consciously pops it.
     for eachErr in @errorsWhileRepainting
       if !@errorConsole? then @createErrorConsole()
       @errorConsole.contents.showUpWithError eachErr
@@ -2509,9 +2510,9 @@ class WorldWdgt extends IconGridPanelWdgt
     # createErrorConsole (public setters). This is the deferred tail of that catch. (task #18)
     @_softResetWorld()
     for eachErr in errorsToShow
-      # public-call-sanctioned: createErrorConsole is public API (macros and rigs build the console
-      # with it; its body drives the public setExtent/setBounds and the settling add, which [A] and [G]
-      # keep out of a _-form); this discrete error-report path consciously pops it.
+      # public-call-sanctioned: createErrorConsole is a public method (macros and rigs build the
+      # console with it; its body drives the public setExtent/setBounds and the settling add, which [A]
+      # and [G] keep out of a _-form); this discrete error-report path consciously pops it.
       if !@errorConsole? then @createErrorConsole()
       @errorConsole.contents.showUpWithError eachErr
 
@@ -2748,9 +2749,10 @@ class WorldWdgt extends IconGridPanelWdgt
       @widgetsGivingErrorWhileStepping.push whichWidget
       # the console hears it here, at the catch, as the error log does just below
       console.error "STEP_ERROR: a widget's step threw: " + reportOfThrownValue(err)
-      # public-call-sanctioned: createErrorConsole is public API (macros and rigs build the console
-      # with it; its body drives the public setExtent/setBounds and the settling add, which [A] and [G]
-      # keep out of a _-form); this discrete error-recovery path consciously pops it outside any pass.
+      # public-call-sanctioned: createErrorConsole is a public method (macros and rigs build the
+      # console with it; its body drives the public setExtent/setBounds and the settling add, which [A]
+      # and [G] keep out of a _-form); this discrete error-recovery path consciously pops it outside
+      # any pass.
       @_softResetWorld()
       if !@errorConsole? then @createErrorConsole()
       @errorConsole.contents.showUpWithError err
@@ -3333,7 +3335,7 @@ class WorldWdgt extends IconGridPanelWdgt
   #     and the page-wide object-lifetime audit both need the incoming world, not the outgoing one.
   # Both are soaked because a product build ships no harness at all.
   #
-  # SETTLE GRAMMAR — self-settling public API, like loadWorldSnapshot above: a SEQUENCE of
+  # SETTLE GRAMMAR — a self-settling public method, like loadWorldSnapshot above: a SEQUENCE of
   # self-settling operations, each flushing once (_settleLayoutsAfter's doc blesses sequential
   # setters). _softResetWorld stays OUTSIDE the settle because its @hand.drop() is a real
   # re-parenting drop that self-flushes, and re-entering the flush would throw the flow violation.
@@ -4155,7 +4157,7 @@ class WorldWdgt extends IconGridPanelWdgt
   # open one comes `beside` what opened it, or, opened with nothing beside, stays where it stands. Either
   # way the desktop's record of the window is the cycle's seed's: a record belongs to one attachment, so the
   # re-add spawnNextTo makes drops the old one, and the seed records the place the window comes to.
-  # Answers the window. A program's door to what the icon opens.
+  # Answers the window. A program's scripting-API call for what the icon opens.
   openBin: (opts = {}) ->
     bin = @binWdgt
     if bin.isOrphan()

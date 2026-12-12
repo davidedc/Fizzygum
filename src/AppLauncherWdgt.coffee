@@ -112,6 +112,6 @@ class AppLauncherWdgt extends DesktopLinkWdgt
     return @target[@callback].call @target unless @appClassName?
 
     # ⚠ The part is looked up FROM THE CLASS NAME rather than named here: a launcher should not have
-    # to know how the partition is carved. Opening an app by name is the registry's one public door,
-    # which a script takes too.
+    # to know how the partition is carved. Opening an app by name is the registry's one public method,
+    # the scripting-API call a script makes too.
     world.parts.launchApp @appClassName

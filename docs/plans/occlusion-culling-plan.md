@@ -554,7 +554,7 @@ minifier-drop_console trap that voided the S1 "win").
 3. **A third scripted phase — name it `covered`, NOT `idle`** (`idle` is already the warm-up
    bucket name in `installTiming`): after `openAllApps`, deterministically place a large window
    fully over the AnalogClock window (locate it the way `fizzyPaintCanvasArea` locates FizzyPaint;
-   drag it there or move it via the public API), release, then hold ~180 input-free frames. The
+   drag it there or move it via its public methods), release, then hold ~180 input-free frames. The
    clock still animates every cycle (post-Item-C1 its face is back-buffered but the hands repaint
    live), producing small damage rects fully inside the covering window — the exact §1 sweet spot;
    expect a high fire-rate here. Update the report loop's phase list (`['drag','draw']`) to

@@ -11,10 +11,11 @@
 // mechanism was the only tool available when the OLD test system recognised widgets by string/ID
 // and so froze the UI; it then accreted for eight+ years without an audit. The 2026-07-28 census
 // found ~14 of 58 homepage sites are not dev/test code at all but PRODUCT code — core sizing and
-// `_reLayout` machinery, class constants that become `nil` when stripped, public API — i.e. the
-// homepage was shipping a silently truncated layout engine. A mechanism that can do that invisibly
-// is the wrong mechanism: code is RE-HOMED (promoted, moved to the tests repo, or extracted into a
-// collaborator class) so no marker is needed. Deliberately there is NO replacement marker syntax.
+// `_reLayout` machinery, class constants that become `nil` when stripped, public methods — i.e.
+// the homepage was shipping a silently truncated layout engine. A mechanism that can do that
+// invisibly is the wrong mechanism: code is RE-HOMED (promoted, moved to the tests repo, or
+// extracted into a collaborator class) so no marker is needed. Deliberately there is NO
+// replacement marker syntax.
 //
 // THE RATCHET. Each kind carries the count of OPENERS currently tolerated in src/. The build FAILS
 // when a kind EXCEEDS its baseline (someone added a region). When a count drops BELOW its baseline

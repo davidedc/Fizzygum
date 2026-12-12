@@ -66,8 +66,8 @@ const IS_CLASS = /(?:^|(?<=\n))class +([\p{L}\p{N}_]+)/u;
 //      next comment carrying `«`, and the span was cut out of the source TEXT. It had accreted for
 //      eight+ years without an audit; the audit found it stripping PRODUCT code out of the homepage
 //      -- core sizing and `_reLayout` machinery, class constants that silently became `nil`, public
-//      API -- because nothing about a comment tells you whether what follows is dev scaffolding or
-//      the layout engine. Its 63 sites were RE-HOMED: promoted where they were product, moved to
+//      methods -- because nothing about a comment tells you whether what follows is dev scaffolding
+//      or the layout engine. Its 63 sites were RE-HOMED: promoted where they were product, moved to
 //      ../Fizzygum-tests/Automator-and-test-harness-src/ where they were test machinery, or
 //      extracted into their own collaborator class (PinoutsOverlay, DemoMenus).
 //   2. per-FILE markers (arc 4): `# this file is excluded from the fizzygum homepage

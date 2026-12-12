@@ -706,11 +706,11 @@ class MacroToolkit
     true
 
   # A YIELDED PROMISE holds the macro until it settles and hands its value back as the yield's value, as a
-  # script takes a door's answer: `win = yield world.parts.launchApp "SpreadsheetApp"`. The pump
-  # (Macro._addHeaderCode) asks this of whatever the macro yields; anything that is no thenable holds nothing
-  # here (a sentinel, a number of milliseconds). Its step advances the input clock by nothing, as a drain's
-  # does. A rejection is a failed assertion, recorded under the reason it gives and never swallowed, and the
-  # macro goes on with undefined (_takeTheAnswer).
+  # script takes a scripting-API call's answer: `win = yield world.parts.launchApp "SpreadsheetApp"`. The
+  # pump (Macro._addHeaderCode) asks this of whatever the macro yields; anything that is no thenable holds
+  # nothing here (a sentinel, a number of milliseconds). Its step advances the input clock by nothing, as a
+  # drain's does. A rejection is a failed assertion, recorded under the reason it gives and never swallowed,
+  # and the macro goes on with undefined (_takeTheAnswer).
   _awaitTheAnswerOf: (yielded) ->
     return unless yielded? and typeof yielded.then is "function"
     held = settled: false
@@ -4584,7 +4584,8 @@ class MacroToolkit
     # OPEN AN APP AS A PERSON DOES, by one press on its desktop tile. The harness desktop has no app tiles
     # (index.html's desktop has them): the tile goes there by the very call index.html's desktop makes
     # (AppLauncherWdgt.addToDesktop), is pressed once (its press verified on it), and is taken away again, so
-    # the world is left as a script's open leaves it (world.parts.launchApp, the door the tile's press takes).
+    # the world is left as a script's open leaves it (world.parts.launchApp, the scripting-API call the tile's
+    # press makes).
     macroSubroutines.add Macro.fromString """
       openApp_InputEvents_Macro = (appClassName) ->
         launcher = AppLauncherWdgt.addToDesktop appClassName

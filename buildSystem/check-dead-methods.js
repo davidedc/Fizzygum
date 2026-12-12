@@ -180,7 +180,7 @@ function main() {
   // pair (the same pairing check-thin-wraps.js enforces). If a member is dead but its settle-twin is LIVE, it is
   // RETAINED FOR SYMMETRY, not genuinely dead — the gate exempts it WITHOUT a manual allowlist entry. Safe in
   // both directions: a dead public wrapper whose core is live (e.g. LabelButtonWdgt.setLabel, whose
-  // _setLabelNoSettle core FridgeMagnets construction calls), and a dead core whose public API is live.
+  // _setLabelNoSettle core FridgeMagnets construction calls), and a dead core whose public method is live.
   // CRUCIALLY the twin must be used INDEPENDENTLY — referenced by some owner OTHER than `n` itself. A dead
   // public wrapper's body is the one place that references its core, so counting that self-reference would
   // SAVE a pair that is dead on BOTH sides. Excluding it (independentlyReferenced's `excluded` arg), a

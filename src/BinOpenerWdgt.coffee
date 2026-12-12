@@ -52,7 +52,8 @@ class BinOpenerWdgt extends DesktopLinkWdgt
       return
 
     # a press on my tile, at event time and outside any settle or pass (WidgetHolderWithCaptionWdgt.activated
-    # hands it here): the bin's window opens through the world's one door, which a program calls too, beside me
+    # hands it here): the bin's window opens beside me through the world's one method, the scripting-API call a
+    # program makes too
     world.openBin beside: @
 
 

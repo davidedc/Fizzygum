@@ -2,7 +2,7 @@
 'use strict';
 /*
  * check-layering.js — build-time flow-soundness gate for the self-settling public
- * geometry API (docs/archive/deferred-layout-16-macro-breakages.md / the self-settling-API design).
+ * geometry methods (docs/archive/deferred-layout-16-macro-breakages.md / the self-settling-API design).
  *
  * THE CONSTRAINTS (program-flow soundness, not state invariants)
  *   A) A LOW-LEVEL method (name starting raw / _ / __ , ending NoSettle, or one of
@@ -199,13 +199,13 @@ const isImmediateMutator = (name) =>
   MUTATORS.conveniences.includes(name);           // the convenience movers / setters / resizer (`_move*`, `_setWidthSizeHeightAccordingly`, `_resizeToWithoutSpacing`)
 // (the __commit* leaves are deliberately NOT matched here -- rule [I] governs them more strictly.)
 
-// [D] macro hygiene: a SystemTest macro must drive the world through the PUBLIC widget API ONLY -- never
+// [D] macro hygiene: a SystemTest macro must drive the world through the PUBLIC widget methods ONLY -- never
 // the framework's private (_) surface, nor the immediate-mutator geometry API (the _apply*/_commit*/__commit*
 // corners + leaves [incl. the ex-silent* __hide/__addShadow/__add structural leaves], the _move*/_set*/_resize* movers).
 // A HARD ban: its one escape is a LINE marked `# macro-private-call-sanctioned: <why>` (MACRO_SANCTION below), for
 // a line that READS or WRAPS a private member as an oracle or a spy, never one that drives the world. Two reasons: (1) the low-level geometry setters bypass the layout settle,
 // so a macro poking one on an ATTACHED widget leaks an off-settle container re-fit onto the per-frame
-// end-of-cycle flush (the end-of-cycle drawdown); (2) a macro reaching past the public API is testing
+// end-of-cycle flush (the end-of-cycle drawdown); (2) a macro reaching past the public methods is testing
 // through a back door instead of the surface a user actually drives. This is also the gate that catches the
 // original 16-macro private-call mess.
 //
@@ -479,9 +479,9 @@ const JOIN_CALL = new RegExp('[@.]\\s*' + TIERS.join + '\\b');   // the join lan
 const CONNECTOR_CALL = /[@.]\s*(_\w+Connector)\b/;
 const CONNECTOR_CALLER_ALLOWLIST = new Set(['recalculateOutput']);
 
-// [R] USERLAND-PUBLIC-API (Tier I, 2026-07-03, docs/archive/layout-optimizations-and-oo-cleanup-plan.md §7 I12). MenusHelper
+// [R] USERLAND-PUBLIC-METHODS (Tier I, 2026-07-03, docs/archive/layout-optimizations-and-oo-cleanup-plan.md §7 I12). MenusHelper
 // is the STANDARD-USER-USE exemplar: it builds the windows/panels a user creates from the menus, so -- per the owner's
-// 2026-07-03 direction -- it must reach OTHER widgets through their PUBLIC API only, never their private _-underscore
+// 2026-07-03 direction -- it must reach OTHER widgets through their PUBLIC METHODS only, never their private _-underscore
 // internals. A menu placing+sizing a fresh window uses setBounds / moveTo / setExtent / moveWithin (the self-settling
 // public tier), NOT _applyMoveTo / _applyExtent / _moveWithin (the immediate cores the layering rules reserve for
 // low-level / in-pass code). Violation shape: a dotted call of an underscore method on a bare-identifier receiver
@@ -785,12 +785,12 @@ function checkFile(file, violations, gCtx, warnings) {
     if (connectorCall && !CONNECTOR_CALLER_ALLOWLIST.has(tier)) {
       violations.push(rules.fired('Q_CONNECTOR_CALLER', `[Q] ${method}() calls ${connectorCall[1]}() outside the connector-caller allowlist — a _<name>Connector entrypoint JOINS an already-open layout pass instead of throwing the flow-violation guard (the reactive-connection settle lane, rule [P]); a hard-coded textual call to one smuggles a never-throwing setter past that guard. Only a sanctioned mid-cascade self-render (a patch node's recalculateOutput) may call one directly; the reactive dispatch resolves the connector name at runtime and needs no textual call. If this genuinely IS such a render, add its method name to CONNECTOR_CALLER_ALLOWLIST (connection-cascade-settle-fix-plan.md §7e)  — ${at}`));
     }
-    // [R] USERLAND-PUBLIC-API (see USERLAND_FILES / USERLAND_PRIVATE_CALL / PRIVATE_USE_MARKER above): in a
-    // standard-user-use file, reach OTHER widgets through their PUBLIC API, not their _-underscore internals.
+    // [R] USERLAND-PUBLIC-METHODS (see USERLAND_FILES / USERLAND_PRIVATE_CALL / PRIVATE_USE_MARKER above): in a
+    // standard-user-use file, reach OTHER widgets through their PUBLIC METHODS, not their _-underscore internals.
     if (USERLAND_FILES.has(rel) && !marks(masked[n], PRIVATE_USE_MARKER)) {
       const upc = code.match(USERLAND_PRIVATE_CALL);
       if (upc && upc[1] !== 'this') {
-        violations.push(rules.fired('R_USERLAND_PRIVATE', `[R] userland ${method}() reaches into a private: ${upc[1]}${upc[2]}() — ${rel} is the standard-user-use exemplar (menu-built windows/panels) and must use the PUBLIC self-settling API (setBounds / moveTo / setExtent / setWidth / setHeight / moveWithin), not another widget's immediate _apply*/_move* cores (reserved for low-level / in-pass code). If the menu genuinely must reach a private, mark the line  # ${PRIVATE_USE_MARKER}: <why>  — ${at}`));
+        violations.push(rules.fired('R_USERLAND_PRIVATE', `[R] userland ${method}() reaches into a private: ${upc[1]}${upc[2]}() — ${rel} is the standard-user-use exemplar (menu-built windows/panels) and must use the PUBLIC self-settling methods (setBounds / moveTo / setExtent / setWidth / setHeight / moveWithin), not another widget's immediate _apply*/_move* cores (reserved for low-level / in-pass code). If the menu genuinely must reach a private, mark the line  # ${PRIVATE_USE_MARKER}: <why>  — ${at}`));
       }
     }
     if (recalc && !RECALC_WHITELIST.has(tier)) {
@@ -902,7 +902,7 @@ function checkMacroText(file, text, lineOf, violations) {
     // same line or the comment line directly above exempts ONE call site — for the test ORACLES
     // whose very purpose is the private call (e.g. world._fullChanged() as the ground-truth
     // full-repaint reference the incremental canvas is asserted against). Everything else stays
-    // forbidden: a macro drives the world through the PUBLIC API.
+    // forbidden: a macro drives the world through PUBLIC METHODS.
     const marked = MACRO_SANCTION.test(line.comment || '');
     if (isCommentOnly(line)) { if (marked) pendingSanction = true; return; }
     const lineSanctioned = pendingSanction || marked;

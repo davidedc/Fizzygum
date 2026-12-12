@@ -20,7 +20,7 @@ enforce). It is not the runtime layout architecture either — for the flush mod
 
 ## 1. The tier scheme — underscore depth
 
-- **`name`** — public API, user-meaningful. No leaked internals (`full`/`raw`/`silent` never appear).
+- **`name`** — public method, user-meaningful. No leaked internals (`full`/`raw`/`silent` never appear).
 - **`_name`** — internal apply / orchestrator: calls other internals, has side effects, may schedule/settle.
 - **`__name`** — **leaf primitive**: a true bottom that **triggers no downstream orchestration** (rule **[I]**). Via
   `@`-self it must NOT call the re-fit seam (`_reFitContainer*` / the `_announce*` announce-up), a react step
@@ -403,7 +403,7 @@ were falsified — is in the archived plans, indexed in `docs/archive/INDEX.md`:
 - **`layout-optimizations-and-oo-cleanup-plan.md`** — the tier sweep this convention came out of, in order: the
   NOTIFY seam's deletion, then **Tier B** (the `*AndNotify` rename and the ⚠ MEANING SWAP of §2.2, plus the
   `_reflowContainedTextThenAnnounce` rename of §2.6), **Tier C** (the deferred-settle caller allowlist, rule [O]),
-  and **Tier I** (the userland-public-API rule [R], `MenusHelper` as the standard-user exemplar).
+  and **Tier I** (the userland-public-methods rule [R], `MenusHelper` as the standard-user exemplar).
 - **`connection-cascade-settle-fix-plan.md`** — the reactive-connector settle lane (§2.5) and the two rules that
   fence it, [P] (the join primitive) and [Q] (the connector entrypoints); ⚖ rejected: relaxing the general flow
   guard, or dispatching the cascade to the raw core.

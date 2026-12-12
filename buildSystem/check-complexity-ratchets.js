@@ -165,12 +165,12 @@ const METHOD_CEILINGS = {
   // plan, Phase 5): pressKey, the keyboard's one funnel, taken out of KeydownInputEvent.processEvent so a key event and a
   // program typing hand a key to the receivers through the same method. Raised 148 -> 149 on 2026-12-10 under the same
   // ruling (the two-mode tests plan, Phase 9, gap 1, the owner's ruling of 2026-12-10 15:48 naming the call):
-  // changeMethod, a script's one call to change a class's member, which awaits the code tools through the loading door.
-  // Raised 149 -> 151 on 2026-12-11 under the same ruling (the two-mode tests plan, Phase 9, gap 4, ruled 2026-12-10):
-  // loadWorld and loadWidget, a program's loads answering their result and rejecting with their refusal. Raised
-  // 151 -> 154 on 2026-12-11 under the same ruling (gap 11): binContents, shelfContents and openBin, the bin and the
-  // shelf read by a program and the bin's window opened by the call its icon's press makes, on the world that owns them.
-  // Raised 154 -> 156 on 2026-12-11 under the same ruling (gap 12): windows and windowTitled, the desktop's windows
+  // changeMethod, a script's one call to change a class's member, which awaits the code tools through the scripting API's
+  // loading call. Raised 149 -> 151 on 2026-12-11 under the same ruling (the two-mode tests plan, Phase 9, gap 4, ruled
+  // 2026-12-10): loadWorld and loadWidget, a program's loads answering their result and rejecting with their refusal.
+  // Raised 151 -> 154 on 2026-12-11 under the same ruling (gap 11): binContents, shelfContents and openBin, the bin and
+  // the shelf read by a program and the bin's window opened by the call its icon's press makes, on the world that owns
+  // them. Raised 154 -> 156 on 2026-12-11 under the same ruling (gap 12): windows and windowTitled, the desktop's windows
   // listed front first and found by title, on the world whose children they are (the focused frame reads the list too)
   WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 156 },
   // raised 74 -> 77 on 2026-11-27 under the owner's standing ruling of 2026-11-16 (the right shape over the count; the

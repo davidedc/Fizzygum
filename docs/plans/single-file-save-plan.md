@@ -344,7 +344,7 @@ exists). Wrap in the same `SerializationError → world.inform` try/catch shape 
 `saveWorldSnapshotToFile` (:2239-2248).
 
 ⚠ Dead-method gate: `saveWorldAsSinglePageToFile` / the assembler's public entry must be referenced
-by a test before the gate passes (known gotcha: new public API trips the symmetry-aware dead-methods
+by a test before the gate passes (known gotcha: a new public method trips the symmetry-aware dead-methods
 gate until a test references it) — Phase 5's harness provides that reference.
 
 ### 4.4 Build changes (`buildSystem/build.js` + `build_it_please.sh`)
@@ -498,7 +498,7 @@ on it).
      generations (snapshot section may differ only if `savedAt`/user content differs; omit
      `savedAt` in the harness).
   4. dpr 1 + dpr 2; wire into `fg gauntlet` as a new leg.
-- This harness is also what satisfies the dead-method gate for the new public API (§4.3 ⚠).
+- This harness is also what satisfies the dead-method gate for the new public methods (§4.3 ⚠).
 
 ### Phase 6 (v2, owner-gated) — FSA in-place save (§8.1)
 
@@ -516,7 +516,7 @@ on it).
 | R6 | `savedAt`/`build` envelope fields break generation-comparison | harness omits `savedAt`; compare code payload separately from snapshot |
 | R7 | Stale-copy UX (download model): user edits gen-N after saving, reopens gen-N-1 | inherent to the download model (TW lives with it); v2 FSA in-place save is the real fix; consider a `beforeunload` dirty-guard as a small independent follow-up |
 | R8 | Assembler encode drifts from build.js encode | `[REVISED 2026-11-13]` (§4.5's note) same 4-char table, §4.4(3) guard, Phase 5 quine-stability test catches drift |
-| R9 | New public API trips dead-method gate | Phase 5 harness references it |
+| R9 | A new public method trips dead-method gate | Phase 5 harness references it |
 | R10 | iOS Safari blob quirks | existing `FileSaving` data:-fallback covers; iOS is not a target |
 
 ## 7. Open items (banked, not v1)

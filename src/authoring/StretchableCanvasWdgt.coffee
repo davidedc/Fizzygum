@@ -702,7 +702,7 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # paper right and below, a smaller one crops it. A size change is one step of my history, an undo takes it back;
   # the size the drawing has is nothing to do, and records nothing. A size I cannot take is REFUSED (a Refusal,
   # thrown by my core before anything changes): one off that range, or any while I take no size where I stand
-  # (_takesADrawingSize). A program's door, and the "Canvas size…" prompt's: its answer reaches me
+  # (_takesADrawingSize). A program's scripting-API call, and where the "Canvas size…" prompt's answer reaches me
   # (setDrawingExtentFromText).
   setDrawingExtent: (extent) ->
     return if extent.round().equals @drawingExtent()

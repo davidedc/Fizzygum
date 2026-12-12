@@ -166,7 +166,7 @@
     },
 
     "console": {
-      "//": "The CONSOLE alone: ConsoleWdgt, a code area whose text runs against the widget it was opened on (a widget's Dev tools menu, \"Console\"; Widget.createConsole, the one door). A part of its own, not meta-tools', because it reads no class source text: in meta-tools, opening a console on a sources: \"lazy\" tree would fetch the whole reflective layer for a text box. Owner's ruling 2026-12-10 (the two-mode tests plan, the loading door). It extends core's CodeAreaWdgt, so it requires nothing.",
+      "//": "The CONSOLE alone: ConsoleWdgt, a code area whose text runs against the widget it was opened on (a widget's Dev tools menu, \"Console\"; Widget.createConsole, the one door). A part of its own, not meta-tools', because it reads no class source text: in meta-tools, opening a console on a sources: \"lazy\" tree would fetch the whole reflective layer for a text box. Owner's ruling 2026-12-10 (the two-mode tests plan, the scripting API's loading call). It extends core's CodeAreaWdgt, so it requires nothing.",
       "//eager": "LAZY, as meta-tools: nobody opens a console during a normal session. Its door asks world.parts.isAvailable and then awaits, never `if ConsoleWdgt?`.",
       "dirs": ["src/console"],
       "eager": false

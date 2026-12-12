@@ -333,10 +333,10 @@ class PartsRegistry
   isAClassOfAPartNotShipped: (className) ->
     className in (window.FIZZYGUM_CLASSES_NOT_SHIPPED ? [])
 
-  # THE DOOR TO ANYTHING LOADED ON DEMAND, by the CLASSES a caller needs: once each class in
-  # `classNames` is in and usable -- its part fetched and ingested, with what that part requires, the
+  # THE SCRIPTING-API CALL FOR ANYTHING LOADED ON DEMAND, by the CLASSES a caller needs: once each class
+  # in `classNames` is in and usable -- its part fetched and ingested, with what that part requires, the
   # class source text among it where the part reads it (`requiresSources`) -- `thenDo` runs with the
-  # classes, in the order named, and the door ANSWERS A PROMISE of what `thenDo` answers: the classes
+  # classes, in the order named, and the call ANSWERS A PROMISE of what `thenDo` answers: the classes
   # themselves where no `thenDo` is given. So a script asks for what it means to use, never for a part
   # (which slice of the partition holds a class is not its business), and takes it from the answer:
   # `world.parts.whenAvailable(["InspectorBrowserWdgt"]).then ([theClass]) -> …`; a macro, by `yield`.

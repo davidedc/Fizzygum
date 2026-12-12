@@ -69,7 +69,7 @@ class FileLoading
 
   # A file's text read as JSON, or undefined where it is none: what a door asks before it asks what kind
   # of file it is (its format, its kind), so text that is no JSON at all is no Fizzygum file either,
-  # refused in the same words (the gesture here, WorldWdgt's doors for a program).
+  # refused in the same words (the gesture here, WorldWdgt's scripting-API calls for a program).
   @envelopeIn: (text) ->
     try
       JSON.parse text

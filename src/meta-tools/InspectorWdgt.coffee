@@ -233,10 +233,11 @@ class InspectorWdgt extends Widget
   # MY WIDTH STATED BY A CALL, as a drag of the divider on my right states it: `width` through that drag's
   # own clamp (InspectorDividerWdgt.statableSize: a whole px, never below my least), written by my core and
   # settled. Answers the width stated, or undefined where none can be. A width that is no number is a
-  # program's mistake, an Error. The scripting API's door on a split (the two-mode plan's Phase 9, gap 8),
+  # program's mistake, an Error. The scripting-API call on a split (the two-mode plan's Phase 9, gap 8),
   # and the one a drag's script twin states its size by (MacroToolkit._splitByScript).
-  # thin-wrap-exempt: a program's door -- it checks the width it is handed and takes it through the drag's clamp, then
-  # answers what it stated; the core takes a width a drag's solve has clamped already, as the drag streams hand it one
+  # thin-wrap-exempt: a program's scripting-API call -- it checks the width it is handed and takes it through the
+  # drag's clamp, then answers what it stated; the core takes a width a drag's solve has clamped already, as the drag
+  # streams hand it one
   setStatedSize: (width) ->
     unless typeof width is "number" and isFinite width
       throw new Error "setStatedSize: a width is a number of pixels, not #{width}"

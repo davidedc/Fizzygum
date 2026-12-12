@@ -196,10 +196,10 @@ class CanvasGlassTopWdgt extends CanvasWdgt
   # their path (_openStrokeAt, PaintTool.strokeReaches, _closeStrokeAt): one step of my drawing's history, its
   # random source seeded as a press's, my feedback gone and a pending stamp I hold committed first, as a press's
   # are (pressBegan). What a press does as a PRESS is
-  # the pointer's and not done here: no window rises, no focus moves. A program's door, and the macro toolkit's
-  # stroke verbs' in script mode. REFUSED, by a thrown Refusal and before anything changes, where a press would
-  # lay nothing -- no tool in my reach: my drawing in view-mode content, or a holder holding none -- or while a
-  # press holds a stroke open on me. A list with no point is an Error.
+  # the pointer's and not done here: no window rises, no focus moves. A program's scripting-API call, and the
+  # macro toolkit's stroke verbs' in script mode. REFUSED, by a thrown Refusal and before anything changes, where
+  # a press would lay nothing -- no tool in my reach: my drawing in view-mode content, or a holder holding none --
+  # or while a press holds a stroke open on me. A list with no point is an Error.
   strokeThrough: (points) ->
     throw new Error "strokeThrough: a stroke goes through one point at least"  unless points?.length > 0
     toolClass = @_toolClassInReach()
@@ -350,9 +350,9 @@ class CanvasGlassTopWdgt extends CanvasWdgt
 
   # THE TOOL MY NEXT STROKE LAYS becomes the paint tool class named `name` ("PencilTool", "Spray2Tool"), held by
   # my holder of the tool (ToolbarWdgt.holderOfDrawingPieceFor: the window I stand in when it wears a toolbar
-  # choosing the tool, else the person) as a press on its cell there holds it. A program's door: the person's
-  # own choice (world.user.holdDrawingChoice) is not what a drawing in a Draw window reads, since that window
-  # wears its own. A name that names no paint tool (PaintTool.named) is an Error.
+  # choosing the tool, else the person) as a press on its cell there holds it. A program's scripting-API call:
+  # the person's own choice (world.user.holdDrawingChoice) is not what a drawing in a Draw window reads, since
+  # that window wears its own. A name that names no paint tool (PaintTool.named) is an Error.
   holdTool: (name) ->
     throw new Error "holdTool: no paint tool is named " + name  unless PaintTool.named(name)?
     ToolbarWdgt.holderOfDrawingPieceFor(@, "tool").holdDrawingChoice "tool", name

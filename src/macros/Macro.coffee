@@ -102,8 +102,9 @@ class Macro
           # synchronous, so nothing is pending and this settles instantly.
           return unless world.automator.player.screenshotHashSettled()
         else if @heldAnswer?
-          # a yielded PROMISE (a door's answer: `win = yield world.parts.launchApp "SpreadsheetApp"`) holds the
-          # macro until it settles; its value is the yield's (MacroToolkit._awaitTheAnswerOf)
+          # a yielded PROMISE (a scripting-API call's answer:
+          # `win = yield world.parts.launchApp "SpreadsheetApp"`) holds the macro until it settles; its value
+          # is the yield's (MacroToolkit._awaitTheAnswerOf)
           return unless @heldAnswer.settled
         else if @returnFromLastMacroStep? # it's the number of milliseconds
           # numeric `yield N` = wait at least N ms of REAL wall-clock (msSinceLastExecutedMacroStep

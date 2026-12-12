@@ -49,10 +49,10 @@ synthesises the real input events. Resilient to layout change.
    holding the macro while swipes remain), then advances the generator whenever the previous `yield` is satisfied: `"waitNoInputsOngoing"` (the input queue drained),
    `"waitForScreenshotReady"` (SWCanvas settled + warm), `"waitForScreenshotHash"` (the ASYNC SWCanvas
    screenshot digest has resolved and its verdict is recorded, so a later `assertScreenshotsIdentical` sees the
-   fingerprint — emitted by the `takeScreenshot` verb itself), `<number>` (ms), or a PROMISE — a door's answer,
-   `win = yield world.parts.launchApp "SpreadsheetApp"`: the macro holds until it settles and takes its value as the
-   yield's, a rejection recorded as a failed assertion under its reason (`MacroToolkit._awaitTheAnswerOf`,
-   `_takeTheAnswer`). Each step pushes timed synthetic
+   fingerprint — emitted by the `takeScreenshot` verb itself), `<number>` (ms), or a PROMISE — a scripting-API
+   call's answer, `win = yield world.parts.launchApp "SpreadsheetApp"`: the macro holds until it settles and takes
+   its value as the yield's, a rejection recorded as a failed assertion under its reason
+   (`MacroToolkit._awaitTheAnswerOf`, `_takeTheAnswer`). Each step pushes timed synthetic
    events onto `world.inputEventsQueue`; `playQueuedEvents` (also in `doOneCycle`) executes them.
 5. **Harness bridge:** while a macro runs `world.macroToolkit.aMacroIsRunning` is true and
    `AutomatorPlayer.advanceTestPlaying` waits until the generator reports done, then ends the test. Screenshots:
@@ -261,8 +261,8 @@ Unlike the pointer kind there is **ONE reference set**: a script body must leave
 capture refuses `--drive=script`. That is also its limit: held to the gestures' pictures, a script body's doors are
 the screen's, so it is NOT the product's scripting API at the level of intent (a method changed by a call, not typed
 and saved) — that API has tests of its own, paired with none of these and judged by values, not pictures:
-`SystemTest_script<Intent>`, tagged `scriptingApi` (the plan's Phase 9). There a door answers a promise of what it
-opened, taken by `yield`: `world.parts.launchApp` the app's window, a widget's `inspect` / `spawnInspector` and
+`SystemTest_script<Intent>`, tagged `scriptingApi` (the plan's Phase 9). There a scripting-API call answers a promise of
+what it opened, taken by `yield`: `world.parts.launchApp` the app's window, a widget's `inspect` / `spawnInspector` and
 `menusHelper.openCodeBrowserAt` their browser; a browser's `chooseMember` answers at once the inspector showing the
 member; and anything loaded on demand is asked for by the classes a test means to use, `world.parts.whenAvailable
 [names]`, which answers them once whatever parts they need are in (the class source text with them, where a part reads
@@ -639,7 +639,7 @@ mode, and which keep their gesture there and why, is "Drive mode" above. The fam
   false` (`StringWdgt.coffee:50`) — set `txt.isEditable = true` before clicking it. A `SliderWdgt` defaults to `alpha 0.1`; a
   `CanvasWdgt` ships no default extent. A morph made via the demo menu (`world.create`, floats on the hand) is
   initialised differently from `new …; world.add` and can inspect differently — reproduce the menu path when it's load-bearing.
-- **Always `moveTo`/`setExtent`, never the `_apply*` cores.** A macro drives the world through the PUBLIC API:
+- **Always `moveTo`/`setExtent`, never the `_apply*` cores.** A macro drives the world through PUBLIC methods:
   `buildSystem/check-layering.js` rule [D] FAILS THE BUILD on any `._x()`/`.raw*()` call in macro source (a test's
   `_automationCommands.js` and the `Macro.fromString` heredocs in `MacroToolkit.coffee` alike) unless the line carries
   `# macro-private-call-sanctioned: <reason>`, which is for test ORACLES only. Public setters self-settle, so

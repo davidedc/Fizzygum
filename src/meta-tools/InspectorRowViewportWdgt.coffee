@@ -161,8 +161,9 @@ class InspectorRowViewportWdgt extends ViewportWdgt
   # my browser leaves me), written by my core and settled. Answers the height stated, or undefined where
   # none can be (my browser no taller than its cells' least sizes summed). A height that is no number is
   # a program's mistake, an Error. A column's twin (InspectorWdgt.setStatedSize).
-  # thin-wrap-exempt: a program's door -- it checks the height it is handed and takes it through the drag's clamp, then
-  # answers what it stated; the core takes a height a drag's solve has clamped already, as the drag streams hand it one
+  # thin-wrap-exempt: a program's scripting-API call -- it checks the height it is handed and takes it through the
+  # drag's clamp, then answers what it stated; the core takes a height a drag's solve has clamped already, as the drag
+  # streams hand it one
   setStatedSize: (height) ->
     unless typeof height is "number" and isFinite height
       throw new Error "setStatedSize: a height is a number of pixels, not #{height}"
