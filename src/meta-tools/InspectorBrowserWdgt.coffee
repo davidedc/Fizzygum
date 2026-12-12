@@ -1302,6 +1302,20 @@ class InspectorBrowserWdgt extends ClippingWdgt
     @_chooseRowIn classStep, found.categoryName  if classStep? and found.categoryName?
     return
 
+  # WHY THE CODE BROWSER CANNOT STAND ON class `className`'s category `categoryName`, in words for a bubble, or
+  # undefined where it can (MenusHelper.openCodeBrowserAt asks before it opens one): a class the code browser does
+  # not list (PackagesRef.classesIn, over every part this build ships), or a category the class's list does not
+  # show (CategoryRef.namesListedFor), each by the words its row reads (CategoryRef.colloquialName: the first row,
+  # "all", among them), as the walk chooses it (ObjectListWdgt.chooseRowLabelled). No category named, the class
+  # alone is judged. The class is read in this page: the opener awaits its part first. A query.
+  @whyCannotStandOn: (className, categoryName) ->
+    listed = PackagesRef.classesIn(world.parts.partNames()).some (each) -> each.className is className
+    return "\"" + className + "\" is no class\nthe code browser lists"  unless listed
+    return undefined  unless categoryName?
+    holder = classNamed(className).prototype
+    shown = ((new CategoryRef holder, name).colloquialName() for name in CategoryRef.namesListedFor holder.constructor.class)
+    className + " has no\ncategory \"" + categoryName + "\""  unless categoryName in shown
+
   # STANDING ON A CLASS'S CATEGORY: in me, a browser of classes (my code browser, a browser on a package:
   # _packagesMyFindSearches), the class `className` among the classes my find searches (PackagesRef.classesIn) is
   # walked to as a find of it walks (_walkToWhatWasFound: its package in first), its category

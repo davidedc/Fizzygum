@@ -45,17 +45,24 @@ class MenusHelper
   # walks there (InspectorBrowserWdgt.standOnTheCategory): the package's row, the class's, the category's,
   # each chosen as a click chooses it, the last brought into view. The action of a paint tool cell's
   # "Paint verbs" (PaintToolButtonWdgt.openPaintVerbs: the paint tools' class,
-  # PaintTool, at its paint verbs). A class or a category the browser does not list stops the walk where it stands.
-  #   ANSWERS A PROMISE OF THE BROWSER, once it stands and its walk is made (a walk that waits for a package's
-  # part goes on after it, on a lazy tree), as Widget.spawnInspector answers its own; undefined in it on a build
-  # shipping no meta-tools.
+  # PaintTool, at its paint verbs). The class's part is awaited first, so its categories are read off it.
+  #   ANSWERS A PROMISE OF THE BROWSER, once it stands and its walk is made, as Widget.spawnInspector answers its
+  # own; undefined in it on a build shipping no meta-tools. REFUSES, by the answer's rejection with a Refusal and
+  # nothing opened, a class the browser does not list or a category its class does not show
+  # (InspectorBrowserWdgt.whyCannotStandOn). The answer is made by `new Promise`, so a refusal thrown on the
+  # inline path (every part already in) is its rejection too, never a throw out of the call
+  # (PartsRegistry.whenAvailable has the case).
   # scripting API
   openCodeBrowserAt: (className, categoryName) ->
     return Promise.resolve undefined unless world.parts.isAvailable "meta-tools"
-    Promise.resolve world.parts.whenAllLoaded ["meta-tools"], ->
-      browser = InspectorBrowserWdgt.openInAWindowOn new PackagesRef()
-      browser.standOnTheCategory className, categoryName  if className?
-      browser
+    new Promise (resolve) ->
+      resolve world.parts.whenAllLoaded ["meta-tools"], ->
+        partsOfTheClass = if className? then world.parts.partsNeededFor [className] else []
+        world.parts.whenAllLoaded partsOfTheClass, ->
+          Refusal.throwIfAny InspectorBrowserWdgt.whyCannotStandOn className, categoryName  if className?
+          browser = InspectorBrowserWdgt.openInAWindowOn new PackagesRef()
+          browser.standOnTheCategory className, categoryName  if className?
+          browser
 
   # FIND IN CODE: the class or the member `text` names (TextWdgt.nameReadInCode), found among every class's
   # code and shown in a code browser beside the window `asker` stands in, or in a menu or a bubble by the

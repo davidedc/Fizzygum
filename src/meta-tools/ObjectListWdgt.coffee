@@ -607,17 +607,14 @@ class ObjectListWdgt extends Widget
   _classesOfMySubject: ->
     (classNamed(name).prototype for name in @inspectedObject.namesOfMyClasses() when classNamed(name)?)
 
-  # A class's CATEGORIES, my subject a class's prototype: "all" first (a CategoryRef with no name: every
-  # member of the class), then "scripting API" while the class marks a call of its own (a CategoryRef named
-  # CategoryRef.SCRIPTING_API_ROW: Class.scriptingApiCallNames), then a CategoryRef per category of the
-  # class's record, in the order a reader meets them (Class.categories: its markers' names, then any other
-  # category a METHOD stands in). A class that names no category and marks no call lists "all" alone.
+  # A class's CATEGORIES, my subject a class's prototype: a CategoryRef per name the class's list shows
+  # (CategoryRef.namesListedFor: "all" first, a CategoryRef with no name, every member of the class; then
+  # "scripting API" while the class marks a call of its own; then each category of the class's record, its
+  # markers' names, then any other category a METHOD stands in). A class that names no category and marks no
+  # call lists "all" alone.
   _categoriesOfMySubject: ->
     holder = @inspectedObject
-    theClass = holder.constructor.class
-    calls = if theClass.scriptingApiCallNames().length > 0 then [new CategoryRef holder, CategoryRef.SCRIPTING_API_ROW] else []
-    named = (new CategoryRef holder, name for name in theClass.categories())
-    [new CategoryRef holder].concat calls, named
+    (new CategoryRef holder, name for name in CategoryRef.namesListedFor holder.constructor.class)
 
   # MY LIST, built from my labels and added at `atIndex` among my children (_rereadNoSettle says where,
   # and has removed what it replaces). A member list's look, its tag column empty (objectRowFactsOf); a

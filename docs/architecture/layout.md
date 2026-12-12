@@ -296,7 +296,9 @@ docked frame is not free-floating, and leaving the slot is exactly dropping the 
 **A pending geometry WISH is a free-floating-only value.** `@desiredExtent`/`@desiredPosition` are recorded only
 by the deferred setters (`_setExtentNoSettle`, `_setBoundsNoSettle`, `_moveToNoSettle`, `_setWidthNoSettle`,
 `_setHeightNoSettle`), and each of those five refuses the moment a spec owns the child's placement — free-floating
-is the only state a wish can be recorded in. ARMING a placement-owning spec (`_setLayoutSpec`, whenever the
+is the only state a wish can be recorded in. The five PUBLIC setters (`moveTo`, `setExtent`, `setBounds`, `setWidth`,
+`setHeight`) ask the same question first and refuse a program's call aloud — a thrown `Refusal`
+(`Widget._whyAProgramCannotPlaceMe`) — rather than do nothing. ARMING a placement-owning spec (`_setLayoutSpec`, whenever the
 incoming spec's `ownsPlacement()` is true) therefore CLEARS any wish already pending, because that is the moment
 the wish becomes unanswerable: the holder's grant IS the answer to it now, and a wish left lingering would fire
 behind the holder's back at the child's next un-granted `_reLayout`, moving it off the frame the holder just gave

@@ -1102,6 +1102,14 @@ class Widget extends TreeNode
   isFreeFloating: ->
     !@layoutSpec? or !@layoutSpec.ownsPlacement()
 
+  # WHY A PROGRAM CANNOT PLACE OR SIZE ME, in words for a bubble, or undefined where it can: while a spec owns my
+  # placement (isFreeFloating) my holder places and sizes me, so a geometry setter's core does nothing (each of the
+  # five refuses there, keeping no wish: _setLayoutSpec) and the call would be a promise no one keeps. Asked by the
+  # five public geometry setters (moveTo, setExtent, setBounds, setWidth, setHeight), each refusing aloud where it
+  # would do nothing. A query.
+  _whyAProgramCannotPlaceMe: ->
+    "What holds this\nplaces and sizes it"  unless @isFreeFloating()
+
   _setLayoutSpec: (newLayoutSpec) ->
     if @layoutSpec == newLayoutSpec
       return
@@ -1377,8 +1385,10 @@ class Widget extends TreeNode
   #   setBounds aPosition, anExtent   -- origin + size as Points (the friendly form)
   # thin-wrap-exempt: a program's stated place is its place -- after the settle the setter re-records it where
   # a holder keeps records (_reRecordStatedPlace); the core stays bare, since a holder's reflow imposes geometry through it
+  # REFUSES, by a thrown Refusal, a widget its holder's layout places (_whyAProgramCannotPlaceMe): the core would do nothing
   # scripting API
   setBounds: (aRectangleOrPosition, extent) ->
+    Refusal.throwIfAny @_whyAProgramCannotPlaceMe()
     @_settleLayoutsAfter => @_setBoundsNoSettle aRectangleOrPosition, extent
     @_reRecordStatedPlace()
 
@@ -2535,8 +2545,10 @@ class Widget extends TreeNode
   # layouting mechanism to do its best to satisfy it
   # thin-wrap-exempt: a program's stated place is its place -- after the settle the setter re-records it where
   # a holder keeps records (_reRecordStatedPlace); the core stays bare, since a holder's reflow imposes geometry through it
+  # REFUSES, by a thrown Refusal, a widget its holder's layout places (_whyAProgramCannotPlaceMe): the core would do nothing
   # scripting API
   moveTo: (aPoint) ->
+    Refusal.throwIfAny @_whyAProgramCannotPlaceMe()
     @_settleLayoutsAfter => @_moveToNoSettle aPoint
     @_reRecordStatedPlace()
 
@@ -2754,8 +2766,10 @@ class Widget extends TreeNode
   # layouting mechanism to do its best to satisfy it
   # thin-wrap-exempt: a program's stated place is its place -- after the settle the setter re-records it where
   # a holder keeps records (_reRecordStatedPlace); the core stays bare, since a holder's reflow imposes geometry through it
+  # REFUSES, by a thrown Refusal, a widget its holder's layout places (_whyAProgramCannotPlaceMe): the core would do nothing
   # scripting API
   setExtent: (aPoint) ->
+    Refusal.throwIfAny @_whyAProgramCannotPlaceMe()
     @_settleLayoutsAfter => @_setExtentNoSettle aPoint
     @_reRecordStatedPlace()
 
@@ -2953,8 +2967,10 @@ class Widget extends TreeNode
   # layouting mechanism to do its best to satisfy it
   # thin-wrap-exempt: a program's stated place is its place -- after the settle the setter re-records it where
   # a holder keeps records (_reRecordStatedPlace); the core stays bare, since a holder's reflow imposes geometry through it
+  # REFUSES, by a thrown Refusal, a widget its holder's layout places (_whyAProgramCannotPlaceMe): the core would do nothing
   # scripting API
   setWidth: (width) ->
+    Refusal.throwIfAny @_whyAProgramCannotPlaceMe()
     @_settleLayoutsAfter => @_setWidthNoSettle width
     @_reRecordStatedPlace()
 
@@ -2996,8 +3012,10 @@ class Widget extends TreeNode
   # layouting mechanism to do its best to satisfy it
   # thin-wrap-exempt: a program's stated place is its place -- after the settle the setter re-records it where
   # a holder keeps records (_reRecordStatedPlace); the core stays bare, since a holder's reflow imposes geometry through it
+  # REFUSES, by a thrown Refusal, a widget its holder's layout places (_whyAProgramCannotPlaceMe): the core would do nothing
   # scripting API
   setHeight: (height) ->
+    Refusal.throwIfAny @_whyAProgramCannotPlaceMe()
     @_settleLayoutsAfter => @_setHeightNoSettle height
     @_reRecordStatedPlace()
 
@@ -5430,7 +5448,8 @@ class Widget extends TreeNode
 
   #: inspecting
 
-  # MY INSPECTOR, opened as the menus' Inspect row opens it: spawnInspector on me, a promise of the browser.
+  # MY INSPECTOR, opened as the menus' Inspect row opens it: spawnInspector on me, a promise of the browser, refused
+  # where I am destroyed.
   # scripting API
   inspect: ->
     @spawnInspector @
@@ -5499,9 +5518,11 @@ class Widget extends TreeNode
   #   ANSWERS A PROMISE OF THE BROWSER it opened, once it stands (its member chosen where opts.member names
   # one), whether the opening ran inline or waited, so a program takes what it opened (a macro: `yield`); the
   # opening itself is never deferred by the answer. Undefined in it where nothing opened: a build shipping no
-  # meta-tools, an inspectee destroyed during the waits.
+  # meta-tools, an inspectee destroyed during the waits. An inspectee destroyed before the call is REFUSED, by an
+  # answer rejected with a Refusal, as a copy of a dead widget is refused (fullCopy).
   # scripting API
   spawnInspector: (inspectee, opts = {}) ->
+    return Promise.reject new Refusal "The item you are\ntrying to inspect\nis dead!"  if inspectee?.destroyed
     return Promise.resolve undefined unless world.parts.isAvailable "meta-tools"
     Promise.resolve world.parts.whenAllLoaded ["meta-tools"], ->
       world.parts.whenAllLoaded (InspectorWdgt.partsNeededToShow inspectee), ->

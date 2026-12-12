@@ -28,6 +28,15 @@ class CategoryRef
   # category can be named (Class.isACategoryName: lower-case words), so the row is never told from a category's
   @SCRIPTING_API_ROW: "scripting API"
 
+  # THE CATEGORIES A CLASS'S LIST SHOWS, by name, in its order: undefined for "all" first (every member of the
+  # class), then SCRIPTING_API_ROW while the class marks a call of its own (Class.scriptingApiCallNames), then
+  # each category of the class's record, in the order a reader meets them (Class.categories). The one statement
+  # of that list: a class's list builds its rows from it (ObjectListWdgt._categoriesOfMySubject), and the code
+  # browser's opener at a category refuses a name it does not hold (InspectorBrowserWdgt.whyCannotStandOn).
+  @namesListedFor: (theClass) ->
+    calls = if theClass.scriptingApiCallNames().length > 0 then [CategoryRef.SCRIPTING_API_ROW] else []
+    [undefined].concat calls, theClass.categories()
+
   #: initialization
 
   # The class's prototype and the category's name are my identity, my two positional parameters; "all"

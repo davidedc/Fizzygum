@@ -186,8 +186,9 @@ one shape.
 thenDo`** — a scripting-API call, also for a class name that is DATA (an app's, `launchApp`): it loads
 whatever parts own the classes (`partsNeededFor`), runs `thenDo` with the classes, in the order named,
 INLINE where they are in (it rides `whenAllLoaded`), and answers a promise of what `thenDo` answers — the
-classes where none is given. A name this build can never provide (`canEverProvideClass`) is refused by a
-rejected answer naming it, nothing run. Code that names a part's classes BARE stays on `whenAllLoaded`
+classes where none is given. A name this build can never provide (`canEverProvideClass`) is refused by an
+answer rejected with a `Refusal` naming it, nothing run, and a throw inside `thenDo` (`launchApp`'s refusal of a
+class that is no app) is the answer's rejection too, never a throw out of the call. Code that names a part's classes BARE stays on `whenAllLoaded`
 with the part's name: `check-part-edges.js` reads that await as their guard, and a class name that is a
 string is nothing it can read.
 

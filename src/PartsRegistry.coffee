@@ -295,22 +295,22 @@ class PartsRegistry
 
   # OPEN AN APP BY ITS CLASS NAME, as a press on its desktop tile does (AppLauncherWdgt._activateMyTile calls
   # this, and so may any script): once the class's part is in, an app class is made and launched; a name that
-  # is no app's is said, nothing made. `launch` above constructs ANY class by name and launches nothing.
+  # is no app's is refused, nothing made. `launch` above constructs ANY class by name and launches nothing.
   #   whenAvailable runs the launch INLINE when the class is already in -- the usual case after the
   # first open -- and inline is correctness, not economy: deferring by a microtask moves the launch a whole
   # world cycle later, and the suite measures cycles. The name is data -- a file carries it, as it carries an
   # app key -- so it is resolved by classNamed, and only an app is made (WellKnownObjects.isAppClass).
   #   ANSWERS A PROMISE OF THE APP'S WINDOW (WindowedApp.launch), whether the launch ran inline or waited for a
   # part, so a program has one way to take it (`launchApp(name).then (window) -> …`; a macro, `yield`): the
-  # launch itself is never deferred by the answer. Undefined in it where nothing opened: a name that is no
-  # app's, a class this build cannot have (asked first, canEverProvideClass, so such a name is no refusal).
+  # launch itself is never deferred by the answer. REFUSES, by the answer's rejection with a Refusal and
+  # nothing made, a class this build can never provide (whenAvailable's refusal) and a class that is no app
+  # (WellKnownObjects.notAnAppReason, thrown inside the callback, which whenAvailable turns into the rejection):
+  # a script's `.catch` reads it, and a tile's press says it beside the hand (Refusal.saidBy).
   # scripting API
   launchApp: (appClassName) ->
-    return Promise.resolve undefined  unless @canEverProvideClass appClassName
     @whenAvailable [appClassName], ([appClass]) ->
       unless WellKnownObjects.isAppClass appClass
-        world.inform "This launcher cannot launch: " + WellKnownObjects.notAnAppReason([appClassName]) + "."
-        return
+        throw new Refusal "Cannot launch: " + WellKnownObjects.notAnAppReason [appClassName]
       (new appClass).launch()
 
   # Can this artifact EVER produce this class -- is it already here, or does a part this build
@@ -346,7 +346,7 @@ class PartsRegistry
   # `world.parts.whenAvailable(["InspectorBrowserWdgt"]).then ([theClass]) -> …`; a macro, by `yield`.
   # A name read out of data is a class only by classNamed (an own property of window carrying the
   # class marker), so `constructor` or `Object` is no class here.
-  #   REFUSES, by a rejected answer naming them, the names this build can never provide
+  #   REFUSES, by an answer rejected with a Refusal naming them, the names this build can never provide
   # (canEverProvideClass: not here, and no part it ships owns them), running nothing; a part that
   # fails to load rejects with the load's own reason.
   #   ⚠ INLINE when every class is already in -- correctness, not economy. Deferring by a microtask
@@ -366,7 +366,7 @@ class PartsRegistry
   whenAvailable: (classNames, thenDo = (classes) -> classes) ->
     cannotBe = (eachName for eachName in classNames when not @canEverProvideClass eachName)
     if cannotBe.length
-      return Promise.reject new Error "Fizzygum: this build cannot provide " + cannotBe.join(", ") + "."
+      return Promise.reject new Refusal "Fizzygum: this build cannot provide " + cannotBe.join(", ") + "."
     new Promise (resolve) =>
       resolve @whenAllLoaded (@partsNeededFor classNames), ->
         thenDo (classNamed eachName for eachName in classNames)

@@ -708,9 +708,8 @@ class CaretWdgt extends BlinkerWdgt
       @target.clearSelection()
   
   insert: (key, shiftKey) ->
-    # if the target "isNumeric", then only accept
-    # numbers and "-" and "." as input
-    if not @target.isNumeric or not isNaN(parseFloat(key)) or key in ["-", "."]
+    # a key my target cannot take is ignored: a numeric text takes only numbers, "-" and "." (StringWdgt.whyCannotTake)
+    unless @target.whyCannotTake(key)?
       
       # Pushed before AND after the change (not redundant), as a delete that deletes something pushes them
       # too (_deleteSelectionOrCharacter; a delete of nothing pushes none): (1) before, so an insert that replaces a

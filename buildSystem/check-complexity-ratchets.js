@@ -125,7 +125,10 @@ const METHOD_CEILINGS = {
   // Raised 416 -> 418 on 2026-12-12 (the words-and-api follow-up's Q9b, the owner's ruling QB6 (a) of 13:45: a widget
   // standing in a document is aligned by a marked call on the widget, its layout spec staying internal): alignInStack,
   // the alignment tools' act on a stack element and a program's call, and alignmentInStack, its reader.
-  Widget: { file: 'basic-widgets/Widget.coffee', ceiling: 418 },
+  // Raised 418 -> 419 on 2026-12-12 (the words-and-api follow-up's F4 item 5, under the standing ruling of
+  // 2026-11-16, the right shape over the count): _whyAProgramCannotPlaceMe, the one statement the five public geometry
+  // setters ask before acting, so each refuses aloud a widget its holder's layout places rather than doing nothing.
+  Widget: { file: 'basic-widgets/Widget.coffee', ceiling: 419 },
   // raised 126 -> 128 on 2026-11-16, owner-approved (the right shape over the count): content in view mode refuses
   // restyling through one public funnel, editableEditorFocus, and the edit-mode flip is announced by its own
   // intent-named notification, noteEditModeChanged. Raised 128 -> 129 on 2026-11-18 for the toolbar residue's U3, on

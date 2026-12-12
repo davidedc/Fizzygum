@@ -113,5 +113,6 @@ class AppLauncherWdgt extends DesktopLinkWdgt
 
     # ⚠ The part is looked up FROM THE CLASS NAME rather than named here: a launcher should not have
     # to know how the partition is carved. Opening an app by name is the registry's one public method,
-    # the scripting-API call a script makes too.
-    world.parts.launchApp @appClassName
+    # the scripting-API call a script makes too, whose refusal (a class this build cannot have, one that
+    # is no app: a file can carry either) is said beside the hand, as a gesture says one (Refusal.saidBy).
+    Refusal.saidBy @, => world.parts.launchApp @appClassName

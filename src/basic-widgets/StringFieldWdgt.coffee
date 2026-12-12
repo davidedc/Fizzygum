@@ -147,9 +147,12 @@ class StringFieldWdgt extends PanelWdgt
   getValue: ->
     @text.text
 
-  # MY VALUE, set as a program sets it: my text's own setter (StringWdgt.setText), any value taken as its text
+  # MY VALUE, set as a program sets it: my text's own setter (StringWdgt.setText), any value taken as its text --
+  # but a numeric field refuses a value that is no number, as its typing ignores such a key (StringWdgt.whyCannotTake):
+  # a thrown Refusal, my value unchanged.
   # scripting API
   setValue: (aValue) ->
+    Refusal.throwIfAny @text.whyCannotTake aValue
     @text.setText aValue
 
   # READ-ONLY principal pin: I hold my string in a child StringWdgt (@text is that WIDGET, not a

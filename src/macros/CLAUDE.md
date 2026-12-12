@@ -277,7 +277,9 @@ alone, and a listed call it no longer makes fails; set-up and clean-up are never
 making it must fail (`SCRIPTING_API_UNNOTICED`); a class with gestures of its own names its calls in its comment
 (`Fizzygum/buildSystem/check-scripting-api-statements.js`). There a scripting-API call answers a promise of
 what it opened, taken by `yield`: `world.parts.launchApp` the app's window, a widget's `inspect` / `spawnInspector` and
-`menusHelper.openCodeBrowserAt` their browser; a browser's `chooseMember` answers at once the inspector showing the
+`menusHelper.openCodeBrowserAt` their browser, each rejecting with a `Refusal` what no person could open (a name that is
+no app's, a class this build cannot have, a destroyed widget, a class or a category the code browser does not list);
+a browser's `chooseMember` answers at once the inspector showing the
 member; a window answers what its app works on, its workpiece (`workpiece()`: a sheet, a document, a drawing, a panel,
 the widget a plain window was opened with; `../../docs/architecture/words.md`), never read as its `contents`, which is
 a different kind of thing in each app and a removed widget once a Maker has rebuilt it; the tree is read by the world's
@@ -285,7 +287,7 @@ lists (`world.windows()`, `world.desktopWidgets()`, each widget seen through an 
 `enclosingFrame`, `isAncestorOf` and `isOrphan`, never by a raw `.parent` or `.children`, which hold handles and carets
 (the scripting-API gate holds a `scriptingApi` test to that); and anything loaded on demand is asked for by the classes a test means to use, `world.parts.whenAvailable
 [names]`, which answers them once whatever parts they need are in (the class source text with them, where a part reads
-it). Code is changed by a call: `world.changeMethod className, name, source` awaits the code tools and answers true, and
+it), and rejects with a `Refusal` the names this build can never provide. Code is changed by a call: `world.changeMethod className, name, source` awaits the code tools and answers true, and
 the code tools' steps (`MemberRef`, `CategoryRef`, `PackageRef`) answer what they did and THROW a `Refusal` where they
 will not act, its words the bubble a person's gesture shows — a rejection of the call's promise, which a macro's `yield`
 records as a failed assertion, so a test expecting one yields the promise's own `then` with both handlers, and a step
