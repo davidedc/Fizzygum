@@ -2,6 +2,7 @@
 # and event handling.
 # It's a good idea to use me whenever it's clear that there is a
 # "container"/"contained" scenario going on.
+# scripting API calls: Widget.embed
 
 class PanelWdgt extends ClippingWdgt
 

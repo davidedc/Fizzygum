@@ -8,6 +8,7 @@
 # The widgets owns subwidgets. Widgets are drawn recursively;
 # if a Widget has no owner it never gets drawn
 # (but note that there are other ways to hide a Widget).
+# scripting API calls: Widget.embed, Widget.moveTo
 
 class Widget extends TreeNode
 

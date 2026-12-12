@@ -37,6 +37,7 @@
 # presenters (derived) are rebuilt, scalars repaint, value-widgets (state-bearing) are kept. This
 # is the SAME retain-and-remount the CellSocketWdgt used for one-per-rich-cell, now scaled to
 # one-per-visible-cell.
+# scripting API calls: Widget.embed, SimpleSpreadsheetWdgt.enterSourceAndMove
 
 class CellWdgt extends Widget
 

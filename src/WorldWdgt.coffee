@@ -1,4 +1,5 @@
 # The WorldWdgt takes over the canvas on the page
+# no-scripting-api: a press and a click on the desktop do nothing of mine (pressBegan answers false, activated nothing)
 class WorldWdgt extends IconGridPanelWdgt
 
   # world.browserInput -- the page's DOM input adapter (BrowserInputBridge): the browser's event

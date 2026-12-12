@@ -1179,6 +1179,10 @@ right for inclusion and wrong for laziness — it silently swallows the user's c
 - [ ] Cleanup in `_destroyNoSettle`
 - [ ] A history answers `undo`, `redo`, `canUndo`, `canRedo`; it announces a flip only
 - [ ] A Maker whose docked tools act on its document with the focus elsewhere answers `subjectForToolsWithNoFocusInReach`
+- [ ] Gestures of its own (a press, click, double-click, key or drop hook) are stated in its class comment: the
+  `# scripting API` calls that do their acts (`# scripting API calls: …`, each with its values test, a `scriptingApi`
+  test), or why it owes none (`# no-scripting-api: …`); a two-mode test step's script body calls those, at the level of
+  the intent, not the gesture under another name ([`words.md`](words.md), "scripting API")
 
 **Citizenship** ([`widget-citizenship.md`](widget-citizenship.md))
 - [ ] Duplicating it yields an independent working copy

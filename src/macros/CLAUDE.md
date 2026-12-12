@@ -258,14 +258,17 @@ LAZILY against `@defaultDriveMode` ("events") from `window.FIZZYGUM_DRIVE_MODE` 
 a verb has a script body: the screen driven by its widgets' own methods (a control's activation, a window's `moveTo`,
 a key through the keyboard's funnel) instead of by the pointer, every test proving it still drives the same screen.
 Unlike the pointer kind there is **ONE reference set**: a script body must leave the world its gesture leaves, and a
-capture refuses `--drive=script`. That is also its limit: held to the gestures' pictures, a script body's calls are
-the screen's, so it is NOT the product's scripting API at the level of intent (a method changed by a call, not typed
-and saved) — that API has tests of its own, paired with none of these and judged by values, not pictures:
+capture refuses `--drive=script`. That is also its limit: held to the gestures' pictures, script mode proves the
+screen a script body leaves, not the product's scripting API at the level of intent (a method changed by a call, not
+typed and saved) — that API has tests of its own, paired with none of these and judged by values, not pictures:
 `SystemTest_script<Intent>`, tagged `scriptingApi` (the plan's Phase 9; the word's one meaning:
 `../../docs/architecture/words.md`). The API is written in the code, not here: each call promised carries the line
 `# scripting API` in its own comment, which `Class` keeps beside the member, and what follows names them by what they
 do; the `script` leg's second step (`Fizzygum-tests/scripts/scripting-api-gate.js`) fails a marked call that no
-`scriptingApi` test makes straight from its own macro. There a scripting-API call answers a promise of
+`scriptingApi` test makes straight from its own macro, and a TWO-MODE step's script body (one beside an `events:` body)
+that does its act through any method but a marked call or a toolkit verb (a verb's own script branch is the screen's:
+a menu opened, a row chosen, a control activated); a class with gestures of its own names its calls in its comment
+(`Fizzygum/buildSystem/check-scripting-api-statements.js`). There a scripting-API call answers a promise of
 what it opened, taken by `yield`: `world.parts.launchApp` the app's window, a widget's `inspect` / `spawnInspector` and
 `menusHelper.openCodeBrowserAt` their browser; a browser's `chooseMember` answers at once the inspector showing the
 member; and anything loaded on demand is asked for by the classes a test means to use, `world.parts.whenAvailable

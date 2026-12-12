@@ -25,6 +25,7 @@
 # puts the drawing back as the step found it, its pixels and what a first paint sets (cancelStep), and
 # calls no hook. A hook paints only through the tool's paint verbs (PaintTool's category of that name):
 # the one vocabulary every tool speaks, in whole drawing pixels.
+# scripting API calls: CanvasGlassTopWdgt.strokeThrough
 
 class CanvasGlassTopWdgt extends CanvasWdgt
 

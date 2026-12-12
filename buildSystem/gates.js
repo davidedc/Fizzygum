@@ -512,6 +512,17 @@ const GATES = [
     banner: "checking method-category markers ...",
     failure: "!!!!!!!!!!! error: a method-category marker is wrong, or the unmarked classes grew -- aborting build.",
     ok: "... method-category markers OK" },
+  // --- the SCRIPTING-API STATEMENT gate --------------------------------------------------------------
+  // A class with gestures of its own (a press, a click, a double click, a key, a drop it handles) says in its class
+  // comment which marked `# scripting API` calls do what its gestures do, or why it owes none; the classes saying
+  // neither held to a budget that falls. Read by the REAL meta-compiler's parse, as the page reads a class's comment
+  // and its members'. ~1.5 s. Reads src/ whatever the flavour ships.
+  { script: path.join(BUILD_SYSTEM, "check-scripting-api-statements.js"),
+    args: [],
+    when: "checked",
+    banner: "checking scripting-API statements ...",
+    failure: "!!!!!!!!!!! error: a class's scripting-API statement is wrong, or the unstated classes grew -- aborting build.",
+    ok: "... scripting-API statements OK" },
 ];
 
 module.exports = { GATES, WHEN, BUILD_ARGS, TESTS_REPO };

@@ -1,5 +1,6 @@
 # Stacks don't necessarily enforce a width on contents, so the contents could stick out: I clip
 # at my bounds, as a ClippingWdgt.
+# scripting API calls: Widget.embed
 class VerticalStackPanelWdgt extends ClippingWdgt
 
   _acceptsDrops: true

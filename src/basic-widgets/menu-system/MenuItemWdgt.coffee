@@ -7,6 +7,8 @@
 # "represents a widget" hover-highlight, and the LOOK its context asks for (see the
 # constructor): a menu row's, or a plain list row's. A member list's row is my subclass
 # MemberRowWdgt.
+# no-scripting-api: a row is chosen by its label, its menu's one generic way (the toolkit's row verbs), and menusweep fires
+# every row; my press hooks keep a list row's shown selection
 
 class MenuItemWdgt extends LabelButtonWdgt
 
