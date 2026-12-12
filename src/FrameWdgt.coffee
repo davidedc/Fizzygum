@@ -1958,16 +1958,21 @@ class FrameWdgt extends ClippingWdgt
   # LOOKS only: what I hold changes no toolbar's cells, which follow the tool classes that stand
   # (ToolbarWdgt.noteDrawingChoicesOrToolsChanged), so my write is settle-free wherever it runs --
   # at event time, from a macro, inside a settle. The paint surfaces in my content need no telling: each
-  # reads its holder's choices at its next use.
+  # reads its holder's choices at its next use. A program's way to set a choice for the drawings I hold, where I
+  # wear a toolbar choosing it (ToolbarWdgt.holderOfDrawingPieceFor); a name that is no piece is refused
+  # (User.fieldOfDrawingPiece).
+  # scripting API
   holdDrawingChoice: (piece, value) ->
     return unless User.writeDrawingChoice @, piece, value
     for eachPayload in @dockedPayloads()
       eachPayload.noteToolStatesChanged?()
     return
 
-  # What I hold for `piece` (User.DRAWING_CHOICE_FIELDS), undefined while I hold none: the pair's reader.
+  # What I hold for `piece` (User.DRAWING_CHOICE_FIELDS), undefined while I hold none: the pair's reader. A name
+  # that is no piece is refused (User.fieldOfDrawingPiece).
+  # scripting API
   heldDrawingChoice: (piece) ->
-    @[User.DRAWING_CHOICE_FIELDS[piece]]
+    @[User.fieldOfDrawingPiece piece]
 
   #: docking
 

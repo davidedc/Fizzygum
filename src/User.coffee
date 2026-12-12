@@ -39,6 +39,14 @@ class User
   # wherever it is held. Plain data.
   @DRAWING_CHOICE_FIELDS: {tool: "armedDrawingTool", ink: "drawingInk", sizeStep: "drawingSizeStep"}
 
+  # THE FIELD that holds `piece` (DRAWING_CHOICE_FIELDS), for every write and read of a choice, both holders'; a
+  # name that is no piece (an own key of the map: "constructor" is none) is refused, in words, before anything is
+  # read or written.
+  @fieldOfDrawingPiece: (piece) ->
+    unless Object.prototype.hasOwnProperty.call User.DRAWING_CHOICE_FIELDS, piece
+      throw new Refusal '"' + piece + '" is not a\ndrawing choice'
+    User.DRAWING_CHOICE_FIELDS[piece]
+
   # THE PIECES A PERSON ALWAYS HOLDS: the ink and the pen's size step. Of either, none is NO choice: a
   # window holding none of it has chosen nothing, and its drawings paint with mine
   # (PaintTool._choiceToPaintWith), so I always hold one, and my write keeps what I hold when
@@ -109,7 +117,7 @@ class User
   # whether anything changed: holding what is already held (sameDrawingChoice) changes nothing, the
   # tool held before included.
   @writeDrawingChoice: (holder, piece, value) ->
-    field = User.DRAWING_CHOICE_FIELDS[piece]
+    field = User.fieldOfDrawingPiece piece
     return false if User.sameDrawingChoice value, holder[field]
     holder.previousDrawingTool = holder[field]  if piece is "tool"
     holder[field] = value
@@ -125,6 +133,10 @@ class User
   # nothing -- so re-stating a recorded hand, as a restored snapshot does, is as safe as changing it.
   # That a SECOND TAP on the tool in hand means "put it down" is the meaning of a gesture, not of this
   # fact, so it is decided where the gesture is (PaintToolButtonWdgt._choiceAPressHolds).
+  # A program's way to put a choice in a person's hand: `world.user.holdDrawingChoice "ink", red`. Where a drawing
+  # follows its window for a piece instead, ToolbarWdgt.holderOfDrawingPieceFor says so. A name that is no piece is
+  # refused (fieldOfDrawingPiece).
+  # scripting API
   holdDrawingChoice: (piece, value) ->
     return if !value? and piece in User.DRAWING_PIECES_ALWAYS_HELD
     return unless User.writeDrawingChoice @, piece, value
@@ -132,9 +144,11 @@ class User
     world.dataflow?.markNonValueChange @
     return
 
-  # What I hold for `piece` (DRAWING_CHOICE_FIELDS): the reader of the pair, the same for every piece.
+  # What I hold for `piece` (DRAWING_CHOICE_FIELDS): the reader of the pair, the same for every piece. A name that
+  # is no piece is refused (fieldOfDrawingPiece).
+  # scripting API
   heldDrawingChoice: (piece) ->
-    @[User.DRAWING_CHOICE_FIELDS[piece]]
+    @[User.fieldOfDrawingPiece piece]
 
   # EVERY HOLDER HOLDING THE TOOL `name` HOLDS `instead` from now on -- each window (FrameWdgt.instances:
   # the bin's and the shelf's among them) and each person, through its own write (holdDrawingChoice) --,

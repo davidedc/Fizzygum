@@ -4015,13 +4015,14 @@ class WorldWdgt extends IconGridPanelWdgt
 
   # A KEY THE RECEIVERS ARE DONE WITH (pressKey hands me every key, after the keyboard
   # receivers): its history verb (focusVerbForKey, none while a caret is live) sent to what an undo acts on
-  # (undoSubject), as it stands. The subject refuses the verb itself when it has nothing to take back or bring again
-  # (CaretWdgt.undo and redo, StretchableCanvasWdgt._undoNoSettle and _redoNoSettle), so a key with nothing to undo
-  # does nothing; I neither ask it first nor pair a verb with its query (the Undo and Redo cells do, for their look:
-  # UndoButtonWdgt.canReader).
+  # (undoSubject), as it stands, while its query (canUndo / canRedo, as the Undo and Redo cells ask:
+  # UndoButtonWdgt.canReader) says the verb has something to act on: a key with nothing to undo does nothing, where
+  # a drawing asked to undo nothing refuses a program in words (StretchableCanvasWdgt._undoNoSettle).
   processKeyDownAsFocusVerb: (key, code, shiftKey, ctrlKey, altKey, metaKey) ->
     verb = @focusVerbForKey key, code, shiftKey, ctrlKey, altKey, metaKey
-    @undoSubject()[verb]()  if verb?
+    return unless verb?
+    subject = @undoSubject()
+    subject[verb]()  if subject[if verb is "undo" then "canUndo" else "canRedo"]()
     return
 
 

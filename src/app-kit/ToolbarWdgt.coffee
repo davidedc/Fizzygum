@@ -228,8 +228,11 @@ class ToolbarWdgt extends ViewportWdgt
   # in (its contents is the child the climb came up through -- a band is no window's content) and that
   # wears a toolbar choosing that piece (wearsDrawingPiece); none, and the person does. The nearer
   # holder wins: a drawing inside a window wearing a toolbar for a piece follows that window for it,
-  # never the hand.
+  # never the hand. A program's way to learn where to hold a choice for a drawing it paints
+  # (holdDrawingChoice on the holder answered); a name that is no piece is refused (User.fieldOfDrawingPiece).
+  # scripting API
   @holderOfDrawingPieceFor: (aWidget, piece) ->
+    User.fieldOfDrawingPiece piece
     cameThrough = aWidget
     holder = aWidget.parent
     while holder?

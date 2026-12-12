@@ -316,7 +316,8 @@ on, the cells, the keys).
   cleared to its paper) and one size change (`setDrawingExtent`); a step that touched no pixel records nothing, and neither does a cancelled one, nor one whose painting took
   another size while it stood open. An undo SWAPS the step
   with the drawing, so the step holds what it replaced and a redo takes that back (the world's key route sends
-  the verb and the canvas refuses it when it has nothing); a size step goes through the
+  the verb while `canUndo` or `canRedo` answers yes; a program's undo or redo with nothing to act on is refused in
+  words, "Nothing to undo"); a size step goes through the
   one private core the change itself goes through (`_takeDrawingSizeNoSettle`), so neither records again. Pixels
   and size only: what a first paint sets (the grid, the page's ratio, `anythingPaintedYet`) is given back by a
   cancel, never by an undo, so a drawing whose every step is undone still reads as painted. Neither runs while a

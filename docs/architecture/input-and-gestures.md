@@ -575,8 +575,8 @@ own (`User.keyboardFamilyOfThisPage`: a Mac, an iPhone or an iPad is "mac", ever
   While NO caret is live, the WORLD takes those chords for what an undo acts on (`WorldWdgt.undoSubject`: the
   editor focus where it answers the undo protocol, a drawing's canvas; `toolbars.md` §5.4). ONE route:
   `KeydownInputEvent.processEvent`, after the keyboard receivers, hands every key to
-  `WorldWdgt.processKeyDownAsFocusVerb`, which sends the chord's verb to it (a subject with nothing to take back or
-  bring again refuses on its own). The rule that while a caret is live the keys are its own is stated once, in
+  `WorldWdgt.processKeyDownAsFocusVerb`, which sends the chord's verb to it while its `canUndo` or `canRedo` answers
+  yes (a key with nothing to take back or bring again does nothing; a drawing would refuse it in words). The rule that while a caret is live the keys are its own is stated once, in
   `WorldWdgt.focusVerbForKey`, which answers no verb while a caret is live; the route asks it once the receivers
   are done, since a receiver can build a caret and hand it the key (a sheet's edit left open resumes inside them),
   and the world would then act on the key a second time. The bridge asks the world the same question (read in

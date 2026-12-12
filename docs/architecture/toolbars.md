@@ -464,7 +464,9 @@ by the world at every flip).
 The UNDO PROTOCOL is four messages, `undo`, `redo`, `canUndo` and `canRedo`, answered by whatever keeps a history:
 the caret for the text it edits (`CaretWdgt`, from the text's own two readers, `StringWdgt.keepsAStateToGoBackTo`
 and `keepsAStateToBringBack`) and a drawing's canvas for its picture (`StretchableCanvasWdgt`, over its
-`DrawingHistory`). Each refuses `undo` or `redo` when it has nothing to take back or bring again.
+`DrawingHistory`). Each acts only when it has something to take back or bring again: a caret's does nothing
+otherwise, a canvas's refuses in words ("Nothing to undo", a program's call of the scripting API), so the cells and
+the keys ask `canUndo` or `canRedo` first.
 
 - **What an undo acts on** is ONE query in core, `WorldWdgt.undoSubject(hostWindow)`: the live caret, while the
   text it edits stands in the host's reach (or no host is given); else the funnel's answer (§5.1), where it answers
