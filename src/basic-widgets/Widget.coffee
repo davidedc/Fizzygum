@@ -1029,6 +1029,9 @@ class Widget extends TreeNode
   # destroys the whole tree
   # from the bottom (leaf widgets, drawn on top
   # of everything) to the top
+  # A program's "remove what I made, all of it", and the dev menu's "Destroy": I and everything inside me
+  # are destroyed, so nothing is left orphaned (destroy alone orphans what I hold). Answers nothing.
+  # scripting API
   fullDestroy: ->
     # SELF-SETTLE (single-mutation tier, the canonical wrap). _fullDestroyNoSettle is a PURE core (recurses
     # cores). Anchored on @: attached at entry so the orphan guard passes, then the global flush re-fits.
