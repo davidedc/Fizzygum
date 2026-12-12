@@ -957,6 +957,7 @@ class FrameWdgt extends ClippingWdgt
       placeToDropItIn.add widgetToAdd
       widgetToAdd.setExtent WidgetHolderWithCaptionWdgt.standardDesktopIconExtent()
       @bringToForeground()
+      widgetToAdd
     else
       super
 

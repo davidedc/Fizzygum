@@ -278,8 +278,26 @@ class SliderWdgt extends ControllerWdgt
     else
       return (@width() - @button.width()) / @rangeSize()
 
+  # A program's move of my knob, as a person's drag of it moves it: `newvalue` becomes my value, my knob is placed
+  # for it and what I am wired to is told (updateTarget). A value that is no number, or off my range (start to
+  # stop), is refused in words, nothing changed. Read back by getValue.
+  # scripting API
   setValue: (newvalue) ->
-    @value = Number(newvalue)
+    value = Number newvalue
+    unless Math.min(@start, @stop) <= value <= Math.max(@start, @stop)
+      throw new Refusal "This slider takes\n#{@start} to #{@stop}"
+    @_takeValue value
+
+  # A WIRE'S DELIVERY into my `value` pin (DataflowEngine._deliverWireValue routes a wired "setValue" here): any
+  # value, as delivered, a wire never refused -- a refusal thrown in the drain would reach no one who can answer it.
+  _setValueConnector: (newvalue) ->
+    @_takeValue Number newvalue
+
+  # MY VALUE BECOMES `value`: the field, what I am wired to told, my knob placed for it
+  _takeValue: (value) ->
+    @value = value
+    # public-call-sanctioned: updateTarget is my one tell of what I am wired to, a public step with no core,
+    # reused here by a drag, a program's setValue and a wire alike.
     @updateTarget()
     @_reLayoutSelfAndButton()
     
@@ -314,8 +332,9 @@ class SliderWdgt extends ControllerWdgt
 
     newvalue = Math.round relPos / @unitSize() + @start
 
+    # the drag's own value, taken as the drag makes it (a program's setValue is what refuses)
     if @value != newvalue
-      @setValue newvalue
+      @_takeValue newvalue
 
   #: pins and dataflow
 

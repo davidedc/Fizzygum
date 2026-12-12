@@ -82,6 +82,7 @@ class FolderWindowWdgt extends FrameWdgt
     placeToDropItIn.add widgetToAdd
     widgetToAdd.setExtent WidgetHolderWithCaptionWdgt.standardDesktopIconExtent()
     @bringToForeground()
+    widgetToAdd
 
   # the core's shortcut-class seam (Widget._buildShortcutWidget): a folder's shortcut is a
   # folder shortcut on EVERY creation path — the menu override above, makeFolder's filing, and

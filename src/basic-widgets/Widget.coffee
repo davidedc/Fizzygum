@@ -681,6 +681,10 @@ class Widget extends TreeNode
 
   #: lifecycle
 
+  # A program's close of a widget: it leaves the screen and rests in the bin, as a window's close button sends it
+  # there (the end-of-cycle sort files it on the shelf where something still reaches it). A window whose close may
+  # ask whether to save it is closed by closeWindow, which answers that question for the program.
+  # scripting API
   close: ->
     # SELF-SETTLE (single-mutation tier). _closeNoSettle re-homes me to the bin through the NON-settling
     # core _addLostWidgetNoSettle (-> _addInPseudoRandomPositionNoSettle -> _addNoSettle) and recurses
@@ -3866,6 +3870,9 @@ class Widget extends TreeNode
   # PanelWdgt.makeFolder) pass true (the icon left behind IS the widget's primary
   # representation — bare art, deep copy), while this default — the deliberate
   # "Create shortcut" alias — stays a reference (arrow badge, shallow copy).
+  # A program's "Create shortcut": ANSWERS THE SHORTCUT, the one made, or the one to me already standing in
+  # `placeToDropItIn` (a second is never made there). The overrides (FrameWdgt, FolderWindowWdgt) answer theirs.
+  # scripting API
   createReference: (placeToDropItIn = world, referenceName, opts = {}) ->
     @_settleLayoutsAfter => @_createReferenceNoSettle placeToDropItIn, referenceName, opts
 
@@ -3879,10 +3886,10 @@ class Widget extends TreeNode
   # a window closed to the desktop or into a folder, the save prompt's OK) and a widget dropped onto
   # a folder's icon or into its open window. Anywhere else the shortcut stays where the add put it.
   _createReferenceNoSettle: (placeToDropItIn = world, referenceName, opts = {}) ->
-    # don't create new reference if it exists already
+    # don't create new reference if it exists already: that one is the answer
     for w in placeToDropItIn.children
       if w.isShortcutTo?(@)
-        return
+        return w
 
     widgetToAdd = @_buildShortcutWidget referenceName, opts
     placeToDropItIn._addNoSettle widgetToAdd
@@ -3892,6 +3899,7 @@ class Widget extends TreeNode
     # public-call-sanctioned: bringToForeground is the heavily-public z-order verb (macros/user
     # code drive it) — settle-free, consciously reused by this core.
     @bringToForeground()
+    widgetToAdd
 
   # THE ONE seam deciding WHICH shortcut class represents me, consulted by the core above — so
   # the answer holds on EVERY creation path: the menu's "Create shortcut", a folder-drop filing,
@@ -4594,7 +4602,9 @@ class Widget extends TreeNode
   # clears the ROOT's parent by policy (the island is the parent), and because the content also keeps a
   # non-parent reference to its island the walk would THROW ("… is outside the serialized structure").
   # Off any island the figure IS me. A step that will not act: a value it cannot encode throws its
-  # SerializationError (a Refusal), which the save's gesture says (saveToFile).
+  # SerializationError (a Refusal), which the save's gesture says (saveToFile). A program's save of a widget:
+  # answers the file's text, which world.loadWidget reads back.
+  # scripting API
   serialize: (opts) ->
     Serializer.serializeWidget @_enclosingIslandFigure(), opts
 

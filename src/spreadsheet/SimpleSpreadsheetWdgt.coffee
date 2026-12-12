@@ -1056,8 +1056,10 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
 
   # PUBLIC: select the cell at `address` ("B3"), as a click on it selects it: an open edit commits first (acting
   # elsewhere commits), and the selection moves by the one mover, so the view follows it and the bar and the
-  # editing tools hear of it. An address off the sheet selects nothing (_colRowOnMySheet). A script's way to the
-  # state a click, an arrow or an Enter leaves (Enter commits and moves the selection down).
+  # editing tools hear of it. An address off the sheet is refused in words, the selection left where it was
+  # (_colRowOnMySheet). A script's way to the state a click, an arrow or an Enter leaves (Enter commits and moves
+  # the selection down).
+  # scripting API
   selectCell: (address) ->
     @_settleLayoutsAfter => @_selectCellNoSettle address
 
@@ -1071,7 +1073,7 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
 
   _selectCellNoSettle: (address) ->
     colRow = @_colRowOnMySheet address
-    return unless colRow?
+    throw new Refusal "#{address} is not a\ncell of this sheet"  unless colRow?
     @_acceptEditNoSettle() if @_editing
     @_moveSelectionNoSettle colRow.col - @selectedCol, colRow.row - @selectedRow
     return
@@ -1349,8 +1351,11 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
   # PUBLIC (SheetCellStyle): enter `source` in the cell at `address` through the ordinary commit
   # path (the slider-in-cell tool). A TOOL's entry, imitating no typing: it moves no selection, and it
   # enters in view mode too, where no typing does (the owner's ruling, 2026-12-10: view mode guards a
-  # person's accidental typing, not a program). The entry that imitates typing is enterSourceAndMove.
+  # person's accidental typing, not a program). The entry that imitates typing is enterSourceAndMove. An address
+  # off the sheet is refused in words, nothing written.
+  # scripting API
   enterSource: (address, source) ->
+    throw new Refusal "#{address} is not a\ncell of this sheet"  unless @_colRowOnMySheet(address)?
     @_settleLayoutsAfter =>
       @_acceptEditNoSettle() if @_editing
       @_writeSourceNoSettle address, source

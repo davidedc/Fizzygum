@@ -151,9 +151,11 @@ class PartsRegistry
   # that is no part of this artifact (isAvailable). The ONE reader of that list.
   # PUBLIC: a package names its classes by it before its part has loaded (PackageRef.namesOfMyClasses),
   # so the code browser's find finds a lazy part's class by name; and my own lookup of a class's part
-  # reads it (_partOf).
+  # reads it (_partOf). A program asks it which classes a part brings; a name that is no part of this
+  # build is refused in words (each caller above names only parts I hold).
+  # scripting API
   classNamesOfPart: (partName) ->
-    return []  unless @isAvailable partName
+    throw new Refusal '"' + partName + '" is no part\nof this build'  unless @isAvailable partName
     (window.FIZZYGUM_PARTS[partName].classes ? []).slice()
 
   # The parts this one's code names, from the build manifest (parts.json `requires`). They are

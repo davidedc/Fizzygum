@@ -2973,6 +2973,9 @@ class WorldWdgt extends IconGridPanelWdgt
   # walker, defect D8); Serializer.serializeWorld captures the desktop tree + off-tree bin
   # + the registered app windows into the object table, and the genuine world state into a `world` section.
 
+  # A program's save of the whole world, "Save world snapshot…"'s step: answers the file's text, which loadWorld
+  # reads back. A value it cannot encode is refused (its SerializationError, a Refusal).
+  # scripting API
   serializeWorldSnapshot: (opts = {}) ->
     Serializer.serializeWorld @, opts
 
@@ -3804,7 +3807,9 @@ class WorldWdgt extends IconGridPanelWdgt
   # plan §5.B) passes through un-wrapped: it is sized and placed directly.
   #   A window opened around a widget FOCUSED AS A WHOLE selects it: such a widget shows its own
   # selection from the start (a spreadsheet rings its selected cell), so the editing tools and the
-  # keys act on it at once, as they would after a click in it.
+  # keys act on it at once, as they would after a click in it. A program's way to put a widget in a window of its
+  # own on the desktop: answers the window.
+  # scripting API
   openFrameWith: (contentWidget, extent, position) ->
     wm = @_frameAround contentWidget
     wm.setExtent extent
