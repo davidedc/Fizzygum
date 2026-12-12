@@ -91,7 +91,7 @@ class AxisWdgt extends Widget
       @labelsTextBoxes[i].setColor theme.plotAxisLabelText
 
     # _reLayout runs INSIDE the layout pass (recalculateLayouts), so the tick labels are positioned
-    # AND texted through the non-settling APIs (_applyExtent / _applyMoveTo / _setTextNoSettle) -- a
+    # AND texted through the non-settling methods (_applyExtent / _applyMoveTo / _setTextNoSettle) -- a
     # public settling setText here would re-enter the settle tier and throw the flow-violation.
     for i in [0 ... numberOfTicks]
       if height > width

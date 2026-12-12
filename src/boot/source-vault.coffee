@@ -24,7 +24,7 @@
 # keyed by name, a plain object answers a name like `constructor` or `toString` from
 # Object.prototype.
 #
-# THE API GROWS WITH ITS CONSUMERS, and only with them: a member here has a caller, or the dead-method
+# MY METHODS GROW WITH THEIR CONSUMERS, and only with them: a member here has a caller, or the dead-method
 # build gate rejects it. `namesForPart` is here because PartsRegistry walks a part's sources to ingest
 # them, and a package of the code browser names its classes from it (PackageRef.namesOfMyClasses, which
 # the Classes list and the browser's find read).

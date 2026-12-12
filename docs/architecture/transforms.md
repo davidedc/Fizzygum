@@ -6,7 +6,7 @@ reference for the transform subsystem: the "island" model, the canonical
 the rendering/caching path, and how duplication/save preserve a transform.
 
 Related evergreen docs (do not duplicate — this doc points):
-- Two-vocabulary geometry naming, full API table: `docs/archive/affine-geometry-api-plan.md`.
+- Two-vocabulary geometry naming, the full table of methods: `docs/archive/affine-geometry-api-plan.md`.
 - Integer placement/sizing policy: `docs/architecture/integer-pixel-placement-and-sizing.md`.
 - Layout / settle / arrange mechanics: `docs/architecture/layout.md`.
 - Serialization/duplication internals: `docs/architecture/serialization-duplication-reference.md`.
@@ -128,7 +128,7 @@ demand and never stored as truth.**
 ## 3. The two-vocabulary geometry law
 
 Under an island, a widget's screen position is **not** its bounds position. Fizzygum resolves
-this by splitting the geometry API into two families **distinguishable by name** (canonical
+this by splitting the public geometry methods into two families **distinguishable by name** (canonical
 spec: `docs/archive/affine-geometry-api-plan.md`):
 
 - **Layout-box family** — `width` / `height` / `extent` / `bounds` / `boundingBox` /
@@ -729,7 +729,7 @@ does, and a tilted window on the desktop keeps it; a re-homed island re-asks it,
   REAFFIRMED — the decision record, the evidence, and the falsifiable reopen conditions are
   that plan's §5-R.
 - Archived closed plans (see `docs/archive/INDEX.md`):
-  - `affine-geometry-api-plan.md` — the two-vocabulary API + `mapRectExact` (full table).
+  - `affine-geometry-api-plan.md` — the two-vocabulary methods + `mapRectExact` (full table).
   - `island-buffer-cache-plan.md` + `island-buffer-cache-rectlist-plan.md` — the buffer cache and
     disjoint damage rect-list.
   - `drop-into-rotated-container-layout-transparency-plan.md` — island layout transparency on

@@ -12,9 +12,9 @@
 #     "Running tests (browser devtools console)"). ---
 loadAndRunSingleTestFromName                       # world.automator.loader: run one test by name
 
-# --- Kept as intentional API: coherent families / clean value-class accessors (a member is just currently
+# --- Kept as intentional public methods: coherent families / clean value-class accessors (a member is just currently
 #     unused; deleting it would leave a lopsided surface). ---
-asArray                 # Point [x,y] / Rectangle [l,t,r,b] conversion API (the _xywh variant was deleted)
+asArray                 # Point [x,y] / Rectangle [l,t,r,b] conversion method (the _xywh variant was deleted)
 getBody                 # Macro immutable value-class accessor
 bringUpTestMenu_InputEvents                        # MacroToolkit L1 synthetic-input primitive (test-authoring family)
 

@@ -50,7 +50,7 @@ default may land on a *narrow family base* where one exists, never on `Widget`.
 - **One class per file, filename identical to the class name.** [structural — `build.js` keys the
   `SourceVault` entry by the file's basename, so a mismatch ships source text under the wrong name]
 - **New widget classes end in `Wdgt`.** [convention]
-- **Reserve `Simple*` for the frame model's naked-capability tier** — data plus a self-mutation API,
+- **Reserve `Simple*` for the frame model's naked-capability tier** — data plus self-mutation methods,
   no chrome, embeddable anywhere ([`regularity-principles.md`](regularity-principles.md)). For "a
   basic variant of X", find a word that names the variant instead: the prefix already carries a
   meaning and a second one makes both unreadable. [convention]
@@ -87,7 +87,7 @@ constructor: (@start = 1, @stop = 100, @value = 50, @size = 10, opts = {}) ->
   super()
 ```
 
-The same shape is already the norm one level up in the API: `add aWdgt, opts` funnels into
+The same shape is already the norm one level up, in the public methods: `add aWdgt, opts` funnels into
 `_addNoSettle aWdgt, opts` sharing one key vocabulary, and `addMenuItem label, target, action, opts`
 serves three hundred-odd call sites with named knobs.
 
@@ -960,7 +960,7 @@ graphEdgesOut: ->
 ```
 
 The protocol is DERIVED — it reads fields that already exist and persist; never build a standing
-index behind it (decision G4 there), and never enumerate containment (the tree is its own API).
+index behind it (decision G4 there), and never enumerate containment (the tree is read through its own methods).
 Existing contributors: `ControllerWdgt` (wires → flow), `ButtonWdgt` (`@target` → command),
 `ShortcutWdgt` (`referencedWidget` → reference). Ephemeral chrome pointers — a
 handle's, a prompt's, a caret's, a menu spec's `target` — are deliberately NOT edges: enumeration

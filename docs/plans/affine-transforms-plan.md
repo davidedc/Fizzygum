@@ -707,7 +707,7 @@ missing-method list, the accumulation getters, and the pinned-anchor `rotationHa
 in `docs/archive/affine-geometry-api-plan.md` (that doc is canonical); this section is the pointer.** Shipped
 methods: `Widget::screenBounds`/`rotationDegrees`/`scaleFactor`/`accumulatedRotationDegrees`/
 `accumulatedScaleFactor`/`isVisuallyTransformed` + `TransformSpec::mapRectExact` (the exact/unpadded twin
-of `mapRect`). Test: `SystemTest_macroGeometryApiTwoVocabularies` (value-assert, no screenshots). Owner
+of `mapRect`). Test: `SystemTest_macroGeometryMethodsTwoVocabularies` (value-assert, no screenshots). Owner
 EXCLUSION: no inspector change (a future item).
 
 ---
@@ -2027,7 +2027,7 @@ See §7. None of these block declaring the feature shipped.
    of `mapRect`, backing `screenBounds`) — with first-caller refactors (pick-out + 2b-i drop-re-express now
    call `accumulated*()`; `rotationHalo_currentDegrees` aliases `rotationDegrees()`; `rotationHalo_screenAnchor`
    routes through the true/pinned anchor via `_enclosingSugarIsland().screenAnchor()`, fixing the stale-centre
-   assumption under §7.5 Bug D). Value-assert macro `SystemTest_macroGeometryApiTwoVocabularies` (no
+   assumption under §7.5 Bug D). Value-assert macro `SystemTest_macroGeometryMethodsTwoVocabularies` (no
    screenshots). The law is documented in three places (that doc normative, §4.13 pointer here, CLAUDE.md
    one-liner). ⚠ Owner EXCLUDED any inspector change ("inspector honesty") from the unit's scope — recorded
    as a future item.

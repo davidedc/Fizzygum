@@ -83,7 +83,7 @@ citizen:
    `resetImmutableBackBuffersCache`, `CaretWdgt.noteTextChanged`). A widget the hand carries
    asks nothing of the hand: it marks itself like any widget, and the hand repaints itself
    whenever it moves. And invalidation is PRIVATE (the 2026-07-22
-   rename): `_changed`/`_fullChanged` are not exposed as API anywhere, and there is
+   rename): `_changed`/`_fullChanged` are no public method anywhere, and there is
    deliberately NO general-purpose repaint verb (the old "restore display" menu entry was
    removed with the rename — owner decision). The paint executor `_repaintDamagedRects` (the world's
    once-per-cycle damage-rect flush) is private under the same rule. The only external callers
@@ -114,10 +114,10 @@ citizen:
 6. **It doesn't bake in its editing chrome.** Content, manipulation chrome, and editing
    tools are separate citizens (the `Simple*` / plain / `FrameWdgt` tiers —
    [`regularity-principles.md`](regularity-principles.md)): a `Simple*Wdgt` is a naked
-   capability (data + a self-mutation API), and rich editing arrives from *outside*, as an
+   capability (data + self-mutation methods), and rich editing arrives from *outside*, as an
    external toolbar operating on whichever compatible widget has focus (`TextToolbarWdgt`
    over any text; a toolbar docked on a window works only within that window). This keeps content embeddable anywhere and lets any number of editor
-   styles serve the same content API.
+   styles serve the same content methods.
 7. **It steps politely.** A widget wanting a process subscribes itself to the world's
    activity list (`world.steppingWdgts`, hook `step:`) rather than owning a timer — that is
    how a clock ticks (`AnalogClockWdgt`) and how the stepping survives duplication and
@@ -154,7 +154,7 @@ in [`app-fit-criteria.md`](app-fit-criteria.md).
 ## Worked examples
 
 - **`SimpleTextWdgt` + `TextToolbarWdgt`** — the tiering in action: the Simple widget owns
-  the text and the mutation API; the external toolbar edits whichever text is focused (a
+  the text and its mutation methods; the external toolbar edits whichever text is focused (a
   docked one, only while that text is in its window); nothing is baked into the content.
 - **`AnalogClockWdgt`** — a widget with a subscribed step function, not a special mechanism;
   duplicate it and both copies tick.

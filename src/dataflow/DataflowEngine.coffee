@@ -142,7 +142,7 @@ class DataflowEngine
     @connectionPool = new Set
     @_connectingDepth = 0
     # node -> last recomputed/observed value. WEAK so a dead node's value is never pinned; the edge
-    # Maps are strong, hence the explicit removeAllEdgesOf node-death API below.
+    # Maps are strong, hence the explicit removeAllEdgesOf node-death method below.
     @lastValues = new WeakMap
     @_recalculatingDataflow = false
     # the node the engine is currently applying an edge INTO (6b): its own onward-fire tail re-marks it —

@@ -140,7 +140,7 @@ class LabelButtonWdgt extends ButtonWdgt
   # THIN public wrapper over the non-settling core (canonical self-settling form): relabel, then
   # SELF-SETTLE (public tier, like setExtent/add) so my re-layout -- and my container's, when the new
   # label changes what it takes from me -- runs synchronously and the world is consistent on return. The
-  # public label-setter API: a runtime label change settles. No product code calls it;
+  # public label setter: a runtime label change settles. No product code calls it;
   # SystemTest_macroRelabelledLabelButtonsStayPlaced does, which is what check-dead-methods.js counts, and
   # without it the gate's settle-twin pairing rule would keep it (the _setLabelNoSettle core is live).
   setLabel: (labelString) ->

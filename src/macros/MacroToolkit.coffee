@@ -4555,7 +4555,7 @@ class MacroToolkit
         panelExtent = new Point 270, 200
         textWrapWidth = 185
         textInset = 12
-        # Build entirely through the PUBLIC widget API (macros must not use the private / low-level _-prefixed API):
+        # Build entirely through the widgets' PUBLIC methods (macros must not use the private / low-level _-prefixed ones):
         # attach first, so the public setExtent/setWidth/moveTo SELF-SETTLE and apply in place.
         panel = new ViewportWdgt
         world.add panel

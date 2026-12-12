@@ -1,4 +1,4 @@
-# Public-API allowlist for buildSystem/check-call-separation.js (rule [U]).
+# The allowlist of public methods kept for a user, for buildSystem/check-call-separation.js (rule [U]).
 # A method listed here is PUBLIC ON PURPOSE despite being referenced only by @-self calls in
 # code: it is deliberate end-user surface (Fizzygum is live-editable — a method can exist solely
 # for a user to call from the in-world inspector or scripting), so rule [U] must not push
@@ -13,15 +13,15 @@ setHorizontalAlignment  # StringWdgt's user-facing alignment setter (the align r
 setVerticalAlignment    # StringWdgt's user-facing alignment setter (the align rows call it), sibling of the soft-wrap toggle
 # Protocol-shaped hooks (likely to gain dynamic/external callers; renaming a protocol invites churn):
 reactToTargetConnection   # connection protocol hook
-# Deliberate end-user API (inspector / live-code surface):
-setHeading          # PenWdgt turtle API
-forward             # PenWdgt turtle API, sibling of setHeading
+# Deliberate end-user methods (inspector / live-code surface):
+setHeading          # PenWdgt turtle method
+forward             # PenWdgt turtle method, sibling of setHeading
 syntheticEventsMouseClickHolding_InputEvents  # MacroToolkit L1 synthetic-input primitive, the test-authoring family (syntheticEvents…_InputEvents); shiftClickOnTextSlot and cmdClickOn build on it
-setProgram          # LCLProgramRunner programming API
+setProgram          # LCLProgramRunner programming method
 # Kept public for structural reasons (T5 execution findings, 2026-07-12):
 processDoubleClick  # ActivePointerWdgt public process* event-dispatch family (dispatches to the settling drop)
 processTripleClick  # ActivePointerWdgt public process* event-dispatch family (dispatches to the settling drop)
-subWidgetsMergedPreferredBounds  # Widget §4.1 pure-measure API, sibling of the cross-called subWidgetsMergedFullBounds; the P5 scrolled-content contract implementations (scrolledContentMeasure) call it on THEMSELVES, which is what left it with only self-calls
+subWidgetsMergedPreferredBounds  # Widget §4.1 pure-measure method, sibling of the cross-called subWidgetsMergedFullBounds; the P5 scrolled-content contract implementations (scrolledContentMeasure) call it on THEMSELVES, which is what left it with only self-calls
 closeFromFrameBar         # FrameWdgt's close-from-the-bar ACTION — it runs the closeFromFrameBarPolicy (save-or-ask / close / destroy) that plain close() does not, so it is the verb a person or a script means by "close this window as its button would", prompt included (a program that answers the prompt itself calls closeWindow); the bar-press handler is its only in-tree caller (a deliberate verb whose one in-tree caller is its own user-facing adapter)
 tree                      # PenWdgt's turtle demo op, sibling of sierpinski: a pen-scripting verb a user calls from a script or the inspector; its only in-tree caller is its own recursion
 # The paint vocabulary (2026-12-11, the paint-tools-as-classes plan's U1): PaintTool's paint verbs are the words a

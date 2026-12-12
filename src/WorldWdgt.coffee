@@ -54,7 +54,7 @@ class WorldWdgt extends IconGridPanelWdgt
   # every ordinary paint — the whole affine machinery is dormant otherwise.
   paintingIntoIslandBuffer: undefined
 
-  # The A/B switch for the _-private *DeferredSettle layout API (Widget._setMaxDimDeferredSettle, ...; _-private +
+  # The A/B switch for the _-private *DeferredSettle layout methods (Widget._setMaxDimDeferredSettle, ...; _-private +
   # stream-handler-restricted by check-layering [O]). ON (default): a *DeferredSettle call defers its layout flush to
   # the ONE end-of-cycle settle (a gesture/stream draining many mutations per frame collapses N flushes into 1).
   # OFF: every *DeferredSettle call self-settles immediately (its NoSettle core under _settleLayoutsAfter, exactly like
@@ -591,7 +591,7 @@ class WorldWdgt extends IconGridPanelWdgt
   _compositesResizedByAnArrange: undefined
   _arrangeResizeSerial: 0
 
-  # self-settling public geometry API (prototype 2026-06-19): re-entrancy guards.
+  # self-settling public geometry methods (prototype 2026-06-19): re-entrancy guards.
   # _inLayoutMutation is set while a public geometry setter is running its
   # core+flush; _recalculatingLayouts is set while recalculateLayouts runs. Both
   # exist to THROW on re-entry, so a public setter calling another (or a layout
@@ -1336,9 +1336,9 @@ class WorldWdgt extends IconGridPanelWdgt
     # re-entrancy guard: recalculateLayouts must not run inside itself. This fires if a
     # public geometry setter (which flushes via recalculateLayouts) is reached from a
     # layout pass (_reLayout/_positionAndResizeChildren). Internal layout must use the immediate (geometry)
-    # mutators, never the public deferred API. (prototype 2026-06-19)
+    # mutators, never the public deferred methods. (prototype 2026-06-19)
     if @_recalculatingLayouts
-      throw new Error "Fizzygum: re-entrant recalculateLayouts() -- a public geometry setter was called from within a layout pass. Internal layout code must use the immediate (geometry) mutators, not the public deferred API."
+      throw new Error "Fizzygum: re-entrant recalculateLayouts() -- a public geometry setter was called from within a layout pass. Internal layout code must use the immediate (geometry) mutators, not the public deferred methods."
     @_recalculatingLayouts = true
     @_compositesResizedByAnArrange = new Map
     @_arrangeResizeSerial = 0

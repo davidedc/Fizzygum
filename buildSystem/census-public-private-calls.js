@@ -50,8 +50,8 @@
  *       dispatch is name-string-driven, and a macro heredoc is external surface), never reached by
  *       computed dispatch, never referenced by Fizzygum-tests' code — its harness, its macro
  *       sources or its scripts/ rigs, comments cut and its prose, reference records and manifests
- *       unread (lib/tests-repo-code.js). Provably not external API → candidates for
- *       a `_` rename (rule [U]; deliberate end-user API goes in buildSystem/public-api-allowlist.txt).
+ *       unread (lib/tests-repo-code.js). Provably called from no outside → candidates for
+ *       a `_` rename (rule [U]; a deliberate end-user method goes in buildSystem/kept-public-allowlist.txt).
  *       It reads the sibling Fizzygum-tests repo, which every build requires.
  *
  * HOW (same philosophy as the check-*.js gates — a heuristic line scanner, no type inference):

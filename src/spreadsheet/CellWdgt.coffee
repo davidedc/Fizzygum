@@ -290,7 +290,7 @@ class CellWdgt extends Widget
 
   # ── interaction: wire an interactive value-widget to fire into this cell ──────────────────
   # Hard-wire the hosted value-widget's connection to THIS cell's cellInput (spec §9.3). A widget
-  # with no connection API (a plain RectangleWdgt presenter) simply isn't wired (the `?` guard).
+  # with no connection methods (a plain RectangleWdgt presenter) simply isn't wired (the `?` guard).
   wireValueWidget: (widget) ->
     widget.wireTo? this, "cellInput"
     return

@@ -101,7 +101,7 @@ class DivisionStackLayoutSpec extends LayoutSpec
   # VerticalStackLayoutSpec's setter block is the family's canonical comment — same idiom,
   # division knobs instead of stack knobs. The size setters address the box pair of the
   # spec's CURRENT axis (main dim: width under 'x', height under 'y'); the cross pair of a
-  # box stays construction/API-set — the read side tolerates any inconsistency (the
+  # box stays set at construction or by a call — the read side tolerates any inconsistency (the
   # recursive dim walkers clamp desired/min to max, and getMaxDim clamps max to desired).
   # The four cross-align setters settle on @element (not @): the spec is not a Widget (see
   # VerticalStackLayoutSpec.setAlignmentToLeft).

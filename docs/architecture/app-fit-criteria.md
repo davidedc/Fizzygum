@@ -58,7 +58,7 @@ the proposal is a chiselled monolith, against composition-over-chiselling
 
 **4. Content/chrome tiering.**
 The idea must be describable as a *naked capability* — a `Simple*Wdgt` holding data plus
-a self-mutation API — with editing arriving from outside, per the frame model
+self-mutation methods — with editing arriving from outside, per the frame model
 ([`regularity-principles.md`](regularity-principles.md)). Good sign: two *different*
 editing chromes over the same Simple core are imaginable. Ideas that only exist as a
 fused editor-plus-content blob (IDE-like tools, video editors) fight the tiering.

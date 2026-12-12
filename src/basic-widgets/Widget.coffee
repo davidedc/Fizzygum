@@ -119,7 +119,7 @@ class Widget extends TreeNode
   strokeColor: undefined
 
   lastTime: undefined
-  # when you use the high-level geometry-change APIs
+  # when you use the high-level geometry-change methods
   # you don't actually change the geometry right away,
   # you just ask for the desired change and wait for the
   # layouting mechanism to do its best to satisfy it.
@@ -1275,11 +1275,11 @@ class Widget extends TreeNode
 
   #: layout
 
-  # high-level geometry-change API,
+  # a high-level geometry-change method:
   # you don't actually change the geometry right away,
   # you just ask for the desired change and wait for the
   # layouting mechanism to do its best to satisfy it
-  # ===== self-settling public geometry API (prototype, 2026-06-19) =====
+  # ===== self-settling public geometry methods (prototype, 2026-06-19) =====
   # A public geometry setter records the DESIRED change (@desired* + _invalidateLayout)
   # and then FLUSHES the layout (world.recalculateLayouts) before returning, so the
   # world's geometry is consistent between public calls -- the caller never needs a
@@ -1307,7 +1307,7 @@ class Widget extends TreeNode
     #    docs/archive/orphan-settledness-plan.md and docs/archive/deferred-layout-refit-and-add-design.md (D3).
     #  - ATTACHED receiver -> THROW. A public geometry setter reached on an attached widget mid flush/pass is
     #    a flow-soundness violation: internal layout (_reLayout / _reLayoutSelf / ...) must use the immediate
-    #    (geometry) mutators, never the public deferred API -- otherwise recalculateLayouts would re-enter.
+    #    (geometry) mutators, never the public deferred methods -- otherwise recalculateLayouts would re-enter.
     #    The static gate buildSystem/check-layering.js catches the name-recognized internal methods at BUILD
     #    time ([A] the public geometry/text setters, [G] the structural self-settling wrappers
     #    destroy/close/fullDestroy/...); this runtime backstop covers what the name-scanner CANNOT: a
@@ -1315,7 +1315,7 @@ class Widget extends TreeNode
     #    TRANSITIVELY or via a dynamically-typed receiver.
     if world._inLayoutMutation or world._recalculatingLayouts
       return coreThunk() if @isOrphan()
-      throw new Error "Fizzygum: a public geometry setter was reached during a layout flush/pass -- internal layout code (_reLayout / _reLayoutSelf / ...) must use the immediate (geometry) mutators, not the public deferred API (see buildSystem/check-layering.js)."
+      throw new Error "Fizzygum: a public geometry setter was reached during a layout flush/pass -- internal layout code (_reLayout / _reLayoutSelf / ...) must use the immediate (geometry) mutators, not the public deferred methods (see buildSystem/check-layering.js)."
     # NOT in a flush: settle NOW -- for ATTACHED widgets (always have) AND for ORPHANS (orphan-settledness,
     # docs/archive/orphan-settledness-plan.md): a public mutation leaves the receiver's OWN subtree settled on return,
     # so there is no "is it settled here?" question for a detached/under-construction widget either.
@@ -1914,10 +1914,10 @@ class Widget extends TreeNode
     undefined
 
   # ---------------------------------------------------------------------------
-  # PUBLIC GEOMETRY API UNDER TRANSFORMS — the two-vocabulary law.
+  # PUBLIC GEOMETRY METHODS UNDER TRANSFORMS — the two-vocabulary law.
   # Canonical spec: docs/archive/affine-geometry-api-plan.md (§1 is the normative text).
   #
-  # THE LAW: a widget's geometry API is split into two families distinguishable BY NAME:
+  # THE LAW: a widget's public geometry methods are split into two families distinguishable BY NAME:
   #  - LAYOUT-BOX family (width/height/extent/bounds/boundingBox/position/center/left/…): the
   #    widget's OWN-plane layout box — plane-local, untransformed, integer. Inside an island these
   #    are virtual-plane values; outside, screen values. Transforms NEVER affect them; layout /
@@ -2003,7 +2003,7 @@ class Widget extends TreeNode
   # point is the island's ANCHOR (its transformSpec._anchorFor) — which for an un-pinned island is my
   # bounds centre, but after §7.5 Bug D a collapse/resize can PIN it OFF the centre, so we must ask the
   # island for its true anchor rather than assume the centre (that assumption was one of the two
-  # trip-ups this API unit exists to close — geometry-api-plan §1.4). Delegate to the island's own
+  # trip-ups this unit of methods exists to close — geometry-api-plan §1.4). Delegate to the island's own
   # screenAnchor() (the authoritative anchor→screen map). Bare-widget (no island yet, e.g. the FIRST
   # halo grab) fallback: my centre mapped to screen — dormant that is my plain centre, and it matches
   # the slot-centre anchor the about-to-materialise sugar island will use.
@@ -2512,7 +2512,7 @@ class Widget extends TreeNode
     if !delta.isZero()
       @_applyMoveBy delta
 
-  # high-level geometry-change API,
+  # a high-level geometry-change method:
   # you don't actually change the geometry right away,
   # you just ask for the desired change and wait for the
   # layouting mechanism to do its best to satisfy it
@@ -2731,7 +2731,7 @@ class Widget extends TreeNode
     if @children.length != 0
       @_scheduleRelayoutRespectingPhase()
 
-  # high-level geometry-change API,
+  # a high-level geometry-change method:
   # you don't actually change the geometry right away,
   # you just ask for the desired change and wait for the
   # layouting mechanism to do its best to satisfy it
@@ -2930,7 +2930,7 @@ class Widget extends TreeNode
   _applyWidth: (width) ->
     @_applyExtent new Point(width or 0, @height())
 
-  # high-level geometry-change API,
+  # a high-level geometry-change method:
   # you don't actually change the geometry right away,
   # you just ask for the desired change and wait for the
   # layouting mechanism to do its best to satisfy it
@@ -2973,7 +2973,7 @@ class Widget extends TreeNode
   _applyHeight: (height) ->
     @_applyExtent new Point(@width(), height or 0)
 
-  # high-level geometry-change API,
+  # a high-level geometry-change method:
   # you don't actually change the geometry right away,
   # you just ask for the desired change and wait for the
   # layouting mechanism to do its best to satisfy it
@@ -5230,7 +5230,7 @@ class Widget extends TreeNode
   # hears me leave there, as every holder does (_reactToChildRemoved).
   pickUp: ->
     world.hand.grab @
-    # if one uses the "deferred" API then we need to look
+    # if one uses the "deferred" methods then we need to look
     # into the "desiredExtent" as the true extent has yet
     # to be settled
     if @desiredExtent?
@@ -6164,7 +6164,7 @@ class Widget extends TreeNode
   # wire list, a button's target, a shortcut's referent -- and deliberately backed by NO standing
   # edge index (decision G4 there: `@target` has no write funnel to hook one to, menu chrome would
   # churn it, and no reverse-query consumer exists). A contributor concatenates onto `super`
-  # exactly as `pins` does. Containment is NOT enumerated here: the tree is its own, richer API
+  # exactly as `pins` does. Containment is NOT enumerated here: the tree is read through its own, richer methods
   # (children/parent), and every consumer of this protocol treats the subtree specially anyway.
   #   ⚠ Enumeration is honest; POLICY is not decided here. An ephemeral holder (a menu row is a
   # ButtonWdgt) truthfully reports its command edge -- which kinds confer liveness from which

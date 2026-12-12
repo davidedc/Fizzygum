@@ -306,7 +306,7 @@ class CaretWdgt extends BlinkerWdgt
     @_settleScrollFollow()   # converge the deferred caret follow in-place (clipboard event, bypasses processKeyDown)
 
   
-  # gotoSlot is the public "move the caret to slot N" API: it SELF-SETTLES -- the move + scroll-follow flush once,
+  # gotoSlot is the public "move the caret to slot N" method: it SELF-SETTLES -- the move + scroll-follow flush once,
   # DURING the event that moved the caret (the doOneCycle model: process events fixing layouts step by step,
   # then run the end-of-cycle flush, then paint). Reached cross-widget (world.caret.gotoSlot from StringWdgt/TextWdgt click
   # handlers) and by the caret's own click / undo-redo restore; the navigation keystrokes move through the

@@ -71,7 +71,7 @@ const GATES = [
     failure: "!!!!!!!!!!! error: shippable-coverage check failed -- aborting build.",
     ok: "... shippable-source coverage OK" },
   // --- build-time layering / flow-soundness gate (self-settling public geometry methods) -----
-  // Enforces the call-graph layering the self-settling API relies on. A low-level method (raw*/silent*/
+  // Enforces the call-graph layering the self-settling methods rely on. A low-level method (raw*/silent*/
   // fullRaw*/_*, a *NoSettle core, or the _reLayout* / _positionAndResizeChildren / _reLayoutScrollbars
   // layout passes) must NOT reach UP into the public self-flushing layer: [A] no public geometry/text
   // setter or recalculateLayouts; [G] no structural self-settling wrapper (destroy/close/fullDestroy/
@@ -283,8 +283,8 @@ const GATES = [
   // Enforces the public/private call-separation ratchets (docs/archive/public-private-call-separation-plan.md):
   // [S] a PRIVATE method must not @-self-call a public COMMAND (settling / effectful callee -- queries and
   // the changed/fullChanged react verbs stay free); [U] a public method referenced ONLY by @-self calls is
-  // provably not external API and must be _-tier (deliberate end-user inspector/scripting API goes in
-  // buildSystem/public-api-allowlist.txt). Both are inline count-BASELINES (the check-stinks idiom): the
+  // provably called from no outside and must be _-tier (a deliberate end-user inspector/scripting method goes in
+  // buildSystem/kept-public-allowlist.txt). Both are inline count-BASELINES (the check-stinks idiom): the
   // gate FAILS only when a count EXCEEDS its baseline; tighten the baseline to lock gains. Per-site escape
   // hatch for [S]: mark the CALLER `# public-call-sanctioned: <why>`. Measurement engine:
   // buildSystem/census-public-private-calls.js (also a standalone census CLI). [U] reads the sibling

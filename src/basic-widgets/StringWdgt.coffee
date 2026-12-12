@@ -1241,7 +1241,7 @@ class StringWdgt extends ControllerWdgt
     # caret), and the caret is told, since the text it sits on changed.
     return @backBuffer if cacheHit? and @backBuffer is cacheHit
 
-    # public-call-sanctioned: reflowText is macro-called public text API (see _sizeToTextAndDisableFittingInMyParentsArrangeNoSettle).
+    # public-call-sanctioned: reflowText is a public text method macros call (see _sizeToTextAndDisableFittingInMyParentsArrangeNoSettle).
     @reflowText()
     world.caret?.noteTextChanged()
     return @backBuffer = cacheHit if cacheHit?
@@ -1813,7 +1813,7 @@ class StringWdgt extends ControllerWdgt
     heightOfText = @linePitch @originallySetFontSize
     inset = @_textInset()
     @__commitExtent new Point widthOfText + 2 * inset.x, heightOfText + 2 * inset.y
-    # public-call-sanctioned: reflowText is public text API — macros call it directly
+    # public-call-sanctioned: reflowText is a public text method — macros call it directly
     # (macroBoxTransparencyAndColorChanging), so it stays public; consciously reused by this hug.
     @reflowText()
 
@@ -1850,7 +1850,7 @@ class StringWdgt extends ControllerWdgt
       # other widgets might send something like a
       # number or a color so let's make sure we
       # convert to a string.
-      # public-call-sanctioned: clearSelection is the public text-selection API (driven
+      # public-call-sanctioned: clearSelection is the public text-selection method (driven
       # cross-object by the caret machinery) — settle-free, consciously reused by this core.
       @clearSelection()
       @text = theNewText
@@ -1893,7 +1893,7 @@ class StringWdgt extends ControllerWdgt
   # _settleLayoutsAfterOrJoinEnclosingPass and check-layering [P]). IDENTICAL to the public setText
   # EXCEPT it JOINS an already-open layout pass instead of opening a nested settle
   # (which the public setText's _settleLayoutsAfter would reject mid-pass). The engine's edge apply
-  # (DataflowEngine._applyWireValue) routes wired "setText" deliveries here; direct/API callers keep using the
+  # (DataflowEngine._applyWireValue) routes wired "setText" deliveries here; direct callers keep using the
   # public setText.
   _setTextConnector: (theTextContent) ->
     @_settleLayoutsAfterOrJoinEnclosingPass =>
@@ -2275,7 +2275,7 @@ class StringWdgt extends ControllerWdgt
       @_disableSelecting()
 
   _disableSelecting: ->
-    # public-call-sanctioned: clearSelection is the public text-selection API (see _setTextNoSettle).
+    # public-call-sanctioned: clearSelection is the public text-selection method (see _setTextNoSettle).
     @clearSelection()
     @isSelectable = false
 

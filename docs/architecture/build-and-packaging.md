@@ -91,7 +91,7 @@ the macro engine and toolkit are started only by the harness (`AutomatorPlayer._
 reach back into it at every assertion and screenshot (`world.automator.player`, harness-installed
 members), so the two are ONE shipping unit — as two parts, a build could ship either without the
 other, kept honest only by a guard at every crossing, and the field reaches no gate can follow. The
-directory stays in `src/`, beside the product API the macros drive.
+directory stays in `src/`, beside the product's public methods the macros drive.
 
 **PART→PART DEPENDENCIES: `requires`.** A part may name another part's classes, and `parts.json`'s
 `requires: [...]` is where that is stated. One declaration, two readers:

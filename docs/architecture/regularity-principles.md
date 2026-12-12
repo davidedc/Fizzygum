@@ -41,7 +41,7 @@ The same law applies to content vs chrome (the frame model, see
 [`../archive/onion-widget-composition-plan.md`](../archive/onion-widget-composition-plan.md)). The
 vocabulary below is the convention for all new code:
 
-- **`Simple*Wdgt` — naked capability.** Data plus a self-mutation API, no chrome; a payload.
+- **`Simple*Wdgt` — naked capability.** Data plus self-mutation methods, no chrome; a payload.
 - **Plain `*Wdgt` — manipulable citizen.** A first-class thing you can directly edit, move,
   resize, remove. Plain means *citizen*, not *framed*: a self-affording citizen is naked
   (text), one that isn't self-affording is framed (image).

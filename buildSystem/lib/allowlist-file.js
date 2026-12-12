@@ -5,7 +5,7 @@
 //
 // readAllowlist(file) -> Map(name -> its reason, '' when the line gives none), in file order; an empty Map when
 // the file does not exist. Readers: check-dead-methods.js (dead-method-allowlist.txt), check-call-separation.js
-// (public-api-allowlist.txt), check-unresolved-sends.js (unresolved-sends-allowlist.txt) and their self-tests.
+// (kept-public-allowlist.txt), check-unresolved-sends.js (unresolved-sends-allowlist.txt) and their self-tests.
 // Cases: lib/allowlist-file-selftest.js.
 
 const fs = require('fs');

@@ -108,7 +108,7 @@ class ScrolledPaneWdgt extends PanelWdgt
     # me, its pane, so a text forwarded a click it refuses would hand it straight back, and back
     # again.
     # TODO the focusing and placing of the caret at the end of
-    # the text should happen via API rather than via spoofing
+    # the text should happen by a call rather than by spoofing
     # a mouse event?
     if @_amITheContentsPanelOfAViewport()
       # the caret is a world singleton, compared by identity instead of

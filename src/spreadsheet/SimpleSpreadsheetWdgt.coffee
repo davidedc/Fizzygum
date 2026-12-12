@@ -1680,7 +1680,7 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
     @_recommitAllCells()
 
   # NODE DEATH on every cell: drop its edges from the shared engine (the Phase-1 removeAllEdgesOf
-  # API) — a destroyed sheet's cells are gone, so leaving their edges is a leak and a ghost
+  # method) — a destroyed sheet's cells are gone, so leaving their edges is a leak and a ghost
   # recompute. This belongs in the CORE, not on the public destroy() wrapper: bulk teardown
   # (fullDestroyChildren / _fullDestroyNoSettle / resetWorld) recurses core-to-core and never
   # touches the public verb, so cleanup hung there is skipped in exactly the case that needs it —

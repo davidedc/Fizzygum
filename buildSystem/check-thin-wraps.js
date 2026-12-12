@@ -20,7 +20,7 @@
 //
 // One class per file (filename == class name). A `_<name>NoSettle` with no same-class `<name>` (e.g.
 // BasementWdgt._addLostWidgetNoSettle, reached only internally) is skipped -- there is no public twin to
-// constrain. (This is the wrap-SHAPE check the self-settling API relies on; check-layering.js enforces
+// constrain. (This is the wrap-SHAPE check the self-settling methods rely on; check-layering.js enforces
 // the complementary call-graph rule that the CORE reaches no public setter.)
 
 // A `# thin-wrap-exempt:` marker that excuses nothing — not directly above a public/private method that owns a same-class

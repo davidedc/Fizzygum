@@ -2,7 +2,7 @@
 'use strict';
 /*
  * check-layering.js — build-time flow-soundness gate for the self-settling public
- * geometry methods (docs/archive/deferred-layout-16-macro-breakages.md / the self-settling-API design).
+ * geometry methods (docs/archive/deferred-layout-16-macro-breakages.md / the self-settling-methods design).
  *
  * THE CONSTRAINTS (program-flow soundness, not state invariants)
  *   A) A LOW-LEVEL method (name starting raw / _ / __ , ending NoSettle, or one of
@@ -200,7 +200,7 @@ const isImmediateMutator = (name) =>
 // (the __commit* leaves are deliberately NOT matched here -- rule [I] governs them more strictly.)
 
 // [D] macro hygiene: a SystemTest macro must drive the world through the PUBLIC widget methods ONLY -- never
-// the framework's private (_) surface, nor the immediate-mutator geometry API (the _apply*/_commit*/__commit*
+// the framework's private (_) surface, nor the immediate-mutator geometry methods (the _apply*/_commit*/__commit*
 // corners + leaves [incl. the ex-silent* __hide/__addShadow/__add structural leaves], the _move*/_set*/_resize* movers).
 // A HARD ban: its one escape is a LINE marked `# macro-private-call-sanctioned: <why>` (MACRO_SANCTION below), for
 // a line that READS or WRAPS a private member as an oracle or a spy, never one that drives the world. Two reasons: (1) the low-level geometry setters bypass the layout settle,
@@ -220,10 +220,10 @@ const isImmediateMutator = (name) =>
 // Scope: BOTH the test macros (the macro sources of every test's command file, as the page compiles them --
 // lib/tests-repo-code.js's commandFiles, lib/macro-sources.js's testMacroSourcesIn) AND the shared macro VERBS -- every
 // `Macro.fromString` literal of src (verbMacroSourcesIn), the text alone (the L1/L2 toolkit METHODS around MacroToolkit's
-// are framework code that legitimately uses the low-level API).
+// are framework code that legitimately uses the low-level methods).
 const MACROS_DIR = dirArg(ARGV, '--tests-dir=', path.join(ROOTS.testsRepo, 'tests'), 'check-layering');
 const MACRO_FORBIDDEN_CALL = /[@.]\s*(_[A-Za-z]\w*|raw[A-Z]\w*)\b/;
-const MACRO_SANCTION = /#\s*macro-private-call-sanctioned:\s*\S/;   // [D] exemption marker, reason required  // renamed geometry mutators + the ex-silent* structural leaves (__hide/__addShadow/__add) are now _-prefixed (caught by _[A-Za-z]); raw* = the pixel API, still macro-forbidden. (the dead fullRaw\w* and silent\w* arms were dropped with the §6-5 / §3d renames.)
+const MACRO_SANCTION = /#\s*macro-private-call-sanctioned:\s*\S/;   // [D] exemption marker, reason required  // renamed geometry mutators + the ex-silent* structural leaves (__hide/__addShadow/__add) are now _-prefixed (caught by _[A-Za-z]); raw* = the pixel methods, still macro-forbidden. (the dead fullRaw\w* and silent\w* arms were dropped with the §6-5 / §3d renames.)
 
 // [G] the STRUCTURAL self-settling-wrapper rule (the deferred-layout "cores call cores" discipline,
 // made static). [A] above forbids a low-level method from DIRECTLY calling the 5 geometry setters /

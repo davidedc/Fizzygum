@@ -2692,7 +2692,7 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   target" menu lists exactly ONE candidate of the wanted class (one text / one slider) and is unambiguous — **so NOTHING is
   repositioned to wire, and nothing jumps.** The minimal form of the cycle. A naive 3-node `slider→text→slider` ring tempts you to
   `moveTo`-PARK a slider mid-wiring to disambiguate its `text→slider2` leg (the text hub overlaps BOTH sliders) — which reads on
-  screen as the slider "jumping around for no reason" (an API reposition = a teleport, the anti-pattern flagged for dropped morphs);
+  screen as the slider "jumping around for no reason" (a reposition by a call = a teleport, the anti-pattern flagged for dropped morphs);
   DON'T. Either use this 2-node cycle, or wire the full 3-node cycle WITHOUT moving anything by selecting the ambiguous leg BY MEANING
   (see `macroSliderTextSliderPatchCycle` below). Drive: `@dragSliderButtonToFraction_InputEvents slider, [0.5,fy]` (slider→text), then edit the text via
   `world.edit text` (escape hatch — left-clicking a short number in a wide box overshoots the empty-text `slotAt`, see
@@ -2998,7 +2998,7 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   `finally`. New verb: `answerPrompt_InputEvents_Macro` (the prompt half `answerListVerbPrompt` and `findByName` share).
 
 - **A menu row that SHOWS somebody's state follows a change it did not make**
-  (`macroWallpaperMenuFollowsAnApiChange`): open a ticked menu, change the underlying value with NO menu
+  (`macroWallpaperMenuFollowsAChangeByACall`): open a ticked menu, change the underlying value with NO menu
   interaction at all — `world.wallpaper.setPattern world.wallpaper.pattern5` — and the open
   menu's tick MOVES. The rows carry a `MenuRowReflectionSpec` (they declare that their TICK reflects a
   value: ticked exactly while it is the row's choice; the tick is drawn, the label stays plain); the source is a
@@ -3007,7 +3007,7 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   `@assertValuesEqual "…", "Dots", (@tickedRowLabelOfMenu menu)` — the plain label of the row whose tick state is set (a
   wallpaper row is its value capitalised at the row, `CommandPanelWdgt.rowLabelOfValue`; the pattern's value stays "dots").
   ⚠ Grab the menu with `@getMostRecentlyOpenedMenu()` right after it opens, and do NOT pin it unless the
-  test clicks elsewhere (pinning tightens its shadow, changing the pixels). ⭐ The API path is the sharp
+  test clicks elsewhere (pinning tightens its shadow, changing the pixels). ⭐ The path by a call is the sharp
   case and the cheap one: it needs no second-menu choreography, and it is what the hand-rolled tick
   fix-ups could not do AT ALL (they ran only from the clicked item's own menu). A reflecting row is also
   BORN correct, so the first screenshot proves the build path with no fix-up pass. No new verb beyond the
@@ -3375,7 +3375,7 @@ What a drawing is and how it is painted: `docs/architecture/paint.md`; whom a to
   grow, shrink — each entry building a fresh set of the four mode handles). Inherited from the recorded
   fiddlingWithResizerHandles, whose own references already held the law (its image_4 ≡ image_3 byte-identical in all six
   reference families: native/SWCanvas/Windows × dpr 1/2). No new verb.
-- **API idempotence via direct re-invocation + a count assertion** (`macroResizeMoveHandlesIdempotent`): when the claim is
+- **Idempotence by a call, via direct re-invocation + a count assertion** (`macroResizeMoveHandlesIdempotent`): when the claim is
   "calling the public method AGAIN changes nothing", drive the first invocation through the UI (right-click →
   "Resize/move…"), then call the method DIRECTLY (`rect.showResizeAndMoveHandlesAndLayoutAdjusters()`) — the direct call
   is the point: the UI path runs the menu-open teardown of temporary handles first
@@ -3602,7 +3602,7 @@ filters it out; an UNdeclared test that fails to translate is a finding, not a s
   tilt via the public sugar (`widget.setRotationDegrees deg` + `yield "waitNoInputsOngoing"` — wraps in a `TrackingTransformFrameWdgt`).
   **Prefer 180° for screen-vs-plane catch tests**: it inverts the visual order / flips the sign EXACTLY, while at 45° the bug class
   often SELF-MASKS (the screen coordinate still falls inside the intended child's plane span) and at 90° a mapped axis just goes dead —
-  both make the un-fixed build pass. Compute every on-screen anchor from the live world with the geometry API:
+  both make the un-fixed build pass. Compute every on-screen anchor from the live world with the public geometry methods:
   `w.localPointToScreen w.center()` (a point), `w.screenBounds()` (the mapped footprint — exact; `mapRectToScreen` of a box pads ≤2px,
   so assert with a small tolerance). A cross-plane DROP wraps the payload in a compensating sugar island (reparent-transparency), so
   locate it among the target's children as "IS the payload or CONTAINS it" before asserting its sibling index.

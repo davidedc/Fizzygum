@@ -17,7 +17,7 @@ const path = require('path');
 const { proveGate } = require('./lib/planted-src');
 const { readAllowlist } = require('./lib/allowlist-file');
 
-const allowlisted = [...readAllowlist(path.join(__dirname, 'public-api-allowlist.txt')).keys()][0];
+const allowlisted = [...readAllowlist(path.join(__dirname, 'kept-public-allowlist.txt')).keys()][0];
 const cls = (name, ...body) => [`class ${name} extends Widget`, ...body, ''].join('\n');
 
 proveGate({

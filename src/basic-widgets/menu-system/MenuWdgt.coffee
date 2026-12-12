@@ -3,7 +3,7 @@
 # frame does all the chrome work — the title strip, the menu box, the shadow, the
 # lifetime state (a menu is born TRANSIENT: it closes on a click outside, and pinning
 # it makes it furniture) — and this class declares only the per-kind knowledge: the
-# rows payload it wraps, its title, and the row API its openers compose through.
+# rows payload it wraps, its title, and the row methods its openers compose through.
 #
 # The payload is a CommandPanelWdgt (a vertical stack of menu items, dividers and small
 # editors) inside a PopUpRowsViewportWdgt, which is what bounds a menu to the world and
@@ -16,7 +16,7 @@
 # (a pop-up's title is one of its rows' entries only while it is a pop-up) — it is
 # deliberately NOT a size-tracking container of its rows. (An earlier size-tracking design
 # that re-drove the panel on every settle shifted the menu ±1px and un-hovered the item
-# under the pointer — §5.2d.) The row API is DELEGATED to the panel so the ~380
+# under the pointer — §5.2d.) The row methods are DELEGATED to the panel so the ~380
 # `menu.addMenuItem` call sites and the MacroToolkit test hooks are untouched.
 
 class MenuWdgt extends FrameWdgt
@@ -188,7 +188,7 @@ class MenuWdgt extends FrameWdgt
       else menuLeft - width
     new Point (Math.round left), (Math.round row.top() - firstRowDepth)
 
-  # ===== row API -- delegated to the rows-panel =====
+  # ===== row methods -- delegated to the rows-panel =====
   # The opener composes a menu by calling these on the MENU (dozens of MenusHelper
   # / addWidgetSpecificMenuEntries sites); the rows themselves live in the panel.
 

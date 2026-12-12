@@ -4,7 +4,7 @@
 //
 // THE RULE (docs/architecture/widget-citizenship.md, contract point 2). A widget invalidates
 // only itself: `@_changed()` / `@_fullChanged()` — PRIVATE since the 2026-07-22 phase-2
-// rename (invalidation is not exposed as API anywhere; the only external callers are the
+// rename (invalidation is no public method anywhere; the only external callers are the
 // test ORACLES, each carrying the EXEMPTION marker below). The paint executor `_repaintDamagedRects` (the world's
 // once-per-cycle damage-rect flush) is in the same private family and gated here too — only
 // the world's own cycle runs it, and an outside caller carries the EXEMPTION marker below (the

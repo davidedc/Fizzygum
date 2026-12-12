@@ -16,7 +16,7 @@
 //
 // A method something reaches where this scan cannot see (a name typed in the devtools console, a name assembled
 // with `+`, a dispatch through an arbitrary object, `@target[action]`) goes in dead-method-allowlist.txt with a
-// reason naming that reach; a member nothing reaches is deleted, never kept as API nobody calls, and a failing run
+// reason naming that reach; a member nothing reaches is deleted, never kept as a public method nobody calls, and a failing run
 // prints that advice (lib/gate-advice.js). Every limit of the reference rule errs toward ALIVE
 // (method-references.js's header), so what this flags really is dead; the price of matching by name stands: two
 // same-named methods on unrelated classes cover each other.

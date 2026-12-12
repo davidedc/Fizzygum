@@ -2367,7 +2367,7 @@ class FrameWdgt extends ClippingWdgt
   # cast onto and no home to read — the placement that gives me one asks again.
   _updatePopUpShadow: ->
     return unless @parent?
-    # public-call-sanctioned: addShadow/removeShadow are the public shadow API (also driven
+    # public-call-sanctioned: addShadow/removeShadow are the public shadow methods (also driven
     # externally, e.g. by the grab gesture) — consciously reused by this shadow-policy core.
     if @parent == world
       @addShadow()
