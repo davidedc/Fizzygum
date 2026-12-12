@@ -6,7 +6,8 @@
 # CAN-READER (canReader, "canUndo") answers true. So I have something to act on while my subject keeps a step to
 # take back: the cell I stand in shows me dimmed otherwise, and a press then is refused, as any property tool's is.
 # A drawing in the middle of a stroke answers as its history stands, so I show lit while it keeps a step, and it
-# refuses to take one back until the stroke ends (StretchableCanvasWdgt._undoNoSettle): a press then does nothing.
+# refuses to take one back until the stroke ends (StretchableCanvasWdgt._undoNoSettle): a press then says so in a
+# bubble beside the hand, "A stroke is under way" (the family's press: EditorContentPropertyChangerButtonWdgt.activated).
 # What flips that answer -- a step recorded or taken, a caret built or torn down -- is announced
 # (WorldWdgt.noteUndoAnswersChanged), and my toolbar re-reads me. I mirror no state of my subject, so I am never
 # the active tool.

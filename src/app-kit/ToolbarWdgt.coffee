@@ -433,13 +433,14 @@ class ToolbarWdgt extends ViewportWdgt
   # from now on and every tool of mine re-derives its look. The same invariant, piece by piece: for
   # each piece I choose that `host` wears no more, the person takes the host's choice of it, which I
   # go on showing, an empty hand included, and the host gives it up. A host holding none of the ink or
-  # of the size step has made no choice of it to hand over: the person's write keeps theirs, since a
-  # person always holds both (User.DRAWING_PIECES_ALWAYS_HELD), and I show it from now on.
+  # of the size step has made no choice of it to hand over: the person keeps theirs, since a person
+  # always holds both (User.alwaysHolds: the person's write refuses none of either), and I show it from
+  # now on.
   noteUndockedFrom: (host) ->
     for piece in @drawingPiecesHeld() when not ToolbarWdgt.wearsDrawingPiece host, piece
       choice = host.heldDrawingChoice piece
       host.holdDrawingChoice piece, undefined
-      world.user.holdDrawingChoice piece, choice
+      world.user.holdDrawingChoice piece, choice  if choice? or not User.alwaysHolds piece
     @noteToolStatesChanged()
     return
 

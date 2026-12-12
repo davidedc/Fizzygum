@@ -320,8 +320,9 @@ on, the cells, the keys).
   words, "Nothing to undo"); a size step goes through the
   one private core the change itself goes through (`_takeDrawingSizeNoSettle`), so neither records again. Pixels
   and size only: what a first paint sets (the grid, the page's ratio, `anythingPaintedYet`) is given back by a
-  cancel, never by an undo, so a drawing whose every step is undone still reads as painted. Neither runs while a
-  step is open: a stroke under way owns the painting until it closes.
+  cancel, never by an undo, so a drawing whose every step is undone still reads as painted. Neither acts while a
+  step is open: a stroke under way owns the painting until it closes, and each refuses in words then, "A stroke is
+  under way" — a program's call, and the Undo cell and the undo keys alike, which say it beside the hand.
 
 ## 9. Writing a paint tool
 

@@ -608,10 +608,12 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # there, a size step's painting, grid and extent with those now standing -- so the step taken holds
   # what it replaced, and the redo takes that back. Pixels and size only: what a first paint sets
   # (getContextForPainting) stays as it stands, so a drawing whose every step is undone still reads
-  # as painted. Neither runs while a step is open: a stroke under way owns my painting until it
-  # closes. With nothing to take back, or to bring again, each refuses in words: the Undo and Redo cells
-  # and the undo keys ask canUndo / canRedo first (UndoButtonWdgt.canReader,
-  # WorldWdgt.processKeyDownAsFocusVerb), so only a program's call meets the refusal.
+  # as painted. Neither acts while a step is open -- a stroke under way owns my painting until it closes
+  # -- and each refuses in words then, "A stroke is under way": canUndo answers as my history stands, so the
+  # Undo cell and the undo keys meet that refusal too, and say it in a bubble beside the hand
+  # (EditorContentPropertyChangerButtonWdgt.activated, WorldWdgt.processKeyDownAsFocusVerb). With nothing to
+  # take back, or to bring again, each refuses in words too, "Nothing to undo": the cells and the keys ask
+  # canUndo / canRedo first (UndoButtonWdgt.canReader), so only a program's call meets that one.
 
   # Have I a step to undo?
   # scripting API
@@ -631,7 +633,7 @@ class StretchableCanvasWdgt extends CanvasWdgt
 
   _undoNoSettle: ->
     throw new Refusal "Nothing\nto undo"  unless @canUndo()
-    return if @_openStep?
+    throw new Refusal "A stroke is\nunder way"  if @_openStep?
     @_swapWithDrawingNoSettle @_changingMyHistory => @_history.takeForUndo()
 
   # BRING THE STEP UNDONE LAST AGAIN: a program's redo of a drawing, the Redo cell's and the redo key's. Read back
@@ -642,7 +644,7 @@ class StretchableCanvasWdgt extends CanvasWdgt
 
   _redoNoSettle: ->
     throw new Refusal "Nothing\nto redo"  unless @canRedo()
-    return if @_openStep?
+    throw new Refusal "A stroke is\nunder way"  if @_openStep?
     @_swapWithDrawingNoSettle @_changingMyHistory => @_history.takeForRedo()
 
   # SWAP `step` WITH THE DRAWING: a paint step's pixels (it holds `pixels`), else a size step's size

@@ -246,8 +246,9 @@ write, `User.writeDrawingChoice` for both, idempotent: holding what is already h
 to the field that holds it (`User.DRAWING_CHOICE_FIELDS`: `armedDrawingTool`, `drawingInk`, `drawingSizeStep`):
 
 - **The person**, `world.user` (`User`, a plain collaborator, not a widget). Born holding the pencil, black and the
-  middle step, and ALWAYS holding an ink and a step (`User.DRAWING_PIECES_ALWAYS_HELD`): of either, none is no
-  choice, so the person's write keeps what the person holds when handed none, while a tool of none is the empty
+  middle step, and ALWAYS holding an ink and a step (`User.DRAWING_PIECES_ALWAYS_HELD`, read by `User.alwaysHolds`):
+  of either, none is no choice, so the person's write refuses none in words ("A person always holds an ink") and a
+  toolbar floating off a window that holds none hands the person nothing, while a tool of none is the empty
   hand, held like any tool. A change announces (`markNonValueChange`), which every toolbar hears (§7). Saved with the world, in
   the person's record (the ink by reference, as the desktop's colour is:
   [`serialization-duplication-reference.md`](serialization-duplication-reference.md)).
@@ -466,7 +467,8 @@ the caret for the text it edits (`CaretWdgt`, from the text's own two readers, `
 and `keepsAStateToBringBack`) and a drawing's canvas for its picture (`StretchableCanvasWdgt`, over its
 `DrawingHistory`). Each acts only when it has something to take back or bring again: a caret's does nothing
 otherwise, a canvas's refuses in words ("Nothing to undo", a program's call of the scripting API), so the cells and
-the keys ask `canUndo` or `canRedo` first.
+the keys ask `canUndo` or `canRedo` first. A canvas also refuses while a stroke is under way ("A stroke is under
+way"), which the cells and the keys meet too, and say in a bubble beside the hand (`Refusal.saidBy`).
 
 - **What an undo acts on** is ONE query in core, `WorldWdgt.undoSubject(hostWindow)`: the live caret, while the
   text it edits stands in the host's reach (or no host is given); else the funnel's answer (§5.1), where it answers
@@ -476,7 +478,8 @@ the keys ask `canUndo` or `canRedo` first.
   Maker's toolbox, are property tools: their verb is `undo` or `redo`, and their subject is their window's
   `undoSubject`, handed over only while its `canUndo` or `canRedo` (the cell's `canReader`) answers true. So a cell
   dims while its subject has nothing to take back or bring again (§5.3), and its overflow row greys with it; a
-  drawing in the middle of a stroke answers yes and still refuses until the stroke ends.
+  drawing in the middle of a stroke answers yes and still refuses until the stroke ends, its words said beside the
+  hand (the family's press says a subject's refusal: `EditorContentPropertyChangerButtonWdgt.activated`).
 - **The announce**: a keeper of a history tells the world when what it answers to `canUndo` or `canRedo` FLIPS
   (`WorldWdgt.noteUndoAnswersChanged`, one `markNonValueChange`), never per step: a text through
   `StringWdgt._changingUndoHistory`, the one wrapper of its history's writes; a canvas through

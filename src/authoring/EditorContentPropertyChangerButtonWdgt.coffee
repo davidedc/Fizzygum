@@ -143,10 +143,12 @@ class EditorContentPropertyChangerButtonWdgt extends IconWdgt
 
   # A PRESS ON ME -- a tap on the cell I stand in, or a toolbar overflow row standing for me
   # (OverflowChevronButtonWdgt.triggerToolFromMenu) -- and THE ONE REFUSAL of the family: I act on my
-  # subject, and with none I do nothing, whatever delivered the press.
+  # subject, and with none I do nothing, whatever delivered the press. A subject that refuses my act in words (a
+  # drawing asked to undo in the middle of a stroke) is heard as any gesture hears a refusal: I say its words in a
+  # bubble beside the hand (Refusal.saidBy).
   activated: ->
     subject = @_subjectOfferingMyVerb()
-    @_actOn subject if subject?
+    Refusal.saidBy @, (=> @_actOn subject)  if subject?
     return
 
   # MY ACT on `subject`, which offers my verb (activated found it): by default, my verb called on it; a

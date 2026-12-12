@@ -47,12 +47,16 @@ class User
       throw new Refusal '"' + piece + '" is not a\ndrawing choice'
     User.DRAWING_CHOICE_FIELDS[piece]
 
-  # THE PIECES A PERSON ALWAYS HOLDS: the ink and the pen's size step. Of either, none is NO choice: a
-  # window holding none of it has chosen nothing, and its drawings paint with mine
-  # (PaintTool._choiceToPaintWith), so I always hold one, and my write keeps what I hold when
-  # handed none (holdDrawingChoice). Not the tool: a tool of none IS a choice, the empty hand, handed
-  # over and held like any tool.
-  @DRAWING_PIECES_ALWAYS_HELD: ["ink", "sizeStep"]
+  # THE PIECES A PERSON ALWAYS HOLDS, each with the words a person reads for it: the ink and the pen's size
+  # step. Of either, none is NO choice: a window holding none of it has chosen nothing, and its drawings
+  # paint with mine (PaintTool._choiceToPaintWith), so I always hold one, and my write refuses none of
+  # either (holdDrawingChoice). Not the tool: a tool of none IS a choice, the empty hand, handed over and
+  # held like any tool.
+  @DRAWING_PIECES_ALWAYS_HELD: {ink: "an ink", sizeStep: "a pen size"}
+
+  # Do I always hold `piece` (DRAWING_PIECES_ALWAYS_HELD, an own key of it: "constructor" is none)?
+  @alwaysHolds: (piece) ->
+    Object.prototype.hasOwnProperty.call User.DRAWING_PIECES_ALWAYS_HELD, piece
 
   # HOW MANY STEPS a pen size has: a size step counts from 1 to this, and every tool's `sizes` table
   # lists its pen's pixels at each of them (PaintTool.penSize). What a loaded record's step is checked
@@ -126,9 +130,9 @@ class User
   # MY WRITE of a drawing choice, the same for every piece, and it only STATES the fact: `value` is now
   # in hand for `piece` (a tool of undefined = an empty hand, which paints nothing), through the one
   # write both holders share (writeDrawingChoice). Undefined for a piece I always hold
-  # (DRAWING_PIECES_ALWAYS_HELD) is no choice, so I keep what I hold and announce nothing: a window
-  # holding no ink hands me its none as its colour band floats off it (ToolbarWdgt.noteUndockedFrom),
-  # and I keep my ink.
+  # (DRAWING_PIECES_ALWAYS_HELD) is no choice, and is refused in words ("A person always holds an ink"),
+  # nothing changed: a window holding no ink hands me nothing as its colour band floats off it
+  # (ToolbarWdgt.noteUndockedFrom), and I keep my ink.
   # IDEMPOTENT -- holding what is already held (sameDrawingChoice) changes nothing and announces
   # nothing -- so re-stating a recorded hand, as a restored snapshot does, is as safe as changing it.
   # That a SECOND TAP on the tool in hand means "put it down" is the meaning of a gesture, not of this
@@ -138,7 +142,8 @@ class User
   # refused (fieldOfDrawingPiece).
   # scripting API
   holdDrawingChoice: (piece, value) ->
-    return if !value? and piece in User.DRAWING_PIECES_ALWAYS_HELD
+    if !value? and User.alwaysHolds piece
+      throw new Refusal "A person always\nholds " + User.DRAWING_PIECES_ALWAYS_HELD[piece]
     return unless User.writeDrawingChoice @, piece, value
     # markNonValueChange, not markStale: see the announce seam above. DARK when nobody watches.
     world.dataflow?.markNonValueChange @

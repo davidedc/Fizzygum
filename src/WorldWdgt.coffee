@@ -4043,12 +4043,14 @@ class WorldWdgt extends IconGridPanelWdgt
   # receivers): its history verb (focusVerbForKey, none while a caret is live) sent to what an undo acts on
   # (undoSubject), as it stands, while its query (canUndo / canRedo, as the Undo and Redo cells ask:
   # UndoButtonWdgt.canReader) says the verb has something to act on: a key with nothing to undo does nothing, where
-  # a drawing asked to undo nothing refuses a program in words (StretchableCanvasWdgt._undoNoSettle).
+  # a drawing asked to undo nothing refuses a program in words (StretchableCanvasWdgt._undoNoSettle). A verb that
+  # refuses all the same -- a drawing in the middle of a stroke -- is said by its subject in a bubble beside the hand
+  # (Refusal.saidBy), as the Undo cell's press says it.
   processKeyDownAsFocusVerb: (key, code, shiftKey, ctrlKey, altKey, metaKey) ->
     verb = @focusVerbForKey key, code, shiftKey, ctrlKey, altKey, metaKey
     return unless verb?
     subject = @undoSubject()
-    subject[verb]()  if subject[if verb is "undo" then "canUndo" else "canRedo"]()
+    Refusal.saidBy subject, (=> subject[verb]())  if subject[if verb is "undo" then "canUndo" else "canRedo"]()
     return
 
 
