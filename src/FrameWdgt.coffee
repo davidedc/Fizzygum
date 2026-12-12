@@ -1954,9 +1954,18 @@ class FrameWdgt extends ClippingWdgt
   # a Sheets window holds, the document a Docs window holds, the widget a window was opened with (openFrameWith). Read
   # afresh at each ask, so it follows a payload a Maker rebuilt after losing one (MakerDocumentWdgt
   # ._resetToDefaultContents). An empty window works on nothing: undefined (my placeholder text is my own chrome). A
-  # Maker whose payload only wraps what it works on answers that (GenericPanelWdgt its panel, ImageWdgt its drawing).
+  # Maker whose payload only wraps what it works on answers that (_myWorkpiece: GenericPanelWdgt its panel, ImageWdgt
+  # its drawing). What I work on, destroyed while I stand (a Destroy of a drawing's canvas alone), is refused in
+  # words: a program is never handed a dead widget as the live thing it works on.
   # scripting API
   workpiece: ->
+    piece = @_myWorkpiece()
+    throw new Refusal "What this window\nworks on was\ndestroyed"  if piece?.destroyed
+    piece
+
+  # what I hold that my app works on, read afresh at each ask (workpiece, which refuses it destroyed): my content,
+  # nothing while I show my placeholder
+  _myWorkpiece: ->
     return undefined  if @contents is @defaultContents
     @contents
 

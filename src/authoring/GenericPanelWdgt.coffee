@@ -37,11 +37,10 @@ class GenericPanelWdgt extends MakerDocumentWdgt
 
   #: accessing
 
-  # MY WORKPIECE (FrameWdgt.workpiece): the panel my container holds, where a program puts and places what the panel
-  # shows -- my payload is the container that keeps the panel's ratio (StretchableWidgetContainerWdgt), and a slide,
-  # a dashboard and a patch work on their panel alike
-  # scripting API
-  workpiece: ->
+  # MY WORKPIECE (FrameWdgt.workpiece, which a program calls): the panel my container holds, where a program puts and
+  # places what the panel shows -- my payload is the container that keeps the panel's ratio
+  # (StretchableWidgetContainerWdgt), and a slide, a dashboard and a patch work on their panel alike
+  _myWorkpiece: ->
     @contents.contents
 
   #: testing

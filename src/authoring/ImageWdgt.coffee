@@ -100,10 +100,9 @@ class ImageWdgt extends GenericPanelWdgt
 
   #: accessing
 
-  # MY WORKPIECE (FrameWdgt.workpiece): the drawing, where a drawing's calls live (its strokes, its undo, its
-  # extent) -- my payload is the pane that scrolls it (DrawingViewportWdgt.drawingCanvas)
-  # scripting API
-  workpiece: ->
+  # MY WORKPIECE (FrameWdgt.workpiece, which a program calls): the drawing, where a drawing's calls live (its strokes,
+  # its undo, its extent) -- my payload is the pane that scrolls it (DrawingViewportWdgt.drawingCanvas)
+  _myWorkpiece: ->
     @contents.drawingCanvas()
 
   #: structure

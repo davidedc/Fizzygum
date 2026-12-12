@@ -73,7 +73,7 @@ class DrawingViewportWdgt extends ViewportWdgt
     content  if content.setRatio?
 
   # MY DRAWING: my page's canvas, the one whose painting my Maker's close asks about. A program reaches it by my
-  # window's workpiece (ImageWdgt.workpiece), which reads it here.
+  # window's workpiece (FrameWdgt.workpiece, through ImageWdgt._myWorkpiece), which reads it here.
   drawingCanvas: ->
     @drawingPage()?.contents
 

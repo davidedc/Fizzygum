@@ -56,8 +56,9 @@ role") applied to prose, and the same shape as the damage/dirty law in
 
 - **A workpiece** is what the app a window holds works on, the object a program's calls for that app live on: a
   sheet, a document, a drawing, a panel, the widget a plain window was opened with. A window answers it
-  (`FrameWdgt.workpiece`, each kind its own: `GenericPanelWdgt` its panel, `ImageWdgt` its drawing); an empty window
-  has none. A window's `contents` is its PAYLOAD, which can be a pane or a container around the workpiece, and which a
+  (`FrameWdgt.workpiece`, each kind its own through `_myWorkpiece`: `GenericPanelWdgt` its panel, `ImageWdgt` its
+  drawing); an empty window has none, and a workpiece destroyed while its window stands is refused in words, never
+  answered. A window's `contents` is its PAYLOAD, which can be a pane or a container around the workpiece, and which a
   Maker builds afresh when it loses it.
 
 ## apply, commit — a geometry corner
