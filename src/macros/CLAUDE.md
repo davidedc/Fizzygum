@@ -256,7 +256,7 @@ LAZILY against `@defaultDriveMode` ("events") from `window.FIZZYGUM_DRIVE_MODE` 
 **`?drive=`** (`src/boot/globalFunctions.coffee`); the runners take `--drive=script`.
 "events" is every path the suite has always taken. "script" plays the same tests by PUBLIC METHOD wherever a step or
 a verb has a script body: the screen driven by its widgets' own methods (a control's activation, a window's `moveTo`,
-a key through the keyboard's door) instead of by the pointer, every test proving it still drives the same screen.
+a key through the keyboard's funnel) instead of by the pointer, every test proving it still drives the same screen.
 Unlike the pointer kind there is **ONE reference set**: a script body must leave the world its gesture leaves, and a
 capture refuses `--drive=script`. That is also its limit: held to the gestures' pictures, a script body's doors are
 the screen's, so it is NOT the product's scripting API at the level of intent (a method changed by a call, not typed
@@ -332,7 +332,7 @@ and no focus moved, a `Refusal` where no drop would land it (`SystemTest_scriptN
   pointer tells what comes under it of no hover move, as after its own click; tooltips gone, unused handles put
   away, an edit elsewhere ended, menus it lands outside of closed) and its climb's raise, the release's
   (`_whatAReleaseDoesFirst`: tooltips, the fresh pop-ups no longer fresh; then the focus the click names,
-  `ActivePointerWdgt.focusAsAClickOn`, the same door the release, a drop and a hold use), then `act`, then the menus
+  `ActivePointerWdgt.focusAsAClickOn`, the same funnel the release, a drop and a hold use), then `act`, then the menus
   the click leaves put away (`cleanupMenuWdgts`). The action consumes the aim the verb set (or a `pressMustLandOn`),
   its check queued right before it, so a script click is verified like a press. It serves the clicks whose press
   climb only raises:
@@ -361,7 +361,7 @@ and no focus moved, a `Refusal` where no drop would land it (`SystemTest_scriptN
     `multiClickOnHolding`) and a Cmd-click (`cmdClickOn`) there: the clicks handed to what the press meets with
     their keys (`clicks:`, `keys:`), except a Cmd click of several, which keeps its gesture — a click that acts with
     Cmd held consumes its gesture's later clicks by the hand's own record of it, which no public method reads. A
-    click on a PALETTE is its pick, by the palette's own door: the click by script whose press, in place of the raise
+    click on a PALETTE is its pick, by the palette's own funnel: the click by script whose press, in place of the raise
     (`pressDoes:` — a palette's press stops the climb), is `PaletteWdgt.pickColorAt` at the pointer. A press on a
     DRAWING's glass is a stroke of the tool in its reach: a test says so with `strokeOnDrawing` (a
     press-drag-release; under a finger a plain touch drag, the glass arming a finger at once) or `clickOnDrawing` (a
@@ -428,14 +428,14 @@ and no focus moved, a `Refusal` where no drop would land it (`SystemTest_scriptN
   (`_clickOnAControl` with `clicks:` and `shiftKey:`): the text's own `activated`, then `doubleActivated` or
   `tripleActivated` to the first widget up the chain that takes it, as the hand's dispatch sends them — a click's
   approach crosses the text, which ends its selecting for good (`StringWdgt._stepSelectionAt`), so the press itself
-  only raises. A KEY goes down through the keyboard's own door, `WorldWdgt.pressKey` (the one a keydown event takes,
+  only raises. A KEY goes down through the keyboard's own funnel, `WorldWdgt.pressKey` (the one a keydown event takes,
   every receiver hearing it as it arrives, then the world's undo keys): a typed string is ONE action pressing each
   character's key in turn (Shift first where the events hold it), a combination or a special key one action
   pressing it — so what each keystroke does (the character inserted, the target told, the scroll following the
   caret) is done as the keystroke does it, to whatever takes typing then; a key's release changes nothing and is not
   sent, but F2's opens the test menu, so F2 keeps its gesture. Keys are the keyboard's, whatever the pointer: they
   convert under a finger too. A cut and a paste (`cutSelection`, `pasteText`) are one action each through the
-  caret's own door, the one their events take (`CaretWdgt.processCut`, `processPaste`); a copy queues nothing, its
+  caret's own funnel, the one their events take (`CaretWdgt.processCut`, `processPaste`); a copy queues nothing, its
   event changing nothing in the world (the browser's clipboard is written as the browser's event is read). A key a
   rule reads by its physical CODE (a PC's AltGr character, a chord on a non-Latin layout, a digit with no Shift before
   it) goes the same way, `syntheticEventsKeystrokeWithCode_InputEvents key, code, keysHeld`. A verb
@@ -444,7 +444,7 @@ and no focus moved, a `Refusal` where no drop would land it (`SystemTest_scriptN
   it), and, under a finger, a click on a control or a right click (a finger places the hand only by touching, and
   what they open may stand at the hand) and a drag on an inspector's divider or its tab (`dragSplitControlBy`, for
   that first reason).
-- **The account, and its gate.** In script mode every ACT a test queues is counted at the one door every event a
+- **The account, and its gate.** In script mode every ACT a test queues is counted at the one funnel every event a
   macro queues goes through (`_queueInputEvent` → `_noteActQueued`), by the event's own answer
   (`InputEvent.asAnAct`: a press, a wheel notch, a key going down, a cut, a copy, a paste; a move or a release is no
   act — a buttonless move is the pointer coming to rest, the rest belong to their press): KEPT when queued while a
@@ -879,7 +879,7 @@ mode, and which keep their gesture there and why, is "Drive mode" above. The fam
   where none every name it BEGINS — in the code browser (and a browser on a package) one word a class's exact name,
   else a member of the class stood on, else the classes it begins, else the members classes declare, each its own,
   and "Class member" (a space, "." or ">>" between) that class's member; in any other browser a member of the first
-  step's subject its list shows with Inherited on. ONE thing found, and the browser walks there through the doors a
+  step's subject its list shows with Inherited on. ONE thing found, and the browser walks there through the funnels a
   person's clicks go through — a level chosen and followed is not pressed again (an editor keeps its typing), one
   whose following step was taken out is pressed again, Inherited is turned on only where the standing list shows the
   name with it on (another toggle hiding it: nothing taken away, a bubble says so), a Children view switches to

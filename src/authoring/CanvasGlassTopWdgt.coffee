@@ -181,7 +181,7 @@ class CanvasGlassTopWdgt extends CanvasWdgt
   # leaving: the add tells me once it has made me the child's parent again, so a child whose parent is
   # still me stays my pending stamp (the lid's rule, GlassBoxBottomWdgt._reactToChildRemoved). The
   # pending stamp is the style my drawing hands the text tools (StretchableCanvasWdgt.textStyleSubject),
-  # so once it is gone that style has moved, and the world is told so through its one door
+  # so once it is gone that style has moved, and the world is told so through its one funnel
   # (WorldWdgt.noteStyleChanged), so a text bar mirroring it re-reads it.
   _reactToChildRemoved: (child) ->
     if child is @pendingStamp and child.parent isnt @
@@ -233,7 +233,7 @@ class CanvasGlassTopWdgt extends CanvasWdgt
   # under a finger, never comes -- then the tool's strokeEnded runs at `point`, then the stroke closes (the tool
   # let go) and the canvas closes the step, whatever the hook did.
   _closeStrokeAt: (point) ->
-    # public-call-sanctioned: clearPreview is my feedback's one door, which my tools call across objects
+    # public-call-sanctioned: clearPreview is my feedback's one funnel, which my tools call across objects
     # (PaintTool.strokeReaches); it has no core, and a stroke clears it as it closes, a press's or a call's
     try
       @clearPreview()
@@ -267,7 +267,7 @@ class CanvasGlassTopWdgt extends CanvasWdgt
   # child there, named by my field, and my feedback goes, as it does whenever a pending stamp opens.
   # The pending stamp is the style my drawing hands the text tools
   # (StretchableCanvasWdgt.textStyleSubject), so once the field names it that style has moved, and the
-  # world is told so through its one door (WorldWdgt.noteStyleChanged), so a text bar mirroring it
+  # world is told so through its one funnel (WorldWdgt.noteStyleChanged), so a text bar mirroring it
   # re-reads it.
   # The core openPendingText settles.
   _holdPendingStampNoSettle: (widget, planePoint) ->

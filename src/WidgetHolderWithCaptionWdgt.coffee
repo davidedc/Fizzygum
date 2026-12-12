@@ -145,7 +145,7 @@ class WidgetHolderWithCaptionWdgt extends Widget
   # caption takes typing (StringWdgt.isTextEntryField: editable, and in no view-mode content)? Such a
   # press is a press on my caption, a rename, never one on my tile. With no position (a rig calling
   # activated()) it is a press on the tile, and so it is while my caption takes no typing: then my
-  # caption's own activated hands the press straight back to me. So this asks the very door my
+  # caption's own activated hands the press straight back to me. So this asks the very funnel my
   # caption asks: a press handed to a caption that refuses it would come back here, and go back again.
   _pressIsOnMyPlate: (pos) ->
     pos? and !!@label?.isTextEntryField() and !!@appearance?.plateContainsPoint?(pos)

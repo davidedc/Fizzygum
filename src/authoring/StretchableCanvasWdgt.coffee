@@ -37,7 +37,7 @@
 #
 # EVERY PAINTER SPEAKS DRAWING PIXELS: a point where I show maps
 # to the drawing's pixel by ONE mapping (drawingPointAt), and the
-# one door to my painting (getContextForPainting) is framed in
+# one funnel to my painting (getContextForPainting) is framed in
 # those pixels. A painter can hold its changes as one STEP
 # (beginStep, endStep, cancelStep): a cancelled step puts the
 # drawing back as the step found it, its pixels and what its
@@ -67,7 +67,7 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # THE OPEN STEP (beginStep), undefined while none is open: the drawing as the step found it -- its
   # `pixels`, my painting's as an ImageData, and the state my first paint sets
   # (getContextForPainting): `painted` (anythingPaintedYet), `grid` (extentWhenCanvasGotDirty) and
-  # `ratio`, my page's -- and the rectangle of drawing pixels its painters have told the door they
+  # `ratio`, my page's -- and the rectangle of drawing pixels its painters have told the funnel they
   # change, undefined until one has. A moment of one gesture, which neither a copy nor a save carries
   # (an ImageData is neither copied nor saved).
   _openStep: undefined
@@ -165,7 +165,7 @@ class StretchableCanvasWdgt extends CanvasWdgt
       @_createNewFrontFacingBuffer @extent()
 
 
-  # THE DOOR every painter of my drawing goes through (the paint glass's verbs, _paintImage): my
+  # THE FUNNEL every painter of my drawing goes through (the paint glass's verbs, _paintImage): my
   # painting's context, framed in DRAWING pixels -- the drawing's grid (drawingExtent), its top left at
   # 0, 0, only the pixel ratio scaling it -- so a painter's coordinates are the drawing's own pixels
   # whatever size I show at. `damage` is the rectangle of drawing pixels the painter is about to
@@ -215,15 +215,16 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # drawing pixel `at`, scaled as the drawing's grid is to my extent, so it lands in the drawing the
   # size it shows on me.
   _paintImage: (at, image) ->
-    # public-call-sanctioned: getContextForPainting is my one painting door, public because the paint
-    # glass's verbs call it (CanvasGlassTopWdgt.segment), and a stamp goes through it as they do
+    # public-call-sanctioned: getContextForPainting is my one painting funnel, public because the
+    # paint glass's verbs call it (CanvasGlassTopWdgt.segment), and a stamp goes through it as they
+    # do
     grid = @drawingExtent()
     scaleX = grid.x / @width()
     scaleY = grid.y / @height()
     size = new Point Math.ceil(image.width * scaleX / ceilPixelRatio), Math.ceil(image.height * scaleY / ceilPixelRatio)
     context = @getContextForPainting at.extent size
-    # the picture is at the pixel ratio, the door's frame in drawing pixels at that ratio: take the
-    # ratio back out and the grid's scale in, from the stamp's pixel, for this one picture
+    # the picture is at the pixel ratio, the funnel's frame in drawing pixels at that ratio: take
+    # the ratio back out and the grid's scale in, from the stamp's pixel, for this one picture
     context.save()
     context.translate at.x, at.y
     context.scale scaleX / ceilPixelRatio, scaleY / ceilPixelRatio
@@ -364,7 +365,7 @@ class StretchableCanvasWdgt extends CanvasWdgt
 
   # ===== a step =====
 
-  # OPEN A STEP: keep what its painters may change through my door, so a cancel can put it back
+  # OPEN A STEP: keep what its painters may change through my funnel, so a cancel can put it back
   # exactly and a close can keep, of it, what they changed (endStep) -- the whole picture as it is (my
   # painting's pixels), and the state a first paint sets
   # (getContextForPainting): whether anything is painted yet, the drawing's grid and the ratio my page
@@ -380,8 +381,8 @@ class StretchableCanvasWdgt extends CanvasWdgt
     @_openStepDamage = undefined
 
   # CLOSE THE OPEN STEP, keeping what its painters changed as one step of my history, which an undo
-  # takes back: the rectangle of my painting they told my door they change (getContextForPainting) --
-  # drawing pixels times the pixel ratio, rounded outward and clipped to my painting
+  # takes back: the rectangle of my painting they told my funnel they change (getContextForPainting)
+  # -- drawing pixels times the pixel ratio, rounded outward and clipped to my painting
   # (_paintingAreaOf) -- cut, as the step found it, out of the whole picture it kept (_pixelsCutOut).
   # A step no painter touched records nothing, and so does one whose painting changed size while it
   # stood open (its kept picture is of another painting). The paint glass closes one at each stroke's
@@ -496,7 +497,7 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # (red, green, blue and alpha). Read and flooded in my painting's own pixels, so at a pixel ratio of 2,
   # where a drawing pixel is four of them, a thin line holds it just the same; and laid as rows of
   # fillRect over my painting, so a translucent ink composites over the region and my painting stays
-  # opaque. Through my door, told the region's box in drawing pixels, so a step keeps exactly that. Off
+  # opaque. Through my funnel, told the region's box in drawing pixels, so a step keeps exactly that. Off
   # my painting nothing happens. Three phases: the read (_wholePainting), the flood (_floodedSpans), the
   # write (_layPaintingSpans).
   fillFrom: (at, ink, tolerance) ->
@@ -585,8 +586,8 @@ class StretchableCanvasWdgt extends CanvasWdgt
     new Rectangle Math.floor(left / ceilPixelRatio), Math.floor(top / ceilPixelRatio), Math.ceil(right / ceilPixelRatio), Math.ceil(bottom / ceilPixelRatio)
 
   # LAY `ink` OVER `spans` (rows of my painting's pixels, [row, first, last]) on `context`, my painting's
-  # from my door: each row one fillRect in my painting's own pixels, the door's frame of drawing pixels
-  # set aside for them and put back after
+  # from my funnel: each row one fillRect in my painting's own pixels, the funnel's frame of drawing
+  # pixels set aside for them and put back after
   _layPaintingSpans: (context, spans, ink) ->
     context.save()
     context.setTransform 1, 0, 0, 1, 0, 0
@@ -771,10 +772,10 @@ class StretchableCanvasWdgt extends CanvasWdgt
     context.restore()
 
   # THE "Canvas size…" PROMPT'S ANSWER, as typed: two whole numbers with an `x` or a `×` between them, spaces
-  # free around each ("542 x 415"), handed to my size door (setDrawingExtent) as a person's gesture: a size the
-  # door refuses (off its range, or a prompt left pinned answering after my page moved where I take no size)
-  # is said in a bubble beside the hand (Refusal.saidBy). Text that is no size, and the size the drawing has,
-  # change nothing and say nothing. A prompt callback: it takes the one value delivered.
+  # free around each ("542 x 415"), handed to my size funnel (setDrawingExtent) as a person's gesture: a size
+  # the funnel refuses (off its range, or a prompt left pinned answering after my page moved where I take no
+  # size) is said in a bubble beside the hand (Refusal.saidBy). Text that is no size, and the size the drawing
+  # has, change nothing and say nothing. A prompt callback: it takes the one value delivered.
   setDrawingExtentFromText: (text) ->
     typed = /^\s*(\d+)\s*[x×]\s*(\d+)\s*$/.exec String text
     return unless typed?

@@ -210,10 +210,10 @@ class PaintTool
     @segment at, at, ink, size
 
   # DOTS of `ink`, one drawing pixel each, at the points `pixels` (each taken at its pixel, as every
-  # painting verb takes a point), laid together: the drawing's door asked once, for the box they span,
-  # and a pixel named more than once laid once, so a translucent ink lays one layer there. For a tool
-  # that works out many single pixels at a time (the toothpaste's shine, whose discs overlap all along
-  # a stroke), where a dot apiece asks the door again for every one. None given lays nothing.
+  # painting verb takes a point), laid together: the drawing's funnel asked once, for the box they
+  # span, and a pixel named more than once laid once, so a translucent ink lays one layer there. For a
+  # tool that works out many single pixels at a time (the toothpaste's shine, whose discs overlap all
+  # along a stroke), where a dot apiece asks the funnel again for every one. None given lays nothing.
   dots: (pixels, ink) ->
     return if pixels.length is 0
     left = top = Infinity
@@ -243,7 +243,7 @@ class PaintTool
   # (_nibRows) stamped at every step. Size 1 is that line itself; a larger size is a round nib `size`
   # pixels across, so a stroke of size 6 covers the rows from 3 above its line to 2 below it. Every
   # pixel is WHOLE, laid by integer fillRect on the canvas's painting context in drawing pixels
-  # (getContextForPainting, the door, told the rectangle the line covers: _nibBoxOver), so every
+  # (getContextForPainting, the funnel, told the rectangle the line covers: _nibBoxOver), so every
   # backend lays the same pixels. Points are taken at their pixel (floored) and the size at its nearest
   # whole pixel, 1 at least (_wholeSize). The line itself is laid by _laySegment, which a preview shares.
   segment: (from, to, ink, size) ->
@@ -371,8 +371,8 @@ class PaintTool
       bottom = Math.max bottom, Math.floor each.y
     new Rectangle left - half, top - half, right - half + size, bottom - half + size
 
-  # LAY THE LINE of `ink` from the drawing pixel `from` to `to` on `context` (the door's, or my surface's raster's,
-  # each framed in drawing pixels), both ends included: the integer line between them (Bresenham's), one
+  # LAY THE LINE of `ink` from the drawing pixel `from` to `to` on `context` (the funnel's, or my surface's
+  # raster's, each framed in drawing pixels), both ends included: the integer line between them (Bresenham's), one
   # pixel per step, the nib (_nibRows) of the whole size (_wholeSize) stamped at every step
   _laySegment: (context, from, to, ink, size) ->
     x = Math.floor from.x
@@ -399,17 +399,17 @@ class PaintTool
         y += stepY
     return
 
-  # LAY `runs` of `ink` on `context` (the door's, or my surface's raster's): each [row, first, last], counted from
-  # the top left of `box`, one whole-pixel fillRect
+  # LAY `runs` of `ink` on `context` (the funnel's, or my surface's raster's): each [row, first, last], counted
+  # from the top left of `box`, one whole-pixel fillRect
   _layRuns: (context, runs, box, ink) ->
     context.fillStyle = ink.toString()
     for [row, first, last] in runs
       context.fillRect box.left() + first, box.top() + row, last - first + 1, 1
     return
 
-  # LAY THE POLYGON through `points` on `context` (the door's, or my surface's raster's): filled, its inside
-  # (_polygonRuns) in the box of its corners; else its closed outline, a segment from each corner to the
-  # next and from the last back to the first (one point: a dot)
+  # LAY THE POLYGON through `points` on `context` (the funnel's, or my surface's raster's): filled, its
+  # inside (_polygonRuns) in the box of its corners; else its closed outline, a segment from each corner to
+  # the next and from the last back to the first (one point: a dot)
   _layPolygon: (context, points, ink, size, filled) ->
     return if points.length is 0
     if filled

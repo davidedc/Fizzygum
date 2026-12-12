@@ -73,7 +73,7 @@ class DocumentViewportWdgt extends VerticalStackViewportWdgt
   # and my stack's padding, so my content frame and my stack's own arrange size the stack to one
   # bottom. Taken from the theme at the top of every arrange of mine, never from a previous one: a
   # document saved, loaded, duplicated or moved is spaced for the theme it is next laid out in, in a
-  # window as on the desk. The margin is mapping state, so it goes through its write door
+  # window as on the desk. The margin is mapping state, so it goes through its write funnel
   # (ViewportWdgt._writePlaneMargin).
   _positionAndResizeChildren: ->
     @_takeItemSpacing()

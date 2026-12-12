@@ -103,9 +103,10 @@ class ScrolledPaneWdgt extends PanelWdgt
     super
 
     # when you click on an "empty" part of the pane and it holds one piece of text that takes typing,
-    # pass the click on to the text so the caret lands at its end. The text is asked the one door it
-    # asks itself (StringWdgt.isTextEntryField): a text that refuses typing escalates a click to me,
-    # its pane, so a text forwarded a click it refuses would hand it straight back, and back again.
+    # pass the click on to the text so the caret lands at its end. The text is asked the one funnel
+    # it asks itself (StringWdgt.isTextEntryField): a text that refuses typing escalates a click to
+    # me, its pane, so a text forwarded a click it refuses would hand it straight back, and back
+    # again.
     # TODO the focusing and placing of the caret at the end of
     # the text should happen via API rather than via spoofing
     # a mouse event?

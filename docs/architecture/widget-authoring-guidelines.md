@@ -97,7 +97,7 @@ the head is what **every** subclass supplies, not what reads best. One member th
 nothing to put in a slot is enough to disqualify it: `PromptWdgt` takes only
 `(widgetOpeningThePopUp, target, opts = {})` because `SaveShortcutPromptWdgt` has a class-level title
 and no caller action, and a `msg`/`callback` head would have forced it to write
-`super widgetOpeningThePopUp, undefined, target, undefined, opts`. A convenience **door** with its
+`super widgetOpeningThePopUp, undefined, target, undefined, opts`. A convenience **funnel** with its
 own narrower caller set may still take them positionally and translate (`Widget.prompt`).
 
 📖 **The full law lives in
@@ -618,10 +618,10 @@ mark after `add` + `setExtent` adds nothing.
   and Redo act on its drawing whichever window holds the focus. Answer from the window's current content, never a
   stored pointer, and call `world.noteUndoAnswersChanged()` wherever that answer can change while the focus stands,
   so every toolbar re-reads its tools (`ImageWdgt`: a page leaving its pane, `_reactToChildRemovedInViewport`; a
-  payload rebuilt, `_resetToDefaultContents`). The door: [`toolbars.md`](toolbars.md) §5.1.
+  payload rebuilt, `_resetToDefaultContents`). The funnel: [`toolbars.md`](toolbars.md) §5.1.
 - **A text that must take typing in view mode is DECLARED an input** (`takesTypingInViewMode = true`, written by
   its app, as the °C↔°F converter writes it on its two number fields). Every other text in view-mode content
-  refuses typing through its one door, `StringWdgt.isTextEntryField`: never write `isEditable` back on after a
+  refuses typing through its one funnel, `StringWdgt.isTextEntryField`: never write `isEditable` back on after a
   flip, and never read `isEditable` to decide whether an edit starts (`toolbars.md` §3).
 - **Two capability queries tell the hand's touch grammar about your widget**, both dispatched
   `?()` (nothing stubbed on `Widget`): `ownsDragsStartingOnMe: -> true` says a press starting on
@@ -677,7 +677,7 @@ mark after `add` + `setExtent` adds nothing.
   (`@target[@callback].call @target, @_promptValue()`) — the same slot, so the same proof applies; the
   gate holds both doors to one standard, and those callbacks also count as menu-dispatched verbs for
   its unread-parameter ratchet.
-- **A bubble tells a MESSAGE or shows a VALUE, each through its own door.** [convention] `@inform msg` is
+- **A bubble tells a MESSAGE or shows a VALUE, each through its own funnel.** [convention] `@inform msg` is
   for what a gesture has to say: its title reads as a sentence. `@_informOfValue value` (private: a widget
   shows its own values) is for a value somebody asked to see (a text's "Show selection", a slider's "Show
   value"): it shows the value as code
@@ -712,7 +712,7 @@ mark after `add` + `setExtent` adds nothing.
   never `@` or `world` — because a submenu stands BESIDE the row that opened it, its first row level
   with that row (`MenuWdgt.popUpAtHand` reads the opener: `_rowOpeningMe`), and opens at the pointer
   only when its opener is no such row. A row that ticks passes a `reflection:` (next bullet) — the ONE
-  door to a tick, since a tick always shows somebody's state. Both travel `addMenuItem` opts →
+  funnel to a tick, since a tick always shows somebody's state. Both travel `addMenuItem` opts →
   `CommandSpec` → own fields of `MenuItemWdgt`, so a duplicated, lifted-out or saved row keeps them; a
   menu holding any ticking row reserves the leading tick column in every row, so its labels align.
   The words follow `visual-design-system.md` §4.9: sentence case ("Pick up"); "…" exactly when the action
@@ -723,7 +723,7 @@ mark after `add` + `setExtent` adds nothing.
   (`MacroToolkit.rowOfMenuStandingFor`). `fg menusweep` proves the first two (`ELLIPSIS_MISMATCH`, `SENTENCE_CASE`).
 - **A row that SHOWS somebody's state must DECLARE it, not paint it once.** [convention] If a row
   ticks itself to report a setting, pass a `reflection:` —
-  `MenuRowReflectionSpec.tickWhen source, "readerName", theValue, theLabel`, the one door: the row is
+  `MenuRowReflectionSpec.tickWhen source, "readerName", theValue, theLabel`, the one funnel: the row is
   ticked exactly while `source[readerName]()` is `theValue`, and says `theLabel` either way (its tick
   STATE, `MenuItemWdgt.ticked`, is what it draws; there is no wording swap):
 
@@ -784,7 +784,7 @@ mark after `add` + `setExtent` adds nothing.
   `Widget.actOnLayoutKnobFromMenu` resolves at the press, so a copied pinned "Layout in stack" or "Layout in row"
   submenu drives the real spec.
 - **A row whose action can be REFUSED must DECLARE when it is enabled.** [convention] Pass an
-  `enablement:` — `MenuRowReflectionSpec.enabledWhile source, "readerName", theValue`, the second door of the
+  `enablement:` — `MenuRowReflectionSpec.enabledWhile source, "readerName", theValue`, the second funnel of the
   same record: the row is enabled exactly while `source[readerName]()` is `theValue`, and otherwise greys and
   refuses its press (`MenuItemWdgt.isDisabled`, read live as it paints and as it is pressed, so a missed
   announcement can only leave a stale look, never a wrong act). A row carries its tick and its enablement as two

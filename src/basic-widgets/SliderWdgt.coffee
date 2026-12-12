@@ -140,7 +140,7 @@ class SliderWdgt extends ControllerWdgt
   # `undefined` is the third state and means "not an indicator at all": the plain slider look — the
   # opaque groove, my thumb back in the button's look — and a pointer that stops on me again.
   #   The mode is also an input to my thumb's GEOMETRY (thumbInsetInTrack), so a flip that changes
-  # the inset re-lays the thumb here, at the one door the mode changes through: a caller that has
+  # the inset re-lays the thumb here, at the one funnel the mode changes through: a caller that has
   # just laid me out for the old look (my host's _reLayoutScrollbars, my own _reactToBeingAdded)
   # never leaves a thumb sized for one look on a bar wearing the other. Nothing else may be trusted
   # to repair it — a duplicated viewport's bars have no reverse edge to re-read through.
@@ -222,7 +222,7 @@ class SliderWdgt extends ControllerWdgt
     # Landing anywhere else — the hand, the desktop, a panel — I am a plain slider again, and a plain slider is a
     # target: a thin, pointer-through look must not survive being picked up, or the bar becomes a
     # widget on the desktop that nothing can ever click, with no scroll band left to hover it back.
-    # public-call-sanctioned: showAsScrollIndicator IS the one door onto this presentation (my
+    # public-call-sanctioned: showAsScrollIndicator IS the one funnel onto this presentation (my
     # host comes through it too) and it settles nothing — it writes two alphas, re-lays my own
     # thumb if the look changes its inset, and repaints.
     @showAsScrollIndicator undefined  unless whereTo.isMyScrollBar? @

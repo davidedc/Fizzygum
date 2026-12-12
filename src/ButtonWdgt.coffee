@@ -311,7 +311,7 @@ class ButtonWdgt extends Widget
   # but it does not make me a payload of anything, and it needs no grip: everything loose on a
   # desktop is draggable, so marking it would say nothing.
   #   In content in view mode nothing is handed out, whatever my container declares: the grab
-  # door (Widget.grabsToParentWhenDragged) asks the holder I would leave that question before
+  # funnel (Widget.grabsToParentWhenDragged) asks the holder I would leave that question before
   # wantsDetachOfChild, and so do I, so the drag, its cancellation and the grip read one answer.
   isDetachablePayloadOfMyParent: ->
     return false if @parent?.sitsInViewModeContent()

@@ -21,7 +21,7 @@ the person's shows. Every stroke, stamp and size change is a step its history ca
 
 ## 1. The drawing
 
-- **One door.** `ImageWdgt.openInWindowAt(position)` opens a fresh Drawings Maker in a window of
+- **One funnel.** `ImageWdgt.openInWindowAt(position)` opens a fresh Drawings Maker in a window of
   `ImageWdgt.windowExtent()` (680 × 640) around a fresh drawing of `freshDrawingExtent()` (542 × 415), shown whole at
   1:1 beside its docked toolbox and colour band (`_toolbarClasses`: `PaintToolbarWdgt` on the left,
   `PaintColorsToolbarWdgt` along the bottom). Every opener of a fresh drawing comes through it (the Draw app, the demo
@@ -49,10 +49,10 @@ the person's shows. Every stroke, stamp and size change is a step its history ca
   drawing pixels, one (`paintingColorAt`) or the whole drawing (`drawingPixels`, an ImageData the drawing's size),
   each the painting's pixel at the square's top left, so a read is the same at every pixel ratio.
 - **Rasters are made at use**: a drawing laid out but never shown has neither its painting nor the glass's raster.
-  The canvas's painting door makes the painting at the first paint (`getContextForPainting`), and the glass makes its
+  The canvas's painting funnel makes the painting at the first paint (`getContextForPainting`), and the glass makes its
   own raster when it first shows an outline (`_previewContext`), so a drawing that appears under a resting pointer
   can be hovered, and painted, before anything has drawn it.
-- **Its size.** One door, `setDrawingExtent`, which a program calls and the "Canvas size…" prompt's answer reaches
+- **Its size.** One funnel, `setDrawingExtent`, which a program calls and the "Canvas size…" prompt's answer reaches
   (`canvasSizePopout`, offered while the page places itself and the drawing is not in view-mode content,
   `_takesADrawingSize`; its answer, two whole numbers with an `x` or a `×` between them, read by
   `setDrawingExtentFromText`). A size is 1 to 2000 a side (a fraction rounded); one off that range, and any while the
@@ -136,13 +136,13 @@ drawing pixels; a verb reaches the drawing through the tool's `surface`, the gla
   it divides; a point between pixels is taken at its pixel by every painting verb), `drawingExtent`, `random` (the
   stroke's seeded source: never `Math.random`, whose numbers differ at every run) and `pixelAt` (a pixel's colour,
   read with no step);
-- **painting**, each laid in whole pixels through the canvas's one painting door, `getContextForPainting`, told
+- **painting**, each laid in whole pixels through the canvas's one painting funnel, `getContextForPainting`, told
   the rectangle it covers (by integer `fillRect` framed in drawing pixels; the fill in the painting's own device
   pixels), so every backend lays the same pixels and a step keeps exactly what it changed: `dot`, `segment` (the
   integer line between two pixels, both ends included, the round nib stamped at every step), `dots(points, ink)` (a
-  pixel at each point, the whole run laid at once: the door told once, the box they span, and a pixel named twice
+  pixel at each point, the whole run laid at once: the funnel told once, the box they span, and a pixel named twice
   laid once, one layer of a translucent ink -- for a tool that works out many single pixels at a time, where a `dot`
-  apiece asks the door again for each), `sprayAt` (one-pixel dots at whole offsets inside a disc, drawn from
+  apiece asks the funnel again for each), `sprayAt` (one-pixel dots at whole offsets inside a disc, drawn from
   `random`), `fillAt` (the region joined side by side and above and below to a pixel, within a tolerance of its
   colour in every channel, 64 unless told: `StretchableCanvasWdgt.fillFrom`, read and flooded in the painting's own
   device pixels, so a line one drawing pixel wide holds it at every pixel ratio), `shape(kind, from, to, ink, size,
@@ -152,8 +152,8 @@ drawing pixels; a verb reaches the drawing through the tool's `surface`, the gla
   at)` (a widget's picture, with no shadow, its top left at a drawing pixel: the canvas's one stamp verb,
   `stampPictureOf`); and, laying nothing yet, `openPendingText(at)` (a pending text there, in the ink and at the
   pen's size as they stand as it opens, which the glass holds: `CanvasGlassTopWdgt.openPendingText`); and, for what
-  no verb says, `paintContext`, the drawing's own context, through the door told no rectangle, so its step keeps the
-  whole drawing;
+  no verb says, `paintContext`, the drawing's own context, through the funnel told no rectangle, so its step keeps
+  the whole drawing;
 - **choosing**: `setInk` (the nearest ink holder's ink becomes a colour) and `armPreviousTool`
   ([`toolbars.md`](toolbars.md) §4.1);
 - **feedback**, on the glass's own raster, never on the drawing: `previewDot` (the nib's outline, in

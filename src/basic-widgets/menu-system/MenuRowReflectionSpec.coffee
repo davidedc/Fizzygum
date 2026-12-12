@@ -27,7 +27,7 @@
 #
 # CONSTRUCTOR SHAPE (docs/architecture/constructor-and-parameter-conventions.md): `source` and
 # `readerName` are the identity — WHOSE state and HOW to read it — so they stay positional; the
-# value, the label, the announcer and the reader's arguments ride `opts`. Callers use the two doors
+# value, the label, the announcer and the reader's arguments ride `opts`. Callers use the two funnels
 # below.
 #
 # TWO SLOTS, ONE RECORD SHAPE: a row's TICK (`tickWhen`, CommandSpec.reflection) and its ENABLEMENT
@@ -62,10 +62,10 @@ class MenuRowReflectionSpec
     @announcer = opts.announcedBy  if opts.announcedBy?
     @readerArguments = opts.readerArguments if opts.readerArguments?
 
-  # THE TICK'S DOOR: one row per choice, ticked while that choice is the current one, saying theLabel;
-  # opts.readerArguments, when the source's reader answers for one of several things it holds;
-  # opts.announcedBy, when the source cannot announce the value itself (a font tool's value moves with
-  # the focus, which its toolbar announces: ChangeFontButtonWdgt._fontsMenuAnnouncer).
+  # THE TICK'S FUNNEL: one row per choice, ticked while that choice is the current one, saying
+  # theLabel; opts.readerArguments, when the source's reader answers for one of several things it
+  # holds; opts.announcedBy, when the source cannot announce the value itself (a font tool's value
+  # moves with the focus, which its toolbar announces: ChangeFontButtonWdgt._fontsMenuAnnouncer).
   @tickWhen: (source, readerName, theValue, theLabel, opts = {}) ->
     new MenuRowReflectionSpec source, readerName,
       whenValue: theValue
@@ -73,7 +73,7 @@ class MenuRowReflectionSpec
       readerArguments: opts.readerArguments
       announcedBy: opts.announcedBy
 
-  # THE ENABLEMENT'S DOOR: the row is ENABLED exactly while `source[readerName]()` is theValue, and
+  # THE ENABLEMENT'S FUNNEL: the row is ENABLED exactly while `source[readerName]()` is theValue, and
   # disabled (greyed, refusing its press) otherwise. `opts.announcedBy` names who announces the value
   # when the source cannot.
   @enabledWhile: (source, readerName, theValue, opts = {}) ->

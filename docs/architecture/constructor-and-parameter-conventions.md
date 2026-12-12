@@ -132,10 +132,10 @@ action at all, so a `(widgetOpeningThePopUp, msg, target, callback, opts)` head 
 write `super widgetOpeningThePopUp, undefined, target, undefined, opts`. The head is therefore
 `(widgetOpeningThePopUp, target, opts = {})`, and the omitted operands become option keys.
 
-⭐ **A DOOR may keep the natural spelling.** The constraint above binds the constructor, whose
+⭐ **A FUNNEL may keep the natural spelling.** The constraint above binds the constructor, whose
 callers include every subclass `super`; it does not bind a convenience method with its own,
 narrower caller set. `Widget.prompt` stays `(msg, target, callback, opts = {})` because no
-caller of *it* skips any of the three — and the door is then the single place that translates
+caller of *it* skips any of the three — and the funnel is then the single place that translates
 into the constructor's bag (`Object.assign {}, opts, msg: msg, callback: callback`). Keep the
 key SPELLINGS identical across the seam: a forwarded options bag cannot survive one field
 under two names, because the receiver never reads the alias.
@@ -276,7 +276,7 @@ hole test (R3) is answered by reordering, not by an options bag.
 | E5 | **Arity ≤ 3, all required** | nothing to separate | 129 of 144 constructors |
 
 **E3 is the pattern worth generalising**: when a long positional list is unavoidable, give it a
-**named static factory** and make that the door. `Color.create r, g, b, a` is the same move —
+**named static factory** and make that the funnel. `Color.create r, g, b, a` is the same move —
 the constructor exists, but `Color.create` is what the codebase calls (**1** `new Color` site
 against the factory's many), because the factory also interns. A factory names the *intent*
 where the constructor could only name the *fields*.

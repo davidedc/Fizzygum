@@ -159,7 +159,7 @@ class StringFieldWdgt extends PanelWdgt
   pins: -> super().concat [ new PinSpec "value", "string", get: "getValue" ]
   principalPinLabel: "value"
 
-  # a click on my well edits my text while it takes typing, asked of the text's own door
+  # a click on my well edits my text while it takes typing, asked of the text's own funnel
   # (StringWdgt.isTextEntryField: my isEditable, given to it as I build it, and where it stands)
   activated: (pos)->
     @bringToForeground()

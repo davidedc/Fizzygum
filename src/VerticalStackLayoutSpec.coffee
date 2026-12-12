@@ -86,7 +86,7 @@ class VerticalStackLayoutSpec extends LayoutSpec
 
   # My menu's rows name me by my ELEMENT and its reader, contentStackSpec, never by holding me: a menu
   # is a widget a person can copy, and a copied row holding me would act on a clone of me while my
-  # element re-lays out with me (Widget.actOnLayoutKnobFromMenu, the door every row goes through). The
+  # element re-lays out with me (Widget.actOnLayoutKnobFromMenu, the funnel every row goes through). The
   # reader answers the knob my element keeps at the PRESS -- me, while it keeps me; a window that mounts
   # my element gives it a frame-content knob, and a row pressed after that acts on that one.
   addWidgetSpecificMenuEntries: (widgetOpeningThePopUp, menu) ->

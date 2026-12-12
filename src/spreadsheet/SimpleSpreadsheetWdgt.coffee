@@ -253,11 +253,11 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
   # ── my edit mode ─────────────────────────────────────────────────────────────────────────────
 
   # DO I TAKE ENTRY: a typed source, a clear, an edit's commit? While I am in edit mode myself and
-  # sit in no view-mode content. Both halves, as every holder's own door asks them: my own mode is
-  # mine to read (the walk of sitsInViewModeContent starts at my parent, so it never asks me about
-  # me), and content in view mode around me holds me whatever my own mode. The ONE door of my three
-  # entries (_startEditNoSettle, _commitEditNoSettle, _clearSelectedCellNoSettle); my cells' drop
-  # and drag-out ask the walk, which my own view mode answers for them.
+  # sit in no view-mode content. Both halves, as every holder's own funnel asks them: my own mode
+  # is mine to read (the walk of sitsInViewModeContent starts at my parent, so it never asks me
+  # about me), and content in view mode around me holds me whatever my own mode. The ONE funnel of
+  # my three entries (_startEditNoSettle, _commitEditNoSettle, _clearSelectedCellNoSettle); my
+  # cells' drop and drag-out ask the walk, which my own view mode answers for them.
   _takesEntry: ->
     @isInEditMode() and not @sitsInViewModeContent()
 
@@ -273,7 +273,8 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
   # write my flag, tell the world I stand in and the bar of the window around me, and re-derive my
   # look. To view mode an edit open in me is COMMITTED first, while I still take entry: acting
   # elsewhere commits (a click on another cell, a scroll, a zoom), and my own flip is one more
-  # elsewhere. I enable no drops on myself: a drop lands on a CELL, whose door asks where it stands.
+  # elsewhere. I enable no drops on myself: a drop lands on a CELL, whose funnel asks where it
+  # stands.
   _enableDragsDropsAndEditingNoSettle: ->
     return if @dragsDropsAndEditingEnabled
     @dragsDropsAndEditingEnabled = true
@@ -955,10 +956,10 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
     # key while its editor stands in me, shows and takes typing (owner ruling 2026-11-19). "Shows" is the
     # world's own on-screen rule for a caret, read at the resume: an editor hidden in place (its cell, holding
     # a widget, kept hidden out of my viewport) or detached shows on no screen; "takes typing" is the typing
-    # door (StringWdgt.isTextEntryField). The caret comes back at the end of the text (where a caret is built,
-    # CaretWdgt's constructor) and takes the key as it takes one on the live edit the person sees (Escape
-    # cancels, Enter commits and moves down, Backspace deletes one character, a typed character appends). It
-    # takes it outside my settle: its accept and cancel settle themselves.
+    # funnel (StringWdgt.isTextEntryField). The caret comes back at the end of the text (where a caret is
+    # built, CaretWdgt's constructor) and takes the key as it takes one on the live edit the person sees
+    # (Escape cancels, Enter commits and moves down, Backspace deletes one character, a typed character
+    # appends). It takes it outside my settle: its accept and cancel settle themselves.
     if @_editing and (editor = @_liveEditorWdgt())? and
         not editor.surelyNotShowingUpOnScreenBasedOnVisibilityCollapseAndOrphanage() and editor.isTextEntryField()
       @_settleLayoutsAfter => world._editNoSettle editor
@@ -1104,7 +1105,7 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
   # or, `inBar`, in the formula bar's text. Both show the text either way: the cell's editor is
   # mounted in both cases and the bar takes the same text, and whichever does not hold the caret
   # follows it as it is typed (reactToKeystroke). A sheet that takes no entry (_takesEntry) starts
-  # no edit: the one door for typing, Enter and F2, a double-click and the formula bar alike.
+  # no edit: the one funnel for typing, Enter and F2, a double-click and the formula bar alike.
   _startEditNoSettle: (seedText, inBar = false) ->
     return if @_editing or !@_takesEntry()
     # F1: the selection can sit OFF-viewport (wheel-scrolled away); editing it needs its

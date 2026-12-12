@@ -37,7 +37,7 @@ class MenuItemWdgt extends LabelButtonWdgt
   # moved.
   rowReflection: undefined
 
-  # my MenuRowReflectionSpec (its `enabledWhile` door) when my action can be REFUSED: I am enabled
+  # my MenuRowReflectionSpec (its `enabledWhile` funnel) when my action can be REFUSED: I am enabled
   # exactly while it holds, read LIVE (isDisabled) as I paint and as I am pressed, so no missed
   # announcement can make me act wrongly; its announcement only repaints me. undefined for a row that
   # is always enabled. Subscribed like my reflection, from its announcer (or its source).

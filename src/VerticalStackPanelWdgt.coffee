@@ -143,9 +143,9 @@ class VerticalStackPanelWdgt extends ClippingWdgt
     @color = color if color?
 
   # Capability query (duck-typed at the call sites): may "Edit layout" show content
-  # drop-slots between my elements? Asks the ONE drop door (Widget.wantsDropOfChild: my drops
-  # are on and I sit in no view-mode content) — slots are DROP targets, so a stack that
-  # refuses drops refuses slots for the same reason: one that never takes any
+  # drop-slots between my elements? Asks the ONE drop funnel (Widget.wantsDropOfChild: my
+  # drops are on and I sit in no view-mode content) — slots are DROP targets, so a stack
+  # that refuses drops refuses slots for the same reason: one that never takes any
   # (CommandPanelWdgt: menus are not user-editable layouts), and one standing in content in
   # view mode, which takes none whatever its own flag says.
   hostsContentStackDropSlots: ->

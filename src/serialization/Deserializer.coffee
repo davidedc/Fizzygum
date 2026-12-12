@@ -457,7 +457,7 @@ class Deserializer
       when "$src"
         # a save writes the source of one function literal and nothing else (Widget.spellsAFunctionLiteral): a
         # text holding more would run its other statements on every load that compiles it (injectProperty),
-        # and no door stores one (Widget.refuseCodeAfterAFunction)
+        # and no funnel stores one (Widget.refuseCodeAfterAFunction)
         return @_shown(value) + ", a method's source no save writes" unless typeof value.$src is "string" and Widget.spellsAFunctionLiteral value.$src
       else
         return @_shown(value) + ", a reference form no save writes" unless typeof value[keys[0]] is "string"
@@ -598,8 +598,9 @@ class Deserializer
       return ".sourceEdits is " + @_shown(section.sourceEdits) + ", not a list" unless Array.isArray section.sourceEdits
       for r, i in section.sourceEdits when !SourceEditsRegistry.isARecord r
         return ".sourceEdits[" + i + "] is " + @_shown(r) + ", not a source edit"
-      # a member's code opening with a function is that function alone: no door stores one with a statement
-      # after it (Widget.refuseCodeAfterAFunction), which every load replaying the edit would run again
+      # a member's code opening with a function is that function alone: no funnel stores one with a
+      # statement after it (Widget.refuseCodeAfterAFunction), which every load replaying the edit would run
+      # again
       for r, i in section.sourceEdits when typeof r.source is "string" and Widget.functionLiteralReading(r.source)?.after?
         return ".sourceEdits[" + i + "] holds a member's code with a statement after its function, which no save writes"
       # and the method categories the records name: the last rule, so its answer is the list's

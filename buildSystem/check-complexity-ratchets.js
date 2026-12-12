@@ -58,7 +58,7 @@ const METHOD_CEILINGS = {
   // raised 391 -> 392 on 2026-11-16, owner-approved (the right shape over the count): sitsInViewModeContent, the one
   // question "do I sit in content in view mode", asked by the world's editable focus and by a text's own menu.
   // Raised 392 -> 393 on 2026-11-20 for the editing residue's follow-ups (loop 3, H4b), the owner's grant of one dated
-  // raise and the right shape over the count: actOnLayoutKnobFromMenu, the one door through which a layout spec's
+  // raise and the right shape over the count: actOnLayoutKnobFromMenu, the one funnel through which a layout spec's
   // menu rows name the widget's knob by reader (a row names an outside widget's PART by the widget plus a name), so a
   // copied pinned "Layout in stack" or "Layout in row" menu drives the real spec, not a clone. Raised 393 -> 394 on
   // 2026-11-20 under the owner's standing ruling of 2026-11-16 (the right shape over the count):
@@ -73,9 +73,9 @@ const METHOD_CEILINGS = {
   // and "Make pointer" leaving the removal's layout to the end of the cycle). Raised 395 -> 396 on 2026-11-22 under
   // the owner's standing ruling of 2026-11-16 (the right shape over the count): _addMyDivisionCellMenuEntries, the
   // division-cell submenu step every cell offers and the layout chrome overrides with nothing. Raised 396 -> 397 on
-  // 2026-11-25 under the same ruling: _informOfValue, the VALUE door beside inform (the message door): a bubble
+  // 2026-11-25 under the same ruling: _informOfValue, the VALUE funnel beside inform (the message funnel): a bubble
   // titled with a value's printed form, shown as it is, never re-cased as a message is. Lowered 397 -> 395 on
-  // 2026-11-25: the code prompt's door (textPrompt) and the one-text reader of a paint tool's code (injectProperties,
+  // 2026-11-25: the code prompt's funnel (textPrompt) and the one-text reader of a paint tool's code (injectProperties,
   // compilePropertyAssignments and its two helpers) are gone, a tool being an object the inspector edits; in their
   // place the door's verb for "edit my code" (inspectMemberToEdit), its menu row (_addEditCodeMenuEntry) and the one
   // body every holder's member edit shares (injectPropertyInto). Raised 395 -> 396 on 2026-11-26 under the
@@ -124,7 +124,7 @@ const METHOD_CEILINGS = {
   // takes the drop's own steps (the hand's gutter move went into it: ActivePointerWdgt one fewer).
   Widget: { file: 'basic-widgets/Widget.coffee', ceiling: 416 },
   // raised 126 -> 128 on 2026-11-16, owner-approved (the right shape over the count): content in view mode refuses
-  // restyling through one public door, editableEditorFocus, and the edit-mode flip is announced by its own
+  // restyling through one public funnel, editableEditorFocus, and the edit-mode flip is announced by its own
   // intent-named notification, noteEditModeChanged. Raised 128 -> 129 on 2026-11-18 for the toolbar residue's U3, on
   // the owner's request for the clean shape: _keepEditingOnScreenNoSettle, the once-per-cycle station that ends an
   // edit whose text left the screen and announces where the editor focus stands, so a tool's look follows what it may
@@ -162,7 +162,7 @@ const METHOD_CEILINGS = {
   // and paintIntoAreaOrBlitFromBackBuffer + _paintOverlaysOverMySubtree (the owner's ruling D5: the desktop washes
   // itself under every window, after its fill, so its tail paints only the selection ring). Raised 147 -> 148 on
   // 2026-12-10 under the owner's standing ruling of 2026-11-16 (the right shape over the count; the two-mode tests
-  // plan, Phase 5): pressKey, the keyboard's one door, taken out of KeydownInputEvent.processEvent so a key event and a
+  // plan, Phase 5): pressKey, the keyboard's one funnel, taken out of KeydownInputEvent.processEvent so a key event and a
   // program typing hand a key to the receivers through the same method. Raised 148 -> 149 on 2026-12-10 under the same
   // ruling (the two-mode tests plan, Phase 9, gap 1, the owner's ruling of 2026-12-10 15:48 naming the call):
   // changeMethod, a script's one call to change a class's member, which awaits the code tools through the loading door.
@@ -199,7 +199,7 @@ const METHOD_CEILINGS = {
   // notePressMadeAt, where a press a program stands in for was made, which the hover pass reads as it reads my own
   // press's place (a resting pointer tells of no hover move where it pressed). Raised 84 -> 85 on 2026-12-10 under the
   // same ruling (the same plan, Phase 4): liftAsADragLifts, the lift a float-drag makes (a template's copy, a
-  // switcheroo's stand-in, an island's figure), taken out of determineGrabs as the one door a drag and a program
+  // switcheroo's stand-in, an island's figure), taken out of determineGrabs as the one funnel a drag and a program
   // lifting as a drag does both go through. Raised 85 -> 86 on 2026-12-10 under the same ruling (the same plan,
   // Phase 4): travelBeforeALiftOf, how far a press travels before what it met lifts (the grab threshold, or none under
   // the instant-grab carve-out), cut out of checkDraggingThreshold so a program lifting as a drag lifts asks the hand's

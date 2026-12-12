@@ -68,7 +68,7 @@ A scrolling container decomposes into three responsibilities, each with an hones
    (`_positionAndResizeChildren`), so the scroll range, the clamps and the caret follow are a
    marginless viewport's: at both ends of a scroll the content rests at the margin's inner edge.
    The margin is MAPPING state, as the offset is (the `geometryVersion`-keyed clip caches fold it
-   in), so it is written through ONE door, `_writePlaneMargin` (compare, assign, bump the geometry
+   in), so it is written through ONE funnel, `_writePlaneMargin` (compare, assign, bump the geometry
    version, repaint), as the offset is through `_writeScrollOffset`. It is not named `padding`: a handle reads that
    name off whatever it is attached to (`HandleWdgt._cornerInsetFrom`), and a handle on a viewport
    sits by the viewport's corner whatever its margin.
@@ -264,7 +264,7 @@ click and no scroll band left to hover it back.
 
 The mode is also an input to the thumb's GEOMETRY: `SliderWdgt.thumbInsetInTrack` is 0 for a thin
 indicator (the thumb fills the bar) and 2 otherwise, read by `SliderButtonWdgt._reLayoutSelf`. So
-`showAsScrollIndicator` re-lays the thumb whenever a flip changes that inset — at the one door the
+`showAsScrollIndicator` re-lays the thumb whenever a flip changes that inset — at the one funnel the
 mode changes through, because both its callers lay the bar out for the OLD look first
 (`_reLayoutScrollbars` sizes and re-lays each bar before `_refreshScrollIndicators` decides the
 look; `_reactToBeingAdded` re-lays before reverting to plain). Nothing else may be trusted to repair

@@ -58,7 +58,7 @@ class EdgeDockLayoutSpec extends LayoutSpec
   engaged: true
 
   # a RECORD of this attachment: my carrier holds a toolbar my host docked for its content
-  # (FrameWdgt._buildDockedToolbarsNoSettle, the one door that writes it); false for a frame a person
+  # (FrameWdgt._buildDockedToolbarsNoSettle, the one funnel that writes it); false for a frame a person
   # docked, whatever it holds. A re-side, a collapse and a mode flip keep it (the first and the last
   # edit this spec, a collapse leaves it as it is), and so does a re-side by my carrier's strip: lifted
   # out and docked again on the same host in one gesture, my carrier carries the host it left and

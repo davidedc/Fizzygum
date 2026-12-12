@@ -280,8 +280,8 @@ the SAME cycle as the Enter event (deterministic, spec §10). `@` inside a formu
   hole, closed here: the panel move had silently made every CELL float-draggable out of the
   grid (`isLockingToPanels` defaults false and panel children are loose) — `CellWdgt` now
   locks to panels (grid chrome is never rippable), restoring the pre-F5 solidity.
-- **Accept gate:** `CellWdgt.wantsDropOfChild` asks the base door (`Widget.wantsDropOfChild`: a
-  cell takes drops by class, `_acceptsDrops`, except in view-mode content) and then refuses
+- **Accept gate:** `CellWdgt.wantsDropOfChild` asks the base funnel (`Widget.wantsDropOfChild`:
+  a cell takes drops by class, `_acceptsDrops`, except in view-mode content) and then refuses
   window-class payloads (`requiresDeliberateEmbedding` — a cell is no place for a window; the
   refused drop falls through to the desktop). The restore path needs NO special-casing: a
   blank source commits to nothing and the recompute's entry-first branch re-presents the
@@ -353,9 +353,9 @@ edit mode, and in view mode takes no entry.** The mode is the grid's own (`provi
 `dragsDropsAndEditingEnabled`, its two mode cores), switched by the pencil of the window around it: every Maker's
 document offers the toggle (`MakerDocumentWdgt`). It takes no entry in its own view mode, nor while it sits in
 view-mode content (`Widget.sitsInViewModeContent`: a grid nested bare in a document whose window shows the eye):
-`_startEditNoSettle`, `_commitEditNoSettle` and `_clearSelectedCellNoSettle` ask ONE door, `_takesEntry` (its own
-mode and the content around it), and `CellWdgt`'s drop door asks the walk, which a viewing grid answers for its
-cells; no drag takes anything out of a cell there, since the grab door (`Widget.grabsToParentWhenDragged`) and a
+`_startEditNoSettle`, `_commitEditNoSettle` and `_clearSelectedCellNoSettle` ask ONE funnel, `_takesEntry` (its own
+mode and the content around it), and `CellWdgt`'s drop funnel asks the walk, which a viewing grid answers for its
+cells; no drag takes anything out of a cell there, since the grab funnel (`Widget.grabsToParentWhenDragged`) and a
 button's `isDetachablePayloadOfMyParent` ask it of every holder first. The grid's own flip to view mode commits an
 open edit first (acting elsewhere commits); an edit open across a flip it does not hear (the document's around it)
 ends without writing at its next key in view mode, and back in edit mode a key resumes it. The arrows, Tab, the

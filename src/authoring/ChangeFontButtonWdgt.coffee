@@ -85,7 +85,7 @@ class ChangeFontButtonWdgt extends EditorContentPropertyChangerButtonWdgt
 
   # THE MENU ADAPTER (see StringWdgt.setFontNameFromMenu): my items carry the font stack in arg1,
   # which slot 3 of the dispatcher's fixed convention delivers here. A row refuses its press first,
-  # while I have nothing to act on (its enablement); the style door's `?` stays the defence for an
-  # action delivered by other means.
+  # while I have nothing to act on (its enablement); the style funnel's `?` stays the defence for
+  # an action delivered by other means.
   setFontNameFromMenu: (ignored1, ignored2, theFontStack) ->
     @_styleSubject()?.setFontName? theFontStack

@@ -226,7 +226,7 @@ class CellWdgt extends Widget
   # the innermost acceptor; the climb passes the payload's _dropPolicyProxy, which answers by
   # its real class): PLAIN payloads embed instantly (the drag-embed payload-class rule), WINDOW
   # payloads are refused — a 68x20 cell is no place for a window, and the cells panel + sheet
-  # above refuse too, so a window drop falls through to the desktop. The base door answers the rest
+  # above refuse too, so a window drop falls through to the desktop. The base funnel answers the rest
   # (Widget.wantsDropOfChild: I take drops by class, _acceptsDrops, and a cell in view-mode content
   # -- its sheet in view mode, or in a document in view mode -- takes none: a dropped widget is an entry); my own
   # conjunct adds only what the boolean flag cannot say, the payload's class.
@@ -240,9 +240,9 @@ class CellWdgt extends Widget
   # the plan's "slider-only" risk framing was falsified — the blocker was class-independent).
   # The overlay editor and any other child stay solid with the cell. A loose PRESENTER is
   # fine: grabbing a swatch out just makes the next reconcile rebuild the derived presenter.
-  # View-mode content gives nothing out through the two doors that ask before me (the grab door,
-  # Widget.grabsToParentWhenDragged, and ButtonWdgt.isDetachablePayloadOfMyParent), so there I
-  # keep my entry.
+  # View-mode content gives nothing out through the two funnels that ask before me (the grab
+  # funnel, Widget.grabsToParentWhenDragged, and ButtonWdgt.isDetachablePayloadOfMyParent), so
+  # there I keep my entry.
   wantsDetachOfChild: (aWdgt) ->
     aWdgt is @hostedWidget
 

@@ -4679,7 +4679,7 @@ class Widget extends TreeNode
 
   # A member's code that opens with a function IS that function: a statement after it is no part of the
   # function, yet every load and copy compiling the code back (an injection, a replayed class edit)
-  # would run it again. So every door that stores a member's code -- an object's (injectPropertyInto),
+  # would run it again. So every funnel that stores a member's code -- an object's (injectPropertyInto),
   # a class's (Class.applyMemberEdit) -- refuses such code before it changes
   # anything, as code that does not compile is refused: the refusal reads like a compile error
   # (`isCompileError`), placed on the statement's line as typed (`typedLocation`, a line and no column),
@@ -4806,13 +4806,13 @@ class Widget extends TreeNode
     # re-wrap a genuine sub-part). This is what lets you pick a SUB-widget OUT of an island. (Non-float
     # drags — sliders/handles — are unaffected: findFirstLooseWidget checks nonFloatDragging FIRST.)
     #
-    # Content in view mode gives up nothing: the drop door's mirror (wantsDropOfChild asks the holder I
+    # Content in view mode gives up nothing: the drop funnel's mirror (wantsDropOfChild asks the holder I
     # would land in, I ask the holder I would leave, sitsInViewModeContent), so the hand climbs as from a
     # child the flip locked and takes the content as a whole. The HOLDER is asked, not I, so a widget
     # that answers edit mode itself (a folder link standing in that content) is held too; folders, the
     # bin and their links bound the walk (alwaysInEditMode), so what they hold still lifts out. An
     # editable text standing there opens its edit at the click, not at the press (StringWdgt.pressBegan
-    # reads this door).
+    # reads this funnel).
     return true if @parent?.sitsInViewModeContent()
     if @parent?
 
@@ -5183,7 +5183,7 @@ class Widget extends TreeNode
   # flips) and I sit in no view-mode content (sitsInViewModeContent: a holder nested in a view-mode
   # document keeps its own flag on, and content in view mode takes no drop). Every override that can
   # take a drop asks through super (a viewport, a sheet's cell; a sheet's cells panel never takes one),
-  # so this one door reaches every receiver: the hand's two drop climbs (ActivePointerWdgt) and a
+  # so this one funnel reaches every receiver: the hand's two drop climbs (ActivePointerWdgt) and a
   # viewport's edge auto-scroll. A folder, the bin and the links to them
   # hold a fixed edit mode (alwaysInEditMode), so they keep taking drops in view-mode content.
   wantsDropOfChild: (aWdgt) ->
@@ -5327,11 +5327,11 @@ class Widget extends TreeNode
 
   # Pop a one-line bubble telling a MESSAGE: what a gesture has to say ("There is nothing here for
   # this code to run against", a refusal, a compile error's words). A VALUE somebody asked to see has
-  # its own door, _informOfValue. ⚠ The empty case is ABSENCE, not falsiness: code a person runs can
-  # hand this `0`, `""` or `false` as its message, so this tests `msg?`, never `msg`, and an absent
-  # message reads "undefined". The `toString?` arm is not defensiveness about ordinary messages: an
-  # object built with a null prototype has no `toString` at all, and `String x` THROWS on it rather
-  # than answering.
+  # its own funnel, _informOfValue. ⚠ The empty case is ABSENCE, not falsiness: code a person runs
+  # can hand this `0`, `""` or `false` as its message, so this tests `msg?`, never `msg`, and an
+  # absent message reads "undefined". The `toString?` arm is not defensiveness about ordinary
+  # messages: an object built with a null prototype has no `toString` at all, and `String x` THROWS on
+  # it rather than answering.
   inform: (msg) ->
     text =
       if not msg?           then "undefined"
@@ -5355,7 +5355,7 @@ class Widget extends TreeNode
     # the pointer comes to rest on the "OK" row, as an inform's does
     m.popUpCenteredAtHand world
 
-  # The door to the Text/Number prompts. msg/callback are operands HERE — every
+  # The funnel to the Text/Number prompts. msg/callback are operands HERE — every
   # caller of this method supplies all three — but options on the constructors,
   # where SaveShortcutPromptWdgt supplies neither; this is the one place that
   # translates. opts: defaultContents, intendedWidth, floorNum, ceilingNum, isRounded, and
@@ -6185,8 +6185,8 @@ class Widget extends TreeNode
   allEntryFields: ->
     # an entry field is a text that takes a person's typing here, now (StringWdgt.isTextEntryField:
     # editable, and in no view-mode content unless declared an input), so Tab never lands in a text
-    # a click could not edit. The door lives on the StringWdgt family; any other widget lacks it, and
-    # ?() answers it no.
+    # a click could not edit. The funnel lives on the StringWdgt family; any other widget lacks it,
+    # and ?() answers it no.
     @collectAllChildrenBottomToTopSuchThat (each) ->
       each.isTextEntryField?()
   

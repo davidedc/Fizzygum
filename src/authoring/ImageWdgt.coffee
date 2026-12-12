@@ -28,9 +28,9 @@ class ImageWdgt extends GenericPanelWdgt
   @windowExtent: ->
     new Point 680, 640
 
-  # MY ONE DOOR: a fresh Drawings Maker in a window at my window extent, its top left at `position`.
-  # Answers what WorldWdgt.openFrameWith answers, the window, which is me: I am my window. Every
-  # opener of a fresh drawing comes through here (FizzyPaintApp, the demo menu).
+  # MY ONE FUNNEL: a fresh Drawings Maker in a window at my window extent, its top left at
+  # `position`. Answers what WorldWdgt.openFrameWith answers, the window, which is me: I am my
+  # window. Every opener of a fresh drawing comes through here (FizzyPaintApp, the demo menu).
   @openInWindowAt: (position) ->
     world.openFrameWith (new ImageWdgt), ImageWdgt.windowExtent(), position
 

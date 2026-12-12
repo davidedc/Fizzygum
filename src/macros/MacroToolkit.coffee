@@ -15,10 +15,10 @@
 #
 # Across L1 and L2 runs the AIM CHECK: every verb that knows the widget it aims at verifies that its
 # press lands on that widget. The verb sets @pendingAimExpectation (_aimingAt); every press the
-# toolkit queues goes through one door (_queuePress), which queues an AimCheckInputEvent right before
-# the first press that finds an expectation pending; the check runs when the queue DRAINS, against the
-# world the press meets, and fails the test on a miss (verifyPressLanding). A macro states the
-# expectation itself with pressMustLandOn wherever no verb can.
+# toolkit queues goes through one funnel (_queuePress), which queues an AimCheckInputEvent right
+# before the first press that finds an expectation pending; the check runs when the queue DRAINS,
+# against the world the press meets, and fails the test on a miss (verifyPressLanding). A macro states
+# the expectation itself with pressMustLandOn wherever no verb can.
 #
 # Authoring rule: a running macro has `@` = this MacroToolkit instance, so in these
 # methods (and in macro source strings) `@x` is a MacroToolkit helper/field while
@@ -273,7 +273,7 @@ class MacroToolkit
   # and every ACT it queued as input (_noteActQueued) — the conversion's progress, read by the harness at the
   # test's end (driveAccountSummary).
   driveAccount: undefined
-  # while a step runs the gesture it keeps in script mode, the reason it gives (beginStep): the door counts the
+  # while a step runs the gesture it keeps in script mode, the reason it gives (beginStep): the funnel counts the
   # acts queued meanwhile as KEPT, not unconverted
   keptGestureReason: undefined
 
@@ -284,7 +284,7 @@ class MacroToolkit
     return unless MacroToolkit.currentDriveMode() is "script"
     @driveAccount = { steps: 0, scriptSteps: 0, keptSteps: 0, keptActs: 0, unconvertedActs: 0, actions: 0 }
 
-  # AN ACT WAS QUEUED — what a person does to the world through input, `act` its words: counted at the one door
+  # AN ACT WAS QUEUED — what a person does to the world through input, `act` its words: counted at the one funnel
   # every event a macro queues goes through (_queueInputEvent), by the event's own answer (InputEvent.asAnAct): a
   # press (a mouse's, a finger's, a translated wheel's swipe), a wheel notch, a key going down (the Shift before a
   # capital too), a clipboard command. In script mode it is KEPT when queued while a gesture is kept (keptGestureReason:
@@ -432,7 +432,7 @@ class MacroToolkit
           pressed.bringToForeground()  unless opts.secondary
         @_whatAReleaseDoesFirst()
         # settling-call-sanctioned: a script's click, drained as its own queued event (ScriptActionInputEvent) at
-        # event time, outside any settle or pass: the focus the click names, through the pointer's own door
+        # event time, outside any settle or pass: the focus the click names, through the pointer's own funnel
         world.hand.focusAsAClickOn pressed
         act pressed
         world.hand.cleanupMenuWdgts pressed
@@ -579,7 +579,7 @@ class MacroToolkit
   #   While a translated wheel's swipes are HELD, no other event may join the queue: a later swipe is
   # queued when the queue drains, so anything queued in between would play before it, out of the
   # order the macro wrote. The guard names the fix — the wait every wheel call is followed by.
-  #   The public door macro sources and the public verbs push through; the toolkit's own private
+  #   The public funnel macro sources and the public verbs push through; the toolkit's own private
   # methods push through its private twin, which does the work.
   queueInputEvent: (event, nonScaled = false) ->
     @_queueInputEvent event, nonScaled
@@ -609,7 +609,7 @@ class MacroToolkit
     @_noteActQueued act  if act?
     world.inputEventsQueue.push event
 
-  # THE ONE DOOR EVERY PRESS THE TOOLKIT QUEUES GOES THROUGH: a mouse down, a finger's down, and a
+  # THE ONE FUNNEL EVERY PRESS THE TOOLKIT QUEUES GOES THROUGH: a mouse down, a finger's down, and a
   # wheel notch, which is the press of a scroll. The first press queued while an aim expectation is
   # pending CONSUMES it, and an AimCheckInputEvent is queued immediately before that press, at the
   # press's own time and with the same `nonScaled` choice — so queueInputEvent stamps both with the
@@ -853,7 +853,7 @@ class MacroToolkit
   # read by _keysHeldNamed): the key down, and its release `millisecondsBetweenKeys` later. For a rule that reads the
   # code, which the shortcut verb above sends as the key itself — a PC's AltGr character told from a Ctrl+Alt chord
   # (CaretWdgt.keystrokeMayType), a chord read by the place its code names on a non-Latin layout (CaretWdgt.chordOf),
-  # a digit pressed with no Shift before it. In script mode the key goes down through the keyboard's own door
+  # a digit pressed with no Shift before it. In script mode the key goes down through the keyboard's own funnel
   # (WorldWdgt.pressKey), in the queue: its release changes nothing, except F2's, which opens the test menu, so F2
   # keeps its gesture.
   syntheticEventsKeystrokeWithCode_InputEvents: (key, code, keysHeld = "", millisecondsBetweenKeys = 35, startTime = @stepTimeNow()) ->
@@ -863,7 +863,7 @@ class MacroToolkit
       @queueInputEvent new KeyupInputEvent  key, code, held.shiftKey, held.ctrlKey, held.altKey, held.metaKey, true, startTime + millisecondsBetweenKeys
     return gesture()  unless @_drivesByScript()
     return @_keepingTheGesture "F2's release opens the test menu (KeyupInputEvent), which no door does", gesture  if key is "F2"
-    # by script (src/macros/CLAUDE.md, "Drive mode"): the key goes down through the keyboard's own door, in the queue
+    # by script (src/macros/CLAUDE.md, "Drive mode"): the key goes down through the keyboard's own funnel, in the queue
     @_queueScriptAction => world.pressKey key, code, held.shiftKey, held.ctrlKey, held.altKey, held.metaKey
 
   # THE KEYS HELD DOWN THAT A TEST NAMES, as the four modifier flags an input event carries: `keysHeld`
@@ -898,7 +898,7 @@ class MacroToolkit
   # Types theString one CHARACTER per key press, as a keyboard sends one: an emoji is ONE keydown whose
   # key is the emoji (TextSlots), never two keydowns of half a character each.
   #   In script mode the whole string is ONE queued action: each character's key goes down through the keyboard's
-  # own door (WorldWdgt.pressKey), with Shift first where the events would hold it, to whatever takes typing as it
+  # own funnel (WorldWdgt.pressKey), with Shift first where the events would hold it, to whatever takes typing as it
   # goes down (a caret, a sheet starting a cell edit, the pop-out a field hands typing to): what each keystroke does
   # (the character inserted, the target told, the caret's scroll following) is done as the keystroke does it. A
   # key's release changes nothing (no receiver handles one), so none is sent.
@@ -1518,7 +1518,7 @@ class MacroToolkit
     return gesture()  unless whichButton is "left button"
     place = @_screenPointOfTarget positionOrWidget
     if @_aPressPicksAColorAt place
-      # what a palette's press does is its pick (PaletteWdgt.pressBegan, which stops the climb): its own door, at the
+      # what a palette's press does is its pick (PaletteWdgt.pressBegan, which stops the climb): its own funnel, at the
       # pointer in its plane
       return @_clickOnAControl positionOrWidget, "moveToAndClick", gesture, pressDoes: (palette) ->
         palette.pickColorAt palette.screenPointToMyPlane world.hand.position()
@@ -1755,7 +1755,7 @@ class MacroToolkit
         glass.strokeThrough (drawing.drawingPointAt (glass.screenPointToMyPlane each) for each in screenPoints)
         @_whatAReleaseDoesFirst()
         # settling-call-sanctioned: a script's stroke, drained as its own queued event (ScriptActionInputEvent) at
-        # event time, outside any settle or pass: the focus the release's click names, through the pointer's own door
+        # event time, outside any settle or pass: the focus the release's click names, through the pointer's own funnel
         world.hand.focusAsAClickOn glass
         # settling-call-sanctioned: the release's click, in the same queued event, handed to the glass as the hand hands it
         glass.activated (glass.screenPointToMyPlane releaseAt), 0, 0, false, false, false, false, false, false
@@ -2517,7 +2517,7 @@ class MacroToolkit
   # CopyInputEvent, passed as a value; both still load and are ordered correctly (build.js bundles every class;
   # the dependency finder orders by new/extends edges, and each carries its own `extends
   # ClipboardInputEvent` edge — so dropping the two literal `new`s here changes nothing).
-  #   In script mode (src/macros/CLAUDE.md, "Drive mode") a cut is ONE queued action through the caret's own door,
+  #   In script mode (src/macros/CLAUDE.md, "Drive mode") a cut is ONE queued action through the caret's own funnel,
   # the one its event takes (CaretWdgt.processCut); a copy changes nothing in the world (its event has no processEvent:
   # the browser's clipboard is written as the browser's event is read), so it queues nothing at all.
   _selectionToClipboardEvent_InputEvents: (eventClass, startTime = @stepTimeNow()) ->
@@ -2528,7 +2528,8 @@ class MacroToolkit
     @_queueInputEvent new eventClass text, true, startTime
     text
 
-  # In script mode ONE queued action through the caret's own door, the one the paste event takes (CaretWdgt.processPaste).
+  # In script mode ONE queued action through the caret's own funnel, the one the paste event takes
+  # (CaretWdgt.processPaste).
   pasteText_InputEvents: (text, startTime = @stepTimeNow()) ->
     return @_queueScriptAction (-> world.caret?.processPaste text)  if @_drivesByScript()
     @queueInputEvent new PasteInputEvent text, true, startTime
@@ -3001,7 +3002,7 @@ class MacroToolkit
         # settling-call-sanctioned: the same drained drag: the frame moved where the drag takes it, by its own door
         frame.moveTo frame.position().add screenDelta
         @_whatAReleaseDoesFirst()
-        # settling-call-sanctioned: the same drained drag: the focus its drop names, through the pointer's own door
+        # settling-call-sanctioned: the same drained drag: the focus its drop names, through the pointer's own funnel
         world.hand.focusAsAClickOn frame
       ), at: grab.point
 

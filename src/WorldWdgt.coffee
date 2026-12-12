@@ -3807,11 +3807,11 @@ class WorldWdgt extends IconGridPanelWdgt
     @_setEditorFocusNoSettle wm.contents if wm.contents?.focusesAsAWhole?()
     wm
 
-  # The sibling door for a payload that names its OWN box: the opener says WHERE and the payload
+  # The sibling funnel for a payload that names its OWN box: the opener says WHERE and the payload
   # says HOW BIG (FrameWdgt.sizeToPayloadNaturalExtent). Every free-floating toolbar comes through
   # here, which is what makes ONE derivation serve them all instead of a size constant per
-  # toolbar. The framed payload then rides the door above, which passes a frame through un-wrapped
-  # and places it exactly as it places any fresh window.
+  # toolbar. The framed payload then rides the funnel above, which passes a frame through
+  # un-wrapped and places it exactly as it places any fresh window.
   openFrameHuggingPayload: (contentWidget, position) ->
     wm = @_frameAround contentWidget
     wm.sizeToPayloadNaturalExtent()
@@ -3983,7 +3983,7 @@ class WorldWdgt extends IconGridPanelWdgt
     verb = CaretWdgt.historyVerbFor key, code, shiftKey, ctrlKey, altKey, metaKey, @user.keyboardFamily
     verb if verb? and @undoSubject()?[verb]?
 
-  # A KEY GOES DOWN: the keyboard's one door, through which a keydown event (KeydownInputEvent.processEvent) and a
+  # A KEY GOES DOWN: the keyboard's one funnel, through which a keydown event (KeydownInputEvent.processEvent) and a
   # program typing (the macro toolkit's script mode: src/macros/CLAUDE.md, "Drive mode") both hand me a key, with the
   # modifiers held as it goes down. Every keyboard receiver hears it (a caret, a sheet that has the keyboard), then I
   # do, for what I act on with no caret live.

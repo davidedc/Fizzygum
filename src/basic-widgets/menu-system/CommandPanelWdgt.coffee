@@ -90,7 +90,7 @@ class CommandPanelWdgt extends VerticalStackPanelWdgt
   # mid-gesture; you can take a part off furniture. So the deliberate act is the pinning, which
   # already exists and already means "this menu stays", and extraction costs no new gesture.
   # Pinned is the whole of MY condition: a pop-up standing in content in view mode hands nothing
-  # out whatever I answer, since the grab door (Widget.grabsToParentWhenDragged) and
+  # out whatever I answer, since the grab funnel (Widget.grabsToParentWhenDragged) and
   # ButtonWdgt.isDetachablePayloadOfMyParent ask the view mode first.
   #   A COMMAND row only — a divider is punctuation. Carrying an `action` is what separates
   # them, and it is the fact that MATTERS rather than a proxy for the row's class: what

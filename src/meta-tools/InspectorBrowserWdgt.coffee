@@ -44,7 +44,7 @@
 # its spring and footerGap, a FIND… button stands wherever my first step lists names (_offersFind), the
 # gap keeping it clear of my last step where my steps fill the band and leave the spring nothing
 # (_trailItems): its press opens a one-line prompt for a name (findByNamePopout), whose OK hands the
-# name to my find (findByName), which walks to the class or the member the name names through the doors
+# name to my find (findByName), which walks to the class or the member the name names through the funnels
 # a person's clicks go through, or offers a menu of what it names where it names several. A find is
 # asked from a code text too, of a name selected there, read whole and in its own case (findInCode, the
 # text's "Find in code" row): a fresh code browser of mine opens beside the text's window and walks
@@ -1042,7 +1042,7 @@ class InspectorBrowserWdgt extends ClippingWdgt
   revealTrailLevel: (ignored, ignored2, index) ->
     @_revealLevel index
 
-  # MY LEVEL AT `index` REVEALED, the one door of a reveal of my trail's: a press on a level's button
+  # MY LEVEL AT `index` REVEALED, the one funnel of a reveal of my trail's: a press on a level's button
   # (revealTrailLevel) and the end of every walk of my find (_walkTo), which reveals my last level. The
   # levels are derived again (_trailLevels, the derivation my band is reconciled to: an index meets the
   # level of that index as my sequence stands now -- the very one my band names, unless a layout pass
@@ -1272,7 +1272,7 @@ class InspectorBrowserWdgt extends ClippingWdgt
       @_walkTo found
     return
 
-  # THE WALK ITSELF, through the doors a person's clicks go through, each level chosen as a click
+  # THE WALK ITSELF, through the funnels a person's clicks go through, each level chosen as a click
   # chooses it, and one chosen already and followed not pressed again (InspectorBrowserWdgt.showsAfter):
   # to a member of my first step's subject, through that step (_chooseMemberThrough, the door on a
   # member's own path); to a class, and a member of it, from my first step (_walkToTheClass). Then my

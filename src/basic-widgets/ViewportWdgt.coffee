@@ -39,7 +39,7 @@ class ViewportWdgt extends ScrollIndicatorHostWdgt
   # scroll range, my clamps and my caret follow are a marginless viewport's: at both ends of a scroll
   # the content rests at the margin's inner edge. It is MAPPING state, as my scroll offset is (the
   # version-keyed clip caches fold it in, see _writeScrollOffset): on a live viewport it is written
-  # through its one door, _writePlaneMargin, as the offset is through _writeScrollOffset (a
+  # through its one funnel, _writePlaneMargin, as the offset is through _writeScrollOffset (a
   # document keeps the theme's item spacing as its margin: DocumentViewportWdgt._takeItemSpacing).
   # While I keep one, a click in it selects my plane (resolvesEditorSelectionToContent), my plane's
   # selection ring stands in it (hostedSelectionRingBox) and an overlay laid over me frames my plane
@@ -313,7 +313,7 @@ class ViewportWdgt extends ScrollIndicatorHostWdgt
     # folder-window machinery) — capability via ?(), instead of `@contents instanceof FolderPanelWdgt`
     # (type-test-elimination ε)
     return false if @contents?.vetoesViewportDrops?()
-    # the base door: my drops on, and no view-mode content around me (Widget.wantsDropOfChild)
+    # the base funnel: my drops on, and no view-mode content around me (Widget.wantsDropOfChild)
     super(aWdgt)
 
   # WHO RECEIVES A DROP ON MY BODY -- on a point of me that none of my children covers: my margin
@@ -1065,7 +1065,7 @@ class ViewportWdgt extends ScrollIndicatorHostWdgt
 
   #: geometry
 
-  # THE MARGIN WRITE DOOR: every write of my plane margin on a live viewport comes through here, for
+  # THE MARGIN WRITE FUNNEL: every write of my plane margin on a live viewport comes through here, for
   # the offset funnel's reason (above): the margin is mapping state the version-keyed clip caches fold
   # in, so a change breaks them, and my whole box repaints. A write of the margin I keep does nothing.
   _writePlaneMargin: (margin) ->

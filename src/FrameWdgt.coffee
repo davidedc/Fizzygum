@@ -1667,7 +1667,7 @@ class FrameWdgt extends ClippingWdgt
   # gestures that compose it refuse (_myModeEngagesMyDocks) -- this offer, a drag on a band's strip
   # (it moves the window, wantsDetachOfChild), a band's "Dock" and "Float" rows and their verbs --
   # and a tool band landing there would land hidden; and content in view mode takes nothing (the
-  # drop door's rule, Widget.wantsDropOfChild, for the one arrival that does not pass that door).
+  # drop funnel's rule, Widget.wantsDropOfChild, for the one arrival that does not pass that funnel).
   # The hand's climb then goes on as over any point of my body, and finds my content reluctant: the
   # neutral outline and the view-only badge, and a release that leaves the frame on the desktop. So a
   # toolbar, born locked, offers no band either, in a slot or floating.
@@ -1824,7 +1824,7 @@ class FrameWdgt extends ClippingWdgt
   # document's as much as a put-away toolbar's, so a drag on a band's strip is a drag on me, and the
   # band's own "Dock" and "Float" rows, which ask me this, are not offered (the generic rows that
   # move any widget, a dev menu's "Pick up", do not ask me). While I stand in content in view
-  # mode the band stays docked whatever I answer: the grab door asks first whether I sit in
+  # mode the band stays docked whatever I answer: the grab funnel asks first whether I sit in
   # view-mode content, and a drag on the band takes that content as a whole.
   wantsDetachOfChild: (aWdgt) ->
     @_isMyDockedFrame(aWdgt) and @_myModeEngagesMyDocks()
@@ -1977,7 +1977,7 @@ class FrameWdgt extends ClippingWdgt
   # (two bars on one page otherwise, the outer one docked again by every rebuild). One already docked
   # is not built again, so this may be asked at any time.
   # `side` overrides each toolbar's own (the "Toolbar" submenu's rows name one).
-  #   The ONE door that docks what my content brings, so it is the one that RECORDS a band as my
+  #   The ONE funnel that docks what my content brings, so it is the one that RECORDS a band as my
   # content's (EdgeDockLayoutSpec.broughtByContent): what tells that band from one a person docked,
   # whatever each holds.
   _buildDockedToolbarsNoSettle: (side) ->

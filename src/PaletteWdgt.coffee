@@ -119,8 +119,8 @@ class PaletteWdgt extends ControllerWdgt
     false
 
   # A PICK at a point of mine, in my plane: the colour under it becomes my choice and my target hears it -- the two
-  # halves of a pick, _rememberColorPickedAt and then updateTarget. A press takes this door, and so does a program
-  # choosing the colour a person would click, so the two cannot drift.
+  # halves of a pick, _rememberColorPickedAt and then updateTarget. A press takes this funnel, and so does a
+  # program choosing the colour a person would click, so the two cannot drift.
   pickColorAt: (pointInMyPlane) ->
     @updateTarget()  if @_rememberColorPickedAt pointInMyPlane
     return

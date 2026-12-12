@@ -180,10 +180,10 @@ wears its own bar.
 **Content in view mode refuses restyling**, whatever toolbar asks: it hands a property tool nothing
 (`WorldWdgt.editableEditorFocus`, §5.1), and a drawing in view mode carries no tool (§4.2). A creator's click
 into a window in view mode places nothing there (its content does not take placed widgets). It takes no drop
-either: ONE door, `Widget.wantsDropOfChild`, answers "my drops are on and I sit in no view-mode content", and every
+either: ONE funnel, `Widget.wantsDropOfChild`, answers "my drops are on and I sit in no view-mode content", and every
 receiver's own answer goes through it (a viewport, a sheet's cell), so the hand's two drop climbs and a viewport's
-edge auto-scroll all ask it. No drag takes anything out of it, by the mirror door: `Widget.grabsToParentWhenDragged` asks the holder
-a widget would LEAVE the drop door's question (`@parent.sitsInViewModeContent()`), so a drag that would lift a widget
+edge auto-scroll all ask it. No drag takes anything out of it, by the mirror funnel: `Widget.grabsToParentWhenDragged` asks the holder
+a widget would LEAVE the drop funnel's question (`@parent.sitsInViewModeContent()`), so a drag that would lift a widget
 out of view-mode content, at any depth, climbs instead, as from an item the flip locked (the flip locks only the
 content's own items), and takes the content as a whole; drags that lift nothing out (a slider's thumb, a handle, a
 grip) keep their own answers, and a drag on a button there is cancelled, as on any button in content: it is no
@@ -226,13 +226,13 @@ windows.
   [`visual-design-system.md`](visual-design-system.md), "Spreadsheet grid"), which follows its own mode
   alone.
 - A text in view-mode content takes no typing, at any depth, unless its app declared it an INPUT (owner ruling
-  2026-11-19). Every edit start asks the text's ONE door, `StringWdgt.isTextEntryField` (editable, and in no
+  2026-11-19). Every edit start asks the text's ONE funnel, `StringWdgt.isTextEntryField` (editable, and in no
   view-mode content unless `takesTypingInViewMode`): a click, a press, a double or triple click, a click on the
   empty part of a pane holding the text alone, a press on a desktop link's plate, Tab. The flip to view mode
-  writes nothing on a text; it ends an edit open inside what it flipped whose text the door now refuses. So the °C↔°F converter's
+  writes nothing on a text; it ends an edit open inside what it flipped whose text the funnel now refuses. So the °C↔°F converter's
   two number fields (declared) keep taking typing, while its formula boxes, Info docs' and the Sample Slide's link
   captions and URLs refuse it, and a press on a link's plate in view-mode content opens the link. View mode is a
-  USE mode: no world-level or caret-level door refuses typing; the text's own door does.
+  USE mode: no world-level or caret-level funnel refuses typing; the text's own funnel does.
 
 ## 4. Mode tools: the holders and the paint surface
 
@@ -386,9 +386,9 @@ paint-agnostic; the logic lives on `ToolbarWdgt`, so a mixed bar transfers too.
   (`holdDrawingChoice`)
   ([`serialization-duplication-reference.md`](serialization-duplication-reference.md), the `world` envelope section).
 
-## 5. Property tools: the door and the contract
+## 5. Property tools: the funnel and the contract
 
-### 5.1 The door
+### 5.1 The funnel
 
 ONE query decides what every property tool is handed, in core (`WorldWdgt`):
 
@@ -408,7 +408,7 @@ ONE query decides what every property tool is handed, in core (`WorldWdgt`):
 The editor focus itself stands: a click in view mode still sets it, and putting the focus away (a close to the
 bin, a hide, a collapse) does not clear it, so once it shows again the tools act on it again. Every reader of the
 subject goes through this
-door: the family's `_styleSubject` (which passes `ToolbarWdgt.hostWindowOf @`), `AlignButtonWdgt`'s second
+funnel: the family's `_styleSubject` (which passes `ToolbarWdgt.hostWindowOf @`), `AlignButtonWdgt`'s second
 subject, `ChangeFontButtonWdgt.currentFontName` (its `_styleSubject()?.fontName`), which its Fonts menu's rows read
 to decide which is ticked, and what an undo acts on (`WorldWdgt.undoSubject`, §5.4).
 
@@ -416,7 +416,7 @@ to decide which is ticked, and what an undo acts on (`WorldWdgt.undoSubject`, §
 
 - **A verb, named once, as data** (`verb`): the one method or field a subject must offer for the tool to act on
   it (`BoldButtonWdgt`: `"toggleWeight"`; a font size: `"originallySetFontSize"`, the size it steps from).
-- **A subject** (`_subjectOfferingMyVerb`): what the door hands over, when it offers the verb (`_offersMyVerb`).
+- **A subject** (`_subjectOfferingMyVerb`): what the funnel hands over, when it offers the verb (`_offersMyVerb`).
   A tool with a second kind of subject resolves it there too (`AlignButtonWdgt`: a stack element's layout spec).
 - **Whether it has something to act on** (`hasSomethingToActOn`): the same answer, asked without pressing.
 - **One refusal** (`activated`): act on the subject, or do nothing when there is none. A tap on the cell and a
@@ -467,7 +467,7 @@ and `keepsAStateToBringBack`) and a drawing's canvas for its picture (`Stretchab
 `DrawingHistory`). Each refuses `undo` or `redo` when it has nothing to take back or bring again.
 
 - **What an undo acts on** is ONE query in core, `WorldWdgt.undoSubject(hostWindow)`: the live caret, while the
-  text it edits stands in the host's reach (or no host is given); else the door's answer (§5.1), where it answers
+  text it edits stands in the host's reach (or no host is given); else the funnel's answer (§5.1), where it answers
   `undo`; else nothing. So an Undo docked on a Draw window acts on its drawing while the focus is in another window
   (the window's own subject), and on the typing while a caret is live in its reach.
 - **The cells**: `UndoButtonWdgt` and its subclass `RedoButtonWdgt` (`authoring/`), the first row of a Drawings
@@ -491,7 +491,7 @@ and `keepsAStateToBringBack`) and a drawing's canvas for its picture (`Stretchab
 
 An ink cell is a MODE cell (§4) that also acts on the selection, as a property tool does: a press on a swatch
 (`DrawingInkButtonWdgt.activated`) makes its colour the ink its holder holds, then hands it to the text in its
-reach (`HolderChoiceButtonWdgt._inkTheTextInReach`, the ink cells' one verb). The reach is the door's (§5.1), asked for the window the band works for
+reach (`HolderChoiceButtonWdgt._inkTheTextInReach`, the ink cells' one verb). The reach is the funnel's (§5.1), asked for the window the band works for
 (`ToolbarWdgt.hostWindowOf`), so it is Bold's: a band docked on a window colours a focus in that window's reach,
 a floating band the focus anywhere, content in view mode hands over nothing, and a drawing hands over the text
 being typed on it (`StretchableCanvasWdgt.textStyleSubject`), which is then stamped in the colour it took.
@@ -501,7 +501,7 @@ The text is still in reach then because a COLOUR PROMPT IS EDITOR CHROME (`Color
 it has no field a person types into, the reason a prompt is otherwise no chrome (`MenuWdgt`), so a press in its
 picker or on its OK neither takes the editor focus nor ends the edit.
 - **The verb is the text's own**, `StringWdgt.setTextColor`, never `Widget.setColor`, which every widget answers:
-  a drawing with no text pending hands over ITSELF (the door's fallback), and a swatch must not repaint its paper.
+  a drawing with no text pending hands over ITSELF (the funnel's fallback), and a swatch must not repaint its paper.
   A subject that wants a swatch to colour it answers `setTextColor` its own way.
 - **A swatch is lit by its holder's ink**, never by the text's colour: one meaning of "active" (§4.1). A text's
   colour is no style a toolbar mirrors, so nothing is announced.
@@ -539,8 +539,8 @@ What a tool SHOWS (active, dimmed) is read when its cell is painted; the refresh
     (`noteUndoAnswersChanged`, §5.4), or where the focus stands moved. That last one has no writer to tell it: a close to the bin, a hide, a collapse, a drag out of a window's
     reach are generic writes that know nothing of the focus. So the world DERIVES it once per cycle, just before
     the dataflow station (`WorldWdgt._keepEditingOnScreenNoSettle`): the focus with every widget above it, and
-    whether the door hands it over, compared with its last look. A change is announced like a new focus, so a
-    tool's look follows the door whatever moved it. The same station ends an edit whose text is on no screen, so
+    whether the funnel hands it over, compared with its last look. A change is announced like a new focus, so a
+    tool's look follows the funnel whatever moved it. The same station ends an edit whose text is on no screen, so
     no caret is left behind and keys edit nothing the person cannot see;
   - `world.user → toolbar`: the person's drawing choices moved (`User.holdDrawingChoice`); a tool class that comes
     or goes reaches every toolbar through the code change instead (§4.3).
@@ -568,7 +568,7 @@ event stream, with no timer.
 - **A property tool.** Subclass `EditorContentPropertyChangerButtonWdgt`. Name the `verb`; give
   `createAppearance` no colour of its own (the ink comes from `_fillForMyState`); set `toolTipMessage`. Override
   `_actOn` only when the act is more than calling the verb (marking any subject setter call it names), and answer
-  `isActiveTool` only when the tool toggles a state. Never read `world.editorFocusWdgt` directly: a reader that bypasses the door acts across windows and in
+  `isActiveTool` only when the tool toggles a state. Never read `world.editorFocusWdgt` directly: a reader that bypasses the funnel acts across windows and in
   view mode. The subject's setters must announce while it is the focus (`noteStyleChanged`), or no toolbar refreshes.
 - **A paint tool.** A subclass of `PaintTool`, and a row of the toolbox's table: [`paint.md`](paint.md) §9.
 - **A creator.** Subclass `CreatorButtonWdgt` (or `CreatorWdgt`) and answer `_createWidgetToBeHandled`. Placement

@@ -1976,13 +1976,13 @@ class StringWdgt extends ControllerWdgt
   enterKeyAccepts: ->
     true
 
-  # DO I TAKE A PERSON'S TYPING HERE, NOW? The one door every edit start a person makes on me asks -- a
+  # DO I TAKE A PERSON'S TYPING HERE, NOW? The one funnel every edit start a person makes on me asks -- a
   # click (activated), a press (pressBegan), a double or a triple click, a click on the empty part of the
   # pane I stand alone in (ScrolledPaneWdgt.activated), a press on the plate I stand on as a desktop
   # icon's caption (WidgetHolderWithCaptionWdgt._pressIsOnMyPlate) -- and Tab, which goes to the next
   # text answering yes (Widget.allEntryFields). The starts a program makes call edit() themselves: a
   # prompt's field, a sheet mounting its cell editor, the hand-off to the pop-out editor, and Tab's own
-  # switch once this door has picked the field. Yes iff my author made me editable (isEditable) and I
+  # switch once this funnel has picked the field. Yes iff my author made me editable (isEditable) and I
   # sit in no view-mode content (sitsInViewModeContent: view mode locks editing, at any depth), unless my author
   # declared me an input that view mode leaves live (takesTypingInViewMode: the °C↔°F converter's two
   # number fields). The view-mode half is asked of where I stand, never written on me by a flip; a

@@ -147,7 +147,7 @@ pictures (`Fizzygum-tests/.scratch/paint-app/review/index.html`). **All are made
   its pane's fill and stroke through `_defaultPaneFill` and `_surfaceStroke`).
 - `authoring/StretchableCanvasWdgt.coffee` (extends `CanvasWdgt`, a `PanelWdgt`): the painting lives in
   `behindTheScenesBackBuffer`, a canvas of `extent × ceilPixelRatio` physical pixels created at the first layout.
-  `getContextForPainting` (line 128) is the one door every painter uses: it marks the widget changed, and at the
+  `getContextForPainting` (line 128) is the one funnel every painter uses: it marks the widget changed, and at the
   FIRST paint it crystallises the aspect ratio on the container (`@parent.setRatio`, only when the parent offers
   it) and records `extentWhenCanvasGotDirty`; every later call scales the context by
   `extentWhenCanvasGotDirty / current extent`. So the painting's grid is fixed at the first stroke, and a later
@@ -430,7 +430,7 @@ and how a drawing is shown in its own Maker (at its own size).
 | P11 | A menu row opens a PROMPT | `Widget.prompt`, `Widget.pickColor` |
 | P12 | A SCROLLING PANE around a content, and the touch grammar | `ViewportWdgt`, `ownsDragsStartingOnMe` |
 | P13 | The PRESS lifecycle: began, moved, one ending | `Widget.pressBegan`, `pressEnded`, `pressCancelled` |
-| P14 | ONE painting door, one saved record | `StretchableCanvasWdgt.getContextForPainting`, `$Canvas` |
+| P14 | ONE painting funnel, one saved record | `StretchableCanvasWdgt.getContextForPainting`, `$Canvas` |
 
 **New mechanisms (each general, each justified):**
 
@@ -485,7 +485,7 @@ and how a drawing is shown in its own Maker (at its own size).
    person's recipe is a redesign of the property family, not a by-product of this arc. Ruled: paint only (§9 O4),
    filed in BACKLOG, and nothing here blocks it: the variant record (§4.8) holds nothing paint-specific.
 3. **Are code paths shared wherever they can be?** After the review, yes, at each seat the draft had doubled:
-   - colour: "More colours…" calls `Widget.pickColor`, the door of every widget's "Color…" row and the sheet's fill;
+   - colour: "More colours…" calls `Widget.pickColor`, the funnel of every widget's "Color…" row and the sheet's fill;
    - stamping: ONE verb on the canvas (`stampPictureOf`), called by the drop path, by the text commit and by a
      recipe's `@stamp`; one cold-text question for all three (§4.7);
    - choice cells: ONE rule, "active while my holder holds my value for my piece" (N2), for tools, inks and sizes;
@@ -510,7 +510,7 @@ and how a drawing is shown in its own Maker (at its own size).
 
 ### 4.1 The window
 
-- **Opens at 680 × 640** (D14), through ONE door both of today's openers call.
+- **Opens at 680 × 640** (D14), through ONE funnel both of today's openers call.
 - **Toolbox** docked left, 2 columns × 7 rows, in this order (row by row):
   Undo | Redo, Pencil | Brush, Spray | Eraser, Fill | Picker, Line | Text, Rectangle | Ellipse,
   Filled rectangle | Filled ellipse. Then the person's variants, appended, two per row. (Undo/Redo first so
@@ -566,7 +566,7 @@ and how a drawing is shown in its own Maker (at its own size).
 ### 4.3 The surface vocabulary (ordinary checked methods of `CanvasGlassTopWdgt`)
 
 Every verb takes and answers points in DRAWING pixels (logical, the canvas's own plane); the glass maps the
-pointer once, from the `pos` its handlers are handed. Every painting verb paints through the canvas's one door
+pointer once, from the `pos` its handlers are handed. Every painting verb paints through the canvas's one funnel
 (`getContextForPainting`) and reports its damage rectangle to the canvas's open undo step. All verbs carry the
 method category `#: paint verbs` (§4.9). Names are fixed here; U2 may change one only for a collision, and says so.
 
@@ -812,7 +812,7 @@ other gate applies as always.
     window's saved shape: update the rigs' expectations where they name the payload, what each rig JUDGES
     unchanged); `finger`; the raw-pointer gate (the glass consumes `pos`). A viewport-contract finding
     (`NON_INTEGER_GEOMETRY`, a settle re-visit) is class A: fix the cause.
-  - **Landed** (2026-12-02; Fizzygum `e596a5f8`, tests `a99e81e99`). The one door is the class side `ImageWdgt.openInWindowAt(position)`, the window at
+  - **Landed** (2026-12-02; Fizzygum `e596a5f8`, tests `a99e81e99`). The one funnel is the class side `ImageWdgt.openInWindowAt(position)`, the window at
     680 × 640 and the fresh drawing at 542 × 415 stated beside it (`ImageWdgt.windowExtent`,
     `freshDrawingExtent`); `FizzyPaintApp.buildWindow` and `DemoMenus.createImageWdgt` call it. The payload is a
     `DrawingViewportWdgt` named "drawing" (`colloquialName`), its margin the content padding
@@ -837,7 +837,7 @@ other gate applies as always.
     `macroDropAroundOrOnAScrolledDrawingStampsIt` (a drop in the margin, below the drawing, on the window's strip, and
     on a scrolled drawing) and `macroDrawingPageHandsItsEditingToItsWindow` (the page's own edit rows, the page picked
     out into an empty window, a creator's click passing over it, the fresh page turned and still painted). Fifteen
-    ports: each Draw window opens through the door or fits its drawing to its pane, so every stroke and stamp stays
+    ports: each Draw window opens through the funnel or fits its drawing to its pane, so every stroke and stamp stays
     on its own drawing in full view (one port is the code browser's count of classes declaring `colloquialName`, 82
     to 83). The menu sweep's three roots for the pane, the drawing and the drawing in user mode.
 
@@ -1149,7 +1149,7 @@ other gate applies as always.
   phase 2 and what the units filed, the owner's review page (every tool, the band, a variant, native and
   SWCanvas), the end-of-arc review (`close-arc` skill).
   - **Landed** (2026-12-04, docs only, in the commit carrying this paragraph). `docs/architecture/paint.md` is the
-    paint subsystem's one home: the drawing (its door, its pixels and the two mappings, the first paint, "Canvas
+    paint subsystem's one home: the drawing (its funnel, its pixels and the two mappings, the first paint, "Canvas
     size…"), the stroke, the paint verbs and the integer rules each lays its pixels by, the pending stamp and the one
     stamp verb, a tool as a recipe with the stock sizes, the person's own tools, `SeededRandom`, a drawing's history.
     `toolbars.md`'s paint half moved there; it keeps the holders, the take-up, the keyed roster, docking and the
@@ -1266,7 +1266,7 @@ approximates a unit; each unit re-measures with its own before it recaptures.
   - `macroToolMemberThatCannotBeMadeErrsOnce` (a missed aim, an assertion).
 
 The stand-in turned EVERY `openFrameWith(ImageWdgt, 460 × 400)` into 680 × 640, while six tests open Draw at
-460 × 400 by copying `FizzyPaintApp.buildWindow`; under the real shape five of them open through the one door
+460 × 400 by copying `FizzyPaintApp.buildWindow`; under the real shape five of them open through the one funnel
 (`ImageWdgt.openInWindowAt`; `macroToolCodeSaveRefusesCodeThatDoesNotCompile` fails until so ported), and the sixth,
 `macroPageSelectionRingInWindowGutter`, judges its page-in-the-gutter ring on a Generic panel, a Maker that keeps
 its page in its window's gutter. U1's own measurement (its build, dpr 1, the mouse and the finger alike): 15 tests

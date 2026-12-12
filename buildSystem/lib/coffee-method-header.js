@@ -5,13 +5,13 @@
 // WHY THIS EXISTS. Six gates each carried their own copy of
 //     /^  ([A-Za-z_]\w*): (\(.*?\) )?[-=]>/
 // and every copy had the same blind spot: it requires the `->` on the header LINE, so a method whose
-// parameter list WRAPS is not a method header to any of them. `Widget.prompt` and a second prompt door
-// were invisible to the public/private call census for as long as they had two-line signatures — the
-// census simply had no record that the methods existed, and nobody could see that from its output,
-// because a gate that cannot see a method reports nothing about it rather than reporting a gap.
-// Found 2026-08-15 while landing P4 of docs/archive/constructor-parameter-conformance-plan.md: fitting
-// the two signatures onto one line made the census's method count jump by exactly two, which is the
-// only reason the blind spot surfaced at all.
+// parameter list WRAPS is not a method header to any of them. `Widget.prompt` and a second prompt
+// funnel were invisible to the public/private call census for as long as they had two-line signatures
+// — the census simply had no record that the methods existed, and nobody could see that from its
+// output, because a gate that cannot see a method reports nothing about it rather than reporting a
+// gap. Found 2026-08-15 while landing P4 of docs/archive/constructor-parameter-conformance-plan.md:
+// fitting the two signatures onto one line made the census's method count jump by exactly two, which
+// is the only reason the blind spot surfaced at all.
 //
 // AND THE SAME REGEX HAD A SECOND BLIND SPOT, found by the guard below the moment it was written:
 // the old spelling required a SPACE before the arrow (`(\(.*?\) )?`), so the perfectly ordinary
