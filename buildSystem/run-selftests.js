@@ -6,8 +6,8 @@
 // every build in between and nobody learns it (docs/archive/unrun-checks-plan.md). So a self-test is a FILE,
 // named for its subject, and this runs them all:
 //   <subject>-selftest.js           pure Node, no build, no browser — the BUILD runs these (the first row of its gate
-//                                   table, buildSystem/gates.js), and so does `npm run selftest` in Fizzygum-tests
-//                                   (--repo=tests);
+//                                   table, buildSystem/gates.js; in a run of fg, its `static` leg), and so does
+//                                   `npm run selftest` in Fizzygum-tests (--repo=tests);
 //   <subject>-selftest-headless.js  boots the built page — the gauntlet's `selftests` leg runs these (--headless).
 // The naming table is lib/what-runs.js's CONVENTIONS, which check-hand-lists.js reads too, so what this runs and what
 // a sanction may lean on cannot disagree.
@@ -353,9 +353,11 @@ async function main(argv) {
     }
   }, longestFirst(tests, durations), HEADLESS ? (line) => console.log(line) : undefined,
   HEADLESS ? (f) => browsersOfFile(fs.readFileSync(f, 'utf8')) : undefined);
-  // the next run's schedule (a miniature workspace's files are temporary: their times are not kept)
+  // the next run's schedule (a miniature workspace's files are temporary: their times are not kept): the file as it
+  // stands NOW, this run's times over it — the other tier may have written it while this one ran (a run's static leg
+  // and its selftests leg start together, legs.js)
   if (!givenUmbrella) {
-    const kept = Object.fromEntries(Object.entries(durations).filter(([f]) => fs.existsSync(f)));
+    const kept = Object.fromEntries(Object.entries(readDurations()).filter(([f]) => fs.existsSync(f)));
     try { fs.writeFileSync(DURATIONS_FILE, JSON.stringify({ ...kept, ...took }, null, 1) + '\n'); } catch (e) { /* a hint */ }
   }
 

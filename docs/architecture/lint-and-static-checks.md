@@ -86,7 +86,10 @@ the build checks before anything else), the line it prints before its output, it
 exists. The build (`buildSystem/run-build.js`, which `build_it_please.sh` launches) calls `buildSystem/run-gates.js` once, which runs the first row (the self-tests) alone and the
 rest side by side (eight at a time, each row's output captured), REPORTS them in table order and stops the build at
 the first that fails: that row's output, the bell, its failure line, exit 1 (its report order, the first row alone, its
-conditions and its stop are proven by `run-gates-selftest.js`). **Exit codes:** `0` clean · `1` violation
+conditions and its stop are proven by `run-gates-selftest.js`). A run of `fg presuite` or `fg gauntlet` builds with
+`--gates=defer` and makes that one call in its `static` leg (`run-build.js --gates=only` with the run's build flags,
+`buildSystem/legs.js`), which holds no browser and so runs beside the browser legs: the run fails when it fails, as
+it failed when its build did, and no browser waits for the gates. **Exit codes:** `0` clean · `1` violation
 · `2` operational error. **Shared escape hatch:**
 `--noSyntaxCheck` skips *every* gate (use to bisect a gate bug; never to ship).
 
@@ -818,8 +821,8 @@ each one's `UNDER` / stale-entry NOTE), then four censuses' summary counts — `
 `census-property-placement`, `census-widget-conformance` (its advisory view) — and the call-arguments gate's own verdict
 line (it also runs on every build), then an advisory-only footer.
 
-**When do these run?** The GATES run automatically on every build (any `build_it_please.sh`, `fg build/presuite/gauntlet`,
-the save-watcher) — there is no CI here, so "automatic" means the build on your machine, and
+**When do these run?** The GATES run automatically on every build (any `build_it_please.sh`, `fg build`, the
+save-watcher; in `fg presuite`/`fg gauntlet`, the run's `static` leg) — there is no CI here, so "automatic" means the build on your machine, and
 `--noSyntaxCheck` skips all of them. The CENSUSES never run automatically: they are advisory, so they run only when a
 human asks (`fg critique`, or directly). The clone scanners are on-demand only (minutes).
 

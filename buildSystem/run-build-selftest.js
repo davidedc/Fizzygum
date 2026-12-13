@@ -12,6 +12,9 @@
 //   - one exit of each kind: an argument refused, the layout, the toolchain, the profile, a launched utility that fails,
 //     the assembly, a gate, the boot's minifier, the pre-compile driver (its line WITHOUT the bell), the appliance's
 //     missing layer script, the start marker gone at the end — each its text on its stream, exit 1, no stamp;
+//   - the gates deferred (`--gates=defer`: done and stamped, no gate run, the flag never reaching build.js) and alone
+//     (`--gates=only`: the gates with the build's own arguments, the tree untouched, a failing gate exit 1), and an
+//     unknown `--gates` refused;
 //   - the cleaner's refusals: a tree that is not ../Fizzygum-builds/latest, a removal spelled with a trailing slash;
 //   - build_and_smoke's flag for each real profile, and its run end to end once.
 // The bash script this build replaced was compared with it on every exit and green path, byte for byte
@@ -55,9 +58,11 @@ function plant(setup) {
     "process.stdout.write('# build started at ' + fs.statSync(process.argv[3]).mtimeMs + '\\n');\n"));
   write(path.join(FZ, 'buildSystem/build.js'), tool(
     `if (${PLANTED('build.js')}) { console.error('build.js: planted'); process.exit(1); }\n` +
+    "if (process.argv.some((a) => a.startsWith('--gates'))) { console.error('build.js: unknown argument'); process.exit(2); }\n" +
     "fs.writeFileSync('../Fizzygum-builds/latest/delete_me/partsManifest.coffee', '\\n');\n" +
     "fs.writeFileSync('../Fizzygum-builds/latest/index.html', '');\nfs.writeFileSync('../Fizzygum-builds/latest/js/coffeescript-sources/b.js', '');\n"));
   write(path.join(FZ, 'buildSystem/run-gates.js'), tool(
+    "fs.writeFileSync('gates-ran', process.argv.slice(2).join(' '));\n" +
     `if (${PLANTED('gate')}) { console.error('[gate] FAIL planted'); process.exit(1); }\n` +
     `if (${PLANTED('no-start')}) fs.unlinkSync('../Fizzygum-builds/latest/.build-start');\n`));
   for (const f of ['swcanvas.min.js', 'sw3d.js', 'swcanvas-3d-core.min.js', 'sw3d.min.js']) write(path.join(FZ, 'vendor/swcanvas', f), f);
@@ -125,7 +130,9 @@ try {
     t.check(x.rc === 1 && lastLine(x[stream]) === text && exists(path.join(T, '.build-stamp')) === beforeClean && (!bell || x.out.endsWith('\x07')),
       what, JSON.stringify(x));
   };
-  exitCase('an argument refused', 'build_it_please.sh', ['--homepage'], {}, undefined, 'err', '  Other options: --noSyntaxCheck', true);
+  exitCase('an argument refused', 'build_it_please.sh', ['--homepage'], {}, undefined, 'err', '  Other options: --noSyntaxCheck, --gates=defer|only', true);
+  exitCase('a --gates that is neither defer nor only', 'build_it_please.sh', ['--gates=later'], {}, undefined, 'err',
+    "build_it_please.sh: --gates is 'defer' (every step but the gates) or 'only' (the gates alone), not 'later'", true);
   exitCase('--profile needs a name', 'build_it_please.sh', ['--profile'], {}, undefined, 'err', 'build_it_please.sh: --profile needs a name, e.g. --profile homepage', true);
   exitCase('no tests repo: the layout block on stdout', 'build_it_please.sh', [], {}, () => fs.rmSync(path.join(U, 'Fizzygum-tests'), { recursive: true }),
     'out', 'Check it out beside this repo, inside Fizzygum-all.', true);
@@ -139,6 +146,20 @@ try {
     'err', '!!!!!!!!!!! error: removing the previous js tree failed', false, true);
   exitCase('the assembly fails', 'build_it_please.sh', [], { RUN_BUILD_PLANT: 'build.js' }, undefined, 'err', '!!!!!!!!!!! error: buildSystem/build.js failed -- aborting build.');
   exitCase('a gate fails: the runner said why', 'build_it_please.sh', [], { RUN_BUILD_PLANT: 'gate' }, undefined, 'err', '[gate] FAIL planted');
+
+  // ---- the gates deferred, and alone ----
+  const gatesRan = () => { try { return fs.readFileSync(path.join(FZ, 'gates-ran'), 'utf8'); } catch (e) { return undefined; } };
+  r = run('build_it_please.sh', ['--gates=defer', '--profile', 'dev'], { RUN_BUILD_PLANT: 'gate' });
+  t.check(r.rc === 0 && lastLine(r.out) === 'done!!!!!!!!!!!!' && r.out.includes("the build's gates are deferred: its run's static leg runs them\n")
+    && gatesRan() === undefined && exists(path.join(T, '.build-stamp')) && !exists(path.join(T, 'old.html')),
+  'the gates deferred: done and stamped, no gate run (one planted to fail), the flag never reaching build.js', JSON.stringify(r));
+  r = run('build_it_please.sh', ['--profile', 'dev', '--gates=only']);
+  t.check(r.rc === 0 && lastLine(r.out) === "the build's gates passed" && gatesRan() === '--noSyntaxCheck=false --shipsTests=true -- --profile dev'
+    && exists(path.join(T, 'old.html')) && exists(path.join(T, '.build-stamp')) && !exists(path.join(FZ, '.latest-build-inputs')) && !exists(path.join(T, 'index.html')),
+  'the gates alone: run with the build\'s own arguments (less --gates), the tree untouched, nothing built or recorded', JSON.stringify(r) + ' ' + gatesRan());
+  r = run('build_it_please.sh', ['--gates=only'], { RUN_BUILD_PLANT: 'gate' });
+  t.check(r.rc === 1 && lastLine(r.err) === '[gate] FAIL planted' && !r.out.includes("the build's gates passed") && exists(path.join(T, 'old.html')),
+    'the gates alone, one failing: exit 1, the runner\'s line, no pass line, the tree untouched', JSON.stringify(r));
   exitCase('the boot\'s minifier fails', 'build_it_please.sh', [], { RUN_BUILD_PLANT: 'terser-boot' }, undefined, 'err', '!!!!!!!!!!! error: minifying the boot file failed!');
   r = run('build_it_please.sh', ['--profile', 'homepage'], { RUN_BUILD_PLANT: 'driver' });
   t.check(r.rc === 1 && lastLine(r.err) === '!!!!!!!!!!! error: pre-compiled generation failed' && !exists(path.join(T, '.build-stamp'))

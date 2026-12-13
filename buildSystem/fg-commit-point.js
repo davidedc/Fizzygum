@@ -344,23 +344,27 @@ function tableNames(where) {
 
 // ---- the build ---------------------------------------------------------------------------------------------------------
 const BUILD_SUMMARY = /selftests\] (OK|FAIL)|syntax check:|layering gate|dead-methods\]|unresolved-sends\]|call-separation\]|stinks\] (OK|FAIL)|thin-wraps\] (OK|FAIL)|test \.js syntax|aim-census\] (OK|FAIL)/;
+// a count of violations a gate printed, which fails a build whatever its exit code; the static leg's failLine is this
+// pattern too (legs.js; legs-selftest.js holds the two to each other)
+const BUILD_VIOLATION = /[1-9][0-9]* violation/;
 // fg_build [flags]: build in Fizzygum/, gate on the REAL exit + done!!! + 0 violations; a ceiling past which the build
-// is killed (B11)
-async function fgBuild(flags = []) {
+// is killed (B11). `deferGates`, a run's build (presuite, gauntlet): every step but the gates (run-build.js
+// --gates=defer), which the run's static leg runs beside its browsers (legs.js); never `fg build`'s.
+async function fgBuild(flags = [], { deferGates = false } = {}) {
   const log = tmp('fg-build.log');
   const ceiling = process.env.FG_BUILD_ALARM_SECS === undefined ? 1800 : Number(process.env.FG_BUILD_ALARM_SECS);
   // `./build_it_please.sh` from Fizzygum/, as bash ran it (the build is lib/what-runs.js's root of its own)
-  const rc = await withLog(log, 'w', (fd) => launch(['./build_it_please.sh', ...flags],
+  const rc = await withLog(log, 'w', (fd) => launch(['./build_it_please.sh', ...(deferGates ? ['--gates=defer'] : []), ...flags],
     { cwd: FZ, stdout: fd, stderr: fd, alarmSecs: ceiling > 0 ? ceiling : 0, label: 'the build' }));
   if (stopped()) return 1;                       // interrupted: the caller says INTERRUPTED, not BUILD FAILED
   for (const l of await grepLast(log, BUILD_SUMMARY, 10)) say(l);
   if (rc !== 0 || !(await fileHas(log, (l) => l.includes('done!!!')))) {
     ban(`BUILD FAILED (exit ${rc}, no done!!!)`); outTail(log, 20); return 1;
   }
-  if (await fileHas(log, (l) => /[1-9][0-9]* violation/.test(l))) {
+  if (await fileHas(log, (l) => BUILD_VIOLATION.test(l))) {
     ban('LINT VIOLATION'); for (const l of await grepLast(log, /violation|\[[A-F]\]/, 20, true)) say(l); return 1;
   }
-  say('  build OK — 0 violations, done!!!');
+  say(deferGates ? '  build OK — done!!!, its gates deferred to the static leg' : '  build OK — 0 violations, done!!!');
   return 0;
 }
 
@@ -460,13 +464,12 @@ function legsPending(cmd, names) {
     } catch (e) { sup.err(`fg: warning — could not stamp ${tmp(`fg-${l}.log`)}: ${e.message}\n`); }
   }
 }
-// a row's argument with its {SHARDS} placeholder expanded
-const expand = (w, shards) => String(w).split('{SHARDS}').join(String(shards));
 // run_leg <name> → its exit code: ONE leg into /tmp/fg-<name>.log, its row's steps in order, the first failing step
 // ending it; `extra` is the run's exports, `shards` the browsers the budget gave it (a sharded row's {SHARDS}), `place`
-// the run it plays in ('gauntlet' or 'presuite': a step whose `in` names other runs is left out; none, every step). Every
-// step is bounded by the QUIET rule. It never throws: a thrown error is exit 1, its message in the log (A13).
-async function runLeg(name, extra = {}, shards = budgetWidth(), place = undefined) {
+// the run it plays in ('gauntlet' or 'presuite': a step whose `in` names other runs is left out; none, every step),
+// `buildFlags` the flags the run built with (a row's {BUILD_FLAGS}; none for a leg run on its own). Every step is
+// bounded by the QUIET rule. It never throws: a thrown error is exit 1, its message in the log (A13).
+async function runLeg(name, extra = {}, shards = budgetWidth(), place = undefined, buildFlags = []) {
   const lg = tmp(`fg-${name}.log`);
   const t0 = seconds(), clock = sup.mark();
   const images = tmp(`fg-${name}.failure-images`);
@@ -486,10 +489,10 @@ async function runLeg(name, extra = {}, shards = budgetWidth(), place = undefine
       for (const s of row.steps) {
         if (!L.stepRunsIn(s, place)) { fs.writeSync(fd, `run_leg: a step of ${name} the ${s.in.join(' and ')} alone runs: not in this ${place}\n`); continue; }
         steps++;
-        if (s.suite) rc = await fgSuite(s.suite.map((w) => expand(w, shards)), { fd, extra: legExtra });
+        if (s.suite) rc = await fgSuite(L.expandArgs(s.suite, shards, buildFlags), { fd, extra: legExtra });
         else {
           const cwd = s.cwd === 'fizzygum' ? FZ : FT;
-          rc = await launch(['node', s.script, ...s.args.map((w) => expand(w, shards))],
+          rc = await launch(['node', s.script, ...L.expandArgs(s.args, shards, buildFlags)],
             { cwd, quietMs: QUIET_SECS * 1000, stdout: fd, stderr: fd, extra: legExtra, label: `leg ${name}: ${s.script}` });
         }
         if (rc !== 0) break;
@@ -497,6 +500,8 @@ async function runLeg(name, extra = {}, shards = budgetWidth(), place = undefine
       if (!steps) { fs.writeSync(fd, `run_leg: the leg table gave no step for ${name}\n`); rc = 1; }
       // a leg whose program also prints its verdict passes only with that line in its log; any other end of it is 1
       if (row.passLine && (rc !== 0 || !(await fileHas(lg, (l) => l.includes(row.passLine))))) rc = 1;
+      // and one with a failLine, only with no line of its log matching it
+      if (row.failLine && rc === 0 && await fileHas(lg, (l) => new RegExp(row.failLine).test(l))) rc = 1;
     }
   } catch (e) {
     try { fs.writeSync(fd, `fg: leg ${name}: fg itself failed: ${e && e.stack ? e.stack : e}\n`); } catch (e2) { /* nothing */ }
@@ -577,8 +582,8 @@ const readWork = () => { try { return JSON.parse(fs.readFileSync(WORK_FILE(), 'u
 function writeWork(work) { try { fs.writeFileSync(WORK_FILE(), JSON.stringify(work, null, 1) + '\n'); } catch (e) { /* a hint */ } }
 
 // ---- a run: its legs under the budget, the diagnostic run of a failed leg, its tally ---------------------------------
-// a run of the gauntlet or the presuite (`place`): its legs' results, its tally, its verdict
-function newRun(place) { return { res: [], tally: '', ok: true, place }; }
+// a run of the gauntlet or the presuite (`place`): its legs' results, its tally, its verdict, the flags it built with
+function newRun(place, buildFlags = []) { return { res: [], tally: '', ok: true, place, buildFlags }; }
 // run_packed <legs…>: every leg under the budget — `width` browsers, `shards` to each sharded leg —,
 // browsers not culled once the run has begun; each reported as it ends; the results kept in the run's own order (the
 // tally's).
@@ -599,7 +604,7 @@ async function runPacked(run, names, width, shards) {
       queue.splice(i, 1);
       free -= k;
       const t0 = Date.now();
-      running.set(n, runLeg(n, extra, shards, run.place).catch(() => 1).then((rc) => ({ n, rc, k, secs: (Date.now() - t0) / 1000 })));
+      running.set(n, runLeg(n, extra, shards, run.place, run.buildFlags).catch(() => 1).then((rc) => ({ n, rc, k, secs: (Date.now() - t0) / 1000 })));
     }
     if (!running.size) break;
     const done = await Promise.race(running.values());
@@ -631,7 +636,7 @@ async function collectAndRetry(run) {
     let pimgs = '';
     if (nonEmptyDir(imgs)) { fs.renameSync(imgs, pimgsDir); pimgs = `; its failure images at ${pimgsDir}`; }
     await killBrowsers();
-    const rc2 = await runLeg(n, {}, budgetWidth(), run.place);
+    const rc2 = await runLeg(n, {}, budgetWidth(), run.place, run.buildFlags);
     if (rc2 === 0) {
       run.tally += ` ${n}:FAIL(passed-alone)`;
       say(`✗ ${n}: FAILED in the run, PASSED alone — a load-sensitive fault to find, never a pass (see Fizzygum-tests/DETERMINISM.md); the run's log kept at ${tmp(`fg-${n}.parallel-fail.log`)}${pimgs}`);
@@ -662,10 +667,10 @@ async function presuite(args) {
   legsPending('presuite', p.names);
   const tAll = seconds();
   if (await runLint()) { verdictEnd('presuite', 1, 'FAILED — lint'); return stopped() || 1; }
-  if (await fgBuild(args)) { verdictEnd('presuite', 1, 'FAILED — build'); return stopped() || 1; }
+  if (await fgBuild(args, { deferGates: true })) { verdictEnd('presuite', 1, 'FAILED — build'); return stopped() || 1; }
   if (stopped()) return stopped();
   await killBrowsers();
-  const run = newRun('presuite');
+  const run = newRun('presuite', args);
   const width = budgetWidth(), shards = shareOf(width, p.names);
   ban(`PRESUITE: ${p.names.join(' ∥ ')}   — a budget of ${width} browsers, ${shards} to each sharded leg`);
   await runPacked(run, p.names, width, shards);
@@ -687,12 +692,12 @@ async function gauntlet(args) {
   legsPending('gauntlet', all);
   if (process.env.FG_GAUNTLET_SERIAL === '1') {
     // the SERIAL escape hatch: the table's legs one after another, in table order, each with the whole width
-    if (await fgBuild(args)) { verdictEnd('gauntlet', 1, 'FAILED — build'); return stopped() || 1; }
+    if (await fgBuild(args, { deferGates: true })) { verdictEnd('gauntlet', 1, 'FAILED — build'); return stopped() || 1; }
     let tally = '', ok = true;
     for (const n of all) {
       if (stopped()) return stopped();
       await killBrowsers();
-      const rc = await runLeg(n, {}, budgetWidth(), 'gauntlet');
+      const rc = await runLeg(n, {}, budgetWidth(), 'gauntlet', args);
       say(`--- ${n} ---`); await legHeadline(n);
       if (rc === 0) tally += ` ${n}:PASS${slept.has(n) ? `(slept ${slept.get(n)}s)` : ''}`;
       else { tally += ` ${n}:FAIL`; ok = false; outTail(tmp(`fg-${n}.log`), 15); }
@@ -704,10 +709,10 @@ async function gauntlet(args) {
   // the PARALLEL path: lint, build, ONE browser kill, every leg under the budget, then a failed leg's diagnostic run alone
   const tAll = seconds();
   if (await runLint()) { verdictEnd('gauntlet', 1, 'FAILED — lint'); return stopped() || 1; }
-  if (await fgBuild(args)) { verdictEnd('gauntlet', 1, 'FAILED — build'); return stopped() || 1; }
+  if (await fgBuild(args, { deferGates: true })) { verdictEnd('gauntlet', 1, 'FAILED — build'); return stopped() || 1; }
   if (stopped()) return stopped();
   await killBrowsers();
-  const run = newRun('gauntlet');
+  const run = newRun('gauntlet', args);
   const width = budgetWidth(), shards = shareOf(width, all);
   ban(`GAUNTLET: ${all.length} legs under a budget of ${width} browsers, ${shards} to each sharded leg, longest first`);
   await runPacked(run, all, width, shards);
@@ -722,5 +727,5 @@ async function gauntlet(args) {
 
 module.exports = { FZ, FT, ROOT, TMP, tmp, L, railsRefusal, setVar, vars, childEnv, out, say, ban, stamp, seconds, forEachLine,
   grepLast, fileHas, tailText, outTail, launch, capture, withLog, killBrowsers, verdictStart, verdictEnd, openVerdicts,
-  markRunning, runningFile, readRunning, runningFiles, killStaleRuns, acquireLongOp, releaseAll, tableNames, fgBuild, suiteProfileOrRefuse, fgSuite, runLint, legsPending, runLeg,
+  markRunning, runningFile, readRunning, runningFiles, killStaleRuns, acquireLongOp, releaseAll, tableNames, BUILD_VIOLATION, fgBuild, suiteProfileOrRefuse, fgSuite, runLint, legsPending, runLeg,
   legSecs, legHeadline, newRun, budgetWidth, shareOf, runPacked, QUIET_SECS, collectAndRetry, legsAllRan, presuite, gauntlet, tailHead, onPath, machineHogs };

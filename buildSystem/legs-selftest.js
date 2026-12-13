@@ -6,11 +6,11 @@
 // told (a stand-in suite runner, and a stand-in `pkill` first on PATH, so no real browser is touched; the copy's logs go
 // to its own temp directory through fg's FG_TMP test rail). So it holds, end to end: the lists (a run's legs in table
 // order), a FAILING row (its first failing step ends it with that step's exit code, the steps after it never run), exit
-// 3 (reaching fg as it is, a failure like any other: no exit of any leg is a flake), a pass line, the {SHARDS} placeholder (the
-// shards the budget gave the leg), each step's cwd, every step launched under the QUIET bound and no alarm, a leg the
+// 3 (reaching fg as it is, a failure like any other: no exit of any leg is a flake), a pass line, a fail line, the {SHARDS}
+// placeholder (the shards the budget gave the leg) and the {BUILD_FLAGS} one (the run's build flags), each step's cwd, every step launched under the QUIET bound and no alarm, a leg the
 // table does not hold (a hard failure), a leg the run never started (NEVER-RAN), and THE BUDGET: legs started longest
 // first by the run's own hint, never holding more browsers than the width at once, a leg asking more than the width given the
-// width, every leg run and the hint written back. Then the table's own rules (tableErrors) on broken tables, and the
+// width, a leg holding none started at once, every leg run and the hint written back. Then the table's own rules (tableErrors) on broken tables, and the
 // REAL table: it can be run, every step's script exists, every verb a row names is one fg defines, and fg's commit point
 // reads every list it uses from it.
 const fs = require('fs');
@@ -38,6 +38,11 @@ const SMALL = [
   { name: P + 'd1', in: ['gauntlet'], steps: [STEP('tests', 'scripts/exit.js', '3')], headline: 'x' },
   { name: P + 'p1', in: ['presuite'], steps: [STEP('tests', 'scripts/ok.js', 'VERDICT LINE')], passLine: 'VERDICT LINE', headline: 'x' },
   { name: P + 'p2', in: ['presuite'], steps: [STEP('tests', 'scripts/ok.js', 'no verdict')], passLine: 'VERDICT LINE', headline: 'x' },
+  // a fail line: a log saying a count of violations fails the leg, one saying none does not
+  { name: P + 'f1', in: ['presuite'], steps: [STEP('tests', 'scripts/ok.js', '3 violations')], failLine: '[1-9][0-9]* violation', headline: 'x' },
+  { name: P + 'f2', in: ['presuite'], steps: [STEP('tests', 'scripts/ok.js', '0 violations')], failLine: '[1-9][0-9]* violation', headline: 'x' },
+  // the run's build flags, a word of their own
+  { name: P + 'x1', in: ['gauntlet'], steps: [STEP('fizzygum', 'buildSystem/ok.js', '--gates=only', '{BUILD_FLAGS}')], headline: 'x' },
   // a step the gauntlet alone runs, in a row both runs hold
   { name: P + 'g1', in: ['gauntlet', 'presuite'], steps: [STEP('tests', 'scripts/ok.js', 'every run'), { ...STEP('tests', 'scripts/ok.js', 'gauntlet only'), in: ['gauntlet'] }], headline: 'x' },
   // the budget's legs: three sharded, one of one browser, one of three, one asking more than any width here
@@ -47,8 +52,9 @@ const SMALL = [
   { name: P + 'k4', in: ['presuite'], steps: [HOLD('k4')], headline: 'x' },
   { name: P + 'k5', in: ['presuite'], steps: [HOLD('k5')], browsers: 3, headline: 'x' },
   { name: P + 'k6', in: ['presuite'], steps: [HOLD('k6')], browsers: 9, headline: 'x' },
+  { name: P + 'k0', in: ['presuite'], steps: [HOLD('k0')], browsers: 0, headline: 'x' },
 ];
-const NEED = { k1: 2, k2: 2, k3: 2, k4: 1, k5: 3, k6: 4 };   // at a width of 4, 2 shards to each sharded leg
+const NEED = { k1: 2, k2: 2, k3: 2, k4: 1, k5: 3, k6: 4, k0: 0 };   // at a width of 4, 2 shards to each sharded leg
 const write = (rel, text) => { fs.mkdirSync(path.dirname(path.join(temp, rel)), { recursive: true }); fs.writeFileSync(path.join(temp, rel), text); };
 const code = fs.readFileSync(path.join(__dirname, 'legs.js'), 'utf8');
 const start = code.indexOf('\nconst LEGS = [\n'), end = code.indexOf('\n];\n', start);
@@ -80,10 +86,11 @@ function node(code, env = {}) {
 const logOf = (name) => { try { return fs.readFileSync(path.join(TMP, 'fg-' + name + '.log'), 'utf8'); } catch (e) { return ''; } };
 // run_leg <name> with `shards` from the budget (undefined: fg's default, the width), the shell variables set as fg sets
 // them (never exported to the steps)
-const runLeg = (name, shards, vars = {}, env = {}, place = undefined) => {
+const runLeg = (name, shards, vars = {}, env = {}, place = undefined, buildFlags = undefined) => {
+  const tail = buildFlags === undefined ? (place === undefined ? [] : [place]) : [place, buildFlags];
   const r = node(Object.entries(vars).map(([k, v]) => 'C.setVar(' + JSON.stringify(k) + ', ' + JSON.stringify(v) + ');').join('') +
-    'console.log("rc=" + await C.runLeg(' + JSON.stringify(name) + ', {}' + (shards === undefined ? (place === undefined ? '' : ', undefined') : ', ' + shards) +
-    (place === undefined ? '' : ', ' + JSON.stringify(place)) + '));', env);
+    'console.log("rc=" + await C.runLeg(' + JSON.stringify(name) + ', {}' + (shards === undefined ? (tail.length ? ', undefined' : '') : ', ' + shards) +
+    tail.map((x) => ', ' + (x === undefined ? 'undefined' : JSON.stringify(x))).join('') + '));', env);
   return { rc: Number((/rc=(\d+)/.exec(r.out) || [])[1]), log: logOf(name), err: r.err };
 };
 const names = (where) => { const r = node('const x = C.tableNames(' + JSON.stringify(where) + '); console.log(x.error ? "ERROR " + x.error : x.names.join(" "));'); return r.out + r.err; };
@@ -91,9 +98,9 @@ const names = (where) => { const r = node('const x = C.tableNames(' + JSON.strin
 try {
   // the lists: a run's legs in table order
   let r = names('gauntlet');
-  t.check(r === [P + 'a1', P + 'a2', P + 'b1', P + 'd1', P + 'g1'].join(' '), 'the gauntlet\'s legs, in table order', r);
+  t.check(r === ['a1', 'a2', 'b1', 'd1', 'x1', 'g1'].map((n) => P + n).join(' '), 'the gauntlet\'s legs, in table order', r);
   r = names('presuite');
-  t.check(r === ['a2', 'p1', 'p2', 'g1', 'k1', 'k2', 'k3', 'k4', 'k5', 'k6'].map((n) => P + n).join(' '), 'the presuite\'s legs, in table order', r);
+  t.check(r === ['a2', 'p1', 'p2', 'f1', 'f2', 'g1', 'k1', 'k2', 'k3', 'k4', 'k5', 'k6', 'k0'].map((n) => P + n).join(' '), 'the presuite\'s legs, in table order', r);
   r = names('nowhere');
   t.check(/^ERROR legs\.js: no place "nowhere"/.test(r), 'an unknown place: fg refuses it, saying why', r);
 
@@ -127,6 +134,16 @@ try {
   t.check(runLeg(P + 'p1').rc === 0, 'a leg with a pass line passes when its log holds the line');
   t.check(runLeg(P + 'p2').rc === 1, 'a leg with a pass line FAILS (exit 1) when its log lacks it, though its steps passed');
 
+  // a fail line
+  t.check(runLeg(P + 'f1').rc === 1, 'a leg with a fail line FAILS (exit 1) when a line of its log matches it, though its steps passed');
+  t.check(runLeg(P + 'f2').rc === 0, 'a leg with a fail line passes when no line of its log matches it');
+
+  // the run's build flags: each its own argument where the row says {BUILD_FLAGS}; none for a leg run on its own
+  leg = runLeg(P + 'x1', 1, {}, {}, 'gauntlet', ['--profile', 'dev']);
+  t.check(leg.rc === 0 && leg.log.includes('ran --gates=only --profile dev in '), '{BUILD_FLAGS}: the run\'s build flags, each its own argument', leg.log);
+  leg = runLeg(P + 'x1', 1);
+  t.check(leg.rc === 0 && leg.log.includes('ran --gates=only in '), '{BUILD_FLAGS}: none, for a leg run on its own', leg.log);
+
   // a step the gauntlet alone runs: the presuite leaves it out, saying so; the gauntlet, and a leg run on its own, run it
   leg = runLeg(P + 'g1', 1, {}, {}, 'presuite');
   t.check(leg.rc === 0 && leg.log.includes('ran every run') && !leg.log.includes('ran gauntlet only') &&
@@ -154,20 +171,23 @@ try {
   // (k5 into the three k4 leaves, which k6 cannot start in); the hint is written back for the next run. A hint is the
   // run's own, keyed `<run>:<leg>`: the gauntlet's hint for k1, the longest of all, moves nothing in a presuite.
   const H = 'presuite:' + P;
-  fs.writeFileSync(path.join(TMP, 'fg-leg-work.json'), JSON.stringify({ [H + 'k6']: 900, [H + 'k5']: 800, [H + 'k1']: 10, [H + 'k2']: 10, [H + 'k3']: 10, ['gauntlet:' + P + 'k1']: 99999 }));
+  fs.writeFileSync(path.join(TMP, 'fg-leg-work.json'), JSON.stringify({ [H + 'k6']: 900, [H + 'k5']: 800, [H + 'k1']: 10, [H + 'k2']: 10, [H + 'k3']: 10, [H + 'k0']: 1, ['gauntlet:' + P + 'k1']: 99999 }));
   try { fs.unlinkSync(HOLD_LOG); } catch (e) { /* none yet */ }
-  const KS = ['k1', 'k2', 'k3', 'k4', 'k5', 'k6'];
+  const KS = ['k1', 'k2', 'k3', 'k4', 'k5', 'k6', 'k0'];
   r = node('const run = C.newRun("presuite"); await C.runPacked(run, ' + JSON.stringify(KS.map((k) => P + k)) + ', 4, 2); console.log("RES " + JSON.stringify(run.res));');
   const res = JSON.parse((/RES (.*)/.exec(r.out) || [, '[]'])[1]);
-  t.check(res.length === 6 && res.every(([, rc]) => rc === 0) && res.map(([n]) => n).join() === KS.map((k) => P + k).join(),
+  t.check(res.length === 7 && res.every(([, rc]) => rc === 0) && res.map(([n]) => n).join() === KS.map((k) => P + k).join(),
     'every leg under the budget runs and passes, its result kept in the run\'s own order', r.out + r.err);
   const events = (fs.existsSync(HOLD_LOG) ? fs.readFileSync(HOLD_LOG, 'utf8').trim().split('\n') : []).map((l) => l.split(' ')).map(([ms, what, k]) => ({ ms: +ms, what, k }));
   const order = events.filter((e) => e.what === 'start').sort((a, b) => a.ms - b.ms).map((e) => e.k);
   let held = 0, most = 0;
   for (const e of events.slice().sort((a, b) => (a.ms - b.ms) || (a.what === 'end' ? -1 : 1))) { held += (e.what === 'start' ? 1 : -1) * NEED[e.k]; most = Math.max(most, held); }
-  t.check(events.length === 12 && most <= 4, 'the browsers held at once never pass the width (k6, asking 9, holds the width)', 'most ' + most + ' ' + JSON.stringify(events));
+  t.check(events.length === 14 && most <= 4, 'the browsers held at once never pass the width (k6, asking 9, holds the width)', 'most ' + most + ' ' + JSON.stringify(events));
   t.check(order[0] === 'k4' && order.indexOf('k6') < order.indexOf('k1') && order.indexOf('k5') < order.indexOf('k1'),
     'the legs start longest first by the run\'s own hint (an unhinted leg first of all; a shorter one ahead only into browsers a longer one cannot use; another run\'s hint moves nothing)', order.join());
+  const firstEnd = Math.min(...events.filter((e) => e.what === 'end').map((e) => e.ms));
+  t.check(events.some((e) => e.what === 'start' && e.k === 'k0' && e.ms < firstEnd),
+    'a leg holding no browser starts at once, the shortest by its hint though it is, while the width is full', JSON.stringify(events));
   const hint = JSON.parse(fs.readFileSync(path.join(TMP, 'fg-leg-work.json'), 'utf8'));
   t.check(KS.every((k) => Number.isFinite(hint[H + k])) && hint[H + 'k6'] < 900 && hint['gauntlet:' + P + 'k1'] === 99999 && !KS.some((k) => (P + k) in hint),
     'the hint is written back under the run\'s own keys: each leg\'s browser-seconds on this run, the other run\'s left alone', JSON.stringify(hint));
@@ -191,13 +211,19 @@ try {
     'a row one of whose runs plays none of its steps is refused');
   t.check(/a step is \{ suite \}/.test(errs([...both, { ...ok, name: 'a', steps: [{ ...STEP('tests', 's.js'), alarm: 900 }] }])),
     'a step carrying an alarm is refused: fg bounds every step by its QUIET rule');
-  t.check(/its browsers is a positive whole number/.test(errs([...both, { ...ok, name: 'b', browsers: 0 }])), 'a `browsers` that is no positive whole number is refused');
+  t.check(/its browsers is a whole number/.test(errs([...both, { ...ok, name: 'b', browsers: -1 }])) && /its browsers is a whole number/.test(errs([...both, { ...ok, name: 'b', browsers: 1.5 }])),
+    'a `browsers` that is no whole number is refused');
+  t.check(errs([...both, { ...ok, name: 'b', browsers: 0 }]) === '' && L.browsersOf({ ...ok, browsers: 0 }, 5) === 0, 'a row may hold no browser (`browsers: 0`)');
   t.check(/a sharded row takes its shards/.test(errs([...both, { ...ok, name: 'c', browsers: 2, steps: [STEP('tests', 's.js', '--shards={SHARDS}')] }])),
     'a `browsers` on a sharded row is refused');
   t.check(L.isSharded({ steps: [{ suite: ['--shards={SHARDS}'] }] }) && !L.isSharded(ok) && L.browsersOf(ok, 5) === 1 && L.browsersOf({ ...ok, browsers: 3 }, 5) === 3 &&
     L.browsersOf({ steps: [STEP('tests', 's.js', '--pool={SHARDS}')] }, 5) === 5, 'a row\'s browsers: its shards when sharded, else its `browsers` (1 by default)');
   t.check(L.browsersOf(L.legNamed('selftests'), 2) === 2, 'the self-test leg holds the browsers its pool fills, no more');
   t.check(/unknown placeholder \{GATE_SHARDS\}/.test(errs([...both, { ...ok, name: 'p', steps: [STEP('tests', 's.js', '{GATE_SHARDS}')] }])), 'an unknown placeholder is refused');
+  t.check(/\{BUILD_FLAGS\} is a word of its own/.test(errs([...both, { ...ok, name: 'p', steps: [STEP('tests', 's.js', '--x={BUILD_FLAGS}')] }])), '{BUILD_FLAGS} inside a word is refused');
+  t.check(JSON.stringify(L.expandArgs(['a{SHARDS}', '{BUILD_FLAGS}', 'z'], 3, ['--profile', 'dev'])) === '["a3","--profile","dev","z"]' &&
+    JSON.stringify(L.expandArgs(['{BUILD_FLAGS}'], 3)) === '[]', 'expandArgs: {SHARDS} in a word, {BUILD_FLAGS} spread (none given, none)');
+  t.check(/its failLine is no regular expression/.test(errs([...both, { ...ok, name: 'f', failLine: '(' }])), 'a fail line that is no regular expression is refused');
   t.check(/no regular expression/.test(errs([...both, { ...ok, name: 'h', headline: '(' }])), 'a headline that is no regular expression is refused');
   t.check(/an argument is a non-empty string/.test(errs([...both, { ...ok, name: 'g', steps: [STEP('tests', 's.js', '')] }])),
     'an empty argument is refused (a tab-separated row would drop it)');
@@ -216,6 +242,11 @@ try {
   const verbs = L.LEGS.filter((r) => r.verb).map((r) => r.verb).filter((v) => !Object.prototype.hasOwnProperty.call(VERBS, v));
   t.check(verbs.length === 0, 'every verb a row names is a verb fg defines', verbs.join(' '));
   const commitPoint = fs.readFileSync(path.join(__dirname, 'fg-commit-point.js'), 'utf8');
+  t.check(L.legNamed('static').browsers === 0 && commitPoint.includes('const BUILD_VIOLATION = /' + L.legNamed('static').failLine + '/;'),
+    'the static leg holds no browser, and fails on what fg fails a build on (its failLine is fgBuild\'s BUILD_VIOLATION)', L.legNamed('static').failLine);
+  t.check((commitPoint.match(/fgBuild\(args, \{ deferGates: true \}\)/g) || []).length === 3 && commitPoint.includes("newRun('presuite', args)") &&
+    commitPoint.includes("newRun('gauntlet', args)") && commitPoint.includes("runLeg(n, {}, budgetWidth(), 'gauntlet', args)"),
+    'every run builds with its gates deferred, and hands its build flags to its legs (the parallel paths and the serial one)');
   for (const use of ["require('./legs')", "tableNames('presuite')", "tableNames('gauntlet')",
     'await runPacked(run, all, width, shards);', 'await runPacked(run, p.names, width, shards);', 'legsAllRan(run, all);',
     'legsAllRan(run, p.names);', 'L.legNamed(name)', 'for (const n of all) {']) {

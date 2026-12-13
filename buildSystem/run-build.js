@@ -2,12 +2,19 @@
 'use strict';
 // not-a-gate: the build's sequencing — it launches the build's tools and its gate runner (run-gates.js, whose rows are the gates); it judges nothing itself
 //
-// run-build.js — THE BUILD: `./build_it_please.sh [--profile <name>] [--noSyntaxCheck]` (a launcher of a few lines: it
-// cds to Fizzygum/, checks for node and runs this) writes ../Fizzygum-builds/latest. In order: the arguments, the
-// layout, the vendored engine, the start marker and the record of the inputs, the toolchain, the profile, the clean,
-// the tests link, the assembly (build.js), the gates (run-gates.js), the boot bundle (compiled, minified, stamped,
-// fronted by its engine), the fonts, the boot scripts, the pre-compiled image for a profile that ships one, and the
-// stamp. Each step's comment says why it is the way it is.
+// run-build.js — THE BUILD: `./build_it_please.sh [--profile <name>] [--noSyntaxCheck] [--gates=defer|only]` (a
+// launcher of a few lines: it cds to Fizzygum/, checks for node and runs this) writes ../Fizzygum-builds/latest. In
+// order: the arguments, the layout, the vendored engine, the start marker and the record of the inputs, the toolchain,
+// the profile, the clean, the tests link, the assembly (build.js), the gates (run-gates.js), the boot bundle (compiled,
+// minified, stamped, fronted by its engine), the fonts, the boot scripts, the pre-compiled image for a profile that
+// ships one, and the stamp. Each step's comment says why it is the way it is.
+//
+// THE GATES, DEFERRED. A build judges its sources before it says done — unless a run of fg asks otherwise: `fg
+// presuite` and `fg gauntlet` build with `--gates=defer` (every step but the gates; the tree written and stamped),
+// and their `static` leg (buildSystem/legs.js) runs `run-build.js --gates=only` with the same flags beside the
+// browser legs: the arguments, the layout and the profile read as here, then the gates and nothing else, the tree
+// untouched. The run fails when that leg fails, as it failed when its build did. A plain build, `fg build` and
+// build_and_smoke.sh never defer.
 //
 // A BUILD FLAVOUR IS A PROFILE, NOT A FLAG (arc 5). buildSystem/profiles/<name>.json declares three facts -- which
 // parts ship, which code form, which entry pages -- and buildSystem/lib/profile.js DERIVES from them everything this
@@ -196,12 +203,15 @@ function removeTestsLink(tree = BUILD_PATH) {
 
 // ---- the steps -----------------------------------------------------------------------------------------------------
 
-// The arguments are kept whole and passed on unchanged to build.js and run-gates.js (and read by lib/profile.js). NOTE
+// The arguments, but for --gates, are passed on unchanged to build.js and run-gates.js (and read by lib/profile.js). NOTE
 // what is NOT decided here: the build FLAVOUR. That is --profile, read by lib/profile.js, so that this build,
 // build_and_smoke.sh and build.js cannot disagree about which profile is being built. --noSyntaxCheck skips every
-// static gate, the CoffeeScript syntax gate among them (default: they run). → { noSyntaxCheck }
+// static gate, the CoffeeScript syntax gate among them (default: they run). --gates says when the gates run (THE GATES,
+// DEFERRED, above): `defer` (not in this build), `only` (them and nothing else); absent, in their place. It is consumed
+// here: the list passed on lacks it (build.js refuses an argument it does not know). → { noSyntaxCheck, gates, rest }
 function readArguments(argv) {
-  let noSyntaxCheck = false;
+  let noSyntaxCheck = false, gates = 'run';
+  const rest = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--profile') {
@@ -218,6 +228,13 @@ function readArguments(argv) {
       // consumed here only; it is ALSO a no-op in build.js, so the forwarded list (which still contains it) does not
       // trip build.js's argument parsing
       noSyntaxCheck = true;
+    } else if (a.startsWith('--gates=')) {
+      gates = a.slice('--gates='.length);
+      if (gates !== 'defer' && gates !== 'only') {
+        err(`build_it_please.sh: --gates is 'defer' (every step but the gates) or 'only' (the gates alone), not '${gates}'\n`);
+        throw new Stop(1);
+      }
+      continue;
     } else {
       // An unknown argument used to be forwarded silently, so a typo (or the retired --homepage / --notests) reached
       // build.js's argument reader -- or nothing at all -- and the build made something other than what was asked
@@ -228,11 +245,13 @@ function readArguments(argv) {
       err(`build_it_please.sh: unknown argument '${a}'.\n` +
         `  A build flavour is a PROFILE: --profile <name>, one of ${names.map((n) => n.replace(/\.json$/, '') + ' ').join('')}\n` +
         '  (--homepage and --notests were retired: use --profile homepage / --profile dev-notests.)\n' +
-        '  Other options: --noSyntaxCheck\n');
+        '  Other options: --noSyntaxCheck, --gates=defer|only\n');
       throw new Stop(1);
     }
+    rest.push(a);
+    if (a === '--profile') rest.push(argv[i]);
   }
-  return { noSyntaxCheck };
+  return { noSyntaxCheck, gates, rest };
 }
 
 // The umbrella, and the sibling tests repo, which is a REQUIREMENT of every build, whatever the profile ships: checked
@@ -672,16 +691,23 @@ function main(argv) {
   process.chdir(path.resolve(__dirname, '..'));
   // Ctrl-C: see reRaiseInterrupt
   process.on('SIGINT', () => {});
-  const { noSyntaxCheck } = readArguments(argv);
+  const { noSyntaxCheck, gates, rest } = readArguments(argv);
   checkLayout();
+  if (gates === 'only') {
+    // a deferred build's gates (THE GATES, DEFERRED): on the tree as it stands, which nothing here writes
+    runGates(rest, noSyntaxCheck, readProfile(rest).profile);
+    out("the build's gates passed\n");
+    return 0;
+  }
   vendorEngine();
   startRecord();
   const tools = checkToolchain();
-  const { profile, prelude, scripts } = readProfile(argv);
+  const { profile, prelude, scripts } = readProfile(rest);
   clean();
   linkTests(profile);
-  assemble(argv);
-  runGates(argv, noSyntaxCheck, profile);
+  assemble(rest);
+  if (gates === 'defer') out("the build's gates are deferred: its run's static leg runs them\n");
+  else runGates(rest, noSyntaxCheck, profile);
   bootSource(profile, prelude);
   minifyBoot(tools, buildVersion());
   bundles(profile);

@@ -24,10 +24,15 @@
 //             QUIET_SECS is killed with every process it started (a program that is slow but advancing prints).
 //             An argument `{SHARDS}` is the number of browsers fg gives the leg, expanded when the leg starts: a row
 //             holding it is SHARDED, and takes as many of the budget's browsers as fg can give it (up to the run's
-//             share); any other row takes `browsers` (default 1).
-//   browsers  what a row that is not sharded holds at once (default 1)
+//             share); any other row takes `browsers` (default 1). An argument `{BUILD_FLAGS}`, a word of its own, is
+//             the flags the run built with, each its own argument (none, for a plain `fg presuite`); a leg run on its
+//             own gives none (expandArgs).
+//   browsers  what a row that is not sharded holds at once (default 1; 0 for a row that holds none, which starts
+//             whatever the budget holds)
 //   passLine  a line the log must also hold for the leg to pass (its program's own verdict line), plain text: fg searches
 //             the log for it as written
+//   failLine  a regular expression no line of the log may match for the leg to pass (a verdict its program prints
+//             that its exit code may not carry)
 //   headline  the lines of its log fg shows under the leg's name when it ends (grep -E), last two matches
 //   verb      the standalone `fg` verb that runs the same program, if any (its own command line, in fg)
 //
@@ -38,8 +43,20 @@ const SUITE = 'wall-clock|failed tests';
 // where an audit gate's script twin writes its audit dir and suite log (the tests repo's, relative), apart from its
 // events twin's default .scratch/
 const SCRIPT_TWIN_OUT = '.scratch/drive-script';
+// a count of violations a gate printed: fg fails the build on one (fgBuild), and the static leg on one alike
+const VIOLATION = '[1-9][0-9]* violation';
 
 const LEGS = [
+  // THE BUILD'S GATES, beside the browsers: a run builds its tree with its gates deferred (fgBuild, run-build.js
+  // --gates=defer) and this leg runs them on it — run-build.js --gates=only, the run's build flags read as the build
+  // reads them, then every row of buildSystem/gates.js through buildSystem/run-gates.js, the self-tests first and
+  // alone. It holds no browser, so it starts with the run's first legs and the browsers never wait for the gates; the
+  // run fails when it fails, as it failed when its build did (fgBuild's violation count included). A plain `fg build`
+  // still gates before it says done. First in the table, so the serial path runs it first.
+  { name: 'static', in: ['presuite', 'gauntlet'], browsers: 0,
+    steps: [{ cwd: 'fizzygum', script: 'buildSystem/run-build.js', args: ['--gates=only', '{BUILD_FLAGS}'] }],
+    passLine: "the build's gates passed", failLine: VIOLATION,
+    headline: "selftests\\] (OK|FAIL)|the build's gates passed" },
   { name: 'dpr1', in: ['presuite', 'gauntlet'],
     steps: [{ suite: ['--shards={SHARDS}'] }],
     headline: SUITE, verb: 'suite' },
@@ -249,6 +266,7 @@ const LEGS = [
 const RUNS = ['gauntlet', 'presuite'];
 const PLACES = new Set(RUNS);
 const SHARDS = '{SHARDS}';
+const BUILD_FLAGS = '{BUILD_FLAGS}';
 const CWDS = new Set(['tests', 'fizzygum']);
 // what fg's suite step runs (in the tests repo)
 const SUITE_RUNNER = 'scripts/run-all-headless.js';
@@ -259,14 +277,17 @@ const isSharded = (r) => (r.steps || []).some((s) => (s.suite || s.args || []).s
 // in a run it names.
 const stepRunsIn = (s, place) => typeof place !== 'string' || !Array.isArray(s.in) || s.in.includes(place);
 // The browsers a row holds at once: its shards (given), or its `browsers` (default 1).
-const browsersOf = (r, shards) => (isSharded(r) ? shards : (r.browsers || 1));
+const browsersOf = (r, shards) => (isSharded(r) ? shards : (r.browsers === undefined ? 1 : r.browsers));
+// A step's words as it runs: {SHARDS} the shards the leg was given, {BUILD_FLAGS} the run's build flags, spread.
+const expandArgs = (words, shards, buildFlags = []) =>
+  words.flatMap((w) => (w === BUILD_FLAGS ? buildFlags : [String(w).split(SHARDS).join(String(shards))]));
 
 // Every reason the table cannot be run, as lines (empty: it can). A name twice; a row no run schedules (it would vouch,
 // in lib/what-runs.js, for programs nothing runs); an unknown run; a run holding no leg; a step that is neither a suite
 // step nor a script step with a known cwd and a script (a step carries no alarm: fg bounds every step by its QUIET
 // rule); a step's `in` naming a run its row is not in, or a run of the row none of whose steps plays; a placeholder this
-// table does not define; a `browsers` that is not a positive whole number, or one on a
-// sharded row (which takes its shards instead); a headline that is no regular expression.
+// table does not define, or {BUILD_FLAGS} inside a word; a `browsers` that is not a whole number, or one on a
+// sharded row (which takes its shards instead); a headline or a failLine that is no regular expression.
 function tableErrors(legs = LEGS) {
   const errors = [], seen = new Set();
   for (const r of legs) {
@@ -284,17 +305,21 @@ function tableErrors(legs = LEGS) {
       }
       if (s.suite) { if (s.script || s.cwd || s.alarm !== undefined) errors.push(at + ': a suite step is fg\'s suite step alone'); }
       else if (!CWDS.has(s.cwd) || !s.script || !Array.isArray(s.args) || s.alarm !== undefined) errors.push(at + ': a step is { suite } or { cwd, script, args }');
-      for (const w of words) for (const m of String(w).match(/\{[A-Z_]+\}/g) || []) if (m !== SHARDS) errors.push(at + ': unknown placeholder ' + m);
+      for (const w of words) for (const m of String(w).match(/\{[A-Z_]+\}/g) || []) {
+        if (m !== SHARDS && m !== BUILD_FLAGS) errors.push(at + ': unknown placeholder ' + m);
+        else if (m === BUILD_FLAGS && w !== BUILD_FLAGS) errors.push(at + ': {BUILD_FLAGS} is a word of its own');
+      }
       for (const w of words) if (typeof w !== 'string' || !w.length || /[\t\n]/.test(w)) errors.push(at + ': an argument is a non-empty string with no tab or line break');
       if (s.script !== undefined && (typeof s.script !== 'string' || /[\t\n ]/.test(s.script))) errors.push(at + ': a script is a path with no tab, space or line break');
     }
     if (Array.isArray(r.in) && Array.isArray(r.steps)) {
       for (const w of r.in) if (!r.steps.some((s) => stepRunsIn(s, w))) errors.push(at + ': the ' + w + ' runs none of its steps');
     }
-    if (r.browsers !== undefined && (!Number.isInteger(r.browsers) || r.browsers < 1)) errors.push(at + ': its browsers is a positive whole number');
+    if (r.browsers !== undefined && (!Number.isInteger(r.browsers) || r.browsers < 0)) errors.push(at + ': its browsers is a whole number');
     if (r.browsers !== undefined && isSharded(r)) errors.push(at + ': a sharded row takes its shards, never `browsers`');
     try { new RegExp(r.headline); } catch (e) { errors.push(at + ': its headline is no regular expression'); }
-    for (const [field, v] of [['headline', r.headline], ['passLine', r.passLine]]) {
+    if (r.failLine !== undefined) { try { new RegExp(r.failLine); } catch (e) { errors.push(at + ': its failLine is no regular expression'); } }
+    for (const [field, v] of [['headline', r.headline], ['passLine', r.passLine], ['failLine', r.failLine]]) {
       if (v !== undefined && (typeof v !== 'string' || !v.length || /[\t\n]/.test(v))) errors.push(at + ': its ' + field + ' is a non-empty line with no tab');
     }
     if (typeof r.passLine === 'string' && /[.[\]*^$\\]/.test(r.passLine)) errors.push(at + ': its passLine is plain text (no . [ ] * ^ $ \\): fg searches the log for it as written');
@@ -324,4 +349,4 @@ function roster(legs = LEGS) {
     pad + 'FAIL(passed-alone) or FAIL; the run fails either way.'];
 }
 
-module.exports = { LEGS, RUNS, SUITE_RUNNER, isSharded, browsersOf, stepRunsIn, tableErrors, legsIn, legNamed, roster };
+module.exports = { LEGS, RUNS, SUITE_RUNNER, VIOLATION, isSharded, browsersOf, expandArgs, stepRunsIn, tableErrors, legsIn, legNamed, roster };

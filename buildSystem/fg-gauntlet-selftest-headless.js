@@ -9,7 +9,9 @@
 // on the serial path; a leg whose pass line is missing FAILS; a leg whose
 // log stops growing FAILS under the QUIET rule with its tree killed, and one that keeps printing past it passes; the
 // budget gives a sharded leg its share; each run orders its legs by its OWN hints, never another run's (a presuite
-// between two gauntlets does not move the gauntlet's order); a broken table and a failing build refuse or fail before any leg runs; a leg the
+// between two gauntlets does not move the gauntlet's order); a broken table and a failing build refuse or fail before any leg runs; a run
+// builds with its gates deferred (`fg build` never does), and its static leg — holding no browser, given the run's build
+// flags — fails the run when it fails, its exit or a count of violations in its log alike; a leg the
 // run never started is impossible by the table (legs-selftest.js holds NEVER-RAN). Then the plan's DRILLS, standing (its §7 steps 6 and 9):
 // a SIGTERM mid-run is INTERRUPTED (143) with no process of the run left; after a SIGKILL `fg status` says STALE and
 // `fg killz` kills what the dead run left; a second long operation is REFUSED (its verdict says so); an error thrown in fg
@@ -29,7 +31,9 @@ const write = (p, text, mode) => { fs.mkdirSync(path.dirname(p), { recursive: tr
 // fg's own modules; NOT the build-inputs reader `fg status` asks, so every case holds that fg loads without it (a drill
 // below stands one in)
 for (const f of ['fg', 'buildSystem/fg-commit-point.js', 'buildSystem/fg-verbs.js', 'buildSystem/lib/fg-supervisor.js', 'buildSystem/lib/machine-hogs.js']) write(path.join(FZ, f), fs.readFileSync(path.join(FZ_REAL, f), 'utf8'));
-write(path.join(FZ, 'build_it_please.sh'), '#!/bin/sh\necho "[selftests] OK"\n[ -f "$FG_FAKE_BUILD_FAILS_FILE" ] && exit 1\n[ -f "$FG_FAKE_BUILD_HANGS_FILE" ] && sleep 30\necho "done!!!"\n', 0o755);
+// the stand-in build notes the arguments fg gave it
+const BUILD_ARGV = path.join(temp, 'build.argv');
+write(path.join(FZ, 'build_it_please.sh'), '#!/bin/sh\nprintf "%s\\n" "$*" > ' + JSON.stringify(BUILD_ARGV) + '\necho "[selftests] OK"\n[ -f "$FG_FAKE_BUILD_FAILS_FILE" ] && exit 1\n[ -f "$FG_FAKE_BUILD_HANGS_FILE" ] && sleep 30\necho "done!!!"\n', 0o755);
 // the stand-in profile reader: the calls fg's commit point makes, in-process, answering a dev profile that ships the
 // harness page
 const PROFILE = path.join(FZ, 'buildSystem/lib/profile.js');
@@ -37,8 +41,9 @@ const PROFILE_STAND_IN = "module.exports = { inDirectory: (dir, fn) => fn(),\n" 
   "  profileForBuild: () => ({ profile: { name: 'dev', shipsHarnessEntry: true } }), finishCommandLine: () => {} };\n";
 write(PROFILE, PROFILE_STAND_IN);
 write(path.join(BIN, 'pkill'), '#!/bin/sh\nexit 1\n', 0o755);
-// a step: prints its name, then does what the file named by its argument says (an exit code, "hang" — silent, its child
-// alive —, "talk" — a line every 300 ms for 3.3 s, then exit 0 —, "nopass")
+// a step: prints its name and the arguments after it, then does what the file named by its argument says (an exit code,
+// "hang" — silent, its child alive —, "talk" — a line every 300 ms for 3.3 s, then exit 0 —, "nopass", "violation" — a
+// count of violations printed, then exit 0)
 write(path.join(FT, 'scripts/step.js'), `
 const fs = require('fs');
 const [name] = process.argv.slice(2);
@@ -49,7 +54,9 @@ fs.writeFileSync(count, String(n + 1));
 const what = [].concat(plan[name] === undefined ? 0 : plan[name]);
 const now = what[Math.min(n, what.length - 1)];
 console.log(now === 'nopass' ? name + ' ran, no verdict line' : name + ' ran: STEP OK');
-if (now === 'talk') { let k = 0; const i = setInterval(() => { console.log(name + ' advancing ' + (++k)); if (k === 11) { clearInterval(i); process.exit(0); } }, 300); }
+console.log(name + ' given:' + process.argv.slice(3).map((a) => ' ' + a).join(''));
+if (now === 'violation') { console.log(name + ': 3 violations'); process.exit(0); }
+else if (now === 'talk') { let k = 0; const i = setInterval(() => { console.log(name + ' advancing ' + (++k)); if (k === 11) { clearInterval(i); process.exit(0); } }, 300); }
 else if (now === 'hang') {
   const g = require('child_process').spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
   fs.appendFileSync(process.env.FG_FAKE_PLAN_FILE + '.pids', process.pid + ' ' + g.pid + '\\n');
@@ -74,6 +81,8 @@ const table = (rows) => {
   write(path.join(FZ, 'buildSystem/legs.js'), legsCode.slice(0, a) + '\nconst LEGS = ' + JSON.stringify(rows) + ';\n' + legsCode.slice(b + 4));
 };
 table(TABLE);
+// the build's gates as a run's leg (legs.js's static row): no browser, the run's build flags, fgBuild's violation count
+const STATIC = { name: 'static', in: ['gauntlet', 'presuite'], browsers: 0, steps: [STEP('static', '{BUILD_FLAGS}')], headline: 'STEP', failLine: '[1-9][0-9]* violation' };
 
 let runNo = 0;
 // one `fg gauntlet` (or another verb) through the real entry point; `plan` says what each step does; `keepTmp` keeps
@@ -180,6 +189,29 @@ try {
   r = fg(['gauntlet'], {}, { FG_GAUNTLET_SERIAL: '1' });
   t.check(r.status === 0 && /^GAUNTLET EXIT=0 OK — suite:PASS gate:PASS audit:PASS lone:PASS last:PASS \(/.test(r.verdict) && /suite --shards=8 --shards=8/.test(log('suite')),
     'the serial path: every leg, in table order, each given the whole width', r.verdict + log('suite'));
+
+  // the build's gates beside the browsers: the run's build defers them, its static leg runs them with the run's build
+  // flags, and fails the run as a failing build did; `fg build` gates as ever
+  table([STATIC, ...TABLE]);
+  const builtWith = () => { try { return fs.readFileSync(BUILD_ARGV, 'utf8').trim(); } catch (e) { return undefined; } };
+  r = fg(['gauntlet']);
+  t.check(r.status === 0 && /^GAUNTLET EXIT=0 OK — static:PASS\(\d+s\) suite:PASS/.test(r.verdict) && builtWith() === '--gates=defer'
+    && /^static given:$/m.test(log('static')) && /build OK — done!!!, its gates deferred to the static leg/.test(r.out),
+    'a run builds with its gates deferred, and its static leg (no browser, first in the tally) runs them', r.verdict + '\n' + builtWith() + '\n' + log('static'));
+  r = fg(['presuite', '--profile', 'dev']);
+  t.check(r.status === 0 && builtWith() === '--gates=defer --profile dev' && /^static given: --profile dev$/m.test(log('static')),
+    'the static leg is given the flags the run built with', builtWith() + '\n' + log('static'));
+  r = fg(['gauntlet'], { static: 1 });
+  t.check(r.status === 1 && /^GAUNTLET EXIT=1 FAILED — static:FAIL suite:PASS/.test(r.verdict), 'a failing static leg FAILS the gauntlet', r.verdict);
+  r = fg(['presuite'], { static: 'violation' });
+  t.check(r.status === 1 && /^PRESUITE EXIT=1 FAILED — static:FAIL suite:PASS/.test(r.verdict),
+    'a static leg whose log counts a violation, though it exits 0, FAILS the presuite (fgBuild\'s own check)', r.verdict + log('static'));
+  r = fg(['gauntlet'], { static: 1 }, { FG_GAUNTLET_SERIAL: '1' });
+  t.check(r.status === 1 && /^GAUNTLET EXIT=1 FAILED — static:FAIL suite:PASS/.test(r.verdict) && builtWith() === '--gates=defer',
+    'the serial path: the static leg first, its failure the run\'s', r.verdict);
+  r = fg(['build']);
+  t.check(r.status === 0 && builtWith() === '' && /build OK — 0 violations, done!!!/.test(r.out), '`fg build` never defers the gates', builtWith() + r.out.slice(-300));
+  table(TABLE);
 
   fs.writeFileSync(path.join(temp, 'build-fails'), '');
   r = fg(['gauntlet'], {}, { FG_FAKE_BUILD_FAILS_FILE: path.join(temp, 'build-fails') });
