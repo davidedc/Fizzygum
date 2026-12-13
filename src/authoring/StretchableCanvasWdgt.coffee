@@ -80,25 +80,45 @@ class StretchableCanvasWdgt extends CanvasWdgt
   @serializationTransients: ["_openStep", "_openStepDamage", "_history"]
   @copyTransients: ["_openStep", "_openStepDamage", "_history"]
 
-  # A FRESH DRAWING WITH ITS GLASS: a blank canvas and the paint surface over it, the glass (CanvasGlassTopWdgt), whose
-  # canvas it names. The glass takes its tool up itself whenever it is used, so nothing is given to it here; its
-  # feedback draws on it, and its painting reaches the canvas through underlyingCanvasWdgt.getContextForPainting().
-  # It refuses drops itself: a drop on the drawing reaches the canvas, which stamps it. Built for a Drawings Maker's
-  # page (ImageWdgt._makeStartingPage) and in my place once I leave that page (freshPageOfMyKind).
-  @withItsGlass: ->
-    canvas = new StretchableCanvasWdgt
-    glass = new CanvasGlassTopWdgt
-    glass.underlyingCanvasWdgt = canvas
-    glass.disableDrops()
-    canvas.add glass
-    canvas
+  # A DRAWING ALWAYS HAS ITS GLASS: I am made with it, and lay a fresh one whenever mine leaves me
+  # (_reactToChildRemoved), as a window always has its content and a page holder its page.
+  constructor: ->
+    super()
+    @_buildAndConnectChildren()
 
-  # A FRESH, BLANK DRAWING OF MY KIND, its glass laid over it: what my page builds in my place once I leave it,
+  # build via the NoSettle core, settle ONCE at the end (orphan-settledness: `new X()` returns settled).
+  _buildAndConnectChildren: ->
+    @_settleLayoutsAfter => @_buildAndConnectChildrenNoSettle()
+
+  # MY GLASS, the paint surface a stroke on me is laid on (CanvasGlassTopWdgt, paintSurface), naming me as the
+  # canvas it paints. It takes its tool up itself whenever it is used, so nothing is given to it here; its
+  # feedback draws on it, and its painting reaches me through getContextForPainting. It refuses drops itself: a
+  # drop on the drawing reaches me, and I stamp it.
+  _buildAndConnectChildrenNoSettle: ->
+    glass = new CanvasGlassTopWdgt
+    glass.underlyingCanvasWdgt = @
+    # public-call-sanctioned: disableDrops is the trivial drop-acceptance setter, settle-free, on a glass no
+    # one holds yet
+    glass.disableDrops()
+    @_addNoSettle glass
+
+  # MY GLASS LEAVING ME LEAVES A FRESH ONE BEHIND, the rule my page keeps for me and my window for my page:
+  # whatever takes it away (a "Pick up", a destroy, the island a rotation wraps it in carried off) tells me here
+  # once it is gone, and with no glass standing on me (paintSurface) I lay a fresh one, my picture and my history
+  # untouched. Not while I am being emptied, nor once I am destroyed (isBeingEmptied); not for a glass still
+  # under me (wrapped in an island where it stands), and not for a child that is no glass of mine nor holds one.
+  _reactToChildRemoved: (child) ->
+    super
+    return if @isBeingEmptied() or @isAncestorOf(child) or @paintSurface()?
+    return unless child.topWdgtSuchThat((each) => each.underlyingCanvasWdgt is @)?
+    @_buildAndConnectChildrenNoSettle()
+
+  # A FRESH, BLANK DRAWING OF MY KIND, with its glass: what my page builds in my place once I leave it,
   # destroyed or carried away (StretchableWidgetContainerWdgt._reactToChildRemoved, which gives it the page's mode
   # and box), so a Drawings Maker that loses its drawing has a fresh one, as a Sheets window that loses its sheet
   # does. My picture and my history go with me: the drawing left behind is blank, with nothing to undo.
   freshPageOfMyKind: ->
-    StretchableCanvasWdgt.withItsGlass()
+    new StretchableCanvasWdgt
 
 
   # No changes of position or extent should be

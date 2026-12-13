@@ -74,6 +74,9 @@ class Widget extends TreeNode
     "paintBoundsMaybeChanged", "fullPaintBoundsMaybeChanged"
     "clippedBoundsWhenLastPainted", "fullClippedBoundsWhenLastPainted"
     "srcDamageRectIndex", "dstDamageRectIndex"
+    # my emptying mark (_beingEmptied): true only inside one synchronous destroy-until-empty loop, so a save, which
+    # never runs inside one, would only bake a stale own-property into the file
+    "_beingEmptied"
   ]
 
   # DERIVED STATE, told by the field's NAME -- ONE rule with three readers that must agree: the
@@ -363,6 +366,11 @@ class Widget extends TreeNode
   _ephemeralOverlay: false
 
   destroyed: false
+
+  # AM I BEING EMPTIED, destroy by destroy, until no child of mine is left: from the ENTRY of my teardown
+  # (_fullDestroyNoSettle, which destroys every child of mine, then me) and for the length of an emptying of me
+  # (fullDestroyChildren: the world's reset, a viewport replacing its contents). Read through isBeingEmptied.
+  _beingEmptied: false
 
   shadowInfo: undefined
 
@@ -1047,6 +1055,7 @@ class Widget extends TreeNode
     @_settleLayoutsAfter => @_enclosingIslandFigure()._fullDestroyNoSettle()
 
   _fullDestroyNoSettle: ->
+    @_beingEmptied = true
     WorldWdgt.noteStructureChange()
     # we can't use a normal iterator because
     # we are iterating over an array that changes
@@ -1087,10 +1096,28 @@ class Widget extends TreeNode
     # on the single-mutation tier -- each immediate settle re-fits a half-emptied container. Callers
     # (the world teardown / a viewport replacing its contents) are reset/rebuild
     # contexts that settle once afterwards (or redraw an empty container), so no per-child flush is
-    # wanted.
-    until @children.length == 0
-      @children[0]._fullDestroyNoSettle()
+    # wanted. I am marked as being emptied for the length of the loop (isBeingEmptied), and given back the
+    # mark I held after it.
+    wasBeingEmptied = @_beingEmptied
+    @_beingEmptied = true
+    try
+      until @children.length == 0
+        @children[0]._fullDestroyNoSettle()
+    finally
+      @_beingEmptied = wasBeingEmptied
     return undefined
+
+  # AM I BEING EMPTIED (_beingEmptied), OR GONE (destroyed)? The one question a holder asks before it builds a
+  # fresh part in place of one that left it, alive or destroyed -- asked of the widget the part LEFT: the holder
+  # itself for a child of its own (FrameWdgt its content, StretchableWidgetContainerWdgt its page,
+  # StretchableCanvasWdgt its glass, the inspector, its row and its browser their parts), the pane's plane for a
+  # Drawings Maker's page (ImageWdgt._reactToChildRemovedInViewport). Yes, and it builds nothing: a part built
+  # inside a destroy-until-empty loop is destroyed in turn, and the next one with it, so the loop never ends, and
+  # one built into a destroyed widget would be pinned forever by the instances registry. A teardown enters every
+  # holder before it destroys what that holder holds, so the widget a part left answers for every teardown above
+  # it too: a part destroyed ALONE finds it unmarked (widget-authoring-guidelines.md, "A holder that keeps a part").
+  isBeingEmptied: ->
+    @_beingEmptied or @destroyed
 
   #: layout
 

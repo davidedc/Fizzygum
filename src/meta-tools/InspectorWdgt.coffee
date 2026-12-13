@@ -99,9 +99,6 @@ class InspectorWdgt extends Widget
   # (_reactToChildRemoved), and gone at the next switch, which ends with a view standing in me
   # (_removeMyPlaceNoSettle); undefined while my view has not left me since
   viewsPlace: undefined
-  # am I being destroyed as a whole (_fullDestroyNoSettle)? Then my view leaving me is my teardown,
-  # and no place is kept for it (as my row's flag, InspectorRowWdgt)
-  _beingFullDestroyed: undefined
   # THE WIDTH A PERSON STATED for me, in whole px, or undefined: my natural width then, what my cells
   # desire (getDesiredDim). Written only by a drag of the column divider on my right, or of its split
   # button (_setStatedSizeDeferredSettle). Mine for my whole life, a person's choice nothing derives, so
@@ -646,15 +643,15 @@ class InspectorWdgt extends Widget
   # view that LEFT: one that still stands in me (_myViewStandsInMe: re-added to me, or wrapped in place
   # by a transform island that takes its slot and its spec) still stands for itself; while a place
   # stands nothing more is kept; and a switch lets go of my view before it goes
-  # (_removeWhatShowsMyViewNoSettle), so I have none then. Not once I am destroyed, nor while I am torn
-  # down whole (the flag): nothing is built into a dying inspector. Cores only: a space settles nothing
+  # (_removeWhatShowsMyViewNoSettle), so I have none then. Not while I am being emptied, nor once I am
+  # destroyed (isBeingEmptied): nothing is built into a dying inspector. Cores only: a space settles nothing
   # as it is made, and the verb that took my view owns the settle.
   #   With my view gone I show my subject no more (showsSubject), and nothing of my browser's sequence
   # changed for its reconciles to hear, so my browser is told (InspectorBrowserWdgt.
   # noteWhatAStepShowsMayHaveChanged, while I stand in one): the step before me, a class's column, lights
   # its Comment only while I, its body, show that comment. Paint only.
   _reactToChildRemoved: (child) ->
-    return if @destroyed or @_beingFullDestroyed
+    return if @isBeingEmptied()
     return if !@view? or @viewsPlace? or @_myViewStandsInMe()
     return unless child.isAncestorOf @view
     @viewsPlace = new BandSpaceWdgt 1, 1, springs: true
@@ -670,7 +667,7 @@ class InspectorWdgt extends Widget
   # own adds are none of these: a switch removes my place before it adds its fresh view, and my place
   # holds no view. Not once I am destroyed, nor while I am torn down whole. Paint only.
   _reactToChildAdded: (child) ->
-    return if @destroyed or @_beingFullDestroyed
+    return if @isBeingEmptied()
     return unless @viewsPlace? and @view? and child.isAncestorOf @view
     InspectorBrowserWdgt.holding(@)?.noteWhatAStepShowsMayHaveChanged()
     return
@@ -716,14 +713,6 @@ class InspectorWdgt extends Widget
     for each in Array.from(InspectorWdgt.instances) when each.inspectedObject is subject and !each.destroyed
       each._reReadMySubjectsNameNoSettle()
     return
-
-  #: lifecycle
-
-  # Destroyed as a whole: flagged at entry, so my view, destroyed with me, finds me being torn down
-  # (_reactToChildRemoved) and no place is built into a dying inspector.
-  _fullDestroyNoSettle: ->
-    @_beingFullDestroyed = true
-    super
 
   #: choosing
 

@@ -62,12 +62,12 @@ class ImageWdgt extends GenericPanelWdgt
     pane.setContents @_makeStartingPage(), WorldWdgt.theme.drawingPaneMargin
     pane
 
-  # A FRESH PAGE, at a fresh drawing's extent: the paint apparatus, a page over a fresh drawing and its
-  # glass (StretchableCanvasWdgt.withItsGlass), built for my payload and for my pane once its page leaves
+  # A FRESH PAGE, at a fresh drawing's extent: the paint apparatus, a page over a fresh drawing, which lays
+  # its own glass (StretchableCanvasWdgt), built for my payload and for my pane once its page leaves
   # it (_reactToChildRemovedInViewport). It refuses drops itself, and so does its glass: a drop on the
   # drawing reaches its canvas, which stamps it.
   _makeStartingPage: ->
-    container = new StretchableWidgetContainerWdgt StretchableCanvasWdgt.withItsGlass()
+    container = new StretchableWidgetContainerWdgt new StretchableCanvasWdgt
     container.disableDrops()
     container._applyExtent ImageWdgt.freshDrawingExtent()
     container
@@ -102,32 +102,31 @@ class ImageWdgt extends GenericPanelWdgt
   # "Pick up" or "Delete" of it, re-homing it to the hand or the bin -- my pane's plane relays the
   # departure here (ScrolledPaneWdgt._reactToChildRemoved, the bin's relay), and I put a fresh page in
   # my pane, as my window builds a fresh payload when its payload leaves it
-  # (FrameWdgt._reactToChildRemoved). Inside the departure's settle, so through my pane's non-settling
-  # core. The child that leaves my pane's plane is my page, or the transform island a rotation wrapped
-  # it in where it stood, which a "Pick up" or "Delete" of the page carries away whole
+  # (FrameWdgt._reactToChildRemoved). Alive or destroyed alike, as a window's content and a page's drawing:
+  # a page destroyed alone (the dev "Destroy") is a page lost. Inside the departure's settle, so through my
+  # pane's non-settling core. The child that leaves my pane's plane is my page, or the transform island a
+  # rotation wrapped it in where it stood, which a "Pick up" or "Delete" of the page carries away whole
   # (Widget._enclosingIslandFigure); my pane says whether a figure shows a page, either way
   # (DrawingViewportWdgt.pageInFigure), as it says which page it shows. The question is asked of the
   # child itself: no page is remembered here, and by the time the relay arrives the child has left the
-  # plane my pane could still be asked about. Never for:
-  #   - a page DESTROYED: a destroy belongs to a teardown (my window's, my pane's, my plane's, a
-  #     setContents replacing the page), and a page built into a container that is emptying itself
-  #     destroy by destroy would never let it end. A page destroyed alone (the dev "Destroy") is
-  #     indistinguishable here from that, so it leaves my pane with no drawing;
-  #   - me being destroyed or torn down (the flags FrameWdgt keeps);
+  # plane. Never for:
+  #   - a page that left a plane being emptied (isBeingEmptied, asked of the widget the page left, as every
+  #     holder asks it): my teardown's, my pane's or my plane's, or a setContents replacing the page --
+  #     a page built into a plane emptying itself destroy by destroy would never let it end;
   #   - a child that shows no page, a page still under my pane (wrapped where it stands: the island
   #     takes my page's place on the plane before my page moves into it, so the plane hears my page
   #     leave once it stands in the island), or a pane that still holds a page.
-  # MY OWN SUBJECT goes with my page, a fresh page put in its place or none (a page destroyed): the drawing my
+  # MY OWN SUBJECT goes with my page, a fresh page put in its place: the drawing my
   # tools act on while the focus stands outside my reach (subjectForToolsWithNoFocusInReach) is another drawing,
   # with no history, or no drawing at all, while the focus may stand where it stood. So the world hears, once for
   # the departure, that what an undo would do has changed. My payload rebuilt changes it too
   # (_resetToDefaultContents).
   _reactToChildRemovedInViewport: (child) ->
-    return if @destroyed or @_beingFullDestroyed
     pane = @contents
     return unless pane?.pageInFigure? and pane.pageInFigure(child)?
+    return if pane.contents.isBeingEmptied()
     return if pane.isAncestorOf(child) or pane.drawingPage()?
-    pane._holdPageNoSettle @_makeStartingPage()  unless child.destroyed
+    pane._holdPageNoSettle @_makeStartingPage()
     world.noteUndoAnswersChanged()
 
   # MY PAYLOAD REBUILT: my pane left me, alive or destroyed, and I built a fresh one of my kind

@@ -29,9 +29,11 @@ the person's shows. Every stroke, stamp and size change is a step its history ca
   new drawing).
 - **What it holds.** Its payload is a `DrawingViewportWdgt`, a pane whose plane holds ONE page, a
   `StretchableWidgetContainerWdgt` over the drawing's canvas, a `StretchableCanvasWdgt`, whose child is the paint
-  surface, `CanvasGlassTopWdgt` ("the glass"; its `underlyingCanvasWdgt` names the canvas), the two built together
-  (`StretchableCanvasWdgt.withItsGlass`). A drawing that leaves its page, destroyed or carried away, leaves a fresh
-  blank one behind (`freshPageOfMyKind`), as a sheet does its Sheets window. The drawing shows at its
+  surface, `CanvasGlassTopWdgt` ("the glass"; its `underlyingCanvasWdgt` names the canvas), which the canvas lays
+  itself. Each part a person can take away leaves a fresh one behind, by the one rule every holder keeps
+  ([`widget-authoring-guidelines.md`](widget-authoring-guidelines.md), "A holder that keeps a part"): a page that
+  leaves the pane, a blank page; a drawing that leaves its page, a blank drawing (`freshPageOfMyKind`); a glass that
+  leaves its drawing, a fresh glass over the same picture — as a sheet does its Sheets window. The drawing shows at its
   own size: a window smaller than it scrolls it, a larger one shows it whole with the pane around it, and no window
   size scales the picture. The page stands the theme's `drawingPaneMargin` (8) in from the pane, inside the room the
   window keeps round the pane; the pane is white in view mode and the edit-mode tone while edited. The drawing's

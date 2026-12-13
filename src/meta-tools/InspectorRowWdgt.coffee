@@ -50,9 +50,6 @@
 # reaches only me.
 class InspectorRowWdgt extends Widget
 
-  # am I being destroyed as a whole (_fullDestroyNoSettle)? Then a child of mine leaving me is my
-  # teardown, and nothing of mine is reconciled or rebuilt on the way out (as FrameWdgt's flag)
-  _beingFullDestroyed: undefined
   # is my reconcile running? Its own splitter removals tell me a child left, and must not reconcile
   # again inside it. True only inside one synchronous call, so no copy or save carries it true.
   _reconcilingSplitters: false
@@ -297,14 +294,7 @@ class InspectorRowWdgt extends Widget
   # are reconciled, which joins each column's button to the splitter before it.
   _reactToChildRemoved: (child) ->
     child.noteLeftMyStack?()
-    return if @destroyed or @_beingFullDestroyed or @_reconcilingSplitters
+    return if @isBeingEmptied() or @_reconcilingSplitters
     child._reconcileSplitGripNoSettle?()  unless child.destroyed or child in @columns()
     @_reconcileSplittersNoSettle()
 
-  #: lifecycle
-
-  # Destroyed as a whole: flagged at entry, so every child my teardown destroys finds me being torn
-  # down (_reactToChildRemoved) and nothing is built into a dying row.
-  _fullDestroyNoSettle: ->
-    @_beingFullDestroyed = true
-    super

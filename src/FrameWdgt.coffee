@@ -158,10 +158,6 @@ class FrameWdgt extends ClippingWdgt
   # outside a grab.
   _liftedAsTheOwnBandOf: undefined
 
-  # set at the subtree's destroy ENTRY (_fullDestroyNoSettle) so the whole recursion knows
-  # the window is going away -- see the note there.
-  _beingFullDestroyed: undefined
-
   #: title bar
 
   # §4.1 pure measure (Stage D): a window's preferred height-at-width, side-effect-free (no
@@ -1447,14 +1443,14 @@ class FrameWdgt extends ClippingWdgt
   # my placeholder, declaring no thickness of its own, is then granted; and it stops recording me as
   # a band my host's content brought, since what I hold next is not what it brought
   # (EdgeDockLayoutSpec.notePayloadLeft).
-  #   Not once I am destroyed, nor while I am torn down myself (the flag): the rebuild would re-title
+  #   Not while I am being emptied, nor once I am destroyed (isBeingEmptied): the rebuild would re-title
   # a bar the destroy-until-empty iteration has already destroyed and detached, and mount content
   # that iteration can never reach -- alive, unowned, and pinned forever by the instances registry.
   _reactToChildRemoved: (child) ->
     wasDocked = @_isMyDockedFrame child
     @_freeDockSlotOf child if wasDocked
     child.contents?.noteUndockedFrom? @ if wasDocked and !child.destroyed
-    if child is @contents and !@isAncestorOf(child) and !(@destroyed or @_beingFullDestroyed)
+    if child is @contents and !@isAncestorOf(child) and !@isBeingEmptied()
       @_myEdgeDockSpec()?.notePayloadLeft child
       @_resetToDefaultContents()
     return if @parent?._reLayOutAfterContainedPanelChange?()
@@ -2168,20 +2164,6 @@ class FrameWdgt extends ClippingWdgt
   # whatever my chrome measures).
   extentWrappingPayloadAt: (payloadExtent) ->
     payloadExtent.add new Point @_chromeWidth(), @_chromeHeight()
-
-  #: lifecycle
-
-  # Consulted where I hear my contents leave (_reactToChildRemoved: a mid-teardown rebuild
-  # strands fresh chrome on already-destroyed parts of me) and by a framed CITIZEN's
-  # _resetToDefaultContents (§5.B): a payload dying because the WHOLE frame is going
-  # away must NOT be replaced -- a citizen constructs a FRESH payload per reset, and
-  # each fresh child re-enters the destroy-until-empty iteration, an unbounded
-  # rebuild-destroy loop. Set here at the subtree's destroy ENTRY so every teardown
-  # path (resetWorld's fullDestroyChildren, a direct fullDestroy, the bin)
-  # covers the whole recursion.
-  _fullDestroyNoSettle: ->
-    @_beingFullDestroyed = true
-    super
 
   #: structure
 

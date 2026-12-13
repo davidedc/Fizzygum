@@ -15,10 +15,6 @@ class StretchableWidgetContainerWdgt extends Widget
   ratio: undefined
   contents: undefined
 
-  # set at my subtree's destroy ENTRY (_fullDestroyNoSettle below), so the whole recursion knows I am
-  # going away -- see _reactToChildRemoved
-  _beingFullDestroyed: undefined
-
   constructor: (@contents) ->
     super()
     @_buildAndConnectChildren()
@@ -56,11 +52,11 @@ class StretchableWidgetContainerWdgt extends Widget
   # core while it still stands alone, the core every page flips by: once in me it would hand the
   # flip to me (StretchablePanelWdgt's relay), and I already hold the mode. It is empty, so the ratio
   # the departed page crystallized goes (resetRatio), and it takes my box, as my construction gives
-  # my first page my extent. Not while I am torn down myself (the flag), and not once I am destroyed:
+  # my first page my extent. Not while I am being emptied, nor once I am destroyed (isBeingEmptied):
   # a page built inside the destroy-until-empty iteration would never let it end, and one built into
   # a dead container would be pinned forever by the instances registry.
   _reactToChildRemoved: (child) ->
-    return if @destroyed or @_beingFullDestroyed
+    return if @isBeingEmptied()
     return unless @contents? and child.isAncestorOf(@contents) and !@isAncestorOf(@contents)
     freshPage = @contents.freshPageOfMyKind?()
     return unless freshPage?
@@ -75,14 +71,6 @@ class StretchableWidgetContainerWdgt extends Widget
     @_addNoSettle freshPage
     @_invalidateLayout()
     world.noteUndoAnswersChanged()  if freshPage.canUndo?
-
-  # Consulted at the child-departure hook above; set here at the subtree's destroy ENTRY so every
-  # teardown path (resetWorld's fullDestroyChildren, a direct fullDestroy, the bin's, my window's)
-  # covers the whole recursion -- FrameWdgt._fullDestroyNoSettle keeps the same flag for the same
-  # reason.
-  _fullDestroyNoSettle: ->
-    @_beingFullDestroyed = true
-    super
 
   # actually
   # ends up in the Panel inside it

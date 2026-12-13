@@ -85,10 +85,9 @@ class MakerDocumentWdgt extends FrameWdgt
   # which clears its record (FrameWdgt._buildAndConnectChildrenNoSettle docks the missing ones,
   # _missingToolbarClasses); that toolbar alone arrives, and it alone makes me adopt the person's
   # choices, of its own pieces (ToolbarWdgt.noteDockedOn).
-  #   NOT during my own teardown (the flag): constructing a fresh child inside the destroy-until-empty
-  # iteration never terminates (§5.B B3 case law).
+  #   Reached only from FrameWdgt._reactToChildRemoved, which builds nothing while I am being emptied
+  # (isBeingEmptied): a fresh child inside the destroy-until-empty iteration never lets it end (§5.B B3 case law).
   _resetToDefaultContents: ->
-    return if @_beingFullDestroyed
     wasInEditMode = @isInEditMode()
     @contents = @_makeStartingPayload()
     @_buildAndConnectChildrenNoSettle()

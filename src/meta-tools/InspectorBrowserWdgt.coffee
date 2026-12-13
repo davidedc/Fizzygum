@@ -121,9 +121,6 @@ class InspectorBrowserWdgt extends ClippingWdgt
   # build ends, which tells no one: I stand in no window yet, and a window reads my name itself as it
   # opens me. Text, never a widget, so it names nothing a later change could leave stale.
   _nameGiven: undefined
-  # am I being destroyed as a whole (_fullDestroyNoSettle)? Then a child of mine leaving me is my
-  # teardown, and nothing of mine is rebuilt on the way out (as my set's flag, InspectorRowWdgt)
-  _beingFullDestroyed: undefined
   # am I changing my own cells -- my build, a choice (_showNextToNoSettle), the reconcile of my strip
   # (_reconcileMyStripNoSettle) or the rebuild of my trail (_rebuildMyTrailNoSettle)? Their own
   # removals tell me a child left, and must not rebuild anything inside them; nor are my strip and my
@@ -775,17 +772,9 @@ class InspectorBrowserWdgt extends ClippingWdgt
   # left).
   _reactToChildRemoved: (child) ->
     child.noteLeftMyStack?()
-    return if @destroyed or @_beingFullDestroyed or @_changingMyCells or world?._recalculatingLayouts
+    return if @isBeingEmptied() or @_changingMyCells or world?._recalculatingLayouts
     child._reconcileSplitGripNoSettle?()  unless child.destroyed or child.parent is @
     @_reconcileMyStructureNoSettle()
-
-  #: lifecycle
-
-  # Destroyed as a whole: flagged at entry, so every child my teardown destroys finds me being torn
-  # down (_reactToChildRemoved) and nothing is built into a dying browser.
-  _fullDestroyNoSettle: ->
-    @_beingFullDestroyed = true
-    super
 
   #: notifications
 
@@ -811,7 +800,7 @@ class InspectorBrowserWdgt extends ClippingWdgt
   # last, MY NAME, read off the sequence they followed: my window re-titled when my name is another than
   # the one it was last given (_retitleMyWindowWhenMyNameChangedNoSettle).
   _noteMySequenceMayHaveChangedNoSettle: ->
-    return if @_changingMyCells or @destroyed or @_beingFullDestroyed or world?._recalculatingLayouts
+    return if @_changingMyCells or @isBeingEmptied() or world?._recalculatingLayouts
     return if @_chooseALoneChoiceNoSettle()
     @_reconcileMyStripNoSettle()
     @_reconcileMyTrailNoSettle()
@@ -880,7 +869,7 @@ class InspectorBrowserWdgt extends ClippingWdgt
   # torn down whole, nor while I am changing my cells (my build and a choice reflect them once, at their
   # end). Paint only.
   noteWhatAStepShowsMayHaveChanged: ->
-    return if @destroyed or @_beingFullDestroyed or @_changingMyCells
+    return if @isBeingEmptied() or @_changingMyCells
     @_reflectWhatFollowsEachStep()
     return
 
@@ -894,7 +883,7 @@ class InspectorBrowserWdgt extends ClippingWdgt
   # whole, not while I am changing my cells, and not inside a layout pass, as my sequence's note
   # (_noteMySequenceMayHaveChangedNoSettle). A core, inside the settle of what told the step.
   noteAStepsNameChangedNoSettle: (inspector) ->
-    return if @destroyed or @_beingFullDestroyed or @_changingMyCells or world?._recalculatingLayouts
+    return if @isBeingEmptied() or @_changingMyCells or world?._recalculatingLayouts
     return unless inspector in @inspectors()
     @_reconcileMyTrailNoSettle()
     @_retitleMyWindowWhenMyNameChangedNoSettle()

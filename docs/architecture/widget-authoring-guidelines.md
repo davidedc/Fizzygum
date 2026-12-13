@@ -1037,12 +1037,16 @@ arrive, `FrameWdgt.defaultContents`). So a copy, a save and the world inventory 
 and nothing else, and none of them meets a widget its owner hid on the side
 ([`world-lifetime-and-inventory.md`](world-lifetime-and-inventory.md) §2).
 
-A holder that keeps a part by pointer (`@contents`) and rebuilds a fresh part of its kind when the part leaves
-guards the rebuild with a `_beingFullDestroyed` flag its `_fullDestroyNoSettle` sets at entry, so destroying it
-until it is empty never meets a fresh part. Both such holders rebuild in `_reactToChildRemoved`, the one seat every
-way out reaches (every re-home and destroy of the holder's own child, inside the settle of the verb that took it):
-`FrameWdgt` (a window's content, keeping the window's size and, for a Maker, its mode) and
-`StretchableWidgetContainerWdgt` (a page). A holder whose parts are DERIVED from its other children re-derives them
+A holder that keeps a part and rebuilds a fresh part of its kind when the part leaves -- alive or destroyed, by
+any route -- builds it once as it is made and again in `_reactToChildRemoved`, the one seat every way out reaches
+(every re-home and destroy of the holder's own child, inside the settle of the verb that took it). It builds nothing
+while the widget the part LEFT is being emptied or is gone (`Widget.isBeingEmptied`: every widget is marked from the
+entry of its teardown, `_fullDestroyNoSettle`, and for the length of an emptying of it, `fullDestroyChildren`), so
+destroying it until it is empty never meets a fresh part; a teardown enters a holder before it destroys what the
+holder holds, so a part destroyed alone finds it unmarked. The holders: `FrameWdgt` (a window's content, keeping the
+window's size and, for a Maker, its mode), `StretchableWidgetContainerWdgt` (a page), `StretchableCanvasWdgt` (its
+glass), and a Drawings Maker, which hears its page leave its pane's plane through the plane's relay
+(`ImageWdgt._reactToChildRemovedInViewport`) and asks the plane. A holder whose parts are DERIVED from its other children re-derives them
 in the same seat, under the same flag: an inspector browser's set its column dividers, one between two inspectors and
 none elsewhere (`InspectorRowWdgt._reconcileSplittersNoSettle`), and the browser itself its body's place — an empty body
 when no body stands, exactly one divider right before the body, the body's tab — and its trail

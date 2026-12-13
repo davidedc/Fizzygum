@@ -626,7 +626,9 @@ The rest, in words (each written in the house voice, with its comment):
 - **`_reactToChildRemoved(child)`** first tells the child it left me, however it left, my reconcile's removals and
   my teardown included (`child.noteLeftMyStack?()`: a splitter then parts from the split button joined to it,
   §5.10). Then it returns while I am destroyed, while I am destroyed whole
-  (`_beingFullDestroyed`, set at the entry of my `_fullDestroyNoSettle`, as `FrameWdgt`'s flag) and while my
+  (`_beingFullDestroyed`, set at the entry of my `_fullDestroyNoSettle`, as `FrameWdgt`'s flag — **OVERTURNED
+  2026-12-12**: one mark on every widget now, asked as `Widget.isBeingEmptied`, `widget-authoring-guidelines.md`
+  "A holder that keeps a part") and while my
   reconcile runs; otherwise a child that LEFT me (neither destroyed nor back in me: a person's "Pick up", an
   "Attach", a drop into another widget) re-derives its split button where it now stands
   (`child._reconcileSplitGripNoSettle?()`), and my splitters are reconciled. A splitter a person destroys is put
@@ -703,6 +705,7 @@ class InspectorWdgt extends Widget
   # the PLACE my view left in me, while a person has taken it out (below)
   viewsPlace: undefined
   # am I being destroyed whole? Then my view leaving me is my teardown, and no place is kept
+  # (OVERTURNED 2026-12-12: no field of my own; Widget.isBeingEmptied answers it)
   _beingFullDestroyed: undefined
 
   # my own division box, stated ONCE (_defaultBox): least = desired = 1 x 1, and my view's WEIGHT of my
