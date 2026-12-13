@@ -8,7 +8,8 @@
 // alone fails too (FAIL) or passes (FAIL(passed-alone): never a pass); an exit 3 is a FAIL like any other, in the run and
 // on the serial path; a leg whose pass line is missing FAILS; a leg whose
 // log stops growing FAILS under the QUIET rule with its tree killed, and one that keeps printing past it passes; the
-// budget gives a sharded leg its share; a broken table and a failing build refuse or fail before any leg runs; a leg the
+// budget gives a sharded leg its share; each run orders its legs by its OWN hints, never another run's (a presuite
+// between two gauntlets does not move the gauntlet's order); a broken table and a failing build refuse or fail before any leg runs; a leg the
 // run never started is impossible by the table (legs-selftest.js holds NEVER-RAN). Then the plan's DRILLS, standing (its §7 steps 6 and 9):
 // a SIGTERM mid-run is INTERRUPTED (143) with no process of the run left; after a SIGKILL `fg status` says STALE and
 // `fg killz` kills what the dead run left; a second long operation is REFUSED (its verdict says so); an error thrown in fg
@@ -75,9 +76,10 @@ const table = (rows) => {
 table(TABLE);
 
 let runNo = 0;
-// one `fg gauntlet` (or another verb) through the real entry point; `plan` says what each step does
-function fg(args, plan = {}, extraEnv = {}) {
-  fs.rmSync(TMP, { recursive: true, force: true });
+// one `fg gauntlet` (or another verb) through the real entry point; `plan` says what each step does; `keepTmp` keeps
+// the temp directory (and the hint file in it) from the run before
+function fg(args, plan = {}, extraEnv = {}, { keepTmp = false } = {}) {
+  if (!keepTmp) fs.rmSync(TMP, { recursive: true, force: true });
   fs.mkdirSync(TMP, { recursive: true });
   const planFile = path.join(temp, `plan-${++runNo}.json`);
   fs.writeFileSync(planFile, JSON.stringify(plan));
@@ -156,6 +158,25 @@ try {
   r = fg(['presuite']);
   t.check(r.status === 0 && /^PRESUITE EXIT=0 OK — suite:PASS\(\d+s\) total=\d+s/.test(r.verdict) && /suite --shards=8 --shards=8/.test(log('suite')),
     'the presuite: its legs, its one sharded leg given the whole width', r.verdict + log('suite'));
+
+  // each run orders by its own hints: at a width of 1 the legs run one at a time, so the order they end in is the order
+  // they started in. The gauntlet's hints rank its legs against the table's order; a presuite run between writes its
+  // own hint for `suite` (a leg of both runs) and leaves the gauntlet's alone, and the gauntlet after it keeps its order.
+  const WORK = path.join(TMP, 'fg-leg-work.json');
+  const ended = (out) => (out.match(/^--- (\w+) \(rc=/gm) || []).map((l) => l.slice(4, -5)).join(' ');
+  fs.rmSync(TMP, { recursive: true, force: true });
+  fs.mkdirSync(TMP, { recursive: true });
+  const seeded = { 'gauntlet:last': 50, 'gauntlet:lone': 40, 'gauntlet:audit': 30, 'gauntlet:gate': 20, 'gauntlet:suite': 10 };
+  fs.writeFileSync(WORK, JSON.stringify(seeded));
+  const pre = fg(['presuite'], {}, { FG_WIDTH: '1' }, { keepTmp: true });
+  const workAfterPresuite = JSON.parse(fs.readFileSync(WORK, 'utf8'));
+  const after = fg(['gauntlet'], {}, { FG_WIDTH: '1' }, { keepTmp: true });
+  const work = JSON.parse(fs.readFileSync(WORK, 'utf8'));
+  t.check(pre.status === 0 && Number.isFinite(workAfterPresuite['presuite:suite']) && Object.keys(seeded).every((k) => workAfterPresuite[k] === seeded[k])
+    && after.status === 0 && ended(after.out) === 'last lone audit gate suite'
+    && Object.keys(work).sort().join(' ') === 'gauntlet:audit gauntlet:gate gauntlet:last gauntlet:lone gauntlet:suite presuite:suite',
+    'each run orders its legs by its own hints: a presuite writes `presuite:suite` and leaves the gauntlet\'s, and the gauntlet after it keeps its own order',
+    [ended(after.out), JSON.stringify(workAfterPresuite), JSON.stringify(work)].join('\n'));
   r = fg(['gauntlet'], {}, { FG_GAUNTLET_SERIAL: '1' });
   t.check(r.status === 0 && /^GAUNTLET EXIT=0 OK — suite:PASS gate:PASS audit:PASS lone:PASS last:PASS \(/.test(r.verdict) && /suite --shards=8 --shards=8/.test(log('suite')),
     'the serial path: every leg, in table order, each given the whole width', r.verdict + log('suite'));

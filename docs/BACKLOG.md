@@ -211,11 +211,6 @@ H1/Arc2-4/W1-W2/A/C1/O1/O2/O4a landed; O4 attribution + correction DONE 2026-07-
 - [ ] §8/top banner: S2 Tier 2, S6b, F1 (precompiled test-harness boot) still unlanded
 - [ ] §5 F3: dirty-rect DOM present — deprioritized, not landed
 
-### `plans/verification-time-plan.md`
-AUTHORED 2026-12-13 (on Fable), NOT STARTED: options A–M to cut the gauntlet's hour and the presuite's 7.5 min, each held to "a planted fault the present run catches is still caught"; units in §7.
-- [ ] ⛔ §9: the owner's rulings — F, B, C as written; A's spikes and its two stages; the budget's width under A; G; H; E's weight table; the oracle in `settle-script`; I; J stays declined
-- [ ] F (unit 1): the presuite and the gauntlet share one leg-hint file, so a gauntlet after a presuite can sort `script` low and lose up to 9 min (560 s measured); five lines
-
 ### `archive/scroll-indicators-plan.md` — one placement rule for a scroll indicator, the document's margin, and the spreadsheet's own (CLOSED 2026-11-21; U1–U6 and U1b, U2b, U4b–U4e done, see its ledger)
 - [ ] A finger's scroll that starts on ANOTHER text of a document being edited ends the edit: the press is read as acting elsewhere (`stopEditingIfWidgetDoesntNeedCaretOrActionIsElsewhere`) before the drag turns into a scroll (probed). Reachable, low. Detail: the plan's §U3.
 - [ ] A payload released over a scrolled viewport's FAT bar (a carry with no button held: the "Pick up" row, then a click) lands in the plane displaced by the scroll offset: `ViewportWdgt.add` forwards it unmapped. Seen through U2's plant 4 (236 px off). Reachable, low. Detail: the plan's §U2.

@@ -2,10 +2,11 @@
 
 **PLAN ONLY. Written to be executed COLD by an LLM/engineer with ZERO prior context.**
 
-**Status.** AUTHORED 2026-12-13 on Fable, for the owner to rule on. Nothing in it is implemented. Every number
-marked MEASURED was taken on 2026-12-13 on the machine of §1.1 with no change to any tracked file: the probes are
-under `Fizzygum-tests/.scratch/verification-time/` (gitignored, local; §8 lists them and how to run each again).
-The owner picks among the options (§9 lists the rulings asked for); the units of §7 then run under §0.5.
+**Status.** AUTHORED 2026-12-13 on Fable; RULED by the owner the same day (§9 records each ruling), and executing
+unit by unit under §0.5: units 1 to 5 and A's spikes and first stage are ruled in; A's second stage, E and M wait
+for the owner's word after the spikes. Every number marked MEASURED was taken on 2026-12-13 on the machine of §1.1
+with no change to any tracked file: the probes are under `Fizzygum-tests/.scratch/verification-time/` (gitignored,
+local; §8 lists them and how to run each again).
 
 **MANDATE.** Cut the wall-clock of verification — the 32-leg `fg gauntlet` first, `fg presuite` second — WITHOUT
 lowering what a green run proves. Each option states what it changes, the time it saves and whether that time is
@@ -1748,6 +1749,27 @@ shard page (option M's table).
    late discovery of twin-only faults.
 9. **J — composed audits.** Stays declined unless the owner says otherwise; the new fact is in option J.
 
+### 9.1 The owner's rulings (2026-12-13)
+
+The owner took every recommendation of this section:
+
+1. **F, B, C: yes, as written**, C's two visible changes included (the leg `apihold`; a held call's line names the
+   test that noticed it).
+2. **A:** the spikes, yes. Stage 1 (the presuite's three suite legs), yes once the spikes pass their decision
+   rules; a spike whose rule says stop blocks it. Stage 2 (A-keep-two in the gauntlet): not yet ruled, asked
+   again with the spikes' and stage 1's measurements. A seeded irregular schedule with a FIXED seed may be a gate.
+   The legs kept on the real clock run FIRST, as a phase, with nothing virtual beside them (unit 6.3, way (a)).
+3. **The width under A:** the width A-S4 measures, written beside `budgetWidth()` with its date, is the budget's
+   for a run whose legs are virtual; real-clock legs keep ruling 1's.
+4. **G: yes**, low priority.
+5. **H: yes**, the partial diagnostic. `--stop-at-first-failure` for the gauntlet: **no**.
+6. **E: no for now**; asked again with A's second stage.
+7. **The oracle stays in both `settle` legs.**
+8. **I: not now.**
+9. **J stays declined.**
+
+M (unit 8) was not asked; it is asked beside A's second stage and E.
+
 ---
 
 ## 10. References
@@ -1830,6 +1852,21 @@ Line numbers in the plan were true at Fizzygum e8b9237d and Fizzygum-tests 9e148
 before trusting one. The plan's probes live under Fizzygum-tests/.scratch/verification-time/ (gitignored): if
 that directory is absent, §8 says what each probe did, closely enough to write it again.
 ```
+
+---
+
+## BACKLOG ledger (closed items, moved from docs/BACKLOG.md)
+
+The closed items this plan owned, moved VERBATIM from `docs/BACKLOG.md` as each closed, ticked, with what closed it
+after the item.
+
+- [x] ⛔ §9: the owner's rulings — F, B, C as written; A's spikes and its two stages; the budget's width under A; G; H; E's weight table; the oracle in `settle-script`; I; J stays declined — CLOSED 2026-12-13: the owner took every recommendation (§9.1); A's second stage, E and M are asked again after A's spikes.
+- [x] F (unit 1): the presuite and the gauntlet share one leg-hint file, so a gauntlet after a presuite can sort `script` low and lose up to 9 min (560 s measured); five lines
+  CLOSED by unit 1 (2026-12-13): `runPacked` keys the hint `<run>:<leg>`; a case in `fg-gauntlet-selftest-headless.js`
+  (a presuite between two gauntlets moves nothing) and the budget case in `legs-selftest.js` each fail against the
+  old key; the gauntlet after a presuite started `script` at 0 s (32 of 32 legs, 3887 s).
+- The BACKLOG section's note, moved here when the section left the index with no open item (2026-12-13):
+  AUTHORED and RULED 2026-12-13 (§9.1), executing: options A–M to cut the gauntlet's hour and the presuite's 7.5 min, each held to "a planted fault the present run catches is still caught"; units in §7.
 
 ---
 

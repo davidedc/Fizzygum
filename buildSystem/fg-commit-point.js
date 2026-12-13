@@ -569,7 +569,9 @@ function shareOf(width, names) {
 // is — a time limit on the whole step was, and rotted as the suite grew. Ten minutes: no single unit of a leg's work
 // (a test, a self-test case, a rig's check) comes near it.
 const QUIET_SECS = process.env.FG_TEST_RAILS === '1' && Number(process.env.FG_QUIET_SECS) > 0 ? Number(process.env.FG_QUIET_SECS) : 600;
-// the hint: browser-seconds each leg took on the last run it passed
+// the hint: browser-seconds each leg took on the last run OF ITS OWN KIND it passed, keyed `<run>:<leg>` (a leg's steps
+// and its share differ by run: the presuite's `script` is two steps on a third of the width, the gauntlet's three on
+// a quarter, so one run's number sorted the other's legs wrongly)
 const WORK_FILE = () => tmp('fg-leg-work.json');
 const readWork = () => { try { return JSON.parse(fs.readFileSync(WORK_FILE(), 'utf8')); } catch (e) { return {}; } };
 function writeWork(work) { try { fs.writeFileSync(WORK_FILE(), JSON.stringify(work, null, 1) + '\n'); } catch (e) { /* a hint */ } }
@@ -584,7 +586,8 @@ async function runPacked(run, names, width, shards) {
   const extra = { FIZZYGUM_KEEP_STALE_BROWSERS: '1', FG_PARALLEL: '1' };
   const work = readWork();
   const need = (n) => Math.min(width, L.browsersOf(L.legNamed(n), shards));
-  const hint = (n) => (Object.prototype.hasOwnProperty.call(work, n) ? Number(work[n]) : Infinity);
+  const key = (n) => `${run.place}:${n}`;
+  const hint = (n) => (Object.prototype.hasOwnProperty.call(work, key(n)) ? Number(work[key(n)]) : Infinity);
   const queue = names.slice().sort((a, b) => (hint(b) - hint(a)) || (names.indexOf(a) - names.indexOf(b)));
   const running = new Map(), results = new Map();
   let free = width;
@@ -603,7 +606,7 @@ async function runPacked(run, names, width, shards) {
     running.delete(done.n);
     free += done.k;
     results.set(done.n, done.rc);
-    if (done.rc === 0) work[done.n] = Math.round(done.k * done.secs);
+    if (done.rc === 0) work[key(done.n)] = Math.round(done.k * done.secs);
     say(`--- ${done.n} (rc=${done.rc}, ${await legSecs(done.n)}, ${done.k} browser${done.k === 1 ? '' : 's'}) ---`);
     await legHeadline(done.n);
   }
