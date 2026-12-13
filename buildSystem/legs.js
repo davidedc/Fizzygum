@@ -48,14 +48,19 @@ const LEGS = [
   // mode cannot rot (docs/archive/two-mode-tests-plan.md §4.6). Each test prints its DRIVE_ACCOUNT line into the log,
   // which Fizzygum-tests/scripts/drive-census.js reads. Then the scripting API's own gate: every call marked
   // `# scripting API` made straight by a test tagged scriptingApi (those tests alone, ~15 s;
-  // Fizzygum-tests/scripts/scripting-api-gate.js; exit 2 = INVALID). And in the gauntlet alone, the same gate with
-  // --unnoticed: each marked call made a no-op in turn while its tests replay, one of which must fail — about 1200
-  // browser-seconds (measured 2026-12-12), which the gauntlet's budget absorbs and the presuite's share would not.
+  // Fizzygum-tests/scripts/scripting-api-gate.js; exit 2 = INVALID).
   { name: 'script', in: ['presuite', 'gauntlet'],
     steps: [{ suite: ['--drive=script', '--shards={SHARDS}'] },
-            { cwd: 'tests', script: 'scripts/scripting-api-gate.js', args: ['{SHARDS}'] },
-            { cwd: 'tests', script: 'scripts/scripting-api-gate.js', args: ['{SHARDS}', '--unnoticed'], in: ['gauntlet'] }],
+            { cwd: 'tests', script: 'scripts/scripting-api-gate.js', args: ['{SHARDS}'] }],
     headline: SUITE + '|scripting-api-gate: (OK|FAILED|INVALID)' },
+  // The same gate HOLDING each marked call (--unnoticed), in the gauntlet alone: it plays and judges the tagged tests
+  // again (the gate's first half, so the leg stands on its own), then makes each marked call a no-op in turn while the
+  // tests that make it replay, each replay ending at its first failing test, one of which must. A leg of its own, not
+  // the script leg's last step: as a step it could start only once that leg's suite and gate had ended, a chain no
+  // browser could shorten, while as a leg the packer places it as it places any.
+  { name: 'apihold', in: ['gauntlet'],
+    steps: [{ cwd: 'tests', script: 'scripts/scripting-api-gate.js', args: ['{SHARDS}', '--unnoticed'] }],
+    headline: 'scripting-api-gate: (OK|FAILED|INVALID)' },
   { name: 'dpr2', in: ['gauntlet'],
     steps: [{ suite: ['--dpr=2', '--shards={SHARDS}'] }],
     headline: SUITE },
