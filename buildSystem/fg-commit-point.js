@@ -579,7 +579,7 @@ function writeWork(work) { try { fs.writeFileSync(WORK_FILE(), JSON.stringify(wo
 // ---- a run: its legs under the budget, the diagnostic run of a failed leg, its tally ---------------------------------
 // a run of the gauntlet or the presuite (`place`): its legs' results, its tally, its verdict
 function newRun(place) { return { res: [], tally: '', ok: true, place }; }
-// run_packed <legs…>: every leg under the budget — `width` browsers, `shards` to each sharded leg (× its perShard) —,
+// run_packed <legs…>: every leg under the budget — `width` browsers, `shards` to each sharded leg —,
 // browsers not culled once the run has begun; each reported as it ends; the results kept in the run's own order (the
 // tally's).
 async function runPacked(run, names, width, shards) {

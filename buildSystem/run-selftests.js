@@ -43,8 +43,10 @@
 // bite-proof is one more file (a static gate's runs the real gate on a planted copy of src/, a suite gate's boots its
 // real gate on one test), so one at a time would grow the build's first gate and the gauntlet's selftests leg with
 // every proof added. The node tier runs NODE_POOL at once (each is CPU-bound and writes only its own temp files); the
-// headless tier HEADLESS_POOL, each file's own runs sequential, its children told to keep sibling files' browsers
-// (FIZZYGUM_KEEP_STALE_BROWSERS=1: a runner otherwise culls every headless browser it did not launch).
+// headless tier fills HEADLESS_POOL BROWSERS, each file's own runs sequential on one browser — or on the number its
+// header states, `// browsers: N`, for a proof whose rule needs N pages at once (see browsersOfFile) — its children told
+// to keep sibling files' browsers (FIZZYGUM_KEEP_STALE_BROWSERS=1: a runner otherwise culls every headless browser it did
+// not launch). So fg's budget, which gives the leg its browsers as --pool, counts what the leg runs.
 //
 // A file is bounded by its PROGRESS, never by a time: one whose output has not grown for QUIET_SECS (it is stuck) is
 // killed with everything it started and reads as an error. A time for the whole file rotted as its proofs grew, and
@@ -53,7 +55,8 @@
 // its output's growth (fg's QUIET rule) sees a long file working.
 //
 // Usage: node buildSystem/run-selftests.js [--headless] [--pool=N] [--quiet-secs=N] [--repo=fizzygum|tests] [--umbrella=DIR]
-// --pool=N runs N files at once (default: NODE_POOL / HEADLESS_POOL; fg gives the headless leg its share of the budget);
+// --pool=N runs N files at once in the node tier, and fills N browsers in the headless tier (default: NODE_POOL /
+// HEADLESS_POOL; fg gives the headless leg its share of the budget);
 // --quiet-secs=N is the QUIET bound (default QUIET_SECS, by tier).
 // --umbrella=DIR reads another workspace (DIR/Fizzygum, DIR/Fizzygum-tests, DIR/Fizzygum/fg) in place of this one: a miniature
 // workspace carrying planted self-tests, the bite-proof's input (run-selftests-selftest.js).
@@ -84,9 +87,22 @@ const rel = (f) => path.relative(umbrella(), f);
 // 8 node files at once (2026-11-07, every-gate-bites: 48 node self-tests, most of them a gate run on a planted copy,
 // took 5.7 s at 4 and 4.3 s at 8 on a 16-core machine at load 5; the build's budget for this step is 6 s idle)
 const NODE_POOL = 8;
-// 6 headless files at once (2026-11-07, every-gate-bites: every leg's bite-proof made the tier 22 files and ~750
-// lane-seconds; at 3 they took 261 s on an idle machine, over the leg's budget — wave A's longest leg, ~211 s in-wave)
+// 6 headless browsers at once, by hand (2026-11-07, every-gate-bites: every leg's bite-proof made the tier 22 files and
+// ~750 lane-seconds; at 3 they took 261 s on an idle machine); the gauntlet gives the leg its share instead
 const HEADLESS_POOL = 6;
+// The browsers a headless self-test holds at once: one, or N where its HEADER (the comment lines it opens with) says
+// `// browsers: N` and why — a proof whose rule needs N pages at once (the paint audit's sharded path, which its leg
+// runs, plays its two tests on two). A line below the header states nothing.
+function browsersOfFile(text) {
+  for (const line of text.split('\n')) {
+    const l = line.trim();
+    if (l === '' || l.startsWith('#!') || /^['"]use strict['"];?$/.test(l)) continue;
+    if (!l.startsWith('//')) break;
+    const m = /^\/\/ browsers: ([1-9][0-9]*)\b/.exec(l);
+    if (m) return Number(m[1]);
+  }
+  return 1;
+}
 
 // The pid and every descendant of it (ps), deepest first: a headless self-test runs gates that run runners, and a
 // timeout that killed only the file would leave them running — and writing — after the verdict.
@@ -136,11 +152,13 @@ const DURATIONS_FILE = path.join(require('os').tmpdir(), 'fizzygum-selftest-dura
 const readDurations = () => { try { return JSON.parse(fs.readFileSync(DURATIONS_FILE, 'utf8')); } catch (e) { return {}; } };
 
 // `progress(line)`, when given, hears the run advance: a line as each file ends, and at most one a minute naming the
-// running files whose output grew since the last.
-async function runAll(files, width, opts, report, order = files.map((f, i) => i), progress) {
+// running files whose output grew since the last. `slots(file)` is what a file holds of the `width` (one by default; a
+// file asking more than the width holds all of it): a file starts, in `order`, once its slots are free, and one that
+// does not fit lets a later file start into the slots it cannot use, as fg's legs do. `run` runs one file (runFile).
+async function runAll(files, width, opts, report, order = files.map((f, i) => i), progress, slots = () => 1, run = runFile) {
   const results = new Array(files.length);
-  let next = 0, printed = 0, ended = 0, lastSaid = Date.now();
-  const grewSince = new Set();
+  let printed = 0, ended = 0, lastSaid = Date.now(), free = width;
+  const grewSince = new Set(), waiting = order.slice();
   const flush = () => { while (printed < files.length && results[printed]) { report(files[printed], results[printed]); printed++; } };
   const onOutput = progress && ((f) => {
     grewSince.add(f);
@@ -148,18 +166,26 @@ async function runAll(files, width, opts, report, order = files.map((f, i) => i)
     progress(`  … ${ended}/${files.length} ended; advancing: ${[...grewSince].map(rel).join(', ')}`);
     grewSince.clear(); lastSaid = Date.now();
   });
-  const worker = async () => {
-    while (next < files.length) {
-      const i = order[next++], t = Date.now();
-      const r = await runFile(files[i], { ...opts, onOutput });
-      r.secs = ((Date.now() - t) / 1000).toFixed(2);
-      results[i] = r;
-      ended++;
-      if (progress) { progress(`  … ${ended}/${files.length} ended: ${rel(files[i])} (${r.secs}s)`); lastSaid = Date.now(); }
-      flush();
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(width, files.length) }, worker));
+  await new Promise((resolve) => {
+    const start = () => {
+      for (let k = 0; k < waiting.length;) {
+        const i = waiting[k], held = Math.min(width, slots(files[i])), t = Date.now();
+        if (held > free) { k++; continue; }
+        waiting.splice(k, 1);
+        free -= held;
+        run(files[i], { ...opts, onOutput }).then((r) => {
+          r.secs = ((Date.now() - t) / 1000).toFixed(2);
+          results[i] = r;
+          ended++;
+          free += held;
+          if (progress) { progress(`  … ${ended}/${files.length} ended: ${rel(files[i])} (${r.secs}s)`); lastSaid = Date.now(); }
+          flush();
+          if (ended === files.length) resolve(); else start();
+        });
+      }
+    };
+    if (!files.length) resolve(); else start();
+  });
 }
 
 // ---- a self-test switch in code, outside the convention ---------------------------------------------------------
@@ -325,7 +351,8 @@ async function main(argv) {
       cases += n;
       console.log(`  PASS  ${rel(f)} — ${n} case${n === 1 ? '' : 's'} (${secs}s)`);
     }
-  }, longestFirst(tests, durations), HEADLESS ? (line) => console.log(line) : undefined);
+  }, longestFirst(tests, durations), HEADLESS ? (line) => console.log(line) : undefined,
+  HEADLESS ? (f) => browsersOfFile(fs.readFileSync(f, 'utf8')) : undefined);
   // the next run's schedule (a miniature workspace's files are temporary: their times are not kept)
   if (!givenUmbrella) {
     const kept = Object.fromEntries(Object.entries(durations).filter(([f]) => fs.existsSync(f)));
@@ -375,7 +402,7 @@ async function main(argv) {
   }
 }
 
-module.exports = { judge, offeredFlags, undiscovered, processTree, gateCensus, longestFirst };
+module.exports = { judge, offeredFlags, undiscovered, processTree, gateCensus, longestFirst, browsersOfFile, runAll };
 
 if (require.main === module) {
   // a run that ends without reaching its verdict (the event loop drained with a file still owed) is no pass

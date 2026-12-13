@@ -6,7 +6,7 @@
 // self-test flag is not code offering one. Run by run-selftests.js itself, with every other self-test.
 
 const path = require('path');
-const { judge, offeredFlags, undiscovered, longestFirst } = require('./run-selftests');
+const { judge, offeredFlags, undiscovered, longestFirst, browsersOfFile, runAll } = require('./run-selftests');
 const t = require('./lib/selftest-verdict').cases('run-selftests');
 
 const RUNS = [
@@ -79,6 +79,40 @@ const BS = 'Fizzygum/buildSystem/';
   const order = longestFirst(['a', 'b', 'c', 'd', 'e'], { a: 1, b: 5, d: 3, e: 3 });
   t.check(order.join() === '2,1,3,4,0', 'longestFirst: the unrecorded file, then the longest; a tie keeps discovery order', order.join());
   t.check(longestFirst(['a', 'b'], {}).join() === '0,1', 'longestFirst: no record at all is discovery order');
+}
+// the browsers a headless file holds: one, or what its header says
+{
+  const head = "#!/usr/bin/env node\n'use strict';\n// p-selftest-headless.js — a proof\n// browsers: 2 — its rule needs two pages\n";
+  t.check(browsersOfFile(head + 'run();\n') === 2, 'browsersOfFile: a `// browsers: 2` line in the header holds two');
+  t.check(browsersOfFile("'use strict';\n// a proof\nrun();\n") === 1, 'browsersOfFile: no such line holds one');
+  t.check(browsersOfFile("'use strict';\n// a proof\nrun();\n// browsers: 2\n") === 1, 'browsersOfFile: a line below the header states nothing');
+  t.check(browsersOfFile("// browsers: 0\n") === 1 && browsersOfFile("// browsers: two\n") === 1, 'browsersOfFile: no positive whole number states nothing');
+}
+// the pool fills browsers: a file holds its slots, never more than the width at once; one that does not fit lets a
+// later one start; one asking more than the width holds all of it; every report in discovery order
+async function poolCases() {
+  const play = async (files, width, slotsOf, order) => {
+    let held = 0, most = 0;
+    const log = [], reports = [];
+    const run = (f) => new Promise((res) => {
+      held += Math.min(width, slotsOf[f]); most = Math.max(most, held);
+      log.push('+' + f);
+      setTimeout(() => { held -= Math.min(width, slotsOf[f]); log.push('-' + f); res({ status: 0, stdout: '' }); }, f.endsWith('long') ? 60 : 20);
+    });
+    await runAll(files, width, {}, (f) => reports.push(f), order, undefined, (f) => slotsOf[f], run);
+    return { most, log: log.join(' '), reports: reports.join() };
+  };
+  const p = await play(['two-long', 'one-a', 'one-b', 'one-c'], 3, { 'two-long': 2, 'one-a': 1, 'one-b': 1, 'one-c': 1 });
+  t.check(p.most === 3 && p.log.startsWith('+two-long +one-a -one-a +one-b -one-b +one-c'),
+    'runAll: a file marked two holds two of a pool of three; the plain files run one beside it', p.log);
+  t.check(p.reports === 'two-long,one-a,one-b,one-c', 'runAll: every file reported, in discovery order', p.reports);
+  const q = await play(['one-long', 'two', 'one-b'], 2, { 'one-long': 1, two: 2, 'one-b': 1 });
+  t.check(q.most === 2 && q.log.startsWith('+one-long +one-b -one-b -one-long +two'),
+    'runAll: a file that does not fit waits, a later one starting into the browser it cannot use', q.log);
+  const r = await play(['two', 'one'], 1, { two: 2, one: 1 });
+  t.check(r.most === 1 && r.log === '+two -two +one -one', 'runAll: a file asking more than the width holds all of it, alone', r.log);
+  const z = await play([], 3, {});
+  t.check(z.reports === '' && z.most === 0, 'runAll: no file ends at once');
 }
 
 // the gate census's fixtures: a build that launches gates, a gate that names its rules, and a proof — a self-test that
@@ -186,4 +220,4 @@ proveGate({
   }],
 });
 
-t.done();
+poolCases().then(() => t.done(), (e) => { t.check(false, 'the pool cases ran', e.stack); t.done(); });
