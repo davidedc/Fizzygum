@@ -183,6 +183,18 @@ and `architecture/occlusion-culling.md` §2a. What it deliberately did not take 
       **RULED 2026-12-12** (the owner: "I agree with your recommendations"): wanted, built as a small unit
       when one is queued; the code browser's row stays as it is (closed by ruling, no change).
 
+### A program cannot embed a widget in a document
+
+- [ ] (no plan; filed on the owner's word 2026-12-12, the words-and-API follow-up's ruling of 22:16, question 4) A
+      document window's workpiece is its `DocumentViewportWdgt`, and it refuses a program's `embed` of ANY widget
+      ("This takes in / no such widget": its `_acceptsDrops` is false, in edit mode or not; measured by
+      `Fizzygum-tests/.scratch/words-and-api/f4/probe-doc.js`), while a person's drop on the document lands in its
+      page. So the scripting API has no marked way to put a widget into a document, and the view-mode tests reach in
+      with a raw `.contents.contents.add`. **RULED 2026-12-12** (the owner: "I agree with all your recommendations"):
+      a program's `embed` into a document lands in its page, as a person's drop does — a small follow-up unit: the
+      viewport hands an embed to its page as the drop route does, a step in `SystemTest_scriptNestByData`, and the
+      view-mode tests moved to the marked call. Reach: by a program — low.
+
 ### Only a text and a drawing keep an undo history
 
 - [ ] (no plan doc yet; filed on the owner's word 2026-12-12: "file a BACKLOG plan item for undo in the other apps",

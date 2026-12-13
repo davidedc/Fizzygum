@@ -444,6 +444,7 @@ AUTHORED 2026-11-15, the fourth SURVEY of ten candidate cleanup arcs, ordered by
 
 ### Scripting API held by its tests 2026-12-11 — residue (no plan doc; filed on the owner's word; the API itself: `archive/two-mode-tests-plan.md` §5.9)
 - [ ] **An inspector on a live widget cannot list just the calls a program may make** — a "Scripting API only" toggle on an object inspector would list the object's marked calls, inherited ones included (the code browser's row lists a class's own) — RULED 2026-12-12: wanted, a small unit — a feature, low.
+- [ ] **A program cannot embed a widget in a document** — a document refuses a program's `embed` of any widget, while a person's drop on it lands in its page, so no marked call puts a widget in a document — RULED 2026-12-12: the embed lands in the page, as the drop does; a small unit — reachable, low.
 
 ### Undo in the other apps 2026-12-12 — a plan to write (no plan doc yet; filed on the owner's word)
 - [ ] **Only a text and a drawing keep an undo history** — a sheet's entries and styles, a document's structure, slides, patch wiring and a desktop's moves and deletes have no undo, for a person or a program; a plan to write: what one step is in each app, its history answering canUndo, canRedo, undo, redo — a feature.
