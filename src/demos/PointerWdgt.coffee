@@ -62,7 +62,9 @@ class PointerWdgt extends BoxWdgt
       @target.createPointerWdgt()
     myPosition = @positionAmongSiblings()
     @parent.add @target, atIndex: myPosition
-    @target.moveTo @position()
+    # my place, where it stands free; where my holder lays out what it holds, the place the layout gives it, which a
+    # program cannot set (Widget._whyAProgramCannotPlaceMe: the geometry setters refuse there)
+    @target.moveTo @position()  if @target.isFreeFloating()
     @close()
 
   closeThis: ->

@@ -3884,7 +3884,10 @@ class Widget extends TreeNode
     myPosition = @positionAmongSiblings()
     widgetToAdd = new PointerWdgt @
     @parent.add widgetToAdd, atIndex: myPosition
-    widgetToAdd.setBounds @position(), new Point 150, 20
+    # where it stands free it takes my place and a pointer's size; where my holder lays out what it holds (a window's
+    # content, a stack's element) it takes the place the layout gives it, which a program cannot set
+    # (_whyAProgramCannotPlaceMe: the geometry setters refuse there)
+    widgetToAdd.setBounds @position(), new Point 150, 20  if widgetToAdd.isFreeFloating()
     # ⚠ A container may EVICT me as part of accepting my replacement, in which case the add above
     # has ALREADY done the removal half of this swap and I am parentless: a FrameWdgt holds exactly
     # ONE content widget and swaps it (FrameWdgt._addNoSettle -- `@removeChild @contents`), so a
