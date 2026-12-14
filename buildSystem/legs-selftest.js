@@ -50,8 +50,8 @@ const SMALL = [
   { name: P + 'k1', in: ['presuite'], steps: [HOLD('k1', '--shards={SHARDS}')], headline: 'x' },
   { name: P + 'k2', in: ['presuite'], steps: [HOLD('k2', '--shards={SHARDS}')], headline: 'x' },
   { name: P + 'k3', in: ['presuite'], steps: [HOLD('k3', '--shards={SHARDS}')], headline: 'x' },
-  { name: P + 'k4', in: ['presuite'], steps: [HOLD('k4')], headline: 'x' },
-  { name: P + 'k5', in: ['presuite'], steps: [HOLD('k5')], browsers: 3, headline: 'x' },
+  { name: P + 'k4', in: ['presuite'], steps: [HOLD('k4', '--after=k0:start')], headline: 'x' },
+  { name: P + 'k5', in: ['presuite'], steps: [HOLD('k5', '--after=k4:end')], browsers: 3, headline: 'x' },
   { name: P + 'k6', in: ['presuite'], steps: [HOLD('k6')], browsers: 9, headline: 'x' },
   { name: P + 'k0', in: ['presuite'], steps: [HOLD('k0')], browsers: 0, headline: 'x' },
 ];
@@ -65,10 +65,19 @@ const OK = "console.log('ran ' + process.argv.slice(2).join(' ') + ' in ' + proc
 write('Fizzygum-tests/scripts/ok.js', OK);
 write('Fizzygum/buildSystem/ok.js', OK);
 write('Fizzygum-tests/scripts/exit.js', "console.log('exiting ' + process.argv[2]); process.exit(Number(process.argv[2]));\n");
-// a leg that holds its browsers for a while: it notes its start and its end (the time, its name) in hold.log
+// a leg that holds its browsers for a while: it notes its start and its end (the time, its name) in hold.log, and holds
+// 300 ms — and, given `--after=<leg>:<start|end>`, until hold.log holds that line (at most 120 s). Every claim the budget
+// cases make is read from an ORDER — fg's launches (its census rail), hold.log's appends — never from a stamp's
+// milliseconds, and the two holds that order the run are events, not windows: k4 holds until k0 has started, k5 until
+// k4 has ended. A process on a loaded machine can take longer than any window to start (the gauntlet's static leg beside
+// 16 browsers, 2026-12-14: one of these cases failed in the run and passed alone).
 const HOLD_LOG = path.join(TMP, 'hold.log');
-write('Fizzygum-tests/scripts/hold.js', "const say = (w) => require('fs').appendFileSync(" + JSON.stringify(HOLD_LOG) + ", Date.now() + ' ' + w + ' ' + process.argv.slice(2).join(' ') + '\\n');\n" +
-  "say('start'); setTimeout(() => say('end'), 300);\n");
+write('Fizzygum-tests/scripts/hold.js', "const fs = require('fs'), LOG = " + JSON.stringify(HOLD_LOG) + ";\n" +
+  "const say = (w) => fs.appendFileSync(LOG, Date.now() + ' ' + w + ' ' + process.argv.slice(2).join(' ') + '\\n');\n" +
+  "const after = (process.argv.find((a) => a.startsWith('--after=')) || '').slice('--after='.length).split(':');\n" +
+  "const seen = () => after.length < 2 || fs.readFileSync(LOG, 'utf8').split('\\n').some((l) => l.split(' ')[2] === after[0] && l.split(' ')[1] === after[1]);\n" +
+  "const t0 = Date.now(), tick = () => ((Date.now() - t0 >= 300 && seen()) || Date.now() - t0 > 120000 ? say('end') : setTimeout(tick, 10));\n" +
+  "say('start'); tick();\n");
 
 // ---- a copy of fg's commit point, its supervisor, a stand-in suite runner and a stand-in pkill
 write('Fizzygum/buildSystem/fg-commit-point.js', fs.readFileSync(path.join(__dirname, 'fg-commit-point.js'), 'utf8'));
@@ -175,19 +184,25 @@ try {
   fs.writeFileSync(path.join(TMP, 'fg-leg-work.json'), JSON.stringify({ [H + 'k6']: 900, [H + 'k5']: 800, [H + 'k1']: 10, [H + 'k2']: 10, [H + 'k3']: 10, [H + 'k0']: 1, ['gauntlet:' + P + 'k1']: 99999 }));
   try { fs.unlinkSync(HOLD_LOG); } catch (e) { /* none yet */ }
   const KS = ['k1', 'k2', 'k3', 'k4', 'k5', 'k6', 'k0'];
-  r = node('const run = C.newRun("presuite"); await C.runPacked(run, ' + JSON.stringify(KS.map((k) => P + k)) + ', 4, 2); console.log("RES " + JSON.stringify(run.res));');
+  const LAUNCHES = path.join(TMP, 'budget-census.ndjson');
+  try { fs.unlinkSync(LAUNCHES); } catch (e) { /* none yet */ }
+  r = node('const run = C.newRun("presuite"); await C.runPacked(run, ' + JSON.stringify(KS.map((k) => P + k)) + ', 4, 2); console.log("RES " + JSON.stringify(run.res));',
+    { FG_CENSUS_LOG: LAUNCHES });
   const res = JSON.parse((/RES (.*)/.exec(r.out) || [, '[]'])[1]);
   t.check(res.length === 7 && res.every(([, rc]) => rc === 0) && res.map(([n]) => n).join() === KS.map((k) => P + k).join(),
     'every leg under the budget runs and passes, its result kept in the run\'s own order', r.out + r.err);
+  // hold.log in the order of its appends: a leg's end is written before it exits, fg starts the next leg after that
   const events = (fs.existsSync(HOLD_LOG) ? fs.readFileSync(HOLD_LOG, 'utf8').trim().split('\n') : []).map((l) => l.split(' ')).map(([ms, what, k]) => ({ ms: +ms, what, k }));
-  const order = events.filter((e) => e.what === 'start').sort((a, b) => a.ms - b.ms).map((e) => e.k);
+  // the order fg launched the legs in, from its own record (a child's start line can be written out of that order)
+  const order = (fs.existsSync(LAUNCHES) ? fs.readFileSync(LAUNCHES, 'utf8').trim().split('\n') : []).map((l) => JSON.parse(l).argv)
+    .map((a) => a[a.findIndex((x) => /hold\.js$/.test(x)) + 1]).filter((k) => k in NEED);
   let held = 0, most = 0;
-  for (const e of events.slice().sort((a, b) => (a.ms - b.ms) || (a.what === 'end' ? -1 : 1))) { held += (e.what === 'start' ? 1 : -1) * NEED[e.k]; most = Math.max(most, held); }
+  for (const e of events) { held += (e.what === 'start' ? 1 : -1) * NEED[e.k]; most = Math.max(most, held); }
   t.check(events.length === 14 && most <= 4, 'the browsers held at once never pass the width (k6, asking 9, holds the width)', 'most ' + most + ' ' + JSON.stringify(events));
-  t.check(order[0] === 'k4' && order.indexOf('k6') < order.indexOf('k1') && order.indexOf('k5') < order.indexOf('k1'),
+  t.check(order.length === 7 && order[0] === 'k4' && order.indexOf('k6') < order.indexOf('k1') && order.indexOf('k5') < order.indexOf('k1'),
     'the legs start longest first by the run\'s own hint (an unhinted leg first of all; a shorter one ahead only into browsers a longer one cannot use; another run\'s hint moves nothing)', order.join());
-  const firstEnd = Math.min(...events.filter((e) => e.what === 'end').map((e) => e.ms));
-  t.check(events.some((e) => e.what === 'start' && e.k === 'k0' && e.ms < firstEnd),
+  const firstEnd = events.findIndex((e) => e.what === 'end');
+  t.check(events.findIndex((e) => e.what === 'start' && e.k === 'k0') >= 0 && events.findIndex((e) => e.what === 'start' && e.k === 'k0') < firstEnd,
     'a leg holding no browser starts at once, the shortest by its hint though it is, while the width is full', JSON.stringify(events));
   const hint = JSON.parse(fs.readFileSync(path.join(TMP, 'fg-leg-work.json'), 'utf8'));
   t.check(KS.every((k) => Number.isFinite(hint[H + k])) && hint[H + 'k6'] < 900 && hint['gauntlet:' + P + 'k1'] === 99999 && !KS.some((k) => (P + k) in hint),

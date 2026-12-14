@@ -548,18 +548,22 @@ const sleptNote = (name) => (slept.has(name) ? `, slept ${slept.get(name)}s` : '
 // holds its browsers from the budget — a sharded leg its shards, any other row its `browsers` (legs.js) — and waits for
 // them; legs start longest first (by the browser-seconds each took on the last run: a scheduling hint, never a verdict),
 // a leg that does not fit letting a smaller one start in the browsers that are free.
-// THE WIDTH: the machine's FAST cores. A Mac's performance cores are its width: a browser past them is scheduled onto an
-// efficiency core and every browser slows (measured 2026-12-09, Fizzygum-tests/.scratch/test-determinism-loop U1d: 30
-// tests in each of N independent Chrome runners, dpr 1, took 2.42 s a test a browser at N = 1, 2.60–2.74 at N = 10,
-// 2.61–2.80 at N = 12 and 2.87–2.93 at N = 14 — the knee — on 12 performance and 4 efficiency cores; two gauntlets at
-// 12, a share of 3, took 2505 s and 2550 s against ~3400 s at 10, a share of 2, every leg PASS). A background that holds
-// cores moves the knee in — Spotlight stuck indexing two drives held ~2.5 cores on 2026-12-08 (U1) and put it between
-// 10 and 12 —, so fg's PRE-FLIGHT and `fg status` name such a hog with its fix (lib/machine-hogs.js) instead of the
-// width keeping cores back for one. Elsewhere, every core os.cpus() reports. FG_WIDTH=<n> sets it by hand.
+// THE WIDTH: the machine's FAST cores. A Mac's performance cores are its width. The browsers alone would gain past
+// them, but the run's work that holds no browser — the `static` leg's node gates, fg itself — lives in the cores the
+// browsers leave idle, and past them none are left. Measured on 12 performance and 4 efficiency cores with no hog
+// running (2026-12-14, Fizzygum-tests/.scratch/width-clean): 30 tests in each of N independent Chrome runners took
+// 2.10–2.27 s a test a browser at N = 12 and 2.27–2.30 at N = 16 (the knee the same instrument put at 14 on 2026-12-09
+// is not there), and two gauntlets at 16 ended their legs ~12% sooner than two at 12 (~3060 s against 3488 and 3507);
+// but in both at 16 the static leg ran 3× slower (449–533 s against 151–156) and self-tests that bound a wait by a
+// time failed in the run and passed alone, where every leg of both at 12 passed. A background that holds cores moves
+// the width in — Spotlight stuck indexing two drives held ~2.5 cores on 2026-12-08 (U1) and put the knee between 10
+// and 12 —, so fg's PRE-FLIGHT and `fg status` name such a hog with its fix (lib/machine-hogs.js), and the legacy
+// screensaver refuses the run, instead of the width keeping cores back for one. Elsewhere, every core os.cpus()
+// reports. FG_WIDTH=<n> sets it by hand.
 // The same width holds for legs on the virtual frame clock (the presuite's suite legs), whose pages compute all the
 // time: on this machine (12 performance cores) the suite under the clock sustained 6.6, 7.3, 7.4 and 8.4 tests a
 // second at 6, 8, 10 and 12 browsers over ten minutes each, 12 the most, with no slowing (2026-12-14,
-// docs/plans/verification-time-plan.md, spike A-S4).
+// docs/plans/verification-time-plan.md, spike A-S4), and three presuites at 16 took 261–274 s against 262–281 s at 12.
 function fastCores() {
   if (process.platform === 'darwin') {
     try {
