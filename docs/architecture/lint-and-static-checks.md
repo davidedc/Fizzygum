@@ -88,9 +88,10 @@ rest side by side (eight at a time, each row's output captured), REPORTS them in
 the first that fails: that row's output, the bell, its failure line, exit 1 (its report order, the first row alone, its
 conditions and its stop are proven by `run-gates-selftest.js`). A run of `fg presuite` or `fg gauntlet` builds with
 `--gates=defer` and makes that one call in its `static` leg (`run-build.js --gates=only` with the run's build flags,
-`buildSystem/legs.js`), which holds no browser and so runs beside the browser legs: the run fails when it fails, as
-it failed when its build did, and no browser waits for the gates. **Exit codes:** `0` clean · `1` violation
-· `2` operational error. **Shared escape hatch:**
+`buildSystem/legs.js`), which runs beside the browser legs: the run fails when it fails, as it failed when its build
+did. In the gauntlet it holds no browser, so no browser waits for the gates; in the presuite, whose suites play on the
+virtual frame clock and fill every core, it holds the 8 node processes it runs at once, and a browser may wait.
+**Exit codes:** `0` clean · `1` violation · `2` operational error. **Shared escape hatch:**
 `--noSyntaxCheck` skips *every* gate (use to bisect a gate bug; never to ship).
 
 **Every check this relies on RUNS, and the two places reliance is written in code are held to it.** A check nothing runs

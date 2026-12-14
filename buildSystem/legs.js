@@ -28,7 +28,8 @@
 //             the flags the run built with, each its own argument (none, for a plain `fg presuite`); a leg run on its
 //             own gives none (expandArgs).
 //   browsers  what a row that is not sharded holds at once (default 1; 0 for a row that holds none, which starts
-//             whatever the budget holds)
+//             whatever the budget holds); or, where a row holds different numbers in its runs, one per run it is in
+//             ({ presuite: 8, gauntlet: 0 }), each a whole number (browsersOf reads the run's)
 //   passLine  a line the log must also hold for the leg to pass (its program's own verdict line), plain text: fg searches
 //             the log for it as written
 //   failLine  a regular expression no line of the log may match for the leg to pass (a verdict its program prints
@@ -56,15 +57,26 @@ const LEGS = [
   // THE BUILD'S GATES, beside the browsers: a run builds its tree with its gates deferred (fgBuild, run-build.js
   // --gates=defer) and this leg runs them on it — run-build.js --gates=only, the run's build flags read as the build
   // reads them, then every row of buildSystem/gates.js through buildSystem/run-gates.js, the self-tests first and
-  // alone. It holds no browser, so it starts with the run's first legs and the browsers never wait for the gates; the
-  // run fails when it fails, as it failed when its build did (fgBuild's violation count included). A plain `fg build`
-  // still gates before it says done. First in the table, so the serial path runs it first.
-  { name: 'static', in: ['presuite', 'gauntlet'], browsers: 0,
+  // alone. In the gauntlet it holds no browser, so it starts with the run's first legs and the browsers never wait
+  // for the gates: their pages wait on the real clock, and its node processes run in the cores they leave idle. In
+  // the presuite it holds what it runs at once, 8 node processes (run-selftests.js NODE_POOL, then run-gates.js POOL):
+  // there the suites play on the virtual frame clock, whose pages compute without pause and fill every core, and a
+  // leg counted at none starved beside them (2026-12-14: its self-tests ran four times slower and one went 120 s
+  // without printing; docs/plans/verification-time-plan.md, unit 6.3). The run fails when it fails, as it failed
+  // when its build did (fgBuild's violation count included). A plain `fg build` still gates before it says done.
+  // First in the table, so the serial path runs it first.
+  { name: 'static', in: ['presuite', 'gauntlet'], browsers: { presuite: 8, gauntlet: 0 },
     steps: [{ cwd: 'fizzygum', script: 'buildSystem/run-build.js', args: ['--gates=only', '{BUILD_FLAGS}'] }],
     passLine: "the build's gates passed", failLine: VIOLATION,
     headline: "selftests\\] (OK|FAIL)|the build's gates passed" },
+  // THE PRESUITE'S CLOCK: its three suite legs (dpr1, script and its gate, paint) run on the virtual frame clock
+  // (Fizzygum-tests/scripts/lib/virtual-clock-page.js, the runners' --clock=virtual): every wait keeps its length in page
+  // time and costs only the CPU it needs, so the inner loop ends sooner on the same tests, references and rules. The
+  // gauntlet plays them on the real clock, so a fault only the real clock shows is met at the commit point
+  // (docs/plans/verification-time-plan.md, option A, stage 1).
   { name: 'dpr1', in: ['presuite', 'gauntlet'],
-    steps: [{ suite: ['--shards={SHARDS}'] }],
+    steps: [{ suite: ['--shards={SHARDS}', '--clock=virtual'], in: ['presuite'] },
+            { suite: ['--shards={SHARDS}'], in: ['gauntlet'] }],
     headline: SUITE, verb: 'suite' },
   // the suite in SCRIPT mode (--drive=script): the same tests driven by public method wherever a step or an intent
   // verb has a script body, judged against the SAME references — in the presuite from the axis's first day, so script
@@ -73,8 +85,10 @@ const LEGS = [
   // `# scripting API` made straight by a test tagged scriptingApi (those tests alone, ~15 s;
   // Fizzygum-tests/scripts/scripting-api-gate.js; exit 2 = INVALID).
   { name: 'script', in: ['presuite', 'gauntlet'],
-    steps: [{ suite: ['--drive=script', '--shards={SHARDS}'] },
-            { cwd: 'tests', script: 'scripts/scripting-api-gate.js', args: ['{SHARDS}'] }],
+    steps: [{ suite: ['--drive=script', '--shards={SHARDS}', '--clock=virtual'], in: ['presuite'] },
+            { cwd: 'tests', script: 'scripts/scripting-api-gate.js', args: ['{SHARDS}', '--clock=virtual'], in: ['presuite'] },
+            { suite: ['--drive=script', '--shards={SHARDS}'], in: ['gauntlet'] },
+            { cwd: 'tests', script: 'scripts/scripting-api-gate.js', args: ['{SHARDS}'], in: ['gauntlet'] }],
     headline: SUITE + '|scripting-api-gate: (OK|FAILED|INVALID)' },
   // The same gate HOLDING each marked call (--unnoticed), in the gauntlet alone: it plays and judges the tagged tests
   // again (the gate's first half, so the leg stands on its own), then makes each marked call a no-op in turn while the
@@ -154,7 +168,8 @@ const LEGS = [
   // paint-truthfulness gate (plan 5.3): the whole suite must stay paint-truthful — a forced full repaint of each
   // test's settled end-state must not change any pixel (a delta = a dropped invalidation / D2-class ghost region).
   { name: 'paint', in: ['presuite', 'gauntlet'],
-    steps: [{ cwd: 'tests', script: 'scripts/run-paint-audit.js', args: ['--shards={SHARDS}'] }],
+    steps: [{ cwd: 'tests', script: 'scripts/run-paint-audit.js', args: ['--shards={SHARDS}', '--clock=virtual'], in: ['presuite'] },
+            { cwd: 'tests', script: 'scripts/run-paint-audit.js', args: ['--shards={SHARDS}'], in: ['gauntlet'] }],
     headline: SUITE + '|GATE (PASSED|FAILED|INVALID)|OFFENDERS \\(' },
   // runtime audit gates (layering/naming §5b/§9.6, end-of-cycle drawdown §8): the apply-2x2 lattice, callback
   // settle-neutrality, careless end-of-cycle pushes + paint-time schedules. ~1.5 min each.
@@ -288,8 +303,14 @@ const isSharded = (r) => (r.steps || []).some((s) => (s.suite || s.args || []).s
 // Does a step play in this run? Every step does where no run is named (a leg run on its own); one with an `in` only
 // in a run it names.
 const stepRunsIn = (s, place) => typeof place !== 'string' || !Array.isArray(s.in) || s.in.includes(place);
-// The browsers a row holds at once: its shards (given), or its `browsers` (default 1).
-const browsersOf = (r, shards) => (isSharded(r) ? shards : (r.browsers === undefined ? 1 : r.browsers));
+// The browsers a row holds at once in a run: its shards (given), or its `browsers` (default 1) — the run's own, where
+// it states one per run; with no run named (a leg run on its own), the most it holds in any.
+const browsersPerRun = (r) => r.browsers !== null && typeof r.browsers === 'object';
+const browsersOf = (r, shards, place) => {
+  if (isSharded(r)) return shards;
+  if (!browsersPerRun(r)) return r.browsers === undefined ? 1 : r.browsers;
+  return typeof place === 'string' ? r.browsers[place] : Math.max(...Object.values(r.browsers));
+};
 // A step's words as it runs: {SHARDS} the shards the leg was given, {BUILD_FLAGS} the run's build flags, spread.
 const expandArgs = (words, shards, buildFlags = []) =>
   words.flatMap((w) => (w === BUILD_FLAGS ? buildFlags : [String(w).split(SHARDS).join(String(shards))]));
@@ -298,8 +319,9 @@ const expandArgs = (words, shards, buildFlags = []) =>
 // in lib/what-runs.js, for programs nothing runs); an unknown run; a run holding no leg; a step that is neither a suite
 // step nor a script step with a known cwd and a script (a step carries no alarm: fg bounds every step by its QUIET
 // rule); a step's `in` naming a run its row is not in, or a run of the row none of whose steps plays; a placeholder this
-// table does not define, or {BUILD_FLAGS} inside a word; a `browsers` that is not a whole number, or one on a
-// sharded row (which takes its shards instead); a headline or a failLine that is no regular expression.
+// table does not define, or {BUILD_FLAGS} inside a word; a `browsers` that is not a whole number, or not one for each
+// run of its row and no other, or one on a sharded row (which takes its shards instead); a headline or a failLine
+// that is no regular expression.
 function tableErrors(legs = LEGS) {
   const errors = [], seen = new Set();
   for (const r of legs) {
@@ -327,7 +349,11 @@ function tableErrors(legs = LEGS) {
     if (Array.isArray(r.in) && Array.isArray(r.steps)) {
       for (const w of r.in) if (!r.steps.some((s) => stepRunsIn(s, w))) errors.push(at + ': the ' + w + ' runs none of its steps');
     }
-    if (r.browsers !== undefined && (!Number.isInteger(r.browsers) || r.browsers < 0)) errors.push(at + ': its browsers is a whole number');
+    const whole = (n) => Number.isInteger(n) && n >= 0;
+    if (browsersPerRun(r)) {
+      const runs = Object.keys(r.browsers).sort().join(), mine = Array.isArray(r.in) ? r.in.slice().sort().join() : '';
+      if (runs !== mine || !Object.values(r.browsers).every(whole)) errors.push(at + ': its browsers per run is a whole number for each run it is in, and no other');
+    } else if (r.browsers !== undefined && !whole(r.browsers)) errors.push(at + ': its browsers is a whole number');
     if (r.browsers !== undefined && isSharded(r)) errors.push(at + ': a sharded row takes its shards, never `browsers`');
     try { new RegExp(r.headline); } catch (e) { errors.push(at + ': its headline is no regular expression'); }
     if (r.failLine !== undefined) { try { new RegExp(r.failLine); } catch (e) { errors.push(at + ': its failLine is no regular expression'); } }

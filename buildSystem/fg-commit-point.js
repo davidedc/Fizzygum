@@ -544,6 +544,10 @@ const sleptNote = (name) => (slept.has(name) ? `, slept ${slept.get(name)}s` : '
 // cores moves the knee in — Spotlight stuck indexing two drives held ~2.5 cores on 2026-12-08 (U1) and put it between
 // 10 and 12 —, so fg's PRE-FLIGHT and `fg status` name such a hog with its fix (lib/machine-hogs.js) instead of the
 // width keeping cores back for one. Elsewhere, every core os.cpus() reports. FG_WIDTH=<n> sets it by hand.
+// The same width holds for legs on the virtual frame clock (the presuite's suite legs), whose pages compute all the
+// time: on this machine (12 performance cores) the suite under the clock sustained 6.6, 7.3, 7.4 and 8.4 tests a
+// second at 6, 8, 10 and 12 browsers over ten minutes each, 12 the most, with no slowing (2026-12-14,
+// docs/plans/verification-time-plan.md, spike A-S4).
 function fastCores() {
   if (process.platform === 'darwin') {
     try {
@@ -591,7 +595,7 @@ function newRun(place, buildFlags = []) { return { res: [], tally: '', ok: true,
 async function runPacked(run, names, width, shards) {
   const extra = { FIZZYGUM_KEEP_STALE_BROWSERS: '1', FG_PARALLEL: '1' };
   const work = readWork();
-  const need = (n) => Math.min(width, L.browsersOf(L.legNamed(n), shards));
+  const need = (n) => Math.min(width, L.browsersOf(L.legNamed(n), shards, run.place));
   const key = (n) => `${run.place}:${n}`;
   const hint = (n) => (Object.prototype.hasOwnProperty.call(work, key(n)) ? Number(work[key(n)]) : Infinity);
   const queue = names.slice().sort((a, b) => (hint(b) - hint(a)) || (names.indexOf(a) - names.indexOf(b)));

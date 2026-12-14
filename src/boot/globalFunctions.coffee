@@ -476,6 +476,11 @@ boot = ->
   # harness pins "mac" on every test's world, as it pins the screen's extent.
   window.FIZZYGUM_KEYS = bootQueryParams?.get "keys"
 
+  # A boot switch is OFF when its query parameter says "0", "off" or "false" (absent: on).
+  bootSwitchIsOff = (name) ->
+    value = bootQueryParams?.get name
+    value == "0" or value == "off" or value == "false"
+
   # ?intro=0|off — suppress the per-test faded TITLE/DESCRIPTION slide the test
   # player shows BEFORE each SystemTest (AutomatorPlayer._setUpIntroSlide). That
   # slide is purely for a HUMAN watching a run; it costs a fixed ~2.5s of real
@@ -485,11 +490,17 @@ boot = ->
   # touches only DOM (not the world cycle, the test's start steps, or the screenshot
   # pixels), so skipping it leaves every test's result byte-identical. Browser
   # default is SHOWN (watchable); the headless runners pass ?intro=0. Absent ⇒ true.
-  window.FIZZYGUM_SHOW_TEST_INTRO = true
-  if bootQueryParams? and bootQueryParams.get("intro")?
-    introParam = bootQueryParams.get("intro")
-    if introParam == "0" or introParam == "off" or introParam == "false"
-      window.FIZZYGUM_SHOW_TEST_INTRO = false
+  window.FIZZYGUM_SHOW_TEST_INTRO = not bootSwitchIsOff "intro"
+
+  # ?watcher=0|off — draw nothing for a person WATCHING a test play: the pointer
+  # indicator and the two button indicators the harness moves and fades in the page's
+  # DOM beside the canvas at every synthetic move, press and release
+  # (ActivePointerTestSupport). Like ?intro=0 it touches only the DOM, never the
+  # canvas, so every screenshot is unchanged. A move's indicator makes the browser lay
+  # the page out again, which on the virtual frame clock (where a page's time is its
+  # work) is about a tenth of a dpr-1 test's. Browser default is DRAWN (watchable); the
+  # headless runners pass ?watcher=0. Absent ⇒ true.
+  window.FIZZYGUM_DRAW_WATCHER_AIDS = not bootSwitchIsOff "watcher"
 
   # SWCanvas's contexts/elements/gradients are not the native ones, so install
   # Fizzygum's prototype extensions onto them (see SWCanvasElement-extensions).

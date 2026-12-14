@@ -2,15 +2,14 @@
 
 **PLAN ONLY. Written to be executed COLD by an LLM/engineer with ZERO prior context.**
 
-**Status.** AUTHORED 2026-12-13 on Fable; RULED by the owner the same day and twice on 2026-12-14 (§9.1 records
-each ruling); executed under §0.5 by two loops, the second stopping 2026-12-14 with every unit done, declined or
-waiting on the owner (their ledger: `Fizzygum-tests/.scratch/verification-time-exec/LEDGER.md`). Landed: units 1 to
-5 (F, B, C, G, H); unit 6's clock and rail (6.1, 6.2: `--clock=` on every runner, an opt-in lever no leg uses); and
-the VM-truth gate's weak hold, the answer to A-S3's first finding. A's four spikes passed their rules (A-S4: the
-width under the clock is 12; A-S3 on the fixed gate: three green gauntlets on its clocks). Stage 2 and E are
-declined (§9.1, the owner's reassessment). Stage 1 waits on the owner: as written it turns the presuite red, and it
-is green only with the `static` leg counted in the budget, which reverses G's `browsers: 0` (the BACKLOG detail
-below); M rides it. Every number marked MEASURED was taken on 2026-12-13 on the machine of §1.1
+**Status.** AUTHORED 2026-12-13 on Fable; RULED by the owner the same day and three times on 2026-12-14 (§9.1
+records each ruling); executed under §0.5 (the ledger: `Fizzygum-tests/.scratch/verification-time-exec/LEDGER.md`),
+every unit done or declined by 2026-12-14. Landed: units 1 to 5 (F, B, C, G, H); unit 6's clock and rail (6.1, 6.2:
+`--clock=` on every runner); the VM-truth gate's weak hold, the answer to A-S3's first finding; and stage 1 with M:
+the presuite's suites play on the clock, its `static` leg holds the 8 node processes it runs, and a headless run
+draws no watcher aids. The presuite went from 418 s to 284 s (three runs), the gauntlet's legs are unchanged (unit
+6.3's as-built note). A's four spikes passed their rules. Stage 2 and E are declined (§9.1). Open: the BACKLOG detail
+below. Every number marked MEASURED was taken on 2026-12-13 on the machine of §1.1
 with no change to any tracked file: the probes are under `Fizzygum-tests/.scratch/verification-time/` (gitignored,
 local; §8 lists them and how to run each again).
 
@@ -1584,6 +1583,17 @@ option A's description of a turn and of the hold.
   `--clock=virtual` in the presuite run only (a step's `in`). The gauntlet's rows do not change. Proof: the
   suite runner's two proofs, the paint audit's and the scripting-API gate's green with `--clock=virtual` on
   their runs; `fg presuite` green three times; the gauntlet green and unchanged in time.
+  **As built (2026-12-14).** As written, the presuite went red: on the clock its 12 browsers compute without pause
+  on the 12 performance cores, and the `static` leg, counted at no browser, runs 8 CPU-bound node processes at once
+  (`run-selftests.js` `NODE_POOL`, then `run-gates.js` `POOL`). They ran ×3.6 to ×4.1 their time beside the
+  real-clock presuite, whose browsers sit idle in waits, and one proof went 120 s without printing and was killed
+  (`run-selftests.js` `QUIET_SECS.node`; its silent stretch is 6 s alone). So a row's `browsers` may be one number per
+  run, and `static` holds `{ presuite: 8, gauntlet: 0 }` (`legs.js`, its row's comment; `runPacked` hands
+  `browsersOf` its run; `legs-selftest.js` holds the 8 to both pools, and each case was seen failing on its plant).
+  MEASURED, one run at a time: the presuite on the real clock 418 s; with stage 1, 218, 324 and 310 s (mean 284, so
+  134 s saved; the spread is the machine's, not the order the packer chose); every shard of `dpr1`, `script` and
+  `paint` on the clock with no abandoned hold, bypass or spin; the four proofs green with `--clock=virtual` on 5, 9,
+  9 and 15 of their runs; the gauntlet green with M, 34 legs, 3631 s.
 - **Stage 2, the gauntlet (A-keep-two).** After 6.2's plant rework and 30 of 30 proofs green under the clock
   each proof's leg runs under.
 - **Files:** `Fizzygum/buildSystem/legs.js` (the flag per row, per option A's setting as ruled; the schedule per
@@ -1625,6 +1635,13 @@ two do not), `Fizzygum-tests/CLAUDE.md` ("The clock axis", beside the finger and
   once when it is off), the runners' harness URL (`run-all-headless.js:250`, `run-macro-test-headless.js:147`,
   `run-sequence-headless.js:124`, `run-paint-audit.js:94`, `heap-forensics.js:124`).
 - **Proof and done:** option M's. A source change: rebuild before the run.
+- **As built (2026-12-14).** The switch is `?watcher=0` beside `?intro=0` (the owner's Q5), read once into
+  `window.FIZZYGUM_DRAW_WATCHER_AIDS` by the helper `bootSwitchIsOff`, which the intro switch now shares; the four
+  members return at once when it is false; six scripts compose it (the five above and `who-runs.js`, which measures
+  the suite's own page); the suite runner's proof's control line names the page's switch and expects `false`.
+  MEASURED: the presuite with it 217 and 307 s (stage 1 without it: 218, 324 and 310 s: the machine's spread
+  between runs is wider than the tenth of a clocked dpr-1 page M was measured to take, so two runs do not show it);
+  the suite green on the same references in both presuites and the gauntlet; the hold 123 of 123 noticed.
 
 ### Not units
 
@@ -1802,6 +1819,11 @@ worth its changes and adopted the answer, which supersedes 3 to 5 above:
 5. **What stays:** F, C, H and the VM-truth gate's weak hold, and the clock and its rail (6.1, 6.2) as an opt-in
    lever (`--clock=virtual:<P>` decides which events share a frame: §4 Step 1 of DETERMINISM.md). B stays as built.
 
+**2026-12-14, ~14:30**, given stage 1's measurements (as written it turned the presuite red; with the `static` leg
+counted at the 8 node processes it runs, 418 → 286 s over three runs) and the recommendation, the owner: "go ahead
+with your recommendation". **Stage 1 lands with the `static` leg counted in the presuite only** (a `browsers` per run
+in `legs.js`; the gauntlet's stays 0), **and M rides it.**
+
 ---
 
 ## 10. References
@@ -1889,25 +1911,6 @@ that directory is absent, §8 says what each probe did, closely enough to write 
 
 ## BACKLOG detail (open items, moved from docs/BACKLOG.md)
 
-### ⛔ Stage 1 needs the `static` leg counted in the presuite's budget
-
-Measured 2026-12-14 (ledger, U6.3a), one run at a time. The presuite on the real clock, on the clean tree: 418 s
-(`static` 151, `dpr1` 414, `script` 294, `paint` 414). Stage 1 as written (6.3: the three suite legs take
-`--clock=virtual` in the presuite) turned it red: the suites fell to ~215 s, and `static` failed in the run and
-passed alone. On the clock the presuite's 12 browsers compute without pause on the 12 performance cores; the budget
-counts `static` as holding nothing (`browsers: 0`), but its self-test tier runs `NODE_POOL` (8) CPU-bound files at
-once, and its gates 8 side by side. The first eight files ran ×3.6 to ×4.1 their time beside the real-clock
-presuite, whose browsers sit idle in waits; files started after the suites ended ran faster than there. One,
-`check-part-edges-selftest.js`, went 120 s without printing (its proof's tree copy and control run, 6 s alone) and
-the runner's quiet rule killed it (`run-selftests.js` `QUIET_SECS.node`).
-
-Counted at the 8 it runs (a scratch table, `static` alone changed, in fg's own process), the presuite was green three
-times: 252, 333 and 274 s, mean 286 s, **132 s saved** (85 to 166 a run); the suites took 147 to 270 s, `static` 60
-to 65 s. It reverses a property G was ruled with: `static` holds no browser, so the browsers never wait for the
-gates (`legs-selftest.js` holds it). The gauntlet does not need the count: on the real clock `static` ran green
-beside the browsers (199 s in V1's closing gauntlet; 262 to 419 s beside A-S3's clocked legs), so a presuite-only
-count needs a count per run in `legs.js`, a small new shape. The owner's call: land stage 1 so, or not at all.
-
 ### A failed leg's run-alone check overwrites the failed run's per-test logs
 
 An audited gate's diagnostic replay (legs.js `diagnostic`) runs the gate again with its own audit directory, so the
@@ -1940,6 +1943,10 @@ after the item.
 - Noted, not queued (2026-12-14, A-S3): a page on the virtual clock turns empty frames as fast as it can (~300k a
   second) once its tests end, until its runner closes it; no verdict reads frames, so it is only a core a finished
   page burns while the runner reads its results (for VM-truth, while tier 2 parses its snapshot).
+- [x] ⛔ **Stage 1, the presuite on the virtual clock, is green only with the `static` leg counted at the 8 files it runs** — 418 → 286 s (three runs); the count reverses G's `browsers: 0`, and a presuite-only one needs a count per run in `legs.js`: owner: land it so, or not; M rides it.
+  CLOSED by stage 1 with the count (2026-12-14, the owner's ruling of ~14:30, §9.1): the `static` row's `browsers` is
+  `{ presuite: 8, gauntlet: 0 }`; the presuite green three times on the clock, 418 → 284 s; the gauntlet green with
+  M, 3631 s (unit 6.3's as-built note has the cause and the numbers).
 
 ---
 

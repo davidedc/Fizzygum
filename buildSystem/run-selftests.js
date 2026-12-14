@@ -415,7 +415,7 @@ async function main(argv) {
   }
 }
 
-module.exports = { judge, offeredFlags, undiscovered, processTree, gateCensus, longestFirst, browsersOfFile, runAll };
+module.exports = { judge, offeredFlags, undiscovered, processTree, gateCensus, longestFirst, browsersOfFile, runAll, NODE_POOL };
 
 if (require.main === module) {
   // a run that ends without reaching its verdict (the event loop drained with a file still owed) is no pass
