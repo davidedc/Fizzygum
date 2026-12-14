@@ -441,6 +441,10 @@ AUTHORED 2026-11-15, the third SURVEY of ten candidate cleanup arcs, ordered by 
 AUTHORED 2026-11-15, the fourth SURVEY of ten candidate cleanup arcs, ordered by effort (smallest first; the plan's table also gives each item's payoff rank). The source reads clean on every instrument, so seven of the ten are in the tooling and the harness: what the `fg` port's equality rule froze, work that is done twice, and build profiles nothing builds. Each item carries its evidence, its effort estimate, its re-measure command and its first step. OWNER 2026-11-15: §9 left for a later day; the other nine approved along the survey's recommendations, for an unattended loop (the plan's STATUS has the rulings).
 - [ ] ⛔ §9 (1 to 1½ days; left for a later day by the owner 2026-11-15; owner: which profiles are products): no verb, leg or gate builds `lean`, `dev-notests` or `dev-precompiled`
 
+### `plans/verification-time-plan.md` — options A–M to cut the gauntlet's hour, each held to "a planted fault the present run catches is still caught" (units 1–5 and A's clock landed; A-S3, stage 1, stage 2, E and M wait on the owner)
+- [ ] ⛔ **The VM-truth gate's heap floor counts the garbage its own tier 1 pins** — on the virtual clock under load `vmtruth-script` failed HEAP_FLOOR for it (A-S3); hold a suspect weakly until tier 2, or keep both vmtruth legs real: the owner's call, before stage 1.
+- [ ] **A failed leg's run-alone check overwrites the failed run's per-test logs** — an audited gate's alone replay reuses its audit dir, so the failed run's buckets are lost to diagnosis (it cost A-S3 its failed vmtruth-script run); medium: evidence.
+
 ## Residual / parked items (owning doc archived)
 
 ### Scripting API held by its tests 2026-12-11 — residue (no plan doc; filed on the owner's word; the API itself: `archive/two-mode-tests-plan.md` §5.9)

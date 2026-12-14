@@ -2,9 +2,13 @@
 
 **PLAN ONLY. Written to be executed COLD by an LLM/engineer with ZERO prior context.**
 
-**Status.** AUTHORED 2026-12-13 on Fable; RULED by the owner the same day (§9 records each ruling), and executing
-unit by unit under §0.5: units 1 to 5 and A's spikes and first stage are ruled in; A's second stage, E and M wait
-for the owner's word after the spikes. Every number marked MEASURED was taken on 2026-12-13 on the machine of §1.1
+**Status.** AUTHORED 2026-12-13 on Fable; RULED by the owner the same day (§9 records each ruling); executed under
+§0.5 by a loop that stopped 2026-12-14 with every unit done or waiting on the owner (its ledger:
+`Fizzygum-tests/.scratch/verification-time-exec/LEDGER.md`). Units 1 to 5 (F, B, C, G, H) have landed, and so have
+unit 6's clock and rail (6.1, 6.2: `--clock=` on every runner, used by no leg yet). A's spikes A-S1, A-S2 and A-S4
+passed their rules (A-S4: the width under the clock is 12, the budget's own); A-S3 stopped on a finding of the
+VM-truth gate (its heap floor counts the suspects its own first tier pins; BACKLOG), so stage 1 waits on the owner
+with stage 2, E and M. Every number marked MEASURED was taken on 2026-12-13 on the machine of §1.1
 with no change to any tracked file: the probes are under `Fizzygum-tests/.scratch/verification-time/` (gitignored,
 local; §8 lists them and how to run each again).
 
@@ -1855,6 +1859,33 @@ that directory is absent, §8 says what each probe did, closely enough to write 
 
 ---
 
+## BACKLOG detail (open items, moved from docs/BACKLOG.md)
+
+### The VM-truth gate's heap floor counts the garbage its own tier 1 pins
+
+Found by A-S3 (2026-12-14): its second gauntlet failed `vmtruth-script` in the run on `HEAP_FLOOR` (two pages of 204
+tests grew 68.1 and 88.5 MB, limit 40.4; the third 24.9) and passed alone. Tier 1 of `vm-truth-prelude.js` pins on
+`window.__vmTruthSuspects` every destroyed widget its reset's stackless collection did not free, until tier 2's
+shard-end snapshot; the floor samples that heap. MEASURED: under the virtual clock on a loaded machine (twelve pages
+at once) the collection leaves suspects on most pages (up to 849 a page, whole worlds among them; on the real clock,
+none in any run of the loop), and a snapshot taken at the sweep that pinned them, with the clock stopped since the
+collection, found every one UNRETAINED (about 470 over 11 snapshots): garbage the collection left, held by the pin
+alone. In one run of three 204-test pages, the page that pinned a world grew 37.1 MB, 9.3 MB of it reachable only
+through the pins: 27.8 MB without them, the clean page's 27.9. So the gate fails for its own instrument. Proposed:
+tier 1 holds a suspect weakly and the runner pins the ones still alive just before the snapshot; a suspect freed
+meanwhile is "cleared as plain garbage", so every verdict stays and the floor stops counting the pins (it rewrites
+the doctrine's "pin every one", `world-lifetime-and-inventory.md` §6). The other answer: `vmtruth` and
+`vmtruth-script` stay on the real clock in stage 2. The owner's call; A-S3's three green gauntlets follow either.
+
+### A failed leg's run-alone check overwrites the failed run's per-test logs
+
+An audited gate's diagnostic replay (legs.js `diagnostic`) runs the gate again with its own audit directory, so the
+failed run's per-test buckets are gone before anyone reads them; only the run's log is kept
+(`/tmp/fg-<leg>.parallel-fail.log`). Seen at unit 5 (the hold's logs) and in A-S3, where the failed `vmtruth-script`
+run's suspects had to be reproduced by hand. The failed run's directory wants keeping beside its log.
+
+---
+
 ## BACKLOG ledger (closed items, moved from docs/BACKLOG.md)
 
 The closed items this plan owned, moved VERBATIM from `docs/BACKLOG.md` as each closed, ticked, with what closed it
@@ -1867,6 +1898,9 @@ after the item.
   old key; the gauntlet after a presuite started `script` at 0 s (32 of 32 legs, 3887 s).
 - The BACKLOG section's note, moved here when the section left the index with no open item (2026-12-13):
   AUTHORED and RULED 2026-12-13 (§9.1), executing: options A–M to cut the gauntlet's hour and the presuite's 7.5 min, each held to "a planted fault the present run catches is still caught"; units in §7.
+- Noted, not queued (2026-12-14, A-S3): a page on the virtual clock turns empty frames as fast as it can (~300k a
+  second) once its tests end, until its runner closes it; no verdict reads frames, so it is only a core a finished
+  page burns while the runner reads its results (for VM-truth, while tier 2 parses its snapshot).
 
 ---
 
