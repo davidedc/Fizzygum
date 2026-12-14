@@ -89,24 +89,31 @@ const BS = 'Fizzygum/buildSystem/';
   t.check(browsersOfFile("// browsers: 0\n") === 1 && browsersOfFile("// browsers: two\n") === 1, 'browsersOfFile: no positive whole number states nothing');
 }
 // the pool fills browsers: a file holds its slots, never more than the width at once; one that does not fit lets a
-// later one start; one asking more than the width holds all of it; every report in discovery order
+// later one start; one asking more than the width holds all of it; every report in discovery order. A stand-in ends on
+// an EVENT, never after a time: one named in `until` holds until the log holds that line, every other ends at the next
+// turn of the loop, so the order each case reads is the pool's however late a loaded machine runs a timer (with
+// durations — a long one 60 ms, the rest 20 — the long one outlived two short ones only on an idle machine: in the
+// gauntlet's static leg beside 16 browsers, 2026-12-14, it ended first).
 async function poolCases() {
-  const play = async (files, width, slotsOf, order) => {
+  const play = async (files, width, slotsOf, until = {}) => {
     let held = 0, most = 0;
-    const log = [], reports = [];
+    const log = [], reports = [], waiting = [];
+    const note = (line) => { log.push(line); for (const w of waiting.splice(0)) if (!w()) waiting.push(w); };
     const run = (f) => new Promise((res) => {
       held += Math.min(width, slotsOf[f]); most = Math.max(most, held);
-      log.push('+' + f);
-      setTimeout(() => { held -= Math.min(width, slotsOf[f]); log.push('-' + f); res({ status: 0, stdout: '' }); }, f.endsWith('long') ? 60 : 20);
+      const end = () => { held -= Math.min(width, slotsOf[f]); note('-' + f); res({ status: 0, stdout: '' }); };
+      note('+' + f);
+      const due = () => (until[f] === undefined || log.includes(until[f])) && (setImmediate(end), true);
+      if (!due()) waiting.push(due);
     });
-    await runAll(files, width, {}, (f) => reports.push(f), order, undefined, (f) => slotsOf[f], run);
+    await runAll(files, width, {}, (f) => reports.push(f), undefined, undefined, (f) => slotsOf[f], run);
     return { most, log: log.join(' '), reports: reports.join() };
   };
-  const p = await play(['two-long', 'one-a', 'one-b', 'one-c'], 3, { 'two-long': 2, 'one-a': 1, 'one-b': 1, 'one-c': 1 });
+  const p = await play(['two-long', 'one-a', 'one-b', 'one-c'], 3, { 'two-long': 2, 'one-a': 1, 'one-b': 1, 'one-c': 1 }, { 'two-long': '+one-c' });
   t.check(p.most === 3 && p.log.startsWith('+two-long +one-a -one-a +one-b -one-b +one-c'),
     'runAll: a file marked two holds two of a pool of three; the plain files run one beside it', p.log);
   t.check(p.reports === 'two-long,one-a,one-b,one-c', 'runAll: every file reported, in discovery order', p.reports);
-  const q = await play(['one-long', 'two', 'one-b'], 2, { 'one-long': 1, two: 2, 'one-b': 1 });
+  const q = await play(['one-long', 'two', 'one-b'], 2, { 'one-long': 1, two: 2, 'one-b': 1 }, { 'one-long': '-one-b' });
   t.check(q.most === 2 && q.log.startsWith('+one-long +one-b -one-b -one-long +two'),
     'runAll: a file that does not fit waits, a later one starting into the browser it cannot use', q.log);
   const r = await play(['two', 'one'], 1, { two: 2, one: 1 });
