@@ -19,6 +19,7 @@ const PLANT = {
   'nil-literal': 'bpNil = nil',
   'null-literal': 'bpNull = null',
   'clock-read': 'bpT = new Date',
+  'real-wait': 'bpW = new FileReader',
   'timer': 'setTimeout (-> 1), 0',
   'math-random': 'bpR = Math.random()',
   'instanceof-type-test': 'bpI = bpX instanceof Widget',
@@ -48,6 +49,8 @@ proveGate({
     lines.push('    bpT2 = Date.now()', '    bpT3 = (new Date).getTime()', '    bpT4 = new Date - bpStart', '    bpT5 = [new Date]',
                '    bpT6 = new Date or bpY', '    bpT7 = performance.now()', '    bpT8 = performance?.now()', '    bpT9 = Date.now?()',
                '    bpV = new Date bpMs', '    bpV2 = new Date -bpMs');
+    // a real wait's other spellings each a hit, and a comparison of a src none
+    lines.push('    bpW2 = fetch "x"', '    bpW3 = document.createElement "script"', '    bpW4.src = "x"', '    bpW6 = bpR.readAsText bpFile', '    bpW5 = bpA.src == bpB')
     return [{
       label: 'every stink over its baseline, a sanction miscounted',
       plants: { 'BiteProofStinks.coffee': lines.join('\n') + '\n' },
@@ -69,10 +72,13 @@ proveGate({
               ...['bpT2 = Date.now()', 'bpT3 = (new Date).getTime()', 'bpT4 = new Date - bpStart', 'bpT5 = [new Date]', 'bpT6 = new Date or bpY',
                   'bpT7 = performance.now()', 'bpT8 = performance?.now()', 'bpT9 = Date.now?()']
                 .map((l) => new RegExp(`^    BiteProofStinks\\.coffee:\\d+: ${esc(l)}$`, 'm')),
+              ...['bpW2 = fetch "x"', 'bpW3 = document.createElement "script"', 'bpW4.src = "x"', 'bpW6 = bpR.readAsText bpFile']
+                .map((l) => new RegExp(`^    BiteProofStinks\\.coffee:\\d+: ${esc(l)}$`, 'm')),
               new RegExp(`^    SANCTION COUNT ${esc(BOOT_LOADER)}::storeSourceAndPotentiallyCompileItAndExecuteIt — expects 2, found 3:`, 'm'),
               new RegExp(`^    ${esc(BOOT_LOADER)}:\\d+: bpTTop = performance\\.now\\(\\)$`, 'm')],
       absent: [/BiteProofStinks\.coffee:\d+: bpS = "null"$/m, /BiteProofStinks\.coffee:\d+: bpQ = "# this used to be/m,
-               /BiteProofStinks\.coffee:\d+: bpV = new Date bpMs$/m, /BiteProofStinks\.coffee:\d+: bpV2 = new Date -bpMs$/m],
+               /BiteProofStinks\.coffee:\d+: bpV = new Date bpMs$/m, /BiteProofStinks\.coffee:\d+: bpV2 = new Date -bpMs$/m,
+               /BiteProofStinks\.coffee:\d+: bpW5 = bpA\.src == bpB$/m],
     }, {
       label: 'a sanctioned file and an excluded directory deleted',
       unplant: ['ColorPickerWdgt.coffee', 'examples-icons'],

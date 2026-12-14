@@ -137,6 +137,21 @@ const STINKS = [
     ],
     // the one spelling of a clock read, shared with the macro-source discipline gate's WALL_CLOCK_STAMP rule
     re: CLOCK_READ_RE },
+  { id: 'real-wait', baseline: 0,   // seeded 2026-12-13 at zero, every site sanctioned with the virtual clock's hold that covers it (Fizzygum-tests/scripts/lib/virtual-clock-page.js; docs/plans/verification-time-plan.md, option A)
+    why: "a wait for something REAL — a <script> or an image the page loads, a file's text, a digest, a fetch, a font, a worker's answer — is one the virtual frame clock (Fizzygum-tests/scripts/lib/virtual-clock-page.js, the runners' --clock=virtual) must HOLD page time for, or a page-time bound on it can run out before the answer comes (a false FAIL under the clock). Each site is sanctioned with the hold that covers it, or with why no page-time bound waits on it; a new kind of wait gets its hold in that script first. Not seen: a wait reached through a name the pattern does not spell (an element made by a variable's tag name), nor one in vendored JavaScript, which it does not read (the glyph atlases' image decode, held by the clock all the same)",
+    readsLiterals: true,   // the element a page loads is named in a string ('script', "img", "src")
+    sanctioned: [
+      { file: 'boot/globalFunctions.coffee', member: 'loadJSFilePromise', count: 2, why: 'held: a <script> the page adds (appendChild/insertBefore)' },
+      { file: 'serialization/Deserializer.coffee', member: '@TAG_BUILDERS', count: 2, why: "held: an image's src (HTMLImageElement's src setter)" },
+      { file: 'serialization/FileLoading.coffee', member: '@loadFile', count: 2, why: "held: a FileReader's read" },
+      { file: 'serialization/FileSaving.coffee', member: '@saveStringAsFile', count: 2, why: "held: a FileReader's read" },
+      { file: 'harness/AutomatorLoader.coffee', member: 'loadTest', count: 2, why: 'held: a <script> the page adds' },
+      { file: 'harness/AutomatorLoader.coffee', member: 'loadImagesOfTest', count: 2, why: 'held: a <script> the page adds' },
+      { file: 'harness/AutomatorLoader.coffee', member: '_loadMetadataOf', count: 2, why: 'held: a <script> the page adds' },
+      { file: 'harness/SHA256.coffee', member: '@hashRawPixelsAsync', count: 1, why: 'held: crypto.subtle.digest' },
+      { file: 'harness/SystemTestsControlPanelUpdater.coffee', member: 'constructor', count: 6, why: "not held: an icon of the control panel's DOM overlay, outside the world (its src set by setAttribute); no page-time bound waits on it" },
+    ],
+    re: /\bfetch(?:\s*\(|\s+[\w"'@\[{(])|\bnew\s+(?:FileReader|Worker|SharedWorker|FontFace|Image|Audio|XMLHttpRequest|WebSocket|EventSource)\b|\bcreateImageBitmap\b|\.decode\s*\(|\bcrypto\??\.subtle\??\.\w+|\bdocument\.fonts\b|\bcreateElement\s*\(?\s*["'](?:script|img|link|iframe|audio|video)["']|\bimport\s*\(|\.toBlob\s*\(|\bnavigator\.clipboard\b|\.readAs\w+(?:\s*\(|\s+[\w"'@\[{(])|\.src\s*=(?!=)|\bsetAttribute\s*\(?\s*["']src["']/ },
   { id: 'timer', baseline: 4,   // raised 3->4 on 2026-08-04: SourceCompileScheduler._ensurePumpScheduled pumps the compile-at-boot ingest, which runs only while NO world exists (same nature as the waitNextJSEventLoopCycle timer beside it) — bug-class B needs a live suite world to bite
     why: 'setTimeout/setInterval diverge at dpr2 under parallel load (DETERMINISM.md bug-class B: heavy cycles starve timers); the cycle/step machinery is the sanctioned clock',
     re: /\b(setTimeout|setInterval)\s*\(/ },
