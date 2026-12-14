@@ -639,36 +639,61 @@ async function runPacked(run, names, width, shards) {
 // whether it fails alone too is printed and tallied (`FAIL(passed-alone)` / `FAIL`), never a pass. A leg that passes
 // only alone is a load-sensitive fault still to be found: a retry that read it as a pass hid exactly that (the owner's
 // ruling of 2026-12-09, Fizzygum-tests/.scratch/test-determinism-loop/LEDGER.md Q4; before it, `PASS-serial-only`
-// made the run `OK(warn)`). The run's own log and failure images are kept beside the alone run's. A row with a
-// `diagnostic` replays only what its run's log names as failed (legs.js diagnosticArgs: the self-test leg its failed
-// files, the hold its calls not seen noticed); one whose log names nothing replays whole.
+// made the run `OK(warn)`). The run's own log, failure images and what its programs wrote (keepWhatItWrote) are kept
+// beside the alone run's. A row with a `diagnostic` replays only what its run's log names as failed (legs.js
+// diagnosticArgs: the self-test leg its failed files, the hold its calls not seen noticed); one whose log names nothing
+// replays whole.
 async function collectAndRetry(run) {
   for (const [n, rc] of run.res) {
     if (stopped()) return;
     if (rc === 0) { run.tally += ` ${n}:PASS(${await legSecs(n)}${sleptNote(n)})`; continue; }
     run.ok = false;
     const lg = tmp(`fg-${n}.log`), imgs = tmp(`fg-${n}.failure-images`), pimgsDir = tmp(`fg-${n}.parallel-fail.images`);
+    let lines = [];
+    try { lines = fs.readFileSync(lg, 'utf8').split('\n'); } catch (e) { /* no log: nothing named */ }
     let more = [];
-    try { more = L.diagnosticArgs(L.legNamed(n), fs.readFileSync(lg, 'utf8').split('\n')); } catch (e) { /* the whole leg */ }
+    try { more = L.diagnosticArgs(L.legNamed(n), lines); } catch (e) { /* the whole leg */ }
     ban(`${n} FAILED in the run (rc=${rc}) — running ${more.length ? 'what failed (' + more[0] + ')' : 'it'} again, alone, to see whether it fails alone too (the run fails either way)`);
     outTail(lg, 15);
     try { fs.copyFileSync(lg, tmp(`fg-${n}.parallel-fail.log`)); } catch (e) { /* as bash's cp 2>/dev/null */ }
     fs.rmSync(pimgsDir, { recursive: true, force: true });
     let pimgs = '';
     if (nonEmptyDir(imgs)) { fs.renameSync(imgs, pimgsDir); pimgs = `; its failure images at ${pimgsDir}`; }
+    const kept = keepWhatItWrote(n, lines);
+    const keptNote = kept ? `; what it wrote at ${kept}` : '';
     await killBrowsers();
     const rc2 = await runLeg(n, {}, budgetWidth(), run.place, run.buildFlags, more);
     if (rc2 === 0) {
       run.tally += ` ${n}:FAIL(passed-alone)`;
-      say(`✗ ${n}: FAILED in the run, ${more.length ? 'what failed ' : ''}PASSED alone — a load-sensitive fault to find, never a pass (see Fizzygum-tests/DETERMINISM.md); the run's log kept at ${tmp(`fg-${n}.parallel-fail.log`)}${pimgs}`);
+      say(`✗ ${n}: FAILED in the run, ${more.length ? 'what failed ' : ''}PASSED alone — a load-sensitive fault to find, never a pass (see Fizzygum-tests/DETERMINISM.md); the run's log kept at ${tmp(`fg-${n}.parallel-fail.log`)}${pimgs}${keptNote}`);
     } else {
       run.tally += ` ${n}:FAIL`;
       say(`--- ${n} failed alone too ---`); outTail(lg, 25);
       if (nonEmptyDir(imgs)) say(`  failure images: ${imgs}`);
+      if (kept) say(`  what it wrote in the run: ${kept}`);
     }
   }
 }
 function nonEmptyDir(d) { try { return fs.readdirSync(d).length > 0; } catch (e) { return false; } }
+// What a failed leg's programs wrote outside its log, which its run alone would write again: an audited gate's
+// per-test buckets and suite log, the hold's replay logs. A program names each such path in its log by one line,
+// `<program>: writes <absolute path>` (Fizzygum-tests/scripts/lib/audited-suite.js runAuditedSuite, the hold in
+// scripting-api-gate.js), and each is moved to /tmp/fg-<leg>.parallel-fail.kept/ before the leg runs alone. Only a
+// path inside the tests repo's .scratch/ moves: a log is not a list of what fg may take. → the kept dir, or ''.
+const WRITES = /^[\w-]+: writes (\/.+)$/;
+function keepWhatItWrote(n, lines) {
+  const kept = tmp(`fg-${n}.parallel-fail.kept`), scratch = path.join(FT, '.scratch') + path.sep;
+  fs.rmSync(kept, { recursive: true, force: true });
+  const named = new Set(lines.map((l) => WRITES.exec(l)).filter(Boolean).map((m) => path.resolve(m[1])));
+  const paths = [...named].filter((p) => p.startsWith(scratch) && fs.existsSync(p));
+  if (!paths.length) return '';
+  fs.mkdirSync(kept, { recursive: true });
+  paths.forEach((p, i) => {
+    const to = path.join(kept, fs.existsSync(path.join(kept, path.basename(p))) ? `${i}-${path.basename(p)}` : path.basename(p));
+    try { fs.renameSync(p, to); } catch (e) { fs.cpSync(p, to, { recursive: true }); fs.rmSync(p, { recursive: true, force: true }); }
+  });
+  return kept;
+}
 // legs_all_ran <leg…>: a leg the run named with no result fails the run
 function legsAllRan(run, names) {
   const ran = new Set(run.res.map(([n]) => n));

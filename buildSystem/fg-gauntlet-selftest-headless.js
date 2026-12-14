@@ -5,7 +5,8 @@
 // runs in the gauntlet's own `selftests` leg, beside the run's suites). fg's logs and verdicts go to the copy's own temp
 // directory through its FG_TMP test rail. It holds the worst outcome the port could have — a run that says OK when a
 // leg failed — to every path a verdict takes: a green run is OK; a failing leg FAILS the run whether its diagnostic run
-// alone fails too (FAIL) or passes (FAIL(passed-alone): never a pass), a row that says how replaying only what its
+// alone fails too (FAIL) or passes (FAIL(passed-alone): never a pass), what its log says it wrote kept beside its log
+// before it runs alone (never a path outside the tests repo's .scratch/), a row that says how replaying only what its
 // run's log named as failed (given those names), one whose log names nothing replaying whole; an exit 3 is a FAIL like any other, in the run and
 // on the serial path; a leg whose pass line is missing FAILS; a leg whose
 // log stops growing FAILS under the QUIET rule with its tree killed, and one that keeps printing past it passes; the
@@ -57,6 +58,16 @@ const what = [].concat(plan[name] === undefined ? 0 : plan[name]);
 const now = what[Math.min(n, what.length - 1)];
 console.log(now === 'nopass' ? name + ' ran, no verdict line' : name + ' ran: STEP OK');
 console.log(name + ' given:' + process.argv.slice(3).map((a) => ' ' + a).join(''));
+if (String(now).startsWith('writes:')) {
+  const p = require('path'), dir = p.join(__dirname, '..', '.scratch', name + '-out'), suiteLog = p.join(__dirname, '..', '.scratch', name + '-suiterun.log');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(p.join(dir, 'run.txt'), 'run ' + (n + 1));
+  fs.writeFileSync(suiteLog, 'run ' + (n + 1));
+  console.log(name + ': writes ' + dir);
+  console.log(name + ': writes ' + suiteLog);
+  console.log(name + ': writes ' + __dirname);
+  process.exit(Number(String(now).slice('writes:'.length)));
+}
 if (now === 'violation') { console.log(name + ': 3 violations'); process.exit(0); }
 else if (now === 'talk') { let k = 0; const i = setInterval(() => { console.log(name + ' advancing ' + (++k)); if (k === 11) { clearInterval(i); process.exit(0); } }, 300); }
 else if (now === 'hang') {
@@ -134,6 +145,23 @@ try {
   t.check(r.status === 1 && /^GAUNTLET EXIT=1 FAILED — .* lone:FAIL\(passed-alone\) /.test(r.verdict) &&
     /✗ lone: FAILED in the run, PASSED alone — a load-sensitive fault to find, never a pass/.test(r.out),
     'a leg that fails in the run and passes alone: the gauntlet FAILS (exit 1), its tally FAIL(passed-alone) — a retry never turns a run green', r.verdict);
+  // what a failed leg's programs wrote, each path named by a `<program>: writes <path>` line, is moved beside its kept log
+  // before it runs alone (which writes the same paths again); a path outside the tests repo's .scratch/ never moves
+  const KEPT = path.join(TMP, 'fg-lone.parallel-fail.kept');
+  const runOf = (f) => { try { return fs.readFileSync(f, 'utf8'); } catch (e) { return 'none'; } };
+  const kept = () => { try { return fs.readdirSync(KEPT).sort().join(); } catch (e) { return 'none'; } };
+  r = fg(['gauntlet'], { lone: ['writes:1', 'writes:0'] });
+  t.check(r.status === 1 && /lone:FAIL\(passed-alone\) /.test(r.verdict) && runOf(path.join(KEPT, 'lone-out', 'run.txt')) === 'run 1' &&
+    runOf(path.join(KEPT, 'lone-suiterun.log')) === 'run 1' && runOf(path.join(FT, '.scratch', 'lone-out', 'run.txt')) === 'run 2' &&
+    r.out.includes('what it wrote at ' + KEPT),
+    'a failed leg that passes alone: what its log says it wrote (a dir, a log) kept beside its log, the alone run\'s in its place, the verdict line naming the kept dir',
+    r.verdict + '\n' + runOf(path.join(KEPT, 'lone-out', 'run.txt')) + ' / ' + runOf(path.join(FT, '.scratch', 'lone-out', 'run.txt')) + '\n' + r.out.slice(-500));
+  t.check(fs.existsSync(path.join(FT, 'scripts', 'step.js')) && kept() === 'lone-out,lone-suiterun.log',
+    'a path a log names outside the tests repo\'s .scratch/ is never moved (a log is not a list of what fg may take)', kept());
+  r = fg(['gauntlet'], { lone: ['writes:1', 'writes:1'] });
+  t.check(r.status === 1 && /lone:FAIL /.test(r.verdict) && runOf(path.join(KEPT, 'lone-out', 'run.txt')) === 'run 1' &&
+    r.out.includes('what it wrote in the run: ' + KEPT),
+    'a failed leg that fails alone too: what the run wrote is kept and named the same way', r.verdict + '\n' + r.out.slice(-500));
   r = fg(['gauntlet'], { audit: 3 }, { FG_GAUNTLET_SERIAL: '1' });
   t.check(r.status === 1 && /^GAUNTLET EXIT=1 FAILED — .* audit:FAIL /.test(r.verdict), 'the serial path: an exit 3 is a FAIL like any other', r.verdict);
   r = fg(['gauntlet'], { audit: [3, 3] });

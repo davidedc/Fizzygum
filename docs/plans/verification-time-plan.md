@@ -8,8 +8,8 @@ every unit done or declined by 2026-12-14. Landed: units 1 to 5 (F, B, C, G, H);
 `--clock=` on every runner); the VM-truth gate's weak hold, the answer to A-S3's first finding; and stage 1 with M:
 the presuite's suites play on the clock, its `static` leg holds the 8 node processes it runs, and a headless run
 draws no watcher aids. The presuite went from 418 s to 284 s (three runs), the gauntlet's legs are unchanged (unit
-6.3's as-built note). A's four spikes passed their rules. Stage 2 and E are declined (§9.1). Open: the BACKLOG detail
-below. Every number marked MEASURED was taken on 2026-12-13 on the machine of §1.1
+6.3's as-built note). A's four spikes passed their rules. Stage 2 and E are declined (§9.1). Nothing it owns is
+open. Every number marked MEASURED was taken on 2026-12-13 on the machine of §1.1
 with no change to any tracked file: the probes are under `Fizzygum-tests/.scratch/verification-time/` (gitignored,
 local; §8 lists them and how to run each again).
 
@@ -1911,17 +1911,6 @@ that directory is absent, §8 says what each probe did, closely enough to write 
 
 ---
 
-## BACKLOG detail (open items, moved from docs/BACKLOG.md)
-
-### A failed leg's run-alone check overwrites the failed run's per-test logs
-
-An audited gate's diagnostic replay (legs.js `diagnostic`) runs the gate again with its own audit directory, so the
-failed run's per-test buckets are gone before anyone reads them; only the run's log is kept
-(`/tmp/fg-<leg>.parallel-fail.log`). Seen at unit 5 (the hold's logs) and in A-S3, where the failed `vmtruth-script`
-run's suspects had to be reproduced by hand. The failed run's directory wants keeping beside its log.
-
----
-
 ## BACKLOG ledger (closed items, moved from docs/BACKLOG.md)
 
 The closed items this plan owned, moved VERBATIM from `docs/BACKLOG.md` as each closed, ticked, with what closed it
@@ -1949,6 +1938,18 @@ after the item.
   CLOSED by stage 1 with the count (2026-12-14, the owner's ruling of ~14:30, §9.1): the `static` row's `browsers` is
   `{ presuite: 8, gauntlet: 0 }`; the presuite green three times on the clock, 418 → 284 s; the gauntlet green with
   M, 3631 s (unit 6.3's as-built note has the cause and the numbers).
+
+- [x] **A failed leg's run-alone check overwrites the failed run's per-test logs** — an audited gate's alone replay reuses its audit dir, so the failed run's buckets are lost to diagnosis (it cost A-S3 its failed vmtruth-script run); medium: evidence.
+  CLOSED 2026-12-14: a program a leg runs names each path it writes outside its log by one line, `<program>: writes
+  <path>` (`Fizzygum-tests/scripts/lib/audited-suite.js` `runAuditedSuite`: the audit dir and the suite log, so the
+  seven audited gates, their script twins and the scripting-API gate's play; the hold, `scripting-api-gate.js`: its
+  replay logs), and fg moves each to `/tmp/fg-<leg>.parallel-fail.kept/` before the leg runs alone
+  (`fg-commit-point.js` `keepWhatItWrote`; only a path inside the tests repo's `.scratch/` moves), the verdict line
+  naming it. Proven by `audited-suite-selftest.js` (the two lines come first) and `fg-gauntlet-selftest-headless.js`
+  (kept for FAIL(passed-alone) and FAIL, the alone run's in its place, a path outside `.scratch/` never moved), each
+  seen failing on its plant.
+- The BACKLOG section's note, moved here when the section left the index with no open item (2026-12-14):
+  options A–M to cut the gauntlet's hour, each held to "a planted fault the present run catches is still caught" (units 1–5, A's clock and rail, the VM-truth gate's weak hold, and stage 1 with M landed; stage 2 and E declined 2026-12-14)
 
 ---
 
