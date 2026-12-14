@@ -7,8 +7,9 @@
 `Fizzygum-tests/.scratch/verification-time-exec/LEDGER.md`). Units 1 to 5 (F, B, C, G, H) have landed, and so have
 unit 6's clock and rail (6.1, 6.2: `--clock=` on every runner, used by no leg yet). A's spikes A-S1, A-S2 and A-S4
 passed their rules (A-S4: the width under the clock is 12, the budget's own); A-S3 stopped on a finding of the
-VM-truth gate (its heap floor counts the suspects its own first tier pins; BACKLOG), so stage 1 waits on the owner
-with stage 2, E and M. Every number marked MEASURED was taken on 2026-12-13 on the machine of §1.1
+VM-truth gate (its heap floor counted the suspects its own first tier pinned), which the owner's rulings of
+2026-12-14 (§9.1) answered: the gate now holds a suspect weakly until tier 2, and a second loop plays A-S3 again,
+then stage 1, stage 2 and M, and asks E on stage 2's numbers. Every number marked MEASURED was taken on 2026-12-13 on the machine of §1.1
 with no change to any tracked file: the probes are under `Fizzygum-tests/.scratch/verification-time/` (gitignored,
 local; §8 lists them and how to run each again).
 
@@ -1774,6 +1775,17 @@ The owner took every recommendation of this section:
 
 M (unit 8) was not asked; it is asked beside A's second stage and E.
 
+**2026-12-14**, after A-S3's second run failed `vmtruth-script` on a heap floor the VM-truth gate's own pins filled
+(the BACKLOG ledger below), the owner took the next five recommendations:
+
+1. **The VM-truth gate holds a suspect weakly** until tier 2, which pins the ones still alive at shard end; a
+   suspect freed meanwhile is cleared as garbage. Its doctrine (`world-lifetime-and-inventory.md` §6) follows.
+2. **Stage 1 after** that fix and A-S3's three green gauntlets, A-S3 played again from its first.
+3. **Stage 2 (A-keep-two): yes**, after stage 1. The self-test leg's children take the clock by the `--clock=` flag
+   the proofs forward, not by an environment variable (`lib/page-rails.js` refuses environment rails).
+4. **E: decided after stage 2**, on the heaviest shard's excess measured under it.
+5. **M: yes**, with or after stage 2.
+
 ---
 
 ## 10. References
@@ -1861,22 +1873,6 @@ that directory is absent, §8 says what each probe did, closely enough to write 
 
 ## BACKLOG detail (open items, moved from docs/BACKLOG.md)
 
-### The VM-truth gate's heap floor counts the garbage its own tier 1 pins
-
-Found by A-S3 (2026-12-14): its second gauntlet failed `vmtruth-script` in the run on `HEAP_FLOOR` (two pages of 204
-tests grew 68.1 and 88.5 MB, limit 40.4; the third 24.9) and passed alone. Tier 1 of `vm-truth-prelude.js` pins on
-`window.__vmTruthSuspects` every destroyed widget its reset's stackless collection did not free, until tier 2's
-shard-end snapshot; the floor samples that heap. MEASURED: under the virtual clock on a loaded machine (twelve pages
-at once) the collection leaves suspects on most pages (up to 849 a page, whole worlds among them; on the real clock,
-none in any run of the loop), and a snapshot taken at the sweep that pinned them, with the clock stopped since the
-collection, found every one UNRETAINED (about 470 over 11 snapshots): garbage the collection left, held by the pin
-alone. In one run of three 204-test pages, the page that pinned a world grew 37.1 MB, 9.3 MB of it reachable only
-through the pins: 27.8 MB without them, the clean page's 27.9. So the gate fails for its own instrument. Proposed:
-tier 1 holds a suspect weakly and the runner pins the ones still alive just before the snapshot; a suspect freed
-meanwhile is "cleared as plain garbage", so every verdict stays and the floor stops counting the pins (it rewrites
-the doctrine's "pin every one", `world-lifetime-and-inventory.md` §6). The other answer: `vmtruth` and
-`vmtruth-script` stay on the real clock in stage 2. The owner's call; A-S3's three green gauntlets follow either.
-
 ### A failed leg's run-alone check overwrites the failed run's per-test logs
 
 An audited gate's diagnostic replay (legs.js `diagnostic`) runs the gate again with its own audit directory, so the
@@ -1898,6 +1894,14 @@ after the item.
   old key; the gauntlet after a presuite started `script` at 0 s (32 of 32 legs, 3887 s).
 - The BACKLOG section's note, moved here when the section left the index with no open item (2026-12-13):
   AUTHORED and RULED 2026-12-13 (§9.1), executing: options A–M to cut the gauntlet's hour and the presuite's 7.5 min, each held to "a planted fault the present run catches is still caught"; units in §7.
+- [x] ⛔ **The VM-truth gate's heap floor counts the garbage its own tier 1 pins** — on the virtual clock under load `vmtruth-script` failed HEAP_FLOOR for it (A-S3); hold a suspect weakly until tier 2, or keep both vmtruth legs real: the owner's call, before stage 1.
+  CLOSED by the second loop's V1 (2026-12-14): tier 1 keeps a suspect weakly, tier 2 collects once more at shard end
+  and pins only the ones still alive (one freed meanwhile is CLEARED, cleared as garbage), so the floor no longer
+  reads the gate's own hold. Measured beside nine load pages on the clock: three 204-test pages that raised 10, 10
+  and 60 suspects (worlds among them) held none at the end and grew 28.1, 24.7 and 33.0 MB, inside the band of
+  pages that raised none (24.7–34.8); before, a page pinning one world grew 37.1, 9.3 of it the pin. The cause, as
+  found: the gate pinned every suspect for the run, and under the clock and load the stackless collection leaves
+  garbage on most pages (up to 849 a page; ~470 snapshotted at their sweep, every one unretained).
 - Noted, not queued (2026-12-14, A-S3): a page on the virtual clock turns empty frames as fast as it can (~300k a
   second) once its tests end, until its runner closes it; no verdict reads frames, so it is only a core a finished
   page burns while the runner reads its results (for VM-truth, while tier 2 parses its snapshot).

@@ -187,12 +187,14 @@ shard dropped twice: the audited-suite gates' shared retry gave up, re-run):
   at the FIRST sweep after the reset that destroyed it, emitting
   `LAYOUTAUDIT VMTRUTH suspect:<Class>#<id> destroyedDuring:<test>`. Those are
   **SUSPECTS, not findings**: "the collector has not got to it yet" and "something is
-  holding it" are indistinguishable from inside the page, so tier 1 declares nothing and
-  **pins** each suspect where a heap snapshot can still address it — every one, however many:
-  a pinned suspect world already keeps everything it reaches, so a count would bound no
-  memory, only leave the suspects past it unasked. (Pinned suspects stay alive until shard end, so
-  they count toward the page's post-GC floor: one pinned world adds ~7 MB to it.) *Tier 2* (in the
-  runner, `--retainer-confirm`) takes one snapshot per shard at shard end and marks
+  holding it" are indistinguishable from inside the page, so tier 1 declares nothing and keeps
+  each suspect **weakly**. *Tier 2* (in the runner, `--retainer-confirm`), at shard end, has the
+  page collect once more and **pin** every suspect still alive where a heap snapshot can
+  address it — every one, however many, since a count would leave the suspects past it unasked;
+  one the collector freed meanwhile was garbage, answered as cleared. The pin waits for shard
+  end because a pin held for the run is memory the page's post-GC floor reads: measured, a page
+  pinning a suspect world grew its floor 9.3 MB through the pins alone, and under load two
+  pages failed the floor on the pins of garbage. Tier 2 then takes one snapshot per shard and marks
   forward from the GC root **with the pin arrays subtracted by NODE** — never by edge name,
   because an array reaches its elements through a backing store whose edges are numeric
   slots, and dropping the array's own node is what drops the store with it. A suspect still
