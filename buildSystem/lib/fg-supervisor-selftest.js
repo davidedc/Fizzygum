@@ -9,6 +9,9 @@
 // outcome (A9); the QUIET bound kills a program whose log stopped growing, with its children, 142 and said (Q1), and never
 // one still printing, however long it runs (Q2); fg and its ancestors are never signalled; an interrupted fg kills its trees and says so (B1); a closed
 // stdout does not end fg (B4); the exit watchdog exits with fg's code (B5); the sleep note reads the two clocks (B7).
+// No case bounds a run by a time: a loaded machine stretches every alarm, grace and `ps` (the gauntlet's static leg
+// beside 16 browsers, 2026-12-14, took 6 s over a 0.6-s kill). A program that never ends by itself ending at all is
+// the kill; the signal that ended it, and what the supervisor wrote, say which.
 
 const fs = require('fs');
 const os = require('os');
@@ -32,9 +35,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // a program that starts a grandchild (its pid written to a file), then behaves as `then` says. One that leaves its
 // grandchild behind ends when this file lets it go (`letGoOnceSeen`)
 const PARENT = prog('parent.js', `
+const [pidFile, then] = process.argv.slice(2);
+if (then === 'ignore-term') process.on('SIGTERM', () => {});     // first: an alarm that comes early finds it ignored
 const { spawn } = require('child_process');
 const fs = require('fs');
-const [pidFile, then] = process.argv.slice(2);
 const g = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: then === 'hold-output' ? 'inherit' : 'ignore', detached: then === 'leave' });
 fs.writeFileSync(pidFile, String(g.pid));
 if (then === 'leave' || then === 'hold-output') {
@@ -42,7 +46,6 @@ if (then === 'leave' || then === 'hold-output') {
   setInterval(() => { if (fs.existsSync(pidFile + '.go')) process.exit(0); }, 20);
   setTimeout(() => process.exit(0), 120000);    // a self-test that died never lets it go: it does not outlive it long
 }
-else if (then === 'ignore-term') { process.on('SIGTERM', () => {}); setInterval(() => {}, 1000); }
 else setInterval(() => {}, 1000);
 `);
 const grandchild = (name) => Number(fs.readFileSync(path.join(dir, name + '.pid'), 'utf8'));
@@ -62,16 +65,15 @@ const runAndLetGo = (name, opts) => Promise.all([S.run(opts), letGoOnceSeen(name
 
 (async () => {
   // the A cases are independent programs: they run at once, then each is judged
-  const timed = async (fn) => { const t0 = Date.now(); const r = await fn(); return { ...r, ms: Date.now() - t0 }; };
   const [a1, a2, a3, a4, a5, a7, a7b, a8, a9] = await Promise.all([
     withLog('a1', (fd) => S.run({ argv: node(prog('exit5.js', 'console.log("hello"); process.exit(5);')), stdout: fd, stderr: fd })),
     withLog('a2', (fd) => S.run({ argv: node(prog('selfkill.js', 'process.kill(process.pid, "SIGKILL");')), stdout: fd, stderr: fd, label: 'selfkill' })),
-    timed(() => withLog('a3', (fd) => S.run({ argv: node(PARENT, path.join(dir, 'a3.pid'), 'hang'), stdout: fd, stderr: fd, alarmMs: 400, alarmSecs: 0.4, graceMs: 300, trackMs: 50, label: 'hang' }))),
-    timed(() => withLog('a4', (fd) => S.run({ argv: node(PARENT, path.join(dir, 'a4.pid'), 'ignore-term'), stdout: fd, stderr: fd, alarmMs: 300, alarmSecs: 0.3, graceMs: 300, trackMs: 50 }))),
+    withLog('a3', (fd) => S.run({ argv: node(PARENT, path.join(dir, 'a3.pid'), 'hang'), stdout: fd, stderr: fd, alarmMs: 400, alarmSecs: 0.4, graceMs: 300, trackMs: 50, label: 'hang' })),
+    withLog('a4', (fd) => S.run({ argv: node(PARENT, path.join(dir, 'a4.pid'), 'ignore-term'), stdout: fd, stderr: fd, alarmMs: 300, alarmSecs: 0.3, graceMs: 300, trackMs: 50 })),
     withLog('a5', (fd) => runAndLetGo('a5', { argv: node(PARENT, path.join(dir, 'a5.pid'), 'leave'), stdout: fd, stderr: fd, graceMs: 300, trackMs: 50, label: 'leaver' })),
     withLog('a7', (fd) => S.run({ argv: [path.join(dir, 'no-such-program')], stdout: fd, stderr: fd })),
     withLog('a7b', (fd) => S.run({ argv: [prog('not-executable.sh', 'echo hi\n')], stdout: fd, stderr: fd })),
-    timed(() => withLog('a8', (fd) => runAndLetGo('a8', { argv: node(PARENT, path.join(dir, 'a8.pid'), 'hold-output'), stdout: fd, stderr: fd, graceMs: 300, trackMs: 50 }))),
+    withLog('a8', (fd) => runAndLetGo('a8', { argv: node(PARENT, path.join(dir, 'a8.pid'), 'hold-output'), stdout: fd, stderr: fd, graceMs: 300, trackMs: 50 })),
     (async () => {
       let settled = 0;
       const p9 = S.run({ argv: node(prog('quick.js', 'setTimeout(() => process.exit(0), 150);')), stdout: 'ignore', stderr: 'ignore', alarmMs: 150, alarmSecs: 0.15, graceMs: 100 });
@@ -90,17 +92,20 @@ const runAndLetGo = (name, opts) => Promise.all([S.run(opts), letGoOnceSeen(name
   t.check(a3.rc === 142 && a3.timedOut && /timed out after 0\.4 s — hang: its process tree was killed/.test(read('a3')),
     'a program past its alarm is 142, its log saying so (A3)', JSON.stringify(a3) + read('a3'));
   t.check(!pidAlive(grandchild('a3')), 'its child is killed with it: the TREE, not the one process (A3)');
-  t.check(a3.ms < 6000, 'and the run ends, bounded by the alarm and the grace (a loaded build stretches both)', String(a3.ms));
-  // A4: one that ignores SIGTERM is killed after the grace, the same 142
-  t.check(a4.rc === 142 && !pidAlive(grandchild('a4')) && a4.ms < 6000, 'a program that ignores SIGTERM is killed after the grace, 142 (A4)', JSON.stringify(a4));
+  t.check(a3.signal === 'SIGTERM', 'and the run ends at the SIGTERM the alarm sent: the program never ends by itself (A3)', JSON.stringify(a3));
+  // A4: one that ignores SIGTERM is killed after the grace, the same 142: by the SIGKILL, nothing else ends it
+  t.check(a4.rc === 142 && a4.signal === 'SIGKILL' && !pidAlive(grandchild('a4')), 'a program that ignores SIGTERM is killed after the grace by SIGKILL, 142 (A4)', JSON.stringify(a4));
   // A5: a descendant left behind (detached into a group of its own, as puppeteer's browsers are) dies with the program
   t.check(a5.rc === 0 && !pidAlive(grandchild('a5')) && /leaver left 1 process\(es\) behind: killed/.test(read('a5')),
     'a descendant still alive when the program ends is killed, the log saying so (A5)', JSON.stringify(a5) + read('a5'));
   // A7: a program that cannot start: 127 not found, 126 otherwise, the reason in the log; never a hang
   t.check(a7.rc === 127 && /could not start .*no-such-program/.test(read('a7')), 'a program not found is 127, the reason in its log (A7)', JSON.stringify(a7) + read('a7'));
   t.check(a7b.rc === 126 && /could not start/.test(read('a7b')), 'a program that cannot be executed is 126 (A7)', JSON.stringify(a7b) + read('a7b'));
-  // A8: a grandchild holding the output open does not hold the run: its end is the program's EXIT
-  t.check(a8.rc === 0 && a8.ms < 6000, 'a grandchild holding the output file open does not hold the run: the run ends at the program\'s exit (A8)', JSON.stringify(a8));
+  // A8: a grandchild holding the output open does not hold the run: its end is the program's EXIT. The grandchild never
+  // ends by itself, so a run that waited for the output's end would never end; this one ended, and the supervisor says it
+  // found the grandchild still alive, holding the output, when the program exited
+  t.check(a8.rc === 0 && /hold-output left 1 process\(es\) behind: killed/.test(read('a8')),
+    'a grandchild holding the output file open does not hold the run: the run ends at the program\'s exit, the grandchild still alive (A8)', JSON.stringify(a8) + read('a8'));
   t.check(!pidAlive(grandchild('a8')), 'and it is killed as one left behind (A5)');
   // A9: a program ending just as its alarm fires: one outcome, the promise settled once
   t.check(a9.settled === 1 && (a9.rc === 0 || a9.rc === 142), 'a program ending as its alarm fires has ONE outcome (A9)', JSON.stringify(a9));
@@ -116,6 +121,7 @@ console.log('begun');
 if (mode === 'talk') { let n = 0; const i = setInterval(() => { console.log('step ' + (++n)); if (n === 12) { clearInterval(i); g.kill(); process.exit(0); } }, 100); }
 else setInterval(() => {}, 1000);
 `);
+  const timed = async (fn) => { const t0 = Date.now(); const r = await fn(); return { ...r, ms: Date.now() - t0 }; };
   const [q1, q2] = await Promise.all([
     timed(() => withLog('q1', (fd) => S.run({ argv: node(QUIET, path.join(dir, 'q1.pid'), 'silent'), stdout: fd, stderr: fd, quietMs: 400, graceMs: 300, trackMs: 50, label: 'silent' }))),
     timed(() => withLog('q2', (fd) => S.run({ argv: node(QUIET, path.join(dir, 'q2.pid'), 'talk'), stdout: fd, stderr: fd, quietMs: 400, graceMs: 300, trackMs: 50, label: 'talker' }))),
