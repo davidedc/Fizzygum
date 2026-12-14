@@ -230,14 +230,8 @@ try {
   t.check(/its browsers is a whole number/.test(errs([...both, { ...ok, name: 'b', browsers: -1 }])) && /its browsers is a whole number/.test(errs([...both, { ...ok, name: 'b', browsers: 1.5 }])),
     'a `browsers` that is no whole number is refused');
   t.check(errs([...both, { ...ok, name: 'b', browsers: 0 }]) === '' && L.browsersOf({ ...ok, browsers: 0 }, 5) === 0, 'a row may hold no browser (`browsers: 0`)');
-  const perRun = { ...ok, name: 'pr', in: ['presuite', 'gauntlet'], browsers: { presuite: 8, gauntlet: 0 } };
-  t.check(errs([...both, perRun]) === '' && L.browsersOf(perRun, 5, 'presuite') === 8 && L.browsersOf(perRun, 5, 'gauntlet') === 0 &&
-    L.browsersOf(perRun, 5) === 8, 'a row may hold a number per run: browsersOf reads the run\'s, and with no run named the most it holds');
-  t.check([{ presuite: 8 }, { presuite: 8, gauntlet: 0, serial: 1 }, { presuite: 1.5, gauntlet: 0 }, { presuite: -1, gauntlet: 0 }]
-    .every((b) => /its browsers per run is a whole number for each run it is in, and no other/.test(errs([...both, { ...perRun, browsers: b }]))),
-    'a `browsers` per run is refused unless it names each run of its row, and no other, with a whole number');
-  t.check(/a sharded row takes its shards/.test(errs([...both, { ...perRun, steps: [STEP('tests', 's.js', '--shards={SHARDS}')] }])),
-    'a `browsers` per run on a sharded row is refused');
+  t.check(/its browsers is a whole number/.test(errs([...both, { ...ok, name: 'pr', in: ['presuite', 'gauntlet'], browsers: { presuite: 8, gauntlet: 0 } }])),
+    'a `browsers` per run is refused: a row holds one number in every run');
   t.check(/a sharded row takes its shards/.test(errs([...both, { ...ok, name: 'c', browsers: 2, steps: [STEP('tests', 's.js', '--shards={SHARDS}')] }])),
     'a `browsers` on a sharded row is refused');
   t.check(L.isSharded({ steps: [{ suite: ['--shards={SHARDS}'] }] }) && !L.isSharded(ok) && L.browsersOf(ok, 5) === 1 && L.browsersOf({ ...ok, browsers: 3 }, 5) === 3 &&
@@ -300,13 +294,12 @@ try {
     'the hold\'s diagnostic reads the gate\'s progress line, holding again every call not seen noticed (unnoticed, or measuring nothing) by its --keys=');
   const commitPoint = fs.readFileSync(path.join(__dirname, 'fg-commit-point.js'), 'utf8');
   const nodeAtOnce = Math.max(require('./run-selftests').NODE_POOL, require('./run-gates').POOL);
-  t.check(L.browsersOf(L.legNamed('static'), 4, 'gauntlet') === 0 && L.browsersOf(L.legNamed('static'), 4, 'presuite') === nodeAtOnce &&
-    commitPoint.includes('const BUILD_VIOLATION = /' + L.legNamed('static').failLine + '/;'),
-    'the static leg holds no browser in the gauntlet, and in the presuite the node processes it runs at once (run-selftests.js ' +
-    'NODE_POOL, run-gates.js POOL), and fails on what fg fails a build on (its failLine is fgBuild\'s BUILD_VIOLATION)',
+  t.check(L.browsersOf(L.legNamed('static'), 4) === nodeAtOnce && commitPoint.includes('const BUILD_VIOLATION = /' + L.legNamed('static').failLine + '/;'),
+    'the static leg holds the node processes it runs at once (run-selftests.js NODE_POOL, run-gates.js POOL), in every run, ' +
+    'and fails on what fg fails a build on (its failLine is fgBuild\'s BUILD_VIOLATION)',
     `${JSON.stringify(L.legNamed('static').browsers)}, ${nodeAtOnce} at once`);
-  t.check(commitPoint.includes('const need = (n) => Math.min(width, L.browsersOf(L.legNamed(n), shards, run.place));'),
-    'the budget reads a row\'s browsers in the run it is packing (runPacked hands browsersOf its run)');
+  t.check(commitPoint.includes('const need = (n) => Math.min(width, L.browsersOf(L.legNamed(n), shards));'),
+    'the budget reads a row\'s browsers from its row (browsersOf), the width at most');
   t.check((commitPoint.match(/fgBuild\(args, \{ deferGates: true \}\)/g) || []).length === 3 && commitPoint.includes("newRun('presuite', args)") &&
     commitPoint.includes("newRun('gauntlet', args)") && commitPoint.includes("runLeg(n, {}, budgetWidth(), 'gauntlet', args)"),
     'every run builds with its gates deferred, and hands its build flags to its legs (the parallel paths and the serial one)');

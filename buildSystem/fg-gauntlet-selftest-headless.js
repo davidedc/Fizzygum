@@ -12,7 +12,7 @@
 // log stops growing FAILS under the QUIET rule with its tree killed, and one that keeps printing past it passes; the
 // budget gives a sharded leg its share; each run orders its legs by its OWN hints, never another run's (a presuite
 // between two gauntlets does not move the gauntlet's order); a broken table and a failing build refuse or fail before any leg runs; a run
-// builds with its gates deferred (`fg build` never does), and its static leg — holding no browser, given the run's build
+// builds with its gates deferred (`fg build` never does), and its static leg — holding the 8 node processes it runs, given the run's build
 // flags — fails the run when it fails, its exit or a count of violations in its log alike; a leg the
 // run never started is impossible by the table (legs-selftest.js holds NEVER-RAN). Then the plan's DRILLS, standing (its §7 steps 6 and 9):
 // a SIGTERM mid-run is INTERRUPTED (143) with no process of the run left; after a SIGKILL `fg status` says STALE and
@@ -94,8 +94,8 @@ const table = (rows) => {
   write(path.join(FZ, 'buildSystem/legs.js'), legsCode.slice(0, a) + '\nconst LEGS = ' + JSON.stringify(rows) + ';\n' + legsCode.slice(b + 4));
 };
 table(TABLE);
-// the build's gates as a run's leg (legs.js's static row): no browser, the run's build flags, fgBuild's violation count
-const STATIC = { name: 'static', in: ['gauntlet', 'presuite'], browsers: 0, steps: [STEP('static', '{BUILD_FLAGS}')], headline: 'STEP', failLine: '[1-9][0-9]* violation' };
+// the build's gates as a run's leg (legs.js's static row): its 8 node processes, the run's build flags, fgBuild's violation count
+const STATIC = { name: 'static', in: ['gauntlet', 'presuite'], browsers: 8, steps: [STEP('static', '{BUILD_FLAGS}')], headline: 'STEP', failLine: '[1-9][0-9]* violation' };
 
 let runNo = 0;
 // one `fg gauntlet` (or another verb) through the real entry point; `plan` says what each step does; `keepTmp` keeps
@@ -240,7 +240,7 @@ try {
   r = fg(['gauntlet']);
   t.check(r.status === 0 && /^GAUNTLET EXIT=0 OK — static:PASS\(\d+s\) suite:PASS/.test(r.verdict) && builtWith() === '--gates=defer'
     && /^static given:$/m.test(log('static')) && /build OK — done!!!, its gates deferred to the static leg/.test(r.out),
-    'a run builds with its gates deferred, and its static leg (no browser, first in the tally) runs them', r.verdict + '\n' + builtWith() + '\n' + log('static'));
+    'a run builds with its gates deferred, and its static leg (first in the tally) runs them', r.verdict + '\n' + builtWith() + '\n' + log('static'));
   r = fg(['presuite', '--profile', 'dev']);
   t.check(r.status === 0 && builtWith() === '--gates=defer --profile dev' && /^static given: --profile dev$/m.test(log('static')),
     'the static leg is given the flags the run built with', builtWith() + '\n' + log('static'));

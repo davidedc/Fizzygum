@@ -611,7 +611,7 @@ function newRun(place, buildFlags = []) { return { res: [], tally: '', ok: true,
 async function runPacked(run, names, width, shards) {
   const extra = { FIZZYGUM_KEEP_STALE_BROWSERS: '1', FG_PARALLEL: '1' };
   const work = readWork();
-  const need = (n) => Math.min(width, L.browsersOf(L.legNamed(n), shards, run.place));
+  const need = (n) => Math.min(width, L.browsersOf(L.legNamed(n), shards));
   const key = (n) => `${run.place}:${n}`;
   const hint = (n) => (Object.prototype.hasOwnProperty.call(work, key(n)) ? Number(work[key(n)]) : Infinity);
   const queue = names.slice().sort((a, b) => (hint(b) - hint(a)) || (names.indexOf(a) - names.indexOf(b)));

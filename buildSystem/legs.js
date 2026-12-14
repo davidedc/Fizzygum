@@ -27,9 +27,8 @@
 //             share); any other row takes `browsers` (default 1). An argument `{BUILD_FLAGS}`, a word of its own, is
 //             the flags the run built with, each its own argument (none, for a plain `fg presuite`); a leg run on its
 //             own gives none (expandArgs).
-//   browsers  what a row that is not sharded holds at once (default 1; 0 for a row that holds none, which starts
-//             whatever the budget holds); or, where a row holds different numbers in its runs, one per run it is in
-//             ({ presuite: 8, gauntlet: 0 }), each a whole number (browsersOf reads the run's)
+//   browsers  what a row that is not sharded holds at once, a whole number (default 1; 0 for a row that holds none,
+//             which starts whatever the budget holds)
 //   passLine  a line the log must also hold for the leg to pass (its program's own verdict line), plain text: fg searches
 //             the log for it as written
 //   failLine  a regular expression no line of the log may match for the leg to pass (a verdict its program prints
@@ -57,15 +56,16 @@ const LEGS = [
   // THE BUILD'S GATES, beside the browsers: a run builds its tree with its gates deferred (fgBuild, run-build.js
   // --gates=defer) and this leg runs them on it — run-build.js --gates=only, the run's build flags read as the build
   // reads them, then every row of buildSystem/gates.js through buildSystem/run-gates.js, the self-tests first and
-  // alone. In the gauntlet it holds no browser, so it starts with the run's first legs and the browsers never wait
-  // for the gates: their pages wait on the real clock, and its node processes run in the cores they leave idle. In
-  // the presuite it holds what it runs at once, 8 node processes (run-selftests.js NODE_POOL, then run-gates.js POOL):
-  // there the suites play on the virtual frame clock, whose pages compute without pause and fill every core, and a
-  // leg counted at none starved beside them (2026-12-14: its self-tests ran four times slower and one went 120 s
-  // without printing; docs/plans/verification-time-plan.md, unit 6.3). The run fails when it fails, as it failed
-  // when its build did (fgBuild's violation count included). A plain `fg build` still gates before it says done.
-  // First in the table, so the serial path runs it first.
-  { name: 'static', in: ['presuite', 'gauntlet'], browsers: { presuite: 8, gauntlet: 0 },
+  // alone. It holds what it runs at once, 8 node processes (run-selftests.js NODE_POOL, then run-gates.js POOL), as a
+  // leg holds its browsers: the run's browsers fill the cores of its width, and a leg counted at none lives only in
+  // the cores they leave idle — none, once the width is every core. Counted at none, it starved twice: beside the
+  // presuite's suites on the virtual frame clock, whose pages compute without pause (2026-12-14: its self-tests ran
+  // four times slower and one went 120 s without printing; docs/plans/verification-time-plan.md, unit 6.3), and in the
+  // gauntlet at a width of 16 (2026-12-14: three times slower, 449–533 s against 151–156 s at 12, and two self-tests
+  // failed in the run that passed alone; Fizzygum-tests/.scratch/width-16/BRIEF.md). The run fails when it fails, as
+  // it failed when its build did (fgBuild's violation count included). A plain `fg build` still gates before it says
+  // done. First in the table, so the serial path runs it first.
+  { name: 'static', in: ['presuite', 'gauntlet'], browsers: 8,
     steps: [{ cwd: 'fizzygum', script: 'buildSystem/run-build.js', args: ['--gates=only', '{BUILD_FLAGS}'] }],
     passLine: "the build's gates passed", failLine: VIOLATION,
     headline: "selftests\\] (OK|FAIL)|the build's gates passed" },
@@ -303,14 +303,8 @@ const isSharded = (r) => (r.steps || []).some((s) => (s.suite || s.args || []).s
 // Does a step play in this run? Every step does where no run is named (a leg run on its own); one with an `in` only
 // in a run it names.
 const stepRunsIn = (s, place) => typeof place !== 'string' || !Array.isArray(s.in) || s.in.includes(place);
-// The browsers a row holds at once in a run: its shards (given), or its `browsers` (default 1) — the run's own, where
-// it states one per run; with no run named (a leg run on its own), the most it holds in any.
-const browsersPerRun = (r) => r.browsers !== null && typeof r.browsers === 'object';
-const browsersOf = (r, shards, place) => {
-  if (isSharded(r)) return shards;
-  if (!browsersPerRun(r)) return r.browsers === undefined ? 1 : r.browsers;
-  return typeof place === 'string' ? r.browsers[place] : Math.max(...Object.values(r.browsers));
-};
+// The browsers a row holds at once: its shards (given), or its `browsers` (default 1).
+const browsersOf = (r, shards) => (isSharded(r) ? shards : r.browsers === undefined ? 1 : r.browsers);
 // A step's words as it runs: {SHARDS} the shards the leg was given, {BUILD_FLAGS} the run's build flags, spread.
 const expandArgs = (words, shards, buildFlags = []) =>
   words.flatMap((w) => (w === BUILD_FLAGS ? buildFlags : [String(w).split(SHARDS).join(String(shards))]));
@@ -349,11 +343,7 @@ function tableErrors(legs = LEGS) {
     if (Array.isArray(r.in) && Array.isArray(r.steps)) {
       for (const w of r.in) if (!r.steps.some((s) => stepRunsIn(s, w))) errors.push(at + ': the ' + w + ' runs none of its steps');
     }
-    const whole = (n) => Number.isInteger(n) && n >= 0;
-    if (browsersPerRun(r)) {
-      const runs = Object.keys(r.browsers).sort().join(), mine = Array.isArray(r.in) ? r.in.slice().sort().join() : '';
-      if (runs !== mine || !Object.values(r.browsers).every(whole)) errors.push(at + ': its browsers per run is a whole number for each run it is in, and no other');
-    } else if (r.browsers !== undefined && !whole(r.browsers)) errors.push(at + ': its browsers is a whole number');
+    if (r.browsers !== undefined && !(Number.isInteger(r.browsers) && r.browsers >= 0)) errors.push(at + ': its browsers is a whole number');
     if (r.browsers !== undefined && isSharded(r)) errors.push(at + ': a sharded row takes its shards, never `browsers`');
     try { new RegExp(r.headline); } catch (e) { errors.push(at + ': its headline is no regular expression'); }
     if (r.failLine !== undefined) { try { new RegExp(r.failLine); } catch (e) { errors.push(at + ': its failLine is no regular expression'); } }
