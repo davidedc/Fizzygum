@@ -168,7 +168,9 @@ A 14-inch MacBook Pro (`Mac16,6`): Apple M4 Max, 12 performance and 4 efficiency
 Node 22.15.0, on mains power. Every Chrome is `chrome-headless-shell` launched by `launchHeadlessChrome`
 (`Fizzygum-tests/scripts/lib/headless-driver.js`); WebKit is Playwright's. All measurements of 2026-12-13 ran with
 `fg status` naming no CPU hog; the day's background daemons (Spotlight's store, Photos' analysis, a backup
-client) took about one core between them throughout.
+client) took about one core between them throughout. One hog went unnamed: the legacy screensaver ran beside every
+measurement from 2026-12-11 to 12-14 at about a third of a core, under the half a core `lib/machine-hogs.js` then
+asked of it (found 2026-12-14; since then fg refuses every long run while it runs).
 
 **It is a laptop, and it slows under sustained all-core load.** MEASURED
 2026-12-13: the same run (the suite under option A's clock, 12 browsers, every core busy) took 52 s on a rested

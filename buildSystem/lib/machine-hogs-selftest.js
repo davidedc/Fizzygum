@@ -55,11 +55,17 @@ t.check(names(f) === 'spotlight-busy' && /^a re-index ends by itself/.test(f[0].
 f = findHogs(ps([[98016, 60, SL + 'mds'], [98018, 39, SL + 'mds_stores']]), QUIET_MD);
 t.check(f.length === 0, 'Spotlight at 99 %, a burst under a core: no finding', names(f));
 
-// 2026-10-28: the legacy screensaver stuck at 106 %
+// the legacy screensaver: 2026-10-28 at 106 %, 2026-12-11 to 12-14 at ~35 % (under the half a core once asked of it)
 f = findHogs(ps([[4242, 106.3, SAVER]]), QUIET_MD);
-t.check(names(f) === 'screensaver' && f[0].line === 'the legacy screensaver is stuck at 106 % (legacyScreenSaver-x86_64, pid 4242)' && f[0].fix.startsWith('kill 4242'),
-  'the legacy screensaver past half a core: named with its pid, and the kill', f[0] && `${f[0].line} | ${f[0].fix}`);
-t.check(findHogs(ps([[4242, 12, SAVER]]), QUIET_MD).length === 0, 'the screensaver at 12 % (running, not stuck): no finding');
+t.check(names(f) === 'screensaver' && f[0].blocks === true && f[0].line === 'the legacy screensaver is running at 106 % (legacyScreenSaver-x86_64, pid 4242)' &&
+  f[0].fix.startsWith('kill 4242'), 'the legacy screensaver at 106 %: named with its pid and the kill, and it BLOCKS', f[0] && `${f[0].line} | ${f[0].fix}`);
+f = findHogs(ps([[4242, 34.8, SAVER]]), QUIET_MD);
+t.check(names(f) === 'screensaver' && f[0].blocks === true && /running at 35 %/.test(f[0].line),
+  'the screensaver at 35 % (the three days of 2026-12-11 to 12-14): a finding, and it blocks', f[0] && f[0].line);
+f = findHogs(ps([[4242, 0, SAVER], [4243, 0.1, SAVER.replace('-x86_64', '')]]), QUIET_MD);
+t.check(names(f) === 'screensaver,screensaver' && f.every((x) => x.blocks), 'the screensaver at 0 %, and the native one beside it: each process a blocking finding, whatever its CPU', names(f));
+f = findHogs(BUSY_PS, STUCK_MD);
+t.check(f.length === 3 && f.every((x) => !x.blocks), 'a Spotlight finding never blocks: it is named, with its fix', JSON.stringify(f.map((x) => x.blocks)));
 
 // this machine: the real readings, whatever they hold, never throw and come back as findings
 let real, threw;

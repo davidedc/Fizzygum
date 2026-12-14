@@ -18,7 +18,8 @@
 // `fg killz` kills what the dead run left; a second long operation is REFUSED (its verdict says so); an error thrown in fg
 // is INVALID (2); a leg table that cannot even load is REFUSED with its verdict; the build's ceiling fails a hanging build;
 // a closed stdout does not end the run. (docs/archive/fg-node-port-plan.md §7 steps 6 and 9.) And a known CPU hog on the
-// machine (a canned reading, FG_HOGS_FILE) is named with its fix by the PRE-FLIGHT and by `fg status`, the verdict the run's own.
+// machine (a canned reading, FG_HOGS_FILE) is named with its fix by the PRE-FLIGHT and by `fg status`, the verdict the run's own;
+// the legacy screensaver, at any CPU, REFUSES the run before it builds.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -154,6 +155,19 @@ try {
   t.check(/  machine: ⚠ Spotlight is stuck on "\/Volumes\/WD 10TB"/.test(r.out) && /           fix: sudo mdutil -X/.test(r.out), '`fg status` names the hog and its fix', r.out);
   r = fg(['status']);
   t.check(/  machine: no known CPU hog/.test(r.out) && !/machine: ⚠/.test(r.out), '`fg status` with no hog says so', r.out);
+  // the legacy screensaver BLOCKS, at any CPU: no long operation starts beside it, its kill in the refusal, the verdict
+  // REFUSED; nothing is built; the lock is let go (the next run starts)
+  const SAVER = path.join(temp, 'saver.json');
+  fs.writeFileSync(SAVER, JSON.stringify({ ps: '  4242  0.0 /S/legacyScreenSaver-x86_64\n', mdutil: '' }));
+  fs.rmSync(BUILD_ARGV, { force: true });
+  r = fg(['presuite'], {}, { FG_HOGS_FILE: SAVER });
+  t.check(r.status === 2 && /^PRESUITE EXIT=2 REFUSED — the legacy screensaver is running at 0 % \(legacyScreenSaver-x86_64, pid 4242\)/.test(r.verdict) &&
+    /fg presuite: REFUSED — the legacy screensaver is running at 0 %.*no long operation starts beside it\. Fix: kill 4242/.test(r.out) && !fs.existsSync(BUILD_ARGV),
+    'the legacy screensaver running, even at 0 %: the run is REFUSED (exit 2) before it builds, the kill in the refusal, the verdict REFUSED', r.verdict + '\n' + r.out.slice(0, 600));
+  r = fg(['presuite'], {}, {}, { keepTmp: true });
+  t.check(r.status === 0 && /^PRESUITE EXIT=0 OK/.test(r.verdict), 'the screensaver gone: the next run starts (the refused one let its lock go)', r.verdict + '\n' + r.out.slice(0, 400));
+  r = fg(['status'], {}, { FG_HOGS_FILE: SAVER });
+  t.check(/  machine: ⚠ the legacy screensaver is running at 0 %/.test(r.out) && /fix: kill 4242/.test(r.out), '`fg status` names it and its kill', r.out);
   r = fg(['gauntlet'], { gate: 'hang' });
   const hung = pidsOf(runNo);
   t.check(r.status === 1 && /gate:FAIL/.test(r.verdict) && /fg: quiet for 2 s \(its log did not grow\)/.test(log('gate')) && /fg-leg: gate rc=1 /.test(log('gate'))

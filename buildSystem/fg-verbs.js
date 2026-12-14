@@ -9,7 +9,8 @@
 // Each verb does what the bash fg did (docs/archive/fg-node-port-plan.md §1, §3): the same programs, from the same
 // directories, with the same alarms, the same banners, the same exit codes and the same verdict files. Where it does
 // otherwise, it is one of the plan's §5 rulings: an UNKNOWN verb prints the usage and exits 2 (`fg` and `fg help` exit
-// 0); a long operation is refused while another runs (FG_ALLOW_CONCURRENT=1 overrides); `fg status` tells a RUNNING
+// 0); a long operation is refused while another runs (FG_ALLOW_CONCURRENT=1 overrides), and beside a machine hog that
+// blocks (lib/machine-hogs.js: the legacy screensaver); `fg status` tells a RUNNING
 // verdict whose fg is gone (STALE); `fingerprint` ends its verdict on every exit; an interrupted verb says INTERRUPTED
 // in its verdict and kills its children; an error in fg is INVALID (exit 2). The usage text is not byte-equal to the
 // bash fg's, and `fg status`'s build line is the runners' own answer (lib/build-inputs.js buildStaleness).
@@ -195,7 +196,8 @@ const USAGE_TAIL = [
   "running, \"<CMD> EXIT=<rc> …\" when done — cat it to check a backgrounded run (never poll-loop).",
   "ONE long operation at a time: a second is refused, exit 2 (FG_ALLOW_CONCURRENT=1 overrides). An",
   "interrupted run's verdict says INTERRUPTED; a run whose fg died reads STALE in fg status (fg killz",
-  "kills what it left running). An unknown verb exits 2.",
+  "kills what it left running). Nor does one start beside the legacy screensaver, at any CPU: REFUSED,",
+  "exit 2, its kill in the refusal (lib/machine-hogs.js). An unknown verb exits 2.",
 ].join('\n') + '\n';
 
 const usage = () => out(USAGE_HEAD + L.roster().join('\n') + '\n' + USAGE_TAIL);
@@ -512,7 +514,7 @@ async function status() {
   // the machine's known CPU hogs, each with its fix (lib/machine-hogs.js; fg's PRE-FLIGHT names them too)
   const hogs = C.machineHogs();
   if (!hogs.length) say('  machine: no known CPU hog (a Spotlight volume stuck indexing, Spotlight past a core, the legacy screensaver)');
-  for (const h of hogs) { say(`  machine: ⚠ ${h.line}`); say(`           fix: ${h.fix}`); }
+  for (const h of hogs) { say(`  machine: ⚠ ${h.line}${h.blocks ? ' — no long operation starts beside it' : ''}`); say(`           fix: ${h.fix}`); }
   say('  fg verdicts:');
   let names = [];
   try { names = fs.readdirSync(C.TMP).filter((n) => /^fg-.*\.verdict$/.test(n)).sort(); } catch (e) { /* none */ }
@@ -597,6 +599,7 @@ async function main(argv) {
   if (!Object.prototype.hasOwnProperty.call(VERBS, cmd)) { usage(); return 2; }
   if (LONG.has(cmd)) {
     if (!(await C.acquireLongOp(cmd, VERDICT_VERBS.has(cmd)))) return 2;
+    if (!C.machineAllowsLongOp(cmd, VERDICT_VERBS.has(cmd))) { C.releaseAll(); return 2; }
     C.markRunning(cmd);
   }
   try {

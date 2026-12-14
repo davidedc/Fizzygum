@@ -198,8 +198,9 @@ function verdictStart(cmd) {
     warn = ' ⚠load≥cores';
     ban(`⚠ PRE-FLIGHT: 1-min loadavg ${load} ≥ ${cores} cores — a parallel run on a busy machine yields FAILs that are the machine's, not the code's (2026-08-04 lesson: 7 h gauntlet, wasted night); consider waiting, or FG_GAUNTLET_SERIAL=1`);
   }
-  // the machine's KNOWN CPU hogs (a Spotlight volume stuck indexing, Spotlight past a core, the legacy screensaver), each
-  // named with its fix: a run's width assumes its cores are free. They change no verdict.
+  // the machine's KNOWN CPU hogs (a Spotlight volume stuck indexing, Spotlight past a core), each named with its fix: a
+  // run's width assumes its cores are free. They change no verdict (one that blocks never let the run start:
+  // machineAllowsLongOp).
   const hogs = machineHogs();
   for (const h of hogs) { ban(`⚠ PRE-FLIGHT: ${h.line}`); say(`   fix: ${h.fix}`); }
   if (hogs.length) warn += ` ⚠hogs=${[...new Set(hogs.map((h) => h.name))].join(',')}`;
@@ -207,9 +208,20 @@ function verdictStart(cmd) {
   markRunning(cmd);
   openVerdicts.add(cmd);
 }
-// The machine's known CPU hogs, each { name, line, fix } (lib/machine-hogs.js, which has every one's case and why). Required
-// here, not when fg loads, and a reading that fails is no finding: this check must never be what stops a run. Under the
-// test rails only a canned reading counts (FG_HOGS_FILE).
+// A long operation never starts beside a hog that BLOCKS (lib/machine-hogs.js: the legacy screensaver, the owner's
+// ruling of 2026-12-14: three days of timing runs had run beside it at a third of a core). REFUSED, exit 2, the fix in
+// the refusal, and the verb's verdict says so. Asked once the long-operation lock is this fg's, so the verdict written is
+// never a live run's. → true, or false (refused).
+function machineAllowsLongOp(cmd, keepsVerdict) {
+  const blocking = machineHogs().filter((h) => h.blocks);
+  if (!blocking.length) return true;
+  for (const h of blocking) sup.err(`fg ${cmd}: REFUSED — ${h.line}: no long operation starts beside it. Fix: ${h.fix}\n`);
+  if (keepsVerdict) writeVerdict(cmd, `${cmd.toUpperCase()} EXIT=2 REFUSED — ${blocking.map((h) => h.line).join('; ')} (${stamp()})`);
+  return false;
+}
+// The machine's known CPU hogs, each { name, line, fix, blocks? } (lib/machine-hogs.js, which has every one's case and
+// why). Required here, not when fg loads, and a reading that fails is no finding: only a hog seen running stops a run.
+// Under the test rails only a canned reading counts (FG_HOGS_FILE).
 function machineHogs() {
   try {
     const H = require('./lib/machine-hogs');
@@ -736,5 +748,5 @@ async function gauntlet(args) {
 
 module.exports = { FZ, FT, ROOT, TMP, tmp, L, railsRefusal, setVar, vars, childEnv, out, say, ban, stamp, seconds, forEachLine,
   grepLast, fileHas, tailText, outTail, launch, capture, withLog, killBrowsers, verdictStart, verdictEnd, openVerdicts,
-  markRunning, runningFile, readRunning, runningFiles, killStaleRuns, acquireLongOp, releaseAll, tableNames, BUILD_VIOLATION, fgBuild, suiteProfileOrRefuse, fgSuite, runLint, legsPending, runLeg,
+  markRunning, runningFile, readRunning, runningFiles, killStaleRuns, acquireLongOp, machineAllowsLongOp, releaseAll, tableNames, BUILD_VIOLATION, fgBuild, suiteProfileOrRefuse, fgSuite, runLint, legsPending, runLeg,
   legSecs, legHeadline, newRun, budgetWidth, shareOf, runPacked, QUIET_SECS, collectAndRetry, legsAllRan, presuite, gauntlet, tailHead, onPath, machineHogs };

@@ -1,9 +1,11 @@
 'use strict';
 // machine-hogs.js — the KNOWN things that eat this Mac's cores and stretch or fail a long run, each named with its fix.
 // Read by fg's PRE-FLIGHT (fg-commit-point.js verdictStart: every long operation, a `⚠ PRE-FLIGHT:` line per finding,
-// `hogs=<names>` in its RUNNING verdict) and by `fg status` (its `machine:` line). It changes no verdict: a gauntlet's
-// width assumes its cores are free, so a hog makes a run slow or makes FAILs that are the machine's, not the code's —
-// the thing to do is fix the machine, then run. Each finding below was met for real:
+// `hogs=<names>` in its RUNNING verdict) and by `fg status` (its `machine:` line). A gauntlet's width assumes its cores
+// are free, so a hog makes a run slow or makes FAILs that are the machine's, not the code's — the thing to do is fix
+// the machine, then run. A finding changes no verdict; one marked `blocks` (the screensaver, below) stops every long
+// operation before it starts (fg-commit-point.js machineAllowsLongOp: REFUSED, exit 2, its fix in the refusal). Each
+// finding below was met for real:
 //
 // SPOTLIGHT STUCK ON A VOLUME (2026-12-08/09, the test-determinism loop's Q1): `mdutil -a -s` answered
 //   `Error: unexpected indexing state.  kMDConfigSearchLevelTransitioning` for two external exFAT drives, and mds +
@@ -19,19 +21,22 @@
 // SPOTLIGHT BUSY, NO VOLUME STUCK: mds-family CPU past a whole core (the ps %cpu, a ~1-min decaying average). A
 //   normal re-index — a new drive, a big copy, the first build of a tree — ends by itself; a burst under a core is
 //   ordinary and is not named. If it lasts, `mdutil -a -s` says which volume.
-// THE LEGACY SCREENSAVER (2026-10-28, and again since): `legacyScreenSaver-x86_64` (Rosetta) sticks at ~100 % CPU for
-//   days, and a gauntlet on battery drained 36 % → 8 % while plugged in. The owner: kill it whenever it is seen.
+// THE LEGACY SCREENSAVER (2026-10-28, and again since): `legacyScreenSaver-x86_64` (Rosetta) sticks for days, at
+//   ~100 % CPU on 2026-10-28 (a gauntlet drained the battery 36 % → 8 % while plugged in) and at ~35 % from 2026-12-11
+//   to 12-14, under the 50 % this table then asked of it, through three days of timing runs. The owner: kill it
+//   whenever it is seen, and no run starts beside it (2026-12-14). So it is a finding whenever its process exists, at
+//   any CPU, and it BLOCKS: a long operation never starts while it runs. (While fg runs, its `caffeinate -d` holds the
+//   display awake, which keeps a screensaver from starting.)
 //
 // findHogs(psText, mdutilText) is pure (its cases: machine-hogs-selftest.js); readHogs() asks this machine (ps, and
 // mdutil where there is one: a machine with no Spotlight has nothing stuck), each bounded at 5 s, and a reading that
-// fails is no finding — this check must never be the thing that stops a run.
+// fails is no finding: only a hog seen running stops a run, never a reading that failed.
 
 const { execFileSync } = require('child_process');
 
 const SPOTLIGHT = new Set(['mds', 'mds_stores', 'mdworker', 'mdworker_shared', 'mdsync', 'corespotlightd']);
 const SPOTLIGHT_CORES = 100;     // % of one core, the family's sum
 const SCREENSAVER = /legacyScreenSaver/;
-const SCREENSAVER_CORES = 50;
 const STUCK = /kMDConfigSearchLevelTransitioning|^Error:/;
 const BOOT_VOLUME = /^\/$|^\/System\/Volumes\//;
 const WHY = ' (why: Fizzygum/buildSystem/lib/machine-hogs.js)';
@@ -77,9 +82,9 @@ function findHogs(psText, mdutilText) {
         : 'a re-index ends by itself; if it lasts, `mdutil -a -s` says which volume, and `sudo mdutil -i off "<vol>"` stops it there')
         + '; `sudo killall mds` restarts Spotlight if it stays busy' + WHY });
   }
-  for (const r of rows.filter((x) => SCREENSAVER.test(x.name) && x.cpu >= SCREENSAVER_CORES)) {
-    found.push({ name: 'screensaver', line: `the legacy screensaver is stuck at ${pct(r.cpu)} (${r.name}, pid ${r.pid})`,
-      fix: `kill ${r.pid}   (the owner's standing wish: kill it whenever it is seen)${WHY}` });
+  for (const r of rows.filter((x) => SCREENSAVER.test(x.name))) {
+    found.push({ name: 'screensaver', blocks: true, line: `the legacy screensaver is running at ${pct(r.cpu)} (${r.name}, pid ${r.pid})`,
+      fix: `kill ${r.pid}   (the owner's standing wish: kill it whenever it is seen; no run starts beside it)${WHY}` });
   }
   return found;
 }
