@@ -30,18 +30,35 @@ const pidAlive = (pid) => { try { process.kill(pid, 0); return true; } catch (e)
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // a program that starts a grandchild (its pid written to a file), then behaves as `then` says. One that leaves its
-// grandchild behind lives 800 ms first: a descendant is seen by the supervisor's snapshots while the program runs, and
-// under a loaded build (every self-test at once) a snapshot can be that late
+// grandchild behind ends when this file lets it go (`letGoOnceSeen`)
 const PARENT = prog('parent.js', `
 const { spawn } = require('child_process');
-const [pidFile, then, ms] = process.argv.slice(2);
+const fs = require('fs');
+const [pidFile, then] = process.argv.slice(2);
 const g = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: then === 'hold-output' ? 'inherit' : 'ignore', detached: then === 'leave' });
-require('fs').writeFileSync(pidFile, String(g.pid));
-if (then === 'leave' || then === 'hold-output') { g.unref(); setTimeout(() => process.exit(0), Number(ms)); }
+fs.writeFileSync(pidFile, String(g.pid));
+if (then === 'leave' || then === 'hold-output') {
+  g.unref();
+  setInterval(() => { if (fs.existsSync(pidFile + '.go')) process.exit(0); }, 20);
+  setTimeout(() => process.exit(0), 120000);    // a self-test that died never lets it go: it does not outlive it long
+}
 else if (then === 'ignore-term') { process.on('SIGTERM', () => {}); setInterval(() => {}, 1000); }
 else setInterval(() => {}, 1000);
 `);
 const grandchild = (name) => Number(fs.readFileSync(path.join(dir, name + '.pid'), 'utf8'));
+// The supervisor knows a descendant only from a snapshot taken while its parent lives (once the parent ends, the
+// descendant's parent is pid 1), so a case about one left behind first makes sure it was SEEN: the parent ends once its
+// grandchild's pid file exists and then a tick of the supervisor's tracker has passed. The tracker is a timer in this
+// process, and due timers fire in the order they fall due, so one due 4 ticks after the file was seen fires after a
+// tick that began after it, however late a loaded machine runs either. (A parent that ended after a fixed 800 ms made
+// the case a verdict on the machine: in a gauntlet's static leg no snapshot fell inside the 800 ms.)
+const letGoOnceSeen = async (name, trackMs) => {
+  const pidFile = path.join(dir, name + '.pid');
+  while (!fs.existsSync(pidFile)) await sleep(20);
+  await sleep(4 * trackMs);
+  fs.writeFileSync(pidFile + '.go', '');
+};
+const runAndLetGo = (name, opts) => Promise.all([S.run(opts), letGoOnceSeen(name, opts.trackMs)]).then(([r]) => r);
 
 (async () => {
   // the A cases are independent programs: they run at once, then each is judged
@@ -51,10 +68,10 @@ const grandchild = (name) => Number(fs.readFileSync(path.join(dir, name + '.pid'
     withLog('a2', (fd) => S.run({ argv: node(prog('selfkill.js', 'process.kill(process.pid, "SIGKILL");')), stdout: fd, stderr: fd, label: 'selfkill' })),
     timed(() => withLog('a3', (fd) => S.run({ argv: node(PARENT, path.join(dir, 'a3.pid'), 'hang'), stdout: fd, stderr: fd, alarmMs: 400, alarmSecs: 0.4, graceMs: 300, trackMs: 50, label: 'hang' }))),
     timed(() => withLog('a4', (fd) => S.run({ argv: node(PARENT, path.join(dir, 'a4.pid'), 'ignore-term'), stdout: fd, stderr: fd, alarmMs: 300, alarmSecs: 0.3, graceMs: 300, trackMs: 50 }))),
-    withLog('a5', (fd) => S.run({ argv: node(PARENT, path.join(dir, 'a5.pid'), 'leave', '800'), stdout: fd, stderr: fd, graceMs: 300, trackMs: 50, label: 'leaver' })),
+    withLog('a5', (fd) => runAndLetGo('a5', { argv: node(PARENT, path.join(dir, 'a5.pid'), 'leave'), stdout: fd, stderr: fd, graceMs: 300, trackMs: 50, label: 'leaver' })),
     withLog('a7', (fd) => S.run({ argv: [path.join(dir, 'no-such-program')], stdout: fd, stderr: fd })),
     withLog('a7b', (fd) => S.run({ argv: [prog('not-executable.sh', 'echo hi\n')], stdout: fd, stderr: fd })),
-    timed(() => withLog('a8', (fd) => S.run({ argv: node(PARENT, path.join(dir, 'a8.pid'), 'hold-output', '800'), stdout: fd, stderr: fd, graceMs: 300, trackMs: 50 }))),
+    timed(() => withLog('a8', (fd) => runAndLetGo('a8', { argv: node(PARENT, path.join(dir, 'a8.pid'), 'hold-output'), stdout: fd, stderr: fd, graceMs: 300, trackMs: 50 }))),
     (async () => {
       let settled = 0;
       const p9 = S.run({ argv: node(prog('quick.js', 'setTimeout(() => process.exit(0), 150);')), stdout: 'ignore', stderr: 'ignore', alarmMs: 150, alarmSecs: 0.15, graceMs: 100 });
