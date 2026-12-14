@@ -175,6 +175,26 @@ proveGate({
     expect: { SELFTEST_FAILED: /^  SELFTEST_FAILED  Fizzygum\/buildSystem\/h-selftest-headless\.js  \(exit 1, /m },
     advised: ['SELFTEST_FAILED'],
   }, {
+    // --only= (a failed leg's diagnostic): only the files it names run, each judged as ever; the others are not run
+    label: '--only=: the one file it names runs and fails, the others planted beside it never run',
+    args: ['--only=Fizzygum/buildSystem/f-selftest.js'],
+    plants: {
+      [BS + 'f-selftest.js']: verdict('f', 'FAIL — 1 of 1 case') + 'process.exitCode = 1;\n',
+      [BS + 'n-selftest.js']: '// says nothing\n',
+      [BS + 'p-selftest.js']: verdict('p', 'PASS — 1 case'),
+    },
+    expect: { SELFTEST_FAILED: /^  SELFTEST_FAILED  Fizzygum\/buildSystem\/f-selftest\.js  \(exit 1, /m },
+    advised: ['SELFTEST_FAILED'],
+    lines: [/^\[selftests\] node tier \(-selftest\.js\): 1 self-test\(s\) — .* \(only those --only= names\)$/m],
+    absent: [/buildSystem\/[np]-selftest\.js/],
+  }, {
+    // a name that answers no self-test of the tier: nothing would run for it, so the run is refused, measuring nothing
+    label: '--only= naming a file no self-test of the tier is: refused, INVALID',
+    args: ['--only=Fizzygum/buildSystem/p-selftest.js,Fizzygum/buildSystem/gone-selftest.js'],
+    plants: { [BS + 'p-selftest.js']: verdict('p', 'PASS — 1 case') },
+    exit: 2,
+    lines: [/^\[selftests\] ERROR — --only= names Fizzygum\/buildSystem\/gone-selftest\.js: no node tier \(-selftest\.js\) self-test by that path/m],
+  }, {
     // a file that prints, then is STUCK (prints nothing more, a child alive): the QUIET bound kills it with its child, a
     // failure saying so; a file still printing past the bound, then passing, is never cut (it is slow, not stuck)
     label: 'the QUIET bound: a stuck self-test is killed and fails; a slow one that prints passes',

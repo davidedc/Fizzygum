@@ -54,10 +54,14 @@
 // line when a file ends, and at most once a minute while a running file's output grows), so a caller bounding it by
 // its output's growth (fg's QUIET rule) sees a long file working.
 //
-// Usage: node buildSystem/run-selftests.js [--headless] [--pool=N] [--quiet-secs=N] [--repo=fizzygum|tests] [--umbrella=DIR]
+// Usage: node buildSystem/run-selftests.js [--headless] [--pool=N] [--quiet-secs=N] [--repo=fizzygum|tests] [--only=A,B]
+//                                          [--umbrella=DIR]
 // --pool=N runs N files at once in the node tier, and fills N browsers in the headless tier (default: NODE_POOL /
 // HEADLESS_POOL; fg gives the headless leg its share of the budget);
 // --quiet-secs=N is the QUIET bound (default QUIET_SECS, by tier).
+// --only=A,B runs only those self-tests of the tier, each named as this runner names it (its path from the workspace):
+// what a failed leg's diagnostic replays (legs.js `diagnostic`). A name no self-test of the tier answers is refused,
+// exit 2; the checks over the whole tree (a self-test outside the convention, one no tier finds) still run.
 // --umbrella=DIR reads another workspace (DIR/Fizzygum, DIR/Fizzygum-tests, DIR/Fizzygum/fg) in place of this one: a miniature
 // workspace carrying planted self-tests, the bite-proof's input (run-selftests-selftest.js).
 // Exit: 0 every self-test passed · 1 one failed (or one hides outside the convention) · 2 operational (none found).
@@ -317,8 +321,8 @@ function judge(r) {
 
 // ---- run ---------------------------------------------------------------------------------------------------------
 async function main(argv) {
-  const KNOWN = /^--(headless|pool=[1-9][0-9]*|quiet-secs=[1-9][0-9]*|repo=(fizzygum|tests)|umbrella=.*)$/;
-  for (const a of argv) if (!KNOWN.test(a)) { console.error(`[selftests] ERROR — unknown argument '${a}' (--headless, --pool=N, --quiet-secs=N, --repo=fizzygum|tests, --umbrella=DIR)`); process.exit(2); }
+  const KNOWN = /^--(headless|pool=[1-9][0-9]*|quiet-secs=[1-9][0-9]*|repo=(fizzygum|tests)|only=[^,]+(,[^,]+)*|umbrella=.*)$/;
+  for (const a of argv) if (!KNOWN.test(a)) { console.error(`[selftests] ERROR — unknown argument '${a}' (--headless, --pool=N, --quiet-secs=N, --repo=fizzygum|tests, --only=A,B, --umbrella=DIR)`); process.exit(2); }
   const numberArg = (k) => Number((argv.find((a) => a.startsWith(k)) || '').slice(k.length)) || undefined;
   const POOL = numberArg('--pool='), QUIET = numberArg('--quiet-secs=');
   const givenUmbrella = dirArg(argv, '--umbrella=', undefined, 'selftests');
@@ -327,11 +331,18 @@ async function main(argv) {
   const REPO = (argv.find((a) => a.startsWith('--repo=')) || '').slice('--repo='.length) || undefined;
   const inScope = (f) => !REPO || repoOf(f) === REPO;
   const kind = HEADLESS ? 'selftestHeadless' : 'selftest';
-  const tests = discover(kind, LAYOUT).filter(inScope);
   const tier = HEADLESS ? 'headless tier (-selftest-headless.js)' : 'node tier (-selftest.js)';
+  const only = (argv.find((a) => a.startsWith('--only=')) || '').slice('--only='.length);
+  const named = only ? [...new Set(only.split(','))] : undefined;
+  let tests = discover(kind, LAYOUT).filter(inScope);
+  if (named) {
+    const unknown = named.filter((n) => !tests.some((f) => rel(f) === n));
+    if (unknown.length) { console.error(`[selftests] ERROR — --only= names ${unknown.join(', ')}: no ${tier} self-test${REPO ? ` in ${REPO}` : ''} by that path, so nothing would be run for it`); process.exit(2); }
+    tests = tests.filter((f) => named.includes(rel(f)));
+  }
   if (!tests.length) { console.error(`[selftests] ERROR — no ${tier} self-test found${REPO ? ` in ${REPO}` : ''}: a runner that finds nothing certifies nothing`); process.exit(2); }
   const counts = ['fizzygum', 'tests'].filter((r) => !REPO || r === REPO).map((r) => `${r === 'tests' ? 'Fizzygum-tests' : 'Fizzygum'} ${tests.filter((f) => repoOf(f) === r).length}`);
-  console.log(`[selftests] ${tier}: ${tests.length} self-test(s) — ${counts.join(', ')}`);
+  console.log(`[selftests] ${tier}: ${tests.length} self-test(s) — ${counts.join(', ')}${named ? ' (only those --only= names)' : ''}`);
 
   const failures = [];
   let cases = 0;

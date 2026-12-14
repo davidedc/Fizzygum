@@ -10,9 +10,10 @@
 // placeholder (the shards the budget gave the leg) and the {BUILD_FLAGS} one (the run's build flags), each step's cwd, every step launched under the QUIET bound and no alarm, a leg the
 // table does not hold (a hard failure), a leg the run never started (NEVER-RAN), and THE BUDGET: legs started longest
 // first by the run's own hint, never holding more browsers than the width at once, a leg asking more than the width given the
-// width, a leg holding none started at once, every leg run and the hint written back. Then the table's own rules (tableErrors) on broken tables, and the
-// REAL table: it can be run, every step's script exists, every verb a row names is one fg defines, and fg's commit point
-// reads every list it uses from it.
+// width, a leg holding none started at once, every leg run and the hint written back. Then the table's own rules (tableErrors) on broken tables,
+// what a failed leg's diagnostic replays (diagnosticArgs), and the REAL table: it can be run, every step's script
+// exists, every verb a row names is one fg defines, each diagnostic reads the very line its program prints, and fg's
+// commit point reads every list it uses from it.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -224,6 +225,24 @@ try {
   t.check(JSON.stringify(L.expandArgs(['a{SHARDS}', '{BUILD_FLAGS}', 'z'], 3, ['--profile', 'dev'])) === '["a3","--profile","dev","z"]' &&
     JSON.stringify(L.expandArgs(['{BUILD_FLAGS}'], 3)) === '[]', 'expandArgs: {SHARDS} in a word, {BUILD_FLAGS} spread (none given, none)');
   t.check(/its failLine is no regular expression/.test(errs([...both, { ...ok, name: 'f', failLine: '(' }])), 'a fail line that is no regular expression is refused');
+  // a failed leg's diagnostic: { from, arg } on a row of one script step, its `from` naming what failed by its first group
+  const diag = { from: '^FAILED (\\S+)$', arg: '--only=' };
+  t.check(errs([...both, { ...ok, name: 'd', diagnostic: diag }]) === '', 'a row of one script step may say how its diagnostic replays what failed');
+  t.check(/its diagnostic is \{ from, arg \}/.test(errs([...both, { ...ok, name: 'd', diagnostic: { ...diag, also: 1 } }])) &&
+    /its diagnostic is \{ from, arg \}/.test(errs([...both, { ...ok, name: 'd', diagnostic: { from: diag.from } }])), 'a diagnostic is { from, arg }, nothing else');
+  t.check(/first group names what failed/.test(errs([...both, { ...ok, name: 'd', diagnostic: { ...diag, from: '^FAILED \\S+$' } }])) &&
+    /first group names what failed/.test(errs([...both, { ...ok, name: 'd', diagnostic: { ...diag, from: '(' } }])),
+    'a diagnostic whose `from` captures nothing, or is no regular expression, is refused');
+  t.check(/its diagnostic's `arg` is a flag ending in =/.test(errs([...both, { ...ok, name: 'd', diagnostic: { ...diag, arg: '--only' } }])),
+    'a diagnostic\'s `arg` is a flag ending in =');
+  t.check(/a row with a diagnostic has one step, a script/.test(errs([...both, { ...ok, name: 'd', diagnostic: diag, steps: [STEP('tests', 's.js'), STEP('tests', 't.js')] }])) &&
+    /a row with a diagnostic has one step, a script/.test(errs([...both, { ...ok, name: 'd', diagnostic: diag, steps: [{ suite: ['--shards={SHARDS}'] }] }])),
+    'a diagnostic on a row of two steps, or on a suite step, is refused (a suite replay stays whole)');
+  const lines = ['FAILED b', '  FAILED c', 'FAILED a', 'PASS d', 'FAILED b'];
+  t.check(JSON.stringify(L.diagnosticArgs({ ...ok, diagnostic: diag }, lines)) === '["--only=b,a"]',
+    'diagnosticArgs: every name its first group captured, once each, in the order the log gave them, as one argument');
+  t.check(L.diagnosticArgs({ ...ok, diagnostic: diag }, ['PASS d', '']).length === 0 && L.diagnosticArgs(ok, lines).length === 0,
+    'diagnosticArgs: none for a log that names nothing, or a row with no diagnostic (the leg replays whole)');
   t.check(/no regular expression/.test(errs([...both, { ...ok, name: 'h', headline: '(' }])), 'a headline that is no regular expression is refused');
   t.check(/an argument is a non-empty string/.test(errs([...both, { ...ok, name: 'g', steps: [STEP('tests', 's.js', '')] }])),
     'an empty argument is refused (a tab-separated row would drop it)');
@@ -241,6 +260,21 @@ try {
   const { VERBS } = require('./fg-verbs');
   const verbs = L.LEGS.filter((r) => r.verb).map((r) => r.verb).filter((v) => !Object.prototype.hasOwnProperty.call(VERBS, v));
   t.check(verbs.length === 0, 'every verb a row names is a verb fg defines', verbs.join(' '));
+  // the two rows that say how their diagnostic replays, each read off the very line its program prints
+  const runner = fs.readFileSync(path.join(__dirname, 'run-selftests.js'), 'utf8');
+  const fileLine = (token) => `  ${token}  Fizzygum-tests/scripts/x-selftest-headless.js  (exit 1, 3.2s)`;
+  t.check(runner.includes("rules.declare(['SELFTEST_FAILED', 'SELFTEST_NO_VERDICT', 'SELFTEST_VACUOUS']);") &&
+    runner.includes('`  ${token}  ${rel(f)}  (exit ') && runner.includes('only=[^,]+(,[^,]+)*') &&
+    ['SELFTEST_FAILED', 'SELFTEST_NO_VERDICT', 'SELFTEST_VACUOUS'].every((k) => JSON.stringify(L.diagnosticArgs(L.legNamed('selftests'), [fileLine(k)])) === '["--only=Fizzygum-tests/scripts/x-selftest-headless.js"]') &&
+    L.diagnosticArgs(L.legNamed('selftests'), ['      ' + fileLine('SELFTEST_FAILED'), '  PASS  Fizzygum/buildSystem/y-selftest-headless.js — 3 cases (1s)']).length === 0,
+    'the self-test leg\'s diagnostic reads the line run-selftests.js prints for each of its three failures of a file (not one a file printed, indented), and replays them by its --only=');
+  const gate = fs.readFileSync(path.join(tests, 'scripts/scripting-api-gate.js'), 'utf8');
+  const hold = L.legNamed('apihold');
+  t.check(gate.includes("console.log('  [' + (++done) + '/' + keys.length + '] ' + key + ': ' + r.said);") && gate.includes("said: 'noticed by ' + caught[0]") &&
+    gate.includes("'--keys=': 'value'") &&
+    JSON.stringify(L.diagnosticArgs(hold, ['  [1/3] Widget.position: noticed by SystemTest_a', '  [2/3] PaintWdgt.@stroke: UNNOTICED by SystemTest_b, SystemTest_c',
+      '  [3/3] X.y: the replay measured nothing (exit 2)'])) === '["--keys=PaintWdgt.@stroke,X.y"]',
+    'the hold\'s diagnostic reads the gate\'s progress line, holding again every call not seen noticed (unnoticed, or measuring nothing) by its --keys=');
   const commitPoint = fs.readFileSync(path.join(__dirname, 'fg-commit-point.js'), 'utf8');
   t.check(L.legNamed('static').browsers === 0 && commitPoint.includes('const BUILD_VIOLATION = /' + L.legNamed('static').failLine + '/;'),
     'the static leg holds no browser, and fails on what fg fails a build on (its failLine is fgBuild\'s BUILD_VIOLATION)', L.legNamed('static').failLine);

@@ -5,7 +5,8 @@
 // runs in the gauntlet's own `selftests` leg, beside the run's suites). fg's logs and verdicts go to the copy's own temp
 // directory through its FG_TMP test rail. It holds the worst outcome the port could have — a run that says OK when a
 // leg failed — to every path a verdict takes: a green run is OK; a failing leg FAILS the run whether its diagnostic run
-// alone fails too (FAIL) or passes (FAIL(passed-alone): never a pass); an exit 3 is a FAIL like any other, in the run and
+// alone fails too (FAIL) or passes (FAIL(passed-alone): never a pass), a row that says how replaying only what its
+// run's log named as failed (given those names), one whose log names nothing replaying whole; an exit 3 is a FAIL like any other, in the run and
 // on the serial path; a leg whose pass line is missing FAILS; a leg whose
 // log stops growing FAILS under the QUIET rule with its tree killed, and one that keeps printing past it passes; the
 // budget gives a sharded leg its share; each run orders its legs by its OWN hints, never another run's (a presuite
@@ -211,6 +212,23 @@ try {
     'the serial path: the static leg first, its failure the run\'s', r.verdict);
   r = fg(['build']);
   t.check(r.status === 0 && builtWith() === '' && /build OK — 0 violations, done!!!/.test(r.out), '`fg build` never defers the gates', builtWith() + r.out.slice(-300));
+  table(TABLE);
+
+  // a failed leg's diagnostic replays what its run's log names as failed (legs.js `diagnostic`), given those names, and
+  // its tally is as ever, never a pass; a row whose log names nothing replays whole
+  const DIAG = { name: 'diag', in: ['gauntlet'], steps: [STEP('diag', 'FAILED=b')], headline: 'STEP', diagnostic: { from: ' FAILED=(\\w+)', arg: '--only=' } };
+  const WHOLE = { name: 'whole', in: ['gauntlet'], steps: [STEP('whole')], headline: 'STEP', diagnostic: { from: '^NAMED (\\w+)$', arg: '--only=' } };
+  table([...TABLE, DIAG, WHOLE]);
+  r = fg(['gauntlet'], { diag: [1, 0], whole: [1, 1] });
+  t.check(r.status === 1 && / diag:FAIL\(passed-alone\) whole:FAIL /.test(r.verdict) && /^diag given: FAILED=b --only=b$/m.test(log('diag')) &&
+    /diag FAILED in the run \(rc=1\) — running what failed \(--only=b\) again, alone/.test(r.out) &&
+    /✗ diag: FAILED in the run, what failed PASSED alone — a load-sensitive fault to find, never a pass/.test(r.out),
+    'a failed leg whose row says how replays only what its log named, given those names: passing alone, FAIL(passed-alone)', r.verdict + '\n' + log('diag'));
+  t.check(/^whole given:$/m.test(log('whole')) && /whole FAILED in the run \(rc=1\) — running it again, alone/.test(r.out),
+    'a failed leg whose log names nothing replays whole, given nothing more', log('whole'));
+  r = fg(['gauntlet'], { diag: [1, 1] });
+  t.check(r.status === 1 && / diag:FAIL /.test(r.verdict) && /^diag given: FAILED=b --only=b$/m.test(log('diag')),
+    'what failed failing alone too: FAIL, the run failed', r.verdict + '\n' + log('diag'));
   table(TABLE);
 
   fs.writeFileSync(path.join(temp, 'build-fails'), '');

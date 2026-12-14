@@ -34,6 +34,12 @@
 //   failLine  a regular expression no line of the log may match for the leg to pass (a verdict its program prints
 //             that its exit code may not carry)
 //   headline  the lines of its log fg shows under the leg's name when it ends (grep -E), last two matches
+//   diagnostic  how a failed leg's DIAGNOSTIC (its run alone, after the run) replays only what failed:
+//             { from: <a regular expression over its log, its first group naming one thing that failed>,
+//               arg: <the flag its one step is given, followed by every name the run's log gave, comma-joined> }
+//             (diagnosticArgs). A row with no diagnostic, or whose log names nothing, replays whole. Only for a leg
+//             whose parts share nothing: a suite replay stays whole, since a test's failure can belong to the test
+//             before it on its page (a leak is seen at the next reset)
 //   verb      the standalone `fg` verb that runs the same program, if any (its own command line, in fg)
 //
 // Its cases: legs-selftest.js (the table's own rules, and fg's leg runner, on a small table).
@@ -77,7 +83,10 @@ const LEGS = [
   // browser could shorten, while as a leg the packer places it as it places any.
   { name: 'apihold', in: ['gauntlet'],
     steps: [{ cwd: 'tests', script: 'scripts/scripting-api-gate.js', args: ['{SHARDS}', '--unnoticed'] }],
-    headline: 'scripting-api-gate: (OK|FAILED|INVALID)' },
+    headline: 'scripting-api-gate: (OK|FAILED|INVALID)',
+    // its diagnostic holds again only the calls the run's hold did not see noticed (unnoticed, or a replay that measured
+    // nothing), each by its progress line, `  [k/N] <call>: <what it found>`
+    diagnostic: { from: '^  \\[[0-9]+/[0-9]+\\] ([^ :]+): (?!noticed by )', arg: '--keys=' } },
   { name: 'dpr2', in: ['gauntlet'],
     steps: [{ suite: ['--dpr=2', '--shards={SHARDS}'] }],
     headline: SUITE },
@@ -138,7 +147,10 @@ const LEGS = [
   // proof whose rule needs two pages at once), so the leg holds what it runs.
   { name: 'selftests', in: ['gauntlet'],
     steps: [{ cwd: 'fizzygum', script: 'buildSystem/run-selftests.js', args: ['--headless', '--pool={SHARDS}'] }],
-    headline: '\\[selftests\\] (OK|FAIL)' },
+    headline: '\\[selftests\\] (OK|FAIL)',
+    // its diagnostic runs again only the files that failed, each named by its own line (a file is a whole proof that
+    // shares nothing with the others, so "this file alone" asks what "the leg alone" asked of it)
+    diagnostic: { from: '^  SELFTEST_(?:FAILED|NO_VERDICT|VACUOUS)  (\\S+)  \\(exit ', arg: '--only=' } },
   // paint-truthfulness gate (plan 5.3): the whole suite must stay paint-truthful — a forced full repaint of each
   // test's settled end-state must not change any pixel (a delta = a dropped invalidation / D2-class ghost region).
   { name: 'paint', in: ['presuite', 'gauntlet'],
@@ -323,6 +335,17 @@ function tableErrors(legs = LEGS) {
       if (v !== undefined && (typeof v !== 'string' || !v.length || /[\t\n]/.test(v))) errors.push(at + ': its ' + field + ' is a non-empty line with no tab');
     }
     if (typeof r.passLine === 'string' && /[.[\]*^$\\]/.test(r.passLine)) errors.push(at + ': its passLine is plain text (no . [ ] * ^ $ \\): fg searches the log for it as written');
+    if (r.diagnostic !== undefined) {
+      const d = r.diagnostic;
+      if (!d || typeof d !== 'object' || Object.keys(d).sort().join() !== 'arg,from') errors.push(at + ': its diagnostic is { from, arg }');
+      else {
+        let groups = 0;
+        try { groups = typeof d.from === 'string' && !/[\t\n]/.test(d.from) ? new RegExp(d.from + '|').exec('').length - 1 : 0; } catch (e) { groups = 0; }
+        if (groups < 1) errors.push(at + ': its diagnostic\'s `from` is a regular expression on one line whose first group names what failed');
+        if (typeof d.arg !== 'string' || !/^--[a-z][a-z-]*=$/.test(d.arg)) errors.push(at + ': its diagnostic\'s `arg` is a flag ending in =, the names following it');
+        if (!Array.isArray(r.steps) || r.steps.length !== 1 || !r.steps[0].script) errors.push(at + ': a row with a diagnostic has one step, a script, which its replay gives the names');
+      }
+    }
   }
   for (const w of RUNS) if (!legs.some((r) => (r.in || []).includes(w))) errors.push('the ' + w + ' holds no leg');
   return errors;
@@ -339,14 +362,24 @@ function legNamed(name, legs = LEGS) {
   return r;
 }
 
+// What a failed leg's diagnostic gives its one step more: its row's `diagnostic` read over the lines of the run's log —
+// every name the regular expression's first group captured, once each, in the order the log gave them — as one
+// argument; none (the leg replays whole) for a row with no diagnostic, or a log that names nothing.
+function diagnosticArgs(row, lines) {
+  if (!row.diagnostic) return [];
+  const re = new RegExp(row.diagnostic.from), names = [];
+  for (const l of lines) { const m = re.exec(l); if (m && m[1] && !names.includes(m[1])) names.push(m[1]); }
+  return names.length ? [row.diagnostic.arg + names.join(',')] : [];
+}
+
 // fg's usage lines that name legs: the presuite's, the gauntlet's, and what a leg that fails gets.
 function roster(legs = LEGS) {
   const pad = ' '.repeat(44);
   return ['  fg presuite [buildflags]                  INNER LOOP: build + ' + legsIn('presuite', legs).join(' ∥ ') + ', sharing the budget',
     '  fg gauntlet                               build + every leg under ONE budget of browsers (the machine\'s width),',
     pad + 'longest first: [' + legsIn('gauntlet', legs).join('|') + '];',
-    pad + 'a leg that fails is run once more, alone, after the run — a DIAGNOSTIC:',
-    pad + 'FAIL(passed-alone) or FAIL; the run fails either way.'];
+    pad + 'a leg that fails is run once more, alone, after the run — a DIAGNOSTIC',
+    pad + '(what failed, where its row says how): FAIL(passed-alone) or FAIL; the run fails either way.'];
 }
 
-module.exports = { LEGS, RUNS, SUITE_RUNNER, VIOLATION, isSharded, browsersOf, expandArgs, stepRunsIn, tableErrors, legsIn, legNamed, roster };
+module.exports = { LEGS, RUNS, SUITE_RUNNER, VIOLATION, isSharded, browsersOf, expandArgs, stepRunsIn, tableErrors, legsIn, legNamed, diagnosticArgs, roster };

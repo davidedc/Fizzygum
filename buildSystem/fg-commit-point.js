@@ -469,7 +469,8 @@ function legsPending(cmd, names) {
 // the run it plays in ('gauntlet' or 'presuite': a step whose `in` names other runs is left out; none, every step),
 // `buildFlags` the flags the run built with (a row's {BUILD_FLAGS}; none for a leg run on its own). Every step is
 // bounded by the QUIET rule. It never throws: a thrown error is exit 1, its message in the log (A13).
-async function runLeg(name, extra = {}, shards = budgetWidth(), place = undefined, buildFlags = []) {
+// `more`: arguments a script step is given after its own — what a failed leg's diagnostic replays (legs.js `diagnostic`)
+async function runLeg(name, extra = {}, shards = budgetWidth(), place = undefined, buildFlags = [], more = []) {
   const lg = tmp(`fg-${name}.log`);
   const t0 = seconds(), clock = sup.mark();
   const images = tmp(`fg-${name}.failure-images`);
@@ -492,7 +493,7 @@ async function runLeg(name, extra = {}, shards = budgetWidth(), place = undefine
         if (s.suite) rc = await fgSuite(L.expandArgs(s.suite, shards, buildFlags), { fd, extra: legExtra });
         else {
           const cwd = s.cwd === 'fizzygum' ? FZ : FT;
-          rc = await launch(['node', s.script, ...L.expandArgs(s.args, shards, buildFlags)],
+          rc = await launch(['node', s.script, ...L.expandArgs(s.args, shards, buildFlags), ...more],
             { cwd, quietMs: QUIET_SECS * 1000, stdout: fd, stderr: fd, extra: legExtra, label: `leg ${name}: ${s.script}` });
         }
         if (rc !== 0) break;
@@ -622,24 +623,28 @@ async function runPacked(run, names, width, shards) {
 // whether it fails alone too is printed and tallied (`FAIL(passed-alone)` / `FAIL`), never a pass. A leg that passes
 // only alone is a load-sensitive fault still to be found: a retry that read it as a pass hid exactly that (the owner's
 // ruling of 2026-12-09, Fizzygum-tests/.scratch/test-determinism-loop/LEDGER.md Q4; before it, `PASS-serial-only`
-// made the run `OK(warn)`). The run's own log and failure images are kept beside the alone run's.
+// made the run `OK(warn)`). The run's own log and failure images are kept beside the alone run's. A row with a
+// `diagnostic` replays only what its run's log names as failed (legs.js diagnosticArgs: the self-test leg its failed
+// files, the hold its calls not seen noticed); one whose log names nothing replays whole.
 async function collectAndRetry(run) {
   for (const [n, rc] of run.res) {
     if (stopped()) return;
     if (rc === 0) { run.tally += ` ${n}:PASS(${await legSecs(n)}${sleptNote(n)})`; continue; }
     run.ok = false;
-    ban(`${n} FAILED in the run (rc=${rc}) — running it again, alone, to see whether it fails alone too (the run fails either way)`);
     const lg = tmp(`fg-${n}.log`), imgs = tmp(`fg-${n}.failure-images`), pimgsDir = tmp(`fg-${n}.parallel-fail.images`);
+    let more = [];
+    try { more = L.diagnosticArgs(L.legNamed(n), fs.readFileSync(lg, 'utf8').split('\n')); } catch (e) { /* the whole leg */ }
+    ban(`${n} FAILED in the run (rc=${rc}) — running ${more.length ? 'what failed (' + more[0] + ')' : 'it'} again, alone, to see whether it fails alone too (the run fails either way)`);
     outTail(lg, 15);
     try { fs.copyFileSync(lg, tmp(`fg-${n}.parallel-fail.log`)); } catch (e) { /* as bash's cp 2>/dev/null */ }
     fs.rmSync(pimgsDir, { recursive: true, force: true });
     let pimgs = '';
     if (nonEmptyDir(imgs)) { fs.renameSync(imgs, pimgsDir); pimgs = `; its failure images at ${pimgsDir}`; }
     await killBrowsers();
-    const rc2 = await runLeg(n, {}, budgetWidth(), run.place, run.buildFlags);
+    const rc2 = await runLeg(n, {}, budgetWidth(), run.place, run.buildFlags, more);
     if (rc2 === 0) {
       run.tally += ` ${n}:FAIL(passed-alone)`;
-      say(`✗ ${n}: FAILED in the run, PASSED alone — a load-sensitive fault to find, never a pass (see Fizzygum-tests/DETERMINISM.md); the run's log kept at ${tmp(`fg-${n}.parallel-fail.log`)}${pimgs}`);
+      say(`✗ ${n}: FAILED in the run, ${more.length ? 'what failed ' : ''}PASSED alone — a load-sensitive fault to find, never a pass (see Fizzygum-tests/DETERMINISM.md); the run's log kept at ${tmp(`fg-${n}.parallel-fail.log`)}${pimgs}`);
     } else {
       run.tally += ` ${n}:FAIL`;
       say(`--- ${n} failed alone too ---`); outTail(lg, 25);
