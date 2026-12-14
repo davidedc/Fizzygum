@@ -2,14 +2,15 @@
 
 **PLAN ONLY. Written to be executed COLD by an LLM/engineer with ZERO prior context.**
 
-**Status.** AUTHORED 2026-12-13 on Fable; RULED by the owner the same day (§9 records each ruling); executed under
-§0.5 by a loop that stopped 2026-12-14 with every unit done or waiting on the owner (its ledger:
-`Fizzygum-tests/.scratch/verification-time-exec/LEDGER.md`). Units 1 to 5 (F, B, C, G, H) have landed, and so have
-unit 6's clock and rail (6.1, 6.2: `--clock=` on every runner, used by no leg yet). A's spikes A-S1, A-S2 and A-S4
-passed their rules (A-S4: the width under the clock is 12, the budget's own); A-S3 stopped on a finding of the
-VM-truth gate (its heap floor counted the suspects its own first tier pinned), which the owner's rulings of
-2026-12-14 (§9.1) answered: the gate now holds a suspect weakly until tier 2, and a second loop plays A-S3 again,
-then stage 1, stage 2 and M, and asks E on stage 2's numbers. Every number marked MEASURED was taken on 2026-12-13 on the machine of §1.1
+**Status.** AUTHORED 2026-12-13 on Fable; RULED by the owner the same day and twice on 2026-12-14 (§9.1 records
+each ruling); executed under §0.5 by two loops, the second stopping 2026-12-14 with every unit done, declined or
+waiting on the owner (their ledger: `Fizzygum-tests/.scratch/verification-time-exec/LEDGER.md`). Landed: units 1 to
+5 (F, B, C, G, H); unit 6's clock and rail (6.1, 6.2: `--clock=` on every runner, an opt-in lever no leg uses); and
+the VM-truth gate's weak hold, the answer to A-S3's first finding. A's four spikes passed their rules (A-S4: the
+width under the clock is 12; A-S3 on the fixed gate: three green gauntlets on its clocks). Stage 2 and E are
+declined (§9.1, the owner's reassessment). Stage 1 waits on the owner: as written it turns the presuite red, and it
+is green only with the `static` leg counted in the budget, which reverses G's `browsers: 0` (the BACKLOG detail
+below); M rides it. Every number marked MEASURED was taken on 2026-12-13 on the machine of §1.1
 with no change to any tracked file: the probes are under `Fizzygum-tests/.scratch/verification-time/` (gitignored,
 local; §8 lists them and how to run each again).
 
@@ -1786,6 +1787,21 @@ M (unit 8) was not asked; it is asked beside A's second stage and E.
 4. **E: decided after stage 2**, on the heaviest shard's excess measured under it.
 5. **M: yes**, with or after stage 2.
 
+**2026-12-14, ~12:20**, A-S3's first green gauntlet on the fixed gate in hand, the owner asked whether the arc was
+worth its changes and adopted the answer, which supersedes 3 to 5 above:
+
+1. **Stage 2 (A-keep-two): declined.** On paper it saved 6 to 9 of the gauntlet's 59 to 62 minutes with the ruled
+   phase, about the run-to-run spread, for lasting machinery (two self-test rows, the phase in `runPacked`, a clock
+   header in twelve proofs and their plants reworked) and for most of the loaded real-clock replays that meet the
+   load-cadence class (`Fizzygum-tests/DETERMINISM.md` §2 (B)). A-S3 then passed: three green gauntlets on its
+   clocks, 3291, 3161 and 2924 s, against 3542 and 3707 s on the real clock.
+2. **E: declined** — a committed weight table that drifts as tests change, for a few minutes.
+3. **Stage 1 lands only on its measured saving**: a fresh real-clock `fg presuite` against the mean of three with
+   stage 1, at least 120 s; below that it is not landed.
+4. **M rides stage 1** if stage 1 lands, measured as its own pair; declined if not (it pays only on the clock).
+5. **What stays:** F, C, H and the VM-truth gate's weak hold, and the clock and its rail (6.1, 6.2) as an opt-in
+   lever (`--clock=virtual:<P>` decides which events share a frame: §4 Step 1 of DETERMINISM.md). B stays as built.
+
 ---
 
 ## 10. References
@@ -1872,6 +1888,25 @@ that directory is absent, §8 says what each probe did, closely enough to write 
 ---
 
 ## BACKLOG detail (open items, moved from docs/BACKLOG.md)
+
+### ⛔ Stage 1 needs the `static` leg counted in the presuite's budget
+
+Measured 2026-12-14 (ledger, U6.3a), one run at a time. The presuite on the real clock, on the clean tree: 418 s
+(`static` 151, `dpr1` 414, `script` 294, `paint` 414). Stage 1 as written (6.3: the three suite legs take
+`--clock=virtual` in the presuite) turned it red: the suites fell to ~215 s, and `static` failed in the run and
+passed alone. On the clock the presuite's 12 browsers compute without pause on the 12 performance cores; the budget
+counts `static` as holding nothing (`browsers: 0`), but its self-test tier runs `NODE_POOL` (8) CPU-bound files at
+once, and its gates 8 side by side. The first eight files ran ×3.6 to ×4.1 their time beside the real-clock
+presuite, whose browsers sit idle in waits; files started after the suites ended ran faster than there. One,
+`check-part-edges-selftest.js`, went 120 s without printing (its proof's tree copy and control run, 6 s alone) and
+the runner's quiet rule killed it (`run-selftests.js` `QUIET_SECS.node`).
+
+Counted at the 8 it runs (a scratch table, `static` alone changed, in fg's own process), the presuite was green three
+times: 252, 333 and 274 s, mean 286 s, **132 s saved** (85 to 166 a run); the suites took 147 to 270 s, `static` 60
+to 65 s. It reverses a property G was ruled with: `static` holds no browser, so the browsers never wait for the
+gates (`legs-selftest.js` holds it). The gauntlet does not need the count: on the real clock `static` ran green
+beside the browsers (199 s in V1's closing gauntlet; 262 to 419 s beside A-S3's clocked legs), so a presuite-only
+count needs a count per run in `legs.js`, a small new shape. The owner's call: land stage 1 so, or not at all.
 
 ### A failed leg's run-alone check overwrites the failed run's per-test logs
 
