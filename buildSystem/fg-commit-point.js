@@ -548,35 +548,27 @@ const sleptNote = (name) => (slept.has(name) ? `, slept ${slept.get(name)}s` : '
 // holds its browsers from the budget — a sharded leg its shards, any other row its `browsers` (legs.js) — and waits for
 // them; legs start longest first (by the browser-seconds each took on the last run: a scheduling hint, never a verdict),
 // a leg that does not fit letting a smaller one start in the browsers that are free.
-// THE WIDTH: the machine's FAST cores. A Mac's performance cores are its width. The browsers alone would gain past
-// them, but the run's work that holds no browser — the `static` leg's node gates, fg itself — lives in the cores the
-// browsers leave idle, and past them none are left. Measured on 12 performance and 4 efficiency cores with no hog
-// running (2026-12-14, Fizzygum-tests/.scratch/width-clean): 30 tests in each of N independent Chrome runners took
-// 2.10–2.27 s a test a browser at N = 12 and 2.27–2.30 at N = 16 (the knee the same instrument put at 14 on 2026-12-09
-// is not there), and two gauntlets at 16 ended their legs ~12% sooner than two at 12 (~3060 s against 3488 and 3507);
-// but in both at 16 the static leg ran 3× slower (449–533 s against 151–156) and self-tests that bound a wait by a
-// time failed in the run and passed alone, where every leg of both at 12 passed. A background that holds cores moves
-// the width in — Spotlight stuck indexing two drives held ~2.5 cores on 2026-12-08 (U1) and put the knee between 10
-// and 12 —, so fg's PRE-FLIGHT and `fg status` name such a hog with its fix (lib/machine-hogs.js), and the legacy
-// screensaver refuses the run, instead of the width keeping cores back for one. Elsewhere, every core os.cpus()
-// reports. FG_WIDTH=<n> sets it by hand.
+// THE WIDTH: every core the machine has (os.cpus(): 16 here, 12 performance and 4 efficiency). A run holds at most
+// that many browsers, and a leg whose own work is node processes holds them as it holds browsers (legs.js: the static
+// leg its 8): the browsers fill the width, and a leg counted at none lives only in the cores they leave idle — none,
+// once the width is every core. Counted at none, the gauntlet's static leg ran three times slower at 16 than at 12
+// (449–533 s against 151–156 s) and self-tests in it that bound a wait by a time failed. Measured on this machine with
+// no hog running (2026-12-14, Fizzygum-tests/.scratch/width-clean and width-16): 30 tests in each of N independent
+// Chrome runners took 2.10–2.27 s a test a browser at N = 12 and 2.27–2.30 at N = 16 (the knee the same instrument put
+// at 14 on 2026-12-09 is gone), the machine doing 14–22 % more tests a second at 16; the static leg's step took 41 s
+// alone, 59 s beside 8 real-clock browsers (what the budget leaves it at 16) and 128 s beside 16. A background that
+// holds cores moves the width in — Spotlight stuck indexing two drives held ~2.5 cores on 2026-12-08 (U1) and put the
+// knee between 10 and 12 —, so fg's PRE-FLIGHT and `fg status` name such a hog with its fix (lib/machine-hogs.js), and
+// the legacy screensaver refuses the run, instead of the width keeping cores back for one. FG_WIDTH=<n> sets it by
+// hand.
 // The same width holds for legs on the virtual frame clock (the presuite's suite legs), whose pages compute all the
-// time: on this machine (12 performance cores) the suite under the clock sustained 6.6, 7.3, 7.4 and 8.4 tests a
-// second at 6, 8, 10 and 12 browsers over ten minutes each, 12 the most, with no slowing (2026-12-14,
-// docs/plans/verification-time-plan.md, spike A-S4), and three presuites at 16 took 261–274 s against 262–281 s at 12.
-function fastCores() {
-  if (process.platform === 'darwin') {
-    try {
-      const n = Number(require('child_process').execFileSync('sysctl', ['-n', 'hw.perflevel0.physicalcpu'], { encoding: 'utf8', timeout: 5000 }).trim());
-      if (Number.isInteger(n) && n > 0) return n;
-    } catch (e) { /* not a machine with performance levels: every core */ }
-  }
-  return os.cpus().length;
-}
+// time: on this machine the suite under the clock sustained 6.6, 7.3, 7.4 and 8.4 tests a second at 6, 8, 10 and 12
+// browsers over ten minutes each, 12 the most, with no slowing (2026-12-14, docs/plans/verification-time-plan.md,
+// spike A-S4), and three presuites at 16 took 261–274 s against 262–281 s at 12.
 function budgetWidth() {
   const forced = Number(vars.FG_WIDTH);
   if (Number.isInteger(forced) && forced > 0) return forced;
-  return Math.max(2, fastCores());
+  return Math.max(2, os.cpus().length);
 }
 // THE SHARE: every sharded leg of a run gets the same shards — so a leg's partition of the suite, and with it which tests
 // share a page, is the same in every run on this machine —, SIDE_BY_SIDE of them fitting the width at once (fewer when the

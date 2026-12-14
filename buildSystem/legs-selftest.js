@@ -300,6 +300,10 @@ try {
     `${JSON.stringify(L.legNamed('static').browsers)}, ${nodeAtOnce} at once`);
   t.check(commitPoint.includes('const need = (n) => Math.min(width, L.browsersOf(L.legNamed(n), shards));'),
     'the budget reads a row\'s browsers from its row (browsersOf), the width at most');
+  // THE WIDTH: every core the machine has (a fg whose environment names no FG_WIDTH), or FG_WIDTH=<n> by hand
+  const widthOf = (env) => Number((/^W (\d+)$/m.exec(node('console.log("W " + C.budgetWidth());', env).out) || [])[1]);
+  t.check(widthOf({}) === Math.max(2, os.cpus().length) && widthOf({ FG_WIDTH: '5' }) === 5,
+    'the width is every core the machine has (os.cpus()), FG_WIDTH=<n> by hand', `${widthOf({})} of ${os.cpus().length} cores`);
   t.check((commitPoint.match(/fgBuild\(args, \{ deferGates: true \}\)/g) || []).length === 3 && commitPoint.includes("newRun('presuite', args)") &&
     commitPoint.includes("newRun('gauntlet', args)") && commitPoint.includes("runLeg(n, {}, budgetWidth(), 'gauntlet', args)"),
     'every run builds with its gates deferred, and hands its build flags to its legs (the parallel paths and the serial one)');
