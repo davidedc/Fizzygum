@@ -123,11 +123,11 @@ class StringWdgt extends ControllerWdgt
   # mode, where every other text refuses it (isTextEntryField) -- a fixed answer to the mode question,
   # as alwaysInEditMode answers it for a folder. My author writes it; no mode flip writes it.
   takesTypingInViewMode: false
-  # may the user drag-select my text? (see enableSelecting). A serializable MODE
-  # consumed by the prototype pressBegan/hoverMoved/pressMoved handlers -- NOT a pair of
-  # instance-assigned handler functions, which selection long was: an own function
-  # property has no editable source, so any selecting-enabled text in a snapshot's
-  # graph (every document, text panel, patch-programming pane...) crashed
+  # MY AUTHOR DECLARES MY TEXT SELECTABLE WHERE I TAKE NO TYPING (enableSelecting): a paragraph of a
+  # document read in view mode, read-only code, an output. A standing declaration, written by my
+  # author and by nothing else, which selectsWhenDragged reads; a text holding the caret selects
+  # without it. A serializable MODE, never a pair of instance-assigned handler functions: an own
+  # function property has no editable source, so a text carrying one in a snapshot's graph crashes
   # serializeWorldSnapshot.
   isSelectable: false
   # if "isNumeric", it rejects all inputs
@@ -2109,16 +2109,16 @@ class StringWdgt extends ControllerWdgt
     true
 
   # DO I TAKE A PERSON'S TYPING HERE, NOW? The one funnel every edit start a person makes on me asks -- a
-  # click (activated), a press (pressBegan), a double or a triple click, a click on the empty part of the
-  # pane I stand alone in (ScrolledPaneWdgt.activated), a press on the plate I stand on as a desktop
-  # icon's caption (WidgetHolderWithCaptionWdgt._pressIsOnMyPlate) -- and Tab, which goes to the next
-  # text answering yes (Widget.allEntryFields). The starts a program makes call edit() themselves: a
-  # prompt's field, a sheet mounting its cell editor, the hand-off to the pop-out editor, and Tab's own
-  # switch once this funnel has picked the field. Yes iff my author made me editable (isEditable) and I
-  # sit in no view-mode content (sitsInViewModeContent: view mode locks editing, at any depth), unless my author
-  # declared me an input that view mode leaves live (takesTypingInViewMode: the °C↔°F converter's two
-  # number fields). The view-mode half is asked of where I stand, never written on me by a flip; a
-  # widget outside the StringWdgt family has no such method, so the Tab walk asks it through ?().
+  # click (activated), a drag that selects (beginDragSelection), a double or a triple click, a click on the
+  # empty part of the pane I stand alone in (ScrolledPaneWdgt.activated), a press on the plate I stand on as a
+  # desktop icon's caption (WidgetHolderWithCaptionWdgt._pressIsOnMyPlate) -- and Tab, which goes to the next
+  # text answering yes (Widget.allEntryFields). The starts a program makes call edit() themselves: a prompt's
+  # field, a sheet mounting its cell editor, the hand-off to the pop-out editor, and Tab's own switch once
+  # this funnel has picked the field. Yes iff my author made me editable (isEditable) and I sit in no
+  # view-mode content (sitsInViewModeContent: view mode locks editing, at any depth), unless my author
+  # declared me an input that view mode leaves live (takesTypingInViewMode: the °C↔°F converter's two number
+  # fields). The view-mode half is asked of where I stand, never written on me by a flip; a widget outside the
+  # StringWdgt family has no such method, so the Tab walk asks it through ?().
   isTextEntryField: ->
     @isEditable and (@takesTypingInViewMode or not @sitsInViewModeContent())
 
@@ -2127,7 +2127,7 @@ class StringWdgt extends ControllerWdgt
   # flag -- not the bare @_settleLayoutsAfter => @_editNoSettle wrap. Its NoSettle sibling _editNoSettle below
   # mirrors the branch, routing the inline case to world._editNoSettle (the drain-safe caret core).
   edit: ->
-    if @alwaysEditsInline or @textPossiblyCroppedToFit == @transformTextOneToOne @text
+    if @_editsInline()
       world.edit @
       return true
     else
@@ -2140,12 +2140,18 @@ class StringWdgt extends ControllerWdgt
   # overflow branch hands off to editPopout exactly as edit does (not reached for a short prompt value, which
   # fits inline).
   _editNoSettle: ->
-    if @alwaysEditsInline or @textPossiblyCroppedToFit == @transformTextOneToOne @text
+    if @_editsInline()
       world._editNoSettle @
       return true
     else
       @editPopout()
       return undefined
+
+  # DOES AN EDIT OF ME OPEN IN MY OWN TEXT, a caret in me, and not in a prompt? Yes where my author says
+  # so (alwaysEditsInline), or where the whole of my text shows in my box: a text cropped to fit is
+  # edited in its prompt (editPopout), where all of it can be seen. A query.
+  _editsInline: ->
+    @alwaysEditsInline or @textPossiblyCroppedToFit == @transformTextOneToOne @text
 
   # When inline editing and the just-grown text no longer fits a CROP-overflow field, abandon inline
   # editing and hand off to my text's prompt (stopEditing tears down the inline caret; the text does not
@@ -2345,7 +2351,10 @@ class StringWdgt extends ControllerWdgt
       # going to be significant
       editResult = true
       previousCaretSlot = world.caret?.slot
-      if !@currentlySelecting()
+      # a selection is carried through a click only in the text the caret is in (Shift with a click
+      # extends it there). One standing with no caret -- a drag left it while I took no typing, or while
+      # my edit opens in a prompt -- is no edit under way: the click opens the edit as on any text.
+      unless @currentlySelecting() and world.caret?.target is @
         editResult = @edit()
       slotUserClickedOn = @slotAt pos
 
@@ -2363,72 +2372,61 @@ class StringWdgt extends ControllerWdgt
         world.caret.show()
 
     else
+      # a click on me where I take no typing ends a selection a drag left in me, as a click in a
+      # text being edited ends the one there
+      @clearSelection()
       @escalateEvent "activated", pos, arg2, arg3, arg4, shiftKey, arg6, arg7, arg8, arg9
-  
+
   #: selecting
 
   enableSelecting: ->
     @isSelectable = true
 
-  #: event handling
+  # DOES A DRAG THAT STARTS ON ME SELECT MY TEXT? The hand asks it at the press (ActivePointerWdgt:
+  # the stroke's selection), and from then on the stroke is a selection once it means a mouse drag --
+  # a mouse's or a pen's at once, a finger's after its hold where a plain finger drag scrolls. Two
+  # ways:
+  #  - I HOLD THE CARET: an edit is under way in me, so a drag across my text selects in it and lifts
+  #    nothing (rejectDrags), wherever I stand -- a paragraph of a document, a text box on a slide,
+  #    a text on the desktop. With no caret in me the same drag lifts me where I am loose: the click
+  #    that puts the caret in is what turns the drag from moving me to selecting in me.
+  #  - MY AUTHOR DECLARED MY TEXT SELECTABLE (enableSelecting) AND NOTHING WOULD LIFT from a press on
+  #    me (findRootForGrab answers nothing): content in view mode, a field or a code pane in a window,
+  #    which its strip moves. No caret is needed, so text that takes no typing is selected, and
+  #    copied, all the same.
+  selectsWhenDragged: ->
+    return true  if world.caret?.target is @
+    @isSelectable and not @findRootForGrab()?
 
-  # A press on selectable text starts a selection (an edit, when I take typing), and STOPS here; on
-  # any other text it goes on as any widget's does.
-  #   Except a FINGER's press the touch grammar has not armed (world.hand.strokeMeansMouseDrag(), its
-  # one fact about the stroke, decided at the down): it landed on me inside a surface that takes a
-  # plain finger drag for a SCROLL, so it may be the start of a scroll and is not mine yet. I arm
-  # nothing and pass it on, and the pane above takes the stroke, as iOS and Android give a scroll view
-  # the touch over its text; a tap is still mine (activated edits me), and so is a finger's press the
-  # grammar arms at once (no scroll surface above me). Whether I am still selectable is no answer for
-  # a finger: what disarms me is a HOVER move (_stepSelectionAt), a mouse's notion, so a finger landing
-  # with none before it (where a mouse last stood) would find me armed and take a swipe meant for the
-  # pane.
-  pressBegan: (pos) ->
-    return super pos  if !@isSelectable
-    return super pos  unless world.hand.strokeMeansMouseDrag()
-    @clearSelection()
-    if @isTextEntryField() and !@grabsToParentWhenDragged()
-      @edit()
-      world.caret.gotoPos pos
-      @startMark = @slotAt pos
-      @endMark = @startMark
-    false
+  # While I hold the caret no drag lifts me, or anything through me: the drag is a selection in my
+  # text (selectsWhenDragged).
+  rejectDrags: ->
+    return true  if world.caret?.target is @
+    super()
 
-  # I TAKE BOTH MOVE CHANNELS, for the two halves of one rule, so both reach the one step below.
-  # Dragging across my glyphs with the button down EXTENDS the selection — that is the pressed half.
-  # The other half is that enableSelecting arms a gesture with an expiry: the first move that is not
-  # extending a live selection ends selecting for good, and a BARE pointer crossing me is exactly
-  # such a move.
-  #   ⚠ The hover half is load-bearing, not decoration: while selecting stands, pressBegan opens the
-  # edit itself, and for text too long to edit inline that is the pop-out editor rather than an
-  # inline caret (measured — macroFingerTapEditSummonsVirtualKeyboard).
-  hoverMoved: (pos) ->
-    @_stepSelectionAt pos
+  # A DRAG'S SELECTION, driven by the hand (ActivePointerWdgt: the stroke's selection), with the
+  # pointer in my plane: it begins at the slot the press went down on, and extends to the slot
+  # nearest the pointer at each of the stroke's events, in either direction (startMark stays where it
+  # began, endMark moves). A caret in me follows the moving end, as it follows a word a double click
+  # selects, so what is typed next replaces the selection and Shift with an arrow extends it from
+  # there.
+  #   Where I take typing the drag opens my edit, as a click on me does, so what is typed next
+  # replaces what the drag selects; only an edit that opens in my own text (_editsInline), since a
+  # prompt opening under a drag would take the stroke from the hand. Where I take none, or my edit is a
+  # prompt's, the selection stands with no caret (ActivePointerWdgt.textWithStandingSelection).
+  beginDragSelection: (pos) ->
+    @edit()  if @isTextEntryField() and world.caret?.target isnt @ and @_editsInline()
+    slot = @slotAt pos
+    @startMark = slot
+    @endMark = slot
+    world.caret.gotoSlot slot  if world.caret?.target is @
+    @_changed()
 
-  pressMoved: (pos) ->
-    @_stepSelectionAt pos
-
-  #: selecting
-
-  # When not selectable this must stay equivalent to HAVING NO move handler at all:
-  # each dispatch site (ActivePointerWdgt) is a bare optional call with no
-  # else-branch, so the no-op return is byte-identical to the event going
-  # undelivered.
-  _stepSelectionAt: (pos) ->
-    if !@isSelectable
-      return
-    if @isEditable and @currentlySelecting()
-      newMark = @slotAt pos
-      if newMark isnt @endMark
-        @endMark = newMark
-        @_changed()
-    else
-      @_disableSelecting()
-
-  _disableSelecting: ->
-    # public-call-sanctioned: clearSelection is the public text-selection method (see _setTextNoSettle).
-    @clearSelection()
-    @isSelectable = false
+  extendDragSelection: (pos) ->
+    slot = @slotAt pos
+    return if slot is @endMark
+    @_setEndMark slot
+    world.caret.gotoSlot slot  if world.caret?.target is @
 
 
   

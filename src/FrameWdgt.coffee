@@ -1829,6 +1829,15 @@ class FrameWdgt extends ClippingWdgt
   wantsDetachOfChild: (aWdgt) ->
     @_isMyDockedFrame(aWdgt) and @_myModeEngagesMyDocks()
 
+  # MY STRIP MOVES ME, MY CONTENT DOES NOT. A drag that starts in my content and climbs to me finds
+  # nothing to lift (Widget.findFirstLooseWidget asks me this of the child the climb came through), so
+  # it is my content's to use: a pane scrolls by it, a text selects by it, and where neither does, it
+  # does nothing. Taking hold of me is my strip's gesture -- my bar, a band's grip -- and my border's,
+  # which reach me by another child or by none. Only while I have a strip to take hold of: a pop-up
+  # with no title has none (_transientBarSpec, thickness 0), and still moves by its body.
+  takesNoDragThrough: (aWdgt) ->
+    aWdgt is @contents and @_barSpec().thickness > 0
+
   # The public, self-settling dock: the hand's drop lands here (through the add's dockSide option),
   # and so does the toolbar row on my own menu. A top-level gesture declares its own flush.
   dockFrame: (aFrame, side) ->

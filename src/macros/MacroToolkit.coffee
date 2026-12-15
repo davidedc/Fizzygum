@@ -1529,11 +1529,11 @@ class MacroToolkit
   # change it? Every receiver its climb reaches below the world (ActivePointerWdgt._climbPressFrom) hears it as any
   # widget does (Widget.pressBegan: it raises, and passes the press on) and declares no ending for it (pressEnded,
   # pressCancelled): then the click is the act of what it presses, its activation, and nothing else of the press is
-  # left to reproduce. Four presses of their own leave nothing for a click either, each for a reason its class
-  # states (_aPressLeavesNothingForAClick): a scroll pane's, the inspector's strip's, a text's and a row's. Any other receiver with a press of
-  # its own (a slider's track paging it, a drawing's glass starting a stroke, a palette picking) answers false: what
-  # its press does is its own, and a click there is not its activation alone. So does a
-  # press while the hand carries something: it drops it (processPointerDown). The receiver is the one the press meets
+  # left to reproduce. Three presses of their own leave nothing for a click either, each for a reason its class
+  # states (_aPressLeavesNothingForAClick): a scroll pane's, the inspector's strip's and a row's. Any other receiver
+  # with a press of its own (a slider's track paging it, a drawing's glass starting a stroke, a palette picking)
+  # answers false: what its press does is its own, and a click there is not its activation alone. So does a press
+  # while the hand carries something: it drops it (processPointerDown). The receiver is the one the press meets
   # once the pointer has ARRIVED, which can differ from what lies there now: a thin scroll bar the arrival fattens is
   # its own track or thumb by then (_widgetAPressMeets, asked as an arrival).
   _aPressOnlyRaisesAt: (place) ->
@@ -1560,9 +1560,6 @@ class MacroToolkit
   #     scroll, and a click is a stroke that never travels: the step it may install is flushed at the release with
   #     nothing travelled and stops (pressEnded), so what it leaves is only what it stops, a glide of an earlier
   #     gesture still running (isScrollGliding) — then it is not a click's alone;
-  #   - a TEXT's (StringWdgt.pressBegan) starts a selection only while selecting is armed, and the pointer's approach
-  #     ends that for good as it crosses the text (StringWdgt._stepSelectionAt), the approach the click's own rest
-  #     makes — unless the pointer stands at `place` already, where it makes none;
   #   - a ROW's (MenuItemWdgt.pressBegan): a list row hides its panel's shown selection while the press lasts and
   #     shows it again at the press's end (pressEnded), the model untouched, so of a click it leaves only the
   #     activation, which is what chooses the row;
@@ -1575,8 +1572,6 @@ class MacroToolkit
     if receiver.pressBegan is ViewportWdgt::pressBegan
       return not receiver.isScrollGliding()
     return not receiver.isScrollGliding()  if receiver.revealColumn?
-    if receiver.pressBegan is StringWdgt::pressBegan
-      return not (receiver.isSelectable and world.hand.position().equals place.round())
     return true  if receiver.pressBegan is MenuItemWdgt::pressBegan
     false
 
@@ -2036,8 +2031,8 @@ class MacroToolkit
   # inside it. Name the slot by meaning and assert the caret it places (see the rule above).
   #   In script mode a LEFT click on a slot is the click handed to what the press meets (_clickOnAControl): the text's
   # own activation, which edits it with the caret at the slot the press picks, or, on a text that takes no typing,
-  # climbs on (a sheet's cell starts its edit). A click's approach crosses the text, which ends its selecting for
-  # good (StringWdgt._stepSelectionAt), so the press itself only raises, as a control's does.
+  # climbs on (a sheet's cell starts its edit). A text has no press of its own (a drag from the press may select in
+  # it, which a click never is), so the press itself only raises, as a control's does.
   clickOnTextSlot_InputEvents: (text, slot, whichButton = "left button", milliseconds = 1000, startTime = @stepTimeNow()) ->
     @_aimingAt text, "clickOnTextSlot", =>
       place = @textSlotScreenPoint text, slot
@@ -2494,15 +2489,16 @@ class MacroToolkit
       return @_keepingTheGesture "a finger places the hand only by touching", gesture  if @fingerMode()
       @_slideByScript slider, from, to, milliseconds, startTime
 
-  # Clipboard CUT / COPY / PASTE for the active editing caret, driven through the INPUT-EVENT QUEUE like
-  # the browser's real clipboard events (oncut/oncopy/onpaste → ClipboardInputEvent.fromBrowserEvent →
-  # queue → world.caret.process{Cut,Copy,Paste}). Fizzygum keeps NO internal clipboard and synthetic
-  # Meta+x/c/v can't fire the OS clipboard, so the TEXT is carried in the event itself (a macro-local
-  # variable): cutSelection_InputEvents / copySelection_InputEvents read the current selection, RETURN it
-  # (so you can paste it back later), and enqueue a Cut/CopyInputEvent carrying it; pasteText_InputEvents
-  # enqueues a PasteInputEvent. The selection is read SYNCHRONOUSLY (it still exists at call time); the
-  # cut/paste itself happens when the event is consumed. Select first (e.g. Shift+Arrow) and `yield
-  # "waitNoInputsOngoing"`, then call these and `yield "waitNoInputsOngoing"` again before a screenshot.
+  # Clipboard CUT / COPY / PASTE for the text holding the selection (WorldWdgt.textHoldingSelection: the active
+  # editing caret's, or one a drag selected in with no caret, which a copy reads and a cut leaves as it is), driven
+  # through the INPUT-EVENT QUEUE like the browser's real clipboard events (oncut/oncopy/onpaste →
+  # ClipboardInputEvent.fromBrowserEvent → queue → world.caret.process{Cut,Copy,Paste}). Fizzygum keeps NO internal
+  # clipboard and synthetic Meta+x/c/v can't fire the OS clipboard, so the TEXT is carried in the event itself (a
+  # macro-local variable): cutSelection_InputEvents / copySelection_InputEvents read the current selection, RETURN it
+  # (so you can paste it back later), and enqueue a Cut/CopyInputEvent carrying it; pasteText_InputEvents enqueues a
+  # PasteInputEvent. The selection is read SYNCHRONOUSLY (it still exists at call time); the cut/paste itself happens
+  # when the event is consumed. Select first (e.g. Shift+Arrow) and `yield "waitNoInputsOngoing"`, then call these and
+  # `yield "waitNoInputsOngoing"` again before a screenshot.
   cutSelection_InputEvents: (startTime = @stepTimeNow()) ->
     @_selectionToClipboardEvent_InputEvents CutInputEvent, startTime
 
@@ -2519,7 +2515,7 @@ class MacroToolkit
   # the one its event takes (CaretWdgt.processCut); a copy changes nothing in the world (its event has no processEvent:
   # the browser's clipboard is written as the browser's event is read), so it queues nothing at all.
   _selectionToClipboardEvent_InputEvents: (eventClass, startTime = @stepTimeNow()) ->
-    text = world.caret?.target?.selection()
+    text = world.textHoldingSelection()?.selection()
     if @_drivesByScript()
       @_queueScriptAction (-> world.caret?.processCut text)  if eventClass is CutInputEvent
       return text

@@ -4056,6 +4056,14 @@ class WorldWdgt extends IconGridPanelWdgt
 
   #: editing
 
+  # THE TEXT WHOSE SELECTION A COPY TAKES: the text being edited, or, with no edit under way, the text a
+  # drag left a selection standing in (ActivePointerWdgt.textWithStandingSelection: a text that takes no
+  # typing where it stands -- content in view mode, read-only code -- is selected with no caret in it).
+  # undefined where neither stands. Asked by the clipboard's funnel (ClipboardInputEvent.fromBrowserEvent)
+  # and by a macro's copy (MacroToolkit).
+  textHoldingSelection: ->
+    @caret?.target ? @hand.textWithStandingSelection
+
   # edit self-settles via the public add / fullDestroy (EACH opens its own settle) exactly as it always has --
   # every event-time editing caller (inspectors, text fields) depends on that unchanged timing. _editNoSettle
   # shares the IDENTICAL caret-teardown-and-creation body via a strategy thunk (the _stopEditingTearingCaretDownWith

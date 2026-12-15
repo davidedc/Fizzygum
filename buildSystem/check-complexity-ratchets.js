@@ -187,7 +187,10 @@ const METHOD_CEILINGS = {
   // tests read the tree by marked readers, never by a widget's raw children): desktopWidgets, the widgets standing on
   // the desktop as a program holds them -- and its look through a turning island, _widgetSeenThroughIslands, now the
   // one walk windows' _frameSeenThroughIslands reads too, which is a member more and a copy of the walk fewer.
-  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 157 },
+  // Raised 157 -> 158 on 2026-12-15 under the same ruling (the drag-meanings plan, U3): textHoldingSelection, the one
+  // answer the clipboard's funnel and a macro's copy share -- the text being edited, or the text a drag left a
+  // selection standing in with no caret.
+  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 158 },
   // raised 74 -> 77 on 2026-11-27 under the owner's standing ruling of 2026-11-16 (the right shape over the count; the
   // inspector-browser plan's U4): a gesture whose first click opened a thing apart consumes its later clicks, and the hand
   // is where presses and releases are decided — noteClickActsForItsGesture (a button's opening click tells the hand),
@@ -221,7 +224,11 @@ const METHOD_CEILINGS = {
   // own rule where the lift begins
   // Lowered 86 -> 85 on 2026-12-11: the drop's gutter move became a step of the way into a container the drop shares
   // with a program's nest (Widget._takeInAsDropped, keptInside).
-  ActivePointerWdgt: { file: 'ActivePointerWdgt.coffee', ceiling: 85 },
+  // Raised 85 -> 87 on 2026-12-15 under the owner's standing ruling of 2026-11-16 (the right shape over the count; the
+  // drag-meanings plan, U3): a stroke's third meaning, a selection, is decided where its lift and its scroll are --
+  // _endStandingSelectionUnlessPressedOn (a selection a drag left standing ends at a press elsewhere, from the funnel
+  // that ends an edit) and _stepStrokeSelection (the selection follows the pointer at each drained move of the stroke).
+  ActivePointerWdgt: { file: 'ActivePointerWdgt.coffee', ceiling: 87 },
   // raised 170 -> 171 on 2026-11-17 under the owner's standing ruling of 2026-11-16 (the right shape over the count): a
   // window is a holder of a paint tool and answers the person's pair (armedDrawingTool / armDrawingTool), offers its
   // docked payloads (dockedPayloads) and the window whose edge slot it occupies (dockHost) as generic queries, so a
@@ -304,6 +311,9 @@ const RECORDED = {
   'ActivePointerWdgt#_advancePressAndHoldRecognition': 32,
   'ActivePointerWdgt#_declareDragEmbedEphemerals': 19,
   'ActivePointerWdgt#_dispatchEventsFollowingMouseMove': 30,
+  // 15 (the general ceiling) -> 17 on 2026-12-15 (the drag-meanings plan, U3): two more bookings a leaving widget is
+  // forgotten from, the text a drag selects in and the one a drag left a selection standing in
+  'ActivePointerWdgt#_forgetBookingsLeavingWith': 17,
   // 17 -> 16 on 2026-11-28, a gain locked: its arm test became _dwellHasArmedBy, shared with a queued release's judgement
   'ActivePointerWdgt#_updateDragEmbedStateMachine': 16,
   // raised 37 -> 41 on 2026-11-23 under the owner's standing ruling of 2026-11-16 (the right shape over the count):
@@ -312,7 +322,9 @@ const RECORDED = {
   // this arm (toolbar-template-one-size plan, Phase 2)
   'ActivePointerWdgt#determineGrabs': 41,
   // 17 -> 19 on 2026-11-27 (U4): the press that continues an opened-apart gesture takes no audience, its own branch
-  'ActivePointerWdgt#processPointerDown': 19,
+  // 19 -> 21 on 2026-12-15 (the drag-meanings plan, U3): the press books the text a drag selects in, beside what a
+  // drag lifts
+  'ActivePointerWdgt#processPointerDown': 21,
   // 76 -> 77 on 2026-11-27 (U4): the no-click branch also takes a later release of an opened-apart gesture
   'ActivePointerWdgt#processPointerUp': 77,
   'CaretWdgt#_oneScrollCaretIntoViewPassNoSettle': 21,
@@ -381,7 +393,8 @@ const RECORDED = {
   'StackElementsSizeAdjustingWdgt#_maxDimsPuttingMyLeadingEdgeAt': 18,
   'StackLayoutEngine.arrange': 43,
   'StorageSorter#_auditStorageNoSettle': 27,
-  'StringWdgt#activated': 17,
+  // 17 -> 18 on 2026-12-15 (the drag-meanings plan, U3): a selection standing with no caret opens the edit
+  'StringWdgt#activated': 18,
   'StringWdgt#searchLongestFittingTextByMultiCroppingIt': 55,
   'TemplatesIconAppearance#_heartOutline': 30,
   'TextWdgt#getWrappingData': 19,

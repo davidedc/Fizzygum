@@ -340,8 +340,6 @@ The look ruled 2026-12-06 from a prototype of eight (F: bold keywords, arrows an
 
 ### `archive/find-in-code-plan.md` — a name selected in a code text box leads to the class or member it names ("Find in code") (✅ CLOSED 2026-12-06: U0–U4 landed, see its §11; living truth `architecture/visual-design-system.md`, beside Find…)
 AUTHORED 2026-12-03, its four decisions ruled by the owner the same day (the defaults stand). Its §9 limits:
-- [ ] **A finger selects a word, not a range, and summons the keyboard to do it** — "hold, then slide" could select from the hold if a text armed its selection as the stroke arms (`StringWdgt.pressBegan` passes an unarmed finger's press on); it touches every text: its own arc, the owner's gesture to rule — medium-low.
-- [ ] **Read-only code takes no selection, so nothing in it can be found (or copied)** — a `constructor`, and a member of a holder no Save edits: selecting is tied to editing (the plan's §1.4) — reachable, low.
 - [ ] **Among several declaring classes the code's own is not preferred** — `@width` selected in a `RectangleWdgt` method offers the five classes that declare `width`; the typed find prefers the class its browser stands on, and a text would have to learn its code's class from its place — reachable, low.
 - [ ] **A class-side member cannot be found** — no list shows one (the plan's §1.5): `of` in `DrawingTool.of` finds nothing — reachable, low.
 - [ ] **Each find opens a new window** — a second find stands a second browser beside the text instead of walking the first; reusing one needs a rule for which browser a text's finds belong to — reachable, low.

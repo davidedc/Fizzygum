@@ -1210,9 +1210,10 @@ class ViewportWdgt extends ScrollIndicatorHostWdgt
   # stroke is a function of the events, never of which frame first saw the hand past the radius (and
   # nothing scrolls a nest before it, so every clamp it reads is the one the press found). Answers the
   # pane that took the stroke's scroll, which the hand keeps as the stroke's fact — or undefined when
-  # the stroke is lifting what it pressed: then it is no scroll, and no pane takes it.
+  # the stroke is acting on what it pressed (lifting it, or selecting in it): then it is no scroll, and
+  # no pane takes it.
   latchStrokeScroll: (pressPoint, crossingPoint) ->
-    return undefined  if world.hand.isThisPointerFloatDraggingSomething() or @_strokeWouldLiftWhatItPressed()
+    return undefined  if world.hand.isThisPointerFloatDraggingSomething() or @_strokeActsOnWhatItPressed()
     # a scroll step of mine already running for this press means I took the stroke at the press, alone
     return @  if @_scrollStep?
     pane = ViewportWdgt.strokeScrollPaneFor pressPoint, (crossingPoint.subtract pressPoint), @
@@ -1266,15 +1267,16 @@ class ViewportWdgt extends ScrollIndicatorHostWdgt
   _dragScrollsVertically: ->
     @vBar.visibleBasedOnIsVisibleProperty() and !@vBar.isInCollapsedSubtree()
 
-  # Is the stroke in flight about to LIFT what it pressed rather than scroll? A float-draggable widget
-  # under the hand is probably about to be detached, so a pane holds steady instead of scrolling --
-  # scrolling now would give the wrong cue right before the float-drag threshold is reached. A FINGER
-  # whose stroke does not mean a mouse drag is the other way round (ruling I2): over my content a plain
-  # finger drag is a scroll whatever it is over, and the thing under it lifts only once a hold has
-  # armed the stroke. A mouse or pen stroke always means a mouse drag, so for them this reads exactly
-  # as the detach test alone.
-  _strokeWouldLiftWhatItPressed: ->
-    world.hand.wdgtToGrab?.detachesWhenDragged() and world.hand.strokeMeansMouseDrag()
+  # Is the stroke in flight about to ACT ON WHAT IT PRESSED -- lift it, or select in it -- rather than
+  # scroll me? A widget under the press that detaches is about to be lifted, and a text that selects
+  # (StringWdgt.selectsWhenDragged, booked by the hand at the press) is about to be selected in, so I
+  # hold steady instead of scrolling: scrolling now would give the wrong cue right before the stroke
+  # leaves the grab radius. A FINGER whose stroke does not mean a mouse drag is the other way round
+  # (ruling I2): over my content a plain finger drag is a scroll whatever it is over, and the thing
+  # under it is lifted, or selected in, only once a hold has armed the stroke. A mouse or pen stroke
+  # always means a mouse drag, so for them this reads exactly as the two bookings.
+  _strokeActsOnWhatItPressed: ->
+    world.hand.strokeMeansMouseDrag() and (world.hand.wdgtToGrab?.detachesWhenDragged() or world.hand.textToSelectIn?)
 
   # End my scroll step, whichever gesture runs it — a drag-scroll's stroke and glide, or an edge
   # auto-scroll — and with it everything the gesture knew: what it ran on is its own (a glide's flag, an
@@ -1321,15 +1323,15 @@ class ViewportWdgt extends ScrollIndicatorHostWdgt
     #   CADENCE COLLAPSE: while a test plays (or just in a slow / HiDPI frame) the whole
     # press->drag->release can drain inside ONE cycle, so no frame sampled the stroke and
     # wasScrollDragging is false. When the gesture never float-dragged anything and the hand isn't
-    # poised to detach a widget (so it IS a scroll-drag, not a float-move) and the press is inside me,
-    # it is still a scroll-drag: oldPos is still the press point, so the flush scrolls exactly
-    # release-minus-press — the SAME event-determined total the multi-frame path lands on.
+    # poised to act on what it pressed, to lift it or select in it (so it IS a scroll-drag, not a
+    # float-move or a selection) and the press is inside me, it is still a scroll-drag: oldPos is still
+    # the press point, so the flush scrolls exactly release-minus-press — the SAME event-determined total the multi-frame path lands on.
     endStroke = (endPos) =>
       strokeEnded = true
       scrolledNow = false
       collapsedScrollDrag = !wasScrollDragging and
         !everFloatDragged and
-        !@_strokeWouldLiftWhatItPressed() and
+        !@_strokeActsOnWhatItPressed() and
         @boundsContainPoint(oldPos)
       if (wasScrollDragging or collapsedScrollDrag) and @boundsContainPoint endPos
         # dropped past my clamp, as in the per-frame arm below
@@ -1355,7 +1357,7 @@ class ViewportWdgt extends ScrollIndicatorHostWdgt
         if !strokeEnded
           if world.hand.mouseButton and
             !world.hand.isThisPointerFloatDraggingSomething() and
-            !@_strokeWouldLiftWhatItPressed() and
+            !@_strokeActsOnWhatItPressed() and
             # per-frame samples of the hand are SCREEN-plane; map each into MY plane at the read
             # site (the raw-pointer lint enforces exactly this shape), so the containment gate
             # compares like planes and the deltas below are in-plane — a tilted viewport drag-scrolls

@@ -45,9 +45,9 @@ came in or after). A step takes one of three shapes:
   built: `[sheet] = step_Macro …`, each body ending `return [sheet]`.
 - **A fixture no menu builds** (`macroLonelySliderTargetsWorldOnly`): a `script:` body alone, which both modes run, and
   `why:` saying so (`"a fixture: no menu or maker builds a bare slider of a chosen size"`).
-- **A gesture that IS the subject** (`macroScrollPanelInWindowMovesWindowWhenDragged`): an `events:` body alone, kept
-  in both modes, and `why:` naming the subject (`"the subject is what a drag on a window's content does (it moves the
-  window): a script drags nothing"`). Every act inside it counts as kept.
+- **A gesture that IS the subject** (`macroWindowMovesByItsStripAlone`): an `events:` body alone, kept in both modes,
+  and `why:` naming the subject (`"the subject is what a drag that starts in a window's content means: no move of the
+  window, which only the press's climb to what it may lift decides"`). Every act inside it counts as kept.
 
 Prefer a verb to a step of your own: a click on a control or a row, a window dragged by its title or resized by its
 grip, a wheel on a scroller, a drop, a string typed — the toolkit's verbs play each by script already (`CLAUDE.md`,
@@ -1671,8 +1671,8 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   event-into-frame batching. (3) is inherent: write drag-to-scroll macros by the SATURATION RULE — every pan axis either
   SATURATES (drag well past the clamp; the saturated state is the clamp's unique fixed point) or is exactly ZERO. And press
   the true background: the panel's bottom strip is the H-scrollbar, a press there silently does nothing.
-- **Scroll-panel drag behaviour — default MOVES, locked SCROLLS, in-a-window moves the WINDOW** (`macroScrollPanelNotMovedViaNonFloatDragChild`
-  / `macroLockedScrollPanelScrollsWhenDragged` / `macroScrollPanelInWindowMovesWindowWhenDragged`): pressing+dragging a `ViewportWdgt`'s
+- **Scroll-panel drag behaviour — default MOVES, locked SCROLLS, in a window SCROLLS** (`macroScrollPanelNotMovedViaNonFloatDragChild`
+  / `macroLockedScrollPanelScrollsWhenDragged`; a pane in a window: `macroWindowMovesByItsStripAlone`): pressing+dragging a `ViewportWdgt`'s
   cream BACKGROUND resolves the grab via `Widget.findFirstLooseWidget` climbing `grabsToParentWhenDragged`. **DEFAULT desktop panel** (a plain
   `new ViewportWdgt` ships `canScrollByDraggingBackground=false` — never set true): the climb reaches the ViewportWdgt, which
   `detachesWhenDragged` → the whole panel **float-drags / MOVES** (it does NOT scroll — `ViewportWdgt.pressBegan`'s drag-scroll step is
@@ -1681,8 +1681,9 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   can't be dragged via the palette (image_1==image_2) while a background drag moves it (contrast). **LOCKED** (`panel.lockToPanels()` →
   `@isLockingToPanels=true`, `Widget.lockToPanels`): `grabsToParentWhenDragged` now returns true, the climb hits the unpickable world →
   `findFirstLooseWidget` = `undefined` → no float-drag → the scroll-step runs → a background drag **SCROLLS** the contents (frame fixed, thumb moves).
-  **IN A WINDOW** (`win.add panel`): a `FrameWdgt` isn't a `PanelWdgt`, so the climb falls through to the Window (detaches) → a content drag
-  **MOVES THE WHOLE WINDOW** (a design wart — the title bar is the expected move handle). DRY: all three build the panel via the shared
+  **IN A WINDOW** (the panel as a window's content): the climb reaches the window, which takes no drag through its content
+  (`FrameWdgt.takesNoDragThrough`) → `findFirstLooseWidget` = `undefined`, as when locked → a background drag pans the pane and the
+  window stays; the window moves by its title bar. DRY: the desktop pair builds the panel via the shared
   `buildOverflowingScrollPanelWithText_Macro(topLeft)` verb in `standardMacroSubroutines`. KEY: press a CLEAR background spot (right of the
   text, left of the scrollbar/handle), not a draggable child; in Automator PLAYING the grab threshold is skipped so even small drags grab.
 

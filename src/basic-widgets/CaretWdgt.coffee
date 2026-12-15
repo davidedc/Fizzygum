@@ -626,12 +626,6 @@ class CaretWdgt extends BlinkerWdgt
   selectAll: (shift) ->
     @target.selectAll()
 
-  gotoPos: (aPoint) ->
-    slotToGoTo = @target.slotAt aPoint
-    @gotoSlot slotToGoTo   # discrete (click-to-position) -> public self-settling gotoSlot
-    @show()
-    return slotToGoTo
-
   clearSelectionIfStartAndEndMeet: (shift) ->
     if shift
       @target.clearSelectionIfCollapsed()

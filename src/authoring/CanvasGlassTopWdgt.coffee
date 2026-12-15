@@ -109,9 +109,9 @@ class CanvasGlassTopWdgt extends CanvasWdgt
   # stroke back first and the stamp after it), then the stroke opens at the press's pixel, with the tool
   # class in reach AT THE PRESS (_openStrokeAt). A strokeBegan that throws does so with the stroke and its
   # step open, so its pressed moves go on and its release closes both, keeping what was laid. A press ON
-  # my pending stamp that the text passes on to me (StringWdgt.pressBegan: a text that starts no selection
-  # there) I keep and open no stroke for: its release lands on the text, whose click puts the caret back
-  # in it. With no tool in reach I pass the press on, as any widget does.
+  # my pending stamp that the text passes on to me (a text passes every press on) I keep and open no stroke
+  # for: its release lands on the text, whose click puts the caret back in it. With no tool in reach I pass
+  # the press on, as any widget does.
   pressBegan: (pos) ->
     toolClass = @_toolClassInReach()
     if toolClass?

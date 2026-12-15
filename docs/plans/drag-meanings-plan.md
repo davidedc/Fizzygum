@@ -1410,7 +1410,13 @@ selection's bookkeeping the hand keeps for a drag (`textWithStandingSelection`).
   elsewhere; every press ends one of the two first.
 - Noted, not queued: text that is editable but not declared selectable (a slide's title, a dashboard's label) does
   not select in view mode. The owner's D2 (§9); one `enableSelecting()` per kind of text changes it.
-- (U3 step 9 moves here, as closed, the two lines of `archive/find-in-code-plan.md` it answers.)
+- [x] **A finger selects a word, not a range, and summons the keyboard to do it** (from `docs/BACKLOG.md`, under
+  `archive/find-in-code-plan.md`) — closed by U3: a finger's hold, then slide, along a paragraph in view mode selects
+  the range it slid over and opens no edit, so no keyboard (measured 2026-12-15, `step9-probe.js`).
+- [x] **Read-only code takes no selection, so nothing in it can be found (or copied)** (from `docs/BACKLOG.md`, under
+  `archive/find-in-code-plan.md`) — closed by U3: in an inspector on a `constructor` (code no Save edits, declared
+  selectable by its code area) a mouse drag and a finger's hold, then slide, select, a copy takes the selection, and
+  with one name selected the text's menu offers "Find in code" (measured 2026-12-15, `step9-probe.js`).
 
 ---
 

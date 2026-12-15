@@ -52,6 +52,18 @@ class ActivePointerWdgt extends Widget
   # the whole stroke when it lifted what it pressed instead, or no pane took its press.
   _pressScrollOwner: undefined               # the innermost pane with something to scroll that the press reached: it took the press
   _strokeScrollPane: undefined               # the pane that took this stroke's scroll — the owner's latch chose it
+  # --- the stroke's SELECTION (StringWdgt.selectsWhenDragged) -------------------------------------
+  # A drag can mean a third thing besides a lift and a scroll: a selection in the text the press
+  # landed on. The text is booked at the press, as what a drag would lift is (wdgtToGrab; a press
+  # books at most one of the two, since a text selects only where nothing lifts); whether the stroke
+  # selects is fixed once, at the drained event where the press crossed grabDragThreshold, where its
+  # scroll is fixed too. Both are per stroke and cleared with the press's other bookings. What a
+  # selecting stroke LEAVES outlives it: a selection in a text that holds no caret stands, and is
+  # remembered here, until a press elsewhere ends it (_endStandingSelectionUnlessPressedOn). Widget
+  # references, so a dying widget, or one put away, is forgotten from them too.
+  textToSelectIn: undefined                  # the text a drag from this press selects in
+  _strokeSelects: false                      # this stroke's drag is a selection in that text
+  textWithStandingSelection: undefined       # the text holding a selection a drag left with no caret in it
   # --- the press's AUDIENCE: THE PRESS LIFECYCLE ---------------------------------------------------
   # A primary press is told to the widget it hit, then on up the chain for as long as each receiver
   # passes it on (each one's pressBegan answers that: true hands it to the parent, false keeps it —
@@ -129,6 +141,9 @@ class ActivePointerWdgt extends Widget
   # gesture start re-establishes them.
   _forgetGestureBookkeepingNoSettle: ->
     @_forgetPressBookkeeping()
+    # ...and the text a drag left a selection standing in: it outlives its press, so the press clear
+    # above does not reach it
+    @textWithStandingSelection = undefined
     @grabOrigin = undefined
     # the drag-embed half through the verb a release uses, so the two cannot drift: it clears every
     # drag-embed field — the edge-band record ({host, side}, a widget reference) and the armed flag
@@ -170,6 +185,7 @@ class ActivePointerWdgt extends Widget
     forgottenPress = @_pressAudience.concat [@nonFloatDraggedWdgt]
     @mouseDownWdgt = undefined
     @wdgtToGrab = undefined
+    @textToSelectIn = undefined
     @nonFloatDraggedWdgt = undefined
     @_pressAudience = []
     @_tellPointerStateChanged forgottenPress
@@ -227,8 +243,9 @@ class ActivePointerWdgt extends Widget
   # THE BOOKINGS A WIDGET LEAVING MID-STROKE TAKES WITH IT, dead or put away. A press books widgets
   # the rest of its stroke acts on — what a drag picks up, the widget the release's click and a
   # finger's hold are about, the widget a non-float drag steps, the pane that took the press and the
-  # one its latch chose to scroll, the pop-up a finger's hold opened, the audience still owed an
-  # ending — and a booking left naming a
+  # one its latch chose to scroll, the text a drag selects in and the one a drag left a selection
+  # standing in, the pop-up a finger's hold opened, the audience still owed an ending — and a
+  # booking left naming a
   # widget that has left is acted on at a later event of the stroke: a pressed move lifts it onto me,
   # the release drops it back on the desktop, and an ending tells it its press is over. So every
   # booking the leaving widget is or contains is forgotten, and the stroke goes on without it. The
@@ -254,6 +271,8 @@ class ActivePointerWdgt extends Widget
     @nonFloatDraggedWdgt = undefined  if leavesWithIt @nonFloatDraggedWdgt
     @_pressScrollOwner = undefined  if leavesWithIt @_pressScrollOwner
     @_strokeScrollPane = undefined  if leavesWithIt @_strokeScrollPane
+    @textToSelectIn = undefined  if leavesWithIt @textToSelectIn
+    @textWithStandingSelection = undefined  if leavesWithIt @textWithStandingSelection
     @_pressHoldMenu = undefined  if leavesWithIt @_pressHoldMenu
     @_pressAudience = (member for member in @_pressAudience when not leavesWithIt member)
     @_tellPointerStateChanged forgottenPress
@@ -271,6 +290,7 @@ class ActivePointerWdgt extends Widget
     @_pressTravelledPastDragThreshold = false
     @_pressScrollOwner = undefined
     @_strokeScrollPane = undefined
+    @_strokeSelects = false
     return
 
   # Capability query (with CanvasWdgt; replaces `whereTo instanceof ActivePointerWdgt or ... CanvasWdgt`
@@ -918,6 +938,8 @@ class ActivePointerWdgt extends Widget
         world.temporaryHandlesAndLayoutAdjusters.clear()
 
   stopEditingIfWidgetDoesntNeedCaretOrActionIsElsewhere: (actionedWdgt) ->
+    # a selection a drag left standing in a text with no caret ends the way an edit does, by acting elsewhere
+    @_endStandingSelectionUnlessPressedOn actionedWdgt
     if world.caret?
 
       # editor CHROME keeps the caret alive (§5.D D2a): interacting with the
@@ -1136,6 +1158,13 @@ class ActivePointerWdgt extends Widget
     if @_strokeScrolls()
       pane = @_strokeScrollPane
       @_cancelPressOf (member) -> not pane? or (member isnt pane and pane.isAncestorOf member)
+    else if @textToSelectIn? and @mouseButton is "left" and @strokeMeansMouseDrag()
+      # THE STROKE SELECTS, from the slot the press went down on: fixed here, once, as its scroll is.
+      # The press point is mapped into the text's plane now, before anything of the stroke has moved
+      # the text (a caret following the selection can scroll the pane the text stands in).
+      @_strokeSelects = true
+      @textToSelectIn.beginDragSelection @textToSelectIn.screenPointToMyPlane @pressOriginPoint
+      @textWithStandingSelection = if world.caret?.target is @textToSelectIn then undefined else @textToSelectIn
     return
 
   # Do this stroke's drags mean what a MOUSE drag means — lift what detaches, value-drag a control —
@@ -1146,15 +1175,28 @@ class ActivePointerWdgt extends Widget
   strokeMeansMouseDrag: ->
     @pointerType isnt 'touch' or @_pressArmedForMouseSemantics
 
+  # A SELECTION A DRAG LEFT STANDING ENDS AT A PRESS ELSEWHERE, as an edit does (asked from the funnel
+  # that ends an edit, stopEditingIfWidgetDoesntNeedCaretOrActionIsElsewhere, so a press, a script's
+  # press and a menu opened about a widget all reach it). A press on the text itself keeps it -- a
+  # click there ends it (StringWdgt.activated), a drag there starts another, a hold or a secondary
+  # press opens the menu whose rows read it -- and so does a press on editor chrome, the same
+  # ancestry opt-out that keeps a caret (a menu's row reads the selection it acts on).
+  _endStandingSelectionUnlessPressedOn: (pressedWdgt) ->
+    standing = @textWithStandingSelection
+    return unless standing?
+    return if pressedWdgt is standing or @_excludedFromEditorFocusTrackingByAncestry pressedWdgt
+    @textWithStandingSelection = undefined
+    standing.clearSelection()
+    return
+
   # PUBLIC notification — `scrollOwner` took this press for its drag-scroll: it is the innermost pane
   # the press reached with something to scroll, so it is the one that latches the stroke's pane once
   # the stroke leaves the grab radius (_notePressTravelledPastDragThreshold). It is TOLD, at the press,
   # by the one widget that knows it (ViewportWdgt.pressBegan), rather than derived here from the
   # pressed widget's ancestry: a widget between the pressed leaf and the viewport can take the press
-  # for itself and never pass it on (a selectable text starting a selection, a plot starting a
-  # rotation), and then no scroll surface took anything, however many scrollable panes enclose the
-  # leaf. With no owner a mouse or pen stroke latches no pane, and so is never a scroll
-  # (_strokeScrolls).
+  # for itself and never pass it on (a plot starting a rotation), and then no scroll surface took
+  # anything, however many scrollable panes enclose the leaf. With no owner a mouse or pen stroke
+  # latches no pane, and so is never a scroll (_strokeScrolls).
   notePressTakenForScrolling: (scrollOwner) ->
     @_pressScrollOwner = scrollOwner
     return
@@ -1165,7 +1207,7 @@ class ActivePointerWdgt extends Widget
     @_pressScrollOwner?
 
   # Does this stroke's RELEASE owe a click? A stroke selects what it acts on, and a scroll acts on
-  # the pane alone, so on any pointer two strokes do not:
+  # the pane alone, so on any pointer three strokes do not:
   #  - the HOLD consumed it: its menu already happened, and a right press fires no activated
   #    either;
   #  - it was a SCROLL (_strokeScrolls): its release means "the scroll is over", not "click whatever
@@ -1174,11 +1216,13 @@ class ActivePointerWdgt extends Widget
   #    widget its press landed on, and the `w == @mouseDownWdgt` test below cannot tell the two
   #    apart. Without this, every scroll ends in a click on the row, cell or paragraph it scrolled
   #    past — firing menu actions and taking editor focus mid-scroll.
+  #  - it was a SELECTION (_strokeSelects): it acted on the text it pressed, and its release lands
+  #    on that text as a click would.
   # A TAP or a CLICK never answers true: neither travels, and neither holds. (A click whose release
   # owes none all the same, a later click of a gesture that acted, is told so by its GESTURE, not by its
   # stroke: _releaseGoesOnWithAnActedGesture.)
   _strokeOwesNoClick: ->
-    @_pressHoldFired or @_strokeScrolls()
+    @_pressHoldFired or @_strokeScrolls() or @_strokeSelects
 
   # IS THIS STROKE A SCROLL? The ONE answer two decisions share, so they cannot drift: the press's
   # audience is cancelled where the stroke commits to scrolling (_notePressTravelledPastDragThreshold,
@@ -1382,8 +1426,7 @@ class ActivePointerWdgt extends Widget
     # ...and so is where the previous stroke went DOWN. The hover dispatch measures "has the pointer
     # moved" against it, so a finger landing exactly where the last stroke began would arrive with no
     # hover move at all — and the arrival is what fattens a thin scroll indicator under it (its press
-    # would fall through the bar onto the content) and what ends a stale text-selecting gesture (its
-    # press would open an edit). The press below records its own.
+    # would fall through the bar onto the content). The press below records its own.
     @mouseDownPosition = undefined
     # THE POINTER IS BACK — a down states where it is. The position head below then rebuilds the
     # over-list at the press point, which is the truth from here on.
@@ -1404,6 +1447,7 @@ class ActivePointerWdgt extends Widget
 
     world.destroyToolTips()
     @wdgtToGrab = undefined
+    @textToSelectIn = undefined
 
     # the harness page's button indicators (ActivePointerTestSupport)
     @_showButtonIndicatorPressed? e if aTestIsPlaying()
@@ -1447,6 +1491,10 @@ class ActivePointerWdgt extends Widget
         @cleanupMenuWdgts w, alsoKillFreshMenus: true
 
       @wdgtToGrab = w.findRootForGrab()
+      # ...and the text a drag from this press selects in, where it landed on one that selects
+      # (StringWdgt.selectsWhenDragged). Asked after the edit in progress ended or stayed (above): a
+      # caret in the text is one of the two things that make it select.
+      @textToSelectIn = w  if w.selectsWhenDragged?()
       # the press-and-hold recognizer starts here, on the widget the press hit: it is that widget's
       # own surroundings that decide whether a finger must hold before its drag means what a mouse
       # drag means, and that widget whose context menu a hold opens
@@ -1839,6 +1887,18 @@ class ActivePointerWdgt extends Widget
     @determineGrabs pos, topWdgt, mouseOverNew
 
     @_dispatchEventsFollowingMouseMove mouseOverNew
+
+    @_stepStrokeSelection()
+
+  # THE STROKE'S SELECTION FOLLOWS THE POINTER wherever it has gone: its text selects up to the slot
+  # nearest the pointer whether or not the pointer is still over it, so a drag past the text's last
+  # line selects to its end. Stepped at each drained move of the stroke and at no cycle between two
+  # (processPointerMove, which a release that states a new place goes through too): a selection is a
+  # fact of the event stream. Only while the press is live: the stroke's facts stand until the next
+  # press begins, as its scroll's do, and a pointer moving with no button down extends nothing.
+  _stepStrokeSelection: ->
+    return unless @mouseButton? and @_strokeSelects and @textToSelectIn?
+    @textToSelectIn.extendDragSelection @textToSelectIn.screenPointToMyPlane @position()
 
   # THE GRAB/DRAG THRESHOLD: has the pressed widget's lift begun, and how far must it be corrected.
   # A pointer is noisy, and a press meant to select or to place a caret must not turn into a drag, so

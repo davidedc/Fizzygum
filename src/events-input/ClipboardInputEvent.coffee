@@ -25,8 +25,12 @@ class ClipboardInputEvent extends InputEvent
   # the clipboard instead), so this base flavour never reaches paste. `new @`
   # constructs the actual subclass the static was invoked on.
   #   The event is claimed -- its default kept off and the selected text written
-  # to the clipboard -- only when the text being edited has something selected.
-  # With nothing selected, or no caret, it is left to the browser, whose default
+  # to the clipboard -- only when the text holding the selection has something
+  # selected (WorldWdgt.textHoldingSelection: the text being edited, or, with no
+  # edit under way, the text a drag left a selection standing in with no caret --
+  # content in view mode, read-only code -- which a cut copies and leaves as it
+  # is, since CaretWdgt.processCut deletes only through a caret).
+  # With nothing selected, or no such text, it is left to the browser, whose default
   # puts nothing on the clipboard when the page selects nothing, so the clipboard
   # keeps what it held, as a platform's text field leaves it; a claim with no
   # text would write an empty clipboard over it. The event still answers,
@@ -36,7 +40,7 @@ class ClipboardInputEvent extends InputEvent
   @fromBrowserEvent: (event, isSynthetic, time) ->
     # see https://developer.mozilla.org/en-US/docs/Web/API/ClipboardEvent
 
-    selectedText = world.caret?.target.selection() ? ""
+    selectedText = world.textHoldingSelection()?.selection() ? ""
     if selectedText isnt ""
       if event?.clipboardData
         event.preventDefault()

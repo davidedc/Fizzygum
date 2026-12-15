@@ -37,6 +37,10 @@ const POINTER_HANDLERS = {
   tripleActivated:      { pos: 'plane' },
   hoverMoved:           { pos: 'plane' },
   pressMoved:           { pos: 'plane' },
+  // the stroke's selection (a drag that selects in the text its press landed on): where it began,
+  // then where the pointer is at each of the stroke's moves, over the text or not
+  beginDragSelection:   { pos: 'plane' },
+  extendDragSelection:  { pos: 'plane' },
   hoverEntered:         {},
   hoverExited:          {},
   nonFloatDragging:     { pos: 'screen', screenPosParam: 1 },

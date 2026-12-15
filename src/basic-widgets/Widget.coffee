@@ -4911,11 +4911,11 @@ class Widget extends TreeNode
     #
     # Content in view mode gives up nothing: the drop funnel's mirror (wantsDropOfChild asks the holder I
     # would land in, I ask the holder I would leave, sitsInViewModeContent), so the hand climbs as from a
-    # child the flip locked and takes the content as a whole. The HOLDER is asked, not I, so a widget
+    # child the flip locked, up to the window the content stands in, which takes no drag through its
+    # content (FrameWdgt.takesNoDragThrough): the drag lifts nothing. The HOLDER is asked, not I, so a widget
     # that answers edit mode itself (a folder link standing in that content) is held too; folders, the
     # bin and their links bound the walk (alwaysInEditMode), so what they hold still lifts out. An
-    # editable text standing there opens its edit at the click, not at the press (StringWdgt.pressBegan
-    # reads this funnel).
+    # editable text standing there opens its edit at the click, not at the press.
     return true if @parent?.sitsInViewModeContent()
     if @parent?
 
@@ -4968,9 +4968,17 @@ class Widget extends TreeNode
 
     scanningWidgets = @
     while scanningWidgets.parent?
+      cameThrough = scanningWidgets
       scanningWidgets = scanningWidgets.parent
 
       if scanningWidgets.rejectDrags()
+        return undefined
+
+      # a widget that moves by its chrome alone takes no drag that reaches it through its content
+      # (takesNoDragThrough, a parent-side query like wantsDetachOfChild: a window, which its strip
+      # moves): the climb ends there with nothing to lift, and the drag is the content's own to
+      # use -- a pane's scroll, a text's selection
+      if scanningWidgets.takesNoDragThrough? cameThrough
         return undefined
 
       if scanningWidgets.nonFloatDragging?
