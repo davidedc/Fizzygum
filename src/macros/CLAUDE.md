@@ -389,11 +389,11 @@ records the place at once, as a drop does (`SystemTest_scriptPlaceStatedIsKept`)
   - a plain LEFT click (`moveToAndClick`, and the fraction verbs riding it) whose press only RAISES
     (`_aPressOnlyRaisesAt`: the hand carries nothing, and every receiver its climb reaches below the world — as the
     pointer's arrival meets them, a thin bar fattened — keeps `Widget.pressBegan` and declares no press ending, or
-    has one of the four presses that leave a click nothing, `_aPressLeavesNothingForAClick`: a scroll pane's, a
+    has one of the three presses that leave a click nothing, `_aPressLeavesNothingForAClick`: a scroll pane's, a
     toolbar's among them, while no glide runs on it — a click is a stroke that never travels —, the inspector's
-    strip's, whose press's ending rests only a stroke that moved it and comes before the click, a text's the click's
-    approach has disarmed, its selecting ended as the pointer crosses it, and a row's, which hides its list's shown
-    selection only while it lasts): the activation of what it presses, as a control's (`_clickOnAControl`). So are a
+    strip's, whose press's ending rests only a stroke that moved it and comes before the click, and a row's, which
+    hides its list's shown selection only while it lasts; a text has no press of its own): the activation of what it
+    presses, as a control's (`_clickOnAControl`). So are a
     double or a triple click whose clicks hold the same keys (`doubleClickAtFractionOf`, `tripleClickAtFractionOf`,
     `multiClickOnHolding`) and a Cmd-click (`cmdClickOn`) there: the clicks handed to what the press meets with
     their keys (`clicks:`, `keys:`), except a Cmd click of several, which keeps its gesture — a click that acts with
@@ -463,9 +463,9 @@ records the place at once, as a drop does (`SystemTest_scriptPlaceStatedIsKept`)
   (`clickOnTextSlot` and its double, triple and Shift twins; `clickOnCodeBoxFromTopInspectorAtCodeString`, into a
   member editor's code) is the click handed to what the press meets
   (`_clickOnAControl` with `clicks:` and `shiftKey:`): the text's own `activated`, then `doubleActivated` or
-  `tripleActivated` to the first widget up the chain that takes it, as the hand's dispatch sends them — a click's
-  approach crosses the text, which ends its selecting for good (`StringWdgt._stepSelectionAt`), so the press itself
-  only raises. A KEY goes down through the keyboard's own funnel, `WorldWdgt.pressKey` (the one a keydown event takes,
+  `tripleActivated` to the first widget up the chain that takes it, as the hand's dispatch sends them — a text has
+  no press of its own (a drag from the press may select in it, which a click never is), so the press itself only
+  raises. A KEY goes down through the keyboard's own funnel, `WorldWdgt.pressKey` (the one a keydown event takes,
   every receiver hearing it as it arrives, then the world's undo keys): a typed string is ONE action pressing each
   character's key in turn (Shift first where the events hold it), a combination or a special key one action
   pressing it — so what each keystroke does (the character inserted, the target told, the scroll following the

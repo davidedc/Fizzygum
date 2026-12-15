@@ -553,7 +553,7 @@ mark after `add` + `setExtent` adds nothing.
   `doubleActivated(pos, …)`, `tripleActivated(pos, …)`, `contextMenuRequested(pos)`
   (either trigger — a secondary press or a press-and-hold), `scrolledBy(deltaX, deltaY, deltaZ,
   altKey, button, buttons)`. A button, a toggle or a menu item wants a gesture; a paint canvas, a
-  slider, a text selection or a hover highlight wants the raw facts. Deep home:
+  slider or a hover highlight wants the raw facts. Deep home:
   [`input-and-gestures.md`](input-and-gestures.md).
 - **Consume the `pos` parameter the dispatcher hands you.** [gated —
   `check-raw-pointer-reads.js`] It is already mapped into your plane. Reading
@@ -562,12 +562,17 @@ mark after `add` + `setExtent` adds nothing.
 - **Say whether the press goes on; escalate the gestures that are not yours.** The hand drives the
   press climb: `pressBegan` RETURNS `true` to pass the press to your parent and anything else to keep
   it (`Widget.pressBegan` raises and answers `true`, so an override that wants the climb to go on ends
-  in `super`; one that takes the press for itself — a handle, a selectable text, a slider's jump —
-  answers `false`, on every branch it does so; one that keeps a press only on some strokes asks the
-  stroke's own fact — a selectable text passes an un-armed finger's press on
-  (`world.hand.strokeMeansMouseDrag()`), since that press may begin a scroll). The gestures still climb by escalation:
+  in `super`; one that takes the press for itself — a handle, a slider's jump — answers `false`, on
+  every branch it does so). The gestures still climb by escalation:
   `@escalateEvent "activated", pos` passes an activation you do not act on to the parent rather than
   swallowing it, and a handler that conditionally acts escalates on the other branch.
+- **Say what a drag on you means; the hand does the rest.** A text that selects when dragged is declared
+  selectable by its builder (`enableSelecting`): it then selects wherever nothing would lift it (view-mode content,
+  a field or a code pane in a window), and any text selects while it holds the caret. The hand books it at the
+  press, steps the selection and keeps it (the stroke's selection, [`input-and-gestures.md`](input-and-gestures.md));
+  the text has no press handler of its own. A holder that moves by its chrome alone (a window, by its strip) answers
+  `takesNoDragThrough(child)` for the child a drag would climb through (its content), so the climb ends there with
+  nothing lifted and the drag is the content's own.
 - **Every press ends in exactly one of the two endings.** Every widget the press reached is
   told exactly one of `pressEnded` (the release, wherever it lands) or `pressCancelled` (the stroke
   became a scroll, a lift, or was aborted) — the press lifecycle,

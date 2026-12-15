@@ -333,16 +333,17 @@ glide's flag (`isScrollGliding`, which the macro pump asks of every stepping wid
 replaced, stopped, copied or saved pane carries nothing of a gesture that is over, and a destroyed one
 leaves the stepping set, where nothing asks it again.
 
-The step's DETACH GATE (`_strokeWouldLiftWhatItPressed`) decides whether a press here means
-"scroll the pane" or "pick the pressed thing up". On a `'mouse'`/`'pen'` stroke it holds steady
-when `wdgtToGrab?.detachesWhenDragged()` — a float-draggable widget sits under the hand, probably
-about to be lifted. An un-armed `'touch'` stroke widens the gate: it holds only when that widget
-detaches AND `world.hand.strokeMeansMouseDrag()` — an un-armed finger scrolls over ANY content,
-detachable or not, because a plain finger drag over a viewport's content means scroll until the hand's
-press-and-hold recognizer arms the stroke ([`input-and-gestures.md`](input-and-gestures.md)) — unless the press
-arms at once, on a widget that owns the drags starting on it (`ownsDragsStartingOnMe`: chrome, or a drawing's paint
-surface with a tool in reach); once armed, the gate reads
-exactly as the mouse's. The mouse reading is untouched.
+The step's ACT-ON-PRESS GATE (`_strokeActsOnWhatItPressed`) decides whether a press here means
+"scroll the pane" or "act on the pressed thing": lift it, or select in it. On a `'mouse'`/`'pen'` stroke it
+holds steady when `wdgtToGrab?.detachesWhenDragged()` — a float-draggable widget sits under the hand, probably
+about to be lifted — or when the hand booked a text to select in (`textToSelectIn`: the pressed text selects
+when dragged, `StringWdgt.selectsWhenDragged`), which a drag is about to select in. An un-armed `'touch'`
+stroke widens the gate: it holds only when one of those holds AND `world.hand.strokeMeansMouseDrag()` — an
+un-armed finger scrolls over ANY content, detachable, selectable or neither, because a plain finger drag over a
+viewport's content means scroll until the hand's press-and-hold recognizer arms the stroke
+([`input-and-gestures.md`](input-and-gestures.md)) — unless the press arms at once, on a widget that owns the
+drags starting on it (`ownsDragsStartingOnMe`: chrome, or a drawing's paint surface with a tool in reach); once
+armed, the gate reads exactly as the mouse's.
 
 A drag-scroll is NOT A CLICK, on any pointer: the stroke's scroll OWNER — the innermost pane the
 press reaches with something to scroll (`claimsPlainDragsForScrolling`) — tells the hand at the

@@ -344,6 +344,13 @@ AUTHORED 2026-12-03, its four decisions ruled by the owner the same day (the def
 - [ ] **A class-side member cannot be found** — no list shows one (the plan's §1.5): `of` in `DrawingTool.of` finds nothing — reachable, low.
 - [ ] **Each find opens a new window** — a second find stands a second browser beside the text instead of walking the first; reusing one needs a rule for which browser a text's finds belong to — reachable, low.
 
+### `plans/drag-meanings-plan.md` — a window moves by its strip, and a drag on text selects
+- [ ] **A drag selects in one text only** — a drag across two paragraphs selects to the end of the first; anyone reading a document meets it; needs a selection model above the text.
+- [ ] **A finger's selection has no handles** — made by hold, then slide, in one stroke, and changed only by making it again; handles would be drawn for both pointers.
+- [ ] **A selecting drag does not keep scrolling at a pane's edge** — with no caret the selection stops at what the pane shows; the edge auto-scroll of a carried widget is the mechanism to reuse.
+- [ ] **A paragraph of a document being edited lifts on a drag unless the caret is in it** — the drag should select and a grip should lift; waits on the owner's D1, then Run 2.
+- [ ] **A double click selects no word in text that takes no typing** — in view mode a double click on a word does nothing, where a drag across it selects.
+
 ### `plans/inspector-overhaul-plan.md`
 AUTHORED 2026-11-24, spiked the same day; the inspector-overhaul loop landed U1 and U1b on 2026-11-24 and U2, U3, U4 and U5 on 2026-11-25; U3b, the finger icon, closed unrun on 2026-11-25 (the owner's dotted split button has no glyph to put a finger beside); and the owner's three follow-ups of 2026-11-25 landed after the loop (a value shown as code, an opener of the inspector on a member, the split's one flat piece: the plan's §6, "Follow-ups"). Every unit is closed; the plan stays in `plans/` until the owner closes the arc. One inspector tool: a row of inspectors, each showing one view of its subject (its members, its children, a class's instances or subclasses, or one member's editor), on the division stack. Supersedes the Smalltalk talk plan's U3 (an explorer beside the inspector). Its §0.4 holds the owner's rulings and the open decisions, each with a default.
 - [ ] **A console and an inspector on the same object open each other** — an inspector offers no console on its subject (a non-widget has none at all), a console no direct inspector on its target — OWNER (2026-12-10): wanted; prototype the place and the way first, the inspector being full of buttons — a feature, medium.

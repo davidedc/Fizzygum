@@ -671,8 +671,10 @@ whether its window keeps room round it.
   page's own margin, a Drawings Maker pane's plane around its drawing); a drop on a scrolling pane's window body (its room, its grip strip, the
   surround of its docked toolbar) goes where one in the pane's own margin goes, the window forwarding what its
   content's margin names. The
-  dock offer is checked first. A press in the room or the margin moves the window; a finger's drag
-  in an overflowing document's margin scrolls it.
+  dock offer is checked first. A press in the room lands on the window itself, and a drag from it moves
+  the window; a press in a document's margin is the document's (the window takes no drag through its
+  content, `FrameWdgt.takesNoDragThrough`), so an overflowing document pans by a drag from it, for either
+  pointer, and one with nothing to scroll that way does nothing.
 - A highlight's form follows what it marks (`Highlight`): a RING marks a thing that is there to see (the
   receiver a release reaches, one that declines it, the window a grip resizes, the selected widget); a WASH marks a
   place where nothing stands yet, where a release would put what the hand carries (the band a dock would make).

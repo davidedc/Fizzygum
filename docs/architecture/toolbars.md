@@ -185,7 +185,9 @@ receiver's own answer goes through it (a viewport, a sheet's cell), so the hand'
 edge auto-scroll all ask it. No drag takes anything out of it, by the mirror funnel: `Widget.grabsToParentWhenDragged` asks the holder
 a widget would LEAVE the drop funnel's question (`@parent.sitsInViewModeContent()`), so a drag that would lift a widget
 out of view-mode content, at any depth, climbs instead, as from an item the flip locked (the flip locks only the
-content's own items), and takes the content as a whole; drags that lift nothing out (a slider's thumb, a handle, a
+content's own items), up to the window the content stands in, which takes no drag through its content
+(`FrameWdgt.takesNoDragThrough`): the drag lifts nothing, and is the content's own (a pane pans by it, a declared
+selectable text selects by it); drags that lift nothing out (a slider's thumb, a handle, a
 grip) keep their own answers, and a drag on a button there is cancelled, as on any button in content: it is no
 payload, whatever its holder declares (`ButtonWdgt.isDetachablePayloadOfMyParent` asks the view-mode question
 first), so no lift grip is drawn on it. (The base context menu's rows, "Pick up" among them, await the owner's

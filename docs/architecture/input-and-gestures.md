@@ -94,6 +94,34 @@ machine mixes a trackpad, a pen and a finger in one session, and each stroke ans
 `'mouse'` or `'pen'` stroke takes exactly the paths it always has; only a `'touch'` stroke consults
 anything below.
 
+### The stroke's selection
+
+A drag can mean a selection in the text the press landed on, beside a lift and a scroll, and the hand owns that
+stroke as it owns the other two; a text has no press or pressed-move handler of its own. Three fields of the hand
+carry it:
+
+- **`textToSelectIn`** — the text a drag from this press selects in. Booked in `processPointerDown`, where what a
+  drag would lift is booked (`wdgtToGrab`), when the pressed widget answers `selectsWhenDragged()`: the text holding
+  the caret, or a text declared selectable (`enableSelecting`) that nothing would lift (`StringWdgt`). A press books
+  at most one of the two. Cleared at the next press, with the press's other bookings.
+- **`_strokeSelects`** — this stroke's drag is a selection in that text. Fixed once, in
+  `_notePressTravelledPastDragThreshold`, at the drained event where the press crosses `grabDragThreshold` (where
+  its scroll is fixed too), and only while the stroke does not scroll, means a mouse drag (`strokeMeansMouseDrag()`,
+  below) and holds the left button; cleared with the press-and-hold recognizer. The commit anchors the selection at
+  the slot the press went down on (`StringWdgt.beginDragSelection`, the press point mapped into the text's plane
+  before anything of the stroke has moved it), and from then on every drained move of the stroke extends it to the
+  slot nearest the pointer, over the text or not (`_stepStrokeSelection` → `extendDragSelection`, after the move's
+  own dispatch, only while a button is down: a pointer passing later extends nothing), the caret following where the
+  text holds one. A selecting stroke owes no click (`_strokeOwesNoClick`).
+- **`textWithStandingSelection`** — what a selecting stroke LEAVES: set at the commit when the text holds no caret,
+  so its selection stands after the stroke, until a press anywhere but on that text or on editor chrome ends it
+  (`_endStandingSelectionUnlessPressedOn`, the first act of the funnel that ends an edit,
+  `stopEditingIfWidgetDoesntNeedCaretOrActionIsElsewhere`; a click on the text ends it there, `StringWdgt.activated`).
+  A copy or a cut reads `WorldWdgt.textHoldingSelection()`: the text being edited, else this one.
+
+The two texts are WIDGET references, so a dying widget, or one put away, is forgotten from them too
+(`_forgetBookingsLeavingWith`), and the world's teardown forgets the standing one (`_forgetGestureBookkeepingNoSettle`).
+
 ### The widget-facing dispatch surface, named by TIER
 
 The hand's five entry points turn each event into dispatches onto widgets, and the names say which
@@ -105,7 +133,8 @@ see at a glance whether a verb carries a certified meaning or a raw phase:
   `hoverEntered()`,
   `hoverMoved(pos)`, `hoverExited()`, plus the in-place drag pair `nonFloatDragging` /
   `endOfNonFloatDrag`. A fact says what the pointer did and nothing about what it meant; a paint
-  canvas, a slider, a text selection and a hover highlight all want the raw phase.
+  canvas, a slider and a hover highlight all want the raw phase (a text's selection is the hand's: the
+  stroke's selection, above).
 - **Gestures — the guarantee the hand CERTIFIES before dispatching.** `activated(pos, …)` means
   "this stroke, examined, meant an activation": multi-click recognition ran, a drag away
   suppressed it (`w == @mouseDownWdgt`), a hold or a drag-scroll suppressed it
@@ -174,8 +203,8 @@ gesture, one act, above). The contract lives once, beside the hand's `_pressAudi
 - **The climb.** The hand drives it (`_climbPressFrom`): `pressBegan` goes to the widget the press
   hit, with the pointer in its own plane, then to its parent, for as long as each receiver answers
   that it passes the press on — `pressBegan` RETURNS `true` to hand it up and anything else to keep
-  it (`Widget.pressBegan` raises and answers `true`; a halo handle, a 3D plot, a selectable text — on
-  a mouse or pen stroke, or a finger stroke the grammar armed —, a slider's jump, a palette, a piece of
+  it (`Widget.pressBegan` raises and answers `true`, and a text passes every press on, its drag the hand's;
+  a halo handle, a 3D plot, a slider's jump, a palette, a piece of
   layout chrome that owns its drags — a division stack's divider and the split button joined to it, an
   inspector browser's divider among them, between two columns of its set or between its set and its body below,
   with its tab across or turned a quarter, `LayoutChromeWdgt.pressBegan`, so a pane around it that scrolls by a
@@ -247,7 +276,10 @@ reads `_holdDecisionTime`: at a drained event that IS the event's own time, and 
 event processed late, behind a release the world held (above), still says when the finger did what it
 did, so a tap replayed a second late is still a tap. Between events (the per-cycle re-sync) it may
 also consult the input clock (`world.inputClockNow()`), never past the time of input already queued (that is
-news from the finger, which the clock may not overrule), and that consultation is SUPPRESSED whenever
+news from the finger, which the clock may not overrule): the head of `world.inputEventsQueue`, an
+`InputEventsQueue`, which `clear` empties by taking its elements out (it extends `Array`, and assigning its
+`length` would remove nothing, leaving an event played long ago at its head and the clock held at the press
+for ever). That consultation is SUPPRESSED whenever
 a test is playing (`aTestIsPlaying()`, the boot's one answer to that question) — the momentum glide's
 own idiom (see `viewports-and-planes.md`) — so a replayed macro stroke stays purely
 event-determined and its screenshots reproduce, while a real finger holding perfectly still off
@@ -325,8 +357,8 @@ its owner:
 - **The `pressMoved` channel**, at its ONE dispatch site: the over-list loop in
   `_dispatchEventsFollowingMouseMove`, which dispatches `hoverMoved(pos)` when no button is down and
   `pressMoved(pos, button)` when one is. While a touch stroke is un-armed, no pressed move is
-  dispatched at all — a finger sliding over text must not extend the selection, and one sliding
-  over a paint canvas must not draw, while the surface beneath it scrolls instead. Hover moves are
+  dispatched at all — a finger sliding over a paint canvas must not draw, while the surface beneath
+  it scrolls instead. Hover moves are
   untouched; `'mouse'`/`'pen'` always mean a mouse drag, so the channel reads exactly as it did
   before the grammar existed. **One pressed move per pressed event, from one site**: the
   `button` on `pressMoved` is a plain FACT (`"left"`/`"right"`), not a discriminator between
@@ -335,15 +367,35 @@ its owner:
   only on its OWN press (the 3D plot's spin, `Example3DPlotWdgt`) knows that press by an anchor set
   at `pressBegan` and dropped at either ending — and while that press is live, its ending, not a
   `hoverExited`, is what ends the press's effects.
-- **A selectable text's press** (`StringWdgt.pressBegan`). Selectable text takes a press for itself
-  — it starts a selection, and an editable one opens its edit at the press — so the pane above it
-  never hears that press. For an un-armed touch stroke it does not: the press may be the start of a
-  scroll, so the text arms nothing and passes it on, and the pane takes the stroke, as iOS and
-  Android give a scroll view the touch over its text. A tap is still the text's (its release clicks
-  it), and so is a finger press the grammar arms at once (no scroll surface above). The text's own
-  selectable flag cannot decide this: it is disarmed by a HOVER move, a mouse's notion, so a finger
-  landing where a mouse last stood finds it armed. Pinned by
-  `SystemTest_macroFingerSwipeOverSelectableTextScrolls`.
+- **The selection's commit** (`_notePressTravelledPastDragThreshold`). A stroke from a press on a text that
+  selects when dragged becomes a selection (`_strokeSelects`, the stroke's selection above) only while it means a
+  mouse drag, and the pane above then yields it (`ViewportWdgt._strokeActsOnWhatItPressed`, the pane's gate). An
+  un-armed touch stroke commits nothing: its press may be the start of a scroll, so the pane takes the stroke, as
+  iOS and Android give a scroll view the touch over its text; a hold, then slide selects. A tap is still the
+  text's (its release clicks it, and an editable text opens its edit at the click), and so is a finger press the
+  grammar arms at once (no scroll surface above), which selects at once. Pinned by
+  `SystemTest_macroFingerSwipeOverSelectableTextScrolls` and `SystemTest_macroDragOnTextSelects`.
+
+### What a drag means
+
+Where the press lands decides what a drag from it means, and the three meanings a stroke can take beside a control's
+own (a lift, a scroll, a selection) are each the hand's: a window moves by its strip alone, since it takes no drag
+through its content (`FrameWdgt.takesNoDragThrough`, asked by `Widget.findFirstLooseWidget` of the child the climb
+came through); a text selects where it holds the caret or is declared selectable and nothing would lift it (the
+stroke's selection, above); a pane takes what is left that it can scroll.
+
+| the press lands on | a mouse's drag | a finger's plain drag | a finger's hold, then slide |
+|---|---|---|---|
+| a window's strip: its bar, a band's grip, its border | moves the window | moves the window | (the same; a bar arms at once) |
+| a pane's own ground, something to scroll | pans the pane | scrolls it | opens the menu, then pans |
+| a pane's own ground, nothing to scroll; any other content that is not loose | nothing | nothing | opens the menu |
+| text declared selectable where nothing lifts (view-mode content, a field or code pane in a window), and any text holding the caret | selects | scrolls the pane; selects at once where nothing scrolls | opens the menu, then selects |
+| a loose item with no caret in it (a paragraph of a document being edited, a text or shape on a slide or the desktop) | lifts it | scrolls the pane where one scrolls, else lifts it | opens the menu, then lifts it |
+| a control (a slider, a button, a scroll bar, a divider) | its own gesture | its own gesture | its own gesture |
+| a thing with no strip (an untitled pop-up, a desktop icon, a bare widget on the desktop) | moves it by its body | moves it | moves it |
+
+A pen's drag means what a mouse's does. No row differs in what is DRAWN between the pointers. Pinned by
+`SystemTest_macroWindowMovesByItsStripAlone` and `SystemTest_macroDragOnTextSelects`.
 
 ### The context gesture's two triggers, and what a hold's release owes
 
@@ -409,11 +461,9 @@ that can put it out.
 A touch stroke still makes exactly ONE hover move: its down's own position head
 (`processPointerDown` runs the move pipeline before the press, with no button recorded yet), so
 the finger ARRIVING is delivered as a pointer walking to the press point. That move is
-load-bearing twice over:
-- **Text:** `StringWdgt.hoverMoved` ends a stale selecting gesture on it.
-- **Scrollbars:** it is how a finger reaches a scroll indicator. Landing within a viewport's
-  scroll band fattens the bars (`ScrollIndicatorHostWdgt.hoverMoved`), so the press lands on a fat, tangible
-  bar — chrome the finger then drags or pages like a mouse does.
+load-bearing: it is how a finger reaches a scroll indicator. Landing within a viewport's scroll band
+fattens the bars (`ScrollIndicatorHostWdgt.hoverMoved`), so the press lands on a fat, tangible bar —
+chrome the finger then drags or pages like a mouse does.
 
 The arrival is a hover move even when the finger lands exactly where the previous stroke went
 down. `_dispatchEventsFollowingMouseMove` sends moves only "if the pointer actually moved", measured
