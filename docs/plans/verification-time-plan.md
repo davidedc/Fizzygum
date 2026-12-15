@@ -9,7 +9,9 @@ every unit done or declined by 2026-12-14. Landed: units 1 to 5 (F, B, C, G, H);
 the presuite's suites play on the clock, its `static` leg holds the 8 node processes it runs, and a headless run
 draws no watcher aids. The presuite went from 418 s to 284 s (three runs), the gauntlet's legs are unchanged (unit
 6.3's as-built note). A's four spikes passed their rules. Stage 2 and E are declined (§9.1). Nothing it owns is
-open. Every number marked MEASURED was taken on 2026-12-13 on the machine of §1.1
+open. After it, the width-16 arc (2026-12-14/15, ledger `Fizzygum-tests/.scratch/width-16/LEDGER.md`) made the
+budget's width every core (16 here) and the `static` leg hold its 8 in the gauntlet too: §1's width of 12 is the
+machine as measured here. Every number marked MEASURED was taken on 2026-12-13 on the machine of §1.1
 with no change to any tracked file: the probes are under `Fizzygum-tests/.scratch/verification-time/` (gitignored,
 local; §8 lists them and how to run each again).
 
@@ -1595,7 +1597,8 @@ option A's description of a turn and of the hold.
   MEASURED, one run at a time: the presuite on the real clock 418 s; with stage 1, 218, 324 and 310 s (mean 284, so
   134 s saved; the spread is the machine's, not the order the packer chose); every shard of `dpr1`, `script` and
   `paint` on the clock with no abandoned hold, bypass or spin; the four proofs green with `--clock=virtual` on 5, 9,
-  9 and 15 of their runs; the gauntlet green with M, 34 legs, 3631 s.
+  9 and 15 of their runs; the gauntlet green with M, 34 legs, 3631 s. (Superseded by the width-16 arc: `static`
+  holds 8 in both runs, a row's `browsers` is one number again, and the width is every core.)
 - **Stage 2, the gauntlet (A-keep-two).** After 6.2's plant rework and 30 of 30 proofs green under the clock
   each proof's leg runs under.
 - **Files:** `Fizzygum/buildSystem/legs.js` (the flag per row, per option A's setting as ruled; the schedule per
