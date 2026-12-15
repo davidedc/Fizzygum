@@ -546,8 +546,12 @@ const sleptNote = (name) => (slept.has(name) ? `, slept ${slept.get(name)}s` : '
 // one slows, and every wall-clock reading in the run measures contention instead of the work (the waves this replaced
 // asked for ~2× the width, and their legs failed on time). So a run holds at most WIDTH browsers at any moment: every leg
 // holds its browsers from the budget — a sharded leg its shards, any other row its `browsers` (legs.js) — and waits for
-// them; legs start longest first (by the browser-seconds each took on the last run: a scheduling hint, never a verdict),
-// a leg that does not fit letting a smaller one start in the browsers that are free.
+// them. A leg wider than the share starts first: the run's start is the one moment every browser is free, and once the
+// run is going the legs that fit in a share take each share as it frees, so a wider leg would wait for the run's tail and
+// say its verdict last (the static leg, 8 at a share of 4, started at ~2870 s of a 2931-s gauntlet, 2026-12-15; first,
+// the run ends ~7 s later on a model of that run's legs, and a gate failure shows in its first minute). Then legs start
+// longest first (by the browser-seconds each took on the last run: a scheduling hint, never a verdict), a leg that does
+// not fit letting a smaller one start in the browsers that are free.
 // THE WIDTH: every core the machine has (os.cpus(): 16 here, 12 performance and 4 efficiency). A run holds at most
 // that many browsers, and a leg whose own work is node processes holds them as it holds browsers (legs.js: the static
 // leg its 8): the browsers fill the width, and a leg counted at none lives only in the cores they leave idle — none,
@@ -606,7 +610,8 @@ async function runPacked(run, names, width, shards) {
   const need = (n) => Math.min(width, L.browsersOf(L.legNamed(n), shards));
   const key = (n) => `${run.place}:${n}`;
   const hint = (n) => (Object.prototype.hasOwnProperty.call(work, key(n)) ? Number(work[key(n)]) : Infinity);
-  const queue = names.slice().sort((a, b) => (hint(b) - hint(a)) || (names.indexOf(a) - names.indexOf(b)));
+  const wide = (n) => need(n) > shards;
+  const queue = names.slice().sort((a, b) => (wide(b) - wide(a)) || (hint(b) - hint(a)) || (names.indexOf(a) - names.indexOf(b)));
   const running = new Map(), results = new Map();
   let free = width;
   while (queue.length || running.size) {
@@ -756,7 +761,7 @@ async function gauntlet(args) {
   await killBrowsers();
   const run = newRun('gauntlet', args);
   const width = budgetWidth(), shards = shareOf(width, all);
-  ban(`GAUNTLET: ${all.length} legs under a budget of ${width} browsers, ${shards} to each sharded leg, longest first`);
+  ban(`GAUNTLET: ${all.length} legs under a budget of ${width} browsers, ${shards} to each sharded leg, a leg wider than that first, then longest first`);
   await runPacked(run, all, width, shards);
   if (stopped()) return stopped();
   await collectAndRetry(run);

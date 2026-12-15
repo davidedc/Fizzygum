@@ -393,7 +393,7 @@ function roster(legs = LEGS) {
   const pad = ' '.repeat(44);
   return ['  fg presuite [buildflags]                  INNER LOOP: build + ' + legsIn('presuite', legs).join(' ∥ ') + ', sharing the budget',
     '  fg gauntlet                               build + every leg under ONE budget of browsers (the machine\'s width),',
-    pad + 'longest first: [' + legsIn('gauntlet', legs).join('|') + '];',
+    pad + 'a leg wider than a share first, then longest first: [' + legsIn('gauntlet', legs).join('|') + '];',
     pad + 'a leg that fails is run once more, alone, after the run — a DIAGNOSTIC',
     pad + '(what failed, where its row says how): FAIL(passed-alone) or FAIL; the run fails either way.'];
 }

@@ -8,8 +8,8 @@
 // order), a FAILING row (its first failing step ends it with that step's exit code, the steps after it never run), exit
 // 3 (reaching fg as it is, a failure like any other: no exit of any leg is a flake), a pass line, a fail line, the {SHARDS}
 // placeholder (the shards the budget gave the leg) and the {BUILD_FLAGS} one (the run's build flags), each step's cwd, every step launched under the QUIET bound and no alarm, a leg the
-// table does not hold (a hard failure), a leg the run never started (NEVER-RAN), and THE BUDGET: legs started longest
-// first by the run's own hint, never holding more browsers than the width at once, a leg asking more than the width given the
+// table does not hold (a hard failure), a leg the run never started (NEVER-RAN), and THE BUDGET: a leg wider than the
+// share started first, the others longest first by the run's own hint, never holding more browsers than the width at once, a leg asking more than the width given the
 // width, a leg holding none started at once, every leg run and the hint written back. Then the table's own rules (tableErrors) on broken tables,
 // what a failed leg's diagnostic replays (diagnosticArgs), and the REAL table: it can be run, every step's script
 // exists, every verb a row names is one fg defines, each diagnostic reads the very line its program prints, and fg's
@@ -175,13 +175,14 @@ try {
   r = node('const run = C.newRun(); run.res.push(["a", 0], ["b", 1]); C.legsAllRan(run, ["a", "b"]); console.log("ok=" + run.ok);');
   t.check(/ok=true/.test(r.out), 'every leg with a result: legsAllRan changes nothing', r.out + r.err);
 
-  // THE BUDGET: at a width of 4, 2 shards to each sharded leg, the hint naming k6 and k5 the longest. Every leg runs;
-  // the browsers held at once never pass the width; k6 (asking 9) runs given the width; the legs start longest first by
-  // the hint, a leg with no hint before every hinted one, a shorter one ahead only into browsers the longer cannot use
-  // (k5 into the three k4 leaves, which k6 cannot start in); the hint is written back for the next run. A hint is the
-  // run's own, keyed `<run>:<leg>`: the gauntlet's hint for k1, the longest of all, moves nothing in a presuite.
+  // THE BUDGET: at a width of 4, 2 shards to each sharded leg, k6 (asking 9) and k5 (3) wider than that share, k1 never
+  // hinted. Every leg runs; the browsers held at once never pass the width; k6 runs given the width; a leg wider than the
+  // share starts first (k6, the longer, at the run's start, though k1 has no hint), the others after it longest first by
+  // the hint, a leg with no hint before every hinted one, a shorter one ahead only into browsers a longer cannot use (k4
+  // into the one k5 leaves, which k1 cannot start in); the hint is written back for the next run. A hint is the run's
+  // own, keyed `<run>:<leg>`: the gauntlet's hint for k3, the longest of all, moves nothing in a presuite.
   const H = 'presuite:' + P;
-  fs.writeFileSync(path.join(TMP, 'fg-leg-work.json'), JSON.stringify({ [H + 'k6']: 900, [H + 'k5']: 800, [H + 'k1']: 10, [H + 'k2']: 10, [H + 'k3']: 10, [H + 'k0']: 1, ['gauntlet:' + P + 'k1']: 99999 }));
+  fs.writeFileSync(path.join(TMP, 'fg-leg-work.json'), JSON.stringify({ [H + 'k6']: 900, [H + 'k5']: 800, [H + 'k2']: 10, [H + 'k3']: 10, [H + 'k4']: 5, [H + 'k0']: 1, ['gauntlet:' + P + 'k3']: 99999 }));
   try { fs.unlinkSync(HOLD_LOG); } catch (e) { /* none yet */ }
   const KS = ['k1', 'k2', 'k3', 'k4', 'k5', 'k6', 'k0'];
   const LAUNCHES = path.join(TMP, 'budget-census.ndjson');
@@ -199,13 +200,16 @@ try {
   let held = 0, most = 0;
   for (const e of events) { held += (e.what === 'start' ? 1 : -1) * NEED[e.k]; most = Math.max(most, held); }
   t.check(events.length === 14 && most <= 4, 'the browsers held at once never pass the width (k6, asking 9, holds the width)', 'most ' + most + ' ' + JSON.stringify(events));
-  t.check(order.length === 7 && order[0] === 'k4' && order.indexOf('k6') < order.indexOf('k1') && order.indexOf('k5') < order.indexOf('k1'),
-    'the legs start longest first by the run\'s own hint (an unhinted leg first of all; a shorter one ahead only into browsers a longer one cannot use; another run\'s hint moves nothing)', order.join());
+  const before = (a, b) => order.indexOf(a) >= 0 && order.indexOf(a) < order.indexOf(b);
+  t.check(order.length === 7 && order[0] === 'k6' && before('k5', 'k1'),
+    'a leg wider than the share starts first, the longer of two first, before a narrower one with no hint', order.join());
+  t.check(before('k4', 'k1') && before('k1', 'k2') && before('k2', 'k3'),
+    'then the legs start longest first by the run\'s own hint (an unhinted leg before every hinted one; a shorter one ahead only into browsers a longer one cannot use; another run\'s hint moves nothing)', order.join());
   const firstEnd = events.findIndex((e) => e.what === 'end');
   t.check(events.findIndex((e) => e.what === 'start' && e.k === 'k0') >= 0 && events.findIndex((e) => e.what === 'start' && e.k === 'k0') < firstEnd,
     'a leg holding no browser starts at once, the shortest by its hint though it is, while the width is full', JSON.stringify(events));
   const hint = JSON.parse(fs.readFileSync(path.join(TMP, 'fg-leg-work.json'), 'utf8'));
-  t.check(KS.every((k) => Number.isFinite(hint[H + k])) && hint[H + 'k6'] < 900 && hint['gauntlet:' + P + 'k1'] === 99999 && !KS.some((k) => (P + k) in hint),
+  t.check(KS.every((k) => Number.isFinite(hint[H + k])) && hint[H + 'k6'] < 900 && hint['gauntlet:' + P + 'k3'] === 99999 && !KS.some((k) => (P + k) in hint),
     'the hint is written back under the run\'s own keys: each leg\'s browser-seconds on this run, the other run\'s left alone', JSON.stringify(hint));
   r = node('console.log(C.shareOf(16, ' + JSON.stringify(KS.map((k) => P + k)) + ') + " " + C.shareOf(16, ' + JSON.stringify([P + 'k1', P + 'k4']) + ') + " " + C.shareOf(3, ' + JSON.stringify(KS.map((k) => P + k)) + '));');
   t.check(r.out === '5 16 1', 'the share: the width over the sharded legs side by side (at most four), at least one', r.out + r.err);
