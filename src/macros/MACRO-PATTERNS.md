@@ -3180,7 +3180,8 @@ What a drawing is and how it is painted: `docs/architecture/paint.md`; whom a to
   genuinely changes); no `@assertScreenshotsIdentical` (the states must DIFFER). No new verb.
 - **Shape hit-test / click-through** (`macroRoundedBoxCornerClickThrough`): the pointer resolves to a widget by SHAPE, not bounding
   box — `ActivePointerWdgt.topWdgtUnderPointer` keeps only widgets that answer `isPointerTargetAt` the pointer, whose surface half
-  is `catchesPointerAt`. A `BoxWdgt` with a large `cornerRadius` catches nothing at its corners
+  is `catchesPointerAt`, and lets a widget whose claim there is loose (`yieldsPointerAt`: a text off its lines, an icon off its
+  picture) lose to a widget behind it that is not its ancestor. A `BoxWdgt` with a large `cornerRadius` catches nothing at its corners
   (`BoxyAppearance.shapeContainsPoint` is false outside the rounded arc). Put a
   RectangleWdgt backdrop behind a `new BoxWdgt 55`, then `@moveToAndClickAtFractionOf_InputEvents box, [0.96,0.96]` (a corner —
   click passes THROUGH, backdrop comes forward) vs `[0.1,0.4]` (the body — box comes forward). The z-order flip on left-click

@@ -336,7 +336,7 @@ is the one widget on that shape today: its choice marker rides over the shared c
 draws INSIDE the buffer's opaque footprint adds no coverage, so skip it on the shadow pass rather
 than paying for a silhouette that cannot differ.
 
-**Hit-testing is THREE members, and which one you touch depends on what you are saying.** Say it in
+**Hit-testing is FOUR members, and which one you touch depends on what you are saying.** Say it in
 the layer that owns the fact:
 
 | you want to say | write | where |
@@ -344,12 +344,18 @@ the layer that owns the fact:
 | "my outline is *this*" | `shapeContainsPoint: (aPoint) -> …` | your **Appearance** |
 | "my whole box takes the pointer" / "I take it nowhere" | `catchesPointerAt: (aPoint) -> …` | your **Widget** |
 | "the pointer never targets me at all" | `isPointerTargetAt: (aPoint) -> false` | your **Widget** |
+| "part of my box is empty: let a press there reach another widget showing through" | `yieldsPointerAt: (aPoint) -> …` | your **Widget** |
 
 - **`Appearance.shapeContainsPoint(aPoint)`** — geometry: is this point inside the outline I draw.
   Four shapes answer it (rectangular, rounded-box, stadium, triangle); the base claims the widget's
   whole box, which is what an icon glyph or a label button want (the analog clock answers its
   face disc). **TOTAL** — `false`
-  outside the widget's bounds, always, so it is safe to ask on its own.
+  outside the widget's bounds, always, so it is safe to ask on its own. An icon's PICTURE is a
+  separate answer, `IconAppearance.pictureContainsPoint`: the fitted square its paint draws in and,
+  within it, the outline the appearance declares (`pictureOutlines`, in specification units; the eight
+  arrows declare theirs and paint it). It is not the shape, because the shape is also every chrome
+  button's that wears an icon appearance, and a control is a target first (ruling G3): a press
+  anywhere in a button's box is the button's.
 - **`Widget.catchesPointerAt(aPoint)`** — does my surface stop the pointer here. Defaults to my
   appearance's shape (my whole box if I have no appearance). Override it when your **role**, not
   your shape, decides: `-> false` for a structural wrapper that draws nothing of its own
@@ -357,12 +363,22 @@ the layer that owns the fact:
   `-> @boundsContainPoint aPoint` for a widget whose whole box must be grabbable whatever it paints
   (`StringWdgt`, `HandleWdgt`, `SliderButtonWdgt`, `StackElementsSizeAdjustingWdgt`,
   `CanvasGlassTopWdgt` …).
-- **`Widget.isPointerTargetAt(aPoint)`** — the whole question `ActivePointerWdgt.topWdgtUnderPointer`
-  asks: clipped bounds ∧ shown ∧ not collapsed ∧ `catchesPointerAt` ∧ not ephemeral, then, on one walk
-  up my ancestors, no ancestor shows the child I came up through as a PICTURE, no ancestor's rounded
+- **`Widget.isPointerTargetAt(aPoint)`** — the question `ActivePointerWdgt.topWdgtUnderPointer` asks
+  of every widget first: clipped bounds ∧ shown ∧ not collapsed ∧ `catchesPointerAt` ∧ not ephemeral,
+  then, on one walk up my ancestors, no ancestor shows the child I came up through as a PICTURE, no ancestor's rounded
   child clip cuts the point away, and, inside a transform island, the point (carried into the island's
   plane) lies in the box the island shows, its `clippedThroughBounds` (`transforms.md` §7). Override only to remove yourself from targeting entirely; `CaretWdgt`
   is the one class that does.
+- **`Widget.yieldsPointerAt(aPoint)`** — is my claim LOOSE here. Asked only of a point I am the
+  pointer's target at, it says the point is in my box but off my substance; it takes nothing back from
+  `isPointerTargetAt`. Defaults to `false` (a widget's box is its substance). Three classes answer it:
+  `StringWdgt` off its one line, `TextWdgt` off its wrapped rows (both hold their whole box while empty,
+  shaped, filled or edited), and `IconWdgt` off its picture (`IconAppearance.pictureContainsPoint`);
+  the two icon-classed controls, `EditorContentPropertyChangerButtonWdgt` and `ExternalLinkButtonWdgt`,
+  answer `false` (ruling G3). The rule lives in `ActivePointerWdgt.topWdgtUnderPointer`: the press goes
+  to the frontmost FIRM claim, unless the frontmost loose claim lies inside it. So a loose claim gives
+  way only to a widget behind it that is not its ancestor; over the bare page, and over its own panel or
+  row, the press stays its own.
 - **"this child of mine is a picture, not a target"** — `_showsChildAsAPicture: (child) -> …` on the
   PARENT, answered for the child the walk comes up through: nothing in that child's subtree is then a
   target, and a press there is a press on the parent, which takes the press, the release and the click
@@ -373,8 +389,9 @@ the layer that owns the fact:
 ⚠ **"Does the pointer stop here" is NOT "am I see-through here", and the trap runs in both
 directions.** A widget can paint almost nothing and still stop the pointer everywhere: a `StringWdgt`
 is **97% ink-free** (measured) and stays clickable between its glyphs, because clicking text means
-clicking the line, not the strokes. And a widget can be as opaque as you like and stop nothing: a
-`MenuWdgt`'s body is drawn by a child, so the menu itself catches at no point.
+clicking the line, not the strokes. Off its lines its claim is loose (`yieldsPointerAt`): a widget
+that is not its ancestor and shows there takes the press. And a widget can be as opaque as you like
+and stop nothing: a `MenuWdgt`'s body is drawn by a child, so the menu itself catches at no point.
 
 ⚠⚠ **NO transparency field takes a point out of a shape — you have to SAY so.** Neither
 `shapeContainsPoint` nor `catchesPointerAt` ever consults `@alpha`; a `PanelWdgt` at `alpha = 0` is

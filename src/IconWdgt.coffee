@@ -11,6 +11,15 @@ class IconWdgt extends RatioLockedWdgt
   # the `new <X>IconAppearance` edge and orders the appearance before the icon.)
   createAppearance: -> new IconAppearance @
 
+  #: hit testing
+
+  # MY SUBSTANCE IS MY PICTURE: off it -- the bars a wide or tall box leaves beside the fitted
+  # square, the empty corners of an arrow -- my claim is loose (Widget.yieldsPointerAt), so another
+  # widget showing there takes the press. The picture's shape is my appearance's
+  # (IconAppearance.pictureContainsPoint).
+  yieldsPointerAt: (aPoint) ->
+    not @appearance.pictureContainsPoint aPoint
+
   #: geometry
 
   widthWithoutSpacing: ->

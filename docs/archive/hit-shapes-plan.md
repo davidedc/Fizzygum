@@ -1,12 +1,22 @@
 # Hit shapes — a text's or an icon's empty part lets a press through — PLAN
 
+> **ARCHIVED 2026-12-15 — COMPLETE, close gauntlet 34/34 (52 min).** Every unit landed as §4 wrote it; the living rule is
+> `docs/architecture/widget-authoring-guidelines.md` §5; the two deferred items are BACKLOG lines under this plan.
+
 **PLAN ONLY. Written to be executed COLD by an LLM/engineer with ZERO prior context.** Everything needed is in this
 file or one named hop away. Read §0 whole before touching anything.
 
-**AUTHORED 2026-12-15. STATUS: NOT STARTED.** No source, test or reference has changed. The design was prototyped as
-a page patch and run under the whole suite, and §4's exact source edits were then applied, built, gated, run and
-REVERTED (§5); the prototype, the probes and that dry run's patch are in `Fizzygum-tests/.scratch/hit-shapes/`
-(gitignored, on the authoring machine only: §0.4 says what to do without them).
+**AUTHORED 2026-12-15. STATUS: COMPLETE 2026-12-15, ARCHIVED (executed the day it was authored, U0–U4 on one tree).** U0's baseline presuite was green
+and the reference probe matched §5.1. U1–U3 landed §4's edits as written (plus comment updates in `Widget.coffee`'s
+"97% ink-free" paragraph, `StringWdgt.catchesPointerAt`'s comment and `src/macros/MACRO-PATTERNS.md`, and the
+ratchet's dated reason); each unit's presuite failed exactly in §7.3's eleven (U1 in one of them), no arrow picture
+moved, and the ONE `fg recapture-inspector` followed U3. Three tests are new: `SystemTest_macroTextYieldsOffItsLines`
+(U2), `SystemTest_macroIconYieldsOffItsPicture` and `SystemTest_macroIconPictureHoldsItsInk` (U3), each proven by
+§7.2 (alone at dpr 1 and dpr 2, both pointers, by script, failing under a plant, a follower clean). U4 wrote §5 of
+`architecture/widget-authoring-guidelines.md` and trimmed BACKLOG. The design was prototyped as a page patch and run
+under the whole suite, and §4's exact source edits were applied, built, gated, run and REVERTED before execution
+(§5); the prototype, the probes and that dry run's patch are in `Fizzygum-tests/.scratch/hit-shapes/` (gitignored,
+on the authoring machine only).
 
 **MANDATE: complete transformation, not a survey.** When this plan is done, a press, a release, a hover, a wheel turn,
 a drop and a test's aim all agree that the empty part of a text or of an icon belongs to whatever other widget shows

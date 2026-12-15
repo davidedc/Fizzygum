@@ -565,10 +565,12 @@ class Widget extends TreeNode
   #   ⚠ THIS IS NOT "AM I SEE-THROUGH HERE", and the trap runs in both directions. A widget can
   # paint almost nothing and still stop the pointer everywhere: a StringWdgt is ~97% ink-free
   # (measured) and stays clickable between its glyphs, because clicking text means clicking the
-  # LINE, not the strokes. And a widget can be as opaque as you like and stop nothing: a MenuWdgt
-  # is a pure structural wrapper whose body is drawn by a child, so it declares `-> false` and the
-  # hit falls through to that child (and, at the rounded corners, past it). Neither is a statement
-  # about @alpha, which this NEVER consults — an alpha-0 panel is invisible and still stops clicks.
+  # LINE, not the strokes (off its line its claim is loose, yieldsPointerAt: a widget that is not
+  # its ancestor and shows there takes the press). And a widget can be as opaque as you like and
+  # stop nothing: a MenuWdgt is a pure structural wrapper whose body is drawn by a child, so it
+  # declares `-> false` and the hit falls through to that child (and, at the rounded corners, past
+  # it). Neither is a statement about @alpha, which this NEVER consults — an alpha-0 panel is
+  # invisible and still stops clicks.
   #   The default follows the SHAPE, which is the appearance's business (Appearance.shapeContainsPoint);
   # an appearance-LESS widget claims its whole box. That default is load-bearing, not a convenience:
   # flipping it to "appearance-less means pointer-through" was tried and regressed ~70 tests
@@ -579,6 +581,16 @@ class Widget extends TreeNode
       @appearance.shapeContainsPoint aPoint
     else
       @boundsContainPoint aPoint
+
+  # IS MY CLAIM ON THE POINTER LOOSE HERE? Asked only of a point I am the pointer's target at
+  # (isPointerTargetAt), and it takes nothing back from that answer: it says the point is inside
+  # my box but OFF MY SUBSTANCE -- beside a text's lines (StringWdgt, TextWdgt), outside an icon's
+  # picture (IconWdgt). A loose claim is still a claim: over the bare page the press is mine, and
+  # so it is over my own ancestors (a label in its panel, a row's text in its row). It gives way
+  # only to a widget that is not my ancestor and takes the pointer at that point behind me: what
+  # a person sees there and means to press (ActivePointerWdgt.topWdgtUnderPointer holds the rule).
+  # A widget's box is its substance unless it says otherwise.
+  yieldsPointerAt: (aPoint) -> false
 
   #: drawing
 

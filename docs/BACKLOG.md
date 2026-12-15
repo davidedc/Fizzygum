@@ -419,9 +419,8 @@ AUTHORED+RE-SCOPED 2026-07-18; link/GC → graph-edges plan, launcher/Factory �
 - [ ] §4.2: minimise-to-a-bar, distinct from collapse-in-place (second wave)
 - [ ] ⛔ §4.4 follow-up: what does save-to-file mean for an ARROW'D shortcut (today: friendly error — no cross-file identity for a dangling-`.lnk` restore; needs its own decision)
 
-### `plans/hit-shapes-plan.md` — a text's or an icon's empty part lets a press reach another widget showing there
-AUTHORED 2026-12-15, NOT STARTED; one question a widget answers (`yieldsPointerAt`) and one rule in the hand (`topWdgtUnderPointer`); the three existing hit-test members do not change; §9 holds seven decisions for the owner.
-- [ ] U1–U4: the question and the rule, a text off its lines, an icon off its picture (the eight arrows declare an outline), the docs — not started
+### `archive/hit-shapes-plan.md` — a text's or an icon's empty part lets a press reach another widget showing there
+COMPLETE 2026-12-15: one question a widget answers (`yieldsPointerAt`) and one rule in the hand (`topWdgtUnderPointer`); the two items it deferred stay open here.
 - [ ] **A finger gets no reach beyond a small text's lines or a thin picture** — under the plan a fingertip aimed at small text lying over another widget must land on the line box; needs measuring by finger and a design (ruling G1).
 - [ ] **No way to reach a widget wholly covered by another** — a press takes the frontmost widget; an "under the pointer" list on the context menu would name each one there; any crowded slide.
 

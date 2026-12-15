@@ -2226,12 +2226,10 @@ class MacroToolkit
       wdgt = wdgt.parent
     undefined
 
-  # The widget a press at this SCREEN point would hit: ActivePointerWdgt.topWdgtUnderPointer's
-  # question asked of an arbitrary point instead of the hand's own position, mapped into each
-  # candidate's plane the same way so a scrolled or tilted pane answers for the pixel a finger
-  # would actually touch.
+  # The widget a press at this SCREEN point would hit: the hand's own answer
+  # (ActivePointerWdgt.topWdgtUnderPointer) for a point that is not its position.
   _topWdgtAtScreenPoint: (aPoint) ->
-    world.topWdgtSuchThat (m) -> m.isPointerTargetAt (m.screenPointToMyPlane aPoint)
+    world.hand.topWdgtUnderPointer aPoint
 
   # The box a swipe must stay inside: the part of the pane that SHOWS, on the SCREEN, inset clear of
   # the chrome parked on its edges. What shows is the pane's box cut by every enclosing clip

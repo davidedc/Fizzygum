@@ -463,6 +463,26 @@ class TextWdgt extends StringWdgt
     super
     if @fittingSpec == FittingSpecText.FIT_BOX_TO_TEXT then @_reLayoutSelf()
 
+  #: hit testing
+
+  # MY SUBSTANCE IS MY LINES, each as wide as its own text: the row the point is in (rows one line
+  # pitch tall from _textVerticalPosition, as my paint lays them: _createRefreshOrGetBackBuffer), and
+  # within it the span that row's text covers. Off them -- past a short line's end, under my last
+  # line in a taller box -- my claim is loose (Widget.yieldsPointerAt; what holds my whole box
+  # instead: StringWdgt._holdsMyWholeBox).
+  yieldsPointerAt: (aPoint) ->
+    return false if @_holdsMyWholeBox()
+    contentHeight = @reflowText()
+    if @fittingSpec == FittingSpecText.FIT_BOX_TO_TEXT
+      contentHeight = @wrappedLines.length * @linePitch @originallySetFontSize
+    pitch = @linePitch @fittingFontSize
+    return false unless pitch > 0
+    row = Math.floor (aPoint.y - @top() - @_textVerticalPosition contentHeight) / pitch
+    return true unless row >= 0 and row < @wrappedLines.length
+    width = Math.ceil @measureText @wrappedLines[row]
+    left = @left() + @_textHorizontalPosition width
+    not (aPoint.x >= left and aPoint.x < left + width)
+
   #: drawing
 
   # THE RUNS OF ONE LOOK in a wrapped line `line` whose first character is slot `firstSlot` of the text

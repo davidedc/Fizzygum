@@ -12,3 +12,7 @@ class ExternalLinkButtonWdgt extends IconWdgt
 
   hoverExited: ->
     world.worldCanvas.style.cursor = ''
+
+  # A CONTROL'S BOX IS ITS TARGET (ruling G3): I am an icon by class and a button by role, so no
+  # part of my box is loose, whatever my picture leaves empty.
+  yieldsPointerAt: (aPoint) -> false

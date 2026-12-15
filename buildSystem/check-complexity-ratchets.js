@@ -131,7 +131,9 @@ const METHOD_CEILINGS = {
   // Raised 419 -> 420 on 2026-12-12 (the follow-up's F6, the owner's "harmonise how the two apps handle this" of
   // 23:15, under the standing ruling of 2026-11-16): isBeingEmptied, the one question every holder that rebuilds a
   // lost part asks, in place of the flag and _fullDestroyNoSettle override five classes each kept (five methods fewer).
-  Widget: { file: 'basic-widgets/Widget.coffee', ceiling: 420 },
+  // Raised 420 -> 421 on 2026-12-15 under the owner's standing ruling of 2026-11-16 (the right shape over the
+  // count): yieldsPointerAt, the one question the hand asks of a pointer target whose box is not all substance.
+  Widget: { file: 'basic-widgets/Widget.coffee', ceiling: 421 },
   // raised 126 -> 128 on 2026-11-16, owner-approved (the right shape over the count): content in view mode refuses
   // restyling through one public funnel, editableEditorFocus, and the edit-mode flip is announced by its own
   // intent-named notification, noteEditModeChanged. Raised 128 -> 129 on 2026-11-18 for the toolbar residue's U3, on

@@ -35,7 +35,8 @@ class StringWdgt extends ControllerWdgt
   # never the per-pixel test a canvas or a palette answers with (BackBuffer.isPaintedAt).
   # This is not a nicety: 97% of a string's box is ink-free (measured on a 50×40 StringWdgt —
   # 1946 of 2000 px), so per-pixel hit-testing would make text clickable only on the
-  # letters' own strokes.
+  # letters' own strokes. My whole box takes the pointer; off my line my claim is LOOSE
+  # (yieldsPointerAt, below), so a widget that is not my ancestor and shows there takes the press.
   #   Dressed as an ITEM (THE ITEM SHAPE, below) my box is a rounded block, pressed as a whole, and
   # it takes the pointer where its fill is: a logical pixel is mine iff its centre lies inside the
   # rounded outline (BoxyAppearance.roundedBoxContainsPixelCentreOf, the one rounded hit test), so a
@@ -44,6 +45,28 @@ class StringWdgt extends ControllerWdgt
     cornerRadius = @_itemShape()?.cornerRadius
     return @boundsContainPoint aPoint unless cornerRadius?
     (@boundsContainPoint aPoint) and BoxyAppearance.roundedBoxContainsPixelCentreOf (aPoint.subtract @position()), @width(), @height(), [cornerRadius, cornerRadius, cornerRadius, cornerRadius]
+
+  # MY SUBSTANCE IS MY LINE, not my box: off the line box my text is painted in -- past its end,
+  # above or below it in a taller box -- my claim is loose (Widget.yieldsPointerAt), so another
+  # widget showing there takes the press. The line box is the paint's own
+  # (_createRefreshOrGetBackBuffer): one line pitch tall at _textVerticalPosition, my text's width
+  # wide at _textHorizontalPosition. Never by ink: between the letters and in the line's leading
+  # the line is mine.
+  yieldsPointerAt: (aPoint) ->
+    return false if @_holdsMyWholeBox()
+    @reflowText()
+    pitch = @linePitch @fittingFontSize
+    width = @calculateTextWidth @textPossiblyCroppedToFit
+    top = @top() + @_textVerticalPosition pitch
+    left = @left() + @_textHorizontalPosition width
+    not (aPoint.y >= top and aPoint.y < top + pitch and aPoint.x >= left and aPoint.x < left + width)
+
+  # DO I HOLD MY WHOLE BOX? Where the box itself is something a person sees or works in, none of
+  # it is loose: a background fill or an item's block (the box is drawn), the text the caret is in
+  # (a press past a line's end places the caret there), and a text with no characters (its box is
+  # all there is of it to press).
+  _holdsMyWholeBox: ->
+    @text is "" or @_itemShape()? or @_backgroundFill()? or world.caret?.target is @
 
   #: printing
 

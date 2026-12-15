@@ -118,6 +118,40 @@ class IconAppearance extends Appearance
   widthWithoutSpacing: ->
     @calculateRectangleOfIcon().width()
 
+  # MY PICTURE'S SILHOUETTE, where it is far from filling its square: closed polygons in my own
+  # specification units (the units paintFunction draws in), a point inside ANY of them being on
+  # the picture. Undefined -- the default, and what most faces want -- is the whole fitted square
+  # (calculateRectangleOfIcon). A face declares it when most of its square is empty and what it
+  # draws is one plain figure (the eight arrows, whose paint fills this same polygon). A rough
+  # hull is right: this says where a press MEANS the picture, it is not a test of its ink.
+  pictureOutlines: undefined
+
+  # IS THIS POINT ON MY PICTURE? aPoint is in my widget's plane. Not shapeContainsPoint: that is
+  # my widget's SHAPE, its whole box (a chrome button wears me and is a target first: ruling G3);
+  # this is the picture alone, which IconWdgt.yieldsPointerAt asks. The square my paint draws in,
+  # and within it my declared outlines where I declare some, tested at the logical pixel's centre
+  # carried into specification units by the mapping _paintColoredIcon paints through.
+  pictureContainsPoint: (aPoint) ->
+    square = @calculateRectangleOfIcon()
+    return false unless square.containsPoint aPoint
+    return true unless @pictureOutlines?
+    x = (Math.floor(aPoint.x) + 0.5 - square.left()) * @specificationSize.width() / square.width()
+    y = (Math.floor(aPoint.y) + 0.5 - square.top()) * @specificationSize.height() / square.height()
+    for outline in @pictureOutlines
+      return true if IconAppearance.outlineContainsPoint outline, x, y
+    false
+
+  # Is (x, y) inside this closed polygon, an array of [x, y] corners? Even-odd, by the crossings of
+  # a ray to the right. Asked of the CLASS: it needs only the corners.
+  @outlineContainsPoint: (outline, x, y) ->
+    inside = false
+    previous = outline[outline.length - 1]
+    for corner in outline
+      if (corner[1] > y) isnt (previous[1] > y) and x < (previous[0] - corner[0]) * (y - corner[1]) / (previous[1] - corner[1]) + corner[0]
+        inside = not inside
+      previous = corner
+    inside
+
   #: drawing
 
   # This method only paints this very widget's "image",
@@ -166,6 +200,14 @@ class IconAppearance extends Appearance
     aContext.restore()
 
   #: path building
+
+  # a closed polygon through these [x, y] corners, as the current path
+  _closedPolygon: (context, corners) ->
+    context.beginPath()
+    context.moveTo corners[0][0], corners[0][1]
+    for corner in corners[1..]
+      context.lineTo corner[0], corner[1]
+    context.closePath()
 
   oval: (context, x, y, w, h) ->
     context.save()

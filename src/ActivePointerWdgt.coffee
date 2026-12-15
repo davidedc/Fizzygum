@@ -322,8 +322,13 @@ class ActivePointerWdgt extends Widget
   # The widget the pointer is on -- where it is now, or at `screenPoint`, a place an event states that I
   # have not been moved to yet (landingWouldBakeColdText asks it of a queued release, pressWouldBakeColdText
   # of a queued press).
+  #   It is the frontmost widget whose claim there is FIRM (isPointerTargetAt, and not yieldsPointerAt)
+  # -- unless the frontmost widget whose claim there is LOOSE stands in that widget's own subtree, and
+  # then it is the loose one. So a text's empty part, or an icon's, is the text's or the icon's over
+  # the bare desktop and inside its own container, and is another widget's where another widget shows.
   topWdgtUnderPointer: (screenPoint = @position()) ->
-    result = world.topWdgtSuchThat (m) =>
+    loose = undefined
+    solid = world.topWdgtSuchThat (m) =>
       # Affine transforms (§4.6): test each candidate against the pointer mapped INTO
       # that candidate's plane. For a widget inside a non-identity island this is the
       # inverse-mapped (virtual) point — where the candidate's virtual bounds/pixels
@@ -331,11 +336,12 @@ class ActivePointerWdgt extends Widget
       # widget NOT inside an island (⇒ always, when dormant) mappedPointerPosition IS
       # screenPoint, so this is byte-identical.
       mappedPointerPosition = m.screenPointToMyPlane screenPoint
-      m.isPointerTargetAt mappedPointerPosition
-    if result?
-      return result
-    else
-      return world
+      return false unless m.isPointerTargetAt mappedPointerPosition
+      return true unless m.yieldsPointerAt mappedPointerPosition
+      loose ?= m
+      false
+    solid ?= world
+    if loose? and solid.isAncestorOf loose then loose else solid
 
   openContextMenuAtPointer: (wdgtTheMenuIsAbout) ->
     # note that the widgets that the menu

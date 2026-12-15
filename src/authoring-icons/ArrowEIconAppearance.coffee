@@ -3,24 +3,16 @@ class ArrowEIconAppearance extends IconAppearance
   preferredSize: new Point 100, 100
   specificationSize: new Point 100, 100
 
+  # my silhouette (IconAppearance.pictureOutlines): the polygon my paint fills first
+  pictureOutlines: [[[49.56, 2], [30.42, 21.15], [46.61, 37.35], [2, 37.35], [2, 63.64], [46.61, 63.64], [30.41, 79.85], [49.56, 99], [98, 50.5]]]
+
   paintFunction: (context) ->
     #// Color Declarations
     iconColorString = @_iconColorString()
     outlineColorString = @_outlineColorString()
     #// Group
     #// Bezier 2 Drawing
-    context.beginPath()
-    context.moveTo 49.56, 2
-    context.lineTo 30.42, 21.15
-    context.bezierCurveTo 30.42, 21.15, 37.12, 27.85, 46.61, 37.35
-    context.lineTo 2, 37.35
-    context.lineTo 2, 63.64
-    context.lineTo 46.61, 63.64
-    context.lineTo 30.41, 79.85
-    context.lineTo 49.56, 99
-    context.lineTo 98, 50.5
-    context.lineTo 49.56, 2
-    context.closePath()
+    @_closedPolygon context, @pictureOutlines[0]
     context.fillStyle = outlineColorString
     context.fill()
     #// Bezier Drawing
