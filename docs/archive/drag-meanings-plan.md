@@ -1,5 +1,12 @@
 # Drag meanings — a window moves by its strip, and a drag on text selects — PLAN
 
+> **ARCHIVED 2026-12-16 — COMPLETE, close gauntlet 34/34 (49 min).** Run 1 (U0–U5) landed 2026-12-15 (Fizzygum
+> `04f18c9f`, tests `c57c1e027e`); Run 2 (D1 = B, then a grip beside every paragraph, then every item) landed
+> 2026-12-16 (Fizzygum `ace2a60c`, tests `69ccb4707f`), after the first close gauntlet caught two faults its §6 Run 2
+> records (a hide's careless push, a copy's missing grips). The living rules are `docs/architecture/
+> input-and-gestures.md` ("What a drag means", "A document's items and their grips"); the open items are BACKLOG
+> lines under this plan.
+
 **PLAN ONLY. Written to be executed COLD by an LLM/engineer with ZERO prior context.** Everything needed is in this
 file or one named hop away. Read §0 whole before touching anything.
 

@@ -344,7 +344,7 @@ AUTHORED 2026-12-03, its four decisions ruled by the owner the same day (the def
 - [ ] **A class-side member cannot be found** — no list shows one (the plan's §1.5): `of` in `DrawingTool.of` finds nothing — reachable, low.
 - [ ] **Each find opens a new window** — a second find stands a second browser beside the text instead of walking the first; reusing one needs a rule for which browser a text's finds belong to — reachable, low.
 
-### `plans/drag-meanings-plan.md` — a window moves by its strip, and a drag on text selects
+### `archive/drag-meanings-plan.md` — a window moves by its strip, and a drag on text selects (✅ CLOSED 2026-12-16: Run 1 and Run 2 landed, see its header; living truth `architecture/input-and-gestures.md`, "What a drag means")
 - [ ] **A drag selects in one text only** — a drag across two paragraphs selects to the end of the first; anyone reading a document meets it; needs a selection model above the text.
 - [ ] **A finger's selection has no handles** — made by hold, then slide, in one stroke, and changed only by making it again; handles would be drawn for both pointers.
 - [ ] **A selecting drag does not keep scrolling at a pane's edge** — with no caret the selection stops at what the pane shows; the edge auto-scroll of a carried widget is the mechanism to reuse.
