@@ -198,7 +198,8 @@ const LEGS = [
   // budget's places. And the DOCS ratchet (check-doc-narration.js, a hard zero): docs prose must not block a
   // BUILD, so it is checked at the commit point, here, rather than only when someone runs it.
   // The presuite runs the docs ratchet alone, about a second. The pixel half is the gauntlet's: minutes of one core,
-  // as long as the presuite's suites take, for references that change only on a recapture; and both gauntlets this
+  // as long as the presuite's suites take, for references that change only on a recapture, where each capture runs
+  // it on the references it writes (run-macro-test-headless.js); and both gauntlets this
   // leg failed (2026-12-06 an open BACKLOG item too long, 2026-12-10 a narrating phrase) it failed in the docs.
   { name: 'refs', in: ['presuite', 'gauntlet'],
     steps: [{ cwd: 'tests', script: 'scripts/check-refs.js', args: ['--pixels', '--quiet'], in: ['gauntlet'] },
