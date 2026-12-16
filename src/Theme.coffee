@@ -383,10 +383,15 @@ class Theme
     # is over it or a press on it stands.
     @frameGripInk = @grip
     @frameGripActiveInk = @ink
-    # the ink of the GRIP that lifts an item of a document being edited (ItemGripWdgt): its six
-    # dots at rest, and while the pointer is over it or a press on it stands -- a frame's grip's two.
-    @itemGripInk = @grip
-    @itemGripActiveInk = @ink
+    # the GRIP that lifts an item of a document being edited (ItemGripWdgt, painted by
+    # ItemGripAppearance): the fill of its BAR, the item's height, in the item's own tone at rest, so a
+    # text's bar and its block read as one, a step darker while the pointer rests on it and a step
+    # darker again while a press on it stands -- the strip's cell grey, then a chip's -- and the ink of
+    # the house's grip dots on it, the same in every state: a band's strip's.
+    @itemGripFill = @item
+    @itemGripHoverFill = @chrome
+    @itemGripPressFill = @chip
+    @itemGripMark = @muted
     # the GRIP STRIP a window's grip lies in, along its bottom edge (FrameBodyAppearance): its fill,
     # and the rule along its top edge, the edge that faces the frame's content. It wears the light
     # strip's two whatever the window's focus: focus dresses the title strip, which is what names the

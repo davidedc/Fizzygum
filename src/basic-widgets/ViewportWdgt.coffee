@@ -47,6 +47,13 @@ class ViewportWdgt extends ScrollIndicatorHostWdgt
   # it is attached to, to know how far in from the corner it sits (HandleWdgt._cornerInsetFrom), and
   # a handle on me sits by my corner whatever my margin.
   planeMargin: 0
+  # ... and my margin on my LEFT where my owner NARROWS it (never widens it), undefined while it is my
+  # margin (_planeMarginOnLeft): a document being edited stands its items' grips on its plane's left, in
+  # the band strip's column, so its plane shows from there (DocumentViewportWdgt._takeItemSpacing). It
+  # moves the box my plane shows through on that side, and what reads that box -- the crop, the caret
+  # follow's window, my plane's ring --, and nothing else: my plane's padding, my scroll range and my
+  # bars' run read the margin itself. Written with the margin, through the same funnel.
+  planeLeftMargin: undefined
   isTextLineWrapping: false
   isScrollingByfloatDragging: true
 
@@ -352,11 +359,12 @@ class ViewportWdgt extends ScrollIndicatorHostWdgt
 
   # THE BOX OF THE RING I paint for my plane, in my bounds' coordinates (not my plane's, which my
   # scroll translates): my plane box grown by the ring's reach while my margin holds it, else my own
-  # box. The one home of its geometry, read by my paint and by the world, which keeps the last answer
-  # and tells me when it changes. PUBLIC query, read live.
+  # box -- on a narrowed left (planeLeftMargin) that does not hold the reach, the ring's left side
+  # stands at my own edge. The one home of its geometry, read by my paint and by the world, which keeps
+  # the last answer and tells me when it changes. PUBLIC query, read live.
   hostedSelectionRingBox: ->
     reach = WorldWdgt.theme.pageSelectionOutlineReach
-    if @planeMargin >= reach then @_planeBox().expandBy reach else @boundingBox()
+    if @planeMargin >= reach then @_planeBox().expandBy(reach).intersect @boundingBox() else @boundingBox()
 
   # PUBLIC notification from the world: the ring I paint for my plane came, went or moved. It lies
   # inside my box, so my own repaint covers it.
@@ -436,12 +444,18 @@ class ViewportWdgt extends ScrollIndicatorHostWdgt
   _scrollTranslation: ->
     new Point @left() - (@contents.left() + @scrollOffsetX), @top() - (@contents.top() + @scrollOffsetY)
 
-  # THE BOX MY PLANE SHOWS THROUGH: my box less my margin on every side (planeMargin), and my box
-  # itself (the same object) while I keep none, so every walk that crops to it is then the stock
-  # walk. The ONE home of that box for the walks that crop: the clip-through edge crops to it
-  # (_clipThroughForChild), and my paint crops my plane by that same answer.
+  # THE BOX MY PLANE SHOWS THROUGH: my box less my margin on every side (planeMargin; on my left,
+  # planeLeftMargin), and my box itself (the same object) while I keep none, so every walk that crops
+  # to it is then the stock walk. The ONE home of that box for the walks that crop: the clip-through
+  # edge crops to it (_clipThroughForChild), and my paint crops my plane by that same answer.
   _planeBox: ->
-    @boundingBox().insetBy @planeMargin
+    box = @boundingBox().insetBy @planeMargin
+    return box unless @planeLeftMargin?
+    new Rectangle box.left() - (@planeMargin - @planeLeftMargin), box.top(), box.right(), box.bottom()
+
+  # my margin on my left: my margin, unless my owner narrowed it (planeLeftMargin)
+  _planeMarginOnLeft: ->
+    @planeLeftMargin ? @planeMargin
 
   #: layout
 
@@ -1067,10 +1081,14 @@ class ViewportWdgt extends ScrollIndicatorHostWdgt
 
   # THE MARGIN WRITE FUNNEL: every write of my plane margin on a live viewport comes through here, for
   # the offset funnel's reason (above): the margin is mapping state the version-keyed clip caches fold
-  # in, so a change breaks them, and my whole box repaints. A write of the margin I keep does nothing.
-  _writePlaneMargin: (margin) ->
-    return if margin is @planeMargin
+  # in, so a change breaks them, and my whole box repaints. `leftMargin` narrows my left side (never
+  # past `margin`: planeLeftMargin); absent, or no narrower, my left is my margin too. A write of the
+  # margins I keep does nothing.
+  _writePlaneMargin: (margin, leftMargin) ->
+    leftMargin = undefined unless leftMargin? and leftMargin < margin
+    return if margin is @planeMargin and leftMargin is @planeLeftMargin
     @planeMargin = margin
+    @planeLeftMargin = leftMargin
     WorldWdgt.geometryVersion++
     @_changed()
 
@@ -1500,7 +1518,7 @@ class ViewportWdgt extends ScrollIndicatorHostWdgt
     # in the caret's plane (frame origin + offset)
     ft = @contents.top() + @scrollOffsetY + @planeMargin
     fb = @contents.top() + @scrollOffsetY + @height() - @planeMargin
-    fl = @contents.left() + @scrollOffsetX + @planeMargin
+    fl = @contents.left() + @scrollOffsetX + @_planeMarginOnLeft()
     fr = @contents.left() + @scrollOffsetX + @width() - @planeMargin
     # the ring of that box my own border covers: the border I paint over my edge lies in my margin
     # while my margin is as wide as it, and over my plane's outer ring where it is narrower (a

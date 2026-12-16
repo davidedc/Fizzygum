@@ -48,7 +48,13 @@ A scrolling container decomposes into three responsibilities, each with an hones
    **The plane margin.** A viewport's `planeMargin` (0 unless it is given one; a document keeps
    `documentItemSpacing`, inside the room its window keeps round it) is a fixed
    margin, in whole pixels, between its edge and the box its plane shows through (`_planeBox`: its
-   box inset by the margin, its box itself at 0). The plane is cropped there wherever a walk knows
+   box inset by the margin, its box itself at 0). Its LEFT side may be narrower (`planeLeftMargin`, written
+   with the margin through `_writePlaneMargin`, never wider; undefined while it is the margin, so a viewport
+   given only a margin keeps it on every side): a document being edited narrows it to the frame
+   border's width, so its items' grips show in the band strip's column; that moves the plane box, and what
+   reads it (the crop, the caret follow's window, the plane's ring, whose side stands at the viewport's
+   edge where the narrowed margin cannot hold it), and nothing else -- the padding, the scroll range and
+   the bars read the margin itself. The plane is cropped there wherever a walk knows
    where it shows: the two paint bodies paint the contents child inside the damage ∩ the plane
    box, and the clip-through edge asks the viewport one question per child edge (its answer to
    the per-child crop every clipping widget gives, `ClippingWdgt._clipThroughForChild`: crop to the

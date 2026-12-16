@@ -645,10 +645,18 @@ whether its window keeps room round it.
   edge, never at the document's edge (`viewports-and-planes.md`, the plane margin). The margin paints
   the document's own fill, so a coloured document is coloured to its edges. A caret brought
   into view keeps the spacing of context inside the margin. While a document is edited and holds an
-  item, its page keeps a room on its left besides (the spacing and a minimum target: 52), so its items
-  stand that far inside its left edge, and each item's grip, six dots in `itemGripInk`, stands in it
-  beside a text's first line or another item's top (`input-and-gestures.md`, a document's items and
-  their grips); view mode and a page of templates keep none.
+  item, its page keeps a room on its left in place of the margin there: the band strip's column
+  (`barStripThickness`, 46, the margin on that side narrowed to the frame border's 1,
+  `ViewportWdgt.planeLeftMargin`), so its items start where a docked toolbar's first tool does, and each
+  item's GRIP stands in it under the strip's own cells: a bar a cell wide and as tall as the item, in
+  `itemGripFill` (the text blocks' tone, so a text's bar and its block, their facing corners square, read
+  as one block with a 1 px seam of the page between them; a bar beside a clock or a picture stands alone,
+  rounded at all four corners), darker while the pointer rests on it (`itemGripHoverFill`, the strip's
+  cell grey) and again while pressed (`itemGripPressFill`), wearing the strip's grip dots (4 × 4 in
+  `itemGripMark`) by the item's first line or its top cell, whichever is lower (`input-and-gestures.md`,
+  a document's items and their grips), and never off its bar: beside an item shorter than the mark (a
+  shape, a picture; every text's block holds it), only the rows that fit; view mode and a page of
+  templates keep none.
 - **A drawing shows at its own size.** A Drawings Maker's pane holds its drawing (a page) loose,
   `drawingPaneMargin` (8) in from its edges as content padding, in its pane fill (`windowBodyFill`, the
   pane's `_defaultPaneFill`, in view mode; the edit-mode tone while edited); the drawing's edge is its

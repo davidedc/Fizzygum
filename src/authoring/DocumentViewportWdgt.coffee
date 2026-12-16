@@ -71,7 +71,9 @@ class DocumentViewportWdgt extends VerticalStackViewportWdgt
   # asks of me through its plane (interElementGapOfPlane) -- and that far in from my edges: my MARGIN
   # (planeMargin), where my plane is cropped and my indicators and my plane's selection ring stand,
   # and my stack's padding, so my content frame and my stack's own arrange size the stack to one
-  # bottom. Taken from the theme at the top of every arrange of mine, never from a previous one: a
+  # bottom. While my page keeps the grips' room my margin on the LEFT narrows to the frame border's
+  # width (frameBorderWidth): my grips stand in the band strip's column, which starts that far in from
+  # a window's edge, and my plane must show there (ViewportWdgt.planeLeftMargin). Taken from the theme at the top of every arrange of mine, never from a previous one: a
   # document saved, loaded, duplicated or moved is spaced for the theme it is next laid out in, in a
   # window as on the desk. The margin is mapping state, so it goes through its write funnel
   # (ViewportWdgt._writePlaneMargin).
@@ -82,7 +84,7 @@ class DocumentViewportWdgt extends VerticalStackViewportWdgt
 
   _takeItemSpacing: ->
     spacing = WorldWdgt.theme.documentItemSpacing
-    @_writePlaneMargin spacing
+    @_writePlaneMargin spacing, (if @_keepsTheGripsRoom() then WorldWdgt.theme.frameBorderWidth else spacing)
     @extraPadding = 0
     @contents?.padding = spacing
 
@@ -99,17 +101,27 @@ class DocumentViewportWdgt extends VerticalStackViewportWdgt
     return undefined unless @isMyContentsPanel plane
     WorldWdgt.theme.documentItemSpacing
 
-  # THE ITEM SHAPE a text standing on my page wears, asked through my plane (the stack:
+  # THE ITEM SHAPE `text`, standing on my page, wears, asked through my plane (the stack:
   # VerticalStackPanelWdgt.itemShapeOfContainedText) by the text itself, at every measure, paint and
   # point mapping (StringWdgt's THE ITEM SHAPE, which also says which texts can wear one): a block
   # filled rounded at documentItemCornerRadius, its text standing documentItemHorizontalPadding in
-  # from the block's sides and documentItemVerticalPadding from its top and bottom. Read from the
-  # theme at every ask and kept nowhere, so a document laid out in a world wears that world's.
-  itemShapeOfTextOnPlane: (plane) ->
+  # from the block's sides and documentItemVerticalPadding from its top and bottom. While my page is
+  # edited, a text that is an item of my page has its grip's bar joined to its left side, so its two
+  # left corners are square, as the bar's facing ones are (_standGripBeside): the two read as one
+  # block. Read from the theme and my mode at every ask and kept nowhere, so a document laid out in a
+  # world wears that world's, and a flip of my mode re-shapes my texts as it re-flows them.
+  itemShapeOfTextOnPlane: (plane, text) ->
     return undefined unless @isMyContentsPanel plane
     theme = WorldWdgt.theme
-    cornerRadius: theme.documentItemCornerRadius
+    r = theme.documentItemCornerRadius
+    cornerRadii: if @_gripJoins text then [0, r, r, 0] else [r, r, r, r]
     inset: new Point theme.documentItemHorizontalPadding, theme.documentItemVerticalPadding
+
+  # Does `item`'s grip's bar JOIN it, its facing corners square, as the item's are? While my page is
+  # edited, beside each item of my page that is dressed as a block (a text wearing my item shape); an
+  # item that is no block (a clock, a picture) has a bar standing alone beside it.
+  _gripJoins: (item) ->
+    @_pageIsEdited() and @_isAnItemOfMyPage item
 
   # MY PARAGRAPHS MOVE BY A GRIP, NOT BY A DRAG. I place my paragraphs, so a drag that starts on one
   # is the paragraph's own: it selects in it (its edit opening, StringWdgt.beginDragSelection), and a
@@ -122,15 +134,17 @@ class DocumentViewportWdgt extends VerticalStackViewportWdgt
   takesNoDragThroughItemOnPlane: (plane, item) ->
     @isMyContentsPanel(plane) and item.isSelectable is true and not item.isTemplate
 
-  # THE ROOM FOR THE GRIPS: while my page is edited and holds an item, my plane keeps a room on its left a minimum
-  # target wide (the 44 rule), past the margin it is cropped at, where each item's grip stands; my items stand right of
-  # it, a room narrower. A page in view mode keeps none, and none does a page whose every item is a template (the
-  # Templates window's, each copied by a drag): no grip would ever stand there. Asked through my plane
-  # (VerticalStackPanelWdgt._leftPadding) at every measure and arrange, like my item gap, and kept nowhere, so a flip of
-  # my window's mode, or a page's first item arriving or its last leaving, re-flows my page at the next arrange.
+  # THE ROOM FOR THE GRIPS: while my page is edited and holds an item, my plane keeps a room on its left as wide as a
+  # band's strip (barStripThickness), where each item's grip stands in the strip's own column: past the frame border's
+  # width my left margin narrows to (_takeItemSpacing), a strip cell wide (barIconSize, which the 44 rule holds), then
+  # a seam the strip's rule wide. My items stand right of it, where a docked toolbar's first tool starts. A page in
+  # view mode keeps none, and none does a page whose every item is a template (the Templates window's, each copied by
+  # a drag): no grip would ever stand there. Asked through my plane (VerticalStackPanelWdgt._leftPadding) at every
+  # measure and arrange, like my item gap, and kept nowhere, so a flip of my window's mode, or a page's first item
+  # arriving or its last leaving, re-flows my page at the next arrange.
   leftPaddingOfPlane: (plane) ->
     return undefined unless @isMyContentsPanel(plane) and @_keepsTheGripsRoom()
-    WorldWdgt.theme.documentItemSpacing + WorldWdgt.theme.minimumTargetSize
+    WorldWdgt.theme.barStripThickness
 
   _keepsTheGripsRoom: ->
     @_pageIsEdited() and @contents.children.some (item) => @_isAnItemOfMyPage item
@@ -183,18 +197,23 @@ class DocumentViewportWdgt extends VerticalStackViewportWdgt
         each._fullDestroyNoSettle()
     gripOf
 
-  # A grip in my page's room, the item spacing in from my plane's left, its middle level with the middle of its item's
-  # FIRST LINE: a text's, read off the text's own geometry (the top of its first line's box, StringWdgt.slotCoordinates,
-  # in the plane they both stand in), whatever its padding and alignment; any other item's top line is its top grip-
-  # side tall (the whole item, when shorter), so a clock's grip stands by its top, as a paragraph's by its first line.
+  # A grip in my page's room, in the strip's column: its BAR from my plane box's left edge (my narrowed left margin
+  # in), a strip cell wide (barIconSize), as tall as its item and level with it, joining it where the item is a
+  # block (_gripJoins); its MARK's middle level with the LOWER of the middle of the item's first line -- a text's,
+  # read off the text's own geometry (the top of its first line's box, StringWdgt.slotCoordinates, in the plane they
+  # both stand in), whatever its padding and alignment -- and the middle of the item's top cell, the top of the item
+  # a cell tall (the whole item, when shorter). So a one-line text's mark stands by its line, a taller text's no
+  # higher than the first cell of its bar, a large first line's by that line, and a clock's by its top.
   _standGripBeside: (grip, item) ->
-    theme = WorldWdgt.theme
-    side = theme.minimumTargetSize
-    firstLineMiddle = if item.slotCoordinates? and item.linePitch?
+    cell = WorldWdgt.theme.barIconSize
+    cellMiddle = item.top() + Math.floor (Math.min item.height(), cell) / 2
+    lineMiddle = if item.slotCoordinates? and item.linePitch?
       (item.slotCoordinates 0).y + Math.floor (item.linePitch item.fittingFontSize) / 2
     else
-      item.top() + Math.floor (Math.min item.height(), side) / 2
-    grip.standBeside item, new Point @contents.left() + theme.documentItemSpacing, firstLineMiddle - Math.floor side / 2
+      cellMiddle
+    left = @contents.left() + @_planeMarginOnLeft()
+    bar = new Rectangle left, item.top(), left + cell, item.bottom()
+    grip.standBeside item, bar, (Math.max lineMiddle, cellMiddle), (@_gripJoins(item) and item.wearsAnItemShape?() is true)
 
   # A COPY of me holds none of my grips (a copy leaves them out: ItemGripWdgt.isLeftOutOfCopiesAndSaves), and it is
   # made laid out, so no arrange of mine would come to stand them: I schedule my re-layout, which does, as a restored

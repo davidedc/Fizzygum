@@ -403,13 +403,21 @@ A pen's drag means what a mouse's does. No row differs in what is DRAWN between 
 `SystemTest_macroWindowMovesByItsStripAlone`, `SystemTest_macroDragOnTextSelects` and
 `SystemTest_macroDocumentItemMovesByItsGrip`.
 
-**A document's items and their grips.** While a document is edited its page keeps a room on its left, the item
-spacing and a minimum target wide (`DocumentViewportWdgt.leftPaddingOfPlane`, read by every reader of the stack's
+**A document's items and their grips.** While a document is edited its page keeps a room on its left as wide as a
+band's strip (`barStripThickness`; `DocumentViewportWdgt.leftPaddingOfPlane`, read by every reader of the stack's
 left inset through `VerticalStackPanelWdgt._leftPadding`), when it holds an item: none in view mode, none on a page
-of templates. Beside each item of the page (`_isAnItemOfMyPage`: whatever the page lays out, text or not, never a
-drop slot, an adder or a template) ONE grip (`ItemGripWdgt`, six dots, a minimum target square) stands in the room,
-level with the middle of a text's first line or with the top of any other item (a tall item scrolled past its first
-line takes its grip out of view with it), placed at each arrange of the document
+of templates. Its left margin narrows to the frame border's width then (`ViewportWdgt.planeLeftMargin`), so the
+room is the strip's own column, under a docked toolbar's strip, and its items start where the toolbar's first tool
+does. Beside each item of the page (`_isAnItemOfMyPage`: whatever the page lays out, text or not, never a
+drop slot, an adder or a template) ONE grip (`ItemGripWdgt`) stands in that column: a BAR a strip cell wide
+(`barIconSize`) and as tall as the item, wearing the strip's grip dots (the look: `visual-design-system.md`); a
+text's bar joins the text's block, the two facing corners of each square (`DocumentViewportWdgt._gripJoins`,
+`itemShapeOfTextOnPlane`), a seam of the page between them. The dots' middle stands at the LOWER of the middle
+of a text's first line and the middle of the item's top cell (the item's top a cell tall, the whole item when
+shorter): a one-line text's dots by its line, a taller text's no higher than its bar's first cell, a large first
+line's by that line, a clock's by its top (a tall item scrolled past its top takes its grip's dots out of view
+with it). The grip's box is the bar and a cell centred on the dots, so it is never a smaller target than the
+44 rule asks. It is placed at each arrange of the document
 (`DocumentViewportWdgt._placeItemGrips`), so an item arriving gets its grip, one leaving takes its grip with
 it, and the grips come and go with edit mode. Every row moves the same way, by its grip, whatever a drag on the item
 itself means: a paragraph's selects in it (the row above), a list's scrolls, a drawing's paints, and an item whose

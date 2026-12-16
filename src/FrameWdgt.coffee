@@ -1533,15 +1533,15 @@ class FrameWdgt extends ClippingWdgt
   #   - for my BANDS: every band that counts, on every side (_bandsAt: engaged, my body there), by the
   #     floor it asks (_floorKeepingBandUsable), along its run and across it.
   # My content is EMPTY at my chrome plus what it keeps as a margin of its own (a document's,
-  # ViewportWdgt.planeMargin), at both ends: a pane with a margin shows nothing in it, so that room
-  # is no content a drag may take away.
+  # ViewportWdgt.planeMargin, its left side planeLeftMargin), at both ends: a pane with a margin shows
+  # nothing in it, so that room is no content a drag may take away.
   # Undefined when neither asks for anything (an untitled strip, no band that asks), so such a window
   # is not floored at all. Pure: theme dials, my roster and my bands' own measures, the terms my
   # arrange lays the strip and the bands out by.
   smallestExtentKeepingMyControlsUsable: ->
-    kept = 2 * (@contents?.planeMargin ? 0)
-    emptyHeight = @_chromeHeight() + kept
-    emptyWidth = @_chromeWidth() + kept
+    margin = @contents?.planeMargin ? 0
+    emptyHeight = @_chromeHeight() + 2 * margin
+    emptyWidth = @_chromeWidth() + margin + (@contents?.planeLeftMargin ? margin)
     floor = (new Point @bar.shortestStripKeepingEveryPiece(), emptyHeight) if @_barSpec().showsText
     for side in FrameWdgt.DOCK_SIDES
       for band in @_bandsAt side

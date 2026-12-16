@@ -64,12 +64,12 @@ class VerticalStackPanelWdgt extends ClippingWdgt
   arrangesOwnScrolledChildren: ->
     true
 
-  # THE ITEM SHAPE of a text I hold (StringWdgt._itemShape asks me, at every measure, paint and
-  # point mapping): the one the viewport I am the plane of gives the texts on its page -- a
+  # THE ITEM SHAPE of `text`, a text I hold (StringWdgt._itemShape asks me, at every measure, paint
+  # and point mapping): the one the viewport I am the plane of gives that text on its page -- a
   # document's (DocumentViewportWdgt.itemShapeOfTextOnPlane) -- or none: a stack nested in another,
   # or the plane of any other viewport, dresses nothing.
-  itemShapeOfContainedText: ->
-    @parent?.itemShapeOfTextOnPlane? @
+  itemShapeOfContainedText: (text) ->
+    @parent?.itemShapeOfTextOnPlane? @, text
 
   # I measure at my OWN width — I subtract my own padding (§4.1 Stage C); the viewport-derived
   # width hint is for planes whose children wrap to the viewport

@@ -42,9 +42,9 @@ class StringWdgt extends ControllerWdgt
   # rounded outline (BoxyAppearance.roundedBoxContainsPixelCentreOf, the one rounded hit test), so a
   # corner's notch lets a press through to the page under it, as every rounded box's does.
   catchesPointerAt: (aPoint) ->
-    cornerRadius = @_itemShape()?.cornerRadius
-    return @boundsContainPoint aPoint unless cornerRadius?
-    (@boundsContainPoint aPoint) and BoxyAppearance.roundedBoxContainsPixelCentreOf (aPoint.subtract @position()), @width(), @height(), [cornerRadius, cornerRadius, cornerRadius, cornerRadius]
+    cornerRadii = @_itemShape()?.cornerRadii
+    return @boundsContainPoint aPoint unless cornerRadii?
+    (@boundsContainPoint aPoint) and BoxyAppearance.roundedBoxContainsPixelCentreOf (aPoint.subtract @position()), @width(), @height(), cornerRadii
 
   # MY SUBSTANCE IS MY LINE, not my box: off the line box my text is painted in -- past its end,
   # above or below it in a taller box -- my claim is loose (Widget.yieldsPointerAt), so another
@@ -490,11 +490,17 @@ class StringWdgt extends ControllerWdgt
   # (_outlineCornerRadii). Wearing no shape, my inset is Point.ZERO and my fill square, and
   # each of those answers exactly what it answers for a text that was never dressed.
 
-  # My item shape -- {cornerRadius, inset}: my fill's rounding, and how far my text stands in from my
-  # box (inset.x from each side, inset.y from the top and the bottom) -- or undefined, wearing none.
+  # My item shape -- {cornerRadii, inset}: my fill's rounding at each corner, in CSS border-radius order
+  # (topLeft, topRight, bottomRight, bottomLeft), and how far my text stands in from my box (inset.x
+  # from each side, inset.y from the top and the bottom) -- or undefined, wearing none.
   _itemShape: ->
     return undefined unless @fittingSpec == FittingSpecText.FIT_BOX_TO_TEXT and !@isTemplate
-    @parent?.itemShapeOfContainedText?()
+    @parent?.itemShapeOfContainedText? @
+
+  # Am I dressed as an ITEM now (THE ITEM SHAPE, above)? PUBLIC: asked by the page that dresses me, as it
+  # stands my grip's bar beside me, joined to my block (DocumentViewportWdgt._standGripBeside).
+  wearsAnItemShape: ->
+    @_itemShape()?
 
   _textInset: ->
     @_itemShape()?.inset ? Point.ZERO
@@ -519,7 +525,7 @@ class StringWdgt extends ControllerWdgt
   # inset once I do, so a dressed text and an otherwise identical plain one never share a buffer.
   _itemShapeCacheKeySuffix: ->
     shape = @_itemShape()
-    if shape? then "-item" + shape.cornerRadius + "-" + shape.inset.x + "x" + shape.inset.y else ""
+    if shape? then "-item" + shape.cornerRadii.join("_") + "-" + shape.inset.x + "x" + shape.inset.y else ""
 
   #: drawing
 
@@ -529,9 +535,7 @@ class StringWdgt extends ControllerWdgt
   # paragraph, the drop outline, the hover wash), so it follows the item's corners. Nothing clips to
   # them.
   _outlineCornerRadii: ->
-    cornerRadius = @_itemShape()?.cornerRadius
-    return super() unless cornerRadius?
-    [cornerRadius, cornerRadius, cornerRadius, cornerRadius]
+    @_itemShape()?.cornerRadii ? super()
 
   #: fitting
 
@@ -1256,9 +1260,9 @@ class StringWdgt extends ControllerWdgt
       backBufferContext.save()
       backBufferContext.fillStyle = background.toString()
       backBufferContext.globalAlpha = @backgroundTransparency ? 1
-      cornerRadius = @_itemShape()?.cornerRadius
-      if cornerRadius?
-        backBufferContext.fillRoundRect 0, 0, Math.round(@width()), Math.round(@height()), cornerRadius
+      cornerRadii = @_itemShape()?.cornerRadii
+      if cornerRadii?
+        backBufferContext.fillRoundRect 0, 0, Math.round(@width()), Math.round(@height()), cornerRadii
       else
         backBufferContext.fillRect  0,
             0,
