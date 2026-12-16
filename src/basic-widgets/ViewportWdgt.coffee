@@ -1318,8 +1318,8 @@ class ViewportWdgt extends ScrollIndicatorHostWdgt
     # artifact. Scrolling the leftover makes the total exactly end-point minus press-point —
     # event-determined, identical across engines — and the leftover doubles as the glide's seed
     # velocity. Only when this drag actually scroll-dragged (a float-move of the viewport must not get
-    # a parting scroll), and only if it ends inside me (matching the per-frame gate below). Answers
-    # whether I scrolled.
+    # a parting scroll), wherever it ends: the stroke is mine until its release, inside me or not, as the
+    # per-frame arm below takes it. Answers whether I scrolled.
     #   CADENCE COLLAPSE: while a test plays (or just in a slow / HiDPI frame) the whole
     # press->drag->release can drain inside ONE cycle, so no frame sampled the stroke and
     # wasScrollDragging is false. When the gesture never float-dragged anything and the hand isn't
@@ -1333,7 +1333,7 @@ class ViewportWdgt extends ScrollIndicatorHostWdgt
         !everFloatDragged and
         !@_strokeActsOnWhatItPressed() and
         @boundsContainPoint(oldPos)
-      if (wasScrollDragging or collapsedScrollDrag) and @boundsContainPoint endPos
+      if wasScrollDragging or collapsedScrollDrag
         # dropped past my clamp, as in the per-frame arm below
         if @_dragScrollsHorizontally()
           deltaX = endPos.x - oldPos.x
@@ -1355,16 +1355,18 @@ class ViewportWdgt extends ScrollIndicatorHostWdgt
         scrollbarJustChanged = endStroke strokeEndPos  unless strokeEnded
       else
         if !strokeEnded
+          # The stroke is mine until its release WHEREVER the pointer goes, as a phone's scroller keeps a
+          # finger that wanders off it: a swipe that starts near my edge and leaves me over the toolbar
+          # goes on scrolling me (the latch gave me the whole stroke).
           if world.hand.mouseButton and
             !world.hand.isThisPointerFloatDraggingSomething() and
-            !@_strokeActsOnWhatItPressed() and
-            # per-frame samples of the hand are SCREEN-plane; map each into MY plane at the read
-            # site (the raw-pointer lint enforces exactly this shape), so the containment gate
-            # compares like planes and the deltas below are in-plane — a tilted viewport drag-scrolls
-            # along its own axes. Off any island the mapping returns the same point (dormant
-            # byte-identical). The press point (oldPos) is seeded by the SAME mapped read.
-            @boundsContainPoint(@screenPointToMyPlane world.hand.position())
+            !@_strokeActsOnWhatItPressed()
               wasScrollDragging = true
+              # per-frame samples of the hand are SCREEN-plane; map each into MY plane at the read
+              # site (the raw-pointer lint enforces exactly this shape), so the deltas below are
+              # in-plane — a tilted viewport drag-scrolls along its own axes. Off any island the mapping
+              # returns the same point (dormant byte-identical). The press point (oldPos) is seeded by
+              # the SAME mapped read.
               newPos = @screenPointToMyPlane world.hand.position()
               # Travel past my clamp is DROPPED, not handed on: the stroke is mine alone (the latch),
               # so a step _scrollX/_scrollY cannot take simply ends there.
@@ -1380,8 +1382,8 @@ class ViewportWdgt extends ScrollIndicatorHostWdgt
                   scrollbarJustChanged ||= scrolled
               oldPos = newPos
           else
-            # the pointer left me mid-stroke, or the stroke became a lift: my part of it ends here,
-            # where the pointer stands, and this same frame glides or stops below
+            # the stroke became a lift, or its press ended: my part of it ends here, where the pointer
+            # stands, and this same frame glides or stops below
             scrollbarJustChanged = endStroke @screenPointToMyPlane world.hand.position()
         if strokeEnded
           # POST-RELEASE MOMENTUM (the glide): keep scrolling by the flush's delta (else the last

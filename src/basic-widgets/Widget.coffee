@@ -3692,7 +3692,9 @@ class Widget extends TreeNode
     @isVisible = false
     WorldWdgt.noteVisibilityOrCollapseChange()
 
-  # I stop showing and keep my place: the dev menu's "Hide". Read back by isVisible.
+  # I stop showing and keep my place: the dev menu's "Hide". Read back by isVisible. My holder hears it
+  # (_reactToChildShownOrHidden, asked through ?()): what it keeps beside me may follow my showing (an
+  # item's grip on a document's page, DocumentViewportWdgt), and a hide moves no layout that would tell it.
   # scripting API
   hide: ->
     if !@isVisible
@@ -3701,10 +3703,11 @@ class Widget extends TreeNode
     @__hide()
 
     @_fullChangedIncludingShadowOwner()
+    @parent?._reactToChildShownOrHidden? @
 
 
   # I show again: a hidden widget's way back, which no product menu offers (only the dev tools). Read back by
-  # isVisible.
+  # isVisible. My holder hears it, as it hears my hide.
   # scripting API
   show: ->
     if @isVisible
@@ -3715,6 +3718,7 @@ class Widget extends TreeNode
     WorldWdgt.noteVisibilityOrCollapseChange()
 
     @_fullChangedIncludingShadowOwner()
+    @parent?._reactToChildShownOrHidden? @
   
   toggleVisibility: ->
     @isVisible = not @isVisible
@@ -4962,6 +4966,12 @@ class Widget extends TreeNode
 
     if @nonFloatDragging?
       return @
+
+    # my holder is asked first, as every holder the climb reaches is (takesNoDragThrough, below): a
+    # document's page lifts none of the paragraphs it places, which a grip lifts instead
+    # (DocumentViewportWdgt), so a drag that starts on one is the paragraph's own to use
+    if @parent?.takesNoDragThrough? @
+      return undefined
 
     if !@grabsToParentWhenDragged()
       return @

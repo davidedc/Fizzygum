@@ -109,7 +109,9 @@ carry it:
   its scroll is fixed too), and only while the stroke does not scroll, means a mouse drag (`strokeMeansMouseDrag()`,
   below) and holds the left button; cleared with the press-and-hold recognizer. The commit anchors the selection at
   the slot the press went down on (`StringWdgt.beginDragSelection`, the press point mapped into the text's plane
-  before anything of the stroke has moved it), and from then on every drained move of the stroke extends it to the
+  before anything of the stroke has moved it), and names that text the editor focus, as a click on it or a finger's
+  hold on it does (`_focusAsAClickOnNoSettle`: the text tools act on what the stroke selected; a drag ends in no
+  click), and from then on every drained move of the stroke extends it to the
   slot nearest the pointer, over the text or not (`_stepStrokeSelection` → `extendDragSelection`, after the move's
   own dispatch, only while a button is down: a pointer passing later extends nothing), the caret following where the
   text holds one. A selecting stroke owes no click (`_strokeOwesNoClick`).
@@ -381,21 +383,45 @@ its owner:
 Where the press lands decides what a drag from it means, and the three meanings a stroke can take beside a control's
 own (a lift, a scroll, a selection) are each the hand's: a window moves by its strip alone, since it takes no drag
 through its content (`FrameWdgt.takesNoDragThrough`, asked by `Widget.findFirstLooseWidget` of the child the climb
-came through); a text selects where it holds the caret or is declared selectable and nothing would lift it (the
-stroke's selection, above); a pane takes what is left that it can scroll.
+came through); a document takes none through a paragraph it places that is declared selectable and is no template
+(`DocumentViewportWdgt.takesNoDragThroughItemOnPlane`, asked through its page, `VerticalStackPanelWdgt.
+takesNoDragThrough`), which its grip lifts instead, as every item of an edited document moves by its grip (below); a text selects where it holds the caret or is declared
+selectable and nothing would lift it (the stroke's selection, above); a pane takes what is left that it can scroll.
 
 | the press lands on | a mouse's drag | a finger's plain drag | a finger's hold, then slide |
 |---|---|---|---|
 | a window's strip: its bar, a band's grip, its border | moves the window | moves the window | (the same; a bar arms at once) |
 | a pane's own ground, something to scroll | pans the pane | scrolls it | opens the menu, then pans |
 | a pane's own ground, nothing to scroll; any other content that is not loose | nothing | nothing | opens the menu |
-| text declared selectable where nothing lifts (view-mode content, a field or code pane in a window), and any text holding the caret | selects | scrolls the pane; selects at once where nothing scrolls | opens the menu, then selects |
-| a loose item with no caret in it (a paragraph of a document being edited, a text or shape on a slide or the desktop) | lifts it | scrolls the pane where one scrolls, else lifts it | opens the menu, then lifts it |
+| text declared selectable where nothing lifts (view-mode content, a paragraph of a document, a field or code pane in a window), and any text holding the caret | selects | scrolls the pane; selects at once where nothing scrolls | opens the menu, then selects |
+| an item's grip (beside each item of a document being edited: a paragraph, a clock, a picture) | lifts the item | lifts the item | (the same; the grip arms at once) |
+| a loose item with no caret in it (a text or shape on a slide or the desktop, a template) | lifts it | scrolls the pane where one scrolls, else lifts it | opens the menu, then lifts it |
 | a control (a slider, a button, a scroll bar, a divider) | its own gesture | its own gesture | its own gesture |
 | a thing with no strip (an untitled pop-up, a desktop icon, a bare widget on the desktop) | moves it by its body | moves it | moves it |
 
 A pen's drag means what a mouse's does. No row differs in what is DRAWN between the pointers. Pinned by
-`SystemTest_macroWindowMovesByItsStripAlone` and `SystemTest_macroDragOnTextSelects`.
+`SystemTest_macroWindowMovesByItsStripAlone`, `SystemTest_macroDragOnTextSelects` and
+`SystemTest_macroDocumentItemMovesByItsGrip`.
+
+**A document's items and their grips.** While a document is edited its page keeps a room on its left, the item
+spacing and a minimum target wide (`DocumentViewportWdgt.leftPaddingOfPlane`, read by every reader of the stack's
+left inset through `VerticalStackPanelWdgt._leftPadding`), when it holds an item: none in view mode, none on a page
+of templates. Beside each item of the page (`_isAnItemOfMyPage`: whatever the page lays out, text or not, never a
+drop slot, an adder or a template) ONE grip (`ItemGripWdgt`, six dots, a minimum target square) stands in the room,
+level with the middle of a text's first line or with the top of any other item (a tall item scrolled past its first
+line takes its grip out of view with it), placed at each arrange of the document
+(`DocumentViewportWdgt._placeItemGrips`), so an item arriving gets its grip, one leaving takes its grip with
+it, and the grips come and go with edit mode. Every row moves the same way, by its grip, whatever a drag on the item
+itself means: a paragraph's selects in it (the row above), a list's scrolls, a drawing's paints, and an item whose
+drag means nothing else (a clock, a picture) still lifts on it too. A grip shows exactly while its item shows
+(`ItemGripWdgt.showAsMyItemShows`): a hidden item keeps its place and looks as gone as one in the bin, and since a hide
+moves no layout, `Widget.hide` and `show` tell the holder (`_reactToChildShownOrHidden`), whose page's document shows
+or hides the item's grip with it (`DocumentViewportWdgt.noteItemShownOrHidden`), pixels only. A copy of a document
+holds no grip and schedules the arrange that stands them (`DocumentViewportWdgt._reactToBeingCopied`), as a restored
+one does. A press on a grip lifts its item (`ItemGripWdgt.findRootForGrab`),
+which ends any edit; a finger's arms at once, the grip owning the drags that start on it. A grip is the edit's chrome:
+no layout counts it (`isLayoutInert`), a click on it keeps an edit in progress (`excludedFromEditorFocusTracking`), a
+copy or a save leaves it out.
 
 ### The context gesture's two triggers, and what a hold's release owes
 

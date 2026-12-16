@@ -1162,7 +1162,10 @@ class ActivePointerWdgt extends Widget
       # THE STROKE SELECTS, from the slot the press went down on: fixed here, once, as its scroll is.
       # The press point is mapped into the text's plane now, before anything of the stroke has moved
       # the text (a caret following the selection can scroll the pane the text stands in).
+      #   And the text becomes the editor focus, as a click on it, or a finger's hold on it, makes it:
+      # what the stroke selects is what the text tools are to act on, and a drag ends in no click.
       @_strokeSelects = true
+      @_focusAsAClickOnNoSettle @textToSelectIn
       @textToSelectIn.beginDragSelection @textToSelectIn.screenPointToMyPlane @pressOriginPoint
       @textWithStandingSelection = if world.caret?.target is @textToSelectIn then undefined else @textToSelectIn
     return
@@ -2099,10 +2102,10 @@ class ActivePointerWdgt extends Widget
   # (probed, not assumed). Lives HERE, not on Widget: the pointer owns the
   # focus-tracking policy (widgets declare only the per-class opt-out), and a
   # Widget-level helper would churn the inherited-members inspector list.
-  # THE FOCUS A CLICK NAMES: a click on `aWdgt`, a drop of it, or a finger's hold on it makes it the editor
-  # focus -- unless it or an ancestor is editor chrome (_excludedFromEditorFocusTrackingByAncestry below),
-  # which names none and leaves the focus where it was. The one seat of that rule, for my three sites (the
-  # release's click, a drop, a hold) and for a script doing what a click does (the macro toolkit's script
+  # THE FOCUS A CLICK NAMES: a click on `aWdgt`, a drop of it, a finger's hold on it, or a stroke that selects in
+  # it makes it the editor focus -- unless it or an ancestor is editor chrome (_excludedFromEditorFocusTrackingByAncestry
+  # below), which names none and leaves the focus where it was. The one seat of that rule, for my four sites (the
+  # release's click, a drop, a hold, a selecting stroke) and for a script doing what a click does (the macro toolkit's script
   # mode: src/macros/CLAUDE.md, "Drive mode"). The write itself is the world's one write of the focus,
   # which settles nothing.
   # A PRESS A PROGRAM STANDS IN FOR, made at `place` (the macro toolkit's script mode: src/macros/CLAUDE.md, "Drive

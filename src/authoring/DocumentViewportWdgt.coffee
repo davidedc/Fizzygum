@@ -78,6 +78,7 @@ class DocumentViewportWdgt extends VerticalStackViewportWdgt
   _positionAndResizeChildren: ->
     @_takeItemSpacing()
     super
+    @_placeItemGrips()
 
   _takeItemSpacing: ->
     spacing = WorldWdgt.theme.documentItemSpacing
@@ -109,6 +110,98 @@ class DocumentViewportWdgt extends VerticalStackViewportWdgt
     theme = WorldWdgt.theme
     cornerRadius: theme.documentItemCornerRadius
     inset: new Point theme.documentItemHorizontalPadding, theme.documentItemVerticalPadding
+
+  # MY PARAGRAPHS MOVE BY A GRIP, NOT BY A DRAG. I place my paragraphs, so a drag that starts on one
+  # is the paragraph's own: it selects in it (its edit opening, StringWdgt.beginDragSelection), and a
+  # finger's plain drag scrolls me. Lifting one is its grip's gesture (ItemGripWdgt). Asked by my
+  # plane of what a press met there (VerticalStackPanelWdgt.takesNoDragThrough, the grab funnel's
+  # question of a holder): every text declared selectable on my page, the paragraphs I build
+  # (getNormalParagraph); never a template, which a drag copies (the Templates window's items), and
+  # nothing that is not text, which a drag still lifts (as its grip does). In view mode my content gives up nothing
+  # anyway (Widget.grabsToParentWhenDragged), so the answer is the same in either mode.
+  takesNoDragThroughItemOnPlane: (plane, item) ->
+    @isMyContentsPanel(plane) and item.isSelectable is true and not item.isTemplate
+
+  # THE ROOM FOR THE GRIPS: while my page is edited and holds an item, my plane keeps a room on its left a minimum
+  # target wide (the 44 rule), past the margin it is cropped at, where each item's grip stands; my items stand right of
+  # it, a room narrower. A page in view mode keeps none, and none does a page whose every item is a template (the
+  # Templates window's, each copied by a drag): no grip would ever stand there. Asked through my plane
+  # (VerticalStackPanelWdgt._leftPadding) at every measure and arrange, like my item gap, and kept nowhere, so a flip of
+  # my window's mode, or a page's first item arriving or its last leaving, re-flows my page at the next arrange.
+  leftPaddingOfPlane: (plane) ->
+    return undefined unless @isMyContentsPanel(plane) and @_keepsTheGripsRoom()
+    WorldWdgt.theme.documentItemSpacing + WorldWdgt.theme.minimumTargetSize
+
+  _keepsTheGripsRoom: ->
+    @_pageIsEdited() and @contents.children.some (item) => @_isAnItemOfMyPage item
+
+  _pageIsEdited: ->
+    @contents? and not @contents.sitsInViewModeContent()
+
+  # AN ITEM OF MY PAGE, the rows a grip lifts while my page is edited: whatever my page lays out (never a caret, a
+  # handle or a grip, all layout-inert, nor a drop slot or an adder, LayoutElementAdderOrDropletWdgt), text or not, but
+  # no template (a drag copies one). A hidden item is still one: it keeps its place and my room.
+  _isAnItemOfMyPage: (item) ->
+    not item.isLayoutInert?() and not item.isLayoutAdderOrDroplet?() and not item.isTemplate
+
+  # An item of my page SHOWN OR HIDDEN (Widget.hide / show, told through my plane: VerticalStackPanelWdgt.
+  # _reactToChildShownOrHidden): its grip shows or hides with it (ItemGripWdgt.showAsMyItemShows). Pixels only: a hide
+  # moves no layout, so the grip stays where it stands, beside its item, which has not moved either.
+  noteItemShownOrHidden: (plane, item) ->
+    return unless @isMyContentsPanel plane
+    for each in plane.children when each.isItemGrip?() and each.item is item
+      each.showAsMyItemShows()
+    return
+
+  # MY ITEMS' GRIPS, placed at every arrange of mine, which every move of my items, an item arriving on my page or
+  # leaving it and a flip of my window's mode all run: while my page is edited, each item on it has ONE grip standing
+  # in my page's room (_standGripBeside); in view mode, none. A hidden item keeps its place, my room and its grip,
+  # hidden with it (ItemGripWdgt.showAsMyItemShows): hidden, it looks as gone as one filed to the bin. A grip whose item
+  # has left my page goes. Each is found among my plane's children by the item it lifts, never kept in a field, so
+  # nothing of them outlives them or is saved; added during my arrange, a grip is free-floating and inert, and moves no
+  # layout (Widget._invalidateLayout).
+  _placeItemGrips: ->
+    plane = @contents
+    return unless plane?
+    items = if @_pageIsEdited() then (item for item in plane.children when @_isAnItemOfMyPage item) else []
+    gripOf = @_gripsToKeepOn plane, new Set items
+    for item in items
+      grip = gripOf.get item
+      unless grip?
+        grip = new ItemGripWdgt
+        plane._addNoSettle grip
+      @_standGripBeside grip, item
+
+  # The grips on my plane to keep, by the item each lifts: one for each item that has one (`withAGrip`); every other one
+  # goes (its item gone from my page, or a second beside the same item).
+  _gripsToKeepOn: (plane, withAGrip) ->
+    gripOf = new Map
+    for each in plane.children.slice() when each.isItemGrip?()
+      if withAGrip.has(each.item) and not gripOf.has each.item
+        gripOf.set each.item, each
+      else
+        each._fullDestroyNoSettle()
+    gripOf
+
+  # A grip in my page's room, the item spacing in from my plane's left, its middle level with the middle of its item's
+  # FIRST LINE: a text's, read off the text's own geometry (the top of its first line's box, StringWdgt.slotCoordinates,
+  # in the plane they both stand in), whatever its padding and alignment; any other item's top line is its top grip-
+  # side tall (the whole item, when shorter), so a clock's grip stands by its top, as a paragraph's by its first line.
+  _standGripBeside: (grip, item) ->
+    theme = WorldWdgt.theme
+    side = theme.minimumTargetSize
+    firstLineMiddle = if item.slotCoordinates? and item.linePitch?
+      (item.slotCoordinates 0).y + Math.floor (item.linePitch item.fittingFontSize) / 2
+    else
+      item.top() + Math.floor (Math.min item.height(), side) / 2
+    grip.standBeside item, new Point @contents.left() + theme.documentItemSpacing, firstLineMiddle - Math.floor side / 2
+
+  # A COPY of me holds none of my grips (a copy leaves them out: ItemGripWdgt.isLeftOutOfCopiesAndSaves), and it is
+  # made laid out, so no arrange of mine would come to stand them: I schedule my re-layout, which does, as a restored
+  # viewport schedules its own (ViewportWdgt._afterDeserialization), which places them after a load.
+  _reactToBeingCopied: ->
+    super
+    @_scheduleRelayoutRespectingPhase()
 
   makeAllContentIntoTemplates: ->
     childrenNotHandlesNorCarets = @childrenNotHandlesNorCarets @contents

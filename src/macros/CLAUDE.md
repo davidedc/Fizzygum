@@ -638,6 +638,10 @@ mode, and which keep their gesture there and why, is "Drive mode" above. The fam
   menuFraction]` (that menu's "Pick up", then the drop at the point, the widget centred on it: lifts a part no
   float-drag lifts, a view, an inspector, a split button, a paragraph of a tight stack, a page; the drop is
   unchecked, so assert what received it),
+  `dragItemByItsGripTo item, dropPoint` (an item of a document being edited — a paragraph, which a drag on itself
+  selects in, or any other: the grip standing beside it — `itemGripOf`, undefined where none stands — dragged there
+  by `dragItemGripTo`, a finger's drag a plain one, the grip owning the drags that start on it; NO ITEM GRIP where
+  none stands, in view mode, beside a hidden item or a template; the drop is unchecked),
   `setControllerTargetToWidgetProperty` (controller, target WIDGET, pin label — "Connect" → "Connect to" → the
   target's row in the "target" chooser, found by the widget → the property row),
   `bindControllerTo` (its TWO-WAY sibling — "Bind ⇄", which takes no

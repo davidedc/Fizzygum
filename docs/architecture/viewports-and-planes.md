@@ -314,7 +314,9 @@ Float-dragging a viewport's contents scrolls it too — the gesture beside the b
 the stroke (`ViewportWdgt.takeStrokeScrollFrom`): while its stroke lasts and nothing is
 being float-dragged, the step samples the hand's position each frame (mapped into that pane's own
 plane) and moves the offset by the delta through `_scrollX`/`_scrollY` — the same funnel the bars
-and the wheel write through. The stroke ENDS at its own event: the pane keeps the press, so it is
+and the wheel write through, wherever the pointer goes: a stroke that leaves the pane (a swipe up from
+near a document's top, over its toolbar) goes on scrolling it until its release, as a phone's scroller
+keeps a finger that wanders off it. The stroke ENDS at its own event: the pane keeps the press, so it is
 told the ending (`pressEnded` at the release, `pressCancelled` otherwise), and that is where the
 step pays the tail the frames did not sample — end point minus press point — never in a later
 frame, so a release and the next press drained in one frame lose nothing. A pane that takes no scroll gesture — `scrollPolicy 'never'`, or one

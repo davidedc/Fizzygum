@@ -644,7 +644,11 @@ whether its window keeps room round it.
   the window's room), its thin bar stands 1 px inside its edge, and what scrolls is cut at the margin's inner
   edge, never at the document's edge (`viewports-and-planes.md`, the plane margin). The margin paints
   the document's own fill, so a coloured document is coloured to its edges. A caret brought
-  into view keeps the spacing of context inside the margin.
+  into view keeps the spacing of context inside the margin. While a document is edited and holds an
+  item, its page keeps a room on its left besides (the spacing and a minimum target: 52), so its items
+  stand that far inside its left edge, and each item's grip, six dots in `itemGripInk`, stands in it
+  beside a text's first line or another item's top (`input-and-gestures.md`, a document's items and
+  their grips); view mode and a page of templates keep none.
 - **A drawing shows at its own size.** A Drawings Maker's pane holds its drawing (a page) loose,
   `drawingPaneMargin` (8) in from its edges as content padding, in its pane fill (`windowBodyFill`, the
   pane's `_defaultPaneFill`, in view mode; the edit-mode tone while edited); the drawing's edge is its

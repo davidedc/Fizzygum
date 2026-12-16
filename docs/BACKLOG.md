@@ -348,7 +348,7 @@ AUTHORED 2026-12-03, its four decisions ruled by the owner the same day (the def
 - [ ] **A drag selects in one text only** — a drag across two paragraphs selects to the end of the first; anyone reading a document meets it; needs a selection model above the text.
 - [ ] **A finger's selection has no handles** — made by hold, then slide, in one stroke, and changed only by making it again; handles would be drawn for both pointers.
 - [ ] **A selecting drag does not keep scrolling at a pane's edge** — with no caret the selection stops at what the pane shows; the edge auto-scroll of a carried widget is the mechanism to reuse.
-- [ ] **A paragraph of a document being edited lifts on a drag unless the caret is in it** — the drag should select and a grip should lift; waits on the owner's D1, then Run 2.
+- [ ] **A paragraph's Resize/move… puts its handles on the document's page, and its move handle moves nothing** — the halo climbs to the first holder floating free; two of its five handles stand below the pane's edge (measured, U4's C) — reachable in developer mode, low.
 - [ ] **A double click selects no word in text that takes no typing** — in view mode a double click on a word does nothing, where a drag across it selects.
 
 ### `plans/inspector-overhaul-plan.md`

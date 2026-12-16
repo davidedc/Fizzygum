@@ -230,7 +230,28 @@ class VerticalStackPanelWdgt extends ClippingWdgt
     @_contentStackSpec.canSetHeightFreely = false
 
   availableWidthForContents: ->
-    @width() - 2 * @padding
+    @width() - @padding - @_leftPadding()
+
+  # MY INSET ON THE LEFT, beside my padding on my other three sides: the viewport I am the plane of
+  # names it when its page keeps a room there (leftPaddingOfPlane, asked through ?(): a document
+  # being edited keeps one for its items' grips); otherwise it is
+  # my padding. Asked at every read, like interElementGap, so the three walkers and the arrange read
+  # one answer.
+  _leftPadding: ->
+    (@parent?.leftPaddingOfPlane? @) ? @padding
+
+  # A DRAG THAT STARTS ON MY ITEM LIFTS NOTHING where the viewport I am the plane of says so
+  # (takesNoDragThroughItemOnPlane, asked through ?(): a document's page lifts none of the
+  # paragraphs it places, which their grip lifts instead). Asked by the grab funnel of the holder of
+  # what a press met (Widget.findFirstLooseWidget); everywhere else I take every drag as before.
+  takesNoDragThrough: (aWdgt) ->
+    (@parent?.takesNoDragThroughItemOnPlane? @, aWdgt) is true
+
+  # A child of mine shown or hidden (Widget.hide / show): the viewport I am the plane of hears it (noteItemShownOrHidden,
+  # asked through ?(): a document being edited shows or hides the item's grip with it). A hide or a show moves no
+  # layout, and nothing here does.
+  _reactToChildShownOrHidden: (child) ->
+    @parent?.noteItemShownOrHidden? @, child
 
   # The gap between two consecutive stacked elements -- a layout role apart from my padding, the
   # inset from my edges (CSS gap vs padding), so each can change without the other. The viewport I
@@ -255,10 +276,12 @@ class VerticalStackPanelWdgt extends ClippingWdgt
     if widget.contentStackSpec()?.alignment == 'right'
       @left() + @width() - @padding - childWidth
     else if widget.contentStackSpec()?.alignment == 'center'
-      @left() + Math.floor (@width() - childWidth) / 2
+      # centred in what my left room leaves (none on most stacks)
+      room = @_leftPadding() - @padding
+      @left() + room + Math.floor (@width() - room - childWidth) / 2
     else
       # 'left' (or a transiently-missing spec)
-      @left() + @padding
+      @left() + @_leftPadding()
 
   # The per-child MEASURED EXTENT at a recommended width, in ONE place for the three walkers
   # (the pure measures preferredExtentForWidth / subWidgetsMergedPreferredBounds and the applying
@@ -287,7 +310,7 @@ class VerticalStackPanelWdgt extends ClippingWdgt
   # FrameWdgt.preferredExtentForWidth (a window recursing into its stack content) and by any
   # enclosing stack/viewport measuring a nested stack.
   preferredExtentForWidth: (availW) ->
-    availForContents = availW - 2 * @padding
+    availForContents = availW - @padding - @_leftPadding()
     children = @childrenNotHandlesNorCarets()
     totalHeight = 0
     for widget, i in children
@@ -316,7 +339,7 @@ class VerticalStackPanelWdgt extends ClippingWdgt
   subWidgetsMergedPreferredBounds: (availW) ->
     kids = @childrenNotHandlesNorCarets()
     return undefined if kids.length == 0
-    avail = (availW ? @width()) - 2 * @padding
+    avail = (availW ? @width()) - @padding - @_leftPadding()
     merged = undefined
     cumH = 0
     for widget, i in kids
@@ -329,7 +352,7 @@ class VerticalStackPanelWdgt extends ClippingWdgt
       else
         h = widget.height()
         w = widget.width()
-        left = @left() + @padding
+        left = @left() + @_leftPadding()
       # border above the first element, gap above the rest (mirrors the arrange)
       top = @top() + @padding + i * @interElementGap() + cumH
       r = new Rectangle left, top, left + w, top + h
@@ -363,7 +386,7 @@ class VerticalStackPanelWdgt extends ClippingWdgt
         # If the stack doesn't constrain child widths, alignment can't be honored consistently (e.g.
         # removing an element could let a centered child define the new bounds) -- so when
         # constrainContentWidth is false, everything is simply left-aligned.
-        leftPosition = @left() + @padding
+        leftPosition = @left() + @_leftPadding()
       else
         recommendedElementWidth = @_childWidthInStack widget, @availableWidthForContents()
 

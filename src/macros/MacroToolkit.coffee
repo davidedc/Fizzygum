@@ -2609,6 +2609,18 @@ class MacroToolkit
       return @syntheticEventsTouchDrag_InputEvents pressPoint, dropPoint, (@_touchDragSpanFor milliseconds), startTime, numberOfEventsPerMillisecond
     @syntheticEventsMouseMovePressDragRelease_InputEvents pressPoint, dropPoint, milliseconds, startTime, numberOfEventsPerMillisecond
 
+  # AN ITEM'S GRIP DRAGGED TO A POINT (ItemGripWdgt: a press on it lifts the item of a document it stands beside, and
+  # the release drops it there), the press verified on the grip. The grip owns the drags that start on it, so a
+  # finger's press arms at once, and a finger's gesture is a plain touch drag, as on every chrome a verb knows it
+  # presses (_dragChromeFromTo; a hold would be no part of it); a mouse's is dragWidgetTo's float-drag, by script in
+  # script mode (the lift of what the grip answers, the item).
+  dragItemGripTo_InputEvents: (grip, dropPoint, milliseconds = 1000, startTime = @stepTimeNow()) ->
+    return @dragWidgetTo_InputEvents grip, dropPoint, milliseconds: milliseconds, startTime: startTime  unless @fingerMode()
+    @_aimingAt grip, "dragItemGripTo", =>
+      gesture = => @_dragChromeFromTo_InputEvents (@pressPointOf grip), dropPoint, milliseconds, startTime
+      return gesture()  unless @_drivesByScript()
+      @_keepingTheGesture "a finger places the hand only by touching", gesture
+
   # Drag a resize/move HANDLE (one of the handles shown after a widget's "Resize/move…" menu
   # item) to a destination Point (the handle's centre lands there). Handles resize/move the target
   # via NON-float dragging (HandleWdgt.nonFloatDragging → setExtent / moveTo), so this is a real
@@ -3024,6 +3036,12 @@ class MacroToolkit
     centre = @_screenPixelOf widget, widget.center()
     return centre  if @_pressMeetsWidget centre, widget
     @_exposedScreenPointOf widget
+
+  # THE GRIP THAT LIFTS AN ITEM OF A DOCUMENT, while one stands beside it (ItemGripWdgt: an edited document stands
+  # one beside each item of its page that shows, DocumentViewportWdgt._placeItemGrips), found among the item's
+  # siblings by the item it lifts; undefined where none stands, a fact a test may assert.
+  itemGripOf: (item) ->
+    (item.parent?.children ? []).find (each) -> each.isItemGrip?() and each.item is item
 
   # A POINT IN A VIEWPORT'S EDGE AUTO-SCROLL BAND, on the screen: `depth` px inside its `side` ("top",
   # "bottom", "left" or "right"), at the middle of that side — where a float-dragged widget the viewport
@@ -4352,6 +4370,21 @@ class MacroToolkit
         @moveToItemOfMenuAndClick_InputEvents ownMenu, "Pick up"
         yield "waitNoInputsOngoing"
         @dropCarriedWidgetAt_InputEvents dropPoint
+        yield "waitNoInputsOngoing"
+    """
+
+    # AN ITEM OF A DOCUMENT LIFTED BY ITS GRIP AND DROPPED AT A POINT, as a person moves an item of a document being
+    # edited, a paragraph (a drag on which selects in it, DocumentViewportWdgt.takesNoDragThroughItemOnPlane) or any
+    # other: the grip standing beside it (itemGripOf) dragged to dropPoint (dragItemGripTo: a press on the grip lifts
+    # its item, ItemGripWdgt.findRootForGrab, and the lift ends any edit; a finger's drag is a plain one, the grip
+    # owning the drags that start on it). NO ITEM GRIP where none stands (view mode, a hidden item, a template, a
+    # widget no document places). The drop is a placement: what received the item, and where in its flow, is the
+    # caller's to assert.
+    macroSubroutines.add Macro.fromString """
+      dragItemByItsGripTo_InputEvents_Macro = (item, dropPoint) ->
+        grip = @itemGripOf item
+        throw new Error "NO ITEM GRIP: none stands beside the item (view mode, a hidden item, a template, or a widget no document places)"  unless grip?
+        @dragItemGripTo_InputEvents grip, dropPoint
         yield "waitNoInputsOngoing"
     """
 

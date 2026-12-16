@@ -4,7 +4,9 @@
 file or one named hop away. Read §0 whole before touching anything.
 
 **AUTHORED 2026-12-15 on Fable, to be executed by an Opus session** under the protocol of §0.6 and §0.7, from a
-start prompt of Appendix A. **STATUS: not started.** The design was prototyped as a page patch and run under the
+start prompt of Appendix A. **STATUS: Run 1 (U0 to U5) DONE 2026-12-15, gauntlet 34/34, pushed (Fizzygum `04f18c9f`,
+Fizzygum-tests `c57c1e027e`); Run 2 (the owner ruled D1 = B, 2026-12-15) designed, dry-run and in execution, §6 "Run 2".**
+The design was prototyped as a page patch and run under the
 whole suite; then every source edit of §4 was applied, built, gated, run under the whole suite four ways (mouse and
 finger, by events and by script) with the two new tests of §6, and REVERTED (§5). The probes, the prototype, that
 dry run's patch and the two tests are in `Fizzygum-tests/.scratch/drag-meanings/` and
@@ -1141,13 +1143,154 @@ phone). Write the probe under `.scratch/drag-meanings/` on the pattern of Append
 4. The review (§7.5), the proposed commit messages, the digest. STOP: Run 2, any push, and the plan's move to
    `docs/archive/` are the owner's.
 
-### Run 2 (after the owner rules on D1; NOT part of the loop)
+### Run 2 — a document's paragraph selects on a drag, and every item moves by its grip (D1 = B, ruled 2026-12-15)
 
-In a document, which places its paragraphs, a drag on a declared-selectable paragraph selects with no caret (its
-edit opening, §4.4), and the chosen grip lifts it; on a free canvas the caret goes on deciding. The seat is the one
-§4.4 names: `selectsWhenDragged` answers yes where nothing lifts, so the change is to what LIFTS from a press on a
-paragraph the document places (a parent-side answer of the document's page, beside `takesNoDragThrough`), plus the
-grip. This is a sketch: it is to be designed, measured and written into this plan as units before anyone builds it.
+**What changes, for a person.** In a document being edited, a drag on one of its paragraphs selects in it, opening
+its edit, as a drag on text everywhere else does; it no longer lifts the paragraph. Beside every item of the page (a
+paragraph, a clock, a picture, a list) a GRIP (six dots, a 44 px target) stands level with a text's first line or
+another item's top, in a room the page keeps on its left while it is edited; a drag from a grip lifts its item, by
+either pointer (a finger needs no hold), and the drop places it in the flow. A drag on the item itself keeps the
+item's meaning: a paragraph's selects, a clock's (meaning nothing else) still lifts.
+View mode keeps no room and shows no grip. On a free canvas, where nothing places a text, the caret goes on deciding
+(§4.4). And a stroke that scrolls a pane goes on scrolling it until its release wherever the pointer goes, as a
+phone's scroller does (item 6).
+
+**The owner's rulings, 2026-12-15:** D1 = B; then, seeing the dry run, a grip beside EVERY paragraph while edited
+(the room is kept anyway; the dry run stood one only beside the caret's paragraph), and the scroll fix of item 6 in
+this run (asked whether touch could not scroll a view-mode document: it could, until the finger left the document).
+Then, 2026-12-16, seeing a dropped clock's room empty beside the paragraphs' grips: a grip beside EVERY item, so the
+room means one thing on every row (the grip was `ParagraphGripWdgt`; it is `ItemGripWdgt`, the test
+`macroDocumentItemMovesByItsGrip`). Asked whether a tall item scrolled past its first line should keep its grip in
+view (a sticky grip, re-placed at every scroll step), the owner kept it at the first line (2026-12-16).
+
+**The mechanism** (every name below exists on the Run 2 tree; grep it):
+
+1. **The funnel asks the holder.** `Widget.findFirstLooseWidget`, after its `nonFloatDragging` check, returns
+   undefined when `@parent?.takesNoDragThrough? @` says so. `VerticalStackPanelWdgt.takesNoDragThrough aWdgt` asks
+   its viewport `takesNoDragThroughItemOnPlane @, aWdgt`; `DocumentViewportWdgt` answers yes for an item of its own
+   contents panel (`isMyContentsPanel`) that is declared selectable (`isSelectable is true`) and is not a template.
+   So `findRootForGrab` answers undefined on such a paragraph, `selectsWhenDragged` answers yes (§4.4: declared, and
+   nothing would lift), and the hand's third meaning (§4.3) selects; `beginDragSelection` opens the edit where the
+   text takes typing. The Templates window's items are templates: they still lift (copies), and none selects.
+2. **The room.** `VerticalStackPanelWdgt._leftPadding` answers `@parent?.leftPaddingOfPlane?(@) ? @padding`, and every
+   reader of the stack's left inset reads it: `availableWidthForContents`, `preferredExtentForWidth`,
+   `subWidgetsMergedPreferredBounds`, the arrange's left position and `_childLeftInStack` (a centred item centres in
+   the column right of the room). `DocumentViewportWdgt.leftPaddingOfPlane` answers `documentItemSpacing +
+   minimumTargetSize` (8 + 44 = 52) while `_keepsTheGripsRoom`: the page is edited (`not sitsInViewModeContent`) and
+   holds an item (`_isAnItemOfMyPage`: whatever the page lays out, never a drop slot, an adder or a template); else
+   undefined, so the stack keeps its own padding (view mode, a page of templates). The room is 44 px, not the study's 36 (U4): the grip is a control a finger must hit (the 44 rule).
+3. **The grip.** `ItemGripWdgt` (`authoring/`, the lazy `authoring` part) wearing `ItemGripIconAppearance`
+   (`authoring-icons/`, a `SizeAwareIconAppearance`: six dots in `Theme.itemGripInk`, `itemGripActiveInk`
+   while pressed or rested on). 44 × 44; `findRootForGrab` answers its `item`; `ownsDragsStartingOnMe` (a
+   finger's press arms at once); `isLayoutInert` (no arrange counts it); `skipsAddShadowManagement`;
+   `excludedFromEditorFocusTracking` (a press on it keeps the edit); `isLeftOutOfCopiesAndSaves`.
+   `DocumentViewportWdgt._placeItemGrips` runs at the end of each `_positionAndResizeChildren`: while the page
+   is edited, ONE grip on the plane beside each item of the page, standing (`standBeside`, from
+   `_standGripBeside`) at `plane.left() + documentItemSpacing`, its middle level with the middle of a text's first
+   line (`slotCoordinates 0` plus half a `linePitch`) or of any other item's top line (its top `minimumTargetSize`
+   tall, the whole item when shorter); `_gripsToKeepOn` keeps one grip per such item and destroys every other (its
+   item gone, a second for the same item); in view mode every grip goes. A grip SHOWS exactly while its item shows
+   (`ItemGripWdgt.showAsMyItemShows`, asked as it is stood): a shown grip beside a hidden item would be six dots
+   beside nothing, measured: `macroMenuRowKeepsTheSelection` compares a hidden paragraph's page with a binned one's.
+   A hide moves no layout, so `Widget.hide` / `show` tell the holder (`_reactToChildShownOrHidden`, the callback
+   scheme's name, as `_reactToChildCollapsed`), and `VerticalStackPanelWdgt` tells its viewport
+   (`DocumentViewportWdgt.noteItemShownOrHidden`), which shows or hides the item's grip: pixels only. A first
+   shape scheduled a re-layout there instead, and the gauntlet's capstone leg failed it: `hide` and `show` are
+   public and do not self-settle (some 25 callers run inside layout passes, where a settle throws), so the re-layout
+   was an end-of-cycle push (`CARELESS_PUSH`, the grip test and `macroMenuRowKeepsTheSelection`). Not
+   `toggleVisibility` (the caret's blink) nor `__hide` (silent internal bans). A COPY of a document holds no grip
+   (left out) and is made laid out, so no arrange would stand them: `DocumentViewportWdgt._reactToBeingCopied`
+   schedules its re-layout, as a restored viewport does (`ViewportWdgt._afterDeserialization`). Measured: the
+   gauntlet's script legs failed `macroSecondBandJoinsItsSide`, whose copied Docs Maker showed a grip only where a
+   script drag happened to re-arrange it, and whose events-mode reference, recaptured, had none.
+   The grips are layout-inert, and two hand counts of a page's children had to stop counting them:
+   `SimpleTextWdgt._isMyViewportsLoneText` (a document's lone paragraph lost its "Soft wrap" row: measured, the
+   pinned-menu test threw) and `DocumentWdgt.hasStartingContentBeenChangedByUser`; both read
+   `childrenNotHandlesNorCarets`. Added during the arrange, a grip is free-floating and inert and moves no layout
+   (`Widget._invalidateLayout`). The three methods are split along keep / make / place: the one-body version measured
+   cognitive complexity 17 against the ratchet's 15. A press on a grip lifts its item, and
+   `ActivePointerWdgt.grab` ends any edit.
+4. **The focus.** A stroke that selects names its text the editor focus
+   (`ActivePointerWdgt._notePressTravelledPastDragThreshold` → `_focusAsAClickOnNoSettle`), as a click, a drop and a
+   finger's hold already did. Without it a MOUSE drag that selected (and opened the edit) left the text tools dim
+   over its selection, where a finger's hold-then-slide lit them: a Run 1 gap, found by LOOKING at the new test's
+   first picture, on the main path once every document paragraph selects on a drag.
+5. **The toolkit** (`src/macros/MacroToolkit.coffee`, indexed in `src/macros/CLAUDE.md`): L2 `itemGripOf
+   item` (the grip standing beside it, or undefined); L2 `dragItemGripTo grip, dropPoint` (a mouse's is
+   `dragWidgetTo`'s float-drag, by script in script mode; a finger's a plain touch drag, `_dragChromeFromTo`, as the
+   handle verbs: the grip owns its drags); L3 `dragItemByItsGripTo_InputEvents_Macro item, dropPoint` (the
+   grip's drag; NO ITEM GRIP where none stands). Both verbs have a row in `Fizzygum-tests/scripts/aim-census.js`
+   (the build's `--tables-only` gate).
+6. **A stroke's scroll goes on past its pane's edge.** `ViewportWdgt.takeStrokeScrollFrom`: the per-frame step and the
+   release's flush read no bounds, so the pane a stroke latched scrolls by the whole stroke until its release (the
+   press-inside check of the one-cycle collapse stays). Measured before (`run2/viewmode-touch-probe.js`, real touch,
+   dpr 2): a view-mode document's 120 px swipe up from 67 px below its top scrolled 60 and stopped as the finger
+   crossed onto the toolbar; from lower down, 120. A swipe in the upper part of a document scrolled little.
+
+**Measured (the dry run of the caret-only grip, 2026-12-15, `Fizzygum-tests/.scratch/drag-meanings/run2/run2-probe.js`,
+dpr 2, SW page, both pointers).** No console error. A mouse drag on a caret-less paragraph opens its edit and selects; the grip
+stands 44 × 44 beside it; a drag of the grip carries the paragraph and the drop reorders the flow; the grip follows
+the caret to another paragraph and moves with the layout when a paragraph above grows; a click on bare desktop
+removes it. A finger's plain swipe scrolls (67 px), a hold-then-slide selects and stands the grip, a tap stands it,
+and a finger's drag of the grip with no hold lifts. View mode: no room, no edit, no grip. The room narrows every
+edited document's column by 44 px (a Docs Maker's paragraph at the probe's window 486 → 442).
+The presuite on the dry run (before items 4 and 5 and the Templates fix): 55 tests fail at dpr 1. Nine fail an
+assertion: six whose fixture is sized to the old column (each expectation moved by the room, or the fixture
+widened by 44 px so it holds what it held), and three that lift a declared-selectable paragraph by a drag on it or
+read the old rule (lifted by the grip now; one of them, AllReflows, also widened). The other 45 differ in pictures only, the room moving every edited
+document's paragraphs; two of them (the FindInCode tests) count classes and their declarers, which the two new
+classes move.
+
+#### R1 — the mechanism (DONE on the working tree)
+
+Items 1 to 5 above. **Gate:** `fg build` OK (the method-categories budget is met by `#:` markers on the two new
+classes, not by a raise); the probe as measured above.
+
+#### R2 — the tests (DONE on the working tree)
+
+- **Fixtures sized to the old column:** `macroDocumentKeepsItsMargin` (L1 reads the room: `spacing + gripRoom`),
+  `macroCopiedLayoutMenuDrivesTheRealSpec` (the centre right of the room), `macroSimpleDocumentHandlesInspector`
+  (the document 450 → 494, the drag-out point with it), `macroInspectorBehavesTheSameInEveryHolder` (800 → 844),
+  `macroIconDroppedIntoDocumentFlows` (250 → 294), `macroWheelOverAPaneAtItsEndScrollsTheEnclosingPane` (300 → 344),
+  `macroSimpleDocumentAllReflowsCorrectlyAsIChangeFontSize` (370 → 414).
+- **Lifts by the grip:** `macroEditingFollowsAParagraphOffScreen` step 4 and `AllReflows`' reorder, by
+  `dragItemByItsGripTo`. `macroDragOnTextSelects`: with no caret in edit mode P lifts nothing and selects.
+- **The new test `macroDocumentItemMovesByItsGrip`** (values and two pictures; a Docs Maker of paragraphs and a
+  clock): the room's insets; a grip beside every item, a paragraph's by its first line, the clock's by its top; the
+  clock still lifts on a drag; a drag on P selects, opens the edit, names P the focus, lifts nothing; a click on a
+  grip keeps the edit; the grips stay when the edit ends; a paragraph added gets one, one destroyed takes it, one
+  hidden has none until shown (bite: `run2/plants/hide-tells-no-one.js`); P moves by its grip to the end of the flow
+  and the clock by its grip between two paragraphs, each grip with its item; view mode has no room and no grip, and
+  edit mode again has both; the Templates window keeps no room and its items lift and do not select. Captured at
+  dpr 1 and 2 on both pointers (mouse and finger byte-identical).
+- **The new test `macroScrollStrokeGoesOnPastThePanesEdge`** (values): a stroke from the gap near a view-mode
+  document's top to 40 px above it scrolls by its whole travel, both pointers. Bite: a page plant refusing a pane's
+  scroll while the pressed pointer stands outside it (`run2/plants/scroll-stops-at-edge.js`) fails it (32 / 43 of 86).
+- Both new tests' follower sequence, on both pointers: no `WORLD_INVENTORY_` line (§7.2).
+- **Gate:** every test above passes every assertion on mouse, finger and script (pictures aside, until R3).
+
+#### R3 — the pictures (needs the owner's grant: a mass recapture)
+
+`fg recapture --auto --dprs=1,2`, then `fg recapture --auto --pointer=finger --dprs=1,2`, after a build; the
+inspector churn (`fg recapture-inspector`) if the new classes move an inspector picture. **Gate:** `✅ RECAPTURE
+COMPLETE` on both pointers, and a LOOK at a sample of changed pictures: every change is the room (paragraphs 44 px
+right and narrower in an edited document), a grip beside each of its items, a reorder by a grip, or a scroll
+that went on past a pane's edge.
+
+#### R4 — docs and backlog
+
+`docs/architecture/input-and-gestures.md` "What a drag means": a document's paragraph selects, its grip lifts it, and
+a selecting stroke names the focus ("The stroke's selection"). `visual-design-system.md`, the document's margin: the
+room and the grips. `viewports-and-planes.md`, "Drag-to-scroll": a stroke scrolls its pane wherever it goes.
+`docs/BACKLOG.md`: close "A paragraph of a document being edited lifts on a drag unless the caret is in it"; file
+"A paragraph's Resize/move… shows its handles on the document's page, and its move handle moves nothing" (U4's
+candidate C, measured: the halo climbs to the first holder that floats free, `Widget.
+_showResizeAndMoveHandlesAndLayoutAdjustersNoSettle`; two of its five handles stand below the pane's visible edge).
+
+#### R5 — the close
+
+`fg gauntlet` (every leg PASS), the review page (§7.5, Run 2's changed pictures), the proposed commit messages.
+STOP: commit, push and the plan's move to `docs/archive/` are the owner's.
 
 ---
 
@@ -1265,8 +1408,9 @@ Each has a default the run takes without waiting.
 
 - **D1. How a paragraph of a document being edited is lifted once a drag on it selects** (Run 2): the menu's "Pick
   up" alone (A), a tab on the paragraph holding the caret (B), the halo's move handle (C), or another. U4 shows
-  them. **Default: none taken; Run 2 does not start.** Run 1 leaves such a paragraph lifting on a drag whenever
-  the caret is not in it.
+  them. **Ruled by the owner, 2026-12-15: B**, a grip for both pointers in a room the page keeps while edited, then,
+  seeing the dry run, a grip beside EVERY paragraph (not only the caret's), then beside every ITEM (2026-12-16: a
+  dropped clock's room stood empty); A stays as it is; C is filed (§6 Run 2, R4).
 - **D2. Does text that is editable but not declared selectable select in view mode** (a slide's title, a
   dashboard's label)? **Default: no**, only declared text (`enableSelecting`); a document's paragraphs, fields and
   code panes are declared. Changing it is one call in the author's builder per kind of text.
@@ -1410,6 +1554,10 @@ selection's bookkeeping the hand keeps for a drag (`textWithStandingSelection`).
   elsewhere; every press ends one of the two first.
 - Noted, not queued: text that is editable but not declared selectable (a slide's title, a dashboard's label) does
   not select in view mode. The owner's D2 (§9); one `enableSelecting()` per kind of text changes it.
+- [x] **A paragraph of a document being edited lifts on a drag unless the caret is in it** (filed by U5) — closed by
+  Run 2: a drag on it selects, and its grip lifts it (`SystemTest_macroDocumentItemMovesByItsGrip`).
+- Filed by Run 2 (R4): **A paragraph's Resize/move… puts its handles on the document's page, and its move handle
+  moves nothing** (U4's candidate C, measured).
 - [x] **A finger selects a word, not a range, and summons the keyboard to do it** (from `docs/BACKLOG.md`, under
   `archive/find-in-code-plan.md`) — closed by U3: a finger's hold, then slide, along a paragraph in view mode selects
   the range it slid over and opens no edit, so no keyboard (measured 2026-12-15, `step9-probe.js`).
