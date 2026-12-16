@@ -1,7 +1,8 @@
 'use strict';
 // not-a-gate: the table of fg's gauntlet legs — the programs its rows name are the gates
-// legs.js — THE GAUNTLET'S LEGS, one row each: what `fg` runs at a commit point (`fg gauntlet`, and its serial path)
-// and in its inner loop (`fg presuite`). fg (buildSystem/fg-commit-point.js, which requires this table) keeps what is
+// legs.js — fg's LEGS, one row each: what `fg` runs where an arc closes and before a push (`fg gauntlet`, and its
+// serial path) and in its inner loop, which closes a unit of work, a commit (`fg presuite`). fg
+// (buildSystem/fg-commit-point.js, which requires this table) keeps what is
 // its own — the verdict files, the budget the legs share and the order they start in, the quiet bound, keeping the
 // machine awake, killing browsers, the diagnostic run of a failed leg alone, the tally —; it asks this table WHICH legs there are and HOW each
 // one runs, so the runs, the serial path, the stale-proofing of the leg logs and the usage roster cannot name different
@@ -72,7 +73,7 @@ const LEGS = [
   // THE PRESUITE'S CLOCK: its three suite legs (dpr1, script and its gate, paint) run on the virtual frame clock
   // (Fizzygum-tests/scripts/lib/virtual-clock-page.js, the runners' --clock=virtual): every wait keeps its length in page
   // time and costs only the CPU it needs, so the inner loop ends sooner on the same tests, references and rules. The
-  // gauntlet plays them on the real clock, so a fault only the real clock shows is met at the commit point
+  // gauntlet plays them on the real clock, so a fault only the real clock shows is met there
   // (docs/plans/verification-time-plan.md, option A, stage 1).
   { name: 'dpr1', in: ['presuite', 'gauntlet'],
     steps: [{ suite: ['--shards={SHARDS}', '--clock=virtual'], in: ['presuite'] },
@@ -107,7 +108,14 @@ const LEGS = [
   { name: 'webkit', in: ['gauntlet'],
     steps: [{ suite: ['--browser=webkit', '--shards={SHARDS}'] }],
     headline: SUITE },
-  { name: 'apps', in: ['gauntlet'],
+  // THE ONE-BROWSER RIGS, in both runs: apps, parts, menusweep, pinsweep, graph, refs, census, serialization. A unit
+  // of work closes on the presuite, and the gauntlet closes an arc and precedes a push, so the presuite holds every
+  // leg that sees what no replay of the suite can and costs one browser: the product page's apps, a lazy part, every
+  // menu row, every pin, the drain station, the docs' rules (the `refs` leg's second step), a frame laid again, a
+  // saved world. What stays the gauntlet's alone is what costs a share of the width for minutes — the real clock, dpr 2
+  // past the `fracplane` rider, WebKit, the finger, the seven audits past paint's, the script twins past dpr 1, the
+  // scripting API's hold, the headless self-tests — and the references' pixels, minutes of one core.
+  { name: 'apps', in: ['presuite', 'gauntlet'],
     steps: [{ cwd: 'tests', script: 'scripts/smoke-apps-headless.js', args: [] }],
     headline: 'APPS (OK|FAILED)',
     passLine: 'APPS OK', verb: 'apps' },
@@ -119,7 +127,7 @@ const LEGS = [
   // the snapshot path (a saved world naming a class from an unloaded part loads it first — plus
   // the ORDERING assertion that a FAILED part load leaves the desktop standing, which is what
   // pins the pre-scan above loadWorldSnapshot's teardown). ~1 min for both.
-  { name: 'parts', in: ['gauntlet'],
+  { name: 'parts', in: ['presuite', 'gauntlet'],
     steps: [{ cwd: 'tests', script: 'scripts/parts-lazy-load-headless.js', args: [] },
       { cwd: 'tests', script: 'scripts/parts-snapshot-load-headless.js', args: [] },
       { cwd: 'tests', script: 'scripts/parts-lazy-icons-headless.js', args: [] }],
@@ -130,7 +138,7 @@ const LEGS = [
   // WRONG THING — createOpener asked a MenuItemWdgt for its `.contents` and crashed on every click,
   // and three SliderWdgt prompts threw behind a runtime tripwire nothing ever tripped, because the
   // suite drives menus heavily but does not click EVERY item.
-  { name: 'menusweep', in: ['gauntlet'],
+  { name: 'menusweep', in: ['presuite', 'gauntlet'],
     steps: [{ cwd: 'tests', script: 'scripts/menu-click-sweep-headless.js', args: [] }],
     headline: 'MENU CLICK SWEEP', verb: 'menusweep' },
   // EVERY PIN A CLASS ADVERTISES MUST BE SERVICEABLE. A PinSpec names its setter by STRING and the
@@ -139,7 +147,7 @@ const LEGS = [
   // subclass can NARROW it — a text scan reports pins a class does not have. Its appearance section
   // found `corner radius` advertised by 16 classes with no setCornerRadius, which was ALSO a hard
   // throw in the shape's own prompt — a two-step gesture menusweep structurally cannot reach.
-  { name: 'pinsweep', in: ['gauntlet'],
+  { name: 'pinsweep', in: ['presuite', 'gauntlet'],
     steps: [{ cwd: 'tests', script: 'scripts/pin-sweep-headless.js', args: [] }],
     headline: 'pin-sweep', verb: 'pinsweep' },
   // THE WIDGET-GRAPH LIVENESS CONTRACT (graph-edges §4.3 promotion). The `storage` leg gates the
@@ -148,7 +156,7 @@ const LEGS = [
   // files by containment ∪ flow ∪ reference (command confers nothing), close asks the same
   // question (anyReferenceOrWireIntoWdgt), and graphEdgesOut's super chains terminate
   // (SUPER_CHAIN_TERMINATES). One browser, ~35s. Fails on any check, STORAGE_INVARIANT token or console error.
-  { name: 'graph', in: ['gauntlet'],
+  { name: 'graph', in: ['presuite', 'gauntlet'],
     steps: [{ cwd: 'tests', script: 'scripts/graph-liveness-headless.js', args: [] }],
     headline: 'graph-liveness\\] OK|graph-liveness FAILED', verb: 'graph' },
   // THE HEADLESS SELF-TESTS (unrun-checks arc): every *-selftest-headless.js, found by NAME
@@ -189,10 +197,13 @@ const LEGS = [
   // It decodes every reference (~4.2k PNGs, ~2 Mpx each) and hashes its pixels on ONE core: one of the
   // budget's places. And the DOCS ratchet (check-doc-narration.js, a hard zero): docs prose must not block a
   // BUILD, so it is checked at the commit point, here, rather than only when someone runs it.
-  { name: 'refs', in: ['gauntlet'],
-    steps: [{ cwd: 'tests', script: 'scripts/check-refs.js', args: ['--pixels', '--quiet'] },
+  // The presuite runs the docs ratchet alone, about a second. The pixel half is the gauntlet's: minutes of one core,
+  // as long as the presuite's suites take, for references that change only on a recapture; and both gauntlets this
+  // leg failed (2026-12-06 an open BACKLOG item too long, 2026-12-10 a narrating phrase) it failed in the docs.
+  { name: 'refs', in: ['presuite', 'gauntlet'],
+    steps: [{ cwd: 'tests', script: 'scripts/check-refs.js', args: ['--pixels', '--quiet'], in: ['gauntlet'] },
       { cwd: 'fizzygum', script: 'buildSystem/check-doc-narration.js', args: [] }],
-    headline: 'FAIL|verified consistent|consistency FAILED', verb: 'doc-narration' },
+    headline: 'FAIL|verified consistent|consistency FAILED|^OK — [0-9]+ docs', verb: 'doc-narration' },
   // settle-re-visit standing gate (up-edge endgame close, 2026-07-17): one dpr1 suite pass under
   // the counting prelude; the profile must equal the committed baseline — which is EMPTY, so ANY
   // re-visit anywhere = a convergence regression. Sharded like the other gates; standalone
@@ -202,14 +213,14 @@ const LEGS = [
     headline: SUITE + '|revisit-gate: (OK|FAILED|INVALID)|DRIFT |GATE INVALID', verb: 'revisits' },
   // arrange-idempotence oracle (owner-directed 2026-07-17, same close as revisits): ONE page,
   // battery + post-order force-re-lay sweep in a single evaluate — ~10s.
-  { name: 'census', in: ['gauntlet'],
+  { name: 'census', in: ['presuite', 'gauntlet'],
     steps: [{ cwd: 'tests', script: 'scripts/staleness-census.js', args: [] }],
     headline: 'CENSUS (OK|FAILED)', verb: 'census' },
   // serialization gates (promoted 2026-07-22, owner-directed — its 22 spreadsheet checks had
   // sat broken and UNNOTICED since the 2026-07-19 SpreadsheetWdgt rename because nothing ran
   // the rig at commit points): the round-trip characterization rig (widget + world legs,
   // native + SWCanvas, ONE browser, ~3 min) then the file:// save/load rig. Both must pass.
-  { name: 'serialization', in: ['gauntlet'],
+  { name: 'serialization', in: ['presuite', 'gauntlet'],
     steps: [{ cwd: 'tests', script: 'scripts/serialization-roundtrip-headless.js', args: [] },
       { cwd: 'tests', script: 'scripts/serialization-file-roundtrip-headless.js', args: [] }],
     headline: SUITE + '|SERIALIZATION RIG (OK|FAILED)|FILE ROUND-TRIP (OK|FAILED)' },

@@ -771,7 +771,7 @@ it bans. Reach for that hatch — with a real reason — rather than `--write-ba
 drift as accepted. A provenance stamp ("verified against `src/` <date>")
 is NOT narration and is skipped; `<!-- narration-ok: reason -->` exempts a line that must quote the
 trigger words. Fenced blocks and inline code are stripped before matching, so file paths and SHAs
-cannot trip it. Not on the build — docs prose should not block a build — so it rides the gauntlet's `refs` leg (a commit point); `fg doc-narration` runs it alone.
+cannot trip it. Not on the build — docs prose should not block a build — so it rides the `refs` leg, in the presuite and in the gauntlet; `fg doc-narration` runs it alone.
 
 **`BACKLOG.md` holds OPEN items only** (filing rule 2: a closed item moves, verbatim, into the trailing
 `## BACKLOG ledger` of the plan that closed it), so a closed task item there (`- [x]` at any depth,

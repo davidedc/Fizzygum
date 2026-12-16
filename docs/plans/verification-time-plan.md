@@ -11,7 +11,9 @@ draws no watcher aids. The presuite went from 418 s to 284 s (three runs), the g
 6.3's as-built note). A's four spikes passed their rules. Stage 2 and E are declined (§9.1). Nothing it owns is
 open. After it, the width-16 arc (2026-12-14/15, ledger `Fizzygum-tests/.scratch/width-16/LEDGER.md`) made the
 budget's width every core (16 here) and the `static` leg hold its 8 in the gauntlet too: §1's width of 12 is the
-machine as measured here. Every number marked MEASURED was taken on 2026-12-13 on the machine of §1.1
+machine as measured here. On 2026-12-16 the owner ruled the cadence (§9.1, its last ruling): a unit of work closes on
+the presuite, which holds the eight one-browser legs too, and the gauntlet closes an arc and precedes every push.
+Every number marked MEASURED and carrying no date of its own was taken on 2026-12-13 on the machine of §1.1
 with no change to any tracked file: the probes are under `Fizzygum-tests/.scratch/verification-time/` (gitignored,
 local; §8 lists them and how to run each again).
 
@@ -1828,6 +1830,32 @@ worth its changes and adopted the answer, which supersedes 3 to 5 above:
 counted at the 8 node processes it runs, 418 → 286 s over three runs) and the recommendation, the owner: "go ahead
 with your recommendation". **Stage 1 lands with the `static` leg counted in the presuite only** (a `browsers` per run
 in `legs.js`; the gauntlet's stays 0), **and M rides it.**
+
+**2026-12-16**, the owner ruled the cadence: I's trade, taken between the two runs instead of inside the gauntlet.
+What was put to the owner is the record of the long runs from 2026-11-25 to 2026-12-15, counted from the sessions'
+verdict lines: 120 gauntlets completed, about 100 hours, 78 % of the long runs' time, about six per active day. Of
+the 18 red ones, 10 were load or tooling (`passed-alone`, `selftests`, `static`, `apihold`), 2 a `dpr1` failure a
+presuite sees, and 6 only the gauntlet saw: `refs` twice, `serialization`, `settle`, `revisits`, `capstone`. Three
+of those six were read (both `refs`: the docs ratchet, an open BACKLOG item too long and a narrating phrase;
+`serialization`: a `CHECK_MISMATCH` on key order); the rest are classified by leg name and tag only.
+
+1. **A unit of work (a commit) closes on `fg presuite`; `fg gauntlet`, its 34 legs unchanged, closes an arc and
+   precedes every push.** Never one gauntlet per unit.
+2. **The presuite holds the eight one-browser legs too**: `apps`, `parts`, `menusweep`, `pinsweep`, `graph`, `refs`,
+   `census`, `serialization` (`in: ['presuite', 'gauntlet']` in `legs.js`). Of `refs` it runs the docs ratchet alone;
+   the references' pixel check, minutes of one core, stays the gauntlet's (a step's `in`).
+
+What a unit's close does not see until the arc's gauntlet: the real clock's cadence, dpr 2 past the `fracplane`
+rider, WebKit, the finger, the seven audits past paint's, the script twins past dpr 1, the scripting API's hold, the
+headless self-tests, the references' pixels. A fault first met there is placed by the failing leg run alone on each
+candidate commit; a unit whose risk lies in one of those legs runs that leg alone at its close.
+
+MEASURED on 2026-12-16 (618 tests, the machine of §1.1, each run alone), the presuite's total, old table against
+new, in pairs taken in the same state of the machine: 184 s against 225 s (the machine rested), 242 s against 280 s
+(each started within 20 s of the run before it). The rigs cost about 40 s: with every place of the budget busy the
+`static` leg takes 107–133 s against 77–104 s, and the presuite's second and third suite legs start when it ends.
+With `refs` whole the new table took 239 s and 262 s. The same table differs by 55–58 s between a rested machine
+and one that has just run: no single run is a measure of a change of this size.
 
 ---
 
