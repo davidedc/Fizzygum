@@ -31,7 +31,7 @@
 #   Multi-user INPUT ATTRIBUTION is out of scope: `world.users` is a list because the concept is
 # per-person, and it holds ONE member today. Nothing here decides which person an incoming event
 # belongs to: what reads me at a pointer event -- a toolbar cell's press, a paint surface or its tool
-# finding its holder of a piece (ToolbarWdgt.holderOfDrawingPieceFor) -- reads `world.user`, the one acting.
+# finding its holder of a piece (holderOfDrawingPieceFor) -- reads `world.user`, the one acting.
 class User
 
   # THE PIECES OF A DRAWING CHOICE, each to the field that holds it: the ONE map from a piece to its
@@ -138,8 +138,8 @@ class User
   # That a SECOND TAP on the tool in hand means "put it down" is the meaning of a gesture, not of this
   # fact, so it is decided where the gesture is (PaintToolButtonWdgt._choiceAPressHolds).
   # A program's way to put a choice in a person's hand: `world.user.holdDrawingChoice "ink", red`. Where a drawing
-  # follows its window for a piece instead, ToolbarWdgt.holderOfDrawingPieceFor says so. A name that is no piece is
-  # refused (fieldOfDrawingPiece).
+  # follows its window for a piece instead, holderOfDrawingPieceFor says so. A name that is no piece is refused
+  # (fieldOfDrawingPiece).
   # scripting API
   holdDrawingChoice: (piece, value) ->
     if !value? and User.alwaysHolds piece
@@ -154,6 +154,26 @@ class User
   # scripting API
   heldDrawingChoice: (piece) ->
     @[User.fieldOfDrawingPiece piece]
+
+  # WHO HOLDS `piece` (DRAWING_CHOICE_FIELDS) FOR `aWidget`, a widget standing in some window's content (a paint
+  # surface: PaintTool._holderOf, CanvasGlassTopWdgt._toolClassInReach; the content a pen size cell's window shows:
+  # DrawingSizeButtonWdgt.hasSomethingToActOn): climbing its ancestors, the first window whose CONTENT it stands in
+  # (its contents is the child the climb came up through -- a band is no window's content) and that wears that piece
+  # (FrameWdgt.wearsDrawingPiece); none, and the person acting does (world.user). The nearer holder wins: a drawing
+  # inside a window wearing a toolbar for a piece follows that window for it, never the hand. The ONE climb, kept in
+  # core with the holders it finds and naming no toolbar class, so any asker, core's own included, can make it. A
+  # program's way to learn where to hold a choice for a drawing it paints (holdDrawingChoice on the holder
+  # answered); a name that is no piece is refused (fieldOfDrawingPiece).
+  # scripting API
+  @holderOfDrawingPieceFor: (aWidget, piece) ->
+    User.fieldOfDrawingPiece piece
+    cameThrough = aWidget
+    holder = aWidget.parent
+    while holder?
+      return holder if holder.isFrame?() and holder.contents is cameThrough and holder.wearsDrawingPiece piece
+      cameThrough = holder
+      holder = holder.parent
+    world.user
 
   # EVERY HOLDER HOLDING THE TOOL `name` HOLDS `instead` from now on -- each window (FrameWdgt.instances:
   # the bin's and the shelf's among them) and each person, through its own write (holdDrawingChoice) --,

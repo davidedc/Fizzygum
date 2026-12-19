@@ -127,8 +127,9 @@ node scripts/run-all-headless.js --shards=1 --tests=$UNDO --prelude=$S/p5b-rule-
 Its result is in the plan's Appendix B.9.
 
 **The `proto-*.js` drivers are the EVIDENCE for the design.** They compare the design against today's path (the
-glass) on the build as it stood when the plan was written. They name `PaintTool` and `CanvasGlassTopWdgt`, so they
-stop loading when the plan's P2 lands.
+glass) on the build as it stood when the plan was written. They name `ToolbarWdgt.holderOfDrawingPieceFor`,
+`PaintTool` and `CanvasGlassTopWdgt`, so they stop working when the plan's P1 lands (the climb moves to `User`:
+they still install, and throw at the first stroke they host).
 
 | script | what it shows | run |
 |---|---|---|

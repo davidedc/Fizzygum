@@ -8,7 +8,7 @@
 # piece, so a window wearing me holds its own ink and size step (FrameWdgt.heldDrawingChoice), which
 # the drawings in its content paint with, while a toolbox beside me, or floating, holds the tool.
 #   Nothing of mine reaches a drawing: a paint surface reads its ink and its size step, when it is
-# used, from its own nearest holder of each (CanvasGlassTopWdgt._holderOf).
+# used, from its own nearest holder of each (User.holderOfDrawingPieceFor).
 
 class PaintColorsToolbarWdgt extends ToolbarWdgt
 

@@ -54,12 +54,12 @@ class DrawingSizeButtonWdgt extends HolderChoiceButtonWdgt
   # capability query, read by the cell I stand in for its look and for my ink
   # (GlassBoxBottomWdgt.holdsToolWithNothingToActOn), and by an overflow row standing for me for its
   # enablement. The tool in hand is the one a drawing in my window's content paints with: its nearest
-  # holder of the tool, by the climb every drawing makes (ToolbarWdgt.holderOfDrawingPieceFor), and the
+  # holder of the tool, by the climb every drawing makes (User.holderOfDrawingPieceFor), and the
   # person's while I work for the person. Destroyed, I have nothing.
   hasSomethingToActOn: ->
     return false if @destroyed
     host = ToolbarWdgt.hostWindowOf @
-    holder = if host?.contents? then ToolbarWdgt.holderOfDrawingPieceFor(host.contents, "tool") else world.user
+    holder = if host?.contents? then User.holderOfDrawingPieceFor(host.contents, "tool") else world.user
     PaintTool.takesASize holder.heldDrawingChoice "tool"
 
   #: event handling

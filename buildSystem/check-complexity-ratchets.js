@@ -295,7 +295,12 @@ const METHOD_CEILINGS = {
   // right shape over the count): _myWorkpiece, what a window holds that its app works on, which the Makers override
   // in place of workpiece, so the one marked reader refuses a workpiece destroyed while its window stands in ONE place
   // rather than in each override.
-  FrameWdgt: { file: 'FrameWdgt.coffee', ceiling: 193 },
+  // Raised 193 -> 194 on 2026-12-19 (the marks-as-widgets plan's P1, its D13, under the standing ruling of
+  // 2026-11-16, the right shape over the count): wearsDrawingPiece, whether a window wears a piece of a drawing
+  // choice, the window's own question, asked by the one climb to a widget's holder of a piece
+  // (User.holderOfDrawingPieceFor) and by a toolbar leaving the window, so the climb lives in core and names no
+  // toolbar class.
+  FrameWdgt: { file: 'FrameWdgt.coffee', ceiling: 194 },
 };
 
 const COMPLEXITY_CEILING = 15;

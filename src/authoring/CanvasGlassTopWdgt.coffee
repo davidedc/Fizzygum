@@ -7,7 +7,7 @@
 # THE TOOL IN MY REACH IS A CLASS, asked at every use (_toolClassInReach): none while my drawing sits in
 # view-mode content, else the paint tool class (PaintTool.named) whose NAME my nearest holder of the tool
 # holds -- the nearest window whose content I stand in and that wears a toolbar choosing that piece, else
-# the person (ToolbarWdgt.holderOfDrawingPieceFor). Nothing pushes a tool onto me and nothing has to tell
+# the person (User.holderOfDrawingPieceFor). Nothing pushes a tool onto me and nothing has to tell
 # me when the answer changes, so no change of hand, of window, of docking, of nesting, of mode or of a
 # tool's code can leave me with a stale one: an edit of a tool's class reaches my next stroke through the
 # class itself. The ink and the pen's size step are read the same way by the tool, each from its own
@@ -349,17 +349,17 @@ class CanvasGlassTopWdgt extends CanvasWdgt
   # class itself.
   _toolClassInReach: ->
     return undefined if @sitsInViewModeContent()
-    PaintTool.named ToolbarWdgt.holderOfDrawingPieceFor(@, "tool").heldDrawingChoice "tool"
+    PaintTool.named User.holderOfDrawingPieceFor(@, "tool").heldDrawingChoice "tool"
 
   # THE TOOL MY NEXT STROKE LAYS becomes the paint tool class named `name` ("PencilTool", "Spray2Tool"), held by
-  # my holder of the tool (ToolbarWdgt.holderOfDrawingPieceFor: the window I stand in when it wears a toolbar
+  # my holder of the tool (User.holderOfDrawingPieceFor: the window I stand in when it wears a toolbar
   # choosing the tool, else the person) as a press on its cell there holds it. A program's scripting-API call:
   # the person's own choice (world.user.holdDrawingChoice) is not what a drawing in a Draw window reads, since
   # that window wears its own. A name that names no paint tool (PaintTool.named) is an Error.
   # scripting API
   holdTool: (name) ->
     throw new Error "holdTool: no paint tool is named " + name  unless PaintTool.named(name)?
-    ToolbarWdgt.holderOfDrawingPieceFor(@, "tool").holdDrawingChoice "tool", name
+    User.holderOfDrawingPieceFor(@, "tool").holdDrawingChoice "tool", name
     return
 
   # THE PEN'S SIZE STEP my next stroke paints at becomes `step`, counted from 1 (User.DRAWING_SIZE_STEPS of them; a
@@ -369,5 +369,5 @@ class CanvasGlassTopWdgt extends CanvasWdgt
   holdPenSizeStep: (step) ->
     unless Number.isInteger(step) and 1 <= step <= User.DRAWING_SIZE_STEPS
       throw new Error "holdPenSizeStep: a size step is a whole number from 1 to " + User.DRAWING_SIZE_STEPS + ", not " + step
-    ToolbarWdgt.holderOfDrawingPieceFor(@, "sizeStep").holdDrawingChoice "sizeStep", step
+    User.holderOfDrawingPieceFor(@, "sizeStep").holdDrawingChoice "sizeStep", step
     return

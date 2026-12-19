@@ -257,8 +257,8 @@ to the field that holds it (`User.DRAWING_CHOICE_FIELDS`: `armedDrawingTool`, `d
 - **A window**, `FrameWdgt`: one plain field per piece, undefined by default, riding the window's ordinary save and
   copy. A window's choice of a piece counts only while the window WEARS that piece: one of its docked payloads has
   a cell choosing it (`ToolbarWdgt.drawingPiecesHeld`: the toolbox `["tool"]`, the colour band
-  `["ink", "sizeStep"]`, any other toolbar none; `ToolbarWdgt.wearsDrawingPiece(aFrame, piece)`). A toolbar
-  destroyed in its slot (closed with its band, say) leaves the field set, and nothing reads it until a toolbar
+  `["ink", "sizeStep"]`, any other toolbar none; the window's own query, `FrameWdgt.wearsDrawingPiece(piece)`). A
+  toolbar destroyed in its slot (closed with its band, say) leaves the field set, and nothing reads it until a toolbar
   choosing that piece arrives again. After a real change, `FrameWdgt.holdDrawingChoice` tells each payload it
   wears `noteToolStatesChanged`. A window holds only the value; what a tool's name means is the class it names.
 
@@ -290,7 +290,7 @@ has something to act on, but for one: a size dot has nothing while the TOOL IN H
 (`DrawingSizeButtonWdgt.hasSomethingToActOn`: `PaintTool.takesASize`, its class answers `sizes`, [`paint.md`](paint.md)
 §5): the fill, the colour picker, a filled shape, an empty hand. The tool in hand is the one a drawing in the
 dot's window's content would paint with, found by the climb the paint surface makes for each piece
-(`ToolbarWdgt.holderOfDrawingPieceFor`, §4.2), and the person's while the band floats. Its cell then dims it (§5.3)
+(`User.holderOfDrawingPieceFor`, §4.2), and the person's while the band floats. Its cell then dims it (§5.3)
 and keeps the active plate while its step is held, so the step a sized tool will take shows through; a press on it
 is refused (`DrawingSizeButtonWdgt.activated`). Each change of the tool in hand reaches the dots by the refresh every
 holder's write already makes (a window's through its docked toolbars, the person's through the toolbars working
@@ -309,11 +309,11 @@ hooks, the paint verbs, the pending stamp). What it asks, and of whom:
   tool is the one whose stroke is open on it, made at the press and let go at its release or cancel, so an edit of
   a tool's class reaches every drawing's next stroke through the class itself.
 - `_holderOf(piece)`, a tool's: climbing the surface's ancestors, the first window whose CONTENT the climb came
-  through and that wears that piece; none, and the person (`ToolbarWdgt.holderOfDrawingPieceFor`, the one climb,
-  which the glass asks for the tool and a size dot asks from its window's content too, §4.1). Asked for each piece
-  at its use (`_toolClassInReach`, `ink`, `penSize`). A bare drawing nested in a Docs Maker that wears a toolbox
-  follows that window for its tool and the person for its ink; a Drawings Maker nested there wears its own toolbars
-  and follows its own window.
+  through and that wears that piece; none, and the person (`User.holderOfDrawingPieceFor`, the one climb, kept in
+  core with the holders it finds and naming no toolbar class, which the glass asks for the tool and a size dot asks
+  from its window's content too, §4.1). Asked for each piece at its use (`_toolClassInReach`, `ink`, `penSize`). A
+  bare drawing nested in a Docs Maker that wears a toolbox follows that window for its tool and the person for its
+  ink; a Drawings Maker nested there wears its own toolbars and follows its own window.
 - `ink` and `penSize`, a tool's paint verbs, read their piece through `_choiceToPaintWith`: the holder's choice, else
   the person's, the holder every climb ends at, who always holds both (`User.DRAWING_PIECES_ALWAYS_HELD`). A window
   wearing a cell of a piece may hold none of it (a cell put into a band already docked brings nothing), and a stroke

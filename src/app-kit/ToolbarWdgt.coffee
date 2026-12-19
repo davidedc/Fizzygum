@@ -207,39 +207,14 @@ class ToolbarWdgt extends ViewportWdgt
 
   # THE PIECES OF A DRAWING CHOICE my tools choose ("tool", "ink", "sizeStep": User
   # .DRAWING_CHOICE_FIELDS), each once, in my tools' order: the pieces my cells name (drawingPiece),
-  # whatever else I carry beside them; none for a toolbar of no such cell. A window wearing me then
-  # holds its own choice of each (FrameWdgt.heldDrawingChoice), which the drawings in its content
-  # paint with.
+  # whatever else I carry beside them; none for a toolbar of no such cell. A window wearing me wears
+  # these pieces (FrameWdgt.wearsDrawingPiece asks me) and holds its own choice of each
+  # (FrameWdgt.heldDrawingChoice), which the drawings in its content paint with.
   drawingPiecesHeld: ->
     pieces = []
     for each in @allChildrenBottomToTop() when each.drawingPiece? and each.drawingPiece not in pieces
       pieces.push each.drawingPiece
     pieces
-
-  # Does `aFrame` WEAR `piece` -- does one of the payloads in its edge slots choose it? Asked by the
-  # climb to a drawing's holder of a piece (holderOfDrawingPieceFor), and by a toolbar leaving a window.
-  # A frame with no slots wears nothing.
-  @wearsDrawingPiece: (aFrame, piece) ->
-    (aFrame.dockedPayloads?() ? []).some (each) -> piece in (each.drawingPiecesHeld?() ? [])
-
-  # WHO HOLDS `piece` (User.DRAWING_CHOICE_FIELDS) FOR `aWidget`, a widget standing in some window's
-  # content (a drawing's paint surface, CanvasGlassTopWdgt._holderOf; the content a pen size cell's
-  # window shows, DrawingSizeButtonWdgt): climbing its ancestors, the first window whose CONTENT it stands
-  # in (its contents is the child the climb came up through -- a band is no window's content) and that
-  # wears a toolbar choosing that piece (wearsDrawingPiece); none, and the person does. The nearer
-  # holder wins: a drawing inside a window wearing a toolbar for a piece follows that window for it,
-  # never the hand. A program's way to learn where to hold a choice for a drawing it paints
-  # (holdDrawingChoice on the holder answered); a name that is no piece is refused (User.fieldOfDrawingPiece).
-  # scripting API
-  @holderOfDrawingPieceFor: (aWidget, piece) ->
-    User.fieldOfDrawingPiece piece
-    cameThrough = aWidget
-    holder = aWidget.parent
-    while holder?
-      return holder if holder.isFrame?() and holder.contents is cameThrough and ToolbarWdgt.wearsDrawingPiece holder, piece
-      cameThrough = holder
-      holder = holder.parent
-    world.user
 
   #: notifications
 
@@ -437,7 +412,7 @@ class ToolbarWdgt extends ViewportWdgt
   # always holds both (User.alwaysHolds: the person's write refuses none of either), and I show it from
   # now on.
   noteUndockedFrom: (host) ->
-    for piece in @drawingPiecesHeld() when not ToolbarWdgt.wearsDrawingPiece host, piece
+    for piece in @drawingPiecesHeld() when not host.wearsDrawingPiece piece
       choice = host.heldDrawingChoice piece
       host.holdDrawingChoice piece, undefined
       world.user.holdDrawingChoice piece, choice  if choice? or not User.alwaysHolds piece

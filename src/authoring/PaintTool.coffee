@@ -336,10 +336,10 @@ class PaintTool
 
   # WHO HOLDS `piece` OF MY SURFACE'S DRAWING CHOICES (User.DRAWING_CHOICE_FIELDS): the nearest window
   # whose content my surface stands in and that wears a toolbar choosing that piece, else the person --
-  # the one climb every asker of a drawing's holder makes (ToolbarWdgt.holderOfDrawingPieceFor), a pen
+  # the one climb every asker of a drawing's holder makes (User.holderOfDrawingPieceFor), a pen
   # size cell's among them, so a cell and a stroke never disagree on the tool in hand
   _holderOf: (piece) ->
-    ToolbarWdgt.holderOfDrawingPieceFor @surface, piece
+    User.holderOfDrawingPieceFor @surface, piece
 
   # WHAT I PAINT WITH of `piece` -- the ink, the pen's size step: my nearest holder's choice of it
   # (_holderOf), else, that holder holding none, the person's, which always answers: the person is the

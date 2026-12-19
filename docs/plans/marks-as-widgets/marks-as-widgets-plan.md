@@ -184,8 +184,10 @@ scaled and one is in an ink that is not opaque.
 2. Before any edit, while the build is still the one this plan was measured on: copy the prototype where it runs
    and run its first-contact driver, to see the design working before you write it; then RECORD the strokes
    oracle (`strokes-oracle.js record sw@1 sw@2 native@1 native@2`: what 30 real strokes and fills on a drawing
-   leave, at three moments each). Both are in the prototype README. The prototype names `PaintTool` and the
-   glass, so it loads only until P2 lands; the oracle names nothing this plan renames and is your pixel check
+   leave, at three moments each). Both are in the prototype README. The prototype names
+   `ToolbarWdgt.holderOfDrawingPieceFor`, `PaintTool` and the glass, so it works only until P1 lands (it still
+   installs after it, and throws at the first stroke it hosts); the oracle
+   names nothing this plan renames and is your pixel check
    after every unit that touches a drawing (§8).
 3. Execute §6 in order, one unit at a time. A unit is one commit in each repo it touches. **Never commit or push
    on your own: at the end of each unit present the summary and the commit message and wait for the owner's
@@ -1020,6 +1022,19 @@ directories, `toolbars.md` §4, the comments that cite the old names (`User.coff
 inspector pictures: `fg recapture-inspector`, look). Gate: presuite. Its `script` leg runs the scripting-API
 gate.
 
+**Landed 2026-12-19.** `User.holderOfDrawingPieceFor` (static, scripting API, the body as before with
+`holder.wearsDrawingPiece piece`) and `FrameWdgt#wearsDrawingPiece(piece)` (under `#: docking`, beside
+`dockedPayloads`); both `ToolbarWdgt` statics deleted with no delegate, `noteUndockedFrom` asks the window. Ported:
+the glass (3 calls), `PaintTool._holderOf`, `DrawingSizeButtonWdgt.hasSomethingToActOn`, 13 test files in 8
+directories (the scripting-API key is `User.@holderOfDrawingPieceFor`), the comments, `toolbars.md` §4,
+`paint.md`. Ruled: three comments citing a member that does not exist (`CanvasGlassTopWdgt._holderOf`) name the
+climb's home. Fact corrected: the prototype calls the climb on `ToolbarWdgt`, so it stops working here, not at
+P2. Evidence: the predicted failing set was empty and the presuite met it (`PRESUITE EXIT=0 OK … total=235s`);
+the scripting-API hold (`--unnoticed --keys=User.@holderOfDrawingPieceFor`) noticed by
+`SystemTest_scriptStrokeByACall`; the strokes oracle OK, 120 cases, 0 moved; no picture moved (no inspector
+recapture was needed). Ratchet: `METHOD_CEILINGS.FrameWdgt` 193 → 194 (`wearsDrawingPiece`, the window's own
+question, so the climb lives in core and names no toolbar class).
+
 **P2. A tool is a mark class.** `PaintTool.coffee` → `MarkWdgt.coffee` (`extends CanvasWdgt`), the twelve files
 renamed, the funnel `_layingContext` and `_surface` in place of `@surface.underlyingCanvasWdgt…`, with Run A's
 bodies (above). In this unit the GLASS STILL HOSTS: its `_openStrokeAt` makes the mark
@@ -1366,8 +1381,9 @@ re-pointed where they named the glass. `fg gauntlet`, end-of-arc review, commit 
   - It covers what the suite's references do not: half-transparent inks, a scaled drawing, the native page.
   - Its own proof, on the build this plan was measured on: Appendix B.7.
 - The prototype (`proto-identity.js` and the other `proto-*.js` drivers) compares the design against the glass on
-  the build as it stood at the cited commits. It names `PaintTool` and `CanvasGlassTopWdgt`, so it stops loading
-  when P2 lands: it is the evidence for the design, not a gate of the execution.
+  the build as it stood at the cited commits. It names `ToolbarWdgt.holderOfDrawingPieceFor`, `PaintTool` and
+  `CanvasGlassTopWdgt`, so it stops working when P1 lands (its stroke host asks the climb on `ToolbarWdgt`): it is
+  the evidence for the design, not a gate of the execution.
 
 ## 9. Expected reference changes, in one place
 

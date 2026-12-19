@@ -119,7 +119,7 @@ tool in reach: the drawing in view-mode content, or its holder holding none, "No
 drawing") and while a press holds a stroke open on that glass; a call naming no point is an Error. The tool and the
 pen's size are held by a call too, `glass.holdTool name` (a name `PaintTool.named` answers, else an Error) and
 `glass.holdPenSizeStep step` (1 to `User.DRAWING_SIZE_STEPS`, else an Error), each written to the holder that
-drawing reads (`ToolbarWdgt.holderOfDrawingPieceFor`), a Draw window for its own drawing, so a call never changes a
+drawing reads (`User.holderOfDrawingPieceFor`), a Draw window for its own drawing, so a call never changes a
 choice the drawing does not read. Their test is `SystemTest_scriptStrokeByACall`; in script mode the macro
 toolkit's stroke verbs lay the gesture suite's strokes through `strokeThrough` (`src/macros/CLAUDE.md`, "Drive
 mode").

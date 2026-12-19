@@ -1946,13 +1946,21 @@ class FrameWdgt extends ClippingWdgt
   # WHAT I WEAR: the payloads of the frames in my edge slots, in my slots' order (DOCK_SIDES, each
   # side's outermost first), each one still mine (a band on its way out is not). A band my view mode
   # disengaged is hidden and still docked, so its payload is still listed. PUBLIC and paint-agnostic:
-  # whoever needs to know what a window wears asks it (ToolbarWdgt.wearsDrawingPiece), and I tell
-  # these payloads when a drawing choice of mine changes (holdDrawingChoice).
+  # whoever needs to know what a window wears asks it (ToolbarWdgt.noteDockedOn; wearsDrawingPiece),
+  # and I tell these payloads when a drawing choice of mine changes (holdDrawingChoice).
   dockedPayloads: ->
     payloads = []
     for dockedFrame in @_framesInMySlots()
       payloads.push dockedFrame.contents if dockedFrame.parent is @ and dockedFrame.contents?
     payloads
+
+  # DO I WEAR `piece` (User.DRAWING_CHOICE_FIELDS): does a payload I wear (dockedPayloads) choose it,
+  # among the pieces its cells choose (drawingPiecesHeld, a toolbar's: a payload with no answer chooses
+  # none)? My choice of a piece counts only while I wear it: the one climb to a widget's holder of a
+  # piece asks it of each window whose content it comes up through (User.holderOfDrawingPieceFor), and
+  # a toolbar leaving me asks it of each piece it chooses (ToolbarWdgt.noteUndockedFrom).
+  wearsDrawingPiece: (piece) ->
+    @dockedPayloads().some (each) -> piece in (each.drawingPiecesHeld?() ? [])
 
   #: accessing
 
@@ -1986,7 +1994,7 @@ class FrameWdgt extends ClippingWdgt
   # (ToolbarWdgt.noteDrawingChoicesOrToolsChanged), so my write is settle-free wherever it runs --
   # at event time, from a macro, inside a settle. The paint surfaces in my content need no telling: each
   # reads its holder's choices at its next use. A program's way to set a choice for the drawings I hold, where I
-  # wear a toolbar choosing it (ToolbarWdgt.holderOfDrawingPieceFor); a name that is no piece is refused
+  # wear a toolbar choosing it (User.holderOfDrawingPieceFor); a name that is no piece is refused
   # (User.fieldOfDrawingPiece).
   # scripting API
   holdDrawingChoice: (piece, value) ->
