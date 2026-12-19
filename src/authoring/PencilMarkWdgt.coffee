@@ -1,5 +1,5 @@
 # THE PENCIL: a dot at the press, then a line of the ink from each point to the next, at the pen's size
-class PencilTool extends PaintTool
+class PencilMarkWdgt extends MarkWdgt
 
   #: the stroke
 

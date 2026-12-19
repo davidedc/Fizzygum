@@ -1,5 +1,5 @@
 # THE COLOUR PICKER: the pressed pixel's colour becomes the ink, and the tool held before it is held again
-class ColorPickerTool extends PaintTool
+class ColorPickerMarkWdgt extends MarkWdgt
 
   #: the stroke
 

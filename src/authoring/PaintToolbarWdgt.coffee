@@ -3,10 +3,11 @@
 # toolbar construction (ToolbarWdgt), and like every variant it is an ITEM LIST -- a toolbox of
 # cells in the shared tool grid, each holding a tool that answers its own tap: Undo and Redo
 # first (UndoButtonWdgt, RedoButtonWdgt), then the paint tools of my ROSTER, each a cell named by its
-# tool class's NAME: the twelve stock tools (_toolFaces: PencilTool, ToothpasteTool, SprayTool,
-# EraserTool, FillTool, ColorPickerTool, LineTool, TextTool, RectangleTool, EllipseTool,
-# FilledRectangleTool, FilledEllipseTool), then each tool class made here from one of them
-# (PaintTool.namesMadeHere: "Spray2Tool"), each on the face of the tool it descends from, with its number.
+# tool class's NAME: the twelve stock tools (_toolFaces: PencilMarkWdgt, ToothpasteMarkWdgt, SprayMarkWdgt,
+# EraserMarkWdgt, FillMarkWdgt, ColorPickerMarkWdgt, LineMarkWdgt, TextMarkWdgt, RectangleMarkWdgt,
+# EllipseMarkWdgt, FilledRectangleMarkWdgt, FilledEllipseMarkWdgt), then each tool class made here from one
+# of them (MarkWdgt.namesMadeHere: "Spray2MarkWdgt"), each on the face of the tool it descends from, with its
+# number.
 # My roster is KEYED (_rosterKeys), so my cells follow the tool classes as they come and go
 # (ToolbarWdgt._reconcileRosterNoSettle, run as code changes: ToolbarWdgt._codeChangedNoSettle). Undo and Redo are
 # property tools of the editor's family: they act on what an undo acts on (WorldWdgt.undoSubject),
@@ -24,8 +25,8 @@
 # (PaintColorsToolbarWdgt), never mine. See CommandSpec for the dispatch law both projections of a
 # command obey.
 #
-# Nothing of mine paints a drawing, and what a tool's name MEANS is not mine either: it names a paint
-# tool class (PaintTool.named), which a paint surface makes its stroke's tool from when it is USED
+# Nothing of mine paints a drawing, and what a tool's name MEANS is not mine either: it names a mark
+# class (MarkWdgt.named), which a paint surface makes its stroke's mark from when it is USED
 # (CanvasGlassTopWdgt), asking its own nearest holder.
 #
 # Clicking anywhere in here -- a tool, its icon, the grid between them -- must not
@@ -52,10 +53,10 @@ class PaintToolbarWdgt extends ToolbarWdgt
 
   # MY ROSTER: the names of the tool classes I show a cell for, in strip order, read anew at every ask
   # (my keyed roster: ToolbarWdgt._reconcileRosterNoSettle): my one table's (_toolFaces), then each tool
-  # class made here (PaintTool.namesMadeHere, in the order made) that descends from one of them, so it
+  # class made here (MarkWdgt.namesMadeHere, in the order made) that descends from one of them, so it
   # has a face (_faceClassFor)
   _rosterKeys: ->
-    Object.keys(@_toolFaces()).concat (each for each in PaintTool.namesMadeHere() when @_faceClassFor(each)?)
+    Object.keys(@_toolFaces()).concat (each for each in MarkWdgt.namesMadeHere() when @_faceClassFor(each)?)
 
   # THE KEY my cell holding `item` stands for (my keyed roster): a paint tool cell's (its drawingChoice,
   # the name of the tool class it chooses); none for Undo's or Redo's, which stand for no key.
@@ -75,26 +76,26 @@ class PaintToolbarWdgt extends ToolbarWdgt
   # descending from none of mine
   _faceClassFor: (name) ->
     faces = @_toolFaces()
-    toolClass = PaintTool.named name
+    toolClass = MarkWdgt.named name
     while toolClass?
       return faces[toolClass.name]  if Object::hasOwnProperty.call faces, toolClass.name
       toolClass = toolClass.__super__?.constructor
     undefined
 
-  # MY ONE TABLE, the roster as DATA: each stock paint tool's class NAME (PencilTool …: a class of its own
-  # in authoring), in strip order, to the icon class of its face. A method, never a class-level value: a
+  # MY ONE TABLE, the roster as DATA: each stock paint tool's class NAME (PencilMarkWdgt …: a class of its
+  # own in authoring), in strip order, to the icon class of its face. A method, never a class-level value: a
   # class-level value is evaluated as my class is defined, before the face classes may be, while a method
   # runs only once every class is.
   _toolFaces: ->
-    PencilTool: Pencil2IconWdgt
-    ToothpasteTool: ToothpasteIconWdgt
-    SprayTool: SprayCanIconWdgt
-    EraserTool: EraserIconWdgt
-    FillTool: PaintBucketIconWdgt
-    ColorPickerTool: ColorPickerIconWdgt
-    LineTool: LineIconWdgt
-    TextTool: TextIconWdgt
-    RectangleTool: RectangleIconWdgt
-    EllipseTool: EllipseIconWdgt
-    FilledRectangleTool: FilledRectangleIconWdgt
-    FilledEllipseTool: FilledEllipseIconWdgt
+    PencilMarkWdgt: Pencil2IconWdgt
+    ToothpasteMarkWdgt: ToothpasteIconWdgt
+    SprayMarkWdgt: SprayCanIconWdgt
+    EraserMarkWdgt: EraserIconWdgt
+    FillMarkWdgt: PaintBucketIconWdgt
+    ColorPickerMarkWdgt: ColorPickerIconWdgt
+    LineMarkWdgt: LineIconWdgt
+    TextMarkWdgt: TextIconWdgt
+    RectangleMarkWdgt: RectangleIconWdgt
+    EllipseMarkWdgt: EllipseIconWdgt
+    FilledRectangleMarkWdgt: FilledRectangleIconWdgt
+    FilledEllipseMarkWdgt: FilledEllipseIconWdgt

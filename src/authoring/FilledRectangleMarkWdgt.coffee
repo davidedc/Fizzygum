@@ -1,6 +1,6 @@
 # THE FILLED RECTANGLE: the box of the press and the pointer filled with the ink, previewed while dragged,
 # painted at the release
-class FilledRectangleTool extends PaintTool
+class FilledRectangleMarkWdgt extends MarkWdgt
 
   #: the stroke
 

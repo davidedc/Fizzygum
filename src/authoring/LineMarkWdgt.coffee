@@ -1,5 +1,5 @@
 # THE LINE: a line of the ink from the press to the pointer, previewed while dragged, painted at the release
-class LineTool extends PaintTool
+class LineMarkWdgt extends MarkWdgt
 
   #: the stroke
 

@@ -156,5 +156,5 @@ class ImageWdgt extends GenericPanelWdgt
     super
     # public-call-sanctioned: holdDrawingChoice is the holder's one write (FrameWdgt), settle-free and
     # touching no geometry; this birth choice is exactly that write
-    @holdDrawingChoice "tool", "PencilTool" if docksMyToolbox and !@heldDrawingChoice("tool")?
+    @holdDrawingChoice "tool", "PencilMarkWdgt" if docksMyToolbox and !@heldDrawingChoice("tool")?
     return

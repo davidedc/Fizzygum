@@ -888,7 +888,7 @@ held before, `previousDrawingTool`, a name too, captured by name like the naming
 delegated collaborator, not a tree object. The load's vetting refuses a record that is not a plain record, a tool or
 a tool before it that is not a string, an ink that is not a reference to a `Color`'s record, and a size step that is
 not a whole step from 1 to `User.DRAWING_SIZE_STEPS` (`Deserializer._userRecordProblem`). The vetting reads SHAPE,
-never which names exist: a name naming no tool is an empty hand (`PaintTool.named`). It then re-states each record
+never which names exist: a name naming no tool is an empty hand (`MarkWdgt.named`). It then re-states each record
 on the live users positionally, after the object table, since the users outlive the load: the hand
 (`User.holdDrawingChoice`, an absent tool an empty hand), then the tool before it, then the ink and the size step
 where the record holds them. A window's own drawing choices (`FrameWdgt.armedDrawingTool`, `drawingInk`,

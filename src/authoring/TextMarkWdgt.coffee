@@ -1,6 +1,6 @@
 # THE TEXT TOOL: a pending text at the press, opened at the release, typed in at once, in the ink and at the
 # pen's size
-class TextTool extends PaintTool
+class TextMarkWdgt extends MarkWdgt
 
   #: the stroke
 

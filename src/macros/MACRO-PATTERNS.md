@@ -2134,38 +2134,42 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   window's resize grip stands under the parked pointer and brings a hover outline, a second new child). A subject on
   no desktop (an analog clock never added) keeps its face out of the picture. Each call opens a window of its own.
 - **One declaration, two ways in: the "Edit code" row and the user-mode menu**
-  (`macroEditCodeRowOpensTheToolsFirstMember`, assertion-only): a widget that names code a person edits (`_memberToEdit`:
-  a paint tool cell of a tool class MADE HERE names that class's prototype on its LEAD member, the first its nearest
-  class below `PaintTool` owns; a stock tool's cell names none) is reached by its base menu's "Edit code" in dev mode
-  (`@openMenuOf_InputEvents tool` — a hold under a finger — opens the HIERARCHY menu; its row standing for the button,
-  `@rowOfMenuStandingFor`, reads the button's own name, "Pencil tool"; that row's menu holds "Edit code" right after
-  "Inspect"), and in USER mode by the menu the button builds itself (the same right-click; the menu's `target` is the
-  button, its `title` the tool's words, "pencil 2 tool", `@assertTopMenuItemStrings ["Edit code", "Make my own",
-  "Paint verbs", "Remove this tool"]`; a stock cell's, "pencil tool", `["Make my own", "Paint verbs"]`), while any
-  other widget in user mode — one naming no thing to open in a new inspector either (the next entry) — still opens the
-  desktop's menu (`target is world`, title "Desktop"). Switch modes as a person does, through the desktop's own rows
-  ("Switch to user mode", "Switch to dev mode", from `@clickOnDesktopAt_InputEvents point, "right button"`), and come
-  back to dev mode before the end. Make the tool the test edits by the gesture ("Make my own" on the stock cell: the
-  class `Pencil2Tool`, the cell's holder holding it, an inspector on `Pencil2Tool.prototype` with `strokeBegan` chosen),
-  then reach it again by "Edit code": every way opens a window of its OWN on the class's prototype
-  (`memberList.inspectedObject is Pencil2Tool.prototype`); hold each title and name to a WRITTEN string, never to a call
-  of the product's naming method. Close each window by its close button (`@closeWindow_InputEvents`), so the drawing
-  under it is free for the next gesture; a closed window rests in the bin, as any does. A Save there edits the class
-  made here (`PencilTool`'s own source unchanged), and the next press on a drawing holding it runs the edit (the glass
-  owns no member of that name: the tool is made at the press). Give every holder of each class made back the class it
-  was made from and remove the classes, last made first (the next entry).
+  (`macroEditCodeRowOpensTheToolsFirstMember`, assertion-only): a widget that names code a person edits
+  (`_memberToEdit`: a paint tool cell of a tool class MADE HERE names that class's prototype on its LEAD member, the
+  first its nearest class below `MarkWdgt` owns; a stock tool's cell names none) is reached by its base menu's "Edit
+  code" in dev mode (`@openMenuOf_InputEvents tool` — a hold under a finger — opens the HIERARCHY menu; its row
+  standing for the button, `@rowOfMenuStandingFor`, reads the button's own name, "Pencil tool"; that row's menu holds
+  "Edit code" right after "Inspect"), and in USER mode by the menu the button builds itself (the same right-click; the
+  menu's `target` is the button, its `title` the tool's words, "pencil 2 tool", `@assertTopMenuItemStrings ["Edit
+  code", "Make my own", "Paint verbs", "Remove this tool"]`; a stock cell's, "pencil tool", `["Make my own", "Paint
+  verbs"]`), while any other widget in user mode — one naming no thing to open in a new inspector either (the next
+  entry) — still opens the desktop's menu (`target is world`, title "Desktop"). Switch modes as a person does, through
+  the desktop's own rows ("Switch to user mode", "Switch to dev mode", from `@clickOnDesktopAt_InputEvents point,
+  "right button"`), and come back to dev mode before the end. Make the tool the test edits by the gesture ("Make my
+  own" on the stock cell: the class `Pencil2MarkWdgt`, the cell's holder holding it, an inspector on
+  `Pencil2MarkWdgt.prototype` with `strokeBegan` chosen), then reach it again by "Edit code": every way opens a window
+  of its OWN on the class's prototype (`memberList.inspectedObject is Pencil2MarkWdgt.prototype`); hold each title and
+  name to a WRITTEN string, never to a call of the product's naming method. Close each window by its close button
+  (`@closeWindow_InputEvents`), so the drawing under it is free for the next gesture; a closed window rests in the
+  bin, as any does. A Save there edits the class made here (`PencilMarkWdgt`'s own source unchanged), and the next
+  press on a drawing holding it runs the edit (the glass owns no member of that name: a mark of the class is made at
+  the press). Give every holder of each class made back the class it was made from and remove the classes, last made
+  first (the next entry).
 - **A person's own tools, made and given back** (`macroMakeMyOwnMakesAToolAndOpensIt` and its siblings): a tool of the
   person's own is a CLASS made at run time, so the test that makes one removes it, and a WORLD RESET DOES NOT FORGET
   IT — a class left behind changes every later test's toolboxes. A fixture whose claim is not the making states it BY
-  CODE, `made = (new PackageRef SourceVault.partOf "PaintTool").addClassNamed "Spray2Tool", extending: SprayTool`,
-  its members by `yield world.changeMethod "Spray2Tool", "sizes", "[16, 32, 56]"` (a promise: the macro waits on it),
-  and arms it where the test needs it (`holdDrawingChoice "tool", "Spray2Tool"` on the window or the person); a test
-  whose claim IS the making makes it by gesture, a cell's "Make my own". Every toolbox shows the class's cell at the
-  code change's notice (its keyed roster), so read cells after a settle, never in the step that made the class. At the
-  end, for each class made, last made first (a class with a subclass standing is refused): `PackageRef.removeClass
-  klass`, then `User.everyHolderOfTheToolHolds name, original` (every window, the bin's and the shelf's among them, and
-  the person, holding it or holding it before, given the class it was made from); then assert
-  `PaintTool.namesMadeHere().length is 0` in a line of its own, and give the person's hand back.
+  CODE, `made = (new PackageRef SourceVault.partOf "MarkWdgt").addClassNamed "Spray2MarkWdgt", extending:
+  SprayMarkWdgt`, its members by `yield world.changeMethod "Spray2MarkWdgt", "sizes", "[16, 32, 56]"` (a promise: the
+  macro waits on it), and arms it where the test needs it (`holdDrawingChoice "tool", "Spray2MarkWdgt"` on the window
+  or the person); a test whose claim IS the making makes it by gesture, a cell's "Make my own". Every toolbox shows
+  the class's cell at the code change's notice (its keyed roster), so read cells after a settle, never in the step
+  that made the class. At the end, for each class made, last made first (a class with a subclass standing is refused,
+  and so is one with an instance standing: while the pointer rests on a drawing whose tool has a `hovered` hook, the
+  drawing's glass keeps a mark of that class for the hovers, so remove a class once the pointer has left the drawing
+  or the drawing's window is gone):
+  `User.everyHolderOfTheToolHolds name, original` (every window, the bin's and the shelf's among them, and the person,
+  holding it or holding it before, given the class it was made from), then `PackageRef.removeClass klass`; then assert
+  `MarkWdgt.namesMadeHere().length is 0` in a line of its own, and give the person's hand back.
 - **Open a thing in a new inspector: a menu row in each mode, a Cmd-click, one gesture one window — the original untouched**
   (`macroInspectorOpensAThingInANewInspector`, three shots, both pointers): every thing an inspector browser names
   (`ButtonWdgt.toOpenInANewInspector`, asked of the button's target) — column 1's object row (it opens that object), column
@@ -3073,7 +3077,7 @@ What a drawing is and how it is painted: `docs/architecture/paint.md`; whom a to
   `canvas = win.contents.drawingCanvas()`, its paint surface `glass = canvas.children.find (c) ->
   c.underlyingCanvasWdgt is canvas`, the toolbox `win.dockedFrames.left[0]?.contents`. Read the toolbox's tools as
   `toolbox.contents.childrenNotHandlesNorCarets().map (cell) -> cell.glassBoxItem?()` (the overflow chevron holds
-  none); a paint tool is the one whose `drawingPiece is "tool"` and `drawingChoice` its class's name (`"PencilTool"`), Undo and Redo by their
+  none); a paint tool is the one whose `drawingPiece is "tool"` and `drawingChoice` its class's name (`"PencilMarkWdgt"`), Undo and Redo by their
   own class (`tool.constructor is UndoButtonWdgt`: Redo's class extends Undo's). Give the drawing a size with the
   prompt's own answer, `canvas.setDrawingExtentFromText "1000 x 900"`.
 - **Arming a tool, an ink, a size** (`macroInkCellSetsTheInk`, `macroCanvasSizeGrowsAndCropsADrawing`): a tap on a
@@ -3083,7 +3087,7 @@ What a drawing is and how it is painted: `docs/architecture/paint.md`; whom a to
   `"tool", key`, the person's the same way (`world.user.holdDrawingChoice`), and reads it back with
   `heldDrawingChoice piece`. A bare drawing follows the person; a drawing in a window follows it for each piece it
   wears a cell of (the toolbox: the tool; the colour band: the ink and the size) and the person for the rest. A
-  program that means "this drawing's tool" says it to the drawing's glass, `glass.holdTool "PencilTool"` /
+  program that means "this drawing's tool" says it to the drawing's glass, `glass.holdTool "PencilMarkWdgt"` /
   `glass.holdPenSizeStep 3`, which writes to whichever holder that drawing reads. Give back the
   person's ink, step and tool at the end.
 - **A stroke on a drawing, on both pointers** (`macroStrokeOnAScrollingDrawingPaintsAndDoesNotScroll`): declare the

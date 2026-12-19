@@ -49,7 +49,7 @@ class CanvasWdgt extends PanelWdgt
     WorldWdgt.theme.canvasFill
 
   # MY PAPER, read at each use (the header says what it is): my own colour, else my role's. Every
-  # raster I lay reads it here, and so does an eraser on my drawing (CanvasGlassTopWdgt.paper). A
+  # raster I lay reads it here, and so does an eraser on my drawing (MarkWdgt.paper). A
   # surface that lays no paper (the paint glass) answers undefined.
   paperColor: ->
     @color ? @_surfaceFill()

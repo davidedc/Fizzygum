@@ -1,6 +1,6 @@
 # THE TOOTHPASTE: a tube of the ink along the stroke, lit from the upper left by a shine of the paper,
 # laid a tube's width behind the tip
-class ToothpasteTool extends PaintTool
+class ToothpasteMarkWdgt extends MarkWdgt
 
   #: the stroke
 

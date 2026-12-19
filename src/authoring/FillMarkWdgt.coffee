@@ -1,5 +1,5 @@
 # THE FILL: the region joined to the pressed pixel, within a tolerance of its colour, flooded with the ink
-class FillTool extends PaintTool
+class FillMarkWdgt extends MarkWdgt
 
   #: the stroke
 

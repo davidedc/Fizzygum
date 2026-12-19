@@ -1,5 +1,5 @@
 # THE ERASER: the pencil's nib in the drawing's paper
-class EraserTool extends PaintTool
+class EraserMarkWdgt extends MarkWdgt
 
   #: the stroke
 

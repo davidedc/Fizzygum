@@ -83,7 +83,7 @@ class FrameWdgt extends ClippingWdgt
   # pen's size step (a number from 1); undefined for a piece I do not hold. I am one of the two holders
   # of a choice (the person, User, is the other) and answer the same keyed pair, heldDrawingChoice /
   # holdDrawingChoice, so what reads a holder never asks which kind it found. I hold only the value:
-  # what a tool's name means is its class's business (PaintTool.named), and the payloads I dock tell me when to adopt or
+  # what a tool's name means is its class's business (MarkWdgt.named), and the payloads I dock tell me when to adopt or
   # give up a piece (they are told of their own arrival and departure: _dockFrameNoSettle,
   # _reactToChildRemoved). Ordinary fields -- a string, a value-class Color, a number -- so they ride
   # my save and my copy as they stand.
@@ -92,7 +92,7 @@ class FrameWdgt extends ClippingWdgt
   drawingSizeStep: undefined
   # THE TOOL I HELD BEFORE the one I hold (a NAME; undefined: none then, or no change yet), kept by the
   # one write of a choice as my tool changes (User.writeDrawingChoice), so a tool that hands the tool
-  # back -- the colour picker, once it has picked -- re-arms it (PaintTool.armPreviousTool).
+  # back -- the colour picker, once it has picked -- re-arms it (MarkWdgt.armPreviousTool).
   # An ordinary field too, riding my save and my copy as the three above do.
   previousDrawingTool: undefined
 

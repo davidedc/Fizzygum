@@ -1,30 +1,31 @@
 # THE PAINT SURFACE ("the glass"): the transparent canvas over a drawing's canvas
-# (@underlyingCanvasWdgt). I map the pointer to the drawing's own pixels, open and close the drawing's
-# step around each stroke, show a tool's feedback -- the outline of where it would land, the shape it
-# would paint -- on my own raster, which holds nothing else, hold the pending stamp a tool opens, and
-# hand each press to a TOOL I make for it.
+# (@underlyingCanvasWdgt). I take a stroke's pointer events over the drawing, show a tool's feedback -- the
+# outline of where it would land, the shape it would paint -- on my own raster, which holds nothing else,
+# hold the pending stamp a tool opens, and hand each press to a MARK I make for it.
 #
-# THE TOOL IN MY REACH IS A CLASS, asked at every use (_toolClassInReach): none while my drawing sits in
-# view-mode content, else the paint tool class (PaintTool.named) whose NAME my nearest holder of the tool
+# THE TOOL IN MY REACH IS A CLASS, a subclass of MarkWdgt, asked at every use (_toolClassInReach): none while my
+# drawing sits in view-mode content, else the tool class (MarkWdgt.named) whose NAME my nearest holder of the tool
 # holds -- the nearest window whose content I stand in and that wears a toolbar choosing that piece, else
 # the person (User.holderOfDrawingPieceFor). Nothing pushes a tool onto me and nothing has to tell
 # me when the answer changes, so no change of hand, of window, of docking, of nesting, of mode or of a
 # tool's code can leave me with a stale one: an edit of a tool's class reaches my next stroke through the
-# class itself. The ink and the pen's size step are read the same way by the tool, each from its own
-# piece's nearest holder, at every use (PaintTool.ink, PaintTool.penSize).
+# class itself. The ink and the pen's size step are read the same way by the mark, each from its own
+# piece's nearest holder, at every use (MarkWdgt.ink, MarkWdgt.penSize).
 #
-# A STROKE IS A PRESS, OR A CALL. My six pointer handlers are a pressed stroke's whole life, and each maps
-# its point ONCE, through the canvas's drawingPointAt, to a drawing pixel before any tool code sees it; a
-# program lays the same stroke through drawing pixels it names (strokeThrough), and the two run ONE path:
-# the stroke opens at its first pixel (_openStrokeAt), reaches each next one, and closes at its last
-# (_closeStrokeAt). Opening makes an INSTANCE of the tool class in my reach, which holds the stroke's state
-# and runs its hooks (PaintTool: strokeBegan at the press, strokeMoved at each pressed move over me while
-# it is open, strokeEnded at its release), and I keep it until the stroke ends or is cancelled
-# (_strokeTool); a move that lays no paint makes one for its `hovered` alone, and keeps none. A stroke is
-# one STEP of the canvas's (beginStep as it opens, endStep as it closes), so a press that is cancelled
-# puts the drawing back as the step found it, its pixels and what a first paint sets (cancelStep), and
-# calls no hook. A hook paints only through the tool's paint verbs (PaintTool's category of that name):
-# the one vocabulary every tool speaks, in whole drawing pixels.
+# A STROKE IS A PRESS, OR A CALL. My six pointer handlers are a pressed stroke's whole life, and each hands its
+# point, in my plane, to the stroke's mark, which maps it ONCE, through the drawing's drawingPointAt, to a
+# drawing pixel before any tool code sees it; a program lays the same stroke through drawing pixels it names
+# (strokeThrough), each handed on as the point at its pixel's centre (StretchableCanvasWdgt
+# .planePointAtCentreOf), and the two run ONE path: the stroke opens at its first point (_openStrokeAt),
+# reaches each next one, and closes at its last (_closeStrokeAt). Opening makes an INSTANCE of the tool class
+# in my reach (_strokeMark), a widget that stands in no tree, holds the stroke's state and runs its hooks
+# (MarkWdgt: strokeBegan at the press, strokeMoved at each pressed move over me while it is open, strokeEnded
+# at its release), and I keep it until the stroke ends or is cancelled, when it destroys itself; a move that
+# lays no paint asks a mark I keep for my hovers alone (_hoverMark) where its tool would land. A stroke is one
+# STEP of the canvas's (the mark's beginOn opens it, its finishAt closes it), so a press that is cancelled
+# puts the drawing back as the step found it, its pixels and what a first paint sets (MarkWdgt.abandon), and
+# calls no hook. A hook paints only through the mark's paint verbs (MarkWdgt's category of that name): the one
+# vocabulary every tool speaks, in whole drawing pixels.
 # scripting API calls: CanvasGlassTopWdgt.strokeThrough
 
 class CanvasGlassTopWdgt extends CanvasWdgt
@@ -32,10 +33,20 @@ class CanvasGlassTopWdgt extends CanvasWdgt
   underlyingCanvasWdgt: undefined
   defaultRejectDrags: true
 
-  # THE TOOL WHOSE STROKE IS OPEN ON ME (a PaintTool, made at the press that opened it), undefined while
-  # none is: the stroke's state is the tool's. A moment of one gesture, which neither a copy nor a save
-  # carries.
-  _strokeTool: undefined
+  # THE MARK WHOSE STROKE IS OPEN ON ME (an instance of the tool class in my reach at the press or call that
+  # opened it: _openStrokeAt), undefined while none is: the stroke's state is the mark's. It stands in no tree
+  # and lays straight into my drawing's painting; it destroys itself as its stroke ends or is cancelled
+  # (MarkWdgt.finishAt, abandon), and dies with me (_destroyNoSettle) where no release or cancel reached it. A
+  # moment of one gesture, which neither a copy nor a save carries.
+  _strokeMark: undefined
+  # THE MARK I ASK WHERE THE TOOL IN MY REACH WOULD LAND (its hovered hook: MarkWdgt.hoverAt), undefined while
+  # I keep none: made at the first hover that asks, used again while the tool class in my reach stays its
+  # class, and destroyed when another class or none comes into reach, when the pointer leaves me
+  # (hoverExited, or the hand forgets me without one: notePointerStateChanged), at a stroke's press, and with me
+  # (_destroyNoSettle). Never in the tree, and never one per move: a widget takes its class's next instance
+  # number when it is made, and I am hovered once a cycle while the pointer rests on me. Neither a copy nor a
+  # save carries it.
+  _hoverMark: undefined
   # DOES FEEDBACK SHOW ON MY RASTER (showPreview)? A fact of my raster, so it goes where my raster
   # goes: a copy keeps both (the Duplicator copies a raster's pixels), a save keeps neither (my raster
   # is a render cache, Widget's backBuffer, so a restored glass starts clear).
@@ -47,8 +58,8 @@ class CanvasGlassTopWdgt extends CanvasWdgt
   # cleared in one place, as it leaves me (_reactToChildRemoved). A field naming a child is part of my
   # structure, so a copy names its own copy of the child and a save keeps it, as the child itself is kept.
   pendingStamp: undefined
-  @serializationTransients: ["_strokeTool", "_previewShown"]
-  @copyTransients: ["_strokeTool"]
+  @serializationTransients: ["_strokeMark", "_hoverMark", "_previewShown"]
+  @copyTransients: ["_strokeMark", "_hoverMark"]
 
   #: initialization
 
@@ -60,6 +71,18 @@ class CanvasGlassTopWdgt extends CanvasWdgt
     # things inside a Panel can be dragged-out of it, so we have
     # to avoid that here
     @isLockingToPanels = true
+
+  #: lifecycle
+
+  # I AM DESTROYED, and the marks I hold go with me: a teardown, a load, or a destroy that reaches me
+  # mid-stroke or under a resting pointer tells me no ending, and neither mark stands in any tree that
+  # would take it down. Core to core, as every teardown recurses.
+  _destroyNoSettle: ->
+    @_strokeMark?._fullDestroyNoSettle()
+    @_hoverMark?._fullDestroyNoSettle()
+    @_strokeMark = undefined
+    @_hoverMark = undefined
+    super
 
   #: printing
 
@@ -104,9 +127,10 @@ class CanvasGlassTopWdgt extends CanvasWdgt
   # I take the press as the start of its stroke and KEEP it, as a piece of layout chrome owning its
   # drag does (LayoutChromeWdgt.pressBegan): I raise what I stand in, as every press does, and the
   # press goes no further, so a pane around my drawing that scrolls by a plain drag never takes the
-  # stroke for a drag-scroll and scrolls under it. My feedback goes, my pending stamp, if I hold one, is committed
+  # stroke for a drag-scroll and scrolls under it. The mark I keep for my hovers goes (a stroke's own mark
+  # answers its pointer from here), my feedback goes, my pending stamp, if I hold one, is committed
   # (_layPendingStamp: stamped as a step of its own, before the stroke's step opens, so an undo takes the
-  # stroke back first and the stamp after it), then the stroke opens at the press's pixel, with the tool
+  # stroke back first and the stamp after it), then the stroke opens at the press's point, with the mark
   # class in reach AT THE PRESS (_openStrokeAt). A strokeBegan that throws does so with the stroke and its
   # step open, so its pressed moves go on and its release closes both, keeping what was laid. A press ON
   # my pending stamp that the text passes on to me (a text passes every press on) I keep and open no stroke
@@ -116,52 +140,76 @@ class CanvasGlassTopWdgt extends CanvasWdgt
     toolClass = @_toolClassInReach()
     if toolClass?
       return false if @pendingStamp?.isPointerTargetAt pos
+      @_hoverMark?.fullDestroy()
+      @_hoverMark = undefined
       @bringToForeground()
       @clearPreview()
       @_layPendingStamp()  if @pendingStamp?
-      @_openStrokeAt (@underlyingCanvasWdgt.drawingPointAt pos), toolClass
+      @_openStrokeAt pos, toolClass
       return false
     super
 
-  # A PRESSED MOVE OVER ME. With a stroke open on me it is the stroke's next point, at its drawing pixel
-  # (PaintTool.strokeReaches: the trail, the hook, the length). With no stroke open on me -- a stroke
-  # that began elsewhere passing over, a press that is not primary -- it lays no paint: it is a hover
-  # (the pointer's own rule: a paint tool lays paint under the primary button, and previews under any
-  # other), so ink stays on the drawing its stroke began on.
+  # A PRESSED MOVE OVER ME. With a stroke open on me it is the stroke's next point (MarkWdgt.goTo: at its
+  # drawing pixel, the trail, the hook, the length). With no stroke open on me -- a stroke that began
+  # elsewhere passing over, a press that is not primary -- it lays no paint: it is a hover (the pointer's
+  # own rule: a paint tool lays paint under the primary button, and previews under any other), so ink
+  # stays on the drawing its stroke began on.
   pressMoved: (pos) ->
-    return @hoverMoved pos  unless @_strokeTool?
-    @_strokeTool.strokeReaches @underlyingCanvasWdgt.drawingPointAt pos
+    return @hoverMoved pos  unless @_strokeMark?
+    @_strokeMark.goTo pos
 
-  # THE STROKE'S RELEASE: the stroke closes at the release's pixel (_closeStrokeAt). A release that ends no
+  # THE STROKE'S RELEASE: the stroke closes at the release's point (_closeStrokeAt). A release that ends no
   # stroke of mine does nothing.
   pressEnded: (pos) ->
-    return unless @_strokeTool?
-    @_closeStrokeAt @underlyingCanvasWdgt.drawingPointAt pos
+    return unless @_strokeMark?
+    @_closeStrokeAt pos
 
   # A CANCELLED PRESS (a scroll took it, a lift, an abort): my feedback goes, and a stroke it opened
-  # leaves no trace -- it closes (the tool let go), the canvas puts the drawing back as the step found
-  # it, and no hook runs.
+  # leaves no trace -- I let its mark go, and the mark has the canvas put the drawing back as the step
+  # found it, runs no hook, and is destroyed (MarkWdgt.abandon).
   pressCancelled: ->
     @clearPreview()
-    return unless @_strokeTool?
-    @_strokeTool = undefined
-    @underlyingCanvasWdgt.cancelStep()
+    return unless @_strokeMark?
+    mark = @_strokeMark
+    @_strokeMark = undefined
+    mark.abandon()
 
   # A MOVE THAT LAYS NO PAINT: my old feedback goes, and the tool in my reach shows where it would
-  # land (its hovered hook, on an instance made for it alone) -- unless the hand carries a widget, whose
-  # drop is what a person is aiming then, or the pointer stands on my pending stamp, where a press puts
-  # the caret back in the text rather than painting (pressBegan): then I show nothing.
+  # land (its hovered hook, MarkWdgt.hoverAt), asked of the mark I keep for my hovers (_hoverMark): made at
+  # the first hover whose tool has a hovered hook, and made anew only when another class comes into my
+  # reach (none in reach lets it go) -- unless the hand carries a widget, whose drop is what a person is
+  # aiming then, or the pointer stands on my pending stamp, where a press puts the caret back in the text
+  # rather than painting (pressBegan): then I show nothing. A class remade under its name is another class;
+  # an edit of a class's code reaches the kept mark through its class.
   hoverMoved: (pos) ->
     @clearPreview()
-    return if world.hand.isThisPointerDraggingSomething() or @pendingStamp?.isPointerTargetAt pos
     toolClass = @_toolClassInReach()
-    (new toolClass @).hovered? @underlyingCanvasWdgt.drawingPointAt pos  if toolClass?
+    if @_hoverMark? and @_hoverMark.constructor isnt toolClass
+      @_hoverMark.fullDestroy()
+      @_hoverMark = undefined
+    return if world.hand.isThisPointerDraggingSomething() or @pendingStamp?.isPointerTargetAt pos
+    return unless toolClass?.prototype.hovered?
+    @_hoverMark ?= new toolClass
+    @_hoverMark.hoverAt @underlyingCanvasWdgt, pos
 
-  # The pointer leaves me: my feedback goes, and a stroke open on me breaks its run
-  # (PaintTool.strokeRunBreaks), so its next point over me is not joined to the point where it left.
+  # The pointer leaves me: my feedback goes, a stroke open on me breaks its run (MarkWdgt.strokeRunBreaks),
+  # so its next point over me is not joined to the point where it left, and the mark I keep for my hovers
+  # goes.
   hoverExited: ->
     @clearPreview()
-    @_strokeTool?.strokeRunBreaks()
+    @_strokeMark?.strokeRunBreaks()
+    @_hoverMark?.fullDestroy()
+    @_hoverMark = undefined
+
+  # The hand's answers about me moved (ActivePointerWdgt._tellPointerStateChanged). Where it does not count me
+  # among what the pointer is over, though it told me no exit -- its forget after a thrown error
+  # (forgetHoverAndNonFloatDrag), which runs no exit, the world being in no state for one -- the mark I keep for
+  # my hovers goes as at an exit, so no instance of a tool class outlives the pointer's stay on me (a class with
+  # an instance standing is not removed: PackageRef.removeClass). Nothing else of an exit runs here.
+  notePointerStateChanged: ->
+    return if world.hand.mouseOverList.has @
+    @_hoverMark?.fullDestroy()
+    @_hoverMark = undefined
 
   # THE PENDING STAMP A PRESS ON ME WOULD COMMIT (pressBegan: a press with a tool in my reach), else
   # undefined. Asked by the hand of the widget a press lands on, before the press is processed
@@ -194,9 +242,10 @@ class CanvasGlassTopWdgt extends CanvasWdgt
 
   # A STROKE BY A CALL: the stroke of the tool in my reach through `points`, whole drawing pixels (Points), one or
   # more -- the stroke a press at the first, pressed moves through the rest and a release at the last lay, on
-  # their path (_openStrokeAt, PaintTool.strokeReaches, _closeStrokeAt): one step of my drawing's history, its
-  # random source seeded as a press's, my feedback gone and a pending stamp I hold committed first, as a press's
-  # are (pressBegan). What a press does as a PRESS is
+  # their path (_openStrokeAt, MarkWdgt.goTo, _closeStrokeAt), each pixel handed on as the point in my drawing's
+  # plane at its centre (StretchableCanvasWdgt.planePointAtCentreOf), which the mark maps back to that very
+  # pixel: one step of my drawing's history, its random source seeded as a press's, my feedback gone and a
+  # pending stamp I hold committed first, as a press's are (pressBegan). What a press does as a PRESS is
   # the pointer's and not done here: no window rises, no focus moves. A program's scripting-API call, and the
   # macro toolkit's stroke verbs' in script mode. REFUSED, by a thrown Refusal and before anything changes, where
   # a press would lay nothing -- no tool in my reach: my drawing in view-mode content, or a holder holding none --
@@ -207,49 +256,45 @@ class CanvasGlassTopWdgt extends CanvasWdgt
     throw new Error "strokeThrough: a stroke goes through one point at least"  unless points?.length > 0
     toolClass = @_toolClassInReach()
     throw new Refusal "No paint tool\nreaches this drawing"  unless toolClass?
-    throw new Refusal "A stroke is being\nlaid here"  if @_strokeTool?
+    throw new Refusal "A stroke is being\nlaid here"  if @_strokeMark?
+    canvas = @underlyingCanvasWdgt
     @clearPreview()
     @_layPendingStamp()  if @pendingStamp?
     try
-      @_openStrokeAt points[0], toolClass
-      @_strokeTool.strokeReaches each  for each in points[1..]
+      @_openStrokeAt (canvas.planePointAtCentreOf points[0]), toolClass
+      @_strokeMark.goTo canvas.planePointAtCentreOf each  for each in points[1..]
     finally
-      @_closeStrokeAt points[points.length - 1]  if @_strokeTool?
+      @_closeStrokeAt canvas.planePointAtCentreOf points[points.length - 1]  if @_strokeMark?
     return
 
-  # A STROKE OPENS at the drawing pixel `point` with an instance of `toolClass` (a press's, pressBegan, and a
-  # call's, strokeThrough, each of which first clears my feedback and commits my pending stamp, with the settle
-  # that commit takes): the canvas opens a step, and an instance of the class -- the one
-  # in reach as the stroke opens: a colour picker that hands the hand back inside its strokeBegan keeps the rest
-  # of its stroke -- is made and kept (_strokeTool), its stroke opened at `point` with a random source of its
-  # own, seeded with the drawing's next stroke number (PaintTool.strokeOpensAt, which runs its strokeBegan). The
-  # step opens before the seed is asked, and the tool is kept before its hook runs, so a strokeBegan that
-  # throws does so with the stroke and its step open.
-  _openStrokeAt: (point, toolClass) ->
-    @underlyingCanvasWdgt.beginStep()
-    @_strokeTool = new toolClass @
-    @_strokeTool.strokeOpensAt point, @underlyingCanvasWdgt.nextStrokeSeed()
+  # A STROKE OPENS at `planePoint`, a point in my drawing's plane, with an instance of `toolClass` (a press's,
+  # pressBegan, and a call's, strokeThrough, each of which first clears my feedback and commits my pending
+  # stamp, with the settle that commit takes): an instance of the class -- the one in reach as the stroke
+  # opens: a colour picker that hands the hand back inside its strokeBegan keeps the rest of its stroke -- is
+  # made and kept (_strokeMark), then its stroke opens on my drawing (MarkWdgt.beginOn: the drawing opens a
+  # step, and the stroke opens at the point's drawing pixel with a random source of its own, seeded with the
+  # drawing's next stroke number, which runs its strokeBegan). The mark is kept before its hook runs, so a
+  # strokeBegan that throws does so with the stroke and its step open.
+  _openStrokeAt: (planePoint, toolClass) ->
+    @_strokeMark = new toolClass
+    @_strokeMark.beginOn @underlyingCanvasWdgt, planePoint
     return
 
-  # THE STROKE CLOSES at the drawing pixel `point` (a release's, pressEnded, and a call's last, strokeThrough):
-  # my feedback goes -- a shape's preview never outlives the stroke that paints it, nor waits for a move that,
-  # under a finger, never comes -- then the tool's strokeEnded runs at `point`, then the stroke closes (the tool
-  # let go) and the canvas closes the step, whatever the hook did.
-  _closeStrokeAt: (point) ->
-    # public-call-sanctioned: clearPreview is my feedback's one funnel, which my tools call across objects
-    # (PaintTool.strokeReaches); it has no core, and a stroke clears it as it closes, a press's or a call's
+  # THE STROKE CLOSES at `planePoint`, a point in my drawing's plane (a release's, pressEnded, and a call's
+  # last, strokeThrough): the mark ends its stroke there (MarkWdgt.finishAt: its feedback gone, its
+  # strokeEnded run, the drawing's step closed whatever the hook did, the mark destroyed), and I let it go
+  # once it has, as I hold it through its hook.
+  _closeStrokeAt: (planePoint) ->
     try
-      @clearPreview()
-      @_strokeTool.strokeEnded? point
+      @_strokeMark.finishAt planePoint
     finally
-      @_strokeTool = undefined
-      @underlyingCanvasWdgt.endStep()
+      @_strokeMark = undefined
     return
 
   #: the pending stamp
 
   # A PENDING TEXT at the drawing pixel `at`, at `fontSize` and in `color` (the text tool's verb hands me the
-  # pen's size and the ink as they stand now: PaintTool.openPendingText), typed in at once
+  # pen's size and the ink as they stand now: MarkWdgt.openPendingText), typed in at once
   openPendingText: (at, fontSize, color) ->
     text = new TextWdgt "", fontSize: fontSize, color: color
     text.isEditable = true
@@ -279,7 +324,7 @@ class CanvasGlassTopWdgt extends CanvasWdgt
     widget._moveToNoSettle planePoint
     @pendingStamp = widget
     world.noteStyleChanged @underlyingCanvasWdgt
-    # public-call-sanctioned: clearPreview is the ONE clearing of my raster, which a tool's verbs call too --
+    # public-call-sanctioned: clearPreview is the ONE clearing of my raster, which a mark's verbs call too --
     # settle-free, touching nothing but my own raster -- and holding a pending stamp clears it
     @clearPreview()
 
@@ -307,7 +352,8 @@ class CanvasGlassTopWdgt extends CanvasWdgt
 
   # MY FEEDBACK GOES, if any shows (_previewShown): my raster cleared to transparent, which is all it
   # ever holds besides the feedback, so the drawing under me shows through again. Asked by my handlers,
-  # by a tool's verbs (PaintTool.clearPreview, PaintTool.strokeReaches) and by my pending stamp's arrival.
+  # by a mark's verbs (MarkWdgt.clearPreview: at each new point of its stroke and at its end) and by my
+  # pending stamp's arrival.
   clearPreview: ->
     return unless @_previewShown
     @_previewShown = false
@@ -318,8 +364,8 @@ class CanvasGlassTopWdgt extends CanvasWdgt
     @_changed()
 
   # MY FEEDBACK BECOMES what `paint` lays on my raster's context (_previewContext, in drawing pixels),
-  # the feedback that showed before it gone first (clearPreview). Asked by a tool's feedback verbs
-  # (PaintTool.previewDot, previewShape, previewPolygon): the raster is mine, the outline the tool's.
+  # the feedback that showed before it gone first (clearPreview). Asked by a mark's feedback verbs
+  # (MarkWdgt.previewDot, previewShape, previewPolygon): the raster is mine, the outline the mark's.
   showPreview: (paint) ->
     @clearPreview()
     paint @_previewContext()
@@ -343,27 +389,27 @@ class CanvasGlassTopWdgt extends CanvasWdgt
   # coordinating it sets -- a Drawings Maker's edit toggle reaches it there, through the Maker's pane,
   # which flips its page (DrawingViewportWdgt's edit mode cores), and the page's own toggle reaches the
   # Maker's bar through that pane -- and view mode around the drawing reaches in too, up to the nearest
-  # window with an edit toggle), else the class my holder of the tool names (PaintTool.named: a holder
+  # window with an edit toggle), else the tool class my holder of the tool names (MarkWdgt.named: a holder
   # holding nothing, or a name that names no tool, gives none). Asked at every use, so nothing has to tell
   # me when the answer changes, and never kept: an edit of a tool's code reaches my next stroke through the
   # class itself.
   _toolClassInReach: ->
     return undefined if @sitsInViewModeContent()
-    PaintTool.named User.holderOfDrawingPieceFor(@, "tool").heldDrawingChoice "tool"
+    MarkWdgt.named User.holderOfDrawingPieceFor(@, "tool").heldDrawingChoice "tool"
 
-  # THE TOOL MY NEXT STROKE LAYS becomes the paint tool class named `name` ("PencilTool", "Spray2Tool"), held by
-  # my holder of the tool (User.holderOfDrawingPieceFor: the window I stand in when it wears a toolbar
+  # THE TOOL MY NEXT STROKE LAYS becomes the tool class named `name` ("PencilMarkWdgt", "Spray2MarkWdgt"),
+  # held by my holder of the tool (User.holderOfDrawingPieceFor: the window I stand in when it wears a toolbar
   # choosing the tool, else the person) as a press on its cell there holds it. A program's scripting-API call:
   # the person's own choice (world.user.holdDrawingChoice) is not what a drawing in a Draw window reads, since
-  # that window wears its own. A name that names no paint tool (PaintTool.named) is an Error.
+  # that window wears its own. A name that names no paint tool (MarkWdgt.named) is an Error.
   # scripting API
   holdTool: (name) ->
-    throw new Error "holdTool: no paint tool is named " + name  unless PaintTool.named(name)?
+    throw new Error "holdTool: no paint tool is named " + name  unless MarkWdgt.named(name)?
     User.holderOfDrawingPieceFor(@, "tool").holdDrawingChoice "tool", name
     return
 
   # THE PEN'S SIZE STEP my next stroke paints at becomes `step`, counted from 1 (User.DRAWING_SIZE_STEPS of them; a
-  # tool's `sizes` table says the pixels each lays, PaintTool.penSize), held by my holder of the step as a press
+  # tool's `sizes` table says the pixels each lays, MarkWdgt.penSize), held by my holder of the step as a press
   # on a size cell there holds it. A step that is none of them is an Error.
   # scripting API
   holdPenSizeStep: (step) ->

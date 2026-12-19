@@ -1,28 +1,33 @@
-# A PAINT TOOL, and the STROKE it lays: a plain object (no widget) a paint surface makes at the press that
-# opens a stroke (CanvasGlassTopWdgt.pressBegan: `new` the tool class its holder of the tool names) and
-# drops at the release. I hold the surface I work on (surface), my stroke's state -- where it began, its
-# last point, how far it has run, its trail and its seeded random source -- and the PAINT VERBS a tool's
-# code speaks (my category of that name), which lay whole drawing pixels on the canvas under the surface
-# through my rasterizers (my category "drawing"); the feedback I show goes on the surface's own raster.
-# A surface hovered makes one of me too, for my `hovered` alone, and keeps none.
+# A MARK, the widget one stroke of a paint tool makes: a drawing's glass makes one of the tool class its holder of
+# the tool names at the press or call that opens a stroke (CanvasGlassTopWdgt._openStrokeAt: `new`, then beginOn),
+# and I am destroyed as the stroke ends (finishAt) or is cancelled (abandon). In this build I stand in no tree and
+# hold no pixels: my stroke lays straight into my surface's painting -- the drawing it is laid on
+# (_surface) -- inside the step its press opens, through my one funnel (_layingContext). I hold my stroke's state
+# -- where it began, its last point, how far it has run, its trail and its seeded random source -- and the PAINT
+# VERBS a tool's code speaks (my category of that name), which lay whole drawing pixels through my rasterizers
+# (my category "drawing"); the feedback I show goes on my drawing's glass. A glass that is hovered keeps one of me
+# for my `hovered` alone (hoverAt), made at the first hover that asks and used again while my class stays the
+# one in its reach. I never paint, so my own raster is never made.
 #
-# A TOOL IS A SUBCLASS OF MINE, one file each for the stock tools (PencilTool, SprayTool, …), and a class
-# made here for a person's own ("Make my own" on a paint tool cell: Spray2Tool, a subclass of SprayTool). A
-# subclass writes the HOOKS my surface calls through me, each one a tool may leave out -- strokeBegan at
-# the press, strokeMoved at each pressed move to a new point, strokeEnded at the release, hovered at a move
-# that lays no paint, each told its drawing pixel -- any helpers they call, and `sizes`, the pen's pixels
-# at the size steps a holder may hold (penSize reads it); it writes no constructor, and inherits mine. A
-# hook speaks my verbs (`@dot`, `@segment`, `@ink()`…), `super` where it builds on a tool, and @surface for
-# what no verb says. Holders hold a tool by its class's NAME ("PencilTool"), which named turns back into
-# the class, so an edit of a tool's code reaches its next stroke through the class itself, with nothing
-# told.
+# A PAINT TOOL IS A WIDGET CLASS, a subclass of mine: one file each for the stock tools (PencilMarkWdgt,
+# SprayMarkWdgt, …), and a class made here for a person's own ("Make my own" on a paint tool cell:
+# Spray2MarkWdgt, a subclass of SprayMarkWdgt). A subclass writes the HOOKS my stroke calls, each one a tool
+# may leave out -- strokeBegan at the press, strokeMoved at each pressed move to a new point, strokeEnded at
+# the release, hovered at a move that lays no paint, each told its drawing pixel -- any helpers they call,
+# and `sizes`, the pen's pixels at the size steps a holder may hold (penSize reads it); it writes no
+# constructor. A hook speaks my verbs (`@dot`, `@segment`, `@ink()`…), `super` where it builds on a tool, and
+# @_surface, the drawing, for what no verb says. Holders hold a tool by its class's NAME ("PencilMarkWdgt"),
+# which named turns back into the class, so an edit of a tool's code reaches its next stroke through the class
+# itself, with nothing told.
 
-class PaintTool
+class MarkWdgt extends CanvasWdgt
 
-  # THE PAINT SURFACE I work on (a CanvasGlassTopWdgt), given as I am made
-  surface: undefined
+  # THE SURFACE MY STROKE OR MY HOVER IS ON: the drawing (a StretchableCanvasWdgt) a glass hands me as my stroke
+  # opens (beginOn) or as it asks where I would land (hoverAt). Every verb of mine that lays, reads or shows
+  # feedback asks it.
+  _surface: undefined
   # MY STROKE'S LAST POINT, a drawing pixel (what previousPoint answers a tool that joins its points),
-  # or undefined where the run is broken: the pointer left my surface mid-stroke (strokeRunBreaks), and
+  # or undefined where the run is broken: the pointer left my drawing mid-stroke (strokeRunBreaks), and
   # my next point starts the run again at its own point, so no join crosses the drawing where the
   # pointer never went
   _previousPoint: undefined
@@ -40,8 +45,9 @@ class PaintTool
   _strokeTrail: undefined
   # MY STROKE'S RANDOM SOURCE (a SeededRandom: what random draws from), made as my stroke opens and
   # seeded with the drawing's count of strokes (StretchableCanvasWdgt.nextStrokeSeed), so the same
-  # strokes on the same drawing paint the same pixels; asked for before my stroke opens (a hover's
-  # tool), it is made seeded with the count as it stands, which it does not count on.
+  # strokes on the same drawing paint the same pixels; asked for by a hover (hoverAt, which unmakes it
+  # first, so each hover draws afresh), it is made seeded with the count as it stands, which it does
+  # not count on.
   _random: undefined
 
   # THE TOOL CLASS `name` NAMES, or undefined. A name is DATA (a holder's field, a loaded file's), so it
@@ -49,50 +55,97 @@ class PaintTool
   # never another class, never a name that names none.
   @named: (name) ->
     toolClass = classNamed name  if typeof name is "string"
-    toolClass  if toolClass? and toolClass.prototype instanceof PaintTool
+    toolClass  if toolClass? and toolClass.prototype instanceof MarkWdgt
 
   # DOES THE TOOL `name` NAMES TAKE A SIZE: does it answer `sizes`, its own or inherited? What a pen size
   # cell dims by (DrawingSizeButtonWdgt.hasSomethingToActOn). A name of no tool, and none, take no size.
   @takesASize: (name) ->
-    PaintTool.named(name)?.prototype.sizes?
+    MarkWdgt.named(name)?.prototype.sizes?
 
-  # WHAT A PERSON CALLS the tool a class named `name` is: the name less a closing "Tool", its humps and
-  # its number apart, in lower case ("PencilTool": "pencil"; "FilledRectangleTool": "filled rectangle";
-  # "Spray2Tool": "spray 2"). Read off the NAME, never off code: a cell's tooltip, its overflow row and
-  # its menu's title say it.
+  # WHAT A PERSON CALLS the tool a class named `name` is: the name less a closing "MarkWdgt", its humps
+  # and its number apart, in lower case ("PencilMarkWdgt": "pencil"; "FilledRectangleMarkWdgt": "filled
+  # rectangle"; "Spray2MarkWdgt": "spray 2"). Read off the NAME, never off code: a cell's tooltip, its
+  # overflow row and its menu's title say it.
   @wordsFor: (name) ->
-    name.replace(/Tool$/, "").replace(/([a-z])([A-Z0-9])/g, "$1 $2").replace(/([0-9])([A-Z])/g, "$1 $2").toLowerCase()
+    name.replace(/MarkWdgt$/, "").replace(/([a-z])([A-Z0-9])/g, "$1 $2").replace(/([0-9])([A-Z])/g, "$1 $2").toLowerCase()
 
-  # THE NUMBER in that name ("Spray2Tool": 2), undefined where it carries none: what a cell of a tool made
-  # from another types on its face (ToolVariantNumberWdgt)
+  # THE NUMBER in that name ("Spray2MarkWdgt": 2), undefined where it carries none: what a cell of a tool
+  # made from another types on its face (ToolVariantNumberWdgt)
   @numberIn: (name) ->
-    digits = name.replace(/Tool$/, "").match /[0-9]+$/
+    digits = name.replace(/MarkWdgt$/, "").match /[0-9]+$/
     Number digits[0]  if digits?
 
   # THE NAMES OF THE TOOL CLASSES MADE HERE, in the order made: each class the source vault marks as made
   # here (SourceVault.isMadeHere; its names stand in insertion order) that is a tool (named)
   @namesMadeHere: ->
-    (each for each in SourceVault.names() when SourceVault.isMadeHere(each) and PaintTool.named(each)?)
+    (each for each in SourceVault.names() when SourceVault.isMadeHere(each) and MarkWdgt.named(each)?)
 
-  # A NAME A TOOL MADE FROM the tool class `original` CAN TAKE: its name's stem (less "Tool" and a closing
-  # number) with the first number from 2 that names nothing yet ("SprayTool": "Spray2Tool";
-  # "Spray2Tool": "Spray3Tool"), asked as a new class's name is asked (SourceEditsRegistry.nameIsTaken)
+  # A NAME A TOOL MADE FROM the tool class `original` CAN TAKE: its name's stem (less "MarkWdgt" and a
+  # closing number) with the first number from 2 that names nothing yet ("SprayMarkWdgt":
+  # "Spray2MarkWdgt"; "Spray2MarkWdgt": "Spray3MarkWdgt"), asked as a new class's name is asked
+  # (SourceEditsRegistry.nameIsTaken)
   @aNameAToolMadeFromCanTake: (original) ->
-    stem = original.name.replace(/Tool$/, "").replace /[0-9]+$/, ""
+    stem = original.name.replace(/MarkWdgt$/, "").replace /[0-9]+$/, ""
     n = 2
-    n++  while SourceEditsRegistry.nameIsTaken stem + n + "Tool"
-    stem + n + "Tool"
-
-  #: initialization
-
-  constructor: (@surface) ->
+    n++  while SourceEditsRegistry.nameIsTaken stem + n + "MarkWdgt"
+    stem + n + "MarkWdgt"
 
   #: the stroke
 
-  # MY STROKE OPENS at the drawing pixel `point` (my surface's pressBegan, the drawing's step already
-  # open), its random source seeded with `seed`: it starts at that pixel with no length run yet, its trail
-  # that pixel alone, then my strokeBegan runs there, where I have one
-  strokeOpensAt: (point, seed) ->
+  # MY STROKE OPENS ON `surface` (the drawing a press or a call lays it on: CanvasGlassTopWdgt._openStrokeAt)
+  # at `planePoint`, a point in its plane: the drawing opens a step (beginStep: what a cancel puts back), then
+  # my stroke opens at the drawing pixel under the point, its random source seeded with the drawing's next
+  # stroke number (_strokeOpensAt, which runs my strokeBegan). The step opens before the seed is asked, so a
+  # strokeBegan that throws does so with the stroke and its step open, which my finishAt or abandon closes. I
+  # stand in no tree: my verbs lay straight into the drawing's painting (_layingContext).
+  beginOn: (surface, planePoint) ->
+    @_surface = surface
+    point = surface.drawingPointAt planePoint
+    surface.beginStep()
+    @_strokeOpensAt point, surface.nextStrokeSeed()
+    return
+
+  # MY STROKE REACHES `planePoint` (the glass's pressMoved, a call's next point), at its drawing pixel
+  # (_strokeReaches)
+  goTo: (planePoint) ->
+    @_strokeReaches @_surface.drawingPointAt planePoint
+    return
+
+  # MY STROKE ENDS at `planePoint` (the glass's release, a call's last point: CanvasGlassTopWdgt._closeStrokeAt):
+  # my feedback goes -- a shape's preview never outlives the stroke that paints it, nor waits for a move that,
+  # under a finger, never comes -- then my strokeEnded runs at its drawing pixel, and whatever the hook did, the
+  # drawing closes the step (endStep) and I am destroyed.
+  finishAt: (planePoint) ->
+    point = @_surface.drawingPointAt planePoint
+    try
+      @clearPreview()
+      @strokeEnded? point
+    finally
+      @_surface.endStep()
+      @fullDestroy()
+    return
+
+  # MY STROKE IS CANCELLED (the glass's pressCancelled: a scroll took the press, a lift, an abort): the
+  # drawing puts back what the step found (cancelStep), no hook runs, and I am destroyed
+  abandon: ->
+    @_surface.cancelStep()
+    @fullDestroy()
+    return
+
+  # WHERE MY TOOL WOULD LAND at `planePoint` on `surface` (my hovered hook, told its drawing pixel), asked of
+  # the instance a glass keeps for its hovers alone (CanvasGlassTopWdgt.hoverMoved), never of a stroke's. Each
+  # hover asks afresh: my random source is unmade first, so what a hovered hook draws from it never depends on
+  # how many hovers came before.
+  hoverAt: (surface, planePoint) ->
+    @_surface = surface
+    @_random = undefined
+    @hovered? surface.drawingPointAt planePoint
+    return
+
+  # MY STROKE OPENS at the drawing pixel `point` (beginOn, the drawing's step already open), its random
+  # source seeded with `seed`: it starts at that pixel with no length run yet, its trail that pixel alone,
+  # then my strokeBegan runs there, where I have one
+  _strokeOpensAt: (point, seed) ->
     @_previousPoint = point
     @_strokeStart = point
     @_strokeLength = 0
@@ -101,7 +154,7 @@ class PaintTool
     @strokeBegan? point
     return
 
-  # MY STROKE REACHES `point` (my surface's pressMoved): it joins my trail, my feedback goes, my
+  # MY STROKE REACHES `point` (goTo): it joins my trail, my feedback goes, my
   # strokeMoved runs at its pixel, then my length takes in the step from my last point, and the pixel
   # becomes my last point. A run the pointer broke (strokeRunBreaks) starts again here, adding no length
   # across the gap.
@@ -110,18 +163,18 @@ class PaintTool
   # still would lay its segment again and again -- unseen in an opaque ink, a translucent one darkening
   # once per cycle. Paint is a function of the pointer's events, never of the clock: a tool held still
   # paints once.
-  strokeReaches: (point) ->
+  _strokeReaches: (point) ->
     return if @_previousPoint?.equals point
     @_previousPoint ?= point
     step = @_previousPoint.distanceTo point
     @_strokeTrail.push {point, run: @_strokeLength + step}
-    @surface.clearPreview()
+    @clearPreview()
     @strokeMoved? point
     @_strokeLength += step
     @_previousPoint = point
     return
 
-  # MY STROKE'S RUN BREAKS (the pointer left my surface: its hoverExited): my next point is joined to none
+  # MY STROKE'S RUN BREAKS (the pointer left my drawing: its glass's hoverExited): my next point is joined to none
   strokeRunBreaks: ->
     @_previousPoint = undefined
     return
@@ -139,9 +192,9 @@ class PaintTool
   penSize: ->
     @sizes?[@_choiceToPaintWith("sizeStep") - 1] ? 1
 
-  # THE DRAWING'S PAPER (CanvasWdgt.paperColor of the canvas under my surface): what an eraser paints with
+  # THE DRAWING'S PAPER (CanvasWdgt.paperColor of my surface, the drawing): what an eraser paints with
   paper: ->
-    @surface.underlyingCanvasWdgt.paperColor()
+    @_surface.paperColor()
 
   # MY STROKE'S LAST POINT (_previousPoint): the press's pixel during strokeBegan, the point before
   # this one during strokeMoved, the point itself where the run broke
@@ -187,22 +240,23 @@ class PaintTool
     step = after.run - before.run
     new Point before.point.x + gone * (after.point.x - before.point.x) / step, before.point.y + gone * (after.point.y - before.point.y) / step
 
-  # THE DRAWING'S SIZE, in drawing pixels (the drawingExtent of the canvas under my surface)
+  # THE DRAWING'S SIZE, in drawing pixels (the drawingExtent of my surface, the drawing)
   drawingExtent: ->
-    @surface.underlyingCanvasWdgt.drawingExtent()
+    @_surface.drawingExtent()
 
   # THE NEXT NUMBER, in [0, 1), from my stroke's seeded source (_random), so the same strokes draw the same
   random: ->
-    @_random ?= new SeededRandom @surface.underlyingCanvasWdgt.strokesBegun
+    @_random ?= new SeededRandom @_surface.strokesBegun
     @_random.next()
 
   # THE COLOUR of the drawing pixel `at` in the painting (a Color; undefined off it), read with no step
   pixelAt: (at) ->
-    @surface.underlyingCanvasWdgt.paintingColorAt at
+    @_surface.paintingColorAt at
 
-  # THE DRAWING'S OWN CONTEXT, in drawing pixels, for what no verb says: the step keeps the whole drawing
+  # THE DRAWING'S OWN CONTEXT, in drawing pixels, for what no verb says (_layingContext, told no box): the
+  # step keeps the whole drawing
   paintContext: ->
-    @surface.underlyingCanvasWdgt.getContextForPainting()
+    @_layingContext()
 
   # A DOT of `ink`, `size` pixels across, centred on the drawing pixel `at`: a segment from the pixel to
   # itself, so a dot and a segment's every step are the same nib
@@ -227,7 +281,7 @@ class PaintTool
       bottom = y if y > bottom
     across = right - left + 1
     laid = new Uint8Array across * (bottom - top + 1)
-    context = @surface.underlyingCanvasWdgt.getContextForPainting new Rectangle left, top, right + 1, bottom + 1
+    context = @_layingContext new Rectangle left, top, right + 1, bottom + 1
     context.fillStyle = ink.toString()
     for each in pixels
       x = Math.floor each.x
@@ -242,12 +296,12 @@ class PaintTool
   # apart they are: the integer line between them (Bresenham's), one pixel per step, the nib
   # (_nibRows) stamped at every step. Size 1 is that line itself; a larger size is a round nib `size`
   # pixels across, so a stroke of size 6 covers the rows from 3 above its line to 2 below it. Every
-  # pixel is WHOLE, laid by integer fillRect on the canvas's painting context in drawing pixels
-  # (getContextForPainting, the funnel, told the rectangle the line covers: _nibBoxOver), so every
-  # backend lays the same pixels. Points are taken at their pixel (floored) and the size at its nearest
-  # whole pixel, 1 at least (_wholeSize). The line itself is laid by _laySegment, which a preview shares.
+  # pixel is WHOLE, laid by integer fillRect on the context my stroke lays on, in drawing pixels
+  # (_layingContext, my funnel, told the rectangle the line covers: _nibBoxOver), so every backend lays
+  # the same pixels. Points are taken at their pixel (floored) and the size at its nearest whole pixel,
+  # 1 at least (_wholeSize). The line itself is laid by _laySegment, which a preview shares.
   segment: (from, to, ink, size) ->
-    @_laySegment @surface.underlyingCanvasWdgt.getContextForPainting(@_nibBoxOver [from, to], @_wholeSize size), from, to, ink, size
+    @_laySegment @_layingContext(@_nibBoxOver [from, to], @_wholeSize size), from, to, ink, size
 
   # `density` DOTS of `ink`, each one drawing pixel, at whole offsets inside the disc of `radius` around `at`
   # (offsets drawn from random, each one outside the disc drawn again; a puff takes at most four tries for
@@ -256,7 +310,7 @@ class PaintTool
     radius = Math.max 0, Math.round radius
     x = Math.floor at.x
     y = Math.floor at.y
-    context = @surface.underlyingCanvasWdgt.getContextForPainting new Rectangle x - radius, y - radius, x + radius + 1, y + radius + 1
+    context = @_layingContext new Rectangle x - radius, y - radius, x + radius + 1, y + radius + 1
     context.fillStyle = ink.toString()
     across = 2 * radius + 1
     laid = 0
@@ -271,7 +325,7 @@ class PaintTool
 
   # FILL with `ink` the region joined to the drawing pixel `at` whose colour is within `tolerance` of its own
   fillAt: (at, ink, tolerance = 64) ->
-    @surface.underlyingCanvasWdgt.fillFrom at, ink, tolerance
+    @_surface.fillFrom at, ink, tolerance
 
   # A SHAPE of `ink` from `from` to `to`, both included: a line, or a rectangle / ellipse / roundedRectangle
   # in their box, filled, or a ring `size` thick inside it (_shapeRuns)
@@ -279,32 +333,32 @@ class PaintTool
     return @segment from, to, ink, size  if kind is "line"
     box = @_nibBoxOver [from, to], 1
     runs = @_shapeRuns kind, box, size, filled
-    @_layRuns @surface.underlyingCanvasWdgt.getContextForPainting(box), runs, box, ink
+    @_layRuns @_layingContext(box), runs, box, ink
 
   # A POLYGON of `ink` through `points`: its closed outline of segments `size` across, or its inside, filled
   polygon: (points, ink, size, filled) ->
     return if points.length is 0
     damage = @_nibBoxOver points, (if filled then 1 else @_wholeSize size)
-    @_layPolygon @surface.underlyingCanvasWdgt.getContextForPainting(damage), points, ink, size, filled
+    @_layPolygon @_layingContext(damage), points, ink, size, filled
 
   # A STAMP of `widget`'s picture, no shadow, its top left at drawing pixel `at`: one step, or part of the step open there
   stamp: (widget, at) ->
-    @surface.underlyingCanvasWdgt.stampPictureOf widget, at, noShadow: true
+    @_surface.stampPictureOf widget, at, noShadow: true
 
   # A PENDING TEXT at the drawing pixel `at`, in the ink and at the pen's size as they stand now, typed in at once
-  # (my surface holds it: CanvasGlassTopWdgt.openPendingText)
+  # (my drawing's glass holds it: StretchableCanvasWdgt.paintSurface, CanvasGlassTopWdgt.openPendingText)
   openPendingText: (at) ->
-    @surface.openPendingText at, @penSize(), @ink()
+    @_surface.paintSurface().openPendingText at, @penSize(), @ink()
 
-  # THE OUTLINE OF THE NIB `size` pixels across, centred on the drawing pixel `at`, shown on my surface's raster
-  # in the preview role (Theme.paintPreviewOutline): the nib's pixels that touch a pixel outside it,
-  # side by side or above and below (the whole nib, for a nib 2 pixels across or less). It replaces the
-  # outline shown before it; the drawing under my surface is never touched.
+  # THE OUTLINE OF THE NIB `size` pixels across, centred on the drawing pixel `at`, shown on the raster of my
+  # drawing's glass (StretchableCanvasWdgt.paintSurface) in the preview role (Theme.paintPreviewOutline): the
+  # nib's pixels that touch a pixel outside it, side by side or above and below (the whole nib, for a nib 2
+  # pixels across or less). It replaces the outline shown before it; the drawing is never touched.
   previewDot: (at, size) ->
     x = Math.floor at.x
     y = Math.floor at.y
     rows = @_nibRows @_wholeSize size
-    @surface.showPreview (context) =>
+    @_surface.paintSurface().showPreview (context) =>
       context.fillStyle = WorldWdgt.theme.paintPreviewOutline.toString()
       for [row, first, last], index in rows
         above = rows[index - 1]
@@ -315,31 +369,32 @@ class PaintTool
           context.fillRect x + column, y + row, 1, 1  if onTheEdge
       return
 
-  # THE SHAPE `shape` would paint, shown on my surface's raster instead of the drawing, replacing what showed before
+  # THE SHAPE `shape` would paint, shown on my drawing's glass instead of the drawing, replacing what showed before
   previewShape: (kind, from, to, ink, size, filled) ->
-    @surface.showPreview (context) =>
+    @_surface.paintSurface().showPreview (context) =>
       return @_laySegment context, from, to, ink, size  if kind is "line"
       box = @_nibBoxOver [from, to], 1
       @_layRuns context, @_shapeRuns(kind, box, size, filled), box, ink
 
-  # THE POLYGON `polygon` would paint, shown on my surface's raster instead of the drawing, replacing what showed before
+  # THE POLYGON `polygon` would paint, shown on my drawing's glass instead of the drawing, replacing what showed before
   previewPolygon: (points, ink, size, filled) ->
-    @surface.showPreview (context) =>
+    @_surface.paintSurface().showPreview (context) =>
       @_layPolygon context, points, ink, size, filled
 
-  # MY FEEDBACK GOES, if any shows: my surface's raster cleared (CanvasGlassTopWdgt.clearPreview), the raster
-  # being the surface's
+  # MY FEEDBACK GOES, if any shows: the raster of my drawing's glass cleared (CanvasGlassTopWdgt.clearPreview),
+  # the raster being the glass's
   clearPreview: ->
-    @surface.clearPreview()
+    @_surface.paintSurface().clearPreview()
 
   #: my holders
 
-  # WHO HOLDS `piece` OF MY SURFACE'S DRAWING CHOICES (User.DRAWING_CHOICE_FIELDS): the nearest window
-  # whose content my surface stands in and that wears a toolbar choosing that piece, else the person --
-  # the one climb every asker of a drawing's holder makes (User.holderOfDrawingPieceFor), a pen
-  # size cell's among them, so a cell and a stroke never disagree on the tool in hand
+  # WHO HOLDS `piece` OF MY DRAWING'S CHOICES (User.DRAWING_CHOICE_FIELDS): the nearest window whose
+  # content my surface, the drawing, stands in and that wears a toolbar choosing that piece, else the
+  # person -- the one climb every asker of a drawing's holder makes (User.holderOfDrawingPieceFor), a pen
+  # size cell's and the glass's among them, so a cell, the glass and a stroke never disagree on the tool
+  # in hand
   _holderOf: (piece) ->
-    User.holderOfDrawingPieceFor @surface, piece
+    User.holderOfDrawingPieceFor @_surface, piece
 
   # WHAT I PAINT WITH of `piece` -- the ink, the pen's size step: my nearest holder's choice of it
   # (_holderOf), else, that holder holding none, the person's, which always answers: the person is the
@@ -352,6 +407,13 @@ class PaintTool
     @_holderOf(piece).heldDrawingChoice(piece) ? world.user.heldDrawingChoice piece
 
   #: drawing
+
+  # THE CONTEXT MY STROKE LAYS ON, framed in drawing pixels: my surface's painting, through the drawing's one
+  # funnel (StretchableCanvasWdgt.getContextForPainting), told the box about to be laid, `damage` (none said:
+  # the whole drawing, which the step then keeps whole). Every verb of mine that lays asks here and nowhere
+  # else, so a tool's code never asks what it lays on.
+  _layingContext: (damage) ->
+    @_surface.getContextForPainting damage
 
   # A SIZE as a painter takes it: at its nearest whole pixel, 1 at least
   _wholeSize: (size) ->
@@ -371,9 +433,9 @@ class PaintTool
       bottom = Math.max bottom, Math.floor each.y
     new Rectangle left - half, top - half, right - half + size, bottom - half + size
 
-  # LAY THE LINE of `ink` from the drawing pixel `from` to `to` on `context` (the funnel's, or my surface's
-  # raster's, each framed in drawing pixels), both ends included: the integer line between them (Bresenham's), one
-  # pixel per step, the nib (_nibRows) of the whole size (_wholeSize) stamped at every step
+  # LAY THE LINE of `ink` from the drawing pixel `from` to `to` on `context` (my funnel's, or my drawing's
+  # glass's raster's, each framed in drawing pixels), both ends included: the integer line between them
+  # (Bresenham's), one pixel per step, the nib (_nibRows) of the whole size (_wholeSize) stamped at every step
   _laySegment: (context, from, to, ink, size) ->
     x = Math.floor from.x
     y = Math.floor from.y
@@ -399,7 +461,7 @@ class PaintTool
         y += stepY
     return
 
-  # LAY `runs` of `ink` on `context` (the funnel's, or my surface's raster's): each [row, first, last], counted
+  # LAY `runs` of `ink` on `context` (my funnel's, or my drawing's glass's raster's): each [row, first, last], counted
   # from the top left of `box`, one whole-pixel fillRect
   _layRuns: (context, runs, box, ink) ->
     context.fillStyle = ink.toString()
@@ -407,7 +469,7 @@ class PaintTool
       context.fillRect box.left() + first, box.top() + row, last - first + 1, 1
     return
 
-  # LAY THE POLYGON through `points` on `context` (the funnel's, or my surface's raster's): filled, its
+  # LAY THE POLYGON through `points` on `context` (my funnel's, or my drawing's glass's raster's): filled, its
   # inside (_polygonRuns) in the box of its corners; else its closed outline, a segment from each corner to
   # the next and from the last back to the first (one point: a dot)
   _layPolygon: (context, points, ink, size, filled) ->

@@ -1,4 +1,4 @@
-# THE NUMBER ON A TOOL'S CELL: the "2" of "Spray2Tool" (PaintTool.numberIn), shown on the cell of a tool
+# THE NUMBER ON A TOOL'S CELL: the "2" of "Spray2MarkWdgt" (MarkWdgt.numberIn), shown on the cell of a tool
 # made from another, which wears its original's face (PaintToolbarWdgt._faceClassFor), so the cell says
 # which of the family it is. The paint tool cell builds me with itself, as its child
 # (PaintToolButtonWdgt), and I stand at its lower-right corner (cornerSpec), 1 px

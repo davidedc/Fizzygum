@@ -45,7 +45,7 @@ class MenusHelper
   # walks there (InspectorBrowserWdgt.standOnTheCategory): the package's row, the class's, the category's,
   # each chosen as a click chooses it, the last brought into view. The action of a paint tool cell's
   # "Paint verbs" (PaintToolButtonWdgt.openPaintVerbs: the paint tools' class,
-  # PaintTool, at its paint verbs). The class's part is awaited first, so its categories are read off it.
+  # MarkWdgt, at its paint verbs). The class's part is awaited first, so its categories are read off it.
   #   ANSWERS A PROMISE OF THE BROWSER, once it stands and its walk is made, as Widget.spawnInspector answers its
   # own; undefined in it on a build shipping no meta-tools. REFUSES, by the answer's rejection with a Refusal and
   # nothing opened, a class the browser does not list or a category its class does not show

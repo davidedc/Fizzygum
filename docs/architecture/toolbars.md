@@ -174,7 +174,7 @@ be known before the content is touched, and cannot depend on a focus that moves 
 bars cannot disagree either: both mirror one paragraph, while a mode is a standing choice two bars could hold
 differently. Hence, for modes only, **the nearer holder wins**, piece by piece: the person's choice of a piece drives
 only the drawings that stand in no window wearing a cell for that piece, and, for the ink and the step, those whose
-window holds none (`PaintTool._holderOf`, `_choiceToPaintWith`, §4.2). A floating text bar still acts on a paragraph of a Docs Maker that
+window holds none (`MarkWdgt._holderOf`, `_choiceToPaintWith`, §4.2). A floating text bar still acts on a paragraph of a Docs Maker that
 wears its own bar.
 
 **Content in view mode refuses restyling**, whatever toolbar asks: it hands a property tool nothing
@@ -241,7 +241,7 @@ windows.
 ### 4.1 The holders
 
 What a person paints with is a DRAWING CHOICE in three PIECES: the tool (a tool class's NAME: a stock tool's,
-`"PencilTool"`, or one made here, `"Spray2Tool"`, or undefined for an empty hand), the ink (a `Color`) and the pen's size step (a number from 1 to
+`"PencilMarkWdgt"`, or one made here, `"Spray2MarkWdgt"`, or undefined for an empty hand), the ink (a `Color`) and the pen's size step (a number from 1 to
 `User.DRAWING_SIZE_STEPS`, which a tool's `sizes` reads). Each piece is held by one of two HOLDERS, piece by piece,
 and both answer the same keyed pair, `heldDrawingChoice(piece)` and `holdDrawingChoice(piece, value)` (the one
 write, `User.writeDrawingChoice` for both, idempotent: holding what is already held changes nothing and tells no one), over the one map from a piece
@@ -267,8 +267,8 @@ wearing the toolbox but not the colour band holds its tool while the person hold
 
 Beside its tool, a holder keeps the tool it held BEFORE (`previousDrawingTool`, a name or undefined), written by the
 one write as the tool changes (and set from the person's record as a load restores them), so a tool that hands
-the tool back re-arms it (the colour picker, once it has picked: the glass's `armPreviousTool`). It rides the
-person's record and a window's save and copy as the tool does, and a load vets it as it vets the tool.
+the tool back re-arms it (the colour picker, once it has picked: the mark's paint verb `armPreviousTool`). It rides
+the person's record and a window's save and copy as the tool does, and a load vets it as it vets the tool.
 
 **A choice cell** (`HolderChoiceButtonWdgt`: its piece `drawingPiece`, its value `drawingChoice`) answers its own
 press. Its holder is `ToolbarWdgt.hostWindowOf(@) ? world.user`, read at every asking, and a press states
@@ -287,7 +287,7 @@ the holder's ink and, as a swatch's press, the colour of the text in reach (§5.
 the palette's). A docked choice cell always sets its host's
 choice, drawings inside or not: a window wearing a toolbox has a tool, as a drawing board has a tray. A mode tool
 has something to act on, but for one: a size dot has nothing while the TOOL IN HAND takes no size
-(`DrawingSizeButtonWdgt.hasSomethingToActOn`: `PaintTool.takesASize`, its class answers `sizes`, [`paint.md`](paint.md)
+(`DrawingSizeButtonWdgt.hasSomethingToActOn`: `MarkWdgt.takesASize`, its class answers `sizes`, [`paint.md`](paint.md)
 §5): the fill, the colour picker, a filled shape, an empty hand. The tool in hand is the one a drawing in the
 dot's window's content would paint with, found by the climb the paint surface makes for each piece
 (`User.holderOfDrawingPieceFor`, §4.2), and the person's while the band floats. Its cell then dims it (§5.3)
@@ -300,20 +300,21 @@ for the person).
 
 Nothing pushes a tool onto a drawing. The paint surface, `CanvasGlassTopWdgt` ("the glass", over the drawing's
 canvas), asks which tool class is in its reach at the event that uses it — a stroke's press, a move that lays no
-paint — and makes an instance of it there, which holds that stroke ([`paint.md`](paint.md) §2: the stroke and its
-hooks, the paint verbs, the pending stamp). What it asks, and of whom:
+paint — and makes a mark of it there, an instance of that class, which holds that stroke ([`paint.md`](paint.md)
+§2: the stroke and its hooks, the paint verbs, the pending stamp). What it asks, and of whom:
 
 - `_toolClassInReach`: none while the drawing sits in view-mode content (`Widget.sitsInViewModeContent`); else the
-  class whose name its holder of the tool holds (`PaintTool.named`, §4.3); none while that holder holds no name, or
-  a name naming no tool (a loaded hand naming a tool the file does not make). It keeps no tool: the glass's only
-  tool is the one whose stroke is open on it, made at the press and let go at its release or cancel, so an edit of
-  a tool's class reaches every drawing's next stroke through the class itself.
-- `_holderOf(piece)`, a tool's: climbing the surface's ancestors, the first window whose CONTENT the climb came
-  through and that wears that piece; none, and the person (`User.holderOfDrawingPieceFor`, the one climb, kept in
-  core with the holders it finds and naming no toolbar class, which the glass asks for the tool and a size dot asks
-  from its window's content too, §4.1). Asked for each piece at its use (`_toolClassInReach`, `ink`, `penSize`). A
-  bare drawing nested in a Docs Maker that wears a toolbox follows that window for its tool and the person for its
-  ink; a Drawings Maker nested there wears its own toolbars and follows its own window.
+  class whose name its holder of the tool holds (`MarkWdgt.named`, §4.3); none while that holder holds no name, or
+  a name naming no tool (a loaded hand naming a tool the file does not make). It keeps no class: the glass's marks
+  are the one whose stroke is open on it, made at the press and destroyed at its release or cancel, and the one it
+  asks for its hovers, made anew whenever another class comes into reach, so an edit of a tool's class reaches every
+  drawing's next stroke through the class itself.
+- `_holderOf(piece)`, a mark's: climbing the ancestors of the drawing its stroke is on, the first window whose CONTENT
+  the climb came through and that wears that piece; none, and the person (`User.holderOfDrawingPieceFor`, the one
+  climb, kept in core with the holders it finds and naming no toolbar class, which the glass asks for the tool and a
+  size dot asks from its window's content too, §4.1). Asked for each piece at its use (`_toolClassInReach`, `ink`,
+  `penSize`). A bare drawing nested in a Docs Maker that wears a toolbox follows that window for its tool and the
+  person for its ink; a Drawings Maker nested there wears its own toolbars and follows its own window.
 - `ink` and `penSize`, a tool's paint verbs, read their piece through `_choiceToPaintWith`: the holder's choice, else
   the person's, the holder every climb ends at, who always holds both (`User.DRAWING_PIECES_ALWAYS_HELD`). A window
   wearing a cell of a piece may hold none of it (a cell put into a band already docked brings nothing), and a stroke
@@ -328,18 +329,18 @@ hooks, the paint verbs, the pending stamp). What it asks, and of whom:
 So no change of hand, of a window's choice, of docking, of nesting, of mode or of a tool's code can leave a surface
 painting with a stale tool: the question is asked at the event that uses the answer. A finger has no hover of its
 own: its press asks for the tool, and so does its pressed move over a drawing its stroke did not begin on, a hover
-there. Making a tool is making a plain object: nothing is compiled at a press.
+there. A press makes a mark, a widget of the tool's class: nothing is compiled at a press.
 
 ### 4.3 A tool's name, and the keyed roster
 
-A holder holds a tool class's NAME: a stock tool's (`"PencilTool"`) or one made here (`"Spray2Tool"`), and
-`PaintTool.named` turns it back into the class — a tool as a class, the stock tools and the person's own tools are
+A holder holds a tool class's NAME: a stock tool's (`"PencilMarkWdgt"`) or one made here (`"Spray2MarkWdgt"`), and
+`MarkWdgt.named` turns it back into the class — a tool as a class, the stock tools and the person's own tools are
 [`paint.md`](paint.md) §5–§6. Holders hold only a name, so a name means the same tool for every holder.
 
 - **A keyed roster follows the tool classes.** A toolbar whose items stand for keys that change under it declares
   them (`_rosterKeys`, the keys it shows now; `_toolbarItemFor`, the item for a key; `_rosterKeyOf`, the key an item
   stands for): the paint toolbox's are its table's stock tool classes, then each tool class made here that descends
-  from one of them, in the order made (`PaintTool.namesMadeHere`). A tool class comes and goes through the code, so
+  from one of them, in the order made (`MarkWdgt.namesMadeHere`). A tool class comes and goes through the code, so
   the code change's notice, under every widget (`WorldWdgt.noteCodeChanged`, `ToolbarWdgt._codeChangedNoSettle`),
   and the person's announcement both reconcile its cells to them before any look is read
   (`ToolbarWdgt.noteDrawingChoicesOrToolsChanged`, `_reconcileRosterNoSettle`):
@@ -375,7 +376,7 @@ paint-agnostic; the logic lives on `ToolbarWdgt`, so a mixed bar transfers too.
   the hand.
 - **Both** end in `noteToolStatesChanged`, for every toolbar: one that docks or leaves changes whom it works for.
 - **A new drawing** (`ImageWdgt._buildDockedToolbarsNoSettle`): a call that docks the drawing's TOOLBOX (missing as
-  the call begins) leaves the window holding `"PencilTool"` if it holds no tool once the toolbox has arrived. The
+  the call begins) leaves the window holding `"PencilMarkWdgt"` if it holds no tool once the toolbox has arrived. The
   toolbox's arrival has already adopted the hand's tool, so this is the empty hand's fallback, and it is the
   drawing's own choice: it puts nothing in the person's hand (the person always holds an ink and a size step, so
   those need none). It runs at birth, at a payload reset that finds the toolbox gone, and from the "Toolbar" row
@@ -591,7 +592,8 @@ event stream, with no timer.
   `_actOn` only when the act is more than calling the verb (marking any subject setter call it names), and answer
   `isActiveTool` only when the tool toggles a state. Never read `world.editorFocusWdgt` directly: a reader that bypasses the funnel acts across windows and in
   view mode. The subject's setters must announce while it is the focus (`noteStyleChanged`), or no toolbar refreshes.
-- **A paint tool.** A subclass of `PaintTool`, and a row of the toolbox's table: [`paint.md`](paint.md) §9.
+- **A paint tool.** A widget class, a subclass of `MarkWdgt`, and a row of the toolbox's table: [`paint.md`](paint.md)
+  §9.
 - **A creator.** Subclass `CreatorButtonWdgt` (or `CreatorWdgt`) and answer `_createWidgetToBeHandled`. Placement
   is the base's; never search for a target yourself.
 - **A Template.** Any widget with no drag product of its own: list it in `_toolbarItems`, and its cell puts a lid

@@ -12,8 +12,8 @@
 # holders answer the same keyed pair (heldDrawingChoice, holdDrawingChoice), so a toolbar's cell and a
 # paint surface each find their nearest holder of a piece without asking which kind it is. A toolbar
 # is a VIEW of its holder's facts and a CONTROLLER that writes them; each fact has one home per holder.
-#   A tool is held by its class's NAME ("PencilTool"), never as an object: what a name means is the
-# paint tool class of that name (PaintTool.named), the same for every holder, and a tool a person makes
+#   A tool is held by its class's NAME ("PencilMarkWdgt"), never as an object: what a name means is the
+# tool class of that name (MarkWdgt.named), the same for every holder, and a tool a person makes
 # is a class like any other, kept by the world's code (SourceEditsRegistry), never by me.
 #
 # ── THE ANNOUNCE SEAM ────────────────────────────────────────────────────────────────────────
@@ -49,7 +49,7 @@ class User
 
   # THE PIECES A PERSON ALWAYS HOLDS, each with the words a person reads for it: the ink and the pen's size
   # step. Of either, none is NO choice: a window holding none of it has chosen nothing, and its drawings
-  # paint with mine (PaintTool._choiceToPaintWith), so I always hold one, and my write refuses none of
+  # paint with mine (MarkWdgt._choiceToPaintWith), so I always hold one, and my write refuses none of
   # either (holdDrawingChoice). Not the tool: a tool of none IS a choice, the empty hand, handed over and
   # held like any tool.
   @DRAWING_PIECES_ALWAYS_HELD: {ink: "an ink", sizeStep: "a pen size"}
@@ -59,34 +59,34 @@ class User
     Object.prototype.hasOwnProperty.call User.DRAWING_PIECES_ALWAYS_HELD, piece
 
   # HOW MANY STEPS a pen size has: a size step counts from 1 to this, and every tool's `sizes` table
-  # lists its pen's pixels at each of them (PaintTool.penSize). What a loaded record's step is checked
+  # lists its pen's pixels at each of them (MarkWdgt.penSize). What a loaded record's step is checked
   # against (Deserializer._userRecordProblem).
   @DRAWING_SIZE_STEPS: 3
 
-  # THE TOOL IN HAND: a paint tool class's NAME ('PencilTool' | 'SprayTool' | … | a tool made here,
-  # 'Spray2Tool': PaintTool.named), or undefined for an empty hand. A NAME and never a widget: the person
+  # THE TOOL IN HAND: a tool class's NAME ('PencilMarkWdgt' | 'SprayMarkWdgt' | … | a tool made here,
+  # 'Spray2MarkWdgt': MarkWdgt.named), or undefined for an empty hand. A NAME and never a widget: the person
   # holds a pencil, not one particular palette's pencil button, and a name survives the death of every
   # palette that ever showed it. A name that names no tool is an empty hand too.
   #   Born holding a pencil, so a drawing born under the hand is born ready to draw.
-  armedDrawingTool: 'PencilTool'
+  armedDrawingTool: 'PencilMarkWdgt'
 
   # THE TOOL IN HAND BEFORE IT: the name the tool in hand replaced (undefined: an empty hand then, or no
   # change yet), kept by the one write of a choice as the tool changes (writeDrawingChoice), so a tool
   # that hands the hand back -- the colour picker, once it has picked -- re-arms it
-  # (PaintTool.armPreviousTool). Saved with the world in my record, as the tool in hand is
+  # (MarkWdgt.armPreviousTool). Saved with the world in my record, as the tool in hand is
   # (Serializer._userRecord).
   previousDrawingTool: undefined
 
-  # THE INK IN HAND (a Color): a tool that lays ink reads its holder's at each stroke, through a paint
-  # tool's ink verb (PaintTool.ink), so a stroke paints in the ink its nearest holder of
+  # THE INK IN HAND (a Color): a tool that lays ink reads its holder's at each stroke, through a mark's
+  # ink verb (MarkWdgt.ink), so a stroke paints in the ink its nearest holder of
   # the ink holds as it starts -- mine for a drawing in no window wearing an ink of its own. Black for
   # every person until they choose another; saved with the world, in my record
   # (Serializer._userRecord), by reference, as the desktop's colour is.
   drawingInk: Color.BLACK
 
   # THE PEN SIZE IN HAND, as a STEP counted from 1 to DRAWING_SIZE_STEPS: a tool's `sizes` table
-  # lists its pen's pixels at each step, and a paint tool's penSize verb reads the table at its
-  # nearest holder's step (PaintTool.penSize), so one step gives each tool its own size. The
+  # lists its pen's pixels at each step, and a mark's penSize verb reads the table at its
+  # nearest holder's step (MarkWdgt.penSize), so one step gives each tool its own size. The
   # second, the middle of three, for every person until they choose another; saved, as the ink.
   drawingSizeStep: 2
 
@@ -155,15 +155,15 @@ class User
   heldDrawingChoice: (piece) ->
     @[User.fieldOfDrawingPiece piece]
 
-  # WHO HOLDS `piece` (DRAWING_CHOICE_FIELDS) FOR `aWidget`, a widget standing in some window's content (a paint
-  # surface: PaintTool._holderOf, CanvasGlassTopWdgt._toolClassInReach; the content a pen size cell's window shows:
-  # DrawingSizeButtonWdgt.hasSomethingToActOn): climbing its ancestors, the first window whose CONTENT it stands in
-  # (its contents is the child the climb came up through -- a band is no window's content) and that wears that piece
-  # (FrameWdgt.wearsDrawingPiece); none, and the person acting does (world.user). The nearer holder wins: a drawing
-  # inside a window wearing a toolbar for a piece follows that window for it, never the hand. The ONE climb, kept in
-  # core with the holders it finds and naming no toolbar class, so any asker, core's own included, can make it. A
-  # program's way to learn where to hold a choice for a drawing it paints (holdDrawingChoice on the holder
-  # answered); a name that is no piece is refused (fieldOfDrawingPiece).
+  # WHO HOLDS `piece` (DRAWING_CHOICE_FIELDS) FOR `aWidget`, a widget standing in some window's content (a drawing,
+  # its mark's: MarkWdgt._holderOf; a paint surface: CanvasGlassTopWdgt._toolClassInReach; the content a pen size
+  # cell's window shows: DrawingSizeButtonWdgt.hasSomethingToActOn): climbing its ancestors, the first window whose
+  # CONTENT it stands in (its contents is the child the climb came up through -- a band is no window's content) and
+  # that wears that piece (FrameWdgt.wearsDrawingPiece); none, and the person acting does (world.user). The nearer
+  # holder wins: a drawing inside a window wearing a toolbar for a piece follows that window for it, never the hand.
+  # The ONE climb, kept in core with the holders it finds and naming no toolbar class, so any asker, core's own
+  # included, can make it. A program's way to learn where to hold a choice for a drawing it paints
+  # (holdDrawingChoice on the holder answered); a name that is no piece is refused (fieldOfDrawingPiece).
   # scripting API
   @holderOfDrawingPieceFor: (aWidget, piece) ->
     User.fieldOfDrawingPiece piece

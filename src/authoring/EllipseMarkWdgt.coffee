@@ -1,6 +1,6 @@
 # THE ELLIPSE: a ring of the ink at the pen's size, the ellipse inscribed in the box of the press and the
 # pointer, previewed while dragged, painted at the release
-class EllipseTool extends PaintTool
+class EllipseMarkWdgt extends MarkWdgt
 
   #: the stroke
 

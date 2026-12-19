@@ -1,6 +1,6 @@
 # THE RECTANGLE: a ring of the ink at the pen's size in the box of the press and the pointer, previewed while
 # dragged, painted at the release
-class RectangleTool extends PaintTool
+class RectangleMarkWdgt extends MarkWdgt
 
   #: the stroke
 

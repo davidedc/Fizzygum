@@ -1,6 +1,6 @@
 # THE FILLED ELLIPSE: the ellipse inscribed in the box of the press and the pointer, filled with the ink,
 # previewed while dragged, painted at the release
-class FilledEllipseTool extends PaintTool
+class FilledEllipseMarkWdgt extends MarkWdgt
 
   #: the stroke
 

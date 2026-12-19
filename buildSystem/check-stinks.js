@@ -166,7 +166,7 @@ const STINKS = [
       { file: 'basic-widgets/Widget.coffee', member: 'restoreFromStorage', count: 1, why: "a program's argument checked before anything moves (2026-12-11, the two-mode tests plan's gap 11): a place is a Point, a value class, and only its class says so — a check, not a dispatch, so no polymorphism stands in for it" },
       { file: 'spreadsheet/SimpleSpreadsheetWdgt.coffee', member: '@CELL_STYLE_KEYS', count: 1, why: "a program's argument checked before anything is written (2026-12-12, the words-and-api follow-up's Q9a): a cell's fill is a Color, and its appearance paints any value's toString(), so a value of another kind would paint wrong or not at all instead of failing; no value of the wrong kind can answer for itself" },
       { file: 'serialization/Deserializer.coffee', member: '@_couldBeAWidgetClass', count: 1, why: "a class a file's record names, judged before any instance of it exists: no widget can answer for a class it has not built" },
-      { file: 'authoring/PaintTool.coffee', member: '@named', count: 1, why: "a class a NAME names (a holder's field, a file's: data), judged a paint tool class before any tool of it exists: no tool can answer for a class nothing has made (2026-12-11, the paint-tools-as-classes plan's U1)" },
+      { file: 'authoring/MarkWdgt.coffee', member: '@named', count: 1, why: "a class a NAME names (a holder's field, a file's: data), judged a paint tool class before any tool of it exists: no tool can answer for a class nothing has made (2026-12-11, the paint-tools-as-classes plan's U1)" },
     ],
     re: /\binstanceof\b/ },
   // (No stink for CoffeeScript helper-compiling constructs such as `%%`: check-coffee-syntax.js compiles every

@@ -581,7 +581,7 @@ class Deserializer
 
   # One record of a world section's `users`, in the shape a save writes it (Serializer._userRecord): a plain
   # record whose armed tool and the tool it replaced, each when present, are a tool class's name (a
-  # string; one that names no tool is an empty hand, PaintTool.named); whose ink, when present, is a
+  # string; one that names no tool is an empty hand, MarkWdgt.named); whose ink, when present, is a
   # reference to a Color's record in `objects`; and whose size step, when present, is a whole step from 1
   # to User.DRAWING_SIZE_STEPS (a tool's `sizes` has one size per step). A clause naming `where`, or
   # undefined.

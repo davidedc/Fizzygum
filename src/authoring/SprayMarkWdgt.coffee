@@ -1,6 +1,6 @@
 # THE SPRAY: a puff of one-pixel dots of the ink inside a disc at the press and at each point, drawn from
 # the stroke's seeded random source
-class SprayTool extends PaintTool
+class SprayMarkWdgt extends MarkWdgt
 
   #: the stroke
 

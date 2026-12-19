@@ -205,7 +205,7 @@ class StretchableCanvasWdgt extends CanvasWdgt
       @_createNewFrontFacingBuffer @extent()
 
 
-  # THE FUNNEL every painter of my drawing goes through (the paint glass's verbs, _paintImage): my
+  # THE FUNNEL every painter of my drawing goes through (a mark's verbs, MarkWdgt._layingContext; _paintImage): my
   # painting's context, framed in DRAWING pixels -- the drawing's grid (drawingExtent), its top left at
   # 0, 0, only the pixel ratio scaling it -- so a painter's coordinates are the drawing's own pixels
   # whatever size I show at. `damage` is the rectangle of drawing pixels the painter is about to
@@ -255,9 +255,8 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # drawing pixel `at`, scaled as the drawing's grid is to my extent, so it lands in the drawing the
   # size it shows on me.
   _paintImage: (at, image) ->
-    # public-call-sanctioned: getContextForPainting is my one painting funnel, public because the
-    # paint glass's verbs call it (CanvasGlassTopWdgt.segment), and a stamp goes through it as they
-    # do
+    # public-call-sanctioned: getContextForPainting is my one painting funnel, public because a
+    # mark's verbs call it (MarkWdgt._layingContext), and a stamp goes through it as they do
     grid = @drawingExtent()
     scaleX = grid.x / @width()
     scaleY = grid.y / @height()
@@ -416,8 +415,8 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # exactly and a close can keep, of it, what they changed (endStep) -- the whole picture as it is (my
   # painting's pixels), and the state a first paint sets
   # (getContextForPainting): whether anything is painted yet, the drawing's grid and the ratio my page
-  # holds. A step opened while one is open replaces it. The paint glass opens one at each stroke's
-  # press.
+  # holds. A step opened while one is open replaces it. A stroke's mark opens one as its stroke opens
+  # (MarkWdgt.beginOn).
   beginStep: ->
     @_makePaintingBuffersIfMissing()
     @_openStep =
@@ -432,8 +431,8 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # -- drawing pixels times the pixel ratio, rounded outward and clipped to my painting
   # (_paintingAreaOf) -- cut, as the step found it, out of the whole picture it kept (_pixelsCutOut).
   # A step no painter touched records nothing, and so does one whose painting changed size while it
-  # stood open (its kept picture is of another painting). The paint glass closes one at each stroke's
-  # release; a stamp closes the one it opened (stampPictureOf).
+  # stood open (its kept picture is of another painting). A stroke's mark closes one as its stroke
+  # ends (MarkWdgt.finishAt); a stamp closes the one it opened (stampPictureOf).
   endStep: ->
     kept = @_openStep
     damage = @_openStepDamage
@@ -483,7 +482,7 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # given back is still my shape, so giving it back moves nothing. Nothing is put back onto a
   # painting of another size than the one the step kept (its drawing given a new size while the step
   # stood open). A cancelled step records nothing, and my history stays as it was, its redo included.
-  # The paint glass cancels one when a stroke's press is cancelled.
+  # A stroke's mark cancels one when its press is cancelled (MarkWdgt.abandon).
   cancelStep: ->
     kept = @_openStep
     touched = @_openStepDamage?
@@ -508,7 +507,7 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # ===== the painting's pixels =====
 
   # THE SEED OF THE STROKE BEGINNING NOW: my count of strokes (strokesBegun) counted on by one, and
-  # answered. The paint glass asks it at each stroke's press, for the stroke's random source.
+  # answered. A stroke's mark asks it as its stroke opens (MarkWdgt.beginOn), for the stroke's random source.
   nextStrokeSeed: ->
     @strokesBegun += 1
 
@@ -742,10 +741,10 @@ class StretchableCanvasWdgt extends CanvasWdgt
 
   # THE DRAWING PIXEL UNDER `pos`, a point in my plane (a pointer handler's mapped `pos`, a dropped
   # widget's position): whole pixels of the drawing's grid (drawingExtent), counted from its top left,
-  # the pixel whose square holds the point. The ONE mapping from where I show to what I hold: the paint
-  # glass maps each pointer point through it once, and a stamp's caller maps the stamped widget's top
-  # left through it (a drop on me, the glass's commit of its pending stamp). A point off my box maps
-  # off the grid, where nothing paints.
+  # the pixel whose square holds the point. The ONE mapping from where I show to what I hold: a stroke's
+  # mark maps each point of its stroke through it once (MarkWdgt.beginOn, goTo, finishAt, hoverAt), and a
+  # stamp's caller maps the stamped widget's top left through it (a drop on me, the glass's commit of its
+  # pending stamp). A point off my box maps off the grid, where nothing paints.
   drawingPointAt: (pos) ->
     grid = @drawingExtent()
     new Point Math.floor((pos.x - @left()) * grid.x / @width()), Math.floor((pos.y - @top()) * grid.y / @height())
@@ -757,6 +756,16 @@ class StretchableCanvasWdgt extends CanvasWdgt
   planePointOf: (at) ->
     grid = @drawingExtent()
     new Point @left() + Math.ceil(at.x * @width() / grid.x), @top() + Math.ceil(at.y * @height() / grid.y)
+
+  # THE POINT IN MY PLANE AT THE CENTRE OF THE DRAWING PIXEL `at`, fractional wherever I show the drawing at
+  # another size than its grid's: what a stroke named in drawing pixels passes through
+  # (CanvasGlassTopWdgt.strokeThrough). The centre, never the corner planePointOf answers, because the
+  # centre is what drawingPointAt maps back to `at` at EVERY scale -- it stands half a pixel inside the
+  # pixel's square, never on its edge, while the corner, rounded to a whole point, lands in another pixel
+  # wherever I show the drawing smaller than its grid -- so a stroke by a call lays the very pixels it names.
+  planePointAtCentreOf: (at) ->
+    grid = @drawingExtent()
+    new Point @left() + (at.x + 0.5) * @width() / grid.x, @top() + (at.y + 0.5) * @height() / grid.y
 
   # SET THE DRAWING'S SIZE to `extent`, a Point of whole pixels from 1 to 2000 a side (a fraction is rounded),
   # keeping what is painted where it is and at its scale: the picture stays at the top left, a larger drawing adds

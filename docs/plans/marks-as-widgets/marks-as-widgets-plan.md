@@ -1052,6 +1052,42 @@ a live instance after a stroke, after a hover once the pointer has left the draw
 press); `SystemTest_macroDuplicateAndRemoveAVariant` (a leaked instance blocks the Remove). Gate: presuite; then
 `fg vmtruth` alone (a destroyed-but-held mark is exactly what it sees).
 
+**Landed 2026-12-19.** `PaintTool` → `MarkWdgt` (`extends CanvasWdgt`; `_surface` is the drawing; no constructor,
+so no `initialization` category), the twelve stock classes → `<Name>MarkWdgt` by `git mv`, each changing only its
+class line. The protocol as built: `beginOn(surface, planePoint)` (`beginStep`, the seed, then `_strokeOpensAt`),
+`goTo` (`_strokeReaches`; both PRIVATE now, the mark alone calling them), `finishAt` (`clearPreview`, `strokeEnded?`,
+then in a `finally` `endStep` and `fullDestroy`), `abandon` (`cancelStep`, `fullDestroy`), `hoverAt` (`_surface`, a
+fresh `_random`, `hovered?`). One deviation from Run A's body: `beginOn` asks `surface.beginStep()`, not
+`aStrokeOpens()`, since the glass still commits its pending stamp before it opens a stroke, for a press and a call
+alike (P4 moves the stamp). The glass keeps `_strokeMark` and `_hoverMark` (declared, transients of a copy and a
+save, destroyed with the glass by its `_destroyNoSettle`); the hover mark is made at the first hover whose class
+has `hovered` (the pencil, the eraser, the toothpaste and their subclasses), remade only when another class comes
+into reach, and goes at `hoverExited`, at a press, and where the hand forgets the glass after a thrown error with
+no exit (`notePointerStateChanged`: Review A's A1, seen failing in the probe before the fix). `strokeThrough` hands
+each drawing pixel on as the point at its centre (`StretchableCanvasWdgt.planePointAtCentreOf`, which maps back at
+every scale). Swept: 26 src files (13 moved, 13 edited), 101 test files in 64 directories, 4 rigs
+(`staleness-census.js` and the serialization expectations' comments besides the two named), `check-stinks.js`'s
+exemption path, `kept-public-allowlist.txt`'s comments, `paint.md`, `toolbars.md`, `MACRO-PATTERNS.md`,
+`BACKLOG.md`, the lint index, the serialization reference; two tests' tool code reads `@_surface`, now the drawing.
+Count corrected: 64 test directories name a tool class (33 of them `PaintTool`), not "63 + 16". Wording ruled with
+the owner: a tool is a WIDGET CLASS, a subclass of `MarkWdgt`; a mark is one stroke's instance of it (docs and src
+comments say "tool class", never "mark class"). Pictures: `SystemTest_macroFindInCodeInUserModeAndWithNoReceiver`
+images 2 and 3, both pointers, both ratios, which show MORE than the name: a widget class's Instances view, its
+superclass button and wider column, no `initialization` category, and under Inherited the widget chain's members;
+looked at, recaptured. A port the plan did not foresee: `SystemTest_macroToolCodeSaveRefusesCodeThatDoesNotCompile`
+removed its made class while the pointer rested on the drawing, which §4.3's rule refuses (the hover mark is an
+instance): its clean-up destroys the window first, and `MACRO-PATTERNS.md` states the rule. Evidence: the presuite
+OK with an empty failing set once the port was made (`PRESUITE EXIT=0 OK … total=326s`), and again after the
+reviews' fixes (`total=234s`); the strokes oracle OK, 120 cases, 0 moved; `fg vmtruth` alone OK (0 suspects); the
+registry probe OK at every moment the plan names and more (a window closed mid-stroke, a window destroyed by a call
+mid-stroke and under a resting pointer, `strokeThrough`, the error recovery, a world reset under a resting
+pointer), each of its three plants (a stroke's, a cancel's and a destroyed glass's mark kept) failing it FIRST on
+its own case. Fact found: a close with a save files the window to the bin, so the glass's own destroy releases a
+mark only where a window is destroyed outright. A stroke's cost is unchanged (200 strokes of 60 points, median
+4.0 ms before and after). Owner questions raised, not decided: the review page's three (Make my own's inspector
+lists about 600 inherited members; a person's member named like a widget member overrides the widget's; "has 1
+instance" names a mark nobody sees).
+
 **P3. Feedback off the glass.** §4.5 in core; the mark's three feedback verbs declare; the glass's `showPreview`,
 `clearPreview`, `_previewContext`, `_previewShown` are deleted and its callers clear the declaration. The
 drawing's `_reLayout` leaves an ephemeral child alone. Pictures: none (measured identical on SWCanvas at ratio 1

@@ -222,7 +222,7 @@ Arcs: `docs/archive/bite-proofs-plan.md`, `docs/archive/every-gate-bites-plan.md
   boot provides (`hasProp`/`indexOf`/`slice`) is gone — a ReferenceError when the body calls it, a silent page-wide
   global when the body assigns it first (`CanvasWdgt.clear` leaked `window.ref` on every call until this check named it).
   The compiler's output is the authority on which helpers exist, so no helper is listed to ban; the only list is the
-  PROVIDED one. The stock paint tools are classes (`PaintTool` and its subclasses), so their members are compiled
+  PROVIDED one. The stock paint tools are classes (the subclasses of `MarkWdgt`), so their members are compiled
   by the first check as every class's are. `--files <paths…>` checks given files instead of the shippable set (its
   plants live under `Fizzygum-tests/.scratch/`). Beyond these two, for load-order/runtime faults boot the build
   (`./build_and_smoke.sh`).
