@@ -5,7 +5,8 @@
 # (_surface) -- inside the step its press opens, through my one funnel (_layingContext). I hold my stroke's state
 # -- where it began, its last point, how far it has run, its trail and its seeded random source -- and the PAINT
 # VERBS a tool's code speaks (my category of that name), which lay whole drawing pixels through my rasterizers
-# (my category "drawing"); the feedback I show goes on my drawing's glass. A glass that is hovered keeps one of me
+# (my category "drawing"); the feedback I show I DECLARE (WorldWdgt.toolFeedbackDeclared), and the world's one
+# feedback widget lays it in front of my drawing (ToolFeedbackWdgt). A glass that is hovered keeps one of me
 # for my `hovered` alone (hoverAt), made at the first hover that asks and used again while my class stays the
 # one in its reach. I never paint, so my own raster is never made.
 #
@@ -350,41 +351,64 @@ class MarkWdgt extends CanvasWdgt
   openPendingText: (at) ->
     @_surface.paintSurface().openPendingText at, @penSize(), @ink()
 
-  # THE OUTLINE OF THE NIB `size` pixels across, centred on the drawing pixel `at`, shown on the raster of my
-  # drawing's glass (StretchableCanvasWdgt.paintSurface) in the preview role (Theme.paintPreviewOutline): the
-  # nib's pixels that touch a pixel outside it, side by side or above and below (the whole nib, for a nib 2
-  # pixels across or less). It replaces the outline shown before it; the drawing is never touched.
+  # THE OUTLINE OF THE NIB `size` pixels across, centred on the drawing pixel `at`, declared as the tool's feedback
+  # on my drawing (WorldWdgt.toolFeedbackDeclared: the box the nib covers, and the paint that lays the outline) in
+  # the preview role (Theme.paintPreviewOutline): the nib's pixels that touch a pixel outside it, side by side or
+  # above and below (the whole nib, for a nib 2 pixels across or less). It replaces the feedback declared before
+  # it; the drawing is never touched.
   previewDot: (at, size) ->
     x = Math.floor at.x
     y = Math.floor at.y
     rows = @_nibRows @_wholeSize size
-    @_surface.paintSurface().showPreview (context) =>
-      context.fillStyle = WorldWdgt.theme.paintPreviewOutline.toString()
-      for [row, first, last], index in rows
-        above = rows[index - 1]
-        below = rows[index + 1]
-        for column in [first..last]
-          onTheEdge = column is first or column is last or !above? or !below? or
-            column < above[1] or column > above[2] or column < below[1] or column > below[2]
-          context.fillRect x + column, y + row, 1, 1  if onTheEdge
-      return
+    world.toolFeedbackDeclared =
+      surface: @_surface
+      box: @_nibBoxOver [at], @_wholeSize size
+      paint: (context) =>
+        context.fillStyle = WorldWdgt.theme.paintPreviewOutline.toString()
+        for [row, first, last], index in rows
+          above = rows[index - 1]
+          below = rows[index + 1]
+          for column in [first..last]
+            onTheEdge = column is first or column is last or !above? or !below? or
+              column < above[1] or column > above[2] or column < below[1] or column > below[2]
+            context.fillRect x + column, y + row, 1, 1  if onTheEdge
+        return
+    return
 
-  # THE SHAPE `shape` would paint, shown on my drawing's glass instead of the drawing, replacing what showed before
+  # THE SHAPE `shape` would paint, declared as the tool's feedback on my drawing instead of painting it, replacing
+  # the feedback declared before it: its box the one `shape` lays in (a line's, the nib's whole size over its two
+  # ends)
   previewShape: (kind, from, to, ink, size, filled) ->
-    @_surface.paintSurface().showPreview (context) =>
-      return @_laySegment context, from, to, ink, size  if kind is "line"
-      box = @_nibBoxOver [from, to], 1
-      @_layRuns context, @_shapeRuns(kind, box, size, filled), box, ink
+    world.toolFeedbackDeclared =
+      surface: @_surface
+      box: @_nibBoxOver [from, to], (if kind is "line" then @_wholeSize size else 1)
+      paint: (context) =>
+        return @_laySegment context, from, to, ink, size  if kind is "line"
+        box = @_nibBoxOver [from, to], 1
+        @_layRuns context, @_shapeRuns(kind, box, size, filled), box, ink
+    return
 
-  # THE POLYGON `polygon` would paint, shown on my drawing's glass instead of the drawing, replacing what showed before
+  # THE POLYGON `polygon` would paint, declared as the tool's feedback on my drawing instead of painting it,
+  # replacing the feedback declared before it: its box the one `polygon` lays in. With no point it declares none, as
+  # `polygon` lays none, and the feedback declared before it goes. The points are taken as they stand now: a tool
+  # that goes on growing its array shows them at its next call.
   previewPolygon: (points, ink, size, filled) ->
-    @_surface.paintSurface().showPreview (context) =>
-      @_layPolygon context, points, ink, size, filled
+    if points.length is 0
+      world.toolFeedbackDeclared = undefined
+      return
+    points = points.slice()
+    world.toolFeedbackDeclared =
+      surface: @_surface
+      box: @_nibBoxOver points, (if filled then 1 else @_wholeSize size)
+      paint: (context) =>
+        @_layPolygon context, points, ink, size, filled
+    return
 
-  # MY FEEDBACK GOES, if any shows: the raster of my drawing's glass cleared (CanvasGlassTopWdgt.clearPreview),
-  # the raster being the glass's
+  # MY FEEDBACK GOES: the tool's feedback declared on the world cleared (WorldWdgt.toolFeedbackDeclared), so the
+  # world's reconcile takes its widget away before the next paint
   clearPreview: ->
-    @_surface.paintSurface().clearPreview()
+    world.toolFeedbackDeclared = undefined
+    return
 
   #: my holders
 
@@ -433,8 +457,8 @@ class MarkWdgt extends CanvasWdgt
       bottom = Math.max bottom, Math.floor each.y
     new Rectangle left - half, top - half, right - half + size, bottom - half + size
 
-  # LAY THE LINE of `ink` from the drawing pixel `from` to `to` on `context` (my funnel's, or my drawing's
-  # glass's raster's, each framed in drawing pixels), both ends included: the integer line between them
+  # LAY THE LINE of `ink` from the drawing pixel `from` to `to` on `context` (my funnel's, or the tool feedback's
+  # raster's, each framed in drawing pixels), both ends included: the integer line between them
   # (Bresenham's), one pixel per step, the nib (_nibRows) of the whole size (_wholeSize) stamped at every step
   _laySegment: (context, from, to, ink, size) ->
     x = Math.floor from.x
@@ -461,7 +485,7 @@ class MarkWdgt extends CanvasWdgt
         y += stepY
     return
 
-  # LAY `runs` of `ink` on `context` (my funnel's, or my drawing's glass's raster's): each [row, first, last], counted
+  # LAY `runs` of `ink` on `context` (my funnel's, or the tool feedback's raster's): each [row, first, last], counted
   # from the top left of `box`, one whole-pixel fillRect
   _layRuns: (context, runs, box, ink) ->
     context.fillStyle = ink.toString()
@@ -469,7 +493,7 @@ class MarkWdgt extends CanvasWdgt
       context.fillRect box.left() + first, box.top() + row, last - first + 1, 1
     return
 
-  # LAY THE POLYGON through `points` on `context` (my funnel's, or my drawing's glass's raster's): filled, its
+  # LAY THE POLYGON through `points` on `context` (my funnel's, or the tool feedback's raster's): filled, its
   # inside (_polygonRuns) in the box of its corners; else its closed outline, a segment from each corner to
   # the next and from the last back to the first (one point: a dot)
   _layPolygon: (context, points, ink, size, filled) ->

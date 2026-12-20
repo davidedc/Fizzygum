@@ -969,7 +969,7 @@ Settled with the owner (do not reopen):
 Taken by the author under "settle these remaining open points as per your own suggestions" (each can be
 overruled; the pictures are in `review.html`). Two came later, out of measurements: the refinement in D17
 and the whole of D18. The owner agreed to both on 2026-12-19, with the measurements before them, so they stand
-with the settled ones:
+with the settled ones; and D19, the answer to three questions P2 raised, agreed on 2026-12-20:
 
 | # | decision | why | to overrule |
 |---|---|---|---|
@@ -985,6 +985,7 @@ with the settled ones:
 | D16 | A mark's box is what it has laid so far, grown a chunk of 64 grid pixels at a time (plane units, wherever the grid is the screen's); it is not its surface's box for the whole stroke | the owner: "If we draw an ellipse on a desktop rather than on a small canvas, same size ellipse, it should cost the same, no?" Measured: it then does (Appendix B.2), and the kept mark is the same | the chunk's size is one number; a box at the surface's is §10's rejected alternative |
 | D17 | A drawing takes a mark as its PICTURE, and the picture is at the drawing's own pixels: a mark's raster is at its surface's grid (§4.2), so at the release the drawing lays it into its painting where it stands, pixel for pixel, and destroys the mark. On every drawing, at any size it is shown. The owner's first sentence of the idea was this: "the ellipse widget drops on the canvas and leave the mark"; asked which of the measured ways was the cleanest, I answered the picture on every drawing, and the owner said to go ahead. The raster at the grid is the author's, added when the picture taken as it SHOWS measured badly on a drawing shown scaled (§10); the owner agreed to it on 2026-12-19 | it adds no way to paint into a drawing (the drawing's one picture-laying body, which a dropped widget meets); a mark never paints on anything but itself, so its laying funnel has no second target; what the mark showed over the drawing is what lands, on every drawing; nothing is resampled, so nothing is softened and a fill lands on whole pixels; the release costs about what it costs today (Appendix B.2). Its price, measured (Appendix B.1): a half-transparent ink lands within a rounding of today's (SWCanvas: a pencil, a toothpaste and a line by 1 level of 255; the native page: every half-transparent ink by 1 level, those three by up to 3), because the whole stroke is composited once where today each dab is; and on a drawing shown scaled the mark shows its raster stretched, as that drawing shows its painting, which is one more buffer in that one situation | the rejected ways of §10, each a change of `takeAsPaint` and of the mark's raster or funnel |
 | D18 | A drawing redraws the buffer it shows only when its painting changed (§4.6, unit P5b). The author's, agreed to by the owner on 2026-12-19: it came out of measuring a stroke on a drawing shown scaled, where every paint over the drawing redraws its whole scaled picture | the reasoning of D16 (the owner's question: the same ellipse should cost the same wherever it is drawn), applied to the drawing itself: a stroke should cost by what is drawn, not by what it is drawn on. Without it, on the SWCanvas page at ratio 2 a move over a 1096 × 685 scaled drawing costs 124 to 144 ms whatever is drawn (as built: 160 to 189), and the design's release 297 to 406 ms where as built's is 166 to 203: the release repaints the drawing two or three times, and each is a full redraw. With it: a move 7 to 25 ms, the release 109 to 114 (Appendix B.2). It changes no picture: the 72 measured strokes show the same drawing with and without it; the whole suite passes with the rule planted into the page (618 tests, 0 failed); and an observer over the whole suite compared 2250 paints the rule would keep with a fresh redraw, none stale (Appendix B.9) | leave unit P5b out: nothing else depends on it. The price is B.2's rows without it: on SWCanvas a stroke on a scaled drawing costs about what it costs today a move, and one to two redraws of the drawing more than today at the release |
+| D19 | A tool's vocabulary ends at `MarkWdgt`, and a tool's code view and the editing of its members read that one line (unit P5c). `MarkWdgt` declares it class-side (`@inheritedMembersEndAt: -> MarkWdgt`, which every tool class inherits), and a reader takes the OUTERMOST line any class on a chain declares, so nothing below `MarkWdgt` moves it down: (a) a tool's member list with Inherited on lists the members from `MarkWdgt` down (its hooks, its sizes, the paint verbs: a few dozen), not a widget's 600; (b) Save, Add and Rename refuse, on a tool class, a name a class above the line holds (`step`, `color`, `children`, `bounds`), in words like "'step' is a widget's own member: a tool can't redefine it", and accept a hook or a paint verb, a parent tool's included; (c) removing a tool class discards the hover marks of it that a pointer keeps, and refuses only while a mark of it stands (a stroke in progress, or a mark kept on a surface). Raised at P2 as the review page's three questions; the author's recommendations, agreed to by the owner on 2026-12-20, who asked whether the line should rather be a parameter the door passes to the inspector, and agreed it is the class's | the line is a fact about the tool, not about the door that opens it: every way to reach a tool class (Make my own, Edit code, the code browser, Find in code, an inspector copied or loaded) gets it, and the refusal, which no view parameter reaches, reads the same line, so it is drawn once; the outermost line is taken because a variant overriding its parent tool's hook is what a variant is for, and an inner line would refuse it; a hover mark is made again at the pointer's next move, so discarding it loses nothing a person sees | leave P5c out: a tool's code view lists about 600 members; a member named like a widget's overrides the widget's on every mark, with no word, and once marks stand in the tree (P6) it can break their paint or layout; a program removing a class while the pointer rests on a drawing using it meets "has 1 instance" |
 
 ---
 
@@ -1086,16 +1087,57 @@ its own case. Fact found: a close with a save files the window to the bin, so th
 mark only where a window is destroyed outright. A stroke's cost is unchanged (200 strokes of 60 points, median
 4.0 ms before and after). Owner questions raised, not decided: the review page's three (Make my own's inspector
 lists about 600 inherited members; a person's member named like a widget member overrides the widget's; "has 1
-instance" names a mark nobody sees).
+instance" names a mark nobody sees); answered on 2026-12-20 by D19, unit P5c.
 
 **P3. Feedback off the glass.** §4.5 in core; the mark's three feedback verbs declare; the glass's `showPreview`,
 `clearPreview`, `_previewContext`, `_previewShown` are deleted and its callers clear the declaration. The
-drawing's `_reLayout` leaves an ephemeral child alone. Pictures: none (measured identical on SWCanvas at ratio 1
-and 2: Appendix B.5); the strokes oracle: 0 moved on the two SWCanvas configurations (the native ones: §8). Tests
-that read `_previewShown` (9 directories read one of `_strokeTool`, `_previewShown`, `_toolClassInReach`) read
+drawing's `_reLayout` leaves an ephemeral child alone. Pictures: no painting and no feedback (measured identical on
+SWCanvas at ratio 1 and 2: Appendix B.5); the one picture change is the code browser's list of core's classes, one
+row longer with the new core class (`SystemTest_macroCodeBrowserWalksPackageClassCategoryMethod` image_1, the list
+scrolled to Point; `SystemTest_macroFindInCodeFromASelectedName` images 2 and 3, its scroll thumb), looked at,
+recaptured on both pointers;
+the strokes oracle: 0 moved on the two SWCanvas configurations (the native ones: §8). Tests that read `_previewShown` (9 directories read one of `_strokeTool`, `_previewShown`, `_toolClassInReach`) read
 `world.toolFeedbackDeclared?` instead. Gate: presuite (its `serialization` leg runs both serialization rigs: a
 save and a copy made while feedback shows must leave it out; add that case to
 `serialization-roundtrip-headless.js` under an `EXPECTATIONS` name, `drawing.toolFeedbackLeftOutOfSaveAndCopy`).
+
+**Landed 2026-12-20.** As §4.5 says, with these as built: a mark's three feedback verbs declare `{surface, box,
+paint}` in `WorldWdgt.toolFeedbackDeclared` (`clearPreview` clears it; the glass's six clearing sites write the field;
+`previewPolygon` copies its points), and `WorldWdgt.reconcileToolFeedback`, right after the drag affordances, shows it
+in one `ToolFeedbackWdgt` (core: an ephemeral overlay, layout-inert, the drawing's front child over the declared box),
+made at the first cycle a declaration stands and destroyed at the first that finds none, or with its surface. The
+glass's `showPreview`, `clearPreview`, `_previewContext` and `_previewShown` are deleted. Ruled on their merits: the
+drawing's `_reLayout` needed no edit (`isLayoutInert`, which the handles and carets already have, keeps the widget out
+of its arrange); `dropToolFeedback` waits for P5, where its one caller, the hand's press, comes (here it would be a
+dead method); the placement goes through the drawing's own `planePointOf`, so there is one mapping from drawing pixels
+to the plane; no `colloquialName` (no other ephemeral overlay declares one and nothing reads it, and the inspector
+test counting the classes that declare one failed on it: §4.5's list is short of that line). The serialization case is
+named `stretchable.toolFeedbackLeftOutOfSaveAndCopy`, the rig's prefix for a drawing's cases; the teardown fixture
+shows a feedback (a pencil's hover, the reconcile driven once) and throws when it shows none. The tests that read the
+glass's raster read the widget's after a cycle, and the declaration inside an event, where the world has shown
+nothing yet. Two predictions missed and were corrected: this unit's Pictures line first named
+`CodeBrowserMakesAndRemovesAClass`, whose shot shows `RectangleWdgt`'s subclasses, not core's list; and
+`InspectorFindsByName`'s count of the classes declaring `colloquialName` (above). The plane-discipline gate, missing
+from the worker's brief, counted a hand-rolled mapping (now `planePointOf`). Review A's A1 was the one real fault: a
+preview's paint ran at the reconcile outside every catch, so a person's tool passing a shape kind no shape has ended
+the world's animation loop (a probe saw the cycle count stop, on the build before the fix); the reconcile now reports
+such a throw as a paint error (`notePaintError`) and drops the feedback, and a box that is no number shows nothing, as
+the painting verb lays nothing (the same probe then saw the cycle go on, PAINT_ERROR printed, the feedback cleared;
+a third case, a box with a NaN corner, shows nothing and prints nothing, and fails with `NON_FINITE_GEOMETRY`
+with the finiteness check planted out). Also noted: the outline paints over a pending text (the widget is the front child, as §4.5 places it); a
+person's `hovered` hook that throws froze the world before this plan and still does — the hover re-sync's, filed (§11).
+Review B's fixes: two comments on the widget's lifetime, two tests' wording, the fixture's throw, and the cold-text
+test's guard line given its counted premise (a hover reaching the drawing's paint surface while the hand carries the
+text; under a plant of the hover without its guard the guard line fails and its premise holds, the first time
+that line is seen failing). Ratchets: `METHOD_CEILINGS.WorldWdgt` 158 → 159 (the reconcile station), `CROSS_PLANE_MIX_BASELINE` 35 → 36
+(the widget framed within its own parent). Evidence: the presuite OK on the tree committed (`PRESUITE EXIT=0 OK … total=266s`); the strokes oracle 0 moved on SWCanvas,
+on native exactly the predicted 6 a configuration (the scaled pencil and toothpaste at rest, the scaled ellipse
+mid-stroke; every painting identical), looked at (an outline's anti-aliased ring; one level), recorded again, then OK,
+120 cases, 0 moved; `CodeBrowserWalksPackageClassCategoryMethod` image_1 and `FindInCodeFromASelectedName` images 2
+and 3 recaptured, mouse and finger, ratios 1 and 2, after looking (only the list's rows and thumb moved), each run
+RECAPTURE COMPLETE; teardowns planted to keep the widget and to keep the declaration fail the serialization rig
+(`noDanglingSlots` naming `toolFeedbackWdgt`; `loadLeavesNoOrphanedWidgets` naming
+`world.toolFeedbackDeclared.surface`, the drawing kept), so both teardown lines are held.
 
 **P4. The drawing holds its pending text.** §4.6's bullets on the pending stamp, `aStrokeOpens` (Run A's: it
 also opens the stroke's step), the grab and the pointer, and `_reLayout`. The glass stays for this one unit, as the stroke's host only: its handlers call the
@@ -1198,6 +1240,34 @@ Gate: presuite. Cost, with `prototype/proto-cost-drawing.js`'s scaled scene agai
 a drawing painted once, its window made larger, an ellipse dragged over it on the SWCanvas page at ratio 2):
 a move must cost by what moves, not by the drawing (the prototype's: 167 ms as built, 47 with the rule; and
 through the design 6.5).
+
+**P5c. A tool's vocabulary ends at `MarkWdgt`.** D19, before P6: a member a tool names like a widget's matters
+once marks stand in the tree.
+- **The line:** `MarkWdgt`'s class-side `@inheritedMembersEndAt: -> MarkWdgt`, with its comment.
+- **Its one reader,** a static helper of the member list: the prototypes a list shows for a holder, its class's
+  up to the OUTERMOST line any class on its chain declares, the whole chain where none does. It is used by
+  `MemberListWdgt._filteredMemberNames`, by `MemberListWdgt.namesAFreshListShows` (so a find and a package's row
+  read the same list) and by `ObjectListWdgt._categoriesOfMySubject`.
+- **The refusal,** wherever a member is saved, added or renamed: `ClassMemberRef`, `MemberRef`, the member list's
+  prompts, the code browser's editor among them; the unit's research names every site. On a class whose chain
+  declares a line, a name a prototype above the line holds is refused before anything changes, its words naming
+  the member and why.
+- **The removal:** `PackageRef.removeClass` (its refusal is the one that says "has 1 instance") first has the
+  pointers discard their hover marks of the class (P5 gave the hand the hover mark); a mark of the class still
+  standing still refuses.
+
+New tests:
+- a tool's member list with Inherited on shows a paint verb and no widget member;
+- Save refuses `step` on a made tool, in its words, with the class left unchanged;
+- a made variant redefines its parent tool's hook, and the next stroke uses it;
+- a class removed while the pointer rests on a drawing that uses it is removed with no refusal, and is refused
+  during a stroke.
+
+Each runs by script too, with a follower. Prove each bites once, by hand: a reader taking the INNERMOST line fails
+the variant test, and a removal that skips the discard fails the removal test.
+
+Pictures: the shots showing a tool class's member list with Inherited on, which get shorter. The unit's research
+names each one here before the unit runs; anything else is a finding. Gate: presuite.
 
 **P6. A stroke is a mark over its surface (on a drawing, the one surface there is so far).** §4.2 but what a
 KEPT mark needs (its stroke laid again on a remade raster, `_relaying` and `_reads`: P8): the mark's own raster
@@ -1425,7 +1495,8 @@ re-pointed where they named the glass. `fg gauntlet`, end-of-arc review, commit 
 
 Run A: class names drawn in code and inspector windows (P2); context menus and hierarchy views over a drawing
 (P5); strokes leaving a drawing, if any test has one (P5). Run B: at P5b none but an inspector picture that
-lists a drawing's members, if one does, and the one picture of its new test; at P6 none (a picture of a
+lists a drawing's members, if one does, and the one picture of its new test; at P5c the shots of a tool
+class's member list with Inherited on (shorter), named in the unit before it runs; at P6 none (a picture of a
 half-transparent
 ink on a drawing would move within 3 levels, and the census found no test that takes one; no test strokes on
 a drawing shown scaled), and the one new picture of the unit's new test; then new tests only.
@@ -1507,6 +1578,24 @@ Anything else that moves is a finding.
 - `stamp` where the mark is kept (a picture in a mark's record).
 - The owner's shorter class names (D11), if wanted.
 - A slider's knob as paper under a tool; desktop icons not paper (D9), if wanted.
+
+### Filed on the way
+
+Each item here has its line in `docs/BACKLOG.md` under this plan's heading, its bold title this heading's.
+
+#### A person's paint tool whose `hovered` hook throws freezes the world
+
+Found by P3's Review A (its B3), read in the code, not run. The world cycle's hover re-sync
+(`WorldWdgt.doOneCycle` → `ActivePointerWdgt.reCheckMouseEntersAndMouseLeavesAfterPotentialGeometryChanges`, after
+the layout flush) runs every `hoverMoved` outside any catch, and a drawing's glass hands its hover to the tool's
+`hovered` hook (`MarkWdgt.hoverAt`). A tool a person made ("Make my own") whose `hovered` throws therefore throws out
+of `doOneCycle` while the pointer rests on the drawing, and `animloop` asks for no further frame: the world stops,
+with no error log. It did before this plan too (the glass's `hoverMoved` called the tool the same way). A press,
+a move and a release are caught (`_playQueuedEvents`: INPUT_ERROR, a soft reset); the re-sync is the one hover path
+that is not. Shape to weigh: the re-sync's handlers are a person's code as much as an event's, so the station could
+catch as the step station does (`WorldWdgt._stepWidget`: banned and reported). P3's own station, the feedback's
+reconcile, catches its throw as a paint error (`notePaintError`). Severity medium: a person's mistake ends the world's
+loop, unsaved work stranded.
 
 ## 12. References
 

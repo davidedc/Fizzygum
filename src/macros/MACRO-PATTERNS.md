@@ -3100,7 +3100,7 @@ What a drawing is and how it is painted: `docs/architecture/paint.md`; whom a to
   subject is its own moves (their sampling, a press held still, what shows mid-stroke) keeps them in a step whose
   `why:` says so. A scripting test lays a stroke by a call, `canvas.paintSurface().strokeThrough [p, q]` in drawing
   pixels (`SystemTest_scriptStrokeByACall`). Park the pointer off the drawing after each stroke: a mouse resting over the
-  glass shows the tool's preview on the glass's raster. A press held still paints once, and the spray's dots are set
+  drawing shows the tool's outline in front of it (the world's tool feedback, `world.toolFeedbackWdgt`). A press held still paints once, and the spray's dots are set
   by the drawing's stroke count (`canvas.strokesBegun`), so the same strokes on a fresh drawing paint the same
   pixels.
 - **A drawing pixel and the screen** (`macroDrawingLargerThanItsWindowScrolls`): a fresh drawing shows one to one,
@@ -3114,7 +3114,10 @@ What a drawing is and how it is painted: `docs/architecture/paint.md`; whom a to
   the painting is `canvas.behindTheScenesBackBuffer`, in DEVICE pixels, so read drawing pixel (x, y) at
   `x * ceilPixelRatio, y * ceilPixelRatio` (`getImageData`), and the same assertion holds at dpr 1 and 2 — or one
   pixel as a `Color` with `canvas.paintingColorAt at` (undefined off the drawing). Derive expected colours from the
-  fixture (the ink held, `canvas.paperColor()`), never typed. The glass's own raster holds feedback only.
+  fixture (the ink held, `canvas.paperColor()`), never typed. What a tool shows before it paints is never in the
+  painting: a mark DECLARES it (`world.toolFeedbackDeclared`, read inside an event, before the cycle shows it), and
+  the world's one feedback widget shows it once a cycle (`world.toolFeedbackWdgt`, the drawing's front child over
+  the declared box; read its `backBuffer` in device pixels, from where it stands within the drawing).
 - **Undo and redo of a drawing** (`macroUndoKeysActOnTheFocusedDrawing`, `macroDockedUndoActsOnItsWindowsDrawing`,
   `macroACancelledStrokeIsNoUndoStep`): a press on a drawing makes its canvas the editor focus, as a whole, and the
   undo keys act on the focus while no caret is live: `@syntheticEventsShortcutsAndSpecialKeys_InputEvents "Meta+z"`,

@@ -91,7 +91,11 @@ const { methodBoundary, methodSpans } = require('./lib/coffee-method-header');
 // Raised 31 -> 35 on 2026-12-07 (large-window SWCanvas drag, docs/architecture/occlusion-culling.md §2c-§2d): the
 // four lines of `Rectangle.areasOutside` read my edges beside those of `common`, which is `@intersect aRect` -- a
 // part of me, in my plane by construction (the receivers are rectangles, and the method's caller hands both in one).
-const CROSS_PLANE_MIX_BASELINE = 35;
+// Raised 35 -> 36 on 2026-12-19 (marks-as-widgets plan, P3): `ToolFeedbackWdgt.showFeedback` frames its raster by
+// where it stands within its surface (`@left() - surface.left()`), and the surface is its PARENT, which the world's
+// reconcile made it a child of (`WorldWdgt.reconcileToolFeedback`): one plane by construction. Its placement reads
+// the surface's own mapping from drawing pixels (`planePointOf`), which the count does not see.
+const CROSS_PLANE_MIX_BASELINE = 36;
 
 // ---- POSITIONAL: Widget's own position queries, READ from Widget.coffee, never hand-listed ----
 // THE RULE: a Widget instance method taking no parameter that answers a point, an edge or a rectangle

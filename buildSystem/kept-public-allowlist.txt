@@ -27,7 +27,7 @@ tree                      # PenWdgt's turtle demo op, sibling of sierpinski: a p
 # The paint vocabulary (2026-12-11, the paint-tools-as-classes plan's U1): MarkWdgt's paint verbs are the words a
 # person's tool code speaks (a subclass of MarkWdgt made from a paint tool cell's "Make my own"); the stock tools that
 # use these few call them on themselves, which is what leaves them with only self-calls:
-previewShape     # MarkWdgt paint verb: a shape's preview on the surface's raster — a person's tool calls it
+previewShape     # MarkWdgt paint verb: declares a shape's preview, which the world shows over the drawing — a person's tool calls it
 setInk           # MarkWdgt paint verb: the ink its holder holds becomes a colour — a person's tool calls it
 armPreviousTool  # MarkWdgt paint verb: the tool held before is held again — a person's tool calls it
 fillAt           # MarkWdgt paint verb: a flood fill of the ink — a person's tool calls it

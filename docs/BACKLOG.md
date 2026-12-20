@@ -102,6 +102,9 @@ One chrome container (`FrameWdgt`) with a runtime `lifetime` state and manifesta
 ### `archive/toolbar-arc-residue-plan.md` — the toolbar arc's residue (✅ CLOSED 2026-11-18: U1–U7 landed, see its ledger; living truth `architecture/toolbars.md`; the items below were filed on the way)
 - [ ] **A widget's base context menu still acts on view-mode content** — "Pick up" on a widget in a cell of a view-mode sheet empties the cell, "Color…" restyles past the tools' refusal (U5 review) — reachable, low; awaits the owner's ruling row by row (some rows stay active in view mode, some not).
 
+### `plans/marks-as-widgets/marks-as-widgets-plan.md` — a paint tool is a widget class, the hand lays its stroke, the glass goes (IN PROGRESS: an orchestrated loop; the items below were filed on the way, each detailed in the plan's §11)
+- [ ] **A person's paint tool whose `hovered` hook throws freezes the world** — the world cycle's hover re-sync runs `hoverMoved` outside any catch, so the loop ends while the pointer rests on the drawing (before the plan too); a station that runs a person's code could catch as the step station does
+
 ### `plans/affine-transforms-plan.md`
 Phase 4, residuals, claimsSpace, §7.7 and §7.8 landed; REMAINING = big §7.1-7.4 items, design-first, owner-gated. → "The backlog's note on this plan"
 - [ ] §7.1: transform policy engine (banked, not built)

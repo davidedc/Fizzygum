@@ -92,8 +92,9 @@ class StretchableCanvasWdgt extends CanvasWdgt
 
   # MY GLASS, the paint surface a stroke on me is laid on (CanvasGlassTopWdgt, paintSurface), naming me as the
   # canvas it paints. It takes its tool up itself whenever it is used, so nothing is given to it here; its
-  # feedback draws on it, and its painting reaches me through getContextForPainting. It refuses drops itself: a
-  # drop on the drawing reaches me, and I stamp it.
+  # tool's feedback shows in front of it, a child of mine the world places (ToolFeedbackWdgt), and its painting
+  # reaches me through getContextForPainting. It refuses drops itself: a drop on the drawing reaches me, and I
+  # stamp it.
   _buildAndConnectChildrenNoSettle: ->
     glass = new CanvasGlassTopWdgt
     glass.underlyingCanvasWdgt = @
@@ -387,6 +388,8 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # of me keeps that offset too, not the drawing pixel under it. The move marks what the grant's
   # translate marked, and both are inside my one repaint unit (_repaintAsOneUnit), whose cover is my
   # whole box where I was painted and where I am.
+  #   A layout-inert child is left alone (TreeNode.childrenNotHandlesNorCarets): the tool's feedback, which
+  # the world places over its declared box once a cycle, after layout (WorldWdgt.reconcileToolFeedback).
   _reLayout: (newBoundsForThisLayout) ->
 
     newBoundsForThisLayout = @__calculateNewBoundsWhenDoingLayout newBoundsForThisLayout
@@ -734,7 +737,7 @@ class StretchableCanvasWdgt extends CanvasWdgt
 
   # THE DRAWING'S SIZE, in pixels: the grid my painting lives on (extentWhenCanvasGotDirty, fixed at
   # the first paint) once anything is painted, else my extent, which a first paint would fix as the
-  # grid. The paint glass reads it to lay its feedback over the drawing's pixels.
+  # grid. The tool's feedback reads it to lay itself over the drawing's pixels (ToolFeedbackWdgt.showFeedback).
   # scripting API
   drawingExtent: ->
     @extentWhenCanvasGotDirty ? @extent()
@@ -751,8 +754,8 @@ class StretchableCanvasWdgt extends CanvasWdgt
 
   # THE POINT IN MY PLANE WHERE THE DRAWING PIXEL `at` SHOWS: its square's top left, in whole pixels
   # (rounded up, so the point maps back to `at` through drawingPointAt wherever I show the drawing at
-  # its size or larger) -- the mapping's inverse, for what the paint glass places over a drawing pixel
-  # (its pending stamp, CanvasGlassTopWdgt.openPendingText)
+  # its size or larger) -- the mapping's inverse, for what stands over a drawing pixel: the paint glass's
+  # pending stamp (CanvasGlassTopWdgt.openPendingText) and the tool's feedback (ToolFeedbackWdgt.showFeedback)
   planePointOf: (at) ->
     grid = @drawingExtent()
     new Point @left() + Math.ceil(at.x * @width() / grid.x), @top() + Math.ceil(at.y * @height() / grid.y)

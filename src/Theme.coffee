@@ -447,9 +447,9 @@ class Theme
     # the outline around the window a frame's grip would resize, while the pointer is over the grip
     # or a press on it stands (FrameGripWdgt).
     @resizeTargetOutline = @accent
-    # the outline a paint tool shows over a drawing where it would land, on the paint surface over it
-    # (CanvasGlassTopWdgt.previewDot): feedback over the person's own pixels, in the accent like the
-    # outlines above.
+    # the outline a paint tool shows over a drawing where it would land, in front of the drawing
+    # (MarkWdgt.previewDot, shown by ToolFeedbackWdgt): feedback over the person's own pixels, in the
+    # accent like the outlines above.
     @paintPreviewOutline = @accent
     # the status label that follows the pointer through an armed drag, and the "view-only" badge (a
     # secondary label).

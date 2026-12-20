@@ -11,10 +11,9 @@ decisions D1–D16, §8 rejected alternatives, §9 the architecture questions ru
 
 **The rule in one paragraph.** A drawing is pixels at its own size; a tool is a CLASS, a widget class that
 subclasses `MarkWdgt`, whose few members speak the paint verbs it inherits, each shape laid in whole pixels by
-integer rules the same on every engine. The paint surface owns the press, its feedback raster and the pending stamp,
-and makes a MARK at each press, an instance of the tool class its holder names, which holds that stroke, opens and
-closes the drawing's step and lays the stroke into the drawing; a program lays the same stroke by a call, on the
-same path.
+integer rules the same on every engine. The paint surface owns the press and the pending stamp, and makes a MARK
+at each press, an instance of the tool class its holder names, which holds that stroke, opens and closes the
+drawing's step and lays the stroke into the drawing; a program lays the same stroke by a call, on the same path.
 A stock tool's class is not edited from its cell: "Make my own" makes a subclass of it, a class like any other,
 which every toolbox of the person's shows. Every stroke, stamp and size change is a step its history can take back.
 
@@ -55,9 +54,9 @@ which every toolbox of the person's shows. Every stroke, stamp and size change i
   across a drawing pixel), and what shows is that painting drawn at the canvas's extent. A program reads it at
   drawing pixels, one (`paintingColorAt`) or the whole drawing (`drawingPixels`, an ImageData the drawing's size),
   each the painting's pixel at the square's top left, so a read is the same at every pixel ratio.
-- **Rasters are made at use**: a drawing laid out but never shown has neither its painting nor the glass's raster.
-  The canvas's painting funnel makes the painting at the first paint (`getContextForPainting`), and the glass makes its
-  own raster when it first shows an outline (`_previewContext`), so a drawing that appears under a resting pointer
+- **Rasters are made at use**: a drawing laid out but never shown has no painting. The canvas's painting funnel
+  makes the painting at the first paint (`getContextForPainting`), and a tool's outline stands in a widget of its own
+  that the world makes when one is declared (the feedback, below), so a drawing that appears under a resting pointer
   can be hovered, and painted, before anything has drawn it.
 - **Its size.** One funnel, `setDrawingExtent`, which a program calls and the "Canvas size…" prompt's answer reaches
   (`canvasSizePopout`, offered while the page places itself and the drawing is not in view-mode content,
@@ -146,7 +145,7 @@ drawing's history, what the step changed (§8).
 
 A hook paints only through the PAINT VERBS every tool inherits (`MarkWdgt`'s `#: paint verbs` category), in whole
 drawing pixels; a verb reaches the drawing through the mark's `_surface`, the drawing its stroke is on (laying
-through the mark's one funnel, `_layingContext`), and shows its feedback on the drawing's glass:
+through the mark's one funnel, `_layingContext`), and declares its feedback, which the world shows over the drawing:
 - **reading**: `ink` (its nearest holder's of the ink, else the person's), `paper` (the drawing's,
   `CanvasWdgt.paperColor`), `penSize` (the tool's `sizes` at its nearest holder's size step), `previousPoint`,
   `strokeStart`, `strokeLength` (the stroke's run so far: the distances between its points, a run the pointer broke
@@ -176,14 +175,19 @@ through the mark's one funnel, `_layingContext`), and shows its feedback on the 
   the whole drawing;
 - **choosing**: `setInk` (the nearest ink holder's ink becomes a colour) and `armPreviousTool`
   ([`toolbars.md`](toolbars.md) §4.1);
-- **feedback**, on the glass's own raster, never on the drawing: `previewDot` (the nib's outline, in
-  `Theme.paintPreviewOutline`), `previewShape` and `previewPolygon` (what the painting verb with the same arguments
-  would lay) and `clearPreview`. The raster is the glass's: a feedback verb hands it what to lay
-  (`CanvasGlassTopWdgt.showPreview`, which clears what showed before) and `clearPreview` asks the glass to clear it.
+- **feedback**, never on the drawing: `previewDot` (the nib's outline, in `Theme.paintPreviewOutline`),
+  `previewShape` and `previewPolygon` (what the painting verb with the same arguments would lay) and
+  `clearPreview`. A feedback verb DECLARES what it would lay, replacing what was declared before
+  (`WorldWdgt.toolFeedbackDeclared`: the drawing, the box it lays in, in drawing pixels, and the paint that lays
+  it), and `clearPreview` clears the declaration. Once a cycle, before paint, the world shows the declaration in
+  one widget (`WorldWdgt.reconcileToolFeedback`, `ToolFeedbackWdgt`): an ephemeral overlay, never hit, copied or
+  saved, that no layout counts, standing as the drawing's front child over the declared box and framed in the
+  drawing's pixels as the drawing shows them; with nothing declared, or the drawing out of the world, the widget
+  goes. The glass's handlers clear the declaration where a stroke's or a hover's outline ends: at a press, a cancel,
+  a hover's move and exit, `strokeThrough` and the hold of a pending text.
 
-What stays the glass's is what is the drawing's place rather than a stroke's: the six handlers (§2), the feedback
-raster (`showPreview`, `clearPreview`, `_previewContext`) and the pending stamp (§4); the step around each stroke is
-the mark's (`beginOn` opens it, `finishAt` closes it, `abandon` puts it back).
+What stays the glass's is what is the drawing's place rather than a stroke's: the six handlers (§2) and the
+pending stamp (§4); the step around each stroke is the mark's (`beginOn` opens it, `finishAt` closes it, `abandon` puts it back).
 Every painting verb but `stamp` lays whole pixels by integer rules, the same on every engine: a stamp lays the
 widget's own picture as its engine painted it (`StretchableCanvasWdgt._paintImage`), and `paintContext` lays
 whatever the tool draws with it. A point is taken at its pixel, a size at its nearest whole pixel, 1 at least

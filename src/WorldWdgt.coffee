@@ -358,6 +358,17 @@ class WorldWdgt extends IconGridPanelWdgt
   dragEmbedLabelWdgt: undefined
   dragEmbedLockBadgeWdgt: undefined
 
+  # --- the tool's feedback (MarkWdgt.previewDot / previewShape / previewPolygon) ---------------------
+  # WHAT A HELD TOOL SHOWS, as a mark declares it: {surface, box, paint} -- `surface` the drawing it shows on,
+  # `box` a Rectangle in the surface's grid pixels (its drawingExtent), `paint` a function laying the feedback on
+  # a context framed in those grid pixels -- or undefined for none. A mark's feedback verbs write it, and
+  # MarkWdgt.clearPreview and the paint surface's handlers clear it; reconcileToolFeedback reads it once a cycle,
+  # before paint.
+  toolFeedbackDeclared: undefined
+  # the EPHEMERAL that shows it (ToolFeedbackWdgt), the declaration's surface's front child, or undefined while
+  # none shows: made and placed by reconcileToolFeedback alone, and destroyed there, or with its surface
+  toolFeedbackWdgt: undefined
+
   # --- editor-focus selection (§5.D D-3/D21; selection-overlay-unification arc) --------------------
   # The widget generically SELECTED for editing this cycle, or undefined. PULL model: recomputed each cycle from
   # editorFocusWdgt + the edit-mode predicate + where the caret is (_updateEditorSelectionOverlay), so it can't drift. The
@@ -1976,6 +1987,38 @@ class WorldWdgt extends IconGridPanelWdgt
       @dragEmbedLockBadgeWdgt.fullDestroy()
       @dragEmbedLockBadgeWdgt = undefined
 
+  # THE TOOL'S FEEDBACK reconciled to its declaration (toolFeedbackDeclared), once a cycle before paint, as the drag
+  # affordances are (addDragAffordanceWidgets). A widget destroyed with its surface is let go, and so is a declaration
+  # whose surface is destroyed. With no declaration, or its surface attached to neither me nor the hand (isOrphan:
+  # closed, filed in the bin or on the shelf), the widget goes; else it is
+  # made if absent, stands as the surface's front child (raised again when a child came in front of it), and shows
+  # the declaration (ToolFeedbackWdgt.showFeedback, which does nothing for the declaration it shows at the surface
+  # bounds it laid it for). The widget lives from the first cycle a declaration stands to the first that finds none
+  # (a hover's stay over the drawing, a stroke's preview): it serves every move between, never made per move or per
+  # cycle.
+  # The declaration's paint is a person's tool's code as much as a stock tool's (a MarkWdgt subclass made from a
+  # paint tool cell), laid here outside the repaint: a throw from it is a paint error like any other (notePaintError:
+  # reported, in the log next cycle), and the feedback goes, declaration and widget, so the cycle goes on.
+  reconcileToolFeedback: ->
+    @toolFeedbackWdgt = undefined  if @toolFeedbackWdgt?.destroyed
+    @toolFeedbackDeclared = undefined  if @toolFeedbackDeclared?.surface.destroyed
+    declared = @toolFeedbackDeclared
+    unless declared? and !declared.surface.isOrphan()
+      @toolFeedbackWdgt?.fullDestroy()
+      @toolFeedbackWdgt = undefined
+      return
+    @toolFeedbackWdgt ?= new ToolFeedbackWdgt
+    unless @toolFeedbackWdgt.parent is declared.surface and @toolFeedbackWdgt.isLastChild()
+      declared.surface.add @toolFeedbackWdgt
+    try
+      @toolFeedbackWdgt.showFeedback declared
+    catch err
+      @notePaintError err
+      @toolFeedbackDeclared = undefined
+      @toolFeedbackWdgt.fullDestroy()
+      @toolFeedbackWdgt = undefined
+    return
+
   #: focus and selection
 
   # THE ONE WRITE OF THE EDITOR FOCUS (editorFocusWdgt). The pointer's click and drop sites
@@ -2646,6 +2689,7 @@ class WorldWdgt extends IconGridPanelWdgt
     @_deriveHighlightRecords()
     @_updateEditorSelectionOverlay()
     @addDragAffordanceWidgets()
+    @reconcileToolFeedback()
 
     # here is where the repainting on screen happens
     @_repaintDamagedRects()
@@ -3652,6 +3696,13 @@ class WorldWdgt extends IconGridPanelWdgt
     @dragEmbedChargeRingWdgt = undefined
     @dragEmbedLabelWdgt = undefined
     @dragEmbedLockBadgeWdgt = undefined
+    # ...and the tool's feedback, the same shape: its declaration names a drawing this teardown destroys (and holds
+    # the closure that paints it), and its widget is that drawing's child, destroyed with it. A mark writes the
+    # declaration and a handler clears it, so it stands for as long as a pointer rests on a drawing; the reconciler
+    # lets go of a destroyed surface's declaration and widget only at the next cycle, after the window the core's
+    # promise covers, so both are cleared here.
+    @toolFeedbackDeclared = undefined
+    @toolFeedbackWdgt = undefined
     # paint-error bookkeeping: errorsWhileRepainting is re-emptied every paint, but its companion
     # list never was, so it accumulated dead widgets for the whole life of the page. Its stepping twin likewise.
     @widgetsGivingErrorWhileRepainting = []

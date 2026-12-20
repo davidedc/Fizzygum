@@ -1,7 +1,9 @@
 # THE PAINT SURFACE ("the glass"): the transparent canvas over a drawing's canvas
-# (@underlyingCanvasWdgt). I take a stroke's pointer events over the drawing, show a tool's feedback -- the
-# outline of where it would land, the shape it would paint -- on my own raster, which holds nothing else,
-# hold the pending stamp a tool opens, and hand each press to a MARK I make for it.
+# (@underlyingCanvasWdgt). I take a stroke's pointer events over the drawing, hold the pending stamp a tool
+# opens, and hand each press to a MARK I make for it. My raster stays clear: a tool's feedback -- the outline
+# of where it would land, the shape it would paint -- is the mark's to declare and the world's to show in front
+# of the drawing (WorldWdgt.toolFeedbackDeclared, ToolFeedbackWdgt), and my handlers clear that declaration
+# where the feedback must go.
 #
 # THE TOOL IN MY REACH IS A CLASS, a subclass of MarkWdgt, asked at every use (_toolClassInReach): none while my
 # drawing sits in view-mode content, else the tool class (MarkWdgt.named) whose NAME my nearest holder of the tool
@@ -47,10 +49,6 @@ class CanvasGlassTopWdgt extends CanvasWdgt
   # number when it is made, and I am hovered once a cycle while the pointer rests on me. Neither a copy nor a
   # save carries it.
   _hoverMark: undefined
-  # DOES FEEDBACK SHOW ON MY RASTER (showPreview)? A fact of my raster, so it goes where my raster
-  # goes: a copy keeps both (the Duplicator copies a raster's pixels), a save keeps neither (my raster
-  # is a render cache, Widget's backBuffer, so a restored glass starts clear).
-  _previewShown: false
   # MY PENDING STAMP: the widget I hold over my drawing until it is COMMITTED -- its picture stamped into
   # the drawing as one step, then destroyed (the next press on me off it, pressBegan) -- or CANCELLED
   # (Esc while it is typed in, cancel): a text the text tool opens (openPendingText). My child, never the
@@ -58,7 +56,7 @@ class CanvasGlassTopWdgt extends CanvasWdgt
   # cleared in one place, as it leaves me (_reactToChildRemoved). A field naming a child is part of my
   # structure, so a copy names its own copy of the child and a save keeps it, as the child itself is kept.
   pendingStamp: undefined
-  @serializationTransients: ["_strokeMark", "_hoverMark", "_previewShown"]
+  @serializationTransients: ["_strokeMark", "_hoverMark"]
   @copyTransients: ["_strokeMark", "_hoverMark"]
 
   #: initialization
@@ -91,9 +89,9 @@ class CanvasGlassTopWdgt extends CanvasWdgt
 
   #: hit testing
 
-  # I clear myself to FULLY TRANSPARENT, so my CanvasAppearance's per-pixel answer (which I would
-  # otherwise take, as every CanvasWdgt does) is "the pointer is never on me" — and hover would stop
-  # registering the moment the paint surface is clean. My whole box takes the pointer instead:
+  # My raster is FULLY TRANSPARENT, so my CanvasAppearance's per-pixel answer (which I would
+  # otherwise take, as every CanvasWdgt does) is "the pointer is never on me" — and hover would never
+  # register on the paint surface. My whole box takes the pointer instead:
   # that is what makes me the glass over the canvas. ⚠ It belongs HERE and not in whichever
   # client builds me (ImageWdgt today) — set from outside, a second client, or one dropped line,
   # silently gets a dead paint surface.
@@ -128,7 +126,8 @@ class CanvasGlassTopWdgt extends CanvasWdgt
   # drag does (LayoutChromeWdgt.pressBegan): I raise what I stand in, as every press does, and the
   # press goes no further, so a pane around my drawing that scrolls by a plain drag never takes the
   # stroke for a drag-scroll and scrolls under it. The mark I keep for my hovers goes (a stroke's own mark
-  # answers its pointer from here), my feedback goes, my pending stamp, if I hold one, is committed
+  # answers its pointer from here), the tool's feedback goes (its declaration cleared:
+  # WorldWdgt.toolFeedbackDeclared), my pending stamp, if I hold one, is committed
   # (_layPendingStamp: stamped as a step of its own, before the stroke's step opens, so an undo takes the
   # stroke back first and the stamp after it), then the stroke opens at the press's point, with the mark
   # class in reach AT THE PRESS (_openStrokeAt). A strokeBegan that throws does so with the stroke and its
@@ -143,7 +142,7 @@ class CanvasGlassTopWdgt extends CanvasWdgt
       @_hoverMark?.fullDestroy()
       @_hoverMark = undefined
       @bringToForeground()
-      @clearPreview()
+      world.toolFeedbackDeclared = undefined
       @_layPendingStamp()  if @pendingStamp?
       @_openStrokeAt pos, toolClass
       return false
@@ -164,25 +163,25 @@ class CanvasGlassTopWdgt extends CanvasWdgt
     return unless @_strokeMark?
     @_closeStrokeAt pos
 
-  # A CANCELLED PRESS (a scroll took it, a lift, an abort): my feedback goes, and a stroke it opened
-  # leaves no trace -- I let its mark go, and the mark has the canvas put the drawing back as the step
-  # found it, runs no hook, and is destroyed (MarkWdgt.abandon).
+  # A CANCELLED PRESS (a scroll took it, a lift, an abort): the tool's feedback goes (its declaration cleared),
+  # and a stroke it opened leaves no trace -- I let its mark go, and the mark has the canvas put the drawing
+  # back as the step found it, runs no hook, and is destroyed (MarkWdgt.abandon).
   pressCancelled: ->
-    @clearPreview()
+    world.toolFeedbackDeclared = undefined
     return unless @_strokeMark?
     mark = @_strokeMark
     @_strokeMark = undefined
     mark.abandon()
 
-  # A MOVE THAT LAYS NO PAINT: my old feedback goes, and the tool in my reach shows where it would
-  # land (its hovered hook, MarkWdgt.hoverAt), asked of the mark I keep for my hovers (_hoverMark): made at
-  # the first hover whose tool has a hovered hook, and made anew only when another class comes into my
-  # reach (none in reach lets it go) -- unless the hand carries a widget, whose drop is what a person is
-  # aiming then, or the pointer stands on my pending stamp, where a press puts the caret back in the text
-  # rather than painting (pressBegan): then I show nothing. A class remade under its name is another class;
-  # an edit of a class's code reaches the kept mark through its class.
+  # A MOVE THAT LAYS NO PAINT: the tool's old feedback goes (its declaration cleared), and the tool in my
+  # reach shows where it would land (its hovered hook, MarkWdgt.hoverAt), asked of the mark I keep for my
+  # hovers (_hoverMark): made at the first hover whose tool has a hovered hook, and made anew only when
+  # another class comes into my reach (none in reach lets it go) -- unless the hand carries a widget, whose
+  # drop is what a person is aiming then, or the pointer stands on my pending stamp, where a press puts the
+  # caret back in the text rather than painting (pressBegan): then nothing shows. A class remade under its
+  # name is another class; an edit of a class's code reaches the kept mark through its class.
   hoverMoved: (pos) ->
-    @clearPreview()
+    world.toolFeedbackDeclared = undefined
     toolClass = @_toolClassInReach()
     if @_hoverMark? and @_hoverMark.constructor isnt toolClass
       @_hoverMark.fullDestroy()
@@ -192,11 +191,11 @@ class CanvasGlassTopWdgt extends CanvasWdgt
     @_hoverMark ?= new toolClass
     @_hoverMark.hoverAt @underlyingCanvasWdgt, pos
 
-  # The pointer leaves me: my feedback goes, a stroke open on me breaks its run (MarkWdgt.strokeRunBreaks),
-  # so its next point over me is not joined to the point where it left, and the mark I keep for my hovers
-  # goes.
+  # The pointer leaves me: the tool's feedback goes (its declaration cleared), a stroke open on me breaks its
+  # run (MarkWdgt.strokeRunBreaks), so its next point over me is not joined to the point where it left, and the
+  # mark I keep for my hovers goes.
   hoverExited: ->
-    @clearPreview()
+    world.toolFeedbackDeclared = undefined
     @_strokeMark?.strokeRunBreaks()
     @_hoverMark?.fullDestroy()
     @_hoverMark = undefined
@@ -244,8 +243,8 @@ class CanvasGlassTopWdgt extends CanvasWdgt
   # more -- the stroke a press at the first, pressed moves through the rest and a release at the last lay, on
   # their path (_openStrokeAt, MarkWdgt.goTo, _closeStrokeAt), each pixel handed on as the point in my drawing's
   # plane at its centre (StretchableCanvasWdgt.planePointAtCentreOf), which the mark maps back to that very
-  # pixel: one step of my drawing's history, its random source seeded as a press's, my feedback gone and a
-  # pending stamp I hold committed first, as a press's are (pressBegan). What a press does as a PRESS is
+  # pixel: one step of my drawing's history, its random source seeded as a press's, the tool's feedback gone and
+  # a pending stamp I hold committed first, as a press's are (pressBegan). What a press does as a PRESS is
   # the pointer's and not done here: no window rises, no focus moves. A program's scripting-API call, and the
   # macro toolkit's stroke verbs' in script mode. REFUSED, by a thrown Refusal and before anything changes, where
   # a press would lay nothing -- no tool in my reach: my drawing in view-mode content, or a holder holding none --
@@ -258,7 +257,7 @@ class CanvasGlassTopWdgt extends CanvasWdgt
     throw new Refusal "No paint tool\nreaches this drawing"  unless toolClass?
     throw new Refusal "A stroke is being\nlaid here"  if @_strokeMark?
     canvas = @underlyingCanvasWdgt
-    @clearPreview()
+    world.toolFeedbackDeclared = undefined
     @_layPendingStamp()  if @pendingStamp?
     try
       @_openStrokeAt (canvas.planePointAtCentreOf points[0]), toolClass
@@ -268,7 +267,7 @@ class CanvasGlassTopWdgt extends CanvasWdgt
     return
 
   # A STROKE OPENS at `planePoint`, a point in my drawing's plane, with an instance of `toolClass` (a press's,
-  # pressBegan, and a call's, strokeThrough, each of which first clears my feedback and commits my pending
+  # pressBegan, and a call's, strokeThrough, each of which first clears the tool's feedback and commits my pending
   # stamp, with the settle that commit takes): an instance of the class -- the one in reach as the stroke
   # opens: a colour picker that hands the hand back inside its strokeBegan keeps the rest of its stroke -- is
   # made and kept (_strokeMark), then its stroke opens on my drawing (MarkWdgt.beginOn: the drawing opens a
@@ -312,7 +311,8 @@ class CanvasGlassTopWdgt extends CanvasWdgt
 
   # HOLD `widget` AS MY PENDING STAMP, its top left at `planePoint`, a point in my plane: the pending
   # stamp I held before, if any, is committed first (one is held at a time), the widget becomes my
-  # child there, named by my field, and my feedback goes, as it does whenever a pending stamp opens.
+  # child there, named by my field, and the tool's feedback goes (its declaration cleared:
+  # WorldWdgt.toolFeedbackDeclared), as it does whenever a pending stamp opens.
   # The pending stamp is the style my drawing hands the text tools
   # (StretchableCanvasWdgt.textStyleSubject), so once the field names it that style has moved, and the
   # world is told so through its one funnel (WorldWdgt.noteStyleChanged), so a text bar mirroring it
@@ -324,9 +324,7 @@ class CanvasGlassTopWdgt extends CanvasWdgt
     widget._moveToNoSettle planePoint
     @pendingStamp = widget
     world.noteStyleChanged @underlyingCanvasWdgt
-    # public-call-sanctioned: clearPreview is the ONE clearing of my raster, which a mark's verbs call too --
-    # settle-free, touching nothing but my own raster -- and holding a pending stamp clears it
-    @clearPreview()
+    world.toolFeedbackDeclared = undefined
 
   # COMMIT MY PENDING STAMP, for a press on me off it (pressBegan), where no settle is open
   _layPendingStamp: ->
@@ -347,40 +345,6 @@ class CanvasGlassTopWdgt extends CanvasWdgt
     pending.clearSelection?()
     canvas.stampPictureOf pending, (canvas.drawingPointAt pending.position()), noShadow: true
     pending._fullDestroyNoSettle()
-
-  #: feedback
-
-  # MY FEEDBACK GOES, if any shows (_previewShown): my raster cleared to transparent, which is all it
-  # ever holds besides the feedback, so the drawing under me shows through again. Asked by my handlers,
-  # by a mark's verbs (MarkWdgt.clearPreview: at each new point of its stroke and at its end) and by my
-  # pending stamp's arrival.
-  clearPreview: ->
-    return unless @_previewShown
-    @_previewShown = false
-    return unless @backBuffer?
-    context = @backBuffer.canvasContext
-    context.setTransform 1, 0, 0, 1, 0, 0
-    context.clearRect 0, 0, @backBuffer.canvas.width, @backBuffer.canvas.height
-    @_changed()
-
-  # MY FEEDBACK BECOMES what `paint` lays on my raster's context (_previewContext, in drawing pixels),
-  # the feedback that showed before it gone first (clearPreview). Asked by a mark's feedback verbs
-  # (MarkWdgt.previewDot, previewShape, previewPolygon): the raster is mine, the outline the mark's.
-  showPreview: (paint) ->
-    @clearPreview()
-    paint @_previewContext()
-    @_previewShown = true
-    @_changed()
-
-  # MY RASTER'S CONTEXT, framed in the DRAWING's pixels: my raster made, or remade at my size, here at
-  # use (a drawing that appears under a resting pointer is hovered before anything paints it, so my
-  # feedback can come before my raster), and scaled so a drawing pixel covers the part of my raster
-  # that shows it (my extent over the drawing's grid, at the pixel ratio).
-  _previewContext: ->
-    context = @_createRefreshOrGetBackBuffer().canvasContext
-    grid = @underlyingCanvasWdgt.drawingExtent()
-    context.setTransform ceilPixelRatio * @width() / grid.x, 0, 0, ceilPixelRatio * @height() / grid.y, 0, 0
-    context
 
   #: the tool
 

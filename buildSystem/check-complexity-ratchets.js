@@ -189,8 +189,11 @@ const METHOD_CEILINGS = {
   // one walk windows' _frameSeenThroughIslands reads too, which is a member more and a copy of the walk fewer.
   // Raised 157 -> 158 on 2026-12-15 under the same ruling (the drag-meanings plan, U3): textHoldingSelection, the one
   // answer the clipboard's funnel and a macro's copy share -- the text being edited, or the text a drag left a
-  // selection standing in with no caret.
-  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 158 },
+  // selection standing in with no caret. Raised 158 -> 159 on 2026-12-19 under the owner's standing ruling (the
+  // marks-as-widgets plan, P3, grant 3): reconcileToolFeedback, the cycle's station that shows a held tool's declared
+  // feedback in one ephemeral widget, beside the drag affordances' station -- the world owns the cycle and the one
+  // declaration, so the station is its.
+  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 159 },
   // raised 74 -> 77 on 2026-11-27 under the owner's standing ruling of 2026-11-16 (the right shape over the count; the
   // inspector-browser plan's U4): a gesture whose first click opened a thing apart consumes its later clicks, and the hand
   // is where presses and releases are decided — noteClickActsForItsGesture (a button's opening click tells the hand),
