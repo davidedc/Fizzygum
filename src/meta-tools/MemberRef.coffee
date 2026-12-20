@@ -238,11 +238,22 @@ class MemberRef
     from = if isAClassPrototype link then link.constructor.name else "an object"
     '"' + @name + '" is inherited\nfrom ' + from + ": only a\nmember of its own can\nbe " + done + " here"
 
+  # WHY NO MEMBER OF MY HOLDER CAN BE MADE UNDER `name` BY ITS CODE, A NAME ABOVE THE LINE its class's chain
+  # draws (MemberListWdgt.prototypesListedFor), in words placed for a bubble, or undefined where none is: a
+  # line is drawn among a CLASS's members (ClassMemberRef's answer), and an object's own member is a value of
+  # its own, so here none is. Asked by every step that makes a member under a name (whyNameCannotBeTaken),
+  # by a class member's Save and its change by a call, and by an editor that shows such a member
+  # (MemberEditorWdgt), before anything changes. A query.
+  whyNameIsAboveTheLine: (name) ->
+    undefined
+
   # WHY NO NEW MEMBER OF MY HOLDER CAN TAKE THE NAME `name`, in words placed for a bubble, or undefined
   # where one can. An add, a duplicate and a rename each make a member under a new name (`noun` names
-  # which: "a new member", "a duplicate", "a rename"), and two names refuse it:
+  # which: "a new member", "a duplicate", "a rename"), and three names refuse it:
   #   - `constructor`, which no member can take: a widget's or a prototype's `constructor` is its class,
   #     what every `.constructor` read answers (Class.refuseTheConstructor);
+  #   - a name above the line my holder's class's chain draws (whyNameIsAboveTheLine: a widget's own
+  #     member, on a tool), in that rule's words;
   #   - a name my holder already ANSWERS, its own member's or one it inherits: the new member would
   #     overwrite an own one, or stand over an inherited one and change what my holder answers (an add
   #     of `color` on a rectangle: an own member holding nothing, so the rectangle paints no fill). An
@@ -257,6 +268,8 @@ class MemberRef
   # it by this rule. A query.
   whyNameCannotBeTaken: (name, noun) ->
     return '"constructor" is the class\nitself: no member can\ntake its name'  if name is "constructor"
+    aboveTheLine = @whyNameIsAboveTheLine name
+    return aboveTheLine  if aboveTheLine?
     '"' + name + '" is a member\nalready: ' + noun + "\nreplaces no member"  if name of @holder
 
   # the guards every step opens with: a Refusal thrown, nothing done, where my member cannot be acted on

@@ -1421,6 +1421,51 @@ names each one here before the unit runs; anything else is a finding. Named by t
 `SystemTest_macroFindInCodeInUserModeAndWithNoReceiver` image_2 (a made pencil's inspector, Inherited on), its four
 references (mouse and finger, ratio 1 and 2). Gate: presuite.
 
+**Landed 2026-12-20.** As D19 and this unit say, with these as built. The line is `MarkWdgt`'s
+`@inheritedMembersEndAt: -> MarkWdgt` (every tool class owns a copy: `extend` copies a class's statics down as it is
+defined). Its one reader is `MemberListWdgt.prototypesListedFor holder`: the chain walked up from `holder`'s class
+(`superclassOf`), every class owning the static asked, and the line the answer standing FURTHEST UP the chain (an
+answer that is no class of the chain ignored), whichever class declared it; the prototypes from `holder`'s class to
+the line's are what a list with Inherited on shows (`_namesUpToTheLine`, read by `_filteredMemberNames` and by
+`namesAFreshListShows`, so the browser's find and `PackagesRef.codeNamed` read the same list); no line on the chain,
+the whole chain, as before. The refusal is one statement, `ClassMemberRef.whyNameIsAboveTheLine name`: a name the
+prototype just above the line answers on this page (a widget's member, or one every object answers), `constructor`
+excepted (its own rule), in D19's words; asked first by `ClassMemberRef.save` and `changeSource` (so
+`world.changeMethod` rejects with it), by `MemberRef.whyNameCannotBeTaken` (Add, Duplicate, Rename), by the editor
+(read-only on such a member, its Save disabled with the reason, guarded against a program's `setText` too), and by
+`MemberListWdgt.chooseMember`, which says the line's words only for a name the line, not a toggle, hides. A load's
+replay is not refused (`Class.applyMemberEdit` untouched). The removal: `PackageRef.whyClassCannotBeRemoved` counts
+the instances standing without the hand's hover mark of the class (`_instancesStanding`, asking
+`ActivePointerWdgt.keepsAHoverMarkOf`, a yes/no question that hands out nothing), and `removeClass`, once its refusal
+passes, has the hand let that mark go (`letGoTheHoverMarkOf`) before any tool on the class is destroyed; a stroke's
+mark still counts ("has 1 instance"). Two public methods on the hand, its ceiling 96 → 98 (dated in
+`check-complexity-ratchets.js`): one method would be a question with a side effect. The categories list is unchanged
+(the research found it walks no chain). Four new tests, each by script too, each with a follower, mouse = finger:
+`SystemTest_macroAToolsMemberListEndsAtTheMark` (the pencil's list, Inherited off then on: its hooks and the paint
+verbs, no `step`, no `bounds`; its rows exactly the names the pencil's class and `MarkWdgt` hold; the browser's choice
+of `step` says the line's words; the find finds no `PencilMarkWdgt.step` and does find `CanvasWdgt.step`),
+`SystemTest_macroAToolsSaveRefusesAWidgetsOwnMember` (the call, a Save, an Add, a Duplicate and a Rename onto widget
+names, each refused in the words with the class and its records unchanged; the controls `hovered` and the paint verb
+`dot` accepted; the editor on `step` read-only, its Save disabled through a program's `setText`),
+`SystemTest_macroAVariantRedefinesItsParentToolsHook` (Pencil2 with a red `strokeBegan` and, by code, a line of its
+own answering itself; Make my own makes Pencil3, whose list still shows `segment`, and whose Save makes the green dot
+its own while Pencil2's stays red; the next click paints green) and
+`SystemTest_macroAToolClassGoesUnderAHoverNotDuringAStroke` (refused while a stroke is held, "has 1 instance"; after
+the release, under the mouse, removed with the hover mark let go and destroyed in the same step, the next hover
+making none; under a finger, no hover mark kept, stated). Bites, each on both pointers: the plant taking the nearest
+class owning the static as the line (`p5c/plants/innermost-line.js`) and the plant taking the lowest declarer's
+answer (`first-answer.js`) fail the variant test; the removal without its let-go (`removal-skips-discard.js`) fails
+the removal test under the mouse and passes under a finger, which keeps no hover mark. Pictures: FindInCode image_2
+alone moved (the list behind the menu shorter, its thumb taller), recaptured after its difference page was looked
+at, mouse then finger.
+
+The owner's answers to P5c's reviews (2026-12-20): the line holds `MarkWdgt` itself too, as this unit words it ("a
+class whose chain declares a line"; a member of `MarkWdgt` runs on every mark of every tool), so a widget's name is
+refused there in the same words; and a small follow-up commit, after P5c and before P6, makes EVERY removal of a tool
+class hand its holders the class it was made from, whichever door removes it (§11, "A tool class removed in the code
+browser stays held": today only the cell's "Remove this tool" does, `User.everyHolderOfTheToolHolds`), with a test
+removing a held tool by the code browser's Remove and a plant that leaves the re-arm out.
+
 **P6. A stroke is a mark over its surface (on a drawing, the one surface there is so far).** §4.2 but what a
 KEPT mark needs (its stroke laid again on a remade raster, `_relaying` and `_reads`: P8): the mark's own raster
 and its funnel, the growing box, the cut, the reading verbs through the surface with the fill's and the stamp's
@@ -1485,6 +1530,11 @@ are the ink through and through (no pixel of the fill holds a trace of the colou
 the flooded region changed), that the painting keeps its grid, and that with the button down the drawing has
 a mark whose box holds the stroke; and it takes ONE picture at rest. Looked at on both pointers, run by
 script, with a follower.
+
+A member `MarkWdgt` comes to hold under a widget's name (its own paint or bounds as a widget, say) is above the line
+for every tool (D19, P5c): a tool's code view lists it, and its editor there is read-only with the line's words. The
+owner accepted this on 2026-12-20: a tool changes what it draws through its hooks and the paint verbs, never how a
+mark works as a widget. The unit names each such member it adds, in its report and on the review page.
 
 Gate: presuite; `fg vmtruth` alone (a mark is now a child for the length of a stroke: a destroyed-but-held one
 is what it sees); `fg finger` alone; `fg suite --drive=script`. Cost, measured before and after on the SWCanvas
@@ -1766,6 +1816,21 @@ tails call on what they restored ("your restored pixels have arrived"), which a 
 picture again, would give a loaded drawing the kept picture from its first paint, and would retire that sanctioned
 exception. A new mechanism, so not this plan's. Severity low: it matters only for a loaded drawing shown scaled, with
 something moving over it before anyone paints on it.
+
+#### A tool class removed in the code browser stays held
+
+Found by P5c's Review A (its B1), read in the code, not run; it predates this plan. A tool made here goes two ways:
+its cell's "Remove this tool" (`PaintToolButtonWdgt.removeThisTool`), which then hands every holder of it the class
+it was made from (`User.everyHolderOfTheToolHolds`), and the code browser's Remove on its class
+(`ObjectListWdgt.removeChosenClass` → `PackageRef.removeClass`), which hands no holder anything: a window or the
+person holding the class keeps its name, and a press on its drawings finds no tool of that name and lays nothing.
+The next "Make my own" from the same stock tool takes the freed name (`MarkWdgt.aNameAToolMadeFromCanTake`), and
+that holder then holds the new class without being asked. P5c lets a removal pass while the pointer rests on a
+drawing using the class, so the path is easier to walk. Shape to weigh: the holders' re-arm belongs to the removal
+of ANY tool class, whichever door removes it, so to `PackageRef.removeClass`'s step or to a holder that reads its
+held name again at a code change; meta-tools names no authoring class, so the step would ask the removed class
+something generic. Severity low to medium: dev mode, a person's own tool, a drawing that stops painting without a
+word. The owner, 2026-12-20: fixed in this plan, as P5c's follow-up (§6 P5c).
 
 ## 12. References
 

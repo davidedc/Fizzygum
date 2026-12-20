@@ -48,6 +48,18 @@ class MarkWdgt extends CanvasWdgt
   # not count on.
   _random: undefined
 
+  # WHERE A TOOL'S VOCABULARY ENDS: at me. A tool's code view lists the members of its class and of each class
+  # above it up to me -- its hooks, its helpers, its sizes and my paint verbs -- and none that only a class above
+  # me holds, a widget's own (MemberListWdgt.prototypesListedFor, the one reader of this line); and a tool's
+  # editing refuses a name a class above me holds (`step`, `bounds`, `children`), since a tool's member under it
+  # would stand over the widget's on every mark of the tool (ClassMemberRef.whyNameIsAboveTheLine). A reader
+  # takes the OUTERMOST line: among the answers of the classes of a chain that declare one, the class of the
+  # chain standing furthest up it, whichever class declared it, an answer that is no class of the chain passed
+  # over. So a class below me that declares one of its own moves nothing down: a tool's variant keeps
+  # redefining its parent tool's hooks, which is what a variant is for. Every tool class answers it, its own
+  # copy of mine (extend copies a class's statics down as it is defined).
+  @inheritedMembersEndAt: -> MarkWdgt
+
   # THE TOOL CLASS `name` NAMES, or undefined. A name is DATA (a holder's field, a loaded file's), so it
   # is asked of boot's classNamed and answered only for a subclass of mine: never me (I paint nothing),
   # never another class, never a name that names none.

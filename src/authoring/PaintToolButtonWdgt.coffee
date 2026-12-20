@@ -77,7 +77,9 @@ class PaintToolButtonWdgt extends HolderChoiceButtonWdgt
   # THE MEMBER AN INSPECTOR ON `toolClass` OPENS ON: its first own member (the class's member record, in
   # its order), else the first own member of the nearest tool class it descends from that has any -- for
   # a tool just made from a stock one, that stock tool's first, a hook of its stroke -- below MarkWdgt,
-  # whose members are the vocabulary rather than a tool's; none where no class in between has a member.
+  # whose members are the vocabulary rather than a tool's (the walk's `klass isnt MarkWdgt` is the line a
+  # tool's list ends at, MarkWdgt.inheritedMembersEndAt, stated for the lead member, which stands strictly
+  # below it); none where no class in between has a member.
   # An inherited one is chosen as an own one is (the inspector turns its list's Inherited on:
   # MemberListWdgt.chooseMember).
   _leadMemberOf: (toolClass) ->

@@ -141,9 +141,12 @@ finger between strokes), and where no surface is in reach or the tool there has 
 pending stamp no tool is in reach (the climb stops at the text, §4), so a press there types rather than paints. The
 mark is made at the first hover that needs one, and made anew only when another class or another surface comes into
 reach: never one per move (a widget takes its class's next number when it is made). It goes too where the hand
-forgets the pointer's place without an exit (its recovery after a thrown error, `forgetHoverAndNonFloatDrag`) and
-where its drawing leaves the world. So a class a person made can be removed once no drawing uses it: a class with an
-instance standing is not (`PackageRef.removeClass`).
+forgets the pointer's place without an exit (its recovery after a thrown error, `forgetHoverAndNonFloatDrag`),
+where its drawing leaves the world, and where its class is removed: a class a person made goes while the pointer
+rests on a drawing using it, its removal letting that mark go before the class is forgotten
+(`PackageRef.removeClass`, `ActivePointerWdgt.letGoTheHoverMarkOf`; the refusal does not count it,
+`keepsAHoverMarkOf`), and the next hover finds no tool of it in reach. A stroke's mark does count: a class is not
+removed while a stroke of it is open ("has 1 instance", `PackageRef.whyClassCannotBeRemoved`).
 
 A STROKE BY A CALL runs the same path. A program asks the drawing it holds: `drawing.strokeThrough points` lays the
 stroke of the tool class in reach through `points`, drawing pixels, one or more: as a press at the first, pressed
@@ -404,6 +407,19 @@ paint verbs are its vocabulary (§3). Its members call `super` for what the tool
 pencil: `super pos  if Math.floor(@strokeLength() / 20) % 2 is 0`), and reach the drawing as `@_surface` for what no
 verb says.
 
+**The vocabulary ends at `MarkWdgt`.** The class declares the line, `@inheritedMembersEndAt: -> MarkWdgt`, which
+every tool class inherits, and one reader takes it (`MemberListWdgt.prototypesListedFor`: the class's chain walked
+up, the OUTERMOST line any class on it declares). A tool's member list with Inherited on lists the members from its
+class up to `MarkWdgt` (its hooks, its sizes, the paint verbs) and no widget's own; so does what the browser's find
+reads (`MemberListWdgt.namesAFreshListShows`). A member a tool would make under a name a class above the line holds
+(`step`, `bounds`, `children`) would stand over the widget's on every mark, so every step that would make one
+refuses it before anything changes, in the words "'step' is a widget's own member: a tool can't redefine it"
+(`ClassMemberRef.whyNameIsAboveTheLine`, asked by a Save, a change by a call, an Add, a Duplicate and a Rename;
+an editor on such a member takes no typing, its Save disabled with that reason). A hook or a paint verb, a parent
+tool's included, is below the line: a variant redefines its parent tool's hooks, which is what a variant is for,
+and a class below `MarkWdgt` that declared a line of its own would move nothing down. A load replays what a file
+holds and refuses nothing (a file holds what the editors took).
+
 ## 10. What guards it
 
 SystemTests:
@@ -445,6 +461,9 @@ SystemTests:
   `SystemTest_macroVariantsAreSavedWithTheWorld`, `SystemTest_macroEditCodeRowOpensTheToolsFirstMember`,
   `SystemTest_macroPaintVerbsRowOpensTheVocabulary`, and the vocabulary's acceptance test, six tools a person makes
   in a few lines each over the paint verbs, one calling `super`: `SystemTest_macroSixVariantsInAFewLinesEach`;
+- where a tool's vocabulary ends (§9): `SystemTest_macroAToolsMemberListEndsAtTheMark`,
+  `SystemTest_macroAToolsSaveRefusesAWidgetsOwnMember`, `SystemTest_macroAVariantRedefinesItsParentToolsHook`; a
+  tool class removed under a hover, never during a stroke: `SystemTest_macroAToolClassGoesUnderAHoverNotDuringAStroke`;
 - a drawing's history: the undo tests of [`toolbars.md`](toolbars.md) §9.
 
 A test that makes a tool class removes it before it ends and asserts none is left (`MarkWdgt.namesMadeHere`): a

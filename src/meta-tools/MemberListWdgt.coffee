@@ -38,6 +38,9 @@
 # not already answer, its own or inherited (MemberRef.whyNameCannotBeTaken refuses an answered one, in one
 # sentence): no gesture of mine overwrites a member or stands an own one over an inherited one. My
 # subject's own version of an inherited member is made by choosing that member and pressing Save.
+#   Where a class of my subject's chain draws a LINE (a tool's ends at MarkWdgt: prototypesListedFor), my
+# list with Inherited on ends at it, and no gesture of mine, nor a Save, makes my subject's class a member
+# under a name a class above the line holds (ClassMemberRef.whyNameIsAboveTheLine).
 class MemberListWdgt extends Widget
 
   # the object whose members I list, and deliberately not called `target`: `@target` elsewhere means
@@ -409,8 +412,10 @@ class MemberListWdgt extends Widget
   #                is listed where its own class files it under the same name
   #   methods      only while showingMethods
   #   fields       only while showingFields
-  #   inherited    while showingInherited; otherwise only the members my subject's own class
-  #                declares, and those stitched onto my subject that no class of its chain has
+  #   inherited    while showingInherited, up to the line a class of its chain draws, where one does
+  #                (_namesUpToTheLine: a tool's list ends at MarkWdgt); otherwise only the members my
+  #                subject's own class declares, and those stitched onto my subject that no class of its
+  #                chain has
   #   own props    while showingOwnPropsOnly, only my subject's own properties
   # and never an empty name nor a `constructor` no list shows (_listableNames), sorted -- after an
   # INDEXED subject's items (an Array's, a typed array's), which come first in index order, whose order
@@ -437,6 +442,8 @@ class MemberListWdgt extends Widget
     if !showingInherited and (classPrototype = @_subjectsClassPrototype())?
       attribs = attribs.filter (prop) => Object::hasOwnProperty.call(classPrototype, prop) or (prop not of classPrototype)
 
+    attribs = MemberListWdgt._namesUpToTheLine @inspectedObject, attribs  if showingInherited
+
     if @showingOwnPropsOnly
       attribs = attribs.filter (prop) => Object::hasOwnProperty.call @inspectedObject, prop
 
@@ -447,6 +454,43 @@ class MemberListWdgt extends Widget
     items = items.filter((i) => !Utils.isFunction @inspectedObject[i]) if !@showingMethods
     items = items.filter((i) => Utils.isFunction @inspectedObject[i]) if !@showingFields
     items.concat attribs
+
+  # THE PROTOTYPES A LIST OF `holder`'s MEMBERS SHOWS WITH INHERITED ON where a class on its chain draws a LINE
+  # (its static inheritedMembersEndAt, answering the class whose members are the last its subclasses' lists show:
+  # a tool's, MarkWdgt): the prototype of `holder`'s class and of each class above it up to the line's, the line's
+  # included, in that order; undefined where no class on the chain draws one, a list then showing every member the
+  # chain holds. The chain is walked up from the class (superclassOf), each class that OWNS the static asked, and
+  # among their answers the line is the OUTERMOST: the answer that is a class of the chain standing FURTHEST UP
+  # it (its greatest place in the chain), whichever class declared it. So a class below a line that draws one of
+  # its own moves nothing down, a static extend copied down answers what its declarer answers, and an answer that
+  # is no class of the chain is passed over, the others standing. The one reader of the line: what a list shows
+  # (_namesUpToTheLine) and the names a class's member refuses (ClassMemberRef.whyNameIsAboveTheLine) read it
+  # here, so the two cannot disagree. The declaration is read off whatever class it is handed: no class is named
+  # here. A query.
+  @prototypesListedFor: (holder) ->
+    chain = []
+    answers = []
+    klass = holder?.constructor
+    while typeof klass is "function" and klass not in chain
+      chain.push klass
+      answers.push klass.inheritedMembersEndAt()  if Object::hasOwnProperty.call klass, "inheritedMembersEndAt"
+      klass = superclassOf klass
+    lineAt = -1
+    for each in answers
+      lineAt = Math.max lineAt, chain.indexOf each
+    return undefined  if lineAt < 0
+    (each.prototype for each in chain[0..lineAt])
+
+  # THE NAMES AMONG `named`, members of `holder`, A LIST SHOWS WITH INHERITED ON where a class on its chain draws a
+  # line (prototypesListedFor): those `holder` holds as its own -- an object's own members, as every list shows
+  # them -- and those a prototype up to the line holds; never one only a class above the line holds. All of them
+  # where no class draws one. Read by every list with Inherited on (_filteredMemberNames) and by a find before any
+  # list stands (namesAFreshListShows), so a find and a package's row read the same list. A query.
+  @_namesUpToTheLine: (holder, named) ->
+    prototypes = MemberListWdgt.prototypesListedFor holder
+    return named  unless prototypes?
+    owns = (link, name) -> Object::hasOwnProperty.call link, name
+    (each for each in named when (owns holder, each) or prototypes.some (link) -> owns link, each)
 
   # THE NAMES I LIST WITH MY INHERITED TOGGLE ON, my other toggles as they stand (_filteredMemberNames),
   # my filter left as it is: what a find offers in my browser (InspectorBrowserWdgt._foundAmongMembers),
@@ -465,15 +509,16 @@ class MemberListWdgt extends Widget
 
   # THE NAMES A FRESH LIST OF `holder`'s MEMBERS SHOWS, read before any list of them stands: every toggle
   # as a fresh list has it (Methods and Fields on, Own props only off, no category) but Inherited, which
-  # opts.inherited says -- on, every member `holder`'s chain holds; off, those `holder` holds as its own
-  # --, sorted, as the list shows them. Asked, either way, of a CLASS'S PROTOTYPE, whose "all" category's
-  # list it reads (its own members, with Inherited off, the ones the class declares: what such a list
-  # lets through, _filteredMemberNames), by the browser's find, which names a class's members before any
+  # opts.inherited says -- on, every member `holder`'s chain holds up to the line a class of it draws, where
+  # one does (_namesUpToTheLine); off, those `holder` holds as its own --, sorted, as the list shows them.
+  # Asked, either way, of a CLASS'S PROTOTYPE, whose "all" category's list it reads (its own members, with
+  # Inherited off, the ones the class declares: what such a list lets through, _filteredMemberNames), by
+  # the browser's find, which names a class's members before any
   # list on it stands (InspectorBrowserWdgt._membersNamed); and, with Inherited on, of an object that
   # holds no items, a widget whose Children stand where its Members list would, whose list the walk's
   # switch to its Members builds afresh (InspectorBrowserWdgt._foundAmongMembers). A query.
   @namesAFreshListShows: (holder, opts = {}) ->
-    named = if opts.inherited then (name for name of holder) else Object.keys holder
+    named = if opts.inherited then MemberListWdgt._namesUpToTheLine(holder, (name for name of holder)) else Object.keys holder
     MemberListWdgt._listableNames(holder, named).sort()
 
   # THE CATEGORY THE MEMBER `name` OF `holder` STANDS IN, as the class that HOLDS it files it: the first
@@ -598,7 +643,13 @@ class MemberListWdgt extends Widget
   # (toggleShowingInherited), which takes away what followed my inspector; where my other toggles hide
   # it (Methods, Fields, Own props only: a person's re-filter), nothing is turned on and nothing taken
   # away -- an editor following me keeps what is typed in it -- and a bubble by the hand says so, the
-  # name quoted as data (it may begin with a small letter: MemberRef.whyNameCannotBeTaken says why). Then its
+  # name quoted as data (it may begin with a small letter: MemberRef.whyNameCannotBeTaken says why); a
+  # member the LINE hides -- one my subject's list would not show with every toggle on, since only a class
+  # above the line its chain draws holds it, never my subject itself (a widget's own, on a tool:
+  # _namesUpToTheLine keeps nothing of it) -- is said the same way, in the words its class's member refuses
+  # that name in (ClassMemberRef.whyNameIsAboveTheLine), never as the toggles' doing, on the class's
+  # prototype and on an instance of it alike; a member my subject or a class up to the line holds, which
+  # Methods, Fields or Own props only hides, gets the toggles' words. Then its
   # row is clicked (my list's select, which hands me the row: selectionFromList), so my verbs follow it
   # and its editor stands as my browser's body (below the lists, or right of me) -- unless it is my
   # list's choice already and that editor shows it (InspectorBrowserWdgt.showsAfter, the one rule of a
@@ -611,7 +662,10 @@ class MemberListWdgt extends Widget
     return unless @_memberNamedBy(name)?
     unless @list.rowLabelled(name)?
       unless name in @namesListedWithInherited()
-        @inform '"' + name + '" is hidden\nby the list\'s toggles'
+        hiddenByTheLine = MemberListWdgt._namesUpToTheLine(@inspectedObject, [name]).length is 0
+        classPrototype = @_subjectsClassPrototype()
+        aboveTheLine = MemberRef.of(classPrototype, name).whyNameIsAboveTheLine name  if hiddenByTheLine and classPrototype?
+        @inform aboveTheLine ? '"' + name + '" is hidden\nby the list\'s toggles'
         return
       @toggleShowingInherited()
     row = @list.rowLabelled name

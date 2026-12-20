@@ -2164,9 +2164,9 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   or the person); a test whose claim IS the making makes it by gesture, a cell's "Make my own". Every toolbox shows
   the class's cell at the code change's notice (its keyed roster), so read cells after a settle, never in the step
   that made the class. At the end, for each class made, last made first (a class with a subclass standing is refused,
-  and so is one with an instance standing: while the pointer rests on a drawing whose tool has a `hovered` hook, the
-  hand keeps a mark of that class for the hovers, so remove a class once the pointer has left the drawing or the
-  drawing's window is gone):
+  and so is one while a stroke of it is open, a press held on a drawing using it; the mark the hand keeps for the
+  hovers of a drawing the pointer rests on is let go by the removal, so a class may be removed while the pointer rests
+  on a drawing using it: `SystemTest_macroAToolClassGoesUnderAHoverNotDuringAStroke`):
   `User.everyHolderOfTheToolHolds name, original` (every window, the bin's and the shelf's among them, and the person,
   holding it or holding it before, given the class it was made from), then `PackageRef.removeClass klass`; then assert
   `MarkWdgt.namesMadeHere().length is 0` in a line of its own, and give the person's hand back.

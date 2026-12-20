@@ -100,9 +100,9 @@ class ActivePointerWdgt extends Widget
   # keep none: made at the first hover that asks (_hoverMarkOf), asked again while its class and its surface stay
   # the ones in reach, and destroyed (_letHoverMarkGo) when the tool's feedback is cleared (_showTheToolInReach:
   # no surface or no hovered hook in reach, another surface, a carry, an absent pointer), at a stroke's press,
-  # when its surface leaves, and when I forget the hover or the press. Never in a tree, and never one per move or
-  # per cycle: a widget takes its class's next number when it is made, and I hover once a cycle while the
-  # pointer rests.
+  # when its surface leaves, when I forget the hover or the press, and when its class is removed
+  # (letGoTheHoverMarkOf). Never in a tree, and never one per move or per cycle: a widget takes its class's next
+  # number when it is made, and I hover once a cycle while the pointer rests.
   _hoverMark: undefined
   # THE FINGER LEFT THE GLASS: between touch strokes NO pointer rests anywhere, and while that is
   # true nothing is under one. A mouse or a pen never leaves — it stops — so this is false for
@@ -217,8 +217,9 @@ class ActivePointerWdgt extends Widget
   # abandoned through the mark's core (MarkWdgt._abandonNoSettle: its feedback gone, its drawing put back as
   # the stroke's step found it unless the drawing is dead, the mark destroyed), and the mark I keep for hovers
   # is let go (_letHoverMarkGo). Each field is cleared before its mark goes, so the death the mark tells me of
-  # (noteWidgetDestroyed) finds nothing of mine naming it. A class with an instance standing is not removed
-  # (PackageRef.removeClass), so no mark outlives what it stands for.
+  # (noteWidgetDestroyed) finds nothing of mine naming it. A class is not removed while a stroke's mark of it
+  # stands, and its removal has me let the mark I keep for hovers of it go before the class is forgotten
+  # (PackageRef.removeClass, letGoTheHoverMarkOf), so no mark outlives what it stands for.
   _letMarksGo: (leaves) ->
     if @_strokeMark? and leaves @_strokeMark.surfaceBegunOn()
       mark = @_strokeMark
@@ -234,6 +235,24 @@ class ActivePointerWdgt extends Widget
     mark = @_hoverMark
     @_hoverMark = undefined
     mark?._fullDestroyNoSettle()
+    return
+
+  # PUBLIC — WHETHER I KEEP A MARK FOR HOVERS (_hoverMark) that `klass` registers among its instances (one of
+  # `klass` or of a subclass of it: Widget.registerThisInstance): true or false, never the mark, which is mine
+  # and handed to no one. Asked by a removal of a class (PackageRef.whyClassCannotBeRemoved), which counts the
+  # instances standing without it: the mark I keep for hovers is no person's work, only my question of where
+  # the tool in reach would land, and the next hover that asks makes one again. A query: it changes nothing,
+  # so a list's band asks it at every reflect.
+  keepsAHoverMarkOf: (klass) ->
+    @_hoverMark? and !!klass.instances?.has @_hoverMark
+
+  # PUBLIC — THE MARK I KEEP FOR HOVERS GOES where it is one of `klass` (keepsAHoverMarkOf), as every let-go of
+  # it goes (_letHoverMarkGo). Asked by a removal of `klass` once its refusal passes (PackageRef.removeClass),
+  # before the class is forgotten, so no instance of a class gone stands in my keeping. The feedback it declared
+  # stands until the next hover, which finds no tool of a class gone in reach (User.toolClassHeldFor) and clears
+  # it, keeping no mark.
+  letGoTheHoverMarkOf: (klass) ->
+    @_letHoverMarkGo()  if @keepsAHoverMarkOf klass
     return
 
   # PUBLIC — the world's recovery after a thrown error (WorldWdgt._softResetWorld) asks me to forget

@@ -43,9 +43,10 @@ class PackagesRef
   # THE MEMBERS OF `classes` (each {className, packageName}), each {className, packageName, memberName},
   # in the classes' order, then each class's members' (sorted): of each class this page defines (a lazy
   # part's not loaded yet has no members to name), the names a fresh list of every member of it shows
-  # (MemberListWdgt.namesAFreshListShows) -- with Inherited on, every member its chain holds, or, with
-  # opts.ownOnly, only those the class declares. What a browser's find matches a typed name against
-  # (InspectorBrowserWdgt._membersNamed) and what code names a whole one (codeNamed). A query.
+  # (MemberListWdgt.namesAFreshListShows) -- with Inherited on, every member its chain holds up to the line
+  # a class of it draws (a tool's, to MarkWdgt's), or, with opts.ownOnly, only those the class declares.
+  # What a browser's find matches a typed name against (InspectorBrowserWdgt._membersNamed) and what code
+  # names a whole one (codeNamed). A query.
   @membersOf: (classes, opts = {}) ->
     members = []
     for each in classes when isAClassPrototype classNamed(each.className)?.prototype

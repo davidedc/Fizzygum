@@ -10,11 +10,12 @@
 # edited at all (MemberRef.canEdit): a member no Save edits -- of a number, a Point, a plain object,
 # a built-in class's prototype -- gets no Save, and with it no footer band
 # (CodeAreaWdgt._hasAFooterBand), my code area running down to my bottom. My text takes typing
-# exactly while a Save can apply it: a member no Save edits is shown, never typed into, and so is
-# `constructor`'s code: it is the class itself, which a save would replace
-# (Class.refuseTheConstructor). A value with no code form on a holder a Save edits (a widget-valued
-# field, a function with no source kept) keeps its typing and its Save: CoffeeScript typed over its
-# printed form is the way to replace it.
+# exactly while a Save can apply it: a member no Save edits is shown, never typed into, and so is the
+# code of a member no Save takes (_whyMyMemberTakesNoSave): `constructor`'s, the class itself, which a
+# save would replace (Class.refuseTheConstructor), and a class's member under a name above the line its
+# chain draws, a widget's own member on a tool (ClassMemberRef.whyNameIsAboveTheLine). A value with no
+# code form on a holder a Save edits (a widget-valued field, a function with no source kept) keeps its
+# typing and its Save: CoffeeScript typed over its printed form is the way to replace it.
 #   My text is my member's as my memberRef shows it (MemberRef.shownText): a function's source, a
 # field's recorded source, else the field's value as code where it has a code form (a field holding
 # a Fizzygum class reads as the class's name), else its printed form; at my build and again
@@ -40,8 +41,9 @@ class MemberEditorWdgt extends CodeAreaWdgt
   # its text (shownText) and its Save (save)
   memberRef: undefined
   # my Save -- the primary action, at my footer band's right -- or undefined while my member is
-  # edited by no Save. Enabled exactly while my code area holds an edit to save (textContentModified);
-  # disabled, it still catches a press, saves nothing and says why (whySaveDoesNotApply).
+  # edited by no Save. Enabled exactly while my code area holds an edit a Save can apply
+  # (textContentModified): never for a member no Save takes (_whyMyMemberTakesNoSave), whatever text a
+  # program sets; disabled, it still catches a press, saves nothing and says why (whySaveDoesNotApply).
   saveButton: undefined
 
   #: initialization
@@ -77,8 +79,9 @@ class MemberEditorWdgt extends CodeAreaWdgt
     @tempPromptEntryField.wearPaneRoles fill: "inspectorPaneFill", stroke: "inspectorPaneStroke"
     @textWidget.backgroundColor = WorldWdgt.theme.inspectorPaneFill
     # my text takes typing exactly while a Save can apply it: my member's holder is edited at all,
-    # and my member is not `constructor`, my member's holder's class itself
-    @textWidget.isEditable = (MemberRef.canEdit @memberRef.holder) and @memberRef.name isnt "constructor"
+    # and my member is one a Save takes (_whyMyMemberTakesNoSave: not `constructor`, nor a name above
+    # the line)
+    @textWidget.isEditable = (MemberRef.canEdit @memberRef.holder) and !@_whyMyMemberTakesNoSave()?
     if MemberRef.canEdit @memberRef.holder
       @saveButton = new SimpleButtonWdgt target: @, action: "save", face: "Save", primary: true, whyDisabledQuery: "whySaveDoesNotApply"
       @_addNoSettle @saveButton
@@ -94,9 +97,10 @@ class MemberEditorWdgt extends CodeAreaWdgt
   #: notifications
 
   # My code area tells me when its text comes to differ from the text last loaded or saved, and when
-  # it agrees with it again: my Save is enabled exactly while there is an edit to save.
+  # it agrees with it again: my Save is enabled exactly while there is an edit to save, and never for a
+  # member no Save takes (_whyMyMemberTakesNoSave), whose text a program may still set.
   textContentModified: ->
-    @saveButton?.setEnabled true
+    @saveButton?.setEnabled true  unless @_whyMyMemberTakesNoSave()?
 
   textContentUnmodified: ->
     @saveButton?.setEnabled false
@@ -157,14 +161,24 @@ class MemberEditorWdgt extends CodeAreaWdgt
 
   # WHY MY SAVE DOES NOT APPLY NOW, in words placed for a bubble, said by my Save at a press while it
   # is disabled (its whyDisabledQuery), in the words a list's verbs say theirs in: what blocks it, then
-  # the rule. `constructor`'s code takes no typing, being my holder's class itself, in the words my
-  # member's reference says that in (MemberRef.whyItCannotBe); any other member's text holds no edit
-  # to save. Undefined while my Save is enabled: my code area holds an edit, which is what enables it
-  # (textContentModified). A query.
+  # the rule. A member no Save takes, whose code takes no typing, says why (_whyMyMemberTakesNoSave); any
+  # other member's text holds no edit to save. Undefined while my Save is enabled: my code area holds an
+  # edit, which is what enables it (textContentModified). A query.
   whySaveDoesNotApply: ->
-    return @memberRef.whyItCannotBe "saved"  if @memberRef.name is "constructor"
+    takesNoSave = @_whyMyMemberTakesNoSave()
+    return takesNoSave  if takesNoSave?
     return undefined  if @saveButton?.isEnabled
     "nothing is edited:\nedit the text to\nsave it"
+
+  # WHY NO SAVE TAKES MY MEMBER, whatever is typed, in my member reference's words, or undefined where a Save
+  # can: `constructor`, my holder's class itself (MemberRef.whyItCannotBe), and a member of a class under a name
+  # above the line the class's chain draws, a widget's own member on a tool (whyNameIsAboveTheLine, which the
+  # Save refuses before anything changes). Such a member's code takes no typing and my Save stands disabled,
+  # saying this (my build, whySaveDoesNotApply), so no press of it reaches a refusal. A class's comment
+  # (ClassCommentRef) is none: it answers no such question. A query.
+  _whyMyMemberTakesNoSave: ->
+    return @memberRef.whyItCannotBe "saved"  if @memberRef.name is "constructor"
+    @memberRef.whyNameIsAboveTheLine? @memberRef.name
 
   #: choosing
 

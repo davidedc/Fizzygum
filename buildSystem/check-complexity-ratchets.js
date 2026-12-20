@@ -244,7 +244,13 @@ const METHOD_CEILINGS = {
   // the plan's §4.6 has it; the glass the call's stroke was laid through is gone, and the drawing takes its members.
   // The climb went public in the same unit (strokeHostOf): a press asks it before it is processed, for the pending
   // stamp its stroke would commit, and a program laying a pointer's stroke by call asks it where the stroke lays.
-  ActivePointerWdgt: { file: 'ActivePointerWdgt.coffee', ceiling: 96 },
+  // Raised 96 -> 98 on 2026-12-20 (the marks-as-widgets plan's P5c, the owner's D19, under the same standing ruling):
+  // keepsAHoverMarkOf, the pure question which hover mark the hand keeps of a class (the removal's count, which the
+  // Remove band asks at every reflect, so it may change nothing), and letGoTheHoverMarkOf, the removal's let-go of
+  // that mark once its refusal passes: a class goes while the pointer only rests on a drawing using it, and a refused
+  // removal changes nothing. One method would be a question with a side effect, or the removal would reach the hand's
+  // private mark.
+  ActivePointerWdgt: { file: 'ActivePointerWdgt.coffee', ceiling: 98 },
   // raised 170 -> 171 on 2026-11-17 under the owner's standing ruling of 2026-11-16 (the right shape over the count): a
   // window is a holder of a paint tool and answers the person's pair (armedDrawingTool / armDrawingTool), offers its
   // docked payloads (dockedPayloads) and the window whose edge slot it occupies (dockHost) as generic queries, so a

@@ -17,6 +17,10 @@
 # new name and a removal of the old; a duplicate and a rename share the copy that tells no one,
 # _editCopyUnder) -- so each step ends in ONE notification (_notifyOfEdit), and answers true. A step
 # that will not act throws a Refusal and changes nothing, as each of MemberRef's does (its header).
+#   Where my class's chain draws a LINE (a tool's ends at MarkWdgt: MemberListWdgt.prototypesListedFor), every
+# step of mine that would make my class's member under a name above it refuses that name -- an add, a
+# duplicate, a rename, a Save, a change by a call (whyNameIsAboveTheLine). A load replaying a file's edits
+# takes none of my steps (SourceEditsRegistry): a file holds what the editors took.
 class ClassMemberRef extends MemberRef
 
   #: member editing
@@ -73,6 +77,30 @@ class ClassMemberRef extends MemberRef
       goingUpTargetProtChain = goingUpTargetProtChain.__proto__
     undefined
 
+  #: testing
+
+  # WHY NO MEMBER OF MY CLASS CAN BE MADE UNDER `name`, A NAME ABOVE THE LINE my class's chain draws, in words
+  # placed for a bubble, or undefined where none is: where a class of the chain draws a line -- the OUTERMOST:
+  # among the answers of the classes that declare one, the class of the chain standing furthest up it, whichever
+  # class declared it, an answer that is no class of the chain passed over (MemberListWdgt.prototypesListedFor:
+  # a tool's ends at MarkWdgt) --, a name the prototypes above the line answer -- a widget's own member, on a
+  # tool (`step`, `bounds`, `children`), or one every object answers (`valueOf`) --,
+  # since my class's member under it would stand over theirs for every instance of my class: on a tool, every
+  # mark. Read off the prototypes as they live on this page, so a member installed on a class above the line is
+  # one too. `constructor` is none: every class holds its own, and its own rule refuses it (whyItCannotBe). A
+  # name below the line -- a hook of a tool, a parent tool's among them, or a paint verb -- is none: my Save
+  # makes my class's own version of it. The words name the member quoted, as a message that starts with a
+  # member's name quotes it (MemberRef.whyNameCannotBeTaken says why). The one statement of the rule, which
+  # every step that makes a member under a name asks (whyNameCannotBeTaken: an add, a duplicate, a rename), and
+  # my Save, my change by a call and an editor showing such a member ask too, each before anything changes; and
+  # a member list's choice of a name the line hides says it (MemberListWdgt.chooseMember). A query.
+  whyNameIsAboveTheLine: (name) ->
+    return undefined  if name is "constructor"
+    prototypes = MemberListWdgt.prototypesListedFor @holder
+    return undefined  unless prototypes?
+    above = Object.getPrototypeOf prototypes[prototypes.length - 1]
+    '"' + name + '" is a widget\'s\nown member: a tool\ncan\'t redefine it'  if above? and name of above
+
   #: member editing
 
   # a member added to my class is an edit of it to "undefined"; refused, a name taken (MemberRef's). Answers me,
@@ -100,12 +128,15 @@ class ClassMemberRef extends MemberRef
   # (Class.applyMemberEdit keeps each it is not handed) unless `opts` names them: opts.comment as lines
   # of `#` ("" clears it), opts.category a category's name. A Save splits a comment off the typed text
   # because the editor shows one above the code; a call hands the code alone. Refused, `constructor`,
-  # the class itself (whyItCannotBe); a member my class inherits is changed as my Save changes it, made my
-  # class's own over its superclass's. Code that does not compile throws, having changed nothing.
+  # the class itself (whyItCannotBe), and a name above the line my class's chain draws
+  # (whyNameIsAboveTheLine: a widget's own member, on a tool), each a Refusal thrown before anything changes;
+  # a member my class inherits from below the line is changed as my Save changes it, made my class's own
+  # over its superclass's. Code that does not compile throws, having changed nothing.
   # Answers me, the member as it now exists.
   # scripting API
   changeSource: (source, opts = {}) ->
     throw new Refusal @whyItCannotBe "changed"  if @name is "constructor"
+    Refusal.throwIfAny @whyNameIsAboveTheLine @name
     notes = {}
     notes.comment = opts.comment  if opts.comment?
     notes.category = opts.category  if opts.category?
@@ -156,7 +187,11 @@ class ClassMemberRef extends MemberRef
   # deleted hands "", clearing it. A compile error's place (typedLocation: the compiler's, and
   # Widget.refuseCodeAfterAFunction's) is counted in the source handed on, so its line is shifted down
   # by the comment's lines, and the refusal names the line the person sees.
+  #   REFUSED FIRST, a name above the line my class's chain draws (whyNameIsAboveTheLine: a widget's own member,
+  # on a tool), a Refusal thrown before anything changes; an editor on such a member takes no typing and its Save
+  # stands disabled, saying why (MemberEditorWdgt), so no press reaches this.
   save: (txt) ->
+    Refusal.throwIfAny @whyNameIsAboveTheLine @name
     {comment, source} = @_typedCommentAndSource txt
     opts = if comment? and comment isnt @holder.constructor.class.commentOf(@name) then {comment} else {}
     # my class's own member, method or field: the Class meta-object owns the edit mechanics

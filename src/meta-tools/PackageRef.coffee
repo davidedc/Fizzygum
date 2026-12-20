@@ -13,8 +13,9 @@
 # answered (addClassNamed). Its other half REMOVES a class made so, from whichever package it stands in -- a
 # package's Classes list and a class's Subclasses list both reach it with the class alone -- once
 # nothing stands on it: no instance of it, no subclass of it, no other class's code naming it
-# (whyClassCannotBeRemoved, the one statement a list's band and the step share); every tool on it
-# destroyed, the class forgotten, its records with it, told once (removeClass).
+# (whyClassCannotBeRemoved, the one statement a list's band and the step share); the mark the hand keeps
+# for hovers of it let go, every tool on it destroyed, the class forgotten, its records with it, told
+# once (removeClass).
 class PackageRef
 
   # my part's name, as the manifest names it ("meta-tools")
@@ -135,10 +136,11 @@ class PackageRef
   #   - no class of this page (gone, or another class made under its name since);
   #   - not made here (SourceVault.isMadeHere): the build ships it, or no step of a person's made it (a
   #     class the meta-system's constructor alone made, a test's) -- only a class added here goes;
-  #   - an instance of it standing anywhere -- the desktop, the bin, the shelf, the hand, held by nothing
-  #     -- where its instances register (registerThisInstance: a widget class's, its instances set holding
-  #     its subclasses' too); one whose instances do not register is asked at the press instead
-  #     (_whyItCannotBeRemovedAtThePress), since only a walk of the world can tell;
+  #   - an instance of it standing anywhere -- the desktop, the bin, the shelf, the hand, held by nothing,
+  #     a mark whose stroke is open -- where its instances register (registerThisInstance: a widget class's,
+  #     its instances set holding its subclasses' too), the mark the hand keeps for hovers not counted
+  #     (_instancesStanding: my step lets that one go); one whose instances do not register is asked at the
+  #     press instead (_whyItCannotBeRemovedAtThePress), since only a walk of the world can tell;
   #   - a subclass of it (ObjectListWdgt.subclassesOf, the Subclasses list's own derivation);
   #   - another class's code as it RUNS naming it, the build's or an edit's -- as an identifier, or as a
   #     string that is its name whole, never a word of a label (Class.aClassWhoseCurrentCodeNames: a
@@ -148,12 +150,20 @@ class PackageRef
     return String(name ? "it") + " is no class\nof this page"  unless typeof klass is "function" and classNamed(name) is klass
     unless SourceVault.isMadeHere name
       return (if SourceVault.get(name)? then "the build ships " + name else name + " was not added here") + ":\nonly a class added here\ncan be removed"
-    return PackageRef._hasInstancesWords name, klass.instances.size  if klass.prototype.registerThisInstance? and klass.instances.size > 0
+    if klass.prototype.registerThisInstance? and (standing = PackageRef._instancesStanding klass) > 0
+      return PackageRef._hasInstancesWords name, standing
     subclass = ObjectListWdgt.subclassesOf(klass.prototype)[0]
     return subclass.constructor.name + " is a subclass of " + name + ":\nonly a class with no\nsubclass can be removed"  if subclass?
     namer = Class.aClassWhoseCurrentCodeNames name
     return namer.name + "'s code names " + name + ":\nonly a class no other\nclass's code names\ncan be removed"  if namer?
     undefined
+
+  # HOW MANY INSTANCES OF `klass`, a class whose instances register, STAND IN THE WAY OF ITS REMOVAL: every one
+  # registered (its subclasses' too) but the mark the hand keeps for hovers, where it keeps one of `klass`
+  # (ActivePointerWdgt.keepsAHoverMarkOf), which is no person's work and which my step lets go (removeClass). A
+  # mark whose stroke is open counts: a removal waits for its stroke to end.
+  @_instancesStanding: (klass) ->
+    klass.instances.size - (if world.hand.keepsAHoverMarkOf klass then 1 else 0)
 
   # the words of a class `name` with `count` instances, which no Remove takes
   @_hasInstancesWords: (name, count) ->
@@ -191,7 +201,10 @@ class PackageRef
   # it had never been made -- from whichever list a person presses its Remove in, a package's Classes or
   # a class's Subclasses: the class alone says what goes. In this order: refused, a Refusal thrown (said
   # beside the hand by the list's gesture, Refusal.saidBy; caught by a script), where it cannot
-  # be removed (_whyItCannotBeRemovedAtThePress); every tool standing on it DESTROYED
+  # be removed (_whyItCannotBeRemovedAtThePress); the mark the hand keeps for hovers of it let go
+  # (ActivePointerWdgt.letGoTheHoverMarkOf: the one instance of it the refusal does not count), so none of
+  # it stands once it is forgotten, and the next hover finds no tool of it in reach and makes none; every
+  # tool standing on it DESTROYED
   # (InspectorBrowserWdgt.destroyEveryToolOn), while the class still answers what their teardown reads,
   # each in its own settle, none open at a press; the class forgotten by the one forget
   # (Class.forgetMadeAtRunTime: its global, its text in the source vault, its line count, an app
@@ -204,6 +217,7 @@ class PackageRef
   # scripting API
   @removeClass: (klass) ->
     Refusal.throwIfAny PackageRef._whyItCannotBeRemovedAtThePress klass
+    world.hand.letGoTheHoverMarkOf klass
     InspectorBrowserWdgt.destroyEveryToolOn klass
     Class.forgetMadeAtRunTime klass.name
     world.noteCodeChanged()
