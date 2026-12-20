@@ -362,7 +362,7 @@ the layer that owns the fact:
   (`MenuWdgt`, `PromptWdgt`, `FrameBarWdgt`, `PopUpRowsViewportWdgt`, `TransformFrameWdgt`), or
   `-> @boundsContainPoint aPoint` for a widget whose whole box must be grabbable whatever it paints
   (`StringWdgt`, `HandleWdgt`, `SliderButtonWdgt`, `StackElementsSizeAdjustingWdgt`,
-  `CanvasGlassTopWdgt` …).
+  `StretchableCanvasWdgt` …).
 - **`Widget.isPointerTargetAt(aPoint)`** — the question `ActivePointerWdgt.topWdgtUnderPointer` asks
   of every widget first: clipped bounds ∧ shown ∧ not collapsed ∧ `catchesPointerAt` ∧ not ephemeral,
   then, on one walk up my ancestors, no ancestor shows the child I came up through as a PICTURE, no ancestor's rounded
@@ -1066,8 +1066,7 @@ while the widget the part LEFT is being emptied or is gone (`Widget.isBeingEmpti
 entry of its teardown, `_fullDestroyNoSettle`, and for the length of an emptying of it, `fullDestroyChildren`), so
 destroying it until it is empty never meets a fresh part; a teardown enters a holder before it destroys what the
 holder holds, so a part destroyed alone finds it unmarked. The holders: `FrameWdgt` (a window's content, keeping the
-window's size and, for a Maker, its mode), `StretchableWidgetContainerWdgt` (a page), `StretchableCanvasWdgt` (its
-glass), and a Drawings Maker, which hears its page leave its pane's plane through the plane's relay
+window's size and, for a Maker, its mode), `StretchableWidgetContainerWdgt` (a page), and a Drawings Maker, which hears its page leave its pane's plane through the plane's relay
 (`ImageWdgt._reactToChildRemovedInViewport`) and asks the plane. A holder whose parts are DERIVED from its other children re-derives them
 in the same seat, under the same flag: an inspector browser's set its column dividers, one between two inspectors and
 none elsewhere (`InspectorRowWdgt._reconcileSplittersNoSettle`), and the browser itself its body's place — an empty body
@@ -1347,7 +1346,7 @@ the debt.
 - [`visual-design-system.md`](visual-design-system.md) — where a widget's look is decided (`Theme`: palette, roles, font roles, metrics, shadows) and the rules it follows.
 - [`serialization-duplication-reference.md`](serialization-duplication-reference.md) · [`immutable-value-classes.md`](immutable-value-classes.md) · [`build-and-packaging.md`](build-and-packaging.md).
 - [`toolbars.md`](toolbars.md) — a toolbar tool: whom it works for, docked or floating, by its kind (mode, property, creator, subject-less), and how to write one of each.
-- [`paint.md`](paint.md) — a drawing, its paint surface and paint verbs, a tool as a class, the person's own tools.
+- [`paint.md`](paint.md) — a drawing and its paint verbs, the stroke the hand lays, a tool as a class, the person's own tools.
 - [`lint-and-static-checks.md`](lint-and-static-checks.md) — every gate cited above.
 - [`../measurements/widget-practices-survey-2026-08-14.md`](../measurements/widget-practices-survey-2026-08-14.md) — how the existing widget population scores against these rules (dated snapshot; re-run `buildSystem/census-widget-conformance.js` for the mechanical facets).
 - [`../archive/widget-practices-convergence-plan.md`](../archive/widget-practices-convergence-plan.md) — the arc bringing the existing tree to these rules.

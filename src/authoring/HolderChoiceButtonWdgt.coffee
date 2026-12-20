@@ -4,8 +4,8 @@
 # window whose edge slot my toolbar occupies while it is docked, the person while it floats
 # (ToolbarWdgt.hostWindowOf) -- and I am the ACTIVE tool exactly while my holder holds my choice of
 # my piece. Both holders answer the same keyed pair (heldDrawingChoice, holdDrawingChoice), so I never
-# ask which kind I found. I push nothing onto any drawing: a paint surface reads each piece, when it
-# is used, from its own nearest holder of that piece (User.holderOfDrawingPieceFor).
+# ask which kind I found. I push nothing onto any drawing: each piece is read, when it is used, from
+# the drawing's own nearest holder of that piece (User.holderOfDrawingPieceFor).
 #   A subclass names its piece (a class's cells all choose one), its face and its name as a tool;
 # the paint tool cell adds what a press on a TOOL means beyond holding it
 # (PaintToolButtonWdgt).

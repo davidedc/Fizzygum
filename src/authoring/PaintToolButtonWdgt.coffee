@@ -9,7 +9,7 @@
 # has the holder my press arms take it in hand, and opens the ordinary inspector on it. A tool MADE HERE
 # (SourceVault.isMadeHere) is edited from me: my "Edit code" row opens the inspector on its class
 # (_memberToEdit, Widget.inspectMemberToEdit), and every drawing's next stroke runs the edit, the class
-# being what a paint surface makes its stroke's mark from.
+# being what a stroke's mark is made from.
 #
 # MY ROWS, the same in both modes (_addPaintToolMenuEntries): "Make my own" where the code tools can
 # come (makeMyOwn); "Paint verbs", where the verbs a tool's code speaks are found (openPaintVerbs); and,

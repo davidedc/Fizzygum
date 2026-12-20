@@ -395,7 +395,10 @@ const SETTLING_CALL_SANCTION = /#\s*settling-call-sanctioned:\s*\S/;
 // a tool's toggle lives in the tool, the subject's setter states the result): BoldButtonWdgt._actOn and
 // ItalicButtonWdgt._actOn, a press at event time, call their subject's public setBold / setItalic with the flipped
 // value, where their verb used to be a toggle the family's default act called by name.
-const SETTLING_CALL_MARKER_CEILING = 37;
+// Lowered 37 -> 36 on 2026-12-20 (the marks-as-widgets plan's P5): MacroToolkit._strokeByScript does what the hand
+// does at a stroke's release (ActivePointerWdgt._finishHostedStroke), which dispatches no click, so its `activated`
+// went with its marker; the focus the release names keeps its own.
+const SETTLING_CALL_MARKER_CEILING = 36;
 // [H] a GUARD return: a bare `return`, or a postfix `return if … / return unless …`. NOT `return <value>`
 // (that is a legit return-the-result, e.g. `return @_settleLayoutsAfter => …` — what follows `return` is an
 // expression, not if/unless/end-of-line). This is the early-return guard that should live INSIDE the

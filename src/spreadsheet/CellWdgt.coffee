@@ -91,7 +91,7 @@ class CellWdgt extends Widget
     # edges + selection ring (F5 — "the sheet paints nothing") — my scalar text is a passive
     # StringWdgt child that paints itself — so the panel's background shows through a hosted
     # widget's transparent parts (a slider's track).
-    # (The CanvasGlassTopWdgt idiom — an undefined colour paints nothing.)
+    # (The ToolFeedbackWdgt idiom — an undefined colour paints nothing.)
     @color = undefined
 
 

@@ -45,7 +45,7 @@ class StretchableWidgetContainerWdgt extends Widget
   # that still stands under me has not left (a rotation wraps it in an island IN PLACE), and only a
   # departure that carries my page away concerns me.
   #   The fresh page is the departed page's own kind, which only the page can name (freshPageOfMyKind,
-  # asked through ?(): a panel names a blank panel, a drawing's canvas a blank drawing with its glass; a page
+  # asked through ?(): a panel names a blank panel, a drawing's canvas a blank drawing; a page
   # that names none is not replaced). A page that keeps a history (a drawing's canvas: canUndo) takes it
   # with it, so the world hears, once for the departure, that what an undo would do has changed: the
   # drawing a Drawings Maker's tools act on is another one. It holds MY mode, taken through its own mode

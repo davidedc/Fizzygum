@@ -1122,7 +1122,7 @@ class Widget extends TreeNode
   # AM I BEING EMPTIED (_beingEmptied), OR GONE (destroyed)? The one question a holder asks before it builds a
   # fresh part in place of one that left it, alive or destroyed -- asked of the widget the part LEFT: the holder
   # itself for a child of its own (FrameWdgt its content, StretchableWidgetContainerWdgt its page,
-  # StretchableCanvasWdgt its glass, the inspector, its row and its browser their parts), the pane's plane for a
+  # the inspector, its row and its browser their parts), the pane's plane for a
   # Drawings Maker's page (ImageWdgt._reactToChildRemovedInViewport). Yes, and it builds nothing: a part built
   # inside a destroy-until-empty loop is destroyed in turn, and the next one with it, so the loop never ends, and
   # one built into a destroyed widget would be pinned forever by the instances registry. A teardown enters every
@@ -4356,11 +4356,11 @@ class Widget extends TreeNode
   # The edit verbs it drives -- injectProperty and its add, duplicate, rename and remove twins, evaluateString --
   # tell no one, as a class's meta-object tells no one (Class.applyMemberEdit): the product calls
   # them too, as plumbing (a patch node compiles its formula with evaluateString on every recompute, a
-  # paint surface puts its tool's members on itself, a load re-injects each {"$src"}), where there is no edit of a
-  # person's to show. What layout and paint derive from my code follows on the next frame; what my
-  # code already STORED does not, until its next trigger (an edit changes code, not state). And the
-  # edit may be what mends a widget whose paint or step threw -- a run reaches whatever it names, not
-  # only me -- so every banned widget gets another chance (WorldWdgt.giveBannedWidgetsAnotherChance).
+  # load re-injects each {"$src"}), where there is no edit of a person's to show. What layout and paint
+  # derive from my code follows on the next frame; what my code already STORED does not, until its next
+  # trigger (an edit changes code, not state). And the edit may be what mends a widget whose paint or step
+  # threw -- a run reaches whatever it names, not only me -- so every banned widget gets another chance
+  # (WorldWdgt.giveBannedWidgetsAnotherChance).
   sourceChanged: ->
     @_settleLayoutsAfter => @_sourceChangedNoSettle()
 

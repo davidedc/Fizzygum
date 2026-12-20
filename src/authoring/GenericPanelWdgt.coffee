@@ -17,7 +17,7 @@ class GenericPanelWdgt extends MakerDocumentWdgt
 
   # the family's payload hook (the DocumentWdgt shape): the ctor AND the reset
   # build through it (MakerDocumentWdgt), so a subclass with a richer apparatus
-  # (ImageWdgt's canvas + glass) overrides ONE method.
+  # (ImageWdgt's pane over a page and its canvas) overrides ONE method.
   _makeStartingPayload: ->
     new StretchableWidgetContainerWdgt
 

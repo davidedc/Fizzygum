@@ -1,4 +1,4 @@
-# Paint — the drawing, its surface and its tools
+# Paint — the drawing, its strokes and its tools
 
 What a Drawings Maker (Draw) holds and how a person paints on it: the drawing and its pixels, the stroke, the
 paint verbs, the pending stamp, a tool as a class, the person's own tools, the one seeded random source and a
@@ -11,9 +11,10 @@ decisions D1–D16, §8 rejected alternatives, §9 the architecture questions ru
 
 **The rule in one paragraph.** A drawing is pixels at its own size; a tool is a CLASS, a widget class that
 subclasses `MarkWdgt`, whose few members speak the paint verbs it inherits, each shape laid in whole pixels by
-integer rules the same on every engine. The paint surface owns the press, the drawing its pending stamp; the surface makes a MARK
-at each press, an instance of the tool class its holder names, which holds that stroke, opens and closes the
-drawing's step and lays the stroke into the drawing; a program lays the same stroke by a call, on the same path.
+integer rules the same on every engine. The hand lays the stroke, the drawing holds its pending stamp; the hand
+makes a MARK at each press on a drawing with a tool in its reach, an instance of the tool class its holder names,
+which holds that stroke, opens and closes the drawing's step and lays the stroke into the drawing; a program lays
+the same stroke by a call, on the same path.
 A stock tool's class is not edited from its cell: "Make my own" makes a subclass of it, a class like any other,
 which every toolbox of the person's shows. Every stroke, stamp and size change is a step its history can take back.
 
@@ -28,17 +29,17 @@ which every toolbox of the person's shows. Every stroke, stamp and size change i
   menu). The window opens holding the tool the person holds, else the pencil ([`toolbars.md`](toolbars.md) §4.4, a
   new drawing).
 - **What it holds.** Its payload is a `DrawingViewportWdgt`, a pane whose plane holds ONE page, a
-  `StretchableWidgetContainerWdgt` over the drawing's canvas, a `StretchableCanvasWdgt`, whose child is the paint
-  surface, `CanvasGlassTopWdgt` ("the glass"; its `underlyingCanvasWdgt` names the canvas), which the canvas lays
-  itself. Each part a person can take away leaves a fresh one behind, by the one rule every holder keeps
-  ([`widget-authoring-guidelines.md`](widget-authoring-guidelines.md), "A holder that keeps a part"): a page that
-  leaves the pane, a blank page; a drawing that leaves its page, a blank drawing (`freshPageOfMyKind`); a glass that
-  leaves its drawing, a fresh glass over the same picture — as a sheet does its Sheets window. The drawing shows at its
+  `StretchableWidgetContainerWdgt` over the drawing's canvas, a `StretchableCanvasWdgt`. A stroke on it is the
+  hand's (§2), and its children are only what it shows for a while: a pending text it holds (§4) and the tool's
+  feedback (§3). Each part a person can take away leaves a fresh one behind, by the one
+  rule every holder keeps ([`widget-authoring-guidelines.md`](widget-authoring-guidelines.md), "A holder that keeps a
+  part"): a page that leaves the pane, a blank page; a drawing that leaves its page, a blank drawing
+  (`freshPageOfMyKind`) — as a sheet does its Sheets window. The drawing shows at its
   own size: a window smaller than it scrolls it, a larger one shows it whole with the pane around it, and no window
   size scales the picture. The page stands the theme's `drawingPaneMargin` (8) in from the pane, inside the room the
   window keeps round the pane; the pane is white in view mode and the edit-mode tone while edited. The drawing's
-  edge is the canvas's border, and the glass's over it, kept except while the pane scrolls the drawing both ways
-  (`StretchableCanvasWdgt.keepsItsBorder`) ([`viewports-and-planes.md`](viewports-and-planes.md), the drawing pane;
+  edge is the canvas's border, kept except while the pane scrolls the drawing both ways
+  (`StretchableCanvasWdgt._keepsItsBorder`) ([`viewports-and-planes.md`](viewports-and-planes.md), the drawing pane;
   [`visual-design-system.md`](visual-design-system.md) §4.10).
 - **Drawing pixels.** The drawing's GRID, `drawingExtent`, is fixed at the first paint (`extentWhenCanvasGotDirty`)
   and is the canvas's extent before it. ONE mapping takes a point of the canvas's plane to a drawing pixel,
@@ -50,7 +51,7 @@ which every toolbox of the person's shows. Every stroke, stamp and size change i
   wherever the canvas stands, in a page or out of any (a canvas picked up alone): the canvas shows its painting, and
   a resize keeps it, only once it is marked. A paint on a page holding no ratio also locks the page's ratio to the
   canvas's shape (`getContextForPainting`, `StretchableWidgetContainerWdgt.setRatio`); a cancelled first stroke gives
-  back what its paint set, a ratio only where it took one (§2, `pressCancelled`). The painting is `behindTheScenesBackBuffer`, in physical pixels (`ceilPixelRatio` of them
+  back what its paint set, a ratio only where it took one (§2, a cancel). The painting is `behindTheScenesBackBuffer`, in physical pixels (`ceilPixelRatio` of them
   across a drawing pixel), and what shows is that painting drawn at the canvas's extent. A program reads it at
   drawing pixels, one (`paintingColorAt`) or the whole drawing (`drawingPixels`, an ImageData the drawing's size),
   each the painting's pixel at the square's top left, so a read is the same at every pixel ratio.
@@ -69,71 +70,77 @@ which every toolbox of the person's shows. Every stroke, stamp and size change i
 - **The close asks** whether anything is painted (`ImageWdgt.hasStartingContentBeenChangedByUser`, the drawing's
   `anythingPaintedYet`).
 
-## 2. A stroke is a press of one glass, or a call
+## 2. A stroke is the hand's, or a call
 
-The paint surface, `CanvasGlassTopWdgt` ("the glass", over the drawing's canvas), owns the six pointer handlers as
-CLASS methods. A STROKE is a press (or a program's call, below), and those handlers are its whole life: each hands
-its point, in the glass's plane, to the stroke's MARK, which maps it ONCE, through the canvas's `drawingPointAt` (the
-one mapping, which a stamp's caller maps the stamped widget's top left through too), to a drawing pixel before any
-tool code sees it. The press that opens a stroke makes a mark, an instance of the tool class in reach
-([`toolbars.md`](toolbars.md) §4.2), `new toolClass`: a widget that stands in no tree, holds the stroke's state and
-runs its HOOKS, each of which a tool may leave out. Its stroke opens on the drawing (`MarkWdgt.beginOn`), and the
-glass keeps it for that press alone (`_strokeMark`, a transient a copy and a save leave out) until it destroys
-itself at the stroke's end or cancel, so an edit of a tool's class reaches the next stroke through the class
-itself. The glass keeps one more mark, for its hovers (`_hoverMark`, below), and both go with the glass
-(`_destroyNoSettle`): a reset, a load or a teardown tells it nothing else:
+A STROKE is a press the hand lays (or a program's call, below). A primary press — neither the right button nor Ctrl
+— with a tool in reach is that tool's stroke: the hand climbs from the widget the press meets to the SURFACE it lays
+on (`ActivePointerWdgt.strokeHostOf`: the first widget up that takes marks, `takesMarks`, a drawing in edit mode and
+in no view-mode content; none from editor chrome, from a widget a tool is still making — the drawing's pending stamp,
+§4 — or past a window's edge), and the tool is the class the surface's holder of the tool holds
+([`toolbars.md`](toolbars.md) §4.2). Such a press is booked on no widget: no pane, holder or receiver takes it, its
+release is no click and a finger's hold opens no menu, and a finger draws at once ([`input-and-gestures.md`](
+input-and-gestures.md), "What a drag means"). The press makes a mark, `new toolClass`: a widget that stands in no
+tree, holds the stroke's state and runs its HOOKS, each of which a tool may leave out. The hand hands it each point,
+and the mark maps it ONCE, through the drawing's `drawingPointAt` (the one mapping, which a stamp's caller maps the
+stamped widget's top left through too), to a drawing pixel before any tool code sees it. The hand keeps it for that
+press alone (`_strokeMark`) until it is destroyed at the stroke's end or cancel, so an edit of a tool's class reaches
+the next stroke through the class itself:
 
-- `pressBegan`, while a tool class is in reach (a press on the drawing's PENDING STAMP is the text's, not the
-  glass's: §4): the feedback goes, then the mark is made and its stroke opened at that pixel (`MarkWdgt.beginOn`:
+- the PRESS (`ActivePointerWdgt._beginHostedStroke`): the feedback goes, the hover's mark goes, the drawing is raised
+  as a press raises what it lands on, then the mark is made and its stroke opened at that pixel (`MarkWdgt.beginOn`:
   the drawing is told a stroke opens, `aStrokeOpens`, which COMMITS its pending stamp first, a step of its own, then
-  opens a STEP, `beginStep`; then the stroke opens): started there
-  (`strokeStart`) with no length run yet (`strokeLength`), a TRAIL of the points it has run through, each with its run
-  (`strokePointAt` reads it), and a random source of its own (§7), then `strokeBegan point`. The mark's class is the
-  one in reach AT THE PRESS: the colour picker, which hands the hand back inside its `strokeBegan`, keeps the rest of
-  its press. The hover's mark goes first.
-- `pressMoved`, with a stroke open on this glass: the stroke REACHES the point (`MarkWdgt.goTo`). A point
-  other than the stroke's last joins the trail, the feedback goes, `strokeMoved point` runs, the stroke's length
-  takes in the step from its last point, and the point becomes the stroke's last (`previousPoint`). A pressed move at
-  the stroke's last point does nothing: the pointer re-sends a pressed move at a standing position every cycle, and
-  paint is a function of the pointer's events, never of the clock, so a stroke held still paints once, whatever its
-  ink. With none open here (a stroke begun on another drawing passing over, a press that is not primary) the move
-  lays no paint: it is a hover, so ink stays on the drawing its stroke began on.
-- `pressEnded`: the feedback goes (a shape's preview never outlives the release that paints it, nor waits for a
-  move that, under a finger, never comes), `strokeEnded point`, then, whatever the hook did, the step closes
-  (`endStep`) and the mark is destroyed (`MarkWdgt.finishAt`).
-- `pressCancelled` (a scroll took the press, a lift, an abort, a close: the pointer's ending contract): no hook
-  runs, the canvas puts the drawing back as the step found it (`cancelStep`): its pixels, and on a drawing the step
-  found never painted what a first paint sets, so a cancelled first stroke leaves it as never painted; and the mark is
-  destroyed (`MarkWdgt.abandon`).
-- `hoverMoved`, a move that lays no paint: the feedback goes, then the mark the glass keeps for its hovers runs
-  `hovered point` (`MarkWdgt.hoverAt`, its random source made afresh at each hover), unless the hand carries a
-  widget, whose drop is what a person aims then. Over the drawing's pending stamp the pointer is not over the glass
-  (the glass gives the stamp's box up to it, §4), so a press there types rather than paints and the hover there is
-  the glass's exit. That mark is made at the first hover whose tool has a `hovered`, and made anew only when
-  another class comes into reach: never one per move (a widget takes its class's next number when it is made).
-- `hoverExited`: the feedback goes, the open stroke's run BREAKS (`MarkWdgt.strokeRunBreaks`), so the stroke's
-  next point over the glass starts it again and no join crosses the drawing where the pointer never went, and the
-  hover's mark goes. It goes too where the hand forgets the glass without an exit (its recovery after a thrown
-  error, `forgetHoverAndNonFloatDrag`, which runs none): the hand's notice (`notePointerStateChanged`) finds the
-  glass not among what the pointer is over. So no hover mark outlives the pointer's stay on a drawing (a stroke's
-  mark lives until its stroke ends, wherever the pointer is then), and a class a person made can be removed once
-  the pointer has left the drawings that use it: a class with an instance standing is not (`PackageRef.removeClass`).
+  opens a STEP, `beginStep`; then the stroke opens): started there (`strokeStart`) with no length run yet
+  (`strokeLength`), a TRAIL of the points it has run through, each with its run (`strokePointAt` reads it), and a
+  random source of its own (§7), then `strokeBegan point`. The mark's class is the one in reach AT THE PRESS: the
+  colour picker, which hands the hand back inside its `strokeBegan`, keeps the rest of its press.
+- each PRESSED MOVE (`processPointerMove`, once the move is dispatched): the stroke REACHES the point
+  (`MarkWdgt.goTo`), wherever the pointer is — over the drawing, off it, over another drawing: its pressed moves
+  reach no widget while the stroke is open, ink stays on the drawing the stroke began on, and the drawing cuts what
+  falls off it, so a stroke that leaves the drawing and comes back is joined where the pointer went. A point other
+  than the stroke's last joins the trail, the feedback goes, `strokeMoved point` runs, the stroke's length takes in
+  the step from its last point, and the point becomes the stroke's last (`previousPoint`). A pressed move at the
+  stroke's last point does nothing: the pointer re-sends a pressed move at a standing position every cycle, and paint
+  is a function of the pointer's events, never of the clock, so a stroke held still paints once, whatever its ink.
+- the RELEASE (`_finishHostedStroke`): the feedback goes (a shape's preview never outlives the release that paints
+  it, nor waits for a move that, under a finger, never comes), `strokeEnded point`, then, whatever the hook did, the
+  step closes (`endStep`) and the mark is destroyed (`MarkWdgt.finishAt`); then what a click on the drawing does: the
+  drawing becomes the editor focus (as a whole, §8) and the menus a click there leaves are put away.
+- a CANCEL (the browser confiscating the stroke, `processPointerCancel`; a world's teardown; the drawing leaving the
+  world mid-stroke, destroyed or put away, `ActivePointerWdgt._letMarksGo`): no hook runs, the drawing puts back what
+  the step found (`cancelStep`) unless it is destroyed: its pixels, and on a drawing the step found never painted what
+  a first paint sets, so a cancelled first stroke leaves it as never painted; and the mark is destroyed
+  (`MarkWdgt._abandonNoSettle`; `MarkWdgt.abandon` settles round it where a press finds an earlier stroke never
+  released).
 
-A STROKE BY A CALL runs the same path. A program reaches the glass through the drawing it holds,
-`canvas.paintSurface()` (the glass whose canvas it is), and
-`glass.strokeThrough points` lays the stroke of the tool class in reach through `points`, drawing pixels, one or
-more: as a press at the first, pressed moves through the rest and a release at the last lay it. The press and the
-call share their two ends, `_openStrokeAt` (the mark made, the step opened, its stroke opened with the seed a press
-asks) and `_closeStrokeAt` (the feedback gone, `strokeEnded`, the step closed, the mark destroyed), and between them a
-call's points reach the stroke as a press's moves do (`MarkWdgt.goTo`), each drawing pixel handed on as the point at
-its centre (`planePointAtCentreOf`, §1); before the stroke opens, each clears the feedback, and the stroke's
-opening commits a pending stamp (`aStrokeOpens`). So a call is one step of the drawing's history, laid where the
-press's events would lay it. What a press does as a PRESS stays the pointer's: a call raises no window and names no
-focus. A call is REFUSED, by a thrown `Refusal` and before anything changes, where a press would lay nothing (no
-tool in reach: the drawing in view-mode content, or its holder holding none, "No paint tool / reaches this
-drawing") and while a press holds a stroke open on that glass; a call naming no point is an Error. The tool and the
-pen's size are held by a call too, `glass.holdTool name` (a name `MarkWdgt.named` answers, else an Error) and
-`glass.holdPenSizeStep step` (1 to `User.DRAWING_SIZE_STEPS`, else an Error), each written to the holder that
+BETWEEN STROKES the hand shows where the tool in reach would land, once per dispatch of the pointer's position
+(`ActivePointerWdgt._showTheToolInReach`): where the pointer stands over a surface with a tool in reach whose class
+has a `hovered`, off its last press, with no button down or with pressed moves handed on, the mark the hand keeps
+for hovers runs `hovered point`
+(`MarkWdgt.hoverAt`, its random source made afresh at each hover). The feedback is cleared, and that mark let go,
+while the hand carries or drags something (whose drop is what a person aims then), while the pointer is absent (a
+finger between strokes), and where no surface is in reach or the tool there has no `hovered`. Over the drawing's
+pending stamp no tool is in reach (the climb stops at the text, §4), so a press there types rather than paints. The
+mark is made at the first hover that needs one, and made anew only when another class or another surface comes into
+reach: never one per move (a widget takes its class's next number when it is made). It goes too where the hand
+forgets the pointer's place without an exit (its recovery after a thrown error, `forgetHoverAndNonFloatDrag`) and
+where its drawing leaves the world. So a class a person made can be removed once no drawing uses it: a class with an
+instance standing is not (`PackageRef.removeClass`).
+
+A STROKE BY A CALL runs the same path. A program asks the drawing it holds: `drawing.strokeThrough points` lays the
+stroke of the tool class in reach through `points`, drawing pixels, one or more: as a press at the first, pressed
+moves through the rest and a release at the last lay it. The drawing keeps the call's mark for the call alone (its
+own `_strokeMark`, a transient a copy and a save leave out) between its two ends, `_openStrokeAt` (the mark made,
+the step opened, its stroke opened with the seed a press asks) and `_closeStrokeAt` (the feedback gone,
+`strokeEnded`, the step closed, the mark destroyed), and between them a call's points reach the stroke as a press's
+moves do (`MarkWdgt.goTo`), each drawing pixel handed on as the point at its centre (`planePointAtCentreOf`, §1);
+before the stroke opens the feedback goes, and the stroke's opening commits a pending stamp (`aStrokeOpens`). So a
+call is one step of the drawing's history, laid where the press's events would lay it. What a press does as a PRESS
+stays the pointer's: a call raises no window and names no focus. A call is REFUSED, by a thrown `Refusal` and before
+anything changes, where a press would lay nothing (no tool in reach: the drawing in view-mode content, or its holder
+holding none, "No paint tool / reaches this drawing") and while a stroke is open on that drawing, a call's or the
+one the hand lays (`ActivePointerWdgt.isLayingAStrokeOn`); a call naming no point is an Error. The tool and the
+pen's size are held by a call too, `drawing.holdTool name` (a name `MarkWdgt.named` answers, else an Error) and
+`drawing.holdPenSizeStep step` (1 to `User.DRAWING_SIZE_STEPS`, else an Error), each written to the holder that
 drawing reads (`User.holderOfDrawingPieceFor`), a Draw window for its own drawing, so a call never changes a
 choice the drawing does not read. Their test is `SystemTest_scriptStrokeByACall`; in script mode the macro
 toolkit's stroke verbs lay the gesture suite's strokes through `strokeThrough` (`src/macros/CLAUDE.md`, "Drive
@@ -184,11 +191,15 @@ through the mark's one funnel, `_layingContext`), and declares its feedback, whi
   one widget (`WorldWdgt.reconcileToolFeedback`, `ToolFeedbackWdgt`): an ephemeral overlay, never hit, copied or
   saved, that no layout counts, standing as the drawing's front child over the declared box and framed in the
   drawing's pixels as the drawing shows them; with nothing declared, or the drawing out of the world, the widget
-  goes. The glass's handlers clear the declaration where a stroke's or a hover's outline ends: at a press, a cancel,
-  a hover's move and exit, and `strokeThrough`; so does the drawing's hold of a pending text.
+  goes. The hand clears the declaration where a stroke's or a hover's outline ends: at a press, and at a dispatch
+  that finds no surface with a hovering tool in reach, or finds one other than the surface its hover mark was asked
+  about (§2); a dispatch over that same surface that asks no hover (the pointer back on its press point, a button
+  down with no pressed moves handed on) leaves the outline standing. So do a call's `strokeThrough`, a cancel
+  (`clearPreview`) and the drawing's hold of a pending text.
 
-What stays the glass's is what is the drawing's place rather than a stroke's: the six handlers (§2); the pending
-stamp is the drawing's own (§4); the step around each stroke is the mark's (`beginOn` opens it, `finishAt` closes it, `abandon` puts it back).
+What is the hand's is the pointer's part of a stroke: its press, moves, release and cancel, and the marks it keeps
+(§2); the pending stamp is the drawing's own (§4); the step around each stroke is the mark's (`beginOn` opens it,
+`finishAt` closes it, `abandon` puts it back).
 Every painting verb but `stamp` lays whole pixels by integer rules, the same on every engine: a stamp lays the
 widget's own picture as its engine painted it (`StretchableCanvasWdgt._paintImage`), and `paintContext` lays
 whatever the tool draws with it. A point is taken at its pixel, a size at its nearest whole pixel, 1 at least
@@ -206,29 +217,30 @@ where it is defined.
 ## 4. The pending stamp
 
 The drawing holds at most one PENDING STAMP (`StretchableCanvasWdgt.pendingStamp`, a field naming its child, so a
-save keeps it and a copy names its own): a widget over the drawing, not in it yet, standing in front of the glass —
-the text the text tool opens (`openPendingText`, at the stroke's RELEASE, so the click lands on the glass and the
-drawing takes the focus) — typed in at once and always in place (`alwaysEditsInline`: never a pop-out prompt), the
+save keeps it and a copy names its own): a widget over the drawing, not in it yet, standing in front of its
+painting — the text the text tool opens (`openPendingText`, at the stroke's RELEASE, so the stroke's release makes
+the drawing the focus first) — typed in at once and always in place (`alwaysEditsInline`: never a pop-out prompt), the
 style the drawing hands the text tools (`textStyleSubject`, [`toolbars.md`](toolbars.md) §5.1), and never lifted off
 the drawing: the drawing takes no drag through it (`takesNoDragThrough`, answered from the field, which no flip of the
 drawing's mode undoes, where the text's own lock, `lockToPanels`, the row its menu shows, is undone by the flip to
 edit mode). It
 goes where the drawing goes, at its offset from the drawing's top left: the drawing's layout moves it first, and the
 move carries every child with it, the pending stamp and the caret in it among them, before it takes its granted
-extent and lays its glass over its box (`StretchableCanvasWdgt._reLayout`). The glass gives the stamp's box up to it (`CanvasGlassTopWdgt.yieldsPointerAt`),
-so a press there is the text's, past a short line's end too; while a tool is in reach the drawing KEEPS that press,
+extent (`StretchableCanvasWdgt._reLayout`). A press on it is the text's, past a short line's end too (the text's
+loose claim there is met as the text, `ActivePointerWdgt.topWdgtUnderPointer`, and the hand's climb stops at a
+widget a tool is still making, `TextWdgt.isStillBeingMadeByATool`); while a tool is in reach the drawing KEEPS that press,
 which climbs to it from the text, and owns the drags that start there (`pressBegan`, `ownsDragsStartingOnMe`, which a
 finger's arming asks): a drag from the text selects in it while it holds the caret and does nothing otherwise, never
-a pane's scroll, and a click on it puts the caret back. A stroke opening on the drawing, by a press on the glass off
-the text or by a call, COMMITS it (`aStrokeOpens`):
+a pane's scroll, and a click on it puts the caret back. A stroke opening on the drawing, by a press off the text
+(on the drawing, or on another widget standing on it) or by a call, COMMITS it (`aStrokeOpens`):
 its picture is stamped into the drawing with no shadow, where it shows, then it is destroyed; Esc while it is
 typed in CANCELS it (the caret's `cancel`, escalated to the drawing, its parent); a press elsewhere only ends its edit. A
 swatch pressed while it is pending colours it, as it colours any text in its reach, and so does a colour picked
 in More colors ([`toolbars.md`](toolbars.md) §5.5), so it is stamped in the colour it took; a size cell changes the tool, not the text. Its
 arrival and its leaving are announced (`WorldWdgt.noteStyleChanged` of the drawing), the field cleared in one
 place, as it leaves (`_reactToChildRemoved`). A press that would commit one whose letters are not in yet waits in
-the input queue, as a drop does (`ActivePointerWdgt.pressWouldBakeColdText`, which asks the glass the press lands on,
-`CanvasGlassTopWdgt.pendingStampAPressWouldCommit`, [`input-and-gestures.md`](input-and-gestures.md)).
+the input queue, as a drop does (`ActivePointerWdgt.pressWouldBakeColdText`, which asks the press's own climb,
+`strokeHostOf`, for the surface's pending stamp, [`input-and-gestures.md`](input-and-gestures.md)).
 
 Every picture laid into a drawing goes through the canvas's ONE stamp verb, `StretchableCanvasWdgt.stampPictureOf`:
 a widget dropped on the drawing (with its shadow), a committed pending stamp and a tool's `stamp` (with none). A
@@ -258,7 +270,7 @@ widget not shown is not stamped, and a picture that lays no pixel records no ste
   members (`MemberRef.of`: a class's prototype is edited as its class), its Save the ordinary class Save: refused
   while the text does not compile, recorded for the world's save (`SourceEditsRegistry`), and read by every
   drawing's next stroke, whose mark is made from the class then. A tool's members stand on its class, never on a
-  surface, so a hook named like one of the glass's own members shadows nothing there. A stock tool is ordinary class
+  drawing, so a hook named like one of the drawing's own members shadows nothing there. A stock tool is ordinary class
   source, which the build compiles as it compiles every class.
 - **The stock tools' sizes** (each `sizes`, the pen's pixels at the steps 1, 2 and 3): the pencil 1, 4, 12; the
   toothpaste 10, 18, 30; the spray 8, 16, 28, the radius of its disc, up to twelve dots at each press and move; the
@@ -316,8 +328,8 @@ Every toolbox of the person's shows the tool classes made here by its keyed rost
 a load forgets each class made here that the file does not define, then makes the file's, before the widgets come
 back (`SourceEditsRegistry.replayClassEdits`), and the holders' names ride the person's record and each window's
 ([`serialization-duplication-reference.md`](serialization-duplication-reference.md) §11, the world section's
-`users`). A file saved before tools were classes loads without a word: a hand holding an old tool's key names no
-class and is empty, and the members an old surface carried come back on it, which nothing reads.
+`users`). A hand holding a name that names no tool class is empty, and a file whose records name a class this build
+does not have is refused whole (`Deserializer.whyItCanNeverBeRestored`).
 
 ## 7. One seeded random source
 
@@ -344,7 +356,7 @@ on, the cells, the keys).
   painting it replaced, which may be the larger, until the next record trims them. A step
   holds pixels, never a widget: a PAINT step is the rectangle of physical pixels its painters touched (the step's
   damage, rounded outward and clipped to the painting) cut from the copy `beginStep` took; a SIZE step is the
-  whole painting, grid and extent the change found. A step is one press to release on the glass (§2), one
+  whole painting, grid and extent the change found. A step is one stroke, press to release (§2), one
   stamp (`stampPictureOf`, the one stamp verb: a dropped widget, a committed pending stamp, a tool's `stamp`; a step
   of its own unless one is open, and none for a picture that lays no pixel), one clear (`clear`, the drawing's paper
   or a colour laid over all of it: a step of its own unless one is open, and none for a drawing never painted

@@ -660,9 +660,9 @@ whether its window keeps room round it.
 - **A drawing shows at its own size.** A Drawings Maker's pane holds its drawing (a page) loose,
   `drawingPaneMargin` (8) in from its edges as content padding, in its pane fill (`windowBodyFill`, the
   pane's `_defaultPaneFill`, in view mode; the edit-mode tone while edited); the drawing's edge is its
-  canvas's own border (the glass over it draws the same one), kept except while the pane, in its window's
+  canvas's own border, kept except while the pane, in its window's
   room, scrolls the drawing both ways (`DrawingViewportWdgt.crossesItsDrawingsBorder`,
-  `StretchableCanvasWdgt.keepsItsBorder`): then the pane's edges cut the drawing on every side. A window
+  `StretchableCanvasWdgt._keepsItsBorder`): then the pane's edges cut the drawing on every side. A window
   smaller than the drawing scrolls it, never scales it.
 - **Who paints a ring that must not scroll.** A page's **selection ring** lies OUTSIDE the page,
   `pageSelectionOutlineOffset` (2) out, `selectionOutlineWidth` thick (`pageSelectionOutlineReach` in
@@ -670,7 +670,7 @@ whether its window keeps room round it.
   viewport's margin, painted by the viewport, which is the box that stays while the page scrolls. A
   click on a page selects the child that covers it (a slide's panel, a document's stack), and so does a click
   in a document's margin (`ViewportWdgt.resolvesEditorSelectionToContent`); that child's ring is the page's. A
-  drawing wears no ring: a click on its glass focuses its canvas as a whole (`focusesAsAWhole`), and the canvas is
+  drawing wears no ring: a press on it focuses its canvas as a whole (`focusesAsAWhole`), and the canvas is
   the drawing it edits. The world derives once per cycle who paints it, the nearest
   ancestor answering `hostsSelectionRingOf` (a window for its page, a viewport for its plane), and
   around which box (`hostedSelectionRingBox`, tracked; `noteHostedSelectionRingChanged`), and the
@@ -742,7 +742,7 @@ exactly one owning widget:
 | Plain buttons | a `ButtonWdgt` with no look of its own (a bare `ButtonWdgt` given an appearance, the demo's `SimpleRectangularButtonWdgt`): `plainButtonFill` (`paper`) at rest, `plainButtonHoverFill` (`desk`) hovered, `plainButtonPressFill` (`chrome`) pressed, read at paint from the hand's answers (`ButtonWdgt._fillForMyState`); the rectangular button's square border `rectangularButtonStroke` (`line`) |
 | Icon buttons off a strip | an `IconButtonWdgt` no frame strip inks (the demo's close icon, a pointer's close button): its glyph `iconButtonGlyph` (`muted`) at rest, `iconButtonGlyphActive` (`ink`) hovered and pressed; a strip inks the glyphs it carries itself (§5's frame look) |
 | A paint tool's outline (where its nib would land) | a mark's `previewDot` (`MarkWdgt`), shown by the tool's feedback widget (`ToolFeedbackWdgt`): the nib's edge pixels on that widget's own raster in `paintPreviewOutline` (`accent`), read at use; the drawing under it is never touched |
-| Canvas | a `CanvasWdgt`'s raster (Draw's canvas, a factory canvas) is laid on `canvasFill` (`paper`) as it is made, enlarged or cleared, unless a colour is set on the canvas; its border is the panel's, and a drawing's canvas and its glass draw none while a Draw window's pane scrolls the drawing both ways (§4.10) |
+| Canvas | a `CanvasWdgt`'s raster (Draw's canvas, a factory canvas) is laid on `canvasFill` (`paper`) as it is made, enlarged or cleared, unless a colour is set on the canvas; its border is the panel's, and a drawing's canvas draws none while a Draw window's pane scrolls the drawing both ways (§4.10) |
 | A drawing's inks and the colour band | CONTENT, never a chrome look: the inks a person paints with are a palette of twelve (`PaintColorsToolbarWdgt.paletteInks`, declared in the `raw-chrome-color` stink's `sanctioned` list with its reason), and the person's first ink, black (`User.drawingInk`, the same). The band's cells wear every toolbar tool's cell look (the embedded toolbar row above): an ink cell's face a swatch of its ink, filled, inside one 1 px line in the toolbar glyph ink, so a white or light swatch shows on the light cell (`DrawingInkSwatchIconAppearance`); a size cell's a round dot 4, 8 or 16 px across in the ink its holder holds, read at paint (`DrawingSizeDotIconAppearance`), so the dots show the ink in hand (a copy standing in no toolbar, the one an overflow row pictures, in the toolbar glyph ink); "More colors…" the palette glyph in the toolbar glyph ink (`MoreColorsIconAppearance`) |
 | Header-line rule | `StringWdgt._drawHeaderUnderline` (a document's divider, a patch node's field labels, Fizzytiles' captions): a 1 px `headerLineRule` (`chrome`) through the middle of the line, on whole pixels at every density (its centre on a row's centre, the one just above the middle when the middle falls between two rows; its ends on pixel edges), broken at least 5 px either side of the text, drawn with `strokeLine`, read at paint and part of the text's back-buffer key |
 | A code pane's modified mark | `ModifiedTextTriangleAnnotationWdgt` + `UpperRightTriangleAppearance`: the 10×10 top-left triangle in `codePaneModifiedMark` (`muted3`), read at paint, shown while the text differs from its reference |

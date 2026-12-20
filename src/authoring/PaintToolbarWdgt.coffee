@@ -25,9 +25,9 @@
 # (PaintColorsToolbarWdgt), never mine. See CommandSpec for the dispatch law both projections of a
 # command obey.
 #
-# Nothing of mine paints a drawing, and what a tool's name MEANS is not mine either: it names a mark
-# class (MarkWdgt.named), which a paint surface makes its stroke's mark from when it is USED
-# (CanvasGlassTopWdgt), asking its own nearest holder.
+# Nothing of mine paints a drawing, and what a tool's name MEANS is not mine either: it names a tool,
+# a widget class (MarkWdgt.named), whose instance is a stroke's mark, made when the tool is USED
+# (User.toolClassHeldFor, asked of the drawing's own nearest holder).
 #
 # Clicking anywhere in here -- a tool, its icon, the grid between them -- must not
 # steal the editor focus pointer from the image being edited. ToolbarWdgt declares that exclusion

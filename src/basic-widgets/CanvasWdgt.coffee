@@ -28,7 +28,7 @@ class CanvasWdgt extends PanelWdgt
   # the Serializer writes it as a $Canvas record -- one record, the object table being identity-keyed.
   # Undefined while my raster is only paper, which every raster I make lays again: a canvas nothing
   # has drawn on costs a saved file nothing, and neither does a subclass whose raster is a cache it
-  # repaints (a 3D render, the paint glass), since neither draws through drawLine or clear.
+  # repaints (a 3D render, the tool's feedback), since neither draws through drawLine or clear.
   # saved-content: once a pen has drawn on me this raster is the drawing's only copy
   drawnRaster: undefined
 
@@ -50,7 +50,7 @@ class CanvasWdgt extends PanelWdgt
 
   # MY PAPER, read at each use (the header says what it is): my own colour, else my role's. Every
   # raster I lay reads it here, and so does an eraser on my drawing (MarkWdgt.paper). A
-  # surface that lays no paper (the paint glass) answers undefined.
+  # surface that lays no paper (the tool's feedback, ToolFeedbackWdgt) answers undefined.
   paperColor: ->
     @color ? @_surfaceFill()
 

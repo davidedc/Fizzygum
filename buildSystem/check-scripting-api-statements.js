@@ -77,7 +77,9 @@ const GESTURE_HOOKS = ['pressBegan', 'pressMoved', 'pressEnded', 'pressCancelled
 // calls; WorldWdgt and MenuItemWdgt why none); lowered whenever fewer remain, and raised only in the change that needs
 // it, its dated reason beside the number. Lowered 43 -> 42 on 2026-12-12 (the words-and-api follow-up's Q9c): the tool
 // family's base, EditorContentPropertyChangerButtonWdgt, says why its press owes none -- each tool states its verb's.
-const UNSTATED_CLASSES_BUDGET = 42;
+// Lowered 42 -> 41 on 2026-12-20 (the marks-as-widgets plan's P5): a drawing, StretchableCanvasWdgt, states its calls
+// (a stroke on it, strokeThrough; a drop on it, Widget.embed), the stroke's call the drawing's own.
+const UNSTATED_CLASSES_BUDGET = 41;
 
 const MARK = '# scripting API';
 const CALLS = /^#\s*scripting API calls:(.*)$/;

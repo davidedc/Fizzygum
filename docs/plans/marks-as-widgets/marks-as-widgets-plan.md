@@ -1221,6 +1221,60 @@ oracle: 0 moved, the leaving pencil stroke changed; look at it, then `record` ag
 Gate: presuite, then at this unit `fg finger` alone (the finger's drag-draws-at-once now rides the hand) and
 `fg suite --drive=script` on both pointers (the script stroke was rewritten).
 
+**Landed 2026-12-20.** As §4.3 and §4.6 say, with these as built. The climb is PUBLIC,
+`ActivePointerWdgt.strokeHostOf` (the plan's `_strokeHostOf`): the hand asks it at a press and at every dispatch,
+a press waiting for cold letters asks it (`pressWouldBakeColdText`), and the macro toolkit asks it where a script
+lays a stroke (`_surfaceAStrokeLaysOn`), so what a press lays, what it waits for and where a program lays it cannot
+disagree. The tool class comes from one core home, `User.toolClassHeldFor`, asked by the climb and by the drawing's
+own reach (`StretchableCanvasWdgt._toolClassInReach`); a class answers there only when its prototype opens a stroke
+AND its superclass's does too, so the base `MarkWdgt`, which paints nothing, is no tool (a held "MarkWdgt" made a
+hookless stroke: Review A, A2). The hand's fields are `_strokeMark` (P2 had already named the plan's `_strokeTool`
+so) and `_hoverMark`; the hosted press is `_beginHostedStroke`, which clears the field before abandoning a stroke
+never released, its release `_finishHostedStroke` (focus and menu sweep only where the drawing still stands in the
+world: a person's `strokeEnded` may take it away, Review A, A4), the ordinary press `_bookThePressOn`
+(`processPointerDown` split at the hosted branch), the hover `_showTheToolInReach` + `_hoverMarkOf`, run once per
+dispatch from the widget the dispatch's caller hit-tested (it hit-tested the whole tree a second time every cycle
+until Review A's A1), and the one release of both marks `_letMarksGo` (a forget, a cancel, a widget leaving through
+`noteWidgetDestroyed`/`noteWidgetClosed`; `processPointerCancel` relies on it, no abandon of its own).
+`world.dropToolFeedback` was never built: the hand clears the declaration itself. `takesMarks` is the drawing's alone
+in this unit, `@isInEditMode() and not @sitsInViewModeContent()` (the glass asked view mode of ITSELF, so the
+drawing's own mode counted). The drawing took the glass's calls (`strokeThrough`, `holdTool`, `holdPenSizeStep`,
+scripting API), a call's `_strokeMark` (refused while the hand lays one there: `isLayingAStrokeOn`) and
+`ownsDragsStartingOnMe`; deleted: the glass, the drawing's constructor and `_buildAndConnectChildren` pair, the
+glass's rebuild, `paintSurface`, `MarkWdgt.strokeRunBreaks`, and `pendingStampAPressWouldCommit`, whose one reader
+now asks the climb, which closes a gap the glass had: a press over a widget standing on the drawing (a turned text's
+island) committed the pending stamp without waiting for its cold letters. `keepsItsBorder` went private, its one
+outside caller the glass. The script stroke (`MacroToolkit._strokeByScript`) does what the hosted press and release
+do: the raise, `strokeThrough`, the release's effects, the focus, the menus, no click. Two BACKLOG items closed into
+this plan's ledger below (a program's strokes on its drawing; a finger's hold on a drawing with a tool in reach lays
+its dot and opens no menu, on the review page for the owner's second look); 106, 271 and 272 reworded (the freeze's
+one seat, a throwing `strokeEnded`, a tool that cannot be made). Predictions missed: RESEARCH missed six tests that
+SPY on the glass's handlers (each re-seated on the mark's public verbs), and `InspectorFindsByName` counts the classes
+declaring `colloquialName`, the glass one of them (82 → 81). Plants (`p5/plants/`, each on the tests its header names,
+both pointers): 1 (no hosted branch), 2 (the pending text not being made), 3 (no focus at the release), 4
+(`_letMarksGo` a no-op: the new `SystemTest_macroADrawingLeavingMidStrokeTakesTheStrokeWithIt`, written because no
+test reached it, fails all three claims under a mouse and (a), (b) under a finger, beside both cancel tests), 5 (no
+hover: mouse; a finger rests nowhere), 7 (no dragging guard) and 8 (the run broken at the edge, D12) each fail by
+their own lines; 6 (no arming at a hosted press) fails nothing, as read beforehand: while the hand lays a stroke no
+reader of the arming answers anything a person sees, and the line stays as the truth of the hand's state. Review A:
+nothing chosen for a number, no second mechanism; A1–A4 fixed as above; B1–B3 reworded the BACKLOG; B5 (a view-mode
+drawing on an edit-mode slide) and the numbering of a gesture's two marks against a script's one go to P7's and P6's
+PREP. Review B found two lines that could not fail, both fixed with a plant seen failing: ColdText's spy dropped the
+dispatch's second argument (A1's), so the dragging guard's one line passed whatever (plant 7); FastPencil's (e) read
+only values the old break laid too, so no test saw D12 (now the rows both legs cross, 34|34, derived from the integer
+line: plant 8); the new test's feedback claim moved to scene (b), held with the line, whose stroke declares a preview
+(the pencil's declares none); and the untrue sentences it quoted, in docs and tests. Ratchets:
+`METHOD_CEILINGS.ActivePointerWdgt` 87 → 96 (the §4.3 home's helpers and the drawing's question),
+`_dispatchEventsFollowingMouseMove` 30 → 31 (the withholding's operand), `processPointerDown` 21 → 17 (lowered: the
+split), layering's sanctioned settling calls 37 → 36 (the glass's `activated` gone), scripting-API statements'
+unstated 42 → 41 (the glass gone). Evidence: the presuite OK on every leg (static, dpr1, script, apps, parts, menusweep, pinsweep, graph, paint, refs,
+census, serialization, fracplane; 4m15s); finger suite dpr 1 OK; `fg finger` OK; script suite under a
+finger OK (under a mouse, the presuite's `script` leg); the strokes oracle 0 moved, the leaving pencil changed on all
+four configurations as D12 says (looked at: the line runs to the drawing's edge and back from it, where it broke at
+the last point inside), then recorded, then 0 moved; the new test's follower proof, both pointers, rc 0 and no
+`WORLD_INVENTORY_` line. No reference picture moved in any of those runs (dpr 1 and 2, both pointers, both drives),
+so nothing was recaptured.
+
 **Run A closes on `fg gauntlet`.** After it: `grep -rn "CanvasGlassTopWdgt\|PaintTool\b\|underlyingCanvasWdgt"`
 over `Fizzygum/src`, `Fizzygum/docs/architecture`, `Fizzygum-tests/tests`, `Fizzygum-tests/scripts`,
 `Fizzygum-tests/Automator-and-test-harness-src` answers nothing but archived history.
@@ -1640,6 +1694,10 @@ that is not. Shape to weigh: the re-sync's handlers are a person's code as much 
 catch as the step station does (`WorldWdgt._stepWidget`: banned and reported). P3's own station, the feedback's
 reconcile, catches its throw as a paint error (`notePaintError`). Severity medium: a person's mistake ends the world's
 loop, unsaved work stranded.
+Since P5 the hook has one seat: the hand asks it, and makes the hover's mark (`new` of the tool class, whose
+constructor a person writes too), in one method outside any catch, `ActivePointerWdgt._showTheToolInReach`, run at
+every dispatch of the pointer's position, the per-cycle re-sync's included (P5's Review A, B1). A catch there, as the
+feedback's reconcile catches, is the whole fix.
 
 ## 12. References
 
@@ -1653,6 +1711,29 @@ loop, unsaved work stranded.
 - The prototype: `docs/plans/marks-as-widgets/prototype/` (README first).
 
 ---
+
+## BACKLOG ledger (closed items, moved from docs/BACKLOG.md)
+
+The closed items this plan closed, moved VERBATIM from `docs/BACKLOG.md` as each closed, ticked, with what closed it
+after the item and the section it was filed under.
+
+- [x] **A program reaches a drawing's strokes through its paint surface** — `drawing.paintSurface().strokeThrough points`, `holdTool`, `holdPenSizeStep` (paint-tools-as-classes U4) — OWNER-PENDING: or the drawing answering them itself, beside `clear` and `drawingPixels`? (§9.2 Q8) — low.
+  Filed under `plans/paint-app-plan.md`. CLOSED by P5 (2026-12-20): the glass is gone, and the drawing answers the
+  three calls itself (`StretchableCanvasWdgt.strokeThrough`, `holdTool`, `holdPenSizeStep`, each marked
+  `# scripting API`), beside `clear` and `drawingPixels`; `paintSurface` is deleted.
+- [x] **A finger held on a drawing with a tool in hand lays the press dot, then opens the drawing's menu** — a stroke opens at its press, and a hold that opens a menu ends its press normally (U2) — OWNER-PENDING: keep the dot, take it back when the menu opens, or wait for a move or a lift? — reachable, low.
+  Filed by U2's preparation, from the pointer's contract (`ActivePointerWdgt`'s header: a hold that opens a menu ends
+  its press normally, `pressEnded` at the release; `pressCancelled` comes at a scroll, a lift, an abort, a close).
+  OWNER-PENDING (what a person feels). A stroke opens at its press and the stock tools lay a dot there (§4.4: a tap
+  paints a dot), so a finger held on a drawing with the pencil in hand leaves the dot under it, then the drawing's menu
+  opens ("Canvas size…", the user-mode opener). A mouse's right-click lays nothing. Landed: the dot stays (the two rules
+  as written). The other answers: the hold takes its dot back when the menu opens (the pointer's ending contract would
+  read a hold that opens a menu as a cancelled press), or a tool's first dot waits for the finger to move or lift.
+  Filed under `plans/paint-app-plan.md`. CLOSED by P5 (2026-12-20): a primary press with a tool in reach is the
+  tool's stroke, which the hand lays and books on no widget, so a finger's hold lays the stroke's dot and opens no
+  menu, and a mouse's right-click still opens it (`SystemTest_macroEveryPressIsToldItsEnding`, (f)); to open the
+  drawing's menu by finger, the tool in hand is put down first. Shown on the loop's review page for the owner's
+  second look.
 
 ## Appendix A. The prototype's hosted press, as measured
 

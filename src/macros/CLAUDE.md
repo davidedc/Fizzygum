@@ -400,20 +400,22 @@ records the place at once, as a drop does (`SystemTest_scriptPlaceStatedIsKept`)
     Cmd held consumes its gesture's later clicks by the hand's own record of it, which no public method reads. A
     click on a PALETTE is its pick, by the palette's own funnel: the click by script whose press, in place of the raise
     (`pressDoes:` — a palette's press stops the climb), is `PaletteWdgt.pickColorAt` at the pointer. A press on a
-    DRAWING's glass is a stroke of the tool in its reach: a test says so with `strokeOnDrawing` (a
-    press-drag-release; under a finger a plain touch drag, the glass arming a finger at once) or `clickOnDrawing` (a
-    left click, a stroke of one point; another button is `moveToAndClick`'s own), and under a mouse each plays as
-    the stroke by script, `_strokeByScript`: the pointer comes to rest where the gesture leaves it (the release
-    point, off the place the press is noted at, so a tool's preview stands there after, as the gesture's does), then
-    one action does the press's effects and the glass's raise, lays the stroke by the glass's public
-    `strokeThrough` through the points the gesture's events hand the glass (the press point, each point of the
-    drag's own sampled path, `_sampleMovePath` with the primitive's count, the release point last), then the
-    release's effects, the focus its click names and the click (`activated`), and the menus it leaves put away. It
-    waits as the press waits where the pending stamp it commits holds cold text, and it lays a stroke only where the
-    world says the gesture is one a call lays (`_glassAStrokeLaysOn`: the press meets a drawing's bare glass with a
-    tool in its reach, and every point stands over that glass), asked as the verb is called and again as the action
-    runs, a change between the two failing by name; any other press, and a stroke that leaves its glass (its run
-    broken where it leaves), keeps its gesture, with that reason, and so does a finger. Any other click whose
+    DRAWING with a tool in its reach is that tool's stroke, which the hand lays: a test says so with
+    `strokeOnDrawing` (a press-drag-release; under a finger a plain touch drag, a drawing with a tool in reach arming
+    a finger at once) or `clickOnDrawing` (a left click, a stroke of one point; another button is `moveToAndClick`'s
+    own), and under a mouse each plays as the stroke by script, `_strokeByScript`: the pointer comes to rest where the
+    gesture leaves it (the release point, off the place the press is noted at, so a tool's preview stands there
+    after, as the gesture's does), then one action does the press's effects and the drawing's raise, lays the stroke
+    by the drawing's public `strokeThrough` through the points the gesture's events hand the stroke (the press point,
+    each point of the drag's own sampled path, `_sampleMovePath` with the primitive's count, the release point last),
+    then the release's effects, the focus the stroke's release names, and the menus it leaves put away (a stroke's
+    release is no click: nothing is `activated`). It waits as the press waits where the pending stamp it commits
+    holds cold text, and it lays a stroke only where the world says the gesture is one a call lays
+    (`_surfaceAStrokeLaysOn`: the hand's own climb, `ActivePointerWdgt.strokeHostOf`, finds the same surface with a
+    tool in its reach from what the press meets and from what every later point meets), asked as the verb is called
+    and again as the action runs, a change between the two failing by name; any other press, and a stroke whose
+    points leave its surface (the pointer walking over what stands off it, which hears it come and go), keeps its
+    gesture, with that reason, and so does a finger. Any other click whose
     press does something of its own (a slider's track, a drop) plays its gesture, unconverted, for its test to say
     what it means by a step.
   A wheel (`wheelOn`, and so every verb that brings a row, a column or a menu row into view by one) is the scroll the
@@ -673,9 +675,11 @@ mode, and which keep their gesture there and why, is "Drive mode" above. The fam
 
 ## Authoring gotchas (fixture + menu)
 
-- **A drawing is driven through its paint surface.** A Draw window opens through `ImageWdgt.openInWindowAt`; its
-  glass keeps every press while a tool is in reach and arms a finger at once, so a stroke is a plain press-drag on
-  the glass under both pointers, and its painting is read in device pixels — `MACRO-PATTERNS.md`, "Paint".
+- **A press on a drawing with a tool in reach is the hand's stroke.** A Draw window opens through
+  `ImageWdgt.openInWindowAt`; a primary press on its drawing while a tool is in reach is that tool's stroke, booked on
+  no widget (its release is no click, a finger's hold opens no menu) and arming a finger at once, so a stroke is a
+  plain press-drag on the drawing under both pointers, and its painting is read in device pixels — `MACRO-PATTERNS.md`,
+  "Paint".
 - **Direct construction differs from the demo path.** A directly-built `StringWdgt`/`TextWdgt` has `isEditable =
   false` (`StringWdgt.coffee:50`) — set `txt.isEditable = true` before clicking it. A `SliderWdgt` defaults to `alpha 0.1`; a
   `CanvasWdgt` ships no default extent. A morph made via the demo menu (`world.create`, floats on the hand) is

@@ -90,6 +90,20 @@ class ActivePointerWdgt extends Widget
   # it may have moved (_tellPointerStateChanged). A member that dies mid-stroke leaves the audience with
   # its subtree (noteWidgetDestroyed), so no ending ever reaches a corpse.
   _pressAudience: undefined                  # the members still owed an ending, leaf first
+  # THE MARK WHOSE STROKE I AM LAYING (an instance of the tool class in reach of the surface a primary press
+  # landed on: _beginHostedStroke), undefined while I lay none: each drained move of the press takes the stroke
+  # on (MarkWdgt.goTo), the release ends it (_finishHostedStroke), and a cancel, a forget of the press, or its
+  # surface leaving abandons it (_letMarksGo). It stands in no tree and lays straight into its surface's
+  # painting. A moment of one gesture, never saved or copied: I am neither.
+  _strokeMark: undefined
+  # THE MARK I ASK WHERE THE TOOL IN REACH WOULD LAND (its hovered hook: MarkWdgt.hoverAt), undefined while I
+  # keep none: made at the first hover that asks (_hoverMarkOf), asked again while its class and its surface stay
+  # the ones in reach, and destroyed (_letHoverMarkGo) when the tool's feedback is cleared (_showTheToolInReach:
+  # no surface or no hovered hook in reach, another surface, a carry, an absent pointer), at a stroke's press,
+  # when its surface leaves, and when I forget the hover or the press. Never in a tree, and never one per move or
+  # per cycle: a widget takes its class's next number when it is made, and I hover once a cycle while the
+  # pointer rests.
+  _hoverMark: undefined
   # THE FINGER LEFT THE GLASS: between touch strokes NO pointer rests anywhere, and while that is
   # true nothing is under one. A mouse or a pen never leaves — it stops — so this is false for
   # their whole life and every path they take is the path they always took.
@@ -180,7 +194,9 @@ class ActivePointerWdgt extends Widget
   # release — a world teardown (above) and a cancelled stroke (processPointerCancel) — each of which
   # then clears what only it owns. The audience is forgotten, not told an ending: a cancelled stroke
   # has told it already, and a teardown's audience died with its world. Whoever loses a press answer here is told
-  # that my answers moved (the widget a cancelled stroke was non-float dragging, a slider's thumb).
+  # that my answers moved (the widget a cancelled stroke was non-float dragging, a slider's thumb). The marks I
+  # hold go too (_letMarksGo): a stroke still open is abandoned, as a cancel abandons it, and the mark I keep for
+  # hovers is destroyed -- neither stands in a tree a teardown would reach.
   _forgetPressBookkeeping: ->
     forgottenPress = @_pressAudience.concat [@nonFloatDraggedWdgt]
     @mouseDownWdgt = undefined
@@ -193,19 +209,47 @@ class ActivePointerWdgt extends Widget
     @tripleClick.forget()
     @_actedGesture.forget()
     @_forgetPressAndHoldRecognition()
+    @_letMarksGo -> true
+    return
+
+  # THE MARKS I HOLD GO where `leaves` answers true of the surface each stands for (-> true: every one, as a
+  # press is forgotten; a widget leaving mid-stroke: _forgetBookingsLeavingWith). An open stroke there is
+  # abandoned through the mark's core (MarkWdgt._abandonNoSettle: its feedback gone, its drawing put back as
+  # the stroke's step found it unless the drawing is dead, the mark destroyed), and the mark I keep for hovers
+  # is let go (_letHoverMarkGo). Each field is cleared before its mark goes, so the death the mark tells me of
+  # (noteWidgetDestroyed) finds nothing of mine naming it. A class with an instance standing is not removed
+  # (PackageRef.removeClass), so no mark outlives what it stands for.
+  _letMarksGo: (leaves) ->
+    if @_strokeMark? and leaves @_strokeMark.surfaceBegunOn()
+      mark = @_strokeMark
+      @_strokeMark = undefined
+      mark._abandonNoSettle()
+    @_letHoverMarkGo()  if @_hoverMark? and leaves @_hoverMark.surfaceBegunOn()
+    return
+
+  # THE MARK I KEEP FOR HOVERS GOES (_hoverMark), destroyed through its core: it stands in no tree, so nothing
+  # else would take it down, and it is never anywhere a settle has work to do. Its feedback's declaration is
+  # left as it stands; whoever clears the feedback clears that too (_showTheToolInReach).
+  _letHoverMarkGo: ->
+    mark = @_hoverMark
+    @_hoverMark = undefined
+    mark?._fullDestroyNoSettle()
     return
 
   # PUBLIC — the world's recovery after a thrown error (WorldWdgt._softResetWorld) asks me to forget
   # where the pointer is and what it non-float drags, without telling anybody an exit or the end of a
   # drag: the world may be in no state to run them. The press's audience stays. Whoever thereby loses a
   # rest or a press answer is told my answers moved (_tellPointerStateChanged), so no look stays lit by
-  # a fact I do not hold; the next hover re-sync enters whatever the pointer is over again.
+  # a fact I do not hold; the next hover re-sync enters whatever the pointer is over again. The mark I keep
+  # for hovers goes with the hover (_letHoverMarkGo), so no instance of a tool class outlives a hover I no
+  # longer hold; the next hover that asks makes one again.
   forgetHoverAndNonFloatDrag: ->
     forgotten = Array.from @mouseOverList
     forgotten.push @nonFloatDraggedWdgt
     @mouseOverList.clear()
     @nonFloatDraggedWdgt = undefined
     @_tellPointerStateChanged forgotten
+    @_letHoverMarkGo()
     return
 
   # PUBLIC notification — a widget is dying. Widget._destroyNoSettle, the one funnel every death
@@ -262,6 +306,9 @@ class ActivePointerWdgt extends Widget
   #   What leaves the press's audience or stops being non-float dragged here loses a press answer, so
   # it is told my answers moved (_tellPointerStateChanged), once both bookings are forgotten: a widget
   # put away comes back showing no press. A corpse is told nothing.
+  #   The marks I hold for a surface that leaves go as well (_letMarksGo): a stroke open on it is
+  # abandoned -- a drawing put away gets its picture back as the stroke found it, a dead one is owed
+  # nothing -- and the mark I keep for hovers over it is destroyed.
   _forgetBookingsLeavingWith: (leavingWdgt) ->
     leavesWithIt = (booking) -> booking? and leavingWdgt.isAncestorOf booking
     @wdgtToGrab = undefined  if (leavingWdgt.parent is @) or leavesWithIt @wdgtToGrab
@@ -276,6 +323,7 @@ class ActivePointerWdgt extends Widget
     @_pressHoldMenu = undefined  if leavesWithIt @_pressHoldMenu
     @_pressAudience = (member for member in @_pressAudience when not leavesWithIt member)
     @_tellPointerStateChanged forgottenPress
+    @_letMarksGo leavesWithIt
     return
 
   # Forget the press-and-hold recognizer's whole per-stroke state, and the stroke's scroll facts
@@ -456,20 +504,21 @@ class ActivePointerWdgt extends Widget
 
   # WOULD THIS PRESS STAMP TEXT THAT IS NOT IN YET? The press's twin of the landing's question above,
   # asked by a press before the world processes it (PointerdownInputEvent.waitsBeforeProcessing). A
-  # drawing holding a PENDING STAMP -- a text typed in over it -- commits it at the next press on its
-  # glass off the stamp itself (the stroke that press opens: StretchableCanvasWdgt.aStrokeOpens), and a
-  # commit keeps the stamp's picture for good, as a drop does. So a press that would commit one waits, and
+  # drawing holding a PENDING STAMP -- a text typed in over it -- commits it at the next press on it with a
+  # tool in its reach, off the stamp itself (the stroke that press opens: StretchableCanvasWdgt.aStrokeOpens),
+  # and a commit keeps the stamp's picture for good, as a drop does. So a press that would commit one waits, and
   # every input after it with it, until the stamp's own text is in (_wouldBakeColdText): typing a letter
   # and pressing at once stamps the letter, never its placeholder box. Asked only on a SWCanvas page, of a
   # primary press (processPointerDown's own test: neither the right button nor Ctrl) while I carry nothing
-  # (a press while I carry drops instead: the landing's question), and of the widget at the event's own
-  # place (topWdgtUnderPointer: the press has not moved me there yet), which says what its press would
-  # commit (pendingStampAPressWouldCommit, asked through ?()).
+  # (a press while I carry drops instead: the landing's question), from the widget at the event's own place
+  # (topWdgtUnderPointer: the press has not moved me there yet), by the climb the press itself will take
+  # (strokeHostOf): the pending stamp of the surface it would lay a stroke on, wherever on that surface it
+  # lands -- on what stands there too -- and none for a press on the stamp itself, which is the stamp's.
   pressWouldBakeColdText: (pointerEvent) ->
     return false unless window.FIZZYGUM_USE_SWCANVAS and not @isThisPointerFloatDraggingSomething()
     return false if pointerEvent.button is 2 or pointerEvent.ctrlKey
     at = if pointerEvent.worldX? then new Point pointerEvent.worldX, pointerEvent.worldY else @position()
-    pending = @topWdgtUnderPointer(at).pendingStampAPressWouldCommit?()
+    pending = @strokeHostOf(@topWdgtUnderPointer at)?.surface.pendingStamp
     return false unless pending?
     @_wouldBakeColdText pending
 
@@ -1418,13 +1467,137 @@ class ActivePointerWdgt extends Widget
       member.pressEnded? @_pointerPositionInPlaneOf(member), e.button, e.buttons, e.ctrlKey, e.shiftKey, e.altKey, e.metaKey
     return
 
+  # === the stroke I lay: a press with a tool in reach of a surface that takes marks ===============
+  # Such a press is the tool's stroke and nothing else, laid by me through a MARK, an instance of the tool
+  # class in reach (_strokeMark): it opens at the press (_beginHostedStroke), every drained move of the press
+  # takes it on (processPointerMove), and the release ends it (_finishHostedStroke); a cancel, a forget of
+  # the press, or the surface leaving abandons it (processPointerCancel, _letMarksGo). The press books no
+  # widget -- nothing to grab, select in, hold or click, and no audience -- so no other widget hears the
+  # stroke, and no pressed move of it is handed on (_dispatchEventsFollowingMouseMove). Between strokes the
+  # same reach shows where the tool would land (_showTheToolInReach).
+
+  # AM I LAYING A STROKE ON `surface` NOW: a press's stroke whose mark I hold (_strokeMark), begun on that
+  # surface (MarkWdgt.surfaceBegunOn)? Asked by a drawing before a call lays a stroke on it
+  # (StretchableCanvasWdgt.strokeThrough), which it refuses while one I lay there is open: one stroke at a time
+  # on a drawing, each its own step of the drawing's history.
+  isLayingAStrokeOn: (surface) ->
+    @_strokeMark?.surfaceBegunOn() is surface
+
+  # PUBLIC — THE SURFACE A STROKE BEGUN ON `pressed` LAYS ITS MARK ON, with the tool class in its reach, as
+  # {surface, toolClass}; undefined where a press there is an ordinary press. Asked at a primary press and at
+  # every hover, by a press before it is processed (pressWouldBakeColdText: the pending stamp the stroke would
+  # commit), and by a program laying a pointer's stroke by call where the pointer would lay it
+  # (MacroToolkit._surfaceAStrokeLaysOn): one climb, so what a press lays, what it waits for and where a
+  # program lays it never disagree. Climbing from the pressed widget: editor chrome keeps its press (the
+  # ancestry opt-out a click's focus asks, excludedFromEditorFocusTracking); a widget a tool is still making
+  # keeps its press (isStillBeingMadeByATool: a drawing's pending text, whose press puts the caret back in
+  # it); the first widget that takes marks (takesMarks) is the surface; a window's edge ends a tool's reach
+  # (isFrame). The tool is the class the surface's holder of the tool holds (User.toolClassHeldFor), none
+  # for a holder holding none. Capabilities are asked, never a class: no paint class is named here.
+  strokeHostOf: (pressed) ->
+    each = pressed
+    while each?
+      return undefined  if each.excludedFromEditorFocusTracking?()
+      return undefined  if each.isStillBeingMadeByATool?()
+      break  if each.takesMarks?()
+      return undefined  if each.isFrame?()
+      each = each.parent
+    return undefined  unless each?
+    toolClass = User.toolClassHeldFor each
+    {surface: each, toolClass}  if toolClass?
+
+  # A STROKE OPENS on `host` ({surface, toolClass}: strokeHostOf) at the press. The press is a primary one,
+  # booked on no widget (mouseDownWdgt): its release is no click and a finger's hold opens no menu. Its
+  # origin is noted for the hold recognizer, whose travel fact still runs, and it means a mouse drag at once
+  # -- a finger draws with no hold first, which is what a tool in reach is for. Then the tool's feedback goes
+  # (its declaration cleared: WorldWdgt.toolFeedbackDeclared) and so does the mark I keep for hovers, the
+  # surface's window is raised as any press raises it, and an instance of the tool class -- the one in reach
+  # AT THE PRESS -- opens its stroke at the press point in the surface's plane (MarkWdgt.beginOn: the
+  # drawing's pending stamp committed first, a step opened, the hook's strokeBegan run). The press is fully
+  # booked before the mark is made, so a strokeBegan that throws does so with the stroke and its step open:
+  # a release drained in a later cycle closes both, keeping what was laid; the events queued behind the throw
+  # are dropped by the world's recovery from an input error, and a release among them leaves the stroke open
+  # until the next press abandons it.
+  _beginHostedStroke: (host) ->
+    surface = host.surface
+    @mouseButton = "left"
+    @mouseDownWdgt = undefined
+    @pressOriginPoint = @position()
+    @pressOriginEventTime = WorldWdgt.timeOfEventBeingProcessed
+    @_pressArmedForMouseSemantics = true
+    world.toolFeedbackDeclared = undefined
+    @_letHoverMarkGo()
+    surface.bringToForeground()
+    @_strokeMark = new host.toolClass
+    @_strokeMark.beginOn surface, surface.screenPointToMyPlane @position()
+    return
+
+  # THE STROKE I LAY ENDS at the release: the mark ends it where the pointer is, in its surface's plane
+  # (MarkWdgt.finishAt: its feedback gone, its strokeEnded run, the drawing's step closed whatever the hook
+  # did, the mark destroyed), let go of first, so nothing of mine names it as it dies. Then what a click on
+  # the surface does: the surface becomes the editor focus (a drawing is focused as a whole, so the undo keys
+  # and the Undo and Redo cells find it), and the menus a click there leaves put away -- where the surface
+  # still stands in the world: a tool's strokeEnded may have destroyed or closed its own drawing.
+  _finishHostedStroke: ->
+    mark = @_strokeMark
+    surface = mark.surfaceBegunOn()
+    @_strokeMark = undefined
+    mark.finishAt mark.surfacePlanePointOf @position()
+    return if surface.destroyed or surface.isOrphan()
+    @_focusAsAClickOnNoSettle surface
+    # public-call-sanctioned: cleanupMenuWdgts IS my own dismissal sweep, and the release's click arm calls
+    # it the same way (processPointerUp): the stroke's release puts away what a click on its surface would
+    @cleanupMenuWdgts surface
+    return
+
+  # WHERE THE TOOL IN REACH WOULD LAND, shown or cleared once per dispatch of the pointer's position
+  # (_dispatchEventsFollowingMouseMove, after the over-list is replaced), so on a drawing it shows and clears
+  # exactly when a hover over it does: the pen's outline stands where a stroke ended, and none stands after a
+  # click that never moved. `pressedMovesFlow` says whether a pressed move would be handed on now; `under`
+  # is the widget the pointer is over, as the dispatch's caller hit-tested it (no second hit test a cycle).
+  #  - while I lay a stroke nothing is asked: the stroke's own verbs show and clear its feedback;
+  #  - CLEARED -- the declaration (WorldWdgt.toolFeedbackDeclared) and the mark I keep for hovers -- while I
+  #    carry or drag something (whose drop is what a person aims then), while the pointer is absent, where no
+  #    surface is in reach of what the pointer is on (strokeHostOf) or its tool has no hovered hook, and
+  #    where the mark I keep stands on another surface than the one in reach;
+  #  - ASKED (MarkWdgt.hoverAt, of the mark I keep: _hoverMarkOf) where a widget there would be told of a
+  #    move: the pointer stands off its last press, with no button down or the pressed channel open;
+  #  - else the feedback stands as it is.
+  _showTheToolInReach: (pressedMovesFlow, under) ->
+    return if @_strokeMark?
+    host = @strokeHostOf under  unless @isThisPointerDraggingSomething() or @_pointerIsAbsent
+    if host?.toolClass.prototype.hovered?
+      surface = host.surface
+      pointerMovedOffItsPress = !@mouseDownPosition? or !@mouseDownPosition.equals @position()
+      if pointerMovedOffItsPress and (not @mouseButton? or pressedMovesFlow)
+        world.toolFeedbackDeclared = undefined
+        @_hoverMarkOf(host).hoverAt surface, surface.screenPointToMyPlane @position()
+        return
+      return unless @_hoverMark? and @_hoverMark.surfaceBegunOn() isnt surface
+    world.toolFeedbackDeclared = undefined
+    @_letHoverMarkGo()
+    return
+
+  # THE MARK I ASK WHERE `host`'S TOOL WOULD LAND ({surface, toolClass}: strokeHostOf): the one I keep while
+  # its class is the tool class in reach and its surface the one in reach, else a fresh instance of that class
+  # in place of the one I kept (_letHoverMarkGo). A class remade under its name is another class; an edit of a
+  # class's code reaches the kept mark through the class.
+  _hoverMarkOf: (host) ->
+    unless @_hoverMark?.constructor is host.toolClass and @_hoverMark.surfaceBegunOn() is host.surface
+      @_letHoverMarkGo()
+      @_hoverMark = new host.toolClass
+    @_hoverMark
+
   processPointerDown: (e) ->
     @_takePointerTypeOf e
     # a press begins: whatever the previous stroke recognized is spent (the press below re-establishes
     # it), and the position head right after must not advance a recognizer belonging to a dead stroke.
     # A previous press still owed an ending was never released (a down with no up between), so it is
-    # cancelled — exactly one ending holds for it too.
+    # cancelled — exactly one ending holds for it too — and so is a stroke it opened, which leaves no trace.
     @_cancelPressOf -> true
+    stroke = @_strokeMark
+    @_strokeMark = undefined
+    stroke?.abandon()
     @_forgetPressAndHoldRecognition()
     # ...and so is where the previous stroke went DOWN. The hover dispatch measures "has the pointer
     # moved" against it, so a finger landing exactly where the last stroke began would arrive with no
@@ -1493,30 +1666,40 @@ class ActivePointerWdgt extends Widget
       if !(w.enclosingFrame()?.isMenu?())
         @cleanupMenuWdgts w, alsoKillFreshMenus: true
 
-      @wdgtToGrab = w.findRootForGrab()
-      # ...and the text a drag from this press selects in, where it landed on one that selects
-      # (StringWdgt.selectsWhenDragged). Asked after the edit in progress ended or stayed (above): a
-      # caret in the text is one of the two things that make it select.
-      @textToSelectIn = w  if w.selectsWhenDragged?()
-      # the press-and-hold recognizer starts here, on the widget the press hit: it is that widget's
-      # own surroundings that decide whether a finger must hold before its drag means what a mouse
-      # drag means, and that widget whose context menu a hold opens
-      @_beginPressAndHoldRecognition e, w
-      if e.button is 2 or e.ctrlKey
-        @mouseButton = "right"
-        expectedClick = "contextMenuRequested"
-      else
-        @mouseButton = "left"
-        expectedClick = "activated"
+      # A PRIMARY PRESS WITH A TOOL IN REACH OF A SURFACE THAT TAKES MARKS (strokeHostOf) is that tool's
+      # stroke, which I lay, and nothing else (_beginHostedStroke); any other press is booked on the widget
+      # it landed on (_bookThePressOn)
+      host = @strokeHostOf w  unless e.button is 2 or e.ctrlKey
+      if host? then @_beginHostedStroke host else @_bookThePressOn w, e
 
-      @mouseDownWdgt = w
-      @mouseDownWdgt = @mouseDownWdgt.parent  until @mouseDownWdgt[expectedClick]
+  # THE PRESS `e` IS BOOKED ON `w`, the widget it landed on (processPointerDown's ordinary press, every put-away
+  # done): what a drag from it would pick up, the text it would select in, the hold recognizer, the button and
+  # the click it expects, the widget that click is about, and -- a primary press only -- its audience.
+  _bookThePressOn: (w, e) ->
+    @wdgtToGrab = w.findRootForGrab()
+    # ...and the text a drag from this press selects in, where it landed on one that selects
+    # (StringWdgt.selectsWhenDragged). Asked after the edit in progress ended or stayed (processPointerDown):
+    # a caret in the text is one of the two things that make it select.
+    @textToSelectIn = w  if w.selectsWhenDragged?()
+    # the press-and-hold recognizer starts here, on the widget the press hit: it is that widget's
+    # own surroundings that decide whether a finger must hold before its drag means what a mouse
+    # drag means, and that widget whose context menu a hold opens
+    @_beginPressAndHoldRecognition e, w
+    if e.button is 2 or e.ctrlKey
+      @mouseButton = "right"
+      expectedClick = "contextMenuRequested"
+    else
+      @mouseButton = "left"
+      expectedClick = "activated"
 
-      # only a PRIMARY press carries a down fact, and so an audience: what a secondary press means is
-      # the context gesture, whose receiver the climb above books and whose release dispatches it
-      @_climbPressFrom w  if @mouseButton is "left"
+    @mouseDownWdgt = w
+    @mouseDownWdgt = @mouseDownWdgt.parent  until @mouseDownWdgt[expectedClick]
 
-  
+    # only a PRIMARY press carries a down fact, and so an audience: what a secondary press means is
+    # the context gesture, whose receiver the climb above books and whose release dispatches it
+    @_climbPressFrom w  if @mouseButton is "left"
+    return
+
   processPointerUp: (e) ->
     # the same position head as the down (a browser pointerup states where it happened; a
     # synthesised one states no place, and then the pointer keeps the position it holds)
@@ -1543,8 +1726,11 @@ class ActivePointerWdgt extends Widget
     laterClickOfAnActedGesture = @_releaseGoesOnWithAnActedGesture w
 
     # Each branch below ENDS the press for whatever of its audience is still owed an ending (the press
-    # lifecycle, above), wherever the release lands: once its drag is over, and before any click.
-    if @isThisPointerFloatDraggingSomething()
+    # lifecycle, above), wherever the release lands: once its drag is over, and before any click. A stroke I
+    # lay has no audience, and its release is its own (_finishHostedStroke).
+    if @_strokeMark?
+      @_finishHostedStroke()
+    else if @isThisPointerFloatDraggingSomething()
       @drop()
       # the lift that began this float-drag cancelled the whole audience, so nobody is owed here; the
       # seat keeps "every release ends what is still owed" true on this branch as on the others
@@ -1727,11 +1913,13 @@ class ActivePointerWdgt extends Widget
       # though the release happened outside its bounds — or, here, never happened at all.
       @nonFloatDraggedWdgt.endOfNonFloatDrag?()
 
-    # the stroke is dead: no phantom pressed state may linger — every member of the audience still
-    # owed an ending is told the press is cancelled — and a later tap must not fold with this
-    # cancelled press into a double-click. The shared clear takes the press-and-hold recognizer with
-    # it — a confiscated press states no intent, so it can neither arm nor open a menu. One that
-    # ALREADY opened stays open: the cancel is not a click outside it.
+    # the stroke is dead: no phantom pressed state may linger — every member of the audience still owed
+    # an ending is told the press is cancelled — and a later tap must not fold with this cancelled press
+    # into a double-click. The shared clear takes the press-and-hold recognizer with it — a confiscated
+    # press states no intent, so it can neither arm nor open a menu. One that ALREADY opened stays open:
+    # the cancel is not a click outside it. It takes the marks I hold too (_letMarksGo): a stroke I was
+    # laying leaves no trace (its feedback gone, its drawing put back as the stroke's step found it, no
+    # hook run).
     @_cancelPressOf -> true
     @_forgetPressBookkeeping()
     @mouseButton = undefined
@@ -1865,8 +2053,8 @@ class ActivePointerWdgt extends Widget
     # A HOLD'S MENU GOES BEFORE THE MOVE THAT TAKES IT AWAY IS HIT-TESTED. A finger's hold opens the pressed
     # widget's menu by the finger; the move that carries the press past the hold radius puts it away and the
     # drag goes on (_advancePressAndHoldRecognition, the travelling press). That move is the drag's, not the
-    # menu's: hit-tested with the menu still standing, it went to the menu, and a stroke the press had opened
-    # (a drawing's glass) lost it and was told the pointer had left, its line cut in two. The release advances
+    # menu's: hit-tested with the menu still standing, it would go to the menu, and the widget the press is
+    # about would lose it and be told the pointer had left. The release advances
     # the recognizer before its hit test for the same reason (processPointerUp). Only while the hold's menu
     # stands: the hold armed the stroke, so it scrolls nothing, and noting its travel here instead of after
     # the dispatch changes nothing else.
@@ -1889,7 +2077,12 @@ class ActivePointerWdgt extends Widget
 
     @determineGrabs pos, topWdgt, mouseOverNew
 
-    @_dispatchEventsFollowingMouseMove mouseOverNew
+    @_dispatchEventsFollowingMouseMove topWdgt, mouseOverNew
+
+    # THE STROKE I LAY REACHES THE POINTER, wherever it has gone, on or off its surface: its next point, in
+    # the surface's plane (MarkWdgt.goTo, which ignores a point equal to its last). At each drained move and at
+    # no cycle between two, so a replayed stroke is a function of its events.
+    @_strokeMark?.goTo @_strokeMark.surfacePlanePointOf @position()
 
     @_stepStrokeSelection()
 
@@ -2090,7 +2283,7 @@ class ActivePointerWdgt extends Widget
     # a heavy SWCanvas cycle drained the down+up together -- the dpr-2-only flake
     # SystemTest_macroSliderTrackClickMovesButton showed when this was deferred.
     # Resolving it here is cadence/density-independent.
-    @_dispatchEventsFollowingMouseMove mouseOverNew
+    @_dispatchEventsFollowingMouseMove wdgtFarAway, mouseOverNew
 
   # The focus-tracking exclusion policy (§5.D): a click/drop must not move the
   # editor focus pointer (world.editorFocusWdgt)
@@ -2140,12 +2333,14 @@ class ActivePointerWdgt extends Widget
     # allParentsTopToBottom makes more logical sense but
     # allParentsBottomToTop is cheaper and it all ends up in a set anyways
     mouseOverNew = new Set topWdgt.allParentsBottomToTop()
-    @_dispatchEventsFollowingMouseMove mouseOverNew, false
+    @_dispatchEventsFollowingMouseMove topWdgt, mouseOverNew, false
 
-  # `atDrainedEvent` names the SEAT this dispatch runs from: true at a drained pointer event (the
-  # move pipeline and the teleport above), false at the per-cycle re-entry. Only the pressed-move
-  # channel reads it — see the note beside the withhold below.
-  _dispatchEventsFollowingMouseMove: (mouseOverNew, atDrainedEvent = true) ->
+  # `topWdgt` is the widget the over-list `mouseOverNew` climbs from, the one its caller hit-tested, so
+  # what the tool in reach would land on is read from it with no second hit test. `atDrainedEvent` names
+  # the SEAT this dispatch runs from: true at a drained pointer event (the move pipeline and the teleport
+  # above), false at the per-cycle re-entry. Only the pressed-move channel reads it — see the note beside
+  # the withhold below.
+  _dispatchEventsFollowingMouseMove: (topWdgt, mouseOverNew, atDrainedEvent = true) ->
 
     # NOTHING IS UNDER A POINTER THAT IS NOT THERE. While the glass is empty (a touch stroke ended
     # and none has begun), the widgets the last stroke walked over stay LEFT: no enter, no move, and
@@ -2168,8 +2363,10 @@ class ActivePointerWdgt extends Widget
     # or a plot rotation would otherwise consume (a selectable text has armed no selection to extend:
     # its pressBegan asks the same fact and passes such a press on). HOVER moves (no button down)
     # are not this stroke's business and pass through untouched; a mouse or pen stroke always means a
-    # mouse drag, so this reads false for them and every dispatch below is exactly what it was.
-    pressedMovesAreWithheld = @mouseButton? and not @strokeMeansMouseDrag()
+    # mouse drag, so this reads false for them and every dispatch below is exactly what it was. And while I
+    # lay a stroke (_strokeMark) its moves are the stroke's: no widget is handed one (processPointerMove
+    # hands each to the stroke).
+    pressedMovesAreWithheld = @_strokeMark? or (@mouseButton? and not @strokeMeansMouseDrag())
 
     # A PRESSED MOVE IS AN EVENT'S FACT, NOT A CYCLE'S. The per-cycle re-entry re-dispatches one at
     # whatever position the hand currently holds, so how many a widget receives between two drained
@@ -2182,6 +2379,7 @@ class ActivePointerWdgt extends Widget
     # delivered only at drained events — the same suppression, and the same reason, that
     # _holdDecisionTime applies to the recognizer's between-events check.
     pressedMovesAreEventOnly = (not atDrainedEvent) and aTestIsPlaying()
+    pressedMovesFlow = not (pressedMovesAreWithheld or pressedMovesAreEventOnly)
 
     mouseOverNew.forEach (newWdgt) =>
 
@@ -2198,7 +2396,7 @@ class ActivePointerWdgt extends Widget
         # inside a rotated/scaled island lands on the cursor (dormant-safe: identity off any island).
         if not @mouseButton?
           newWdgt.hoverMoved?(newWdgt.screenPointToMyPlane(@position()))
-        else if not (pressedMovesAreWithheld or pressedMovesAreEventOnly)
+        else if pressedMovesFlow
           newWdgt.pressMoved?(newWdgt.screenPointToMyPlane(@position()), @mouseButton)
 
       unless @mouseOverList.has newWdgt
@@ -2233,6 +2431,9 @@ class ActivePointerWdgt extends Widget
     toTell = toTell.concat Array.from mouseOverNew  unless draggingNow is @_draggingAtLastDispatch
     @_draggingAtLastDispatch = draggingNow
     @_tellPointerStateChanged toTell
+
+    # where the tool in reach would land, shown or cleared from the widget the list climbs from, before paint
+    @_showTheToolInReach pressedMovesFlow, topWdgt
 
     # drag-embed dwell state machine (spec §6): resolve candidate + arm, declare the visuals. Runs per
     # move AND per cycle (via the hover re-sync), so a moving drag and a stationary hold both update.

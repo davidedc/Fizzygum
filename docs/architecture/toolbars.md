@@ -215,7 +215,7 @@ windows.
   (`Widget._disableDragsDropsAndEditingNoSettle`, `FrameWdgt`'s).
 - Any other mode holder in view mode makes everything in it view-only, whatever a holder nearer the widget says.
   So a bare drawing in a view-mode document refuses paint, although its own canvas, a holder by class, keeps its
-  flag on: its surface carries no tool and its canvas stamps no drop.
+  flag on: it takes no marks (`takesMarks`), so no tool reaches it, and it stamps no drop.
 - A sheet holds an edit mode of its own (`SimpleSpreadsheetWdgt.providesAmenitiesForEditing`), which its
   window's pencil switches, as every Maker's document does (`MakerDocumentWdgt` declares the toggle once for
   them all). In view mode, its own or that of a document it stands in, it takes no entry. Every act on a
@@ -236,7 +236,7 @@ windows.
   captions and URLs refuse it, and a press on a link's plate in view-mode content opens the link. View mode is a
   USE mode: no world-level or caret-level funnel refuses typing; the text's own funnel does.
 
-## 4. Mode tools: the holders and the paint surface
+## 4. Mode tools: the holders and the stroke the hand lays
 
 ### 4.1 The holders
 
@@ -289,44 +289,50 @@ choice, drawings inside or not: a window wearing a toolbox has a tool, as a draw
 has something to act on, but for one: a size dot has nothing while the TOOL IN HAND takes no size
 (`DrawingSizeButtonWdgt.hasSomethingToActOn`: `MarkWdgt.takesASize`, its class answers `sizes`, [`paint.md`](paint.md)
 §5): the fill, the colour picker, a filled shape, an empty hand. The tool in hand is the one a drawing in the
-dot's window's content would paint with, found by the climb the paint surface makes for each piece
+dot's window's content would paint with, found by the climb a stroke's mark makes for each piece
 (`User.holderOfDrawingPieceFor`, §4.2), and the person's while the band floats. Its cell then dims it (§5.3)
 and keeps the active plate while its step is held, so the step a sized tool will take shows through; a press on it
 is refused (`DrawingSizeButtonWdgt.activated`). Each change of the tool in hand reaches the dots by the refresh every
 holder's write already makes (a window's through its docked toolbars, the person's through the toolbars working
 for the person).
 
-### 4.2 The surface asks for its tool at use
+### 4.2 The hand asks for the tool at use
 
-Nothing pushes a tool onto a drawing. The paint surface, `CanvasGlassTopWdgt` ("the glass", over the drawing's
-canvas), asks which tool class is in its reach at the event that uses it — a stroke's press, a move that lays no
-paint — and makes a mark of it there, an instance of that class, which holds that stroke ([`paint.md`](paint.md)
-§2: the stroke and its hooks, the paint verbs, the pending stamp). What it asks, and of whom:
+Nothing pushes a tool onto a drawing. The hand asks which tool class is in reach at the event that uses it — a
+primary press, a move that lays no paint — and makes a mark of it there, an instance of that class, which holds
+that stroke ([`paint.md`](paint.md) §2: the stroke and its hooks, the paint verbs, the pending stamp). What it asks,
+and of whom:
 
-- `_toolClassInReach`: none while the drawing sits in view-mode content (`Widget.sitsInViewModeContent`); else the
-  class whose name its holder of the tool holds (`MarkWdgt.named`, §4.3); none while that holder holds no name, or
-  a name naming no tool (a loaded hand naming a tool the file does not make). It keeps no class: the glass's marks
-  are the one whose stroke is open on it, made at the press and destroyed at its release or cancel, and the one it
-  asks for its hovers, made anew whenever another class comes into reach, so an edit of a tool's class reaches every
+- the climb (`ActivePointerWdgt.strokeHostOf`), from the widget the pointer meets: the first widget up that takes
+  marks (`takesMarks`: a drawing in edit mode, in no view-mode content, `Widget.sitsInViewModeContent`) is the
+  surface, short of editor chrome, of a widget a tool is still making (a drawing's pending text) and of a window's
+  edge; its tool is the class whose name the surface's holder of the tool holds (`User.toolClassHeldFor`, the class
+  a name names, §4.3, that opens a stroke); none while that holder holds no name, or a name naming no tool (a loaded
+  hand naming a tool the file does not make). The drawing asks the same two questions of itself
+  (`StretchableCanvasWdgt._toolClassInReach`) for what it owns and for a call's stroke (`strokeThrough`). Nothing
+  keeps a class: the hand's marks are the one whose stroke is open, made at the press and destroyed at its release
+  or cancel, or when its surface leaves the world, and the one it asks where the tool would land between strokes,
+  made anew whenever another class or another surface comes into reach, so an edit of a tool's class reaches every
   drawing's next stroke through the class itself.
 - `_holderOf(piece)`, a mark's: climbing the ancestors of the drawing its stroke is on, the first window whose CONTENT
   the climb came through and that wears that piece; none, and the person (`User.holderOfDrawingPieceFor`, the one
-  climb, kept in core with the holders it finds and naming no toolbar class, which the glass asks for the tool and a
-  size dot asks from its window's content too, §4.1). Asked for each piece at its use (`_toolClassInReach`, `ink`,
-  `penSize`). A bare drawing nested in a Docs Maker that wears a toolbox follows that window for its tool and the
+  climb, kept in core with the holders it finds and naming no toolbar class, which the hand's climb asks for the tool
+  and a size dot asks from its window's content too, §4.1). Asked for each piece at its use (`toolClassHeldFor`,
+  `ink`, `penSize`). A bare drawing nested in a Docs Maker that wears a toolbox follows that window for its tool and the
   person for its ink; a Drawings Maker nested there wears its own toolbars and follows its own window.
 - `ink` and `penSize`, a tool's paint verbs, read their piece through `_choiceToPaintWith`: the holder's choice, else
   the person's, the holder every climb ends at, who always holds both (`User.DRAWING_PIECES_ALWAYS_HELD`). A window
   wearing a cell of a piece may hold none of it (a cell put into a band already docked brings nothing), and a stroke
   there still paints. The tool is never deferred: a holder holding no tool is an empty hand.
-- **The press, while a tool is in reach** (`CanvasGlassTopWdgt.pressBegan`, `ownsDragsStartingOnMe`): the surface
-  keeps the press (it answers `false`, so no holder takes it) and owns a drag that starts on it (so a
-  finger's press is armed at once, with no hold), so a stroke on a drawing that scrolls in its pane paints and never
-  scrolls it. With no tool in reach (the tool put down, or view mode) the surface passes the press on as any widget
-  does and owns no drag, and a drag on a scrolling drawing pans it (`input-and-gestures.md`, "Arming and its two
-  capabilities").
+- **The press, while a tool is in reach** (`ActivePointerWdgt._beginHostedStroke`;
+  `StretchableCanvasWdgt.ownsDragsStartingOnMe`): the hand lays the stroke and books the press on no widget (no
+  holder or pane takes it, its release is no click, a finger's hold opens no menu), and the drawing owns a drag that
+  starts on it (so a finger's press is armed at once, with no hold), so a stroke on a drawing that scrolls in its
+  pane paints and never scrolls it. With no tool in reach (the tool put down, or view mode) the press is an ordinary
+  one: the drawing passes it on as any widget does and owns no drag, and a drag on a scrolling drawing pans it
+  (`input-and-gestures.md`, "What a drag means" and "Arming and its two capabilities").
 
-So no change of hand, of a window's choice, of docking, of nesting, of mode or of a tool's code can leave a surface
+So no change of hand, of a window's choice, of docking, of nesting, of mode or of a tool's code can leave a drawing
 painting with a stale tool: the question is asked at the event that uses the answer. A finger has no hover of its
 own: its press asks for the tool, and so does its pressed move over a drawing its stroke did not begin on, a hover
 there. A press makes a mark, a widget of the tool's class: nothing is compiled at a press.
@@ -636,7 +642,7 @@ SystemTests:
   colour band's ink and size, docked and floating, and a bare drawing in view mode: `SystemTest_macroInkCellSetsTheInk`,
   `SystemTest_macroSizeDotsShowTheCurrentInk`, `SystemTest_macroColorBandUndockedWorksForThePerson`,
   `SystemTest_macroFloatingToolboxAndDockedColorBandAgree`, `SystemTest_macroViewModeBareDrawingTakesNoPaint`;
-- the paint surface, the paint verbs, the stock tools, the pending stamp and the person's own tools: [`paint.md`](paint.md) §10;
+- a drawing and the stroke the hand lays on it, the paint verbs, the stock tools, the pending stamp and the person's own tools: [`paint.md`](paint.md) §10;
 - one way out of a cell, at one size, and a refused copy carried nowhere:
   `SystemTest_macroToolCellHandsOutOneSizeHoweverTaken`, `SystemTest_macroTemplateDraggedOutOfToolbarInflates`,
   `SystemTest_macroRefusedToolCopyIsNotCarried`;

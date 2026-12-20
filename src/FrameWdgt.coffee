@@ -1992,10 +1992,10 @@ class FrameWdgt extends ClippingWdgt
   # tools to show answers nothing), so a toolbar docked on me shows my choice at once. That tell re-derives
   # LOOKS only: what I hold changes no toolbar's cells, which follow the tool classes that stand
   # (ToolbarWdgt.noteDrawingChoicesOrToolsChanged), so my write is settle-free wherever it runs --
-  # at event time, from a macro, inside a settle. The paint surfaces in my content need no telling: each
-  # reads its holder's choices at its next use. A program's way to set a choice for the drawings I hold, where I
-  # wear a toolbar choosing it (User.holderOfDrawingPieceFor); a name that is no piece is refused
-  # (User.fieldOfDrawingPiece).
+  # at event time, from a macro, inside a settle. The drawings in my content need no telling: what paints
+  # on each reads its holder's choices at its next use. A program's way to set a choice for the drawings I
+  # hold, where I wear a toolbar choosing it (User.holderOfDrawingPieceFor); a name that is no piece is
+  # refused (User.fieldOfDrawingPiece).
   # scripting API
   holdDrawingChoice: (piece, value) ->
     return unless User.writeDrawingChoice @, piece, value
@@ -2855,7 +2855,7 @@ class FrameWdgt extends ClippingWdgt
   # visible box. A narrower gutter would put the ring over my border or a band, so there the
   # selected widget keeps its own ring, inside its box. A click on a page selects the child that
   # covers it -- a stretchable page's panel -- and never the page, so that child's ring is my page's
-  # ring (a drawing's canvas, which a click on its glass focuses as a whole, wears no ring at all:
+  # ring (a drawing's canvas, which a press on it focuses as a whole, wears no ring at all:
   # WorldWdgt._widgetBeingEdited); an item ON my page (a letterboxed slide, a Fizzytiles board) keeps
   # its ring inside its own box. PUBLIC: the world's selection reconciler asks it, through ?(), of the
   # nearest ancestor of the selected widget that answers it (WorldWdgt._editorSelectionRingHostOf);

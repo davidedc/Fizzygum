@@ -1,5 +1,5 @@
 # THE DRAW MAKER'S PANE (ImageWdgt's payload): the viewport a Drawings Maker holds as its content,
-# showing its one PAGE -- the drawing's stretchable container, its canvas and the glass over it -- at
+# showing its one PAGE -- the drawing's stretchable container and its canvas -- at
 # the drawing's own size. A window smaller than the drawing scrolls it, one larger shows it whole with
 # my fill around it: the window's size never scales the picture. The page stands drawingPaneMargin in
 # from my plane's top left, the content padding setContents is given, so that margin scrolls with the
@@ -46,7 +46,7 @@ class DrawingViewportWdgt extends ViewportWdgt
   # DO I CROSS MY DRAWING'S BORDER? While I stand in my window's room (Widget.standsInWindowPageGutter)
   # and my drawing overflows me both ways (both my bars show, _scrollAxisOverflows), my edges cut it
   # on every side, and a border along the sides that scroll into view would read as the drawing's end:
-  # then its canvas and its glass draw none (StretchableCanvasWdgt.keepsItsBorder). With one bar or
+  # then its canvas draws none (StretchableCanvasWdgt._keepsItsBorder). With one bar or
   # none, a drawing shown whole along an axis keeps its border, its edge against my fill.
   crossesItsDrawingsBorder: ->
     @standsInWindowPageGutter() and @hBar? and @vBar? and

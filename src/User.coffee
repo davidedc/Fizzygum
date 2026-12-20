@@ -10,10 +10,11 @@
 # window paint with it. Every other choice is held by the person, here: a FLOATING toolbar sets mine,
 # and every drawing that stands in no window wearing a toolbar for that piece paints with it. Both
 # holders answer the same keyed pair (heldDrawingChoice, holdDrawingChoice), so a toolbar's cell and a
-# paint surface each find their nearest holder of a piece without asking which kind it is. A toolbar
+# drawing each find their nearest holder of a piece without asking which kind it is. A toolbar
 # is a VIEW of its holder's facts and a CONTROLLER that writes them; each fact has one home per holder.
 #   A tool is held by its class's NAME ("PencilMarkWdgt"), never as an object: what a name means is the
-# tool class of that name (MarkWdgt.named), the same for every holder, and a tool a person makes
+# tool class of that name, the same for every holder (toolClassHeldFor asks it by capability, a toolbox by
+# MarkWdgt.named, and the two answer the same classes), and a tool a person makes
 # is a class like any other, kept by the world's code (SourceEditsRegistry), never by me.
 #
 # ── THE ANNOUNCE SEAM ────────────────────────────────────────────────────────────────────────
@@ -30,7 +31,7 @@
 # here.
 #   Multi-user INPUT ATTRIBUTION is out of scope: `world.users` is a list because the concept is
 # per-person, and it holds ONE member today. Nothing here decides which person an incoming event
-# belongs to: what reads me at a pointer event -- a toolbar cell's press, a paint surface or its tool
+# belongs to: what reads me at a pointer event -- a toolbar cell's press, a drawing or its tool's mark
 # finding its holder of a piece (holderOfDrawingPieceFor) -- reads `world.user`, the one acting.
 class User
 
@@ -156,7 +157,7 @@ class User
     @[User.fieldOfDrawingPiece piece]
 
   # WHO HOLDS `piece` (DRAWING_CHOICE_FIELDS) FOR `aWidget`, a widget standing in some window's content (a drawing,
-  # its mark's: MarkWdgt._holderOf; a paint surface: CanvasGlassTopWdgt._toolClassInReach; the content a pen size
+  # its mark's: MarkWdgt._holderOf; the tool in a surface's reach: toolClassHeldFor; the content a pen size
   # cell's window shows: DrawingSizeButtonWdgt.hasSomethingToActOn): climbing its ancestors, the first window whose
   # CONTENT it stands in (its contents is the child the climb came up through -- a band is no window's content) and
   # that wears that piece (FrameWdgt.wearsDrawingPiece); none, and the person acting does (world.user). The nearer
@@ -174,6 +175,19 @@ class User
       cameThrough = holder
       holder = holder.parent
     world.user
+
+  # THE TOOL CLASS IN `aWdgt`'S REACH, or undefined: the class the holder of its tool (holderOfDrawingPieceFor)
+  # names, where the name is a class's (boot's classNamed: a name is data) whose prototype opens a stroke
+  # (beginOn) and whose superclass's does too: a paint tool's class, never the base that gives every tool its
+  # strokes and paints nothing itself -- none for a holder holding nothing, or a name of no paint tool. The ONE
+  # answer to "which tool reaches here", asked at every use and never kept, so an edit of a tool's class reaches
+  # its next stroke through the class itself: the hand's climb at a press and a hover
+  # (ActivePointerWdgt.strokeHostOf) and a drawing (StretchableCanvasWdgt._toolClassInReach) ask it. Core,
+  # naming no paint tool's class: the capability is asked, not the class.
+  @toolClassHeldFor: (aWdgt) ->
+    name = User.holderOfDrawingPieceFor(aWdgt, "tool").heldDrawingChoice "tool"
+    toolClass = classNamed name  if typeof name is "string"
+    toolClass  if toolClass?.prototype.beginOn? and toolClass.__super__?.constructor.prototype.beginOn?
 
   # EVERY HOLDER HOLDING THE TOOL `name` HOLDS `instead` from now on -- each window (FrameWdgt.instances:
   # the bin's and the shelf's among them) and each person, through its own write (holdDrawingChoice) --,

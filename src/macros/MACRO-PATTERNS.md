@@ -2152,8 +2152,8 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   name to a WRITTEN string, never to a call of the product's naming method. Close each window by its close button
   (`@closeWindow_InputEvents`), so the drawing under it is free for the next gesture; a closed window rests in the
   bin, as any does. A Save there edits the class made here (`PencilMarkWdgt`'s own source unchanged), and the next
-  press on a drawing holding it runs the edit (the glass owns no member of that name: a mark of the class is made at
-  the press). Give every holder of each class made back the class it was made from and remove the classes, last made
+  press on a drawing holding it runs the edit (the drawing owns no member of that name: a mark of the class is made
+  at the press). Give every holder of each class made back the class it was made from and remove the classes, last made
   first (the next entry).
 - **A person's own tools, made and given back** (`macroMakeMyOwnMakesAToolAndOpensIt` and its siblings): a tool of the
   person's own is a CLASS made at run time, so the test that makes one removes it, and a WORLD RESET DOES NOT FORGET
@@ -2165,8 +2165,8 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   the class's cell at the code change's notice (its keyed roster), so read cells after a settle, never in the step
   that made the class. At the end, for each class made, last made first (a class with a subclass standing is refused,
   and so is one with an instance standing: while the pointer rests on a drawing whose tool has a `hovered` hook, the
-  drawing's glass keeps a mark of that class for the hovers, so remove a class once the pointer has left the drawing
-  or the drawing's window is gone):
+  hand keeps a mark of that class for the hovers, so remove a class once the pointer has left the drawing or the
+  drawing's window is gone):
   `User.everyHolderOfTheToolHolds name, original` (every window, the bin's and the shelf's among them, and the person,
   holding it or holding it before, given the class it was made from), then `PackageRef.removeClass klass`; then assert
   `MarkWdgt.namesMadeHere().length is 0` in a line of its own, and give the person's hand back.
@@ -3074,8 +3074,8 @@ What a drawing is and how it is painted: `docs/architecture/paint.md`; whom a to
   `macroBrushAndEraserPaintAtTheirSizes`, `macroDrawingLargerThanItsWindowScrolls`):
   open it through its one funnel, `win = ImageWdgt.openInWindowAt new Point 40, 40` (680 × 640, its fresh drawing
   542 × 415 shown one to one, the toolbox docked left, the colour band along the bottom). The drawing is
-  `canvas = win.contents.drawingCanvas()`, its paint surface `glass = canvas.children.find (c) ->
-  c.underlyingCanvasWdgt is canvas`, the toolbox `win.dockedFrames.left[0]?.contents`. Read the toolbox's tools as
+  `canvas = win.contents.drawingCanvas()` (a press on it with a tool in reach is the hand's stroke; its children are only
+  a pending text it holds and the tool's feedback), the toolbox `win.dockedFrames.left[0]?.contents`. Read the toolbox's tools as
   `toolbox.contents.childrenNotHandlesNorCarets().map (cell) -> cell.glassBoxItem?()` (the overflow chevron holds
   none); a paint tool is the one whose `drawingPiece is "tool"` and `drawingChoice` its class's name (`"PencilMarkWdgt"`), Undo and Redo by their
   own class (`tool.constructor is UndoButtonWdgt`: Redo's class extends Undo's). Give the drawing a size with the
@@ -3087,25 +3087,28 @@ What a drawing is and how it is painted: `docs/architecture/paint.md`; whom a to
   `"tool", key`, the person's the same way (`world.user.holdDrawingChoice`), and reads it back with
   `heldDrawingChoice piece`. A bare drawing follows the person; a drawing in a window follows it for each piece it
   wears a cell of (the toolbox: the tool; the colour band: the ink and the size) and the person for the rest. A
-  program that means "this drawing's tool" says it to the drawing's glass, `glass.holdTool "PencilMarkWdgt"` /
-  `glass.holdPenSizeStep 3`, which writes to whichever holder that drawing reads. Give back the
+  program that means "this drawing's tool" says it to the drawing, `canvas.holdTool "PencilMarkWdgt"` /
+  `canvas.holdPenSizeStep 3`, which writes to whichever holder that drawing reads. Give back the
   person's ink, step and tool at the end.
 - **A stroke on a drawing, on both pointers** (`macroStrokeOnAScrollingDrawingPaintsAndDoesNotScroll`): declare the
-  glass, `@pressMustLandOn glass`, then `@strokeOnDrawing_InputEvents from, to` — a press-drag-release under a mouse,
-  a plain touch drag under a finger (the raw press-drag-release verb HOLDS first under a finger, while a glass with a
-  tool in reach arms a finger's press at once, so a plain touch drag paints); in script mode, under a mouse, the
-  stroke by script, laid by the glass's `strokeThrough` at the very points the gesture's events hand the glass (a
-  stroke leaving its glass, or a press meeting no bare glass with a tool in reach, keeps its gesture; so does a
-  finger). A dab, a fill, a pick of ink is `@clickOnDrawing_InputEvents`, a stroke of one point. A stroke whose
+  drawing, `@pressMustLandOn canvas`, then `@strokeOnDrawing_InputEvents from, to` — a press-drag-release under a
+  mouse, a plain touch drag under a finger (the raw press-drag-release verb HOLDS first under a finger, while a
+  drawing with a tool in reach arms a finger's press at once, so a plain touch drag paints); in script mode, under a
+  mouse, the stroke by script, laid by the drawing's `strokeThrough` at the very points the gesture's events hand the
+  stroke (a stroke whose points leave the drawing, or a press from which the hand's climb finds no drawing with a tool
+  in reach, keeps its gesture; so does a finger). The hand lays the stroke: its press is booked on no widget, so no
+  widget's spy on `pressBegan` or `activated` sees it — spy on the tool class's own verbs (`beginOn`, `goTo`,
+  `finishAt`; a cancel and a drawing leaving mid-stroke run `_abandonNoSettle`, and `abandon` only a press that
+  finds an earlier stroke never released) and read `world.hand._strokeMark` (a test oracle) for the stroke open. A dab, a fill, a pick of ink is `@clickOnDrawing_InputEvents`, a stroke of one point. A stroke whose
   subject is its own moves (their sampling, a press held still, what shows mid-stroke) keeps them in a step whose
-  `why:` says so. A scripting test lays a stroke by a call, `canvas.paintSurface().strokeThrough [p, q]` in drawing
-  pixels (`SystemTest_scriptStrokeByACall`). Park the pointer off the drawing after each stroke: a mouse resting over the
+  `why:` says so. A scripting test lays a stroke by a call, `canvas.strokeThrough [p, q]` in drawing pixels
+  (`SystemTest_scriptStrokeByACall`). Park the pointer off the drawing after each stroke: a mouse resting over the
   drawing shows the tool's outline in front of it (the world's tool feedback, `world.toolFeedbackWdgt`). A press held still paints once, and the spray's dots are set
   by the drawing's stroke count (`canvas.strokesBegun`), so the same strokes on a fresh drawing paint the same
   pixels.
 - **A drawing pixel and the screen** (`macroDrawingLargerThanItsWindowScrolls`): a fresh drawing shows one to one,
-  so the screen point over drawing pixel p is `(glass.localPointToScreen glass.topLeft()).add p`. Map through
-  `localPointToScreen` every time, never through `glass.topLeft()` alone: a drawing in a scrolled pane does not move
+  so the screen point over drawing pixel p is `(canvas.localPointToScreen canvas.topLeft()).add p`. Map through
+  `localPointToScreen` every time, never through `canvas.topLeft()` alone: a drawing in a scrolled pane does not move
   when it scrolls (paint-time scroll). Where the drawing does not show one to one, `canvas.planePointOf at` gives the
   plane point over a drawing pixel and `canvas.drawingPointAt pos` the pixel under a plane point. Scroll the pane
   with `@wheelOn_InputEvents pane, deltaY, deltaX`; with a tool in reach a stroke never scrolls it, and with the tool
@@ -3128,15 +3131,15 @@ What a drawing is and how it is painted: `docs/architecture/paint.md`; whom a to
   pixels after an undo are the ones READ before the stroke.
 - **The pending text** (`macroTextToolTypesOnADrawingAndAPressCommitsIt`, `macroEscCancelsAPendingText`,
   `macroColdPendingTextStampsItsLetters`): the text tool opens it at a tap's RELEASE, where the tap began: read
-  `canvas.pendingStamp` (the drawing holds it, its child in front of the glass; none while the press is held), type
-  with `@syntheticEventsStringKeys_InputEvents`, cancel with `"Escape"`. A press on the glass off it with a tool in
-  reach COMMITS it, a step of its own before the stroke's (one Undo takes the stroke back, a second the letters); a
+  `canvas.pendingStamp` (the drawing holds it, its child in front of its painting; none while the press is held),
+  type with `@syntheticEventsStringKeys_InputEvents`, cancel with `"Escape"`. A press on the drawing off it with a
+  tool in reach COMMITS it, a step of its own before the stroke's (one Undo takes the stroke back, a second the letters); a
   press on it, past a short line's end too, puts the caret back and opens no stroke.
   While its letters are not in, a press that would commit it WAITS in the input queue (`@noInputsOngoing()` false,
   nothing stamped): assert the wait, never sleep past it.
 - **A drawing's menu under a finger: put the tool down first** (`macroCanvasSizeGrowsAndCropsADrawing`): a finger's
-  hold on a drawing with a tool in reach lays the press's dot before the hold opens the menu (an open BACKLOG item),
-  so a test that opens the glass's menu (`@openMenuOf_InputEvents glass`) taps the tool in hand again first and
+  hold on a drawing with a tool in reach is the tool's stroke and opens no menu (`macroEveryPressIsToldItsEnding`),
+  so a test that opens the drawing's menu (`@openMenuOf_InputEvents canvas`) taps the tool in hand again first and
   asserts the window holds none.
 - **A person's own tool by code**: "Drag/drop, attach/detach, duplicate", "A person's own tools, stated and given
   back".

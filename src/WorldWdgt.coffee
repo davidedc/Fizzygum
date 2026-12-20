@@ -362,8 +362,9 @@ class WorldWdgt extends IconGridPanelWdgt
   # WHAT A HELD TOOL SHOWS, as a mark declares it: {surface, box, paint} -- `surface` the drawing it shows on,
   # `box` a Rectangle in the surface's grid pixels (its drawingExtent), `paint` a function laying the feedback on
   # a context framed in those grid pixels -- or undefined for none. A mark's feedback verbs write it, and
-  # MarkWdgt.clearPreview and the paint surface's handlers clear it; reconcileToolFeedback reads it once a cycle,
-  # before paint.
+  # MarkWdgt.clearPreview, the hand (ActivePointerWdgt._beginHostedStroke, _showTheToolInReach) and a drawing
+  # opening a stroke or a pending text of its own (StretchableCanvasWdgt.strokeThrough, _holdPendingStampNoSettle)
+  # clear it; reconcileToolFeedback reads it once a cycle, before paint.
   toolFeedbackDeclared: undefined
   # the EPHEMERAL that shows it (ToolFeedbackWdgt), the declaration's surface's front child, or undefined while
   # none shows: made and placed by reconcileToolFeedback alone, and destroyed there, or with its surface

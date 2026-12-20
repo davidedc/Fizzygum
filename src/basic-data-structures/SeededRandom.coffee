@@ -1,6 +1,6 @@
 # A SEEDED RANDOM SOURCE: the same seed answers the same numbers, in the same order, on every engine -- the
 # house's ONE random source wherever what it draws must come out the same again: a plot's sample data, a
-# paint tool's spray (CanvasGlassTopWdgt.random). Never Math.random, whose numbers are the engine's and
+# paint tool's spray (MarkWdgt.random). Never Math.random, whose numbers are the engine's and
 # differ at every run. My numbers are exact; what a reader computes from them is its own (a plot's normal
 # samples take a logarithm and a cosine of them, GraphsPlotsChartsWdgt.seeded_randn_bm).
 #   INTEGER STEPS ONLY (mulberry32): the state is one 32-bit integer, each step adds a constant and mixes the

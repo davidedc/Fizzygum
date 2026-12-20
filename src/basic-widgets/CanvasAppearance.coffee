@@ -12,7 +12,7 @@ class CanvasAppearance extends RectangularAppearance
 
   # A click lands on my widget only where something is drawn: the shape is answered per pixel
   # (BackBuffer.isPaintedAt, TOTAL). A canvas whose raster is known to fill its box, or that must
-  # take the pointer while it is clear (the paint glass), answers catchesPointerAt itself.
+  # take the pointer where it is clear (a drawing: its whole box), answers catchesPointerAt itself.
   shapeContainsPoint: (aPoint) ->
     BackBuffer.isPaintedAt @widget, aPoint
 

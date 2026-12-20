@@ -7,8 +7,8 @@
 # anything is painted on it (hasStartingContentBeenChangedByUser).
 #
 # The payload is a PANE (DrawingViewportWdgt) holding one PAGE, the paint
-# APPARATUS -- a StretchableWidgetContainerWdgt over a StretchableCanvasWdgt with
-# a CanvasGlassTopWdgt overlay -- at the drawing's own size, scrolled when my
+# APPARATUS -- a StretchableWidgetContainerWdgt over a StretchableCanvasWdgt, which
+# takes the strokes laid on it -- at the drawing's own size, scrolled when my
 # window is smaller and never scaled to it. The two sizes are stated here: a fresh
 # drawing's, and the window my one funnel opens it in (openInWindowAt), which shows
 # that drawing whole. A page that leaves the pane leaves a fresh one behind
@@ -62,10 +62,10 @@ class ImageWdgt extends GenericPanelWdgt
     pane.setContents @_makeStartingPage(), WorldWdgt.theme.drawingPaneMargin
     pane
 
-  # A FRESH PAGE, at a fresh drawing's extent: the paint apparatus, a page over a fresh drawing, which lays
-  # its own glass (StretchableCanvasWdgt), built for my payload and for my pane once its page leaves
-  # it (_reactToChildRemovedInViewport). It refuses drops itself, and so does its glass: a drop on the
-  # drawing reaches its canvas, which stamps it.
+  # A FRESH PAGE, at a fresh drawing's extent: the paint apparatus, a page over a fresh drawing
+  # (StretchableCanvasWdgt), built for my payload and for my pane once its page leaves it
+  # (_reactToChildRemovedInViewport). It refuses drops itself: a drop on the drawing reaches the drawing,
+  # which stamps it.
   _makeStartingPage: ->
     container = new StretchableWidgetContainerWdgt new StretchableCanvasWdgt
     container.disableDrops()

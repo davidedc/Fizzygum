@@ -135,9 +135,9 @@ edited: `ViewportWdgt._paneFill`), and no window size scales the picture. Its wi
 it (`wantsWindowRoom`, room without the page services). The page stands `Theme.drawingPaneMargin` (8) in from the
 plane's top left as CONTENT PADDING (`setContents`' `extraPadding`), not as a
 `planeMargin`: the plane counts it as padding, so it scrolls with the drawing and the scroll range includes it, and
-the pane keeps no fixed margin of its own. The drawing's edge is its canvas's border (and its glass's), kept
+the pane keeps no fixed margin of its own. The drawing's edge is its canvas's border, kept
 except while the pane, in its window's room, overflows both ways (`crossesItsDrawingsBorder`, asked by
-`StretchableCanvasWdgt.keepsItsBorder` at every paint): then the pane's edges cut the drawing on every side. The
+`StretchableCanvasWdgt._keepsItsBorder` at every paint): then the pane's edges cut the drawing on every side. The
 pane finds its page by meaning (`drawingPage`, `drawingCanvas`),
 through the rotation island that wraps it where it stands (`pageInFigure`). It offers no scroll-policy row
 (`offersScrollPolicyToggle`: cropping a drawing would hide part of the picture with no cue). What the drawing holds
@@ -329,9 +329,11 @@ frame, so a release and the next press drained in one frame lose nothing. A pane
 that does not drag-scroll — is TRANSPARENT to the press, as it is to the wheel: `pressBegan` passes
 the press on, so a drag over a cropping pane nested in a scrolling one reaches the scrolling one. A widget under the pointer that
 KEEPS the press (its `pressBegan` answers false) ends the climb below every pane around it, so none of them takes
-the stroke: a drawing's paint surface keeps every press while a tool is in its reach
-(`CanvasGlassTopWdgt.pressBegan`, `ownsDragsStartingOnMe`), so a stroke on a drawing larger than its pane paints
-and never scrolls it, on either pointer; with no tool in reach it passes the press on and a drag pans the pane.
+the stroke. A press on a drawing with a tool in its reach reaches no pane at all: it is the tool's stroke, which the
+hand lays and books on no widget (`ActivePointerWdgt.strokeHostOf`, `_beginHostedStroke`;
+[`input-and-gestures.md`](input-and-gestures.md), "What a drag means"), so a stroke on a drawing larger than its pane
+paints and never scrolls it, on either pointer; with no tool in reach the drawing passes the press on and a drag pans
+the pane.
 The wheel and the pane's bars scroll it either way. Release seeds a
 POST-RELEASE MOMENTUM glide (friction 0.8), suppressed while a test plays (`aTestIsPlaying()`) so
 screenshots stay event-determined. Every scroll step — a stroke, its glide, the edge auto-scroll — ends at
@@ -350,7 +352,7 @@ stroke widens the gate: it holds only when one of those holds AND `world.hand.st
 un-armed finger scrolls over ANY content, detachable, selectable or neither, because a plain finger drag over a
 viewport's content means scroll until the hand's press-and-hold recognizer arms the stroke
 ([`input-and-gestures.md`](input-and-gestures.md)) — unless the press arms at once, on a widget that owns the
-drags starting on it (`ownsDragsStartingOnMe`: chrome, or a drawing's paint surface with a tool in reach); once
+drags starting on it (`ownsDragsStartingOnMe`: chrome, or a drawing with a tool in reach); once
 armed, the gate reads exactly as the mouse's.
 
 A drag-scroll is NOT A CLICK, on any pointer: the stroke's scroll OWNER — the innermost pane the

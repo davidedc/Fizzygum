@@ -60,9 +60,10 @@ release, or a press while the hand carries something, whose drop would land the 
 that stamps what is dropped on it (a drawing: `StretchableCanvasWdgt.stampsDroppedWidgets`) — the drop's
 own resolved destination (`ActivePointerWdgt._releaseTargetFor`, with the dwell's verdicts and the event's
 own time and place), not any widget under the pointer — while that widget's OWN text is not in yet
-(`ActivePointerWdgt.landingWouldBakeColdText`); and a press while it carries nothing, on a paint glass off
-the text it holds PENDING, whose commit would stamp that text (the widget at the event's own place, asked
-`pendingStampAPressWouldCommit`: `ActivePointerWdgt.pressWouldBakeColdText`). Both ask ONE trial
+(`ActivePointerWdgt.landingWouldBakeColdText`); and a press while it carries nothing that lays a stroke on a
+drawing holding a text PENDING, off that text, whose commit the stroke's opening would stamp (the climb the press
+itself will take from the widget at the event's own place, `ActivePointerWdgt.strokeHostOf`, answering the
+surface's pending stamp: `ActivePointerWdgt.pressWouldBakeColdText`). Both ask ONE trial
 (`ActivePointerWdgt._wouldBakeColdText`: a trial picture of the widget, then the SWCanvas seam's
 record of what drew placeholder glyphs, `swCanvasAnyDrewColdGlyphs`, joined with `world.anyTextDirty()`).
 That event and everything behind it stay queued, in order, each with its own time, and it is asked again
@@ -339,9 +340,9 @@ its owner:
 - **`ownsDragsStartingOnMe()`** — does a chrome surface own a press that starts on me? — answered
   `true` by `HandleWdgt`, `PaletteWdgt`, `FrameBarWdgt`, `StackElementsSizeAdjustingWdgt`, an
   inspector's split button (`SplitGripWdgt`), and `SliderWdgt` (whose thumb only answers while its indicator presentation is `'fat'` — a thin
-  indicator is intangible and can't be pressed at all), and a drawing's paint surface (`CanvasGlassTopWdgt`) while
-  a tool is in its reach — a stroke is the tool's, so a finger paints at once and the pane around a drawing larger
-  than it never latches the stroke; with no tool in reach it answers `false` and a drag pans the pane
+  indicator is intangible and can't be pressed at all), and a drawing (`StretchableCanvasWdgt`) while a tool is
+  in its reach — a stroke is the tool's, so a finger paints at once and the pane around a drawing larger than it
+  never latches the stroke; with no tool in reach it answers `false` and a drag pans the pane
   (`toolbars.md` §4.2).
 - **`claimsPlainDragsForScrolling()`** — would a plain drag here be claimed by a scroll surface? —
   answered by `ViewportWdgt`: `isScrollingByfloatDragging and isScrollableNow()`, the same three
@@ -380,8 +381,13 @@ its owner:
 
 ### What a drag means
 
-Where the press lands decides what a drag from it means, and the three meanings a stroke can take beside a control's
-own (a lift, a scroll, a selection) are each the hand's: a window moves by its strip alone, since it takes no drag
+Where the press lands decides what a drag from it means, and the four meanings a stroke can take beside a control's
+own (a lift, a scroll, a selection, a tool's stroke) are each the hand's: a primary press on a drawing, or on what
+stands on it, with a tool in its reach lays that tool's stroke (`ActivePointerWdgt.strokeHostOf`: the first widget up
+from the pressed one that takes marks, `takesMarks`, short of editor chrome, a widget a tool is still making — a
+drawing's pending text, a press on which puts the caret back in it — and a window's edge; the tool, the class its
+holder of the tool holds, `User.toolClassHeldFor`), booked on no widget, so its release is no click and a finger's
+hold opens no menu (a right-click, or Ctrl, is no stroke: the menu is the mouse's); a window moves by its strip alone, since it takes no drag
 through its content (`FrameWdgt.takesNoDragThrough`, asked by `Widget.findFirstLooseWidget` of the child the climb
 came through); a document takes none through a paragraph it places that is declared selectable and is no template
 (`DocumentViewportWdgt.takesNoDragThroughItemOnPlane`, asked through its page, `VerticalStackPanelWdgt.
@@ -398,6 +404,7 @@ selectable and nothing would lift it (the stroke's selection, above); a pane tak
 | a loose item with no caret in it (a text or shape on a slide or the desktop, a template) | lifts it | scrolls the pane where one scrolls, else lifts it | opens the menu, then lifts it |
 | a control (a slider, a button, a scroll bar, a divider) | its own gesture | its own gesture | its own gesture |
 | a thing with no strip (an untitled pop-up, a desktop icon, a bare widget on the desktop) | moves it by its body | moves it | moves it |
+| a drawing with a tool in its reach, or what stands on it (not its pending text) | the tool's stroke | the tool's stroke, at once | the tool's stroke, no menu |
 
 A pen's drag means what a mouse's does. No row differs in what is DRAWN between the pointers. Pinned by
 `SystemTest_macroWindowMovesByItsStripAlone`, `SystemTest_macroDragOnTextSelects` and
@@ -570,6 +577,13 @@ state (the next dispatch takes it down once nothing rides the hand).
 No built-in gesture closes a booked widget mid-stroke — every close control fires at a release or a
 drop —; a program does (a formula fed by the stroke's own slider, a timer). Test:
 `SystemTest_macroWidgetDestroyedOrClosedMidStrokeIsNotPickedUpAgain`.
+
+The same two funnels let go of the MARKS the hand holds for a surface that leaves with the widget
+(`ActivePointerWdgt._letMarksGo`): the mark of a tool's stroke open on it is abandoned
+(`MarkWdgt._abandonNoSettle`: its feedback gone, the drawing put back as the stroke's step found it unless
+the drawing is dead, the mark destroyed), and the mark kept to show where the tool would land between
+strokes is destroyed. The rest of the press goes on as a press booked on nothing: its release lays nothing.
+Test: `SystemTest_macroADrawingLeavingMidStrokeTakesTheStrokeWithIt`.
 
 ### The grab-threshold rules
 

@@ -896,7 +896,7 @@ where the record holds them. A window's own drawing choices (`FrameWdgt.armedDra
 `drawingSizeStep`) are ordinary fields of the window, and a tool cell holds no code: what a tool's name MEANS is its
 class, so a tool class made here rides the file as every class made here does, in `sourceEdits` (§12), made again
 before the object table is read, and a toolbar the table restores meets the file's tools as it reconciles its
-cells, so a floating one keeps the size it was saved at. A paint surface holds no tool between strokes, so it saves
+cells, so a floating one keeps the size it was saved at. A drawing holds no tool between strokes, so it saves
 none — [`toolbars.md`](toolbars.md) §4, [`paint.md`](paint.md) §6), `appWindows` (`{AppClassName:{$r}}`),
 `bin` (`{$r}`), `shelf` (`{$r}`), `preferences` (a FORCED data record — `refFor` would give the
 `{"$wk":"preferences"}` symbolic link, but the section needs the actual values, restored onto

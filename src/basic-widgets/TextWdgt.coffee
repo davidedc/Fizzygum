@@ -483,6 +483,14 @@ class TextWdgt extends StringWdgt
     left = @left() + @_textHorizontalPosition width
     not (aPoint.x >= left and aPoint.x < left + width)
 
+  # AM I STILL BEING MADE BY A TOOL: while the drawing I stand on names me its pending stamp
+  # (StretchableCanvasWdgt.pendingStamp: a text the text tool opened there, not stamped into it yet). Asked by
+  # the hand's climb at a press and at a hover (ActivePointerWdgt.strokeHostOf): a press on a text a tool is
+  # still making is the text's own -- it puts the caret back in it -- never the start of a stroke on what I
+  # stand on, and no tool's feedback shows over me.
+  isStillBeingMadeByATool: ->
+    @parent?.pendingStamp is @
+
   #: drawing
 
   # THE RUNS OF ONE LOOK in a wrapped line `line` whose first character is slot `firstSlot` of the text

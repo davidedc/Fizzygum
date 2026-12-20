@@ -48,6 +48,17 @@
 # FOCUS (focusesAsAWhole): a press anywhere on me makes me the
 # editor focus, so the undo keys and the Undo and Redo cells find
 # my history wherever on me the press landed.
+#
+# A STROKE ON ME IS A TOOL'S: a press with a tool in my
+# reach (_toolClassInReach) is the stroke the hand lays on me
+# (ActivePointerWdgt.strokeHostOf climbs from what the press
+# meets to the first widget that takes marks: takesMarks),
+# through a MARK, an instance of the tool class, whose verbs
+# paint through my funnel; a program lays the same stroke by
+# a call (strokeThrough). A drop on me is stamped
+# (_reactToChildDropped), and so is a widget a program nests
+# in me by a call (Widget.embed).
+# scripting API calls: StretchableCanvasWdgt.strokeThrough, Widget.embed
 
 class StretchableCanvasWdgt extends CanvasWdgt
 
@@ -74,10 +85,9 @@ class StretchableCanvasWdgt extends CanvasWdgt
 
   # I REJECT DRAGS: a drag that starts on me, or that climbs to me from what stands on me, lifts nothing --
   # neither me nor the page I stand in (Widget.findFirstLooseWidget answers no root where a widget on the
-  # grab's chain rejects drags). With no tool in my reach it is the pane's around me to pan with, as a drag
-  # on my glass is then (it rejects drags too); with one, a press on my glass is a stroke, and one on my
-  # pending stamp I keep from the pane (pressBegan). My glass lies over my whole box, so its answer is the
-  # one met wherever it stands, and mine is met wherever a drag reaches me past it.
+  # grab's chain rejects drags). With no tool in my reach it is the pane's around me to pan with; with one, a
+  # press on me is the stroke the hand lays (ActivePointerWdgt.strokeHostOf), and one on my pending stamp I
+  # keep from the pane (pressBegan).
   defaultRejectDrags: true
 
   # THE OPEN STEP (beginStep), undefined while none is open: the drawing as the step found it -- its
@@ -93,54 +103,30 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # picture as it stands and nothing to undo (a save refuses an ImageData), so a copied or a loaded
   # drawing starts with no history.
   _history: undefined
-  @serializationTransients: ["_openStep", "_openStepDamage", "_history"]
-  @copyTransients: ["_openStep", "_openStepDamage", "_history"]
-
-  # A DRAWING ALWAYS HAS ITS GLASS: I am made with it, and lay a fresh one whenever mine leaves me
-  # (_reactToChildRemoved), as a window always has its content and a page holder its page.
-  constructor: ->
-    super()
-    @_buildAndConnectChildren()
-
-  # build via the NoSettle core, settle ONCE at the end (orphan-settledness: `new X()` returns settled).
-  _buildAndConnectChildren: ->
-    @_settleLayoutsAfter => @_buildAndConnectChildrenNoSettle()
-
-  # MY GLASS, the paint surface a stroke on me is laid on (CanvasGlassTopWdgt, paintSurface), naming me as the
-  # canvas it paints. It takes its tool up itself whenever it is used, so nothing is given to it here; its
-  # tool's feedback shows in front of it, a child of mine the world places (ToolFeedbackWdgt), and its painting
-  # reaches me through getContextForPainting. It refuses drops itself: a drop on the drawing reaches me, and I
-  # stamp it.
-  _buildAndConnectChildrenNoSettle: ->
-    glass = new CanvasGlassTopWdgt
-    glass.underlyingCanvasWdgt = @
-    # public-call-sanctioned: disableDrops is the trivial drop-acceptance setter, settle-free, on a glass no
-    # one holds yet
-    glass.disableDrops()
-    @_addNoSettle glass
+  # THE MARK WHOSE STROKE A CALL HAS OPEN ON ME (strokeThrough: an instance of the tool class in my reach as the
+  # call began, _openStrokeAt), undefined while none is: kept for the call alone, which closes the stroke
+  # whatever its hooks do (_closeStrokeAt), so it never outlives the call, and a hook that calls me again while
+  # it is open is refused. It stands in no tree and lays straight into my painting. A moment of one call, which
+  # neither a copy nor a save carries. A stroke a press opens on me is the hand's to hold
+  # (ActivePointerWdgt._strokeMark).
+  _strokeMark: undefined
+  @serializationTransients: ["_openStep", "_openStepDamage", "_history", "_strokeMark"]
+  @copyTransients: ["_openStep", "_openStepDamage", "_history", "_strokeMark"]
 
   # A CHILD LEAVES ME. When it is my PENDING STAMP -- committed, cancelled, destroyed with me, or re-homed
-  # elsewhere -- I hold none from here on: the ONE place my field is cleared, before anything below can return
-  # (a destroy and a reparent both tell me here: Widget._destroyNoSettle, Widget._addNoSettle). A re-add to me
-  # is no leaving: the add tells me once it has made me the child's parent again, so a child whose parent is
-  # still me stays my pending stamp (the lid's rule, GlassBoxBottomWdgt._reactToChildRemoved). My pending stamp
-  # is the style I hand the text tools (textStyleSubject), so once it is gone that style has moved, and the
-  # world is told so through its one funnel (WorldWdgt.noteStyleChanged), so a text bar mirroring it re-reads it.
-  #   MY GLASS LEAVING ME LEAVES A FRESH ONE BEHIND, the rule my page keeps for me and my window for my page:
-  # whatever takes it away (a "Pick up", a destroy, the island a rotation wraps it in carried off) tells me here
-  # once it is gone, and with no glass standing on me (paintSurface) I lay a fresh one, my picture and my history
-  # untouched. Not while I am being emptied, nor once I am destroyed (isBeingEmptied); not for a glass still
-  # under me (wrapped in an island where it stands), and not for a child that is no glass of mine nor holds one.
+  # elsewhere -- I hold none from here on: the ONE place my field is cleared (a destroy and a reparent both
+  # tell me here: Widget._destroyNoSettle, Widget._addNoSettle). A re-add to me is no leaving: the add tells
+  # me once it has made me the child's parent again, so a child whose parent is still me stays my pending
+  # stamp (the lid's rule, GlassBoxBottomWdgt._reactToChildRemoved). My pending stamp is the style I hand the
+  # text tools (textStyleSubject), so once it is gone that style has moved, and the world is told so through
+  # its one funnel (WorldWdgt.noteStyleChanged), so a text bar mirroring it re-reads it.
   _reactToChildRemoved: (child) ->
     if child is @pendingStamp and child.parent isnt @
       @pendingStamp = undefined
       world.noteStyleChanged @
     super
-    return if @isBeingEmptied() or @isAncestorOf(child) or @paintSurface()?
-    return unless child.topWdgtSuchThat((each) => each.underlyingCanvasWdgt is @)?
-    @_buildAndConnectChildrenNoSettle()
 
-  # A FRESH, BLANK DRAWING OF MY KIND, with its glass: what my page builds in my place once I leave it,
+  # A FRESH, BLANK DRAWING OF MY KIND: what my page builds in my place once I leave it,
   # destroyed or carried away (StretchableWidgetContainerWdgt._reactToChildRemoved, which gives it the page's mode
   # and box), so a Drawings Maker that loses its drawing has a fresh one, as a Sheets window that loses its sheet
   # does. My picture and my history go with me: the drawing left behind is blank, with nothing to undo.
@@ -333,7 +319,7 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # still reads as never painted. The canvas's clear (CanvasWdgt.clear, which lays its colour over the raster it
   # shows) made the drawing's: what I show is my painting, so my painting is what my clear lays its colour on.
   # REFUSED in view-mode content (sitsInViewModeContent), by a thrown Refusal and before anything changes, as a
-  # stroke is there (CanvasGlassTopWdgt.strokeThrough: no paint tool reaches a drawing in view mode). Answers
+  # stroke is there (strokeThrough: no paint tool reaches a drawing in view mode). Answers
   # nothing: the step it records is my undo's to take back.
   # scripting API
   clear: (color = @paperColor()) ->
@@ -360,11 +346,11 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # (ActivePointerWdgt.landingWouldBakeColdText): a drop made through the input queue stamps the letters.
   stampsDroppedWidgets: -> true
 
-  # I AM FOCUSED AS A WHOLE (WorldWdgt._focusedAsAWholeAround): a press anywhere on me -- on my glass, on
-  # a widget dropped on me as it lands -- makes ME the editor focus, as a press in a sheet makes the sheet
-  # the focus. So what acts on a drawing finds it wherever the press landed: the undo keys and the Undo
-  # and Redo cells (WorldWdgt.undoSubject). A whole focus shows no selection ring
-  # (WorldWdgt._widgetBeingEdited).
+  # I AM FOCUSED AS A WHOLE (WorldWdgt._focusedAsAWholeAround): a press anywhere on me -- the stroke the hand
+  # lays on me (ActivePointerWdgt._finishHostedStroke), a click on what stands on me, a widget dropped on me as
+  # it lands -- makes ME the editor focus, as a press in a sheet makes the sheet the focus. So what acts on a
+  # drawing finds it wherever the press landed: the undo keys and the Undo and Redo cells
+  # (WorldWdgt.undoSubject). A whole focus shows no selection ring (WorldWdgt._widgetBeingEdited).
   focusesAsAWhole: -> true
 
   # THE STYLE I HAND THE TEXT TOOLS as the editor focus (WorldWdgt.editorStyleSubject), as a sheet hands
@@ -372,15 +358,6 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # text being typed on my drawing; undefined while I hold none.
   textStyleSubject: ->
     @pendingStamp
-
-  # MY PAINT SURFACE: the glass a stroke on me is laid on (CanvasGlassTopWdgt: a press's, or a call's, its
-  # strokeThrough, with its holdTool and holdPenSizeStep), my child whose underlying canvas is me; undefined
-  # while none stands on me. I keep no field naming it: it is found here, the one place that finds it.
-  # scripting API
-  paintSurface: ->
-    for each in @children when each.underlyingCanvasWdgt is @
-      return each
-    undefined
 
   # Runs inside the drop's single settle: re-home the dropped widget through the non-settling add core.
   # The drop stamps the widget's picture with the shadow it showed while carried (stampPictureOf, the
@@ -407,14 +384,14 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # WHAT STANDS ON ME GOES WHERE MY LAYOUT TAKES ME (a moveTo on me, a holder granting me another place: a
   # document reflowing above me, my page's letterbox moving me, a toolbox docking beside me). I MOVE to my
   # granted top left first, and my move carries every child of mine with it (_applyMoveTo, the float-follow
-  # every move does: ClippingWdgt._applyMoveBy): my glass, my pending stamp (pendingStamp), the caret in it (a
-  # caret stands on its text's parent, WorldWdgt.edit), the island a turn wraps a text of mine in. So each
-  # keeps its offset from my top left, and a stretch of me keeps that offset too, not the drawing pixel under
-  # it. Then I take my granted extent (_applyGrantedBounds, which by now has no distance to translate), and my
-  # glass, which rode the move, takes my box: it lies over me. A handle on me rides the move and is put back
-  # in place right after (super: the corner-internal step); the tool's feedback rides it and is placed again
-  # over its declared box once a cycle, after layout (WorldWdgt.reconcileToolFeedback). All of it inside my
-  # one repaint unit (_repaintAsOneUnit), whose cover is my whole box where I was painted and where I am.
+  # every move does: ClippingWdgt._applyMoveBy): my pending stamp (pendingStamp), the caret in it (a caret
+  # stands on its text's parent, WorldWdgt.edit), the island a turn wraps a text of mine in. So each keeps its
+  # offset from my top left, and a stretch of me keeps that offset too, not the drawing pixel under it. Then I
+  # take my granted extent (_applyGrantedBounds, which by now has no distance to translate). A handle on me
+  # rides the move and is put back in place right after (super: the corner-internal step); the tool's feedback
+  # rides it and is placed again over its declared box once a cycle, after layout
+  # (WorldWdgt.reconcileToolFeedback). All of it inside my one repaint unit (_repaintAsOneUnit), whose cover is
+  # my whole box where I was painted and where I am.
   _reLayout: (newBoundsForThisLayout) ->
 
     newBoundsForThisLayout = @__calculateNewBoundsWhenDoingLayout newBoundsForThisLayout
@@ -424,7 +401,6 @@ class StretchableCanvasWdgt extends CanvasWdgt
     @_repaintAsOneUnit =>
       @_applyMoveTo newBoundsForThisLayout.origin
       @_applyGrantedBounds newBoundsForThisLayout
-      @paintSurface()?._applyGrantedBounds @bounds
 
     super
     @_markLayoutAsFixed()
@@ -433,10 +409,10 @@ class StretchableCanvasWdgt extends CanvasWdgt
 
   # MY WHOLE BOX TAKES THE POINTER, whatever my pixels' alpha (as a canvas I would answer pixel by pixel,
   # CanvasAppearance), so a press anywhere on me is a press on the drawing, a paper that lets what is behind
-  # me show through included. My glass takes its whole box too and lies over mine, so its answer is the one
-  # met wherever it stands. Over my pending stamp's box, which the glass gives up to the stamp
-  # (CanvasGlassTopWdgt.yieldsPointerAt), the stamp is met, on its lines or off them: what my answer makes
-  # there is the firm ancestor a loose stamp is met through (ActivePointerWdgt.topWdgtUnderPointer).
+  # me show through included, and a hover anywhere on me shows where the tool in my reach would land
+  # (ActivePointerWdgt._showTheToolInReach). Over my pending stamp's box the stamp is met, on its lines or off
+  # them: on them it stands in front of me, and off them (its claim loose there, TextWdgt.yieldsPointerAt) I
+  # am the firm ancestor a loose stamp is met through (ActivePointerWdgt.topWdgtUnderPointer).
   catchesPointerAt: (aPoint) ->
     @boundsContainPoint aPoint
 
@@ -452,26 +428,120 @@ class StretchableCanvasWdgt extends CanvasWdgt
   takesNoDragThrough: (aWdgt) ->
     aWdgt is @pendingStamp
 
-  # WHILE A TOOL IS IN MY REACH a drag that starts on what stands on me is the tool's (a stroke on my glass)
-  # or my pending stamp's (a selection in the text), and nothing competes for it: I answer what my glass
-  # answers for itself (CanvasGlassTopWdgt.ownsDragsStartingOnMe, the tool's reach), and none while no
-  # glass stands on me. The hand asks this of a press's ancestry (ActivePointerWdgt._touchPressArmsAtOnce)
-  # to know whether a FINGER must press and hold before its drag means what a mouse drag means. My glass
-  # answers first for every press on it, so I am asked from what stands on me: a finger's press on my
-  # pending stamp arms at once, as a press on the glass does, though a pane around me can scroll.
+  # WHILE A TOOL IS IN MY REACH (_toolClassInReach) a drag that starts on me is that tool's stroke, one that
+  # starts on my pending stamp the text's own (a selection in it), and nothing competes for either. The hand
+  # asks this of a press's ancestry (ActivePointerWdgt._touchPressArmsAtOnce) to know whether a FINGER must
+  # press and hold before its drag means what a mouse drag means. A press on me lays the stroke, which arms at
+  # once without asking (ActivePointerWdgt._beginHostedStroke); the ones that ask are presses that climb to me
+  # from a widget keeping its press on me -- my pending stamp, chrome standing on me --, and they never hold
+  # first either, though a pane around me can scroll. With none (view mode, a holder holding no tool) I own no
+  # drag, and a finger's drag on me scrolls the pane around me.
   ownsDragsStartingOnMe: ->
-    @paintSurface()?.ownsDragsStartingOnMe() ? false
+    @_toolClassInReach()?
+
+  # THE TOOL CLASS IN MY REACH NOW, or undefined for none: none while I take no marks (takesMarks: my edit
+  # mode, which the container coordinating me sets -- a Drawings Maker's edit toggle reaches me there, through
+  # the Maker's pane, which flips its page (DrawingViewportWdgt's edit mode cores), and the page's own toggle
+  # reaches the Maker's bar through that pane -- and view mode around me, up to the nearest window with an
+  # edit toggle), else the tool class my holder of the tool names (User.toolClassHeldFor: a holder holding
+  # nothing, or a name that names no tool, gives none). The hand's climb asks the same two questions of the
+  # surface it finds (ActivePointerWdgt.strokeHostOf). Asked at every use, so nothing has to tell me when
+  # the answer changes, and never kept: an edit of a tool's code reaches my next stroke through the class
+  # itself.
+  _toolClassInReach: ->
+    return undefined unless @takesMarks()
+    User.toolClassHeldFor @
+
+  # DO I TAKE MARKS: does a stroke begun on me, or on what stands on me, lay on me? While I am in edit mode and
+  # sit in no view-mode content (Widget.sitsInViewModeContent, which starts at my parent: my own mode is asked
+  # here). Asked by the hand's climb at a press and at a hover (ActivePointerWdgt.strokeHostOf), which lays
+  # the stroke of the tool in my reach on the first widget up from the pressed one that answers it.
+  takesMarks: ->
+    @isInEditMode() and not @sitsInViewModeContent()
 
   # A PRIMARY PRESS THAT CLIMBS TO ME from what stands on me (Widget.pressBegan says what a receiver
-  # answers): my glass keeps or passes on every press on itself. One on my pending stamp, while a tool is in
-  # my reach (ownsDragsStartingOnMe), I KEEP, as the glass keeps a press on itself then
-  # (CanvasGlassTopWdgt.pressBegan): the text has raised what it stands in, as every press does, and the
-  # press goes no further, so a pane around me that scrolls by a plain drag never takes a drag from the
-  # text for a scroll. It opens no stroke: a click's release lands on the text, which puts the caret back in
-  # it. Every other press I pass on, as any widget does.
+  # answers): a press with a tool in my reach is the hand's stroke and reaches no widget
+  # (ActivePointerWdgt._beginHostedStroke), so I am asked of the others. One on my pending stamp, while a
+  # tool is in my reach (ownsDragsStartingOnMe), I KEEP: the text has raised what it stands in, as every
+  # press does, and the press goes no further, so a pane around me that scrolls by a plain drag never takes
+  # a drag from the text for a scroll. It opens no stroke: a click's release lands on the text, which puts
+  # the caret back in it. Every other press I pass on, as any widget does.
   pressBegan: (pos) ->
     return false  if @ownsDragsStartingOnMe() and @pendingStamp?.isPointerTargetAt pos
     super
+
+  # ===== a stroke by a call =====
+
+  # A STROKE BY A CALL: the stroke of the tool in my reach through `points`, whole drawing pixels (Points), one or
+  # more -- the stroke a press at the first, pressed moves through the rest and a release at the last lay, on
+  # their path (_openStrokeAt, MarkWdgt.goTo, _closeStrokeAt), each pixel handed on as the point in my plane at
+  # its centre (planePointAtCentreOf), which the mark maps back to that very pixel: one step of my history, its
+  # random source seeded as a press's, the tool's feedback gone and my pending stamp committed first by the
+  # stroke's opening, as a press's are (ActivePointerWdgt._beginHostedStroke, aStrokeOpens). What a press does
+  # as a PRESS is the pointer's and not done here: no window rises, no focus moves. A program's scripting-API
+  # call, and the macro toolkit's stroke verbs' in script mode. REFUSED, by a thrown Refusal and before anything
+  # changes, where a press would lay nothing -- no tool in my reach: I take no marks (view mode, view-mode
+  # content around me), or a holder holds none -- or while a stroke is open on me: one a call opened (a hook of
+  # it calling me again), or the one the hand lays with a press (ActivePointerWdgt.isLayingAStrokeOn). A list
+  # with no point is an Error. Answers nothing: what it lays is one step of my history, which my undo takes back
+  # (undo).
+  # scripting API
+  strokeThrough: (points) ->
+    throw new Error "strokeThrough: a stroke goes through one point at least"  unless points?.length > 0
+    toolClass = @_toolClassInReach()
+    throw new Refusal "No paint tool\nreaches this drawing"  unless toolClass?
+    throw new Refusal "A stroke is being\nlaid here"  if @_strokeMark? or world.hand.isLayingAStrokeOn @
+    world.toolFeedbackDeclared = undefined
+    try
+      @_openStrokeAt (@planePointAtCentreOf points[0]), toolClass
+      @_strokeMark.goTo @planePointAtCentreOf each  for each in points[1..]
+    finally
+      @_closeStrokeAt @planePointAtCentreOf points[points.length - 1]  if @_strokeMark?
+    return
+
+  # A CALL'S STROKE OPENS at `planePoint`, a point in my plane, with an instance of `toolClass` (strokeThrough,
+  # which first clears the tool's feedback): an instance of the class -- the one in reach as the stroke opens: a
+  # colour picker that hands the hand back inside its strokeBegan keeps the rest of its stroke -- is made and
+  # kept (_strokeMark), then its stroke opens on me (MarkWdgt.beginOn: I am told a stroke opens -- aStrokeOpens:
+  # my pending stamp committed, with the settle that commit takes, and a step opened -- and the stroke opens at
+  # the point's drawing pixel with a random source of its own, seeded with my next stroke number, which runs its
+  # strokeBegan). The mark is kept before its hook runs, so a strokeBegan that throws does so with the stroke
+  # and its step open, and the call's close still closes both.
+  _openStrokeAt: (planePoint, toolClass) ->
+    @_strokeMark = new toolClass
+    @_strokeMark.beginOn @, planePoint
+    return
+
+  # A CALL'S STROKE CLOSES at `planePoint`, a point in my plane (the call's last, strokeThrough): the mark ends
+  # its stroke there (MarkWdgt.finishAt: its feedback gone, its strokeEnded run, my step closed whatever the
+  # hook did, the mark destroyed), and I let it go once it has, as I hold it through its hook.
+  _closeStrokeAt: (planePoint) ->
+    try
+      @_strokeMark.finishAt planePoint
+    finally
+      @_strokeMark = undefined
+    return
+
+  # THE TOOL MY NEXT STROKE LAYS becomes the tool class named `name` ("PencilMarkWdgt", "Spray2MarkWdgt"),
+  # held by my holder of the tool (User.holderOfDrawingPieceFor: the window I stand in when it wears a toolbar
+  # choosing the tool, else the person) as a press on its cell there holds it. A program's scripting-API call:
+  # the person's own choice (world.user.holdDrawingChoice) is not what a drawing in a Draw window reads, since
+  # that window wears its own. A name that names no paint tool (MarkWdgt.named) is an Error.
+  # scripting API
+  holdTool: (name) ->
+    throw new Error "holdTool: no paint tool is named " + name  unless MarkWdgt.named(name)?
+    User.holderOfDrawingPieceFor(@, "tool").holdDrawingChoice "tool", name
+    return
+
+  # THE PEN'S SIZE STEP my next stroke paints at becomes `step`, counted from 1 (User.DRAWING_SIZE_STEPS of them; a
+  # tool's `sizes` table says the pixels each lays, MarkWdgt.penSize), held by my holder of the step as a press
+  # on a size cell there holds it. A step that is none of them is an Error.
+  # scripting API
+  holdPenSizeStep: (step) ->
+    unless Number.isInteger(step) and 1 <= step <= User.DRAWING_SIZE_STEPS
+      throw new Error "holdPenSizeStep: a size step is a whole number from 1 to " + User.DRAWING_SIZE_STEPS + ", not " + step
+    User.holderOfDrawingPieceFor(@, "sizeStep").holdDrawingChoice "sizeStep", step
+    return
 
   # ===== my pending stamp =====
 
@@ -495,7 +565,7 @@ class StretchableCanvasWdgt extends CanvasWdgt
 
   # HOLD `widget` AS MY PENDING STAMP, its top left at `planePoint`, a point in my plane: the pending
   # stamp I held before, if any, is committed first (one is held at a time), the widget becomes my
-  # child there, in front of my glass, named by my field, and the tool's feedback goes (its declaration
+  # child there, in front of my painting, named by my field, and the tool's feedback goes (its declaration
   # cleared: WorldWdgt.toolFeedbackDeclared), as it does whenever a pending stamp opens.
   # My pending stamp is the style I hand the text tools (textStyleSubject), so once the field names it
   # that style has moved, and the world is told so through its one funnel (WorldWdgt.noteStyleChanged),
@@ -539,8 +609,8 @@ class StretchableCanvasWdgt extends CanvasWdgt
 
   # ===== a step =====
 
-  # A STROKE OPENS ON ME (a stroke's mark tells me as its stroke opens, MarkWdgt.beginOn: a press's on my
-  # glass, or a call's, its strokeThrough): my pending stamp, if I hold one, is committed first, a step of
+  # A STROKE OPENS ON ME (a stroke's mark tells me as its stroke opens, MarkWdgt.beginOn: a press's the hand
+  # lays on me, or a call's, my strokeThrough): my pending stamp, if I hold one, is committed first, a step of
   # its own (_layPendingStamp, with the settle that commit takes), and then the stroke's step opens
   # (beginStep), so an undo takes the stroke back first and the stamp after it
   aStrokeOpens: ->
@@ -896,7 +966,7 @@ class StretchableCanvasWdgt extends CanvasWdgt
 
   # THE POINT IN MY PLANE AT THE CENTRE OF THE DRAWING PIXEL `at`, fractional wherever I show the drawing at
   # another size than its grid's: what a stroke named in drawing pixels passes through
-  # (CanvasGlassTopWdgt.strokeThrough). The centre, never the corner planePointOf answers, because the
+  # (strokeThrough). The centre, never the corner planePointOf answers, because the
   # centre is what drawingPointAt maps back to `at` at EVERY scale -- it stands half a pixel inside the
   # pixel's square, never on its edge, while the corner, rounded to a whole point, lands in another pixel
   # wherever I show the drawing smaller than its grid -- so a stroke by a call lays the very pixels it names.
@@ -1002,15 +1072,14 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # pane, standing in its window's room and scrolling me both ways (DrawingViewportWdgt
   # .crossesItsDrawingsBorder), where the pane's edges cut the drawing and a border along some of my
   # sides would read as the drawing's end. Everywhere else -- on the pane at any other size, in a
-  # document, on the desk, out of my page -- my border is my drawing's edge. PUBLIC: the glass over me
-  # asks it too (CanvasGlassTopWdgt._surfaceStroke), so the two borders go and come together. Asked
-  # at every paint, so it follows the pane's scrolling as the pane's resize repaints us.
-  keepsItsBorder: ->
+  # document, on the desk, out of my page -- my border is my drawing's edge. Asked at every paint
+  # (_surfaceStroke), so it follows the pane's scrolling as the pane's resize repaints me.
+  _keepsItsBorder: ->
     not @parent?._paneShowingMeAsItsPage?()?.crossesItsDrawingsBorder()
 
-  # my border, the panel's (PanelWdgt._surfaceStroke), while I keep it (keepsItsBorder), else none
+  # my border, the panel's (PanelWdgt._surfaceStroke), while I keep it (_keepsItsBorder), else none
   _surfaceStroke: ->
-    return undefined unless @keepsItsBorder()
+    return undefined unless @_keepsItsBorder()
     super
 
   # DO I TAKE A DRAWING SIZE? While I stand in a page (my parent answers setRatio, the stretchable

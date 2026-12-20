@@ -1,14 +1,15 @@
-# A MARK, the widget one stroke of a paint tool makes: a drawing's glass makes one of the tool class its holder of
-# the tool names at the press or call that opens a stroke (CanvasGlassTopWdgt._openStrokeAt: `new`, then beginOn),
+# A MARK, the widget one stroke of a paint tool makes: one of the tool class the holder of a drawing's tool names is
+# made at the press or call that opens a stroke on it -- the hand's, at a press on a surface that takes marks
+# (ActivePointerWdgt._beginHostedStroke), or a program's (StretchableCanvasWdgt._openStrokeAt): `new`, then beginOn --
 # and I am destroyed as the stroke ends (finishAt) or is cancelled (abandon). In this build I stand in no tree and
 # hold no pixels: my stroke lays straight into my surface's painting -- the drawing it is laid on
 # (_surface) -- inside the step its press opens, through my one funnel (_layingContext). I hold my stroke's state
 # -- where it began, its last point, how far it has run, its trail and its seeded random source -- and the PAINT
 # VERBS a tool's code speaks (my category of that name), which lay whole drawing pixels through my rasterizers
 # (my category "drawing"); the feedback I show I DECLARE (WorldWdgt.toolFeedbackDeclared), and the world's one
-# feedback widget lays it in front of my drawing (ToolFeedbackWdgt). A glass that is hovered keeps one of me
-# for my `hovered` alone (hoverAt), made at the first hover that asks and used again while my class stays the
-# one in its reach. I never paint, so my own raster is never made.
+# feedback widget lays it in front of my drawing (ToolFeedbackWdgt). The hand keeps one of me for my `hovered`
+# alone (hoverAt; ActivePointerWdgt._hoverMarkOf), made at the first hover that asks and used again while my
+# class and my surface stay the ones in its reach. I never paint, so my own raster is never made.
 #
 # A PAINT TOOL IS A WIDGET CLASS, a subclass of mine: one file each for the stock tools (PencilMarkWdgt,
 # SprayMarkWdgt, …), and a class made here for a person's own ("Make my own" on a paint tool cell:
@@ -23,26 +24,22 @@
 
 class MarkWdgt extends CanvasWdgt
 
-  # THE SURFACE MY STROKE OR MY HOVER IS ON: the drawing (a StretchableCanvasWdgt) a glass hands me as my stroke
-  # opens (beginOn) or as it asks where I would land (hoverAt). Every verb of mine that lays, reads or shows
+  # THE SURFACE MY STROKE OR MY HOVER IS ON: the drawing (a StretchableCanvasWdgt) I am handed as my stroke
+  # opens (beginOn) or as I am asked where I would land (hoverAt). Every verb of mine that lays, reads or shows
   # feedback asks it.
   _surface: undefined
   # MY STROKE'S LAST POINT, a drawing pixel (what previousPoint answers a tool that joins its points),
-  # or undefined where the run is broken: the pointer left my drawing mid-stroke (strokeRunBreaks), and
-  # my next point starts the run again at its own point, so no join crosses the drawing where the
-  # pointer never went
+  # undefined before my stroke opens
   _previousPoint: undefined
   # WHERE MY STROKE BEGAN: the press's drawing pixel (what strokeStart answers a tool that draws from
   # it, a shape), undefined before my stroke opens
   _strokeStart: undefined
   # HOW FAR MY STROKE HAS RUN, in drawing pixels (what strokeLength answers): the distances between its
-  # successive points, each added once its pressed move is done with, 0 at the press. A run the pointer
-  # broke (strokeRunBreaks) adds nothing across the gap.
+  # successive points, each added once its pressed move is done with, 0 at the press.
   _strokeLength: 0
   # MY STROKE'S TRAIL (what strokePointAt answers from): each point my stroke has passed through, with
   # the length run when it got there ({point, run}), from the press's pixel at 0, the point a pressed
-  # move paints at put in before its strokeMoved runs; undefined before my stroke opens. A run the
-  # pointer broke adds a point at the same length, so the trail jumps the gap at once.
+  # move paints at put in before its strokeMoved runs; undefined before my stroke opens.
   _strokeTrail: undefined
   # MY STROKE'S RANDOM SOURCE (a SeededRandom: what random draws from), made as my stroke opens and
   # seeded with the drawing's count of strokes (StretchableCanvasWdgt.nextStrokeSeed), so the same
@@ -93,8 +90,9 @@ class MarkWdgt extends CanvasWdgt
 
   #: the stroke
 
-  # MY STROKE OPENS ON `surface` (the drawing a press or a call lays it on: CanvasGlassTopWdgt._openStrokeAt)
-  # at `planePoint`, a point in its plane: the drawing is told a stroke opens (aStrokeOpens: its pending stamp,
+  # MY STROKE OPENS ON `surface` (the drawing a press or a call lays it on: ActivePointerWdgt._beginHostedStroke,
+  # StretchableCanvasWdgt._openStrokeAt) at `planePoint`, a point in its plane: the drawing is told a stroke opens
+  # (aStrokeOpens: its pending stamp,
   # if it holds one, committed as a step of its own, then a step opened, what a cancel puts back), then my
   # stroke opens at the drawing pixel under the point, mapped once that commit is done, its random source
   # seeded with the drawing's next stroke number (_strokeOpensAt, which runs my strokeBegan). The step opens
@@ -108,13 +106,13 @@ class MarkWdgt extends CanvasWdgt
     @_strokeOpensAt point, surface.nextStrokeSeed()
     return
 
-  # MY STROKE REACHES `planePoint` (the glass's pressMoved, a call's next point), at its drawing pixel
-  # (_strokeReaches)
+  # MY STROKE REACHES `planePoint` (a pressed move of the hand's stroke, a call's next point), at its drawing
+  # pixel (_strokeReaches)
   goTo: (planePoint) ->
     @_strokeReaches @_surface.drawingPointAt planePoint
     return
 
-  # MY STROKE ENDS at `planePoint` (the glass's release, a call's last point: CanvasGlassTopWdgt._closeStrokeAt):
+  # MY STROKE ENDS at `planePoint` (the hand's release, a call's last point: StretchableCanvasWdgt._closeStrokeAt):
   # my feedback goes -- a shape's preview never outlives the stroke that paints it, nor waits for a move that,
   # under a finger, never comes -- then my strokeEnded runs at its drawing pixel, and whatever the hook did, the
   # drawing closes the step (endStep) and I am destroyed.
@@ -128,17 +126,36 @@ class MarkWdgt extends CanvasWdgt
       @fullDestroy()
     return
 
-  # MY STROKE IS CANCELLED (the glass's pressCancelled: a scroll took the press, a lift, an abort): the
-  # drawing puts back what the step found (cancelStep), no hook runs, and I am destroyed
+  # MY STROKE IS CANCELLED (the hand's: a press that comes before my stroke's release,
+  # ActivePointerWdgt.processPointerDown), settled round the cancel (_abandonNoSettle)
   abandon: ->
-    @_surface.cancelStep()
-    @fullDestroy()
+    @_settleLayoutsAfter => @_abandonNoSettle()
+
+  # MY STROKE IS CANCELLED, the core (abandon; the hand's forget of a press it ends with no release, and of a
+  # stroke whose surface leaves the world: ActivePointerWdgt._letMarksGo): my feedback goes, the drawing
+  # puts back what the step found (cancelStep) -- unless it is destroyed, a corpse being owed nothing -- no
+  # hook runs, and I am destroyed
+  _abandonNoSettle: ->
+    @clearPreview()
+    @_surface.cancelStep()  unless @_surface.destroyed
+    @_fullDestroyNoSettle()
     return
 
+  # THE SURFACE MY STROKE BEGAN ON, or my last hover asked about (_surface): what the hand asks of the mark it
+  # keeps, to end a stroke there and to know whether a hover is still on it
+  surfaceBegunOn: ->
+    @_surface
+
+  # THE POINT IN MY SURFACE'S PLANE that `screenPoint`, a point on the screen, falls on (its own mapping,
+  # screenPointToMyPlane, through every island and scrolled pane round it): where the hand's pressed moves
+  # and its release take my stroke
+  surfacePlanePointOf: (screenPoint) ->
+    @_surface.screenPointToMyPlane screenPoint
+
   # WHERE MY TOOL WOULD LAND at `planePoint` on `surface` (my hovered hook, told its drawing pixel), asked of
-  # the instance a glass keeps for its hovers alone (CanvasGlassTopWdgt.hoverMoved), never of a stroke's. Each
-  # hover asks afresh: my random source is unmade first, so what a hovered hook draws from it never depends on
-  # how many hovers came before.
+  # the instance the hand keeps for its hovers alone (ActivePointerWdgt._hoverMarkOf), never of a stroke's.
+  # Each hover asks afresh: my random source is unmade first, so what a hovered hook draws from it never
+  # depends on how many hovers came before.
   hoverAt: (surface, planePoint) ->
     @_surface = surface
     @_random = undefined
@@ -159,27 +176,20 @@ class MarkWdgt extends CanvasWdgt
 
   # MY STROKE REACHES `point` (goTo): it joins my trail, my feedback goes, my
   # strokeMoved runs at its pixel, then my length takes in the step from my last point, and the pixel
-  # becomes my last point. A run the pointer broke (strokeRunBreaks) starts again here, adding no length
-  # across the gap.
-  #   strokeMoved is told when the point CHANGES: a move mapping to my last point does nothing. The
-  # pointer re-sends a pressed move at a standing position every cycle, so without this a stroke held
+  # becomes my last point.
+  #   strokeMoved is told when the point CHANGES: a move mapping to my last point does nothing. A
+  # pointer can send a pressed move at a standing position many times over, so without this a stroke held
   # still would lay its segment again and again -- unseen in an opaque ink, a translucent one darkening
-  # once per cycle. Paint is a function of the pointer's events, never of the clock: a tool held still
-  # paints once.
+  # once per move. Paint is a function of where the pointer goes, never of how often it says so: a tool held
+  # still paints once.
   _strokeReaches: (point) ->
-    return if @_previousPoint?.equals point
-    @_previousPoint ?= point
+    return if @_previousPoint.equals point
     step = @_previousPoint.distanceTo point
     @_strokeTrail.push {point, run: @_strokeLength + step}
     @clearPreview()
     @strokeMoved? point
     @_strokeLength += step
     @_previousPoint = point
-    return
-
-  # MY STROKE'S RUN BREAKS (the pointer left my drawing: its glass's hoverExited): my next point is joined to none
-  strokeRunBreaks: ->
-    @_previousPoint = undefined
     return
 
   #: paint verbs
@@ -200,7 +210,7 @@ class MarkWdgt extends CanvasWdgt
     @_surface.paperColor()
 
   # MY STROKE'S LAST POINT (_previousPoint): the press's pixel during strokeBegan, the point before
-  # this one during strokeMoved, the point itself where the run broke
+  # this one during strokeMoved
   previousPoint: ->
     @_previousPoint
 
@@ -417,8 +427,8 @@ class MarkWdgt extends CanvasWdgt
   # WHO HOLDS `piece` OF MY DRAWING'S CHOICES (User.DRAWING_CHOICE_FIELDS): the nearest window whose
   # content my surface, the drawing, stands in and that wears a toolbar choosing that piece, else the
   # person -- the one climb every asker of a drawing's holder makes (User.holderOfDrawingPieceFor), a pen
-  # size cell's and the glass's among them, so a cell, the glass and a stroke never disagree on the tool
-  # in hand
+  # size cell's and the hand's among them (User.toolClassHeldFor), so a cell, the hand and a stroke never
+  # disagree on the tool in hand
   _holderOf: (piece) ->
     User.holderOfDrawingPieceFor @_surface, piece
 
@@ -428,7 +438,7 @@ class MarkWdgt extends CanvasWdgt
   # write keeps when handed none). A window wearing a cell of a piece may hold none of it -- its toolbar's
   # arrival gave it the person's (ToolbarWdgt.noteDockedOn), but a cell put into a band already docked
   # brings nothing -- and a stroke there still paints. Never the tool: a holder holding no tool is an
-  # empty hand, which makes no tool of mine (CanvasGlassTopWdgt._toolClassInReach).
+  # empty hand, which makes no tool of mine (User.toolClassHeldFor).
   _choiceToPaintWith: (piece) ->
     @_holderOf(piece).heldDrawingChoice(piece) ? world.user.heldDrawingChoice piece
 

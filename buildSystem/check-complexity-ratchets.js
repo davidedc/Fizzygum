@@ -231,7 +231,20 @@ const METHOD_CEILINGS = {
   // drag-meanings plan, U3): a stroke's third meaning, a selection, is decided where its lift and its scroll are --
   // _endStandingSelectionUnlessPressedOn (a selection a drag left standing ends at a press elsewhere, from the funnel
   // that ends an edit) and _stepStrokeSelection (the selection follows the pointer at each drained move of the stroke).
-  ActivePointerWdgt: { file: 'ActivePointerWdgt.coffee', ceiling: 87 },
+  // Raised 87 -> 95 on 2026-12-20 (the marks-as-widgets plan's P5, under the standing ruling of 2026-11-16, the right
+  // shape over the count): a stroke's fourth meaning, a tool's, is laid by the hand, as the plan's §4.3 places it --
+  // strokeHostOf (the climb from a pressed widget to the surface that takes marks and the tool in its reach),
+  // _beginHostedStroke and _finishHostedStroke (the stroke's press and release), _showTheToolInReach and _hoverMarkOf
+  // (where the tool would land, between strokes), _letMarksGo and _letHoverMarkGo (the marks the hand holds, let go
+  // with a press, a hover or a surface leaving), and _bookThePressOn (processPointerDown's ordinary press, split into
+  // its own phase beside the stroke's).
+  // Raised 95 -> 96 on 2026-12-20 (the marks-as-widgets plan's P5, under the standing ruling of 2026-11-16, the right
+  // shape over the count): isLayingAStrokeOn, the public question a drawing asks before a call lays a stroke on it --
+  // is the hand laying one there now -- so a call's stroke is refused while a press's is open on the same drawing, as
+  // the plan's §4.6 has it; the glass the call's stroke was laid through is gone, and the drawing takes its members.
+  // The climb went public in the same unit (strokeHostOf): a press asks it before it is processed, for the pending
+  // stamp its stroke would commit, and a program laying a pointer's stroke by call asks it where the stroke lays.
+  ActivePointerWdgt: { file: 'ActivePointerWdgt.coffee', ceiling: 96 },
   // raised 170 -> 171 on 2026-11-17 under the owner's standing ruling of 2026-11-16 (the right shape over the count): a
   // window is a holder of a paint tool and answers the person's pair (armedDrawingTool / armDrawingTool), offers its
   // docked payloads (dockedPayloads) and the window whose edge slot it occupies (dockHost) as generic queries, so a
@@ -318,7 +331,11 @@ const RECORDED = {
   // lift's own move stays for the person to read (toolbar-template-one-size plan, the finger finding)
   'ActivePointerWdgt#_advancePressAndHoldRecognition': 32,
   'ActivePointerWdgt#_declareDragEmbedEphemerals': 19,
-  'ActivePointerWdgt#_dispatchEventsFollowingMouseMove': 30,
+  // raised 30 -> 31 on 2026-12-20 (the marks-as-widgets plan's P5, under the standing ruling of 2026-11-16, the right
+  // shape over the count): while the hand lays a stroke its pressed moves are withheld from every widget
+  // (pressedMovesAreWithheld gains `@_strokeMark? or`), one operand of the line that already decides it, with no seam
+  // of its own to go to
+  'ActivePointerWdgt#_dispatchEventsFollowingMouseMove': 31,
   // 15 (the general ceiling) -> 17 on 2026-12-15 (the drag-meanings plan, U3): two more bookings a leaving widget is
   // forgotten from, the text a drag selects in and the one a drag left a selection standing in
   'ActivePointerWdgt#_forgetBookingsLeavingWith': 17,
@@ -332,7 +349,9 @@ const RECORDED = {
   // 17 -> 19 on 2026-11-27 (U4): the press that continues an opened-apart gesture takes no audience, its own branch
   // 19 -> 21 on 2026-12-15 (the drag-meanings plan, U3): the press books the text a drag selects in, beside what a
   // drag lifts
-  'ActivePointerWdgt#processPointerDown': 21,
+  // 21 -> 17 on 2026-12-20 (the marks-as-widgets plan's P5): the ordinary press's booking went to its own phase,
+  // _bookThePressOn, beside the stroke the hand lays
+  'ActivePointerWdgt#processPointerDown': 17,
   // 76 -> 77 on 2026-11-27 (U4): the no-click branch also takes a later release of an opened-apart gesture
   'ActivePointerWdgt#processPointerUp': 77,
   'CaretWdgt#_oneScrollCaretIntoViewPassNoSettle': 21,

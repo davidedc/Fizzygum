@@ -1491,16 +1491,6 @@ button and previews under any other), so ink stays on the drawing the stroke beg
 take ink? The second needs a stroke opened mid-gesture on a glass that heard no press, with an ending no press
 audience gives it: a mechanism the plan does not name.
 
-### A finger held on a drawing with a tool in hand lays the press dot, then opens the drawing's menu
-
-Filed by U2's preparation, from the pointer's contract (`ActivePointerWdgt`'s header: a hold that opens a menu ends
-its press normally, `pressEnded` at the release; `pressCancelled` comes at a scroll, a lift, an abort, a close).
-OWNER-PENDING (what a person feels). A stroke opens at its press and the stock tools lay a dot there (§4.4: a tap
-paints a dot), so a finger held on a drawing with the pencil in hand leaves the dot under it, then the drawing's menu
-opens ("Canvas size…", the user-mode opener). A mouse's right-click lays nothing. Landed: the dot stays (the two rules
-as written). The other answers: the hold takes its dot back when the menu opens (the pointer's ending contract would
-read a hold that opens a menu as a cancelled press), or a tool's first dot waits for the finger to move or lift.
-
 ### A macro that does not compile stalls the next test
 
 Found by U2's first presuite (2026-12-03): two new tests whose macro did not compile each stalled their shard on the
