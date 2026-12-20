@@ -405,7 +405,7 @@ ONE query decides what every property tool is handed, in core (`WorldWdgt`):
   window; a widget the hand carries is on screen). So a tool docked on a Draw window acts on its drawing while the
   focus is in another window, and a focus in view mode elsewhere does not hide it.
 - `editorStyleSubject(hostWindow)`: what that focus hands over, its `textStyleSubject` where that answers one (a
-  sheet hands over its selected cell's `SheetCellStyle`; a drawing, the text its glass holds pending,
+  sheet hands over its selected cell's `SheetCellStyle`; a drawing, the text it holds pending,
   [`paint.md`](paint.md) §4), else the focus itself: a drawing holding no pending text hands over its canvas, which
   offers no text tool's verb.
 

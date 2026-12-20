@@ -11,7 +11,7 @@ decisions D1–D16, §8 rejected alternatives, §9 the architecture questions ru
 
 **The rule in one paragraph.** A drawing is pixels at its own size; a tool is a CLASS, a widget class that
 subclasses `MarkWdgt`, whose few members speak the paint verbs it inherits, each shape laid in whole pixels by
-integer rules the same on every engine. The paint surface owns the press and the pending stamp, and makes a MARK
+integer rules the same on every engine. The paint surface owns the press, the drawing its pending stamp; the surface makes a MARK
 at each press, an instance of the tool class its holder names, which holds that stroke, opens and closes the
 drawing's step and lays the stroke into the drawing; a program lays the same stroke by a call, on the same path.
 A stock tool's class is not edited from its cell: "Make my own" makes a subclass of it, a class like any other,
@@ -83,10 +83,10 @@ itself at the stroke's end or cancel, so an edit of a tool's class reaches the n
 itself. The glass keeps one more mark, for its hovers (`_hoverMark`, below), and both go with the glass
 (`_destroyNoSettle`): a reset, a load or a teardown tells it nothing else:
 
-- `pressBegan`, while a tool class is in reach: on the glass's PENDING STAMP (§4), the press is kept and opens no
-  stroke, so its release puts the caret back in the text; anywhere else on the glass, the feedback goes, the pending
-  stamp, if there is one, is COMMITTED first, a step of its own, then the mark is made and its stroke opened at that
-  pixel (`MarkWdgt.beginOn`: the canvas opens a STEP, `beginStep`, then the stroke opens): started there
+- `pressBegan`, while a tool class is in reach (a press on the drawing's PENDING STAMP is the text's, not the
+  glass's: §4): the feedback goes, then the mark is made and its stroke opened at that pixel (`MarkWdgt.beginOn`:
+  the drawing is told a stroke opens, `aStrokeOpens`, which COMMITS its pending stamp first, a step of its own, then
+  opens a STEP, `beginStep`; then the stroke opens): started there
   (`strokeStart`) with no length run yet (`strokeLength`), a TRAIL of the points it has run through, each with its run
   (`strokePointAt` reads it), and a random source of its own (§7), then `strokeBegan point`. The mark's class is the
   one in reach AT THE PRESS: the colour picker, which hands the hand back inside its `strokeBegan`, keeps the rest of
@@ -107,8 +107,9 @@ itself. The glass keeps one more mark, for its hovers (`_hoverMark`, below), and
   destroyed (`MarkWdgt.abandon`).
 - `hoverMoved`, a move that lays no paint: the feedback goes, then the mark the glass keeps for its hovers runs
   `hovered point` (`MarkWdgt.hoverAt`, its random source made afresh at each hover), unless the hand carries a
-  widget, whose drop is what a person aims then, or the pointer stands on the pending stamp, where a press types
-  rather than paints. That mark is made at the first hover whose tool has a `hovered`, and made anew only when
+  widget, whose drop is what a person aims then. Over the drawing's pending stamp the pointer is not over the glass
+  (the glass gives the stamp's box up to it, §4), so a press there types rather than paints and the hover there is
+  the glass's exit. That mark is made at the first hover whose tool has a `hovered`, and made anew only when
   another class comes into reach: never one per move (a widget takes its class's next number when it is made).
 - `hoverExited`: the feedback goes, the open stroke's run BREAKS (`MarkWdgt.strokeRunBreaks`), so the stroke's
   next point over the glass starts it again and no join crosses the drawing where the pointer never went, and the
@@ -119,14 +120,14 @@ itself. The glass keeps one more mark, for its hovers (`_hoverMark`, below), and
   the pointer has left the drawings that use it: a class with an instance standing is not (`PackageRef.removeClass`).
 
 A STROKE BY A CALL runs the same path. A program reaches the glass through the drawing it holds,
-`canvas.paintSurface()` (the glass whose canvas it is; `StretchableCanvasWdgt.textStyleSubject` asks it too), and
+`canvas.paintSurface()` (the glass whose canvas it is), and
 `glass.strokeThrough points` lays the stroke of the tool class in reach through `points`, drawing pixels, one or
 more: as a press at the first, pressed moves through the rest and a release at the last lay it. The press and the
 call share their two ends, `_openStrokeAt` (the mark made, the step opened, its stroke opened with the seed a press
 asks) and `_closeStrokeAt` (the feedback gone, `strokeEnded`, the step closed, the mark destroyed), and between them a
 call's points reach the stroke as a press's moves do (`MarkWdgt.goTo`), each drawing pixel handed on as the point at
-its centre (`planePointAtCentreOf`, §1); before the stroke opens, each clears the feedback and commits a pending
-stamp. So a call is one step of the drawing's history, laid where the
+its centre (`planePointAtCentreOf`, §1); before the stroke opens, each clears the feedback, and the stroke's
+opening commits a pending stamp (`aStrokeOpens`). So a call is one step of the drawing's history, laid where the
 press's events would lay it. What a press does as a PRESS stays the pointer's: a call raises no window and names no
 focus. A call is REFUSED, by a thrown `Refusal` and before anything changes, where a press would lay nothing (no
 tool in reach: the drawing in view-mode content, or its holder holding none, "No paint tool / reaches this
@@ -170,7 +171,7 @@ through the mark's one funnel, `_layingContext`), and declares its feedback, whi
   `polygon` (a closed outline of segments, or its inside by scanlines through the pixels' centres), `stamp(widget,
   at)` (a widget's picture, with no shadow, its top left at a drawing pixel: the canvas's one stamp verb,
   `stampPictureOf`); and, laying nothing yet, `openPendingText(at)` (a pending text there, in the ink and at the
-  pen's size as they stand as it opens, which the glass holds: `CanvasGlassTopWdgt.openPendingText`); and, for what
+  pen's size as they stand as it opens, which the drawing holds: `StretchableCanvasWdgt.openPendingText`); and, for what
   no verb says, `paintContext`, the drawing's own context, through the funnel told no rectangle, so its step keeps
   the whole drawing;
 - **choosing**: `setInk` (the nearest ink holder's ink becomes a colour) and `armPreviousTool`
@@ -184,10 +185,10 @@ through the mark's one funnel, `_layingContext`), and declares its feedback, whi
   saved, that no layout counts, standing as the drawing's front child over the declared box and framed in the
   drawing's pixels as the drawing shows them; with nothing declared, or the drawing out of the world, the widget
   goes. The glass's handlers clear the declaration where a stroke's or a hover's outline ends: at a press, a cancel,
-  a hover's move and exit, `strokeThrough` and the hold of a pending text.
+  a hover's move and exit, and `strokeThrough`; so does the drawing's hold of a pending text.
 
-What stays the glass's is what is the drawing's place rather than a stroke's: the six handlers (§2) and the
-pending stamp (§4); the step around each stroke is the mark's (`beginOn` opens it, `finishAt` closes it, `abandon` puts it back).
+What stays the glass's is what is the drawing's place rather than a stroke's: the six handlers (§2); the pending
+stamp is the drawing's own (§4); the step around each stroke is the mark's (`beginOn` opens it, `finishAt` closes it, `abandon` puts it back).
 Every painting verb but `stamp` lays whole pixels by integer rules, the same on every engine: a stamp lays the
 widget's own picture as its engine painted it (`StretchableCanvasWdgt._paintImage`), and `paintContext` lays
 whatever the tool draws with it. A point is taken at its pixel, a size at its nearest whole pixel, 1 at least
@@ -204,21 +205,30 @@ where it is defined.
 
 ## 4. The pending stamp
 
-The glass holds at most one PENDING STAMP (`pendingStamp`, a field naming its child, so a save keeps it and a copy
-names its own): a widget over the drawing, not in it yet — the text the text tool opens (`openPendingText`, at the
-stroke's RELEASE, so the click lands on the glass and the drawing takes the focus) — typed in at once and always in place (`alwaysEditsInline`: never a pop-out prompt), the style
-the drawing hands the text tools (`StretchableCanvasWdgt.textStyleSubject`, [`toolbars.md`](toolbars.md) §5.1), and refusing the lift
-(`lockToPanels`: a grab climbs to the glass, which rejects drags), and going where the drawing goes, at its offset
-from the drawing's top left (the drawing's layout moves its glass with the glass's children:
-`StretchableCanvasWdgt._reLayout`). The next press on the glass off it, while the glass owns the drags that start
-on it (a tool in reach, `ownsDragsStartingOnMe`), COMMITS it:
+The drawing holds at most one PENDING STAMP (`StretchableCanvasWdgt.pendingStamp`, a field naming its child, so a
+save keeps it and a copy names its own): a widget over the drawing, not in it yet, standing in front of the glass —
+the text the text tool opens (`openPendingText`, at the stroke's RELEASE, so the click lands on the glass and the
+drawing takes the focus) — typed in at once and always in place (`alwaysEditsInline`: never a pop-out prompt), the
+style the drawing hands the text tools (`textStyleSubject`, [`toolbars.md`](toolbars.md) §5.1), and never lifted off
+the drawing: the drawing takes no drag through it (`takesNoDragThrough`, answered from the field, which no flip of the
+drawing's mode undoes, where the text's own lock, `lockToPanels`, the row its menu shows, is undone by the flip to
+edit mode). It
+goes where the drawing goes, at its offset from the drawing's top left: the drawing's layout moves it first, and the
+move carries every child with it, the pending stamp and the caret in it among them, before it takes its granted
+extent and lays its glass over its box (`StretchableCanvasWdgt._reLayout`). The glass gives the stamp's box up to it (`CanvasGlassTopWdgt.yieldsPointerAt`),
+so a press there is the text's, past a short line's end too; while a tool is in reach the drawing KEEPS that press,
+which climbs to it from the text, and owns the drags that start there (`pressBegan`, `ownsDragsStartingOnMe`, which a
+finger's arming asks): a drag from the text selects in it while it holds the caret and does nothing otherwise, never
+a pane's scroll, and a click on it puts the caret back. A stroke opening on the drawing, by a press on the glass off
+the text or by a call, COMMITS it (`aStrokeOpens`):
 its picture is stamped into the drawing with no shadow, where it shows, then it is destroyed; Esc while it is
-typed in CANCELS it (the caret's `cancel`, escalated to the glass); a press elsewhere only ends its edit. A
+typed in CANCELS it (the caret's `cancel`, escalated to the drawing, its parent); a press elsewhere only ends its edit. A
 swatch pressed while it is pending colours it, as it colours any text in its reach, and so does a colour picked
 in More colors ([`toolbars.md`](toolbars.md) §5.5), so it is stamped in the colour it took; a size cell changes the tool, not the text. Its
 arrival and its leaving are announced (`WorldWdgt.noteStyleChanged` of the drawing), the field cleared in one
 place, as it leaves (`_reactToChildRemoved`). A press that would commit one whose letters are not in yet waits in
-the input queue, as a drop does (`ActivePointerWdgt.pressWouldBakeColdText`, [`input-and-gestures.md`](input-and-gestures.md)).
+the input queue, as a drop does (`ActivePointerWdgt.pressWouldBakeColdText`, which asks the glass the press lands on,
+`CanvasGlassTopWdgt.pendingStampAPressWouldCommit`, [`input-and-gestures.md`](input-and-gestures.md)).
 
 Every picture laid into a drawing goes through the canvas's ONE stamp verb, `StretchableCanvasWdgt.stampPictureOf`:
 a widget dropped on the drawing (with its shadow), a committed pending stamp and a tool's `stamp` (with none). A
@@ -392,6 +402,7 @@ SystemTests:
 - the pending stamp: `SystemTest_macroTextToolTypesOnADrawingAndAPressCommitsIt`,
   `SystemTest_macroEscCancelsAPendingText`, `SystemTest_macroPendingTextStampsNoShadow`,
   `SystemTest_macroColdPendingTextStampsItsLetters`, `SystemTest_macroAPendingTextCannotBeCarriedOff`,
+  `SystemTest_macroAPendingTextStaysOnItsDrawing`,
   `SystemTest_macroASavedDrawingKeepsItsPendingText`, `SystemTest_macroBoldActsOnAPendingText`,
   `SystemTest_macroUndoWhileTypingIsTheTextsThenTheDrawings`; the stamp verb on a drop still waiting for its letters:
   `SystemTest_macroColdTextDroppedOnADrawingStampsItsLetters`;

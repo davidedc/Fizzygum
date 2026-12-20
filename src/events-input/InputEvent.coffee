@@ -17,7 +17,7 @@ class InputEvent
   # after me, in order, each with its own time, and I am asked again the next cycle. Only an event
   # that would STAMP text before its letters are in ever waits: one that would land a carried widget's
   # text on a widget that stamps it (PointerupInputEvent, PointerdownInputEvent), and a press that
-  # would commit a paint glass's pending stamp (PointerdownInputEvent).
+  # would commit a drawing's pending stamp, a press on its glass off the stamp (PointerdownInputEvent).
   waitsBeforeProcessing: ->
     false
 

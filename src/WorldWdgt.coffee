@@ -2080,7 +2080,7 @@ class WorldWdgt extends IconGridPanelWdgt
   # whatever a code change may have touched (Widget._codeChangedNoSettle: a person's edit under the
   # widget, or code changed under every widget), or, for a widget focused as a whole, the style it
   # hands the editor's tools (its textStyleSubject) becoming another (a drawing's pending text arriving
-  # or leaving: CanvasGlassTopWdgt). When that widget is the one being edited I announce it exactly as I announce a
+  # or leaving: StretchableCanvasWdgt). When that widget is the one being edited I announce it exactly as I announce a
   # new focus, so what mirrors the edited text re-reads it: the widget that is the focus, or one inside
   # the widget FOCUSED AS A WHOLE around it (_focusedAsAWholeAround) that is the focus, which may hand
   # the editor's tools that very text (a drawing hands over its pending text:

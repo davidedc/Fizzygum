@@ -456,15 +456,15 @@ class ActivePointerWdgt extends Widget
 
   # WOULD THIS PRESS STAMP TEXT THAT IS NOT IN YET? The press's twin of the landing's question above,
   # asked by a press before the world processes it (PointerdownInputEvent.waitsBeforeProcessing). A
-  # paint glass holding a PENDING STAMP -- a text typed in over a drawing -- commits it at the next press
-  # on the glass off the stamp itself (CanvasGlassTopWdgt.pressBegan), and a commit keeps the stamp's
-  # picture for good, as a drop does. So a press that would commit one waits, and every input after it
-  # with it, until the stamp's own text is in (_wouldBakeColdText): typing a letter and pressing at once
-  # stamps the letter, never its placeholder box. Asked only on a SWCanvas page, of a primary press
-  # (processPointerDown's own test: neither the right button nor Ctrl) while I carry nothing (a press
-  # while I carry drops instead: the landing's question), and of the widget at the event's own place
-  # (topWdgtUnderPointer: the press has not moved me there yet), which says what its press would commit
-  # (pendingStampAPressWouldCommit, asked through ?()).
+  # drawing holding a PENDING STAMP -- a text typed in over it -- commits it at the next press on its
+  # glass off the stamp itself (the stroke that press opens: StretchableCanvasWdgt.aStrokeOpens), and a
+  # commit keeps the stamp's picture for good, as a drop does. So a press that would commit one waits, and
+  # every input after it with it, until the stamp's own text is in (_wouldBakeColdText): typing a letter
+  # and pressing at once stamps the letter, never its placeholder box. Asked only on a SWCanvas page, of a
+  # primary press (processPointerDown's own test: neither the right button nor Ctrl) while I carry nothing
+  # (a press while I carry drops instead: the landing's question), and of the widget at the event's own
+  # place (topWdgtUnderPointer: the press has not moved me there yet), which says what its press would
+  # commit (pendingStampAPressWouldCommit, asked through ?()).
   pressWouldBakeColdText: (pointerEvent) ->
     return false unless window.FIZZYGUM_USE_SWCANVAS and not @isThisPointerFloatDraggingSomething()
     return false if pointerEvent.button is 2 or pointerEvent.ctrlKey

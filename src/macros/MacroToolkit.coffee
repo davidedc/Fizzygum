@@ -1723,13 +1723,14 @@ class MacroToolkit
   # hand does, a tool's preview standing there); then, in the queue behind it (rule 3), one action does what the
   # gesture does on the glass, through public methods (rule 4): the press's effects at the press point
   # (_whatAPressDoesAt) and the raise its glass makes; the stroke through the points at their drawing pixels
-  # (CanvasGlassTopWdgt.strokeThrough, the path the glass's press, pressed moves and release run, its pending stamp
-  # committed first); the release's effects (which the release runs before the stroke's ending: they touch tooltips
-  # and fresh pop-ups, which no stroke makes); its click on the glass -- the focus it names, the glass's activation --
-  # and the menus it leaves put away. The action waits as the press does where the stamp it commits holds text whose
-  # letters are not in yet (ActivePointerWdgt.pressWouldBakeColdText), consumes the aim `aim` sets (a widget's, as the
-  # gesture's) or a pressMustLandOn, and asks the world again, once the press's effects are done: a stroke that no
-  # longer lays on the glass it was called for fails by name. Any other gesture keeps itself, for its reason.
+  # (CanvasGlassTopWdgt.strokeThrough, the path the glass's press, pressed moves and release run, its drawing's pending
+  # stamp committed first: StretchableCanvasWdgt.aStrokeOpens); the release's effects (which the release runs before
+  # the stroke's ending: they touch tooltips and fresh pop-ups, which no stroke makes); its click on the glass -- the
+  # focus it names, the glass's activation -- and the menus it leaves put away. The action waits as the press does
+  # where the stamp it commits holds text whose letters are not in yet (ActivePointerWdgt.pressWouldBakeColdText),
+  # consumes the aim `aim` sets (a widget's, as the gesture's) or a pressMustLandOn, and asks the world again, once the
+  # press's effects are done: a stroke that by then lays on another glass than the one it was called for, or on none,
+  # fails by name. Any other gesture keeps itself, for its reason.
   _strokeByScript: (screenPoints, aim, setBy, gesture, startTime, opts) ->
     glass = @_glassAStrokeLaysOn screenPoints
     unless glass?
@@ -1758,14 +1759,14 @@ class MacroToolkit
       ), at: pressAt, waitsWhile: pressWaits
 
   # THE DRAWING'S GLASS A STROKE THROUGH `screenPoints` LAYS ON, as the world stands, or undefined: the glass the press
-  # at the first point meets, BARE (no widget on it there, its pending stamp's text included, and not the stamp's own
-  # place, where a press keeps the stamp: CanvasGlassTopWdgt.pressBegan), with a tool in its reach (it owns the drag
-  # that starts on it, CanvasGlassTopWdgt.ownsDragsStartingOnMe), and met bare at every later point too, so the stroke
-  # never leaves it.
+  # at the first point meets, BARE (no widget on it there, and not on its drawing's pending stamp, the text a press
+  # there puts the caret back in and lays no stroke on: the glass gives the stamp's box up to it,
+  # CanvasGlassTopWdgt.yieldsPointerAt), with a tool in its reach (it owns the drag that starts on it,
+  # CanvasGlassTopWdgt.ownsDragsStartingOnMe), and met bare at every later point too, so the stroke never leaves it.
   _glassAStrokeLaysOn: (screenPoints) ->
     glass = world.hand.topWdgtUnderPointer screenPoints[0]
     return undefined  unless glass.strokeThrough? and glass.ownsDragsStartingOnMe()
-    return undefined  if glass.pendingStamp?.isPointerTargetAt glass.screenPointToMyPlane screenPoints[0]
+    return undefined  if glass.underlyingCanvasWdgt.pendingStamp?.isPointerTargetAt glass.screenPointToMyPlane screenPoints[0]
     for each in screenPoints[1..]
       return undefined  unless (world.hand.topWdgtUnderPointer each) is glass
     glass

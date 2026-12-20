@@ -58,11 +58,27 @@ class StretchableCanvasWdgt extends CanvasWdgt
   behindTheScenesBackBufferContext: undefined
 
   # HOW MANY STROKES HAVE BEGUN ON ME (nextStrokeSeed counts them on): each stroke's random source is
-  # seeded with its number (CanvasGlassTopWdgt.random), so the same strokes on the same drawing draw the
+  # seeded with its number (MarkWdgt.random), so the same strokes on the same drawing draw the
   # same numbers -- a spray lays the same dots. A plain declared field, so a copy and a save carry it,
   # and a copied or loaded drawing's strokes go on from where its count stands. An undo does not count
   # back: a stroke made again after an undo is another stroke, with numbers of its own.
   strokesBegun: 0
+
+  # MY PENDING STAMP: my child over my drawing, not in it yet -- a text the text tool opens (openPendingText),
+  # typed into at once -- until it is COMMITTED, its picture stamped into my drawing as a step of its own and
+  # then destroyed (a stroke's opening on me, aStrokeOpens, or a newer pending stamp replacing it), or
+  # CANCELLED (Esc while it is typed in, cancel); undefined while I hold none, and cleared in one place, as it
+  # leaves me (_reactToChildRemoved). A field naming a child is part of my structure, so a copy names its own
+  # copy of the child and a save keeps it, as the child itself is kept.
+  pendingStamp: undefined
+
+  # I REJECT DRAGS: a drag that starts on me, or that climbs to me from what stands on me, lifts nothing --
+  # neither me nor the page I stand in (Widget.findFirstLooseWidget answers no root where a widget on the
+  # grab's chain rejects drags). With no tool in my reach it is the pane's around me to pan with, as a drag
+  # on my glass is then (it rejects drags too); with one, a press on my glass is a stroke, and one on my
+  # pending stamp I keep from the pane (pressBegan). My glass lies over my whole box, so its answer is the
+  # one met wherever it stands, and mine is met wherever a drag reaches me past it.
+  defaultRejectDrags: true
 
   # THE OPEN STEP (beginStep), undefined while none is open: the drawing as the step found it -- its
   # `pixels`, my painting's as an ImageData, and the state my first paint sets
@@ -103,12 +119,22 @@ class StretchableCanvasWdgt extends CanvasWdgt
     glass.disableDrops()
     @_addNoSettle glass
 
-  # MY GLASS LEAVING ME LEAVES A FRESH ONE BEHIND, the rule my page keeps for me and my window for my page:
+  # A CHILD LEAVES ME. When it is my PENDING STAMP -- committed, cancelled, destroyed with me, or re-homed
+  # elsewhere -- I hold none from here on: the ONE place my field is cleared, before anything below can return
+  # (a destroy and a reparent both tell me here: Widget._destroyNoSettle, Widget._addNoSettle). A re-add to me
+  # is no leaving: the add tells me once it has made me the child's parent again, so a child whose parent is
+  # still me stays my pending stamp (the lid's rule, GlassBoxBottomWdgt._reactToChildRemoved). My pending stamp
+  # is the style I hand the text tools (textStyleSubject), so once it is gone that style has moved, and the
+  # world is told so through its one funnel (WorldWdgt.noteStyleChanged), so a text bar mirroring it re-reads it.
+  #   MY GLASS LEAVING ME LEAVES A FRESH ONE BEHIND, the rule my page keeps for me and my window for my page:
   # whatever takes it away (a "Pick up", a destroy, the island a rotation wraps it in carried off) tells me here
   # once it is gone, and with no glass standing on me (paintSurface) I lay a fresh one, my picture and my history
   # untouched. Not while I am being emptied, nor once I am destroyed (isBeingEmptied); not for a glass still
   # under me (wrapped in an island where it stands), and not for a child that is no glass of mine nor holds one.
   _reactToChildRemoved: (child) ->
+    if child is @pendingStamp and child.parent isnt @
+      @pendingStamp = undefined
+      world.noteStyleChanged @
     super
     return if @isBeingEmptied() or @isAncestorOf(child) or @paintSurface()?
     return unless child.topWdgtSuchThat((each) => each.underlyingCanvasWdgt is @)?
@@ -272,10 +298,10 @@ class StretchableCanvasWdgt extends CanvasWdgt
     context.restore()
 
   # STAMP `widget`'S PICTURE into my drawing, its top left at the drawing pixel `at`: the ONE stamp verb,
-  # which a drop on me (_reactToChildDropped), the paint glass's commit of its pending stamp and its
-  # `stamp` verb all go through, each saying with `opts` how its picture is taken (Widget.fullImage: the
-  # drop with the shadow a carried widget shows, the glass with none). A stamp is a picture of what
-  # shows: a widget not shown -- one whose paint threw and was banned and hidden
+  # which a drop on me (_reactToChildDropped), my commit of my pending stamp (_layPendingStampNoSettle) and a
+  # mark's `stamp` verb (MarkWdgt.stamp) all go through, each saying with `opts` how its picture is taken
+  # (Widget.fullImage: the drop with the shadow a carried widget shows, the commit and the mark with none). A
+  # stamp is a picture of what shows: a widget not shown -- one whose paint threw and was banned and hidden
   # (WorldWdgt.notePaintError) -- is not stamped, and its paint is never run again here; and a picture
   # that lays no pixel (_laysNoPixel: an empty text's) changes nothing, so it is no step. A stamp is ONE
   # STEP (_paintImage): painted inside the step open on me, if one is (it joins that step), else inside
@@ -342,10 +368,10 @@ class StretchableCanvasWdgt extends CanvasWdgt
   focusesAsAWhole: -> true
 
   # THE STYLE I HAND THE TEXT TOOLS as the editor focus (WorldWdgt.editorStyleSubject), as a sheet hands
-  # over its selected cell: the text my paint surface holds pending (CanvasGlassTopWdgt.pendingStamp), so
-  # Bold from a text toolbar acts on a text being typed on my drawing; undefined while it holds none.
+  # over its selected cell: the text I hold pending (pendingStamp), so Bold from a text toolbar acts on a
+  # text being typed on my drawing; undefined while I hold none.
   textStyleSubject: ->
-    @paintSurface()?.pendingStamp
+    @pendingStamp
 
   # MY PAINT SURFACE: the glass a stroke on me is laid on (CanvasGlassTopWdgt: a press's, or a call's, its
   # strokeThrough, with its holdTool and holdPenSizeStep), my child whose underlying canvas is me; undefined
@@ -368,8 +394,8 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # pick-out keeps a figure's centre. Off any mapped plane the mapping hands the same point back, and
   # nothing moves.
   _reactToChildDropped: (droppedWidget) ->
-    # public-call-sanctioned: stampPictureOf is my one stamp verb, public because the paint glass stamps
-    # through it, and a drop on me stamps through it as the glass does
+    # public-call-sanctioned: stampPictureOf is my one stamp verb, public because a mark's `stamp` verb stamps
+    # through it (MarkWdgt.stamp), and a drop on me stamps through it as the mark does
     @stampPictureOf droppedWidget, (@drawingPointAt droppedWidget.position()), forceShadow: true
     halfExtent = droppedWidget.extent().floorDivideBy 2
     centreInMyPlane = droppedWidget.position().add halfExtent
@@ -378,18 +404,17 @@ class StretchableCanvasWdgt extends CanvasWdgt
     if centreOnScreen isnt centreInMyPlane
       droppedWidget._applyMoveTo centreOnScreen.subtract(halfExtent).round()
 
-  # MY CHILDREN LIE OVER ME, each (my paint glass) given my bounds: first MOVED to my top left
-  # (_applyMoveTo, the placement that carries a child's own children along: Widget._applyMoveByBase, or
-  # the glass's clipping move, ClippingWdgt._applyMoveBy), then granted my bounds (_applyGrantedBounds,
-  # which on its own translates a child without its children, and here applies only the extent). So
-  # what stands on my glass -- its pending stamp (CanvasGlassTopWdgt.pendingStamp) and a caret over it --
-  # goes wherever my layout takes me (a moveTo on me, a holder granting me another place: a document
-  # reflowing above me, a toolbox docking beside me), and keeps its offset from my top left; a stretch
-  # of me keeps that offset too, not the drawing pixel under it. The move marks what the grant's
-  # translate marked, and both are inside my one repaint unit (_repaintAsOneUnit), whose cover is my
-  # whole box where I was painted and where I am.
-  #   A layout-inert child is left alone (TreeNode.childrenNotHandlesNorCarets): the tool's feedback, which
-  # the world places over its declared box once a cycle, after layout (WorldWdgt.reconcileToolFeedback).
+  # WHAT STANDS ON ME GOES WHERE MY LAYOUT TAKES ME (a moveTo on me, a holder granting me another place: a
+  # document reflowing above me, my page's letterbox moving me, a toolbox docking beside me). I MOVE to my
+  # granted top left first, and my move carries every child of mine with it (_applyMoveTo, the float-follow
+  # every move does: ClippingWdgt._applyMoveBy): my glass, my pending stamp (pendingStamp), the caret in it (a
+  # caret stands on its text's parent, WorldWdgt.edit), the island a turn wraps a text of mine in. So each
+  # keeps its offset from my top left, and a stretch of me keeps that offset too, not the drawing pixel under
+  # it. Then I take my granted extent (_applyGrantedBounds, which by now has no distance to translate), and my
+  # glass, which rode the move, takes my box: it lies over me. A handle on me rides the move and is put back
+  # in place right after (super: the corner-internal step); the tool's feedback rides it and is placed again
+  # over its declared box once a cycle, after layout (WorldWdgt.reconcileToolFeedback). All of it inside my
+  # one repaint unit (_repaintAsOneUnit), whose cover is my whole box where I was painted and where I am.
   _reLayout: (newBoundsForThisLayout) ->
 
     newBoundsForThisLayout = @__calculateNewBoundsWhenDoingLayout newBoundsForThisLayout
@@ -397,29 +422,138 @@ class StretchableCanvasWdgt extends CanvasWdgt
     if @_handleCollapsedStateShouldWeReturn() then return
 
     @_repaintAsOneUnit =>
-
-      # Apply my OWN bounds FIRST (do NOT defer this to the trailing super): children below are
-      # positioned from my frame, so applying via super-at-the-bottom would lag them one cadence
-      # (the InspectorWdgt 2026-06-16 bug; enforced by buildSystem/check-relayout-bounds-first.js).
+      @_applyMoveTo newBoundsForThisLayout.origin
       @_applyGrantedBounds newBoundsForThisLayout
-
-      childrenNotHandlesNorCarets = @childrenNotHandlesNorCarets()
-
-      for w in childrenNotHandlesNorCarets
-        w._applyMoveTo @position()
-        w._applyGrantedBounds @bounds
+      @paintSurface()?._applyGrantedBounds @bounds
 
     super
     @_markLayoutAsFixed()
 
+  # ===== the pointer =====
+
+  # MY WHOLE BOX TAKES THE POINTER, whatever my pixels' alpha (as a canvas I would answer pixel by pixel,
+  # CanvasAppearance), so a press anywhere on me is a press on the drawing, a paper that lets what is behind
+  # me show through included. My glass takes its whole box too and lies over mine, so its answer is the one
+  # met wherever it stands. Over my pending stamp's box, which the glass gives up to the stamp
+  # (CanvasGlassTopWdgt.yieldsPointerAt), the stamp is met, on its lines or off them: what my answer makes
+  # there is the firm ancestor a loose stamp is met through (ActivePointerWdgt.topWdgtUnderPointer).
+  catchesPointerAt: (aPoint) ->
+    @boundsContainPoint aPoint
+
+  # MY PENDING STAMP IS NOT LIFTED OFF ME. A drag that starts on it finds nothing to lift
+  # (Widget.findFirstLooseWidget asks me this of the child the climb came through, before it asks the child
+  # whether it grabs to me), so the drag is never a carry off my drawing that would stamp it as a drop and
+  # leave it on the desktop. While a tool is in my reach I keep its press (pressBegan) and the drag is the
+  # text's own to use: a selection while it holds the caret, nothing otherwise; with none, its press climbs
+  # on, and a pane around me may take the drag for a scroll. Answered from my field, so no flip of my mode
+  # (my flip to edit mode unlocks my children: Widget._enableDragsDropsAndEditingNoSettle), no save and no
+  # copy undoes it; any other child of mine (the island a turn wraps a text of mine in) is asked of as any
+  # child is.
+  takesNoDragThrough: (aWdgt) ->
+    aWdgt is @pendingStamp
+
+  # WHILE A TOOL IS IN MY REACH a drag that starts on what stands on me is the tool's (a stroke on my glass)
+  # or my pending stamp's (a selection in the text), and nothing competes for it: I answer what my glass
+  # answers for itself (CanvasGlassTopWdgt.ownsDragsStartingOnMe, the tool's reach), and none while no
+  # glass stands on me. The hand asks this of a press's ancestry (ActivePointerWdgt._touchPressArmsAtOnce)
+  # to know whether a FINGER must press and hold before its drag means what a mouse drag means. My glass
+  # answers first for every press on it, so I am asked from what stands on me: a finger's press on my
+  # pending stamp arms at once, as a press on the glass does, though a pane around me can scroll.
+  ownsDragsStartingOnMe: ->
+    @paintSurface()?.ownsDragsStartingOnMe() ? false
+
+  # A PRIMARY PRESS THAT CLIMBS TO ME from what stands on me (Widget.pressBegan says what a receiver
+  # answers): my glass keeps or passes on every press on itself. One on my pending stamp, while a tool is in
+  # my reach (ownsDragsStartingOnMe), I KEEP, as the glass keeps a press on itself then
+  # (CanvasGlassTopWdgt.pressBegan): the text has raised what it stands in, as every press does, and the
+  # press goes no further, so a pane around me that scrolls by a plain drag never takes a drag from the
+  # text for a scroll. It opens no stroke: a click's release lands on the text, which puts the caret back in
+  # it. Every other press I pass on, as any widget does.
+  pressBegan: (pos) ->
+    return false  if @ownsDragsStartingOnMe() and @pendingStamp?.isPointerTargetAt pos
+    super
+
+  # ===== my pending stamp =====
+
+  # A PENDING TEXT at the drawing pixel `at`, at `fontSize` and in `color` (the text tool's verb hands me the
+  # pen's size and the ink as they stand now: MarkWdgt.openPendingText), typed in at once
+  openPendingText: (at, fontSize, color) ->
+    text = new TextWdgt "", fontSize: fontSize, color: color
+    text.isEditable = true
+    # it is always edited in place (StringWdgt.edit), never in a pop-out prompt, whose edit bypasses the
+    # commit that stamps it
+    text.alwaysEditsInline = true
+    # it shows as locked to the panel it stands on (its menu offers "Unlock from panel"), as my flip back
+    # to view mode locks it anyway. Its lift is refused by me, from my field (takesNoDragThrough), not by
+    # the lock, which my flip to edit mode undoes
+    text.lockToPanels()
+    planePoint = @planePointOf at
+    @_settleLayoutsAfter =>
+      text._sizeToTextAndDisableFittingNoSettle()
+      @_holdPendingStampNoSettle text, planePoint
+    world.edit text
+
+  # HOLD `widget` AS MY PENDING STAMP, its top left at `planePoint`, a point in my plane: the pending
+  # stamp I held before, if any, is committed first (one is held at a time), the widget becomes my
+  # child there, in front of my glass, named by my field, and the tool's feedback goes (its declaration
+  # cleared: WorldWdgt.toolFeedbackDeclared), as it does whenever a pending stamp opens.
+  # My pending stamp is the style I hand the text tools (textStyleSubject), so once the field names it
+  # that style has moved, and the world is told so through its one funnel (WorldWdgt.noteStyleChanged),
+  # so a text bar mirroring it re-reads it.
+  # The core openPendingText settles.
+  _holdPendingStampNoSettle: (widget, planePoint) ->
+    @_layPendingStampNoSettle()
+    @_addNoSettle widget
+    widget._moveToNoSettle planePoint
+    @pendingStamp = widget
+    world.noteStyleChanged @
+    world.toolFeedbackDeclared = undefined
+
+  # COMMIT MY PENDING STAMP, where no settle is open: a stroke opening on me (aStrokeOpens)
+  _layPendingStamp: ->
+    @_settleLayoutsAfter => @_layPendingStampNoSettle()
+
+  # The core: my pending stamp, if I hold one, stamped into my drawing where it shows, with no shadow (my one
+  # stamp verb, stampPictureOf: one step of my history, or part of the step open on me), then destroyed,
+  # which clears my field (_reactToChildRemoved).
+  #   Its picture is the TEXT, never its edit state, so its selection is cleared before the picture is
+  # taken (StringWdgt.clearSelection, settle-free: marks and the text's own repaint; a stamp that keeps
+  # no marks has none to clear). A text typed in until the stroke that commits it has had its marks
+  # cleared already, by the edit that stroke's press ended (WorldWdgt.stopEditing), but a copied or loaded
+  # pending text carries its marks -- a copy and a save keep a text's selection -- with no caret to clear
+  # them.
+  _layPendingStampNoSettle: ->
+    pending = @pendingStamp
+    return unless pending?
+    pending.clearSelection?()
+    # public-call-sanctioned: stampPictureOf is my one stamp verb, public because a mark's `stamp` verb stamps
+    # through it (MarkWdgt.stamp), and my commit of my pending stamp stamps through it as the mark does
+    @stampPictureOf pending, (@drawingPointAt pending.position()), noShadow: true
+    pending._fullDestroyNoSettle()
+
+  # ESC WHILE MY PENDING TEXT IS TYPED IN: the caret ends the edit and escalates `cancel` from the text to
+  # me, its parent (CaretWdgt.cancel, Widget.escalateEvent), and I CANCEL the pending stamp -- it is
+  # destroyed, and nothing is stamped
+  cancel: ->
+    @pendingStamp?.fullDestroy()
+
   # ===== a step =====
+
+  # A STROKE OPENS ON ME (a stroke's mark tells me as its stroke opens, MarkWdgt.beginOn: a press's on my
+  # glass, or a call's, its strokeThrough): my pending stamp, if I hold one, is committed first, a step of
+  # its own (_layPendingStamp, with the settle that commit takes), and then the stroke's step opens
+  # (beginStep), so an undo takes the stroke back first and the stamp after it
+  aStrokeOpens: ->
+    @_layPendingStamp()  if @pendingStamp?
+    @beginStep()
+    return
 
   # OPEN A STEP: keep what its painters may change through my funnel, so a cancel can put it back
   # exactly and a close can keep, of it, what they changed (endStep) -- the whole picture as it is (my
   # painting's pixels), and the state a first paint sets
   # (getContextForPainting): whether anything is painted yet, the drawing's grid and the ratio my page
-  # holds. A step opened while one is open replaces it. A stroke's mark opens one as its stroke opens
-  # (MarkWdgt.beginOn).
+  # holds. A step opened while one is open replaces it. A stroke opens one as it opens on me
+  # (aStrokeOpens), after my pending stamp's commit.
   beginStep: ->
     @_makePaintingBuffersIfMissing()
     @_openStep =
@@ -746,16 +880,16 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # widget's position): whole pixels of the drawing's grid (drawingExtent), counted from its top left,
   # the pixel whose square holds the point. The ONE mapping from where I show to what I hold: a stroke's
   # mark maps each point of its stroke through it once (MarkWdgt.beginOn, goTo, finishAt, hoverAt), and a
-  # stamp's caller maps the stamped widget's top left through it (a drop on me, the glass's commit of its
-  # pending stamp). A point off my box maps off the grid, where nothing paints.
+  # stamp's caller maps the stamped widget's top left through it (a drop on me, my commit of my pending
+  # stamp). A point off my box maps off the grid, where nothing paints.
   drawingPointAt: (pos) ->
     grid = @drawingExtent()
     new Point Math.floor((pos.x - @left()) * grid.x / @width()), Math.floor((pos.y - @top()) * grid.y / @height())
 
   # THE POINT IN MY PLANE WHERE THE DRAWING PIXEL `at` SHOWS: its square's top left, in whole pixels
   # (rounded up, so the point maps back to `at` through drawingPointAt wherever I show the drawing at
-  # its size or larger) -- the mapping's inverse, for what stands over a drawing pixel: the paint glass's
-  # pending stamp (CanvasGlassTopWdgt.openPendingText) and the tool's feedback (ToolFeedbackWdgt.showFeedback)
+  # its size or larger) -- the mapping's inverse, for what stands over a drawing pixel: my pending stamp
+  # (openPendingText) and the tool's feedback (ToolFeedbackWdgt.showFeedback)
   planePointOf: (at) ->
     grid = @drawingExtent()
     new Point @left() + Math.ceil(at.x * @width() / grid.x), @top() + Math.ceil(at.y * @height() / grid.y)

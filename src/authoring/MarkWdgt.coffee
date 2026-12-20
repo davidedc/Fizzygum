@@ -94,15 +94,17 @@ class MarkWdgt extends CanvasWdgt
   #: the stroke
 
   # MY STROKE OPENS ON `surface` (the drawing a press or a call lays it on: CanvasGlassTopWdgt._openStrokeAt)
-  # at `planePoint`, a point in its plane: the drawing opens a step (beginStep: what a cancel puts back), then
-  # my stroke opens at the drawing pixel under the point, its random source seeded with the drawing's next
-  # stroke number (_strokeOpensAt, which runs my strokeBegan). The step opens before the seed is asked, so a
-  # strokeBegan that throws does so with the stroke and its step open, which my finishAt or abandon closes. I
-  # stand in no tree: my verbs lay straight into the drawing's painting (_layingContext).
+  # at `planePoint`, a point in its plane: the drawing is told a stroke opens (aStrokeOpens: its pending stamp,
+  # if it holds one, committed as a step of its own, then a step opened, what a cancel puts back), then my
+  # stroke opens at the drawing pixel under the point, mapped once that commit is done, its random source
+  # seeded with the drawing's next stroke number (_strokeOpensAt, which runs my strokeBegan). The step opens
+  # before the seed is asked, so a strokeBegan that throws does so with the stroke and its step open, which my
+  # finishAt or abandon closes. I stand in no tree: my verbs lay straight into the drawing's painting
+  # (_layingContext).
   beginOn: (surface, planePoint) ->
     @_surface = surface
+    surface.aStrokeOpens()
     point = surface.drawingPointAt planePoint
-    surface.beginStep()
     @_strokeOpensAt point, surface.nextStrokeSeed()
     return
 
@@ -347,9 +349,9 @@ class MarkWdgt extends CanvasWdgt
     @_surface.stampPictureOf widget, at, noShadow: true
 
   # A PENDING TEXT at the drawing pixel `at`, in the ink and at the pen's size as they stand now, typed in at once
-  # (my drawing's glass holds it: StretchableCanvasWdgt.paintSurface, CanvasGlassTopWdgt.openPendingText)
+  # (my drawing holds it: StretchableCanvasWdgt.openPendingText)
   openPendingText: (at) ->
-    @_surface.paintSurface().openPendingText at, @penSize(), @ink()
+    @_surface.openPendingText at, @penSize(), @ink()
 
   # THE OUTLINE OF THE NIB `size` pixels across, centred on the drawing pixel `at`, declared as the tool's feedback
   # on my drawing (WorldWdgt.toolFeedbackDeclared: the box the nib covers, and the paint that lays the outline) in

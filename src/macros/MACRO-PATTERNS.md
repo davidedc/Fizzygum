@@ -3128,9 +3128,10 @@ What a drawing is and how it is painted: `docs/architecture/paint.md`; whom a to
   pixels after an undo are the ones READ before the stroke.
 - **The pending text** (`macroTextToolTypesOnADrawingAndAPressCommitsIt`, `macroEscCancelsAPendingText`,
   `macroColdPendingTextStampsItsLetters`): the text tool opens it at a tap's RELEASE, where the tap began: read
-  `glass.pendingStamp` (none while the press is held), type with `@syntheticEventsStringKeys_InputEvents`, cancel
-  with `"Escape"`. A press on the glass off it with a tool in reach COMMITS it, a step of its own before the stroke's
-  (one Undo takes the stroke back, a second the letters); a press on it puts the caret back and opens no stroke.
+  `canvas.pendingStamp` (the drawing holds it, its child in front of the glass; none while the press is held), type
+  with `@syntheticEventsStringKeys_InputEvents`, cancel with `"Escape"`. A press on the glass off it with a tool in
+  reach COMMITS it, a step of its own before the stroke's (one Undo takes the stroke back, a second the letters); a
+  press on it, past a short line's end too, puts the caret back and opens no stroke.
   While its letters are not in, a press that would commit it WAITS in the input queue (`@noInputsOngoing()` false,
   nothing stamped): assert the wait, never sleep past it.
 - **A drawing's menu under a finger: put the tool down first** (`macroCanvasSizeGrowsAndCropsADrawing`): a finger's

@@ -1148,6 +1148,50 @@ Pictures: none; the strokes oracle: 0 moved.
 Guards: the pending-stamp tests of `paint.md` §10, `stretchable.pendingStampNamedAfterSaveAndCopy` in the
 serialization rig (re-point it at the drawing).
 
+**Landed 2026-12-20.** As §4.6 says for the pending stamp, with these as built: the drawing holds `pendingStamp` (its
+child, added in front of the glass) and its verbs, `openPendingText`, `_holdPendingStampNoSettle`,
+`_layPendingStamp(NoSettle)` and `cancel`, moved whole off the glass; `MarkWdgt.beginOn` asks the drawing's
+`aStrokeOpens`, which commits a pending stamp, then opens the stroke's step. Ruled on their merits: the text is kept
+from being lifted off the drawing by the drawing's `takesNoDragThrough` (the parent-side question the grab already
+asks, which a window and a stack answer), not by its lock: an edit flip unlocks the drawing's direct children
+(`_enableDragsDropsAndEditingNoSettle`), so a text kept by `lockToPanels` alone was carried off after a Draw window
+went from edit to view mode and back (`lockToPanels` stays, for its menu row). A press on the text stays the text's,
+and the drawing keeps it from a pane around it while a tool is in reach: its `pressBegan` answers false over the stamp
+while it owns drags (`ownsDragsStartingOnMe` reads the glass's), so a drag from the text pans no pane under either
+pointer, and a finger's press there is armed at once, so its drag across the text holding the caret selects, as both
+did with the glass in front; measured under a plant, the arming decides that selection alone (a finger's hold opens
+the text's menu armed or not, and an unarmed travel the pane never took scrolls nothing). This keeps today's
+behaviour; whether a drag from a pending text should pan the pane is offered to the owner on the review page, not
+parked. The glass yields the pointer over the stamp's box (`yieldsPointerAt`), for this unit only, and the two stamp
+guards in its handlers are deleted. `pendingStampAPressWouldCommit` and `_toolClassInReach` stay on the glass, reading
+the drawing (§4.6 moves the first to the drawing, §4.3 the second to the hand; P5 deletes the glass and moves them
+then). For P5: the drawing's surface rule must read `not @sitsInViewModeContent() and @isInEditMode()`, and §4.3's
+ordinary press needs the drawing's `pressBegan` and `ownsDragsStartingOnMe` as written here, the latter's body
+becoming the tool's reach itself (here it reads the glass's). The drawing's `_reLayout` MOVES first, to its granted
+top left, and the move carries every child with it, the float-follow every move does (`_applyMoveTo`): the glass,
+the pending stamp, the caret standing on the drawing, an island; then it takes its granted extent and the glass its
+box. Not §4.6's "note my position before I apply my granted bounds": a first version did that and carried each child
+by the distance by hand, behind a `# relayout-bounds-first-exempt:`; Review A found the house's own move does the
+carry, so the method holds no marker and no second carry (one `# public-call-sanctioned:` stays, on
+`_layPendingStampNoSettle`). The
+nine pending-stamp tests and the serialization rig's `stretchable.pendingStampNamedAfterSaveAndCopy` read the
+drawing's field; `APendingTextCannotBeCarriedOff` gains the edit flip ((c), (d)), `TextToolTypesOnADrawingAndAPressCommitsIt`
+a press past a short line's end ((j)), and `SystemTest_macroAPendingTextStaysOnItsDrawing` is new, both pointers, no
+pictures, (e) among its checks (a move granted while the text holds the caret). Evidence, on the tree committed: the
+presuite OK (`total=227s`, 619 tests, 0 failed); the finger suite at ratio 1, 602 tests, 0 failed; the strokes oracle
+OK, 120 cases, 0 moved; each new check seen failing under its plant, its premise holding — the edit flip's lift
+(`takesNoDragThrough` deleted) fails `APendingTextCannotBeCarriedOff` (c) and (d) on both pointers; the drawing's move
+removed from its `_reLayout` fails the new test's (b) on both pointers (the text at -70,100, (a) holding as predicted:
+a window's move moves the whole window, the drawing's layout reading no distance) and `ASavedDrawingKeepsItsPendingText`
+(b2); the same removed only while a caret stands on the drawing fails (e) on both pointers (the text at -20,100), (b)
+passing; the drawing's `pressBegan` removed, or `ownsDragsStartingOnMe` answering false, fails (c) on both pointers
+(the pane at 150,0); the arming alone removed fails (d) under a finger (nothing selected) and not under a mouse; the
+glass's `yieldsPointerAt` removed fails `TextToolTypes…` (j) on both pointers. The plant of the arming was first aimed
+at (c) and measured blind there, so (d) was added for it. The move withheld from the caret alone leaves (e) passing:
+the caret re-places itself at its slot whenever its own layout runs (`CaretWdgt._reLayout`), so its ride on the
+drawing's move is not what keeps it in place. The new test's follower proof is clean on both pointers, and the ten
+touched tests pass by script under a finger.
+
 **P5. The hand lays the stroke; the glass is deleted.** §4.3 whole, §4.6's remaining bullets but the three of
 P6 (`keepsMarksAsPaint` and `takeAsPaint`, the undo's refusal, the open mark riding a move), §4.11. Delete
 `CanvasGlassTopWdgt.coffee`. Sweep the tests with a script kept under `Fizzygum-tests/.scratch/` whose whole diff
