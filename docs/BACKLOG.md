@@ -103,6 +103,7 @@ One chrome container (`FrameWdgt`) with a runtime `lifetime` state and manifesta
 - [ ] **A widget's base context menu still acts on view-mode content** — "Pick up" on a widget in a cell of a view-mode sheet empties the cell, "Color…" restyles past the tools' refusal (U5 review) — reachable, low; awaits the owner's ruling row by row (some rows stay active in view mode, some not).
 
 ### `plans/marks-as-widgets/marks-as-widgets-plan.md` — a paint tool is a widget class, the hand lays its stroke, the glass goes (IN PROGRESS: an orchestrated loop; the items below were filed on the way, each detailed in the plan's §11)
+- [ ] **A loaded drawing keeps no picture until its first change** — its painting's decode tells it nothing, so it redraws at every paint until then; a load-side "pixels arrived" verb would fix it and retire a sanctioned cross-invalidation. Low
 - [ ] **A person's paint tool whose `hovered` hook throws freezes the world** — the hover re-sync asks the hook, and makes the tool, outside any catch (`ActivePointerWdgt._showTheToolInReach`), so the loop ends while the pointer rests on the drawing; that one method could catch
 
 ### `plans/affine-transforms-plan.md`

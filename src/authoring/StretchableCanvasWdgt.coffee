@@ -68,9 +68,9 @@ class StretchableCanvasWdgt extends CanvasWdgt
   behindTheScenesBackBuffer: undefined
   behindTheScenesBackBufferContext: undefined
 
-  # WHAT I SHOW IS STALE: my painting, or the buffer I show it through, changed since I last drew the one
-  # into the other (_createRefreshOrGetBackBuffer). Never saved, never copied: a restored or a copied
-  # drawing starts stale
+  # WHAT I SHOW IS STALE: my painting, the buffer I show it through, or code I run changed since I last
+  # drew the one into the other (_createRefreshOrGetBackBuffer). Never saved, never copied: a restored or a
+  # copied drawing starts stale
   _shownIsStale: true
   # MY PAINTING MAY STILL ARRIVE: a restored painting's pixels are decoded after the restore hands it to me
   # (_afterDeserialization), and no writer of mine hears the decode land, so what I show is drawn from my
@@ -150,7 +150,8 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # drawn into it at my scale (my extent over my grid), and the buffer is KEPT, answered untouched, its
   # context's transform included, while what it shows is not stale (_shownIsStale) and my painting is
   # not still arriving (_paintingMayStillArrive): my painting is drawn into it only when my painting
-  # changed (_paintingChanged) or the buffer is new (_createNewFrontFacingBuffer). So a paint of me that
+  # changed (_paintingChanged), the buffer is new (_createNewFrontFacingBuffer) or code changed under me
+  # (_codeChangedNoSettle: this very method may be what changed). So a paint of me that
   # changes nothing of mine -- the tool's feedback, a carried widget or a menu moving over me -- costs
   # by what moves, never by my picture (a whole redraw, a resampling wherever I show scaled). A
   # drawing never painted shows its paper, laid at every paint (one fill, its colour read at each use).
@@ -199,6 +200,19 @@ class StretchableCanvasWdgt extends CanvasWdgt
     @_shownIsStale = true
     @_paintingMayStillArrive = false
     @_changed()
+
+  # CODE CHANGED under me (Widget._codeChangedNoSettle: an edit made on me, sourceChanged's core, or code changed
+  # under every widget, WorldWdgt.noteCodeChanged): my base's step, then what I show is stale. The buffer I keep
+  # was drawn by running my code (_createRefreshOrGetBackBuffer and whatever it calls), which the change may have
+  # edited: it is a cache filled by running code, dropped as WorldWdgt.noteCodeChanged drops every such cache, so
+  # my next paint draws my painting afresh through the code as it stands. Not _paintingChanged: my painting did not
+  # change, and a code change is no landing of a restored painting's decode, so whether my painting may still arrive
+  # (_paintingMayStillArrive) stays as it stands. Both callers repaint me (sourceChanged's core my whole subtree,
+  # WorldWdgt.noteCodeChanged the whole world, through its buffer reset), so I mark no damage here.
+  _codeChangedNoSettle: ->
+    super
+    @_shownIsStale = true
+    return
 
   _createNewBehindTheScenesBuffer: (extent) ->
     @behindTheScenesBackBuffer = HTMLCanvasElement.createOfPhysicalDimensions extent.scaleBy ceilPixelRatio

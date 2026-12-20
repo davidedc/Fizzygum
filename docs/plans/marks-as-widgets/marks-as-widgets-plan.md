@@ -1381,18 +1381,23 @@ design" was measured with the glass's preview; P5 had already moved the outline 
 rule alone reaches the design's number. Strokes oracle: 120 cases, 0 moved. Presuite: every leg. Pictures: none
 moved; the new test's own. Left as they are, said for the owner on the review page: the painting is drawn over what
 the shown buffer held with no clear (only a translucent paper shows it); the never-painted path scales its context
-again at every paint (nothing reads it); and two questions parked: an edit of the drawing's OWN paint code shows on
-a painted drawing only at its next painting change, since the kept buffer is answered; and whether a load should
-tell a restored widget its decoded pixels arrived (a receiver-side verb the load's tails call), which would let a
-restored drawing keep its buffer from its first paint: a new mechanism, not this unit's.
+again at every paint (nothing reads it); and two questions parked, answered by the owner on 2026-12-20. An edit
+of the drawing's OWN display code showed on a painted drawing only at its next painting change, since the kept
+buffer is answered: the owner's answer, the kept picture is a cache filled by running code, dropped at a code
+change as `WorldWdgt.noteCodeChanged` drops every such cache, through the step every widget runs then
+(`_codeChangedNoSettle`), a follow-up commit of this unit. Whether a load should tell a restored widget its decoded
+pixels arrived (a receiver-side verb the load's tails call), which would let a restored drawing keep its buffer from
+its first paint: left as it is, filed (§11, "A loaded drawing keeps no picture until its first change").
 
 **P5c. A tool's vocabulary ends at `MarkWdgt`.** D19, before P6: a member a tool names like a widget's matters
 once marks stand in the tree.
 - **The line:** `MarkWdgt`'s class-side `@inheritedMembersEndAt: -> MarkWdgt`, with its comment.
 - **Its one reader,** a static helper of the member list: the prototypes a list shows for a holder, its class's
   up to the OUTERMOST line any class on its chain declares, the whole chain where none does. It is used by
-  `MemberListWdgt._filteredMemberNames`, by `MemberListWdgt.namesAFreshListShows` (so a find and a package's row
-  read the same list) and by `ObjectListWdgt._categoriesOfMySubject`.
+  `MemberListWdgt._filteredMemberNames`, and by `MemberListWdgt.namesAFreshListShows` (so a find and a package's row
+  read the same list). (`ObjectListWdgt._categoriesOfMySubject` was named here too, but it lists a class's OWN
+  categories and walks no chain, so the line has nothing to cut there: a tool's categories reach the line through a
+  category's member list, which `_filteredMemberNames` answers. P5c's research, F1.)
 - **The refusal,** wherever a member is saved, added or renamed: `ClassMemberRef`, `MemberRef`, the member list's
   prompts, the code browser's editor among them; the unit's research names every site. On a class whose chain
   declares a line, a name a prototype above the line holds is refused before anything changes, its words naming
@@ -1412,7 +1417,9 @@ Each runs by script too, with a follower. Prove each bites once, by hand: a read
 the variant test, and a removal that skips the discard fails the removal test.
 
 Pictures: the shots showing a tool class's member list with Inherited on, which get shorter. The unit's research
-names each one here before the unit runs; anything else is a finding. Gate: presuite.
+names each one here before the unit runs; anything else is a finding. Named by the research: one shot,
+`SystemTest_macroFindInCodeInUserModeAndWithNoReceiver` image_2 (a made pencil's inspector, Inherited on), its four
+references (mouse and finger, ratio 1 and 2). Gate: presuite.
 
 **P6. A stroke is a mark over its surface (on a drawing, the one surface there is so far).** §4.2 but what a
 KEPT mark needs (its stroke laid again on a remade raster, `_relaying` and `_reads`: P8): the mark's own raster
@@ -1745,6 +1752,20 @@ Since P5 the hook has one seat: the hand asks it, and makes the hover's mark (`n
 constructor a person writes too), in one method outside any catch, `ActivePointerWdgt._showTheToolInReach`, run at
 every dispatch of the pointer's position, the per-cycle re-sync's included (P5's Review A, B1). A catch there, as the
 feedback's reconcile catches, is the whole fix.
+
+#### A loaded drawing keeps no picture until its first change
+
+Found by P5b's Review A; left as it is by the owner on 2026-12-20. A painted drawing restored from a file gets its
+saved pixels at its `$Canvas` record's decode, after the restore hands it over, and nothing tells the drawing the
+decode landed; so a restored drawing keeps no buffer (`StretchableCanvasWdgt._paintingMayStillArrive`) and draws its
+painting at every paint until its painting first changes: correct, and as costly as every drawing was before P5b.
+Shape to weigh: the load already waits for every decode (`Deserializer`'s `whenReady`) and then repaints what it
+placed (`FileLoading.loadWidgetEnvelope`'s tail, `widget._fullChanged?()`, a cross-invalidation the gate sanctions
+because no receiver-side verb exists; `WorldWdgt`'s snapshot load repaints itself). A receiver-side verb the two
+tails call on what they restored ("your restored pixels have arrived"), which a drawing answers by keeping its
+picture again, would give a loaded drawing the kept picture from its first paint, and would retire that sanctioned
+exception. A new mechanism, so not this plan's. Severity low: it matters only for a loaded drawing shown scaled, with
+something moving over it before anyone paints on it.
 
 ## 12. References
 
