@@ -145,7 +145,8 @@ forgets the pointer's place without an exit (its recovery after a thrown error, 
 where its drawing leaves the world, and where its class is removed: a class a person made goes while the pointer
 rests on a drawing using it, its removal letting that mark go before the class is forgotten
 (`PackageRef.removeClass`, `ActivePointerWdgt.letGoTheHoverMarkOf`; the refusal does not count it,
-`keepsAHoverMarkOf`), and the next hover finds no tool of it in reach. A stroke's mark does count: a class is not
+`keepsAHoverMarkOf`), and the next hover finds no tool of it in reach: its holders now hold the tool it was made
+from (§10), whose own hover mark the next hover makes where that tool has a `hovered`. A stroke's mark does count: a class is not
 removed while a stroke of it is open ("has 1 instance", `PackageRef.whyClassCannotBeRemoved`).
 
 A STROKE BY A CALL runs the same path. A program asks the drawing it holds: `drawing.strokeThrough points` lays the
@@ -336,10 +337,13 @@ widget not shown is not stamped, and a picture that lays no pixel records no ste
   `MarkWdgt` at its `paint verbs` category (`MenusHelper.openCodeBrowserAt`, through the browser's own walk); a verb
   selected in a tool's code leads to its declaration through the text's "Find in code" row, offered there though a
   tool's member names no code receiver ([`visual-design-system.md`](visual-design-system.md), beside Find…). A tool
-  made here adds "Remove this tool": the class removed as any class made here is (`PackageRef.removeClass`, refused in
-  words while a class stands on it: "Spray3MarkWdgt is a subclass of Spray2MarkWdgt"), then every holder that held it
-  — every window, `FrameWdgt.instances`, the bin's and the shelf's among them, and the person — and every tool held
-  before that names it, given the class it was made from (`User.everyHolderOfTheToolHolds`). Both modes offer the same
+  made here adds "Remove this tool": the class removed as any class made here is, by whichever door — this row, the
+  code browser's Remove, a program's call (`PackageRef.removeClass`, refused in words while a class stands on it:
+  "Spray3MarkWdgt is a subclass of Spray2MarkWdgt"). Once the refusal passes, the removal asks the class first
+  (`MarkWdgt.beforeBeingRemoved`, which every tool class answers), and every holder that held it — every window,
+  `FrameWdgt.instances`, the bin's and the shelf's among them, and the person — and every tool held before that names
+  it, is given the class it was made from (`User.everyHolderOfTheToolHolds`): none is left holding a name of nothing,
+  and none comes to hold, unasked, the next tool made from that class, which takes the freed name. Both modes offer the same
   rows (`PaintToolButtonWdgt._addPaintToolMenuEntries`), a menu titled by the tool's words ("spray 2 tool").
 - **A made tool's cell** wears its original's face with its number TYPED at the lower right, 1 px inside the plate,
   on a knockout of the colour behind it, read as it paints (`ToolVariantNumberWdgt`, the theme's `toolVariantNumber`
@@ -464,6 +468,9 @@ SystemTests:
 - where a tool's vocabulary ends (§9): `SystemTest_macroAToolsMemberListEndsAtTheMark`,
   `SystemTest_macroAToolsSaveRefusesAWidgetsOwnMember`, `SystemTest_macroAVariantRedefinesItsParentToolsHook`; a
   tool class removed under a hover, never during a stroke: `SystemTest_macroAToolClassGoesUnderAHoverNotDuringAStroke`;
+  its holders given the tool it was made from whichever door removes it, the code browser's Remove among them:
+  `SystemTest_macroAToolRemovedInTheCodeBrowserFallsBackToItsOriginal` (the cell's door:
+  `SystemTest_macroRemovedVariantFallsBackToItsOriginal`);
 - a drawing's history: the undo tests of [`toolbars.md`](toolbars.md) §9.
 
 A test that makes a tool class removes it before it ends and asserts none is left (`MarkWdgt.namesMadeHere`): a

@@ -100,6 +100,22 @@ class MarkWdgt extends CanvasWdgt
     n++  while SourceEditsRegistry.nameIsTaken stem + n + "MarkWdgt"
     stem + n + "MarkWdgt"
 
+  # THE TOOL CLASS ASKED (`@`) IS BEING REMOVED: every holder holding it holds the class it was made from instead,
+  # its superclass (User.everyHolderOfTheToolHolds: each window, the bin's and the shelf's among them, each person,
+  # and each tool held before that names it), so no holder is left holding the name of a class gone, whose presses
+  # would lay nothing, nor comes to hold, unasked, the next tool made from the same original, which takes the freed
+  # name (aNameAToolMadeFromCanTake). Asked of the class by the one step that removes a class made here
+  # (PackageRef.removeClass), whichever door reaches it -- a tool cell's "Remove this tool", the code browser's
+  # Remove, a program's call -- once its refusal passes and before anything of the class goes, so the class still
+  # answers its name and its superclass. A hook of a CLASS, public, asked by another part's step: not one of a
+  # widget's `_beforeBeing...` notifications. Every tool class answers through its own copy of mine (extend copies
+  # a class's statics down as it is defined); a class that is no tool has none, and is removed as it stands. A class
+  # made straight under me hands its holders "MarkWdgt", no tool: a toolbox offers a class made here only where it
+  # descends from one of its stock tools (PaintToolbarWdgt, _faceClassFor), so no gesture holds such a class.
+  @beforeBeingRemoved: ->
+    User.everyHolderOfTheToolHolds @name, superclassOf(@).name
+    return
+
   #: the stroke
 
   # MY STROKE OPENS ON `surface` (the drawing a press or a call lays it on: ActivePointerWdgt._beginHostedStroke,

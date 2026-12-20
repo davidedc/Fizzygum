@@ -150,22 +150,19 @@ class PaintToolButtonWdgt extends HolderChoiceButtonWdgt
       @_holder().holdDrawingChoice "tool", made.name
       @spawnInspector made.prototype, member: @_leadMemberOf made
 
-  # "Remove this tool": my tool class, made here, removed as any class made here is (PackageRef.removeClass:
-  # refused, by a thrown Refusal said beside the hand, where it cannot go -- a tool made from it among the
-  # reasons; else every inspector on it destroyed, the class forgotten, every widget told, so every
-  # toolbox lets its cell go, mine among them), then every holder that held it holds the tool it was made
-  # from (User.everyHolderOfTheToolHolds). Everything read of me is read before the removal, whose
-  # notification destroys me. The four slots of a row's dispatch carry nothing I need.
+  # "Remove this tool": my tool class, made here, removed as any class made here is, by whichever door
+  # (PackageRef.removeClass: refused, by a thrown Refusal said beside the hand, where it cannot go -- a tool
+  # made from it among the reasons; else every holder that held it given the tool it was made from, the
+  # removal asking the class (MarkWdgt.beforeBeingRemoved), every inspector on it destroyed, the class
+  # forgotten, every widget told, so every toolbox lets its cell go, mine among them). Everything read of me
+  # is read before the removal, whose notification destroys me. The four slots of a row's dispatch carry
+  # nothing I need.
   removeThisTool: ->
     return unless world.parts.isAvailable "meta-tools"
     world.parts.whenAllLoaded ["meta-tools"], =>
       return if @destroyed
       toolClass = MarkWdgt.named @drawingChoice
       return unless toolClass? and SourceVault.isMadeHere toolClass.name
-      name = toolClass.name
-      original = toolClass.__super__.constructor.name
-      # removeClass answers nothing: `true` says it ran (saidBy answers undefined for a step refused)
-      return unless Refusal.saidBy @, => (PackageRef.removeClass toolClass; true)
-      User.everyHolderOfTheToolHolds name, original
+      Refusal.saidBy @, => PackageRef.removeClass toolClass
       return
     return

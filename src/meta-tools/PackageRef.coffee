@@ -13,9 +13,10 @@
 # answered (addClassNamed). Its other half REMOVES a class made so, from whichever package it stands in -- a
 # package's Classes list and a class's Subclasses list both reach it with the class alone -- once
 # nothing stands on it: no instance of it, no subclass of it, no other class's code naming it
-# (whyClassCannotBeRemoved, the one statement a list's band and the step share); the mark the hand keeps
-# for hovers of it let go, every tool on it destroyed, the class forgotten, its records with it, told
-# once (removeClass).
+# (whyClassCannotBeRemoved, the one statement a list's band and the step share); the class told it is
+# being removed (a tool class hands its holders the tool it was made from), the mark the hand keeps for
+# hovers of it let go, every tool on it destroyed, the class forgotten, its records with it, told once
+# (removeClass).
 class PackageRef
 
   # my part's name, as the manifest names it ("meta-tools")
@@ -199,13 +200,17 @@ class PackageRef
 
   # THE OTHER HALF OF MY STEP, ONE of a person's gestures: THE CLASS `klass`, made here, REMOVED, as if
   # it had never been made -- from whichever list a person presses its Remove in, a package's Classes or
-  # a class's Subclasses: the class alone says what goes. In this order: refused, a Refusal thrown (said
-  # beside the hand by the list's gesture, Refusal.saidBy; caught by a script), where it cannot
-  # be removed (_whyItCannotBeRemovedAtThePress); the mark the hand keeps for hovers of it let go
+  # a class's Subclasses: the class alone says what goes (a tool cell's "Remove this tool" and a program
+  # remove it here too). In this order: refused, a Refusal thrown (said beside the hand by the list's
+  # gesture, Refusal.saidBy; caught by a script), where it cannot be removed
+  # (_whyItCannotBeRemovedAtThePress); the class told it is being removed, where it answers that
+  # (beforeBeingRemoved, a capability asked of the class, never a class of another part named: a tool class
+  # answers it, every holder of it then holding the tool it was made from, MarkWdgt.beforeBeingRemoved),
+  # while it still answers its name and its superclass; the mark the hand keeps for hovers of it let go
   # (ActivePointerWdgt.letGoTheHoverMarkOf: the one instance of it the refusal does not count), so none of
-  # it stands once it is forgotten, and the next hover finds no tool of it in reach and makes none; every
-  # tool standing on it DESTROYED
-  # (InspectorBrowserWdgt.destroyEveryToolOn), while the class still answers what their teardown reads,
+  # it stands once it is forgotten, and the next hover finds no tool of it in reach and makes no mark of it;
+  # every tool standing on it DESTROYED (InspectorBrowserWdgt.destroyEveryToolOn), while the class still
+  # answers what their teardown reads,
   # each in its own settle, none open at a press; the class forgotten by the one forget
   # (Class.forgetMadeAtRunTime: its global, its text in the source vault, its line count, an app
   # singleton kept for it, and every record of it the world's registry holds, so no save carries it
@@ -217,6 +222,7 @@ class PackageRef
   # scripting API
   @removeClass: (klass) ->
     Refusal.throwIfAny PackageRef._whyItCannotBeRemovedAtThePress klass
+    klass.beforeBeingRemoved?()
     world.hand.letGoTheHoverMarkOf klass
     InspectorBrowserWdgt.destroyEveryToolOn klass
     Class.forgetMadeAtRunTime klass.name

@@ -191,8 +191,9 @@ class User
 
   # EVERY HOLDER HOLDING THE TOOL `name` HOLDS `instead` from now on -- each window (FrameWdgt.instances:
   # the bin's and the shelf's among them) and each person, through its own write (holdDrawingChoice) --,
-  # and in each a tool held before (previousDrawingTool) that names it names `instead`. Asked by what
-  # removes a tool (the paint tool cell's "Remove this tool"), so no hand is left holding a name of nothing.
+  # and in each a tool held before (previousDrawingTool) that names it names `instead`. Asked by a tool class
+  # being removed, whichever door removes it (MarkWdgt.beforeBeingRemoved, which the one removal step asks:
+  # PackageRef.removeClass), so no hand is left holding a name of nothing.
   @everyHolderOfTheToolHolds: (name, instead) ->
     holders = (each for each in Array.from(FrameWdgt.instances) when !each.destroyed).concat world.users
     for holder in holders

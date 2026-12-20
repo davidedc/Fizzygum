@@ -2153,8 +2153,8 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   (`@closeWindow_InputEvents`), so the drawing under it is free for the next gesture; a closed window rests in the
   bin, as any does. A Save there edits the class made here (`PencilMarkWdgt`'s own source unchanged), and the next
   press on a drawing holding it runs the edit (the drawing owns no member of that name: a mark of the class is made
-  at the press). Give every holder of each class made back the class it was made from and remove the classes, last made
-  first (the next entry).
+  at the press). Remove the classes, last made first (the next entry): the removal gives every holder of each the class
+  it was made from.
 - **A person's own tools, made and given back** (`macroMakeMyOwnMakesAToolAndOpensIt` and its siblings): a tool of the
   person's own is a CLASS made at run time, so the test that makes one removes it, and a WORLD RESET DOES NOT FORGET
   IT — a class left behind changes every later test's toolboxes. A fixture whose claim is not the making states it BY
@@ -2167,9 +2167,10 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   and so is one while a stroke of it is open, a press held on a drawing using it; the mark the hand keeps for the
   hovers of a drawing the pointer rests on is let go by the removal, so a class may be removed while the pointer rests
   on a drawing using it: `SystemTest_macroAToolClassGoesUnderAHoverNotDuringAStroke`):
-  `User.everyHolderOfTheToolHolds name, original` (every window, the bin's and the shelf's among them, and the person,
-  holding it or holding it before, given the class it was made from), then `PackageRef.removeClass klass`; then assert
-  `MarkWdgt.namesMadeHere().length is 0` in a line of its own, and give the person's hand back.
+  `PackageRef.removeClass klass`, which gives every holder of it (every window, the bin's and the shelf's among them,
+  and the person, holding it or holding it before) the class it was made from, whichever door removes it
+  (`MarkWdgt.beforeBeingRemoved`; the code browser's Remove: `SystemTest_macroAToolRemovedInTheCodeBrowserFallsBackToItsOriginal`);
+  then assert `MarkWdgt.namesMadeHere().length is 0` in a line of its own, and give the person's hand back.
 - **Open a thing in a new inspector: a menu row in each mode, a Cmd-click, one gesture one window — the original untouched**
   (`macroInspectorOpensAThingInANewInspector`, three shots, both pointers): every thing an inspector browser names
   (`ButtonWdgt.toOpenInANewInspector`, asked of the button's target) — column 1's object row (it opens that object), column

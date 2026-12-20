@@ -249,8 +249,9 @@ class ActivePointerWdgt extends Widget
   # PUBLIC — THE MARK I KEEP FOR HOVERS GOES where it is one of `klass` (keepsAHoverMarkOf), as every let-go of
   # it goes (_letHoverMarkGo). Asked by a removal of `klass` once its refusal passes (PackageRef.removeClass),
   # before the class is forgotten, so no instance of a class gone stands in my keeping. The feedback it declared
-  # stands until the next hover, which finds no tool of a class gone in reach (User.toolClassHeldFor) and clears
-  # it, keeping no mark.
+  # stands until the next hover, which finds in reach the tool the class was made from, its holders handed it by
+  # the same removal (MarkWdgt.beforeBeingRemoved), and declares that tool's feedback and keeps a mark of it where
+  # the tool has a `hovered`, clearing it where it has none.
   letGoTheHoverMarkOf: (klass) ->
     @_letHoverMarkGo()  if @keepsAHoverMarkOf klass
     return

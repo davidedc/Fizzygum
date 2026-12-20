@@ -1463,8 +1463,21 @@ The owner's answers to P5c's reviews (2026-12-20): the line holds `MarkWdgt` its
 class whose chain declares a line"; a member of `MarkWdgt` runs on every mark of every tool), so a widget's name is
 refused there in the same words; and a small follow-up commit, after P5c and before P6, makes EVERY removal of a tool
 class hand its holders the class it was made from, whichever door removes it (§11, "A tool class removed in the code
-browser stays held": today only the cell's "Remove this tool" does, `User.everyHolderOfTheToolHolds`), with a test
-removing a held tool by the code browser's Remove and a plant that leaves the re-arm out.
+browser stays held": before it only the cell's "Remove this tool" did, `User.everyHolderOfTheToolHolds`), with a
+test removing a held tool by the code browser's Remove and a plant that leaves the re-arm out.
+
+**The follow-up, landed 2026-12-20.** One step does it, the removal: `PackageRef.removeClass` asks the class it
+removes `beforeBeingRemoved?()` right after its refusal, while the class still answers its name and its superclass, a
+capability asked, no class of another part named; `MarkWdgt.beforeBeingRemoved`, which every tool class owns a copy
+of, hands every holder of it its superclass (`User.everyHolderOfTheToolHolds`). `removeThisTool` no longer re-arms,
+and the test clean-ups that re-armed before or after a removal no longer do (the serialization rig's included: its
+`goneBefore` now judges the removal's own re-arm). `SystemTest_macroAToolClassGoesUnderAHoverNotDuringAStroke`'s
+claim (c) follows: after the removal the person holds the pencil, whose own hover mark the next hover makes under the
+mouse. New: `SystemTest_macroAToolRemovedInTheCodeBrowserFallsBackToItsOriginal` (a held variant removed by the code
+browser's Remove: the window and the person hold the pencil, a click lays the pencil's dot, and the tool made again
+under the freed name is held by nobody unasked); one picture, mouse = finger. Bite: the removal without its send
+(`p5c/followup/plants/removal-rearms-none.js`) fails the new test and the cell's own,
+`SystemTest_macroRemovedVariantFallsBackToItsOriginal`, on both pointers.
 
 **P6. A stroke is a mark over its surface (on a drawing, the one surface there is so far).** §4.2 but what a
 KEPT mark needs (its stroke laid again on a remade raster, `_relaying` and `_reads`: P8): the mark's own raster
@@ -1830,7 +1843,10 @@ drawing using the class, so the path is easier to walk. Shape to weigh: the hold
 of ANY tool class, whichever door removes it, so to `PackageRef.removeClass`'s step or to a holder that reads its
 held name again at a code change; meta-tools names no authoring class, so the step would ask the removed class
 something generic. Severity low to medium: dev mode, a person's own tool, a drawing that stops painting without a
-word. The owner, 2026-12-20: fixed in this plan, as P5c's follow-up (§6 P5c).
+word. The owner, 2026-12-20: fixed in this plan, as P5c's follow-up (§6 P5c). **Landed 2026-12-20** as that
+follow-up: `PackageRef.removeClass`, once its refusal passes and before anything of the class goes, asks the class
+`beforeBeingRemoved?()`, which `MarkWdgt` answers for every tool class (`User.everyHolderOfTheToolHolds` with the
+class's own name and its superclass's); the cell's row no longer re-arms on its own.
 
 ## 12. References
 
