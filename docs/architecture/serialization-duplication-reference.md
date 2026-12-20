@@ -420,9 +420,13 @@ NAMED like one.
   nothing; a restored canvas takes it back as its back buffer at its first paint. FizzyPaint's
   `StretchableCanvasWdgt` keeps its painting in a separate content field
   (`behindTheScenesBackBuffer`) and rebuilds that painting's context in `_afterDeserialization`; its open step
-  (`_openStep`, `_openStepDamage`) and its undo history (`_history`, a `DrawingHistory` of pixels:
-  [`paint.md`](paint.md) §8) are in both its `@serializationTransients` and its `@copyTransients`, so a
-  loaded or copied drawing has no step open and nothing to undo, while the original keeps its history (the rig's
+  (`_openStep`, `_openStepDamage`), its undo history (`_history`, a `DrawingHistory` of pixels:
+  [`paint.md`](paint.md) §8), the stroke a call holds open on it (`_strokeMark`) and the two flags on what it
+  shows (`_shownIsStale`, and `_paintingMayStillArrive`, which its `_afterDeserialization` sets because the
+  painting's `$Canvas` decode lands after the restore and tells it nothing: [`paint.md`](paint.md) §1) are in both
+  its `@serializationTransients` and its `@copyTransients`, so a loaded or copied drawing has no step open and
+  nothing to undo, and redraws what it shows from its painting (a loaded one at every paint until its painting
+  next changes, the rig's `stretchable.showsItsPaintingOnceDecoded`), while the original keeps its history (the rig's
   `stretchable.historyLeftOutOfSaveAndCopy`, and `SystemTest_macroAReloadedDrawingHasNothingToUndo`). The
   record states the pixel ratio its physical pixels were made at, and the restore resamples a record
   made at another ratio to the loading page's (§6), so a drawing — and a FizzyPaint painting, whose

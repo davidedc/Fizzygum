@@ -55,6 +55,20 @@ which every toolbox of the person's shows. Every stroke, stamp and size change i
   across a drawing pixel), and what shows is that painting drawn at the canvas's extent. A program reads it at
   drawing pixels, one (`paintingColorAt`) or the whole drawing (`drawingPixels`, an ImageData the drawing's size),
   each the painting's pixel at the square's top left, so a read is the same at every pixel ratio.
+- **What shows is kept until the painting changes.** The canvas shows its painting through a second buffer at its
+  extent (`backBuffer`), and draws the painting into it only when what it shows is STALE (`_shownIsStale`): when the
+  painting changed, or the buffer is new (`_createNewFrontFacingBuffer`). Every writer of the painting says so
+  through ONE private member, `_paintingChanged` — the painter's funnel (`getContextForPainting`), a cancelled
+  stroke's give-back, an undo's or a redo's swap, a new size — and never through `_changed()` alone; any other paint
+  of a painted canvas is answered from the kept buffer (`_createRefreshOrGetBackBuffer`). So what moves over a
+  drawing (the pen's outline, a shape's preview, a carried widget, a menu) costs by what moves, not by the picture: a
+  scaled drawing redraws itself at each pointer move otherwise. A tool lays paint through its verbs, or through the
+  context a verb hands it, in the same call: a context kept and written into later says nothing. The flag is neither
+  saved nor copied, so a restored or a copied drawing starts stale. One writer cannot say so: a restored painting's
+  saved pixels land after the restore, when its `$Canvas` record's decode does (`Deserializer`), so a restored
+  drawing keeps no buffer (`_paintingMayStillArrive`) until its painting next changes; until then it draws its
+  painting at every paint. A buffer that is not the canvas's extent at its pixel ratio is made again, whatever
+  resized it. A drawing never painted shows its paper, filled at every paint.
 - **Rasters are made at use**: a drawing laid out but never shown has no painting. The canvas's painting funnel
   makes the painting at the first paint (`getContextForPainting`), and a tool's outline stands in a widget of its own
   that the world makes when one is declared (the feedback, below), so a drawing that appears under a resting pointer
@@ -394,7 +408,8 @@ SystemTests:
   `SystemTest_macroDragPansTheDrawingWhenTheToolIsDown`, `SystemTest_macroDrawingKeepsItsPixelsWhenItsWindowResizes`,
   `SystemTest_macroCanvasSizeGrowsAndCropsADrawing`, `SystemTest_macroDropAroundOrOnAScrolledDrawingStampsIt`,
   `SystemTest_macroDrawWindowShowsEveryCellAtItsDefaultSize`, and a canvas out of any page
-  (`SystemTest_macroADrawingOutOfAnyPageKeepsItsStrokes`);
+  (`SystemTest_macroADrawingOutOfAnyPageKeepsItsStrokes`); what it shows following each change of its painting (a
+  stroke, an undo, a redo, a clear, a new size that keeps its box): `SystemTest_macroADrawingShowsEachChangeOfItsPainting`;
 - the stroke: `SystemTest_macroAStrokeHeldStillPaintsOnce`, `SystemTest_macroFastPencilStrokeHasNoGaps`,
   `SystemTest_macroACancelledStrokeLeavesNoPaint`, `SystemTest_macroHoverOverAFreshDrawingThrowsNothing`,
   `SystemTest_macroPencilAndEraserPaintAtTheirSizes`; the mark made at each press and kept for that press alone, an

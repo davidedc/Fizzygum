@@ -68,6 +68,16 @@ class StretchableCanvasWdgt extends CanvasWdgt
   behindTheScenesBackBuffer: undefined
   behindTheScenesBackBufferContext: undefined
 
+  # WHAT I SHOW IS STALE: my painting, or the buffer I show it through, changed since I last drew the one
+  # into the other (_createRefreshOrGetBackBuffer). Never saved, never copied: a restored or a copied
+  # drawing starts stale
+  _shownIsStale: true
+  # MY PAINTING MAY STILL ARRIVE: a restored painting's pixels are decoded after the restore hands it to me
+  # (_afterDeserialization), and no writer of mine hears the decode land, so what I show is drawn from my
+  # painting at every paint until my painting next changes (_paintingChanged). The cost: a restored drawing
+  # nobody has painted on since its load redraws at every paint. Never saved, never copied
+  _paintingMayStillArrive: false
+
   # HOW MANY STROKES HAVE BEGUN ON ME (nextStrokeSeed counts them on): each stroke's random source is
   # seeded with its number (MarkWdgt.random), so the same strokes on the same drawing draw the
   # same numbers -- a spray lays the same dots. A plain declared field, so a copy and a save carry it,
@@ -110,8 +120,8 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # neither a copy nor a save carries. A stroke a press opens on me is the hand's to hold
   # (ActivePointerWdgt._strokeMark).
   _strokeMark: undefined
-  @serializationTransients: ["_openStep", "_openStepDamage", "_history", "_strokeMark"]
-  @copyTransients: ["_openStep", "_openStepDamage", "_history", "_strokeMark"]
+  @serializationTransients: ["_openStep", "_openStepDamage", "_history", "_strokeMark", "_shownIsStale", "_paintingMayStillArrive"]
+  @copyTransients: ["_openStep", "_openStepDamage", "_history", "_strokeMark", "_shownIsStale", "_paintingMayStillArrive"]
 
   # A CHILD LEAVES ME. When it is my PENDING STAMP -- committed, cancelled, destroyed with me, or re-homed
   # elsewhere -- I hold none from here on: the ONE place my field is cleared (a destroy and a reparent both
@@ -134,19 +144,26 @@ class StretchableCanvasWdgt extends CanvasWdgt
     new StretchableCanvasWdgt
 
 
-  # No changes of position or extent should be
-  # performed in here.
-  # There is really little hope to cache this buffer
-  # cross-widget, unless you key the buffer with the
-  # order of all the primitives and their
-  # parameters. So if user wants a cache it will have to specify
-  # a dedicated one in here. See textWidget for an example.
+  # THE BUFFER I SHOW (BackBuffer.blitOf paints it, BackBuffer.pixelColorOf reads it), made at my extent
+  # at my pixel ratio where I have none or the one I have is another size (a resize through a silent
+  # leaf, Widget._commitBounds, skips my re-lay and leaves me one). A painted drawing shows my painting
+  # drawn into it at my scale (my extent over my grid), and the buffer is KEPT, answered untouched, its
+  # context's transform included, while what it shows is not stale (_shownIsStale) and my painting is
+  # not still arriving (_paintingMayStillArrive): my painting is drawn into it only when my painting
+  # changed (_paintingChanged) or the buffer is new (_createNewFrontFacingBuffer). So a paint of me that
+  # changes nothing of mine -- the tool's feedback, a carried widget or a menu moving over me -- costs
+  # by what moves, never by my picture (a whole redraw, a resampling wherever I show scaled). A
+  # drawing never painted shows its paper, laid at every paint (one fill, its colour read at each use).
+  # No changes of position or extent are performed in here.
   _createRefreshOrGetBackBuffer: ->
 
     extent = @extent()
 
-    if !@backBuffer?
+    physicalExtent = extent.scaleBy ceilPixelRatio
+    unless @backBuffer? and @backBuffer.canvas.width is physicalExtent.x and @backBuffer.canvas.height is physicalExtent.y
       @_createNewFrontFacingBuffer extent
+
+    return @backBuffer  if @anythingPaintedYet and !@_shownIsStale and !@_paintingMayStillArrive
 
     # little shortcut: if nothing has been painted yet then
     # we can omit painting the big canvas on the small one,
@@ -156,19 +173,32 @@ class StretchableCanvasWdgt extends CanvasWdgt
       @backBuffer.canvasContext.fillStyle = paper.toString()
       @backBuffer.canvasContext.fillRect 0, 0, extent.x * ceilPixelRatio, extent.y * ceilPixelRatio
 
-    # if something *has* been painted then
-    # we need to paint the "behind the scenes" buffer into the
-    # one we show on screen
+    # if something *has* been painted (and what I show is stale, or
+    # my painting may still arrive: a kept buffer is answered
+    # above), the "behind the scenes"
+    # buffer is drawn into the one I show on screen, and what I
+    # show is fresh
     if @anythingPaintedYet
       @backBuffer.canvasContext.setTransform 1, 0, 0, 1, 0, 0
       @backBuffer.canvasContext.scale @width()/@extentWhenCanvasGotDirty.x, @height()/@extentWhenCanvasGotDirty.y
       @backBuffer.canvasContext.drawImage @behindTheScenesBackBuffer, 0, 0
+      @_shownIsStale = false
 
-    
-    # we leave the context with the correct pixel scaling.
-    # ALWAYS leave the context with the correct pixel scaling.
+
+    # my pixel ratio laid on top of the transform the paths above leave (a kept buffer is answered
+    # above, untouched): nothing reads the transform of the buffer I show, which is blitted and read
+    # by its pixels
     @backBuffer.canvasContext.useLogicalPixelsUntilRestore()
     return @backBuffer
+
+  # MY PAINTING CHANGED: what I show is stale, and I am to be repainted. The ONE place a writer of my
+  # painting says so (a painter taking my funnel, a cancelled step put back, an undo's swap, a new
+  # size): never _changed() alone. A writer of mine draws on the painting a restore's decode filled,
+  # so from here what I show is kept again once drawn (_paintingMayStillArrive)
+  _paintingChanged: ->
+    @_shownIsStale = true
+    @_paintingMayStillArrive = false
+    @_changed()
 
   _createNewBehindTheScenesBuffer: (extent) ->
     @behindTheScenesBackBuffer = HTMLCanvasElement.createOfPhysicalDimensions extent.scaleBy ceilPixelRatio
@@ -186,12 +216,15 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # A RESTORED canvas comes back with its painting -- behindTheScenesBackBuffer is CONTENT and rides a
   # save as a $Canvas record -- but without the painting's context: a canvas context is a derived
   # value the Serializer drops and the Deserializer does not rebuild, and getContextForPainting,
-  # every paint tool's way in, reads it. (A duplicate needs nothing here: the Duplicator rebuilds the
+  # every paint tool's way in, reads it. Its pixels land later, at the record's decode, which tells me
+  # nothing: so my painting may still arrive (_paintingMayStillArrive), and I show it drawn afresh at
+  # every paint until it next changes. (A duplicate needs nothing here: the Duplicator rebuilds the
   # context off the copied canvas, and getContextForPainting re-lays its transform on every call.)
   _afterDeserialization: ->
     if @behindTheScenesBackBuffer?
       @behindTheScenesBackBufferContext = @behindTheScenesBackBuffer.getContext "2d"
       @behindTheScenesBackBufferContext.useLogicalPixelsUntilRestore()
+      @_paintingMayStillArrive = true
 
   _createNewFrontFacingBuffer: (extent) ->
     canvas = HTMLCanvasElement.createOfPhysicalDimensions extent.scaleBy ceilPixelRatio
@@ -202,6 +235,8 @@ class StretchableCanvasWdgt extends CanvasWdgt
     # ALWAYS leave the context with the correct pixel scaling.
     context.useLogicalPixelsUntilRestore()
     @backBuffer = new BackBuffer canvas, context
+    # a new buffer shows nothing yet
+    @_shownIsStale = true
 
 
   # Reconcile my paint buffers to the COMMITTED extent on every real resize (the schedule-valve
@@ -224,18 +259,19 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # whatever size I show at. `damage` is the rectangle of drawing pixels the painter is about to
   # change (undefined: any of them); an open step takes it in (beginStep), which is how a step knows
   # what its painters touched. My painting is made here if I have none yet, so a painter needs no
-  # guard of its own. Handing out the context means my pixels are about to change, so I invalidate
-  # myself here, the one seam every painter goes through: a painter must not reach back with a
-  # _changed() of its own (widget-citizenship point 2), and marking before the paint lands is
-  # equivalent to after, since broken rects are fleshed out at the end-of-cycle flush from the
-  # last-painted and current bounds. The first paint fixes the drawing's grid at my extent and marks
-  # me painted wherever I stand -- in a page or out of any (a canvas picked up alone): my picture
-  # shows my painting only once I am marked, and a re-lay keeps my painting only then (_reLayoutSelf).
-  # A paint on a page holding no ratio fixes my grid and locks my page's ratio to my shape; a cancel
-  # of the step a first paint painted in undoes what it set (cancelStep).
+  # guard of its own. Handing out the context means my painting is about to change, so I say so here
+  # (_paintingChanged: what I show is stale, and I am repainted), the one seam every painter goes
+  # through: a painter must not reach back with a _changed() of its own (widget-citizenship point 2),
+  # and marking before the paint lands is equivalent to after, since broken rects are fleshed out at
+  # the end-of-cycle flush from the last-painted and current bounds, and what I show is drawn from my
+  # painting at my next paint, once the painter is done. The first paint fixes the drawing's grid at
+  # my extent and marks me painted wherever I stand -- in a page or out of any (a canvas picked up
+  # alone): my picture shows my painting only once I am marked, and a re-lay keeps my painting only
+  # then (_reLayoutSelf). A paint on a page holding no ratio fixes my grid and locks my page's ratio
+  # to my shape; a cancel of the step a first paint painted in undoes what it set (cancelStep).
   getContextForPainting: (damage) ->
     @_makePaintingBuffersIfMissing()
-    @_changed()
+    @_paintingChanged()
     pageTakesItsRatio = @parent?.setRatio? and !@parent.ratio?
     if pageTakesItsRatio or !@anythingPaintedYet
       @extentWhenCanvasGotDirty = @extent()
@@ -697,7 +733,7 @@ class StretchableCanvasWdgt extends CanvasWdgt
     @_openStepDamage = undefined
     return unless kept? and touched and @_paintingIsTheSizeOf kept.pixels
     @behindTheScenesBackBufferContext.putImageData kept.pixels, 0, 0
-    @_changed()
+    @_paintingChanged()
     return if kept.painted or !@anythingPaintedYet or !@extent().equals @extentWhenCanvasGotDirty
     @anythingPaintedYet = false
     @extentWhenCanvasGotDirty = kept.grid
@@ -910,7 +946,7 @@ class StretchableCanvasWdgt extends CanvasWdgt
     replaced = context.getImageData step.x, step.y, step.pixels.width, step.pixels.height
     context.putImageData step.pixels, step.x, step.y
     step.pixels = replaced
-    @_changed()
+    @_paintingChanged()
 
   # A size step's painting, grid and extent: the drawing takes them through the size core
   # (_takeDrawingSizeNoSettle), and the step keeps those they replace (_drawingSizeAsItStands)
@@ -1021,7 +1057,9 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # my page takes `extent` while it places itself, so it lays me at the grid's scale again; a holder
   # granting my page its size keeps granting it, and my picture shows at the size granted. A new ratio
   # re-lays my page even where its extent already is `extent` (StretchableWidgetContainerWdgt.setRatio),
-  # so my box always follows the grid.
+  # so my box always follows the grid. A painted drawing's new painting says so (_paintingChanged), so
+  # what I show follows it even where my box does not move and the buffer I show stays: a page
+  # already at `extent` and at the grid's ratio, or one a holder keeps granting the same size.
   _takeDrawingSizeNoSettle: (painting, grid, extent) ->
     page = @parent
     if @anythingPaintedYet
@@ -1029,7 +1067,7 @@ class StretchableCanvasWdgt extends CanvasWdgt
       if painting? then @_adoptPainting painting else @_createNewBehindTheScenesBuffer grid
       @extentWhenCanvasGotDirty = grid
       page?.setRatio? grid.x / grid.y
-      @_changed()
+      @_paintingChanged()
     page._setExtentNoSettle extent  if page?.setRatio? and page.isFreeFloating()
 
   # MY PAINTING BECOMES `painting`, a painting a size step kept: its context taken off it and left at

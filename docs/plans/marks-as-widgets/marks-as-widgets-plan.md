@@ -1339,6 +1339,53 @@ a drawing painted once, its window made larger, an ellipse dragged over it on th
 a move must cost by what moves, not by the drawing (the prototype's: 167 ms as built, 47 with the rule; and
 through the design 6.5).
 
+**Landed 2026-12-20.** As §4.6 says, on `StretchableCanvasWdgt` alone. The field `_shownIsStale` (true at the
+class, in both transient lists: the serialization one FORCED by the build's `check-back-buffer-memos.js`, the copy
+one so a clone does not inherit `false` with a buffer one change behind); the private `_paintingChanged`; all four
+`@_changed()` of the file (the funnel `getContextForPainting`, `cancelStep`, `_swapPixelsWith`,
+`_takeDrawingSizeNoSettle`: each a writer of the painting) now `@_paintingChanged()`; `_createNewFrontFacingBuffer`
+marks its new buffer stale; `_createRefreshOrGetBackBuffer` answers a painted drawing's kept buffer while what it
+shows is not stale, and marks it fresh after drawing the painting in. No public verb: every outside writer already
+reaches the drawing through the funnel or one of its public methods. Measured at P5's commit (Run A closed), the
+three proofs: 1, the observer beside the build, 620 tests, no `STALE` over 2481 judged paints in 109 tests; 2, the
+rule as a plant, 620 tests, 0 failed, no picture moved, 2649 paints answered from the kept buffer; 3, AFTER the
+edit, the observer judging the product's own flag, 621 tests, no `STALE` over 2519 judged paints in 105 tests, and
+with the undo's swap planted without its word (`p5b/plants/swap-without-mark.js`) 10 `STALE` lines in the four undo
+tests, which all PASS under it: the gap the new test closes. The new test,
+`SystemTest_macroADrawingShowsEachChangeOfItsPainting`, claims after each of five changes (a second stroke, Undo,
+Redo, a clear by call, a new size that keeps the drawing's box) that the drawing shows what its painting holds, that
+it changed, and that it shows it through the SAME buffer as before (a new buffer is drawn whatever any writer says,
+so a claim cannot pass behind one); the size claim gives the page, by call, twice the drawing's extent at its ratio,
+then regrids the drawing to it through "Canvas size…", so the box stays and only `_takeDrawingSizeNoSettle`'s own
+word can make what it shows follow (the plan's 1:1 window would have proven the new front buffer's mark instead).
+Bites: `swap-without-mark.js` fails its Undo and Redo claims, `size-without-mark.js` its size claim and its picture
+(the old picture's blue where the new size's paper shows, three pixels at the pane's right and bottom edges), on
+both pointers; mouse and finger, dpr 1 and 2, by script, a follower clean. `cancelStep`'s word has no standing test
+of its own (the observer of proof 3 judged it), and P6 deletes `cancelStep`. The two reviews found what the suite
+cannot see, both fixed in the drawing. A painted drawing opened from a file: its painting's saved pixels land at
+the `$Canvas` record's decode, after the restore hands the drawing over, and no writer hears it; a paint between
+the attach and the decode would keep the empty buffer, and the load's later repaint answer from it (the suite's
+virtual clock holds page time during a decode, so no test paints there). So `_afterDeserialization` sets
+`_paintingMayStillArrive` (both transient lists), `_paintingChanged` clears it, and while it is set nothing is
+kept: a restored drawing nobody has painted on costs as built. The serialization rig's new
+`stretchable.showsItsPaintingOnceDecoded` asks what the drawing shows in the attach's own turn and again after the
+decode; `p5b/plants/decode-unheard.js` (the flag never set) fails it on both backends, the painting holding black
+where the drawing shows nothing. And a buffer of another size (a resize that skips `_reLayoutSelf`, the dev-mode
+droplet's `_commitBounds`): the builder now makes a new buffer where it has none or the one it has is not its
+extent at its ratio, `CanvasWdgt`'s own check. The cost, `p5b/cost-scaled.js` (the prototype's driver installs
+`proto-page.js`, which reads the glass P5 deleted), an ellipse held where the drawing finds its tool (a Drawings
+Maker holds its own), a move's cycle median, the rule held off by a plant (`p5b/plants/rule-off.js`) against the
+product: over an 800 × 500 drawing shown at 1096 × 685, 150.7 ms to 6.8 at ratio 2, 40.6 to 6.0 at ratio 1; in a
+1:1 Draw window 6.8 to 5.7 and 5.2 to 4.1. The prototype's "167 as built, 47 with the rule, 6.5 through the
+design" was measured with the glass's preview; P5 had already moved the outline into a widget of its own, so the
+rule alone reaches the design's number. Strokes oracle: 120 cases, 0 moved. Presuite: every leg. Pictures: none
+moved; the new test's own. Left as they are, said for the owner on the review page: the painting is drawn over what
+the shown buffer held with no clear (only a translucent paper shows it); the never-painted path scales its context
+again at every paint (nothing reads it); and two questions parked: an edit of the drawing's OWN paint code shows on
+a painted drawing only at its next painting change, since the kept buffer is answered; and whether a load should
+tell a restored widget its decoded pixels arrived (a receiver-side verb the load's tails call), which would let a
+restored drawing keep its buffer from its first paint: a new mechanism, not this unit's.
+
 **P5c. A tool's vocabulary ends at `MarkWdgt`.** D19, before P6: a member a tool names like a widget's matters
 once marks stand in the tree.
 - **The line:** `MarkWdgt`'s class-side `@inheritedMembersEndAt: -> MarkWdgt`, with its comment.
