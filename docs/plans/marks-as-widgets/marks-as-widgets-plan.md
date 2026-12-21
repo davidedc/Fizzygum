@@ -433,15 +433,17 @@ What it adds:
   (`setTransform ceilPixelRatio, 0, 0, ceilPixelRatio, -origin.x * ceilPixelRatio, -origin.y *
   ceilPixelRatio`, `origin` the grid pixel my raster's top left stands on; zero once I am cut), then
   `_changed()`.
-- **My raster is at my surface's grid.** `@grid` is my surface's grid pixels to a plane unit (§4.4), and my
-  raster holds whole grid pixels at the pixel ratio: the pixels my tool lays are my surface's own. Everywhere
-  but on a drawing shown at another size than its grid's, `@grid` is 1 and 1, a grid pixel is a plane unit,
+- **My raster is at my surface's grid.** The grid pixels a plane unit covers are my surface's grid over its extent
+  (§4.4), read AS THEY STAND wherever asked, never kept from the press (`_gridPixelsPerPlaneUnit()`, as built after
+  P6's reviews: a program can resize a drawing under a held stroke), and my raster holds whole grid pixels at the
+  pixel ratio: the pixels my tool lays are my surface's own. Everywhere but on a drawing shown at another size than
+  its grid's, that is 1 and 1, a grid pixel is a plane unit,
   and my raster is my picture, as any canvas widget's is. On such a drawing a grid pixel is not a plane unit,
   and I show my raster stretched over my box, the way the drawing shows its painting over its own: what I
   show (`backBuffer`) is then a second canvas at my box's size, drawn from the raster whenever the raster
   changed (`StretchableCanvasWdgt._createRefreshOrGetBackBuffer` is the same scheme, and the prototype's
   `_createRefreshOrGetBackBuffer` this one: a grid pixel `g` of my raster lands at the plane unit
-  `g / @grid` counted from the surface's top left, a fraction of a unit inside my box, and my box cuts it).
+  `g` over the grid pixels a plane unit covers, counted from the surface's top left, a fraction of a unit inside my box, and my box cuts it).
   Two readers for the surface that takes me as paint (§4.6): `strokeRaster()`, the raster itself, and
   `strokeRasterOrigin()`, the grid pixel its top left stands on.
 - **My box is what I have laid** (`_growToHold damage`; the prototype's `_growSheetToHold` and
@@ -462,7 +464,9 @@ What it adds:
   my own raster as ever. Nothing else lays my stroke again: a drawing that takes me takes my raster (§4.6).
 - **The reading verbs ask the surface** (§4.4): `paper()` = `@_surface.paperForMarks()`; `pixelAt(at)` and
   `fillAt` read `@_surface.pictureForMarks()`, taken once a stroke at its first read (`_surfacePicture`: a
-  stroke reads its surface as the press found it, never its own ink; no stock tool reads after it lays);
+  stroke reads its surface as the press found it, never its own ink; no stock tool reads after it lays); a
+  hover's `pixelAt` (no stroke open) asks only the pixel it reads, `pictureForMarks(box)` told a one-pixel box, and
+  keeps nothing (as built after P6's reviews: a whole picture at every hover would cost by the drawing's size);
   `drawingExtent()` = `@_surface.gridExtentForMarks()` (never my own box, which grows). While the mark lays its
   stroke again (`_relaying`), `pixelAt` and the
   flood answer from `_reads` in order, the three choosing verbs (`setInk`, `armPreviousTool`,
@@ -477,16 +481,17 @@ What it adds:
   them. On a re-lay under a resize `penSize()` answers the size scaled (§4.7).
 - **Its protocol with the hand** (four calls, plane points of the surface):
   - `beginOn(surface, planePoint)`, the same on every surface: `@_surface = surface`; the surface is told a
-    stroke opens on it (`surface.aStrokeOpens?()`: only a drawing has something to do then, §4.6); `@grid` =
-    the surface's grid pixels to a plane unit (`gridExtentForMarks()` over its extent, §4.4); I become the
-    surface's front child, one plane unit under the press (`setBounds` before and after the add, as
+    stroke opens on it (`surface.aStrokeOpens?()`: only a drawing has something to do then, §4.6); nothing of
+    the grid is kept (what needs the grid pixels a plane unit covers asks `_gridPixelsPerPlaneUnit()`,
+    `gridExtentForMarks()` over the surface's extent as they stand, §4.4); I become the surface's front child,
+    my box at the press the least a widget takes, 5 × 5 (`setBounds` before and after the add, as
     the prototype does, so a page that keeps records of its children keeps mine; I grow from there as I lay:
     `_growToHold`);
     seed = the surface's `nextStrokeSeed?()` (a drawing's count of strokes, as today) or, where none answers, a
     number derived from the press's grid point
     (`x * 73856093 ^ y * 19349663`, any fixed mix: no new world state). Then `strokeOpensAt gridPoint, seed`.
     A plane point becomes a grid point one way, wherever it is needed: `floor((planePoint - the surface's top
-    left) * @grid)`, which on a drawing is `drawingPointAt`'s arithmetic (call `drawingPointAt` itself where
+    left) * the grid pixels a plane unit covers)`, which on a drawing is `drawingPointAt`'s arithmetic (call `drawingPointAt` itself where
     the surface has one, so the two cannot drift).
   - `goTo(planePoint)`: `strokeReaches gridPoint`.
   - `finishAt(planePoint)`: feedback goes, `strokeEnded? gridPoint` in a `try`, and in its `finally`, in this
@@ -494,9 +499,14 @@ What it adds:
     where my surface keeps marks as paint it takes me (`@_surface.takeAsPaint @`: my raster laid into its
     painting as one step, then I am destroyed, §4.6); else I am cut to what I laid (`_cutToWhatILaid`:
     `_laidBox`, outward to whole plane units; my points shifted; `madeGridExtent` set; one `setBounds`) and
-    stay. `@_surface` and `@_strokeOpen` are cleared last.
+    stay. `@_surface` and `@_strokeOpen` are cleared last. As built at P6, where every surface that takes marks
+    is a drawing: the first two endings only (a mark destroyed already, by a hook that destroyed its drawing,
+    has neither); the cut lands at P7 with the first surface that keeps a mark, `madeGridExtent` with P8's
+    kept mark (the grid is asked of the surface at `beginOn`, a local).
   - `abandon()`: a cancelled press: `@fullDestroy()`, on every surface. No hook runs, and nothing is put back
-    anywhere: all I laid, I laid on my own raster.
+    anywhere: all I laid, I laid on my own raster. As built: the thin settling wrap of `_abandonNoSettle`, which
+    clears the feedback first (a cancelled line's preview must not stay on screen), destroys me once (not where
+    I died already as my drawing's child) and closes my stroke last.
   - `hoverAt(surface, planePoint)`: `@_surface = surface`, then `@hovered? gridPoint`. Asked of an instance the
     hand keeps for this alone (§4.3); it is never in the tree.
 - **A stroke by a call** (scripting API, replaces `CanvasGlassTopWdgt.strokeThrough`):
@@ -530,8 +540,9 @@ and the number of cycles a pointer rests is not one.
 - `_strokeMark`: made at a hosted press, and from then until the release a child of its surface. It ends at
   the release (`finishAt`: destroyed where it laid nothing, taken as paint and destroyed by a drawing, kept as
   the surface's child otherwise), at a cancelled press (`abandon`), and wherever the hand
-  forgets its press without an ending (`_forgetPressBookkeeping`: `abandon`). `isLayingAStrokeOn: (surface) ->
-  @_strokeMark?.surfaceBegunOn() is surface` says so to a surface that asks (a drawing's undo, §4.6).
+  forgets its press without an ending (`_forgetPressBookkeeping`: `abandon`). A surface that asks whether a stroke
+  is open on it (a drawing's undo, §4.6) asks its own children, not the hand (`MarkWdgt.strokeIsOpen`, as built
+  after P6's reviews: the hand lets go of `_strokeMark` before `finishAt`, so its own `strokeEnded` would not count).
 - `_hoverMark`: made the first time `hovered` is asked for a tool class on a surface (`_hoverMarkOf`), reused while
   that class and that surface stay the host's, and destroyed the moment the feedback is cleared for any of the
   reasons below (no host, another tool, another surface, a carry, an absent pointer), at a hosted press, and in
@@ -662,7 +673,7 @@ there, once (and by the `stamp` verb, §4.8), and nowhere else.
 | `keepsMarksAsPaint()` (asked at a stroke's release) | no: the mark stays its child | no | no | `true`: it lays the mark's raster into its painting, pixel for pixel, and destroys the mark (`takeAsPaint`, §4.6) |
 | `gridExtentForMarks()` (its box in grid pixels) | its extent: one grid pixel a plane unit (D5) | its extent | its extent | `drawingExtent()` |
 | `paperForMarks()` | its colour | its fill as shown | its fill as shown | `paperColor()` |
-| `pictureForMarks()` (what a fill and the picker read) | `@fullImage bounds: @bounds, noShadow: true` | the same | the same | its painting (`_wholePainting()`), in drawing pixels |
+| `pictureForMarks(box)` (what a fill and the picker read; told a box, only that part of it, undefined off it: a hover's one pixel, as built after P6's reviews) | `@fullImage bounds: @bounds, noShadow: true` | the same | the same | its painting (`_wholePainting()`), in drawing pixels |
 | undo of marks (§4.10) | its own history | its own history | its own history | its drawing's history, as today |
 
 `IconGridPanelWdgt` is the base of both the desktop and a folder's panel: the `true` goes on `WorldWdgt` itself,
@@ -755,9 +766,14 @@ This is the prototype's `Proto.declareFeedback` / `Proto.reconcileFeedback` / `P
 
   With the default this is today's `_paintImage`, line for line (read it before editing: the method's body
   is authoritative, not this copy). So a dropped widget, my pending text and a mark are laid by the same
-  lines, and only a picture that is not at my grid is resampled. The step's damage is the raster's whole
-  box, which is up to a chunk wider than what the stroke laid: the undo keeps that much (the prototype
-  declares the laid box and lays the same raster: `Proto.land`, `'pixels'`).
+  lines, and only a picture that is not at my grid is resampled. The step's damage is the box the stroke
+  LAID (`MarkWdgt.strokeLaidBox`, the merge of every box its funnel was told), as the prototype declares it
+  (`Proto.land`, `'pixels'`), never the raster's chunk-wide box: so the undo keeps exactly what the stroke
+  touched. As built, `takeAsPaint` follows the drawing's one rule for its writers (it joins a step open on me,
+  else opens its own and closes it, as a stamp and a clear do), and `_paintImage(at, image, scale, damage)`
+  takes the damage as a fourth argument, the picture's box by default. Measured with the raster's box first:
+  `SystemTest_macroLinePreviewsThenPaints` and `SystemTest_macroSprayPaintsTheSameDotsForTheSameStroke`, which
+  read a step's box, read 0,0,64,64 and 64,256,128,64 where the stroke laid 10,10,41,21 and 84,284,93,33.
 
   What a first paint sets (`getContextForPainting`: painted, the grid, the page's ratio) is therefore set at a
   first stroke's RELEASE. A stroke that is cancelled never reaches me, so there is nothing to put back:
@@ -799,8 +815,12 @@ This is the prototype's `Proto.declareFeedback` / `Proto.reconcileFeedback` / `P
   comment ("There is really little hope to cache this buffer…") is rewritten to say the rule;
 - an undo or a redo while a stroke is open on me is refused in today's words ("A stroke is\nunder way",
   `SystemTest_macroAStrokeUnderWayRefusesAnUndo`). Today the open step says so (`@_openStep?`); with no step
-  open during a stroke the hand says so: `world.hand.isLayingAStrokeOn @` (a one-line query on
-  `ActivePointerWdgt`: `@_strokeMark?.surfaceBegunOn() is surface`);
+  open during a stroke the open mark says so: `_aStrokeIsOpenOnMe` asks my children `strokeIsOpen?()` (as built
+  after P6's reviews, one fact for a press's stroke and a call's, through the stroke's own `strokeEnded` too; the
+  hand's `isLayingAStrokeOn`, built first, missed the hand's own ending and is deleted); and a program's own open
+  step (`beginStep` without its `endStep` yet) still refuses an undo and a redo, in words of its own, "A step is
+under
+  way";
 - what a press and a drag on a drawing do with no tool in reach stays as it is
   (`SystemTest_macroDragPansTheDrawingWhenTheToolIsDown`, `SystemTest_macroAPendingTextCannotBeCarriedOff`). Two
   answers of the glass move to me, because the glass covered me wholly and so gave them for me: I reject drags
@@ -859,7 +879,9 @@ for every surface (from P6; through Run A `fillAt` and `pixelAt` call the drawin
 - **Fill** (`strokeBegan: (pos) -> @fillAt pos, @ink()`). `fillAt` floods `@_surface.pictureForMarks()` from
   the picture pixel where the grid point begins, with the drawing's own flood (`_floodedSpans`, moved in P6 to
   where both reach it: a static of `MarkWdgt`, or a small plain class beside it; the drawing's `fillFrom`, a
-  fill by a call, keeps its body and calls the same code), remembers the rows in
+  fill by a call, keeps its body and calls the same code; as built: `PictureFlood`, a plain class in
+  `authoring/`, one instance a flood, and `fillFrom` deleted with the flood helpers, no caller being left,
+  the picker's read `PictureFlood.pixelOf` beside it), remembers the rows in
   `_reads`, and lays them through `_layingContext`, told the rows' box in grid pixels, one `fillRect` a row in
   the PICTURE's pixels (the context's frame of grid pixels divided by `ceilPixelRatio`: on a drawing's own
   context that is the identity, which is what `_layPaintingSpans` sets today). The mark is then the rows
@@ -883,7 +905,7 @@ for every surface (from P6; through Run A `fillAt` and `pixelAt` call the drawin
   covers; it removes nothing (D3).
 - **`stamp(widget, at)`** lays the widget's picture, no shadow, on the mark's raster through `_layingContext`
   (told the picture's box), with the drawing's own picture-laying lines (`StretchableCanvasWdgt.layImageOn`,
-  §4.6, handed `@grid` as the scale: the drawing and the mark call the same code). On a drawing the
+  §4.6, handed the grid pixels a plane unit covers, as they stand, as the scale: the drawing and the mark call the same code). On a drawing the
   picture then reaches the painting with the rest of the mark's raster, at the release, inside the stroke's
   one step (`SystemTest_macroPaintVocabularyReachesEveryVerb` (g), and (c) for `paintContext`: its guard).
   Where the surface KEEPS marks the verb is refused in words in this plan ("A stamp is laid\non a drawing",
@@ -973,7 +995,7 @@ with the settled ones; and D19, the answer to three questions P2 raised, agreed 
 
 | # | decision | why | to overrule |
 |---|---|---|---|
-| D5 | Off a drawing a mark's grid is one pixel per plane unit (as a drawing's), not the device's | in device pixels every pen is half as thick at ratio 2, and a saved world shows other sizes on another screen (pictures: both, side by side) | `grid` in `beginOn` |
+| D5 | Off a drawing a mark's grid is one pixel per plane unit (as a drawing's), not the device's | in device pixels every pen is half as thick at ratio 2, and a saved world shows other sizes on another screen (pictures: both, side by side) | `_gridPixelsPerPlaneUnit` (read as it stands) |
 | D6 | Under a resize a mark's thickness follows its box | a slide scaled down keeps its drawing's proportions (pictures: both) | `sizeAt` answers `penSizeAsMade` |
 | D7 | A plain `PanelWdgt` takes marks; its subclasses each say their own answer | thirteen subclasses place, scroll or file their children; saying no once beats saying it thirteen times | drop the `PanelWdgt` row of §4.4 |
 | D8 | A thin mark is picked up within 3 units of its ink; swatches and size dots act on a selected mark | a 1-pixel pencil line is otherwise unhittable, by finger above all | `catchesPointerAt`; P8 |
@@ -1239,7 +1261,8 @@ until Review A's A1), and the one release of both marks `_letMarksGo` (a forget,
 `world.dropToolFeedback` was never built: the hand clears the declaration itself. `takesMarks` is the drawing's alone
 in this unit, `@isInEditMode() and not @sitsInViewModeContent()` (the glass asked view mode of ITSELF, so the
 drawing's own mode counted). The drawing took the glass's calls (`strokeThrough`, `holdTool`, `holdPenSizeStep`,
-scripting API), a call's `_strokeMark` (refused while the hand lays one there: `isLayingAStrokeOn`) and
+scripting API), a call's `_strokeMark` (refused while the hand lays one there: `isLayingAStrokeOn`, which P6's
+reviews replaced by the drawing asking its own children, §4.6) and
 `ownsDragsStartingOnMe`; deleted: the glass, the drawing's constructor and `_buildAndConnectChildren` pair, the
 glass's rebuild, `paintSurface`, `MarkWdgt.strokeRunBreaks`, and `pendingStampAPressWouldCommit`, whose one reader
 now asks the climb, which closes a gap the glass had: a press over a widget standing on the drawing (a turned text's
@@ -1485,10 +1508,15 @@ and its funnel, the growing box, the cut, the reading verbs through the surface 
 one body (§4.8), the open mark left out of saves, and `beginOn` / `finishAt` / `abandon` as §4.2 writes them,
 in place of Run A's. On the drawing: `gridExtentForMarks`, `paperForMarks`, `pictureForMarks`,
 `keepsMarksAsPaint`, `takeAsPaint`; `aStrokeOpens` no longer opens a step; `cancelStep` and what served it
-alone are deleted; the undo's refusal asks the hand; an open mark rides the drawing's move (§4.6). In this
+alone are deleted; the undo's refusal asks the hand (as built after the unit's reviews: the drawing's own children,
+`strokeIsOpen`); an open mark rides the drawing's move (§4.6). In this
 order, the suite green between each: (a) the raster, the growth, the cut and `takeAsPaint` for the stroke
 tools, with `abandon`; (b) the deletion of `cancelStep` and its three tests' wording; (c) the fill, the picker,
-`stamp` and `paintContext` through the mark.
+`stamp` and `paintContext` through the mark. As run: (a), (c), (b) — until (c) a fill and a stamp still lay
+straight into the painting at the press, so (b)'s step gone at the press would leave a fill with no undo step
+and a cancel unable to take one back; (a) kept the press's step and `takeAsPaint` joined it. The undo's
+refusal asks the drawing one private question, `_aStrokeIsOpenOnMe` (a call's stroke, or the one the hand
+lays: the hand alone would miss a call's); the cut is P7's (§4.2).
 
 What must NOT move: the painting an OPAQUE stroke or fill leaves, and the screen at rest after it, on a
 drawing at any size it shows; and, on a drawing at its own size, the screen during the stroke too. The census
@@ -1512,7 +1540,9 @@ painting and at rest, on the drawing at its own size and on the scaled one, and 
 during the stroke too; it reports apart the cases above. Look at each such case's `*.now.png` beside the
 recorded picture once, then `record --from-p6` with the four tags: it keeps what P6 moved, and
 `compare --from-p6` holds everything exactly from then on. Expected (Appendix B.7): 0 moved; reported apart at
-rest, 5 cases a SWCanvas configuration and 13 a native one; during the stroke, 8 and 10.
+rest, 5 cases a SWCanvas configuration and 13 a native one; during the stroke, 8 and 10. Measured: SWCanvas 5
+and 8 at each ratio, exactly; native 12 and 9 at ratio 1, 14 and 11 at ratio 2 — the same 26 and 20 over the
+two, one case (the spray in a half-transparent ink on plain paper) identical at ratio 1 and a level off at 2.
 
 In the suite: of the tests that use a paint tool, two lay a half-transparent ink
 (`SystemTest_macroAStrokeHeldStillPaintsOnce`, by its pencil; `SystemTest_macroPaintVocabularyReachesEveryVerb`,
@@ -1533,7 +1563,7 @@ existing tests (no new picture):
 - `SystemTest_macroACancelledStrokeLeavesNoPaint`, `…IsNoUndoStep`: after the cancel no mark instance lives.
 - `SystemTest_macroAStrokeUnderWayRefusesAnUndo`: unchanged assertions (the refusal's new source).
 - the serialization rig: a save and a copy of a drawing made with a stroke open hold no mark
-  (`EXPECTATIONS` name `drawing.openMarkLeftOutOfSaveAndCopy`).
+  (`EXPECTATIONS` name `stretchable.openMarkLeftOutOfSaveAndCopy`, the rig's prefix for a drawing's checks).
 
 One new test, because no test of the suite strokes on a drawing shown scaled (the census) and the oracle is
 not part of the suite: `SystemTest_macroAStrokeOnAScaledDrawingLandsOnItsPixels`. A drawing bare on the
@@ -1559,11 +1589,83 @@ today's in a Draw window, Appendix B.2): a release several times today's means t
 whole drawing is redrawn more than once (P5b's rule not holding), and is a finding. The same on a drawing
 shown scaled: a move must cost by the stroke, and the release no more than today's.
 
+**Landed 2026-12-20.** As §4.2 and §4.6 say for a stroke on a drawing, with these as built. `MarkWdgt` holds its
+raster (`_raster`, `_rasterContext`, `_rasterBox`), grown by whole chunks of `@RASTER_CHUNK` (64) grid pixels and cut
+at the grid (`_rasterBoxToHold`, `_growToHoldNoSettle`), and the one funnel every verb asks (`_layingContext`, told the
+box about to be laid; `_contextLayingNowhere` with no stroke open); what it laid is `strokeLaidBox`, its raster's two
+readers `strokeRaster` and `strokeRasterOrigin`. While its stroke is open (`strokeIsOpen`) it is `isLayoutInert`, no
+pointer target (`catchesPointerAt`) and left out of copies and saves (`isLeftOutOfCopiesAndSaves`); its box at the
+press is the least a widget takes, 5 × 5. At 1:1 what it shows IS its raster; scaled, the raster stretched
+(`_drawMyRasterStretched`), the grid pixels a plane unit covers read as they stand (`_gridPixelsPerPlaneUnit`), never
+kept from the press. The reading verbs ask the surface: `paper` its `paperForMarks`, `drawingExtent` its
+`gridExtentForMarks`, `pixelAt` and `fillAt` its `pictureForMarks`, taken once a stroke at its first read
+(`_surfacePictureAsFound`) — a hover's `pixelAt` asks a one-pixel box and keeps nothing. The flood is a small class of
+the `authoring` part, `PictureFlood`, an instance one flood, its `@pixelOf` the one picture-pixel arithmetic the
+flood's seed, `pixelAt` and `paintingColorAt` share; `fillFrom` and the drawing's seven flood helpers are deleted
+(nothing reached them). The stamp's rules are the drawing's statics (`@pictureToStampOf`, `@boxOfImage`,
+`@layImageOn`, `@_laysNoPixel`), called by the mark's `stamp` and the drawing's `_stampPictureOf` alike (renamed
+private: its outside caller is gone); `BackBuffer.colorOfImageBytes` builds the Color both reads answer. The drawing:
+`takeAsPaint` lays the mark's raster at 1:1 as one step (`_paintImage`'s third argument, the damage
+`strokeLaidBox`); `aStrokeOpens` only commits a pending stamp; `cancelStep` is deleted, with
+`StretchableWidgetContainerWdgt.uncrystallizeRatio` and the open step's `painted`, `grid` and `ratio`; `beginStep` and
+`endStep` stay public, a program's step. An undo or a redo is refused while a child's stroke is open
+(`_aStrokeIsOpenOnMe` asks the children `strokeIsOpen?()`: one fact for a call's stroke and a press's, through the
+stroke's own `strokeEnded` too) and while a program's step is open ("A step is\nunder way"). The hand lets go of
+`_strokeMark` before `finishAt` (`_finishHostedStroke`); `isLayingAStrokeOn`, built first, missed the hand's own ending
+and is deleted. The members `MarkWdgt` now holds under a widget's name, above the line for every tool (D19), are four:
+`catchesPointerAt`, `isLeftOutOfCopiesAndSaves`, `_createRefreshOrGetBackBuffer` and `_surfaceStroke`.
+
+Cost, SWCanvas at ratio 2, 60-move strokes (`p6/cost-p6.js`): a move on a screen-sized drawing 67.5 → 10.3 ms, on an
+800 × 500 drawing shown at 1096 × 685 101.6 → 17.7 ms, in a Draw window 7.2 → 4.6 ms; the whole stroke 4052 → 722,
+6097 → 1168 and 467 → 323 ms. The release pays what the press and every move paid before: on the screen-sized drawing
+1.5 → 103.9 ms, of which keeping the painting for the step 23 ms, the take 41 ms and the one show 12 ms
+(`p6/release-parts.js`; native at ratio 2: 23, 11 and none); the keeping follows the drawing's size, which the
+follow-up below makes follow the stroke's. Strokes oracle: `compare --from-p6`, 0 moved over 120 cases; reported
+apart, as predicted, a half-transparent ink composited once at the release (SWCanvas 5 at rest and 8 during the
+stroke at each ratio; native 12 and 9 at ratio 1, 14 and 11 at ratio 2), each looked at, then `record --from-p6`.
+
+Tests: the twenty that name or read what moved read it again, each judging what it judged (`AStrokeUnderWayRefusesAnUndo`
+gains the stroke's own `strokeEnded` refused an undo, and a program's open step refusing an undo and a redo;
+`ACancelledStrokeLeavesNoPaint` restores its spy in a `finally`); the pencil test reads the mark while held and the
+one step after; a held stroke's screen pixel is the painting's after the release; a cancelled stroke leaves no mark;
+a drawing leaving mid-stroke destroys its mark once, a mark leaving alone is let go too; the serialization rig's
+`stretchable.openMarkLeftOutOfSaveAndCopy`. New: `SystemTest_macroAStrokeOnAScaledDrawingLandsOnItsPixels` (one
+picture, a line and a fill on a drawing shown 1.5 times its size each on the drawing's pixels; and, after it, a stamp
+laid by a tool's ending into a drawing a program resizes under the held stroke, at its new scale) and
+`SystemTest_macroAHoverReadsOnePixel` (mouse only by meaning, values only). Pictures moved: the member lists that show
+`MarkWdgt`'s names (`AToolsMemberListEndsAtTheMark` image_1, `FindInCodeInUserModeAndWithNoReceiver` images 2 and
+3), looked at, recaptured mouse then finger. Ratchets: plane-discipline 36 → 38 (the raster box mapped between drawing
+pixels and the mark's plane in two places), the stinks sanction re-keyed to `BackBuffer.@colorOfImageBytes` (the code
+it sanctions moved), `ActivePointerWdgt`'s method ceiling 98 → 97, the `pixelAt` entry gone from
+`kept-public-allowlist.txt` (a person's tool calls it: the new hover test's). Bites, each alone: a cancel keeping its
+mark, a mark destroyed twice, a held mark taking the pointer, the let-go keyed on the drawing, a held mark saved, the
+refusal reading the open step, the two-holder refusal, an undo inside a program's open step, the grid kept from the
+press, a hover reading the whole painting, the take resampled, a fill past its region (`p6/plants/`).
+
+**P6's follow-up: a step keeps the box it is told** (the owner, 2026-12-20, answering §11's "A stroke's step keeps
+the whole painting"). A commit of its own after P6's, before P7. `StretchableCanvasWdgt.beginStep` takes an
+optional box of drawing pixels: told one, the step keeps only the painting's pixels under it (the area
+`_paintingAreaOf` gives), and `endStep` records that same area whatever was painted (a step told its box paints
+nowhere else); told none, it keeps the whole painting and cuts it to the painted box at `endStep`, as today.
+`takeAsPaint` tells it the mark's `strokeLaidBox()`, and `_stampPictureOf` the stamp's `boxOfImage`; a step one of
+them joins (an open program step) is not changed. Guards: every undo and redo test of the suite (an area too small
+fails them: plant it, a box one pixel short, and see them fail); a new claim where a stroke's release is undone and
+redone on a drawing larger than the stroke, the pixels back exactly, the history's kept pixels the laid box's area
+(read once through the step's own record). Cost: `p6/release-parts.js` and `cost-p6.js` again; the release's read
+must then follow the stroke, not the drawing. The rest of the unit's gate: presuite; the strokes oracle
+(`compare --from-p6`, 0 moved); the undo tests by script and by finger.
+
+The owner's other ruling at P6's close (2026-12-20): a tool's hook calling a widget's own member above the line
+(`clear`, `drawLine`, `close`, `moveToTrash`) acts on the mark as a widget, outside its stroke's step; it is said in
+`paint.md` §9 and not guarded.
+
 **P7. A stroke on a slide, a plain panel, the desktop.** `takesMarks` and the other surface questions on the
 three non-drawing surfaces (§4.4; a `StretchablePanelWdgt` is the page `StretchableWidgetContainerWdgt` builds, so
 this covers Slides and whatever else builds that page: check Dashboards and the Generic panel, and say in the
-unit's summary which windows gained marks). The mark needs nothing new: these surfaces answer no to
-`keepsMarksAsPaint`, so the mark P6 made is cut and stays (§4.7 "Cut" and "Grid"). New tests (each: mouse and
+unit's summary which windows gained marks). These surfaces answer no to `keepsMarksAsPaint`, so the mark is cut
+and stays (§4.7 "Cut" and "Grid"): the cut, `_cutToWhatILaid`, and `finishAt`'s third ending (§4.2) land HERE,
+with the first surface that keeps a mark and the tests that see it (at P6 every surface taking marks was a
+drawing, so a cut would have been code no path reached). New tests (each: mouse and
 finger looked at, script-driven, a follower):
 
 - `SystemTest_macroEllipseDrawnOnASlideIsAWidget`: with the ellipse in the person's hand, a drag on a Slides
@@ -1847,6 +1949,23 @@ word. The owner, 2026-12-20: fixed in this plan, as P5c's follow-up (§6 P5c). *
 follow-up: `PackageRef.removeClass`, once its refusal passes and before anything of the class goes, asks the class
 `beforeBeingRemoved?()`, which `MarkWdgt` answers for every tool class (`User.everyHolderOfTheToolHolds` with the
 class's own name and its superclass's); the cell's row no longer re-arms on its own.
+
+#### A stroke's step keeps the whole painting
+
+Found by P6's two reviews (Review A B1, Review B A6) and measured then
+(`Fizzygum-tests/.scratch/marks-as-widgets/p6/release-parts.js`, a 1900 × 860 drawing, the median of seven). A step keeps its "before" as the whole painting
+(`StretchableCanvasWdgt.beginStep` → `_wholePainting`) and cuts it to the box painted at `endStep`. Before P6 a
+stroke's step opened at the press, so the press paid that read; since P6 the release does (`takeAsPaint`). The read
+is 23 ms at ratio 2 on SWCanvas and on native, and 6 to 10 ms at ratio 1. With the drawing's one re-show (69 ms on
+SWCanvas at ratio 2, 2 ms on native), which every pressed move paid before P6, it makes the release of a stroke on a
+large drawing about 104 ms on SWCanvas and 35 ms on native at ratio 2, while the whole stroke is 3 to 5 times
+cheaper. The read follows the drawing's size, not the stroke's. Shape to weigh: at a take and at a stamp the step's
+box is known before it opens (`MarkWdgt.strokeLaidBox`, `boxOfImage`), so a `beginStep` told its box could keep only
+that box; a program's step (`getContextForPainting` between `beginStep` and `endStep`), whose box is known only at
+its end, keeps the whole. This changes how a step keeps its pixels, which is older than this plan, so it is offered
+to the owner, not done. Severity low to medium: a hitch at the pen's lift on a large drawing, on the SWCanvas page
+above all. The owner, 2026-12-20: fixed in this plan, as P6's follow-up (§6 P6): a step at a take and at a stamp
+keeps only the box it is told; a program's step keeps the whole.
 
 ## 12. References
 

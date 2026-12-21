@@ -95,7 +95,12 @@ const { methodBoundary, methodSpans } = require('./lib/coffee-method-header');
 // where it stands within its surface (`@left() - surface.left()`), and the surface is its PARENT, which the world's
 // reconcile made it a child of (`WorldWdgt.reconcileToolFeedback`): one plane by construction. Its placement reads
 // the surface's own mapping from drawing pixels (`planePointOf`), which the count does not see.
-const CROSS_PLANE_MIX_BASELINE = 36;
+// Raised 36 -> 38 on 2026-12-20 (marks-as-widgets plan, P6): a mark's raster grows by whole chunks of its surface's
+// grid (`MarkWdgt._growToHoldNoSettle`: the box it held and the box it grows to, two rectangles of grid pixels of one
+// surface), and the mark shows that raster stretched by where it stands within its surface
+// (`MarkWdgt._drawMyRasterStretched`: `@left() - surface.left()`, as the feedback above), the surface being its
+// PARENT while its stroke is open (`MarkWdgt.beginOn` adds it): one plane, and one grid, by construction.
+const CROSS_PLANE_MIX_BASELINE = 38;
 
 // ---- POSITIONAL: Widget's own position queries, READ from Widget.coffee, never hand-listed ----
 // THE RULE: a Widget instance method taking no parameter that answers a point, an edge or a rectangle

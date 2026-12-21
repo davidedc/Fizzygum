@@ -31,4 +31,3 @@ previewShape     # MarkWdgt paint verb: declares a shape's preview, which the wo
 setInk           # MarkWdgt paint verb: the ink its holder holds becomes a colour — a person's tool calls it
 armPreviousTool  # MarkWdgt paint verb: the tool held before is held again — a person's tool calls it
 fillAt           # MarkWdgt paint verb: a flood fill of the ink — a person's tool calls it
-pixelAt          # MarkWdgt paint verb: a drawing pixel's colour, read — a person's tool calls it

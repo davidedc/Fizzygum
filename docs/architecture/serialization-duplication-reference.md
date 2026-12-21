@@ -167,7 +167,11 @@ Keeping this in one doc is what stops the two walkers from drifting silently.
   `WorldWdgt.addDragAffordanceWidgets`; a held tool's feedback, `WorldWdgt.reconcileToolFeedback`),
   and the CARET is the world's one edit, parked under the
   edited text's parent (`WorldWdgt._editTearingAndAddingCaretWith`; `world.caret` is the only
-  field that holds it). Such a widget is not in the in-structure set — the closure above and a
+  field that holds it). Two more answer it the same way, each a moment of one gesture standing
+  on what the gesture acts on: an open stroke's MARK, its drawing's child until the stroke's
+  release takes it into the painting (`MarkWdgt.isLeftOutOfCopiesAndSaves`, true while its stroke
+  is open; [`paint.md`](paint.md) §2, "the open mark"), and a document item's drag GRIP
+  (`ItemGripWdgt`). Such a widget is not in the in-structure set — the closure above and a
   world snapshot's roots (§11) take every subtree as a copy or a save carries it,
   `TreeNode.subtreeCarriedByCopiesAndSaves` — and the one link that reaches it, its parent's
   `children`, is walked without it (`TreeNode.childrenCarriedByCopiesAndSaves`, which

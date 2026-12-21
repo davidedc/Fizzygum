@@ -3118,7 +3118,11 @@ What a drawing is and how it is painted: `docs/architecture/paint.md`; whom a to
   the painting is `canvas.behindTheScenesBackBuffer`, in DEVICE pixels, so read drawing pixel (x, y) at
   `x * ceilPixelRatio, y * ceilPixelRatio` (`getImageData`), and the same assertion holds at dpr 1 and 2 — or one
   pixel as a `Color` with `canvas.paintingColorAt at` (undefined off the drawing). Derive expected colours from the
-  fixture (the ink held, `canvas.paperColor()`), never typed. What a tool shows before it paints is never in the
+  fixture (the ink held, `canvas.paperColor()`), never typed. A stroke still HELD is not in the painting either: its
+  ink is on its mark (the hand's `world.hand._strokeMark`, the drawing's front child while the stroke is open), at
+  drawing pixels on the mark's own raster, `mark.strokeRaster()` from `mark.strokeRasterOrigin()`, and the box it
+  laid is `mark.strokeLaidBox()`; the painting takes it at the release (`macroPencilPaintsStrokeOnLeftDrag`,
+  `macroACancelledStrokeLeavesNoPaint`). What a tool shows before it paints is never in the
   painting: a mark DECLARES it (`world.toolFeedbackDeclared`, read inside an event, before the cycle shows it), and
   the world's one feedback widget shows it once a cycle (`world.toolFeedbackWdgt`, the drawing's front child over
   the declared box; read its `backBuffer` in device pixels, from where it stands within the drawing).

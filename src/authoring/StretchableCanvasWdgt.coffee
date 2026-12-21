@@ -39,9 +39,7 @@
 # to the drawing's pixel by ONE mapping (drawingPointAt), and the
 # one funnel to my painting (getContextForPainting) is framed in
 # those pixels. A painter can hold its changes as one STEP
-# (beginStep, endStep, cancelStep): a cancelled step puts the
-# drawing back as the step found it, its pixels and what its
-# first paint sets; a closed step is kept in my HISTORY
+# (beginStep, endStep), which, closed, is kept in my HISTORY
 # (DrawingHistory), as a stamp and a size change are, and I answer
 # the undo protocol for it (undo, redo, canUndo, canRedo): an undo
 # takes the newest step back, a redo brings it again. I am a WHOLE
@@ -53,8 +51,13 @@
 # reach (_toolClassInReach) is the stroke the hand lays on me
 # (ActivePointerWdgt.strokeHostOf climbs from what the press
 # meets to the first widget that takes marks: takesMarks),
-# through a MARK, an instance of the tool class, whose verbs
-# paint through my funnel; a program lays the same stroke by
+# through a MARK, an instance of the tool class, which stands
+# on me as my front child while its stroke is open and lays
+# on its own raster, at my grid; at its release I take that
+# raster into my painting, pixel for pixel, as paint
+# (takeAsPaint), one step of my history: a stroke cancelled
+# before its release never reaches my painting, which has
+# nothing to put back. A program lays the same stroke by
 # a call (strokeThrough). A drop on me is stamped
 # (_reactToChildDropped), and so is a widget a program nests
 # in me by a call (Widget.embed).
@@ -101,11 +104,9 @@ class StretchableCanvasWdgt extends CanvasWdgt
   defaultRejectDrags: true
 
   # THE OPEN STEP (beginStep), undefined while none is open: the drawing as the step found it -- its
-  # `pixels`, my painting's as an ImageData, and the state my first paint sets
-  # (getContextForPainting): `painted` (anythingPaintedYet), `grid` (extentWhenCanvasGotDirty) and
-  # `ratio`, my page's -- and the rectangle of drawing pixels its painters have told the funnel they
-  # change, undefined until one has. A moment of one gesture, which neither a copy nor a save carries
-  # (an ImageData is neither copied nor saved).
+  # `pixels`, my painting's as an ImageData -- and the rectangle of drawing pixels its painters have told
+  # the funnel they change, undefined until one has. A moment of one change of my painting, which neither a
+  # copy nor a save carries (an ImageData is neither copied nor saved).
   _openStep: undefined
   _openStepDamage: undefined
   # MY HISTORY (DrawingHistory): the steps an undo takes back and a redo brings again, made with the
@@ -116,8 +117,8 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # THE MARK WHOSE STROKE A CALL HAS OPEN ON ME (strokeThrough: an instance of the tool class in my reach as the
   # call began, _openStrokeAt), undefined while none is: kept for the call alone, which closes the stroke
   # whatever its hooks do (_closeStrokeAt), so it never outlives the call, and a hook that calls me again while
-  # it is open is refused. It stands in no tree and lays straight into my painting. A moment of one call, which
-  # neither a copy nor a save carries. A stroke a press opens on me is the hand's to hold
+  # it is open is refused. It stands on me as my front child while its stroke is open (MarkWdgt.beginOn). A
+  # moment of one call, which neither a copy nor a save carries. A stroke a press opens on me is the hand's to hold
   # (ActivePointerWdgt._strokeMark).
   _strokeMark: undefined
   @serializationTransients: ["_openStep", "_openStepDamage", "_history", "_strokeMark", "_shownIsStale", "_paintingMayStillArrive"]
@@ -193,8 +194,8 @@ class StretchableCanvasWdgt extends CanvasWdgt
     return @backBuffer
 
   # MY PAINTING CHANGED: what I show is stale, and I am to be repainted. The ONE place a writer of my
-  # painting says so (a painter taking my funnel, a cancelled step put back, an undo's swap, a new
-  # size): never _changed() alone. A writer of mine draws on the painting a restore's decode filled,
+  # painting says so (a painter taking my funnel, an undo's swap, a new size): never _changed()
+  # alone. A writer of mine draws on the painting a restore's decode filled,
   # so from here what I show is kept again once drawn (_paintingMayStillArrive)
   _paintingChanged: ->
     @_shownIsStale = true
@@ -267,7 +268,8 @@ class StretchableCanvasWdgt extends CanvasWdgt
       @_createNewFrontFacingBuffer @extent()
 
 
-  # THE FUNNEL every painter of my drawing goes through (a mark's verbs, MarkWdgt._layingContext; _paintImage): my
+  # THE FUNNEL every painter of my drawing goes through (_paintImage, which lays a stamp and a mark taken as paint;
+  # clear; a program painting between strokes): my
   # painting's context, framed in DRAWING pixels -- the drawing's grid (drawingExtent), its top left at
   # 0, 0, only the pixel ratio scaling it -- so a painter's coordinates are the drawing's own pixels
   # whatever size I show at. `damage` is the rectangle of drawing pixels the painter is about to
@@ -282,7 +284,8 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # my extent and marks me painted wherever I stand -- in a page or out of any (a canvas picked up
   # alone): my picture shows my painting only once I am marked, and a re-lay keeps my painting only
   # then (_reLayoutSelf). A paint on a page holding no ratio fixes my grid and locks my page's ratio
-  # to my shape; a cancel of the step a first paint painted in undoes what it set (cancelStep).
+  # to my shape. A stroke's paint is its release's (takeAsPaint), so a stroke cancelled before it sets
+  # none of this.
   getContextForPainting: (damage) ->
     @_makePaintingBuffersIfMissing()
     @_paintingChanged()
@@ -314,39 +317,59 @@ class StretchableCanvasWdgt extends CanvasWdgt
     @_createNewFrontFacingBuffer extent  if !@backBuffer?
     @_createNewBehindTheScenesBuffer extent  if !@behindTheScenesBackBuffer?
 
-  # PAINT `image` -- a widget's picture, at the pixel ratio -- into my drawing, its top left at the
-  # drawing pixel `at`, scaled as the drawing's grid is to my extent, so it lands in the drawing the
-  # size it shows on me.
-  _paintImage: (at, image) ->
-    # public-call-sanctioned: getContextForPainting is my one painting funnel, public because a
-    # mark's verbs call it (MarkWdgt._layingContext), and a stamp goes through it as they do
+  # PAINT `image` -- a picture at the pixel ratio -- into my drawing, its top left at the drawing pixel `at`, at
+  # `scale`: the drawing pixels one logical pixel of the image covers. A picture taken as it shows on me (a dropped
+  # widget's, my pending text's) covers my grid over my extent, the default, so it lands in the drawing the size it
+  # shows on me; a mark's raster, at my grid, covers 1 and 1 and is copied pixel for pixel (takeAsPaint).
+  # `damage`: the drawing pixels the picture changes, which an open step keeps (getContextForPainting); none said,
+  # the picture's whole box. A mark's raster is up to a chunk wider than what its stroke laid, and transparent past
+  # it, so its taking says the box its stroke laid, and the step keeps that, as a stroke laid straight into my
+  # painting would have had it keep.
+  _paintImage: (at, image, scale, damage) ->
+    # public-call-sanctioned: getContextForPainting is my one painting funnel, public because a program paints
+    # through it straight into the drawing between strokes, and a stamp and a mark taken as paint go through it
+    # as that program does
     grid = @drawingExtent()
-    scaleX = grid.x / @width()
-    scaleY = grid.y / @height()
-    size = new Point Math.ceil(image.width * scaleX / ceilPixelRatio), Math.ceil(image.height * scaleY / ceilPixelRatio)
-    context = @getContextForPainting at.extent size
-    # the picture is at the pixel ratio, the funnel's frame in drawing pixels at that ratio: take
-    # the ratio back out and the grid's scale in, from the stamp's pixel, for this one picture
+    scale ?= new Point grid.x / @width(), grid.y / @height()
+    context = @getContextForPainting damage ? StretchableCanvasWdgt.boxOfImage at, image, scale
+    StretchableCanvasWdgt.layImageOn context, at, image, scale
+
+  # THE DRAWING PIXELS `image` (a picture at the pixel ratio) COVERS laid with its top left at the drawing pixel `at`
+  # at `scale` (the drawing pixels one logical pixel of it covers): from `at`, its logical pixels times the scale
+  # across and down, outward to whole pixels. The box a painter of a picture tells its funnel it lays: mine
+  # (_paintImage), and a mark's on its own raster (MarkWdgt.stamp)
+  @boxOfImage: (at, image, scale) ->
+    at.extent new Point Math.ceil(image.width * scale.x / ceilPixelRatio), Math.ceil(image.height * scale.y / ceilPixelRatio)
+
+  # THE LINES THAT LAY A PICTURE, `image` (at the pixel ratio), on `context`, a context framed in drawing pixels at
+  # that ratio, its top left at the drawing pixel `at`, at `scale` (the drawing pixels one logical pixel of it
+  # covers): the ratio taken back out and the scale put in, from the picture's top left pixel, for this one picture.
+  # Class-level: I lay into my painting with them (_paintImage), and a mark onto its own raster (MarkWdgt.stamp), so
+  # the two lay a picture by the same lines
+  @layImageOn: (context, at, image, scale) ->
     context.save()
     context.translate at.x, at.y
-    context.scale scaleX / ceilPixelRatio, scaleY / ceilPixelRatio
+    context.scale scale.x / ceilPixelRatio, scale.y / ceilPixelRatio
     context.drawImage image, 0, 0
     context.restore()
+    return
 
-  # STAMP `widget`'S PICTURE into my drawing, its top left at the drawing pixel `at`: the ONE stamp verb,
-  # which a drop on me (_reactToChildDropped), my commit of my pending stamp (_layPendingStampNoSettle) and a
-  # mark's `stamp` verb (MarkWdgt.stamp) all go through, each saying with `opts` how its picture is taken
-  # (Widget.fullImage: the drop with the shadow a carried widget shows, the commit and the mark with none). A
-  # stamp is a picture of what shows: a widget not shown -- one whose paint threw and was banned and hidden
-  # (WorldWdgt.notePaintError) -- is not stamped, and its paint is never run again here; and a picture
-  # that lays no pixel (_laysNoPixel: an empty text's) changes nothing, so it is no step. A stamp is ONE
-  # STEP (_paintImage): painted inside the step open on me, if one is (it joins that step), else inside
-  # a step of its own, opened here and closed here whatever the paint does, so my history keeps it as
-  # one step an undo takes back whole.
-  stampPictureOf: (widget, at, opts = {}) ->
-    return unless widget.visibleBasedOnIsVisibleProperty()
-    image = widget.fullImage opts
-    return if @_laysNoPixel image
+  # STAMP `widget`'S PICTURE into my drawing, its top left at the drawing pixel `at`: the ONE stamp verb of my
+  # painting, which a drop on me (_reactToChildDropped) and my commit of my pending stamp
+  # (_layPendingStampNoSettle) go through, each saying with `opts` how its picture is taken (Widget.fullImage: the
+  # drop with the shadow a carried widget shows, the commit with none). What a stamp lays is said in one place
+  # (pictureToStampOf: nothing for a widget not shown, nor for a picture that lays no pixel, which is then no step),
+  # which a mark's `stamp` verb asks too, laying the picture on its own raster by my lines (MarkWdgt.stamp,
+  # layImageOn). A stamp is ONE STEP (_paintImage): painted inside the step open on me, if one is (it joins
+  # that step), else inside a step of its own, opened here and closed here whatever the paint does, so my
+  # history keeps it as one step an undo takes back whole.
+  _stampPictureOf: (widget, at, opts = {}) ->
+    # public-call-sanctioned: beginStep and endStep open and close a step of my history, public because a
+    # program painting straight into my drawing through my funnel (getContextForPainting) holds what it paints
+    # as one step with them, and they have no core to call instead: a stamp finding no step open opens and
+    # closes its own through them, as clear and takeAsPaint do
+    image = StretchableCanvasWdgt.pictureToStampOf widget, opts
+    return unless image?
     opensItsOwnStep = !@_openStep?
     @beginStep()  if opensItsOwnStep
     try
@@ -354,8 +377,19 @@ class StretchableCanvasWdgt extends CanvasWdgt
     finally
       @endStep()  if opensItsOwnStep
 
+  # THE PICTURE A STAMP OF `widget` LAYS, taken as `opts` says (Widget.fullImage: with or without the shadow it
+  # wears), or undefined where a stamp lays nothing. A stamp is a picture of what shows: a widget not shown -- one
+  # whose paint threw and was banned and hidden (WorldWdgt.notePaintError) -- is not stamped, and its paint is never
+  # run again here; and a picture that lays no pixel (_laysNoPixel: an empty text's) changes nothing. The ONE
+  # statement of what a stamp lays, which my stamp verb (_stampPictureOf) and a mark's (MarkWdgt.stamp) both ask
+  @pictureToStampOf: (widget, opts) ->
+    return undefined  unless widget.visibleBasedOnIsVisibleProperty()
+    image = widget.fullImage opts
+    return undefined  if @_laysNoPixel image
+    image
+
   # Does `image`, a widget's picture, lay no pixel: is it empty, or transparent through and through?
-  _laysNoPixel: (image) ->
+  @_laysNoPixel: (image) ->
     return true if image.width is 0 or image.height is 0
     channels = image.getContext("2d").getImageData(0, 0, image.width, image.height).data
     for alpha in [3...channels.length] by 4
@@ -364,7 +398,7 @@ class StretchableCanvasWdgt extends CanvasWdgt
 
   # CLEAR MY DRAWING to `color`, my paper unless another is given: the colour laid over the whole drawing
   # (drawingExtent) as ONE STEP of my history, which an undo takes back whole -- painted inside the step open on
-  # me, if one is (it joins that step), else inside a step of its own, as a stamp is (stampPictureOf). A drawing
+  # me, if one is (it joins that step), else inside a step of its own, as a stamp is (_stampPictureOf). A drawing
   # never painted is paper through and through: cleared to its paper, it changes nothing and opens no step, so it
   # still reads as never painted. The canvas's clear (CanvasWdgt.clear, which lays its colour over the raster it
   # shows) made the drawing's: what I show is my painting, so my painting is what my clear lays its colour on.
@@ -410,7 +444,7 @@ class StretchableCanvasWdgt extends CanvasWdgt
     @pendingStamp
 
   # Runs inside the drop's single settle: re-home the dropped widget through the non-settling add core.
-  # The drop stamps the widget's picture with the shadow it showed while carried (stampPictureOf, the
+  # The drop stamps the widget's picture with the shadow it showed while carried (_stampPictureOf, the
   # one stamp verb: one step of my history, so an undo takes it back whole; a widget not shown is handed
   # back unstamped), at the drawing pixel under its top left (drawingPointAt).
   #   The widget arrives expressed in MY plane (the drop re-expresses it there, ActivePointerWdgt.drop),
@@ -421,9 +455,7 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # pick-out keeps a figure's centre. Off any mapped plane the mapping hands the same point back, and
   # nothing moves.
   _reactToChildDropped: (droppedWidget) ->
-    # public-call-sanctioned: stampPictureOf is my one stamp verb, public because a mark's `stamp` verb stamps
-    # through it (MarkWdgt.stamp), and a drop on me stamps through it as the mark does
-    @stampPictureOf droppedWidget, (@drawingPointAt droppedWidget.position()), forceShadow: true
+    @_stampPictureOf droppedWidget, (@drawingPointAt droppedWidget.position()), forceShadow: true
     halfExtent = droppedWidget.extent().floorDivideBy 2
     centreInMyPlane = droppedWidget.position().add halfExtent
     centreOnScreen = droppedWidget.localPointToScreen centreInMyPlane
@@ -435,8 +467,9 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # document reflowing above me, my page's letterbox moving me, a toolbox docking beside me). I MOVE to my
   # granted top left first, and my move carries every child of mine with it (_applyMoveTo, the float-follow
   # every move does: ClippingWdgt._applyMoveBy): my pending stamp (pendingStamp), the caret in it (a caret
-  # stands on its text's parent, WorldWdgt.edit), the island a turn wraps a text of mine in. So each keeps its
-  # offset from my top left, and a stretch of me keeps that offset too, not the drawing pixel under it. Then I
+  # stands on its text's parent, WorldWdgt.edit), the island a turn wraps a text of mine in, a mark whose stroke
+  # is open on me. So each keeps its offset from my top left, and a stretch of me keeps that offset too, not the
+  # drawing pixel under it (a mark's raster lands by its grid pixels all the same: takeAsPaint). Then I
   # take my granted extent (_applyGrantedBounds, which by now has no distance to translate). A handle on me
   # rides the move and is put back in place right after (super: the corner-internal step); the tool's feedback
   # rides it and is placed again over its declared box once a cycle, after layout
@@ -520,6 +553,54 @@ class StretchableCanvasWdgt extends CanvasWdgt
     return false  if @ownsDragsStartingOnMe() and @pendingStamp?.isPointerTargetAt pos
     super
 
+  # ===== a mark on me =====
+
+  # MY GRID, the drawing's size (drawingExtent): what a mark on me lays whole pixels of. Its stroke takes it as it
+  # opens (MarkWdgt.beginOn), and its verbs are told it (MarkWdgt.drawingExtent).
+  gridExtentForMarks: ->
+    @drawingExtent()
+
+  # THE PAPER a mark on me lays where it lays paper (MarkWdgt.paper: an eraser's): my paper (paperColor)
+  paperForMarks: ->
+    @paperColor()
+
+  # MY PICTURE, what a mark on me reads of me (MarkWdgt.pixelAt, MarkWdgt.fillAt): my painting, an ImageData in
+  # drawing pixels at the pixel ratio, read in one go. With no `box`, my whole painting (_wholePainting) -- a mark
+  # takes it once a stroke, at its first read, and keeps it. With `box`, a Rectangle of drawing pixels, only the part
+  # of my painting it covers, cut as a step's area is cut (_paintingAreaOf: its edges rounded outward and clipped to
+  # my painting), and undefined where none of it lies on my painting -- so a hover's read of one pixel
+  # (MarkWdgt.pixelAt with no stroke open) reads that pixel, never my whole painting. My buffers are made if I have
+  # none, and nothing is marked painted: a read changes nothing, and opens no step.
+  pictureForMarks: (box) ->
+    @_makePaintingBuffersIfMissing()
+    return @_wholePainting()  unless box?
+    area = @_paintingAreaOf box
+    @behindTheScenesBackBufferContext.getImageData area.left(), area.top(), area.width(), area.height()  if area?
+
+  # A MARK WHOSE STROKE CLOSES ON ME IS KEPT AS MY PAINT (MarkWdgt.finishAt asks, at the release): its raster laid
+  # into my painting, and the mark gone (takeAsPaint)
+  keepsMarksAsPaint: ->
+    true
+
+  # A MARK WHOSE STROKE CLOSED ON ME BECOMES MY PAINT, and is gone (MarkWdgt.finishAt, where the mark laid anything
+  # on my grid). Its raster holds pixels of my grid (MarkWdgt: every verb of it lays in my grid pixels, and its
+  # raster grows and is cut by my grid as it stands), so its pixels are mine already: through my one picture-laying
+  # body (_paintImage) I lay it where it stands, its top left at the grid pixel it stands on
+  # (MarkWdgt.strokeRasterOrigin), 1 and 1, pixel for pixel, whatever size I show at. One step of my history,
+  # which keeps the box the stroke laid (MarkWdgt.strokeLaidBox), not the raster's wider one, as a stamp is one
+  # (_stampPictureOf): a step of its own, opened here where none is open and closed here whatever the paint does
+  # -- a stroke opens none, laying on its mark alone until its release (aStrokeOpens). Then the mark is destroyed,
+  # whatever the paint did.
+  takeAsPaint: (mark) ->
+    opensItsOwnStep = !@_openStep?
+    @beginStep()  if opensItsOwnStep
+    try
+      @_paintImage mark.strokeRasterOrigin(), mark.strokeRaster(), (new Point 1, 1), mark.strokeLaidBox()
+    finally
+      @endStep()  if opensItsOwnStep
+      mark.fullDestroy()
+    return
+
   # ===== a stroke by a call =====
 
   # A STROKE BY A CALL: the stroke of the tool in my reach through `points`, whole drawing pixels (Points), one or
@@ -531,8 +612,7 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # as a PRESS is the pointer's and not done here: no window rises, no focus moves. A program's scripting-API
   # call, and the macro toolkit's stroke verbs' in script mode. REFUSED, by a thrown Refusal and before anything
   # changes, where a press would lay nothing -- no tool in my reach: I take no marks (view mode, view-mode
-  # content around me), or a holder holds none -- or while a stroke is open on me: one a call opened (a hook of
-  # it calling me again), or the one the hand lays with a press (ActivePointerWdgt.isLayingAStrokeOn). A list
+  # content around me), or a holder holds none -- or while a stroke is open on me (_aStrokeIsOpenOnMe). A list
   # with no point is an Error. Answers nothing: what it lays is one step of my history, which my undo takes back
   # (undo).
   # scripting API
@@ -540,7 +620,7 @@ class StretchableCanvasWdgt extends CanvasWdgt
     throw new Error "strokeThrough: a stroke goes through one point at least"  unless points?.length > 0
     toolClass = @_toolClassInReach()
     throw new Refusal "No paint tool\nreaches this drawing"  unless toolClass?
-    throw new Refusal "A stroke is being\nlaid here"  if @_strokeMark? or world.hand.isLayingAStrokeOn @
+    throw new Refusal "A stroke is being\nlaid here"  if @_aStrokeIsOpenOnMe()
     world.toolFeedbackDeclared = undefined
     try
       @_openStrokeAt (@planePointAtCentreOf points[0]), toolClass
@@ -549,22 +629,33 @@ class StretchableCanvasWdgt extends CanvasWdgt
       @_closeStrokeAt @planePointAtCentreOf points[points.length - 1]  if @_strokeMark?
     return
 
+  # IS A STROKE OPEN ON ME: does a mark whose stroke is open stand on me, as my child -- each child asked
+  # (MarkWdgt.strokeIsOpen, a capability: a child that is no mark answers nothing). One fact, the mark's own, for a
+  # call's stroke (strokeThrough) and for a press's the hand lays alike, from the stroke's opening until its release
+  # has laid it into my painting or a cancel has destroyed it, through its own strokeEnded too, whoever still names
+  # its mark then. The one question behind the refusals of a second stroke (strokeThrough) and of an undo or a redo
+  # (_undoNoSettle, _redoNoSettle) while one is: an open stroke lays on its mark, and only its release lays it into
+  # my painting, as my newest step (takeAsPaint), over the painting it found.
+  _aStrokeIsOpenOnMe: ->
+    @children.some (each) -> each.strokeIsOpen?()
+
   # A CALL'S STROKE OPENS at `planePoint`, a point in my plane, with an instance of `toolClass` (strokeThrough,
   # which first clears the tool's feedback): an instance of the class -- the one in reach as the stroke opens: a
   # colour picker that hands the hand back inside its strokeBegan keeps the rest of its stroke -- is made and
   # kept (_strokeMark), then its stroke opens on me (MarkWdgt.beginOn: I am told a stroke opens -- aStrokeOpens:
-  # my pending stamp committed, with the settle that commit takes, and a step opened -- and the stroke opens at
-  # the point's drawing pixel with a random source of its own, seeded with my next stroke number, which runs its
-  # strokeBegan). The mark is kept before its hook runs, so a strokeBegan that throws does so with the stroke
-  # and its step open, and the call's close still closes both.
+  # my pending stamp committed, with the settle that commit takes -- the mark stands on me as my front child,
+  # and the stroke opens at the point's drawing pixel with a random source of its own, seeded with my next
+  # stroke number, which runs its strokeBegan). The mark is kept before its hook runs, so a strokeBegan that
+  # throws does so with the stroke open, and the call's close still closes it.
   _openStrokeAt: (planePoint, toolClass) ->
     @_strokeMark = new toolClass
     @_strokeMark.beginOn @, planePoint
     return
 
   # A CALL'S STROKE CLOSES at `planePoint`, a point in my plane (the call's last, strokeThrough): the mark ends
-  # its stroke there (MarkWdgt.finishAt: its feedback gone, its strokeEnded run, my step closed whatever the
-  # hook did, the mark destroyed), and I let it go once it has, as I hold it through its hook.
+  # its stroke there (MarkWdgt.finishAt: its feedback gone, its strokeEnded run, then, whatever the hook did, the
+  # mark taken as my paint -- takeAsPaint, one step of my history -- or, where it laid nothing, destroyed), and I
+  # let it go once it has, as I hold it through its hook.
   _closeStrokeAt: (planePoint) ->
     try
       @_strokeMark.finishAt planePoint
@@ -634,7 +725,7 @@ class StretchableCanvasWdgt extends CanvasWdgt
     @_settleLayoutsAfter => @_layPendingStampNoSettle()
 
   # The core: my pending stamp, if I hold one, stamped into my drawing where it shows, with no shadow (my one
-  # stamp verb, stampPictureOf: one step of my history, or part of the step open on me), then destroyed,
+  # stamp verb, _stampPictureOf: one step of my history, or part of the step open on me), then destroyed,
   # which clears my field (_reactToChildRemoved).
   #   Its picture is the TEXT, never its edit state, so its selection is cleared before the picture is
   # taken (StringWdgt.clearSelection, settle-free: marks and the text's own repaint; a stamp that keeps
@@ -646,9 +737,7 @@ class StretchableCanvasWdgt extends CanvasWdgt
     pending = @pendingStamp
     return unless pending?
     pending.clearSelection?()
-    # public-call-sanctioned: stampPictureOf is my one stamp verb, public because a mark's `stamp` verb stamps
-    # through it (MarkWdgt.stamp), and my commit of my pending stamp stamps through it as the mark does
-    @stampPictureOf pending, (@drawingPointAt pending.position()), noShadow: true
+    @_stampPictureOf pending, (@drawingPointAt pending.position()), noShadow: true
     pending._fullDestroyNoSettle()
 
   # ESC WHILE MY PENDING TEXT IS TYPED IN: the caret ends the edit and escalates `cancel` from the text to
@@ -660,27 +749,23 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # ===== a step =====
 
   # A STROKE OPENS ON ME (a stroke's mark tells me as its stroke opens, MarkWdgt.beginOn: a press's the hand
-  # lays on me, or a call's, my strokeThrough): my pending stamp, if I hold one, is committed first, a step of
-  # its own (_layPendingStamp, with the settle that commit takes), and then the stroke's step opens
-  # (beginStep), so an undo takes the stroke back first and the stamp after it
+  # lays on me, or a call's, my strokeThrough): my pending stamp, if I hold one, is committed, a step of its own
+  # (_layPendingStamp, with the settle that commit takes). The stroke opens no step: until its release it lays on
+  # its mark and touches nothing of mine, and its release lays it into my painting as a step of its own
+  # (takeAsPaint), so an undo takes the stroke back first and the stamp after it
   aStrokeOpens: ->
     @_layPendingStamp()  if @pendingStamp?
-    @beginStep()
     return
 
-  # OPEN A STEP: keep what its painters may change through my funnel, so a cancel can put it back
-  # exactly and a close can keep, of it, what they changed (endStep) -- the whole picture as it is (my
-  # painting's pixels), and the state a first paint sets
-  # (getContextForPainting): whether anything is painted yet, the drawing's grid and the ratio my page
-  # holds. A step opened while one is open replaces it. A stroke opens one as it opens on me
-  # (aStrokeOpens), after my pending stamp's commit.
+  # OPEN A STEP: keep the whole picture as it is (my painting's pixels), so a close can keep, of it, what the
+  # step's painters changed through my funnel (endStep). A step opened while one is open replaces it. A mark taken
+  # as my paint (takeAsPaint), a stamp (_stampPictureOf) and a clear (clear) open one where none is open, and a
+  # program painting straight into my drawing through my funnel holds what it paints as one step with it. While
+  # one stands open my undo and my redo refuse (_undoNoSettle, _redoNoSettle).
   beginStep: ->
     @_makePaintingBuffersIfMissing()
     @_openStep =
       pixels: @_wholePainting()
-      painted: @anythingPaintedYet
-      grid: @extentWhenCanvasGotDirty
-      ratio: @parent?.ratio
     @_openStepDamage = undefined
 
   # CLOSE THE OPEN STEP, keeping what its painters changed as one step of my history, which an undo
@@ -688,8 +773,8 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # -- drawing pixels times the pixel ratio, rounded outward and clipped to my painting
   # (_paintingAreaOf) -- cut, as the step found it, out of the whole picture it kept (_pixelsCutOut).
   # A step no painter touched records nothing, and so does one whose painting changed size while it
-  # stood open (its kept picture is of another painting). A stroke's mark closes one as its stroke
-  # ends (MarkWdgt.finishAt); a stamp closes the one it opened (stampPictureOf).
+  # stood open (its kept picture is of another painting). A mark taken as my paint (takeAsPaint), a
+  # stamp (_stampPictureOf) and a clear (clear) each close the one they opened.
   endStep: ->
     kept = @_openStep
     damage = @_openStepDamage
@@ -727,36 +812,8 @@ class StretchableCanvasWdgt extends CanvasWdgt
       cut.data.set whole.data.subarray(start, start + rowBytes), row * rowBytes
     cut
 
-  # CANCEL THE OPEN STEP: the drawing put back as the step found it, if a painter touched it, and the
-  # step closed. The whole kept picture is put back, so every backend restores the same pixels; and
-  # where the step found the drawing never painted, so is the state its first paint set
-  # (getContextForPainting): nothing painted yet, the grid as found, and the ratio that paint took
-  # from my page given back (StretchableWidgetContainerWdgt.uncrystallizeRatio). So a cancelled first
-  # stroke leaves a drawing as never painted: its window lets it go without asking to save it
-  # (ImageWdgt.hasStartingContentBeenChangedByUser), its page holds no ratio, and a resize regrids it
-  # (_reLayoutSelf). That state goes back only while I still show at the extent that first paint fixed
-  # as my grid: then my painting is my extent's, as a drawing never painted keeps it, and the ratio
-  # given back is still my shape, so giving it back moves nothing. Nothing is put back onto a
-  # painting of another size than the one the step kept (its drawing given a new size while the step
-  # stood open). A cancelled step records nothing, and my history stays as it was, its redo included.
-  # A stroke's mark cancels one when its press is cancelled (MarkWdgt.abandon).
-  cancelStep: ->
-    kept = @_openStep
-    touched = @_openStepDamage?
-    @_openStep = undefined
-    @_openStepDamage = undefined
-    return unless kept? and touched and @_paintingIsTheSizeOf kept.pixels
-    @behindTheScenesBackBufferContext.putImageData kept.pixels, 0, 0
-    @_paintingChanged()
-    return if kept.painted or !@anythingPaintedYet or !@extent().equals @extentWhenCanvasGotDirty
-    @anythingPaintedYet = false
-    @extentWhenCanvasGotDirty = kept.grid
-    # the ratio that paint took, given back: only a page that held none when the step began holds one
-    # now (a canvas out of any page took none)
-    @parent.uncrystallizeRatio()  if !kept.ratio? and @parent?.setRatio? and @parent.ratio?
-
   # MY WHOLE PAINTING'S PIXELS, an ImageData read in one go: what a step keeps (beginStep) and what a
-  # fill floods (fillFrom)
+  # mark's open stroke reads of me (pictureForMarks asked for no box: a fill floods it, MarkWdgt.fillAt)
   _wholePainting: ->
     painting = @behindTheScenesBackBuffer
     @behindTheScenesBackBufferContext.getImageData 0, 0, painting.width, painting.height
@@ -770,12 +827,12 @@ class StretchableCanvasWdgt extends CanvasWdgt
 
   # THE COLOUR OF THE DRAWING PIXEL `at` in my painting, or undefined off it: read as a raster's pixel
   # is read (BackBuffer.pixelColorAt, over my painting), at the drawing pixel's top left in my
-  # painting's own pixels. My painting is opaque -- made of paper, and every painter composites over it
-  # -- so the colour is a plain one; where nothing is painted, my paper. My buffers are made if I have
-  # none, and nothing is marked painted: a read changes nothing, and opens no step.
+  # painting's own pixels (PictureFlood.pixelOf). My painting is opaque -- made of paper, and every painter
+  # composites over it -- so the colour is a plain one; where nothing is painted, my paper. My buffers are made
+  # if I have none, and nothing is marked painted: a read changes nothing, and opens no step.
   paintingColorAt: (at) ->
     @_makePaintingBuffersIfMissing()
-    return undefined unless @_paintingPixelOf(at)?
+    return undefined unless PictureFlood.pixelOf(@behindTheScenesBackBuffer, at)?
     new BackBuffer(@behindTheScenesBackBuffer, @behindTheScenesBackBufferContext).pixelColorAt at
 
   # MY DRAWING'S PIXELS, read whole: an ImageData the drawing's size (drawingExtent), each pixel the colour of that
@@ -795,126 +852,27 @@ class StretchableCanvasWdgt extends CanvasWdgt
         pixels.data[to + channel] = whole.data[from + channel] for channel in [0...4]
     pixels
 
-  # FILL FROM THE DRAWING PIXEL `at` with `ink`: the region of my painting joined to the pixel there side
-  # by side and above and below -- never corner to corner, so a line 1 pixel wide, whose steps meet at
-  # their corners, holds it -- each of its pixels within `tolerance` of that SEED pixel in every channel
-  # (red, green, blue and alpha). Read and flooded in my painting's own pixels, so at a pixel ratio of 2,
-  # where a drawing pixel is four of them, a thin line holds it just the same; and laid as rows of
-  # fillRect over my painting, so a translucent ink composites over the region and my painting stays
-  # opaque. Through my funnel, told the region's box in drawing pixels, so a step keeps exactly that. Off
-  # my painting nothing happens. Three phases: the read (_wholePainting), the flood (_floodedSpans), the
-  # write (_layPaintingSpans).
-  fillFrom: (at, ink, tolerance) ->
-    @_makePaintingBuffersIfMissing()
-    seed = @_paintingPixelOf at
-    return unless seed?
-    spans = @_floodedSpans @_wholePainting(), seed, tolerance
-    return if spans.length is 0
-    @_layPaintingSpans @getContextForPainting(@_drawingPixelsCovering spans), spans, ink
-
-  # THE PIXEL OF MY PAINTING where the drawing pixel `at` begins -- its top left, the drawing pixel times
-  # the pixel ratio, floored -- as a Point, or undefined where that lies off my painting
-  _paintingPixelOf: (at) ->
-    painting = @behindTheScenesBackBuffer
-    x = Math.floor at.x * ceilPixelRatio
-    y = Math.floor at.y * ceilPixelRatio
-    new Point x, y  if 0 <= x < painting.width and 0 <= y < painting.height
-
-  # THE REGION A FILL FROM `seed` (a pixel of my painting) covers in `pixels`, an ImageData of my whole
-  # painting, as its rows [row, first, last] in my painting's pixels: a scanline flood. Each run of
-  # pixels the fill takes is taken whole, from its first pixel to its last (_floodRunThrough), and the
-  # rows above and below it are searched within its own columns only (_floodSearchRow), so the region is
-  # joined side by side and above and below, never corner to corner. Every pixel is taken at most once.
-  _floodedSpans: (pixels, seed, tolerance) ->
-    start = (seed.y * pixels.width + seed.x) * 4
-    flood =
-      pixels: pixels
-      seedColour: [pixels.data[start], pixels.data[start + 1], pixels.data[start + 2], pixels.data[start + 3]]
-      tolerance: tolerance
-      taken: new Uint8Array pixels.width * pixels.height
-      toVisit: [seed.x, seed.y]
-      spans: []
-    while flood.toVisit.length > 0
-      y = flood.toVisit.pop()
-      x = flood.toVisit.pop()
-      @_floodRunThrough flood, x, y
-    flood.spans
-
-  # THE RUN THROUGH the pixel `x`, `y`, if the fill takes that pixel: stretched left and right while it
-  # takes each next one, taken, kept as a row of the region, and the rows above and below searched
-  # along its columns
-  _floodRunThrough: (flood, x, y) ->
-    width = flood.pixels.width
-    return unless @_floodTakes flood, y * width + x
-    first = x
-    first-- while first > 0 and @_floodTakes flood, y * width + first - 1
-    last = x
-    last++ while last < width - 1 and @_floodTakes flood, y * width + last + 1
-    flood.taken.fill 1, y * width + first, y * width + last + 1
-    flood.spans.push [y, first, last]
-    @_floodSearchRow flood, y - 1, first, last  if y > 0
-    @_floodSearchRow flood, y + 1, first, last  if y < flood.pixels.height - 1
-    return
-
-  # SEARCH ROW `y` from column `first` to `last` for the stretches the fill takes there: the first pixel
-  # of each is put to visit, and visiting it takes its whole run (_floodRunThrough)
-  _floodSearchRow: (flood, y, first, last) ->
-    inAStretch = false
-    for x in [first..last]
-      takes = @_floodTakes flood, y * flood.pixels.width + x
-      flood.toVisit.push x, y  if takes and not inAStretch
-      inAStretch = takes
-    return
-
-  # DOES THE FILL TAKE my painting's pixel number `index` (counted along the rows from the top left): not
-  # taken yet, and within the tolerance of the seed pixel in each of its four channels
-  _floodTakes: (flood, index) ->
-    return false if flood.taken[index] is 1
-    data = flood.pixels.data
-    byte = index * 4
-    seed = flood.seedColour
-    tolerance = flood.tolerance
-    Math.abs(data[byte] - seed[0]) <= tolerance and Math.abs(data[byte + 1] - seed[1]) <= tolerance and
-      Math.abs(data[byte + 2] - seed[2]) <= tolerance and Math.abs(data[byte + 3] - seed[3]) <= tolerance
-
-  # THE DRAWING PIXELS `spans` (rows of my painting's pixels, [row, first, last]) cover: their box, in
-  # drawing pixels, its edges rounded outward
-  _drawingPixelsCovering: (spans) ->
-    left = top = Infinity
-    right = bottom = 0
-    for [row, first, last] in spans
-      left = Math.min left, first
-      right = Math.max right, last + 1
-      top = Math.min top, row
-      bottom = Math.max bottom, row + 1
-    new Rectangle Math.floor(left / ceilPixelRatio), Math.floor(top / ceilPixelRatio), Math.ceil(right / ceilPixelRatio), Math.ceil(bottom / ceilPixelRatio)
-
-  # LAY `ink` OVER `spans` (rows of my painting's pixels, [row, first, last]) on `context`, my painting's
-  # from my funnel: each row one fillRect in my painting's own pixels, the funnel's frame of drawing
-  # pixels set aside for them and put back after
-  _layPaintingSpans: (context, spans, ink) ->
-    context.save()
-    context.setTransform 1, 0, 0, 1, 0, 0
-    context.fillStyle = ink.toString()
-    context.fillRect first, row, last - first + 1, 1 for [row, first, last] in spans
-    context.restore()
-    return
-
   # ===== undo and redo =====
 
   # The undo protocol, as a text's caret answers it (CaretWdgt): what an Undo or Redo cell and the
   # undo keys ask of whatever they act on (WorldWdgt.undoSubject). Mine acts on my history: a step is
-  # a stroke, a stamp (stampPictureOf) or a size change (_setDrawingExtentNoSettle). An undo or a
+  # a stroke, a stamp (_stampPictureOf) or a size change (_setDrawingExtentNoSettle). An undo or a
   # redo SWAPS the step with the drawing -- a paint step's rectangle of pixels with the pixels now
   # there, a size step's painting, grid and extent with those now standing -- so the step taken holds
   # what it replaced, and the redo takes that back. Pixels and size only: what a first paint sets
   # (getContextForPainting) stays as it stands, so a drawing whose every step is undone still reads
-  # as painted. Neither acts while a step is open -- a stroke under way owns my painting until it closes
-  # -- and each refuses in words then, "A stroke is under way": canUndo answers as my history stands, so the
+  # as painted. Neither acts while a stroke is open on me (_aStrokeIsOpenOnMe) -- its release lays it into
+  # my painting as my newest step, over the painting it found (takeAsPaint) -- and each refuses in words
+  # then, "A stroke is under way": canUndo answers as my history stands, so the
   # Undo cell and the undo keys meet that refusal too, and say it in a bubble beside the hand
   # (EditorContentPropertyChangerButtonWdgt.activated, WorldWdgt.processKeyDownAsFocusVerb). With nothing to
   # take back, or to bring again, each refuses in words too, "Nothing to undo": the cells and the keys ask
-  # canUndo / canRedo first (UndoButtonWdgt.canReader), so only a program's call meets that one.
+  # canUndo / canRedo first (UndoButtonWdgt.canReader), so only a program's call meets that one. Nor does either
+  # act while a step of mine stands open (_openStep), refusing in words of its own, "A step is under way": only a
+  # program's beginStep ... endStep holds one open across calls (a mark taken as paint, a stamp and a clear open
+  # theirs and close them in the one call), and an undo swaps a step's pixels straight into my painting, past my
+  # funnel, while the open step keeps as its "before" my painting from before that swap -- closed, it would keep,
+  # wherever its painters and the swap met, the undone step's pixels as what an undo of it puts back.
 
   # Have I a step to undo?
   # scripting API
@@ -934,7 +892,8 @@ class StretchableCanvasWdgt extends CanvasWdgt
 
   _undoNoSettle: ->
     throw new Refusal "Nothing\nto undo"  unless @canUndo()
-    throw new Refusal "A stroke is\nunder way"  if @_openStep?
+    throw new Refusal "A stroke is\nunder way"  if @_aStrokeIsOpenOnMe()
+    throw new Refusal "A step is\nunder way"  if @_openStep?
     @_swapWithDrawingNoSettle @_changingMyHistory => @_history.takeForUndo()
 
   # BRING THE STEP UNDONE LAST AGAIN: a program's redo of a drawing, the Redo cell's and the redo key's. Read back
@@ -945,7 +904,8 @@ class StretchableCanvasWdgt extends CanvasWdgt
 
   _redoNoSettle: ->
     throw new Refusal "Nothing\nto redo"  unless @canRedo()
-    throw new Refusal "A stroke is\nunder way"  if @_openStep?
+    throw new Refusal "A stroke is\nunder way"  if @_aStrokeIsOpenOnMe()
+    throw new Refusal "A step is\nunder way"  if @_openStep?
     @_swapWithDrawingNoSettle @_changingMyHistory => @_history.takeForRedo()
 
   # SWAP `step` WITH THE DRAWING: a paint step's pixels (it holds `pixels`), else a size step's size

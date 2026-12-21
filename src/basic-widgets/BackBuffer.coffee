@@ -119,16 +119,21 @@ class BackBuffer
     # so the floor is a no-op ⇒ byte-identical when dormant.
     @canvasContext ?= @canvas.getContext "2d"
     data = @canvasContext.getImageData Math.floor(aLocalPoint.x * ceilPixelRatio), Math.floor(aLocalPoint.y * ceilPixelRatio), 1, 1
-    # ⚠ THE ALPHA CHANGES UNITS HERE, and it is the only place in the tree that a Color is built
-    # from raw image bytes. ImageData carries all four channels as 0..255; Color._a is contracted
-    # as 0.0..1.0 (Color.coffee) and Color.create does not normalise, so the byte must be divided
-    # HERE or every colour this hands out is out of contract by a factor of 255. The is-it-zero
-    # question (isPaintedAt) cannot see the difference (0 is 0 either way) — what could is everyone else:
-    # Color.toString gates its rgb-vs-rgba spelling on `_a == 1`, Color.equals compares the field,
-    # Widget.opaqueCoveredRect refuses a coverage claim unless its fill colour's `_a == 1`, and a picked
-    # colour is serialized. PaletteWdgt._rememberColorPickedAt takes its picked colour straight from here and
-    # pushes it to a target, so an un-normalised 255 would ride all the way out to a widget's @color.
-    Color.create data.data[0], data.data[1], data.data[2], data.data[3] / 255
+    BackBuffer.colorOfImageBytes data.data, 0
+
+  # THE COLOUR THE FOUR BYTES OF AN ImageData's `bytes` FROM `byte` ON HOLD (red, green, blue, alpha, each 0..255):
+  # the ONE place in the tree a Color is built from raw image bytes, so a raster's pixel read here (pixelColorAt)
+  # and a mark's read of its surface's picture (MarkWdgt.pixelAt) answer the same Color for the same bytes.
+  #   ⚠ THE ALPHA CHANGES UNITS HERE. ImageData carries all four channels as 0..255; Color._a is contracted
+  # as 0.0..1.0 (Color.coffee) and Color.create does not normalise, so the byte must be divided
+  # HERE or every colour this hands out is out of contract by a factor of 255. The is-it-zero
+  # question (isPaintedAt) cannot see the difference (0 is 0 either way) — what could is everyone else:
+  # Color.toString gates its rgb-vs-rgba spelling on `_a == 1`, Color.equals compares the field,
+  # Widget.opaqueCoveredRect refuses a coverage claim unless its fill colour's `_a == 1`, and a picked
+  # colour is serialized. PaletteWdgt._rememberColorPickedAt takes its picked colour straight from pixelColorAt and
+  # pushes it to a target, so an un-normalised 255 would ride all the way out to a widget's @color.
+  @colorOfImageBytes: (bytes, byte) ->
+    Color.create bytes[byte], bytes[byte + 1], bytes[byte + 2], bytes[byte + 3] / 255
 
   # My raster was drawn on IN PLACE (CanvasWdgt.clear, drawLine), so my twin is stale: the next
   # shadow pass makes a new one.

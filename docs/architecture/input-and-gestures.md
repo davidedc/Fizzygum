@@ -578,11 +578,12 @@ No built-in gesture closes a booked widget mid-stroke — every close control fi
 drop —; a program does (a formula fed by the stroke's own slider, a timer). Test:
 `SystemTest_macroWidgetDestroyedOrClosedMidStrokeIsNotPickedUpAgain`.
 
-The same two funnels let go of the MARKS the hand holds for a surface that leaves with the widget
-(`ActivePointerWdgt._letMarksGo`): the mark of a tool's stroke open on it is abandoned
-(`MarkWdgt._abandonNoSettle`: its feedback gone, the drawing put back as the stroke's step found it unless
-the drawing is dead, the mark destroyed), and the mark kept to show where the tool would land between
-strokes is destroyed. The rest of the press goes on as a press booked on nothing: its release lays nothing.
+The same two funnels let go of the MARKS the hand holds (`ActivePointerWdgt._letMarksGo`): the mark of a
+tool's open stroke, when that MARK leaves with the widget (it stands on its drawing as a child, so a drawing
+leaving takes it, and so does the mark leaving alone), is abandoned (`MarkWdgt._abandonNoSettle`: its feedback
+gone, the mark destroyed once, nothing put back, since what it laid is on its own raster), and the mark kept to
+show where the tool would land between strokes is destroyed when its surface leaves. The rest of the press goes
+on as a press booked on nothing: its release lays nothing.
 Test: `SystemTest_macroADrawingLeavingMidStrokeTakesTheStrokeWithIt`.
 
 ### The grab-threshold rules

@@ -27,6 +27,9 @@ class ToothpasteMarkWdgt extends MarkWdgt
   # drawing pixel of the stroke a tube's width behind the tip (strokePointAt), from its start on, the
   # pixels of them all gathered and laid at once in the paper (dots), since the discs overlap all along
   _shineAlong: (from, to) ->
+    # public-call-sanctioned: dots is a paint verb, the vocabulary a tool's hooks lay with, and it has no core
+    # beside it: my shine is my hooks' own laying, gathered here so the discs that overlap all along the stroke
+    # are laid once, through the one verb (and its funnel's one growth of my raster) a hook would call
     lag = @penSize()
     lit = []
     run = Math.max 0, Math.ceil from - lag

@@ -92,9 +92,9 @@ class ActivePointerWdgt extends Widget
   _pressAudience: undefined                  # the members still owed an ending, leaf first
   # THE MARK WHOSE STROKE I AM LAYING (an instance of the tool class in reach of the surface a primary press
   # landed on: _beginHostedStroke), undefined while I lay none: each drained move of the press takes the stroke
-  # on (MarkWdgt.goTo), the release ends it (_finishHostedStroke), and a cancel, a forget of the press, or its
-  # surface leaving abandons it (_letMarksGo). It stands in no tree and lays straight into its surface's
-  # painting. A moment of one gesture, never saved or copied: I am neither.
+  # on (MarkWdgt.goTo), the release ends it (_finishHostedStroke), and a cancel, a forget of the press, or the
+  # mark leaving -- alone or with its surface, on which it stands as the front child while its stroke is open --
+  # abandons it (_letMarksGo). A moment of one gesture, never saved or copied: I am neither.
   _strokeMark: undefined
   # THE MARK I ASK WHERE THE TOOL IN REACH WOULD LAND (its hovered hook: MarkWdgt.hoverAt), undefined while I
   # keep none: made at the first hover that asks (_hoverMarkOf), asked again while its class and its surface stay
@@ -195,8 +195,9 @@ class ActivePointerWdgt extends Widget
   # then clears what only it owns. The audience is forgotten, not told an ending: a cancelled stroke
   # has told it already, and a teardown's audience died with its world. Whoever loses a press answer here is told
   # that my answers moved (the widget a cancelled stroke was non-float dragging, a slider's thumb). The marks I
-  # hold go too (_letMarksGo): a stroke still open is abandoned, as a cancel abandons it, and the mark I keep for
-  # hovers is destroyed -- neither stands in a tree a teardown would reach.
+  # hold go too (_letMarksGo): a stroke still open is abandoned, as a cancel abandons it -- its mark destroyed once,
+  # here or already as its surface's child -- and the mark I keep for hovers, which stands in no tree a teardown
+  # would reach, is destroyed.
   _forgetPressBookkeeping: ->
     forgottenPress = @_pressAudience.concat [@nonFloatDraggedWdgt]
     @mouseDownWdgt = undefined
@@ -212,16 +213,20 @@ class ActivePointerWdgt extends Widget
     @_letMarksGo -> true
     return
 
-  # THE MARKS I HOLD GO where `leaves` answers true of the surface each stands for (-> true: every one, as a
-  # press is forgotten; a widget leaving mid-stroke: _forgetBookingsLeavingWith). An open stroke there is
-  # abandoned through the mark's core (MarkWdgt._abandonNoSettle: its feedback gone, its drawing put back as
-  # the stroke's step found it unless the drawing is dead, the mark destroyed), and the mark I keep for hovers
-  # is let go (_letHoverMarkGo). Each field is cleared before its mark goes, so the death the mark tells me of
-  # (noteWidgetDestroyed) finds nothing of mine naming it. A class is not removed while a stroke's mark of it
-  # stands, and its removal has me let the mark I keep for hovers of it go before the class is forgotten
-  # (PackageRef.removeClass, letGoTheHoverMarkOf), so no mark outlives what it stands for.
+  # THE MARKS I HOLD GO where `leaves` answers true (-> true: every one, as a press is forgotten; a widget
+  # leaving mid-stroke, dead or put away: _forgetBookingsLeavingWith): asked of the stroke's mark ITSELF, which
+  # stands on its surface as its child, so it goes whether it leaves alone or its surface, or anything round it,
+  # takes it along; asked of the surface the mark I keep for hovers stands for, which stands in no tree. An open
+  # stroke there is abandoned through the mark's core (MarkWdgt._abandonNoSettle: its feedback gone, the mark
+  # destroyed with what it laid, which never reached its drawing -- once: a mark dying as its drawing's child,
+  # children first, tells me of its own death before its drawing's, and is not destroyed again), and the mark I
+  # keep for hovers is let go (_letHoverMarkGo). Each field is cleared before its mark
+  # goes, so the death the mark tells me of (noteWidgetDestroyed) finds nothing of mine naming it. A class is not
+  # removed while a stroke's mark of it stands, and its removal has me let the mark I keep for hovers of it go
+  # before the class is forgotten (PackageRef.removeClass, letGoTheHoverMarkOf), so no mark outlives what it
+  # stands for.
   _letMarksGo: (leaves) ->
-    if @_strokeMark? and leaves @_strokeMark.surfaceBegunOn()
+    if @_strokeMark? and leaves @_strokeMark
       mark = @_strokeMark
       @_strokeMark = undefined
       mark._abandonNoSettle()
@@ -326,9 +331,9 @@ class ActivePointerWdgt extends Widget
   #   What leaves the press's audience or stops being non-float dragged here loses a press answer, so
   # it is told my answers moved (_tellPointerStateChanged), once both bookings are forgotten: a widget
   # put away comes back showing no press. A corpse is told nothing.
-  #   The marks I hold for a surface that leaves go as well (_letMarksGo): a stroke open on it is
-  # abandoned -- a drawing put away gets its picture back as the stroke found it, a dead one is owed
-  # nothing -- and the mark I keep for hovers over it is destroyed.
+  #   The marks that leave, or whose surface leaves, go as well (_letMarksGo): a stroke whose mark
+  # leaves is abandoned -- what it laid goes with its mark, its drawing, put away or dead, never having
+  # held it -- and the mark I keep for hovers over a surface that leaves is destroyed.
   _forgetBookingsLeavingWith: (leavingWdgt) ->
     leavesWithIt = (booking) -> booking? and leavingWdgt.isAncestorOf booking
     @wdgtToGrab = undefined  if (leavingWdgt.parent is @) or leavesWithIt @wdgtToGrab
@@ -544,7 +549,7 @@ class ActivePointerWdgt extends Widget
 
   # WOULD A STAMP OF `widget`'S PICTURE, TAKEN NOW, KEEP TEXT THAT IS NOT IN YET? The one trial both of an
   # event's questions above ask (a landing's payload, a press's pending stamp). A widget not shown is not
-  # stamped (StretchableCanvasWdgt.stampPictureOf), so it has nothing to wait for.
+  # stamped (StretchableCanvasWdgt.pictureToStampOf), so it has nothing to wait for.
   #   "Its own text is in" is asked of a TRIAL picture of the widget, so a widget never painted yet (a
   # whole drag drained in one cycle, a letter typed in the cycle of the press) is asked truthfully: drawing
   # its text asks for any atlas it lacks, and its cold draws -- or its blits of a cached picture of them --
@@ -1496,13 +1501,6 @@ class ActivePointerWdgt extends Widget
   # stroke, and no pressed move of it is handed on (_dispatchEventsFollowingMouseMove). Between strokes the
   # same reach shows where the tool would land (_showTheToolInReach).
 
-  # AM I LAYING A STROKE ON `surface` NOW: a press's stroke whose mark I hold (_strokeMark), begun on that
-  # surface (MarkWdgt.surfaceBegunOn)? Asked by a drawing before a call lays a stroke on it
-  # (StretchableCanvasWdgt.strokeThrough), which it refuses while one I lay there is open: one stroke at a time
-  # on a drawing, each its own step of the drawing's history.
-  isLayingAStrokeOn: (surface) ->
-    @_strokeMark?.surfaceBegunOn() is surface
-
   # PUBLIC — THE SURFACE A STROKE BEGUN ON `pressed` LAYS ITS MARK ON, with the tool class in its reach, as
   # {surface, toolClass}; undefined where a press there is an ordinary press. Asked at a primary press and at
   # every hover, by a press before it is processed (pressWouldBakeColdText: the pending stamp the stroke would
@@ -1533,9 +1531,10 @@ class ActivePointerWdgt extends Widget
   # (its declaration cleared: WorldWdgt.toolFeedbackDeclared) and so does the mark I keep for hovers, the
   # surface's window is raised as any press raises it, and an instance of the tool class -- the one in reach
   # AT THE PRESS -- opens its stroke at the press point in the surface's plane (MarkWdgt.beginOn: the
-  # drawing's pending stamp committed first, a step opened, the hook's strokeBegan run). The press is fully
-  # booked before the mark is made, so a strokeBegan that throws does so with the stroke and its step open:
-  # a release drained in a later cycle closes both, keeping what was laid; the events queued behind the throw
+  # drawing's pending stamp committed first, the mark standing on the surface as its front child, the hook's
+  # strokeBegan run). The press is fully
+  # booked before the mark is made, so a strokeBegan that throws does so with the stroke open: a release
+  # drained in a later cycle closes it, keeping what was laid; the events queued behind the throw
   # are dropped by the world's recovery from an input error, and a release among them leaves the stroke open
   # until the next press abandons it.
   _beginHostedStroke: (host) ->
@@ -1553,8 +1552,9 @@ class ActivePointerWdgt extends Widget
     return
 
   # THE STROKE I LAY ENDS at the release: the mark ends it where the pointer is, in its surface's plane
-  # (MarkWdgt.finishAt: its feedback gone, its strokeEnded run, the drawing's step closed whatever the hook
-  # did, the mark destroyed), let go of first, so nothing of mine names it as it dies. Then what a click on
+  # (MarkWdgt.finishAt: its feedback gone, its strokeEnded run, then, whatever the hook did, the mark taken
+  # into the drawing as paint, one step of its history, or, where it laid nothing, destroyed), let go of first, so
+  # nothing of mine names it as it dies. Then what a click on
   # the surface does: the surface becomes the editor focus (a drawing is focused as a whole, so the undo keys
   # and the Undo and Redo cells find it), and the menus a click there leaves put away -- where the surface
   # still stands in the world: a tool's strokeEnded may have destroyed or closed its own drawing.
@@ -1938,8 +1938,8 @@ class ActivePointerWdgt extends Widget
     # into a double-click. The shared clear takes the press-and-hold recognizer with it — a confiscated
     # press states no intent, so it can neither arm nor open a menu. One that ALREADY opened stays open:
     # the cancel is not a click outside it. It takes the marks I hold too (_letMarksGo): a stroke I was
-    # laying leaves no trace (its feedback gone, its drawing put back as the stroke's step found it, no
-    # hook run).
+    # laying leaves no trace (its feedback gone, no hook run, its mark destroyed with what it laid, which
+    # never reached its drawing).
     @_cancelPressOf -> true
     @_forgetPressBookkeeping()
     @mouseButton = undefined

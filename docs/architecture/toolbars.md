@@ -491,7 +491,8 @@ again: a caret's does nothing otherwise, a text's and a canvas's refuse in words
 call of the scripting API), so the cells and the keys ask `canUndo` or `canRedo` first. A text's undo hands over to
 the caret's while one edits it, so a program's undo and a person's leave the same text, slot and selection. A
 canvas also refuses while a stroke is under way ("A stroke is under way"), which the cells and the keys meet too,
-and say in a bubble beside the hand (`Refusal.saidBy`).
+and say in a bubble beside the hand (`Refusal.saidBy`), and while a program's own painting step is open ("A step is
+under way", [`paint.md`](paint.md) §8).
 
 - **What an undo acts on** is ONE query in core, `WorldWdgt.undoSubject(hostWindow)`: the live caret, while the
   text it edits stands in the host's reach (or no host is given); else the funnel's answer (§5.1), where it answers

@@ -250,7 +250,10 @@ const METHOD_CEILINGS = {
   // that mark once its refusal passes: a class goes while the pointer only rests on a drawing using it, and a refused
   // removal changes nothing. One method would be a question with a side effect, or the removal would reach the hand's
   // private mark.
-  ActivePointerWdgt: { file: 'ActivePointerWdgt.coffee', ceiling: 98 },
+  // Lowered 98 -> 97 on 2026-12-20 (the marks-as-widgets plan's P6, its reviews' fixes): isLayingAStrokeOn went, as a
+  // drawing now asks its own children whether an open stroke's mark stands on it (MarkWdgt.strokeIsOpen), one fact for
+  // a press's stroke and a call's alike.
+  ActivePointerWdgt: { file: 'ActivePointerWdgt.coffee', ceiling: 97 },
   // raised 170 -> 171 on 2026-11-17 under the owner's standing ruling of 2026-11-16 (the right shape over the count): a
   // window is a holder of a paint tool and answers the person's pair (armedDrawingTool / armDrawingTool), offers its
   // docked payloads (dockedPayloads) and the window whose edge slot it occupies (dockHost) as generic queries, so a
