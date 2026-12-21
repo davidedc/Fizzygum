@@ -178,18 +178,62 @@ other than a drawing offers no picture of itself (`pictureForMarks` is a drawing
 read a drawing alone, and the text tool opens a pending text on a drawing alone: elsewhere its stroke lays nothing.
 
 THE KEPT MARK. On a surface that keeps no paint the mark outlives its stroke: at its release it is CUT to what it laid
-(`MarkWdgt._cutToWhatILaid`: its box the laid box outward to whole plane units, set in one settle; its raster made
-again at that box and held as its drawn raster, `CanvasWdgt.drawnRaster`, what it shows, is hit on and a copy or a
-save carries; a mark whose laid box is off the surface's grid by then is destroyed instead), its surface let go, and
-then made CONTENT of its surface by the surface's one `add`, as any widget it takes: a page records its proportional
-place and takes its ratio from its first content, so a Slides window holding only marks asks to be saved. (An open
-mark stands on its surface through that same `add`, so on the desktop it wears the desktop's shadow from the press.) From then on it is a widget like any other, picked up by its ink (a press beside the ink passes
-to what is under it), moved, and destroyed with its surface. It takes no drops (`_acceptsDrops: false`:
-a widget let go over it lands on its surface) and has no opinion on editing amenities (a selected mark wears the
-selection outline only where its holder frames what stands on it). It names itself in the product's words
+(`MarkWdgt._cutToWhatILaid`: its box the laid box outward to whole plane units, widened to a widget's least extent
+where it is thinner and CENTRED on what it laid there, `_keptBoxAround`, so a thin line stands in the middle of its
+box; set in one settle; a mark whose laid box is off the surface's grid by then is destroyed instead), its surface
+let go, and then made CONTENT of its surface by the surface's one `add`, as any widget it takes: a page records its
+proportional place and takes its ratio from its first content, so a Slides window holding only marks asks to be
+saved. (An open mark stands on its surface through that same `add`, so on the desktop it wears the desktop's shadow
+from the press.) From then on it is a widget like any other, picked up near its ink (below), moved, resized,
+copied, saved, and destroyed with its surface. It takes no drops (`_acceptsDrops: false`:
+a widget let go over it lands on its surface) and has no opinion on editing amenities; selected, it wears the
+selection ring OUTSIDE its box, painted by the panel holding it, the desktop included
+([`visual-design-system.md`](visual-design-system.md), "Who paints a ring that must not scroll"). It names itself in the product's words
 (`colloquialName`: "pencil mark", "spray 2 mark"). A stroke begun on a surface stays that surface's: carried off a
 page onto the desktop it is cut at the page's edge, and one begun on the desktop and carried over a window stands in
 front of it.
+
+WHAT A KEPT MARK KEEPS is its STROKE, never its picture: in the frame it was laid in (grid pixels from its surface's
+top left), its points (`points`), its release's point (`closedAt`), its seed (`seed`), the ink of its press
+(`inkColor`), the pen's size it was laid in (`penSizeAsMade`), the box it was cut to (`madeBox`), the grid it was
+laid on (`madeGridExtent`), each colour `pixelAt` answered it (`_reads`) and the paper it read (`paperAsMade`,
+undefined where it read none). Those fields are what a save and a copy carry; its raster is no content of either.
+What it shows is that raster where it still stands for it (`_myRasterStands`: its extent at the pixel ratio, and,
+where its stroke read the paper, laid with the paper what holds it hands now, `PanelWdgt.paperForMarks`), else its
+stroke LAID AGAIN at its box as it stands, inside the paint or the hit test that asks (`_bufferOfMyKeptStroke` →
+`_relayOnMyRaster`). One carrier (`_myCarrier`) takes the points, the release and the grid from the made box to the
+box as it stands, the pen's margin kept, and the stroke's hooks run again with `_relaying` set: the verbs lay on the
+mark's raster and tell no damage, grow and settle nothing, the feedback verbs do nothing, the choosing verbs change
+no one's choice, `pixelAt` answers what it answered the stroke, the ink starts at the press's and follows the
+hooks' own `setInk` (`_inkNow`), the pen's size is the made one times the lesser of the box's two scales
+(`_penSizeAtMyBox`), and what is laid is then cut at the carried grid (`_cutAtTheGrid`), so at the extent it was cut
+to a laying again is the cut raster byte for byte. So a mark resized by its holder (a slide page's resize grants it
+its proportional box), copied, loaded, set on a surface of another paper (a toothpaste copied to the desktop shines
+with the desktop's colour) or whose tool's code changed (`_codeChangedNoSettle` lets the raster go) shows its stroke
+laid again, thicker as its box grows. A hook that throws lets the raster go and throws on out of the paint, as any
+widget's paint throw does. A stamp is refused (a `Refusal`, "A stamp is laid on a drawing") off a surface that
+keeps its marks as paint, and while a stroke is laid again.
+
+A kept mark is PICKED UP within `MarkWdgt.REACH` (3) plane units of its ink, by mouse and finger alike: its hit test
+reads a reach mask (`_reachAt`: 2 on ink, 1 within reach, 0 elsewhere), made from one read of its raster each time
+it is laid (`_reachMaskOfMyRaster`, the reach laid round the units at its ink's edge alone). Off its ink its claim
+is LOOSE (`yieldsPointerAt`), so a widget behind its reach that does not hold it (a button on its page, another
+mark's ink) keeps its press there, while on the ink the press is the mark's. A click selects it as it selects any
+widget, and a selected kept mark is what the editor's tools act on: a swatch, and More colors' answer, recolour it
+(`setTextColor`: the ink its stroke is laid in), and a size dot lays it again at the pen's size that dot holds and
+RE-CUTS its box (`DrawingSizeButtonWdgt.activated` → `setPenSizeAtStep`): the stroke is measured at that size in
+the frame it was made in, over the grid it was laid on, and cut by the cut every stroke ends with
+(`_cutOfMyStrokeAtSize`, through the one laying again, `_layMyStrokeAgainThrough`; `_keptBoxAround`), so a thicker
+pen grows the box and is never cropped and a thinner one shrinks it; a mark standing resized keeps its scale
+(`_boxCarriedFromMadeBox`, by the re-lay's carrier), and its new box is stated as a program states a place
+(`setBounds`), so a page's proportional record of it follows and its next resize grants that box. Each also sets
+the choice the person holds, as a swatch
+on a selected text does, and a dot stays lit by the holder's step alone. In view mode the click still selects the
+mark, but the swatch sets the person's ink alone and the dots are dimmed. Neither change keeps a step to undo.
+Carried onto a drawing, a kept mark is stamped there as any widget dropped on a drawing is (its picture and its
+shadow taken into the painting as one step of the drawing's history), and goes back to the desktop where it was
+released. A tool class is not removed while one of its marks is kept anywhere, the bin included
+(`PackageRef.whyClassCannotBeRemoved`, the words any class with instances gets).
 
 BETWEEN STROKES the hand shows where the tool in reach would land, once per dispatch of the pointer's position
 (`ActivePointerWdgt._showTheToolInReach`): where the pointer stands over a surface with a tool in reach whose class

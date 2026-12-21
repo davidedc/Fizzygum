@@ -3159,6 +3159,19 @@ What a drawing is and how it is painted: `docs/architecture/paint.md`; whom a to
   hold on a drawing with a tool in reach is the tool's stroke and opens no menu (`macroEveryPressIsToldItsEnding`),
   so a test that opens the drawing's menu (`@openMenuOf_InputEvents canvas`) taps the tool in hand again first and
   asserts the window holds none.
+- **A kept mark: its stroke, its raster, its ring** (`macroMarksFollowASlideWindowsResize`,
+  `macroAMarkSurvivesASaveAndACopy`, `macroASelectedMarkIsRingedByWhatHoldsIt`): a stroke laid on a slide's page, a
+  plain panel or the desktop is KEPT (`paint.md` §2), a widget of the tool's class standing on its surface, cut to
+  its ink. Its stroke is its kept fields (`points`, `seed`, `inkColor`, `penSizeAsMade`, `madeBox`,
+  `madeGridExtent`, `paperAsMade`): read those, never a transient (an underscore field). A copy, a loaded mark and a
+  resized one lay their stroke again when they next build what they show, so ask for it before reading the raster:
+  `BackBuffer.isPaintedAt mark, mark.topLeft()`, then `mark.strokeRaster()`. Write the expected box and ink from the
+  test's own numbers (the points it laid, the page's extents), never from the mark's own carrier or cut. A selected
+  kept mark's ring is painted OUTSIDE its box by what holds it: `world.editorSelectionRingHost()` names it,
+  `host.hostedSelectionRingBox mark` gives the ring's box. What a ring's change repaints is read from paint stamps
+  in the cycle it lands in (`@captureAtEndOfCycle`; a widget painted that cycle has `childrenBoundsUpdatedAt` equal
+  to the frame count), against a far witness only a whole-host repaint would touch: the world's damage rects are
+  emptied before any end-of-cycle reader.
 - **A person's own tool by code**: "Drag/drop, attach/detach, duplicate", "A person's own tools, stated and given
   back".
 

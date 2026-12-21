@@ -357,12 +357,13 @@ class ViewportWdgt extends ScrollIndicatorHostWdgt
   hostsSelectionRingOf: (aWdgt) ->
     @isMyContentsPanel aWdgt
 
-  # THE BOX OF THE RING I paint for my plane, in my bounds' coordinates (not my plane's, which my
-  # scroll translates): my plane box grown by the ring's reach while my margin holds it, else my own
-  # box -- on a narrowed left (planeLeftMargin) that does not hold the reach, the ring's left side
-  # stands at my own edge. The one home of its geometry, read by my paint and by the world, which keeps
-  # the last answer and tells me when it changes. PUBLIC query, read live.
-  hostedSelectionRingBox: ->
+  # THE BOX OF THE RING I paint for my plane (the one widget I host a ring for, hostsSelectionRingOf),
+  # in my bounds' coordinates (not my plane's, which my scroll translates): my plane box grown by the
+  # ring's reach while my margin holds it, else my own box -- on a narrowed left (planeLeftMargin) that
+  # does not hold the reach, the ring's left side stands at my own edge. The one home of its geometry,
+  # read by my paint and by the world, which tells every host the widget whose ring it paints, keeps the
+  # last answer and tells me when it changes. PUBLIC query, read live.
+  hostedSelectionRingBox: (ignored_aPlane) ->
     reach = WorldWdgt.theme.pageSelectionOutlineReach
     if @planeMargin >= reach then @_planeBox().expandBy(reach).intersect @boundingBox() else @boundingBox()
 
@@ -376,23 +377,15 @@ class ViewportWdgt extends ScrollIndicatorHostWdgt
   _showsSelectionOverlay: ->
     super() or world?.editorSelectionRingHost() is @
 
-  # My plane's ring in my margin: the selection outline's own spelling (Widget._drawSelectionOverlay),
-  # translated to the ring's box, its corners the ones I show there, its stroke half off (no border
-  # runs under it in my margin). Any other ring of mine -- my own, or my plane's when my margin does
-  # not hold it, which then stands at my box -- is Widget's.
+  # My plane's ring in my margin: in the selection outline's one scope (Highlight.paintSelectionRing),
+  # filling the ring's box, its corners the ones I show there, its stroke half off (no border runs
+  # under it in my margin). Any other ring of mine -- my own, or my plane's when my margin does not
+  # hold it, which then stands at my box -- is Widget's.
   _drawSelectionOverlay: (aContext, al, at, w, h) ->
     unless world.editorSelectionRingHost() is @ and @planeMargin >= WorldWdgt.theme.pageSelectionOutlineReach
       return super aContext, al, at, w, h
-    ringBox = @hostedSelectionRingBox()
-    theme = WorldWdgt.theme
-    aContext.save()
-    aContext.clipToRectangle al, at, w, h
-    aContext.globalAlpha = 1
-    aContext.useLogicalPixelsUntilRestore()
-    aContext.translate ringBox.left(), ringBox.top()
-    Highlight.paintRing aContext, ringBox.width(), ringBox.height(), theme.selectionOutlineWidth,
-      (@cornerRadiiFollowingMyOutline ringBox), theme.selectionOutline, false
-    aContext.restore()
+    ringBox = @hostedSelectionRingBox @contents
+    Highlight.paintSelectionRing aContext, al, at, w, h, ringBox, (@cornerRadiiFollowingMyOutline ringBox), false
 
   #: printing
 

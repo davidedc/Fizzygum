@@ -7,11 +7,18 @@
 # chunks as my stroke reaches past it, my box the plane units that hold it. My stroke ends (finishAt) one of three
 # ways: where I laid nothing I am destroyed alone; on a surface that keeps its marks as paint (a drawing) it takes my
 # raster into its painting, pixel for pixel, and I am destroyed (StretchableCanvasWdgt.takeAsPaint); on any other I
-# am KEPT, a widget standing where I was drawn -- cut to what I laid (_cutToWhatILaid), shown from my drawn raster
-# (CanvasWdgt's drawnRaster, which a save and a copy carry), taking the pointer on my ink alone, and content of my
-# surface as every widget it holds is, which an empty hand picks up and moves. A cancelled stroke (abandon)
-# destroys me with nothing of mine taken. A fill and a stamp lay on my raster as every verb of mine does (fillAt,
-# stamp), and what my verbs read of my surface (pixelAt, fillAt) is its picture as my stroke found it, never my own
+# am KEPT, a widget standing where I was drawn -- cut to what I laid (_cutToWhatILaid), keeping my STROKE (its
+# points, its ink, its pen's size, its seed: what a save and a copy carry), shown from my raster, which is my stroke
+# laid again at my box as it stands whenever that raster is made anew (_createRefreshOrGetBackBuffer), taking the
+# pointer on my ink and within a press's reach of it (catchesPointerAt, REACH), and content of my surface as every
+# widget it holds is, which an empty hand picks up and moves, and selects with a click -- the panel holding me, my
+# surface or another, the desktop too, then painting my selection ring outside my box at my place among its children
+# (hostOfMySelectionRing), a ring my damage counts as part of my place (drawnAreaAround) -- and a swatch then lays my
+# stroke again in its colour
+# (setTextColor), a size dot gives me the box my stroke has at its step's size (setPenSizeAtStep). A cancelled
+# stroke (abandon) destroys me with nothing of mine taken. A fill and a stamp lay on my raster as every verb of mine
+# does (fillAt, stamp: refused where I would be kept), and what my verbs read of my surface
+# (pixelAt, fillAt) is its picture as my stroke found it, never my own
 # ink: nothing of my stroke reaches my surface before its release. I hold my stroke's state -- where it began, its last
 # point, how far it has run, its trail and its seeded random source -- and the PAINT VERBS a tool's code speaks (my
 # category of that name), which lay whole drawing pixels through my rasterizers (my category "drawing"); the
@@ -25,7 +32,7 @@
 # Spray2MarkWdgt, a subclass of SprayMarkWdgt). A subclass writes the HOOKS my stroke calls, each one a tool
 # may leave out -- strokeBegan at the press, strokeMoved at each pressed move to a new point, strokeEnded at
 # the release, hovered at a move that lays no paint, each told its drawing pixel -- any helpers they call,
-# and `sizes`, the pen's pixels at the size steps a holder may hold (penSize reads it); it writes no
+# and `sizes`, the pen's pixels at the size steps a holder may hold (penSize reads it, 1 at least); it writes no
 # constructor. A hook speaks my verbs (`@dot`, `@segment`, `@ink()`…), `super` where it builds on a tool, and
 # @_surface, the surface, for what no verb says. Holders hold a tool by its class's NAME ("PencilMarkWdgt"),
 # which named turns back into the class, so an edit of a tool's code reaches its next stroke through the class
@@ -36,8 +43,9 @@ class MarkWdgt extends CanvasWdgt
   # I TAKE NO DROPS (a panel takes them): a widget let go over a kept mark lands on what holds us both, my surface
   _acceptsDrops: false
   # NO OPINION ON EDITING AMENITIES (a panel offers them): I hold no edit mode of my own, so a kept mark selected wears
-  # the selection outline only where what holds it frames what stands on it -- a page being edited does, the desktop
-  # does not (WorldWdgt._widgetBeingEdited) -- and a window holding me offers no edit toggle for me
+  # the selection outline only where what holds it frames what stands on it -- a page being edited does, and the
+  # desktop, which frames no other selection, does for a kept mark (WorldWdgt._widgetBeingEdited); the panel holding
+  # me paints it outside my box (hostOfMySelectionRing) -- and a window holding me offers no edit toggle for me
   # (FrameWdgt.offersEditToggle)
   providesAmenitiesForEditing: undefined
   # THE SURFACE MY STROKE OR MY HOVER IS ON: the widget that takes marks (a drawing, the desktop, a plain panel, a
@@ -46,8 +54,7 @@ class MarkWdgt extends CanvasWdgt
   # shows feedback asks it.
   _surface: undefined
   # MY STROKE'S LAST POINT, a drawing pixel (what previousPoint answers a tool that joins its points),
-  # undefined before my stroke opens; counted from my own top left once I am kept, as all my points are
-  # (_cutToWhatILaid)
+  # undefined before my stroke opens
   _previousPoint: undefined
   # WHERE MY STROKE BEGAN: the press's drawing pixel (what strokeStart answers a tool that draws from
   # it, a shape), undefined before my stroke opens
@@ -78,17 +85,21 @@ class MarkWdgt extends CanvasWdgt
   _strokeOpen: false
   # THE BOX MY STROKE HAS LAID, in grid pixels counted from my surface's top left: every box my verbs told my
   # funnel (_layingContext), merged; undefined before the first. Once I am kept, what of it lies on my surface's
-  # grid, counted from my own top left (_cutToWhatILaid).
+  # grid (_cutToWhatILaid), counted as it was laid; and once a size dot gives me another pen's size, what my stroke
+  # laid again at that size lays there (setPenSizeAtStep). While my stroke is measured at a size, what that
+  # measure has laid so far (_cutOfMyStrokeAtSize).
   _laidBox: undefined
   # MY RASTER, a canvas of whole grid pixels at the pixel ratio, and its context: what my verbs lay on, made at my
   # first lay on my surface's grid and made again, larger, each time my stroke reaches past it
   # (_growToHoldNoSettle); undefined while nothing I laid reached the grid. Once I am kept, a raster of my box
-  # holding what I laid, which is my drawn raster too (_cutToWhatILaid).
+  # holding my stroke: what I laid, at my cut (_cutToWhatILaid), then my stroke laid again each time my raster is
+  # made anew (_relayOnMyRaster); undefined in a copy or a loaded mark until its first paint lays it.
   _raster: undefined
   _rasterContext: undefined
   # THE GRID PIXELS MY RASTER HOLDS, counted from my surface's top left: a Rectangle of whole chunks
-  # (RASTER_CHUNK) from that top left, cut at my surface's grid. Once I am kept, my box, counted from my own top
-  # left.
+  # (RASTER_CHUNK) from that top left, cut at my surface's grid. Once I am kept, my made box (_cutToWhatILaid), then,
+  # as my stroke is laid again, my extent as it stands from where my carrier lands my box's top left in my made
+  # frame (_relayOnMyRaster, _myCarrier): my made box itself at the extent I was cut to.
   _rasterBox: undefined
   # WHAT I SHOW IS STALE: my raster changed since what I show was drawn from it, where I show it stretched
   # (_createRefreshOrGetBackBuffer)
@@ -98,14 +109,81 @@ class MarkWdgt extends CanvasWdgt
   # (_surfacePictureAsFound) and kept to its end; undefined before it, let go at each hover (hoverAt) and as I am
   # kept (_cutToWhatILaid)
   _surfacePicture: undefined
+
+  # MY KEPT STROKE: what my stroke was, kept from its press and its release on, so that my raster can be laid again
+  # at my box as it stands (_relayOnMyRaster), and what a save and a copy carry of a kept mark. Its points are grid
+  # pixels counted from my surface's top left as my stroke was laid -- my MADE FRAME -- never shifted as I am cut or
+  # moved, so a tool that reads where it lays (the toothpaste's speckles) lays the same pixels again.
+  # EVERY POINT MY STROKE REACHED, in order from the press's: my trail's points (_strokeTrail), kept as I am cut
+  # (_cutToWhatILaid); undefined while my stroke is open, on a mark taken as paint and on the hover's instance
+  points: undefined
+  # THE GRID PIXEL MY STROKE ENDED AT, told to my strokeEnded (finishAt)
+  closedAt: undefined
+  # THE SEED MY STROKE'S RANDOM SOURCE WAS MADE WITH (beginOn)
+  seed: undefined
+  # THE INK AND THE PEN'S SIZE MY STROKE IS LAID IN: my holders' at my press (beginOn), a holder's later choice
+  # reaching the next stroke. The ink is the one my stroke starts in, and starts in again as it is laid again
+  # (_inkNow, which my stroke's own setInk changes from that call on); the size is what penSize answers from then
+  # on. Undefined on the hover's instance, whose ink and size are its holders' at each hover
+  inkColor: undefined
+  penSizeAsMade: undefined
+  # THE BOX I WAS CUT TO (_cutToWhatILaid): grid pixels in my made frame, at my extent as I was placed then -- what
+  # I laid, widened to a widget's least extent and centred on it where thinner (_keptBoxAround) -- and once a size
+  # dot gives me another pen's size, the box my stroke laid again at that size is cut to, by the same cut
+  # (setPenSizeAtStep). My stroke is laid again carried from it to my box as it stands (_myCarrier)
+  madeBox: undefined
+  # THE GRID MY STROKE WAS LAID ON: what drawingExtent answered at my release (_cutToWhatILaid)
+  madeGridExtent: undefined
+  # EACH COLOUR pixelAt ANSWERED MY STROKE, in order: what it answers again as my stroke is laid again; undefined
+  # where my stroke read none, and on a drawing, which takes my stroke as paint
+  _reads: undefined
+  # THE PAPER MY STROKE READ (paper, while my stroke was open: an eraser's cover, a toothpaste's shine), the last one
+  # it read; undefined where my stroke read none, and then what holds me never has my stroke laid again for its paper
+  paperAsMade: undefined
+  # THE PAPER MY RASTER WAS LAID WITH: at my cut the one my stroke read (paperAsMade), then the one each laying again
+  # took from what holds me (_containersPaper). Where what holds me hands another, my raster is laid again
+  # (_myRasterStands)
+  _paperLaidWith: undefined
+  # AM I LAYING MY STROKE AGAIN (_layMyStrokeAgainThrough: on my raster, _relayOnMyRaster, or measuring it at a
+  # size, _cutOfMyStrokeAtSize): while I am, my verbs lay on my raster -- or, measured, nowhere -- and tell no damage,
+  # grow nothing and settle nothing, my feedback verbs do nothing, my choosing verbs change no one's choice, and what
+  # my stroke read is answered as my stroke read it
+  _relaying: false
+  # HOW MANY OF MY READS (_reads) THE LAYING AGAIN HAS ANSWERED
+  _readsAnswered: 0
+  # THE PEN'S SIZE MY STROKE IS MEASURED AT (_cutOfMyStrokeAtSize): while it is laid again to find the box it lays at
+  # that size, what penSize answers, and my verbs lay nowhere, each box they tell my funnel joined to what the
+  # measure has laid (_layingContext); undefined otherwise
+  _sizeMeasured: undefined
+  # THE GRID MY STROKE WAS LAID ON, CARRIED by my carrier as my points are (_myCarrier): what drawingExtent answers
+  # while my stroke is laid again, and where what it lays is cut (_cutAtTheGrid)
+  _gridCarried: undefined
+  # THE INK MY STROKE PAINTS IN NOW, what ink answers while my stroke is open and while it is laid again: my press's
+  # (inkColor) as it opens (beginOn) and as it is laid again (_relayOnMyRaster), then each ink my stroke's own
+  # setInk sets, in the order my hooks set it, so a laying again paints each part in the ink it was laid in;
+  # undefined once my stroke is closed and once it is laid
+  _inkNow: undefined
+  # MY REACH MASK, what the pointer's hit test reads of a kept mark (_reachAt): a byte per plane unit of my box, row
+  # by row from my top left -- 2 on my ink, 1 where the unit's centre lies within REACH of the centre of a unit of
+  # ink, 0 elsewhere -- made from ONE read of my raster at the first hit test that asks after it is laid
+  # (_reachMaskOfMyRaster), and let go with it (_letMyRasterGo): a hit test reads a byte, never my raster. Undefined
+  # until then, and on a mark keeping no stroke
+  _reachMask: undefined
+
   # A stroke's moment: neither a copy nor a save carries it (an open mark is left out of both whole:
-  # isLeftOutOfCopiesAndSaves; a kept mark is carried by its drawn raster, CanvasWdgt's drawnRaster)
-  @serializationTransients: ["_surface", "_previousPoint", "_strokeStart", "_strokeLength", "_strokeTrail", "_random", "_hoverPoint", "_strokeOpen", "_laidBox", "_raster", "_rasterContext", "_rasterBox", "_shownIsStale", "_surfacePicture"]
-  @copyTransients: ["_surface", "_previousPoint", "_strokeStart", "_strokeLength", "_strokeTrail", "_random", "_hoverPoint", "_strokeOpen", "_laidBox", "_raster", "_rasterContext", "_rasterBox", "_shownIsStale", "_surfacePicture"]
+  # isLeftOutOfCopiesAndSaves), and a kept mark's raster is no content of it: a copy or a loaded mark lays its kept
+  # stroke again at its first paint (_createRefreshOrGetBackBuffer)
+  @serializationTransients: ["_surface", "_previousPoint", "_strokeStart", "_strokeLength", "_strokeTrail", "_random", "_hoverPoint", "_strokeOpen", "_laidBox", "_raster", "_rasterContext", "_rasterBox", "_shownIsStale", "_surfacePicture", "_paperLaidWith", "_relaying", "_readsAnswered", "_sizeMeasured", "_gridCarried", "_inkNow", "_reachMask"]
+  @copyTransients: ["_surface", "_previousPoint", "_strokeStart", "_strokeLength", "_strokeTrail", "_random", "_hoverPoint", "_strokeOpen", "_laidBox", "_raster", "_rasterContext", "_rasterBox", "_shownIsStale", "_surfacePicture", "_paperLaidWith", "_relaying", "_readsAnswered", "_sizeMeasured", "_gridCarried", "_inkNow", "_reachMask"]
 
   # THE CHUNK MY RASTER GROWS BY, in grid pixels a side: a raster made again at each pixel a stroke reaches would be
   # made again at nearly every move, one the size of my surface's grid would cost by the surface, not the stroke
   @RASTER_CHUNK: 64
+
+  # A PRESS'S REACH ROUND A KEPT MARK'S INK, in plane units: a press inside my box on a plane unit whose centre lies
+  # this near the centre of a unit of my ink, or nearer, takes me (catchesPointerAt), so a line one unit thin is taken
+  # by a press beside it, a finger's as a mouse's: the same geometry for both
+  @REACH: 3
 
   # WHERE A TOOL'S VOCABULARY ENDS: at me. A tool's code view lists the members of its class and of each class
   # above it up to me -- its hooks, its helpers, its sizes and my paint verbs -- and none that only a class above
@@ -238,7 +316,8 @@ class MarkWdgt extends CanvasWdgt
   # laid on, shown and taken by its grid as it then stands. Then my stroke opens at the grid pixel under the point
   # (_gridPointOf), its random source seeded with the surface's next stroke number where it counts them
   # (nextStrokeSeed, a drawing's), else with that pixel's number (seedOfAStrokeAt) -- _strokeOpensAt, which runs my
-  # strokeBegan. My stroke is open before its strokeBegan runs, so a strokeBegan that throws does so with my
+  # strokeBegan. The seed, the ink and the pen's size my holders hold now are my stroke's, kept (seed, inkColor,
+  # penSizeAsMade). My stroke is open before its strokeBegan runs, so a strokeBegan that throws does so with my
   # stroke open, which my finishAt or abandon closes.
   beginOn: (surface, planePoint) ->
     @_surface = surface
@@ -249,7 +328,11 @@ class MarkWdgt extends CanvasWdgt
     surface.add @
     @setBounds pressed, new Point 1, 1
     pressedPixel = @_gridPointOf planePoint
-    @_strokeOpensAt pressedPixel, surface.nextStrokeSeed?() ? MarkWdgt.seedOfAStrokeAt pressedPixel
+    @seed = surface.nextStrokeSeed?() ? MarkWdgt.seedOfAStrokeAt pressedPixel
+    @inkColor = @_choiceToPaintWith "ink"
+    @_inkNow = @inkColor
+    @penSizeAsMade = @_heldPenSize()
+    @_strokeOpensAt pressedPixel, @seed
     return
 
   # MY STROKE REACHES `planePoint` (a pressed move of the hand's stroke, a call's next point), at its grid pixel
@@ -258,9 +341,9 @@ class MarkWdgt extends CanvasWdgt
     @_strokeReaches @_gridPointOf planePoint
     return
 
-  # MY STROKE ENDS at `planePoint` (the hand's release, a call's last point: strokeThrough):
-  # my feedback goes -- a shape's preview never outlives the stroke that paints it, nor waits for a move that,
-  # under a finger, never comes -- then my strokeEnded runs at its grid pixel, and whatever the hook did, my
+  # MY STROKE ENDS at `planePoint` (the hand's release, a call's last point: strokeThrough), its grid pixel kept
+  # (closedAt): my feedback goes -- a shape's preview never outlives the stroke that paints it, nor waits for a move
+  # that, under a finger, never comes -- then my strokeEnded runs at that pixel, and whatever the hook did, my
   # stroke has one of three endings: where I laid nothing on my surface's grid (no raster) I am destroyed alone;
   # where my surface keeps marks as paint (keepsMarksAsPaint: a drawing), it takes my raster into its painting and
   # destroys me (StretchableCanvasWdgt.takeAsPaint, one step of its history); else I am KEPT, cut to what I laid
@@ -279,6 +362,7 @@ class MarkWdgt extends CanvasWdgt
   # in front.
   finishAt: (planePoint) ->
     point = @_gridPointOf planePoint
+    @closedAt = point
     surface = @_surface
     try
       @clearPreview()
@@ -290,6 +374,7 @@ class MarkWdgt extends CanvasWdgt
         else @_cutToWhatILaid()
       @_surface = undefined
       @_strokeOpen = false
+      @_inkNow = undefined
       surface.add @  unless @destroyed
     return
 
@@ -323,19 +408,22 @@ class MarkWdgt extends CanvasWdgt
 
   # MY RASTER (whole grid pixels at the pixel ratio), for the surface that takes me as paint
   # (StretchableCanvasWdgt.takeAsPaint); undefined while nothing I laid reached my surface's grid. Once I am kept,
-  # the raster of my box (_cutToWhatILaid); undefined in a copy or a loaded mark, which carry my drawn raster alone.
+  # the raster of my box (_cutToWhatILaid, _relayOnMyRaster); undefined in a copy or a loaded mark until its first
+  # paint lays its stroke again.
   strokeRaster: ->
     @_raster
 
   # THE GRID PIXEL MY RASTER'S TOP LEFT STANDS ON, counted from my surface's top left, for the surface that takes
-  # me as paint; once I am kept, counted from my own top left (_cutToWhatILaid); undefined where I hold no raster
+  # me as paint; once I am kept, my made box's top left, counted as my stroke was laid (_cutToWhatILaid), and where
+  # my stroke is laid again at another extent, where my carrier lands my box's top left (_relayOnMyRaster); undefined
+  # where I hold no raster
   strokeRasterOrigin: ->
     @_rasterBox?.topLeft()
 
   # THE BOX MY STROKE HAS LAID, in grid pixels counted from my surface's top left (_laidBox: every box my verbs told
   # my funnel), for the surface that takes me as paint: the drawing pixels my raster changes there, where my raster
   # is up to a chunk wider and transparent past it. Once I am kept, what of it is left on my surface's grid, counted
-  # from my own top left (_cutToWhatILaid).
+  # as it was laid (_cutToWhatILaid), and after a size dot what my stroke lays there at its size (setPenSizeAtStep).
   strokeLaidBox: ->
     @_laidBox
 
@@ -348,10 +436,14 @@ class MarkWdgt extends CanvasWdgt
 
   # THE POINTER NEVER LANDS ON ME WHILE MY STROKE IS OPEN: what it is over is the surface under me, over my ink as
   # anywhere else on it, so the hover, the widgets the pointer is over and the release's target stay the surface's
-  # while I lay; else as a canvas answers, pixel by pixel (CanvasAppearance: a kept mark is hit on its ink alone)
+  # while I lay. Once I am kept it lands on my ink and within a press's reach of it (REACH), inside my box
+  # (_reachAt): a pencil line one unit thin is taken by a press beside it, a finger's as a mouse's. Off my ink my
+  # claim is loose (yieldsPointerAt). A closed mark keeping no stroke is hit as a canvas is, pixel by pixel
+  # (CanvasAppearance: on its paint alone).
   catchesPointerAt: (aPoint) ->
     return false  if @_strokeOpen
-    super
+    return super aPoint  unless @points?
+    @_reachAt(aPoint) isnt 0
 
   # A COPY OR A SAVE LEAVES ME OUT, whole, while my stroke is open: a drawing copied or a world saved with the
   # button down holds no half-made mark
@@ -379,9 +471,9 @@ class MarkWdgt extends CanvasWdgt
     @hovered? @_hoverPoint
     return
 
-  # MY STROKE OPENS at the drawing pixel `point` (beginOn, once I stand on the drawing), its random
-  # source seeded with `seed`: it starts at that pixel with no length run yet, its trail that pixel alone,
-  # then my strokeBegan runs there, where I have one
+  # MY STROKE OPENS at the drawing pixel `point` (beginOn, once I stand on the drawing; _relayOnMyRaster, as my kept
+  # stroke is laid again), its random source seeded with `seed`: it starts at that pixel with no length run yet, its
+  # trail that pixel alone, then my strokeBegan runs there, where I have one
   _strokeOpensAt: (point, seed) ->
     @_previousPoint = point
     @_strokeStart = point
@@ -391,7 +483,7 @@ class MarkWdgt extends CanvasWdgt
     @strokeBegan? point
     return
 
-  # MY STROKE REACHES `point` (goTo): it joins my trail, my feedback goes, my
+  # MY STROKE REACHES `point` (goTo; _relayOnMyRaster): it joins my trail, my feedback goes, my
   # strokeMoved runs at its pixel, then my length takes in the step from my last point, and the pixel
   # becomes my last point.
   #   strokeMoved is told when the point CHANGES: a move mapping to my last point does nothing. A
@@ -419,34 +511,50 @@ class MarkWdgt extends CanvasWdgt
 
   #: paint verbs
 
-  # THE INK TO PAINT WITH: the one my nearest holder of the ink holds, else the person's
-  # (_choiceToPaintWith), read at every use
+  # THE INK TO PAINT WITH: while my stroke is open or laid again, the one it paints in now (_inkNow: its press's,
+  # then each one its own setInk set); once it is closed, its press's (inkColor); on the hover's instance, which
+  # opens no stroke, the one my nearest holder of the ink holds, else the person's (_choiceToPaintWith), read at
+  # every use
   ink: ->
-    @_choiceToPaintWith "ink"
+    @_inkNow ? @inkColor ? @_choiceToPaintWith "ink"
 
-  # THE PEN'S SIZE, in drawing pixels: my `sizes` table at the size step my nearest holder of
-  # the step holds, else the person's (_choiceToPaintWith, from 1), and 1 for a tool with no table or a
-  # step it has no size for
+  # THE PEN'S SIZE, in drawing pixels: my stroke's, the size my holders held at its press (penSizeAsMade), and as my
+  # stroke is laid again that size followed by my box (_penSizeAtMyBox), or the size it is measured at
+  # (_sizeMeasured); on the hover's instance, which opens no stroke, the size my holders hold at each use
+  # (_heldPenSize)
   penSize: ->
-    @sizes?[@_choiceToPaintWith("sizeStep") - 1] ? 1
+    return @_sizeMeasured ? @_penSizeAtMyBox()  if @_relaying
+    @penSizeAsMade ? @_heldPenSize()
 
   # THE DRAWING'S PAPER, as my surface hands it to its marks (StretchableCanvasWdgt.paperForMarks; off a drawing the
-  # fill the surface is shown with, PanelWdgt.paperForMarks): what an eraser paints with
+  # fill the surface is shown with, PanelWdgt.paperForMarks): what an eraser paints with. Read by my open stroke, it
+  # is kept (paperAsMade); as my stroke is laid again, the paper my raster is laid with, what holds me then hands
+  # (_paperLaidWith)
   paper: ->
-    @_surface.paperForMarks()
+    return @_paperLaidWith  if @_relaying
+    paper = @_surface.paperForMarks()
+    @paperAsMade = paper  if @_strokeOpen
+    paper
 
   # MY STROKE'S LAST POINT (_previousPoint): the press's pixel during strokeBegan, the point before
   # this one during strokeMoved
   previousPoint: ->
     @_previousPoint
 
-  # THE INK my nearest holder of the ink holds becomes `color` (a Color; undefined changes nothing)
+  # THE INK becomes `color` (a Color; undefined changes nothing): the one my stroke paints in now (_inkNow), while it
+  # is open and while it is laid again, so it paints on in `color`; and the one my nearest holder of the ink holds,
+  # for the strokes to come, but never as my stroke is laid again: a laying again changes no one's choice. On the
+  # hover's instance, the holder's alone.
   setInk: (color) ->
     return unless color?
-    @_holderOf("ink").holdDrawingChoice "ink", color
+    @_holderOf("ink").holdDrawingChoice "ink", color  unless @_relaying
+    @_inkNow = color  if @_strokeOpen or @_relaying
+    return
 
-  # THE TOOL my nearest holder of the tool held before this one (previousDrawingTool) is held again, if any
+  # THE TOOL my nearest holder of the tool held before this one (previousDrawingTool) is held again, if any; nothing
+  # as my stroke is laid again
   armPreviousTool: ->
+    return  if @_relaying
     holder = @_holderOf "tool"
     holder.holdDrawingChoice "tool", holder.previousDrawingTool  if holder.previousDrawingTool?
 
@@ -480,8 +588,11 @@ class MarkWdgt extends CanvasWdgt
     new Point before.point.x + gone * (after.point.x - before.point.x) / step, before.point.y + gone * (after.point.y - before.point.y) / step
 
   # THE DRAWING'S SIZE, in drawing pixels: my surface's grid (StretchableCanvasWdgt.gridExtentForMarks; off a
-  # drawing the surface's extent, PanelWdgt.gridExtentForMarks), never my own box, which grows as I lay
+  # drawing the surface's extent, PanelWdgt.gridExtentForMarks), never my own box, which grows as I lay. As my stroke
+  # is laid again, the grid it was laid on carried as its points are (_gridCarried), so a tool finds its points
+  # against it where my stroke found them
   drawingExtent: ->
+    return @_gridCarried  if @_relaying
     @_surface.gridExtentForMarks()
 
   # THE NEXT NUMBER, in [0, 1), from my stroke's seeded source (_random), so the same strokes draw the same. A
@@ -501,14 +612,18 @@ class MarkWdgt extends CanvasWdgt
   # it is not (a hover's instance: hoverAt, at every move over the drawing), the one pixel asked of my surface as it
   # stands (StretchableCanvasWdgt.pictureForMarks told the one-pixel box at `at`), and nothing kept: a hover reads one
   # pixel, never the whole painting. A point left or above the grid is off it on either path. Read with no step,
-  # and laying nothing
+  # and laying nothing. What it answers my open stroke on a surface that keeps its marks as widgets is kept, in order
+  # (_reads), and as my stroke is laid again it answers that again, read for read, whatever `at` is
   pixelAt: (at) ->
+    return @_reads?[@_readsAnswered++]  if @_relaying
     unless @_strokeOpen
       onePixel = @_surface.pictureForMarks at.extent new Point 1, 1  unless at.x < 0 or at.y < 0
       return if onePixel? then BackBuffer.colorOfImageBytes onePixel.data, 0 else undefined
     picture = @_surfacePictureAsFound()
     pixel = PictureFlood.pixelOf picture, at
-    BackBuffer.colorOfImageBytes picture.data, (pixel.y * picture.width + pixel.x) * 4  if pixel?
+    color = BackBuffer.colorOfImageBytes picture.data, (pixel.y * picture.width + pixel.x) * 4  if pixel?
+    (@_reads ?= []).push color  unless @_surface.keepsMarksAsPaint()
+    color
 
   # A CONTEXT FOR WHAT NO VERB SAYS, framed in drawing pixels: my raster's, grown to hold my surface's whole grid
   # (_layingContext, told no box), so what it paints anywhere on the drawing lands there, and the step keeps the
@@ -614,9 +729,12 @@ class MarkWdgt extends CanvasWdgt
   # pixels a plane unit -- one logical pixel of the picture -- covers on my surface as it stands at the stamp
   # (_gridPixelsPerPlaneUnit), so it lands the size the widget shows then, as a stamp straight into the drawing
   # lands (StretchableCanvasWdgt._paintImage). It reaches my surface with the rest of my stroke, at its release.
-  # While my stroke is not open (a hover's instance, a cancelled stroke whose hook runs on) a stamp lays nothing,
-  # as every verb of mine then lays nowhere (_layingContext)
+  # REFUSED, by a thrown Refusal, where my surface keeps its marks as widgets (keepsMarksAsPaint answering false):
+  # a kept mark keeps no picture to lay again, so a hook that stamps there throws at my stroke, and throws again
+  # where my stroke is laid again (_relayOnMyRaster). While my stroke is not open (a hover's instance, a cancelled
+  # stroke whose hook runs on) a stamp lays nothing, as every verb of mine then lays nowhere (_layingContext)
   stamp: (widget, at) ->
+    throw new Refusal "A stamp is laid\non a drawing"  if @_relaying or (@_strokeOpen and !@_surface.keepsMarksAsPaint())
     return unless @_strokeOpen
     image = StretchableCanvasWdgt.pictureToStampOf widget, noShadow: true
     return unless image?
@@ -626,15 +744,18 @@ class MarkWdgt extends CanvasWdgt
   # A PENDING TEXT at the drawing pixel `at`, in the ink and at the pen's size as they stand now, typed in at once,
   # where my surface holds one (a drawing: StretchableCanvasWdgt.openPendingText). A surface that holds none opens
   # nothing: the text tool's stroke there lays nothing, and its mark is destroyed alone at its release (finishAt).
+  # Nothing as my stroke is laid again.
   openPendingText: (at) ->
+    return  if @_relaying
     @_surface.openPendingText? at, @penSize(), @ink()
 
   # THE OUTLINE OF THE NIB `size` pixels across, centred on the drawing pixel `at`, declared as the tool's feedback
   # on my drawing (WorldWdgt.toolFeedbackDeclared: the box the nib covers, and the paint that lays the outline) in
   # the preview role (Theme.paintPreviewOutline): the nib's pixels that touch a pixel outside it, side by side or
   # above and below (the whole nib, for a nib 2 pixels across or less). It replaces the feedback declared before
-  # it; the drawing is never touched.
+  # it; the drawing is never touched. Nothing as my stroke is laid again, as for each preview of mine.
   previewDot: (at, size) ->
+    return  if @_relaying
     x = Math.floor at.x
     y = Math.floor at.y
     rows = @_nibRows @_wholeSize size
@@ -657,6 +778,7 @@ class MarkWdgt extends CanvasWdgt
   # the feedback declared before it: its box the one `shape` lays in (a line's, the nib's whole size over its two
   # ends)
   previewShape: (kind, from, to, ink, size, filled) ->
+    return  if @_relaying
     world.toolFeedbackDeclared =
       surface: @_surface
       box: @_nibBoxOver [from, to], (if kind is "line" then @_wholeSize size else 1)
@@ -671,6 +793,7 @@ class MarkWdgt extends CanvasWdgt
   # `polygon` lays none, and the feedback declared before it goes. The points are taken as they stand now: a tool
   # that goes on growing its array shows them at its next call.
   previewPolygon: (points, ink, size, filled) ->
+    return  if @_relaying
     if points.length is 0
       world.toolFeedbackDeclared = undefined
       return
@@ -683,9 +806,10 @@ class MarkWdgt extends CanvasWdgt
     return
 
   # MY FEEDBACK GOES: the tool's feedback declared on the world cleared (WorldWdgt.toolFeedbackDeclared), so the
-  # world's reconcile takes its widget away before the next paint
+  # world's reconcile takes its widget away before the next paint. Nothing as my stroke is laid again: the feedback
+  # then declared is another stroke's or a hover's, never mine
   clearPreview: ->
-    world.toolFeedbackDeclared = undefined
+    world.toolFeedbackDeclared = undefined  unless @_relaying
     return
 
   #: my holders
@@ -708,6 +832,12 @@ class MarkWdgt extends CanvasWdgt
   _choiceToPaintWith: (piece) ->
     @_holderOf(piece).heldDrawingChoice(piece) ? world.user.heldDrawingChoice piece
 
+  # THE PEN'S SIZE MY HOLDERS HOLD, in drawing pixels: my pen's size (_penSizeAtStep) at the size step my nearest
+  # holder of the step holds, else the person's (_choiceToPaintWith, from 1). What my stroke is laid in from its press
+  # (beginOn: penSizeAsMade), and what a hover is shown at (penSize)
+  _heldPenSize: ->
+    @_penSizeAtStep @_choiceToPaintWith "sizeStep"
+
   #: drawing
 
   # WHAT MY VERBS READ OF MY SURFACE (pixelAt while my stroke is open, fillAt): its whole picture (pictureForMarks
@@ -724,12 +854,18 @@ class MarkWdgt extends CanvasWdgt
   # (_growToHoldNoSettle): a verb lays at event time, inside a hook, and my box is my place on my surface, so the
   # growth is settled where it is made, and only it -- the hook round it runs outside any settle, free to call
   # what settles. Every verb of mine that lays asks here and nowhere else, so a tool's code never asks what it
-  # lays on. While my stroke is not open (a hover's instance; a cancelled stroke whose hook runs on) a verb lays
-  # nowhere (_contextLayingNowhere).
+  # lays on. As my stroke is laid again, my raster's context framed in my made frame carried (_myRasterFramed), with no
+  # box joined, no growth, no settle and no damage told: my raster is being made inside a paint or a hit test
+  # (_relayOnMyRaster). As my stroke is MEASURED at a size (_sizeMeasured, _cutOfMyStrokeAtSize), the box joins what
+  # the measure has laid as an open stroke's does, and the verb lays nowhere: nothing grows, settles or is damaged.
+  # While my stroke is not open (a hover's instance; a cancelled stroke whose hook runs on) a verb lays nowhere
+  # (_contextLayingNowhere).
   _layingContext: (damage) ->
-    return @_contextLayingNowhere()  unless @_strokeOpen
+    return @_myRasterFramed()  if @_relaying and !@_sizeMeasured?
+    return @_contextLayingNowhere()  unless @_strokeOpen or @_sizeMeasured?
     damage ?= new Point(0, 0).extent @drawingExtent()
     @_laidBox = @_laidBox?.merge(damage) ? damage
+    return @_contextLayingNowhere()  if @_sizeMeasured?
     box = @_rasterBoxToHold damage
     @_settleLayoutsAfter (=> @_growToHoldNoSettle box)  if box?
     @_myRasterContext()
@@ -751,8 +887,8 @@ class MarkWdgt extends CanvasWdgt
 
   # MY RASTER MADE AGAIN TO HOLD `box`, a Rectangle of grid pixels counted from where my raster's box is counted:
   # a raster of its extent at the pixel ratio, what I have laid drawn across where it stands (if I laid anything),
-  # and `box` my raster's box. The one way my raster changes its box: as my stroke grows (_growToHoldNoSettle) and
-  # as I am kept (_cutToWhatILaid).
+  # and `box` my raster's box. The one way my raster changes its box: as my stroke grows (_growToHoldNoSettle), as
+  # I am kept (_cutToWhatILaid) and as my kept stroke is laid again, with no raster held (_relayOnMyRaster).
   _rasterMadeToHold: (box) ->
     raster = HTMLCanvasElement.createOfPhysicalDimensions box.extent().scaleBy ceilPixelRatio
     context = raster.getContext "2d"
@@ -782,42 +918,70 @@ class MarkWdgt extends CanvasWdgt
     return
 
   # I AM CUT TO WHAT I LAID, the ending that keeps me (finishAt, on a surface that keeps its marks as widgets): the
-  # box my stroke laid (_laidBox) within my surface's grid as it stands now, outward to whole plane units -- on such
-  # a surface a grid pixel is a plane unit (PanelWdgt.gridExtentForMarks) -- becomes my box, set in ONE settle round
-  # my bounds core; my raster is made again at my box as placed (_rasterMadeToHold; no smaller than a widget's least
-  # extent, Widget.minimumExtent), what I laid drawn across where it stands, and it becomes my drawn raster too
-  # (CanvasWdgt's drawnRaster): what I show and am hit on once my stroke is closed (_createRefreshOrGetBackBuffer), and
-  # what a save and a copy carry. From then on my raster's box, my laid box and my points are counted from my own top
-  # left, and my surface's picture as my stroke found it is let go. Where none of my laid box is left on the grid (my
-  # surface shrunk under my stroke) I keep nothing: that one settle destroys me instead.
+  # box my stroke laid (_laidBox) within my surface's grid as it stands now, outward to whole plane units (_cutOn) --
+  # on such a surface a grid pixel is a plane unit (PanelWdgt.gridExtentForMarks) -- widened to a widget's least extent
+  # where it is thinner, centred on what I laid (_keptBoxAround), becomes my box, set in ONE settle round my bounds
+  # core. Then my stroke is KEPT, in the frame it was laid in (my made frame: grid pixels counted from my surface's
+  # top left, never shifted): the box I was cut to, at my extent as placed (madeBox), the grid my stroke was laid on
+  # (madeGridExtent), its points (my trail's) and the paper my raster holds (_paperLaidWith: the one my stroke read).
+  # My raster is made again at that box (_rasterMadeToHold), what I laid drawn across where it stands: what I show
+  # and am hit on once my stroke is closed (_createRefreshOrGetBackBuffer) until it is made anew, my stroke laid
+  # again then (_relayOnMyRaster). My laid box keeps what of it was cut to, and my surface's picture as my stroke
+  # found it is let go. Where none of my laid box is left on the grid (my surface shrunk under my stroke) I keep
+  # nothing: that one settle destroys me instead.
   _cutToWhatILaid: ->
-    cut = @_laidBox.intersect(new Point(0, 0).extent @drawingExtent()).spread()
+    grid = @drawingExtent()
+    cut = @_cutOn @_laidBox, grid
+    box = @_keptBoxAround cut
     @_settleLayoutsAfter =>
-      if cut.isEmpty() then @_fullDestroyNoSettle() else @_setBoundsNoSettle cut.translateBy @_surface.position()
+      if cut.isEmpty() then @_fullDestroyNoSettle() else @_setBoundsNoSettle box.translateBy @_surface.position()
     return  if @destroyed
-    shift = cut.topLeft()
-    @_rasterMadeToHold shift.extent @extent()
-    @_rasterBox = new Point(0, 0).extent @extent()
-    @_laidBox = new Point(0, 0).extent cut.extent()
-    @_strokeTrail = ({point: each.point.subtract(shift), run: each.run} for each in @_strokeTrail)
-    @_strokeStart = @_strokeStart.subtract shift
-    @_previousPoint = @_previousPoint.subtract shift
+    @madeBox = box.topLeft().extent @extent()
+    @madeGridExtent = grid
+    @points = (each.point for each in @_strokeTrail)
+    @_paperLaidWith = @paperAsMade
+    @_rasterMadeToHold @madeBox
+    @_laidBox = cut
     @_surfacePicture = undefined
-    @drawnRaster = @_raster
     @backBuffer = undefined
     @_changed()
     return
 
-  # MY RASTER'S CONTEXT, framed in grid pixels counted from my surface's top left -- as my surface frames its own
-  # painting's (StretchableCanvasWdgt.getContextForPainting: logical pixels at the pixel ratio), shifted to my
-  # raster's top left at its box's -- and I am repainted, what I show stale: the context is handed out to be laid
-  # on. With no raster (nothing laid has reached my surface's grid), a context that lays nowhere.
+  # MY KEPT BOX AROUND `cut` (what my stroke laid, cut at my surface's grid, in grid pixels: _cutToWhatILaid; what it
+  # lays at a size dot's size, setPenSizeAtStep): `cut` itself each way it is no thinner than a widget's least extent
+  # (Widget.minimumExtent); each way it is thinner,
+  # that least extent CENTRED on it -- the spare split, its odd unit after what I laid (below it, to its right) -- so
+  # a thin line stands in the middle of its box, my reach (REACH) on both its sides. Centred, my box can reach past
+  # the grid's top or left edge by the margin before what I laid (a thin line laid along that edge), as it can past
+  # the grid's right or bottom edge by the margin after it: no ink of mine is there, as my stroke laid nothing past
+  # the grid, and my stroke laid again clears what its pen lays there (_cutAtTheGrid).
+  _keptBoxAround: (cut) ->
+    least = @minimumExtent
+    left = cut.left() - Math.floor Math.max(0, least.x - cut.width()) / 2
+    top = cut.top() - Math.floor Math.max(0, least.y - cut.height()) / 2
+    new Rectangle left, top, Math.max(cut.right(), left + least.x), Math.max(cut.bottom(), top + least.y)
+
+  # WHAT A STROKE OF MINE KEEPS OF `laid`, the box it laid (grid pixels): its part on the grid `grid` (an extent from
+  # the grid's origin), outward to whole pixels -- the cut my stroke ends with (_cutToWhatILaid), and the one it is
+  # measured by at a size (_cutOfMyStrokeAtSize). Empty where none of `laid` lies on the grid.
+  _cutOn: (laid, grid) ->
+    laid.intersect(new Point(0, 0).extent grid).spread()
+
+  # MY RASTER'S CONTEXT, framed (_myRasterFramed), and I am repainted, what I show stale: the context is handed out
+  # to be laid on. With no raster (nothing laid has reached my surface's grid), a context that lays nowhere.
   _myRasterContext: ->
     return @_contextLayingNowhere()  unless @_raster?
-    @_rasterContext.setTransform 1, 0, 0, 1, -@_rasterBox.left() * ceilPixelRatio, -@_rasterBox.top() * ceilPixelRatio
-    @_rasterContext.useLogicalPixelsUntilRestore()
     @_shownIsStale = true
     @_changed()
+    @_myRasterFramed()
+
+  # MY RASTER'S CONTEXT FRAMED in grid pixels counted from my surface's top left -- as my surface frames its own
+  # painting's (StretchableCanvasWdgt.getContextForPainting: logical pixels at the pixel ratio), shifted to my
+  # raster's top left at its box's. Asked with a raster held: as my stroke lays (_myRasterContext) and as it is laid
+  # again (_layingContext), then in my made frame as my carrier carries it (_myCarrier)
+  _myRasterFramed: ->
+    @_rasterContext.setTransform 1, 0, 0, 1, -@_rasterBox.left() * ceilPixelRatio, -@_rasterBox.top() * ceilPixelRatio
+    @_rasterContext.useLogicalPixelsUntilRestore()
     @_rasterContext
 
   # A CONTEXT THAT LAYS NOWHERE: a canvas of one pixel, made for the one verb and shown by no one, what my funnel
@@ -834,10 +998,12 @@ class MarkWdgt extends CanvasWdgt
     grid = @drawingExtent()
     new Point grid.x / @_surface.width(), grid.y / @_surface.height()
 
-  # WHAT I SHOW (BackBuffer.blitOf paints it), which the pointer's hit test reads too (BackBuffer.isPaintedAt). Once
-  # my stroke is closed -- I am kept, a copy of one, or one loaded -- my drawn raster, as any canvas shows it
-  # (CanvasWdgt: the canvas a cut made, or a copy or a save carried, wrapped as it stands, at my extent), which asks
-  # nothing of a surface: a kept mark has none. While my stroke is open: nothing while I hold no raster. Where a
+  # WHAT I SHOW (BackBuffer.blitOf paints it), which the pointer's hit test reads too (a kept mark's reach mask is
+  # made from it, _reachAt; a closed mark keeping no stroke is read pixel by pixel, BackBuffer.isPaintedAt). Once my
+  # stroke is closed -- I am kept, a copy of one, or one loaded -- my kept stroke on a raster at my extent
+  # (_bufferOfMyKeptStroke), laid again whenever that raster is made anew, which asks nothing of a surface: a kept
+  # mark has none. A closed mark keeping no stroke shows as any canvas shows its raster (CanvasWdgt: a drawn raster
+  # a file carries, else nothing of mine). While my stroke is open: nothing while I hold no raster. Where a
   # plane unit covers one grid pixel each way on my surface as it stands now (_gridPixelsPerPlaneUnit), my raster
   # itself, whose top left stands at mine (my box is the plane units that hold it), laid on in place, so its shadow
   # twin goes stale whenever it changed (BackBuffer.noteRasterChanged). Elsewhere a buffer of its own at my extent,
@@ -846,6 +1012,7 @@ class MarkWdgt extends CanvasWdgt
   # again only when my raster changed (_shownIsStale) or the buffer is new. No changes of position or extent are
   # performed in here.
   _createRefreshOrGetBackBuffer: ->
+    return @_bufferOfMyKeptStroke()  if !@_strokeOpen and @points?
     return super()  unless @_strokeOpen
     return undefined  unless @_raster?
     scale = @_gridPixelsPerPlaneUnit()
@@ -879,6 +1046,365 @@ class MarkWdgt extends CanvasWdgt
     context.drawImage @_raster, 0, 0
     @_shownIsStale = false
     return
+
+  # WHAT I SHOW ONCE MY STROKE IS CLOSED: my raster, wrapped as it stands, its context framed in logical pixels from
+  # its top left (as a canvas leaves its own), where it stands for me (_myRasterStands); else my raster made anew at
+  # my extent, my stroke laid on it again (_relayOnMyRaster). So a kept mark at the extent it was cut to shows the
+  # raster its stroke laid, and one resized, copied, loaded, set on a surface of another paper, or whose tool's code
+  # changed (_codeChangedNoSettle), shows its stroke laid again at its box as it stands.
+  _bufferOfMyKeptStroke: ->
+    @_relayOnMyRaster()  unless @_myRasterStands()
+    unless @backBuffer?.canvas is @_raster
+      @_rasterContext.setTransform 1, 0, 0, 1, 0, 0
+      @_rasterContext.useLogicalPixelsUntilRestore()
+      @backBuffer = new BackBuffer @_raster, @_rasterContext
+    @backBuffer
+
+  # DOES MY RASTER STAND FOR ME: one is held, it is my extent at the pixel ratio, and -- where my stroke read the
+  # paper (paperAsMade) -- it was laid with the paper what holds me hands now (_paperLaidWith), or what holds me
+  # hands none (the hand carrying me)
+  _myRasterStands: ->
+    return false  unless @_raster?
+    physical = @extent().scaleBy ceilPixelRatio
+    return false  unless @_raster.width is physical.x and @_raster.height is physical.y
+    return true  unless @paperAsMade?
+    paper = @parent?.paperForMarks?()
+    !paper? or paper.equals @_paperLaidWith
+
+  # THE PAPER MY STROKE IS LAID AGAIN WITH (paper, as it is): what holds me hands its marks (PanelWdgt.paperForMarks:
+  # a page's fill, the desktop's), else -- held by what hands none, the hand carrying me -- the paper my raster was
+  # last laid with, and at first the one my stroke read
+  _containersPaper: ->
+    @parent?.paperForMarks?() ? @_paperLaidWith ? @paperAsMade
+
+  # MY KEPT STROKE LAID AGAIN, on a raster made anew at my box as it stands, inside the paint or the hit test asking
+  # what I show (_bufferOfMyKeptStroke). ONE carrier takes everything of my made frame to my box as it stands
+  # (_myCarrier): my points, my release's (closedAt) and the grid my stroke was laid on (_gridCarried), each scaled
+  # about the grid's origin, and my raster's box is my extent from where it lands my box's top left
+  # (_rasterMadeToHold); at the extent I was cut to it moves nothing. My hooks run again through the points carried
+  # (_layMyStrokeAgainThrough): my verbs lay on my raster telling no damage, growing nothing and settling nothing
+  # (_layingContext), the pen's size is my stroke's followed by my box (_penSizeAtMyBox) and the drawing's size is
+  # the grid carried. What they laid is then cut at the grid carried, as my surface's grid cut my stroke
+  # (_cutAtTheGrid). A hook that throws lets the raster go and throws on, out of the paint, as any widget's paint
+  # throw does (WorldWdgt: I am hidden and the error shown, and shown again at the next change of code, which lays
+  # my stroke again).
+  _relayOnMyRaster: ->
+    all = @points.concat [@closedAt]
+    carrier = @_myCarrier all
+    @_gridCarried = @madeGridExtent.scaleBy(carrier.scale).round()
+    @_letMyRasterGo()
+    @_rasterMadeToHold carrier.topLeft.extent @extent()
+    laid = false
+    try
+      @_layMyStrokeAgainThrough (each.scaleBy(carrier.scale).round() for each in all)
+      @_cutAtTheGrid()
+      laid = true
+    finally
+      @_letMyRasterGo()  unless laid
+    return
+
+  # MY HOOKS RUN AGAIN through `all`, my points and my release's last, as my stroke ran them -- strokeBegan at the
+  # first with my seed (_strokeOpensAt), strokeMoved at each later one (_strokeReaches), strokeEnded at my release's
+  # -- with _relaying set: my feedback verbs do nothing and my choosing verbs change no one's choice, pixelAt answers
+  # what it answered my stroke, the ink starts at my press's and follows my hooks' own setInk as it did (_inkNow),
+  # and the paper is what holds me hands (_containersPaper). The one running of my stroke again, whether it lays on
+  # my raster (_relayOnMyRaster) or is measured at a size (_cutOfMyStrokeAtSize); a hook that throws throws on,
+  # _relaying and the ink let go.
+  _layMyStrokeAgainThrough: (all) ->
+    @_paperLaidWith = @_containersPaper()
+    @_readsAnswered = 0
+    @_inkNow = @inkColor
+    @_relaying = true
+    try
+      @_strokeOpensAt all[0], @seed
+      @_strokeReaches each  for each in all[1...all.length - 1]
+      @strokeEnded? all[all.length - 1]
+    finally
+      @_relaying = false
+      @_inkNow = undefined
+    return
+
+  # WHAT MY STROKE LAID AGAIN, CUT AT THE GRID it was laid on, carried (_gridCarried): as my stroke laid, my surface's
+  # grid cut it -- my raster never reached past it -- so what of my raster lies past the grid carried is cleared,
+  # where my box reaches past it (a box widened to a widget's least extent, centred on a thin line laid along any
+  # edge of the grid, _keptBoxAround; a margin carried past its left or top). Counted at the pixel ratio from my
+  # raster's top left.
+  _cutAtTheGrid: ->
+    context = @_rasterContext
+    context.setTransform 1, 0, 0, 1, 0, 0
+    left = -@_rasterBox.left() * ceilPixelRatio
+    top = -@_rasterBox.top() * ceilPixelRatio
+    right = (@_gridCarried.x - @_rasterBox.left()) * ceilPixelRatio
+    bottom = (@_gridCarried.y - @_rasterBox.top()) * ceilPixelRatio
+    width = @_raster.width
+    height = @_raster.height
+    context.clearRect 0, 0, left, height  if left > 0
+    context.clearRect 0, 0, width, top  if top > 0
+    context.clearRect right, 0, width - right, height  if right < width
+    context.clearRect 0, bottom, width, height - bottom  if bottom < height
+    return
+
+  # MY RASTER LET GO, with what I show from it and my reach mask read off it (_reachMask): the next paint or hit test
+  # lays my kept stroke again (_bufferOfMyKeptStroke), and the next hit test makes the mask anew from what it lays
+  _letMyRasterGo: ->
+    @_raster = undefined
+    @_rasterContext = undefined
+    @backBuffer = undefined
+    @_reachMask = undefined
+    return
+
+  # MY BOX OVER MY MADE BOX, each way (a Point): what my pen's size follows as my stroke is laid again
+  # (_penSizeAtMyBox); 1 and 1 at the extent I was cut to
+  _relayScale: ->
+    new Point @width() / @madeBox.width(), @height() / @madeBox.height()
+
+  # MY STROKE'S PEN SIZE FOLLOWED BY MY BOX: the size it was laid in (penSizeAsMade) at the extent I was cut to;
+  # elsewhere that size times the lesser of my box's two scales (_relayScale), at its nearest whole pixel, 1 at
+  # least, so my stroke grows thicker as my box grows and thinner as it shrinks
+  _penSizeAtMyBox: ->
+    scale = @_relayScale()
+    return @penSizeAsMade  if scale.x is 1 and scale.y is 1
+    Math.max 1, Math.round @penSizeAsMade * Math.min scale.x, scale.y
+
+  # MY CARRIER, from my made frame to my box as it stands, worked out each way (_carrierAlong) from `all` my points
+  # (my release's among them): `scale`, what every coordinate of my made frame is multiplied by, about my grid's
+  # origin, then taken at its nearest whole pixel (a Point), and `topLeft`, where my box's top left then stands (a
+  # Point): corners to corners, my pen's margin kept, and the grid's edge on my box's edge on a side where my stroke
+  # ran off the grid. At the extent I was cut to, scale 1 and 1 and my made box's top left: my frame as made.
+  _myCarrier: (all) ->
+    margin = @_penSizeAtMyBox() / @penSizeAsMade
+    across = @_carrierAlong (each.x for each in all), @madeBox.left(), @madeBox.width(), @width(), margin
+    down = @_carrierAlong (each.y for each in all), @madeBox.top(), @madeBox.height(), @height(), margin
+    {scale: new Point(across.scale, down.scale), topLeft: new Point(across.edge, down.edge)}
+
+  # ONE WAY OF MY CARRIER (_myCarrier): `values`, my points' coordinates that way in my made frame; my made box
+  # `made` grid pixels long from `madeEdge`; my box `now` long. Each side has an ANCHOR, a place of my made frame and
+  # where it comes to stand in my box. Where my stroke stays on the grid on that side, the extreme value there, which
+  # comes to stand `margin` times as far from my box's edge as it stood from my made box's (my pen's margin followed
+  # by its size). Where my stroke ran off the grid there (its extreme value outside my made box, which the grid cut
+  # there, _keptBoxAround), my made box's edge itself, which comes to stand on my box's edge: the grid's edge lands on
+  # my box's, so what the grid cut stays cut there (_cutAtTheGrid) and my ink reaches that edge. The scale is the one
+  # that carries the one anchor's span onto the other's -- my box's own scale where my stroke ran off both sides; where
+  # the anchors are one, or my box leaves them no room between them, my box's own scale too. Answers `scale` and
+  # `edge`, where my box's near edge stands then: the near anchor carried, less where it stands in my box. My press's
+  # point always lies in my made box (a stroke opens on its surface's grid), so the two anchors keep their order.
+  _carrierAlong: (values, madeEdge, made, now, margin) ->
+    low = high = values[0]
+    for each in values
+      low = Math.min low, each
+      high = Math.max high, each
+    [from, nowFrom] = if low < madeEdge then [madeEdge, 0] else [low, Math.round (low - madeEdge) * margin]
+    [to, nowTo] = if high >= madeEdge + made then [madeEdge + made, now]
+    else [high, now - 1 - Math.round (madeEdge + made - 1 - high) * margin]
+    scale = if to > from and nowTo > nowFrom then (nowTo - nowFrom) / (to - from) else now / made
+    {scale, edge: Math.round(from * scale) - nowFrom}
+
+  # CODE CHANGED under me (Widget._codeChangedNoSettle: an edit made on me, or code changed under every widget,
+  # WorldWdgt.noteCodeChanged): a kept mark lets its raster go (_letMyRasterGo), which was laid by running my tool's
+  # code, so my next paint lays my stroke again by that code as it stands -- then a widget's own step. An open
+  # stroke keeps its raster: it is what my stroke has laid. Both callers repaint me, so I mark no damage here.
+  _codeChangedNoSettle: ->
+    @_letMyRasterGo()  if @points? and !@_strokeOpen
+    super
+    return
+
+  # A SWATCH'S COLOUR, ON ME SELECTED: a swatch's press, and More colors' answer, colour the subject the editor focus
+  # hands the tools of the window they work for (HolderChoiceButtonWdgt._inkTheTextInReach), which asks it for this
+  # verb, a text's (StringWdgt.setTextColor) -- and a mark hands over itself. A kept mark takes `color` as the ink its
+  # stroke is laid in (inkColor) and lets its raster go (_letMyRasterGo), so my next paint lays my stroke again in it;
+  # the damage is my own. An open stroke and the hover's instance keep no stroke (points) and take nothing; no colour,
+  # or my ink already, changes nothing.
+  setTextColor: (color) ->
+    return  unless color? and @points?
+    return  if @inkColor?.equals color
+    @inkColor = color
+    @_letMyRasterGo()
+    @_changed()
+    return
+
+  # DO I TAKE A SIZE STEP, selected: am I a kept mark, keeping my stroke (points), whose class gives its pen's size at
+  # each step (sizes). What a size dot asks the subject the editor focus hands its window's tools
+  # (DrawingSizeButtonWdgt.hasSomethingToActOn)
+  takesASizeStep: ->
+    @points? and @sizes?
+
+  # A SIZE DOT'S STEP, ON ME SELECTED (DrawingSizeButtonWdgt.activated): my stroke is laid in my class's pen's size
+  # at `step` (_penSizeAtStep, the rule a holder's step is read by) from here on (penSizeAsMade), and I take the box
+  # my stroke has at that size: my stroke measured at it in my made frame, over the grid it was laid on, and cut as
+  # every stroke of mine is cut as it ends (_cutOfMyStrokeAtSize, _keptBoxAround) -- so a thicker pen grows my box
+  # and is never cut, and a thinner one shrinks it. That box is my made box from here on (madeBox), what the measure
+  # kept my laid box (_laidBox), and my box as it stands follows it (_boxCarriedFromMadeBox: at the extent I was cut
+  # to, the new made box where my made box stood; resized, the new made box at my scale), stated as a program states
+  # my place (setBounds: one settle, then, where what holds me keeps a proportional record of me -- a page, the
+  # desktop -- that record derived anew from my new box, _reRecordStatedPlace, so its next re-lay grants that box),
+  # unless what holds me places me (_whyAProgramCannotPlaceMe), where my box stays the one it grants. A size whose
+  # box is my made box leaves my box and its record as they stand, as does one at which my stroke lays nothing on
+  # its grid. My raster is let go (by the measure), so my next paint lays my stroke again at that size in my box;
+  # the damage is my own. Nothing where I take no size step (takesASizeStep), or where that size is the one my
+  # stroke is laid in.
+  setPenSizeAtStep: (step) ->
+    return  unless @takesASizeStep()
+    size = @_penSizeAtStep step
+    return  if size is @penSizeAsMade
+    cut = @_cutOfMyStrokeAtSize size
+    made = if cut? then @_keptBoxAround cut else @madeBox
+    box = @_boxCarriedFromMadeBox made  unless made.equals @madeBox
+    @penSizeAsMade = size
+    @madeBox = made
+    @_laidBox = cut  if cut?
+    @setBounds box  if box? and !@_whyAProgramCannotPlaceMe()?
+    @_changed()
+    return
+
+  # WHAT MY STROKE KEEPS AT THE PEN'S SIZE `size`, in grid pixels of my made frame: my stroke MEASURED -- laid again
+  # as it was made (_layMyStrokeAgainThrough), my points as kept, over the grid it was laid on (madeGridExtent, what
+  # drawingExtent answers then), the pen `size` across (_sizeMeasured, what penSize answers then), laying nowhere,
+  # each box its verbs tell my funnel joined as an open stroke's boxes are (_layingContext) -- then cut as my stroke
+  # was cut as it ended (_cutOn). Undefined where none of what it lays lies on the grid. My raster is let go first,
+  # to be laid again at my next paint with the paper the measure read (what holds me hands: _containersPaper), and
+  # my laid box is left as it was. What a size dot asks (setPenSizeAtStep).
+  _cutOfMyStrokeAtSize: (size) ->
+    laidBefore = @_laidBox
+    @_letMyRasterGo()
+    @_laidBox = undefined
+    @_gridCarried = @madeGridExtent
+    @_sizeMeasured = size
+    try
+      @_layMyStrokeAgainThrough @points.concat [@closedAt]
+      laid = @_laidBox
+    finally
+      @_sizeMeasured = undefined
+      @_laidBox = laidBefore
+    cut = @_cutOn laid, @madeGridExtent  if laid?
+    cut  if cut?.isNotEmpty()
+
+  # WHERE `made`, A BOX OF MY MADE FRAME (grid pixels), STANDS WITH ME AS I STAND, on what holds me: carried by my
+  # carrier as it stands (_myCarrier) as my stroke laid again carries my points -- each corner scaled about my grid's
+  # origin and taken at its nearest whole pixel -- and set off by where that carrier lands my box's top left. The
+  # carrier a laying again uses is the one rule that says where a pixel of my made frame stands in my box, so `made`
+  # lands where that laying would lay what lies in it: at the extent I was cut to (scale 1 and 1, my made box's top
+  # left) `made` moved as my made box was moved to my box -- `made` itself, where I stand -- and, resized, `made`
+  # scaled as my points are, so I keep my scale. What a size dot gives my box (setPenSizeAtStep), asked before my
+  # made box and my pen's size change, since my carrier is theirs.
+  _boxCarriedFromMadeBox: (made) ->
+    carrier = @_myCarrier @points.concat [@closedAt]
+    offset = @topLeft().subtract carrier.topLeft
+    topLeft = made.topLeft().scaleBy(carrier.scale).round().add offset
+    topLeft.corner made.bottomRight().scaleBy(carrier.scale).round().add offset
+
+  # THE HOST OF MY SELECTION RING, selected: what holds me, where it paints the rings of the marks standing on it
+  # (hostsSelectionRingsOfMarks: a panel -- a page, the desktop, a folder's panel, a viewport's plane, whether or
+  # not it takes marks itself), which paints my ring OUTSIDE my box, framing my ink and never over it, at my place
+  # among its children, cut at its own box as I am (PanelWdgt.hostedSelectionRingBox, _paintMyChildrenFrom);
+  # undefined on any other holder -- a transform island, the hand carrying me -- where my ring is the one any widget
+  # wears inside its box. PUBLIC: asked by the world of the selected widget where none of its ancestors hosts its
+  # ring (WorldWdgt._editorSelectionRingHostOf), so a mark filling a window's page keeps the ring that window paints
+  # in its gutter, and of a desktop selection, which is framed only where it names the desktop here
+  # (WorldWdgt._widgetBeingEdited).
+  hostOfMySelectionRing: ->
+    @parent  if @parent?.hostsSelectionRingsOfMarks?()
+
+  # DO I PAINT THE RING OF A MARK STANDING ON ME (PanelWdgt.hostsSelectionRingsOfMarks): no, no mark stands on a
+  # mark
+  hostsSelectionRingsOfMarks: ->
+    false
+
+  # THE AREA PAINTED AT MY PLACE when my content occupies `aRect` (Widget.drawnAreaAround: my content and my shadow),
+  # and my selection ring as much of it as shows, while what holds me paints it (_selectionRingMyHolderPaints). So the
+  # damage machinery reads my ring as part of my place: the place my last paint left (my record,
+  # Widget._recordDrawnAreaForNextDamageRects) and the place I take now (the world's lanes, WorldWdgt._fleshOutDamage)
+  # each hold it, and a select, a deselect, a move, a re-cut, a carry, a bin or a destroy of me repaints my place and
+  # my ring alone, never my holder's whole box.
+  drawnAreaAround: (aRect) ->
+    area = super aRect
+    ring = @_selectionRingMyHolderPaints()
+    if ring? then area.merge ring else area
+
+  # THE PART OF MY SELECTION RING THAT SHOWS, in my plane, or undefined: while the world names me selected and my
+  # parent the host of my ring (WorldWdgt.isEditorSelected, editorSelectionRingHost, the once-per-cycle cache the
+  # flush reads after it is set), its box (PanelWdgt.hostedSelectionRingBox) cut at my parent's visible box, as its
+  # paint cuts it; none while I am hidden or collapsed, where my parent paints none (PanelWdgt._paintMyChildrenFrom).
+  _selectionRingMyHolderPaints: ->
+    host = world.editorSelectionRingHost()
+    return undefined unless host? and host is @parent and world.isEditorSelected(@)
+    return undefined unless @isVisible and !@collapsed
+    (host.hostedSelectionRingBox @).intersect host.clippedThroughBounds()
+
+  # THE PEN'S SIZE AT THE SIZE STEP `step` (counted from 1), in drawing pixels: my `sizes` table's, 1 at least, and 1
+  # for a tool with no table or a step it has no size for -- a pen is never thinner than a pixel, and my carrier
+  # divides by the size my stroke was made in (_myCarrier). The one place a step's size is read: for the step my
+  # holders hold (_heldPenSize) and for a size dot's step on me selected (setPenSizeAtStep)
+  _penSizeAtStep: (step) ->
+    Math.max 1, (@sizes?[step - 1] ? 1)
+
+  # MY CLAIM ON THE POINTER IS LOOSE OFF MY INK, within my reach of it (_reachAt answers 1 there), as a text's is off
+  # its lines (Widget.yieldsPointerAt). The hand's pick (ActivePointerWdgt.topWdgtUnderPointer) keeps the frontmost
+  # widget whose claim at the point is firm, unless the frontmost loose one, me, stands in that widget's own subtree:
+  # so over my surface, or anything else holding me, a press within my reach is mine, and where a widget that does
+  # not hold me takes the pointer firmly there behind me (a button standing on my page, another mark's ink) the press
+  # is that widget's -- my reach takes no press from what shows through it. On my ink my claim is firm. Asked only
+  # where I take the pointer (Widget.isPointerTargetAt), so never while my stroke is open; a closed mark keeping no
+  # stroke holds its claim firm wherever it takes the pointer, as a canvas does.
+  yieldsPointerAt: (aPoint) ->
+    @points? and @_reachAt(aPoint) is 1
+
+  # WHAT A PRESS AT `aPoint` (a point in my plane) MEETS OF ME, read off my reach mask (_reachMask): 2 my ink, 1
+  # within my reach of it, 0 neither -- outside my box among them, where nothing is read or made. The mask is made at
+  # the first ask after my raster is laid (_reachMaskOfMyRaster), that raster first laid again wherever it does not
+  # stand for me, as a paint would lay it (_createRefreshOrGetBackBuffer): a hit test can lay my kept stroke before
+  # any paint does. A point an island carries into my plane, a fraction of a unit off, is read in the unit it falls in.
+  _reachAt: (aPoint) ->
+    local = aPoint.toLocalCoordinatesOf @
+    x = Math.floor local.x
+    y = Math.floor local.y
+    return 0  unless 0 <= x < @width() and 0 <= y < @height()
+    @_createRefreshOrGetBackBuffer()
+    @_reachMask ?= @_reachMaskOfMyRaster()
+    @_reachMask[y * @width() + x]
+
+  # MY REACH MASK MADE (_reachAt) from ONE read of my raster as it stands, my extent at the pixel ratio: my ink first,
+  # a plane unit of my box being ink where any device pixel it covers (ceilPixelRatio of them each way) is painted,
+  # not fully transparent, as a canvas's hit test asks of a pixel (BackBuffer.isPaintedAt); then my reach laid round
+  # each unit of ink (_layReachRound). It reads each device pixel of my raster once and visits each plane unit of my
+  # box once more, and my reach costs by the edge of my ink, never by its area.
+  _reachMaskOfMyRaster: ->
+    width = @width()
+    height = @height()
+    across = @_raster.width
+    bytes = @_rasterContext.getImageData(0, 0, across, @_raster.height).data
+    mask = new Uint8Array width * height
+    for row in [0...@_raster.height]
+      for column in [0...across] when bytes[4 * (row * across + column) + 3] isnt 0
+        mask[Math.floor(row / ceilPixelRatio) * width + Math.floor(column / ceilPixelRatio)] = 2
+    for y in [0...height]
+      for x in [0...width] when mask[y * width + x] is 2
+        @_layReachRound mask, x, y
+    mask
+
+  # MY REACH LAID ROUND the unit of ink at `x`, `y` of `mask` (_reachMaskOfMyRaster) where it stands at my ink's edge
+  # (_standsAtMyInksEdge): 1 on each unit of my box with no ink whose centre lies within REACH of its centre, row by
+  # row, as far across each row as the disc of that radius reaches there (_reachAcross). A unit of ink inside my ink
+  # lays none, and none is lost: a unit within reach of some unit of ink is within reach of one at the edge --
+  # walking from that ink to it a unit at a time, each step a unit across or a unit up or down towards it, the unit
+  # before the first one without ink the walk meets is ink at the edge, inside my box (the walk keeps to the box the
+  # two span) and no further from it.
+  _layReachRound: (mask, x, y) ->
+    return  unless @_standsAtMyInksEdge mask, x, y
+    width = @width()
+    reach = MarkWdgt.REACH
+    for row in [Math.max(0, y - reach)..Math.min(@height() - 1, y + reach)]
+      across = @_reachAcross reach, row - y
+      for column in [Math.max(0, x - across)..Math.min(width - 1, x + across)] when mask[row * width + column] is 0
+        mask[row * width + column] = 1
+    return
+
+  # DOES THE UNIT OF INK at `x`, `y` of `mask` STAND AT MY INK'S EDGE: is a unit beside it -- left, right, above or
+  # below, inside my box -- without ink? (_layReachRound)
+  _standsAtMyInksEdge: (mask, x, y) ->
+    width = @width()
+    at = y * width + x
+    (x > 0 and mask[at - 1] isnt 2) or (x < width - 1 and mask[at + 1] isnt 2) or
+      (y > 0 and mask[at - width] isnt 2) or (y < @height() - 1 and mask[at + width] isnt 2)
 
   # NO PAPER: a canvas lays its paper under a raster it makes, at a resize too (CanvasWdgt.paperColor), and mine
   # holds what I laid and nothing round it, so what stands under me shows through everywhere my ink is not

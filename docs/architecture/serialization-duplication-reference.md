@@ -425,7 +425,7 @@ NAMED like one.
   `StretchableCanvasWdgt` keeps its painting in a separate content field
   (`behindTheScenesBackBuffer`) and rebuilds that painting's context in `_afterDeserialization`; its open step
   (`_openStep`, `_openStepDamage`), its undo history (`_history`, a `DrawingHistory` of pixels:
-  [`paint.md`](paint.md) §8), the stroke a call holds open on it (`_strokeMark`) and the two flags on what it
+  [`paint.md`](paint.md) §8) and the two flags on what it
   shows (`_shownIsStale`, and `_paintingMayStillArrive`, which its `_afterDeserialization` sets because the
   painting's `$Canvas` decode lands after the restore and tells it nothing: [`paint.md`](paint.md) §1) are in both
   its `@serializationTransients` and its `@copyTransients`, so a loaded or copied drawing has no step open and
@@ -441,6 +441,15 @@ NAMED like one.
   `canvas.crossRatio.2to1to2KeepsPlace`, `pinnedMenu.crossRatioIcons.2to1`/`.1to2` (three SWCanvas
   pages pinned to ratios 2, 1, 2 whatever the run's `--dpr`) (`serialization-roundtrip-headless.js`)
   and `file.drawnCanvasPixels` (`serialization-file-roundtrip-headless.js`).
+- **A kept mark carries its STROKE, never its picture.** A `MarkWdgt` is a `CanvasWdgt` whose raster
+  is a CACHE: what its stroke lays, laid again from the fields a save and a copy carry (its points,
+  release point, seed, the ink of its press, its pen's size as made, its made box and grid, what
+  `pixelAt` answered it and the paper it read: [`paint.md`](paint.md) §2, "What a kept mark keeps").
+  Its raster, the reach mask read off it and every field of a stroke being laid or laid again are in
+  both its `@serializationTransients` and its `@copyTransients`, and it never writes `drawnRaster`, so a
+  loaded or copied mark lays its stroke again at its first paint or hit test, at its box as it stands
+  and with the paper of what holds it then. Rig check: `mark.strokeKeptAfterSaveAndCopy`
+  (`serialization-roundtrip-headless.js`); test `SystemTest_macroAMarkSurvivesASaveAndACopy`.
 - **A widget keeps no memo of its back buffer.** The back buffer is a `Widget` transient, so a field
   recording what was painted INTO it — the size an image was last painted at, a background already laid —
   rides a save that the raster it describes does not, and the restored widget meets a fresh, unpainted raster

@@ -147,7 +147,8 @@ class HolderChoiceButtonWdgt extends SimpleRectangularButtonWdgt
 
   # AN INK CELL'S SECOND ROLE (a swatch's press, DrawingInkButtonWdgt; More colors' answer,
   # MoreColorsButtonWdgt): the text in my reach is written in `ink` from now on -- what the editor focus
-  # hands the tools of the window I work for (WorldWdgt.editorStyleSubject), where it answers setTextColor.
+  # hands the tools of the window I work for (WorldWdgt.editorStyleSubject), where it answers setTextColor --
+  # a kept mark selected answers it too, taking `ink` as the ink its stroke is laid in (MarkWdgt.setTextColor).
   # Nothing in reach, or a subject that takes no text colour (a drawing with no text pending), and only the
   # ink changes.
   _inkTheTextInReach: (ink) ->

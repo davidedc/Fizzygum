@@ -2846,8 +2846,9 @@ class FrameWdgt extends ClippingWdgt
   # paint and around which box, by asking hostsSelectionRingOf and hostedSelectionRingBox below, and
   # tells me when that ring comes, goes, changes hands or moves (noteHostedSelectionRingChanged), the
   # three answers a viewport gives too for its plane, whose ring it paints in its margin or at its
-  # box (ViewportWdgt). Every other selection ring -- a paragraph's, a board's, the page's in a
-  # window whose gutter cannot hold it -- stays inside its own widget.
+  # box (ViewportWdgt); a kept mark's ring is painted outside its box by the panel it stands on
+  # (PanelWdgt, through the last two). Every other selection ring -- a paragraph's, a board's, the
+  # page's in a window whose gutter cannot hold it -- stays inside its own widget.
 
   # Do I paint the selection ring of `aWdgt`? Only while my gutter HOLDS the ring (my payload is a
   # PAGE, my body margin is at least the ring's reach, my page is not collapsed and shows) and
@@ -2872,14 +2873,15 @@ class FrameWdgt extends ClippingWdgt
     return false unless aWdgt._enclosingNonIdentityIsland() is @contents._enclosingNonIdentityIsland()
     pageBox.equals aWdgt.clippedThroughBounds()
 
-  # THE BOX OF THE RING I paint around my page: my page's visible box grown by the ring's reach
-  # (pageSelectionOutlineReach; the ring is the band between this box and my page's box grown by the
-  # air alone). The ONE home of the ring's geometry, read by my paint (_paintPageSelectionRing) and by
-  # the world's selection reconciler, which keeps the last answer beside the host and tells me when
-  # it changes (WorldWdgt._updateEditorSelectionOverlay) -- so the box the world compares is the box
+  # THE BOX OF THE RING I paint for a widget filling my page (hostsSelectionRingOf), whichever it is: my
+  # page's ring, my page's visible box grown by the ring's reach (pageSelectionOutlineReach; the ring is
+  # the band between this box and my page's box grown by the air alone). The ONE home of the ring's
+  # geometry, read by my paint (_paintPageSelectionRing) and by the world's selection reconciler, which
+  # tells every host the widget whose ring it paints, keeps the last answer beside the host and tells me
+  # when it changes (WorldWdgt._updateEditorSelectionOverlay) -- so the box the world compares is the box
   # I paint. PUBLIC query, read live at every ask: my page's box moves with my resizes and with every
   # band floated out of me, docked into me or collapsed.
-  hostedSelectionRingBox: ->
+  hostedSelectionRingBox: (ignored_aWdgt) ->
     @contents.clippedThroughBounds().expandBy WorldWdgt.theme.pageSelectionOutlineReach
 
   # PUBLIC notification -- the page selection ring I paint came to me, left me, moved (my page's box
@@ -2904,30 +2906,19 @@ class FrameWdgt extends ClippingWdgt
     @_paintPageSelectionRing aContext, clippingRectangle
 
   # THE PAGE RING: selectionOutlineWidth thick, pageSelectionOutlineOffset out from my page's visible
-  # box, filling hostedSelectionRingBox to its edges, in the selectionOutline role, its corners the
-  # ones my page shows (cornerRadiiFollowingMyOutline) each grown by the ring's reach, a square corner
-  # staying square. Painted by the selection outline's own painter in its own spelling
-  # (Widget._drawSelectionOverlay): clipped to the damaged part of me (device pixels), at full alpha,
-  # laid out in logical pixels with the origin moved to the ring's top-left, in whatever context I am
-  # painted into -- the world canvas, or the buffer of the transform island I sit in, where it warps
-  # with me. Its geometry is hostedSelectionRingBox, never the damage box. Its stroke half stays off:
-  # the ring's outer edge lies over my own fill in the gutter, where no border runs under it.
+  # box, filling hostedSelectionRingBox to its edges, its corners the ones my page shows
+  # (cornerRadiiFollowingMyOutline) each grown by the ring's reach, a square corner staying square.
+  # Painted in the selection outline's one scope (Highlight.paintSelectionRing), clipped to the damaged
+  # part of me, so in the buffer of the transform island I sit in it warps with me. Its stroke half
+  # stays off: the ring's outer edge lies over my own fill in the gutter, where no border runs under it.
   _paintPageSelectionRing: (aContext, clippingRectangle) ->
     [damageBox, sl, st, al, at, w, h] = @calculateKeyValues aContext, clippingRectangle
     return unless damageBox? and damageBox.isNotEmpty() and w >= 1 and h >= 1
-    theme = WorldWdgt.theme
-    reach = theme.pageSelectionOutlineReach
-    ringBox = @hostedSelectionRingBox()
+    reach = WorldWdgt.theme.pageSelectionOutlineReach
+    ringBox = @hostedSelectionRingBox @contents
     pageBox = ringBox.insetBy reach
     radii = ((if radius > 0 then radius + reach else 0) for radius in @contents.cornerRadiiFollowingMyOutline pageBox)
-    aContext.save()
-    aContext.clipToRectangle al, at, w, h
-    aContext.globalAlpha = 1
-    aContext.useLogicalPixelsUntilRestore()
-    aContext.translate ringBox.left(), ringBox.top()
-    Highlight.paintRing aContext, ringBox.width(), ringBox.height(), theme.selectionOutlineWidth,
-      radii, theme.selectionOutline, false
-    aContext.restore()
+    Highlight.paintSelectionRing aContext, al, at, w, h, ringBox, radii, false
 
   #: initialization
 

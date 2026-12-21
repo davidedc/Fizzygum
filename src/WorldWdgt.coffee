@@ -379,20 +379,24 @@ class WorldWdgt extends IconGridPanelWdgt
   # z-order + back-buffer for free. This is a once-per-cycle cache; the per-widget paint reads it via the
   # O(1) _isEditorSelected identity check (never the tree-walking _widgetBeingEdited).
   _editorSelectedWidget: undefined
-  # The HOST that paints the selected widget's ring, or undefined: the nearest ancestor of the
-  # selected widget that answers the host question, when it answers that it hosts that ring
-  # (hostsSelectionRingOf -- a window keeping a page gutter, whose page the selected widget fills:
-  # FrameWdgt; a viewport, whose plane the selected widget is: ViewportWdgt). That host paints the
-  # ring outside the selected widget's box -- in the window's gutter, in the viewport's margin or at
-  # the viewport's box -- and the selected widget paints none of its own. Derived in the same
-  # once-per-cycle pass and cached beside the selection (_updateEditorSelectionOverlay), because it
-  # can change while the selection does not: the page can stop or start filling, the gutter can open
-  # or close. Read through editorSelectionRingHost.
+  # The HOST that paints the selected widget's ring, or undefined (_editorSelectionRingHostOf): the
+  # nearest ancestor of the selected widget that answers the host question, when it answers that it
+  # hosts that ring (hostsSelectionRingOf -- a window keeping a page gutter, whose page the selected
+  # widget fills: FrameWdgt; a viewport, whose plane the selected widget is: ViewportWdgt), else the
+  # host the selected widget names itself (hostOfMySelectionRing -- a kept mark names the panel it
+  # stands on, a page, the desktop, a folder's panel or a viewport's plane: MarkWdgt, PanelWdgt). That
+  # host paints the ring outside the selected widget's box -- in the window's gutter, in the viewport's
+  # margin or at the viewport's box, round the mark at its place among the panel's children -- and the
+  # selected widget paints none of its own. Derived in the same once-per-cycle pass and cached beside
+  # the selection (_updateEditorSelectionOverlay), because it can change while the selection does not:
+  # the page can stop or start filling, the gutter can open or close. Read through
+  # editorSelectionRingHost.
   _editorSelectionRingHost: undefined
-  # ... and the box of the ring that host paints (hostedSelectionRingBox), or undefined with no such
-  # host: kept beside the host by the same pass so a ring that MOVES while the selection and its host
-  # stay put (a band floated out of the window, docked into it or collapsed, changing the page's box
-  # inside an unchanged window) is still a change, and the host is told to repaint it.
+  # ... and the box of the ring that host paints (hostedSelectionRingBox, told the selected widget), or
+  # undefined with no such host: kept beside the host by the same pass so a ring that MOVES while the
+  # selection and its host stay put (a band floated out of the window, docked into it or collapsed,
+  # changing the page's box inside an unchanged window; a mark moved, resized or re-cut on its panel) is
+  # still a change, and the host is told of it.
   _editorSelectionRingBox: undefined
   # The SELECTED ICON this cycle -- the desktop icon (a WidgetHolderWithCaptionWdgt of any class: an
   # app launcher, a shortcut, a folder, the bin) the selection names, on my desktop or in a folder or
@@ -464,7 +468,7 @@ class WorldWdgt extends IconGridPanelWdgt
 
   # The flat margin every damage rect is grown by (AA fringe + slack). Shadows are NOT
   # covered by this margin: a shadow is covered EXACTLY, whatever its size or direction, by the
-  # pre-map shadow extension in the widget's own plane — Widget.shadowExtendedRect at the record
+  # pre-map shadow extension in the widget's own plane — Widget.drawnAreaAround at the record
   # site (source side) and at the flesh-out destination lanes.
   damageRectMargin: 6
 
@@ -1063,10 +1067,10 @@ class WorldWdgt extends IconGridPanelWdgt
     # though its self-paint is bypassed -- the world can itself be a damagedWidget (e.g. wallpaper
     # change), see occlusion-culling-plan.md §1b(b).
     @_recordDrawnAreaForNextDamageRects()
-    # paint the coverer and everything in front of it, narrowed to damagedPart (byte-identical child
-    # trajectory to ClippingWdgt's own children loop, which narrows to the same rect)
-    for i in [covererIndex ... @children.length]
-      @children[i].fullPaintIntoAreaOrBlitFromBackBuffer aContext, damagedPart
+    # paint the coverer and everything in front of it, narrowed to damagedPart, by my children's own loop
+    # (PanelWdgt._paintMyChildrenFrom: the trajectory ClippingWdgt's paint takes, narrowed to the same rect,
+    # a selected mark's ring I host painted at its place among them)
+    @_paintMyChildrenFrom covererIndex, aContext, damagedPart
     # replicate ClippingWdgt's trailing panel-stroke pass (a no-op for the world unless a strokeColor is
     # ever set -- RectangularAppearance.paintStroke gates on @widget.strokeColor?)
     @paintStroke aContext, aRect
@@ -1217,23 +1221,25 @@ class WorldWdgt extends IconGridPanelWdgt
         # @clippedThroughBounds() should be smaller area
         # than bounds because it clips
         # the bounds based on the clipping widgets up the
-        # hierarchy
-        boundsToBeChanged = damagedWidget.clippedThroughBounds()
+        # hierarchy. What is about to be painted at the widget's place is that, its shadow and
+        # whatever else is drawn there for it (drawnAreaAround: a selected kept mark's ring, which
+        # can show where the mark itself is clipped away), so the area is asked before its emptiness.
+        areaToBeChanged = damagedWidget.drawnAreaAround damagedWidget.clippedThroughBounds()
 
-        if boundsToBeChanged.isNotEmpty()
+        if areaToBeChanged.isNotEmpty()
           # affine transforms (§4.5): map the current (virtual for island descendants)
           # rect to screen BEFORE spread/expand/margin-grow. Mapped BEFORE the merge/
           # dedupe below so those never see mixed planes. Identity → unchanged object.
           # depositBufferDamage=true deposits the NEW (destination) virtual footprint onto the island (§4.4).
           # The shadow of what is about to be painted is applied PRE-map, in the widget's own
-          # plane (shadowExtendedRect: the map composes island scale and rotation over it), which
+          # plane (drawnAreaAround: the map composes island scale and rotation over it), which
           # also makes the island deposits shadow-inclusive; the post-map grow is pure margin.
-          destinationDamageRect = (damagedWidget.mapRectToScreen (damagedWidget.shadowExtendedRect boundsToBeChanged), true).spread().expandBy(1).growBy @damageRectMargin
+          destinationDamageRect = (damagedWidget.mapRectToScreen areaToBeChanged, true).spread().expandBy(1).growBy @damageRectMargin
       else
         # not on screen now, yet still content of every island above it: their buffers must hold it
         # where it stands when they show again. Its clipped bounds answer EMPTY while it is not
         # showing, hence the plain ones (each island clamps the mark to its slot).
-        damagedWidget.markOnTheBuffersAboveMe damagedWidget.shadowExtendedRect damagedWidget.boundingBox()
+        damagedWidget.markOnTheBuffersAboveMe damagedWidget.drawnAreaAround damagedWidget.boundingBox()
 
       if sourceDamageRect? and destinationDamageRect?
         @_mergeDamageRectsIfCloseOrPushBoth damagedWidget, sourceDamageRect, destinationDamageRect
@@ -1263,16 +1269,17 @@ class WorldWdgt extends IconGridPanelWdgt
       # (not the source one!)
       unless damagedWidget.surelyNotShowingUpOnScreenBasedOnVisibilityCollapseAndOrphanage()
 
-        boundsToBeChanged = damagedWidget.fullClippedBounds()
+        # its subtree's area, what else is drawn at its place included (see the twin note in _fleshOutDamage)
+        areaToBeChanged = damagedWidget.drawnAreaAround damagedWidget.fullClippedBounds()
 
-        if boundsToBeChanged.isNotEmpty()
+        if areaToBeChanged.isNotEmpty()
           # affine transforms (§4.5): map to screen before spread/expand/margin-grow, before merge (identity → unchanged).
           # depositBufferDamage=true deposits the NEW (destination) virtual footprint onto each crossed island (§4.4).
           # Shadow applied PRE-map in the widget's own plane (see the twin note in _fleshOutDamage).
-          destinationDamageRect = (damagedWidget.mapRectToScreen (damagedWidget.shadowExtendedRect boundsToBeChanged), true).spread().expandBy(1).growBy @damageRectMargin
+          destinationDamageRect = (damagedWidget.mapRectToScreen areaToBeChanged, true).spread().expandBy(1).growBy @damageRectMargin
       else
         # not on screen now: the buffers above it are told, as in _fleshOutDamage, of its whole subtree
-        damagedWidget.markOnTheBuffersAboveMe damagedWidget.shadowExtendedRect damagedWidget.fullBounds()
+        damagedWidget.markOnTheBuffersAboveMe damagedWidget.drawnAreaAround damagedWidget.fullBounds()
 
       if sourceDamageRect? and destinationDamageRect?
         @_mergeDamageRectsIfCloseOrPushBoth damagedWidget, sourceDamageRect, destinationDamageRect
@@ -2214,6 +2221,10 @@ class WorldWdgt extends IconGridPanelWdgt
   #               …) target it, so it shows the same outline. It must have an editing-amenities ANCESTOR
   #               (excluding the world) — a bare selection on the desktop is NOT framed (the world is an
   #               editable panel but is not an "editor" holding selected items).
+  #   A KEPT MARK ON THE DESKTOP, the one desktop selection framed: a floating colour band's swatch or size
+  #               dot recolours or re-cuts the mark the focus names (editableEditorFocus), so its ring,
+  #               which the desktop paints outside its box (hostOfMySelectionRing), says what the band
+  #               will change.
   # NEVER content in VIEW mode (Widget.sitsInViewModeContent, the question every edit asks): the
   # outline frames what an op may act on, and in view mode none may.
   # NEVER a desktop icon: an icon shows its selection in its own look, not in the ring (the SELECTED
@@ -2234,6 +2245,9 @@ class WorldWdgt extends IconGridPanelWdgt
     return undefined if focus.sitsInViewModeContent()
     if focus.providesAmenitiesForEditing and focus.isInEditMode()
       return focus
+    # a kept mark standing on the desktop names the desktop the host of its ring: framed, though the walk
+    # below stops before the desktop
+    return focus if focus.hostOfMySelectionRing?() is @
     # SELECTED ITEM (D21): frame focus when it sits inside an EDITABLE container (the early return above
     # has already refused view-mode content, so the container's own flag is not asked: the focus is in
     # edit mode, by the mode around it or by a fixed one between, a folder or the bin, that bounds it).
@@ -2308,21 +2322,29 @@ class WorldWdgt extends IconGridPanelWdgt
   # (_widgetBeingEdited, §5.D D-3/D21) and cache it for the per-widget paint-time selection overlay
   # (Widget._drawSelectionOverlay) -- together with the HOST that paints its ring instead
   # (_editorSelectionRingHostOf): the window, when the selected widget fills a page whose window's
-  # gutter holds the ring, or the viewport, when the selected widget is its plane -- and the box of
-  # that ring (hostedSelectionRingBox). On a CHANGE of the widget or the host (retarget, on/off, or
+  # gutter holds the ring, the viewport, when the selected widget is its plane, or the panel a
+  # selected kept mark stands on -- and the box of that ring (hostedSelectionRingBox, told the
+  # selected widget: a window and a viewport host one ring each, a panel the ring of whichever of
+  # its marks is selected). On a CHANGE of the widget or the host (retarget, on/off, or
   # the ring passing to or from a host) invalidate BOTH the old and new widgets, so their paint
   # (hence the after-subtree overlay draw, or its absence) re-runs and the damage-rect repaint
   # clears the old outline / draws the new one -- and tell the old and new
   # ring hosts through their public notification, since a ring in a window's gutter or a viewport's
   # margin lies outside the selected widget's box, where that widget's repaint cannot reach. A
-  # MOVING target needs no handling here: moving a widget already invalidates it, so its overlay
-  # follows for free (unlike the old reconciler, which had to re-bounds); a window that moves or
-  # resizes repaints its whole box, ring included. What a moving widget cannot cover is a ring that
-  # moves while its window stays put -- a band floated out of the window, docked into it or
-  # collapsed changes the page's box inside an unchanged window, and the page's own damage misses
-  # the ring's top and left sides -- so a change of the ring's box alone, with the same widget and
-  # window, tells that window and nothing else: its whole-box repaint clears the old ring and paints
-  # the new one.
+  # panel's ring round a kept mark is the exception: it is part of what the MARK's place shows to the
+  # damage machinery (MarkWdgt.drawnAreaAround, read as the flush turns this cycle's marks into rects,
+  # after this pass), so the mark's own invalidation repaints its place and its ring alone, and the
+  # panel, told, does nothing (PanelWdgt.noteHostedSelectionRingChanged). A MOVING target needs no
+  # handling here: moving a widget already invalidates it, so its overlay follows for free (unlike the
+  # old reconciler, which had to re-bounds); a window that moves or resizes repaints its whole box,
+  # ring included. What a moving widget cannot cover is a ring that moves while its host stays put --
+  # a band floated out of the window, docked into it or collapsed changes the page's box inside an
+  # unchanged window, and the page's own damage misses the ring's top and left sides -- so a change of
+  # the ring's box alone, with the same widget and host, tells that host and nothing else: its
+  # whole-box repaint clears the old ring and paints the new one. A mark moved, resized or re-cut on
+  # its panel invalidates itself, its ring with it. A mark carried off, binned or destroyed is
+  # selected no more (_widgetTheFocusSelects: not in my tree): its own damage as it left erased the
+  # place its last paint recorded, its ring included.
   #   The same pass caches the SELECTED ICON: the widget the focus selects (_widgetTheFocusSelects)
   # when it is a desktop icon (isDesktopIcon), else undefined -- so none while a caret is in its
   # caption (a rename). On a change it invalidates the old icon (when still on a screen) and the
@@ -2343,7 +2365,7 @@ class WorldWdgt extends IconGridPanelWdgt
       icon?._fullChanged()
     target = @_widgetBeingEdited()
     host = @_editorSelectionRingHostOf target
-    ringBox = host?.hostedSelectionRingBox()
+    ringBox = host?.hostedSelectionRingBox target
     sameRingBox = if ringBox? then ringBox.equals(@_editorSelectionRingBox) else !@_editorSelectionRingBox?
     return if target is @_editorSelectedWidget and host is @_editorSelectionRingHost and sameRingBox
     previous = @_editorSelectedWidget
@@ -2352,7 +2374,7 @@ class WorldWdgt extends IconGridPanelWdgt
     @_editorSelectionRingHost = host
     @_editorSelectionRingBox = ringBox
     # only the ring's box moved (the same widget selected, the same host painting its ring): the
-    # selected widget draws nothing either way, so only the host repaints
+    # selected widget draws nothing either way, so only the host is told
     if target is previous and host is previousHost
       host.noteHostedSelectionRingChanged()
       return
@@ -2365,8 +2387,9 @@ class WorldWdgt extends IconGridPanelWdgt
     # cross-invalidation-sanctioned: selection-overlay reconciler (see above)
     target?._changed()
     # the same rule for the hosts painting a ring outside the selected widget (a window in its gutter,
-    # a viewport in its margin or at its box): an old one still on a screen clears the ring it
-    # painted, a new one paints it, and one that keeps the ring repaints it where its box has moved to
+    # a viewport in its margin or at its box, a panel round a mark on it, whose mark's damage above
+    # already covers it): an old one still on a screen clears the ring it painted, a new one paints it,
+    # and one that keeps the ring repaints it where its box has moved to
     previousHost.noteHostedSelectionRingChanged() if previousHost? and previousHost isnt host and !previousHost.isOrphan()
     host?.noteHostedSelectionRingChanged() if host isnt previousHost or !sameRingBox
 
@@ -2374,13 +2397,18 @@ class WorldWdgt extends IconGridPanelWdgt
   # of `target` that answers the host question is asked (hostsSelectionRingOf, through ?(): a window,
   # FrameWdgt, or a viewport, ViewportWdgt): a widget filling a frame nested in a page fills that
   # frame's page, never the outer one, a widget in a docked band answers to its band, and a widget on
-  # a viewport's plane answers to that viewport, which hosts its plane's ring alone.
+  # a viewport's plane answers to that viewport, which hosts its plane's ring alone. Where it hosts no
+  # ring, `target` may name its own host (hostOfMySelectionRing, through ?()): a kept mark names the
+  # panel it stands on -- a page, the desktop, a folder's panel, a viewport's plane -- which paints its
+  # ring outside its box (MarkWdgt, PanelWdgt) -- asked after the ancestors, so a mark filling a window's
+  # page keeps the ring that window paints in its gutter, where its page, cutting the ring at its own
+  # box, would show none of it.
   _editorSelectionRingHostOf: (target) ->
     return undefined unless target?
     host = target.parent
     host = host.parent while host? and !host.hostsSelectionRingOf?
-    return undefined unless host?.hostsSelectionRingOf target
-    host
+    return host  if host?.hostsSelectionRingOf target
+    target.hostOfMySelectionRing?()
 
   # Is w the widget generically selected for editing this cycle? PUBLIC query (called cross-object from
   # any widget's Widget._showsSelectionOverlay, like the spreadsheet's public isSelectedAddress): an O(1)
@@ -2396,9 +2424,10 @@ class WorldWdgt extends IconGridPanelWdgt
     aHolder? and aHolder is @_selectedIcon
 
   # The host painting the selected widget's ring this cycle -- a window in its page gutter, a viewport
-  # in its margin or at its box -- or undefined (no selection, or a ring the selected widget paints
-  # inside itself). PUBLIC query, read at paint time: by that host, which then paints the ring
-  # (FrameWdgt.paintIntoAreaOrBlitFromBackBuffer, ViewportWdgt._drawSelectionOverlay), and by the
+  # in its margin or at its box, a panel round a kept mark on it -- or undefined (no selection, or a
+  # ring the selected widget paints inside itself). PUBLIC query, read at paint time: by that host,
+  # which then paints the ring (FrameWdgt.paintIntoAreaOrBlitFromBackBuffer,
+  # ViewportWdgt._drawSelectionOverlay, PanelWdgt._paintMyChildrenFrom), and by the
   # selected widget, which then paints none (Widget._paintEditorSelectionOverlayIfSelected). A read
   # of the once-per-cycle cache, like isEditorSelected.
   editorSelectionRingHost: ->

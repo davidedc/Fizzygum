@@ -142,8 +142,81 @@ class PanelWdgt extends ClippingWdgt
   paperForMarks: ->
     @color ? @_surfaceFill()
 
+  # THE SELECTION RING OF A MARK ON ME. Every panel a widget stands on -- a page, the desktop, a folder's panel, a
+  # viewport's plane, the bin's -- paints the ring of a kept mark standing on it (hostsSelectionRingsOfMarks): a
+  # kept mark selected on me names me the host of its ring (MarkWdgt.hostOfMySelectionRing), and I paint it OUTSIDE
+  # the mark's box, framing its ink, never over it -- the ring any widget wears (Highlight.paintSelectionRing: its
+  # width, its colour, the corners its box shows) grown outward by its own width. The world decides once per cycle
+  # whose ring I paint and around which box (WorldWdgt._updateEditorSelectionOverlay), telling me the mark, through
+  # the two public answers below, which a window gives too for its page and a viewport for its plane (FrameWdgt,
+  # ViewportWdgt). I paint it right after the mark among my children (_paintChildrenOver), so it stands where the
+  # mark stands: over what stands behind the mark, under what stands in front of it (a window over a mark on the
+  # desktop covers its ring as it covers its ink), and, as the mark is, under my border and cut at my box. To the
+  # damage machinery the ring is part of the mark's place (MarkWdgt.drawnAreaAround), so what repaints it is the
+  # mark's own damage, never mine.
+
+  # DO I PAINT THE RING OF A KEPT MARK STANDING ON ME, outside its box: a panel does, any surface a widget stands
+  # on. A transform island does not (TransformFrameWdgt: its content paints into its buffer, turned, and what it
+  # paints itself stands outside that), nor does a mark (MarkWdgt). PUBLIC capability, asked through ?() by a
+  # mark of what holds it (MarkWdgt.hostOfMySelectionRing).
+  hostsSelectionRingsOfMarks: ->
+    true
+
+  # THE BOX OF THE RING I paint for `aMark`, a mark on me, in my plane: its box grown by the ring's width. The one
+  # home of the ring's geometry, read by my paint, by the mark, which counts the ring in the area painted at its place
+  # (MarkWdgt.drawnAreaAround), and by the world, which keeps the last answer and tells me when it changes -- the mark
+  # moved, resized or re-cut (MarkWdgt.setPenSizeAtStep). PUBLIC query, read live.
+  hostedSelectionRingBox: (aMark) ->
+    aMark.boundingBox().expandBy WorldWdgt.theme.selectionOutlineWidth
+
+  #: drawing
+
+  # My children's paint over `rectangle` (Widget._paintChildrenOver), with the ring I host painted at its mark's
+  # place among them (_paintMyChildrenFrom).
+  _paintChildrenOver: (aContext, rectangle, appliedShadow) ->
+    @_paintMyChildrenFrom 0, aContext, rectangle, appliedShadow
+
+  # My children from the one at `first` to my front one, each over `rectangle` through the clip it shows through
+  # (_clipThroughForChild), and -- in the normal pass, while the world names me the host of the selection ring
+  # (WorldWdgt.editorSelectionRingHost) -- the ring of the one the world names selected (isEditorSelected, the one
+  # name of that fact) painted right after it (_paintRingOfHostedMark), so the children in front of it stand over
+  # its ring as over its ink. The ring is painted exactly where the mark's own paint runs (its nothing-to-draw check,
+  # Widget.preliminaryCheckNothingToDraw: none while it is hidden or collapsed), so each frame that paints the ring
+  # has the mark record its place, ring included (Widget._recordDrawnAreaForNextDamageRects), and the place erased
+  # when the ring goes or moves is the one it was painted at. Also the desktop's paint from its frontmost coverer
+  # (WorldWdgt._paintedFromFrontmostCoverer), which paints its children from there.
+  _paintMyChildrenFrom: (first, aContext, rectangle, appliedShadow) ->
+    hosting = !appliedShadow? and world?.editorSelectionRingHost() is @
+    for index in [first...@children.length]
+      child = @children[index]
+      clip = @_clipThroughForChild rectangle, child
+      child.fullPaintIntoAreaOrBlitFromBackBuffer aContext, clip, appliedShadow
+      if hosting and world.isEditorSelected(child) and !child.preliminaryCheckNothingToDraw(clip, aContext)
+        @_paintRingOfHostedMark aContext, rectangle, child
+    return
+
+  # THE RING OF `aMark`, the mark on me the world names selected: in the selection outline's one scope
+  # (Highlight.paintSelectionRing), clipped to `rectangle`, the part of me being painted, filling the ring's box
+  # (hostedSelectionRingBox), its corners the ones the mark's box shows (cornerRadiiFollowingMyOutline) each grown by
+  # the ring's width, a square corner staying square, its stroke half off: no border runs under it, outside the mark.
+  _paintRingOfHostedMark: (aContext, rectangle, aMark) ->
+    [damageBox, sl, st, al, at, w, h] = @calculateKeyValues aContext, rectangle
+    return unless damageBox? and damageBox.isNotEmpty() and w >= 1 and h >= 1
+    width = WorldWdgt.theme.selectionOutlineWidth
+    corners = aMark.cornerRadiiFollowingMyOutline aMark.boundingBox()
+    radii = ((if radius > 0 then radius + width else 0) for radius in corners)
+    Highlight.paintSelectionRing aContext, al, at, w, h, (@hostedSelectionRingBox aMark), radii, false
 
   #: notifications
+
+  # PUBLIC notification from the world: the ring I paint for a mark on me came, went or moved. Nothing of mine to
+  # repaint: the ring is part of the mark's place to the damage machinery (MarkWdgt.drawnAreaAround), and every way it
+  # comes, goes or moves invalidates the mark itself -- a select or a deselect by the world's own invalidation of the
+  # old and new selected widget (WorldWdgt._updateEditorSelectionOverlay), a move, a resize or a re-cut by the
+  # mark's own change of box, a carry, a bin or a destroy by the mark's damage as it leaves me -- which repaints its
+  # place and its ring alone, where mine would repaint my whole box, the whole screen's on the desktop.
+  noteHostedSelectionRingChanged: ->
+    return
 
   # Gesture-driven re-fit of my enclosing container (@parent): DEFER to the cycle. Dispatched from
   # ActivePointerWdgt.drop AFTER a self-settling add (outside any pass) -> the else arm invalidates the

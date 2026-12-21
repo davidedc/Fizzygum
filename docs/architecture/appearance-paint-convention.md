@@ -121,14 +121,16 @@ back-ref checks) stay in the caller, before the scope call.
   `DesktopAppearance._paintBackgroundPatternFill` therefore runs AFTER the scope closes, in
   device pixels (verified by the wallpaper A/B probe — the desktop has no suite coverage).
 - **The editor-focus selection outline** (`Widget._drawSelectionOverlay`) is not an appearance body
-  but is laid out like one: it clips to the damage box in device pixels, then works in logical pixels
-  translated to the widget, and the drop outline's painter (`Highlight.paintRing`)
-  draws it in the context the widget paints into — the world canvas, or its island's buffer.
-  A page's ring, which its window paints in its gutter (`FrameWdgt._paintPageSelectionRing`, called from
-  the window's own `paintIntoAreaOrBlitFromBackBuffer` after its fill and before its children), and a
-  plane's ring, which its viewport paints in its margin (`ViewportWdgt._drawSelectionOverlay`, from the
-  clipping widget's overlay seat, last, over its plane, its bars and its border), are spelled the same
-  way, translated to the ring's box instead of the widget's.
+  but is laid out like one, in ONE scope every painter of a ring shares (`Highlight.paintSelectionRing`):
+  it clips to the damage box in device pixels, then works in logical pixels translated to the ring's box,
+  and the drop outline's painter (`Highlight.paintRing`) draws it in the context the painter paints
+  into — the world canvas, or its island's buffer. Its painters: the widget itself, round its own box; a
+  window round its page, in its gutter (`FrameWdgt._paintPageSelectionRing`, called from the window's own
+  `paintIntoAreaOrBlitFromBackBuffer` after its fill and before its children); a viewport round its plane,
+  in its margin (`ViewportWdgt._drawSelectionOverlay`, from the clipping widget's overlay seat, last, over
+  its plane, its bars and its border); and a panel round a kept mark standing on it, outside the mark's box
+  (`PanelWdgt._paintRingOfHostedMark`, right after that mark among its children, so what stands in front
+  of the mark covers it).
 
 ## The vocabulary law: pixels say "damage", layout says "dirty"
 

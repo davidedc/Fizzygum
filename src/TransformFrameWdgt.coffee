@@ -15,6 +15,11 @@ class TransformFrameWdgt extends PanelWdgt
   # through this to my content. Capability, not an `instanceof` type-test (type-test-elimination convention).
   resolvesEditorSelectionToContent: -> true
 
+  # ... and I paint no ring for a mark standing on me (PanelWdgt.hostsSelectionRingsOfMarks): my content paints into
+  # my buffer, turned, where its own ring turns with it, while what I paint myself stands outside that, unturned. A
+  # mark I wrap keeps the ring any widget wears inside its box (MarkWdgt.hostOfMySelectionRing).
+  hostsSelectionRingsOfMarks: -> false
+
   transformSpec: undefined
   # Phase 3 (§4.9): last claimed extent reported to the parent layout, for reflow-on-change
   # detection. undefined for a 'slot' island (paint-only, never reflows) -- 'footprint' is the
@@ -617,10 +622,11 @@ class TransformFrameWdgt extends PanelWdgt
     return if !@_islandBufferCacheActive()
     return if @_islandBufferDamageRects == "all"
     return if !aRect? or aRect.isEmpty()
-    # The incoming rect is SHADOW-INCLUSIVE in this buffer's plane: both damage lanes grow it by
-    # the depositing child's paintedShadowReach in the child's own plane before it reaches here
+    # The incoming rect is SHADOW-INCLUSIVE in this buffer's plane: both damage lanes grow it to
+    # the depositing child's drawnAreaAround in the child's own plane before it reaches here
     # (destination via mapRectToScreen's pre-grown input, source via the shadow-inclusive record of
-    # _recordDrawnAreaForNextDamageRects), so an oversized shadow's band is covered exactly. The
+    # _recordDrawnAreaForNextDamageRects), so an oversized shadow's band is covered exactly, and a
+    # selected kept mark's ring with it. The
     # fixed grow below is the AA-fringe/margin floor (AA touches a 1px fringe; without margin the
     # old fringe ghosts under the partial rebuild — the byte-identity gate would catch it).
     # Kept RELATIVE TO MY SLOT'S ORIGIN, as the buffer's pixels are: damage that waits for a repaint
@@ -1123,8 +1129,9 @@ class TransformFrameWdgt extends PanelWdgt
 
   # The damage lane (Widget.mapRectToScreen). §4.4 buffer cache — the "destination" (new-position)
   # deposit: the PRE-mapping rect is in my virtual (buffer) plane, so it is exactly the region the
-  # widget now occupies in my buffer — and the damage lanes pass it already grown by the widget's
-  # shadowExtendedRect, so it covers the shadow px in every crossed plane too. Deposit it as
+  # widget now occupies in my buffer — and the damage lanes pass it already grown to the widget's
+  # drawnAreaAround, so it covers the shadow px (and a selected kept mark's ring) in every crossed
+  # plane too. Deposit it as
   # content-damage. Only the two damage-flesh-out lanes pass depositBufferDamage=true -- the
   # destination half through Widget.mapRectToScreen, the source half through screenRectOfBufferRect
   # below -- and every other walk passes false, so a mere repaint never dirties the buffer. Each

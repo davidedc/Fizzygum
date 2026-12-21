@@ -411,6 +411,13 @@ What it adds:
   it is cut), `closedAt`, `seed`, `inkColor`, `penSizeAsMade`, `madeGridExtent`, `_reads` (what its stroke read of
   its surface, in order: each colour `pixelAt` answered, each set of rows a flood took). Its raster is a cache:
   whenever the raster is remade (a resize, a load, a copy) the mark lays its stroke on it again from these.
+  As built at P8: the points stay in the frame they were laid in (the surface's grid as the stroke stood), with
+  the box the cut kept (`madeBox`) in that frame, since a toothpaste's speckle reads absolute grid points: shifted
+  to the mark's own top left, the same stroke at the same size would lay another shine. One carrier takes the
+  points, `closedAt` and the grid to the box as it is, and what the re-lay lays is cut at the grid carried, so at
+  the made size a re-lay is the cut raster, byte for byte (`MarkWdgt._relayOnMyRaster`, `_myCarrier`,
+  `_cutAtTheGrid`). The paper a stroke read is kept (`paperAsMade`) for a container that hands none (the hand
+  carrying the mark), and a mark whose stroke read the paper is laid again when its container's paper changes.
   Transient (class-level `@serializationTransients`, and `@copyTransients` where a copy must not share it):
   `_previousPoint`, `_strokeStart`, `_strokeLength`, `_strokeTrail`, `_random`, `_surface`, `_laidBox`,
   `_relaying`, `_surfacePicture`, `_strokeOpen`.
@@ -478,7 +485,10 @@ What it adds:
   prototype's `paperForMyTool`), so an eraser's mark moved to another page lays that page's paper.
 - **`ink()` and `penSize()`**: `@inkColor ?= <the holder's, read as today>`, and the same for the size; `setInk`
   writes the holder and `@inkColor`. So a mark has the ink and size of its first use, and a re-lay paints with
-  them. On a re-lay under a resize `penSize()` answers the size scaled (§4.7).
+  them. As built at P8: `inkColor` is the ink at the press; what `ink()` answers during a stroke and a re-lay is a
+  transient (`_inkNow`) the re-lay starts from `inkColor`, which `setInk` writes as the stroke runs and as it is
+  laid again, the holder only while the stroke is open; so a hook that sets the ink mid-stroke is followed by its
+  re-lay too, and a re-lay changes no one's choice. On a re-lay under a resize `penSize()` answers the size scaled (§4.7).
 - **Its protocol with the hand** (four calls, plane points of the surface):
   - `beginOn(surface, planePoint)`, the same on every surface: `@_surface = surface`; the surface is told a
     stroke opens on it (`surface.aStrokeOpens?()`: only a drawing has something to do then, §4.6); nothing of
@@ -1778,8 +1788,83 @@ load, a copy, swatches and size dots on a selected mark, the class-removal words
 `SystemTest_macroMarksFollowASlideWindowsResize` (larger, smaller, back: the "back" picture equals the first),
 `SystemTest_macroAThinMarkIsPickedUpNearItsInk`, `SystemTest_macroAMarkSurvivesASaveAndACopy`,
 `SystemTest_macroASwatchRecoloursASelectedMark`, `SystemTest_macroAMarkDroppedOnADrawingIsStamped`,
-`SystemTest_macroAVariantWithMarksCannotBeRemoved`. Serialization rig: one `EXPECTATIONS` name for a mark's round
-trip (`mark.strokeKeptAfterSaveAndCopy`). Gate: presuite.
+`SystemTest_macroAVariantWithMarksCannotBeRemoved`; and, from P8's code review,
+`SystemTest_macroAMarkRunOffItsPageFollowsAResize` (a stroke run off its page follows a resize, its ink kept at
+the page's edge) and `SystemTest_macroASelectedMarkIsRingedByWhatHoldsIt` (the ring's host, its damage, a window
+in front covering it). Serialization rig: one `EXPECTATIONS` name for a mark's round
+trip (`mark.strokeKeptAfterSaveAndCopy`). Gate: presuite. Pictures: the new tests; and, measured at P8 (a
+prediction the line first missed), the member lists that show `MarkWdgt`'s own members, which its new private
+members lengthen (`AToolsMemberListEndsAtTheMark` image_1, `FindInCodeInUserModeAndWithNoReceiver` image_2, both
+pointers); by the owner's desktop ruling below, `ToothpasteSquiggleOnTheDesktop` image_1, its selected desktop mark
+now ringed outside its box (both pointers); and `InspectorGreyedVerbsSayWhy` image_1, whose member list's scroll
+dot moves one row as `Widget.shadowExtendedRect` becomes `drawnAreaAround` (the area painted at a widget's place,
+a mark's ring included), a name ruled at P8 (both pointers): looked at on the difference page, recaptured once
+after the unit's last source change.
+The owner, 2026-12-21, on P8's second-look rulings: a thin mark is reached on both sides. Where a mark's ink is
+thinner than a widget's least extent on an axis, the cut centres its least box on the ink on that axis (the spare
+split, the odd unit after the ink), so a 1-unit line is picked up within 2 units above it and 2 below; the reach
+stays inside the box (spreading every kept box by the reach was declined). The rest stand as ruled: a mark keeps
+the ink and size of its press, a mark laid again takes the paper of what holds it (a toothpaste copied onto the
+desktop shines with the desktop's colour), a code edit lays a tool's marks again at once, a binned mark keeps its
+tool class from being removed. A live resize was measured rather than assumed (§6 P8's Landed), so no stretched
+picture while a resize drags is needed.
+The owner, 2026-12-21, on two questions P8's checkpoints raised (a person sees each; the plan was silent): a size
+dot on a selected mark RE-CUTS its box, the stroke laid again at the new size and cut to what it laid as every
+stroke is (a thicker pen grows the box and is never cropped, a thinner one shrinks it); and a selected mark's
+selection ring stands OUTSIDE its box, painted by the surface it stands on through the hosted-ring flow a window
+uses for its page, since a ring drawn inside a box cut to its ink lies over the ink (a selected 4-thick pencil line
+showed one red row between four blue ones).
+The owner, the same day, on a question P8's review raised: a selected kept mark on the DESKTOP wears that ring
+too, drawn by the desktop (every other bare desktop selection stays unframed), since a floating band's swatch or
+size dot acts on the mark the click selected and the ring is what says so.
+
+**Landed 2026-12-21.** As §4.2, §4.7 and the owner's rulings above say, with these as built. A kept mark holds
+its stroke (`points`, `closedAt`, `seed`, `inkColor`, `penSizeAsMade`, `madeBox`, `madeGridExtent`, `_reads`,
+`paperAsMade`) and builds its raster from it whenever it is remade, at any extent: one chain
+(`_bufferOfMyKeptStroke` → `_myRasterStands` → `_relayOnMyRaster` → `_layMyStrokeAgainThrough`) lays it through
+its carrier (`_myCarrier`: each side of an axis anchored, a side the stroke stayed on by its extreme point plus the
+pen's margin, a side it ran off by the made box's own edge, so ink run off a page stays at the page's edge) and cuts
+what it laid at the grid carried (`_cutAtTheGrid`); at the made size a re-lay is the cut raster, byte for byte. A
+thin mark's least box is centred on its ink (`_keptBoxAround`); a press takes it only within `REACH` (3) of its ink
+(`_reachAt`, a mask kept with the raster); a selected kept mark answers a swatch (`setTextColor`, the ink of its
+stroke) and a size dot (`takesASizeStep`, `setPenSizeAtStep`: the stroke laid again at the step's size and cut to
+what it laid, `_cutOfMyStrokeAtSize`, its new box carried as its stroke is, `_boxCarriedFromMadeBox`, and stated
+through `setBounds`, which re-records the page's place), none in view mode and no undo step; dropped on a drawing it
+is stamped as pixels with the desktop's shadow, and a stamp is refused off a drawing; a tool class is not removed
+while a kept mark of it stands, the bin's included. Its selection ring stands outside its box, painted by the panel
+holding it (`hostOfMySelectionRing` asks its parent `hostsSelectionRingsOfMarks?()`: every `PanelWdgt`, the desktop
+among them, where a kept mark is the one bare selection framed; a transform island and a mark answer no) right
+after the mark among the panel's children (`PanelWdgt._paintRingOfHostedMark`), in the one scope every ring painter
+shares (`Highlight.paintSelectionRing`); to the damage machinery the ring is part of the mark's drawn area
+(`MarkWdgt.drawnAreaAround`, the base's `Widget.drawnAreaAround`, which was `shadowExtendedRect`), so a select, a
+deselect, a move or a re-cut repaints the mark's place and its ring, never the panel's box (the desktop's whole
+screen). The cost of a live resize, measured (`p8/probe-resize-cost.js`): a page-wide toothpaste laid again in a
+median 4.6–5.3 ms on SWCanvas, 2.6–2.9 ms native, the frame held at 16.7 ms.
+
+Tests: the eight new ones (above), mouse and finger, by script, each with a follower, values only but the resize
+test's four pictures, the swatch test's one and the drop test's two; the ring test also reads a window in front
+covering the ring, the ring erased at deselect, a hidden mark's ring gone, and a mark on a turned slide's page
+ringed by that page. Ported: `DocumentKeepsItsMargin` and `ViewportPaintsItsPlanesRing` tell the host the widget,
+the three oversized-shadow tests the rename, the serialization rig's `mark.strokeKeptAfterSaveAndCopy` (the stroke
+rides and no transient does; the loaded mark and the copy laid again at a larger extent, their ink at their far
+edges). Pictures: the four in the Pictures line above, recaptured mouse then finger, each looked at. Ratchets: none.
+Bites, each alone on the final source (`p8/plants/`, 28): the stroke's fields made transient, shifted, read from
+the person, or the size not scaled; no re-lay; the preview cleared while laying again; a code edit's re-lay skipped;
+the paper read anew; the reach everywhere, on the ink only, or never; the least box kept at its top left; the carrier
+anchoring every side by its points; a mark taking no swatch, the dots ignoring it, view mode ignored, a step keeping
+the box; the drop without its shadow or taken as paint; kept marks not counted at a class's removal; a stamp off a
+drawing; the ring inside the mark, its host any widget, no desktop ring, a panel repainting its box for it, the
+mark's damage leaving it out, a hidden mark keeping it; a transient riding a save. Strokes oracle: 120 cases, 0
+moved. `fg islandtruth` and `fg vmtruth` OK. Carried to P9: a kept mark's `_reads` answered while it lays again
+(above, P9's note).
+
+**P8's follow-up: no resting pointer before the first touch** (the owner, 2026-12-21, a commit of its own after P8,
+before P9). A fresh page and a loaded world take NO pointer to be resting anywhere until the first move or press,
+the state a finger's lift already leaves; today they take it to rest where the hand stands (at first the top-left
+corner), so a tool a program puts in the hand before the first touch shows its outline there, under a finger too
+(P7's §6 Pictures item 3, the finger `ToolbarBandIsAsDeepAsAStrip` image_0 corner, which goes back to what it
+was). A first hover then waits for the first move (a tooltip under a mouse resting since a load). Gate: presuite,
+the finger suite. Pictures: that finger picture back, and any other the run shows, each looked at first.
 
 **P9. Fill, picker and text off a drawing.** §4.8: `pictureForMarks` on the three surfaces (the fill's and the
 picker's one body is P6's), the text tool's text widget, the eraser's paper. New
@@ -1788,6 +1873,11 @@ tests: `SystemTest_macroFillOnASlideIsAWidgetOfItsShape` (inside a ring; the pag
 once; a press inside it puts the caret back and makes no second text; it stays a text when the edit ends),
 `SystemTest_macroEraserOnASlideLaysThePagesPaper`. The fill tests on a drawing
 (`SystemTest_macroFillStopsAtAOnePixelLine` and the vocabulary test) stay byte-identical. Gate: presuite.
+Carried from P8: a kept mark records each colour `pixelAt` answers its stroke (`_reads`), but nothing off a
+drawing reads one until this unit; P9 builds the laying again of a read (R6: the flood and the picker answer from
+`_reads` while `_relaying`, never from a surface a kept mark no longer has), and keys each read to its place in the
+trail rather than to the order hooks run in, since a laying again at a shrunk extent skips a point that rounds onto
+the one before it and its hook with it.
 
 **Run B closes on `fg gauntlet`.**
 
@@ -2049,6 +2139,14 @@ to the owner, not done. Severity low to medium: a hitch at the pen's lift on a l
 above all. The owner, 2026-12-20: fixed in this plan, as P6's follow-up (§6 P6): a step at a take and at a stamp
 keeps only the box it is told; a program's step keeps the whole. As built, the history's records are the same size
 as before (a step always recorded only the box painted); what shrank is the read when the step opens.
+
+#### The pen's outline can vanish over a widget of its own colour
+
+Found at P7, seen on a slide. The pen's outline is drawn in the colour it has always had on a drawing, so over a
+widget of that colour on a slide (a blue widget) it does not show. Predates this plan in kind (a drawing in that
+colour hid it too); P7 makes it more likely, since an outline now stands over pages holding coloured widgets.
+Shape to weigh: an outline that carries its own contrast (two tones, or one chosen against what it covers). Filed
+by the owner on 2026-12-21, not this plan's. Severity low.
 
 ## 12. References
 

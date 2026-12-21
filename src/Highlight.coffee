@@ -23,8 +23,8 @@
 # window's (a chooser's "Desktop" row), is its own painter and washes itself under every window and menu
 # (WorldWdgt.paintIntoAreaOrBlitFromBackBuffer).
 #   I am the class of the styles and of the two painters: the RING (paintRing), which the editor-focus
-# selection outline and a selected desktop icon's tile border paint with too, and the WASH (paintWash). I
-# skin no widget, so I am no Appearance.
+# selection outline (paintSelectionRing, its one scope) and a selected desktop icon's tile border paint with too,
+# and the WASH (paintWash). I skin no widget, so I am no Appearance.
 class Highlight
 
   # --- the styles: a plain record, built only by these factories, each named by what it marks -------------
@@ -88,10 +88,9 @@ class Highlight
   # follows the corners less closely: it leaves the body's own border and fill showing outside it at every
   # rounded corner, at dpr 1 and 2 alike. Over a body with no border that stroke would land, at dpr 1, on a
   # few pixels at each rounded corner the body leaves to whatever is behind it, so it is left out there.
-  #   Asked of the CLASS: it needs only the box. A highlight's ring (paintRecord), the selection outline a
-  # selected widget draws over itself (Widget._drawSelectionOverlay) or its host draws around it (a window
-  # around its page, FrameWdgt._paintPageSelectionRing; a viewport around its plane, ViewportWdgt) and a
-  # selected desktop icon's tile border (DesktopIconAppearance): each with its own role and width, one ring.
+  #   Asked of the CLASS: it needs only the box. A highlight's ring (paintRecord), the editor-focus selection
+  # outline (paintSelectionRing below) and a selected desktop icon's tile border (DesktopIconAppearance): each
+  # with its own role and width, one ring.
   @paintRing: (ctx, w, h, ringWidth, radii, ringColor, outlinesAStroke) ->
     outerRadii = Highlight.ringEdgeRadii radii, 0
     ctx.fillStyle = ringColor.toString()
@@ -105,6 +104,29 @@ class Highlight
     ctx.strokeStyle = ringColor.toString()
     ctx.lineWidth = 1
     ctx.strokeRoundRect 0.5, 0.5, w - 1, h - 1, outerRadii
+    return
+
+  # THE EDITOR-FOCUS SELECTION OUTLINE (visual-design-system §4.8: the accent says "selected"), in the one scope
+  # every painter of it opens: the selected widget over itself (Widget._drawSelectionOverlay), or the host the
+  # world names for its ring (WorldWdgt.editorSelectionRingHost) round it -- a window round its page in its
+  # gutter (FrameWdgt._paintPageSelectionRing), a viewport round its plane (ViewportWdgt._drawSelectionOverlay),
+  # a panel round a kept mark standing on it (PanelWdgt._paintRingOfHostedMark). Clipped to the damage (`al`,
+  # `at`, `w`, `h`: device pixels of the context it is painted into), at full alpha whatever the painter's, laid
+  # out in logical pixels with the origin moved to the top-left of `ringBox`, the box it fills to its edges in the
+  # painter's plane, in whatever context that is -- the world canvas, or the buffer of the transform island the
+  # painter stands in, where it warps with it. Then the ring (paintRing): selectionOutlineWidth thick in the
+  # selectionOutline role, its outer corners `radii`, its stroke half on only when `outlinesAStroke`. Its
+  # geometry is `ringBox`, never the damage box.
+  @paintSelectionRing: (ctx, al, at, w, h, ringBox, radii, outlinesAStroke) ->
+    theme = WorldWdgt.theme
+    ctx.save()
+    ctx.clipToRectangle al, at, w, h
+    ctx.globalAlpha = 1
+    ctx.useLogicalPixelsUntilRestore()
+    ctx.translate ringBox.left(), ringBox.top()
+    Highlight.paintRing ctx, ringBox.width(), ringBox.height(), theme.selectionOutlineWidth, radii,
+      theme.selectionOutline, outlinesAStroke
+    ctx.restore()
     return
 
   # THE WASH, painted inside the same scope as the ring: the w x h box filled ONCE in `washColor`,

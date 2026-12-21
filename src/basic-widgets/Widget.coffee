@@ -606,38 +606,27 @@ class Widget extends TreeNode
   # below. (The spreadsheet cell's ring is a separate MODEL selection drawn inline -- CellAppearance --
   # since a cell is never the editor-focus widget.) One ring is not mine to draw though I am selected:
   # when I fill a window's PAGE and that window keeps a gutter around it, the window paints my ring in
-  # its gutter, outside my box, and when I am a viewport's PLANE, the viewport paints it, in its
-  # margin or at its own box (hostsSelectionRingOf, WorldWdgt.editorSelectionRingHost); I draw none
-  # (_paintEditorSelectionOverlayIfSelected).
+  # its gutter, outside my box, when I am a viewport's PLANE, the viewport paints it, in its
+  # margin or at its own box (hostsSelectionRingOf, WorldWdgt.editorSelectionRingHost), and when I am
+  # a kept mark on a panel -- a page, the desktop, a folder's panel, a viewport's plane -- that panel
+  # paints it outside my box, right after me among its children (MarkWdgt.hostOfMySelectionRing,
+  # PanelWdgt._paintRingOfHostedMark); I draw none (_paintEditorSelectionOverlayIfSelected).
   _showsSelectionOverlay: ->
     world?.isEditorSelected @
+  # THE SELECTION OUTLINE, mine: the editor-focus ring (Highlight.paintSelectionRing, the scope every painter
+  # of it opens) lying wholly inside my box, its corners the ones I show (cornerRadiiFollowingMyOutline: my
+  # own rounded outline and my ancestors' rounded clips), so it follows a rounded body instead of squaring it
+  # off, with its stroke half on only when my body draws a 1 px border along its outline (my appearance's
+  # outlineIsStroked: a bordered box, a bordered rectangle, a magnet) -- over a borderless rounded body the
+  # stroke would cover pixels my corners leave to whatever is behind me. It is clipped to the damaged part of
+  # my box (al, at, w, h: device pixels), so a partially-scrolled widget is not outlined past its clip; its
+  # geometry is my whole box, never the damage box, laid out the way an appearance body lays out its
+  # widget's pixels (Appearance._paintInLocalScope), in my plane: in the buffer of the transform island I
+  # sit in, it warps with me.
   _drawSelectionOverlay: (aContext, al, at, w, h) ->
-    # THE SELECTION OUTLINE (visual-design-system §4.8: the accent says "selected"): a ring
-    # selectionOutlineWidth thick in the selectionOutline role, lying wholly inside my box (the ring of
-    # a widget filling a window's page excepted, which that window paints in its gutter, and the ring
-    # of a viewport's plane, which the viewport paints), its corners
-    # the ones I show (cornerRadiiFollowingMyOutline: my own rounded outline and my ancestors' rounded
-    # clips), so it follows a rounded body instead of squaring it off. It is the drop outline's ring,
-    # painted by the same painter (Highlight.paintRing), with its stroke half on only
-    # when my body draws a 1 px border along its outline (my appearance's outlineIsStroked: a bordered
-    # box, a bordered rectangle, a magnet) -- over a borderless rounded body the stroke would cover
-    # pixels my corners leave to whatever is behind me. It is clipped to the damaged part of my box
-    # (al, at, w, h: device pixels), so a partially-scrolled widget is not outlined past its clip, and
-    # painted at full alpha
-    # whatever mine is; its geometry is my whole box, never the damage box. My box is laid out the way
-    # an appearance body lays out its widget's pixels (Appearance._paintInLocalScope): logical pixels,
-    # the origin moved to my position, in whatever context I am painted into -- the world canvas, or
-    # the buffer of the transform island I sit in, where the ring is drawn in my plane and warped with
-    # me.
-    aContext.save()
-    aContext.clipToRectangle al, at, w, h
-    aContext.globalAlpha = 1
-    aContext.useLogicalPixelsUntilRestore()
-    aContext.translate @left(), @top()
-    theme = WorldWdgt.theme
-    Highlight.paintRing aContext, @width(), @height(), theme.selectionOutlineWidth,
-      (@cornerRadiiFollowingMyOutline @boundingBox()), theme.selectionOutline, (@appearance?.outlineIsStroked?() is true)
-    aContext.restore()
+    box = @boundingBox()
+    Highlight.paintSelectionRing aContext, al, at, w, h, box, (@cornerRadiiFollowingMyOutline box),
+      (@appearance?.outlineIsStroked?() is true)
 
   paintIntoAreaOrBlitFromBackBuffer: (aContext, clippingRectangle, appliedShadow) ->
     @appearance?.paintIntoAreaOrBlitFromBackBuffer aContext, clippingRectangle, appliedShadow
@@ -3283,13 +3272,15 @@ class Widget extends TreeNode
   # and flush (a close or a destroy severs @parent after its _fullChanged) still erases its turned place.
   # The records cover what this paint ACTUALLY painted, shadow included, so the erase never reconstructs
   # shadow history: a removed or shrunk shadow erases with the shadow that PAINTED, not with today's
-  # shadowInfo. The shadow is applied in MY OWN plane, before any mapping (shadowExtendedRect: a map composes
-  # an island's scale and rotation over it). Off any mapped plane every rect is the raw one, unchanged.
+  # shadowInfo -- and so does whatever else is drawn at my place for me (drawnAreaAround: a selected kept mark's
+  # ring, as its holder paints it this frame). The shadow is applied in MY OWN plane, before any mapping
+  # (drawnAreaAround: a map composes an island's scale and rotation over it). Off any mapped plane every rect is
+  # the raw one, unchanged.
   _recordDrawnAreaForNextDamageRects: ->
     if @childrenBoundsUpdatedAt < WorldWdgt.frameCount
       @childrenBoundsUpdatedAt = WorldWdgt.frameCount
-      ownRect = @shadowExtendedRect @clippedThroughBounds()
-      fullRect = @shadowExtendedRect @fullClippedBounds()
+      ownRect = @drawnAreaAround @clippedThroughBounds()
+      fullRect = @drawnAreaAround @fullClippedBounds()
       island = world.paintingIntoIslandBuffer
       if island?
         @clippedBoundsWhenLastPainted = @_rectOnBufferOf island, ownRect
@@ -3494,8 +3485,8 @@ class Widget extends TreeNode
   # island renders children into its buffer where each draws its own, so a rotated island's selected
   # content warps for free. Only for the ONE selected widget (an O(1) check), so calculateKeyValues costs
   # nothing on the common path. Not for the selected widget whose ring a host paints either
-  # (WorldWdgt.editorSelectionRingHost: a window in its page gutter, a viewport around its plane):
-  # that ring lies outside my box, and drawing mine too would ring the page twice.
+  # (WorldWdgt.editorSelectionRingHost: a window in its page gutter, a viewport around its plane, a
+  # panel round a mark on it): that ring lies outside my box, and drawing mine too would ring it twice.
   _paintEditorSelectionOverlayIfSelected: (aContext, clippingRectangle) ->
     return if !@_showsSelectionOverlay()
     return if world?.editorSelectionRingHost()? and world.isEditorSelected @
@@ -3600,7 +3591,7 @@ class Widget extends TreeNode
   # Paint my children over `rectangle`, which goes down as the clipping rectangle each child honours,
   # cut to the clip that child shows through where I answer it (ClippingWdgt._clipThroughForChild, the
   # question the clip-through walk asks too: a window's content paints only inside the box the window
-  # gives it).
+  # gives it). A panel paints the selection ring it hosts for a mark on it among them too (PanelWdgt).
   _paintChildrenOver: (aContext, rectangle, appliedShadow) ->
     @children.forEach (child) =>
       child.fullPaintIntoAreaOrBlitFromBackBuffer aContext, (@_clipThroughForChild?(rectangle, child) ? rectangle), appliedShadow
@@ -4026,7 +4017,7 @@ class Widget extends TreeNode
       # if we do want the shadow, and there is one, then
       # we have to consider bigger bounds for the full widget — the union of the
       # content and the content translated by the offset (the imaging twin of
-      # shadowExtendedRect's union, deliberately WITHOUT its expandBy(1) AA margin:
+      # drawnAreaAround's union, deliberately WITHOUT its expandBy(1) AA margin:
       # fullImage never included one, which keeps positive-offset images byte-identical).
       # A corner-ward growBy would SHRINK the canvas for a negative offset component
       # and clip the widget; the union covers any offset direction, and the
@@ -4078,18 +4069,20 @@ class Widget extends TreeNode
   # The rect my paint touches, in MY OWN plane, when my content occupies aRect: the content,
   # its shadow (exactly the content translated by the offset — a union, not a scalar growth,
   # so ANY offset direction is covered and an asymmetric offset costs no overdraw on its
-  # short axis), and 1 px of AA fringe. Without a shadow: aRect itself. The damage machinery
-  # applies this IN MY OWN PLANE, BEFORE mapping to screen — my plane is where the shadow
-  # paints, so an ancestor island's map then composes scale AND rotation over it exactly (a
-  # post-map grow cannot: rotation turns the offset's screen direction, scale multiplies it).
-  # Consumed by the flesh-out DESTINATION lanes and my own painted-footprint record
-  # (_recordDrawnAreaForNextDamageRects); the flesh-out SOURCE lanes need no shadow term
-  # because that record is already shadow-inclusive — adding one there would double-cover and
-  # hide a record-time regression from the fixtures. (The shadow PAINTER is equally
-  # direction-agnostic — the cull and ctx translates are vectors — so this rect is exact
-  # for any offset.)
-  shadowExtendedRect: (aRect) ->
-    return aRect if !@shadowInfo?
+  # short axis), and 1 px of AA fringe. Without a shadow: aRect itself, and an empty aRect,
+  # which shows nothing, casts no shadow. A widget that paints, or has painted for it, more
+  # at its place adds it here (MarkWdgt: the selection ring its holder paints round it). The
+  # damage machinery applies this IN MY OWN PLANE, BEFORE mapping to screen — my plane is
+  # where the shadow paints, so an ancestor island's map then composes scale AND rotation
+  # over it exactly (a post-map grow cannot: rotation turns the offset's screen direction,
+  # scale multiplies it). Consumed by the flesh-out DESTINATION lanes and my own
+  # painted-footprint record (_recordDrawnAreaForNextDamageRects); the flesh-out SOURCE lanes
+  # need no shadow term because that record is already shadow-inclusive — adding one there
+  # would double-cover and hide a record-time regression from the fixtures. (The shadow
+  # PAINTER is equally direction-agnostic — the cull and ctx translates are vectors — so this
+  # rect is exact for any offset.)
+  drawnAreaAround: (aRect) ->
+    return aRect if !@shadowInfo? or aRect.isEmpty()
     (aRect.merge aRect.translateBy @shadowInfo.offset).expandBy 1
 
 

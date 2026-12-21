@@ -290,7 +290,11 @@ the palette's). A docked choice cell always sets its host's
 choice, drawings inside or not: a window wearing a toolbox has a tool, as a drawing board has a tray. A mode tool
 has something to act on, but for one: a size dot has nothing while the TOOL IN HAND takes no size
 (`DrawingSizeButtonWdgt.hasSomethingToActOn`: `MarkWdgt.takesASize`, its class answers `sizes`, [`paint.md`](paint.md)
-§5): the fill, the colour picker, a filled shape, an empty hand. The tool in hand is the one a drawing in the
+§5): the fill, the colour picker, a filled shape, an empty hand -- unless a kept mark that takes a size is in the
+dot's reach, the editor's subject the funnel finds for its window (§5.1; `_markInReach`, `MarkWdgt.takesASizeStep`):
+a press then sets its holder's step and lays that mark again at the pen's size of that step, its box re-cut round
+it (`MarkWdgt.setPenSizeAtStep`, [`paint.md`](paint.md) §2), and a dot stays lit by its holder's step alone, never
+the mark's. The tool in hand is the one a drawing in the
 dot's window's content would paint with, found by the climb a stroke's mark makes for each piece
 (`User.holderOfDrawingPieceFor`, §4.2), and the person's while the band floats. Its cell then dims it (§5.3)
 and keeps the active plate while its step is held, so the step a sized tool will take shows through; a press on it
@@ -535,7 +539,8 @@ it has no field a person types into, the reason a prompt is otherwise no chrome 
 picker or on its OK neither takes the editor focus nor ends the edit.
 - **The verb is the text's own**, `StringWdgt.setTextColor`, never `Widget.setColor`, which every widget answers:
   a drawing with no text pending hands over ITSELF (the funnel's fallback), and a swatch must not repaint its paper.
-  A subject that wants a swatch to colour it answers `setTextColor` its own way.
+  A subject that wants a swatch to colour it answers `setTextColor` its own way: a selected kept mark answers
+  with the ink its stroke is laid in, laid again in it (`MarkWdgt.setTextColor`, [`paint.md`](paint.md) §2).
 - **A swatch is lit by its holder's ink**, never by the text's colour: one meaning of "active" (§4.1). A text's
   colour is no style a toolbar mirrors, so nothing is announced.
 
