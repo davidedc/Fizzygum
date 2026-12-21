@@ -5178,6 +5178,15 @@ class Widget extends TreeNode
     @bringToForeground()
     true
 
+  # DO I TAKE MARKS: does a primary press on me, with a paint tool in reach, lay that tool's stroke on me as a
+  # mark of the tool's class, which a drawing takes into its painting at the release and every other surface
+  # keeps, standing where it is drawn? The hand asks it of every widget a press climbs through, the pressed one
+  # first (ActivePointerWdgt.strokeHostOf), and the first to answer true is the surface the stroke lays on.
+  # Mine: no -- a widget is no surface unless it says so (a drawing, the desktop, a plain panel, a page being
+  # edited).
+  takesMarks: ->
+    false
+
   activated: (pos, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9) ->
     @escalateEvent "activated", pos, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9
 

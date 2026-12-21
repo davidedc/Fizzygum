@@ -218,8 +218,8 @@ class ActivePointerWdgt extends Widget
   # stands on its surface as its child, so it goes whether it leaves alone or its surface, or anything round it,
   # takes it along; asked of the surface the mark I keep for hovers stands for, which stands in no tree. An open
   # stroke there is abandoned through the mark's core (MarkWdgt._abandonNoSettle: its feedback gone, the mark
-  # destroyed with what it laid, which never reached its drawing -- once: a mark dying as its drawing's child,
-  # children first, tells me of its own death before its drawing's, and is not destroyed again), and the mark I
+  # destroyed with what it laid, which never reached its surface -- once: a mark dying as its surface's child,
+  # children first, tells me of its own death before its surface's, and is not destroyed again), and the mark I
   # keep for hovers is let go (_letHoverMarkGo). Each field is cleared before its mark
   # goes, so the death the mark tells me of (noteWidgetDestroyed) finds nothing of mine naming it. A class is not
   # removed while a stroke's mark of it stands, and its removal has me let the mark I keep for hovers of it go
@@ -332,7 +332,7 @@ class ActivePointerWdgt extends Widget
   # it is told my answers moved (_tellPointerStateChanged), once both bookings are forgotten: a widget
   # put away comes back showing no press. A corpse is told nothing.
   #   The marks that leave, or whose surface leaves, go as well (_letMarksGo): a stroke whose mark
-  # leaves is abandoned -- what it laid goes with its mark, its drawing, put away or dead, never having
+  # leaves is abandoned -- what it laid goes with its mark, its surface, put away or dead, never having
   # held it -- and the mark I keep for hovers over a surface that leaves is destroyed.
   _forgetBookingsLeavingWith: (leavingWdgt) ->
     leavesWithIt = (booking) -> booking? and leavingWdgt.isAncestorOf booking
@@ -1517,7 +1517,7 @@ class ActivePointerWdgt extends Widget
     while each?
       return undefined  if each.excludedFromEditorFocusTracking?()
       return undefined  if each.isStillBeingMadeByATool?()
-      break  if each.takesMarks?()
+      break  if each.takesMarks()
       return undefined  if each.isFrame?()
       each = each.parent
     return undefined  unless each?
@@ -1552,12 +1552,13 @@ class ActivePointerWdgt extends Widget
     return
 
   # THE STROKE I LAY ENDS at the release: the mark ends it where the pointer is, in its surface's plane
-  # (MarkWdgt.finishAt: its feedback gone, its strokeEnded run, then, whatever the hook did, the mark taken
-  # into the drawing as paint, one step of its history, or, where it laid nothing, destroyed), let go of first, so
-  # nothing of mine names it as it dies. Then what a click on
+  # (MarkWdgt.finishAt: its feedback gone, its strokeEnded run, then, whatever the hook did, one of three
+  # endings: on a drawing the mark taken into the painting as paint, one step of its history; on any other
+  # surface the mark KEPT, cut to what it laid and made content of its surface; where it laid nothing,
+  # destroyed). It is let go of first, so nothing of mine names it as it dies or stays. Then what a click on
   # the surface does: the surface becomes the editor focus (a drawing is focused as a whole, so the undo keys
   # and the Undo and Redo cells find it), and the menus a click there leaves put away -- where the surface
-  # still stands in the world: a tool's strokeEnded may have destroyed or closed its own drawing.
+  # still stands in the world: a tool's strokeEnded may have destroyed or closed its own surface.
   _finishHostedStroke: ->
     mark = @_strokeMark
     surface = mark.surfaceBegunOn()
@@ -1571,7 +1572,7 @@ class ActivePointerWdgt extends Widget
     return
 
   # WHERE THE TOOL IN REACH WOULD LAND, shown or cleared once per dispatch of the pointer's position
-  # (_dispatchEventsFollowingMouseMove, after the over-list is replaced), so on a drawing it shows and clears
+  # (_dispatchEventsFollowingMouseMove, after the over-list is replaced), so on a surface it shows and clears
   # exactly when a hover over it does: the pen's outline stands where a stroke ended, and none stands after a
   # click that never moved. `pressedMovesFlow` says whether a pressed move would be handed on now; `under`
   # is the widget the pointer is over, as the dispatch's caller hit-tested it (no second hit test a cycle).
@@ -1939,7 +1940,7 @@ class ActivePointerWdgt extends Widget
     # press states no intent, so it can neither arm nor open a menu. One that ALREADY opened stays open:
     # the cancel is not a click outside it. It takes the marks I hold too (_letMarksGo): a stroke I was
     # laying leaves no trace (its feedback gone, no hook run, its mark destroyed with what it laid, which
-    # never reached its drawing).
+    # never reached its surface).
     @_cancelPressOf -> true
     @_forgetPressBookkeeping()
     @mouseButton = undefined

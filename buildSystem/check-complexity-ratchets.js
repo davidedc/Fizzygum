@@ -133,7 +133,9 @@ const METHOD_CEILINGS = {
   // lost part asks, in place of the flag and _fullDestroyNoSettle override five classes each kept (five methods fewer).
   // Raised 420 -> 421 on 2026-12-15 under the owner's standing ruling of 2026-11-16 (the right shape over the
   // count): yieldsPointerAt, the one question the hand asks of a pointer target whose box is not all substance.
-  Widget: { file: 'basic-widgets/Widget.coffee', ceiling: 421 },
+  // Raised 421 -> 422 on 2026-12-21 under the same ruling (the marks-as-widgets plan, P7, grant 3): takesMarks, the
+  // one surface question the hand's climb asks of every widget it passes, false here, true where a class says so.
+  Widget: { file: 'basic-widgets/Widget.coffee', ceiling: 422 },
   // raised 126 -> 128 on 2026-11-16, owner-approved (the right shape over the count): content in view mode refuses
   // restyling through one public funnel, editableEditorFocus, and the edit-mode flip is announced by its own
   // intent-named notification, noteEditModeChanged. Raised 128 -> 129 on 2026-11-18 for the toolbar residue's U3, on
@@ -192,8 +194,10 @@ const METHOD_CEILINGS = {
   // selection standing in with no caret. Raised 158 -> 159 on 2026-12-19 under the owner's standing ruling (the
   // marks-as-widgets plan, P3, grant 3): reconcileToolFeedback, the cycle's station that shows a held tool's declared
   // feedback in one ephemeral widget, beside the drag affordances' station -- the world owns the cycle and the one
-  // declaration, so the station is its.
-  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 159 },
+  // declaration, so the station is its. Raised 159 -> 160 on 2026-12-21 under the same ruling (the marks-as-widgets
+  // plan, P7, grant 3): takesMarks, the desktop is paper to a tool in hand -- its own answer, not the icon grid's
+  // it extends, since a folder's panel takes none.
+  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 160 },
   // raised 74 -> 77 on 2026-11-27 under the owner's standing ruling of 2026-11-16 (the right shape over the count; the
   // inspector-browser plan's U4): a gesture whose first click opened a thing apart consumes its later clicks, and the hand
   // is where presses and releases are decided — noteClickActsForItsGesture (a button's opening click tells the hand),

@@ -43,19 +43,19 @@ class ToolFeedbackWdgt extends CanvasWdgt
   # SHOW `declared` (WorldWdgt.toolFeedbackDeclared: {surface, box, paint}), asked by the world's reconcile once a
   # cycle with me standing as the surface's front child (WorldWdgt.reconcileToolFeedback). The declaration I show
   # already, at the surface bounds I laid it for, asks nothing. Else I stand over the declared box -- its corners
-  # taken to the surface's plane by the surface's own mapping (StretchableCanvasWdgt.planePointOf, whole units),
-  # with one spare unit outward on each side for the rounding of a scaled drawing, within the surface's bounds --
-  # placed by my own bounds core (_applyBounds: the reconcile's seat is outside every layout flush, and I hold no
-  # children to schedule), my raster cleared, and framed as the surface frames its grid: a grid pixel covers the
+  # taken to the surface's plane (_planePointOfGridPoint, whole units), with one spare unit outward on each side for
+  # the rounding of a scaled drawing, within the surface's bounds -- placed by my own bounds core (_applyBounds: the
+  # reconcile's seat is outside every layout flush, and I hold no children to schedule), my raster cleared, and
+  # framed as the surface frames its grid (gridExtentForMarks, the grid its marks lay on): a grid pixel covers the
   # surface's width over the grid's at the pixel ratio, less where I stand within the surface. The declaration's
   # paint lays the feedback there. A box wholly off the surface shows nothing, and so does a box that is no number (a
   # size that is none), as the painting verb with the same arguments lays nothing.
   showFeedback: (declared) ->
     surface = declared.surface
     return if declared is @_declarationShown and surface.boundingBox().equals @_surfaceBoundsShown
-    grid = surface.drawingExtent()
-    nearCorner = surface.planePointOf(declared.box.topLeft()).subtract 1
-    farCorner = surface.planePointOf(declared.box.bottomRight()).add 1
+    grid = surface.gridExtentForMarks()
+    nearCorner = @_planePointOfGridPoint(surface, declared.box.topLeft()).subtract 1
+    farCorner = @_planePointOfGridPoint(surface, declared.box.bottomRight()).add 1
     placed = nearCorner.corner(farCorner).intersect surface.boundingBox()
     shows = Number.isFinite(nearCorner.x + nearCorner.y + farCorner.x + farCorner.y) and !placed.isEmpty()
     @_applyBounds placed  if shows
@@ -69,3 +69,11 @@ class ToolFeedbackWdgt extends CanvasWdgt
     @_declarationShown = declared
     @_surfaceBoundsShown = surface.boundingBox()
     @_changed()
+
+  # THE POINT IN `surface`'s PLANE over the grid pixel `at` (a corner of a declared box): the surface's own mapping
+  # where it has one (a drawing's, shown at any size over its grid: StretchableCanvasWdgt.planePointOf, whole units),
+  # else the surface's top left moved by `at`, for a surface whose grid pixels are its plane units -- the inverse of
+  # the one rule a mark takes its points to the grid by (MarkWdgt._gridPointOf), spelled once on this side
+  _planePointOfGridPoint: (surface, at) ->
+    return surface.planePointOf at  if surface.planePointOf?
+    surface.position().add at

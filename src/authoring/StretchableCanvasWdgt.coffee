@@ -116,15 +116,8 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # picture as it stands and nothing to undo (a save refuses an ImageData), so a copied or a loaded
   # drawing starts with no history.
   _history: undefined
-  # THE MARK WHOSE STROKE A CALL HAS OPEN ON ME (strokeThrough: an instance of the tool class in my reach as the
-  # call began, _openStrokeAt), undefined while none is: kept for the call alone, which closes the stroke
-  # whatever its hooks do (_closeStrokeAt), so it never outlives the call, and a hook that calls me again while
-  # it is open is refused. It stands on me as my front child while its stroke is open (MarkWdgt.beginOn). A
-  # moment of one call, which neither a copy nor a save carries. A stroke a press opens on me is the hand's to hold
-  # (ActivePointerWdgt._strokeMark).
-  _strokeMark: undefined
-  @serializationTransients: ["_openStep", "_openStepDamage", "_history", "_strokeMark", "_shownIsStale", "_paintingMayStillArrive"]
-  @copyTransients: ["_openStep", "_openStepDamage", "_history", "_strokeMark", "_shownIsStale", "_paintingMayStillArrive"]
+  @serializationTransients: ["_openStep", "_openStepDamage", "_history", "_shownIsStale", "_paintingMayStillArrive"]
+  @copyTransients: ["_openStep", "_openStepDamage", "_history", "_shownIsStale", "_paintingMayStillArrive"]
 
   # A CHILD LEAVES ME. When it is my PENDING STAMP -- committed, cancelled, destroyed with me, or re-homed
   # elsewhere -- I hold none from here on: the ONE place my field is cleared (a destroy and a reparent both
@@ -613,63 +606,34 @@ class StretchableCanvasWdgt extends CanvasWdgt
 
   # A STROKE BY A CALL: the stroke of the tool in my reach through `points`, whole drawing pixels (Points), one or
   # more -- the stroke a press at the first, pressed moves through the rest and a release at the last lay, on
-  # their path (_openStrokeAt, MarkWdgt.goTo, _closeStrokeAt), each pixel handed on as the point in my plane at
-  # its centre (planePointAtCentreOf), which the mark maps back to that very pixel: one step of my history, its
-  # random source seeded as a press's, the tool's feedback gone and my pending stamp committed first by the
-  # stroke's opening, as a press's are (ActivePointerWdgt._beginHostedStroke, aStrokeOpens). What a press does
-  # as a PRESS is the pointer's and not done here: no window rises, no focus moves. A program's scripting-API
-  # call, and the macro toolkit's stroke verbs' in script mode. REFUSED, by a thrown Refusal and before anything
-  # changes, where a press would lay nothing -- no tool in my reach: I take no marks (view mode, view-mode
-  # content around me), or a holder holds none -- or while a stroke is open on me (_aStrokeIsOpenOnMe). A list
-  # with no point is an Error. Answers nothing: what it lays is one step of my history, which my undo takes back
-  # (undo).
+  # their path -- laid by the one stroke by a call every surface takes (MarkWdgt.strokeThrough: a mark of the tool
+  # class in my reach as the stroke opens, made and held for the call alone, opened, taken through the points and
+  # ended whatever its hooks do), each pixel handed on as the point in my plane at its centre
+  # (planePointAtCentreOf), which the mark maps back to that very pixel: one step of my history, its random source
+  # seeded as a press's, the tool's feedback gone and my pending stamp committed first by the stroke's opening, as
+  # a press's are (ActivePointerWdgt._beginHostedStroke, aStrokeOpens). What a press does as a PRESS is the
+  # pointer's and not done here: no window rises, no focus moves. A program's scripting-API call. REFUSED, by a
+  # thrown Refusal in my own words and before anything changes, where a press would lay nothing -- no tool in my
+  # reach: I take no marks (view mode, view-mode content around me), or a holder holds none -- or while a stroke is
+  # open on me (_aStrokeIsOpenOnMe). A list with no point is an Error. Answers nothing: what it lays is one step of
+  # my history, which my undo takes back (undo).
   # scripting API
   strokeThrough: (points) ->
     throw new Error "strokeThrough: a stroke goes through one point at least"  unless points?.length > 0
-    toolClass = @_toolClassInReach()
-    throw new Refusal "No paint tool\nreaches this drawing"  unless toolClass?
+    throw new Refusal "No paint tool\nreaches this drawing"  unless @_toolClassInReach()?
     throw new Refusal "A stroke is being\nlaid here"  if @_aStrokeIsOpenOnMe()
-    world.toolFeedbackDeclared = undefined
-    try
-      @_openStrokeAt (@planePointAtCentreOf points[0]), toolClass
-      @_strokeMark.goTo @planePointAtCentreOf each  for each in points[1..]
-    finally
-      @_closeStrokeAt @planePointAtCentreOf points[points.length - 1]  if @_strokeMark?
+    MarkWdgt.strokeThrough @, (@planePointAtCentreOf each for each in points)
     return
 
-  # IS A STROKE OPEN ON ME: does a mark whose stroke is open stand on me, as my child -- each child asked
-  # (MarkWdgt.strokeIsOpen, a capability: a child that is no mark answers nothing). One fact, the mark's own, for a
+  # IS A STROKE OPEN ON ME: does a mark whose stroke is open stand on me, as my child -- the question every surface
+  # is asked (MarkWdgt.aStrokeIsOpenOn: each child asked whether its stroke is open). One fact, the mark's own, for a
   # call's stroke (strokeThrough) and for a press's the hand lays alike, from the stroke's opening until its release
   # has laid it into my painting or a cancel has destroyed it, through its own strokeEnded too, whoever still names
   # its mark then. The one question behind the refusals of a second stroke (strokeThrough) and of an undo or a redo
   # (_undoNoSettle, _redoNoSettle) while one is: an open stroke lays on its mark, and only its release lays it into
   # my painting, as my newest step (takeAsPaint), over the painting it found.
   _aStrokeIsOpenOnMe: ->
-    @children.some (each) -> each.strokeIsOpen?()
-
-  # A CALL'S STROKE OPENS at `planePoint`, a point in my plane, with an instance of `toolClass` (strokeThrough,
-  # which first clears the tool's feedback): an instance of the class -- the one in reach as the stroke opens: a
-  # colour picker that hands the hand back inside its strokeBegan keeps the rest of its stroke -- is made and
-  # kept (_strokeMark), then its stroke opens on me (MarkWdgt.beginOn: I am told a stroke opens -- aStrokeOpens:
-  # my pending stamp committed, with the settle that commit takes -- the mark stands on me as my front child,
-  # and the stroke opens at the point's drawing pixel with a random source of its own, seeded with my next
-  # stroke number, which runs its strokeBegan). The mark is kept before its hook runs, so a strokeBegan that
-  # throws does so with the stroke open, and the call's close still closes it.
-  _openStrokeAt: (planePoint, toolClass) ->
-    @_strokeMark = new toolClass
-    @_strokeMark.beginOn @, planePoint
-    return
-
-  # A CALL'S STROKE CLOSES at `planePoint`, a point in my plane (the call's last, strokeThrough): the mark ends
-  # its stroke there (MarkWdgt.finishAt: its feedback gone, its strokeEnded run, then, whatever the hook did, the
-  # mark taken as my paint -- takeAsPaint, one step of my history -- or, where it laid nothing, destroyed), and I
-  # let it go once it has, as I hold it through its hook.
-  _closeStrokeAt: (planePoint) ->
-    try
-      @_strokeMark.finishAt planePoint
-    finally
-      @_strokeMark = undefined
-    return
+    MarkWdgt.aStrokeIsOpenOn @
 
   # THE TOOL MY NEXT STROKE LAYS becomes the tool class named `name` ("PencilMarkWdgt", "Spray2MarkWdgt"),
   # held by my holder of the tool (User.holderOfDrawingPieceFor: the window I stand in when it wears a toolbar

@@ -1724,16 +1724,17 @@ class MacroToolkit
   # hand does, a tool's preview standing there); then, in the queue behind it (rule 3), one action does what the hand
   # does for the gesture's press and release, through public methods (rule 4): the press's effects at the press point
   # (_whatAPressDoesAt) and the raise of the surface the stroke lays on (ActivePointerWdgt._beginHostedStroke); the
-  # stroke through the points at their drawing pixels (StretchableCanvasWdgt.strokeThrough, the path the stroke the
-  # hand lays at a press runs, the drawing's pending stamp committed first: StretchableCanvasWdgt.aStrokeOpens); the
-  # release's effects (which the release runs before the stroke's ending: they touch tooltips and fresh pop-ups, which
-  # no stroke makes); and what the stroke's release does past its ending (ActivePointerWdgt._finishHostedStroke): the
-  # surface made the focus as a click on it makes it, and the menus a click there leaves put away. The release of a
-  # stroke dispatches no click, so no `activated` is handed to anything. The action waits as the press does where the
-  # stamp it commits holds text whose letters are not in yet (ActivePointerWdgt.pressWouldBakeColdText), consumes the
-  # aim `aim` sets (a widget's, as the gesture's) or a pressMustLandOn, and asks the world again, once the press's
-  # effects are done: a stroke that by then lays on another surface than the one it was called for, or on none, fails
-  # by name. Any other gesture keeps itself, for its reason.
+  # stroke by a call through the points in the surface's plane (MarkWdgt.strokeThrough, asked of the tool class in
+  # reach: the path the stroke the hand lays at a press runs, each point at its grid pixel, the surface told first that
+  # a stroke opens, a drawing's pending stamp committed: StretchableCanvasWdgt.aStrokeOpens); the release's effects
+  # (which the release runs before the stroke's ending: they touch tooltips and fresh pop-ups, which no stroke makes);
+  # and what the stroke's release does past its ending (ActivePointerWdgt._finishHostedStroke): the surface made the
+  # focus as a click on it makes it, and the menus a click there leaves put away. The release of a stroke dispatches
+  # no click, so no `activated` is handed to anything. The action waits as the press does where the stamp it commits
+  # holds text whose letters are not in yet (ActivePointerWdgt.pressWouldBakeColdText), consumes the aim `aim` sets
+  # (a widget's, as the gesture's) or a pressMustLandOn, and asks the world again, once the press's effects are done:
+  # a stroke that by then lays on another surface than the one it was called for, or on none, fails by name. Any other
+  # gesture keeps itself, for its reason.
   _strokeByScript: (screenPoints, aim, setBy, gesture, startTime, opts) ->
     surface = @_surfaceAStrokeLaysOn screenPoints
     unless surface?
@@ -1750,7 +1751,11 @@ class MacroToolkit
         unless (@_surfaceAStrokeLaysOn screenPoints) is surface
           throw new Error "SCRIPT STROKE: the stroke from #{pressAt} to #{releaseAt} no longer lays on the surface it was called for: #{setBy} lays a stroke by a call only where its press meets a surface taking marks, with a tool in its reach, and every point of it meets that surface"
         surface.bringToForeground()
-        surface.strokeThrough (surface.drawingPointAt (surface.screenPointToMyPlane each) for each in screenPoints)
+        # asked of the tool class in the surface's reach (the one the climb above found), which arrives as data
+        # (User.toolClassHeldFor, by classNamed): every tool class carries MarkWdgt's statics (extend copies them
+        # down to each subclass, a class a person makes among them), so the toolkit, present at boot, names no class
+        # of the authoring part, a part loaded on demand
+        (User.toolClassHeldFor surface).strokeThrough surface, (surface.screenPointToMyPlane each for each in screenPoints)
         @_whatAReleaseDoesFirst()
         # as the hand's release, where the drawing still stands in the world (a tool's strokeEnded may take it away)
         return if surface.destroyed or surface.isOrphan()
@@ -1781,7 +1786,13 @@ class MacroToolkit
   #   In script mode a LEFT click is the click by script aimed at the world (_clickOnAControl, at the spot): the
   # press's effects (the pop-ups it lands outside of closed, an edit ended, handles put away), the release's, the
   # focus it names, and the world's own activation, which does nothing; a right click is moveToAndClick's own.
+  #   A LEFT click whose press would lay a stroke -- the desktop takes marks, so with a tool in reach the hand's
+  # climb finds a surface there (_surfaceAStrokeLaysOn, asked as the verb is called) -- is no click away from
+  # everything: it fails by name before anything is queued, under either drive and either pointer, and the test
+  # says what it means by a stroke verb (strokeOnDrawing, clickOnDrawing).
   clickOnDesktopAt_InputEvents: (point, whichButton = "left button", milliseconds = 1000, startTime = @stepTimeNow()) ->
+    if whichButton is "left button" and (@_surfaceAStrokeLaysOn [point])?
+      throw new Error "CLICK LAYS A STROKE: clickOnDesktopAt #{point}: the press lays a stroke: a click away from everything is a click with an empty hand; use a stroke verb"
     @_expectNextPressOn world, "clickOnDesktopAt"
     gesture = => @moveToAndClick_InputEvents point, whichButton, milliseconds, startTime
     return gesture()  unless whichButton is "left button"

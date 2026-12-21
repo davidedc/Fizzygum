@@ -112,10 +112,35 @@ class PanelWdgt extends ClippingWdgt
 
   #: event handling
 
+  # DO I TAKE MARKS (Widget.takesMarks): a PLAIN panel does, while it sits in no view-mode content
+  # (Widget.sitsInViewModeContent) -- a stroke on it, or on what stands on it, leaves the tool's mark standing on
+  # it. A panel of any other kind is a surface only where its own class says so (the desktop, a Maker's page, a
+  # drawing), so a folder's panel, a list's pane, a sheet's cells, a mark and the tool's feedback take none.
+  takesMarks: ->
+    @constructor is PanelWdgt and not @sitsInViewModeContent()
+
   # (the click-to-caret forward for a scrolled pane holding one text lives on
   # ScrolledPaneWdgt.activated, which supers into this)
   activated: (pos, ignored_button, ignored_buttons, ignored_ctrlKey, shiftKey, ignored_altKey, ignored_metaKey) ->
     @bringToForeground()
+
+  #: marks
+
+  # WHAT A MARK ON ME ASKS OF ME, once I take marks (takesMarks; the desktop and a Maker's page answer through
+  # these too). A MARK WHOSE STROKE CLOSES ON ME IS KEPT AS A WIDGET, standing where it was drawn (MarkWdgt.finishAt
+  # asks): I keep no painting to take it into, as a drawing does (StretchableCanvasWdgt.keepsMarksAsPaint)
+  keepsMarksAsPaint: ->
+    false
+
+  # MY GRID, what a mark on me lays whole pixels of (MarkWdgt.drawingExtent): my extent, a grid pixel a plane unit
+  gridExtentForMarks: ->
+    @extent()
+
+  # THE PAPER a mark on me lays where it lays paper (MarkWdgt.paper: an eraser's): the fill I am shown with -- my
+  # own colour, else my role's (RectangularAppearance._fillColor) -- read at each use, so a mark lays the paper
+  # I show as it lays
+  paperForMarks: ->
+    @color ? @_surfaceFill()
 
 
   #: notifications

@@ -306,8 +306,8 @@ that stroke ([`paint.md`](paint.md) §2: the stroke and its hooks, the paint ver
 and of whom:
 
 - the climb (`ActivePointerWdgt.strokeHostOf`), from the widget the pointer meets: the first widget up that takes
-  marks (`takesMarks`: a drawing in edit mode, in no view-mode content, `Widget.sitsInViewModeContent`) is the
-  surface, short of editor chrome, of a widget a tool is still making (a drawing's pending text) and of a window's
+  marks (`takesMarks`: a drawing or a Maker's page in edit mode and a plain panel, each in no view-mode content,
+  `Widget.sitsInViewModeContent`, and the desktop; [`paint.md`](paint.md) §2, "The surfaces") is the surface, short of editor chrome, of a widget a tool is still making (a drawing's pending text) and of a window's
   edge; its tool is the class whose name the surface's holder of the tool holds (`User.toolClassHeldFor`, the class
   a name names, §4.3, that opens a stroke); none while that holder holds no name, or a name naming no tool (a loaded
   hand naming a tool the file does not make). The drawing asks the same two questions of itself
@@ -316,12 +316,14 @@ and of whom:
   or cancel, or when its surface leaves the world, and the one it asks where the tool would land between strokes,
   made anew whenever another class or another surface comes into reach, so an edit of a tool's class reaches every
   drawing's next stroke through the class itself.
-- `_holderOf(piece)`, a mark's: climbing the ancestors of the drawing its stroke is on, the first window whose CONTENT
+- `_holderOf(piece)`, a mark's: climbing the ancestors of the surface its stroke is on, the first window whose CONTENT
   the climb came through and that wears that piece; none, and the person (`User.holderOfDrawingPieceFor`, the one
   climb, kept in core with the holders it finds and naming no toolbar class, which the hand's climb asks for the tool
   and a size dot asks from its window's content too, §4.1). Asked for each piece at its use (`toolClassHeldFor`,
   `ink`, `penSize`). A bare drawing nested in a Docs Maker that wears a toolbox follows that window for its tool and the
-  person for its ink; a Drawings Maker nested there wears its own toolbars and follows its own window.
+  person for its ink; a Drawings Maker nested there wears its own toolbars and follows its own window. A toolbox
+  docked on a Slides window makes that window the holder of the tool its page's strokes lay, the person's hand
+  unchanged, as on any window: the window wears the piece, and the climb from its page comes through its content.
 - `ink` and `penSize`, a tool's paint verbs, read their piece through `_choiceToPaintWith`: the holder's choice, else
   the person's, the holder every climb ends at, who always holds both (`User.DRAWING_PIECES_ALWAYS_HELD`). A window
   wearing a cell of a piece may hold none of it (a cell put into a band already docked brings nothing), and a stroke

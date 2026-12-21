@@ -158,6 +158,15 @@ class StretchablePanelWdgt extends PanelWdgt
     @_markLayoutAsFixed()
 
 
+  # DO I TAKE MARKS (Widget.takesMarks; a plain panel's rule, PanelWdgt.takesMarks, names that class alone): while
+  # I am in edit mode and sit in no view-mode content (Widget.sitsInViewModeContent, which starts at my parent: my
+  # own mode is asked here) -- the rule a drawing answers by (StretchableCanvasWdgt.takesMarks). So a stroke on me,
+  # or on what stands on me, leaves the tool's mark standing on me while I am edited, and I take none in view mode:
+  # my container's "Disable editing" puts me there too (_disableDragsDropsAndEditingNoSettle), and where that
+  # container stands bare, no window round it, my own mode is the only one that says so.
+  takesMarks: ->
+    @isInEditMode() and not @sitsInViewModeContent()
+
   addWidgetSpecificMenuEntries: (widgetOpeningThePopUp, menu) ->
     super
     @_addEditingLockMenuEntries menu, @childrenNotHandlesNorCarets()

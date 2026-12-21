@@ -382,8 +382,9 @@ its owner:
 ### What a drag means
 
 Where the press lands decides what a drag from it means, and the four meanings a stroke can take beside a control's
-own (a lift, a scroll, a selection, a tool's stroke) are each the hand's: a primary press on a drawing, or on what
-stands on it, with a tool in its reach lays that tool's stroke (`ActivePointerWdgt.strokeHostOf`: the first widget up
+own (a lift, a scroll, a selection, a tool's stroke) are each the hand's: a primary press on a surface that takes marks
+(a drawing, the desktop, a plain panel, a Maker's page being edited), or on what stands on it, with a tool in its
+reach lays that tool's stroke (`ActivePointerWdgt.strokeHostOf`: the first widget up
 from the pressed one that takes marks, `takesMarks`, short of editor chrome, a widget a tool is still making — a
 drawing's pending text, a press on which puts the caret back in it — and a window's edge; the tool, the class its
 holder of the tool holds, `User.toolClassHeldFor`), booked on no widget, so its release is no click and a finger's

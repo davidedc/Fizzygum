@@ -565,7 +565,7 @@ _strokeHostOf: (pressed) ->
   while each?
     return undefined if each.excludedFromEditorFocusTracking?()
     return undefined if each.isStillBeingMadeByATool?()
-    break if each.takesMarks?()
+    break if each.takesMarks()     # every widget answers (Widget: false), as built at P7
     return undefined if each.isFrame?()
     each = each.parent
   return undefined unless each?
@@ -849,6 +849,9 @@ under
 - **Cut.** At `finishAt`, where the surface keeps the mark: one `setBounds` from the box the stroke grew to
   (whole chunks) to the
   laid box (outward to whole plane units), the raster copied, the points shifted to count from my own top left.
+  As built at P7 (`_cutToWhatILaid`): the copy is held as the canvas's `drawnRaster`, the field a canvas's one
+  copy of its drawing rides a save under, so a kept mark paints, is hit by its ink and keeps its pixels before P8
+  lays its stroke again; a mark whose laid box is off the surface's grid by the release is destroyed instead.
   During the stroke the box grows a chunk at a time and not at every move: a Maker page records a child's place
   at each `setBounds`, and a 480 × 200 stroke changes its box 8 times in 60 moves (measured on a Slides page: no
   error, the same mark).
@@ -954,7 +957,11 @@ pictures: run `fg recapture-inspector` in that unit and look at what moved.
 `StretchableCanvasWdgt`) where they took its glass; `_glassAStrokeLaysOn` becomes "the surface a stroke through
 these points lays on" (the hand's `_strokeHostOf` at the first point, the same surface under every later point is
 no longer required on a drawing: the run does not break; keep the requirement that the press meets the surface
-bare of a pending stamp); `_strokeByScript` calls `MarkWdgt.strokeThrough`. Add the general pair
+bare of a pending stamp); `_strokeByScript` calls `MarkWdgt.strokeThrough` (as built at P7, through the tool
+class in reach, `(User.toolClassHeldFor surface).strokeThrough`: the harness may not name a lazy part's class, §4.12,
+and every tool class carries `MarkWdgt`'s statics; the call answers the mark it kept, undefined where none is kept,
+as `duplicate()` answers its copy, so a `scriptingApi` test reads no tree). A click the toolkit aims at the bare
+desktop (`clickOnDesktopAt`) fails by name, `CLICK LAYS A STROKE`, where its press would lay one. Add the general pair
 `strokeOnSurface_InputEvents` / `clickOnSurface_InputEvents` (any surface that takes marks) and make the two
 drawing verbs thin names over them, or rename all call sites in the P5 sweep: choose by the size of the diff, and
 say which in the unit's summary. `src/macros/MACRO-PATTERNS.md` "Paint" and `src/macros/CLAUDE.md` follow.
@@ -1706,9 +1713,65 @@ finger looked at, script-driven, a follower):
 - `SystemTest_scriptStrokeOnASurfaceByACall` (`scriptingApi`): `MarkWdgt.strokeThrough` on a slide and its
   refusals.
 
-Pictures: the new tests only. Gate: presuite; `fg menusweep` and `fg pinsweep` ride it (a mark is a new widget
+Pictures: the new tests; and, measured at P7 (a prediction the line first missed), two kinds of existing shot,
+each the unit's own target. (1) The tool's outline at a test's parking spot: a test that holds a tool and parks the
+pointer on the bare desktop, out of everything's way, now shows the nib's outline there, since the desktop takes
+marks (§4.5), under the mouse only (a finger has no hover between touches). (2) A member list one row or more longer
+(`takesMarks` on `Widget`, a plain panel's answers, a kept mark's own members): rows shifted, a thumb moved or come to
+show. (3) One finger picture, `SystemTest_macroToolbarBandIsAsDeepAsAStrip` image_0: the pencil's outline, 2 × 2, at the
+top-left corner, where a fresh page's hand stands before the first touch (`ActivePointerWdgt._pointerIsAbsent` starts
+false), now that the desktop under it takes marks; whether a fresh page should take no pointer to rest anywhere is
+the owner's question on the review page, and that picture goes back if the answer is yes.
+Gate: presuite; `fg menusweep` and `fg pinsweep` ride it (a mark is a new widget
 class with a context menu). Rig: add a mark to the menu sweep's `REPRESENTATIVES` only if the sweep reports its
 class as an unswept contributor.
+
+**Landed 2026-12-21.** As §4.2, §4.4 and §4.7 say for the three surfaces, with these as built. First, as a commit of
+its own, the person is born with an empty hand (`User.armedDrawingTool` undefined: §4.9's change, ahead of P10,
+since a surface answering yes would otherwise turn ordinary presses across the suite into pencil strokes); the twelve
+tests that relied on the pencil hold it themselves (`holdDrawingChoice "tool"`), no picture moved. Every widget
+answers `takesMarks` (`Widget`: no); yes on the desktop (`WorldWdgt`, always), on a plain panel (`PanelWdgt`: that
+class itself, in no view-mode content) and on a Maker's page in edit mode (`StretchablePanelWdgt`, the drawing's own
+rule: `isInEditMode() and not sitsInViewModeContent()`), so a bare page put in view mode by its own "Disable
+editing" takes none. The windows that gained marks: Slides, Dashboards, the Generic panel and the elastic panel,
+Patch programming (a press on a patch node in edit mode, a tool in hand, lays a stroke: D3), the three examples'
+windows while in edit mode, the bare demo container; and the desktop, its icons included (D9). A plain panel stands
+in the dev tools alone. `PanelWdgt` answers `keepsMarksAsPaint` (no), `gridExtentForMarks` and `paperForMarks` (the
+colour it is shown with) for the three; `pictureForMarks` off a drawing stays P9's (a mark off a drawing reads one
+grid pixel a plane unit, D5, where `fullImage` gives physical pixels and cannot leave out the feedback or an open
+mark): until then a fill or a picker press off a drawing is a recovered INPUT_ERROR, its mark destroyed at the release.
+`MarkWdgt`: one plane-to-grid rule (`_gridPointOf`: the surface's `drawingPointAt` where it has one, else the floor
+of the plane point less the surface's top left); the seed off a drawing from the press's grid point
+(`@seedOfAStrokeAt`); `finishAt`'s three endings (where it laid nothing, destroyed; on a surface that
+`keepsMarksAsPaint`, taken as paint; else `_cutToWhatILaid`, its raster cut to what it laid and held as
+`CanvasWdgt`'s `drawnRaster`, so a kept mark paints, is hit by its ink and keeps its pixels through a save and a copy
+until P8 lays it again), then the surface's one add takes it as content (its proportional record seeded, a page's
+ratio set, the desktop's shadow, which the open mark wears from the press's add); `_acceptsDrops: false`, no
+amenities for editing, `colloquialName`. `MarkWdgt.strokeThrough surface, planePoints` (`# scripting API`) answers
+the mark it kept, undefined where none is; the drawing's `strokeThrough` delegates to it. The toolkit's stroke by
+script asks the tool class in reach (`(User.toolClassHeldFor surface).strokeThrough`: the harness names no lazy
+part's class) and lays on any surface the hand's climb finds (`_surfaceAStrokeLaysOn`); `clickOnDesktopAt` refuses a
+press the hand would make a stroke (`CLICK LAYS A STROKE`). The feedback reads a surface's grid
+(`ToolFeedbackWdgt._planePointOfGridPoint`, `gridExtentForMarks`).
+
+Tests: the nine the unit names, mouse and finger (`PenOutlineFollowsThePointerOnASlide` mouse only by meaning), by
+script, each with a follower; `AToolInHandMakesNoMarkOnChrome` also strokes a plain panel and a desktop icon (the
+bin's opener), each of its claims reading the marks its own press laid. Ported: `InspectorFindsByName` 81 → 82
+(`colloquialName`), three tests whose desktop click now lays a stroke (the hand emptied around it), `PinnedMenuTicks`
+under a finger (a hold on the desktop now draws), `ADrawingLeavingMidStroke`'s desktop hover, the serialization rig.
+Pictures, measured, each looked at, recaptured mouse then finger (17 mouse tests, 6 finger, 58 shots): the tool's
+outline at a test's parking spot on the desktop (12, mouse), member lists grown (5, both pointers), the fresh page's
+corner outline (1, finger); the Pictures line above was corrected for each before the recapture. Ratchets: `Widget`'s
+method ceiling 421 → 422, `WorldWdgt`'s 159 → 160 (`takesMarks`). Bites, each alone (`p7/plants/`), on both pointers: the
+third ending destroying every mark fails the eight tests that keep one; a skipped cut fails five of the six that
+read a kept mark's box (the nine tools' classes and order hold); a mark not made content and one accepting drops
+fail the ellipse test; a page taking marks in view mode fails the chrome test's (k); a climb ignoring chrome fails
+its (e) alone, a slider's knob on a page; a climb passing a window's edge fails (f) the document, (g) the sheet and
+(k) the view-mode page in a window, each by the mark its own press laid on the desktop; a plain panel taking none
+fails (l); the outline shown on drawings alone, and the feedback reading the drawing, fail the outline test's
+claims on the page and over the widget at their moment, those over the bar and with an empty hand holding.
+Asked of the owner: whether a fresh page takes the pointer as absent until its first move or touch (the corner
+outline).
 
 **P8. A kept mark behaves.** §4.7: the re-lay on a remade raster and under a resize, the hit slack, a save and a
 load, a copy, swatches and size dots on a selected mark, the class-removal words. New tests:

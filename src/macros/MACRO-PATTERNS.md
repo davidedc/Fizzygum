@@ -3071,6 +3071,18 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
 What a drawing is and how it is painted: `docs/architecture/paint.md`; whom a tool works for:
 `docs/architecture/toolbars.md` §4. The toolkit has no paint verb of its own: a paint test composes the ones below.
 
+- **A tool in hand makes the desktop paper** (`macroToolbarBandIsAsDeepAsAStrip`,
+  `macroADrawingLeavingMidStrokeTakesTheStrokeWithIt`, `macroPinnedMenuTicksFollowTheirState`): the desktop, a plain
+  panel and a Maker's page being edited take marks (`paint.md` §2, "The surfaces"), so with a tool in the person's
+  hand a left press on the bare desktop lays a stroke and a finger's hold there draws. A click AWAY from everything
+  is a click with an empty hand: empty it around the click (`world.user.holdDrawingChoice "tool", undefined`, the
+  tool given back after where a later step reads it; `clickOnDesktopAt` fails `CLICK LAYS A STROKE` otherwise), and
+  hold the tool only where the test reads it. A picture taken with a tool in hand and the pointer parked on the bare
+  desktop shows the tool's outline at the parking spot, under a mouse (a finger has no hover between touches; before a
+  page's first touch the hand stands at the top left, where the outline then shows under a finger too): say so beside the
+  shot. What a hover leaves is named by its surface: the hand's hover mark answers `surfaceBegunOn()`, the declared
+  feedback carries `world.toolFeedbackDeclared.surface`.
+
 - **A Draw window as a fixture: find its parts by meaning** (`macroUndoRemovesTheLastStrokeAndRedoBringsItBack`,
   `macroBrushAndEraserPaintAtTheirSizes`, `macroDrawingLargerThanItsWindowScrolls`):
   open it through its one funnel, `win = ImageWdgt.openInWindowAt new Point 40, 40` (680 × 640, its fresh drawing
@@ -3095,9 +3107,10 @@ What a drawing is and how it is painted: `docs/architecture/paint.md`; whom a to
   drawing, `@pressMustLandOn canvas`, then `@strokeOnDrawing_InputEvents from, to` — a press-drag-release under a
   mouse, a plain touch drag under a finger (the raw press-drag-release verb HOLDS first under a finger, while a
   drawing with a tool in reach arms a finger's press at once, so a plain touch drag paints); in script mode, under a
-  mouse, the stroke by script, laid by the drawing's `strokeThrough` at the very points the gesture's events hand the
-  stroke (a stroke whose points leave the drawing, or a press from which the hand's climb finds no drawing with a tool
-  in reach, keeps its gesture; so does a finger). The hand lays the stroke: its press is booked on no widget, so no
+  mouse, the stroke by script, laid by the general call (`strokeThrough`, asked of the tool class in reach) at the very
+  points the gesture's events hand the stroke (a stroke whose points leave the surface its press meets, or a press from which the hand's climb finds
+  no surface with a tool in reach, keeps its gesture; so does a finger; a stroke on a slide's page or the desktop is
+  laid by script alike, `_surfaceAStrokeLaysOn`). The hand lays the stroke: its press is booked on no widget, so no
   widget's spy on `pressBegan` or `activated` sees it — spy on the tool class's own verbs (`beginOn`, `goTo`,
   `finishAt`; a cancel and a drawing leaving mid-stroke run `_abandonNoSettle`, and `abandon` only a press that
   finds an earlier stroke never released) and read `world.hand._strokeMark` (a test oracle) for the stroke open. A dab, a fill, a pick of ink is `@clickOnDrawing_InputEvents`, a stroke of one point. A stroke whose

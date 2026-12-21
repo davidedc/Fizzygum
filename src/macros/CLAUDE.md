@@ -153,7 +153,9 @@ silently lands on something else changes the pixels, and a recapture would then 
   pointer-transparent widget — a caret, a rounded corner — and name what lies behind). It overrides a verb's own
   target for that one press.
 - The literal kinds that are legitimate say so: `@clickOnDesktopAt_InputEvents point, button` (the press must
-  meet bare desktop — the world is its declared receiver) and `@dropCarriedWidgetAt_InputEvents point` (the drop
+  meet bare desktop — the world is its declared receiver; the desktop takes marks, so a LEFT click there with a
+  paint tool in reach fails by name, `CLICK LAYS A STROKE`, before anything is queued: a click away from everything
+  is a click with an empty hand, and a stroke is a stroke verb's) and `@dropCarriedWidgetAt_InputEvents point` (the drop
   of what the hand carries: any receiver is a placement, so it is deliberately unchecked; follow a drop INTO a
   container with a value assertion that it landed there).
 - Aim BY MEANING wherever a verb exists: a window by its title strip (`dragWindowByTitleTo/By_InputEvents`,
@@ -400,13 +402,14 @@ records the place at once, as a drop does (`SystemTest_scriptPlaceStatedIsKept`)
     Cmd held consumes its gesture's later clicks by the hand's own record of it, which no public method reads. A
     click on a PALETTE is its pick, by the palette's own funnel: the click by script whose press, in place of the raise
     (`pressDoes:` — a palette's press stops the climb), is `PaletteWdgt.pickColorAt` at the pointer. A press on a
-    DRAWING with a tool in its reach is that tool's stroke, which the hand lays: a test says so with
+    SURFACE with a tool in its reach (a drawing, the desktop, a plain panel, a Maker's page being edited) is that
+    tool's stroke, which the hand lays: a test says so with
     `strokeOnDrawing` (a press-drag-release; under a finger a plain touch drag, a drawing with a tool in reach arming
     a finger at once) or `clickOnDrawing` (a left click, a stroke of one point; another button is `moveToAndClick`'s
     own), and under a mouse each plays as the stroke by script, `_strokeByScript`: the pointer comes to rest where the
     gesture leaves it (the release point, off the place the press is noted at, so a tool's preview stands there
     after, as the gesture's does), then one action does the press's effects and the drawing's raise, lays the stroke
-    by the drawing's public `strokeThrough` through the points the gesture's events hand the stroke (the press point,
+    by the general call (`strokeThrough`, asked of the tool class in reach) through the surface's plane points the gesture's events hand the stroke (the press point,
     each point of the drag's own sampled path, `_sampleMovePath` with the primitive's count, the release point last),
     then the release's effects, the focus the stroke's release names, and the menus it leaves put away (a stroke's
     release is no click: nothing is `activated`). It waits as the press waits where the pending stamp it commits

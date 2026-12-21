@@ -2924,6 +2924,13 @@ class WorldWdgt extends IconGridPanelWdgt
   pressBegan: ->
     false
 
+  # I TAKE MARKS, always (Widget.takesMarks): the desktop is paper to a tool in hand, and so is what stands on me
+  # that is neither chrome nor a window (an icon, the clock, a loose widget), so a stroke there leaves the tool's
+  # mark standing on me, where it was drawn. Asked of me by the hand's climb last of all, as its top. Mine, not
+  # the icon grid's I extend: a folder's panel, an icon grid too, takes none.
+  takesMarks: ->
+    true
+
   activated: ->
     noOperation
 
