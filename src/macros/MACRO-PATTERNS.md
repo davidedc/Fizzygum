@@ -3621,6 +3621,17 @@ through one more leg of a multi-point drag (A to B to C…) with no release in b
 the ordinary pressed touch-move stream, not the buttonless carry: a released-and-re-pressed pair
 would be a different gesture, and the arming the press earned would be gone with it.
 
+**No pointer rests before the first touch** (`macroNoPointerRestsBeforeTheFirstTouch`). A hand is
+born with no pointer on the glass, and meets a world just loaded the same way
+(`ActivePointerWdgt._pointerIsAbsent`): nothing is hovered, no tooltip comes and no tool shows its
+outline until a mouse or a pen moves, or any pointer presses. Under a mouse the toolkit's opening
+placement is that first move, so every macro starts with the pointer resting at the corner; under a
+finger nothing rests until the first press, and nothing after each lift. So a buttonless CARRY moves
+its payload over nothing while no finger is on the glass — no container is entered, none
+auto-scrolls toward it: a carry meant to be OVER something is a press's, `pressToCarry_InputEvents`
+then "left button" moves (`macroListWdgtAutoScrollsNearDraggedEdge`), never a program's `pickUp()`
+walked by buttonless moves. A test reading what rests after a world's load moves or presses first.
+
 A test that cannot translate by MEANING (a wheel-mechanics test, a hover-assertion test) declares
 itself mouse-only in its metadata — `pointerKinds: ["mouse"]` + a `mouseOnlyReason` string, the
 allowlist-with-reasons idiom (`macroScrollIndicatorFattensAndDrags` is a worked example: its

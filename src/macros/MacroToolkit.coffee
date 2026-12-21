@@ -975,9 +975,12 @@ class MacroToolkit
   # mouse moves need an origin and a destination, so we
   # need to place the mouse in _some_ place to begin with
   # in order to do that.
-  # A finger is never "placed": it is not on the glass between strokes, so there is no pointer to
-  # park anywhere and the macro's opening placement emits nothing — it only records where an
-  # unaimed first gesture would land.
+  #   A hand is born with no pointer on the glass (ActivePointerWdgt._pointerIsAbsent), and this
+  # placement is the mouse's first move: it ends that absence, so under a mouse every macro starts
+  # with the pointer resting at the corner. A finger is never "placed": it is not on the glass
+  # between strokes, so there is no pointer to park anywhere and the macro's opening placement emits
+  # nothing — it only records where an unaimed first gesture would land, and no pointer rests until
+  # the finger's first press.
   _syntheticEventsMousePlace_InputEvents: (place = new Point(0,0), scheduledTimeOfEvent = @stepTimeNow()) ->
     @currentPointerTarget = place
     return if @fingerMode()
@@ -1016,6 +1019,10 @@ class MacroToolkit
       # whether or not anything is touching the glass, so the move that walks it to its destination
       # is the gesture itself and not a hover — it is emitted, buttonless, exactly as the mouse
       # emits it. Without this a carried window never travels and is dropped where it was picked up.
+      # Such a move states no presence, so while no pointer is on the glass (none has come since
+      # the page opened, a world's load or a finger's lift) the payload travels over nothing:
+      # nothing is entered and no viewport auto-scrolls toward it. A carry meant to be OVER something
+      # is a press's, carried by "left button" moves (pressToCarry_InputEvents).
       if whichButton is "no button"
         return unless world.hand.isThisPointerFloatDraggingSomething()
         return @_queueTouchMovePath orig, dest, (@_touchDragSpanFor milliseconds), (@scaledAbs startTime),

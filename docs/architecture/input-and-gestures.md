@@ -477,7 +477,12 @@ the next outside tap dismisses it like any other.
 ### Touch hover dissolution and the pointer-absence state
 
 A mouse or a pen rests where it stops; a finger does not rest anywhere between strokes — the
-finger left the glass. At a touch stroke's up or cancel, `_dissolveHoverStateOfTouchStroke`
+finger left the glass. And NO pointer rests anywhere until one comes: a hand is born with
+`_pointerIsAbsent` true (its class-level value), and a world teardown leaves it so
+(`_forgetGestureBookkeepingNoSettle`, reached by both callers, a reset and a file's load), since a
+replacement world has been walked over by nobody. So a fresh page or a loaded world hovers
+nothing — no tooltip, no hover look, no tool's outline at the corner the hand stands in — until the
+first move of a mouse or a pen, or any press. At a touch stroke's up or cancel, `_dissolveHoverStateOfTouchStroke`
 dispatches `hoverExited` to the whole `mouseOverList` and empties it, then sets
 `@_pointerIsAbsent = true`. That flag is what makes the dissolution STICK: the
 per-cycle hover re-sync would otherwise re-derive the over-list from wherever the hand happens to
@@ -486,8 +491,10 @@ represented widget's highlight included. While `_pointerIsAbsent` is true, `_dis
 mouse-over set as empty: nothing is under a pointer that is not there. The next
 `processPointerDown` of ANY kind clears the absence (a down states a position — the pointer is
 back), and so does any hover-capable move (a real mouse/pen move). A `'mouse'`/`'pen'` stroke
-never sets the flag, so their strokes keep today's persistent pointer-under state
-byte-identically.
+never sets the flag: once one has come it rests where it stops, its over-list kept between strokes.
+A touch MOVE ends nothing either — a finger's moves belong to its press — so a widget a program
+puts on the hand before any touch rides the hand's moves while nothing is under the pointer (no
+container is hovered, none auto-scrolls), until a press brings the finger to the glass.
 
 The dissolution is the stroke's LAST act: the up (or the cancel) tells the press's audience its
 ending and clears the stroke's press and drag state FIRST, so the exit it delivers is final (and

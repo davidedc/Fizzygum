@@ -104,10 +104,13 @@ class ActivePointerWdgt extends Widget
   # (letGoTheHoverMarkOf). Never in a tree, and never one per move or per cycle: a widget takes its class's next
   # number when it is made, and I hover once a cycle while the pointer rests.
   _hoverMark: undefined
-  # THE FINGER LEFT THE GLASS: between touch strokes NO pointer rests anywhere, and while that is
-  # true nothing is under one. A mouse or a pen never leaves — it stops — so this is false for
-  # their whole life and every path they take is the path they always took.
-  _pointerIsAbsent: false
+  # NO POINTER IS ON THE GLASS: none rests anywhere, and while that is true nothing is under one.
+  # It is my state when I am born (a fresh page), after a world is replaced under me (a file's load:
+  # _forgetGestureBookkeepingNoSettle), and between a finger's strokes (its lift:
+  # _dissolveHoverStateOfTouchStroke). A mouse or a pen ends it by moving (processPointerMove), any
+  # pointer by pressing (processPointerDown); nothing a mouse or a pen does brings it back — they
+  # stop, they do not leave.
+  _pointerIsAbsent: true
   # whether I was dragging something (isThisPointerDraggingSomething) when I last dispatched the
   # pointer's position: a look may ask that too (a slider thumb shows no hover while I drag), so when it
   # flips, every widget the pointer is over is told (_dispatchEventsFollowingMouseMove)
@@ -170,9 +173,9 @@ class ActivePointerWdgt extends Widget
     # told like every other write of my answers: what the over-list held is the destroyed tree (told
     # nothing, a corpse is owed nothing) and, on a file's load, the world that stays
     @_tellPointerStateChanged forgottenOverList
-    # a replacement world has been walked over by nobody, so the hand meets it as it meets a fresh
-    # page: whatever the last stroke left is not a fact about this world
-    @_pointerIsAbsent = false
+    # a replacement world has been walked over by nobody, so no pointer rests on it until one comes,
+    # as on a fresh page: where the last pointer stood is not a fact about this world
+    @_pointerIsAbsent = true
     return
 
   # Destroy whatever I am carrying (a picked-up widget, or one mid float-drag). It belongs to the
@@ -1625,8 +1628,9 @@ class ActivePointerWdgt extends Widget
     # hover move at all — and the arrival is what fattens a thin scroll indicator under it (its press
     # would fall through the bar onto the content). The press below records its own.
     @mouseDownPosition = undefined
-    # THE POINTER IS BACK — a down states where it is. The position head below then rebuilds the
-    # over-list at the press point, which is the truth from here on.
+    # THE POINTER IS HERE — a down states where it is, whether no pointer had come yet or a finger
+    # lifted before it. The position head below then rebuilds the over-list at the press point, which
+    # is the truth from here on.
     pointerWasAbsent = @_pointerIsAbsent
     @_pointerIsAbsent = false
     # A pointer down states its own position, and for a finger or a pen it is the FIRST event that
@@ -1634,9 +1638,10 @@ class ActivePointerWdgt extends Widget
     # the down itself, by running the move pipeline for it before the press. Skipped when the event
     # states no place (every synthesised down: see PointerInputEvent.worldX) or the pointer already
     # stands there, so a mouse stroke — where a move always precedes — is untouched. An ABSENT
-    # pointer stands nowhere, even on the pixel it lifted from: a finger landing exactly where its
-    # last stroke ended still needs the head, or its press meets the over-list its lift emptied (a
-    # thin scroll indicator stays thin, and the press falls through it onto the row beneath).
+    # pointer stands nowhere, even on the pixel I hold (where a finger lifted, or the corner I am born
+    # at): a finger landing exactly there still needs the head, or its press meets the over-list the
+    # absence keeps empty (a thin scroll indicator stays thin, and the press falls through it onto the
+    # row beneath).
     if e.worldX?
       pointerPosition = @position()
       if pointerWasAbsent or e.worldX isnt pointerPosition.x or e.worldY isnt pointerPosition.y
@@ -2058,9 +2063,10 @@ class ActivePointerWdgt extends Widget
 
   processPointerMove: (e) ->
     @_takePointerTypeOf e
-    # A HOVER-CAPABLE POINTER HAS COME BACK: a mouse or a pen moving states that something rests on
-    # the glass again, wherever it goes. A finger's own moves say nothing of the sort — they belong
-    # to a press, which ended the absence at its down.
+    # A HOVER-CAPABLE POINTER HAS COME: a mouse or a pen moving states that something rests on the
+    # glass, wherever it goes — its first move on a fresh page or on a world just loaded, as any later
+    # one. A finger's own moves say nothing of the sort — they belong to a press, which ended the
+    # absence at its down.
     @_pointerIsAbsent = false  if e.pointerType isnt 'touch'
 
     # the event already speaks WORLD coordinates: the page → world conversion happens once, at the
@@ -2363,11 +2369,12 @@ class ActivePointerWdgt extends Widget
   # the withhold below.
   _dispatchEventsFollowingMouseMove: (topWdgt, mouseOverNew, atDrainedEvent = true) ->
 
-    # NOTHING IS UNDER A POINTER THAT IS NOT THERE. While the glass is empty (a touch stroke ended
-    # and none has begun), the widgets the last stroke walked over stay LEFT: no enter, no move, and
-    # an over-list that stays empty — so the per-cycle re-sync cannot undo, a cycle later, the sweep
-    # that stroke's own end performed. The press machinery at the tail runs either way: a live press
-    # cleared the absence at its down, so this can never starve one.
+    # NOTHING IS UNDER A POINTER THAT IS NOT THERE. While the glass is empty (no pointer has come to
+    # a fresh page or a world just loaded, or a touch stroke ended and none has begun), nothing is
+    # entered or moved over and the over-list stays empty: what the hand's corner holds at birth is
+    # never hovered, and the per-cycle re-sync cannot undo, a cycle later, the sweep a touch stroke's
+    # own end performed. The press machinery at the tail runs either way: a live press cleared the
+    # absence at its down, so this can never starve one.
     mouseOverNew = new Set  if @_pointerIsAbsent
 
     # A LEAVER is told it was left, and the tooltip of one carrying a toolTipMessage comes down. A

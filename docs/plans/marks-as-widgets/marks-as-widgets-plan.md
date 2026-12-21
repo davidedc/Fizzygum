@@ -1866,6 +1866,16 @@ corner), so a tool a program puts in the hand before the first touch shows its o
 was). A first hover then waits for the first move (a tooltip under a mouse resting since a load). Gate: presuite,
 the finger suite. Pictures: that finger picture back, and any other the run shows, each looked at first.
 
+**Landed 2026-12-21.** `ActivePointerWdgt._pointerIsAbsent` is true at birth and a world teardown leaves it true
+(`_forgetGestureBookkeepingNoSettle`, both callers); a mouse's or a pen's move, or any press, ends it, as after a
+finger's lift. Measured first, the change planted on the built product: by mouse and by script nothing moved (the
+toolkit's opening placement is a mouse's first move); by finger two tests moved — the predicted picture, and
+`SystemTest_macroListWdgtAutoScrollsNearDraggedEdge`, whose finger half walked a program's `pickUp()` by buttonless
+touch carry moves, which hover nothing while no finger is on the glass (as after any touch before): it now carries
+the rectangle by a press, `pressToCarry` and "left button" moves, its judgment unchanged. New test
+`SystemTest_macroNoPointerRestsBeforeTheFirstTouch` (values; a fresh page under a finger, a world loaded under both
+pointers; plants `born-resting`, `load-leaves-resting`).
+
 **P9. Fill, picker and text off a drawing.** §4.8: `pictureForMarks` on the three surfaces (the fill's and the
 picker's one body is P6's), the text tool's text widget, the eraser's paper. New
 tests: `SystemTest_macroFillOnASlideIsAWidgetOfItsShape` (inside a ring; the page's paper round everything),

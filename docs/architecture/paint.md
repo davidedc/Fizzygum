@@ -241,7 +241,8 @@ has a `hovered`, off its last press, with no button down or with pressed moves h
 for hovers runs `hovered point`
 (`MarkWdgt.hoverAt`, its random source made afresh at each hover). The feedback is cleared, and that mark let go,
 while the hand carries or drags something (whose drop is what a person aims then), while the pointer is absent (a
-finger between strokes), and where no surface is in reach or the tool there has no `hovered`. Over the drawing's
+finger between strokes, or no pointer come yet: a fresh page, a loaded world), and where no surface is in reach or
+the tool there has no `hovered`. Over the drawing's
 pending stamp no tool is in reach (the climb stops at the text, §4), so a press there types rather than paints. The
 mark is made at the first hover that needs one, and made anew only when another class or another surface comes into
 reach: never one per move (a widget takes its class's next number when it is made). It goes too where the hand
