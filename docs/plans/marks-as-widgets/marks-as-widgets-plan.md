@@ -1655,6 +1655,22 @@ redone on a drawing larger than the stroke, the pixels back exactly, the history
 must then follow the stroke, not the drawing. The rest of the unit's gate: presuite; the strokes oracle
 (`compare --from-p6`, 0 moved); the undo tests by script and by finger.
 
+**The follow-up, landed 2026-12-21.** `beginStep box` keeps the painting under the box alone, one read of the area
+`_paintingAreaOf` gives (`_paintingPixelsUnder`, the one read of a part of the painting, which `pictureForMarks` asks
+too), and the painting's size then (`paintingExtent`, the one size check for both kinds of step); `endStep` records
+that area as kept. `takeAsPaint` tells it `strokeLaidBox()`, `_stampPictureOf` the stamp's `boxOfImage`, each the same
+box it hands the funnel; the stamp's scale (grid over extent) is said in `_stampPictureOf` alone, and `_paintImage`
+takes what it is told. The history's records are the size they were (a step always recorded only the box painted):
+what shrank is the read. Cost (`p6/release-parts.js`, a screen-sized drawing): the take 41.1 → 18.3 ms on SWCanvas at
+ratio 2, 7.2 ms on native, and a pencil stroke's release cycle 103.9 → 82.3 ms on SWCanvas (`p6/cost-p6.js`, the
+rest is the one show); the 18 strokes' paintings byte-identical to P6's. New claims, values only: a stroke's release
+(`SystemTest_macroUndoRemovesTheLastStrokeAndRedoBringsItBack` (d)) and a stamp's drop
+(`SystemTest_macroUndoOfAStampedWidget` (c)) read no more of the painting than their box at the pixel ratio (a spy on
+the painting context's `getImageData`, every argument handed on), with their records and exact undo and redo as
+controls. Bites, each alone: the boxes untold (`p6fu/plants/box-untold.js`) fails those two claims alone, on both
+pointers, both drives and at ratio 2, the ten other undo tests passing; a told box one pixel short
+(`box-one-pixel-short.js`) fails the claims its worker predicted in eight tests, and holds where it predicted.
+
 The owner's other ruling at P6's close (2026-12-20): a tool's hook calling a widget's own member above the line
 (`clear`, `drawLine`, `close`, `moveToTrash`) acts on the mark as a widget, outside its stroke's step; it is said in
 `paint.md` §9 and not guarded.
@@ -1965,7 +1981,8 @@ that box; a program's step (`getContextForPainting` between `beginStep` and `end
 its end, keeps the whole. This changes how a step keeps its pixels, which is older than this plan, so it is offered
 to the owner, not done. Severity low to medium: a hitch at the pen's lift on a large drawing, on the SWCanvas page
 above all. The owner, 2026-12-20: fixed in this plan, as P6's follow-up (§6 P6): a step at a take and at a stamp
-keeps only the box it is told; a program's step keeps the whole.
+keeps only the box it is told; a program's step keeps the whole. As built, the history's records are the same size
+as before (a step always recorded only the box painted); what shrank is the read when the step opens.
 
 ## 12. References
 

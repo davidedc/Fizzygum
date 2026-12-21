@@ -105,7 +105,6 @@ One chrome container (`FrameWdgt`) with a runtime `lifetime` state and manifesta
 ### `plans/marks-as-widgets/marks-as-widgets-plan.md` — a paint tool is a widget class, the hand lays its stroke, the glass goes (IN PROGRESS: an orchestrated loop; the items below were filed on the way, each detailed in the plan's §11)
 - [ ] **A loaded drawing keeps no picture until its first change** — its painting's decode tells it nothing, so it redraws at every paint until then; a load-side "pixels arrived" verb would fix it and retire a sanctioned cross-invalidation. Low
 - [ ] **A person's paint tool whose `hovered` hook throws freezes the world** — the hover re-sync asks the hook, and makes the tool, outside any catch (`ActivePointerWdgt._showTheToolInReach`), so the loop ends while the pointer rests on the drawing; that one method could catch
-- [ ] **A stroke's step keeps the whole painting** — the release of a stroke on a large drawing reads the whole painting for Undo (23 ms at ratio 2), where the take knows the box the stroke laid; a step told its box could keep only that. The owner: yes, as P6's follow-up (plan §6 P6). Low to medium
 
 ### `plans/affine-transforms-plan.md`
 Phase 4, residuals, claimsSpace, §7.7 and §7.8 landed; REMAINING = big §7.1-7.4 items, design-first, owner-gated. → "The backlog's note on this plan"

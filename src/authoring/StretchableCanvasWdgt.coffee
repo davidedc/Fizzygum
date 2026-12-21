@@ -103,10 +103,12 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # keep from the pane (pressBegan).
   defaultRejectDrags: true
 
-  # THE OPEN STEP (beginStep), undefined while none is open: the drawing as the step found it -- its
-  # `pixels`, my painting's as an ImageData -- and the rectangle of drawing pixels its painters have told
-  # the funnel they change, undefined until one has. A moment of one change of my painting, which neither a
-  # copy nor a save carries (an ImageData is neither copied nor saved).
+  # THE OPEN STEP (beginStep), undefined while none is open: the drawing as the step found it -- the `box` of
+  # drawing pixels its opener tells it its painters paint inside (undefined: none told), the `pixels` it keeps of my
+  # painting as an ImageData (under that box, none where it lies off my painting; told none, my whole painting)
+  # and my painting's size then (`paintingExtent`, in its own pixels) -- and the rectangle of drawing pixels its
+  # painters have told the funnel they change, undefined until one has. A moment of one change of my painting,
+  # which neither a copy nor a save carries (an ImageData is neither copied nor saved).
   _openStep: undefined
   _openStepDamage: undefined
   # MY HISTORY (DrawingHistory): the steps an undo takes back and a redo brings again, made with the
@@ -274,8 +276,9 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # 0, 0, only the pixel ratio scaling it -- so a painter's coordinates are the drawing's own pixels
   # whatever size I show at. `damage` is the rectangle of drawing pixels the painter is about to
   # change (undefined: any of them); an open step takes it in (beginStep), which is how a step knows
-  # what its painters touched. My painting is made here if I have none yet, so a painter needs no
-  # guard of its own. Handing out the context means my painting is about to change, so I say so here
+  # that its painters touched my painting and, told no box, what they touched (endStep). My painting is
+  # made here if I have none yet, so a painter needs no guard of its own. Handing out the context means
+  # my painting is about to change, so I say so here
   # (_paintingChanged: what I show is stale, and I am repainted), the one seam every painter goes
   # through: a painter must not reach back with a _changed() of its own (widget-citizenship point 2),
   # and marking before the paint lands is equivalent to after, since broken rects are fleshed out at
@@ -318,26 +321,24 @@ class StretchableCanvasWdgt extends CanvasWdgt
     @_createNewBehindTheScenesBuffer extent  if !@behindTheScenesBackBuffer?
 
   # PAINT `image` -- a picture at the pixel ratio -- into my drawing, its top left at the drawing pixel `at`, at
-  # `scale`: the drawing pixels one logical pixel of the image covers. A picture taken as it shows on me (a dropped
-  # widget's, my pending text's) covers my grid over my extent, the default, so it lands in the drawing the size it
-  # shows on me; a mark's raster, at my grid, covers 1 and 1 and is copied pixel for pixel (takeAsPaint).
-  # `damage`: the drawing pixels the picture changes, which an open step keeps (getContextForPainting); none said,
-  # the picture's whole box. A mark's raster is up to a chunk wider than what its stroke laid, and transparent past
-  # it, so its taking says the box its stroke laid, and the step keeps that, as a stroke laid straight into my
-  # painting would have had it keep.
+  # `scale`: the drawing pixels one logical pixel of the image covers. A stamp's picture, taken as it shows on me (a
+  # dropped widget's, my pending text's), covers my grid over my extent, so it lands in the drawing the size it shows
+  # on me (_stampPictureOf); a mark's raster, at my grid, covers 1 and 1 and is copied pixel for pixel (takeAsPaint).
+  # `damage`: the drawing pixels the picture changes, told my funnel (getContextForPainting), which an open step
+  # takes in: the box each caller tells the step it opens too (beginStep) -- a stamp's the picture's whole box
+  # (boxOfImage); a mark's the box its stroke laid (MarkWdgt.strokeLaidBox), as a stroke laid straight into my
+  # painting would have told it, since its raster is up to a chunk wider than that box and transparent past it.
   _paintImage: (at, image, scale, damage) ->
     # public-call-sanctioned: getContextForPainting is my one painting funnel, public because a program paints
     # through it straight into the drawing between strokes, and a stamp and a mark taken as paint go through it
     # as that program does
-    grid = @drawingExtent()
-    scale ?= new Point grid.x / @width(), grid.y / @height()
-    context = @getContextForPainting damage ? StretchableCanvasWdgt.boxOfImage at, image, scale
+    context = @getContextForPainting damage
     StretchableCanvasWdgt.layImageOn context, at, image, scale
 
   # THE DRAWING PIXELS `image` (a picture at the pixel ratio) COVERS laid with its top left at the drawing pixel `at`
   # at `scale` (the drawing pixels one logical pixel of it covers): from `at`, its logical pixels times the scale
-  # across and down, outward to whole pixels. The box a painter of a picture tells its funnel it lays: mine
-  # (_paintImage), and a mark's on its own raster (MarkWdgt.stamp)
+  # across and down, outward to whole pixels. The box a painter of a picture tells its funnel it lays: my stamp's
+  # (_stampPictureOf, which tells its step that box too), and a mark's on its own raster (MarkWdgt.stamp)
   @boxOfImage: (at, image, scale) ->
     at.extent new Point Math.ceil(image.width * scale.x / ceilPixelRatio), Math.ceil(image.height * scale.y / ceilPixelRatio)
 
@@ -360,9 +361,12 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # drop with the shadow a carried widget shows, the commit with none). What a stamp lays is said in one place
   # (pictureToStampOf: nothing for a widget not shown, nor for a picture that lays no pixel, which is then no step),
   # which a mark's `stamp` verb asks too, laying the picture on its own raster by my lines (MarkWdgt.stamp,
-  # layImageOn). A stamp is ONE STEP (_paintImage): painted inside the step open on me, if one is (it joins
-  # that step), else inside a step of its own, opened here and closed here whatever the paint does, so my
-  # history keeps it as one step an undo takes back whole.
+  # layImageOn). The picture lands the size it shows on me: at my grid over my extent, the drawing pixels one of its
+  # logical pixels covers here (said here alone: _paintImage takes it as told), over the box it covers at that scale
+  # (boxOfImage). A stamp is ONE STEP (_paintImage): painted inside the step open on me, if one is (it joins
+  # that step, telling it nothing), else inside a step of its own, told that box -- it paints nowhere else, so the
+  # step keeps my painting's pixels under the box alone (beginStep) -- opened here and closed here whatever the
+  # paint does, so my history keeps it as one step an undo takes back whole. My funnel is told that same box.
   _stampPictureOf: (widget, at, opts = {}) ->
     # public-call-sanctioned: beginStep and endStep open and close a step of my history, public because a
     # program painting straight into my drawing through my funnel (getContextForPainting) holds what it paints
@@ -370,10 +374,13 @@ class StretchableCanvasWdgt extends CanvasWdgt
     # closes its own through them, as clear and takeAsPaint do
     image = StretchableCanvasWdgt.pictureToStampOf widget, opts
     return unless image?
+    grid = @drawingExtent()
+    scale = new Point grid.x / @width(), grid.y / @height()
+    box = StretchableCanvasWdgt.boxOfImage at, image, scale
     opensItsOwnStep = !@_openStep?
-    @beginStep()  if opensItsOwnStep
+    @beginStep box  if opensItsOwnStep
     try
-      @_paintImage at, image
+      @_paintImage at, image, scale, box
     finally
       @endStep()  if opensItsOwnStep
 
@@ -565,17 +572,15 @@ class StretchableCanvasWdgt extends CanvasWdgt
     @paperColor()
 
   # MY PICTURE, what a mark on me reads of me (MarkWdgt.pixelAt, MarkWdgt.fillAt): my painting, an ImageData in
-  # drawing pixels at the pixel ratio, read in one go. With no `box`, my whole painting (_wholePainting) -- a mark
-  # takes it once a stroke, at its first read, and keeps it. With `box`, a Rectangle of drawing pixels, only the part
-  # of my painting it covers, cut as a step's area is cut (_paintingAreaOf: its edges rounded outward and clipped to
-  # my painting), and undefined where none of it lies on my painting -- so a hover's read of one pixel
-  # (MarkWdgt.pixelAt with no stroke open) reads that pixel, never my whole painting. My buffers are made if I have
-  # none, and nothing is marked painted: a read changes nothing, and opens no step.
+  # drawing pixels at the pixel ratio, read in one go (_paintingPixelsUnder). With no `box`, my whole painting -- a
+  # mark takes it once a stroke, at its first read, and keeps it. With `box`, a Rectangle of drawing pixels, only the
+  # part of my painting it covers, the area a step told that box keeps (beginStep), and undefined where none of it
+  # lies on my painting -- so a hover's read of one pixel (MarkWdgt.pixelAt with no stroke open) reads that pixel,
+  # never my whole painting. My buffers are made if I have none, and nothing is marked painted: a read changes
+  # nothing, and opens no step.
   pictureForMarks: (box) ->
     @_makePaintingBuffersIfMissing()
-    return @_wholePainting()  unless box?
-    area = @_paintingAreaOf box
-    @behindTheScenesBackBufferContext.getImageData area.left(), area.top(), area.width(), area.height()  if area?
+    @_paintingPixelsUnder box
 
   # A MARK WHOSE STROKE CLOSES ON ME IS KEPT AS MY PAINT (MarkWdgt.finishAt asks, at the release): its raster laid
   # into my painting, and the mark gone (takeAsPaint)
@@ -586,16 +591,19 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # on my grid). Its raster holds pixels of my grid (MarkWdgt: every verb of it lays in my grid pixels, and its
   # raster grows and is cut by my grid as it stands), so its pixels are mine already: through my one picture-laying
   # body (_paintImage) I lay it where it stands, its top left at the grid pixel it stands on
-  # (MarkWdgt.strokeRasterOrigin), 1 and 1, pixel for pixel, whatever size I show at. One step of my history,
-  # which keeps the box the stroke laid (MarkWdgt.strokeLaidBox), not the raster's wider one, as a stamp is one
-  # (_stampPictureOf): a step of its own, opened here where none is open and closed here whatever the paint does
-  # -- a stroke opens none, laying on its mark alone until its release (aStrokeOpens). Then the mark is destroyed,
-  # whatever the paint did.
+  # (MarkWdgt.strokeRasterOrigin), 1 and 1, pixel for pixel, whatever size I show at. One step of my history, as a
+  # stamp is one (_stampPictureOf): a step of its own, opened here where none is open and closed here whatever the
+  # paint does -- a stroke opens none, laying on its mark alone until its release (aStrokeOpens) -- told the box the
+  # stroke laid (MarkWdgt.strokeLaidBox), not the raster's wider one, which my funnel is told too: the raster lays
+  # nothing past that box, so the step keeps my painting's pixels under it alone (beginStep), and what the release
+  # reads of my painting follows the stroke, not my size. A step already open on me (a program's) it joins, telling
+  # it nothing. Then the mark is destroyed, whatever the paint did.
   takeAsPaint: (mark) ->
+    laid = mark.strokeLaidBox()
     opensItsOwnStep = !@_openStep?
-    @beginStep()  if opensItsOwnStep
+    @beginStep laid  if opensItsOwnStep
     try
-      @_paintImage mark.strokeRasterOrigin(), mark.strokeRaster(), (new Point 1, 1), mark.strokeLaidBox()
+      @_paintImage mark.strokeRasterOrigin(), mark.strokeRaster(), (new Point 1, 1), laid
     finally
       @endStep()  if opensItsOwnStep
       mark.fullDestroy()
@@ -757,38 +765,49 @@ class StretchableCanvasWdgt extends CanvasWdgt
     @_layPendingStamp()  if @pendingStamp?
     return
 
-  # OPEN A STEP: keep the whole picture as it is (my painting's pixels), so a close can keep, of it, what the
-  # step's painters changed through my funnel (endStep). A step opened while one is open replaces it. A mark taken
-  # as my paint (takeAsPaint), a stamp (_stampPictureOf) and a clear (clear) open one where none is open, and a
-  # program painting straight into my drawing through my funnel holds what it paints as one step with it. While
-  # one stands open my undo and my redo refuse (_undoNoSettle, _redoNoSettle).
-  beginStep: ->
+  # OPEN A STEP: keep my painting as the step finds it, so its close can keep, of it, what the step's painters
+  # change through my funnel (endStep). Told `box`, a Rectangle of drawing pixels its painters paint inside and
+  # nowhere else, it keeps my painting's pixels under that box alone, read in one go (_paintingPixelsUnder: the
+  # area _paintingAreaOf gives; nothing where the box lies off my painting), so what opening a step reads follows
+  # what its painters paint, not my painting's size; told none, it keeps my whole painting, which its close cuts
+  # down to what its painters said they changed. Either way it keeps my painting's size, which its close asks
+  # again. A step opened while one is open replaces it. Where none is open, a mark taken as my paint (takeAsPaint)
+  # and a stamp (_stampPictureOf) open one told the box they paint, and a clear (clear), which paints my whole
+  # drawing, one told none; a program painting straight into my drawing through my funnel holds what it paints as
+  # one step with it. While one stands open my undo and my redo refuse (_undoNoSettle, _redoNoSettle).
+  beginStep: (box) ->
     @_makePaintingBuffersIfMissing()
+    painting = @behindTheScenesBackBuffer
     @_openStep =
-      pixels: @_wholePainting()
+      box: box
+      pixels: @_paintingPixelsUnder box
+      paintingExtent: new Point painting.width, painting.height
     @_openStepDamage = undefined
 
-  # CLOSE THE OPEN STEP, keeping what its painters changed as one step of my history, which an undo
-  # takes back: the rectangle of my painting they told my funnel they change (getContextForPainting)
-  # -- drawing pixels times the pixel ratio, rounded outward and clipped to my painting
-  # (_paintingAreaOf) -- cut, as the step found it, out of the whole picture it kept (_pixelsCutOut).
-  # A step no painter touched records nothing, and so does one whose painting changed size while it
-  # stood open (its kept picture is of another painting). A mark taken as my paint (takeAsPaint), a
+  # CLOSE THE OPEN STEP, keeping what its painters changed as one step of my history, which an undo takes back.
+  # A step told its box (beginStep) records the area it kept, its pixels as it kept them: a step told its box
+  # paints nowhere else, which its opener answers for (takeAsPaint and _stampPictureOf tell my funnel that same
+  # box). A step told none records the rectangle of my painting its painters told my funnel they change
+  # (getContextForPainting) -- drawing pixels times the pixel ratio, rounded outward and clipped to my painting
+  # (_paintingAreaOf) -- cut, as the step found it, out of the whole picture it kept (_pixelsCutOut). Either
+  # records nothing where no painter touched it, where its area lies off my painting, or where my painting changed
+  # size while it stood open (what it kept is of another painting). A mark taken as my paint (takeAsPaint), a
   # stamp (_stampPictureOf) and a clear (clear) each close the one they opened.
   endStep: ->
     kept = @_openStep
     damage = @_openStepDamage
     @_openStep = undefined
     @_openStepDamage = undefined
-    return unless kept? and damage? and @_paintingIsTheSizeOf kept.pixels
-    area = @_paintingAreaOf damage
+    return unless kept? and damage? and @_paintingIsTheSizeOf kept.paintingExtent
+    area = @_paintingAreaOf kept.box ? damage
     return unless area?
-    @_recordStep {x: area.left(), y: area.top(), pixels: @_pixelsCutOut(kept.pixels, area)}
+    pixels = if kept.box? then kept.pixels else @_pixelsCutOut kept.pixels, area
+    @_recordStep {x: area.left(), y: area.top(), pixels}
 
-  # Is my painting the size of `pixels`, an ImageData of a whole painting a step kept?
-  _paintingIsTheSizeOf: (pixels) ->
+  # Is my painting `extent` in size (a Point of my painting's own pixels: the size an open step found it)?
+  _paintingIsTheSizeOf: (extent) ->
     painting = @behindTheScenesBackBuffer
-    painting? and pixels.width is painting.width and pixels.height is painting.height
+    painting? and extent.x is painting.width and extent.y is painting.height
 
   # THE RECTANGLE OF MY PAINTING that `damage`, a rectangle of drawing pixels, covers: in my painting's
   # own pixels (the drawing's times the pixel ratio), its edges rounded outward and clipped to my
@@ -812,8 +831,18 @@ class StretchableCanvasWdgt extends CanvasWdgt
       cut.data.set whole.data.subarray(start, start + rowBytes), row * rowBytes
     cut
 
-  # MY WHOLE PAINTING'S PIXELS, an ImageData read in one go: what a step keeps (beginStep) and what a
-  # mark's open stroke reads of me (pictureForMarks asked for no box: a fill floods it, MarkWdgt.fillAt)
+  # MY PAINTING'S PIXELS UNDER `box`, a Rectangle of drawing pixels, as an ImageData read in one go: the rectangle
+  # of my painting it covers (_paintingAreaOf: its edges rounded outward and clipped to my painting), undefined
+  # where none of it lies on my painting; with no `box`, my whole painting (_wholePainting). The one read of a part
+  # of my painting: what a mark reads of me (pictureForMarks) and what a step keeps (beginStep)
+  _paintingPixelsUnder: (box) ->
+    return @_wholePainting()  unless box?
+    area = @_paintingAreaOf box
+    @behindTheScenesBackBufferContext.getImageData area.left(), area.top(), area.width(), area.height()  if area?
+
+  # MY WHOLE PAINTING'S PIXELS, an ImageData read in one go (_paintingPixelsUnder told no box): what a step told
+  # no box keeps (beginStep: a clear's, a program's), what a mark's open stroke reads of me (pictureForMarks asked
+  # for no box: a fill floods it, MarkWdgt.fillAt), and what my drawing's pixels are read from (drawingPixels)
   _wholePainting: ->
     painting = @behindTheScenesBackBuffer
     @behindTheScenesBackBufferContext.getImageData 0, 0, painting.width, painting.height

@@ -194,8 +194,10 @@ choice the drawing does not read. Their test is `SystemTest_scriptStrokeByACall`
 toolkit's stroke verbs lay the gesture suite's strokes through `strokeThrough` (`src/macros/CLAUDE.md`, "Drive
 mode").
 
-The step is what an undo takes back: the canvas keeps the picture as the step found it, and its close keeps, in the
-drawing's history, what the step changed (§8).
+The step is what an undo takes back: the canvas keeps the painting as the step found it, and its close keeps, in the
+drawing's history, what the step changed (§8). A stroke's release and a stamp tell their step the box they paint
+(`beginStep box`), so it keeps the painting under that box alone, read in one go: what the release reads of the
+painting follows the stroke, not the drawing's size.
 
 ## 3. The paint verbs
 
@@ -410,8 +412,11 @@ on, the cells, the keys).
   step recorded, at 32 MB of step pixels (`DrawingHistory.MAXIMUM_BYTES`), the oldest dropped first, the newest
   always kept. Between records the lists may hold more: a size step swapped by an undo or a redo keeps the
   painting it replaced, which may be the larger, until the next record trims them. A step
-  holds pixels, never a widget: a PAINT step is the rectangle of physical pixels its painters touched (the step's
-  damage, rounded outward and clipped to the painting) cut from the copy `beginStep` took; a SIZE step is the
+  holds pixels, never a widget: a PAINT step is the rectangle of physical pixels its painters touched, rounded
+  outward and clipped to the painting — for a step told its box (`beginStep box`: a stroke's release, the box it
+  laid; a stamp, its picture's box) that box, read alone when the step opens, the painters painting nowhere else;
+  for one told none (a clear, a program's step) the damage its painters told the funnel, cut from the whole
+  painting `beginStep` read; a SIZE step is the
   whole painting, grid and extent the change found. A step is one stroke, taken at its release (`takeAsPaint`, §2:
   the box the stroke laid), one stamp (`_stampPictureOf`, the one stamp verb: a dropped widget, a committed pending
   stamp; a step of its own unless one is open, and none for a picture that lays no pixel), one clear (`clear`, the drawing's paper
