@@ -925,7 +925,10 @@ for every surface (from P6; through Run A `fillAt` and `pixelAt` call the drawin
 - **The person is born with an empty hand** (`User.armedDrawingTool: undefined`), so nothing in the world leaves
   marks until a tool is picked from a toolbox floating there. A Draw window still holds the pencil if it holds
   none (`ImageWdgt._buildDockedToolbarsNoSettle`). 41 test directories name `armedDrawingTool`: most read a
-  window's; each that relies on the person's pencil states it (`world.user.holdDrawingChoice "tool", …`).
+  window's; each that relies on the person's pencil states it (`world.user.holdDrawingChoice "tool", …`). Landed
+  at P7's start, ahead of the pointer cell (P7's research: with the pencil in every person's hand from birth, a
+  desktop, a plain panel and a page taking marks would turn every press on them into a stroke): a run of the
+  suite with an empty hand at birth failed 12 tests, the same on both pointers, and each now states the pencil.
 - **The Slides app looks as it does now** (owner, 2026-12-19): no toolbox is docked there by this plan. Marks
   reach a slide through a toolbox floating in the world (the Super toolbar offers one) or held by a program.
   Toolbars for Slides are a later, separate piece of work (BACKLOG).
@@ -1727,7 +1730,7 @@ once; a press inside it puts the caret back and makes no second text; it stays a
 
 ### Run C — holders, undo, the close
 
-**P10. The pointer cell, the empty hand at birth.** §4.9. Pictures: every picture showing a Draw toolbox gains a
+**P10. The pointer cell, the empty hand at birth.** §4.9. The empty hand at birth landed at P7's start (§4.9); P10 builds the cell. Pictures: every picture showing a Draw toolbox gains a
 cell (many: this is the plan's one large recapture; do it with `fg recapture --auto` AFTER looking at a sample of
 each kind with `fg diffpage`, on both pointers, at both ratios). ⚠ Before building the cell, measure it by finger
 (the owner's rule: a control must work by touch, at least 44 px across under a finger, and each pointer's control

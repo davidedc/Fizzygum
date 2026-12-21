@@ -247,8 +247,10 @@ and both answer the same keyed pair, `heldDrawingChoice(piece)` and `holdDrawing
 write, `User.writeDrawingChoice` for both, idempotent: holding what is already held changes nothing and tells no one), over the one map from a piece
 to the field that holds it (`User.DRAWING_CHOICE_FIELDS`: `armedDrawingTool`, `drawingInk`, `drawingSizeStep`):
 
-- **The person**, `world.user` (`User`, a plain collaborator, not a widget). Born holding the pencil, black and the
-  middle step, and ALWAYS holding an ink and a step (`User.DRAWING_PIECES_ALWAYS_HELD`, read by `User.alwaysHolds`):
+- **The person**, `world.user` (`User`, a plain collaborator, not a widget). Born with an empty hand, black and the
+  middle step: nothing that follows the person's hand leaves marks until a tool is picked from a toolbox, while a
+  Draw window holds the pencil if it holds none (`ImageWdgt._buildDockedToolbarsNoSettle`). ALWAYS holding an ink
+  and a step (`User.DRAWING_PIECES_ALWAYS_HELD`, read by `User.alwaysHolds`):
   of either, none is no choice, so the person's write refuses none in words ("A person always holds an ink") and a
   toolbar floating off a window that holds none hands the person nothing, while a tool of none is the empty
   hand, held like any tool. A change announces (`markNonValueChange`), which every toolbar hears (§7). Saved with the world, in

@@ -68,8 +68,10 @@ class User
   # 'Spray2MarkWdgt': MarkWdgt.named), or undefined for an empty hand. A NAME and never a widget: the person
   # holds a pencil, not one particular palette's pencil button, and a name survives the death of every
   # palette that ever showed it. A name that names no tool is an empty hand too.
-  #   Born holding a pencil, so a drawing born under the hand is born ready to draw.
-  armedDrawingTool: 'PencilMarkWdgt'
+  #   Born with an empty hand, so nothing that follows my hand leaves marks until a tool is picked from a toolbox; a
+  # Draw window holds the pencil if it holds none (ImageWdgt._buildDockedToolbarsNoSettle), so its drawing is born
+  # ready to draw.
+  armedDrawingTool: undefined
 
   # THE TOOL IN HAND BEFORE IT: the name the tool in hand replaced (undefined: an empty hand then, or no
   # change yet), kept by the one write of a choice as the tool changes (writeDrawingChoice), so a tool
