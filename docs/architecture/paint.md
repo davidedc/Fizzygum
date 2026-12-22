@@ -296,8 +296,8 @@ where the press's events would lay it. What a press does as a PRESS
 stays the pointer's: a call raises no window and names no focus. A call is REFUSED, by a thrown `Refusal` and before
 anything changes, where a press would lay nothing (no tool in reach: the drawing in view-mode content, or its holder
 holding none, "No paint tool / reaches this drawing") and while a stroke is open on that drawing, a call's or the
-one the hand lays, its own `strokeEnded` included (`MarkWdgt.aStrokeIsOpenOn`, which the drawing's
-`_aStrokeIsOpenOnMe` asks, §8); a call naming no point is an Error. The tool and the
+one the hand lays, its own `strokeEnded` included (the drawing's `aStrokeIsOpenOnMe`, the question every
+surface answers, `PanelWdgt`'s, §8); a call naming no point is an Error. The tool and the
 pen's size are held by a call too, `drawing.holdTool name` (a name `MarkWdgt.named` answers, else an Error) and
 `drawing.holdPenSizeStep step` (1 to `User.DRAWING_SIZE_STEPS`, else an Error), each written to the holder that
 drawing reads (`User.holderOfDrawingPieceFor`), a Draw window for its own drawing, so a call never changes a
@@ -554,8 +554,8 @@ on, the cells, the keys).
   one private core the change itself goes through (`_takeDrawingSizeNoSettle`), so neither records again. Pixels
   and size only: what a first paint sets (the grid, the page's ratio, `anythingPaintedYet`) is never given back by
   an undo, so a drawing whose every step is undone still reads as painted. Neither acts while a stroke is open on
-  the drawing — ONE fact, the mark's own: a child of the drawing whose stroke is open (`_aStrokeIsOpenOnMe` asks
-  its children `MarkWdgt.strokeIsOpen`), a call's stroke or the hand's alike, through the stroke's own `strokeEnded`
+  the drawing — ONE fact, the mark's own: a child of the drawing whose stroke is open (`aStrokeIsOpenOnMe`, `PanelWdgt`'s,
+  asks its children `MarkWdgt.strokeIsOpen`), a call's stroke or the hand's alike, through the stroke's own `strokeEnded`
   too: its release lays it in as the newest step, and each refuses in words then, "A stroke is under way" — a
   program's call, and the Undo cell and the undo keys alike, which say it beside the hand. Nor while a program's own
   step is open (`beginStep` without its `endStep` yet), whose "before" an undo's swap would corrupt: "A step is under

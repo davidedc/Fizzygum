@@ -46,13 +46,16 @@ class StretchableWidgetContainerWdgt extends Widget
   # departure that carries my page away concerns me.
   #   The fresh page is the departed page's own kind, which only the page can name (freshPageOfMyKind,
   # asked through ?(): a panel names a blank panel, a drawing's canvas a blank drawing; a page
-  # that names none is not replaced). A page that keeps a history (a drawing's canvas: canUndo) takes it
-  # with it, so the world hears, once for the departure, that what an undo would do has changed: the
-  # drawing a Drawings Maker's tools act on is another one. It holds MY mode, taken through its own mode
-  # core while it still stands alone, the core every page flips by: once in me it would hand the
-  # flip to me (StretchablePanelWdgt's relay), and I already hold the mode. It is empty, so the ratio
-  # the departed page crystallized goes (resetRatio), and it takes my box, as my construction gives
-  # my first page my extent. Not while I am being emptied, nor once I am destroyed (isBeingEmptied):
+  # that names none is not replaced). The departed page takes its history with it -- every page answers the undo
+  # protocol (a drawing's canvas its steps, a slide's page its marks) -- and the fresh one has none, so the world
+  # hears, once for the departure, that what an undo would do has changed (WorldWdgt.noteUndoAnswersChanged). That
+  # is for a window naming my page as its own subject, which the world's station does not read: the Draw window,
+  # whose docked tools act on its drawing while the focus stands outside its reach
+  # (ImageWdgt.subjectForToolsWithNoFocusInReach). The fresh page holds MY mode,
+  # taken through its own mode core while it still stands alone, the core every page flips by: once in
+  # me it would hand the flip to me (StretchablePanelWdgt's relay), and I already hold the mode. It is
+  # empty, so the ratio the departed page crystallized goes (resetRatio), and it takes my box, as my
+  # construction gives my first page my extent. Not while I am being emptied, nor once I am destroyed (isBeingEmptied):
   # a page built inside the destroy-until-empty iteration would never let it end, and one built into
   # a dead container would be pinned forever by the instances registry.
   _reactToChildRemoved: (child) ->
@@ -70,7 +73,7 @@ class StretchableWidgetContainerWdgt extends Widget
     freshPage._applyExtent @extent()
     @_addNoSettle freshPage
     @_invalidateLayout()
-    world.noteUndoAnswersChanged()  if freshPage.canUndo?
+    world.noteUndoAnswersChanged()
 
   # actually
   # ends up in the Panel inside it

@@ -532,10 +532,13 @@ class WorldWdgt extends IconGridPanelWdgt
   editorFocusWdgt: undefined
 
   # WHERE THE EDITOR FOCUS STOOD at the last look of the station that announces where it stands
-  # (_keepEditingOnScreenNoSettle): the focus with every widget above it, and whether the
-  # editing tools could act on it (editableEditorFocus). Kept only to tell when either moves.
+  # (_keepEditingOnScreenNoSettle): the focus with every widget above it, whether the editing
+  # tools could act on it (editableEditorFocus), and what the subject of an undo answered to
+  # canUndo and canRedo, as "<canUndo> <canRedo>" ("false false" with no subject: undoSubject).
+  # Kept only to tell when any of them moves.
   _focusChainSeen: undefined
   _focusEditableSeen: false
+  _undoAnswersSeen: "false false"
 
   # the world's input and text-editing state, all established in the constructor.
   #   @hand — the ONE ActivePointerWdgt: the pointer, and the carrier of whatever is being dragged.
@@ -2129,13 +2132,17 @@ class WorldWdgt extends IconGridPanelWdgt
     @dataflow?.markNonValueChange @
     return
 
-  # WHAT AN UNDO WOULD DO HAS CHANGED: told by whatever keeps a history when what it answers to canUndo or
-  # canRedo flips (a text, StringWdgt._changingUndoHistory; a drawing's canvas), by a window whose own subject
-  # is replaced, and by me where a caret is built or torn down (_editTearingAndAddingCaretWith,
-  # _stopEditingTearingCaretDownWith): the subject of the undo cells and keys (undoSubject) changes there while the
-  # focus stands. A history's answers are its own, so nothing the focus announces carries them: I announce, as I
-  # announce a new focus, and every toolbar re-reads (ToolbarWdgt.noteToolStatesChanged), so an Undo or Redo cell
-  # shows lit exactly while its subject answers that it can (UndoButtonWdgt). A drawing in the middle of a stroke
+  # WHAT AN UNDO WOULD DO HAS CHANGED: told by a history whose answers are its own when what it answers to canUndo
+  # or canRedo flips (a text, StringWdgt._changingUndoHistory; a drawing, StretchableCanvasWdgt._changingMyHistory),
+  # by a window whose own subject is replaced (ImageWdgt, as its page or its payload is rebuilt; the holder of its
+  # page, StretchableWidgetContainerWdgt._reactToChildRemoved, as a fresh page takes the page's place), and by me
+  # where a caret is built or torn down (_editTearingAndAddingCaretWith, _stopEditingTearingCaretDownWith): the
+  # subject of the undo cells and keys (undoSubject) changes there while the focus stands. A surface whose answers
+  # follow where its marks stand (PanelWdgt, MarkHistory) tells nothing: its marks leave it and come back through
+  # generic writes no teller could list, so my station derives its answers instead (_keepEditingOnScreenNoSettle).
+  # Nothing the focus announces carries a history's answers: I announce, as I announce a new focus, and every
+  # toolbar re-reads (ToolbarWdgt.noteToolStatesChanged), so an Undo or Redo cell shows lit exactly while its
+  # subject answers that it can (UndoButtonWdgt). A drawing in the middle of a stroke
   # answers as its history stands and refuses the press until the stroke ends (StretchableCanvasWdgt._undoNoSettle,
   # _redoNoSettle), so there a lit cell's press does nothing. A step that leaves both answers as they were tells no
   # one: the announcement is per flip, never per step.
@@ -2209,19 +2216,34 @@ class WorldWdgt extends IconGridPanelWdgt
   #     _focusEditableSeen) I announce it like a new focus. Every toolbar then re-reads
   #     (ToolbarWdgt.noteToolStatesChanged), so a tool's LOOK follows its answer: a tool that refuses
   #     its press never shows lit.
+  #   - WHAT AN UNDO WOULD DO IS ANNOUNCED for a surface, which tells nothing: its undo answers
+  #     follow where the marks of its history stand (noteUndoAnswersChanged says why), and they leave
+  #     it and come back through generic writes only I see -- the bin emptied (a yes in its "Empty
+  #     bin…" menu), a program's add of a mark to another widget. So every cycle I read what the
+  #     subject of an undo with no window (undoSubject: the one the undo keys and a floating toolbar's
+  #     cells act on) answers to canUndo and canRedo (_undoAnswersSeen), and announce a flip, as for
+  #     the focus: an Undo or Redo cell that would refuse its press never shows lit. A toolbar docked
+  #     on a window that names its own subject (subjectForToolsWithNoFocusInReach) reads that subject
+  #     while the focus is out of the window's reach, and I do not: it hears only the tells, which
+  #     today reach it from the Draw window's drawing.
   # Run just before the dataflow station, so the toolbars re-read in the cycle that moved the focus,
   # ahead of layout and paint; the ended edit's caret leaves a layout for this cycle's flush, a
   # deferral DECLARED as such (_deferredSettleDeclare), as the focused-frame station declares its own.
-  # One walk up from the focus; nothing without one.
+  # What I read each cycle: whether the caret's text shows, one walk up from the focus, whether the
+  # tools may act on the focus (editableEditorFocus), and the undo subject's two answers (undoSubject,
+  # which asks editableEditorFocus once more where no caret is live).
   _keepEditingOnScreenNoSettle: ->
     if @caret?.target.surelyNotShowingUpOnScreenBasedOnVisibilityCollapseAndOrphanage()
       @_deferredSettleDeclare => @_stopEditingNoSettle()
     chain = @editorFocusWdgt?.allParentsBottomToTop() ? []
     editable = @editableEditorFocus()?
+    subject = @undoSubject()
+    undoAnswers = "#{subject?.canUndo() is true} #{subject?.canRedo() is true}"
     seen = @_focusChainSeen ? []
-    return if editable is @_focusEditableSeen and chain.length is seen.length and chain.every (each, i) -> each is seen[i]
+    return if editable is @_focusEditableSeen and undoAnswers is @_undoAnswersSeen and chain.length is seen.length and chain.every (each, i) -> each is seen[i]
     @_focusChainSeen = chain
     @_focusEditableSeen = editable
+    @_undoAnswersSeen = undoAnswers
     @dataflow?.markNonValueChange @
     return
 
@@ -3683,9 +3705,10 @@ class WorldWdgt extends IconGridPanelWdgt
     @_focusedFrame = undefined
     # where the editor focus stood at the station's last look holds bare refs of the same kind (the
     # focus and every widget above it); cleared to the look of no focus, which the restored world
-    # starts from (_softResetWorld clears the focus itself).
+    # starts from (_softResetWorld clears the focus itself), the undo answers of no subject included.
     @_focusChainSeen = undefined
     @_focusEditableSeen = false
+    @_undoAnswersSeen = "false false"
     # DANGLING APP WINDOWS. The app-window registry holds widgets that fullDestroyChildren above
     # just destroyed, so it would keep DEAD references into the next test (or, on the load path,
     # into the rest of the session). StorageSorter's furniture marking reads it unconditionally, so
@@ -3701,6 +3724,13 @@ class WorldWdgt extends IconGridPanelWdgt
     # the last text the user edited (used by the document editor's align ops) -- a bare ref to a
     # widget fullDestroyChildren just destroyed.
     @lastEditedText = undefined
+    # MY HISTORY OF MARKS (PanelWdgt._markHistory, the desktop's undo of marks) names marks made on the desktop. One
+    # that dies as my child lets itself go as it dies (PanelWdgt._reactToChildRemoved); every one that does not --
+    # resting in the bin or on the shelf, which die whole below, or standing anywhere off the desktop -- dies in this
+    # teardown unheard, and my history would go on naming it. The load keeps me, and the file carries no history (a
+    # transient), so the restored desktop starts with nothing to undo, as a fresh world does; the next mark kept on
+    # me makes a new one.
+    @_markHistory = undefined
     # EPHEMERAL WORLD-LEVEL COLLECTIONS, same shape as the highlights and the pinout sets above: none is
     # emptied by fullDestroyChildren (they are world state, not tree state) and none is emptied by
     # Widget._destroyNoSettle (which unregisters the dying widget from the registries of LIVE widgets --
@@ -4116,8 +4146,10 @@ class WorldWdgt extends IconGridPanelWdgt
   # `hostWindow`'s reach or no window is given -- a caret's text has its own history, whatever the focus; else the
   # editor focus the editing tools may act on (editableEditorFocus: within `hostWindow`'s reach, else the window's
   # own subject, never content in view mode nor anything on no screen), where it answers the protocol (a drawing's
-  # canvas, a text that keeps its history with no caret live); else undefined. PUBLIC query: what moves its answer is announced (noteUndoAnswersChanged, and the
-  # focus's own announcements), so a cell's look follows it.
+  # canvas, a text that keeps its history with no caret live, any panel: a surface its marks are kept on answers
+  # for them); else undefined. PUBLIC query: what moves its answer is announced (noteUndoAnswersChanged, the
+  # focus's own announcements, and my once-per-cycle look at a surface's, _keepEditingOnScreenNoSettle), so a
+  # cell's look follows it.
   undoSubject: (hostWindow) ->
     return @caret if @caret? and (!hostWindow? or hostWindow.contents?.isAncestorOf @caret.target)
     focus = @editableEditorFocus hostWindow

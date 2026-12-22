@@ -2,7 +2,7 @@
 # (WorldWdgt.undoSubject). The undo cell (UndoButtonWdgt) resolving its subject the same way, with the undo
 # protocol's "redo" as its verb and "canRedo" as its can-reader, and the redo arrow as its face
 # (RedoIconAppearance): I am dimmed exactly while there is nothing to redo.
-# scripting API calls: StretchableCanvasWdgt.redo, StringWdgt.redo
+# scripting API calls: PanelWdgt.redo, StringWdgt.redo
 
 class RedoButtonWdgt extends UndoButtonWdgt
 

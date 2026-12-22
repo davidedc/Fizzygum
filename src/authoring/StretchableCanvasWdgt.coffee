@@ -618,25 +618,16 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # pointer's and not done here: no window rises, no focus moves. A program's scripting-API call. REFUSED, by a
   # thrown Refusal in my own words and before anything changes, where a press would lay nothing -- no tool in my
   # reach: I take no marks (view mode, view-mode content around me), or a holder holds none -- or while a stroke is
-  # open on me (_aStrokeIsOpenOnMe). A list with no point is an Error. Answers nothing: what it lays is one step of
-  # my history, which my undo takes back (undo).
+  # open on me (aStrokeIsOpenOnMe, the question every surface answers: on me an open stroke lays on its mark, and only
+  # its release lays it into my painting, as my newest step, takeAsPaint, over the painting it found). A list with
+  # no point is an Error. Answers nothing: what it lays is one step of my history, which my undo takes back (undo).
   # scripting API
   strokeThrough: (points) ->
     throw new Error "strokeThrough: a stroke goes through one point at least"  unless points?.length > 0
     throw new Refusal "No paint tool\nreaches this drawing"  unless @_toolClassInReach()?
-    throw new Refusal "A stroke is being\nlaid here"  if @_aStrokeIsOpenOnMe()
+    throw new Refusal "A stroke is being\nlaid here"  if @aStrokeIsOpenOnMe()
     MarkWdgt.strokeThrough @, (@planePointAtCentreOf each for each in points)
     return
-
-  # IS A STROKE OPEN ON ME: does a mark whose stroke is open stand on me, as my child -- the question every surface
-  # is asked (MarkWdgt.aStrokeIsOpenOn: each child asked whether its stroke is open). One fact, the mark's own, for a
-  # call's stroke (strokeThrough) and for a press's the hand lays alike, from the stroke's opening until its release
-  # has laid it into my painting or a cancel has destroyed it, through its own strokeEnded too, whoever still names
-  # its mark then. The one question behind the refusals of a second stroke (strokeThrough) and of an undo or a redo
-  # (_undoNoSettle, _redoNoSettle) while one is: an open stroke lays on its mark, and only its release lays it into
-  # my painting, as my newest step (takeAsPaint), over the painting it found.
-  _aStrokeIsOpenOnMe: ->
-    MarkWdgt.aStrokeIsOpenOn @
 
   # THE TOOL MY NEXT STROKE LAYS becomes the tool class named `name` ("PencilMarkWdgt", "Spray2MarkWdgt"),
   # held by my holder of the tool (User.holderOfDrawingPieceFor: the window I stand in when it wears a toolbar
@@ -862,7 +853,7 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # there, a size step's painting, grid and extent with those now standing -- so the step taken holds
   # what it replaced, and the redo takes that back. Pixels and size only: what a first paint sets
   # (getContextForPainting) stays as it stands, so a drawing whose every step is undone still reads
-  # as painted. Neither acts while a stroke is open on me (_aStrokeIsOpenOnMe) -- its release lays it into
+  # as painted. Neither acts while a stroke is open on me (aStrokeIsOpenOnMe) -- its release lays it into
   # my painting as my newest step, over the painting it found (takeAsPaint) -- and each refuses in words
   # then, "A stroke is under way": canUndo answers as my history stands, so the
   # Undo cell and the undo keys meet that refusal too, and say it in a bubble beside the hand
@@ -885,27 +876,19 @@ class StretchableCanvasWdgt extends CanvasWdgt
   canRedo: ->
     !!@_history?.canRedo()
 
-  # TAKE MY NEWEST STEP BACK: a program's undo of a drawing, the Undo cell's and the undo key's. Read back by
-  # canUndo / canRedo.
-  # scripting API
-  undo: ->
-    @_settleLayoutsAfter => @_undoNoSettle()
-
+  # TAKE MY NEWEST STEP BACK: a program's undo of a drawing, the Undo cell's and the undo key's, through the undo
+  # every surface answers (PanelWdgt.undo, which settles around this core). Read back by canUndo / canRedo.
   _undoNoSettle: ->
     throw new Refusal "Nothing\nto undo"  unless @canUndo()
-    throw new Refusal "A stroke is\nunder way"  if @_aStrokeIsOpenOnMe()
+    throw new Refusal "A stroke is\nunder way"  if @aStrokeIsOpenOnMe()
     throw new Refusal "A step is\nunder way"  if @_openStep?
     @_swapWithDrawingNoSettle @_changingMyHistory => @_history.takeForUndo()
 
-  # BRING THE STEP UNDONE LAST AGAIN: a program's redo of a drawing, the Redo cell's and the redo key's. Read back
-  # by canRedo / canUndo.
-  # scripting API
-  redo: ->
-    @_settleLayoutsAfter => @_redoNoSettle()
-
+  # BRING THE STEP UNDONE LAST AGAIN: a program's redo of a drawing, the Redo cell's and the redo key's, through the
+  # redo every surface answers (PanelWdgt.redo, which settles around this core). Read back by canRedo / canUndo.
   _redoNoSettle: ->
     throw new Refusal "Nothing\nto redo"  unless @canRedo()
-    throw new Refusal "A stroke is\nunder way"  if @_aStrokeIsOpenOnMe()
+    throw new Refusal "A stroke is\nunder way"  if @aStrokeIsOpenOnMe()
     throw new Refusal "A step is\nunder way"  if @_openStep?
     @_swapWithDrawingNoSettle @_changingMyHistory => @_history.takeForRedo()
 

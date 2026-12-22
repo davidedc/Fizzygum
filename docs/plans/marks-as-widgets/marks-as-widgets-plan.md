@@ -833,7 +833,7 @@ This is the prototype's `Proto.declareFeedback` / `Proto.reconcileFeedback` / `P
   comment ("There is really little hope to cache this buffer…") is rewritten to say the rule;
 - an undo or a redo while a stroke is open on me is refused in today's words ("A stroke is\nunder way",
   `SystemTest_macroAStrokeUnderWayRefusesAnUndo`). Today the open step says so (`@_openStep?`); with no step
-  open during a stroke the open mark says so: `_aStrokeIsOpenOnMe` asks my children `strokeIsOpen?()` (as built
+  open during a stroke the open mark says so: `aStrokeIsOpenOnMe` asks my children `strokeIsOpen?()` (as built
   after P6's reviews, one fact for a press's stroke and a call's, through the stroke's own `strokeEnded` too; the
   hand's `isLayingAStrokeOn`, built first, missed the hand's own ending and is deleted); and a program's own open
   step (`beginStep` without its `endStep` yet) still refuses an undo and a redo, in words of its own, "A step is
@@ -1009,8 +1009,9 @@ Scripting API calls after this plan: `MarkWdgt.strokeThrough`, `StretchableCanva
 
 ### 4.12 Parts and gates
 
-- `MarkWdgt`, the twelve stock classes, `MarkHistory`: `authoring`. `ToolFeedbackWdgt`, the hand's host, the
-  world's declaration and reconcile, `takesMarks` on `Widget`/`PanelWdgt`/`WorldWdgt`, the holder climb: core.
+- `MarkWdgt`, the twelve stock classes: `authoring`. `ToolFeedbackWdgt`, the hand's host, the world's declaration
+  and reconcile, `takesMarks` on `Widget`/`PanelWdgt`/`WorldWdgt`, the holder climb, and `MarkHistory` (`PanelWdgt`
+  makes it: P11's record): core.
 - The hand names no part class: the tool class arrives as data (`classNamed`), the mark is asked by capability
   (`.prototype.beginOn?`), surfaces by capability.
 - Gates to expect: `check-part-edges` (a core mention of `MarkWdgt` outside a comment fails: do not write one),
@@ -2022,6 +2023,41 @@ the existing Undo and Redo cells, `undoSubject`).
 a Draw window nested on a slide, that each surface undoes its own), `SystemTest_macroUndoSkipsAMarkThePersonMoved`.
 `fg recapture-inspector` for the four members.
 
+**Landed 2026-12-22.** As §4.10 says, with these as built and the readings below (the loop's rulings r1–r12, the
+reviews' findings answered; the owner's second look is on the review page):
+- **A surface's history** is `MarkHistory` (`src/MarkHistory.coffee`), in CORE, not in `authoring` as §4.12 placed it:
+  `PanelWdgt`, a core class, makes it, and the part-edges gate refuses a core class reaching into a part. Each surface
+  keeps its own (`PanelWdgt._markHistory`, transient in saves and copies, let go of by the world's teardown).
+- **Undo sends the mark to the bin** (a close): the world always has one, so there is no destroy branch. Redo puts back
+  the newest undone mark still resting in the bin or on the shelf, at its offset from the surface's top left as at its
+  undo, in front. A mark kept after an undo drops the redo. Capped at 100 marks.
+- **What counts:** a mark moved within its surface stays undoable; one moved off is passed over and counts again once
+  back; a destroyed one is dropped. Not recorded: a text (the note is a text box, with its own history), a recolour
+  or a resize of a mark, a copy or a load (neither carries a history).
+- **The desktop is in**, with no special case: a stroke's release on it makes it the editor focus, and it answers the
+  four messages as every panel does. **Every `PanelWdgt` answers them** (the surface class): a panel that takes no
+  marks, and a selected mark, answer that there is nothing to undo, so the Undo cell is dimmed and a key does nothing;
+  the browser's own default stays off Cmd+Z while a panel has the focus.
+- **§4.10's "tells the world its answers changed" is read as the world DERIVING them.** A surface's answers follow
+  where its marks stand, and marks leave and come back through generic writes no teller could list (the bin emptied,
+  a program's add elsewhere, a death inside an island). So the world's per-cycle station
+  (`WorldWdgt._keepEditingOnScreenNoSettle`) reads the hostless undo subject's two answers each cycle and announces a
+  flip, as it announces where the focus stands; a surface tells nothing. A history whose answers are its own (a text,
+  a drawing) keeps telling (`noteUndoAnswersChanged`): that reaches a toolbar docked on a window that names its own
+  subject, which the station does not read.
+- **The drawing's `undo` and `redo` are `PanelWdgt`'s**: the hierarchy-duplication gate found them identical once
+  `PanelWdgt` had them. The drawing keeps its own answers and cores; the question every surface answers before an undo
+  or a second stroke, `aStrokeIsOpenOnMe`, is `PanelWdgt`'s, and `MarkWdgt.aStrokeIsOpenOn` is gone.
+- **Pictures:** the first test's one shot, new; and the code browser's list of core classes, one row longer
+  (`SystemTest_macroCodeBrowserWalksPackageClassCategoryMethod` and `SystemTest_macroFindInCodeFromASelectedName`,
+  3 shots, at both ratios), since `MarkHistory` is a core class. That move was not predicted before the run; the
+  ruling that put the class in core explains it, as a new core class did at P3 and P9, and the difference page
+  showed nothing else. No inspector picture moved, though this entry names `fg recapture-inspector`: none of the 24
+  tests whose shots show an inspector inspects a panel, the desktop or a drawing (a mark's inspector stops at
+  `MarkWdgt`), so it was not run.
+- Filed (§11): an undo subject whose `canUndo` or `canRedo` throws freezes the world; an undone mark dragged back by
+  hand out of the bin is stuck.
+
 **P12. Close.** Docs made true in full: `paint.md` rewritten around §0.3's three ideas (its §2 "A stroke is a
 press of one glass, or a call" becomes "A stroke is the hand's, or a call", §4 the drawing's pending stamp, §5 "A
 tool is a mark class", a new section "A mark off a drawing"); `toolbars.md` §4 (the pointer, the climb's home);
@@ -2311,6 +2347,25 @@ its letters to its box (SCALEUP and SCALEDOWN): emptied, its empty text answers 
 page, and its caret would stand about 116 px tall (`TextWdgt`, `StringWdgt`, `CaretWdgt`). And the size tools step a
 slide text box's set size (`IncreaseFontSizeButtonWdgt`), which the fitting ignores, so a press of them shows nothing.
 To be reproduced by a run first. Severity low to medium: a person editing a slide meets both.
+
+#### An undo subject whose canUndo or canRedo throws freezes the world
+
+Found by P11's Review A (its B5), read in the code, not run. Since P11 the world's per-cycle look at where the editor
+focus stands (`WorldWdgt._keepEditingOnScreenNoSettle`) also reads what the undo subject (`undoSubject`) answers to
+`canUndo` and `canRedo`, every cycle, outside any catch: it is how a surface's undo answers reach the Undo and Redo
+cells, since a surface tells nothing. Every panel answers them (`PanelWdgt`), so a person's class that overrides one,
+or an edit of one in the code browser, that throws ends `doOneCycle` and `animloop` with it: the world stops, with no
+error log. The same class and shape as the `hovered` hook's above; the same fix would serve both (the station catches
+a person's code as the step station does). Severity medium: a person's mistake ends the world's loop.
+
+#### An undone mark dragged back by hand out of the bin is stuck
+
+Found by P11's Review A (its B3), read in the code, not run. A surface's undo puts its mark in the bin and keeps it
+for redo while it RESTS there (`MarkHistory._rests`). A person who opens the bin and drags the mark back onto its
+surface takes it out of storage: it is no longer to redo (it does not rest), and it is not in the undo list (the
+undo moved it out), so neither key reaches it until the next mark kept there drops the redo list. Cmd+Z then takes an
+older mark instead. One shape to weigh: a mark of the redo list found standing on its surface again goes back to the
+undo list. Severity low.
 
 ## 12. References
 

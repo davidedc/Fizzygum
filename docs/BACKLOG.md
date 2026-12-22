@@ -109,6 +109,8 @@ One chrome container (`FrameWdgt`) with a runtime `lifetime` state and manifesta
 - [ ] **A cache of what code computes stays stale after a code edit** — each cache joins a code edit by hand (four gradient icons do not); the owner's ruling: one code version every such cache is stamped with, and a build check, as its own small arc after Run B. Medium
 - [ ] **A fill can still keep a placeholder past its first chunk** — a press that reads waits on a trial of its first chunk only, so a text put down in the press's own step farther out is flooded cold (a program, or one long frame). Low
 - [ ] **A slide text box emptied by Backspace may show a giant caret; the size tools change nothing seen on one** — by reading, not yet run; both predate the plan. Low to medium
+- [ ] **An undo subject whose canUndo or canRedo throws freezes the world** — the world's per-cycle look reads the undo subject's two answers outside any catch, so a person's override that throws ends the loop; the hovered hook's class and fix. Medium
+- [ ] **An undone mark dragged back by hand out of the bin is stuck** — it no longer rests, so it is no redo, and the undo moved it off the undo list: neither key reaches it until the next mark. Low
 
 ### `plans/affine-transforms-plan.md`
 Phase 4, residuals, claimsSpace, §7.7 and §7.8 landed; REMAINING = big §7.1-7.4 items, design-first, owner-gated. → "The backlog's note on this plan"

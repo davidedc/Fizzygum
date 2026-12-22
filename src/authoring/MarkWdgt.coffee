@@ -273,15 +273,6 @@ class MarkWdgt extends CanvasWdgt
   @seedOfAStrokeAt: (gridPoint) ->
     gridPoint.x * 73856093 ^ gridPoint.y * 19349663
 
-  # IS A STROKE OPEN ON `surface`: does a mark standing on it say its stroke is open (strokeIsOpen, a capability: a
-  # child that is no mark answers nothing)? Asked of the marks themselves, so one fact holds for a call's stroke and
-  # for a press's alike, from the stroke's opening until its release has laid it or a cancel has destroyed its mark,
-  # through its own strokeEnded too, whoever still names the mark then. The one question behind the refusal of a
-  # second stroke (strokeThrough) and, on a drawing, of an undo or a redo while one is
-  # (StretchableCanvasWdgt._aStrokeIsOpenOnMe asks it).
-  @aStrokeIsOpenOn: (surface) ->
-    surface.children.some (each) -> each.strokeIsOpen?()
-
   # WOULD A STROKE OF MINE PRESSED AT `planePoint` ON `surface` READ TEXT WHOSE LETTERS ARE NOT IN YET? Asked by a
   # press before the world processes it, on a SWCanvas page (ActivePointerWdgt.pressWouldBakeColdText). Only a class
   # whose strokes read their surface (readsItsSurface: the fill's, the picker's, a person's own tool that says so)
@@ -330,20 +321,20 @@ class MarkWdgt extends CanvasWdgt
   # feedback declared before goes first, as a press's does (ActivePointerWdgt._beginHostedStroke). What a press
   # does as a PRESS is the pointer's and not done here: no window rises, no focus moves. REFUSED, by a thrown
   # Refusal and before anything changes, where a press would lay nothing -- `surface` takes no marks (takesMarks,
-  # which every widget answers), or its holder holds no tool -- and while a stroke is open on it (aStrokeIsOpenOn). A
-  # list with no point is an Error. ANSWERS the mark where it still stands after the call, the mark the stroke
-  # leaves standing on a surface that keeps its marks as widgets (the desktop, a plain panel, a Maker's page: finishAt
-  # keeps it), else undefined: a drawing takes it as paint, and a stroke that laid nothing leaves none. A drawing's
-  # own call (StretchableCanvasWdgt.strokeThrough) takes its points as grid pixels, refuses in words of its own,
-  # and comes here with each pixel's centre in its plane. Every tool class carries this static, a copy (extend
-  # copies a class's statics down), so a caller that names no paint class asks it of the tool class in reach
-  # (MacroToolkit._strokeByScript), and it names me, never `@`, so each copy does what mine does.
+  # which every widget answers), or its holder holds no tool -- and while a stroke is open on it (its
+  # aStrokeIsOpenOnMe, PanelWdgt's). A list with no point is an Error. ANSWERS the mark where it still stands after
+  # the call, the mark the stroke leaves standing on a surface that keeps its marks as widgets (the desktop, a plain
+  # panel, a Maker's page: finishAt keeps it), else undefined: a drawing takes it as paint, and a stroke that laid
+  # nothing leaves none. A drawing's own call (StretchableCanvasWdgt.strokeThrough) takes its points as grid pixels,
+  # refuses in words of its own, and comes here with each pixel's centre in its plane. Every tool class carries this
+  # static, a copy (extend copies a class's statics down), so a caller that names no paint class asks it of the tool
+  # class in reach (MacroToolkit._strokeByScript), and it names me, never `@`, so each copy does what mine does.
   # scripting API
   @strokeThrough: (surface, planePoints) ->
     throw new Error "strokeThrough: a stroke goes through one point at least"  unless planePoints?.length > 0
     toolClass = User.toolClassHeldFor surface  if surface.takesMarks()
     throw new Refusal "No paint tool\nreaches here"  unless toolClass?
-    throw new Refusal "A stroke is being\nlaid here"  if MarkWdgt.aStrokeIsOpenOn surface
+    throw new Refusal "A stroke is being\nlaid here"  if surface.aStrokeIsOpenOnMe()
     world.toolFeedbackDeclared = undefined
     mark = new toolClass
     try
@@ -412,7 +403,8 @@ class MarkWdgt extends CanvasWdgt
   # widget it takes does -- a proportional record seeded where it keeps one (a page:
   # Widget.consumesFractionalGeometryOf), a page's ratio set by its first content
   # (StretchablePanelWdgt._reactToChildAdded), the desktop's shadow kept on me (its add at my press gave it), standing
-  # in front.
+  # in front. And the surface is told I was kept on it (PanelWdgt.noteMarkKept): I am the newest mark of its
+  # history, the one an undo there takes back first.
   finishAt: (planePoint) ->
     point = @_gridPointOf planePoint
     @closedAt = point
@@ -429,7 +421,9 @@ class MarkWdgt extends CanvasWdgt
       @_surface = undefined
       @_strokeOpen = false
       @_inkNow = undefined
-      surface.add @  unless @destroyed
+      unless @destroyed
+        surface.add @
+        surface.noteMarkKept @
     return
 
   # MY STROKE IS CANCELLED (the hand's: a press that comes before my stroke's release,
@@ -483,8 +477,8 @@ class MarkWdgt extends CanvasWdgt
 
   # IS MY STROKE OPEN (_strokeOpen): from my opening, before I stand on my surface, until my release's ending is done
   # (finishAt) or a cancel has destroyed me -- through my strokeEnded too, whoever still names me then. What is
-  # asked of each mark standing on a surface before a second stroke, or on a drawing an undo or a redo, acts on it
-  # (aStrokeIsOpenOn): my ink reaches its painting only at my release, as its newest step
+  # asked of each mark standing on a surface before a second stroke, an undo or a redo acts on it (the surface's
+  # aStrokeIsOpenOnMe): on a drawing my ink reaches its painting only at my release, as its newest step
   strokeIsOpen: ->
     @_strokeOpen
 
