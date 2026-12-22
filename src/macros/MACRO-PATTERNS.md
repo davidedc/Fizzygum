@@ -2164,9 +2164,9 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   or the person); a test whose claim IS the making makes it by gesture, a cell's "Make my own". Every toolbox shows
   the class's cell at the code change's notice (its keyed roster), so read cells after a settle, never in the step
   that made the class. At the end, for each class made, last made first (a class with a subclass standing is refused,
-  and so is one while a stroke of it is open, a press held on a drawing using it; the mark the hand keeps for the
-  hovers of a drawing the pointer rests on is let go by the removal, so a class may be removed while the pointer rests
-  on a drawing using it: `SystemTest_macroAToolClassGoesUnderAHoverNotDuringAStroke`):
+  and so is one while a stroke of it is open, a press held on a surface using it; the mark the hand keeps for the
+  hovers of a surface the pointer rests on is let go by the removal, so a class may be removed while the pointer rests
+  on a surface using it: `SystemTest_macroAToolClassGoesUnderAHoverNotDuringAStroke`):
   `PackageRef.removeClass klass`, which gives every holder of it (every window, the bin's and the shelf's among them,
   and the person, holding it or holding it before) the class it was made from, whichever door removes it
   (`MarkWdgt.beforeBeingRemoved`; the code browser's Remove: `SystemTest_macroAToolRemovedInTheCodeBrowserFallsBackToItsOriginal`);
@@ -3088,7 +3088,7 @@ What a drawing is and how it is painted: `docs/architecture/paint.md`; whom a to
   open it through its one funnel, `win = ImageWdgt.openInWindowAt new Point 40, 40` (680 × 640, its fresh drawing
   542 × 415 shown one to one, the toolbox docked left, the colour band along the bottom). The drawing is
   `canvas = win.contents.drawingCanvas()` (a press on it with a tool in reach is the hand's stroke; its children are only
-  a pending text it holds and the tool's feedback), the toolbox `win.dockedFrames.left[0]?.contents`. Read the toolbox's tools as
+  what stands on it for a while: an open stroke's mark, a pending text it holds and the tool's feedback), the toolbox `win.dockedFrames.left[0]?.contents`. Read the toolbox's tools as
   `toolbox.contents.childrenNotHandlesNorCarets().map (cell) -> cell.glassBoxItem?()` (the overflow chevron holds
   none); a paint tool is the one whose `drawingPiece is "tool"` and `drawingChoice` its class's name (`"PencilMarkWdgt"`), Undo and Redo by their
   own class (`tool.constructor is UndoButtonWdgt`: Redo's class extends Undo's). Give the drawing a size with the
@@ -3105,8 +3105,8 @@ What a drawing is and how it is painted: `docs/architecture/paint.md`; whom a to
   person's ink, step and tool at the end.
 - **A stroke on a drawing, on both pointers** (`macroStrokeOnAScrollingDrawingPaintsAndDoesNotScroll`): declare the
   drawing, `@pressMustLandOn canvas`, then `@strokeOnDrawing_InputEvents from, to` — a press-drag-release under a
-  mouse, a plain touch drag under a finger (the raw press-drag-release verb HOLDS first under a finger, while a
-  drawing with a tool in reach arms a finger's press at once, so a plain touch drag paints); in script mode, under a
+  mouse, a plain touch drag under a finger (the raw press-drag-release verb HOLDS first under a finger, while the
+  hand arms a press that lays a tool's stroke at once, so a plain touch drag paints); in script mode, under a
   mouse, the stroke by script, laid by the general call (`strokeThrough`, asked of the tool class in reach) at the very
   points the gesture's events hand the stroke (a stroke whose points leave the surface its press meets, or a press from which the hand's climb finds
   no surface with a tool in reach, keeps its gesture; so does a finger; a stroke on a slide's page or the desktop is
@@ -3116,10 +3116,13 @@ What a drawing is and how it is painted: `docs/architecture/paint.md`; whom a to
   finds an earlier stroke never released) and read `world.hand._strokeMark` (a test oracle) for the stroke open. A dab, a fill, a pick of ink is `@clickOnDrawing_InputEvents`, a stroke of one point. A stroke whose
   subject is its own moves (their sampling, a press held still, what shows mid-stroke) keeps them in a step whose
   `why:` says so. A scripting test lays a stroke by a call, `canvas.strokeThrough [p, q]` in drawing pixels
-  (`SystemTest_scriptStrokeByACall`). Park the pointer off the drawing after each stroke: a mouse resting over the
+  (`SystemTest_scriptStrokeByACall`); on any surface that takes marks, by the general call in the surface's plane,
+  `MarkWdgt.strokeThrough surface, planePoints`, which answers the mark it keeps
+  (`SystemTest_scriptStrokeOnASurfaceByACall`). Park the pointer off the drawing after each stroke: a mouse resting over the
   drawing shows the tool's outline in front of it (the world's tool feedback, `world.toolFeedbackWdgt`). A press held still paints once, and the spray's dots are set
   by the drawing's stroke count (`canvas.strokesBegun`), so the same strokes on a fresh drawing paint the same
-  pixels.
+  pixels; off a drawing, by the pressed grid pixel's number (`MarkWdgt.seedOfAStrokeAt`), so the same stroke at the
+  same pixel paints the same.
 - **A drawing pixel and the screen** (`macroDrawingLargerThanItsWindowScrolls`): a fresh drawing shows one to one,
   so the screen point over drawing pixel p is `(canvas.localPointToScreen canvas.topLeft()).add p`. Map through
   `localPointToScreen` every time, never through `canvas.topLeft()` alone: a drawing in a scrolled pane does not move
@@ -3137,7 +3140,7 @@ What a drawing is and how it is painted: `docs/architecture/paint.md`; whom a to
   laid is `mark.strokeLaidBox()`; the painting takes it at the release (`macroPencilPaintsStrokeOnLeftDrag`,
   `macroACancelledStrokeLeavesNoPaint`). What a tool shows before it paints is never in the
   painting: a mark DECLARES it (`world.toolFeedbackDeclared`, read inside an event, before the cycle shows it), and
-  the world's one feedback widget shows it once a cycle (`world.toolFeedbackWdgt`, the drawing's front child over
+  the world's one feedback widget shows it once a cycle (`world.toolFeedbackWdgt`, its surface's front child over
   the declared box; read its `backBuffer` in device pixels, from where it stands within the drawing).
 - **Undo and redo of a drawing** (`macroUndoKeysActOnTheFocusedDrawing`, `macroDockedUndoActsOnItsWindowsDrawing`,
   `macroACancelledStrokeIsNoUndoStep`): a press on a drawing makes its canvas the editor focus, as a whole, and the
@@ -3147,6 +3150,17 @@ What a drawing is and how it is painted: `docs/architecture/paint.md`; whom a to
   `holdsToolWithNothingToActOn()` for a dimmed cell. A step is one stroke, one stamp (a drop, a committed pending
   text) or one "Canvas size…"; a cancelled stroke is none; a copied or reloaded drawing has nothing to undo. Expected
   pixels after an undo are the ones READ before the stroke.
+- **Undo and redo of the marks off a drawing** (`macroUndoTakesBackTheLastMarkOnASlide`,
+  `macroUndoSkipsAMarkThePersonMoved`, `scriptUndoOffADrawingByACall`): every panel answers the undo protocol for the
+  marks kept on it (`paint.md` §3, "The undo of marks"), and a stroke's release makes its surface the focus, so the
+  undo keys and a toolbox floating on the desktop act on a slide's page or the desktop after a stroke there. Read
+  `surface.canUndo()` / `canRedo()`; by call, `surface.undo()` / `redo()`. An undo sends the newest mark still
+  standing on the surface to the bin (`world.binContents()`), a redo puts the newest one still resting there back at
+  its offset from the surface's top left, in front; a mark moved off the surface is passed over until it is back.
+  Each is refused in words ("Nothing to undo", "Nothing to redo", and "A stroke is under way" while a stroke is open
+  on the surface): a value step catches the `Refusal`. A surface tells no one when its answers flip, and the world
+  reads them once a cycle, so read a cell's look after a settle, never in the step that changed them. A copied or
+  loaded surface has nothing to undo.
 - **The pending text** (`macroTextToolTypesOnADrawingAndAPressCommitsIt`, `macroEscCancelsAPendingText`,
   `macroColdPendingTextStampsItsLetters`): the text tool opens it at a tap's RELEASE, where the tap began: read
   `canvas.pendingStamp` (the drawing holds it, its child in front of its painting; none while the press is held),
@@ -3161,7 +3175,7 @@ What a drawing is and how it is painted: `docs/architecture/paint.md`; whom a to
   asserts the window holds none.
 - **A kept mark: its stroke, its raster, its ring** (`macroMarksFollowASlideWindowsResize`,
   `macroAMarkSurvivesASaveAndACopy`, `macroASelectedMarkIsRingedByWhatHoldsIt`): a stroke laid on a slide's page, a
-  plain panel or the desktop is KEPT (`paint.md` §2), a widget of the tool's class standing on its surface, cut to
+  plain panel or the desktop is KEPT (`paint.md` §3), a widget of the tool's class standing on its surface, cut to
   its ink. Its stroke is its kept fields (`points`, `seed`, `inkColor`, `penSizeAsMade`, `madeBox`,
   `madeGridExtent`, `paperAsMade`): read those, never a transient (an underscore field). A copy, a loaded mark and a
   resized one lay their stroke again when they next build what they show, so ask for it before reading the raster:

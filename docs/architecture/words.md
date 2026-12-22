@@ -95,7 +95,7 @@ role") applied to prose, and the same shape as the damage/dirty law in
     (a menu's row, chosen by its label) and the verbs that press a list's verbs (below);
   - **a list's verbs**, the acts a list view offers, one button each in the band it ends in (`ListVerbsBandWdgt`:
     "add", "duplicate", "rename", "remove");
-  - the **paint verbs**, the methods every paint tool inherits and paints through ([`paint.md`](paint.md) §3);
+  - the **paint verbs**, the methods every paint tool inherits and paints through ([`paint.md`](paint.md) §4);
   - the **repaint verbs**, `_changed`/`_fullChanged` (`buildSystem/lib/repaint-verbs.js`);
   - the **wire verbs** (the one that wires, `unwireFrom` the one that un-wires), the **history verbs** (undo and
     redo) and the caret's **keyboard verbs** (`deleteLeft`, `deleteRight`: what a key asks for, callable by name).

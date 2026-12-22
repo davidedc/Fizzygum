@@ -676,7 +676,7 @@ whether its window keeps room round it.
   around which box (`hostedSelectionRingBox`, tracked; `noteHostedSelectionRingChanged`), and the
   selected child paints none. A plain viewport's plane, whose viewport keeps no margin, has its ring at
   the viewport's own box, closed on all four sides. A narrower room or margin than the ring's reach
-  keeps the ring inside. A selected KEPT MARK (a stroke's widget, [`paint.md`](paint.md) §2) is cut to its
+  keeps the ring inside. A selected KEPT MARK (a stroke's widget, [`paint.md`](paint.md) §3) is cut to its
   ink, so its ring stands OUTSIDE its box, a ring's width out, painted by the panel holding it where no
   ancestor hosts it (`MarkWdgt.hostOfMySelectionRing`, `PanelWdgt.hostsSelectionRingsOfMarks`: a page, a
   plain panel, a viewport's plane, the desktop; never a transform island), right after the mark among

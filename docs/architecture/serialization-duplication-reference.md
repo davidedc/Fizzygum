@@ -164,13 +164,15 @@ Keeping this in one doc is what stops the two walkers from drifting silently.
   `CaretWdgt` answers true). Both are the WORLD's, standing under a parent — for its place, its
   plane and its clip — and no part of it: an EPHEMERAL overlay is built by a reconciler from
   live state (a pin-out label, `PinoutsOverlay.reconcile`; the drag's dwell ring and its label,
-  `WorldWdgt.addDragAffordanceWidgets`; a held tool's feedback, `WorldWdgt.reconcileToolFeedback`),
+  `WorldWdgt.addDragAffordanceWidgets`; a held tool's feedback, `WorldWdgt.reconcileToolFeedback`, rig check
+  `stretchable.toolFeedbackLeftOutOfSaveAndCopy`),
   and the CARET is the world's one edit, parked under the
   edited text's parent (`WorldWdgt._editTearingAndAddingCaretWith`; `world.caret` is the only
   field that holds it). Two more answer it the same way, each a moment of one gesture standing
-  on what the gesture acts on: an open stroke's MARK, its drawing's child until the stroke's
-  release takes it into the painting (`MarkWdgt.isLeftOutOfCopiesAndSaves`, true while its stroke
-  is open; [`paint.md`](paint.md) §2, "the open mark"), and a document item's drag GRIP
+  on what the gesture acts on: an open stroke's MARK, its surface's child until the stroke's
+  release takes it into a drawing's painting or keeps it, a widget, on any other surface
+  (`MarkWdgt.isLeftOutOfCopiesAndSaves`, true while its stroke is open; [`paint.md`](paint.md) §2, "the open
+  mark"; rig check `stretchable.openMarkLeftOutOfSaveAndCopy`), and a document item's drag GRIP
   (`ItemGripWdgt`). Such a widget is not in the in-structure set — the closure above and a
   world snapshot's roots (§11) take every subtree as a copy or a save carries it,
   `TreeNode.subtreeCarriedByCopiesAndSaves` — and the one link that reaches it, its parent's
@@ -425,7 +427,7 @@ NAMED like one.
   `StretchableCanvasWdgt` keeps its painting in a separate content field
   (`behindTheScenesBackBuffer`) and rebuilds that painting's context in `_afterDeserialization`; its open step
   (`_openStep`, `_openStepDamage`), its undo history (`_history`, a `DrawingHistory` of pixels:
-  [`paint.md`](paint.md) §8) and the two flags on what it
+  [`paint.md`](paint.md) §9) and the two flags on what it
   shows (`_shownIsStale`, and `_paintingMayStillArrive`, which its `_afterDeserialization` sets because the
   painting's `$Canvas` decode lands after the restore and tells it nothing: [`paint.md`](paint.md) §1) are in both
   its `@serializationTransients` and its `@copyTransients`, so a loaded or copied drawing has no step open and
@@ -444,12 +446,17 @@ NAMED like one.
 - **A kept mark carries its STROKE, never its picture.** A `MarkWdgt` is a `CanvasWdgt` whose raster
   is a CACHE: what its stroke lays, laid again from the fields a save and a copy carry (its points,
   release point, seed, the ink of its press, its pen's size as made, its made box and grid, what
-  its reads answered it (`pixelAt`'s colours and a fill's runs) and the paper it read: [`paint.md`](paint.md) §2, "What a kept mark keeps").
+  its reads answered it (`pixelAt`'s colours and a fill's runs) and the paper it read: [`paint.md`](paint.md) §3, "What a kept mark keeps").
   Its raster, the reach mask read off it and every field of a stroke being laid or laid again are in
   both its `@serializationTransients` and its `@copyTransients`, and it never writes `drawnRaster`, so a
   loaded or copied mark lays its stroke again at its first paint or hit test, at its box as it stands
   and with the paper of what holds it then. Rig check: `mark.strokeKeptAfterSaveAndCopy`
   (`serialization-roundtrip-headless.js`); test `SystemTest_macroAMarkSurvivesASaveAndACopy`.
+- **A surface's history of marks is left out.** `PanelWdgt._markHistory` (a `MarkHistory`: the marks kept on the
+  surface, which an undo takes back and a redo puts back, [`paint.md`](paint.md) §3, "The undo of marks") is in both
+  its `@serializationTransients` and its `@copyTransients`, so a loaded or copied surface has nothing to undo and
+  the original keeps its own; the marks themselves ride the save and the copy as the surface's children. Rig check:
+  `panel.markHistoryLeftOutOfSaveAndCopy` (`serialization-roundtrip-headless.js`).
 - **A widget keeps no memo of its back buffer.** The back buffer is a `Widget` transient, so a field
   recording what was painted INTO it — the size an image was last painted at, a background already laid —
   rides a save that the raster it describes does not, and the restored widget meets a fresh, unpainted raster
@@ -913,7 +920,7 @@ where the record holds them. A window's own drawing choices (`FrameWdgt.armedDra
 class, so a tool class made here rides the file as every class made here does, in `sourceEdits` (§12), made again
 before the object table is read, and a toolbar the table restores meets the file's tools as it reconciles its
 cells, so a floating one keeps the size it was saved at. A drawing holds no tool between strokes, so it saves
-none — [`toolbars.md`](toolbars.md) §4, [`paint.md`](paint.md) §6), `appWindows` (`{AppClassName:{$r}}`),
+none — [`toolbars.md`](toolbars.md) §4, [`paint.md`](paint.md) §7), `appWindows` (`{AppClassName:{$r}}`),
 `bin` (`{$r}`), `shelf` (`{$r}`), `preferences` (a FORCED data record — `refFor` would give the
 `{"$wk":"preferences"}` symbolic link, but the section needs the actual values, restored onto
 the static `WorldWdgt.preferencesAndSettings`), `idCounters` (per-class
@@ -1034,6 +1041,8 @@ page's code are the registry's, its confirm's clause and its notice side by side
    containers `binWdgt`/`shelfWdgt`, DESTROYED WHOLE and let go of (they are snapshot roots that
    neither caller keeps, so emptying them would leak the shells on every load — and they die
    before the core's paint-queue filter, since a dying widget re-marks damage); the app-window registry,
+   the desktop's history of marks (`_markHistory`: a mark resting in the bin or on the shelf, which die whole, or
+   standing off the desktop dies in the teardown unheard, so the restored desktop starts with nothing to undo),
    the highlight tracking structures, `errorConsole` /
    `lastEditedText` / `_editorSelectedWidget`, the tooltip / pop-up / clicked-hierarchy / handle /
    paint-error collections, the `_damageSuppressionDepth` counter, and the
@@ -1048,7 +1057,7 @@ page's code are the registry's, its confirm's clause and its notice side by side
    any widget a load forgets to destroy shows, and requires that no frame of the restored world keeps
    a placeholder it does not show — refusing to pass unless some frame holds real contents, so that
    rule cannot go unjudged; and
-   `handCargoDestroyed` / `handDragEmbedStateCleared`. The refusals are `world.loadGuard.*`.
+   `handCargoDestroyed` / `handDragEmbedStateCleared` / `markHistoryLetGo`. The refusals are `world.loadGuard.*`.
    ⚠ From the teardown to step 4 the world has NO storage; the loader's `try/finally` guarantees
    a bin and a shelf whatever happens in between (a file carrying none, or a restore that throws),
    because the end-of-cycle storage drain needs both.

@@ -1,13 +1,16 @@
 # Paint — the drawing, its strokes and its tools
 
-What a Drawings Maker (Draw) holds and how a person paints on it: the drawing and its pixels, the stroke, the
-paint verbs, the pending stamp, a tool as a class, the person's own tools, the one seeded random source and a
-drawing's history. Present tense, verified against `src/` on 2026-12-11. WHO a tool works for — the holders of a
+What a Drawings Maker (Draw) holds and how a person paints, on a drawing and on any surface that takes marks: the
+drawing and its pixels, the stroke, the mark a stroke leaves off a drawing and its undo, the paint verbs, the pending
+stamp, a tool as a widget class, the person's own tools, the one seeded random source and a drawing's history.
+Present tense, verified against `src/` on 2026-12-22. WHO a tool works for — the holders of a
 drawing choice, the tool asked for at use, docking a toolbar of drawing choices, the keyed roster — is
 [`toolbars.md`](toolbars.md) §4, and the undo protocol a drawing answers is its §5.4. The rulings this describes,
 the alternatives they rejected and the measurements behind them live in `docs/plans/paint-app-plan.md` (§0.5
-decisions D1–D16, §8 rejected alternatives, §9 the architecture questions ruled) and
-`docs/archive/paint-tools-as-classes-plan.md` (a tool as a class).
+decisions D1–D16, §8 rejected alternatives, §9 the architecture questions ruled),
+`docs/archive/paint-tools-as-classes-plan.md` (a tool as a class) and
+`docs/plans/marks-as-widgets/marks-as-widgets-plan.md` (a tool as a widget class, the stroke the hand lays, a mark
+kept off a drawing and its undo: its §5 decisions, §10 rejected alternatives).
 
 **The rule in one paragraph.** A drawing is pixels at its own size; a tool is a CLASS, a widget class that
 subclasses `MarkWdgt`, whose few members speak the paint verbs it inherits, each shape laid in whole pixels by
@@ -17,7 +20,8 @@ which holds that stroke; at the release a drawing takes the stroke into its pain
 while the desktop, a plain panel and a Maker's page being edited keep the mark itself, a widget standing where it
 was drawn. A program lays the same stroke by a call, on the same path.
 A stock tool's class is not edited from its cell: "Make my own" makes a subclass of it, a class like any other,
-which every toolbox of the person's shows. Every stroke, stamp and size change is a step its history can take back.
+which every toolbox of the person's shows. Every stroke, stamp and size change on a drawing is a step its history
+can take back, and every mark kept on any other surface is one that surface's history of marks can take back.
 
 ---
 
@@ -31,10 +35,10 @@ which every toolbox of the person's shows. Every stroke, stamp and size change i
   new drawing).
 - **What it holds.** Its payload is a `DrawingViewportWdgt`, a pane whose plane holds ONE page, a
   `StretchableWidgetContainerWdgt` over the drawing's canvas, a `StretchableCanvasWdgt`. A stroke on it is the
-  hand's (§2), and its children are only what it shows for a while: a pending text it holds (§4) and the tool's
-  feedback (§3). Each part a person can take away leaves a fresh one behind, by the one
-  rule every holder keeps ([`widget-authoring-guidelines.md`](widget-authoring-guidelines.md), "A holder that keeps a
-  part"): a page that leaves the pane, a blank page; a drawing that leaves its page, a blank drawing
+  hand's (§2), and its children are only what it shows for a while: the mark of a stroke open on it (§2), a pending
+  text it holds (§5) and the tool's feedback (§4). Each part a person can take away leaves a fresh one behind, by the
+  one rule every holder keeps ([`widget-authoring-guidelines.md`](widget-authoring-guidelines.md), "A holder that keeps
+  a part"): a page that leaves the pane, a blank page; a drawing that leaves its page, a blank drawing
   (`freshPageOfMyKind`) — as a sheet does its Sheets window. The drawing shows at its
   own size: a window smaller than it scrolls it, a larger one shows it whole with the pane around it, and no window
   size scales the picture. The page stands the theme's `drawingPaneMargin` (8) in from the pane, inside the room the
@@ -87,7 +91,7 @@ which every toolbox of the person's shows. Every stroke, stamp and size change i
   drawing takes no size, is refused (a `Refusal`, which the prompt's answer says in a bubble); the size the drawing
   has, and words that are no size, change nothing. The picture stays at its top left: a larger size adds paper, a
   smaller one crops (`_setDrawingExtentNoSettle`, through the one core an undo and a redo take,
-  `_takeDrawingSizeNoSettle`). A size change is a step of its own (§8).
+  `_takeDrawingSizeNoSettle`). A size change is a step of its own (§9).
 - **The close asks** whether anything is painted (`ImageWdgt.hasStartingContentBeenChangedByUser`, the drawing's
   `anythingPaintedYet`).
 
@@ -97,29 +101,33 @@ A STROKE is a press the hand lays (or a program's call, below). A primary press 
 — with a tool in reach is that tool's stroke: the hand climbs from the widget the press meets to the SURFACE it lays
 on (`ActivePointerWdgt.strokeHostOf`: the first widget up that takes marks, `takesMarks`, below; none from editor
 chrome, from a widget a tool is still making — the drawing's pending stamp,
-§4 — or past a window's edge), and the tool is the class the surface's holder of the tool holds
+§5 — or past a window's edge), and the tool is the class the surface's holder of the tool holds
 ([`toolbars.md`](toolbars.md) §4.2). Such a press is booked on no widget: no pane, holder or receiver takes it, its
 release is no click and a finger's hold opens no menu, and a finger draws at once ([`input-and-gestures.md`](
 input-and-gestures.md), "What a drag means"). The press makes a mark, `new toolClass`: a widget that holds the
-stroke's state, runs its HOOKS, each of which a tool may leave out, and, while its stroke is open, stands on the
-drawing and lays on a raster of its own (the open mark, below). The hand hands it each point,
-and the mark maps it ONCE, through the drawing's `drawingPointAt` (the one mapping, which a stamp's caller maps the
-stamped widget's top left through too), to a drawing pixel before any tool code sees it. The hand keeps it for that
+stroke's state, runs its HOOKS, each of which a tool may leave out, and, while its stroke is open, stands on its
+surface and lays on a raster of its own (the open mark, below). The hand hands it each point, and the mark maps it
+ONCE, by the one rule every point of a stroke is taken by (`MarkWdgt._gridPointOf`: a drawing's `drawingPointAt`, the
+one mapping a stamp's caller maps the stamped widget's top left through too; on any other surface the plane unit
+counted from its top left, "The surfaces" below), to a pixel of its surface's grid before any tool code sees it. The
+hand keeps it for that
 press alone (`_strokeMark`) until it is destroyed at the stroke's end or cancel, so an edit of a tool's class reaches
 the next stroke through the class itself:
 
-- the PRESS (`ActivePointerWdgt._beginHostedStroke`): the feedback goes, the hover's mark goes, the drawing is raised
-  as a press raises what it lands on, then the mark is made and its stroke opened at that pixel (`MarkWdgt.beginOn`:
-  the drawing is told a stroke opens, `aStrokeOpens`, which COMMITS its pending stamp, a step of its own, and opens
-  no step; the mark stands on the drawing as its front child, its box at the press the least a widget takes, 5 by
-  5 plane units (`Widget.minimumExtent`); then the stroke opens): started there (`strokeStart`) with no length run yet
+- the PRESS (`ActivePointerWdgt._beginHostedStroke`): the press is armed at once under every pointer
+  (`_pressArmedForMouseSemantics`), the feedback goes, the hover's mark goes, the surface is raised as a press raises
+  what it lands on, then the mark is made and its stroke opened at that pixel (`MarkWdgt.beginOn`: the surface is told
+  a stroke opens, `aStrokeOpens`, on which a drawing COMMITS its pending stamp, a step of its own, and opens no step;
+  the mark stands on the surface as its front child, its box at the press the least a widget takes, 5 by 5 plane
+  units (`Widget.minimumExtent`); then the stroke opens): started there (`strokeStart`) with no length run yet
   (`strokeLength`), a TRAIL of the points it has run through, each with its run (`strokePointAt` reads it), and a
-  random source of its own (§7), then `strokeBegan point`. The mark's class is the one in reach AT THE PRESS: the
+  random source of its own (§8), then `strokeBegan point`. The mark's class is the one in reach AT THE PRESS: the
   colour picker, which hands the hand back inside its `strokeBegan`, keeps the rest of its press.
 - each PRESSED MOVE (`processPointerMove`, once the move is dispatched): the stroke REACHES the point
-  (`MarkWdgt.goTo`), wherever the pointer is — over the drawing, off it, over another drawing: its pressed moves
-  reach no widget while the stroke is open, ink stays on the drawing the stroke began on, and the drawing cuts what
-  falls off it, so a stroke that leaves the drawing and comes back is joined where the pointer went. A point other
+  (`MarkWdgt.goTo`), wherever the pointer is — over its surface, off it, over another surface: its pressed moves
+  reach no widget while the stroke is open, nothing hovers or shows on another surface (`_showTheToolInReach` asks
+  nothing then), ink stays on the surface the stroke began on, and the surface's grid cuts what falls off it, so a
+  stroke that leaves its surface and comes back is joined where the pointer went. A point other
   than the stroke's last joins the trail, the feedback goes, `strokeMoved point` runs, the stroke's length takes in
   the step from its last point, and the point becomes the stroke's last (`previousPoint`). A pressed move at the
   stroke's last point does nothing: the pointer re-sends a pressed move at a standing position every cycle, and paint
@@ -129,27 +137,28 @@ the next stroke through the class itself:
   stroke has one of three endings (`MarkWdgt.finishAt`): a mark that laid nothing is destroyed alone; on a surface
   that keeps marks as paint (`keepsMarksAsPaint`: a drawing) the drawing TAKES the mark as its paint (`takeAsPaint`:
   the mark's raster laid into the painting pixel for pixel, as ONE step of its history, which keeps the box the
-  stroke laid, `strokeLaidBox`) and the mark is destroyed; on any other surface the mark is KEPT (below); then what a
-  click on the surface does: the surface becomes the editor focus (a drawing as a whole, §8) and the menus a click there leaves are put
+  stroke laid, `strokeLaidBox`) and the mark is destroyed; on any other surface the mark is KEPT (§3); then what a
+  click on the surface does: the surface becomes the editor focus (a drawing as a whole, §9) and the menus a click there leaves are put
   away.
-- a CANCEL (the browser confiscating the stroke, `processPointerCancel`; a world's teardown; the drawing leaving the
+- a CANCEL (the browser confiscating the stroke, `processPointerCancel`; a world's teardown; the surface leaving the
   world mid-stroke, destroyed or put away, `ActivePointerWdgt._letMarksGo`, which lets the mark go as the MARK leaves
   the world, so it is destroyed once whichever way it goes): no hook runs, the feedback goes and the mark is
   destroyed (`MarkWdgt._abandonNoSettle`; `MarkWdgt.abandon` settles round it where a press finds an earlier stroke
-  never released). What the stroke laid is on the mark's raster alone, so the drawing is as the press found it: a
-  cancelled first stroke leaves it never painted.
+  never released). What the stroke laid is on the mark's raster alone, so the surface is as the press found it: a
+  cancelled first stroke leaves a drawing never painted.
 
-THE OPEN MARK. While its stroke is open the mark is the drawing's front child, and it is no content of it
-(`isLayoutInert`: the drawing's page does not fit itself round it), never what the pointer is over
-(`catchesPointerAt`: over the mark's ink the drawing is under the pointer, as anywhere else on it), and left out of
-a copy or a save of the drawing (`isLeftOutOfCopiesAndSaves`); it rides the drawing's moves as any child does. It
-lays on its own RASTER, through ONE funnel every verb of a mark asks (`_layingContext`, told the box about to be
-laid): whole pixels of the drawing's grid at the pixel ratio, grown by whole chunks of 64 grid pixels
-(`MarkWdgt.RASTER_CHUNK`) to hold each box, cut at the grid, the mark's box the whole plane units that hold it (5 by
-5 at least, so a chunk cut at the grid's edge may reach up to 4 units past the drawing, which clips it). On a
-drawing shown at its own size the raster is what the mark shows; on one shown scaled the mark shows it stretched
-over its box, as the drawing shows its painting. The painting is untouched until the release, so a pressed move
-repaints what the stroke laid, never the drawing, and an undo or a redo is refused until the release (§8). What a stroke
+THE OPEN MARK. While its stroke is open the mark is its surface's front child, and it is no content of it
+(`isLayoutInert`: no layout counts it, a page's included), never what the pointer is over (`catchesPointerAt`: over
+the mark's ink its surface is under the pointer, as anywhere else on it), and left out of a copy or a save of its
+surface (`isLeftOutOfCopiesAndSaves`); it rides its surface's moves as any child does. It lays on its own RASTER,
+through ONE funnel every verb of a mark asks (`_layingContext`, told the box about to be laid): whole pixels of its
+surface's grid at the pixel ratio, grown by whole chunks of 64 grid pixels (`MarkWdgt.RASTER_CHUNK`) to hold each
+box, cut at the grid, the mark's box the whole plane units that hold it (5 by 5 at least, so a chunk cut at the
+grid's edge may reach up to 4 units past its surface, which clips it). On a drawing shown at its own size the raster
+is what the mark shows; on one shown scaled the mark shows it stretched over its box, as the drawing shows its
+painting. A drawing's painting is untouched until the release, so a pressed move repaints what the stroke laid, never
+the drawing, and on every surface an undo or a redo is refused until the release (§3, "The undo of marks"; §9). What
+a stroke
 reads of its surface (`pixelAt`, `fillAt`) is what the surface shows there as each read is made (its picture,
 `pictureForMarks`, told the box it reads: `pixelAt` the one pixel, a hover's and a stroke's alike, `fillAt` the boxes
 its flood grows through), never the stroke's own ink, which stays on the mark's raster until the release. The drawing's grid against its extent is read
@@ -188,7 +197,7 @@ picker's) waits on the SWCanvas page while any text's letters are not in yet
 the stroke begins with, the chunk the pressed pixel lies in, so a text never painted yet asks for its letters too;
 a trial asks a chunk's picture, never the whole surface's, though a transform island that chunk meets is rasterised
 whole, as in any picture of a panel), since what such a stroke reads a kept mark keeps. The text tool's
-stroke asks its surface to open a text at its press (`openPendingText`): a drawing holds it PENDING (§4); any other
+stroke asks its surface to open a text at its press (`openPendingText`): a drawing holds it PENDING (§5); any other
 surface holds it as any child of its own (`PanelWdgt.openPendingText`), an editable text in the ink and at the pen's
 size, typed in at once, which stays a text a person moves, edits and deletes once its edit ends. A text either opens
 that ends an edit EMPTY goes (`TextWdgt.goesWhenLeftEmpty`, asked as every edit ends, `WorldWdgt.
@@ -196,6 +205,64 @@ _destroyTextLeftEmpty`), so a tap that types nothing leaves nothing. The text to
 typing (`StringWdgt.isTextEntryField`) leaves the press to that text (`TextMarkWdgt.leavesThePressTo`, asked by the
 hand's climb): the caret goes where it was pressed, and no second text opens over it; every other tool draws over
 texts, and a stroke pressed on the text being typed ends its edit, as a press on the stroke's surface does.
+
+BETWEEN STROKES the hand shows where the tool in reach would land, once per dispatch of the pointer's position
+(`ActivePointerWdgt._showTheToolInReach`): where the pointer stands over a surface with a tool in reach whose class
+has a `hovered`, off its last press, with no button down or with pressed moves handed on, the mark the hand keeps
+for hovers runs `hovered point`
+(`MarkWdgt.hoverAt`, its random source made afresh at each hover). The feedback is cleared, and that mark let go,
+while the hand carries or drags something (whose drop is what a person aims then), while the pointer is absent (a
+finger between strokes, or no pointer come yet: a fresh page, a loaded world), and where no surface is in reach or
+the tool there has no `hovered`. Over the drawing's
+pending stamp no tool is in reach (the climb stops at the text, §5), so a press there types rather than paints. The
+mark is made at the first hover that needs one, and made anew only when another class or another surface comes into
+reach: never one per move (a widget takes its class's next number when it is made). It goes too where the hand
+forgets the pointer's place without an exit (its recovery after a thrown error, `forgetHoverAndNonFloatDrag`),
+where its surface leaves the world, and where its class is removed: a class a person made goes while the pointer
+rests on a surface using it, its removal letting that mark go before the class is forgotten
+(`PackageRef.removeClass`, `ActivePointerWdgt.letGoTheHoverMarkOf`; the refusal does not count it,
+`keepsAHoverMarkOf`), and the next hover finds no tool of it in reach: its holders now hold the tool it was made
+from (§7), whose own hover mark the next hover makes where that tool has a `hovered`. A stroke's mark does count: a class is not
+removed while a stroke of it is open ("has 1 instance", `PackageRef.whyClassCannotBeRemoved`).
+
+A STROKE BY A CALL runs the same path, on any surface that takes marks: `MarkWdgt.strokeThrough surface,
+planePoints` lays the stroke of the tool class in reach through points in the surface's plane, one or more: as a
+press at the first, pressed moves through the rest and a release at the last lay it. The call makes the mark and
+holds it for itself alone (a local: nothing outlives the call), opens its stroke (`beginOn`, the seed a press asks),
+takes it through each later point as a press's moves do (`goTo`) and ends it at the last (`finishAt`, in a
+`finally`, as at a release), each point taken at its grid pixel by the one rule every stroke's points are
+(`MarkWdgt._gridPointOf`: the surface's own `drawingPointAt` where it has one); before the stroke opens the
+feedback goes, and the stroke's opening commits a pending stamp (`aStrokeOpens`). The call answers the mark where
+it still stands after it, else nothing. A program holding a drawing asks the drawing in its pixels,
+`drawing.strokeThrough points`: the drawing refuses in its own words, then hands each pixel on as the point at its
+centre (`planePointAtCentreOf`, §1) to the general call. So a call is one step of the drawing's history, laid
+where the press's events would lay it. What a press does as a PRESS
+stays the pointer's: a call raises no window and names no focus. A call is REFUSED, by a thrown `Refusal` and before
+anything changes, where a press would lay nothing — no tool in reach: "No paint tool / reaches here" from the general
+call (the surface takes no marks, or its holder holds no tool), "No paint tool / reaches this drawing" from a
+drawing's (the drawing in view-mode content, or its holder holding none) — and while a stroke is open on that
+surface, a call's or the one the hand lays, its own `strokeEnded` included ("A stroke is being / laid here": the
+surface's `aStrokeIsOpenOnMe`, the question every surface answers, `PanelWdgt`'s); a call naming no point is an
+Error. The tool and the
+pen's size are held by a call too, `drawing.holdTool name` (a name `MarkWdgt.named` answers, else an Error) and
+`drawing.holdPenSizeStep step` (1 to `User.DRAWING_SIZE_STEPS`, else an Error), each written to the holder that
+drawing reads (`User.holderOfDrawingPieceFor`), a Draw window for its own drawing, so a call never changes a
+choice the drawing does not read. Their tests are `SystemTest_scriptStrokeByACall` (a drawing's call) and
+`SystemTest_scriptStrokeOnASurfaceByACall` (the general call, on a slide's page and on the desktop); in script mode the macro
+toolkit's stroke verbs lay the gesture suite's strokes through the general call, asked of the tool class in reach
+(each tool class carries `MarkWdgt`'s statics, and the toolkit names no class of the `authoring` part:
+`src/macros/CLAUDE.md`, "Drive mode").
+
+The step is what an undo takes back: the canvas keeps the painting as the step found it, and its close keeps, in the
+drawing's history, what the step changed (§9). A stroke's release and a stamp tell their step the box they paint
+(`beginStep box`), so it keeps the painting under that box alone, read in one go: what the release reads of the
+painting follows the stroke, not the drawing's size.
+
+## 3. A mark off a drawing
+
+On every surface but a drawing (§2, "The surfaces") a stroke's mark outlives its release: a widget of the tool's
+class, standing where it was drawn, keeping its stroke and laying it again wherever it stands, which the surface's
+history of marks takes back and brings again.
 
 THE KEPT MARK. On a surface that keeps no paint the mark outlives its stroke: at its release it is CUT to what it laid
 (`MarkWdgt._cutToWhatILaid`: its box the laid box outward to whole plane units, widened to a widget's least extent
@@ -262,65 +329,43 @@ shadow taken into the painting as one step of the drawing's history), and goes b
 released. A tool class is not removed while one of its marks is kept anywhere, the bin included
 (`PackageRef.whyClassCannotBeRemoved`, the words any class with instances gets).
 
-BETWEEN STROKES the hand shows where the tool in reach would land, once per dispatch of the pointer's position
-(`ActivePointerWdgt._showTheToolInReach`): where the pointer stands over a surface with a tool in reach whose class
-has a `hovered`, off its last press, with no button down or with pressed moves handed on, the mark the hand keeps
-for hovers runs `hovered point`
-(`MarkWdgt.hoverAt`, its random source made afresh at each hover). The feedback is cleared, and that mark let go,
-while the hand carries or drags something (whose drop is what a person aims then), while the pointer is absent (a
-finger between strokes, or no pointer come yet: a fresh page, a loaded world), and where no surface is in reach or
-the tool there has no `hovered`. Over the drawing's
-pending stamp no tool is in reach (the climb stops at the text, §4), so a press there types rather than paints. The
-mark is made at the first hover that needs one, and made anew only when another class or another surface comes into
-reach: never one per move (a widget takes its class's next number when it is made). It goes too where the hand
-forgets the pointer's place without an exit (its recovery after a thrown error, `forgetHoverAndNonFloatDrag`),
-where its drawing leaves the world, and where its class is removed: a class a person made goes while the pointer
-rests on a drawing using it, its removal letting that mark go before the class is forgotten
-(`PackageRef.removeClass`, `ActivePointerWdgt.letGoTheHoverMarkOf`; the refusal does not count it,
-`keepsAHoverMarkOf`), and the next hover finds no tool of it in reach: its holders now hold the tool it was made
-from (§10), whose own hover mark the next hover makes where that tool has a `hovered`. A stroke's mark does count: a class is not
-removed while a stroke of it is open ("has 1 instance", `PackageRef.whyClassCannotBeRemoved`).
+THE UNDO OF MARKS. A surface answers the undo protocol for the marks kept on it ([`toolbars.md`](toolbars.md)
+§5.4): every panel does (`PanelWdgt`'s `canUndo`, `canRedo`, `undo` and `redo`), the desktop included, and a
+stroke's release makes its surface the editor focus (§2), so the undo keys, and the Undo and Redo of a toolbox
+floating on the desktop, then act on it. Its history (`_markHistory`, a `MarkHistory`, a core class) is made with the
+first mark kept on it, which the mark tells it after its add (`MarkWdgt.finishAt` → `PanelWdgt.noteMarkKept`), and
+holds the marks themselves, never their pixels: LINEAR (a mark kept drops every mark kept for redo) and capped at
+`MarkHistory.MAXIMUM_MARKS` (100) marks, the oldest dropped first. An undo takes the newest mark that still STANDS on
+the surface (alive, and its home, seen through any island that turns it, the surface itself: `MarkHistory._stands`)
+and sends it to the bin as a close does, keeping its top left's offset from the surface's. A mark the person moved
+off the surface is passed over and kept, and counts again once it is back; a destroyed mark is dropped, one that dies
+on the surface (deleted, destroyed with it) as it dies (`PanelWdgt._reactToChildRemoved`). A redo puts back the
+newest undone mark that still RESTS in the bin or on the shelf (`MarkHistory._rests`), at that offset, in front of
+what stands on the surface then (`PanelWdgt._redoNoSettle`: the mark, or the island turning it, placed before the add
+and again after it, so a page records the place and keeps it). Each refuses by a thrown `Refusal`, in words, with
+nothing to act on ("Nothing to undo", "Nothing to redo") and while a stroke is open on the surface ("A stroke is under
+way", `aStrokeIsOpenOnMe`: the mark being laid is the newest at its release); a panel that keeps no marks, and a
+selected mark, answer that there is nothing to undo. A surface tells no one when its answers flip: its marks leave it
+and come back through writes no teller could list (the bin emptied, a program's add elsewhere), so the world reads
+the two answers of the undo subject no window names once a cycle and announces a flip
+(`WorldWdgt._keepEditingOnScreenNoSettle`, [`toolbars.md`](toolbars.md) §7). The history is in memory only, in both
+the surface's `@serializationTransients` and its `@copyTransients`: a loaded or copied surface has nothing to undo,
+the original keeps its own, and a world's teardown lets the desktop's go
+([`serialization-duplication-reference.md`](serialization-duplication-reference.md)). Each surface keeps its own: a
+Draw window standing on a slide's page undoes its drawing's strokes, the page its marks. A drawing answers the same
+protocol for a history of another kind, its steps (§9).
 
-A STROKE BY A CALL runs the same path, on any surface that takes marks: `MarkWdgt.strokeThrough surface,
-planePoints` lays the stroke of the tool class in reach through points in the surface's plane, one or more: as a
-press at the first, pressed moves through the rest and a release at the last lay it. The call makes the mark and
-holds it for itself alone (a local: nothing outlives the call), opens its stroke (`beginOn`, the seed a press asks),
-takes it through each later point as a press's moves do (`goTo`) and ends it at the last (`finishAt`, in a
-`finally`, as at a release), each point taken at its grid pixel by the one rule every stroke's points are
-(`MarkWdgt._gridPointOf`: the surface's own `drawingPointAt` where it has one); before the stroke opens the
-feedback goes, and the stroke's opening commits a pending stamp (`aStrokeOpens`). The call answers the mark where
-it still stands after it, else nothing. A program holding a drawing asks the drawing in its pixels,
-`drawing.strokeThrough points`: the drawing refuses in its own words, then hands each pixel on as the point at its
-centre (`planePointAtCentreOf`, §1) to the general call. So a call is one step of the drawing's history, laid
-where the press's events would lay it. What a press does as a PRESS
-stays the pointer's: a call raises no window and names no focus. A call is REFUSED, by a thrown `Refusal` and before
-anything changes, where a press would lay nothing (no tool in reach: the drawing in view-mode content, or its holder
-holding none, "No paint tool / reaches this drawing") and while a stroke is open on that drawing, a call's or the
-one the hand lays, its own `strokeEnded` included (the drawing's `aStrokeIsOpenOnMe`, the question every
-surface answers, `PanelWdgt`'s, §8); a call naming no point is an Error. The tool and the
-pen's size are held by a call too, `drawing.holdTool name` (a name `MarkWdgt.named` answers, else an Error) and
-`drawing.holdPenSizeStep step` (1 to `User.DRAWING_SIZE_STEPS`, else an Error), each written to the holder that
-drawing reads (`User.holderOfDrawingPieceFor`), a Draw window for its own drawing, so a call never changes a
-choice the drawing does not read. Their test is `SystemTest_scriptStrokeByACall`; in script mode the macro
-toolkit's stroke verbs lay the gesture suite's strokes through the general call, asked of the tool class in reach
-(each tool class carries `MarkWdgt`'s statics, and the toolkit names no class of the `authoring` part:
-`src/macros/CLAUDE.md`, "Drive mode").
-
-The step is what an undo takes back: the canvas keeps the painting as the step found it, and its close keeps, in the
-drawing's history, what the step changed (§8). A stroke's release and a stamp tell their step the box they paint
-(`beginStep box`), so it keeps the painting under that box alone, read in one go: what the release reads of the
-painting follows the stroke, not the drawing's size.
-
-## 3. The paint verbs
+## 4. The paint verbs
 
 A hook paints only through the PAINT VERBS every tool inherits (`MarkWdgt`'s `#: paint verbs` category), in whole
-drawing pixels; a verb reaches the drawing through the mark's `_surface`, the drawing its stroke is on (laying
+pixels of its surface's grid (a drawing's pixels; elsewhere plane units, §2 "The surfaces"); a verb reaches the
+surface through the mark's `_surface`, the surface its stroke is on (laying
 through the mark's one funnel, `_layingContext`, and its ink by ONE road, `_layInkOver`: a colour filled as it is, a
 paper laid as its background where the laying covers -- the laying run once onto a cover, the paper's ground and its
 pattern's tile painted in device pixels from where its surface's own tile starts, cut to the cover, drawn onto the
 raster at whole device pixels, one composite a laying (`_layPaperOver`), a flat paper by the same road, so an eraser
 on the desktop lays the very pixels the desktop shows (the desktop paints its pattern through the same fill,
-`Wallpaper.fillPattern`)), and declares its feedback, which the world shows over the drawing:
+`Wallpaper.fillPattern`)), and declares its feedback, which the world shows over its surface:
 - **reading**: `ink` (its nearest holder's of the ink, else the person's), `paper` (its surface's `Paper`,
   `paperForMarks`; a verb given it as its ink lays it as its background, by the road above), `penSize` (the tool's `sizes` at its nearest holder's size step), `previousPoint`,
   `strokeStart`, `strokeLength` (the stroke's run so far: the distances between its points, a run the pointer broke
@@ -354,26 +399,26 @@ on the desktop lays the very pixels the desktop shows (the desktop paints its pa
   laying nothing yet, `openPendingText(at)` (a text there, in the ink and at the
   pen's size as they stand as it opens, opened by the surface: a drawing holds it pending,
   `StretchableCanvasWdgt.openPendingText`, any other surface as its child, `PanelWdgt.openPendingText`); and, for what
-  no verb says, `paintContext`, the raster's context grown to the whole drawing, through the funnel told no
-  rectangle, so its step keeps the whole drawing;
+  no verb says, `paintContext`, the raster's context grown to its surface's whole grid, through the funnel told
+  no rectangle (on a drawing the release's step then keeps the whole drawing);
 - **choosing**: `setInk` (the nearest ink holder's ink becomes a colour) and `armPreviousTool`
   ([`toolbars.md`](toolbars.md) §4.1);
-- **feedback**, never on the drawing: `previewDot` (the nib's outline, in `Theme.paintPreviewOutline`),
+- **feedback**, shown and never laid: `previewDot` (the nib's outline, in `Theme.paintPreviewOutline`),
   `previewShape` and `previewPolygon` (what the painting verb with the same arguments would lay) and
   `clearPreview`. A feedback verb DECLARES what it would lay, replacing what was declared before
-  (`WorldWdgt.toolFeedbackDeclared`: the drawing, the box it lays in, in drawing pixels, and the paint that lays
+  (`WorldWdgt.toolFeedbackDeclared`: the surface, the box it lays in, in pixels of its grid, and the paint that lays
   it), and `clearPreview` clears the declaration. Once a cycle, before paint, the world shows the declaration in
   one widget (`WorldWdgt.reconcileToolFeedback`, `ToolFeedbackWdgt`): an ephemeral overlay, never hit, copied or
-  saved, that no layout counts, standing as the drawing's front child over the declared box and framed in the
-  drawing's pixels as the drawing shows them; with nothing declared, or the drawing out of the world, the widget
-  goes. The hand clears the declaration where a stroke's or a hover's outline ends: at a press, and at a dispatch
+  saved, that no layout counts, standing as the surface's front child over the declared box and framed in its grid's
+  pixels as the surface shows them (`ToolFeedbackWdgt._planePointOfGridPoint`); with nothing declared, or the surface
+  out of the world (closed, filed in the bin or on the shelf), the widget goes. The hand clears the declaration where a stroke's or a hover's outline ends: at a press, and at a dispatch
   that finds no surface with a hovering tool in reach, or finds one other than the surface its hover mark was asked
   about (§2); a dispatch over that same surface that asks no hover (the pointer back on its press point, a button
   down with no pressed moves handed on) leaves the outline standing. So do a call's `strokeThrough`, a cancel
   (`clearPreview`) and the drawing's hold of a pending text.
 
 What is the hand's is the pointer's part of a stroke: its press, moves, release and cancel, and the marks it keeps
-(§2); the pending stamp is the drawing's own (§4); a stroke's step is the drawing's, opened and closed as it takes
+(§2); the pending stamp is the drawing's own (§5); a stroke's step is the drawing's, opened and closed as it takes
 the stroke's mark as its paint at the release (`takeAsPaint`), and a cancelled stroke has none.
 Every painting verb but `stamp` lays whole pixels by integer rules, the same on every engine: a stamp lays the
 widget's own picture as its engine painted it (`StretchableCanvasWdgt.layImageOn`), and `paintContext` lays
@@ -386,10 +431,10 @@ rectangle's corners are rounded at 8 drawing pixels, or half its shorter side wh
 even-odd, a crossing at a pixel's centre taking that pixel (`_polygonRuns`). These rules are `MarkWdgt`'s own
 (`#: drawing`), which a tool calls through the verbs.
 
-The paint tool cells' "Paint verbs" row opens this category (§6), so a person writing a tool reads the vocabulary
+The paint tool cells' "Paint verbs" row opens this category (§7), so a person writing a tool reads the vocabulary
 where it is defined.
 
-## 4. The pending stamp
+## 5. The pending stamp
 
 The drawing holds at most one PENDING STAMP (`StretchableCanvasWdgt.pendingStamp`, a field naming its child, so a
 save keeps it and a copy names its own): a widget over the drawing, not in it yet, standing in front of its
@@ -425,14 +470,14 @@ committed pending stamp (with none) through the canvas's ONE stamp verb, `_stamp
 (with none) on its mark's raster, reaching the drawing with the rest of its stroke. A widget not shown is not
 stamped, and a picture that lays no pixel records no step (`_laysNoPixel`).
 
-## 5. A tool is a class
+## 6. A tool is a widget class
 
 - **A tool is a WIDGET CLASS, a subclass of `MarkWdgt`** (itself a `CanvasWdgt`; `src/authoring`), one file each for the
   twelve stock tools: `PencilMarkWdgt`, `ToothpasteMarkWdgt`, `SprayMarkWdgt`, `EraserMarkWdgt`, `FillMarkWdgt`,
   `ColorPickerMarkWdgt`, `LineMarkWdgt`, `TextMarkWdgt`, `RectangleMarkWdgt`, `EllipseMarkWdgt`,
   `FilledRectangleMarkWdgt`, `FilledEllipseMarkWdgt`. A subclass writes the hooks its stroke calls (§2), any helpers
   they call, and `sizes`, the pen's pixels at the three size steps a holder may hold; it writes no constructor, and
-  inherits a widget's, the paint verbs (§3) and the stroke's state. "No tool" is a holder holding nothing, or a name
+  inherits a widget's, the paint verbs (§4) and the stroke's state. "No tool" is a holder holding nothing, or a name
   that names no tool.
 - **A holder holds a tool by its class's NAME** (`"PencilMarkWdgt"`), which is data: `MarkWdgt.named` turns it back
   into the class through boot's `classNamed`, and answers only for a subclass of `MarkWdgt` — never `MarkWdgt`
@@ -448,8 +493,8 @@ stamped, and a picture that lays no pixel records no step (`_laysNoPixel`).
 - **A tool's code is a class's code.** An inspector on a tool class's prototype edits it as it edits any class's
   members (`MemberRef.of`: a class's prototype is edited as its class), its Save the ordinary class Save: refused
   while the text does not compile, recorded for the world's save (`SourceEditsRegistry`), and read by every
-  drawing's next stroke, whose mark is made from the class then. A tool's members stand on its class, never on a
-  drawing, so a hook named like one of the drawing's own members shadows nothing there. A stock tool is ordinary class
+  surface's next stroke, whose mark is made from the class then. A tool's members stand on its class, never on a
+  surface, so a hook named like one of a surface's own members shadows nothing there. A stock tool is ordinary class
   source, which the build compiles as it compiles every class.
 - **The stock tools' sizes** (each `sizes`, the pen's pixels at the steps 1, 2 and 3): the pencil 1, 4, 12; the
   toothpaste 10, 18, 30; the spray 8, 16, 28, the radius of its disc, up to twelve dots at each press and move; the
@@ -472,7 +517,7 @@ stamped, and a picture that lays no pixel records no step (`_laysNoPixel`).
   many moves deliver it. The discs of one run overlap all along it (at size 30 a pixel is lit some 27 times), so
   `_shineAt` only GATHERS its pixels and `_shineAlong` lays the run's at once with `dots`, each once.
 
-## 6. The person's own tools
+## 7. The person's own tools
 
 - **A person's own tool is a CLASS MADE HERE**, a subclass of the tool it was made from. A stock tool's class is not
   edited from its cell: the cell's "Make my own" row (`PaintToolButtonWdgt.makeMyOwn`, offered
@@ -513,22 +558,25 @@ back (`SourceEditsRegistry.replayClassEdits`), and the holders' names ride the p
 `users`). A hand holding a name that names no tool class is empty, and a file whose records name a class this build
 does not have is refused whole (`Deserializer.whyItCanNeverBeRestored`).
 
-## 7. One seeded random source
+## 8. One seeded random source
 
 `SeededRandom` (`basic-data-structures`) is the house's ONE random source wherever what it draws must come out the
 same again: the same seed answers the same numbers in the same order on every engine (mulberry32: one 32-bit
 integer state, integer steps through `Math.imul` and shifts, one exact division into [0, 1)). A stroke's `random`
-is one, held by the stroke's mark and seeded as its stroke opens with the drawing's next stroke number
+is one, held by the stroke's mark and seeded as its stroke opens: on a drawing with its next stroke number
 (`StretchableCanvasWdgt.nextStrokeSeed`, counting `strokesBegun`, a field saved and copied with the drawing; an undo
-does not count back), so the same strokes on the same drawing draw the same numbers, and `random` asked of a mark
-whose stroke never opened draws from the count as it stands. The plots' sample data draw from it too.
+does not count back), so the same strokes on the same drawing draw the same numbers; on any other surface with the
+number of the pressed grid pixel (`MarkWdgt.seedOfAStrokeAt`), so the same stroke at the same pixel draws the same.
+`random` asked of a mark whose stroke never opened (a hover's, made afresh at each hover) draws from a drawing's count
+as it stands, else from the hovered pixel's number. The plots' sample data draw from it too.
 `Math.random`, whose numbers differ at every run, is a stink held at its count (`math-random`,
 [`lint-and-static-checks.md`](lint-and-static-checks.md)).
 
-## 8. A drawing's history
+## 9. A drawing's history
 
-A drawing's canvas answers the undo protocol for its picture ([`toolbars.md`](toolbars.md) §5.4: the protocol, what an undo acts
-on, the cells, the keys).
+A drawing's canvas answers the undo protocol for its picture ([`toolbars.md`](toolbars.md) §5.4: the protocol, what
+an undo acts on, the cells, the keys): its own `canUndo`, `canRedo` and cores, round which `PanelWdgt`'s `undo` and
+`redo` settle; every other surface answers it for the marks kept on it (§3, "The undo of marks").
 
 - **A drawing's history** (`DrawingHistory`, a plain class the canvas makes at its first step, `_history`, in both
   `@serializationTransients` and `@copyTransients`: a loaded or copied drawing has nothing to undo, and the
@@ -561,19 +609,19 @@ on, the cells, the keys).
   step is open (`beginStep` without its `endStep` yet), whose "before" an undo's swap would corrupt: "A step is under
   way".
 
-## 9. Writing a paint tool
+## 10. Writing a paint tool
 
 **A stock tool** is a file of its own in `src/authoring`, `class <Name>MarkWdgt extends MarkWdgt`: the hooks it uses
-(§2), speaking the paint verbs (§3), its first member's comment line naming those verbs, `sizes` if it reads
+(§2), speaking the paint verbs (§4), its first member's comment line naming those verbs, `sizes` if it reads
 `penSize`, helpers it calls under a private name (`_shineAt`), no constructor. Then add its class name and its
 face's icon class to the toolbox's table (`PaintToolbarWdgt._toolFaces`, in strip order): the toolbox makes its
 cell, named in the words its class's name reads as, its face built in `toolbarGlyph`. Nothing else: holders, the
 tool asked for at each press, transfers and the refresh go by the class's name generically.
 
-**A person's own tool** needs none of this: a cell's "Make my own" makes one (§6), a class like any other, and the
-paint verbs are its vocabulary (§3). Its members call `super` for what the tool it was made from does (a dashed
-pencil: `super pos  if Math.floor(@strokeLength() / 20) % 2 is 0`), and reach the drawing as `@_surface` for what no
-verb says.
+**A person's own tool** needs none of this: a cell's "Make my own" makes one (§7), a class like any other, and the
+paint verbs are its vocabulary (§4). Its members call `super` for what the tool it was made from does (a dashed
+pencil: `super pos  if Math.floor(@strokeLength() / 20) % 2 is 0`), and reach their surface as `@_surface` for
+what no verb says.
 
 **The vocabulary ends at `MarkWdgt`.** The class declares the line, `@inheritedMembersEndAt: -> MarkWdgt`, which
 every tool class inherits, and one reader takes it (`MemberListWdgt.prototypesListedFor`: the class's chain walked
@@ -587,13 +635,13 @@ an editor on such a member takes no typing, its Save disabled with that reason).
 tool's included, is below the line: a variant redefines its parent tool's hooks, which is what a variant is for,
 and a class below `MarkWdgt` that declared a line of its own would move nothing down. A load replays what a file
 holds and refuses nothing (a file holds what the editors took). The line governs what a tool DEFINES, not what it
-calls: a tool lays its stroke through the paint verbs (§3), and a widget's own member called from a hook acts on the
+calls: a tool lays its stroke through the paint verbs (§4), and a widget's own member called from a hook acts on the
 mark as a widget, outside what its stroke keeps. On an open mark `clear` and `drawLine` (`CanvasWdgt`'s) paint onto
 what it shows, which at a drawing's own size is its raster (`_createRefreshOrGetBackBuffer`), so their pixels reach
 the drawing at the release with no part in the stroke's step, and `close` or `moveToTrash` files the half-made mark
 as any widget is filed. No tool of the build calls one, and nothing refuses such a call.
 
-## 10. What guards it
+## 11. What guards it
 
 SystemTests:
 
@@ -610,9 +658,30 @@ SystemTests:
   `SystemTest_macroPencilAndEraserPaintAtTheirSizes`; the mark made at each press and kept for that press alone, an
   edit of its class reaching the next stroke: `SystemTest_macroAnEditOfAToolClassReachesTheNextStroke`; a stroke by
   a call, its refusals and the tool and pen size held by a call: `SystemTest_scriptStrokeByACall`;
+  a stroke on a drawing shown scaled, at its pixels: `SystemTest_macroAStrokeOnAScaledDrawingLandsOnItsPixels`; a
+  finger held still before it travels, one line and no menu: `SystemTest_macroAStrokeHeldStillBeforeItTravelsIsOneLine`;
+  a drawing leaving mid-stroke: `SystemTest_macroADrawingLeavingMidStrokeTakesTheStrokeWithIt`;
+- the surfaces and where a press is a stroke (§2): `SystemTest_macroEveryStrokeToolLeavesAMarkOnASlide`,
+  `SystemTest_macroEllipseDrawnOnASlideIsAWidget`, `SystemTest_macroToothpasteSquiggleOnTheDesktop`,
+  `SystemTest_macroAToolInHandMakesNoMarkOnChrome`, `SystemTest_macroAStrokeBelongsToTheSurfaceItBeganOn`,
+  `SystemTest_macroAFingerDrawsAtOnceOnASlide`, `SystemTest_macroAStrokeOnATurnedSlideLandsUnderThePointer`; the
+  outline between strokes and a hover's read: `SystemTest_macroPenOutlineFollowsThePointerOnASlide`,
+  `SystemTest_macroNoPointerRestsBeforeTheFirstTouch`, `SystemTest_macroAHoverReadsOnePixel`; a stroke by a call on
+  any surface: `SystemTest_scriptStrokeOnASurfaceByACall`;
+- a mark off a drawing (§3): following its surface's resize, `SystemTest_macroMarksFollowASlideWindowsResize`,
+  `SystemTest_macroAMarkRunOffItsPageFollowsAResize`; picked up, ringed and recoloured,
+  `SystemTest_macroAThinMarkIsPickedUpNearItsInk`, `SystemTest_macroASelectedMarkIsRingedByWhatHoldsIt`,
+  `SystemTest_macroASwatchRecoloursASelectedMark`; saved, copied and stamped, `SystemTest_macroAMarkSurvivesASaveAndACopy`,
+  `SystemTest_macroAMarkDroppedOnADrawingIsStamped`; its class kept while it stands,
+  `SystemTest_macroAVariantWithMarksCannotBeRemoved`; what its stroke reads and the paper it lays,
+  `SystemTest_macroFillOnASlideIsAWidgetOfItsShape`, `SystemTest_macroPickerTakesAnInkFromTheDesktop`,
+  `SystemTest_macroEraserOnASlideLaysThePagesPaper`, `SystemTest_macroEraserOnAPatternedDesktopLaysThePattern`; the
+  text tool's text, `SystemTest_macroTextToolLeavesATextOffADrawing`; its undo,
+  `SystemTest_macroUndoTakesBackTheLastMarkOnASlide`, `SystemTest_macroUndoSkipsAMarkThePersonMoved`,
+  `SystemTest_scriptUndoOffADrawingByACall`;
 - a tool's name: `SystemTest_macroAToolNamesItselfFromItsClass`;
 - the tool-code save and its refusal of code that does not compile: `SystemTest_macroToolCodeSaveRefusesCodeThatDoesNotCompile`;
-- the paint verbs (§3), each reached by a tool of its own: `SystemTest_macroPaintVocabularyReachesEveryVerb`;
+- the paint verbs (§4), each reached by a tool of its own: `SystemTest_macroPaintVocabularyReachesEveryVerb`;
   and the stock tools that compose them: the spray's dots set by the stroke's number
   (`SystemTest_macroSprayPaintsTheSameDotsForTheSameStroke`), the toothpaste's tube, its shine, its lag and its
   independence of the device's moves (`SystemTest_macroToothpasteLaysAShinyTube`), the fill held by a one-pixel line
@@ -634,7 +703,7 @@ SystemTests:
   `SystemTest_macroVariantsAreSavedWithTheWorld`, `SystemTest_macroEditCodeRowOpensTheToolsFirstMember`,
   `SystemTest_macroPaintVerbsRowOpensTheVocabulary`, and the vocabulary's acceptance test, six tools a person makes
   in a few lines each over the paint verbs, one calling `super`: `SystemTest_macroSixVariantsInAFewLinesEach`;
-- where a tool's vocabulary ends (§9): `SystemTest_macroAToolsMemberListEndsAtTheMark`,
+- where a tool's vocabulary ends (§10): `SystemTest_macroAToolsMemberListEndsAtTheMark`,
   `SystemTest_macroAToolsSaveRefusesAWidgetsOwnMember`, `SystemTest_macroAVariantRedefinesItsParentToolsHook`; a
   tool class removed under a hover, never during a stroke: `SystemTest_macroAToolClassGoesUnderAHoverNotDuringAStroke`;
   its holders given the tool it was made from whichever door removes it, the code browser's Remove among them:

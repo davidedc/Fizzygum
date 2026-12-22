@@ -404,11 +404,11 @@ records the place at once, as a drop does (`SystemTest_scriptPlaceStatedIsKept`)
     (`pressDoes:` — a palette's press stops the climb), is `PaletteWdgt.pickColorAt` at the pointer. A press on a
     SURFACE with a tool in its reach (a drawing, the desktop, a plain panel, a Maker's page being edited) is that
     tool's stroke, which the hand lays: a test says so with
-    `strokeOnDrawing` (a press-drag-release; under a finger a plain touch drag, a drawing with a tool in reach arming
-    a finger at once) or `clickOnDrawing` (a left click, a stroke of one point; another button is `moveToAndClick`'s
+    `strokeOnDrawing` (a press-drag-release; under a finger a plain touch drag, the hand arming a stroke's press at
+    once) or `clickOnDrawing` (a left click, a stroke of one point; another button is `moveToAndClick`'s
     own), and under a mouse each plays as the stroke by script, `_strokeByScript`: the pointer comes to rest where the
     gesture leaves it (the release point, off the place the press is noted at, so a tool's preview stands there
-    after, as the gesture's does), then one action does the press's effects and the drawing's raise, lays the stroke
+    after, as the gesture's does), then one action does the press's effects and the surface's raise, lays the stroke
     by the general call (`strokeThrough`, asked of the tool class in reach) through the surface's plane points the gesture's events hand the stroke (the press point,
     each point of the drag's own sampled path, `_sampleMovePath` with the primitive's count, the release point last),
     then the release's effects, the focus the stroke's release names, and the menus it leaves put away (a stroke's

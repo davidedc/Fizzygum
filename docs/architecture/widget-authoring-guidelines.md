@@ -621,14 +621,21 @@ mark after `add` + `setExtent` adds nothing.
   The Undo and Redo cells and the undo keys find what they act on through one query, `WorldWdgt.undoSubject`: the
   live caret, else the editor focus where it answers `undo`. So a widget joins them by answering the four messages,
   and no toolbar or key table names it. `canUndo` and `canRedo` answer whether the verb would act; `undo` and `redo`
-  are public, settle their own change, and do nothing when there is nothing to take back or bring again: the keys
-  send the verb without asking first (`WorldWdgt.processKeyDownAsFocusVerb`). Every write of the history goes through
-  ONE wrapper that compares both answers before and after and calls `world.noteUndoAnswersChanged()` only when one
-  flips, never per step (`StretchableCanvasWdgt._changingMyHistory`, `StringWdgt._changingUndoHistory`): that
-  announcement is the only way a cell hears its look changed. A drawing's history is derived state: its field is in both
-  `@serializationTransients` and `@copyTransients`, so a loaded or a copied drawing has nothing to undo and the
-  original keeps its own (`StretchableCanvasWdgt._history`); a text's (`StringWdgt.undoHistory`, `redoHistory`) is
-  not, and rides its saves and copies. A widget whose parts take the press answers
+  are public and settle their own change, and with nothing to take back or bring again a program's call is refused
+  in words (a thrown `Refusal`), while the cells and the keys ask `canUndo` or `canRedo` first
+  (`WorldWdgt.processKeyDownAsFocusVerb`), so a key with nothing to act on does nothing. Every panel answers already,
+  for the marks kept on it (`PanelWdgt`, over a `MarkHistory`): a panel subclass keeping a history of another kind
+  answers `canUndo`, `canRedo` and the two cores, `_undoNoSettle` and `_redoNoSettle`, and inherits the verbs that
+  settle round them, as a drawing does (`StretchableCanvasWdgt`). A history whose answers are its own tells the
+  world: every write of it goes through ONE wrapper that compares both answers before and after and calls
+  `world.noteUndoAnswersChanged()` only when one flips, never per step (`StretchableCanvasWdgt._changingMyHistory`,
+  `StringWdgt._changingUndoHistory`), the one way a cell docked on a window that names its own subject hears its
+  look changed. A history whose answers follow where other widgets stand (a panel's marks, which leave it and come
+  back through generic writes) tells nothing: the world reads the undo subject's answers once a cycle instead
+  (`WorldWdgt._keepEditingOnScreenNoSettle`). A history of derived state is in both `@serializationTransients` and
+  `@copyTransients`, so a loaded or a copied widget has nothing to undo and the original keeps its own (a drawing's
+  `StretchableCanvasWdgt._history`, a panel's `PanelWdgt._markHistory`); a text's (`StringWdgt.undoHistory`,
+  `redoHistory`) is not, and rides its saves and copies. A widget whose parts take the press answers
   `focusesAsAWhole: -> true`, so a press anywhere on it makes it the focus the cells act on. The protocol and its
   keepers: [`toolbars.md`](toolbars.md) §5.4; the keys: [`input-and-gestures.md`](input-and-gestures.md), "The
   keyboard family".
@@ -653,6 +660,11 @@ mark after `add` + `setExtent` adds nothing.
   today) — a finger must hold before a drag over your content means anything OTHER than scroll.
   Declare one only if it is genuinely true of your class; most widgets answer neither and take the
   grammar's default. Deep home: [`input-and-gestures.md`](input-and-gestures.md).
+- **A widget a tool's stroke may lay on SAYS SO: `takesMarks`** (false on `Widget`). A plain `PanelWdgt` answers
+  true while it sits in no view-mode content, every subclass false unless its class says so (the desktop, a Maker's
+  page, a drawing), so a new container is no drawing surface by accident; one that says so answers what a mark on
+  it asks (`PanelWdgt`'s `#: marks`) and keeps the marks kept on it as its own content. Deep home:
+  [`paint.md`](paint.md) §2, "The surfaces".
 - **A gesture over code a person TYPED never throws a compile error at them.** Text that is not CoffeeScript is
   an ordinary answer to "run this" or "save this", not a fault, and thrown it would reach the world's crash
   path (a soft reset, and an Error log showing the framework's own stack). A RUN gesture (Run contents, Run selection,
@@ -1145,7 +1157,7 @@ protocol on a BASE class the object's class extends and declare nothing on the
 class itself, so a member list on it (its default filter: what the subject's own class declares, and what no class
 declares) shows the object's own members, not the plumbing. It is a plain class, never a widget kept off the tree
 ([`world-lifetime-and-inventory.md`](world-lifetime-and-inventory.md)). A paint tool is not one: a tool is a class,
-whose members an inspector on its prototype edits as a class's ([`paint.md`](paint.md) §5).
+whose members an inspector on its prototype edits as a class's ([`paint.md`](paint.md) §6).
 
 **Moving a member up to a base class** changes exactly these lookups, and nothing else: the class's own
 same-named members still win; (a) a `super` in a member that shadows a moved one now reaches the base's member;
@@ -1202,7 +1214,7 @@ right for inclusion and wrong for laziness — it silently swallows the user's c
 - [ ] Pin setters take ONE argument — the value — coerce it, guard on equality, return it
 - [ ] Stepping via `world.steppingWdgts`, at the slowest workable `fps`
 - [ ] Cleanup in `_destroyNoSettle`
-- [ ] A history answers `undo`, `redo`, `canUndo`, `canRedo`; it announces a flip only
+- [ ] A history answers `undo`, `redo`, `canUndo`, `canRedo`; one whose answers are its own announces a flip only
 - [ ] A Maker whose docked tools act on its document with the focus elsewhere answers `subjectForToolsWithNoFocusInReach`
 - [ ] Gestures of its own (a press, click, double-click, key or drop hook) are stated in its class comment: the
   `# scripting API` calls that do their acts (`# scripting API calls: …`, each with its values test, a `scriptingApi`

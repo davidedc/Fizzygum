@@ -173,7 +173,7 @@ the person touched" is a usable subject. A mode tool is applied when the CONTENT
 be known before the content is touched, and cannot depend on a focus that moves only when it is. Two property
 bars cannot disagree either: both mirror one paragraph, while a mode is a standing choice two bars could hold
 differently. Hence, for modes only, **the nearer holder wins**, piece by piece: the person's choice of a piece drives
-only the drawings that stand in no window wearing a cell for that piece, and, for the ink and the step, those whose
+only the surfaces that stand in no window wearing a cell for that piece, and, for the ink and the step, those whose
 window holds none (`MarkWdgt._holderOf`, `_choiceToPaintWith`, §4.2). A floating text bar still acts on a paragraph of a Docs Maker that
 wears its own bar.
 
@@ -293,7 +293,7 @@ has something to act on, but for one: a size dot has nothing while the TOOL IN H
 §5): the fill, the colour picker, a filled shape, an empty hand -- unless a kept mark that takes a size is in the
 dot's reach, the editor's subject the funnel finds for its window (§5.1; `_markInReach`, `MarkWdgt.takesASizeStep`):
 a press then sets its holder's step and lays that mark again at the pen's size of that step, its box re-cut round
-it (`MarkWdgt.setPenSizeAtStep`, [`paint.md`](paint.md) §2), and a dot stays lit by its holder's step alone, never
+it (`MarkWdgt.setPenSizeAtStep`, [`paint.md`](paint.md) §3), and a dot stays lit by its holder's step alone, never
 the mark's. The tool in hand is the one a drawing in the
 dot's window's content would paint with, found by the climb a stroke's mark makes for each piece
 (`User.holderOfDrawingPieceFor`, §4.2), and the person's while the band floats. Its cell then dims it (§5.3)
@@ -319,7 +319,7 @@ and of whom:
   keeps a class: the hand's marks are the one whose stroke is open, made at the press and destroyed at its release
   or cancel, or when its surface leaves the world, and the one it asks where the tool would land between strokes,
   made anew whenever another class or another surface comes into reach, so an edit of a tool's class reaches every
-  drawing's next stroke through the class itself.
+  surface's next stroke through the class itself.
 - `_holderOf(piece)`, a mark's: climbing the ancestors of the surface its stroke is on, the first window whose CONTENT
   the climb came through and that wears that piece; none, and the person (`User.holderOfDrawingPieceFor`, the one
   climb, kept in core with the holders it finds and naming no toolbar class, which the hand's climb asks for the tool
@@ -332,24 +332,26 @@ and of whom:
   the person's, the holder every climb ends at, who always holds both (`User.DRAWING_PIECES_ALWAYS_HELD`). A window
   wearing a cell of a piece may hold none of it (a cell put into a band already docked brings nothing), and a stroke
   there still paints. The tool is never deferred: a holder holding no tool is an empty hand.
-- **The press, while a tool is in reach** (`ActivePointerWdgt._beginHostedStroke`;
-  `StretchableCanvasWdgt.ownsDragsStartingOnMe`): the hand lays the stroke and books the press on no widget (no
-  holder or pane takes it, its release is no click, a finger's hold opens no menu), and the drawing owns a drag that
-  starts on it (so a finger's press is armed at once, with no hold), so a stroke on a drawing that scrolls in its
-  pane paints and never scrolls it. With no tool in reach (the tool put down, or view mode) the press is an ordinary
-  one: the drawing passes it on as any widget does and owns no drag, and a drag on a scrolling drawing pans it
-  (`input-and-gestures.md`, "What a drag means" and "Arming and its two capabilities").
+- **The press, while a tool is in reach** (`ActivePointerWdgt._beginHostedStroke`): the hand lays the stroke, books
+  the press on no widget (no holder or pane takes it, its release is no click, a finger's hold opens no menu) and
+  arms it at once under every pointer, so a finger draws with no hold and a stroke on a drawing that scrolls in its
+  pane paints and never scrolls it. A press on the drawing's pending text, where no tool is in reach, is the
+  drawing's own: it keeps it (`StretchableCanvasWdgt.pressBegan`) and owns the drags that start there
+  (`ownsDragsStartingOnMe`, so a finger's selection there arms at once, [`paint.md`](paint.md) §5). With no tool in
+  reach (the tool put down, or view mode) the press is an ordinary one: the drawing passes it on as any widget does
+  and owns no drag, and a drag on a scrolling drawing pans it (`input-and-gestures.md`, "What a drag means" and
+  "Arming and its two capabilities").
 
 So no change of hand, of a window's choice, of docking, of nesting, of mode or of a tool's code can leave a drawing
 painting with a stale tool: the question is asked at the event that uses the answer. A finger has no hover of its
-own: its press asks for the tool, and so does its pressed move over a drawing its stroke did not begin on, a hover
-there. A press makes a mark, a widget of the tool's class: nothing is compiled at a press.
+own: its press asks for the tool, and while its stroke is open nothing else does (a pressed move over another
+surface is the stroke's, and shows nothing there: `ActivePointerWdgt._showTheToolInReach`). A press makes a mark, a widget of the tool's class: nothing is compiled at a press.
 
 ### 4.3 A tool's name, and the keyed roster
 
 A holder holds a tool class's NAME: a stock tool's (`"PencilMarkWdgt"`) or one made here (`"Spray2MarkWdgt"`), and
 `MarkWdgt.named` turns it back into the class — a tool as a class, the stock tools and the person's own tools are
-[`paint.md`](paint.md) §5–§6. Holders hold only a name, so a name means the same tool for every holder.
+[`paint.md`](paint.md) §6–§7. Holders hold only a name, so a name means the same tool for every holder.
 
 - **A keyed roster follows the tool classes.** A toolbar whose items stand for keys that change under it declares
   them (`_rosterKeys`, the keys it shows now; `_toolbarItemFor`, the item for a key; `_rosterKeyOf`, the key an item
@@ -420,7 +422,7 @@ ONE query decides what every property tool is handed, in core (`WorldWdgt`):
   focus is in another window, and a focus in view mode elsewhere does not hide it.
 - `editorStyleSubject(hostWindow)`: what that focus hands over, its `textStyleSubject` where that answers one (a
   sheet hands over its selected cell's `SheetCellStyle`; a drawing, the text it holds pending,
-  [`paint.md`](paint.md) §4), else the focus itself: a drawing holding no pending text hands over its canvas, which
+  [`paint.md`](paint.md) §5), else the focus itself: a drawing holding no pending text hands over its canvas, which
   offers no text tool's verb.
 
 The editor focus itself stands: a click in view mode still sets it, and putting the focus away (a close to the
@@ -493,34 +495,42 @@ by the world at every flip).
 
 The UNDO PROTOCOL is four messages, `undo`, `redo`, `canUndo` and `canRedo`, answered by whatever keeps a history:
 a text for itself (`StringWdgt`, its own history), the caret for the text it edits (`CaretWdgt`, asking the text,
-and bringing back its own slot and the text's selection with the text) and a drawing's canvas for its picture
-(`StretchableCanvasWdgt`, over its `DrawingHistory`). Each acts only when it has something to take back or bring
-again: a caret's does nothing otherwise, a text's and a canvas's refuse in words ("Nothing to undo", a program's
-call of the scripting API), so the cells and the keys ask `canUndo` or `canRedo` first. A text's undo hands over to
-the caret's while one edits it, so a program's undo and a person's leave the same text, slot and selection. A
-canvas also refuses while a stroke is under way ("A stroke is under way"), which the cells and the keys meet too,
-and say in a bubble beside the hand (`Refusal.saidBy`), and while a program's own painting step is open ("A step is
-under way", [`paint.md`](paint.md) §8).
+and bringing back its own slot and the text's selection with the text), every panel for the marks kept on it as
+widgets (`PanelWdgt`, over its `MarkHistory`: a slide's page, a plain panel, the desktop; [`paint.md`](paint.md)
+§3, "The undo of marks") and a drawing's canvas for its picture (`StretchableCanvasWdgt`, over its
+`DrawingHistory`, its own answers and cores under `PanelWdgt`'s two verbs). Each acts only when it has something to
+take back or bring again: a caret's does nothing otherwise, a text's, a panel's and a canvas's refuse in words
+("Nothing to undo", a program's call of the scripting API), so the cells and the keys ask `canUndo` or `canRedo`
+first. A text's undo hands over to the caret's while one edits it, so a program's undo and a person's leave the same
+text, slot and selection. A panel and a canvas also refuse while a stroke is under way on them ("A stroke is under
+way"), which the cells and the keys meet too, and say in a bubble beside the hand (`Refusal.saidBy`), and a canvas
+while a program's own painting step is open ("A step is under way", [`paint.md`](paint.md) §9).
 
 - **What an undo acts on** is ONE query in core, `WorldWdgt.undoSubject(hostWindow)`: the live caret, while the
   text it edits stands in the host's reach (or no host is given); else the funnel's answer (§5.1), where it answers
-  `undo`; else nothing. So an Undo docked on a Draw window acts on its drawing while the focus is in another window
+  `undo` (a drawing's canvas, a text with no caret live, any panel: a stroke's release makes its surface the focus,
+  so a slide's page or the desktop is the subject after a stroke on it); else nothing. So an Undo docked on a Draw window acts on its drawing while the focus is in another window
   (the window's own subject), and on the typing while a caret is live in its reach.
 - **The cells**: `UndoButtonWdgt` and its subclass `RedoButtonWdgt` (`authoring/`), the first row of a Drawings
   Maker's toolbox, are property tools: their verb is `undo` or `redo`, and their subject is their window's
   `undoSubject`, handed over only while its `canUndo` or `canRedo` (the cell's `canReader`) answers true. So a cell
   dims while its subject has nothing to take back or bring again (§5.3), and its overflow row greys with it; a
-  drawing in the middle of a stroke answers yes and still refuses until the stroke ends, its words said beside the
+  surface in the middle of a stroke, a drawing or a panel, answers as its history stands and still refuses until the
+  stroke ends, its words said beside the
   hand (the family's press says a subject's refusal: `EditorContentPropertyChangerButtonWdgt.activated`).
-- **The announce**: a keeper of a history tells the world when what it answers to `canUndo` or `canRedo` FLIPS
-  (`WorldWdgt.noteUndoAnswersChanged`, one `markNonValueChange`), never per step: a text through
-  `StringWdgt._changingUndoHistory`, the one wrapper of its history's writes; a canvas through
+- **The announce**: a keeper of a history whose answers are its own tells the world when what it answers to
+  `canUndo` or `canRedo` FLIPS (`WorldWdgt.noteUndoAnswersChanged`, one `markNonValueChange`), never per step: a text
+  through `StringWdgt._changingUndoHistory`, the one wrapper of its history's writes; a canvas through
   `_changingMyHistory`; the world itself where a caret is built or torn down (what an undo acts on changes there
-  while the focus stands); a Drawings Maker where its own subject changes (its page leaving, alive or destroyed,
-  and its payload rebuilt). Every toolbar re-reads (§7).
+  while the focus stands); a Drawings Maker where its own subject changes (its page leaving, alive or destroyed, and
+  its payload rebuilt). A panel tells nothing: its answers follow where its marks stand, and they leave it and come
+  back through generic writes no teller could list (the bin emptied, a program's add elsewhere), so the world reads
+  the two answers of the undo subject no window names once a cycle and announces a flip (§7). Every toolbar
+  re-reads (§7).
 - **The keys** take one route, through the world, while no caret is live: `input-and-gestures.md`, "The keyboard
   family".
-- **A drawing's history**, its steps and what an undo or a redo of one swaps: [`paint.md`](paint.md) §8.
+- **A drawing's history**, its steps and what an undo or a redo of one swaps: [`paint.md`](paint.md) §9; a surface's
+  history of marks: [`paint.md`](paint.md) §3, "The undo of marks".
 - **A drawing is a whole focus** (`StretchableCanvasWdgt.focusesAsAWhole`): a press on it makes its canvas the
   editor focus, and it shows no selection ring, the drawing being all it edits.
 
@@ -540,7 +550,7 @@ picker or on its OK neither takes the editor focus nor ends the edit.
 - **The verb is the text's own**, `StringWdgt.setTextColor`, never `Widget.setColor`, which every widget answers:
   a drawing with no text pending hands over ITSELF (the funnel's fallback), and a swatch must not repaint its paper.
   A subject that wants a swatch to colour it answers `setTextColor` its own way: a selected kept mark answers
-  with the ink its stroke is laid in, laid again in it (`MarkWdgt.setTextColor`, [`paint.md`](paint.md) §2).
+  with the ink its stroke is laid in, laid again in it (`MarkWdgt.setTextColor`, [`paint.md`](paint.md) §3).
 - **A swatch is lit by its holder's ink**, never by the text's colour: one meaning of "active" (§4.1). A text's
   colour is no style a toolbar mirrors, so nothing is announced.
 
@@ -576,8 +586,9 @@ What a tool SHOWS (active, dimmed) is read when its cell is painted; the refresh
     text's editing rows in a menu left open read a mode too, §5.3), what an undo would do flipped
     (`noteUndoAnswersChanged`, §5.4), or where the focus stands moved. That last one has no writer to tell it: a close to the bin, a hide, a collapse, a drag out of a window's
     reach are generic writes that know nothing of the focus. So the world DERIVES it once per cycle, just before
-    the dataflow station (`WorldWdgt._keepEditingOnScreenNoSettle`): the focus with every widget above it, and
-    whether the funnel hands it over, compared with its last look. A change is announced like a new focus, so a
+    the dataflow station (`WorldWdgt._keepEditingOnScreenNoSettle`): the focus with every widget above it, whether
+    the funnel hands it over, and what the undo subject no window names answers to `canUndo` and `canRedo` (a
+    surface tells nothing, §5.4), compared with its last look. A change is announced like a new focus, so a
     tool's look follows the funnel whatever moved it. The same station ends an edit whose text is on no screen, so
     no caret is left behind and keys edit nothing the person cannot see;
   - `world.user → toolbar`: the person's drawing choices moved (`User.holdDrawingChoice`); a tool class that comes
@@ -652,7 +663,7 @@ SystemTests:
   colour band's ink and size, docked and floating, and a bare drawing in view mode: `SystemTest_macroInkCellSetsTheInk`,
   `SystemTest_macroSizeDotsShowTheCurrentInk`, `SystemTest_macroColorBandUndockedWorksForThePerson`,
   `SystemTest_macroFloatingToolboxAndDockedColorBandAgree`, `SystemTest_macroViewModeBareDrawingTakesNoPaint`;
-- a drawing and the stroke the hand lays on it, the paint verbs, the stock tools, the pending stamp and the person's own tools: [`paint.md`](paint.md) §10;
+- a drawing and the stroke the hand lays on it, the paint verbs, the stock tools, the pending stamp and the person's own tools: [`paint.md`](paint.md) §11;
 - one way out of a cell, at one size, and a refused copy carried nowhere:
   `SystemTest_macroToolCellHandsOutOneSizeHoweverTaken`, `SystemTest_macroTemplateDraggedOutOfToolbarInflates`,
   `SystemTest_macroRefusedToolCopyIsNotCarried`;
@@ -666,7 +677,10 @@ SystemTests:
   (`SystemTest_macroUndoKeysActOnTheFocusedDrawing`, `SystemTest_macroUndoKeysStayTheCaretsWhileATextIsEdited`), the
   subject (`SystemTest_macroDockedUndoActsOnItsWindowsDrawing`, `SystemTest_macroFloatingUndoUndoesTypingInAText`),
   what a step is (`SystemTest_macroUndoOfAStampedWidget`, `SystemTest_macroUndoOfACanvasSizeChange`,
-  `SystemTest_macroACancelledStrokeIsNoUndoStep`) and a history left out of saves and copies
+  `SystemTest_macroACancelledStrokeIsNoUndoStep`), a stroke under way refusing an undo
+  (`SystemTest_macroAStrokeUnderWayRefusesAnUndo`), the undo of marks off a drawing
+  (`SystemTest_macroUndoTakesBackTheLastMarkOnASlide`, `SystemTest_macroUndoSkipsAMarkThePersonMoved`,
+  `SystemTest_scriptUndoOffADrawingByACall`) and a history left out of saves and copies
   (`SystemTest_macroAReloadedDrawingHasNothingToUndo`);
 - a copied font tool's own Fonts menu, and a window whose Fonts menu was opened saving:
   `SystemTest_macroCopiedFontToolOpensItsOwnFontsMenu`.

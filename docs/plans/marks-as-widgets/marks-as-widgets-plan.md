@@ -348,7 +348,7 @@ recipes, a line that finds the glass), its self-test, `scripts/serialization-rou
 glass; `stretchable.pendingStampNamedAfterSaveAndCopy`; tool names) and `scripts/lib/serialization-expectations.js`.
 Harness: `src/macros/MacroToolkit.coffee` (`strokeOnDrawing_InputEvents`, `clickOnDrawing_InputEvents`,
 `_strokeByScript`, `_glassAStrokeLaysOn`), `src/macros/MACRO-PATTERNS.md` ("Paint"). The guarding SystemTests are
-listed by name in `paint.md` §10 and `toolbars.md` §9: that list is this plan's regression set.
+listed by name in `paint.md` §11 and `toolbars.md` §9: that list is this plan's regression set.
 
 ## 2. Why it is shaped this way
 
@@ -1214,7 +1214,7 @@ drawing's, and a press on the pending text must still reach the text (the glass 
 the text is the drawing's child, added in front of the glass). In this unit `_reLayout` still lays the glass over
 the drawing; only the pending stamp and its caret leave that loop, moved by the drawing's own move instead.
 Pictures: none; the strokes oracle: 0 moved.
-Guards: the pending-stamp tests of `paint.md` §10, `stretchable.pendingStampNamedAfterSaveAndCopy` in the
+Guards: the pending-stamp tests of `paint.md` §11, `stretchable.pendingStampNamedAfterSaveAndCopy` in the
 serialization rig (re-point it at the drawing).
 
 **Landed 2026-12-20.** As §4.6 says for the pending stamp, with these as built: the drawing holds `pendingStamp` (its
@@ -1720,7 +1720,7 @@ pointers, both drives and at ratio 2, the ten other undo tests passing; a told b
 
 The owner's other ruling at P6's close (2026-12-20): a tool's hook calling a widget's own member above the line
 (`clear`, `drawLine`, `close`, `moveToTrash`) acts on the mark as a widget, outside its stroke's step; it is said in
-`paint.md` §9 and not guarded.
+`paint.md` §10 and not guarded.
 
 **P7. A stroke on a slide, a plain panel, the desktop.** `takesMarks` and the other surface questions on the
 three non-drawing surfaces (§4.4; a `StretchablePanelWdgt` is the page `StretchableWidgetContainerWdgt` builds, so
@@ -1993,6 +1993,13 @@ panel keeps it, recommended; or it wraps at the page's edge, a second rule); and
 edits wrap and shrink inside the box, the one-size drift (Q-b), the size dots meaning the next tap's size. Once
 answered it lands as a commit of its own in Run C's span, under Run C's gauntlet.
 
+**Answered 2026-12-22 (the owner: "I agree with all your recommendations").** An empty text box's line is the
+largest size whose one line fits its box (its caret as tall as that line; the Text button's emptied boxes too); a
+finished text-tool text no longer grows with the size tools (§11's size-tools half stays open); a two-word line's box
+is a space wider than its letters; a long line's slid place is kept by the slide page's record, as a plain panel
+keeps it; the record law gains the first edit's moment (the extent stated, the place kept). It lands as a commit of
+its own, before P10.
+
 **Run B closes on `fg gauntlet`.**
 
 ### Run C — holders, undo, the close
@@ -2018,6 +2025,10 @@ rows (recommended: first of the tools, after Undo and Redo). Kept as built, for 
 floated off a Draw window still hands the person the window's tool, so it floats lit on that tool; a Draw window's
 own pointer empties that window's hand. P11 goes on: it uses nothing the cell builds (§4.10: each surface's history,
 the existing Undo and Redo cells, `undoSubject`).
+
+**Answered 2026-12-22 (the owner: "I agree with all your recommendations").** The Draw window's default size
+becomes 680 × 666 and a fresh drawing 542 × 441, so every cell shows at the default size; the pointer cell stands
+first of the tools, just after Undo and Redo. The two points kept as built stand.
 
 **P11. Undo off a drawing.** §4.10. New tests: `SystemTest_macroUndoTakesBackTheLastMarkOnASlide` (keys and, in
 a Draw window nested on a slide, that each surface undoes its own), `SystemTest_macroUndoSkipsAMarkThePersonMoved`.
@@ -2060,7 +2071,7 @@ reviews' findings answered; the owner's second look is on the review page):
 
 **P12. Close.** Docs made true in full: `paint.md` rewritten around §0.3's three ideas (its §2 "A stroke is a
 press of one glass, or a call" becomes "A stroke is the hand's, or a call", §4 the drawing's pending stamp, §5 "A
-tool is a mark class", a new section "A mark off a drawing"); `toolbars.md` §4 (the pointer, the climb's home);
+tool is a widget class", a new section "A mark off a drawing"); `toolbars.md` §4 (the pointer, the climb's home);
 `input-and-gestures.md` "What a drag means" (the fourth meaning) and "Arming"; `serialization-duplication-reference.md`
 (a mark's record; the feedback left out); `widget-authoring-guidelines.md` if a rule changed; `src/macros/CLAUDE.md`,
 `MACRO-PATTERNS.md`; both `CLAUDE.md` files where they name the glass. BACKLOG lines (§11). This plan `git mv`'d
@@ -2085,7 +2096,7 @@ re-pointed where they named the glass. `fg gauntlet`, end-of-arc review, commit 
 | P5b: a writer of the painting that does not say so leaves the drawing showing its old picture | the writers are the places the drawing calls `_changed()` on itself (four at the plan's commit) and the making of its front buffer; the observer (`shown-truth-prelude.js`, Appendix B.9) compares the kept buffer with a fresh redraw at every paint the rule would keep, over the whole suite, before the edit and after it, and is proven to see a missing writer (the undo's swap left out: 8 stale paints in three tests); the suite passes with the rule planted into the page; P5b's new test reads what the drawing SHOWS after an undo, a redo, a clear and a size change |
 | A mark is its drawing's child for the length of a stroke: something walks the drawing's children then | the drawing's layout lets it ride (§4.6); no hit test reaches it (the hand owns the gesture); a save and a copy leave it out (§4.2, the serialization rig's new expectation); no test was found reading a drawing's `children` with the button down; `fg vmtruth` alone at P6 |
 | What a first paint sets (painted, the grid, the page's ratio) is set at a first stroke's release, no longer at its first lay | between the press and the release of a first stroke the drawing reads as never painted, which is true; guards: `SystemTest_macroADrawingOutOfAnyPageKeepsItsStrokes`, the two cancelled-stroke tests, `SystemTest_macroDrawingKeepsItsPixelsWhenItsWindowResizes` |
-| On a drawing the picker, `stamp`, `paintContext` and the pending text's commit as a stroke opens were not prototyped through a mark | they are step (c) of P6, after the stroke tools are green; guards: `SystemTest_macroPaintVocabularyReachesEveryVerb` (its (c) and (g) assert one undo step for a whole-drawing paint and for a stamp), the picker's and the pending-stamp tests of `paint.md` §10. The fill through a mark IS prototyped, and held by the strokes oracle's four fill cases |
+| On a drawing the picker, `stamp`, `paintContext` and the pending text's commit as a stroke opens were not prototyped through a mark | they are step (c) of P6, after the stroke tools are green; guards: `SystemTest_macroPaintVocabularyReachesEveryVerb` (its (c) and (g) assert one undo step for a whole-drawing paint and for a stamp), the picker's and the pending-stamp tests of `paint.md` §11. The fill through a mark IS prototyped, and held by the strokes oracle's four fill cases |
 | A Maker page keeps a record per child (its place as a share of the page): the open mark and the feedback widget come and go as children | the record must go with the child; measured clean in the prototype (0 errors, a copy leaves the feedback out); `fg vmtruth` at P7, followers on the new tests |
 | The sweep of 60+ test directories corrupts a macro source | a script with anchored patterns, its whole diff read, `fg lint`, then the suite |
 | New members on `PanelWdgt` / `WorldWdgt` / `Widget` move inspector pictures in unrelated tests | `fg recapture-inspector` in the unit that adds them; look at a sample |
@@ -2232,7 +2243,8 @@ Anything else that moves is a finding.
 
 ### Filed on the way
 
-Each item here has its line in `docs/BACKLOG.md` under this plan's heading, its bold title this heading's.
+Each open item here has its line in `docs/BACKLOG.md` under this plan's heading, its bold title this heading's; a
+closed one is in this plan's BACKLOG ledger.
 
 #### A person's paint tool whose `hovered` hook throws freezes the world
 
@@ -2299,7 +2311,8 @@ that box; a program's step (`getContextForPainting` between `beginStep` and `end
 its end, keeps the whole. This changes how a step keeps its pixels, which is older than this plan, so it is offered
 to the owner, not done. Severity low to medium: a hitch at the pen's lift on a large drawing, on the SWCanvas page
 above all. The owner, 2026-12-20: fixed in this plan, as P6's follow-up (§6 P6): a step at a take and at a stamp
-keeps only the box it is told; a program's step keeps the whole. As built, the history's records are the same size
+keeps only the box it is told; a program's step keeps the whole. **Landed 2026-12-21** as that follow-up. As built,
+the history's records are the same size
 as before (a step always recorded only the box painted); what shrank is the read when the step opens.
 
 #### The pen's outline can vanish over a widget of its own colour
@@ -2402,6 +2415,24 @@ after the item and the section it was filed under.
   menu, and a mouse's right-click still opens it (`SystemTest_macroEveryPressIsToldItsEnding`, (f)); to open the
   drawing's menu by finger, the tool in hand is put down first. Shown on the loop's review page for the owner's
   second look.
+- [x] **A tool class removed in the code browser stays held** — only the cell's "Remove this tool" re-arms the holders; the browser's Remove leaves them naming a class gone, and the next "Make my own" reuses the name. Low–medium
+  Filed under this plan's §11, "Filed on the way". CLOSED by P5c's follow-up (2026-12-20): `PackageRef.removeClass`,
+  once its refusal passes, asks the class `beforeBeingRemoved?()`, which `MarkWdgt` answers for every tool class
+  (`User.everyHolderOfTheToolHolds`), so every door that removes a tool class gives its holders the class it was made
+  from (`SystemTest_macroAToolRemovedInTheCodeBrowserFallsBackToItsOriginal`).
+- [x] **A tool class removed by the code browser's own Remove leaves its holders empty** — "Remove this tool" gives every holder the class it was made from; the browser's Remove of the same class does not, so a hand holding it names no class (paint-tools-as-classes §9.2 Q2) — reachable, low.
+  Filed under `plans/paint-app-plan.md`. CLOSED by P5c's follow-up (2026-12-20), with this plan's "A tool class
+  removed in the code browser stays held": every removal of a tool class, by any door, gives its holders the class it
+  was made from (`MarkWdgt.beforeBeingRemoved`, `SystemTest_macroAToolRemovedInTheCodeBrowserFallsBackToItsOriginal`).
+- [x] **A stroke's step keeps the whole painting** — the release of a stroke on a large drawing reads the whole painting for Undo (23 ms at ratio 2), where the take knows the box the stroke laid; a step told its box could keep only that. The owner: yes, as P6's follow-up (plan §6 P6). Low to medium
+  Filed under this plan's §11, "Filed on the way". CLOSED by P6's follow-up (2026-12-21): a step at a take and at a
+  stamp keeps only the box it is told (`StretchableCanvasWdgt.beginStep box`, `_paintingPixelsUnder`), read in one
+  go; a clear and a program's step keep the whole.
+- [x] **Every press on a drawing reads its whole painting back** — `beginStep` copies it (`_wholePainting`), a painting made without `willReadFrequently`: native Chrome warns, and a 2000 × 2000 drawing at dpr 2 copies 64 MB per press — measure, then keep only what a step can touch — reachable, low.
+  Filed under `plans/paint-app-plan.md`. CLOSED by P6 and its follow-up (2026-12-21): a press opens no step, and a
+  stroke's release and a stamp keep only the box they are told (`beginStep box`); a clear and a program's step still
+  read the whole painting, and the painting is still made without the hint: the line that stays open, "A drawing's
+  painting is read back without `willReadFrequently`".
 
 ## Appendix A. The prototype's hosted press, as measured
 

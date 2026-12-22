@@ -140,8 +140,8 @@ see at a glance whether a verb carries a certified meaning or a raw phase:
   button)`, `pressEnded(pos, button, buttons, ctrl, shift, alt, meta)`, `pressCancelled()`,
   `hoverEntered()`,
   `hoverMoved(pos)`, `hoverExited()`, plus the in-place drag pair `nonFloatDragging` /
-  `endOfNonFloatDrag`. A fact says what the pointer did and nothing about what it meant; a paint
-  canvas, a slider and a hover highlight all want the raw phase (a text's selection is the hand's: the
+  `endOfNonFloatDrag`. A fact says what the pointer did and nothing about what it meant; the 3D
+  plot's spin, a slider and a hover highlight all want the raw phase (a text's selection is the hand's: the
   stroke's selection, above).
 - **Gestures — the guarantee the hand CERTIFIES before dispatching.** `activated(pos, …)` means
   "this stroke, examined, meant an activation": multi-click recognition ran, a drag away
@@ -266,7 +266,8 @@ Built to the drag-embed dwell machine's exact template (`drag-embed-interaction-
 decision is elapsed EVENT time from the press origin while the pointer stays within
 `grabDragThreshold` (7 px — the dwell's own notion of "stationary", reused rather than duplicated)
 of it, decided on `WorldWdgt.timeOfEventBeingProcessed`, never a wall-clock timer.
-`_beginPressAndHoldRecognition` starts it at every `processPointerDown`, recording
+`_beginPressAndHoldRecognition` starts it at every press booked on a widget (`_bookThePressOn`; a press
+that lays a tool's stroke is booked on none and starts none), recording
 `pressOriginPoint`/`pressOriginEventTime`; a `'mouse'`/`'pen'` stroke arms immediately and consults
 no clock at all: all the recognizer keeps for it is whether the stroke travelled past
 `grabDragThreshold` (`_pressTravelledPastDragThreshold`), which the release's click decision reads.
@@ -297,8 +298,9 @@ gesture's alternate trigger: it SELECTS the pressed widget as a right-click rele
 hit, under the same ancestry opt-out — `world._setEditorFocusNoSettle`, focus first), then dispatches
 `contextMenuRequested` on it, so a finger sees which widget the menu acts on. A plain finger drag leaves
 the hold radius first, so the hold never selects for it: over a scrolling surface it scrolls and selects
-nothing (a scroll is not a click, on any pointer — below), and on a surface that arms at once (a paint
-canvas) its release selects what it acted on, exactly as a mouse stroke's does.
+nothing (a scroll is not a click, on any pointer — below), and where a press arms at once (a tool's
+stroke; a press no pane above would scroll) its release selects what it acted on, exactly as a mouse stroke's
+does.
 
 **That suppression is an IDIOM with three applications, and the third one is the pressed-move
 channel.** Anything a per-cycle re-entry produces is counted in CYCLES — wall clock — while
@@ -307,11 +309,12 @@ visibly, the cycle-driven half is suppressed while a test is playing (`aTestIsPl
 hold's between-events check above, `_dispatchEventsFollowingMouseMove` takes an `atDrainedEvent`
 seat argument — `true` from the move pipeline and the teleport, `false` from the per-cycle hover
 re-sync — and under a paced replay it dispatches `pressMoved` only from the drained-event seat.
-The reason is reproducibility of paint-by-drag: every pressed-move consumer is idempotent at a
+The reason is reproducibility of what a pressed move does: every pressed-move consumer is idempotent at a
 standing position, so off the harness the re-sync's extra moves cost nothing and a finger holding
 perfectly still keeps receiving them; but a cycle landing between the event that ARMS a touch
-stroke and the next queued move turns one withheld move into a delivered one, and a paint tool
-lays a dab another run does not (measured: one 4×4 dab, 1 run in 5). Hover moves are unaffected —
+stroke and the next queued move turns one withheld move into a delivered one, which another run does not
+deliver. A tool's stroke is not among them: no widget is handed a pressed move while the hand lays one
+(`pressedMovesAreWithheld`), and the stroke takes drained moves alone. Hover moves are unaffected —
 re-deriving who the pointer is over is exactly what the re-sync exists for.
 
 Two things silence it first: a press that has already become a float-drag (the dwell machine owns
@@ -324,9 +327,9 @@ move dismisses it: the same dismissal sweep the press-down path runs, asked to t
 hold opened (`_pressHoldMenu`, booked as its menu request opens it) and no other fresh one
 (`cleanupMenuWdgts alsoKillTheseFreshMenus:`). It does so BEFORE the move is hit-tested: while the
 hold's menu stands, `processPointerMove` advances the recognizer ahead of its hit test, as the
-release does, so the move goes to what the drag is about and not to the menu it removes — a stroke
-the press opened on a drawing draws through it as one line, and is never told the pointer left it
-(`SystemTest_macroAStrokeHeldStillBeforeItTravelsIsOneLine`).
+release does, so the move goes to what the drag is about and not to the menu it removes. A tool's stroke
+never meets one: its press is booked on no widget, so a finger held still on it past the hold time opens no
+menu, and every later move is the stroke's, one line (`SystemTest_macroAStrokeHeldStillBeforeItTravelsIsOneLine`).
 The move's lift runs after (`determineGrabs`), so a pop-up the lift raises — the message a refused
 copy shows — is fresh, and stays for the person to read. Test:
 `SystemTest_macroRefusedToolCopyIsNotCarried` under the finger.
@@ -336,7 +339,9 @@ copy shows — is fresh, and stays for the person to read. Test:
 The recognizer's one derived fact is `_pressArmedForMouseSemantics` — do this stroke's drags mean
 what a mouse's would? — read everywhere as `strokeMeansMouseDrag()`
 (`pointerType isnt 'touch' or _pressArmedForMouseSemantics`). It becomes true at the down for
-`'mouse'`/`'pen'` and for a touch press on chrome, and at the hold's firing otherwise. Two
+`'mouse'`/`'pen'`, for a press that lays a tool's stroke under any pointer (`ActivePointerWdgt._beginHostedStroke`),
+and for a touch press the grammar arms at once (`_touchPressArmsAtOnce`: on chrome, or where nothing would claim a
+plain drag for scrolling), and at the hold's firing otherwise. Two
 capability queries decide chrome and scroll-claiming, dispatched `?()` — nothing stubbed on
 `Widget`, the capability-query idiom `widget-authoring-guidelines.md` §14 documents — and asked by
 ANCESTRY, so a leaf of composed chrome (a bar's close button, a slider's thumb) answers through
@@ -346,8 +351,9 @@ its owner:
   `true` by `HandleWdgt`, `PaletteWdgt`, `FrameBarWdgt`, `StackElementsSizeAdjustingWdgt`, an
   inspector's split button (`SplitGripWdgt`), and `SliderWdgt` (whose thumb only answers while its indicator presentation is `'fat'` — a thin
   indicator is intangible and can't be pressed at all), and a drawing (`StretchableCanvasWdgt`) while a tool is
-  in its reach — a stroke is the tool's, so a finger paints at once and the pane around a drawing larger than it
-  never latches the stroke; with no tool in reach it answers `false` and a drag pans the pane
+  in its reach — asked of a press that climbs to it from its pending text or from chrome standing on it, which then
+  arms at once and is never latched by the pane around a drawing larger than it (a press on the drawing itself lays
+  the tool's stroke, armed without asking); with no tool in reach it answers `false` and a drag pans the pane
   (`toolbars.md` §4.2).
 - **`claimsPlainDragsForScrolling()`** — would a plain drag here be claimed by a scroll surface? —
   answered by `ViewportWdgt`: `isScrollingByfloatDragging and isScrollableNow()`, the same three
@@ -365,12 +371,14 @@ its owner:
 - **The `pressMoved` channel**, at its ONE dispatch site: the over-list loop in
   `_dispatchEventsFollowingMouseMove`, which dispatches `hoverMoved(pos)` when no button is down and
   `pressMoved(pos, button)` when one is. While a touch stroke is un-armed, no pressed move is
-  dispatched at all — a finger sliding over a paint canvas must not draw, while the surface beneath
+  dispatched at all — a finger sliding over the 3D plot must not spin it, while the surface beneath
   it scrolls instead. Hover moves are
   untouched; `'mouse'`/`'pen'` always mean a mouse drag, so the channel reads exactly as it did
   before the grammar existed. **One pressed move per pressed event, from one site**: the
   `button` on `pressMoved` is a plain FACT (`"left"`/`"right"`), not a discriminator between
-  meanings — a paint tool lays paint under the primary button and previews under any other. The
+  meanings. No tool's stroke takes the channel: while the hand lays one no widget is handed a pressed move
+  (`pressedMovesAreWithheld`), and a drag under another button over a surface with a tool in reach shows where the
+  tool would land and lays nothing (`_showTheToolInReach`). The
   pressed move reaches every widget under the pointer, whoever's press it is: a receiver that acts
   only on its OWN press (the 3D plot's spin, `Example3DPlotWdgt`) knows that press by an anchor set
   at `pressBegan` and dropped at either ending — and while that press is live, its ending, not a
@@ -414,8 +422,9 @@ selectable and nothing would lift it (the stroke's selection, above); a pane tak
 | a surface that takes marks with a tool in its reach, or what stands on it (not a drawing's pending text; with the text tool, not a text that takes typing) | the tool's stroke | the tool's stroke, at once | the tool's stroke, no menu |
 
 A pen's drag means what a mouse's does. No row differs in what is DRAWN between the pointers. Pinned by
-`SystemTest_macroWindowMovesByItsStripAlone`, `SystemTest_macroDragOnTextSelects` and
-`SystemTest_macroDocumentItemMovesByItsGrip`.
+`SystemTest_macroWindowMovesByItsStripAlone`, `SystemTest_macroDragOnTextSelects`,
+`SystemTest_macroDocumentItemMovesByItsGrip`, and, for the stroke's row, `SystemTest_macroAToolInHandMakesNoMarkOnChrome`
+and `SystemTest_macroAFingerDrawsAtOnceOnASlide`.
 
 **A document's items and their grips.** While a document is edited its page keeps a room on its left as wide as a
 band's strip (`barStripThickness`; `DocumentViewportWdgt.leftPaddingOfPlane`, read by every reader of the stack's
@@ -593,7 +602,7 @@ drop —; a program does (a formula fed by the stroke's own slider, a timer). Te
 `SystemTest_macroWidgetDestroyedOrClosedMidStrokeIsNotPickedUpAgain`.
 
 The same two funnels let go of the MARKS the hand holds (`ActivePointerWdgt._letMarksGo`): the mark of a
-tool's open stroke, when that MARK leaves with the widget (it stands on its drawing as a child, so a drawing
+tool's open stroke, when that MARK leaves with the widget (it stands on its surface as a child, so a surface
 leaving takes it, and so does the mark leaving alone), is abandoned (`MarkWdgt._abandonNoSettle`: its feedback
 gone, the mark destroyed once, nothing put back, since what it laid is on its own raster), and the mark kept to
 show where the tool would land between strokes is destroyed when its surface leaves. The rest of the press goes
@@ -687,10 +696,10 @@ own (`User.keyboardFamilyOfThisPage`: a Mac, an iPhone or an iPad is "mac", ever
 - ONE place turns a chord into a HISTORY verb, `CaretWdgt.historyVerbFor`: the family's undo chord is `"undo"`,
   with Shift `"redo"`, and a PC's Ctrl+Y `"redo"`; the caret's own keystroke handling reads it before `verbFor`.
   While NO caret is live, the WORLD takes those chords for what an undo acts on (`WorldWdgt.undoSubject`: the
-  editor focus where it answers the undo protocol, a drawing's canvas; `toolbars.md` §5.4). ONE route:
+  editor focus where it answers the undo protocol: a drawing's canvas, or any panel, for the marks kept on it; `toolbars.md` §5.4). ONE route:
   `KeydownInputEvent.processEvent`, after the keyboard receivers, hands every key to
   `WorldWdgt.processKeyDownAsFocusVerb`, which sends the chord's verb to it while its `canUndo` or `canRedo` answers
-  yes (a key with nothing to take back or bring again does nothing; a drawing would refuse it in words). The rule that while a caret is live the keys are its own is stated once, in
+  yes (a key with nothing to take back or bring again does nothing; a drawing or a panel would refuse it in words). The rule that while a caret is live the keys are its own is stated once, in
   `WorldWdgt.focusVerbForKey`, which answers no verb while a caret is live; the route asks it once the receivers
   are done, since a receiver can build a caret and hand it the key (a sheet's edit left open resumes inside them),
   and the world would then act on the key a second time. The bridge asks the world the same question (read in

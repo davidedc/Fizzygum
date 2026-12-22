@@ -1472,11 +1472,11 @@ and its icon live); the variant record of §4.8 is already free of paint.
 
 ### A press on a drawing does not stop its pane's glide
 
-Filed by U1's review A (A7). `CanvasGlassTopWdgt.pressBegan` keeps the press while a tool is in reach (§4.2, D16),
-so the pane's own `pressBegan` (`ViewportWdgt`), which calls `_stopScrollStep`, never runs for a press on the
-drawing. A flick on the pane's margin followed within about 0.2 s by a stroke lays paint while the drawing still
-slides under it. Interactive only: glides are suppressed during tests. A fix stops the glide of the pane showing the
-drawing at the glass's press, through the pane's own verb.
+Filed by U1's review A (A7). A press on a drawing with a tool in reach is the tool's stroke, which the hand lays and
+books on no widget (`ActivePointerWdgt._beginHostedStroke`), so the pane's own `pressBegan` (`ViewportWdgt`), which
+calls `_stopScrollStep`, never runs for it. A flick on the pane's margin followed within about 0.2 s by a stroke lays
+paint while the drawing still slides under it. Interactive only: glides are suppressed during tests. A fix stops the
+glide of the pane showing the drawing at the hosted press, through the pane's own verb.
 
 ### A stroke dragged off its drawing onto another drawing
 
@@ -1484,12 +1484,12 @@ Filed by U1's review B; OWNER-PENDING (what a person feels, which neither the pl
 U2 a drawing laid paint on every pressed move over it, wherever the press began: `ActivePointerWdgt` sends
 `pressMoved` to every widget under the pointer, and the glass applied its own holder's tool there, so a stroke begun
 on one drawing and dragged across another window's drawing painted that second drawing with the second window's tool
-(seen in U1's difference page). Since U2 a stroke is a press of ONE glass (§4.3): a pressed move over a glass that
-heard no press opens no stroke there and is a hover (the pointer's own rule: a paint tool lays paint under the primary
-button and previews under any other), so ink stays on the drawing the stroke began on, as in most paint programs
-(`macroFastPencilStrokeHasNoGaps`, rule (f)). The question stays: keep that, or let every drawing a stroke crosses
-take ink? The second needs a stroke opened mid-gesture on a glass that heard no press, with an ending no press
-audience gives it: a mechanism the plan does not name.
+(seen in U1's difference page). Since the hand lays the stroke (marks-as-widgets P5), a stroke is its surface's: every
+move goes to the stroke's mark (`MarkWdgt.goTo`), cut at that surface's grid, and while the stroke is open nothing
+hovers or shows on another surface (`ActivePointerWdgt._showTheToolInReach` asks nothing), so ink stays on the drawing
+the stroke began on, as in most paint programs (`macroFastPencilStrokeHasNoGaps`, rule (f)). The question stays: keep
+that, or let every drawing a stroke crosses take ink? The second needs a stroke that opens a second mark mid-gesture
+on a surface its press did not find, with an ending of its own: a mechanism neither plan names.
 
 ### A macro that does not compile stalls the next test
 
@@ -1514,24 +1514,28 @@ the scan stays on code), or leave it.
 ### A press ending that throws leaves the pointer's button down
 
 Found by U2's review A (2026-12-03). `ActivePointerWdgt._endPressAt` tells each member of the press's audience
-`pressEnded` in turn, and the release's handler clears `@mouseButton` only after it. A receiver that throws (since U2,
-a person's tool with a `strokeEnded` member that throws: the glass runs it from `pressEnded`) skips that clearing, and
+`pressEnded` in turn, and the release's handler clears `@mouseButton` only after it. A receiver that throws skips that
+clearing, and so does a person's tool with a `strokeEnded` member that throws, which the hand runs at the release
+(`_finishHostedStroke` → `MarkWdgt.finishAt`, whose `finally` still ends the stroke) before the button is cleared;
 the members still in the audience are not told. Until the next press, a move with no button is routed as a pressed
-move (`@mouseButton` still "left"), to every widget under the pointer. On a drawing that is a hover (a pressed move
-with no stroke open previews), so the paint surface is unharmed; what a pressed move does to every other widget it
+move (`@mouseButton` still "left"), to every widget under the pointer. On a surface with a tool in reach that is a
+hover (the pressed channel open, the tool's outline shows: `ActivePointerWdgt._showTheToolInReach`), so nothing is
+laid; what a pressed move does to every other widget it
 reaches was not traced. The error itself is reported (the gesture's catch). The cause is the pointer's: its own state
 is not settled whatever a receiver throws, a gap older than U2. A fix ends the press's bookkeeping in a `finally`
 around the audience's endings.
 
-### A finger's first press on a drawing whose tool cannot be made is lost
+### A press on a drawing whose tool cannot be made is lost
 
-Found by U2's review A (2026-12-03). A person's tool made from a record with a member it cannot make throws ONCE, at
-its making, to the asking gesture's catch (the owner's ruling), and is a stand-in from then on. Under a finger the
-first ask is the press itself: `ActivePointerWdgt.processPointerDown` starts the press-and-hold recognizer before it
-sets the button, the recognizer asks the glass `ownsDragsStartingOnMe` (does a tool stand in my reach?), and the
-making throws there, so that press opens no stroke, reaches no audience and is reported once; the next press paints
-with the stand-in. Under a mouse the first ask is a hover, so no press is lost. Low: one press, once per broken
-record, with its error said.
+Found by U2's review A (2026-12-03), re-read once the hand came to lay the stroke (marks-as-widgets P5). A tool is a
+class, and the hand makes its mark at the press (`ActivePointerWdgt._beginHostedStroke`: `new host.toolClass`), after
+the press is booked (the button set, the feedback cleared, the surface raised) and before its stroke opens. A class
+whose making throws therefore throws at every press on a surface in its reach, under both pointers: the error is
+reported by the world's recovery from an input error, and the press opens no stroke and lays nothing; no stand-in
+takes its place. Under a mouse a hover asks first where the class has `hovered` (`_hoverMarkOf`), outside any catch:
+the `hovered` item's fault (marks-as-widgets §11). By reading, what a making runs is above the line a tool's editors
+keep (`ClassMemberRef.whyNameIsAboveTheLine`; `constructor` refused), so it is reached only through an edit of a class
+above it in the code browser. Low.
 
 ### A carried widget released on a drawing pane's fattened bar lands unstamped
 
