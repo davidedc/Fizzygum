@@ -1699,7 +1699,7 @@ class ActivePointerWdgt extends Widget
       # it landed on (_bookThePressOn). Asked once, here, before anything is put away: a stroke acts on its
       # surface, never on the widget it was pressed on, so an edit standing in its way -- the text being typed,
       # pressed with a pencil -- ends as a press on the surface ends it, and an empty text the text tool
-      # opened goes with its edit (WorldWdgt._destroyTextLeftEmpty)
+      # opened goes with its edit (WorldWdgt._editOfTextEnded)
       host = @strokeHostOf w  unless e.button is 2 or e.ctrlKey
 
       @destroyTemporaryHandlesAndLayoutAdjustersIfHandHasNotActionedThem w

@@ -930,7 +930,9 @@ for every surface (from P6; through Run A `fillAt` and `pixelAt` call the drawin
   a text-tool press on ANY text that takes typing edits that text, never stacks a second one
   (`TextMarkWdgt.leavesThePressTo`, asked by the climb, `ActivePointerWdgt.strokeHostOf`); a text the tool
   opened whose edit ends EMPTY disappears, on a drawing too (`goesWhenLeftEmpty`, from both caret teardowns:
-  `WorldWdgt._destroyTextLeftEmpty`); a stroke of another tool pressed on the text being typed ends its edit.
+  `WorldWdgt._editOfTextEnded`); a stroke of another tool pressed on the text being typed ends its edit. Off a
+  drawing the text is a text box, one line at the pen's size at first, its box following its letters through its
+  first edit (P9's follow-up, §6).
 - **Eraser**: a brush laying `paper()`, the paper of the surface it stands on, read as it lays. Off a drawing it
   covers; it removes nothing (D3). As built at P9 (the owner's direction of 2026-12-21: "take care of the
   background in a uniform way whether there is a pattern on a desktop or a flat color on a content area"): the
@@ -2004,6 +2006,16 @@ its own, before P10.
 
 ### Run C — holders, undo, the close
 
+**Landed 2026-12-22.** As researched, with the owner's five answers. `TextWdgt.textBox` makes every text box;
+`TextWdgt.boxFollowsItsLetters` (left out of saves and copies) holds from the opening to the first edit's end, which
+the world tells the text (`WorldWdgt._editOfTextEnded`, the seam that also destroys a text left empty). Read as built:
+- The slid place of a long line is kept for EVERY text whose caret slides it, a finished one standing past a page's
+  edge too, as a plain panel keeps it.
+- Letters typed while the slide shows at another size may come back a size smaller (the accepted one-size drift).
+- Found by the review and fixed: letters set in the very turn the text is opened came out at half size, since the
+  page's first record of the text was left as its first letter made it.
+Pictures: the text test's second shot, new; no other moved. No ratchet moved.
+
 **P10. The pointer cell, the empty hand at birth.** §4.9. The empty hand at birth landed at P7's start (§4.9); P10 builds the cell. Pictures: every picture showing a Draw toolbox gains a
 cell (many: this is the plan's one large recapture; do it with `fg recapture --auto` AFTER looking at a sample of
 each kind with `fg diffpage`, on both pointers, at both ratios). ⚠ Before building the cell, measure it by finger
@@ -2353,13 +2365,14 @@ the fill's press together. A trial of the whole surface would close it at a cost
 the fill's; the shapes that would not are a read that notes letters it drew cold and lays the fill again once they
 land, or a text that asks for its letters when it is made. Severity low.
 
-#### A slide text box emptied by Backspace may show a giant caret; the size tools change nothing seen on one
+#### The size tools change nothing seen on a text box
 
-Found at P9's research for the slide note (by reading, not yet run; both predate this plan). A slide's text box sizes
-its letters to its box (SCALEUP and SCALEDOWN): emptied, its empty text answers the search's cap, 96 on a SWCanvas
-page, and its caret would stand about 116 px tall (`TextWdgt`, `StringWdgt`, `CaretWdgt`). And the size tools step a
-slide text box's set size (`IncreaseFontSizeButtonWdgt`), which the fitting ignores, so a press of them shows nothing.
-To be reproduced by a run first. Severity low to medium: a person editing a slide meets both.
+Found at P9's research for the slide note (by reading). The size tools step a text box's set size
+(`IncreaseFontSizeButtonWdgt`), which a box fitting its letters (SCALEUP and SCALEDOWN) ignores, so a press of them
+shows nothing: on a slide's text box, and since P9's follow-up on the text tool's text once its first edit ends (the
+owner accepted that on 2026-12-22, this item kept open). Severity low to medium: a person editing a slide meets it.
+The item's other half, a giant caret in an emptied text box, is fixed by that follow-up (an empty text shows the
+largest size whose one line fits its box) and held by `SystemTest_macroTextToolLeavesATextOffADrawing` (h) and (10).
 
 #### An undo subject whose canUndo or canRedo throws freezes the world
 

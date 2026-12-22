@@ -198,10 +198,16 @@ the stroke begins with, the chunk the pressed pixel lies in, so a text never pai
 a trial asks a chunk's picture, never the whole surface's, though a transform island that chunk meets is rasterised
 whole, as in any picture of a panel), since what such a stroke reads a kept mark keeps. The text tool's
 stroke asks its surface to open a text at its press (`openPendingText`): a drawing holds it PENDING (§5); any other
-surface holds it as any child of its own (`PanelWdgt.openPendingText`), an editable text in the ink and at the pen's
-size, typed in at once, which stays a text a person moves, edits and deletes once its edit ends. A text either opens
-that ends an edit EMPTY goes (`TextWdgt.goesWhenLeftEmpty`, asked as every edit ends, `WorldWdgt.
-_destroyTextLeftEmpty`), so a tap that types nothing leaves nothing. The text tool pressed on a text that takes
+surface holds it as any child of its own (`PanelWdgt.openPendingText`): a TEXT BOX, made as the Text button of a
+toolbar makes one (`TextWdgt.textBox`: editable, its letters fitting its box both ways), in the ink, started as one
+line at the pen's size and typed in at once. While that first edit lasts its box follows its letters
+(`TextWdgt.boxFollowsItsLetters`), a line of two words or more measured with the space soft wrap reads after it, and
+a page that records its place is told the new box at once ([`layout.md`](layout.md) §4.2, the record law); once the
+edit ends it is an ordinary text box, whose handle and whose page's resize scale its letters. Letters typed while the
+page shows it at another size may come back a size smaller. An empty text box of either making shows the largest size
+whose one line fits its box (`StringWdgt.searchLargestFittingFont`), so its caret is no taller than its box. A text
+the tool opens that ends an edit EMPTY goes (`TextWdgt.goesWhenLeftEmpty`, asked as every edit ends, `WorldWdgt.
+_editOfTextEnded`), so a tap that types nothing leaves nothing. The text tool pressed on a text that takes
 typing (`StringWdgt.isTextEntryField`) leaves the press to that text (`TextMarkWdgt.leavesThePressTo`, asked by the
 hand's climb): the caret goes where it was pressed, and no second text opens over it; every other tool draws over
 texts, and a stroke pressed on the text being typed ends its edit, as a press on the stroke's surface does.

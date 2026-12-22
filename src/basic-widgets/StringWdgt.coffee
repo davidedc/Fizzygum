@@ -188,6 +188,13 @@ class StringWdgt extends ControllerWdgt
   #     searchLongestFittingTextByMultiCroppingIt, keep the font) | SCALEDOWN
   #     (shrink the font so the whole text fits).
   # Both are consumed only in _fitToExtent(), called from reflowText().
+  # An EMPTY text fits any box at its set size, so SCALEUP sizes it: to the largest size
+  # whose ONE line fits the box (searchLargestFittingFont), and its caret stands as tall
+  # as that line -- the size a first letter typed there takes.
+  #   A text box whose box FOLLOWS ITS LETTERS for a while (TextWdgt.boxFollowsItsLetters:
+  # the text tool's, in its first edit) stays in this mode: its letters still fit its box,
+  # and the box is hugged to them at each change of them (TextWdgt's own
+  # _reflowContainedTextThenInvalidateLayout), so they show at their set size.
   #
   # MODE 2, FIT_BOX_TO_TEXT (opt-in): the COMPLEMENTARY mode — the widget resizes
   # its OWN extent to hug its text, at the SET font size (the font is NEVER scaled:
@@ -795,6 +802,12 @@ class StringWdgt extends ControllerWdgt
   # does a binary search to see which font size
   # we need to apply to the text to fit to the
   # current extent.
+  # AN EMPTY TEXT is sized as ONE LINE: the largest size it fits at is the largest whose one line fits my text
+  # area's height (linePitch), so an emptied box that scales its letters up (SCALEUP) shows its caret as tall as
+  # that line -- the size a first letter typed there takes, where a short word is bound by the height -- never
+  # the search's cap. The rule is this search's alone: doesTextFitInExtent still answers that "" fits any box,
+  # which the crop search's floor (searchLongestFittingTextByMultiCroppingIt: "" where not even "…" fits) relies
+  # on.
   # If this gets slow: some optimisations can be done,
   # for example trying to make a couple of preliminary guesses
   # assuming that the user is just resizing something slightly,
@@ -828,22 +841,26 @@ class StringWdgt extends ControllerWdgt
       maxExaminedFontSize = Math.min maxExaminedFontSize, window.SWCANVAS_MAX_FONT_SIZE
     stop  = Math.round maxExaminedFontSize * Math.pow 10,
             PreferencesAndSettings.decimalFloatFiguresOfFontSizeGranularity
-    
+
+    # does the text fit at `size`: an empty one where its one line does (above)
+    fitsAt = (size) =>
+      if textToFit is "" then (@linePitch size) <= @_textArea().height() else @doesTextFitInExtent textToFit, size
+
     # A text that does not fit even at 0 (its box narrower than its inset, or shorter than its
     # lines at the smallest line height the backend floors a font at: StringWdgt.fontHeight) is
     # drawn at 0, which draws nothing. Never a negative size, which no canvas reads as one.
-    if !@doesTextFitInExtent textToFit, start
+    if !fitsAt start
       return 0
 
 
-    if @doesTextFitInExtent textToFit, stop
+    if fitsAt stop
       return stop / Math.pow 10, PreferencesAndSettings.decimalFloatFiguresOfFontSizeGranularity
 
     # since we round the pivot to the floor, we
     # always end up start and pivot coinciding
     while start != (pivot = Math.floor (start + stop) / 2)
 
-      itFitsAtPivot = @doesTextFitInExtent textToFit, pivot / Math.pow 10, PreferencesAndSettings.decimalFloatFiguresOfFontSizeGranularity
+      itFitsAtPivot = fitsAt pivot / Math.pow 10, PreferencesAndSettings.decimalFloatFiguresOfFontSizeGranularity
 
       if itFitsAtPivot
         # bring forward the start since there are still
@@ -1930,13 +1947,15 @@ class StringWdgt extends ControllerWdgt
 
   # ── Contained-text (FIT_BOX_TO_TEXT) edit: the re-fit core ───────────────────
   # The NON-settling re-fit behind the six text-property setters (setText / setFontSize
-  # / setFontName / setBold / setItalic / toggleIsPassword).
+  # / setFontName / setBold / setItalic / toggleIsPassword) and the display case: the ONE
+  # seam every change of my letters ends at.
   # A FIT_BOX_TO_TEXT widget re-flows its box to the new text measure (_reLayoutSelf)
   # and, ONLY if the box actually changed size, invalidates its tracking container so it
   # re-fits (@parent._invalidateLayout, the uniform dirty-tree climb). An edit that leaves the
   # measure unchanged needs no redundant up-then-down container re-fit. For a bare StringWdgt the
   # base Widget::_reLayoutSelf is empty (box-to-text sizing lives in
-  # TextWdgt::_reLayoutSelf), so the gated body is a no-op.
+  # TextWdgt::_reLayoutSelf), so the gated body is a no-op. TextWdgt overrides the seam: while
+  # its box follows its letters (boxFollowsItsLetters) it hugs its box to them here instead.
   _reflowContainedTextThenInvalidateLayout: ->
     return unless @fittingSpec == FittingSpecText.FIT_BOX_TO_TEXT
     extentBefore = @extent()

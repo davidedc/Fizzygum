@@ -4249,7 +4249,7 @@ class WorldWdgt extends IconGridPanelWdgt
         @lastEditedText.clearSelection()
       @caret = tearDownCaret @caret
       # the edit of the text left ends here, unless the new edit is of that very text (a press back in it)
-      @_destroyTextLeftEmpty @lastEditedText, tearDownCaret  unless @lastEditedText is aStringWidgetOrTextWidget
+      @_editOfTextEnded @lastEditedText, tearDownCaret  unless @lastEditedText is aStringWidgetOrTextWidget
 
     # create the new Caret
     @caret = new CaretWdgt aStringWidgetOrTextWidget
@@ -4305,7 +4305,7 @@ class WorldWdgt extends IconGridPanelWdgt
       @lastEditedText = @caret.target
       @lastEditedText.clearSelection()
       @caret = tearDownCaret @caret
-      @_destroyTextLeftEmpty @lastEditedText, tearDownCaret
+      @_editOfTextEnded @lastEditedText, tearDownCaret
       # with no caret live, the undo cells and keys act on the editor focus again (undoSubject), whether or
       # not the focus moved
       @noteUndoAnswersChanged()
@@ -4318,15 +4318,18 @@ class WorldWdgt extends IconGridPanelWdgt
       @browserInput.inputDOMElementForVirtualKeyboard = undefined
     @worldCanvas.focus()
 
-  # AN EDIT OF `text` HAS ENDED, its caret just torn down (both teardowns above): a text that goes when an edit
-  # ends with it empty (TextWdgt.goesWhenLeftEmpty: one the text tool opened) and is empty goes, destroyed through
-  # `destroy`, the strategy the caret was torn down by -- a full destroy, settling or not as the teardown runs.
-  # A text already destroyed is left alone (its own death ended the edit: Widget._destroyNoSettle), and so is any
-  # other text. On a drawing its pending stamp goes with it (StretchableCanvasWdgt._reactToChildRemoved). Gone,
-  # it has no parent, so an accept or a cancel the caret escalates from it next reaches no one (CaretWdgt.accept,
-  # CaretWdgt.cancel, Widget.escalateEvent).
-  _destroyTextLeftEmpty: (text, destroy) ->
-    destroy text  if text.goesWhenLeftEmpty and text.text is "" and !text.destroyed
+  # AN EDIT OF `text` HAS ENDED, its caret just torn down (both teardowns above; a press back in the text being
+  # typed keeps its edit, so it reaches neither): a text that goes when an edit ends with it empty
+  # (TextWdgt.goesWhenLeftEmpty: one the text tool opened) and is empty goes, destroyed through `destroy`, the
+  # strategy the caret was torn down by -- a full destroy, settling or not as the teardown runs. On a drawing its
+  # pending stamp goes with it (StretchableCanvasWdgt._reactToChildRemoved). Gone, it has no parent, so an accept
+  # or a cancel the caret escalates from it next reaches no one (CaretWdgt.accept, CaretWdgt.cancel,
+  # Widget.escalateEvent). Any other text is told its edit ended, where it hears it (asked through ?():
+  # TextWdgt.noteEditEnded, which ends a text box's first edit: from then on its letters fit its box). A text
+  # already destroyed is left alone (its own death ended the edit: Widget._destroyNoSettle).
+  _editOfTextEnded: (text, destroy) ->
+    unless text.destroyed
+      if text.goesWhenLeftEmpty and text.text is "" then destroy text else text.noteEditEnded?()
     return
 
   #: notifications

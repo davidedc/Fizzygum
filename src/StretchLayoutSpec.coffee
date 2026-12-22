@@ -24,6 +24,12 @@
 # drift). `provisional` is the ONE sanctioned overwrite gate: the stretch arrange's
 # pre-placement heal marks its guess provisional, and the fill drain re-derives
 # provisional records ONCE at builder-final geometry, recording them.
+#   Two more intent moments re-take HALF of the record, at once, the other half kept as
+# recorded: a text box whose box follows its letters (TextWdgt.boxFollowsItsLetters: the
+# text tool's, in its first edit) states its EXTENT at each change of its letters that
+# changes its box (reTakeExtentFor: the far edges), and a caret's keep-in-view sliding its text along its
+# line states the text's PLACE (CaretWdgt._slideTargetBy, reTakePlaceFor: the near and far
+# edges moved together by the slide).
 #
 # LIFECYCLE is per ATTACHMENT (the family's per-class lifecycle law): created at record
 # moments and armed as the child's ACTIVE layoutSpec, cleared by grab/reparent like any
@@ -54,7 +60,7 @@ class StretchLayoutSpec extends LayoutSpec
 
   # Record the figure's CURRENT edges in its holder. Called only from the framework's
   # record moments (the world drains, the F6 recorder, the stretch arrange's heal) —
-  # never from feature code.
+  # never from feature code, which states only half of a record, by the two re-takes below.
   recordFor: (fig, provisional = false) ->
     holder = fig.parent.bounds
     @leftFraction = (fig.left() - holder.left()) / holder.width()
@@ -63,6 +69,34 @@ class StretchLayoutSpec extends LayoutSpec
     @bottomFraction = (fig.bottom() - holder.top()) / holder.height()
     @wasPositionedSlightlyOutsidePanel = !holder.containsRectangle fig.bounds
     @provisional = provisional
+    return
+
+  # A TEXT BOX STATES ITS EXTENT while its box follows its letters (TextWdgt._followMyLettersNoSettle, at each
+  # change of them, at once: before the holder's re-lay that change schedules, which would grant the box as
+  # recorded): the far edges re-taken as the near ones plus the figure's extent over the holder's, the near edges
+  # and wasPositionedSlightlyOutsidePanel kept as recorded -- typing states a box's extent, never its place, and
+  # near edges re-derived from the place a scaled holder imposed would drift a pixel at each change. A
+  # provisional record is re-taken too, and stays provisional: letters typed before the fill drain records me
+  # need the holder to grant their box meanwhile, and the drain still re-derives the record from it.
+  reTakeExtentFor: (fig) ->
+    holder = fig.parent.bounds
+    @rightFraction = @leftFraction + fig.width() / holder.width()
+    @bottomFraction = @topFraction + fig.height() / holder.height()
+    return
+
+  # A CARET'S KEEP-IN-VIEW STATES ITS TEXT'S PLACE (CaretWdgt._slideTargetBy: the figure slid `dx` whole pixels of
+  # its holder's plane along its line, so its caret shows): the near and far edges moved by that slide alike, so the
+  # holder's next re-lay, at its size or at another, keeps the figure where it slid. The record's extent and its top
+  # and bottom edges are kept, and no edge is re-derived from a place the holder imposed: the move is the slide
+  # itself. Whether the figure sticks out of its holder is asked again where it slid, so the desktop's reflow neither
+  # pulls a longer line back in nor leaves out one that slid inside. A provisional record is moved too, and stays
+  # provisional, as above.
+  reTakePlaceFor: (fig, dx) ->
+    holder = fig.parent.bounds
+    slide = dx / holder.width()
+    @leftFraction += slide
+    @rightFraction += slide
+    @wasPositionedSlightlyOutsidePanel = !holder.containsRectangle fig.bounds
     return
 
   # The child's integer target box at holder size `holderBounds` — each edge rounded

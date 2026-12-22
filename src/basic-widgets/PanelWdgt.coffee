@@ -177,24 +177,26 @@ class PanelWdgt extends ClippingWdgt
 
   # A TEXT OPENED ON ME AT THE GRID PIXEL `at`, in the ink `color` and at the font size `fontSize`, typed in at
   # once: what the text tool's stroke opens at its release (MarkWdgt.openPendingText, with the pen's size and the
-  # ink as they stand then). The drawing's opener's twin (StretchableCanvasWdgt.openPendingText): the same kind of
-  # text -- editable, always edited in place, its box hugging its letters with fitting off, so it grows as it is
-  # typed -- in one settle, then edited, and marked, as the drawing's is, as a text that goes when an edit ends
-  # with it empty (TextWdgt.goesWhenLeftEmpty), so a tap that types nothing leaves nothing behind. Where they
-  # differ: the drawing holds its text PENDING, locked to it and named by its pendingStamp until a stroke stamps
-  # it into the painting; I hold mine as any child of mine, unlocked and named by nothing, so it stays a text a
-  # person moves, edits and deletes as any other. Its top left is mine plus `at`, a grid pixel being a plane unit
-  # of mine (gridExtentForMarks), set before the add and again after it, as a mark's box is (MarkWdgt.beginOn):
-  # placed while it is no child of mine yet, so a holder that records its children's places at the add records
-  # this one, and asked for again once it is mine, so a holder that places what it is given keeps it there.
+  # ink as they stand then). It is a TEXT BOX, the Text button's (TextWdgt.textBox: its letters fitting its box),
+  # empty, its box starting as ONE LINE at the pen's size and FOLLOWING ITS LETTERS through its first edit
+  # (TextWdgt.boxFollowsItsLetters): it grows right as it is typed, a line taller at Enter, and where I keep a
+  # record of its place (a slide's page) the record follows it; once that edit ends it is an ordinary text box,
+  # its letters scaling with its box (a handle's resize, a slide page's). It goes when an edit ends with it empty
+  # (TextWdgt.goesWhenLeftEmpty), so a tap that types nothing leaves nothing behind. A drawing's opener
+  # (StretchableCanvasWdgt.openPendingText) makes another text: a stamp held PENDING, at the pen's size whatever
+  # is typed, locked to the drawing and named by its pendingStamp until a stroke stamps it into the painting; I
+  # hold mine as any child of mine, unlocked and named by nothing, a text a person moves, edits and deletes as any
+  # other. Its top left is mine plus `at`, a grid pixel being a plane unit of mine (gridExtentForMarks), set before
+  # the add and again after it, as a mark's box is (MarkWdgt.beginOn): placed while it is no child of mine yet, so
+  # a holder that records its children's places at the add records this one, and asked for again once it is mine,
+  # so a holder that places what it is given keeps it there.
   openPendingText: (at, fontSize, color) ->
-    text = new TextWdgt "", fontSize: fontSize, color: color
-    text.isEditable = true
-    text.alwaysEditsInline = true
+    text = TextWdgt.textBox "", fontSize: fontSize, color: color
     text.goesWhenLeftEmpty = true
+    text.boxFollowsItsLetters = true
     topLeft = @position().add(at).round()
     @_settleLayoutsAfter =>
-      text._sizeToTextAndDisableFittingNoSettle()
+      text._followMyLettersNoSettle()
       text._applyMoveTo topLeft
       @_addNoSettle text
       text._moveToNoSettle topLeft

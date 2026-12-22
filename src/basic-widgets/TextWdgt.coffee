@@ -32,9 +32,21 @@ class TextWdgt extends StringWdgt
 
   # DO I GO WHEN AN EDIT ENDS WITH ME EMPTY: true for a text the text tool opens (PanelWdgt.openPendingText,
   # StretchableCanvasWdgt.openPendingText), so a tap that types nothing leaves nothing behind. The world destroys
-  # me as an edit of mine ends with my text "" (WorldWdgt._destroyTextLeftEmpty), whenever that edit began. Any
-  # other text, emptied by a person or by a program, stays. A field of mine, so a copy and a save keep it.
+  # me as an edit of mine ends with my text "" (WorldWdgt._editOfTextEnded), whenever that edit began -- the text
+  # tool's text box after its first edit too. Any other text, emptied by a person or by a program, stays. A field
+  # of mine, so a copy and a save keep it.
   goesWhenLeftEmpty: false
+
+  # DOES MY BOX FOLLOW MY LETTERS: true from the text tool's opening of me off a drawing (PanelWdgt.openPendingText)
+  # until that first edit of mine ends (noteEditEnded). While it is, my box is hugged to my letters at my set size at
+  # each change of them (_followMyLettersNoSettle): it grows right as I am typed, a line taller at Enter, and a box
+  # imposed on me (a page's re-lay at another size, a handle) restates my set size as the size my letters show in it
+  # (_applyExtent). Otherwise I am the text box I am made as (TextWdgt.textBox): my letters fit my box. Left out of a
+  # copy and a save, which carry no caret, so no edit of the copy or of the loaded text could end it: each arrives
+  # an ordinary text box. A subclass's transient lists add to these (classStaticListMergedUpTheChain).
+  boxFollowsItsLetters: false
+  @serializationTransients: ["boxFollowsItsLetters"]
+  @copyTransients: ["boxFollowsItsLetters"]
 
   heightOfPossiblyCroppedText: undefined
   widthOfPossiblyCroppedText: undefined
@@ -64,7 +76,21 @@ class TextWdgt extends StringWdgt
 
     @fittingSpecWhenBoundsTooLarge = FittingSpecTextInLargerBounds.SCALEUP
     @fittingSpecWhenBoundsTooSmall = FittingSpecTextInSmallerBounds.CROP
-  
+
+  # A TEXT BOX: `text`, `opts` as my constructor takes them (a size, an ink), editable, its letters fitting its box
+  # both ways -- grown to fill it (SCALEUP) and shrunk to fit it whole (SCALEDOWN), never cropped -- set middle-left.
+  # The ONE construction of what the Text button makes (TextBoxCreatorButtonWdgt, which then gives it its box) and
+  # of the text the text tool opens off a drawing (PanelWdgt.openPendingText, whose box starts as one line at the
+  # pen's size and follows its letters through its first edit).
+  @textBox: (text, opts = {}) ->
+    box = new TextWdgt text, opts
+    box.isEditable = true
+    box.fittingSpecWhenBoundsTooLarge = FittingSpecTextInLargerBounds.SCALEUP
+    box.fittingSpecWhenBoundsTooSmall = FittingSpecTextInSmallerBounds.SCALEDOWN
+    box.alignMiddle()
+    box.alignLeft()
+    box
+
 
   #: fitting
 
@@ -413,6 +439,29 @@ class TextWdgt extends StringWdgt
     @__commitExtent new Point widthOfBox, heightOfText + 2 * inset.y
     @reflowText()
 
+  # MY BOX FOLLOWS MY LETTERS (while boxFollowsItsLetters: the text tool's text box, in its first edit): my box is
+  # hugged to my letters at my set size (_extentOfMyLettersAt), my fitting and my soft wrap left as they are -- a
+  # text box's, so they fill the box at exactly that size -- and, where the box changed, my holder is told. Where
+  # my holder keeps a record of my place (a slide's page: StretchLayoutSpec.reTakeExtentFor) its far edges are
+  # re-taken from my new extent AT ONCE, before the holder's re-lay this schedules, which would otherwise grant me
+  # the box I had. The holder is told through the phase valve (_scheduleRelayoutRespectingPhase), as the generic
+  # hug's core tells it (StringWdgt._sizeToTextAndDisableFittingNoSettle): my letters' seam may run inside a pass.
+  _followMyLettersNoSettle: ->
+    boxChanged = @__commitExtent @_extentOfMyLettersAt @originallySetFontSize
+    # public-call-sanctioned: reflowText is a public text method — macros call it directly
+    # (macroBoxTransparencyAndColorChanging), so it stays public; consciously reused by this hug, as by the generic one.
+    @reflowText()
+    return unless boxChanged
+    @_changed()
+    return unless @parent?
+    @layoutSpec?.reTakeExtentFor? @  if @_enclosingIslandFigure() is @
+    @parent._scheduleRelayoutRespectingPhase()
+
+  # THE ONE SEAM EVERY CHANGE OF MY LETTERS ENDS AT (StringWdgt's): while my box follows my letters it hugs them
+  # (above); otherwise the contained-text re-fit StringWdgt runs.
+  _reflowContainedTextThenInvalidateLayout: ->
+    if @boxFollowsItsLetters then @_followMyLettersNoSettle() else super()
+
   #: layout
 
   # FIT_BOX_TO_TEXT layout pass: resize our OWN extent to hug the text. This is
@@ -465,9 +514,22 @@ class TextWdgt extends StringWdgt
   # extent is set by the layout (a container resize feeds it the width). Gated by
   # the mode, so it is a no-op for a normal free-floating (FIT_TEXT_TO_BOX)
   # TextWdgt.
+  #   While my box follows my letters (boxFollowsItsLetters), a box IMPOSED on me -- my holder's re-lay at another
+  # size, a handle -- that changes my extent restates my set size as the size my letters show in it, stood in
+  # LEAST_FONT_SIZE..MOST_FONT_SIZE as a size set is (StringWdgt._setFontSizeNoSettle), so the next change of my
+  # letters hugs them at the size they show instead of jumping back to the one set before. A plain write, never
+  # through the setter, whose seam would hug inside this arrange. A size shown is a whole one, so letters typed while
+  # my holder shows me at another size may come back a size smaller at the first one. My own hug commits its extent
+  # below this method (_followMyLettersNoSettle), so it restates nothing.
   _applyExtent: (aPoint) ->
+    extentChanges = !aPoint.equals @extent()
     super
     if @fittingSpec == FittingSpecText.FIT_BOX_TO_TEXT then @_reLayoutSelf()
+    if extentChanges and @boxFollowsItsLetters
+      # public-call-sanctioned: actualFontSizeUsedInRendering is the public read of the size my letters show,
+      # re-fitting them first (the caret sizes itself by it; tests read it); consciously reused by this restate.
+      shown = @actualFontSizeUsedInRendering()
+      @originallySetFontSize = Math.round Math.min Math.max(shown, StringWdgt.LEAST_FONT_SIZE), StringWdgt.MOST_FONT_SIZE
 
   #: hit testing
 
@@ -668,6 +730,19 @@ class TextWdgt extends StringWdgt
 
   #: measuring
 
+  # MY LETTERS' BOX at `size`: my widest line by as many lines as my text holds at that size's pitch, plus my inset
+  # at each side -- each line as wide as soft wrap needs to keep it whole: a line of two words or more (a typed
+  # trailing space included) wraps where it and the space after it are wider than my box (getWrappingData's
+  # overflow test), so such a line is measured with that space; a line of one word never wraps. A box this extent
+  # shows my letters at exactly `size`, its height binding (a line pitch grows with every whole size).
+  _extentOfMyLettersAt: (size) ->
+    lines = @getParagraphs @transformTextOneToOne @text
+    widest = 1
+    for line in lines
+      widest = Math.max widest, Math.ceil @measureText (if line.includes " " then line + " " else line), size
+    inset = @_textInset()
+    new Point widest + 2 * inset.x, lines.length * (@linePitch size) + 2 * inset.y
+
   # answer the logical position point of the given index ("slot")
   # i.e. the row and the column where a particular character is.
   slotRowAndColumn: (slot) ->
@@ -867,6 +942,14 @@ class TextWdgt extends StringWdgt
     # StringWdgt's (super).
     @_changed()
     return super
+
+  # AN EDIT OF MINE HAS ENDED (told by the world as it ends one: WorldWdgt._editOfTextEnded, at either caret
+  # teardown -- Escape, a tap elsewhere, a stroke of another tool on me, my being put away -- never at a press back
+  # in me, which keeps my edit): my box stops following my letters (boxFollowsItsLetters), and from here on I am the
+  # text box I am made as, my letters fitting my box. Every other text is told too, and takes no field of its own by it.
+  noteEditEnded: ->
+    @boxFollowsItsLetters = false  if @boxFollowsItsLetters
+    return
 
   #: evaluating code
 

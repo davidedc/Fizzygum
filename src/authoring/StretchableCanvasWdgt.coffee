@@ -653,9 +653,11 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # ===== my pending stamp =====
 
   # A PENDING TEXT at the drawing pixel `at`, at `fontSize` and in `color` (the text tool's verb hands me the
-  # pen's size and the ink as they stand now: MarkWdgt.openPendingText), typed in at once. Any other surface's
-  # opener is this one's twin (PanelWdgt.openPendingText): the same text, which that one holds as a plain child,
-  # unlocked, named by nothing, where I hold mine pending
+  # pen's size and the ink as they stand now: MarkWdgt.openPendingText), typed in at once: a text whose box hugs its
+  # letters at that size at every edit (fitting off), held pending until a stroke stamps it. Any other surface's
+  # opener (PanelWdgt.openPendingText) makes a TEXT BOX instead, the Text button's, which that surface holds as a
+  # plain child, unlocked, named by nothing, its box following its letters only through its first edit; both go
+  # when an edit ends with them empty
   openPendingText: (at, fontSize, color) ->
     text = new TextWdgt "", fontSize: fontSize, color: color
     text.isEditable = true

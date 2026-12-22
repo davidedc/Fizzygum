@@ -392,7 +392,10 @@ not style. The family (`src/LayoutSpec.coffee` is the abstract base):
   `moveTo`, `setExtent`, `setBounds`, `setWidth`, `setHeight` re-record a FIRMLY recorded widget's
   place after their own settle, `Widget._reRecordStatedPlace`, the post-flush drain taking it where
   that settle was deferred) — and never re-derived from imposed integers (so the setters' cores, which
-  a holder's reflow reaches, record nothing); `provisional` is the one sanctioned overwrite gate. LIFECYCLE: per ATTACHMENT —
+  a holder's reflow reaches, record nothing); `provisional` is the one sanctioned overwrite gate. Two moments state
+  HALF a record, at once, the other half kept: a text box whose box follows its letters (the text tool's, in its first
+  edit) states its EXTENT at each change of them that changes its box (`reTakeExtentFor`), and a caret's keep-in-view
+  that slides a text along its line states the text's PLACE (`CaretWdgt._slideTargetBy`, `reTakePlaceFor`). LIFECYCLE: per ATTACHMENT —
   created at record moments, cleared by grab/reparent like any active spec, re-derived fresh on
   re-entry (its values are derivable placement memory with no user-edited knobs, so nothing is
   lost — unlike the content-stack KNOB, which preserves underivable edits). It rides a sugar

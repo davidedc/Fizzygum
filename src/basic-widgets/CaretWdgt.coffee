@@ -518,12 +518,16 @@ class CaretWdgt extends BlinkerWdgt
   # target's scroll (StringFieldWdgt.keepsTheScrollOf -- a field places its text by a scroll of its own, as a
   # viewport places its plane by its offset) is asked to scroll it, so that parent's every later re-lay places the
   # text where I left it; a text moved behind its back would be put back at the field's edge by the next one, and my
-  # follow would have to slide it again. Any other parent's target moves itself.
+  # follow would have to slide it again. Any other parent's target moves itself, and where that parent keeps a record
+  # of the text's place (a slide's page, the desktop: the text its own figure, carrying a StretchLayoutSpec) the slide
+  # states that place: the record is moved with it (reTakePlaceFor, asked through ?()), so the parent's next re-lay,
+  # at its size or at another, keeps the text where it slid -- as a plain panel, which keeps no record, keeps it.
   _slideTargetBy: (dx) ->
     if @parent.keepsTheScrollOf?(@target)
       @parent.scrollTextByNoSettle dx
     else
       @target._moveLeftSideTo @target.left() + dx
+      @target.layoutSpec?.reTakePlaceFor? @target, dx  if @target._enclosingIslandFigure() is @target
 
 
   # Navigation keystrokes SELF-SETTLE (one flush per arrow press, during the event) -- caret navigation is not a

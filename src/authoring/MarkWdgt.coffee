@@ -815,7 +815,8 @@ class MarkWdgt extends CanvasWdgt
   # A TEXT at the grid pixel `at`, in the ink and at the pen's size as they stand now, typed in at once, opened by my
   # surface: a drawing holds it PENDING until a stroke stamps it into its painting
   # (StretchableCanvasWdgt.openPendingText), any other surface -- the desktop, a panel, a page being edited -- holds
-  # it as a text that stays (PanelWdgt.openPendingText). Either goes if its edit ends with it empty. My own stroke
+  # it as a TEXT BOX, the Text button's, started as one line at the pen's size that follows its letters through its
+  # first edit (PanelWdgt.openPendingText). Either goes if an edit ends with it empty. My own stroke
   # lays nothing, so my mark is destroyed alone at its release (finishAt). A surface that opens none (asked through
   # ?()) opens nothing. Nothing as my stroke is laid again.
   openPendingText: (at) ->
