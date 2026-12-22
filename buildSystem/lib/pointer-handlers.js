@@ -76,7 +76,8 @@ function dispatchProblems(srcRoot) {
     }
   }
   const positional = new Set();
-  const MAPPED = /\.([A-Za-z_$][\w$]*)\??\s*\(?\s*(?:@_pointerPositionInPlaneOf|[@\w.]+\.screenPointToMyPlane\b)/g;
+  // the method's name ends at its call's parenthesis or space: `host.surface.screenPointToMyPlane` calls no `surfac`
+  const MAPPED = /\.([A-Za-z_$][\w$]*)\??(?:\s*\(\s*|\s+)(?:@_pointerPositionInPlaneOf|[@\w.]+\.screenPointToMyPlane\b)/g;
   let m;
   while ((m = MAPPED.exec(text)) !== null) positional.add(m[1]);
   if (/\[expectedClick\]\s*\(?\s*@_pointerPositionInPlaneOf/.test(text)) {

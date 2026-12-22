@@ -269,7 +269,8 @@ wearing the toolbox but not the colour band holds its tool while the person hold
 
 Beside its tool, a holder keeps the tool it held BEFORE (`previousDrawingTool`, a name or undefined), written by the
 one write as the tool changes (and set from the person's record as a load restores them), so a tool that hands
-the tool back re-arms it (the colour picker, once it has picked: the mark's paint verb `armPreviousTool`). It rides
+the tool back re-arms it (the colour picker, once it has picked: the mark's paint verb `armPreviousTool`; held after an
+empty hand, it gives the empty hand back). It rides
 the person's record and a window's save and copy as the tool does, and a load vets it as it vets the tool.
 
 **A choice cell** (`HolderChoiceButtonWdgt`: its piece `drawingPiece`, its value `drawingChoice`) answers its own

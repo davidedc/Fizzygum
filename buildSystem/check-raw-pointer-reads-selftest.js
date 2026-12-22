@@ -10,7 +10,7 @@
 // handed to a handler the table says takes none, a POSITION_QUERIES entry no longer handed one, a plane handler no
 // dispatch maps for; and the dispatcher gone altogether. Mapping on the line, the marker above the header (a blank
 // line between), a read in a helper or a comment, and a dispatch named in the dispatcher's comment after a regex holding
-// a quote pass. A raw read prints its advice once (lib/gate-advice.js), a table problem none. Run by
+// a quote pass, and so does a point mapped through a property (host.surface.screenPointToMyPlane), which hands no one a position. A raw read prints its advice once (lib/gate-advice.js), a table problem none. Run by
 // buildSystem/run-selftests.js on every build.
 
 const path = require('path');
@@ -31,7 +31,8 @@ proveGate({
         '  pressEnded: (pos) ->', '    @bpAt = world.hand.position()',
         '  bpHelper: ->', '    @bpAt = world.hand.position()'),
     },
-    edits: [[APW, /\s*$/, '\n\n  bpCommentAfterRegex: (w) ->\n    q = /"/ # w.bpUnlistedHandler @_pointerPositionInPlaneOf w\n']],
+    edits: [[APW, /\s*$/, '\n\n  bpCommentAfterRegex: (w) ->\n    q = /"/ # w.bpUnlistedHandler @_pointerPositionInPlaneOf w\n'
+      + '\n  bpMappedThroughAProperty: (host) ->\n    host.surface.screenPointToMyPlane @position()\n']],
   },
   runs: [{
     label: 'raw reads, a marker in the wrong body, a stale extra name',

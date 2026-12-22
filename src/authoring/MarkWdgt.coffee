@@ -610,12 +610,12 @@ class MarkWdgt extends CanvasWdgt
     @_inkNow = color  if @_strokeOpen or @_relaying
     return
 
-  # THE TOOL my nearest holder of the tool held before this one (previousDrawingTool) is held again, if any; nothing
-  # as my stroke is laid again
+  # THE TOOL my nearest holder of the tool held before this one (previousDrawingTool) is held again, an empty hand
+  # too: held after none, I am put down; nothing as my stroke is laid again
   armPreviousTool: ->
     return  if @_relaying
     holder = @_holderOf "tool"
-    holder.holdDrawingChoice "tool", holder.previousDrawingTool  if holder.previousDrawingTool?
+    holder.holdDrawingChoice "tool", holder.previousDrawingTool
 
   # WHERE MY STROKE BEGAN: its press's drawing pixel (undefined before it opens)
   strokeStart: ->

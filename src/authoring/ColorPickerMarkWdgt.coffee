@@ -1,4 +1,4 @@
-# THE COLOUR PICKER: the pressed pixel's colour becomes the ink, and the tool held before it is held again
+# THE COLOUR PICKER: the pressed pixel's colour becomes the ink, and what the hand held before it, a tool or none, is held again
 class ColorPickerMarkWdgt extends MarkWdgt
 
   # MY STROKE READS ITS SURFACE (pixelAt takes the colour the surface shows), so a press opening it waits while any
