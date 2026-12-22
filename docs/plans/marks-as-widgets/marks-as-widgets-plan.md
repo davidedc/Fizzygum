@@ -1968,6 +1968,28 @@ letters follow its own handle, everywhere), Q-b (a one-size drift after typing o
 accepted) and Q-c (an empty one's caret scales with the slide) by what every text box already does. Pictures of the
 start first, on the review page. Gate: presuite, the finger suite; the text test's slide claims join it.
 
+**Parked 2026-12-22, on the owner's word.** Researched and prototyped (patched onto a running build: the whole
+suite played green on it at dpr 1 by mouse, the text tests by finger too, and no inspector picture moves). The
+shape: one maker in core, `TextWdgt.textBox`, which the Text button and `PanelWdgt.openPendingText` both call; while
+its first edit lasts, the text's box hugs its letters at the one seam every change of its letters passes, measuring a
+line of two words or more with the space after it (soft wrap measures so, and would otherwise wrap the last word and
+shrink the line a size); re-takes the far edges of a slide page's record at once (`StretchLayoutSpec`: a new moment of
+the record law, the extent stated, the place kept); and restates its set size as the shown one when a box is imposed
+on it (else the next letter jumps back to the pen's size). The first edit ends at the world's end-of-edit seam and is
+left out of saves and copies. The code contradicts "by what every text box already does" for Q-c: an EMPTY text whose
+letters fit their box answers the size search's cap (96 on a SWCanvas page, 200 native), so its caret stands 116 px
+tall over its box — a Text-button box emptied today, and the text tool's text at its very tap once it is a text box.
+The unify needs a rule for an empty text: the largest size whose one line fits the box, a rule of the size search
+alone (stated in "does it fit" instead, a cropped text's floor fails its own assertion and its alert blocks the page,
+in `SystemTest_macroDragEmbedRepositionNestedWindowStaysWithoutDwell`). That rule changes every emptied text box the
+Text button makes too, which is half of §11's giant-caret item, outside this loop. The owner decides: that rule
+(recommended yes); that a finished text-tool text no longer grows with the size tools, as no text box does (recommended
+accept, §11's other half kept open); that a two-word line's box is a space wider than its letters (recommended accept);
+that a long line typed past a page's edge runs on, as on a plain panel today (recommended yes, for now); and the
+record law's new moment (recommended yes). Kept as built or decided: gone whenever an edit leaves it empty (P9), later
+edits wrap and shrink inside the box, the one-size drift (Q-b), the size dots meaning the next tap's size. Once
+answered it lands as a commit of its own in Run C's span, under Run C's gauntlet.
+
 **Run B closes on `fg gauntlet`.**
 
 ### Run C — holders, undo, the close
