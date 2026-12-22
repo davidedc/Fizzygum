@@ -3085,8 +3085,8 @@ What a drawing is and how it is painted: `docs/architecture/paint.md`; whom a to
 
 - **A Draw window as a fixture: find its parts by meaning** (`macroUndoRemovesTheLastStrokeAndRedoBringsItBack`,
   `macroBrushAndEraserPaintAtTheirSizes`, `macroDrawingLargerThanItsWindowScrolls`):
-  open it through its one funnel, `win = ImageWdgt.openInWindowAt new Point 40, 40` (680 × 640, its fresh drawing
-  542 × 415 shown one to one, the toolbox docked left, the colour band along the bottom). The drawing is
+  open it through its one funnel, `win = ImageWdgt.openInWindowAt new Point 40, 40` (680 × 666, its fresh drawing
+  542 × 441 shown one to one, the toolbox docked left, the colour band along the bottom). The drawing is
   `canvas = win.contents.drawingCanvas()` (a press on it with a tool in reach is the hand's stroke; its children are only
   what stands on it for a while: an open stroke's mark, a pending text it holds and the tool's feedback), the toolbox `win.dockedFrames.left[0]?.contents`. Read the toolbox's tools as
   `toolbox.contents.childrenNotHandlesNorCarets().map (cell) -> cell.glassBoxItem?()` (the overflow chevron holds

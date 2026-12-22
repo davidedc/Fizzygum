@@ -28,7 +28,7 @@ can take back, and every mark kept on any other surface is one that surface's hi
 ## 1. The drawing
 
 - **One funnel.** `ImageWdgt.openInWindowAt(position)` opens a fresh Drawings Maker in a window of
-  `ImageWdgt.windowExtent()` (680 × 640) around a fresh drawing of `freshDrawingExtent()` (542 × 415), shown whole at
+  `ImageWdgt.windowExtent()` (680 × 666) around a fresh drawing of `freshDrawingExtent()` (542 × 441), shown whole at
   1:1 beside its docked toolbox and colour band (`_toolbarClasses`: `PaintToolbarWdgt` on the left,
   `PaintColorsToolbarWdgt` along the bottom). Every opener of a fresh drawing comes through it (the Draw app, the demo
   menu). The window opens holding the tool the person holds, else the pencil ([`toolbars.md`](toolbars.md) §4.4, a
@@ -484,7 +484,7 @@ stamped, and a picture that lays no pixel records no step (`_laysNoPixel`).
   `FilledRectangleMarkWdgt`, `FilledEllipseMarkWdgt`. A subclass writes the hooks its stroke calls (§2), any helpers
   they call, and `sizes`, the pen's pixels at the three size steps a holder may hold; it writes no constructor, and
   inherits a widget's, the paint verbs (§4) and the stroke's state. "No tool" is a holder holding nothing, or a name
-  that names no tool.
+  that names no tool: either lights the toolbox's pointer (`PointerButtonWdgt`, [`toolbars.md`](toolbars.md) §4.1).
 - **A holder holds a tool by its class's NAME** (`"PencilMarkWdgt"`), which is data: `MarkWdgt.named` turns it back
   into the class through boot's `classNamed`, and answers only for a subclass of `MarkWdgt` — never `MarkWdgt`
   itself, another class, a name every object answers (`constructor`) or a name that names none (a key of the old

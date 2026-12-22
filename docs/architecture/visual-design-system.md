@@ -379,7 +379,8 @@ one line, a bail arching over it, a drop beside it), the typed decimals, and the
 The Super toolbar's entry for a Maker's toolbar wears that Maker's desktop icon in `toolbarGlyph` (the sheet grid, the
 dashboards tiles, Draw's spray can). The paint toolbox (`PaintToolbarWdgt`) opens with Undo and Redo, a U-turn arrow
 and its mirror drawn for the whole cell like every property tool's glyph (`UndoIconAppearance`,
-`RedoIconAppearance`). Its tools' faces stand in the tool cell's 32 px mark box, size-aware: the paint bucket, the
+`RedoIconAppearance`), then the pointer, the mouse pointer's arrow in ink only at the tools' mark box
+(`PointerIconAppearance`). Its tools' faces stand in the tool cell's 32 px mark box, size-aware: the paint bucket, the
 eyedropper (colour picker), the line, the rectangle and the ellipse in ink only, each of the last two with a filled
 twin that is its outline's silhouette (`FilledRectangleIconAppearance`, `FilledEllipseIconAppearance`), and the spray
 can, Draw's own icon, with paper interiors (`SprayCanIconAppearance`).

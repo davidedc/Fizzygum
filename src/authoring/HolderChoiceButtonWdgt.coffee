@@ -26,7 +26,8 @@ class HolderChoiceButtonWdgt extends SimpleRectangularButtonWdgt
 
   # MY CHOICE of my piece, the value I set on my holder and am active while it holds: a tool's KEY, an
   # ink's Color, a size step's number. A VALUE rather than my identity, because the fact outlives every
-  # toolbar that shows it (User). undefined for a cell that chooses its value elsewhere (a prompt).
+  # toolbar that shows it (User). undefined for a cell that chooses its value elsewhere (a
+  # prompt: MoreColorsButtonWdgt), and for the one that chooses nothing, the empty hand (PointerButtonWdgt).
   drawingChoice: undefined
 
   # I act on my own press rather than standing in a cell waiting to be dragged out, so the tool
@@ -121,7 +122,7 @@ class HolderChoiceButtonWdgt extends SimpleRectangularButtonWdgt
   # Am I the ACTIVE tool -- does my holder hold my choice of my piece, by the one meaning of the same
   # choice its own write goes by (User.sameDrawingChoice: an equal ink counts)? My cell asks at every
   # derivation of its look, and an overflow row standing for my cell ticks by the same answer. A holder
-  # holding nothing for my piece makes no cell active.
+  # holding nothing for my piece makes no cell active, but the pointer's, which answers for itself (PointerButtonWdgt).
   isActiveTool: ->
     held = @_holder().heldDrawingChoice @drawingPiece
     held? and User.sameDrawingChoice held, @drawingChoice

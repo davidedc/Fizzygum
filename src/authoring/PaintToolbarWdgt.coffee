@@ -2,11 +2,12 @@
 # toolbar-slot (docked left), or floats like any toolbar. It is the PALETTE VARIANT of the ONE
 # toolbar construction (ToolbarWdgt), and like every variant it is an ITEM LIST -- a toolbox of
 # cells in the shared tool grid, each holding a tool that answers its own tap: Undo and Redo
-# first (UndoButtonWdgt, RedoButtonWdgt), then the paint tools of my ROSTER, each a cell named by its
-# tool class's NAME: the twelve stock tools (_toolFaces: PencilMarkWdgt, ToothpasteMarkWdgt, SprayMarkWdgt,
-# EraserMarkWdgt, FillMarkWdgt, ColorPickerMarkWdgt, LineMarkWdgt, TextMarkWdgt, RectangleMarkWdgt,
-# EllipseMarkWdgt, FilledRectangleMarkWdgt, FilledEllipseMarkWdgt), then each tool class made here from one
-# of them (MarkWdgt.namesMadeHere: "Spray2MarkWdgt"), each on the face of the tool it descends from, with its
+# first (UndoButtonWdgt, RedoButtonWdgt), then the POINTER, the choice of no tool (PointerButtonWdgt), then
+# the paint tools of my ROSTER, each a cell named by its tool class's NAME: the twelve stock tools
+# (_toolFaces: PencilMarkWdgt, ToothpasteMarkWdgt, SprayMarkWdgt, EraserMarkWdgt, FillMarkWdgt,
+# ColorPickerMarkWdgt, LineMarkWdgt, TextMarkWdgt, RectangleMarkWdgt, EllipseMarkWdgt,
+# FilledRectangleMarkWdgt, FilledEllipseMarkWdgt), then each tool class made here from one of them
+# (MarkWdgt.namesMadeHere: "Spray2MarkWdgt"), each on the face of the tool it descends from, with its
 # number.
 # My roster is KEYED (_rosterKeys), so my cells follow the tool classes as they come and go
 # (ToolbarWdgt._reconcileRosterNoSettle, run as code changes: ToolbarWdgt._codeChangedNoSettle). Undo and Redo are
@@ -38,18 +39,18 @@
 class PaintToolbarWdgt extends ToolbarWdgt
 
   # two cells deep: I am a toolbox -- floating, or docked down a side as a Maker docks me, my tools
-  # stand in two columns, and docked across a top or bottom they fit one row of the band's two. My
+  # stand in two columns, and docked across a top or bottom they lie along the band. My
   # strip's PIXELS are no constant of mine -- ToolbarWdgt derives them from this count and the grid's
   # own cell metrics, like every other strip's.
   depthInCells: 2
 
-  # My cells, in strip order: Undo and Redo, then a cell for each key of my roster (_rosterKeys,
-  # _toolbarItemFor). Each tool acts on its own press, so the grid wraps it bare -- no glass lid over
-  # it -- and a tap on the cell reaches the tool itself, which is what the dispatch law asks of a cell
-  # (CommandSpec's header). Undo and Redo read the toolbar glyph ink as they paint, as every property
-  # tool does.
+  # My cells, in strip order: Undo and Redo, the pointer, first of the tools it is the absence of, then a
+  # cell for each key of my roster (_rosterKeys, _toolbarItemFor). Each tool acts on its own press, so the
+  # grid wraps it bare -- no glass lid over it -- and a tap on the cell reaches the tool itself, which is
+  # what the dispatch law asks of a cell (CommandSpec's header). Undo, Redo and the pointer read the
+  # toolbar glyph ink as they paint, as every property tool does.
   _toolbarItems: ->
-    [new UndoButtonWdgt, new RedoButtonWdgt].concat (@_toolbarItemFor key for key in @_rosterKeys())
+    [new UndoButtonWdgt, new RedoButtonWdgt, new PointerButtonWdgt].concat (@_toolbarItemFor key for key in @_rosterKeys())
 
   # MY ROSTER: the names of the tool classes I show a cell for, in strip order, read anew at every ask
   # (my keyed roster: ToolbarWdgt._reconcileRosterNoSettle): my one table's (_toolFaces), then each tool
@@ -59,7 +60,8 @@ class PaintToolbarWdgt extends ToolbarWdgt
     Object.keys(@_toolFaces()).concat (each for each in MarkWdgt.namesMadeHere() when @_faceClassFor(each)?)
 
   # THE KEY my cell holding `item` stands for (my keyed roster): a paint tool cell's (its drawingChoice,
-  # the name of the tool class it chooses); none for Undo's or Redo's, which stand for no key.
+  # the name of the tool class it chooses); none for Undo's, Redo's or the pointer's (whose choice is no
+  # tool: undefined), which stand for no key.
   _rosterKeyOf: (item) ->
     item.drawingChoice  if item?.drawingPiece is "tool"
 

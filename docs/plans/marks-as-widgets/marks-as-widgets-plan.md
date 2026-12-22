@@ -959,9 +959,9 @@ for every surface (from P6; through Run A `fillAt` and `pixelAt` call the drawin
   piece)` (static, scripting API marker moves with it); `ToolbarWdgt.wearsDrawingPiece(aFrame, piece)` →
   `aFrame.wearsDrawingPiece piece` on `FrameWdgt`. Both bodies are already duck-typed and name no part class.
   The hand (core) needs the climb, and core must not reach into `app-kit` (D13).
-- **The pointer tool.** `PaintToolbarWdgt` gains a first cell, the pointer: a `HolderChoiceButtonWdgt` whose
-  `drawingChoice` is `undefined`, lit while its holder holds no tool (read `HolderChoiceButtonWdgt` first: a
-  choice of `undefined` must count as a choice in its lit test and its press, not as "no choice"). A second tap on a lit tool still puts it
+- **The pointer tool.** `PaintToolbarWdgt` gains the pointer, first of its tools, after Undo and Redo: a
+  `HolderChoiceButtonWdgt` whose `drawingChoice` is `undefined`, lit while its holder holds no tool (its own lit
+  test, so a name that names no tool lights it too). A second tap on a lit tool still puts it
   down (owner's ruling), which lights the pointer.
 - **The person is born with an empty hand** (`User.armedDrawingTool: undefined`), so nothing in the world leaves
   marks until a tool is picked from a toolbox floating there. A Draw window still holds the pencil if it holds
@@ -2041,6 +2041,13 @@ the existing Undo and Redo cells, `undoSubject`).
 **Answered 2026-12-22 (the owner: "I agree with all your recommendations").** The Draw window's default size
 becomes 680 × 666 and a fresh drawing 542 × 441, so every cell shows at the default size; the pointer cell stands
 first of the tools, just after Undo and Redo. The two points kept as built stand.
+
+**Landed 2026-12-22.** As answered. `PointerButtonWdgt` answers its own lit test (does the name its holder holds name
+a tool), so a window restored from a file whose tool made there is missing lights its pointer; the shared
+`HolderChoiceButtonWdgt` is unchanged. The face is `PointerIconAppearance`, an outline arrow at the tools' line, a FIRST
+version for the owner's look; the cell is the toolbox's 44 px. Filed for the owner: the colour picker does not give an
+empty hand back (as before this unit). In a window short enough to show three cells the pointer stands where the
+pencil stood, so a tool in hand lights no cell in sight (its overflow row is ticked).
 
 **P11. Undo off a drawing.** §4.10. New tests: `SystemTest_macroUndoTakesBackTheLastMarkOnASlide` (keys and, in
 a Draw window nested on a slide, that each surface undoes its own), `SystemTest_macroUndoSkipsAMarkThePersonMoved`.

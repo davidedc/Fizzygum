@@ -58,7 +58,7 @@ nothing: a docked toolbar never falls back to working for the person.
 - **A subclass is an item list.** `_toolbarItems` returns the items, each made afresh as it is asked (a `new X`
   inside a method makes no load-order edge and needs none), and `dockSide` names the edge slot it takes by default (`'left'`; the text
   bar, and the sheet bar with it, say `'top'`; the colour band says `'bottom'`). Everything else (docking, the refresh, the transfers of a paint tool) is the
-  base's. `PaintToolbarWdgt` lists Undo and Redo, then a cell per key of its ROSTER: its table's stock tool classes,
+  base's. `PaintToolbarWdgt` lists Undo and Redo, then the pointer (the choice of no tool, in no roster), then a cell per key of its ROSTER: its table's stock tool classes,
   then each tool class made here (§4.3).
 - **Born locked.** `_buildAndConnectChildrenNoSettle` adds the items and disables drags, drops and editing
   on the strip: its items are tools to use or to drag out, never editable content.
@@ -301,6 +301,9 @@ and keeps the active plate while its step is held, so the step a sized tool will
 is refused (`DrawingSizeButtonWdgt.activated`). Each change of the tool in hand reaches the dots by the refresh every
 holder's write already makes (a window's through its docked toolbars, the person's through the toolbars working
 for the person).
+The pointer (`PointerButtonWdgt`) is the choice cell of no tool: lit exactly while its holder holds none, a name that
+names no tool included, and a press on it empties that hand, as a second tap on the tool in hand does. A docked
+toolbox's pointer empties its window's hand, a floating one's the person's.
 
 ### 4.2 The hand asks for the tool at use
 
@@ -663,6 +666,8 @@ SystemTests:
   colour band's ink and size, docked and floating, and a bare drawing in view mode: `SystemTest_macroInkCellSetsTheInk`,
   `SystemTest_macroSizeDotsShowTheCurrentInk`, `SystemTest_macroColorBandUndockedWorksForThePerson`,
   `SystemTest_macroFloatingToolboxAndDockedColorBandAgree`, `SystemTest_macroViewModeBareDrawingTakesNoPaint`;
+- the pointer and the empty hand: `SystemTest_macroPointerCellIsLitWhileTheHandIsEmpty`,
+  `SystemTest_macroAToolboxInTheWorldStartsOnThePointer`, `SystemTest_macroSecondTapOnTheLitToolLightsThePointer`;
 - a drawing and the stroke the hand lays on it, the paint verbs, the stock tools, the pending stamp and the person's own tools: [`paint.md`](paint.md) §11;
 - one way out of a cell, at one size, and a refused copy carried nowhere:
   `SystemTest_macroToolCellHandsOutOneSizeHoweverTaken`, `SystemTest_macroTemplateDraggedOutOfToolbarInflates`,

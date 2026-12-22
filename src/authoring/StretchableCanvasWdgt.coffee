@@ -1049,7 +1049,7 @@ class StretchableCanvasWdgt extends CanvasWdgt
     context.restore()
 
   # THE "Canvas size…" PROMPT'S ANSWER, as typed: two whole numbers with an `x` or a `×` between them, spaces
-  # free around each ("542 x 415"), handed to my size funnel (setDrawingExtent) as a person's gesture: a size
+  # free around each ("542 x 441"), handed to my size funnel (setDrawingExtent) as a person's gesture: a size
   # the funnel refuses (off its range, or a prompt left pinned answering after my page moved where I take no
   # size) is said in a bubble beside the hand (Refusal.saidBy). Text that is no size, and the size the drawing
   # has, change nothing and say nothing. A prompt callback: it takes the one value delivered.

@@ -21,13 +21,14 @@ class ImageWdgt extends GenericPanelWdgt
   # THE TWO SIZES: a fresh drawing's, in pixels (its page's, which lays its canvas at 1:1), and the
   # window my funnel opens around it, in which that drawing, its pane's margin, the room I keep round
   # my pane, my docked toolbox and colour band and my chrome all fit, so a fresh drawing opens shown
-  # whole. Methods, never
-  # class-level Points: a class constant may not name another class.
+  # whole; and tall enough that every stock cell of my toolbox shows, none behind the overflow chevron (its
+  # fifteen, two across, take eight rows, a slot left for one tool made here). Methods, never class-level Points: a class constant may
+  # not name another class.
   @freshDrawingExtent: ->
-    new Point 542, 415
+    new Point 542, 441
 
   @windowExtent: ->
-    new Point 680, 640
+    new Point 680, 666
 
   # MY ONE FUNNEL: a fresh Drawings Maker in a window at my window extent, its top left at
   # `position`. Answers what WorldWdgt.openFrameWith answers, the window, which is me: I am my
