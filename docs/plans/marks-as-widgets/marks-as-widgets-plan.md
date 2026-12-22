@@ -1985,8 +1985,10 @@ in `SystemTest_macroDragEmbedRepositionNestedWindowStaysWithoutDwell`). That rul
 Text button makes too, which is half of §11's giant-caret item, outside this loop. The owner decides: that rule
 (recommended yes); that a finished text-tool text no longer grows with the size tools, as no text box does (recommended
 accept, §11's other half kept open); that a two-word line's box is a space wider than its letters (recommended accept);
-that a long line typed past a page's edge runs on, as on a plain panel today (recommended yes, for now); and the
-record law's new moment (recommended yes). Kept as built or decided: gone whenever an edit leaves it empty (P9), later
+what a long line does: the caret's clamp slides it left to keep the caret in view, unrecorded, so on a slide's page
+the next re-lay puts it back at the tap's edge, past the page's (the record also keeps the slid place, as a plain
+panel keeps it, recommended; or it wraps at the page's edge, a second rule); and the record law's new moment
+(recommended yes). Kept as built or decided: gone whenever an edit leaves it empty (P9), later
 edits wrap and shrink inside the box, the one-size drift (Q-b), the size dots meaning the next tap's size. Once
 answered it lands as a commit of its own in Run C's span, under Run C's gauntlet.
 
@@ -2002,6 +2004,19 @@ stays on screen) and check `SystemTest_macroDrawWindowShowsEveryCellAtItsDefault
 overflow tests still hold with one more cell. New tests:
 `SystemTest_macroPointerCellIsLitWhileTheHandIsEmpty`, `SystemTest_macroAToolboxInTheWorldStartsOnThePointer`,
 `SystemTest_macroSecondTapOnTheLitToolLightsThePointer`.
+
+**Parked 2026-12-22, on the owner's word.** Researched, by reading: the cell is one guard removed
+(`HolderChoiceButtonWdgt.isActiveTool` asks `held?`, the one place a choice of `undefined` reads as no choice; the
+press and a second tap on the lit tool already write `undefined`) and one new `HolderChoiceButtonWdgt` subclass built
+as `MoreColorsButtonWdgt` is, with a new size-aware face (no icon in the tree means the pointer). Two points a person
+sees that this entry does not decide: at the Draw window's default 680 × 640 the docked toolbox shows 14 cells, so a
+fifteenth puts two behind the chevron and `SystemTest_macroDrawWindowShowsEveryCellAtItsDefaultSize` cannot hold
+(recommended: the window 680 × 666 and a fresh drawing 542 × 441, so every cell shows and the drawing still fills its
+pane at one to one); and where the cell stands, since "a first cell" before Undo and Redo splits that pair across two
+rows (recommended: first of the tools, after Undo and Redo). Kept as built, for the owner's second look: a toolbox
+floated off a Draw window still hands the person the window's tool, so it floats lit on that tool; a Draw window's
+own pointer empties that window's hand. P11 goes on: it uses nothing the cell builds (§4.10: each surface's history,
+the existing Undo and Redo cells, `undoSubject`).
 
 **P11. Undo off a drawing.** §4.10. New tests: `SystemTest_macroUndoTakesBackTheLastMarkOnASlide` (keys and, in
 a Draw window nested on a slide, that each surface undoes its own), `SystemTest_macroUndoSkipsAMarkThePersonMoved`.
