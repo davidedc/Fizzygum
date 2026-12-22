@@ -542,13 +542,21 @@ class ActivePointerWdgt extends Widget
   # (topWdgtUnderPointer: the press has not moved me there yet), by the climb the press itself will take
   # (strokeHostOf): the pending stamp of the surface it would lay a stroke on, wherever on that surface it
   # lands -- on what stands there too -- and none for a press on the stamp itself, which is the stamp's.
+  #   The same press waits, too, where the stroke it opens READS its surface -- its tool class says so,
+  # readsItsSurface (the fill's and the picker's; a person's own tool that reads sets it too) -- while letters are
+  # not in yet, asked of a trial of the read the stroke begins with (MarkWdgt.pressWouldReadColdText): what such a
+  # stroke reads it keeps for good (MarkWdgt._reads, a kept fill's region), so it reads the surface with the
+  # letters, never their placeholder boxes, a text made in the cycle of the press included.
   pressWouldBakeColdText: (pointerEvent) ->
     return false unless window.FIZZYGUM_USE_SWCANVAS and not @isThisPointerFloatDraggingSomething()
     return false if pointerEvent.button is 2 or pointerEvent.ctrlKey
     at = if pointerEvent.worldX? then new Point pointerEvent.worldX, pointerEvent.worldY else @position()
-    pending = @strokeHostOf(@topWdgtUnderPointer at)?.surface.pendingStamp
-    return false unless pending?
-    @_wouldBakeColdText pending
+    host = @strokeHostOf @topWdgtUnderPointer at
+    return false  unless host?
+    {surface, toolClass} = host
+    pending = surface.pendingStamp
+    return true  if pending? and @_wouldBakeColdText pending
+    toolClass.pressWouldReadColdText surface, surface.screenPointToMyPlane at
 
   # WOULD A STAMP OF `widget`'S PICTURE, TAKEN NOW, KEEP TEXT THAT IS NOT IN YET? The one trial both of an
   # event's questions above ask (a landing's payload, a press's pending stamp). A widget not shown is not
@@ -1507,14 +1515,17 @@ class ActivePointerWdgt extends Widget
   # PUBLIC — THE SURFACE A STROKE BEGUN ON `pressed` LAYS ITS MARK ON, with the tool class in its reach, as
   # {surface, toolClass}; undefined where a press there is an ordinary press. Asked at a primary press and at
   # every hover, by a press before it is processed (pressWouldBakeColdText: the pending stamp the stroke would
-  # commit), and by a program laying a pointer's stroke by call where the pointer would lay it
-  # (MacroToolkit._surfaceAStrokeLaysOn): one climb, so what a press lays, what it waits for and where a
+  # commit, the surface its tool would read), and by a program laying a pointer's stroke by call where the pointer
+  # would lay it (MacroToolkit._surfaceAStrokeLaysOn): one climb, so what a press lays, what it waits for and where a
   # program lays it never disagree. Climbing from the pressed widget: editor chrome keeps its press (the
   # ancestry opt-out a click's focus asks, excludedFromEditorFocusTracking); a widget a tool is still making
   # keeps its press (isStillBeingMadeByATool: a drawing's pending text, whose press puts the caret back in
   # it); the first widget that takes marks (takesMarks) is the surface; a window's edge ends a tool's reach
   # (isFrame). The tool is the class the surface's holder of the tool holds (User.toolClassHeldFor), none
-  # for a holder holding none. Capabilities are asked, never a class: no paint class is named here.
+  # for a holder holding none. Then the tool is asked whether it leaves the press to the pressed widget
+  # (leavesThePressTo, of its class's prototype, where the class answers it: the text tool does, on a widget
+  # that takes typing, so a press there puts the caret in it), and a tool that does lays no stroke there.
+  # Capabilities are asked, never a class: no paint class is named here.
   strokeHostOf: (pressed) ->
     each = pressed
     while each?
@@ -1525,7 +1536,9 @@ class ActivePointerWdgt extends Widget
       each = each.parent
     return undefined  unless each?
     toolClass = User.toolClassHeldFor each
-    {surface: each, toolClass}  if toolClass?
+    return undefined  unless toolClass?
+    return undefined  if toolClass.prototype.leavesThePressTo? pressed
+    {surface: each, toolClass}
 
   # A STROKE OPENS on `host` ({surface, toolClass}: strokeHostOf) at the press. The press is a primary one,
   # booked on no widget (mouseDownWdgt): its release is no click and a finger's hold opens no menu. Its
@@ -1681,8 +1694,16 @@ class ActivePointerWdgt extends Widget
     else
       w = @topWdgtUnderPointer()
 
+      # A PRIMARY PRESS WITH A TOOL IN REACH OF A SURFACE THAT TAKES MARKS (strokeHostOf) is that tool's
+      # stroke, which I lay, and nothing else (_beginHostedStroke); any other press is booked on the widget
+      # it landed on (_bookThePressOn). Asked once, here, before anything is put away: a stroke acts on its
+      # surface, never on the widget it was pressed on, so an edit standing in its way -- the text being typed,
+      # pressed with a pencil -- ends as a press on the surface ends it, and an empty text the text tool
+      # opened goes with its edit (WorldWdgt._destroyTextLeftEmpty)
+      host = @strokeHostOf w  unless e.button is 2 or e.ctrlKey
+
       @destroyTemporaryHandlesAndLayoutAdjustersIfHandHasNotActionedThem w
-      @stopEditingIfWidgetDoesntNeedCaretOrActionIsElsewhere w
+      @stopEditingIfWidgetDoesntNeedCaretOrActionIsElsewhere host?.surface ? w
 
       # if we are doing a mousedown on anything outside a menu
       # then all the menus must go, whether or not they have
@@ -1692,10 +1713,6 @@ class ActivePointerWdgt extends Widget
       if !(w.enclosingFrame()?.isMenu?())
         @cleanupMenuWdgts w, alsoKillFreshMenus: true
 
-      # A PRIMARY PRESS WITH A TOOL IN REACH OF A SURFACE THAT TAKES MARKS (strokeHostOf) is that tool's
-      # stroke, which I lay, and nothing else (_beginHostedStroke); any other press is booked on the widget
-      # it landed on (_bookThePressOn)
-      host = @strokeHostOf w  unless e.button is 2 or e.ctrlKey
       if host? then @_beginHostedStroke host else @_bookThePressOn w, e
 
   # THE PRESS `e` IS BOOKED ON `w`, the widget it landed on (processPointerDown's ordinary press, every put-away

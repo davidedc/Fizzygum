@@ -2899,10 +2899,10 @@ class FrameWdgt extends ClippingWdgt
   # the host of the selection ring (WorldWdgt.editorSelectionRingHost) -- my page's ring, over that
   # fill and under my children. My paint (ClippingWdgt's) reaches here before it paints my children,
   # inside my rounded outline or not. The shadow pass never paints the ring: a selection is no part
-  # of my silhouette.
+  # of my silhouette; nor does a picture of a surface for its marks (WorldWdgt.paintingAPictureForMarksOf).
   paintIntoAreaOrBlitFromBackBuffer: (aContext, clippingRectangle, appliedShadow) ->
     super
-    return if appliedShadow? or world?.editorSelectionRingHost() isnt @
+    return if appliedShadow? or world?.paintingAPictureForMarksOf? or world?.editorSelectionRingHost() isnt @
     @_paintPageSelectionRing aContext, clippingRectangle
 
   # THE PAGE RING: selectionOutlineWidth thick, pageSelectionOutlineOffset out from my page's visible

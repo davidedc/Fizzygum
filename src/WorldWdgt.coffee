@@ -54,6 +54,17 @@ class WorldWdgt extends IconGridPanelWdgt
   # every ordinary paint — the whole affine machinery is dormant otherwise.
   paintingIntoIslandBuffer: undefined
 
+  # THE SURFACE WHOSE PICTURE FOR ITS MARKS IS BEING PAINTED (PanelWdgt.pictureForMarks: what a mark's reading verbs
+  # read of a surface that keeps its marks as widgets), set around that one paint and undefined on every other. While
+  # it is set the walk paints what a person sees of the surface's plane and nothing that only stands over it: no
+  # widget left out of copies and saves, nor its subtree (Widget.preliminaryCheckNothingToDraw: an open stroke's mark,
+  # the tool's feedback, the caret, a grip, a drag affordance), no selection ring, highlight or hosted mark's ring
+  # (Widget._paintOverlaysOverMySubtree, my own overlays and highlights, PanelWdgt._paintMyChildrenFrom,
+  # FrameWdgt.paintIntoAreaOrBlitFromBackBuffer) and not the hand; and it keeps the screen's live-tree gates, as an
+  # island buffer's paint does. The paint goes to a canvas of its own, so it records no drawn area, and an island on
+  # the surface rasterises a fresh picture (TransformFrameWdgt._compositeIslandBuffer, forAPicture).
+  paintingAPictureForMarksOf: undefined
+
   # The A/B switch for the _-private *DeferredSettle layout methods (Widget._setMaxDimDeferredSettle, ...; _-private +
   # stream-handler-restricted by check-layering [O]). ON (default): a *DeferredSettle call defers its layout flush to
   # the ONE end-of-cycle settle (a gesture/stream draining many mutations per frame collapses N flushes into 1).
@@ -245,9 +256,10 @@ class WorldWdgt extends IconGridPanelWdgt
   # (loadWorldSnapshot). What layout and paint DERIVE from code then shows on the next frame, as a
   # fresh build would show it:
   #   - every cache filled by running code is dropped: the six text caches (measurements, paragraph
-  #     and word splits, wrapping, line breaks) and the immutable back buffers
-  #     (resetImmutableBackBuffersCache, which also repaints everything). Each is keyed by CONTENT,
-  #     never by the code that filled it, so an entry from before the edit would come back;
+  #     and word splits, wrapping, line breaks), the wallpaper's patterns, each drawn from its tile's
+  #     code (Wallpaper.forgetPatternsMade), and the immutable back buffers
+  #     (resetImmutableBackBuffersCache, which also repaints everything). Each is keyed by what it was
+  #     asked, never by the code that filled it, so an entry from before the edit would come back;
   #   - every widget but me that stands when the change is noted, off-tree ones included, runs the step
   #     of a code change once (Widget._codeChangedNoSettle: its re-layout hook, its layout invalidated,
   #     its style noted), in one settle (my own repaint is the buffer reset's). A step may read a list
@@ -275,6 +287,7 @@ class WorldWdgt extends IconGridPanelWdgt
     @cacheForParagraphsWrappingData.reset()
     @cacheForTextWrappingData.reset()
     @cacheForTextBreakingIntoLinesTopLevel.reset()
+    Wallpaper.forgetPatternsMade()
     @resetImmutableBackBuffersCache()
     @_settleLayoutsAfter =>
       for eachWidget in Array.from(Widget.instances) when eachWidget isnt @ and !eachWidget.destroyed
@@ -963,15 +976,17 @@ class WorldWdgt extends IconGridPanelWdgt
   # window's highlights lie under the windows in front of it (the owner's ruling D5,
   # docs/archive/highlights-paint-time-records-plan.md): painted with my fill, before my children, never in
   # the shadow pass. Where an opaque window covers the damage my own paint is skipped
-  # (_paintedFromFrontmostCoverer), and so is the wash, which that window covers too.
+  # (_paintedFromFrontmostCoverer), and so is the wash, which that window covers too. A picture of me for my marks
+  # (paintingAPictureForMarksOf) holds none of them.
   paintIntoAreaOrBlitFromBackBuffer: (aContext, clippingRectangle, appliedShadow) ->
     super
-    @_paintMyHighlights aContext, clippingRectangle if !appliedShadow?
+    @_paintMyHighlights aContext, clippingRectangle if !appliedShadow? and !@paintingAPictureForMarksOf?
 
   # Over my whole subtree, only the selection ring: my highlights are painted with my own fill, under my
-  # children (paintIntoAreaOrBlitFromBackBuffer above), never over them.
+  # children (paintIntoAreaOrBlitFromBackBuffer above), never over them. None in a picture of a surface for its
+  # marks (paintingAPictureForMarksOf).
   _paintOverlaysOverMySubtree: (aContext, clippingRectangle, appliedShadow) ->
-    return if appliedShadow?
+    return if appliedShadow? or @paintingAPictureForMarksOf?
     @_paintEditorSelectionOverlayIfSelected aContext, clippingRectangle
 
   # fullPaintIntoAreaOrBlitFromBackBuffer results into actual painting of pieces of
@@ -1015,8 +1030,9 @@ class WorldWdgt extends IconGridPanelWdgt
         super aContext, eachRect
 
       # the mouse cursor is always drawn on top of everything
-      # and it's not attached to the WorldWdgt.
-      @hand.fullPaintIntoAreaOrBlitFromBackBuffer aContext, eachRect
+      # and it's not attached to the WorldWdgt; a picture of me for my marks holds neither it nor what it
+      # carries (paintingAPictureForMarksOf)
+      @hand.fullPaintIntoAreaOrBlitFromBackBuffer aContext, eachRect  unless @paintingAPictureForMarksOf?
 
     if coveredByWhatTheHandCarries?
       @hand.fullPaintIntoAreaOrBlitFromBackBuffer aContext, coveredByWhatTheHandCarries
@@ -2960,6 +2976,13 @@ class WorldWdgt extends IconGridPanelWdgt
   takesMarks: ->
     true
 
+  # THE PAPER a mark on me lays where it lays paper (MarkWdgt.paper: an eraser's), a Paper: what a person sees of my
+  # background -- my fill (PanelWdgt.paperForMarks) under the pattern my wallpaper lays (Wallpaper.laidPatternName),
+  # none where it is plain. Read at each use: a kept mark on me asks it at its paint, so it follows a wallpaper
+  # changed under it (MarkWdgt._myRasterStands).
+  paperForMarks: ->
+    new Paper super().color, @wallpaper.laidPatternName()
+
   activated: ->
     noOperation
 
@@ -3757,6 +3780,11 @@ class WorldWdgt extends IconGridPanelWdgt
     # inventory audit is what catches it drifting, and removing this line fires
     # WORLD_INVENTORY_DRIFT on the reset path.
     WorldWdgt.timeOfEventBeingProcessed = undefined
+    # the wallpaper's patterns made so far (Wallpaper._patternsMade, a CLASS-level store a pattern is made into at its
+    # first asking). ⭐ OBLIGATION (B): it outlives every world the page builds, so it is owed on both paths; the next
+    # world makes each pattern again as it first asks for it (Wallpaper.forgetPatternsMade). Removing this line fires
+    # WORLD_INVENTORY_DRIFT on the reset path after any test whose desktop wore a pattern.
+    Wallpaper.forgetPatternsMade()
     # the HAND's gesture bookkeeping: the hand itself survives this teardown, so its
     # grab/press/drag-embed fields and armed multi-click records would keep DEAD
     # references to widgets fullDestroyChildren just destroyed -- and with the event
@@ -4188,6 +4216,8 @@ class WorldWdgt extends IconGridPanelWdgt
       if @lastEditedText != previouslyEditedText
         @lastEditedText.clearSelection()
       @caret = tearDownCaret @caret
+      # the edit of the text left ends here, unless the new edit is of that very text (a press back in it)
+      @_destroyTextLeftEmpty @lastEditedText, tearDownCaret  unless @lastEditedText is aStringWidgetOrTextWidget
 
     # create the new Caret
     @caret = new CaretWdgt aStringWidgetOrTextWidget
@@ -4243,6 +4273,7 @@ class WorldWdgt extends IconGridPanelWdgt
       @lastEditedText = @caret.target
       @lastEditedText.clearSelection()
       @caret = tearDownCaret @caret
+      @_destroyTextLeftEmpty @lastEditedText, tearDownCaret
       # with no caret live, the undo cells and keys act on the editor focus again (undoSubject), whether or
       # not the focus moved
       @noteUndoAnswersChanged()
@@ -4254,6 +4285,17 @@ class WorldWdgt extends IconGridPanelWdgt
       document.body.removeChild @browserInput.inputDOMElementForVirtualKeyboard
       @browserInput.inputDOMElementForVirtualKeyboard = undefined
     @worldCanvas.focus()
+
+  # AN EDIT OF `text` HAS ENDED, its caret just torn down (both teardowns above): a text that goes when an edit
+  # ends with it empty (TextWdgt.goesWhenLeftEmpty: one the text tool opened) and is empty goes, destroyed through
+  # `destroy`, the strategy the caret was torn down by -- a full destroy, settling or not as the teardown runs.
+  # A text already destroyed is left alone (its own death ended the edit: Widget._destroyNoSettle), and so is any
+  # other text. On a drawing its pending stamp goes with it (StretchableCanvasWdgt._reactToChildRemoved). Gone,
+  # it has no parent, so an accept or a cancel the caret escalates from it next reaches no one (CaretWdgt.accept,
+  # CaretWdgt.cancel, Widget.escalateEvent).
+  _destroyTextLeftEmpty: (text, destroy) ->
+    destroy text  if text.goesWhenLeftEmpty and text.text is "" and !text.destroyed
+    return
 
   #: notifications
 

@@ -136,11 +136,61 @@ class PanelWdgt extends ClippingWdgt
   gridExtentForMarks: ->
     @extent()
 
-  # THE PAPER a mark on me lays where it lays paper (MarkWdgt.paper: an eraser's): the fill I am shown with -- my
-  # own colour, else my role's (RectangularAppearance._fillColor) -- read at each use, so a mark lays the paper
-  # I show as it lays
+  # THE PAPER a mark on me lays where it lays paper (MarkWdgt.paper: an eraser's), a Paper: a flat one of the fill I
+  # am PRESENTED in -- my own colour, else the role I answer in view mode where I answer one (a Maker's page,
+  # StretchablePanelWdgt), else my role's as it stands (RectangularAppearance._fillColor) -- the one chain a text on
+  # me reads its page's fill by (SimpleTextWdgt._fillOfMyPage), so a page's paper is its presenting white in either
+  # mode, never the tone it is edited in; undefined where that chain answers no fill. Read at each use, so a mark
+  # lays the paper I am presented in as it lays.
   paperForMarks: ->
-    @color ? @_surfaceFill()
+    fill = @color ? @_viewModeSurfaceFill?() ? @_surfaceFill()
+    new Paper fill  if fill?
+
+  # MY PICTURE, what a mark on me reads of me (MarkWdgt.pixelAt, MarkWdgt.fillAt): the ImageData of `box` -- a
+  # Rectangle of whole grid pixels counted from my top left -- within my grid
+  # (gridExtentForMarks; with no `box`, my whole grid), at the pixel ratio (its width and height that area's times
+  # ceilPixelRatio); undefined where the two do not meet. The contract a drawing keeps too
+  # (StretchableCanvasWdgt.pictureForMarks). Mine is what a person sees of my plane there: painted in ONE paint of my
+  # own, in the picture mode of the paint walk (WorldWdgt.paintingAPictureForMarksOf: no open stroke's mark, no
+  # feedback, caret, ring or highlight, not the hand, not my own shadow), onto a canvas of the area made as any image
+  # of mine is (fullImage, told the area in my parent's plane), then read in one go. The mode is mine for that one
+  # paint, the one it found put back after it, whatever the paint did; a read changes nothing a screen paint reads.
+  pictureForMarks: (box) ->
+    grid = new Point(0, 0).extent @gridExtentForMarks()
+    area = (box?.spread() ? grid).intersect grid
+    return undefined  if area.isEmpty()
+    pictureBefore = world.paintingAPictureForMarksOf
+    world.paintingAPictureForMarksOf = @
+    try
+      canvas = @fullImage bounds: area.translateBy @position()
+    finally
+      world.paintingAPictureForMarksOf = pictureBefore
+    canvas.getContext("2d").getImageData 0, 0, canvas.width, canvas.height
+
+  # A TEXT OPENED ON ME AT THE GRID PIXEL `at`, in the ink `color` and at the font size `fontSize`, typed in at
+  # once: what the text tool's stroke opens at its release (MarkWdgt.openPendingText, with the pen's size and the
+  # ink as they stand then). The drawing's opener's twin (StretchableCanvasWdgt.openPendingText): the same kind of
+  # text -- editable, always edited in place, its box hugging its letters with fitting off, so it grows as it is
+  # typed -- in one settle, then edited, and marked, as the drawing's is, as a text that goes when an edit ends
+  # with it empty (TextWdgt.goesWhenLeftEmpty), so a tap that types nothing leaves nothing behind. Where they
+  # differ: the drawing holds its text PENDING, locked to it and named by its pendingStamp until a stroke stamps
+  # it into the painting; I hold mine as any child of mine, unlocked and named by nothing, so it stays a text a
+  # person moves, edits and deletes as any other. Its top left is mine plus `at`, a grid pixel being a plane unit
+  # of mine (gridExtentForMarks), set before the add and again after it, as a mark's box is (MarkWdgt.beginOn):
+  # placed while it is no child of mine yet, so a holder that records its children's places at the add records
+  # this one, and asked for again once it is mine, so a holder that places what it is given keeps it there.
+  openPendingText: (at, fontSize, color) ->
+    text = new TextWdgt "", fontSize: fontSize, color: color
+    text.isEditable = true
+    text.alwaysEditsInline = true
+    text.goesWhenLeftEmpty = true
+    topLeft = @position().add(at).round()
+    @_settleLayoutsAfter =>
+      text._sizeToTextAndDisableFittingNoSettle()
+      text._applyMoveTo topLeft
+      @_addNoSettle text
+      text._moveToNoSettle topLeft
+    world.edit text
 
   # THE SELECTION RING OF A MARK ON ME. Every panel a widget stands on -- a page, the desktop, a folder's panel, a
   # viewport's plane, the bin's -- paints the ring of a kept mark standing on it (hostsSelectionRingsOfMarks): a
@@ -183,10 +233,11 @@ class PanelWdgt extends ClippingWdgt
   # its ring as over its ink. The ring is painted exactly where the mark's own paint runs (its nothing-to-draw check,
   # Widget.preliminaryCheckNothingToDraw: none while it is hidden or collapsed), so each frame that paints the ring
   # has the mark record its place, ring included (Widget._recordDrawnAreaForNextDamageRects), and the place erased
-  # when the ring goes or moves is the one it was painted at. Also the desktop's paint from its frontmost coverer
-  # (WorldWdgt._paintedFromFrontmostCoverer), which paints its children from there.
+  # when the ring goes or moves is the one it was painted at. No ring in a picture of a surface for its marks
+  # (WorldWdgt.paintingAPictureForMarksOf): it stands over the plane, no part of it. Also the desktop's paint from
+  # its frontmost coverer (WorldWdgt._paintedFromFrontmostCoverer), which paints its children from there.
   _paintMyChildrenFrom: (first, aContext, rectangle, appliedShadow) ->
-    hosting = !appliedShadow? and world?.editorSelectionRingHost() is @
+    hosting = !appliedShadow? and !world?.paintingAPictureForMarksOf? and world?.editorSelectionRingHost() is @
     for index in [first...@children.length]
       child = @children[index]
       clip = @_clipThroughForChild rectangle, child

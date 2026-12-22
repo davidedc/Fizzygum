@@ -417,10 +417,14 @@ What it adds:
   points, `closedAt` and the grid to the box as it is, and what the re-lay lays is cut at the grid carried, so at
   the made size a re-lay is the cut raster, byte for byte (`MarkWdgt._relayOnMyRaster`, `_myCarrier`,
   `_cutAtTheGrid`). The paper a stroke read is kept (`paperAsMade`) for a container that hands none (the hand
-  carrying the mark), and a mark whose stroke read the paper is laid again when its container's paper changes.
+  carrying the mark), and a mark whose stroke read the paper is laid again when its container's paper changes;
+  as built at P9, never for a move (the owner's ruling, 2026-12-21: "just drop it where it drops"): what it shows
+  travels with it, a pattern's phase included, and laid again for a reason of its own it is laid at the phase of
+  where it stands then (`_phaseLaidAt`, `_containersPhase`, `Paper.phaseAt`: a flat paper's phase is one everywhere).
   Transient (class-level `@serializationTransients`, and `@copyTransients` where a copy must not share it):
   `_previousPoint`, `_strokeStart`, `_strokeLength`, `_strokeTrail`, `_random`, `_surface`, `_laidBox`,
-  `_relaying`, `_surfacePicture`, `_strokeOpen`.
+  `_relaying`, `_strokeOpen` (as built, the list grew with each unit: MarkWdgt's own `@serializationTransients` is
+  its statement; P9 took `_surfacePicture` out, a stroke keeping no picture).
 - **Where it lays** — on itself, always. One private funnel every painting verb calls instead of
   `@surface.underlyingCanvasWdgt.getContextForPainting`; it never asks what kind of surface I am on, and it
   never answers any raster but mine:
@@ -470,13 +474,17 @@ What it adds:
   load, a copy) I run my hooks again over my kept points, with my seed, ink and size (`_relayOnMyRaster`), on
   my own raster as ever. Nothing else lays my stroke again: a drawing that takes me takes my raster (§4.6).
 - **The reading verbs ask the surface** (§4.4): `paper()` = `@_surface.paperForMarks()`; `pixelAt(at)` and
-  `fillAt` read `@_surface.pictureForMarks()`, taken once a stroke at its first read (`_surfacePicture`: a
-  stroke reads its surface as the press found it, never its own ink; no stock tool reads after it lays); a
+  `fillAt` read `@_surface.pictureForMarks(box)`, a stroke reading its surface before it lays (no stock tool reads
+  after it lays, so it reads the surface as the press found it, never its own ink; as built at P9 each read asks
+  the box it needs, nothing kept from the press: `_surfacePicture` is gone); a
   hover's `pixelAt` (no stroke open) asks only the pixel it reads, `pictureForMarks(box)` told a one-pixel box, and
   keeps nothing (as built after P6's reviews: a whole picture at every hover would cost by the drawing's size);
   `drawingExtent()` = `@_surface.gridExtentForMarks()` (never my own box, which grows). While the mark lays its
   stroke again (`_relaying`), `pixelAt` and the
-  flood answer from `_reads` in order, the three choosing verbs (`setInk`, `armPreviousTool`,
+  flood answer from `_reads` (as built at P9: keyed by the PLACE of the hook that read, its point's index in the
+  trail, `_hookRunsAt`, `_keepRead`, `_readAgain`, never by the order hooks run in; and the picture is read in
+  boxes, never taken whole: the picker's one pixel, the flood's chunk-aligned boxes doubling as it reaches their
+  edge, `_floodGrowingFrom`), the three choosing verbs (`setInk`, `armPreviousTool`,
   `openPendingText`) and the feedback verbs do nothing.
 - **While my stroke is open** (`strokeIsOpen: -> @_strokeOpen`, a transient field `beginOn` sets and `finishAt`
   and `abandon` clear) I am left out of every copy and save (`isLeftOutOfCopiesAndSaves: -> @_strokeOpen`): a
@@ -682,8 +690,8 @@ there, once (and by the `stamp` verb, §4.8), and nowhere else.
 | `takesMarks()` | `true` | not `sitsInViewModeContent()` | `@constructor is PanelWdgt and not @sitsInViewModeContent()` (D7) | not `sitsInViewModeContent()` |
 | `keepsMarksAsPaint()` (asked at a stroke's release) | no: the mark stays its child | no | no | `true`: it lays the mark's raster into its painting, pixel for pixel, and destroys the mark (`takeAsPaint`, §4.6) |
 | `gridExtentForMarks()` (its box in grid pixels) | its extent: one grid pixel a plane unit (D5) | its extent | its extent | `drawingExtent()` |
-| `paperForMarks()` | its colour | its fill as shown | its fill as shown | `paperColor()` |
-| `pictureForMarks(box)` (what a fill and the picker read; told a box, only that part of it, undefined off it: a hover's one pixel, as built after P6's reviews) | `@fullImage bounds: @bounds, noShadow: true` | the same | the same | its painting (`_wholePainting()`), in drawing pixels |
+| `paperForMarks()` (as built at P9: a `Paper`, a ground colour and the wallpaper pattern it wears or none, laid by one road, §4.8) | its colour under its wallpaper's pattern | its PRESENTING fill, even while it is edited | its fill as shown | `paperColor()`, flat |
+| `pictureForMarks(box)` (what a fill and the picker read; told a box, only that part of it, undefined off it: a hover's one pixel, as built after P6's reviews) | as built at P9: the box painted in the world's picture mode (`WorldWdgt.paintingAPictureForMarksOf`: the open mark, feedback, the caret, the grip, overlays, highlights, selection rings, the hand and the surface's own shadow left out; kept marks and windows in) | the same (`PanelWdgt.pictureForMarks`) | the same | its painting (`_wholePainting()`), in drawing pixels |
 | undo of marks (§4.10) | its own history | its own history | its own history | its drawing's history, as today |
 
 `IconGridPanelWdgt` is the base of both the desktop and a folder's panel: the `true` goes on `WorldWdgt` itself,
@@ -889,7 +897,12 @@ Their code does not change; their verbs do the right thing by asking the surface
 for every surface (from P6; through Run A `fillAt` and `pixelAt` call the drawing's `fillFrom` and
 `paintingColorAt`, as today).
 
-- **Fill** (`strokeBegan: (pos) -> @fillAt pos, @ink()`). `fillAt` floods `@_surface.pictureForMarks()` from
+- **Fill** (`strokeBegan: (pos) -> @fillAt pos, @ink()`). `fillAt` floods `@_surface.pictureForMarks()` (as built at P9: read in boxes as it grows, the flood run in the
+  picture's own pixels, its runs kept with the pixel ratio they were read at, and a kept fill laid again at its
+  carried scale, carried by its made box's corners: `_scaleCarried`, `_readsAFlood`; a press of a tool whose class
+  reads its surface, `readsItsSurface`, waits on the SWCanvas page while letters are still loading, as a press that
+  would bake a cold pending text does, asked of a trial of the read the stroke begins with, the chunk the press lies
+  in: `MarkWdgt.pressWouldReadColdText`) from
   the picture pixel where the grid point begins, with the drawing's own flood (`_floodedSpans`, moved in P6 to
   where both reach it: a static of `MarkWdgt`, or a small plain class beside it; the drawing's `fillFrom`, a
   fill by a call, keeps its body and calls the same code; as built: `PictureFlood`, a plain class in
@@ -913,9 +926,22 @@ for every surface (from P6; through Run A `fillAt` and `pixelAt` call the drawin
 - **Text** (`strokeEnded: (pos) -> @openPendingText @strokeStart()`). `openPendingText` asks the surface: a
   drawing opens its pending stamp as today; any other surface gets an editable `TextWdgt` at that point, in the
   ink and at the pen's size, typed in at once, which simply stays a text widget when its edit ends. The mark
-  itself lays nothing and is destroyed.
+  itself lays nothing and is destroyed. As built at P9 (the owner's rulings of 2026-12-21): `PanelWdgt.openPendingText`;
+  a text-tool press on ANY text that takes typing edits that text, never stacks a second one
+  (`TextMarkWdgt.leavesThePressTo`, asked by the climb, `ActivePointerWdgt.strokeHostOf`); a text the tool
+  opened whose edit ends EMPTY disappears, on a drawing too (`goesWhenLeftEmpty`, from both caret teardowns:
+  `WorldWdgt._destroyTextLeftEmpty`); a stroke of another tool pressed on the text being typed ends its edit.
 - **Eraser**: a brush laying `paper()`, the paper of the surface it stands on, read as it lays. Off a drawing it
-  covers; it removes nothing (D3).
+  covers; it removes nothing (D3). As built at P9 (the owner's direction of 2026-12-21: "take care of the
+  background in a uniform way whether there is a pattern on a desktop or a flat color on a content area"): the
+  paper is the surface's BACKGROUND, a `Paper` (§4.4), and every laying verb of a mark lays its ink by ONE road
+  (`MarkWdgt._layInkOver`): a colour filled as it is; a paper laid as its background where the laying covers
+  (`_layPaperOver`: the laying run once onto an opaque cover framed as the raster is, the paper's ground and its
+  pattern's tile painted in device pixels from where the surface's own tile starts, cut to the cover, drawn at
+  whole device pixels, one composite a laying), a flat paper by the same road. The desktop paints its wallpaper
+  through the same fill (`Wallpaper.fillPattern`), so an eraser on the desktop lays the very pixels the desktop
+  shows, and a toothpaste's shine the pattern too. A Maker page's paper is its presenting fill, never the tone it
+  is edited in (the owner's ruling).
 - **`stamp(widget, at)`** lays the widget's picture, no shadow, on the mark's raster through `_layingContext`
   (told the picture's box), with the drawing's own picture-laying lines (`StretchableCanvasWdgt.layImageOn`,
   §4.6, handed the grid pixels a plane unit covers, as they stand, as the scale: the drawing and the mark call the same code). On a drawing the
@@ -1889,6 +1915,59 @@ drawing reads one until this unit; P9 builds the laying again of a read (R6: the
 trail rather than to the order hooks run in, since a laying again at a shrunk extent skips a point that rounds onto
 the one before it and its hook with it.
 
+**Landed 2026-12-21.** As §4.2, §4.4 and §4.8 say as built at P9, with the owner's rulings of 2026-12-21. Every
+surface answers `pictureForMarks(box)`, told the box a stroke reads, only that part of it and undefined off it: a
+drawing its painting, any panel (the desktop and a slide's page among them) a picture of its plane painted in the
+picture mode of the paint walk (`WorldWdgt.paintingAPictureForMarksOf`: no selection ring, no caret, no hand, no
+mark whose stroke is still open). The picker reads one pixel; the fill reads in growing boxes, the first the chunk
+holding the press (`MarkWdgt._chunkHolding`, `_floodGrowingFrom`), flooded in the picture's own device pixels
+(`PictureFlood`), its runs kept as its reads by the place of the hook that read (`_reads`, `_hookRunsAt`, `_keepRead`,
+`_readAgain`), so a kept fill laid again at another extent lays its runs carried by its box's scales, edge to edge,
+and never reads a surface again; a stroke keeps no picture (`_surfacePicture` gone). A press whose tool reads its
+surface (`readsItsSurface`) waits on the SWCanvas page while any text's letters are not in, asked by a trial of the
+read its stroke begins with (`MarkWdgt.pressWouldReadColdText`, from `ActivePointerWdgt.pressWouldBakeColdText`), so a
+text put down in the press's own step is waited for too (Review A's B1, found by a test). The text tool off a drawing
+opens a text on its surface (`PanelWdgt.openPendingText`), typed into at once, which goes when its edit ends empty
+(`goesWhenLeftEmpty`, `WorldWdgt._destroyTextLeftEmpty` at both caret teardowns); a text-tool press on any text edits
+that text (`TextMarkWdgt.leavesThePressTo`), and any other tool's stroke pressed on a text being typed in ends its
+edit. The paper (the owner: one road, flat or patterned): a surface's paper is a `Paper` (core, immutable: a ground
+colour and the wallpaper pattern it wears or none), the desktop's its colour under its wallpaper, a page's its
+presenting fill; every laying of a paper lays coverage and paints the paper's background through it at the phase of
+the mark's place (`MarkWdgt._layInkOver`, `Paper.paintBackgroundInto`, the one fill `Wallpaper.fillPattern` the
+desktop paints with), so an eraser on a patterned desktop lays the very pixels the desktop shows; a kept mark is laid
+again when its container's paper changes, never for a move (the owner: "just drop it where it drops"). The
+wallpaper's patterns are kept on the class (`Wallpaper._patternsMade`) and let go at a change of code and at a
+world's teardown (`forgetPatternsMade`). Not in P9: the text tool's text on a slide (it is crushed into the share the
+page took of it empty) — its follow-up, which makes it the slide's own text box (below).
+
+Tests: five new, mouse and finger, by script, each with a follower: `SystemTest_macroFillOnASlideIsAWidgetOfItsShape`
+(inside a ring; the page's paper round everything; resized larger, smaller and back),
+`SystemTest_macroPickerTakesAnInkFromTheDesktop` (one pixel, a kept mark, a selected mark's ring, a window's content,
+two cold-letter presses), `SystemTest_macroTextToolLeavesATextOffADrawing` (on a plain panel in a window, the
+drawing's pending text and the desktop; the slide's claims wait for the follow-up),
+`SystemTest_macroEraserOnASlideLaysThePagesPaper` and `SystemTest_macroEraserOnAPatternedDesktopLaysThePattern`.
+Ported: the serialization rig's text fixture (letters before the edit ends), `AMarkSurvivesASaveAndACopy` (a paper
+compared as a `Paper`). Pictures: the eraser's and toothpaste's paper on a slide's page becomes the page's presenting
+white (`EveryStrokeToolLeavesAMarkOnASlide`, `MarksFollowASlideWindowsResize` ×4, `ASwatchRecoloursASelectedMark`:
+one colour change, 250,250,248 → 255,255,255, every pixel), and two code-browser lists holding the new class
+(`CodeBrowserWalksPackageClassCategoryMethod`, `FindInCodeInUserModeAndWithNoReceiver`), recaptured mouse then finger,
+each looked at. Ratchets: WorldWdgt ceiling 160 → 162 (`_destroyTextLeftEmpty`, `paperForMarks`),
+`SETTLING_CALL_MARKER_CEILING` 36 → 37 (`_layInkOver`), the raw-colour sanction moved with the tile to `Wallpaper` and
+one for `_layPaperOver`'s cover; `BASELINE_U_QUERY` 97 → 96 and comment-narration 72 → 70 locked. Bites (`p9/plants/`,
+24): every plant fails the claim its header names first, on both pointers and by script. Review A found the cold-
+letter hole and the patterns kept past a code edit, Review B a fill claim blinded by the trial and the patterns kept
+past a teardown (the presuite's `WORLD_INVENTORY_DRIFT`): each fixed and its witness run.
+
+**P9's follow-up: the text tool's text off a drawing is a text box** (the owner, 2026-12-22, a commit of its own
+after P9). "Why is there any difference at all between a note and a slide text? Should those just be unified?" —
+yes: off a drawing the text tool makes the same text box the Text button of a toolbar makes (letters fitting its
+box), started at the tap as ONE LINE AT THE PEN'S SIZE whose box follows its letters while its first edit lasts, in
+the pen's ink, typed into at once, gone if left empty; then an ordinary text box, whose handle and a slide's resize
+scale its letters. On a drawing the text stays a stamp at the pen's size. It answers the owner's Q-a (a text's
+letters follow its own handle, everywhere), Q-b (a one-size drift after typing on a slide shown at another size is
+accepted) and Q-c (an empty one's caret scales with the slide) by what every text box already does. Pictures of the
+start first, on the review page. Gate: presuite, the finger suite; the text test's slide claims join it.
+
 **Run B closes on `fg gauntlet`.**
 
 ### Run C — holders, undo, the close
@@ -2157,6 +2236,44 @@ widget of that colour on a slide (a blue widget) it does not show. Predates this
 colour hid it too); P7 makes it more likely, since an outline now stands over pages holding coloured widgets.
 Shape to weigh: an outline that carries its own contrast (two tones, or one chosen against what it covers). Filed
 by the owner on 2026-12-21, not this plan's. Severity low.
+
+#### A cache of what code computes stays stale after a code edit
+
+Found at P9 (Review A: the wallpaper's patterns, kept per name and pixel ratio, survived an edit of their tile's
+code; fixed in P9 by `Wallpaper.forgetPatternsMade`, called from `WorldWdgt.noteCodeChanged`). The third time this
+plan met the kind: a drawing's shown picture at P5b (its code-change follow-up) and a kept mark's raster at P8
+(`MarkWdgt._codeChangedNoSettle`). Today a cache joins a code edit by hand, in one of two places:
+`WorldWdgt.noteCodeChanged`'s list (the six text caches, the immutable back buffers, the wallpaper's patterns) or a
+class's own `_codeChangedNoSettle` (seven classes); nothing makes a new cache join either. Live when filed: the four
+gradient icon appearances keep the gradient their first paint built (`VaporwaveSunIconAppearance.sunGradient`,
+`VaporwaveBackgroundIconAppearance.backgroundGradient`, `ColorPalettePatchProgrammingIconAppearance.colorGradient`,
+`GrayscalePalettePatchProgrammingIconAppearance.grayscaleGradient`), so an edit of their colours shows only after a
+reload. The owner's ruling, 2026-12-21: handled uniformly, as its own small arc after Run B closes, not in this
+plan: ONE code version the world steps at each code change, every cache of what code computed stamped with the
+version it was filled at and filled again when it moved (the shape the world's geometry, structure and visibility
+caches already have: `WorldWdgt.geometryVersion` and its two siblings), and a build check that fails on a new
+lazily built cache of computed values that is not stamped (it must tell such a cache from a field holding a
+widget's own state). Severity medium: every cache a person's live edit can reach.
+
+#### A fill can still keep a placeholder past its first chunk
+
+Found at P9 (Review A, B1; worker 5). A press whose stroke reads its surface waits while letters are not in, asked of
+a trial of the read its stroke begins with (`MarkWdgt.pressWouldReadColdText`: the chunk the pressed grid pixel lies
+in), so a text put down in the step of the press asks for its letters before the press goes through. A FILL reads on
+past its first chunk as its region grows (`_floodGrowingFrom`); a text put down in the press's own step out there,
+never painted yet, is drawn cold by that later read, and the kept fill keeps its placeholder's edge. Reach: a
+program that puts a text down and fills in one step, or a person whose frame is longer than the text's creation and
+the fill's press together. A trial of the whole surface would close it at a cost that follows the surface's size, not
+the fill's; the shapes that would not are a read that notes letters it drew cold and lays the fill again once they
+land, or a text that asks for its letters when it is made. Severity low.
+
+#### A slide text box emptied by Backspace may show a giant caret; the size tools change nothing seen on one
+
+Found at P9's research for the slide note (by reading, not yet run; both predate this plan). A slide's text box sizes
+its letters to its box (SCALEUP and SCALEDOWN): emptied, its empty text answers the search's cap, 96 on a SWCanvas
+page, and its caret would stand about 116 px tall (`TextWdgt`, `StringWdgt`, `CaretWdgt`). And the size tools step a
+slide text box's set size (`IncreaseFontSizeButtonWdgt`), which the fitting ignores, so a press of them shows nothing.
+To be reproduced by a run first. Severity low to medium: a person editing a slide meets both.
 
 ## 12. References
 

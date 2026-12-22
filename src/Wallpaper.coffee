@@ -2,11 +2,22 @@
 # currently-chosen one, applying a choice, and the menu to pick it. Lifted out
 # of WorldWdgt as a plain delegated collaborator (the MacroToolkit pattern): the
 # world HAS-A one, reachable as world.wallpaper, and DesktopAppearance paints the
-# desktop by reading world.wallpaper.patternName / .pattern1..7. NB inside these
+# desktop by reading world.wallpaper.laidPatternName. NB inside these
 # methods `world.` is the live world GLOBAL, while `@` means this Wallpaper --
 # so the picker menu items target `@` to reach this object's own setPattern.
+#   The patterns themselves are the class's: each one's tile, drawn once per pixel ratio, and the one fill that
+# lays it (Wallpaper.fillPattern), which paints the desktop's pattern and a paper's alike (Paper.paintBackgroundInto),
+# so a mark laying the desktop's paper lays the very pixels the desktop shows.
 # OO-backlog Phase 6 step 6a.3.
 class Wallpaper
+
+  # THE SIDE OF A PATTERN'S TILE, in plane units: a pattern repeats every so many units each way, from the top left
+  # of what it is filled from (fillPattern's origin; Paper.phaseAt)
+  @TILE_SIDE: 5
+
+  # THE PATTERNS MADE SO FAR, each kept under its name and the pixel ratio it was made at (_patternNamed): a Map, made
+  # at the first pattern asked for, let go at a change of code and at a world's teardown (forgetPatternsMade)
+  @_patternsMade: undefined
 
   pattern1: "plain"
   pattern2: "circles"
@@ -39,6 +50,102 @@ class Wallpaper
   # (MenuRowReflectionSpec.readerName)
   currentPatternName: -> @patternName
 
+  # THE PATTERN LAID OVER THE DESKTOP'S COLOUR: my pattern's name, undefined where it is plain, which lays none --
+  # what the desktop fills (DesktopAppearance) and what its paper wears (WorldWdgt.paperForMarks)
+  laidPatternName: ->
+    @patternName  unless @patternName is @pattern1
+
+  # THE PATTERN `patternName` FILLED over `area` of `context`, a Rectangle of the context's DEVICE pixels (a pattern
+  # anchors to the space it is filled in: under the logical pixels' scale its tile would scale with the pixel ratio,
+  # and its phase follow the scale's translation), its tile's top left at the device point `origin`, at `alpha`.
+  # The one fill of a pattern, the desktop's (DesktopAppearance) and a paper's (Paper.paintBackgroundInto) alike.
+  # Nothing for no pattern.
+  @fillPattern: (context, patternName, area, origin, alpha) ->
+    pattern = @_patternNamed patternName
+    return  unless pattern?
+    context.save()
+    context.globalAlpha = alpha
+    context.translate origin.x, origin.y
+    context.fillStyle = pattern
+    context.fillRect area.left() - origin.x, area.top() - origin.y, area.width(), area.height()
+    context.restore()
+    return
+
+  # THE PATTERNS MADE SO FAR LET GO, each made again of its tile at its next asking (_patternNamed): what a change of
+  # code does (WorldWdgt.noteCodeChanged), since a pattern is drawn by its tile's code, and what a world's teardown
+  # does (WorldWdgt._teardownWorldStructureNoSettle), since the store outlives every world the page builds
+  @forgetPatternsMade: ->
+    @_patternsMade = undefined
+    return
+
+  # THE PATTERN `patternName` at the pixel ratio as it stands: the one made of its tile (_patternOfATileOf) at the
+  # first asking for that name at that ratio, kept until a change of code or a world's teardown (_patternsMade,
+  # forgetPatternsMade); undefined for none
+  @_patternNamed: (patternName) ->
+    return undefined  unless patternName?
+    @_patternsMade ?= new Map
+    key = patternName + " at " + ceilPixelRatio
+    @_patternsMade.set key, @_patternOfATileOf patternName  unless @_patternsMade.has key
+    @_patternsMade.get key
+
+  # A REPEATING PATTERN OF THE TILE of `patternName`: the tile, TILE_SIDE plane units a side at the pixel ratio
+  # (made through the factory, so it honours the backend), drawn in logical pixels -- the pattern's own colours, a
+  # design the person picks -- then a pattern of it made (a pattern keeps the tile as it is then)
+  @_patternOfATileOf: (patternName) ->
+    tile = HTMLCanvasElement.createOfPhysicalDimensions new Point @TILE_SIDE * ceilPixelRatio, @TILE_SIDE * ceilPixelRatio
+    pctx = tile.getContext "2d"
+    pctx.useLogicalPixelsUntilRestore()
+
+    switch patternName
+      when Wallpaper::pattern2
+        pctx.fillStyle = 'rgb(244, 243, 244)'
+        pctx.fillRect 0,0,5,5
+        pctx.lineWidth = 0.25
+        pctx.beginPath()
+        pctx.arc 2,2,2,0,2*Math.PI
+        pctx.fillStyle = 'rgb(220, 219, 220)'
+        pctx.fill()
+      when Wallpaper::pattern3
+        pctx.fillStyle = 'rgb(244, 243, 244)'
+        pctx.fillRect 0,0,5,5
+        pctx.moveTo 1,0
+        pctx.lineTo 1,5
+        pctx.strokeStyle = 'rgb(225, 224, 225)'
+        pctx.stroke()
+      when Wallpaper::pattern4
+        pctx.fillStyle = 'rgb(244, 243, 244)'
+        pctx.fillRect 0,0,5,5
+        pctx.moveTo 0,5
+        pctx.lineTo 5,0
+        pctx.strokeStyle = 'rgb(225, 224, 225)'
+        pctx.stroke()
+      when Wallpaper::pattern5
+        pctx.fillStyle = 'rgb(244, 243, 244)'
+        pctx.fillRect 0,0,5,5
+        pctx.moveTo 2,2
+        pctx.lineTo 4,4
+        pctx.strokeStyle = 'rgb(225, 224, 225)'
+        pctx.stroke()
+      when Wallpaper::pattern6
+        pctx.fillStyle = 'rgb(244, 243, 244)'
+        pctx.fillRect 0,0,5,5
+        pctx.moveTo 0,0
+        pctx.lineTo 3,3
+        pctx.lineTo 5,0
+        pctx.strokeStyle = 'rgb(225, 224, 225)'
+        pctx.stroke()
+      when Wallpaper::pattern7
+        pctx.fillStyle = 'rgb(244, 243, 244)'
+        pctx.fillRect 0,0,5,5
+        pctx.moveTo 0,5
+        pctx.lineTo 5,0
+        pctx.moveTo 2.5,2.5
+        pctx.lineTo 0,0
+        pctx.strokeStyle = 'rgb(225, 224, 225)'
+        pctx.stroke()
+
+    pctx.createPattern(tile, 'repeat')
+
   # ── dataflow node protocol ─────────────────────────────────────────────────────────────────
   # I am a NODE, and I need not be a Widget to be one — the protocol is duck-typed, exactly as
   # SecondsSource/FrameSource already prove. Being a node is what lets a menu row SUBSCRIBE to my
@@ -56,7 +163,7 @@ class Wallpaper
     # that hand-numbering broke the day anyone added a divider. A row SHOWS its pattern's name
     # capitalised ("Vert. stripes") -- the label it is born with and the label its reflection keeps
     # it at -- while its argument and its tick's value are the pattern name itself, the value
-    # DesktopAppearance paints by and a snapshot saves.
+    # the desktop paints by and a snapshot saves.
     for patternName in @patternNames()
       rowLabel = CommandPanelWdgt.rowLabelOfValue patternName
       menu.addMenuItem rowLabel, @, "setPatternFromMenu",
@@ -73,7 +180,7 @@ class Wallpaper
 
     @patternName = thePatternName
     # the world repaints its backdrop itself in this public notification (its
-    # DesktopAppearance reads my patternName)
+    # DesktopAppearance reads my laidPatternName)
     world.noteWallpaperChanged()
 
     # ANNOUNCE the change: the drain then re-derives every subscribed menu row, wherever it is.

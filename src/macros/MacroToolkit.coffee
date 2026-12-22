@@ -445,13 +445,15 @@ class MacroToolkit
   # widget it meets: the pointer notes where the press was made (so, resting there, it tells what comes under it of no
   # hover move, as after its own click: ActivePointerWdgt.notePressMadeAt), every tooltip goes, temporary handles it
   # does not act on are put away, an edit it is not part of ends, and pop-ups it lands outside of close (fresh ones
-  # too) unless it lands in a menu.
-  _whatAPressDoesAt: (place) ->
+  # too) unless it lands in a menu. A stroke's press acts on the surface it lays on, `opts.strokeSurface`, never on
+  # the widget it meets, so an edit ends unless it is of that surface, as the hand's press asks
+  # (ActivePointerWdgt.processPointerDown, its climb's surface).
+  _whatAPressDoesAt: (place, opts = {}) ->
     pressed = world.hand.topWdgtUnderPointer place
     world.hand.notePressMadeAt place.round()
     world.destroyToolTips()
     world.hand.destroyTemporaryHandlesAndLayoutAdjustersIfHandHasNotActionedThem pressed
-    world.hand.stopEditingIfWidgetDoesntNeedCaretOrActionIsElsewhere pressed
+    world.hand.stopEditingIfWidgetDoesntNeedCaretOrActionIsElsewhere opts.strokeSurface ? pressed
     world.hand.cleanupMenuWdgts pressed, alsoKillFreshMenus: true  unless pressed.enclosingFrame()?.isMenu?()
     pressed
 
@@ -1738,7 +1740,8 @@ class MacroToolkit
   # and what the stroke's release does past its ending (ActivePointerWdgt._finishHostedStroke): the surface made the
   # focus as a click on it makes it, and the menus a click there leaves put away. The release of a stroke dispatches
   # no click, so no `activated` is handed to anything. The action waits as the press does where the stamp it commits
-  # holds text whose letters are not in yet (ActivePointerWdgt.pressWouldBakeColdText), consumes the aim `aim` sets
+  # holds text whose letters are not in yet, or where its tool reads its surface while any text's letters are not in
+  # (ActivePointerWdgt.pressWouldBakeColdText), consumes the aim `aim` sets
   # (a widget's, as the gesture's) or a pressMustLandOn, and asks the world again, once the press's effects are done:
   # a stroke that by then lays on another surface than the one it was called for, or on none, fails by name. Any other
   # gesture keeps itself, for its reason.
@@ -1754,7 +1757,7 @@ class MacroToolkit
       @syntheticEventsMouseMove_InputEvents opts.restAt, "no button", opts.walkMs, startTime
       pressWaits = (event) -> world.hand.pressWouldBakeColdText { worldX: pressAt.x, worldY: pressAt.y, time: event.time }
       @_queueScriptAction (=>
-        @_whatAPressDoesAt pressAt
+        @_whatAPressDoesAt pressAt, strokeSurface: surface
         unless (@_surfaceAStrokeLaysOn screenPoints) is surface
           throw new Error "SCRIPT STROKE: the stroke from #{pressAt} to #{releaseAt} no longer lays on the surface it was called for: #{setBy} lays a stroke by a call only where its press meets a surface taking marks, with a tool in its reach, and every point of it meets that surface"
         surface.bringToForeground()

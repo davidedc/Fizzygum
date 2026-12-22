@@ -196,8 +196,13 @@ const METHOD_CEILINGS = {
   // feedback in one ephemeral widget, beside the drag affordances' station -- the world owns the cycle and the one
   // declaration, so the station is its. Raised 159 -> 160 on 2026-12-21 under the same ruling (the marks-as-widgets
   // plan, P7, grant 3): takesMarks, the desktop is paper to a tool in hand -- its own answer, not the icon grid's
-  // it extends, since a folder's panel takes none.
-  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 160 },
+  // it extends, since a folder's panel takes none. Raised 160 -> 161 on 2026-12-21 under the same ruling (the
+  // marks-as-widgets plan, P9, grant 3): _destroyTextLeftEmpty, the one statement of what an edit's end does to a text
+  // the text tool opened and left empty, shared by the world's two caret teardowns, which own every edit's end.
+  // Raised 161 -> 162 on 2026-12-21 under the same ruling (the marks-as-widgets plan, P9, the owner's ruling that a
+  // background is laid one way, flat or patterned): paperForMarks, the desktop's paper -- its colour under the pattern
+  // its wallpaper lays, which only the world knows -- where a page's flat fill is the panel's answer it inherits.
+  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 162 },
   // raised 74 -> 77 on 2026-11-27 under the owner's standing ruling of 2026-11-16 (the right shape over the count; the
   // inspector-browser plan's U4): a gesture whose first click opened a thing apart consumes its later clicks, and the hand
   // is where presses and releases are decided — noteClickActsForItsGesture (a button's opening click tells the hand),

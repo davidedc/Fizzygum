@@ -119,7 +119,8 @@ back-ref checks) stay in the caller, before the scope call.
 - **Pattern fills**: a `CanvasPattern` anchors to the coordinate space — under the scope's CTM
   the tile would scale with the dpr and its phase would follow the translate.
   `DesktopAppearance._paintBackgroundPatternFill` therefore runs AFTER the scope closes, in
-  device pixels (verified by the wallpaper A/B probe — the desktop has no suite coverage).
+  device pixels, through `Wallpaper.fillPattern`, the one fill of a pattern, which a mark laying the
+  desktop's paper shares (`Paper.paintBackgroundInto`), so its tile lands where the desktop's does.
 - **The editor-focus selection outline** (`Widget._drawSelectionOverlay`) is not an appearance body
   but is laid out like one, in ONE scope every painter of a ring shares (`Highlight.paintSelectionRing`):
   it clips to the damage box in device pixels, then works in logical pixels translated to the ring's box,

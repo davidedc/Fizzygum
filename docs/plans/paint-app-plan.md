@@ -571,7 +571,7 @@ pointer once, from the `pos` its handlers are handed. Every painting verb paints
 method category `#: paint verbs` (§4.9). Names are fixed here; U2 may change one only for a collision, and says so.
 
 - **Reading the tray**: `ink()` (a `Color`), `penSize()` (pixels: the recipe's own `sizes` table read at the
-  holder's size step, §4.4), `paper()` (the drawing's paper colour).
+  holder's size step, §4.4), `paper()` (the surface's paper).
 - **Writing the tray**: `setInk(color)` (the picker), `armPreviousTool()` (re-arms the tool the holder held before
   this one, if any).
 - **Stroke state**: `previousPoint()`, `strokeStart()`, `strokeLength()` (distance drawn so far),

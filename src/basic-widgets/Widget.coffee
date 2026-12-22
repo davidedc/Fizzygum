@@ -3244,19 +3244,26 @@ class Widget extends TreeNode
     if aContext == world.worldCanvasContext and @isOrphan()
       return true
 
-    # The two LIVE-TREE visibility gates apply when painting the world canvas
-    # OR a TransformFrameWdgt island buffer (a live-tree render through a
-    # transform island -- same idiom as the damage-rects recording below): a
-    # hidden or collapsed widget must not appear just because its ancestors are
-    # tilted. Conditioned (not unconditional) because SCRATCH renders --
-    # icon/thumbnail canvases painting detached widgets -- legitimately paint
-    # regardless of live-tree visibility. The orphan gate above stays
-    # world-canvas-only for the same reason (an island cannot contain orphans,
-    # a thumbnail render IS one).
-    if (aContext == world.worldCanvasContext or world.paintingIntoIslandBuffer?) and !@visibleBasedOnIsVisibleProperty()
+    # A picture of a surface for its marks (WorldWdgt.paintingAPictureForMarksOf) holds what a person sees of the
+    # surface's plane, never what only stands over it: a widget left out of every copy and save (an open stroke's
+    # mark, the tool's feedback, the caret, a grip, a drag affordance) is painted nowhere in it, nor its subtree.
+    if world.paintingAPictureForMarksOf? and @isLeftOutOfCopiesAndSaves()
       return true
 
-    if (aContext == world.worldCanvasContext or world.paintingIntoIslandBuffer?) and @isInCollapsedSubtree()
+    # The two LIVE-TREE visibility gates apply when painting the world canvas,
+    # a TransformFrameWdgt island buffer (a live-tree render through a
+    # transform island -- same idiom as the damage-rects recording below) or a
+    # picture of a surface for its marks (the live tree as it shows): a
+    # hidden or collapsed widget must not appear just because its ancestors are
+    # tilted, or because the picture is painted off the screen. Conditioned (not
+    # unconditional) because SCRATCH renders -- icon/thumbnail canvases painting
+    # detached widgets -- legitimately paint regardless of live-tree visibility.
+    # The orphan gate above stays world-canvas-only for the same reason (an
+    # island cannot contain orphans, a thumbnail render IS one).
+    if (aContext == world.worldCanvasContext or world.paintingIntoIslandBuffer? or world.paintingAPictureForMarksOf?) and !@visibleBasedOnIsVisibleProperty()
+      return true
+
+    if (aContext == world.worldCanvasContext or world.paintingIntoIslandBuffer? or world.paintingAPictureForMarksOf?) and @isInCollapsedSubtree()
       return true
 
     return false
@@ -3404,8 +3411,10 @@ class Widget extends TreeNode
     # content as shadow, so we skip this paragraph because we don't have
     # to paint a shadow for a shadow.
     # The shadow is painted only over the parts of the rect where it can still show: the content
-    # pass below fills my opaque covered rect solid over it (_partsWhereMyShadowCanShow).
-    if !appliedShadow? and @shadowInfo?
+    # pass below fills my opaque covered rect solid over it (_partsWhereMyShadowCanShow). None in my
+    # own picture for my marks (WorldWdgt.paintingAPictureForMarksOf): that picture is my plane, and my
+    # shadow lies outside it.
+    if !appliedShadow? and @shadowInfo? and world.paintingAPictureForMarksOf isnt @
       for eachPart in @_partsWhereMyShadowCanShow aContext, clippingRectangle
         @_fullPaintIntoAreaOrBlitFromBackBufferJustShadow aContext, eachPart, @shadowInfo
 
@@ -3473,9 +3482,10 @@ class Widget extends TreeNode
   # (_fullPaintIntoAreaOrBlitFromBackBufferContentPotentiallyAsShadow, and GlassBoxBottomWdgt's lockstep
   # copy of it), and by a clipping panel at the tail of its fullPaintIntoAreaOrBlitFromBackBuffer, after its
   # border re-draw, which itself runs after the children. A widget inside a turned island paints into the
-  # island's buffer, so its overlays turn with it.
+  # island's buffer, so its overlays turn with it. None in a picture of a surface for its marks
+  # (WorldWdgt.paintingAPictureForMarksOf): an overlay stands over the plane, no part of it.
   _paintOverlaysOverMySubtree: (aContext, clippingRectangle, appliedShadow) ->
-    return if appliedShadow?
+    return if appliedShadow? or world.paintingAPictureForMarksOf?
     @_paintEditorSelectionOverlayIfSelected aContext, clippingRectangle
     @_paintMyHighlights aContext, clippingRectangle
 

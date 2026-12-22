@@ -398,7 +398,11 @@ const SETTLING_CALL_SANCTION = /#\s*settling-call-sanctioned:\s*\S/;
 // Lowered 37 -> 36 on 2026-12-20 (the marks-as-widgets plan's P5): MacroToolkit._strokeByScript does what the hand
 // does at a stroke's release (ActivePointerWdgt._finishHostedStroke), which dispatches no click, so its `activated`
 // went with its marker; the focus the release names keeps its own.
-const SETTLING_CALL_MARKER_CEILING = 36;
+// Raised 36 -> 37 on 2026-12-21 (the marks-as-widgets plan's P9, the owner's ruling that a background is laid one
+// way, flat or patterned): MarkWdgt._layInkOver, the one road every laying verb of a mark takes, asks the verbs'
+// funnel (_layingContext) once for them, and so carries the settle round the mark's own growth that each verb's own
+// call to the funnel carried; its callers are the verbs alone, run by a tool's hooks at event time.
+const SETTLING_CALL_MARKER_CEILING = 37;
 // [H] a GUARD return: a bare `return`, or a postfix `return if … / return unless …`. NOT `return <value>`
 // (that is a legit return-the-result, e.g. `return @_settleLayoutsAfter => …` — what follows `return` is an
 // expression, not if/unless/end-of-line). This is the early-return guard that should live INSIDE the

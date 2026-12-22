@@ -106,6 +106,9 @@ One chrome container (`FrameWdgt`) with a runtime `lifetime` state and manifesta
 - [ ] **A loaded drawing keeps no picture until its first change** — its painting's decode tells it nothing, so it redraws at every paint until then; a load-side "pixels arrived" verb would fix it and retire a sanctioned cross-invalidation. Low
 - [ ] **A person's paint tool whose `hovered` hook throws freezes the world** — the hover re-sync asks the hook, and makes the tool, outside any catch (`ActivePointerWdgt._showTheToolInReach`), so the loop ends while the pointer rests on the drawing; that one method could catch
 - [ ] **The pen's outline can vanish over a widget of its own colour** — drawn in its one colour, it does not show over a widget of that colour on a slide (blue on blue); an outline carrying its own contrast would. Low
+- [ ] **A cache of what code computes stays stale after a code edit** — each cache joins a code edit by hand (four gradient icons do not); the owner's ruling: one code version every such cache is stamped with, and a build check, as its own small arc after Run B. Medium
+- [ ] **A fill can still keep a placeholder past its first chunk** — a press that reads waits on a trial of its first chunk only, so a text put down in the press's own step farther out is flooded cold (a program, or one long frame). Low
+- [ ] **A slide text box emptied by Backspace may show a giant caret; the size tools change nothing seen on one** — by reading, not yet run; both predate the plan. Low to medium
 
 ### `plans/affine-transforms-plan.md`
 Phase 4, residuals, claimsSpace, §7.7 and §7.8 landed; REMAINING = big §7.1-7.4 items, design-first, owner-gated. → "The backlog's note on this plan"

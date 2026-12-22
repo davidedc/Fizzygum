@@ -91,7 +91,8 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # MY PENDING STAMP: my child over my drawing, not in it yet -- a text the text tool opens (openPendingText),
   # typed into at once -- until it is COMMITTED, its picture stamped into my drawing as a step of its own and
   # then destroyed (a stroke's opening on me, aStrokeOpens, or a newer pending stamp replacing it), or
-  # CANCELLED (Esc while it is typed in, cancel); undefined while I hold none, and cleared in one place, as it
+  # CANCELLED (Esc while it is typed in, cancel), or gone with an edit that ended with it empty
+  # (TextWdgt.goesWhenLeftEmpty); undefined while I hold none, and cleared in one place, as it
   # leaves me (_reactToChildRemoved). A field naming a child is part of my structure, so a copy names its own
   # copy of the child and a save keeps it, as the child itself is kept.
   pendingStamp: undefined
@@ -560,17 +561,19 @@ class StretchableCanvasWdgt extends CanvasWdgt
   gridExtentForMarks: ->
     @drawingExtent()
 
-  # THE PAPER a mark on me lays where it lays paper (MarkWdgt.paper: an eraser's): my paper (paperColor)
+  # THE PAPER a mark on me lays where it lays paper (MarkWdgt.paper: an eraser's), a Paper: a flat one of my paper's
+  # colour (paperColor)
   paperForMarks: ->
-    @paperColor()
+    new Paper @paperColor()
 
-  # MY PICTURE, what a mark on me reads of me (MarkWdgt.pixelAt, MarkWdgt.fillAt): my painting, an ImageData in
-  # drawing pixels at the pixel ratio, read in one go (_paintingPixelsUnder). With no `box`, my whole painting -- a
-  # mark takes it once a stroke, at its first read, and keeps it. With `box`, a Rectangle of drawing pixels, only the
-  # part of my painting it covers, the area a step told that box keeps (beginStep), and undefined where none of it
-  # lies on my painting -- so a hover's read of one pixel (MarkWdgt.pixelAt with no stroke open) reads that pixel,
-  # never my whole painting. My buffers are made if I have none, and nothing is marked painted: a read changes
-  # nothing, and opens no step.
+  # MY PICTURE, what a mark on me reads of me (MarkWdgt.pixelAt, MarkWdgt.fillAt): the ImageData of `box` -- a
+  # Rectangle of whole grid pixels counted from my top left -- within my grid
+  # (gridExtentForMarks; with no `box`, my whole grid), at the pixel ratio (its width and height that area's times
+  # ceilPixelRatio); undefined where the two do not meet. The contract every surface keeps (PanelWdgt.pictureForMarks).
+  # Mine is my painting under that area, the area a step told that box keeps (beginStep), read in one go
+  # (_paintingPixelsUnder): a mark's read of one pixel reads that pixel, and its fill reads the boxes its flood grows
+  # through (MarkWdgt._floodGrowingFrom), never my whole painting unasked. My buffers are made if I have none, and
+  # nothing is marked painted: a read changes nothing, and opens no step.
   pictureForMarks: (box) ->
     @_makePaintingBuffersIfMissing()
     @_paintingPixelsUnder box
@@ -659,13 +662,18 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # ===== my pending stamp =====
 
   # A PENDING TEXT at the drawing pixel `at`, at `fontSize` and in `color` (the text tool's verb hands me the
-  # pen's size and the ink as they stand now: MarkWdgt.openPendingText), typed in at once
+  # pen's size and the ink as they stand now: MarkWdgt.openPendingText), typed in at once. Any other surface's
+  # opener is this one's twin (PanelWdgt.openPendingText): the same text, which that one holds as a plain child,
+  # unlocked, named by nothing, where I hold mine pending
   openPendingText: (at, fontSize, color) ->
     text = new TextWdgt "", fontSize: fontSize, color: color
     text.isEditable = true
     # it is always edited in place (StringWdgt.edit), never in a pop-out prompt, whose edit bypasses the
     # commit that stamps it
     text.alwaysEditsInline = true
+    # an edit that ends with it empty destroys it (TextWdgt.goesWhenLeftEmpty), which clears my field
+    # (_reactToChildRemoved): a tap that types nothing leaves nothing pending, and nothing to stamp
+    text.goesWhenLeftEmpty = true
     # it shows as locked to the panel it stands on (its menu offers "Unlock from panel"), as my flip back
     # to view mode locks it anyway. Its lift is refused by me, from my field (takesNoDragThrough), not by
     # the lock, which my flip to edit mode undoes
@@ -805,8 +813,8 @@ class StretchableCanvasWdgt extends CanvasWdgt
     @behindTheScenesBackBufferContext.getImageData area.left(), area.top(), area.width(), area.height()  if area?
 
   # MY WHOLE PAINTING'S PIXELS, an ImageData read in one go (_paintingPixelsUnder told no box): what a step told
-  # no box keeps (beginStep: a clear's, a program's), what a mark's open stroke reads of me (pictureForMarks asked
-  # for no box: a fill floods it, MarkWdgt.fillAt), and what my drawing's pixels are read from (drawingPixels)
+  # no box keeps (beginStep: a clear's, a program's), my picture asked for no box (pictureForMarks), and what my
+  # drawing's pixels are read from (drawingPixels)
   _wholePainting: ->
     painting = @behindTheScenesBackBuffer
     @behindTheScenesBackBufferContext.getImageData 0, 0, painting.width, painting.height

@@ -150,9 +150,9 @@ laid): whole pixels of the drawing's grid at the pixel ratio, grown by whole chu
 drawing shown at its own size the raster is what the mark shows; on one shown scaled the mark shows it stretched
 over its box, as the drawing shows its painting. The painting is untouched until the release, so a pressed move
 repaints what the stroke laid, never the drawing, and an undo or a redo is refused until the release (§8). What a stroke
-reads of a drawing (`pixelAt`, `fillAt`) is the drawing's picture as the stroke found it (`pictureForMarks`, taken
-at the stroke's first read), never its own ink; a hover's `pixelAt` (no stroke open) asks the one pixel it reads
-(`pictureForMarks` told a one-pixel box), never the whole painting. The drawing's grid against its extent is read
+reads of its surface (`pixelAt`, `fillAt`) is what the surface shows there as each read is made (its picture,
+`pictureForMarks`, told the box it reads: `pixelAt` the one pixel, a hover's and a stroke's alike, `fillAt` the boxes
+its flood grows through), never the stroke's own ink, which stays on the mark's raster until the release. The drawing's grid against its extent is read
 as it stands, never kept from the press (`MarkWdgt._gridPixelsPerPlaneUnit`), so a drawing a program resizes under a
 held stroke takes a later stamp at its new size. Where the mark lays a half-transparent ink, its whole stroke is
 composited once over the drawing at the release, so a pixel may land a level of 255 off a stroke laid dab by dab.
@@ -168,14 +168,34 @@ track begins a stroke, the climb passing them; editor chrome (a window's bar, a 
 knob, an icon button) keeps its press, and a window stops the climb, so a stroke never reaches past one. A surface
 answers what a mark on it asks (`PanelWdgt`'s `#: marks` answers, which the desktop and a page take as they are):
 whether it keeps marks as paint (`keepsMarksAsPaint`, false), its grid (`gridExtentForMarks`: its extent, a grid pixel
-a plane unit, where a drawing answers its own grid) and its paper (`paperForMarks`: the fill it is shown with, which an
-eraser lays). Every point of a stroke and of a hover is taken to the grid by ONE rule (`MarkWdgt._gridPointOf`: the
+a plane unit, where a drawing answers its own grid) and its paper (`paperForMarks`, a `Paper`: the background it is
+shown with, which an eraser lays -- a ground colour, and over it the pattern the surface wears: the desktop's colour
+under the pattern its wallpaper lays, a Maker's page its presenting fill even while it is edited, a drawing its paper
+colour, flat). Every point of a stroke and of a hover is taken to the grid by ONE rule (`MarkWdgt._gridPointOf`: the
 surface's own `drawingPointAt` where it has one, else the plane unit counted from the surface's top left), and the
 tool's feedback back to the plane by its one inverse (`ToolFeedbackWdgt._planePointOfGridPoint`). A stroke's random
 source is seeded with the surface's own count where it keeps one (a drawing's `nextStrokeSeed`), else with the number
-of the pressed grid pixel (`MarkWdgt.seedOfAStrokeAt`), so the same stroke at the same pixel draws the same. A surface
-other than a drawing offers no picture of itself (`pictureForMarks` is a drawing's), so the fill and the colour picker
-read a drawing alone, and the text tool opens a pending text on a drawing alone: elsewhere its stroke lays nothing.
+of the pressed grid pixel (`MarkWdgt.seedOfAStrokeAt`), so the same stroke at the same pixel draws the same. Every
+surface offers its PICTURE (`pictureForMarks(box)`: the ImageData of a box of its grid at the pixel ratio, undefined
+where the box misses the grid): a drawing its painting, any other surface what a person sees of its plane there
+(`PanelWdgt.pictureForMarks`: its `fullImage` of that box painted in PICTURE MODE, `world.paintingAPictureForMarksOf`
+naming the surface while it paints, in which a widget a copy and a save leave out is painted nowhere — an open mark,
+the tool's feedback, the caret, a grip — nor are the overlays, the highlights, the selection rings, the hand or the
+surface's own shadow; hidden and collapsed widgets are left out as on the screen). So the fill and the colour picker
+read every surface. A press that opens a stroke whose tool reads its surface (`readsItsSurface`: the fill's and the
+picker's) waits on the SWCanvas page while any text's letters are not in yet
+(`ActivePointerWdgt.pressWouldBakeColdText`, asking the tool class's `pressWouldReadColdText`: a trial of the read
+the stroke begins with, the chunk the pressed pixel lies in, so a text never painted yet asks for its letters too;
+a trial asks a chunk's picture, never the whole surface's, though a transform island that chunk meets is rasterised
+whole, as in any picture of a panel), since what such a stroke reads a kept mark keeps. The text tool's
+stroke asks its surface to open a text at its press (`openPendingText`): a drawing holds it PENDING (§4); any other
+surface holds it as any child of its own (`PanelWdgt.openPendingText`), an editable text in the ink and at the pen's
+size, typed in at once, which stays a text a person moves, edits and deletes once its edit ends. A text either opens
+that ends an edit EMPTY goes (`TextWdgt.goesWhenLeftEmpty`, asked as every edit ends, `WorldWdgt.
+_destroyTextLeftEmpty`), so a tap that types nothing leaves nothing. The text tool pressed on a text that takes
+typing (`StringWdgt.isTextEntryField`) leaves the press to that text (`TextMarkWdgt.leavesThePressTo`, asked by the
+hand's climb): the caret goes where it was pressed, and no second text opens over it; every other tool draws over
+texts, and a stroke pressed on the text being typed ends its edit, as a press on the stroke's surface does.
 
 THE KEPT MARK. On a surface that keeps no paint the mark outlives its stroke: at its release it is CUT to what it laid
 (`MarkWdgt._cutToWhatILaid`: its box the laid box outward to whole plane units, widened to a widget's least extent
@@ -196,20 +216,27 @@ front of it.
 WHAT A KEPT MARK KEEPS is its STROKE, never its picture: in the frame it was laid in (grid pixels from its surface's
 top left), its points (`points`), its release's point (`closedAt`), its seed (`seed`), the ink of its press
 (`inkColor`), the pen's size it was laid in (`penSizeAsMade`), the box it was cut to (`madeBox`), the grid it was
-laid on (`madeGridExtent`), each colour `pixelAt` answered it (`_reads`) and the paper it read (`paperAsMade`,
-undefined where it read none). Those fields are what a save and a copy carry; its raster is no content of either.
+laid on (`madeGridExtent`), what it read of its surface (`_reads`: each colour `pixelAt` answered it and each region
+`fillAt` flooded, as its runs and the pixel ratio they were read at, kept by the PLACE of the hook that read it, its
+point's index in the points and the release's after them, so a hook a laying again skips skips its own reads alone)
+and the paper it read (`paperAsMade`, undefined where it read none). Those fields are what a save and a copy carry; its raster is no content of either.
 What it shows is that raster where it still stands for it (`_myRasterStands`: its extent at the pixel ratio, and,
-where its stroke read the paper, laid with the paper what holds it hands now, `PanelWdgt.paperForMarks`), else its
+where its stroke read the paper, laid with the paper what holds it hands now, `paperForMarks`; where it stands there
+is not asked, so a move never lays it again and what it shows travels with it, a pattern's phase included: an eraser's
+patch dragged over a patterned desktop drops where it drops, and laid again for a reason of its own it is laid at the
+phase of where it stands then, `_containersPhase`, `Paper.phaseAt`), else its
 stroke LAID AGAIN at its box as it stands, inside the paint or the hit test that asks (`_bufferOfMyKeptStroke` →
 `_relayOnMyRaster`). One carrier (`_myCarrier`) takes the points, the release and the grid from the made box to the
-box as it stands, the pen's margin kept, and the stroke's hooks run again with `_relaying` set: the verbs lay on the
+box as it stands, the pen's margin kept (a stroke that read a flood is carried by its made box's corners instead,
+since a fill's one point can lie anywhere in its region, and its runs are laid at the carrier's scale, each run's
+edges at the nearest device pixel), and the stroke's hooks run again with `_relaying` set: the verbs lay on the
 mark's raster and tell no damage, grow and settle nothing, the feedback verbs do nothing, the choosing verbs change
-no one's choice, `pixelAt` answers what it answered the stroke, the ink starts at the press's and follows the
+no one's choice, `pixelAt` and `fillAt` answer what they read as the stroke laid, nothing read anew, the ink starts at the press's and follows the
 hooks' own `setInk` (`_inkNow`), the pen's size is the made one times the lesser of the box's two scales
 (`_penSizeAtMyBox`), and what is laid is then cut at the carried grid (`_cutAtTheGrid`), so at the extent it was cut
 to a laying again is the cut raster byte for byte. So a mark resized by its holder (a slide page's resize grants it
 its proportional box), copied, loaded, set on a surface of another paper (a toothpaste copied to the desktop shines
-with the desktop's colour) or whose tool's code changed (`_codeChangedNoSettle` lets the raster go) shows its stroke
+with the desktop's background, its pattern included) or whose tool's code changed (`_codeChangedNoSettle` lets the raster go) shows its stroke
 laid again, thicker as its box grows. A hook that throws lets the raster go and throws on out of the paint, as any
 widget's paint throw does. A stamp is refused (a `Refusal`, "A stamp is laid on a drawing") off a surface that
 keeps its marks as paint, and while a stroke is laid again.
@@ -288,16 +315,22 @@ painting follows the stroke, not the drawing's size.
 
 A hook paints only through the PAINT VERBS every tool inherits (`MarkWdgt`'s `#: paint verbs` category), in whole
 drawing pixels; a verb reaches the drawing through the mark's `_surface`, the drawing its stroke is on (laying
-through the mark's one funnel, `_layingContext`), and declares its feedback, which the world shows over the drawing:
-- **reading**: `ink` (its nearest holder's of the ink, else the person's), `paper` (the drawing's,
-  `CanvasWdgt.paperColor`), `penSize` (the tool's `sizes` at its nearest holder's size step), `previousPoint`,
+through the mark's one funnel, `_layingContext`, and its ink by ONE road, `_layInkOver`: a colour filled as it is, a
+paper laid as its background where the laying covers -- the laying run once onto a cover, the paper's ground and its
+pattern's tile painted in device pixels from where its surface's own tile starts, cut to the cover, drawn onto the
+raster at whole device pixels, one composite a laying (`_layPaperOver`), a flat paper by the same road, so an eraser
+on the desktop lays the very pixels the desktop shows (the desktop paints its pattern through the same fill,
+`Wallpaper.fillPattern`)), and declares its feedback, which the world shows over the drawing:
+- **reading**: `ink` (its nearest holder's of the ink, else the person's), `paper` (its surface's `Paper`,
+  `paperForMarks`; a verb given it as its ink lays it as its background, by the road above), `penSize` (the tool's `sizes` at its nearest holder's size step), `previousPoint`,
   `strokeStart`, `strokeLength` (the stroke's run so far: the distances between its points, a run the pointer broke
   adding nothing across the gap), `strokePointAt(length)` (the stroke's point that far along its run, on the trail
   between the two points it falls between, the point being painted among them during `strokeMoved`: the press's
   pixel at 0 or less, the last point past the run's end; whole along a row or a column, since it multiplies before
   it divides; a point between pixels is taken at its pixel by every painting verb), `drawingExtent`, `random` (the
   stroke's seeded source: never `Math.random`, whose numbers differ at every run) and `pixelAt` (a pixel's colour
-  in the drawing's picture as the stroke found it, never in the stroke's own ink, read with no step);
+  as the surface shows it as the read is made, the one pixel of its picture, never in the stroke's own ink, read with
+  no step);
 - **painting**, each laid in whole pixels on the mark's raster through its one funnel, `_layingContext`, told the
   rectangle it covers (by integer `fillRect` framed in drawing pixels; the fill in the raster's own device pixels,
   which are the painting's), so every backend lays the same pixels and the stroke's step keeps exactly what it laid:
@@ -307,16 +340,20 @@ through the mark's one funnel, `_layingContext`), and declares its feedback, whi
   laid once, one layer of a translucent ink -- for a tool that works out many single pixels at a time, where a `dot`
   apiece asks the funnel again for each), `sprayAt` (one-pixel dots at whole offsets inside a disc, drawn from
   `random`), `fillAt` (the region joined side by side and above and below to a pixel, within a tolerance of its
-  colour in every channel, 64 unless told, in the drawing's picture as the stroke found it: `PictureFlood`, one
-  flood flooded in the picture's own device pixels, so a line one drawing pixel wide holds it at every pixel ratio,
-  and laid as its runs, so a translucent ink composites over the region once), `shape(kind, from, to, ink, size,
+  colour in every channel, 64 unless told, as the surface shows it: read in growing boxes, first the chunk of 64
+  grid pixels holding the pixel, then each side the region reaches moved out by the box's own size, to whole chunks
+  and cut at the grid, until the region stops short of every side but the grid's edge (`MarkWdgt._floodGrowingFrom`),
+  so a small region asks a chunk's picture, never the whole surface's; each box flooded in its picture's own device pixels
+  (`PictureFlood`), so a line one drawing pixel wide holds it at every pixel ratio, and the region laid as its runs
+  (`PictureFlood.layOn`), so a translucent ink composites over the region once), `shape(kind, from, to, ink, size,
   filled)` (a line, or a rectangle, an ellipse or a rounded rectangle in the box of its two corners, both included:
   filled, or a ring `size` thick, the shape less its erosion by `size`, so a ring is closed and holds a fill) and
   `polygon` (a closed outline of segments, or its inside by scanlines through the pixels' centres), `stamp(widget,
   at)` (a widget's picture, with no shadow, its top left at a drawing pixel, laid on the raster by the drawing's own
   lines for a stamp: the picture a stamp lays, `StretchableCanvasWdgt.pictureToStampOf`, laid by `layImageOn`); and,
-  laying nothing yet, `openPendingText(at)` (a pending text there, in the ink and at the
-  pen's size as they stand as it opens, which the drawing holds: `StretchableCanvasWdgt.openPendingText`); and, for what
+  laying nothing yet, `openPendingText(at)` (a text there, in the ink and at the
+  pen's size as they stand as it opens, opened by the surface: a drawing holds it pending,
+  `StretchableCanvasWdgt.openPendingText`, any other surface as its child, `PanelWdgt.openPendingText`); and, for what
   no verb says, `paintContext`, the raster's context grown to the whole drawing, through the funnel told no
   rectangle, so its step keeps the whole drawing;
 - **choosing**: `setInk` (the nearest ink holder's ink becomes a colour) and `armPreviousTool`
@@ -372,7 +409,9 @@ finger's arming asks): a drag from the text selects in it while it holds the car
 a pane's scroll, and a click on it puts the caret back. A stroke opening on the drawing, by a press off the text
 (on the drawing, or on another widget standing on it) or by a call, COMMITS it (`aStrokeOpens`):
 its picture is stamped into the drawing with no shadow, where it shows, then it is destroyed; Esc while it is
-typed in CANCELS it (the caret's `cancel`, escalated to the drawing, its parent); a press elsewhere only ends its edit. A
+typed in CANCELS it (the caret's `cancel`, escalated to the drawing, its parent); a press elsewhere only ends its edit.
+An edit of it that ends with it EMPTY, any of those ways, destroys it (`TextWdgt.goesWhenLeftEmpty`, as on every surface), so
+nothing empty is ever stamped and a tap that typed nothing leaves no step to undo. A
 swatch pressed while it is pending colours it, as it colours any text in its reach, and so does a colour picked
 in More colors ([`toolbars.md`](toolbars.md) §5.5), so it is stamped in the colour it took; a size cell changes the tool, not the text. Its
 arrival and its leaving are announced (`WorldWdgt.noteStyleChanged` of the drawing), the field cleared in one

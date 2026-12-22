@@ -49,10 +49,6 @@ class RectangularAppearance extends Appearance
     if @widget.preliminaryCheckNothingToDraw clippingRectangle, aContext
       return undefined
 
-    # Soft hook (a no-op for every plain rectangular widget): DesktopAppearance overrides it to build its
-    # wallpaper-tile pattern here, BEFORE the size guard, exactly where its old inlined copy of this method did.
-    @_setUpBackgroundPattern? aContext
-
     # the scope below re-derives the key values; this early bail must also gate the post-scope
     # stroke + pattern-fill epilogues, so it runs here too (pure, cheap)
     return undefined unless (@_calculateKeyValuesOrNil aContext, clippingRectangle)?
@@ -95,7 +91,7 @@ class RectangularAppearance extends Appearance
     # Soft hook (a no-op for every plain rectangular widget): DesktopAppearance overrides it to fill its
     # wallpaper pattern over the damage∩tight box — DEVICE-space by declaration (a CanvasPattern anchors
     # to the coordinate space, so the fill cannot ride the logical-pixels scope; see the override) —
-    # after the stroke, its old epilogue position.
+    # after the stroke.
     if @_paintBackgroundPatternFill?
       area = clippingRectangle.intersect(@widget.bounds).round()
       @_paintBackgroundPatternFill aContext, (area.intersect @widget.boundingBoxTight()).scaleBy(ceilPixelRatio), appliedShadow

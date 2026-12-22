@@ -66,9 +66,14 @@ itself will take from the widget at the event's own place, `ActivePointerWdgt.st
 surface's pending stamp: `ActivePointerWdgt.pressWouldBakeColdText`). Both ask ONE trial
 (`ActivePointerWdgt._wouldBakeColdText`: a trial picture of the widget, then the SWCanvas seam's
 record of what drew placeholder glyphs, `swCanvasAnyDrewColdGlyphs`, joined with `world.anyTextDirty()`).
+The same press waits, too, where the stroke it opens READS its surface (its tool class says so,
+`readsItsSurface`: the fill's and the colour picker's) while any text's letters are not in
+(`MarkWdgt.pressWouldReadColdText`: a trial of the read the stroke begins with, the surface's picture of the
+chunk the pressed pixel lies in, so a text never painted yet, put down in the cycle of the press, asks for its
+letters too; then `world.anyTextDirty()`): a kept mark keeps what its stroke read.
 That event and everything behind it stay queued, in order, each with its own time, and it is asked again
-next cycle until the letters are in, because a stamp keeps its pixels for good and must never keep
-placeholder boxes. The wait lasts until the payload's atlases SETTLE: a load that fails ends it (the stamp
+next cycle until the letters are in, because a stamp and a kept read keep their pixels for good and must never
+keep placeholder boxes. The wait lasts until the payload's atlases SETTLE: a load that fails ends it (the stamp
 then keeps the boxes every text of that size shows on the page), and a load that never settles holds
 every input behind it until the browser gives the load up. The trial is a paint, and one that throws is
 a paint error like any other (`WorldWdgt.notePaintError`: reported, its widget banned and hidden); a hidden
@@ -387,7 +392,8 @@ own (a lift, a scroll, a selection, a tool's stroke) are each the hand's: a prim
 reach lays that tool's stroke (`ActivePointerWdgt.strokeHostOf`: the first widget up
 from the pressed one that takes marks, `takesMarks`, short of editor chrome, a widget a tool is still making — a
 drawing's pending text, a press on which puts the caret back in it — and a window's edge; the tool, the class its
-holder of the tool holds, `User.toolClassHeldFor`), booked on no widget, so its release is no click and a finger's
+holder of the tool holds, `User.toolClassHeldFor`, unless that tool leaves the press to the widget pressed,
+`leavesThePressTo`: the text tool does, on a text that takes typing, so the press puts the caret there), booked on no widget, so its release is no click and a finger's
 hold opens no menu (a right-click, or Ctrl, is no stroke: the menu is the mouse's); a window moves by its strip alone, since it takes no drag
 through its content (`FrameWdgt.takesNoDragThrough`, asked by `Widget.findFirstLooseWidget` of the child the climb
 came through); a document takes none through a paragraph it places that is declared selectable and is no template
@@ -405,7 +411,7 @@ selectable and nothing would lift it (the stroke's selection, above); a pane tak
 | a loose item with no caret in it (a text or shape on a slide or the desktop, a template) | lifts it | scrolls the pane where one scrolls, else lifts it | opens the menu, then lifts it |
 | a control (a slider, a button, a scroll bar, a divider) | its own gesture | its own gesture | its own gesture |
 | a thing with no strip (an untitled pop-up, a desktop icon, a bare widget on the desktop) | moves it by its body | moves it | moves it |
-| a drawing with a tool in its reach, or what stands on it (not its pending text) | the tool's stroke | the tool's stroke, at once | the tool's stroke, no menu |
+| a surface that takes marks with a tool in its reach, or what stands on it (not a drawing's pending text; with the text tool, not a text that takes typing) | the tool's stroke | the tool's stroke, at once | the tool's stroke, no menu |
 
 A pen's drag means what a mouse's does. No row differs in what is DRAWN between the pointers. Pinned by
 `SystemTest_macroWindowMovesByItsStripAlone`, `SystemTest_macroDragOnTextSelects` and

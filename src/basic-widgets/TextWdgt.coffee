@@ -30,6 +30,12 @@ class TextWdgt extends StringWdgt
   # "left" / "right" / "center", set by the three alignment menu actions
   alignment: undefined
 
+  # DO I GO WHEN AN EDIT ENDS WITH ME EMPTY: true for a text the text tool opens (PanelWdgt.openPendingText,
+  # StretchableCanvasWdgt.openPendingText), so a tap that types nothing leaves nothing behind. The world destroys
+  # me as an edit of mine ends with my text "" (WorldWdgt._destroyTextLeftEmpty), whenever that edit began. Any
+  # other text, emptied by a person or by a program, stays. A field of mine, so a copy and a save keep it.
+  goesWhenLeftEmpty: false
+
   heightOfPossiblyCroppedText: undefined
   widthOfPossiblyCroppedText: undefined
 

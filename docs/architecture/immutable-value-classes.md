@@ -114,7 +114,7 @@ of one colour is one colour, held one way.
 ## 4. The engine contracts (serialization / duplication)
 
 - **Duplication**: immutable values declare `keptByReferenceOnDeepCopy: true`
-  (`Point`, `Rectangle`, `ShadowInfo`, `TransformSpec`, `SheetError`) — the Duplicator keeps
+  (`Point`, `Rectangle`, `ShadowInfo`, `TransformSpec`, `SheetError`, `Paper`) — the Duplicator keeps
   the reference, no content walk (`Duplicator._cloneContentInto`). The check is FIELD-level:
   a value sitting inside a plain Array still deep-copies (harmless — just not shared).
   `Color` predates the flag
@@ -146,7 +146,9 @@ immutable — its `target`/`action`/`icon` fields reference live widgets), `Menu
 (SHALLOWLY immutable — `source` is a live object, `readerName` a METHOD NAME resolved late
 against it, and its optional `readerArguments` widget references and strings), `PinSpec` (SHALLOWLY
 immutable — inert strings, but they are METHOD NAMES resolved late against a live widget),
-`SliderRange` (a TRANSIENT: derived on demand by `sliderRangeForPin`, applied, and dropped —
+`Paper` (a surface's background as its marks lay it, `paperForMarks`: a ground `Color` and the name of a wallpaper
+pattern or none; a kept mark holds the one its stroke read, so a copy shares it and a save carries it as an ordinary
+object), `SliderRange` (a TRANSIENT: derived on demand by `sliderRangeForPin`, applied, and dropped —
 never stored, so nothing serializes or duplicates it, and it deliberately has no `equals`
 because the equality a value class usually needs is the dataflow cutoff's and this never rides
 an edge as a value), `MemberRef` and its subclass `ClassMemberRef` (SHALLOWLY immutable — `holder`
