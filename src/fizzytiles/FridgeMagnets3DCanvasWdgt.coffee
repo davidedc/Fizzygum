@@ -78,7 +78,7 @@ class FridgeMagnets3DCanvasWdgt extends CanvasWdgt
   # restored, or duplicated.
   _ensureRuntime: ->
     @_keepTransient "transforms", new LCLTransforms @  unless @transforms?
-    @_keepTransient "meshCache", {}  unless @meshCache?
+    @_keepTransient "meshCache", (new LRUCache 50)  unless @meshCache?
     @_keepTransient "lclCodeCompiler", new LCLCodeCompiler  unless @lclCodeCompiler?
     @currentFillRGB ?= @defaultFillRGB
     @backgroundRGB ?= @defaultBackgroundRGB
@@ -142,12 +142,12 @@ class FridgeMagnets3DCanvasWdgt extends CanvasWdgt
   # (primitive, fill-rgb). Tile scenes use a handful of colors at most.
   _meshFor: (kind) ->
     key = kind + ":" + @currentFillRGB.join(",")
-    @meshCache[key] ?=
-      if kind == "ball"
+    unless @meshCache.has key
+      @meshCache.set key, (if kind == "ball"
         window.SW3D.makeSphereMesh 0.5, 16, 10, @currentFillRGB
       else
-        window.SW3D.makeBoxMesh 1, @currentFillRGB
-    @meshCache[key]
+        window.SW3D.makeBoxMesh 1, @currentFillRGB)
+    @meshCache.get key
 
   _renderScene: ->
     return unless @extent().x > 0 and @extent().y > 0

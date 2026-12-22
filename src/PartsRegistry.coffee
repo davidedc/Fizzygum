@@ -67,6 +67,8 @@ class PartsRegistry
   # part whose load failed is askable again rather than pinned to a promise that will never
   # resolve. (@ingestedParts, by contrast, is written on success only -- a load that failed must
   # not read as present.)
+  #
+  # not-a-cache: the loads under way, each gone when it ends
   @inFlightLoads: new Map
 
   constructor: ->

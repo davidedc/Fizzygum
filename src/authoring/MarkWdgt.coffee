@@ -96,6 +96,8 @@ class MarkWdgt extends CanvasWdgt
   # holding my stroke: what I laid, at my cut (_cutToWhatILaid), then my stroke laid again each time my raster is
   # made anew (_relayOnMyRaster); undefined in a copy or a loaded mark until its first paint lays it.
   _raster: undefined
+  # the code version my raster was made at (WorldWdgt.codeVersion, _myRasterStands)
+  _rasterCodeVersion: undefined
   _rasterContext: undefined
   # THE GRID PIXELS MY RASTER HOLDS, counted from my surface's top left: a Rectangle of whole chunks
   # (RASTER_CHUNK) from that top left, cut at my surface's grid. Once I am kept, my made box (_cutToWhatILaid), then,
@@ -180,14 +182,14 @@ class MarkWdgt extends CanvasWdgt
   # by row from my top left -- 2 on my ink, 1 where the unit's centre lies within REACH of the centre of a unit of
   # ink, 0 elsewhere -- made from ONE read of my raster at the first hit test that asks after it is laid
   # (_reachMaskOfMyRaster), and let go with it (_letMyRasterGo): a hit test reads a byte, never my raster. Undefined
-  # until then, and on a mark keeping no stroke
+  # until then, and on a mark keeping no stroke. falls-with: _raster
   _reachMask: undefined
 
   # A stroke's moment: neither a copy nor a save carries it (an open mark is left out of both whole:
   # isLeftOutOfCopiesAndSaves), and a kept mark's raster is no content of it: a copy or a loaded mark lays its kept
   # stroke again at its first paint (_createRefreshOrGetBackBuffer)
-  @serializationTransients: ["_surface", "_previousPoint", "_strokeStart", "_strokeLength", "_strokeTrail", "_random", "_hoverPoint", "_strokeOpen", "_laidBox", "_raster", "_rasterContext", "_rasterBox", "_shownIsStale", "_paperLaidWith", "_phaseLaidAt", "_relaying", "_hookPlace", "_readsInThisHook", "_sizeMeasured", "_gridCarried", "_scaleCarried", "_inkNow", "_reachMask"]
-  @copyTransients: ["_surface", "_previousPoint", "_strokeStart", "_strokeLength", "_strokeTrail", "_random", "_hoverPoint", "_strokeOpen", "_laidBox", "_raster", "_rasterContext", "_rasterBox", "_shownIsStale", "_paperLaidWith", "_phaseLaidAt", "_relaying", "_hookPlace", "_readsInThisHook", "_sizeMeasured", "_gridCarried", "_scaleCarried", "_inkNow", "_reachMask"]
+  @serializationTransients: ["_surface", "_previousPoint", "_strokeStart", "_strokeLength", "_strokeTrail", "_random", "_hoverPoint", "_strokeOpen", "_laidBox", "_raster", "_rasterCodeVersion", "_rasterContext", "_rasterBox", "_shownIsStale", "_paperLaidWith", "_phaseLaidAt", "_relaying", "_hookPlace", "_readsInThisHook", "_sizeMeasured", "_gridCarried", "_scaleCarried", "_inkNow", "_reachMask"]
+  @copyTransients: ["_surface", "_previousPoint", "_strokeStart", "_strokeLength", "_strokeTrail", "_random", "_hoverPoint", "_strokeOpen", "_laidBox", "_raster", "_rasterCodeVersion", "_rasterContext", "_rasterBox", "_shownIsStale", "_paperLaidWith", "_phaseLaidAt", "_relaying", "_hookPlace", "_readsInThisHook", "_sizeMeasured", "_gridCarried", "_scaleCarried", "_inkNow", "_reachMask"]
 
   # THE CHUNK MY RASTER GROWS BY, in grid pixels a side: a raster made again at each pixel a stroke reaches would be
   # made again at nearly every move, one the size of my surface's grid would cost by the surface, not the stroke
@@ -1064,6 +1066,7 @@ class MarkWdgt extends CanvasWdgt
     context = raster.getContext "2d"
     context.drawImage @_raster, (@_rasterBox.left() - box.left()) * ceilPixelRatio, (@_rasterBox.top() - box.top()) * ceilPixelRatio  if @_raster?
     @_raster = raster
+    @_rasterCodeVersion = WorldWdgt.codeVersion
     @_rasterContext = context
     @_rasterBox = box
     return
@@ -1221,7 +1224,7 @@ class MarkWdgt extends CanvasWdgt
   # its top left (as a canvas leaves its own), where it stands for me (_myRasterStands); else my raster made anew at
   # my extent, my stroke laid on it again (_relayOnMyRaster). So a kept mark at the extent it was cut to shows the
   # raster its stroke laid, and one resized, copied, loaded, set on a surface of another paper or at another phase of
-  # a patterned one, or whose tool's code changed (_codeChangedNoSettle), shows its stroke laid again at its box as
+  # a patterned one, or whose tool's code changed, shows its stroke laid again at its box as
   # it stands.
   _bufferOfMyKeptStroke: ->
     @_relayOnMyRaster()  unless @_myRasterStands()
@@ -1231,14 +1234,15 @@ class MarkWdgt extends CanvasWdgt
       @backBuffer = new BackBuffer @_raster, @_rasterContext
     @backBuffer
 
-  # DOES MY RASTER STAND FOR ME: one is held, it is my extent at the pixel ratio, and -- where my stroke read the
+  # DOES MY RASTER STAND FOR ME: one is held, made by the code as it stands (_rasterCodeVersion: it is laid by running
+  # my tool's), it is my extent at the pixel ratio, and -- where my stroke read the
   # paper (paperAsMade) -- it was laid with the paper what holds me hands now (_paperLaidWith), or what holds me hands
   # none (the hand carrying me). Where I stand on it is not asked: a move never lays me again, so what I show travels
   # with me, a pattern's phase included, and a patch moved over a patterned desktop drops where it drops (the owner's
   # ruling, 2026-12-21); laid again for a reason of my own (another paper, another extent, a change of code, a load),
   # I am laid at the phase of where I stand then (_containersPhase)
   _myRasterStands: ->
-    return false  unless @_raster?
+    return false  unless @_raster? and @_rasterCodeVersion is WorldWdgt.codeVersion
     physical = @extent().scaleBy ceilPixelRatio
     return false  unless @_raster.width is physical.x and @_raster.height is physical.y
     return true  unless @paperAsMade?
@@ -1397,15 +1401,6 @@ class MarkWdgt extends CanvasWdgt
     else [high, now - 1 - Math.round (madeEdge + made - 1 - high) * margin]
     scale = if to > from and nowTo > nowFrom then (nowTo - nowFrom) / (to - from) else now / made
     {scale, edge: Math.round(from * scale) - nowFrom}
-
-  # CODE CHANGED under me (Widget._codeChangedNoSettle: an edit made on me, or code changed under every widget,
-  # WorldWdgt.noteCodeChanged): a kept mark lets its raster go (_letMyRasterGo), which was laid by running my tool's
-  # code, so my next paint lays my stroke again by that code as it stands -- then a widget's own step. An open
-  # stroke keeps its raster: it is what my stroke has laid. Both callers repaint me, so I mark no damage here.
-  _codeChangedNoSettle: ->
-    @_letMyRasterGo()  if @points? and !@_strokeOpen
-    super
-    return
 
   # A SWATCH'S COLOUR, ON ME SELECTED: a swatch's press, and More colors' answer, colour the subject the editor focus
   # hands the tools of the window they work for (HolderChoiceButtonWdgt._inkTheTextInReach), which asks it for this

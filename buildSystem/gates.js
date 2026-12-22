@@ -524,6 +524,18 @@ const GATES = [
     banner: "checking scripting-API statements ...",
     failure: "!!!!!!!!!!! error: a class's scripting-API statement is wrong, or the unstated classes grew -- aborting build.",
     ok: "... scripting-API statements OK" },
+  // --- the CODE-STAMPED-CACHES gate ------------------------------------------------------------------
+  // A person edits code while the world runs, so a cache of what code computed is stamped with the code's version
+  // (WorldWdgt.codeVersion) and filled again once it moved. Every never-saved store filled where it is empty must be
+  // an LRUCache (which stamps itself), be filled by a method that reads a version the code step steps, fall with a
+  // store that is stamped (checked), or be declared a record and no cache. <1 s. Reads the compiled sources (src/ and
+  // the harness) whatever the flavour ships.
+  { script: path.join(BUILD_SYSTEM, "check-code-stamped-caches.js"),
+    args: [],
+    when: "checked",
+    banner: "checking caches of computed values are stamped with the code's version ...",
+    failure: "!!!!!!!!!!! error: a cache would outlive an edit of the code that fills it -- aborting build.",
+    ok: "... code-stamped caches OK" },
 ];
 
 module.exports = { GATES, WHEN, BUILD_ARGS, TESTS_REPO };

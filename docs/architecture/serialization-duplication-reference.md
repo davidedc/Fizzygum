@@ -487,8 +487,9 @@ NAMED like one.
   `$Canvas` decoder image). It reads every part, shipped in the profile being built or not. No class holds a
   page-loaded element today; the rule and its gate stand for the next one that does.
 - **A live canvas object a class caches in a field is a transient.** A gradient, a pattern or a
-  canvas a paint builds lazily (`if !@colorGradient?`) has no file encoder; declare the field and let
-  the paint rebuild it after a restore. The rig's `world.everyAppSnapshot.*` checks open every app
+  canvas a paint keeps has no file encoder; declare the field and let the paint rebuild it after a
+  restore, and stamp it with the code's version (`widget-authoring-guidelines.md` §4.5) -- or keep
+  nothing, as the gradient icons do. The rig's `world.everyAppSnapshot.*` checks open every app
   the desktop offers, paint it, and save the world, refusing a save that throws or that carries a
   record of a browser-native class — which is what an undeclared cache produces on the two backends.
   ⚠ They see only what an app's FIRST paint reaches: a tool below a toolbar's fold builds no render
@@ -617,7 +618,6 @@ NAMED like one.
 | `Widget` (damage bookkeeping) | `paintBoundsMaybeChanged`, `fullPaintBoundsMaybeChanged`, `clippedBoundsWhenLastPainted`, `fullClippedBoundsWhenLastPainted`, `srcDamageRectIndex`, `dstDamageRectIndex` | per-frame damage-rect bookkeeping, each field paired with never-serialized world-level flush state (the `widgetsWithMaybeChanged(Full)PaintBounds` work-lists / the flesh-out). A restored `true` dedupe flag has no matching work-list entry, so `_changed()`/`_fullChanged()` would be permanently suppressed on the restored widget — the 2026-07-22 bug: a snapshot saved from a menu click baked the triggering click's `bringToForeground` → `_fullChanged()` mark into the menu's record, and the restored menu left repaint artifacts when moved. A COPY keeps them (`alignCopiedWidgetToDamageInfoDataStructures` inherits the work-list marks) except the two records when they are places on an island's buffer: the copy carries no island to give them meaning, so the same aligner drops them |
 | `FrameWdgt` | `isPopUpMarkedForClosure` | pairs with the `world.popUpsMarkedForClosure` set; the triggering menu-item click marks its menu for closure before the action runs. It sat on `Widget` while the merge was broken (the base was the only place a declaration was safe); with the merge fixed it is declared by the class that owns and reads it |
 | `CalculatingPatchNodeWdgt` | `functionFromCompiledCode` | the user formula COMPILED; `recalculateOutput` re-derives it from the (serialized) formula text on every recompute. Was long documented here as the canonical example yet never actually declared — every snapshot containing a patch-programming window crashed until 2026-07-23 |
-| the gradient icon appearances (`ColorPalettePatchProgrammingIconAppearance`, `GrayscalePalettePatchProgrammingIconAppearance`, `VaporwaveBackgroundIconAppearance`, `VaporwaveSunIconAppearance`) | their cached gradient | a canvas gradient their paint builds lazily and rebuilds when absent; undeclared, a world snapshot saved with Patch Programming open throws "a value of an unrecognized type (LinearGradient)" under SWCanvas, and the closed-set guard refuses the `CanvasGradient` under native |
 
 The declarations are the inventory — `grep -rn "@serializationTransients" src/` lists every
 class that carries one, and the table above keeps only the rows a reader could not

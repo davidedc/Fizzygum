@@ -37,7 +37,7 @@ Consequences, all load-bearing:
   keeps no copy of what its own code derives from its fields — `Color.toString` builds its string on
   every call — because a copy on the instance is out of the notification's reach: it would keep
   answering what the old code computed. A cache of such a derivation, if one is ever needed, is ONE
-  container the class holds and `noteCodeChanged` empties. An
+  `LRUCache` the class holds, which empties itself when code changes. An
   inspector on a value INSTANCE stays read-only: a value services no instance edit protocol (`MemberRef.canEdit`),
   so its member editors have no Save and their text takes no typing.
 

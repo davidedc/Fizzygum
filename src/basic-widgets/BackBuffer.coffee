@@ -36,6 +36,8 @@ class BackBuffer
   # the other in-place drawers -- a stretchable canvas's repaint, a 3D frame, the paint tools --
   # do not, and their twin keeps the silhouette it was made with.
   _silhouette: undefined
+  # the code version my silhouette was made at (WorldWdgt.codeVersion): its ink is the theme's, which code states
+  _silhouetteCodeVersion: undefined
 
   # the pair my maker already holds: each builder makes its canvas and context its own way (a
   # TextWdgt sizes its canvas after taking the context) and hands both over
@@ -141,7 +143,10 @@ class BackBuffer
     @_silhouette = undefined
 
   _shadowSilhouette: ->
-    @_silhouette ?= HTMLCanvasElement.blackSilhouetteOf @canvas, WorldWdgt.theme.shadowColor
+    unless @_silhouette? and @_silhouetteCodeVersion is WorldWdgt.codeVersion
+      @_silhouette = HTMLCanvasElement.blackSilhouetteOf @canvas, WorldWdgt.theme.shadowColor
+      @_silhouetteCodeVersion = WorldWdgt.codeVersion
+    @_silhouette
 
 
   # The blit's key values, [damageBox,sl,st,al,at,w,h]: the part of aWdgt that clippingRectangle

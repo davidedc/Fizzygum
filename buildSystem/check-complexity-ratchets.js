@@ -202,7 +202,9 @@ const METHOD_CEILINGS = {
   // Raised 161 -> 162 on 2026-12-21 under the same ruling (the marks-as-widgets plan, P9, the owner's ruling that a
   // background is laid one way, flat or patterned): paperForMarks, the desktop's paper -- its colour under the pattern
   // its wallpaper lays, which only the world knows -- where a page's flat fill is the panel's answer it inherits.
-  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 162 },
+  // Raised 162 -> 163 on 2026-12-22 under the owner's ruling of 2026-12-21 (one code version for every cache of what
+  // code computes): noteCodeStepped, the one step both kinds of code change take -- the world owns the versions it moves.
+  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 163 },
   // raised 74 -> 77 on 2026-11-27 under the owner's standing ruling of 2026-11-16 (the right shape over the count; the
   // inspector-browser plan's U4): a gesture whose first click opened a thing apart consumes its later clicks, and the hand
   // is where presses and releases are decided — noteClickActsForItsGesture (a button's opening click tells the hand),

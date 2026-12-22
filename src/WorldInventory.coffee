@@ -37,11 +37,12 @@ class WorldInventory
     {match: /^world\.cacheFor/, policy: "bounded", reason: "the text/paint LRUs (LRUCache evicts at its own capacity); entries legitimately accumulate across teardowns"}
     {match: /^world\.widgetsWithMaybeChanged\w*PaintBounds$/, policy: "bounded", reason: "per-cycle damage queues, drained by the next repaint; the teardown filters dead entries, so a live entry at the seam is legitimate pending damage -- and zombie-reporting THROUGH the queues stays live"}
     {match: /^statics\.Color\._cache$/, policy: "bounded", cap: 300, reason: "the Color intern LRU"}
+    {match: /^statics\.Wallpaper\._patternsMade$/, policy: "bounded", reason: "the wallpaper's patterns, an LRU (it evicts at its own capacity): each is a function of its key and of code, so one outlives a world"}
     {match: /^swCanvasText\.(atlasRequested|missingAtlases)$/, policy: "monotonic-ok", reason: "one entry per atlas id, requested/warned once per page"}
     {match: /^swCanvasText\.(coldGlyphWidgets|poisonedCacheKeys)$/, policy: "bounded", reason: "per-refresh transients: recorded at cold glyph draws, drained wholesale at the atlas-warm refresh (whose consumer skips destroyed/detached entries); the world teardown additionally drops destroyed entries at its seam"}
     {match: /\.instancesCounter$/, policy: "monotonic-ok", reason: "lifetime allocation counter, never reset by design"}
     {match: /\.lastBuiltInstanceNumericID$/, policy: "monotonic-ok", reason: "zeroed by fullDestroyChildren's sweep, re-advanced by teardown-time re-construction"}
-    {match: /^statics\.WorldWdgt\.(frameCount|geometryVersion|structureVersion|visibilityVersion|immutableBackBufferGeneration)$/, policy: "monotonic-ok", reason: "world cycle/version/generation counters"}
+    {match: /^statics\.WorldWdgt\.(frameCount|codeVersion|geometryVersion|structureVersion|visibilityVersion|immutableBackBufferGeneration)$/, policy: "monotonic-ok", reason: "world cycle/version/generation counters"}
     {match: /^sourceVault\.entries$/, policy: "monotonic-ok", reason: "grows as a lazy part's sources arrive; a class made at run time adds its text and its removal takes it away -- that text is judged on its own row, sourceVault.madeHere.<name>"}
     {match: /^dom\.headScripts$/, policy: "monotonic-ok", reason: "the test loader appends per-test script tags; spent tags are page-lifetime residue by current design"}
   ]

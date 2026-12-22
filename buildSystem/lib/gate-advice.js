@@ -316,6 +316,11 @@ const ROWS = {
       head: 'a field written while the back buffer is built rides a save: a memo of a cache, which the restored widget trusts.',
       body: "Quiet fix: `# saved-content:` on a field that is a memo, which declares a cache to be the picture. Right: keep no memo (ask the raster, or paint unconditionally), or declare the field in the class's `@serializationTransients`. `# saved-content: <what makes it content>` on the field's declaration says what the field IS — the saved picture itself (`CanvasWdgt.drawnRaster`) — and is never a sanction." },
   },
+  'check-code-stamped-caches': {
+    'UNSTAMPED_CACHE FALLS_WITH_UNTRUE': { class: 'A',
+      head: 'a store keeping what code computed, which an edit of that code leaves stale until the page is loaded again.',
+      body: 'Quiet fixes: `not-a-cache:` on a store that could be filled again; an entry in a list some code-change step empties by hand. Right, in this order: keep nothing, where computing it again is cheap; an `LRUCache`, where it is keyed, which stamps itself; a field beside it holding the `WorldWdgt.codeVersion` it was filled at, asked before it is answered; `falls-with: <store>` where it is made from a stamped store and let go in the same step.' },
+  },
   'check-page-loaded-elements': {
     'NOT_TRANSIENT NO_RESTORE_HOOK NO_COPY_HOOK UNATTRIBUTED_ELEMENT': { class: 'A',
       head: 'an element the page loads that a save or a copy carries, or loses.',

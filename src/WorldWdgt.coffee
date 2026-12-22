@@ -170,6 +170,13 @@ class WorldWdgt extends IconGridPanelWdgt
   @visibilityVersion: 0
   @geometryVersion: 0
 
+  # THE CODE VERSION: how many times code changed under the world, a person's edit or run (noteCodeStepped, the one
+  # place it moves). What running code COMPUTED and a store keeps holds only while that code stands, so a cache stamps
+  # the version it was filled at and is filled again once it moved, as the three above are by theirs: every LRUCache
+  # by itself, a picture kept in a field by its holder (MarkWdgt._myRasterStands). No cache is told of a code change,
+  # and the build refuses one that is not stamped (buildSystem/check-code-stamped-caches.js).
+  @codeVersion: 0
+
   @noteStructureChange: ->
     @structureVersion++
     @visibilityVersion++
@@ -249,17 +256,28 @@ class WorldWdgt extends IconGridPanelWdgt
 
   #: notifications
 
+  # PUBLIC notification: THE CODE STEPPED, in one of the two ways it can: under every widget (noteCodeChanged) or
+  # under one (Widget.sourceChanged), whose run reaches whatever it names. Every cache of what code computed goes
+  # stale at once, by the version it is stamped with: the code's own (codeVersion); the three the geometry caches
+  # read, since a bound or a visibility is computed by code too; and the pictures', with the full repaint that step
+  # owes (resetImmutableBackBuffersCache: an island drawn afresh over a screen that was not would disagree with it).
+  # And the change may have mended what made a widget's paint or step throw (_giveBannedWidgetsAnotherChance).
+  # Settles nothing: each caller settles round it as its own change asks.
+  noteCodeStepped: ->
+    WorldWdgt.codeVersion++
+    WorldWdgt.noteStructureChange()
+    @resetImmutableBackBuffersCache()
+    @_giveBannedWidgetsAnotherChance()
+    return
+
   # PUBLIC notification: CODE changed under every widget -- an inspector's gesture edited,
   # added, renamed, moved or removed a member of a class (its member reference's step, ClassMemberRef),
   # or edited the class's comment or categories (ClassCommentRef, CategoryRef), or
   # a snapshot's load returned the page's own such edits to boot and replayed the file's
   # (loadWorldSnapshot). What layout and paint DERIVE from code then shows on the next frame, as a
   # fresh build would show it:
-  #   - every cache filled by running code is dropped: the six text caches (measurements, paragraph
-  #     and word splits, wrapping, line breaks), the wallpaper's patterns, each drawn from its tile's
-  #     code (Wallpaper.forgetPatternsMade), and the immutable back buffers
-  #     (resetImmutableBackBuffersCache, which also repaints everything). Each is keyed by what it was
-  #     asked, never by the code that filled it, so an entry from before the edit would come back;
+  #   - the code steps (noteCodeStepped): every cache filled by running code is stale, everything is
+  #     repainted, and every banned widget gets another chance;
   #   - every widget but me that stands when the change is noted, off-tree ones included, runs the step
   #     of a code change once (Widget._codeChangedNoSettle: its re-layout hook, its layout invalidated,
   #     its style noted), in one settle (my own repaint is the buffer reset's). A step may read a list
@@ -276,19 +294,9 @@ class WorldWdgt extends IconGridPanelWdgt
   # and lets go of its removal (a categories list's choice, the inspector chosen there and a category's
   # member list: CategoryRef.asItStandsNow), and any widget may paint with a value
   # class or an appearance. What code already STORED (a colour a state change computed) shows the
-  # edit only at its next trigger, as in a fresh build: an edit changes code, not state. And the edit
-  # may have fixed what made a widget's paint or step throw: every banned widget gets another chance
-  # (giveBannedWidgetsAnotherChance).
+  # edit only at its next trigger, as in a fresh build: an edit changes code, not state.
   noteCodeChanged: ->
-    @giveBannedWidgetsAnotherChance()
-    @cacheForTextMeasurements.reset()
-    @cacheForTextParagraphSplits.reset()
-    @cacheForParagraphsWordsSplits.reset()
-    @cacheForParagraphsWrappingData.reset()
-    @cacheForTextWrappingData.reset()
-    @cacheForTextBreakingIntoLinesTopLevel.reset()
-    Wallpaper.forgetPatternsMade()
-    @resetImmutableBackBuffersCache()
+    @noteCodeStepped()
     @_settleLayoutsAfter =>
       for eachWidget in Array.from(Widget.instances) when eachWidget isnt @ and !eachWidget.destroyed
         eachWidget._codeChangedNoSettle()
@@ -447,7 +455,7 @@ class WorldWdgt extends IconGridPanelWdgt
   # the hand (TreeNode.isOrphan): off them -- taken off its holder, closed into the bin or onto the shelf, a
   # copy or a loaded widget not placed yet -- it keeps its membership and waits, and steps again once it is
   # back, so a step may read its parent and where it stands. A member whose step threw waits for code to
-  # change (giveBannedWidgetsAnotherChance). A member that is no widget (a dataflow time source) has no tree
+  # change (_giveBannedWidgetsAnotherChance). A member that is no widget (a dataflow time source) has no tree
   # and always steps. The stepping station asks it of every member, and so do the two "still moving?"
   # queries below: what the world does not step cannot finish moving, so nothing waits for it.
   _stepsMember: (member) ->
@@ -508,7 +516,7 @@ class WorldWdgt extends IconGridPanelWdgt
   paintingWidget: undefined
   widgetsGivingErrorWhileRepainting: undefined
   # widgets whose step threw: the stepping loop passes them by (_stepsMember) until code changes give them another
-  # chance (giveBannedWidgetsAnotherChance), as the paint offenders above stay hidden until then. They stay members of
+  # chance (_giveBannedWidgetsAnotherChance), as the paint offenders above stay hidden until then. They stay members of
   # steppingWdgts: membership is theirs (a saved world keeps it), the ban is mine.
   widgetsGivingErrorWhileStepping: undefined
 
@@ -1886,7 +1894,8 @@ class WorldWdgt extends IconGridPanelWdgt
 
   # A person changed something, and it may have mended what made a widget's paint or step throw: every widget banned
   # for it gets another chance -- a hidden one shows again, a passed-by one is stepped again. The world cannot tell
-  # which change is the mend, so each asks again. Two notices call me: a person's edit or run under one widget
+  # which change is the mend, so each asks again. Two notices reach me, through
+  # the code's step (noteCodeStepped): a person's edit or run under one widget
   # (Widget.sourceChanged: an inspector's edits of an object's members, a person's run of code -- a text's run
   # rows, a script shortcut's press, Widget._runningAPersonsCode) and a change of code under every widget
   # (noteCodeChanged: a class's member edit; a load's replay calls it too, after the load's teardown
@@ -1894,7 +1903,7 @@ class WorldWdgt extends IconGridPanelWdgt
   # throw's whole cost, and be banned again: the error log shown again, and brought to the front; for a paint, the
   # screen repainted; for a step, the world soft-reset (_softResetWorld: what the hand carries dropped, its hover and
   # the editing focus cleared) -- what an inspector's Save that mended nothing has always cost.
-  giveBannedWidgetsAnotherChance: ->
+  _giveBannedWidgetsAnotherChance: ->
     for eachWidget in @widgetsGivingErrorWhileRepainting
       eachWidget.show()
     @widgetsGivingErrorWhileRepainting = []
@@ -2865,7 +2874,7 @@ class WorldWdgt extends IconGridPanelWdgt
   # A widget whose step THROWS is banned from stepping, its error shown once -- the step twin of a widget whose paint
   # throws, which is hidden (_hideOffendingWidget). Stepped on, it would throw, and soft-reset the world (the hand's
   # carry and hover, any drag), on every frame it is due, and nothing could be dragged. Like a hidden one, it gets
-  # another chance when code changes (giveBannedWidgetsAnotherChance).
+  # another chance when code changes (_giveBannedWidgetsAnotherChance).
   _stepWidget: (whichWidget) ->
     try
       whichWidget.step()
@@ -3810,11 +3819,6 @@ class WorldWdgt extends IconGridPanelWdgt
     # inventory audit is what catches it drifting, and removing this line fires
     # WORLD_INVENTORY_DRIFT on the reset path.
     WorldWdgt.timeOfEventBeingProcessed = undefined
-    # the wallpaper's patterns made so far (Wallpaper._patternsMade, a CLASS-level store a pattern is made into at its
-    # first asking). ⭐ OBLIGATION (B): it outlives every world the page builds, so it is owed on both paths; the next
-    # world makes each pattern again as it first asks for it (Wallpaper.forgetPatternsMade). Removing this line fires
-    # WORLD_INVENTORY_DRIFT on the reset path after any test whose desktop wore a pattern.
-    Wallpaper.forgetPatternsMade()
     # the HAND's gesture bookkeeping: the hand itself survives this teardown, so its
     # grab/press/drag-embed fields and armed multi-click records would keep DEAD
     # references to widgets fullDestroyChildren just destroyed -- and with the event

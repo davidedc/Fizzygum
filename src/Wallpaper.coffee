@@ -15,9 +15,9 @@ class Wallpaper
   # of what it is filled from (fillPattern's origin; Paper.phaseAt)
   @TILE_SIDE: 5
 
-  # THE PATTERNS MADE SO FAR, each kept under its name and the pixel ratio it was made at (_patternNamed): a Map, made
-  # at the first pattern asked for, let go at a change of code and at a world's teardown (forgetPatternsMade)
-  @_patternsMade: undefined
+  # THE PATTERNS MADE SO FAR, each kept under its name and the pixel ratio it was made at (_patternNamed). A pattern is
+  # drawn by its tile's code, so a change of code makes each again, as in every LRUCache
+  @_patternsMade: new LRUCache 20
 
   pattern1: "plain"
   pattern2: "circles"
@@ -71,19 +71,10 @@ class Wallpaper
     context.restore()
     return
 
-  # THE PATTERNS MADE SO FAR LET GO, each made again of its tile at its next asking (_patternNamed): what a change of
-  # code does (WorldWdgt.noteCodeChanged), since a pattern is drawn by its tile's code, and what a world's teardown
-  # does (WorldWdgt._teardownWorldStructureNoSettle), since the store outlives every world the page builds
-  @forgetPatternsMade: ->
-    @_patternsMade = undefined
-    return
-
   # THE PATTERN `patternName` at the pixel ratio as it stands: the one made of its tile (_patternOfATileOf) at the
-  # first asking for that name at that ratio, kept until a change of code or a world's teardown (_patternsMade,
-  # forgetPatternsMade); undefined for none
+  # first asking for that name at that ratio, then kept (_patternsMade); undefined for none
   @_patternNamed: (patternName) ->
     return undefined  unless patternName?
-    @_patternsMade ?= new Map
     key = patternName + " at " + ceilPixelRatio
     @_patternsMade.set key, @_patternOfATileOf patternName  unless @_patternsMade.has key
     @_patternsMade.get key

@@ -43,7 +43,8 @@ class TransformFrameWdgt extends PanelWdgt
   _islandBufferDamageRects: undefined        # undefined (clean) | Array<Rectangle> (coalesced disjoint, relative to my slot's origin) | "all"
   _islandBufferGeneration: -1        # WorldWdgt.immutableBackBufferGeneration the buffer was built at
                                      # (async glyph-atlas warmup invalidation; -1 ⇒ never built)
-  _islandShadowSilhouette: undefined       # black-silhouette twin of _islandBuffer for the shadow pass, or undefined
+  # black-silhouette twin of _islandBuffer for the shadow pass, or undefined. falls-with: _islandBuffer
+  _islandShadowSilhouette: undefined
   # THE WARPED LAYER of a rotated island, on the SWCanvas page (_warpedLayerLive says when): _islandBuffer warped
   # ONCE into device space by the SLOT-RELATIVE matrix (TransformSpec.slotRelativeMatrixFor), so a composite is a
   # copy at a whole device-pixel offset instead of a bilinear warp of the whole buffer. Derived like the fields
@@ -53,7 +54,9 @@ class TransformFrameWdgt extends PanelWdgt
                                            # ceilPixelRatio -- never the slot's position, so a move keeps it
   _warpedLayerOffset: undefined            # Point: where the layer's top-left pixel stands, in whole device pixels
                                            # from my slot's top-left
-  _warpedLayerSilhouette: undefined        # black-silhouette twin of _warpedLayer for the shadow pass, or undefined
+  # black-silhouette twin of _warpedLayer for the shadow pass, or undefined, let go with the layer, which goes with
+  # the buffer. falls-with: _islandBuffer
+  _warpedLayerSilhouette: undefined
   # Per-island opt-out of the cache. Public + macro-readable (no `_`). Serialises as a plain boolean
   # (like _materializedBySugar) so a saved island keeps its policy; the GLOBAL kill-switch is the class
   # property WorldWdgt.islandBufferCacheEnabled.

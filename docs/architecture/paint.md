@@ -75,10 +75,10 @@ can take back, and every mark kept on any other surface is one that surface's hi
   saved pixels land after the restore, when its `$Canvas` record's decode does (`Deserializer`), so a restored
   drawing keeps no buffer (`_paintingMayStillArrive`) until its painting next changes; until then it draws its
   painting at every paint. A buffer that is not the canvas's extent at its pixel ratio is made again, whatever
-  resized it. And a code change makes what shows stale (`_codeChangedNoSettle`, the step every code change runs on a
-  widget: `Widget.sourceChanged` for an edit made on the drawing itself, `WorldWdgt.noteCodeChanged` for a class's):
-  the kept buffer was drawn by code that may have changed, a cache filled by running code, dropped as
-  `noteCodeChanged` drops every such cache, so an edit of the drawing's display code shows at once. A drawing never
+  resized it. And a code change makes what shows stale: the kept buffer was drawn by code that may have changed, so it
+  is stamped with the code version it was drawn at (`_shownCodeVersion`), as every cache filled by running code is
+  ([`widget-authoring-guidelines.md`](widget-authoring-guidelines.md), "A cache of what code computed"), and an edit
+  of the drawing's display code shows at once. A drawing never
   painted shows its paper, filled at every paint.
 - **Rasters are made at use**: a drawing laid out but never shown has no painting. The canvas's painting funnel
   makes the painting at the first paint (`getContextForPainting`), and a tool's outline stands in a widget of its own
@@ -310,7 +310,7 @@ hooks' own `setInk` (`_inkNow`), the pen's size is the made one times the lesser
 (`_penSizeAtMyBox`), and what is laid is then cut at the carried grid (`_cutAtTheGrid`), so at the extent it was cut
 to a laying again is the cut raster byte for byte. So a mark resized by its holder (a slide page's resize grants it
 its proportional box), copied, loaded, set on a surface of another paper (a toothpaste copied to the desktop shines
-with the desktop's background, its pattern included) or whose tool's code changed (`_codeChangedNoSettle` lets the raster go) shows its stroke
+with the desktop's background, its pattern included) or whose tool's code changed (the raster is stamped with the code version it was made at, `_myRasterStands`) shows its stroke
 laid again, thicker as its box grows. A hook that throws lets the raster go and throws on out of the paint, as any
 widget's paint throw does. A stamp is refused (a `Refusal`, "A stamp is laid on a drawing") off a surface that
 keeps its marks as paint, and while a stroke is laid again.

@@ -11,9 +11,11 @@
 # gives back.
 #
 # A key is kept as given: the Map tells the number 5 from the text "5" (each cache asks with one kind of key).
-# Entries never expire with TIME: an entry goes stale only when what it was computed from changes (a class's code is
-# edited, a font atlas arrives), and its owner then resets or removes it (WorldWdgt.noteCodeChanged,
-# noteColdGlyphRegionsWarm), never by age.
+# Entries never expire with TIME: an entry goes stale only when what it was computed from changes. An entry's key
+# holds everything it was computed from but the CODE that computed it, so I am stamped with the code version I was
+# filled at (WorldWdgt.codeVersion) and empty myself at the first use after it moved: no owner of mine is told of a
+# code change, nor has to remember one. The rest is my owner's to remove (a font atlas arrives:
+# WorldWdgt.noteColdGlyphRegionsWarm).
 
 class LRUCache
 
@@ -21,11 +23,21 @@ class LRUCache
   # every self-capping store
   size: 0
 
+  # the code version my entries were computed at (WorldWdgt.codeVersion)
+  _codeVersionFilledAt: undefined
+
   constructor: (@capacity = 10) ->
-    @reset()
+    @_startEmpty()
+
+  # Empties me where code changed since I was filled. Asked first by every use of my entries. The world's class may
+  # not be there yet: the first colours are made while the classes load (Color's own cache).
+  _emptyIfTheCodeStepped: ->
+    @_startEmpty()  unless @_codeVersionFilledAt is WorldWdgt?.codeVersion
+    return
 
   # every key held, least recently used first
   keys: ->
+    @_emptyIfTheCodeStepped()
     Array.from @_entries.keys()
 
   remove: (key) ->
@@ -34,11 +46,16 @@ class LRUCache
     return
 
   reset: ->
+    @_startEmpty()
+
+  _startEmpty: ->
     @_entries = new Map
     @size = 0
+    @_codeVersionFilledAt = WorldWdgt?.codeVersion
     return
 
   set: (key, value) ->
+    @_emptyIfTheCodeStepped()
     if @_entries.has key
       @_entries.delete key
     else if @_entries.size >= @capacity
@@ -49,6 +66,7 @@ class LRUCache
 
   # a hit makes its key the most recent; a value of `undefined` is told from a miss by asking the Map
   get: (key) ->
+    @_emptyIfTheCodeStepped()
     value = @_entries.get key
     return undefined if value is undefined and not @_entries.has key
     @_entries.delete key
@@ -56,4 +74,5 @@ class LRUCache
     value
 
   has: (key) ->
+    @_emptyIfTheCodeStepped()
     @_entries.has key

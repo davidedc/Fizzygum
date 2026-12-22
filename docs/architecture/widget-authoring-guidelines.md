@@ -287,6 +287,23 @@ the function it compiles keeps its source (`Widget.keptSourceOf`), which seriali
 
 ---
 
+### 4.5 A cache of what code computed is stamped with the code's version
+
+[gated: `check-code-stamped-caches`] A person edits code while the world runs, so what running code computed holds
+only while that code stands. `WorldWdgt.codeVersion` counts the code changes, stepped in one place
+(`WorldWdgt.noteCodeStepped`) by a class's change and by an edit or a run under one widget alike; the same step moves
+the geometry, structure and visibility versions and the immutable back buffers' generation. Nothing is told and no
+list is kept: a cache asks. In this order of preference:
+
+- **Keep nothing** where computing it again is cheap (an icon's gradient is made at each paint).
+- **An `LRUCache`** where it is keyed: it stamps itself, and is empty once code changed.
+- **A field with a stamp beside it**, both declared transient: `@madeCodeVersion = WorldWdgt.codeVersion` where the
+  value is made, and the value answered only while the two are equal (`StretchableCanvasWdgt._shownCodeVersion`).
+- **`falls-with: <store>`** in the field's comment, where it is made from a store already stamped and let go in the
+  same step (`TransformFrameWdgt._islandShadowSilhouette`).
+
+A `new X` needs none of it: an object runs its class's code as it stands.
+
 ## 5. Appearance
 
 **Painting lives in a pluggable `*Appearance`; the widget keeps identity.** [convention] Put the
@@ -1037,8 +1054,8 @@ so a `step` needs no guard for being detached.
 
 A step that THROWS bans its widget from stepping: the world shows the error once in the error console
 (which says so), soft-resets, and passes the widget by — it stays a member of the set — until code
-changes give it another chance (`WorldWdgt._stepWidget`, `giveBannedWidgetsAnotherChance`, which both
-change notices call — `Widget.sourceChanged`, a person's edit or run under one widget, an inspector's member edit or a
+changes give it another chance (`WorldWdgt._stepWidget`, `_giveBannedWidgetsAnotherChance`, which both
+change notices reach through `noteCodeStepped` — `Widget.sourceChanged`, a person's edit or run under one widget, an inspector's member edit or a
 text's run row, and `WorldWdgt.noteCodeChanged`, a class's member edit): the step twin of a widget
 whose paint throws, which is hidden until then. A change that mends nothing has the widget throw once more and be
 banned again, the error log shown again (and, for a step, the world soft-reset).

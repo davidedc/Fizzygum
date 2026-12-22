@@ -1176,7 +1176,7 @@ class Widget extends TreeNode
   # (an undefined one included) is caught by the loop: the world soft-resets, shows the error once in
   # the error console, and passes me by -- I stay a member -- until code changes give me another
   # chance, as a widget whose paint throws is hidden until then (WorldWdgt._stepWidget,
-  # giveBannedWidgetsAnotherChance).
+  # _giveBannedWidgetsAnotherChance).
   step: noOperation
   
   
@@ -4364,16 +4364,15 @@ class Widget extends TreeNode
   # derive from my code follows on the next frame; what my code already STORED does not, until its next
   # trigger (an edit changes code, not state). And the edit may be what mends a widget whose paint or step
   # threw -- a run reaches whatever it names, not only me -- so every banned widget gets another chance
-  # (WorldWdgt.giveBannedWidgetsAnotherChance).
+  # (WorldWdgt.noteCodeStepped).
   sourceChanged: ->
     @_settleLayoutsAfter => @_sourceChangedNoSettle()
 
   # sourceChanged's core: first noting the code the edit left me holding of my own (_ownCodeKeySuffix:
   # each own function by name, with the source it keeps (keptSourceOf) or, for one a run assigned, its
   # compiled text; the field stays my class's "" until I hold some), then the step every code change
-  # runs (_codeChangedNoSettle), then my whole subtree repainted, since the edit can have changed how
-  # any of it paints, then every banned widget given another chance (giveBannedWidgetsAnotherChance, which
-  # settles nothing: it shows and un-bans).
+  # runs on me (_codeChangedNoSettle), the code stepped before it (WorldWdgt.noteCodeStepped), so what my step
+  # reads is computed by the code as it now stands.
   _sourceChangedNoSettle: ->
     ownFunctionNames = (eachKey for eachKey in Object.keys(@).sort() when Utils.isFunction @[eachKey])
     ownCode = (eachName + ":" + (Widget.keptSourceOf(@[eachName]) ? @[eachName].toString()) for eachName in ownFunctionNames).join "\n"
@@ -4383,9 +4382,8 @@ class Widget extends TreeNode
     else
       ownCodeKeySuffix = "-ownCode" + hashOfString(ownCode)
       @_ownCodeKeySuffix = ownCodeKeySuffix unless ownCodeKeySuffix is @_ownCodeKeySuffix
+    world.noteCodeStepped()
     @_codeChangedNoSettle()
-    @_fullChanged()
-    world.giveBannedWidgetsAnotherChance()
 
   # What ONE widget does when code it runs may have changed: my re-layout hook heals me (_reLayoutSelf:
   # a text re-measures its lines, a menu row re-fits its label), my layout is invalidated

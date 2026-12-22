@@ -237,9 +237,8 @@ class Color
   # nothing for a class edit of this method to leave stale. Building it is a few concatenations, paid a
   # few hundred times a frame — measured negligible (docs/archive/argument-holes-both-repos-plan.md, the
   # ledger's "A value's per-instance memo outlives an edit of the method that fills it").
-  # Should it ever show up hot, the cache that fits is ONE container the class holds — a WeakMap from
-  # colour to string — emptied by WorldWdgt.noteCodeChanged beside the text caches it already drops
-  # (every cache filled by running code is dropped when code changes). Never a field on the instance:
+  # Should it ever show up hot, the cache that fits is ONE LRUCache the class holds, which empties
+  # itself when code changes. Never a field on the instance:
   # a value is not written after it is made, and no flush reaches every instance a widget may hold.
   toString: ->
     if @_a == 1
