@@ -133,6 +133,9 @@ class TransformFrameWdgt extends PanelWdgt
   # scroll-holder relay lives on ScrolledPaneWdgt, a plane role an island never plays
   _reactToChildAdded: (aWdgt) ->
     @parent?.noteContentsNameMayHaveChanged?() unless aWdgt.isLayoutInert?()
+    # homed EMPTY by the materialize, I took a shadow before there was a content to ask
+    # public-call-sanctioned: removeShadow is the one way a cast shadow goes, public as addShadow is, and settles nothing
+    @removeShadow() unless @castsShadow()
 
   # RE-HOMED WITH A FRAME INSIDE: a frame that is my sole content -- directly, or through islands
   # nested in me, each the sole content of the one around it -- takes its look from the container
@@ -182,6 +185,10 @@ class TransformFrameWdgt extends PanelWdgt
   addShadow: (offset, alpha) ->
     look = @_frameClassifyingThroughMe()?._frameLook()
     super (offset ? look?.shadowOffset), (alpha ? look?.shadowAlpha)
+
+  # I cast my content's shadow for it, so none where it casts none: a turned eraser mark's
+  castsShadow: ->
+    super() and (@_soleContent()?.castsShadow() ? true)
 
   # Phase 4B-universal (§6): an EXPLICIT island drives the halo rotation protocol against its OWN spec
   # (not the Widget base, which would wrap the island in ANOTHER sugar island). screenAnchor honours an

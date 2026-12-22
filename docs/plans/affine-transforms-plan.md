@@ -902,7 +902,7 @@ discussion.
 >   content's silhouette).
 > - **identity-island == bare-widget pixel-identical** (SHA-256 match) — the identity gate holds.
 >   (Key finding: the wrapped widget must retain the drop-shadow it had as a world child; the
->   island carries it — do NOT `skipsAddShadowManagement`.)
+>   island carries it — its `castsShadow` answers its content's.)
 > - **dormant suite 196/196 GREEN, 0 failed** (dpr1) — zero reference changes; the dormant
 >   guarantee holds.
 >

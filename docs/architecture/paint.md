@@ -277,7 +277,8 @@ box; set in one settle; a mark whose laid box is off the surface's grid by then 
 let go, and then made CONTENT of its surface by the surface's one `add`, as any widget it takes: a page records its
 proportional place and takes its ratio from its first content, so a Slides window holding only marks asks to be
 saved. (An open mark stands on its surface through that same `add`, so on the desktop it wears the desktop's shadow
-from the press.) From then on it is a widget like any other, picked up near its ink (below), moved, resized,
+from the press; the eraser's casts none, there, carried, turned or dropped on a drawing: `Widget.castsShadow`, which
+`MarkWdgt` answers by its tool's `erases`.) From then on it is a widget like any other, picked up near its ink (below), moved, resized,
 copied, saved, and destroyed with its surface. It takes no drops (`_acceptsDrops: false`:
 a widget let go over it lands on its surface) and has no opinion on editing amenities; selected, it wears the
 selection ring OUTSIDE its box, painted by the panel holding it, the desktop included
@@ -504,7 +505,7 @@ stamped, and a picture that lays no pixel records no step (`_laysNoPixel`).
   source, which the build compiles as it compiles every class.
 - **The stock tools' sizes** (each `sizes`, the pen's pixels at the steps 1, 2 and 3): the pencil 1, 4, 12; the
   toothpaste 10, 18, 30; the spray 8, 16, 28, the radius of its disc, up to twelve dots at each press and move; the
-  eraser 6, 14, 30, laying `paper`; the line and the rectangle and ellipse outlines 1, 4, 12, each previewed while
+  eraser 6, 14, 30, laying `paper` (it says `erases: true`, so its marks cast no shadow: §3); the line and the rectangle and ellipse outlines 1, 4, 12, each previewed while
   dragged (`previewShape`) and painted at the release (`shape`); the text 12, 18, 28, the pending text's size. The
   filled shapes take no size (they pass 1, which a filled run ignores); the fill floods at the tolerance 64; the
   colour picker takes a pixel's colour as the ink and hands the tool back (`setInk`, `pixelAt`, `armPreviousTool`).

@@ -82,7 +82,7 @@ class ItemGripWdgt extends Widget
   # what I am, asked by my document as it finds me among its page's children
   isItemGrip: -> true
 
-  skipsAddShadowManagement: -> true
+  castsShadow: -> false
 
   # editor chrome: pressing me keeps an edit in progress, and its caret
   excludedFromEditorFocusTracking: -> true

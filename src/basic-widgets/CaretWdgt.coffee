@@ -47,9 +47,8 @@ class CaretWdgt extends BlinkerWdgt
   # Widget.fullBounds and TreeNode.childrenNotHandlesNorCarets).
   isLayoutInert: -> true
 
-  # I am a transient overlay, so I am skipped by the add-time drop-shadow management in
-  # Widget.add (instead of `instanceof CaretWdgt` there; type-test-elimination campaign)
-  skipsAddShadowManagement: -> true
+  # I am a transient overlay, nothing material, so I cast no shadow wherever I stand
+  castsShadow: -> false
 
   # THE POINTER NEVER LANDS ON ME, anywhere. Two reasons, both about how I appear:
   #  a) I show up UNDER the mouse right after the first click of a double-click, so I would

@@ -101,7 +101,7 @@ how much the destination has to lose.
 | Wheel routing: to first `scrolledBy`-implementing widget on the climb from the cursor hit — **no drag gate**, so wheel-during-drag already scrolls the destination today (the carried widget rides on the hand, outside the world tree, and cannot swallow it) | `ActivePointerWdgt.processWheel` `:721-726` |
 | Wheel scroll-chaining: an inner panel at its limit escalates the wheel to an outer scroll panel (can move the candidate away from under a stationary cursor) | `ViewportWdgt.wheel`, `ViewportWdgt.coffee:812-823` (`escalateEvent 'wheel'`) |
 | **EPHEMERALS** (owner's term; in code: the overlay widgets a reconciler owns): declared state (a pin-out's `widgetsToBePinouted`, the drag's dwell), reconciled ONCE PER CYCLE just before paint — diff-based create / reposition-if-target-bounds-changed / destroy-when-undeclared. A HIGHLIGHT is declared the same way (`world.widgetsToBeHighlighted`, target → style; `world.dragEmbedDockBandDeclared`) and makes no widget: the cycle derives RECORDS, each filed under the widget that paints it, the outermost of its target's plane (`Highlight`) | `PinoutsOverlay.reconcile` (homepage-EXCLUDED, debug-only) · `WorldWdgt.addDragAffordanceWidgets` · `WorldWdgt._deriveHighlightRecords`, all called in `WorldWdgt.doOneCycle` before `_repaintDamagedRects` |
-| Ephemeral properties: hit-test-EXCLUDED (→ non-interactable, click-through, can never steal hoverEntered/drops); shadow-free (`skipsAddShadowManagement` — "not anything material"); world children added last (always on top); lifecycle wholly reconciler-owned | `Widget.isEphemeral` (the per-instance `_ephemeralOverlay`), read by `Widget.isPointerTargetAt` and `Widget.skipsAddShadowManagement` |
+| Ephemeral properties: hit-test-EXCLUDED (→ non-interactable, click-through, can never steal hoverEntered/drops); shadow-free (`castsShadow: -> false` — "not anything material"); world children added last (always on top); lifecycle wholly reconciler-owned | `Widget.isEphemeral` (the per-instance `_ephemeralOverlay`), read by `Widget.isPointerTargetAt` and `Widget.skipsAddShadowManagement` |
 | Producer API precedent: declare/undeclare only — `turnOnHighlight`/`turnOffHighlight` mutate the desired state, nothing touches the paint directly (menu "represents a widget" hover-highlight is the existing consumer) | `Widget.turnOnHighlight` · `MenuItemWdgt` |
 | Text-ephemeral precedent: the pinout readout is a `StringWdgt` overlay anchored at `target.right()+10, top()` | `PinoutsOverlay.reconcile` |
 
@@ -398,7 +398,7 @@ byte-identical to the old stored-flag path, because the full skin re-derives to 
 receipts): declare desired state; the per-cycle reconciler (runs after events + layout flush + hover re-sync,
 immediately before paint) creates/moves/destroys the overlay widgets — or, for a highlight, derives the records
 its painter paints.** Nothing is baked into any target's
-back-buffer (the unified-shadow doctrine holds for free — `skipsAddShadowManagement` is literally its
+back-buffer (the unified-shadow doctrine holds for free — `castsShadow: -> false` is literally its
 expression here), nothing can intercept input (hit-test-excluded by construction), and no widget being
 highlighted/decorated carries any state about its own decoration. Per element:
 
@@ -443,7 +443,7 @@ Implementation note: the drag ephemerals are PRODUCT features — they live on t
   `hoverEntered` dispatch, or the drop climb (no feedback loops between feedback and input).
 - **Landed (Phase 1): the `isEphemeral` capability** (the owner's term, as a capability on `Widget`).
   `Widget.isEphemeral()` — backed by the per-instance `@_ephemeralOverlay` flag — is the ONE check behind
-  hit-test exclusion, `skipsAddShadowManagement`, being left out of a copy or a save of what it stands in, at
+  hit-test exclusion, `castsShadow: -> false`, being left out of a copy or a save of what it stands in, at
   whatever depth (`Widget.isLeftOutOfCopiesAndSaves`, which answers it) and "reconciler-owned lifecycle". `topWdgtUnderPointer` reads the single
   `!m.isEphemeral()` where it used to enumerate per-type marker predicates, one per overlay kind (a pin-out
   label's `wdgtThisWdgtIsPinouting` survives only as its back-reference to its target, not as the hit-test

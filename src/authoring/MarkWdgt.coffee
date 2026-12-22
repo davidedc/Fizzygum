@@ -914,6 +914,11 @@ class MarkWdgt extends CanvasWdgt
 
   #: drawing
 
+  # I cast a shadow as any widget does, but not as a mark of a tool that says it lays the background alone (erases:
+  # the eraser's)
+  castsShadow: ->
+    super() and !@erases
+
   # A READ MY OPEN STROKE MADE OF MY SURFACE (`read`: what pixelAt answered, the runs and ratio fillAt flooded), kept
   # under the place of the hook that made it (_hookPlace), after that hook's reads before it (_reads) -- where my
   # surface keeps its marks as widgets: a drawing takes my stroke as paint, and nothing of mine is laid again

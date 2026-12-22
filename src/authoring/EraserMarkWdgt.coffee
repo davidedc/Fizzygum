@@ -1,6 +1,10 @@
 # THE ERASER: the pencil's nib in the drawing's paper
 class EraserMarkWdgt extends MarkWdgt
 
+  # WHAT I LAY IS THE BACKGROUND, seen as nothing there, so no mark of mine casts a shadow, which would be all of it
+  # that showed (MarkWdgt.castsShadow). A person's own tool that lays its paper alone says so the same way.
+  erases: true
+
   #: the stroke
 
   # verbs: dot, segment, previousPoint, paper, penSize, previewDot

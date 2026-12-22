@@ -3194,7 +3194,7 @@ class Widget extends TreeNode
   # EPHEMERAL capability (owner's term). An ephemeral is a transient overlay owned wholly by the
   # per-cycle reconciler (WorldWdgt.addDragAffordanceWidgets / PinoutsOverlay.reconcile): it is
   # hit-test-excluded (never steals hoverEntered / clicks / drops — ActivePointerWdgt.topWdgtUnderPointer),
-  # casts no shadow (skipsAddShadowManagement below), and is left out of every copy and save, at any depth
+  # casts no shadow (castsShadow below), and is left out of every copy and save, at any depth
   # (isLeftOutOfCopiesAndSaves below). Capability, not a type test (type-test-elimination convention): reads
   # the _ephemeralOverlay flag, so dedicated overlay classes AND ad-hoc reconciler-marked instances qualify.
   isEphemeral: -> @_ephemeralOverlay is true
@@ -3212,11 +3212,11 @@ class Widget extends TreeNode
 
   #: drawing
 
-  # A widget added to the world normally gains a drop-shadow (Widget._addNoSettle). Ephemerals opt
-  # out — "not anything material the user clicks/drags". The caret ALSO opts out (it is not an
-  # ephemeral — it is excluded from hit-testing separately — but is likewise immaterial), so it
-  # overrides this directly.
-  skipsAddShadowManagement: -> @isEphemeral()
+  # DO I EVER CAST A SHADOW: asked wherever one would be given me — standing on the desktop, carried by the
+  # hand, turned by an island (all through addShadow), and imaged with a forced one (fullImage: a drop on a
+  # drawing). An ephemeral casts none, being nothing material, nor does an eraser's mark, which leaves no
+  # trace (MarkWdgt.castsShadow).
+  castsShadow: -> !@isEphemeral()
 
   turnOnHighlight: ->
     if !@highlighted
@@ -4000,7 +4000,7 @@ class Widget extends TreeNode
   # and they all ride opts (R3, docs/architecture/constructor-and-parameter-conventions.md):
   #   bounds      the region to image; absent means my own fullBounds, grown to cover any shadow
   #   noShadow    image me with my shadow suppressed — wins over forceShadow if both are set
-  #   forceShadow give me the standard float-drag shadow for the shot if I have none of my own
+  #   forceShadow give me the standard float-drag shadow for the shot if I have none of my own and cast one (castsShadow)
   fullImage: (opts = {}) ->
     bounds = opts.bounds
     noShadow = opts.noShadow ? false
@@ -4012,7 +4012,7 @@ class Widget extends TreeNode
       originalShadow = @shadowInfo
       @shadowInfo = ShadowInfo.noShadow()
       shadowHadBeenReplacedOrAdded = true
-    else if forceShadow and !@hasShadow()
+    else if forceShadow and !@hasShadow() and @castsShadow()
       # in this case originalShadow is undefined
       # because the widget has no shadow
       # and the widget will get undefined shadow back
@@ -4059,9 +4059,10 @@ class Widget extends TreeNode
 
     img
 
-  # shadow is added to a widget by
-  # the ActivePointerWdgt while floatDragging
+  # THE SHADOW I CAST, given me as I am added to the world, and by the hand as it carries me; none for a
+  # widget that never casts one (castsShadow)
   addShadow: (offset = WorldWdgt.theme.desktopShadowOffset, alpha = WorldWdgt.theme.desktopShadowAlpha) ->
+    return unless @castsShadow()
     @__addShadow offset, alpha
     @_fullChanged()
 
@@ -4278,18 +4279,18 @@ class Widget extends TreeNode
       return undefined
 
     # shadow management (folded in from add()'s old settle-wrap): added to the world a widget
-    # gains a drop-shadow; added anywhere else it loses one. Transient overlays (an ephemeral, the
-    # caret) opt out via skipsAddShadowManagement. For a fresh non-world child removeShadow is a
-    # no-op, so the internal adders that call _addNoSettle directly stay byte-identical.
-    unless aWdgt.skipsAddShadowManagement?()
-      if @ == world
-        aWdgt.addShadow()
-        # adding to the world cancels scheduled tooltips, so a tooltip doesn't pop over what the
-        # button just opened (e.g. the Simple Document "snippets" button).
-        if !(aWdgt instanceof ToolTipWdgt)
-          ToolTipWdgt.cancelAllScheduledToolTips()
-      else
-        aWdgt.removeShadow()
+    # gains a drop-shadow, if it casts one (castsShadow); added anywhere else it loses one. For a
+    # fresh non-world child removeShadow is a no-op, so the internal adders that call _addNoSettle
+    # directly stay byte-identical.
+    if @ == world
+      aWdgt.addShadow()
+      # adding to the world cancels scheduled tooltips, so a tooltip doesn't pop over what the
+      # button just opened (e.g. the Simple Document "snippets" button); a tooltip and an overlay
+      # the world keeps for itself open nothing.
+      unless (aWdgt instanceof ToolTipWdgt) or aWdgt.isEphemeral()
+        ToolTipWdgt.cancelAllScheduledToolTips()
+    else
+      aWdgt.removeShadow()
 
     previousParent = aWdgt.parent
     # FREEFLOATING-skip via _invalidateLayout(triggeringChild): pass aWdgt so its OLD parent skips
