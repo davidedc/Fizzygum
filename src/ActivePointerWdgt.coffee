@@ -2404,8 +2404,8 @@ class ActivePointerWdgt extends Widget
         world.destroyToolTips()  if old.toolTipMessage
 
     # THE GRAMMAR'S THIRD CONSUMER (ruling I2): while a touch stroke is UN-ARMED its moves mean
-    # scroll and nothing else, so no widget is handed a PRESSED move — this is the site a paint tool
-    # or a plot rotation would otherwise consume (a selectable text has armed no selection to extend:
+    # scroll and nothing else, so no widget is handed a PRESSED move — this is the site a plot
+    # rotation would otherwise consume (a selectable text has armed no selection to extend:
     # its pressBegan asks the same fact and passes such a press on). HOVER moves (no button down)
     # are not this stroke's business and pass through untouched; a mouse or pen stroke always means a
     # mouse drag, so this reads false for them and every dispatch below is exactly what it was. And while I

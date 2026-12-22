@@ -2,8 +2,12 @@
 
 **PLAN ONLY. Written to be executed COLD by an LLM/engineer with ZERO prior context.**
 
-**STATUS: AUTHORED 2026-12-19 on Fable from the owner's idea of the same day, after a discussion that settled the
-design (§5) and a prototype that measured it with no source change (§0.4, Appendix B). Nothing is executed. An
+**STATUS: EVERY UNIT LANDED, P0 to P12, 2026-12-19 to 2026-12-22 (each unit's "Landed" paragraph in §6 says what was
+built); living truth: `docs/architecture/paint.md`, `toolbars.md`, `input-and-gestures.md`. What is left: the push, the
+move to `docs/archive/` and the follow-ons (§11), each the owner's word.**
+
+**AS AUTHORED: 2026-12-19 on Fable from the owner's idea of the same day, after a discussion that settled the
+design (§5) and a prototype that measured it with no source change (§0.4, Appendix B). An
 Opus session executes §6 under the protocol of §0.5 and the prompt of Appendix C.**
 
 **MANDATE: transformation, not accommodation.** At the end of this plan there is no `CanvasGlassTopWdgt`, no

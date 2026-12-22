@@ -1694,8 +1694,8 @@ class MacroToolkit
   # A STROKE ON A DRAWING: a press on a drawing at `orig`, dragged to `dest`, released -- the press-drag-release of
   # syntheticEventsMouseMovePressDragRelease_InputEvents, said for what it is; a FINGER's is its plain touch drag
   # (syntheticEventsTouchDrag_InputEvents), never the hold-then-drag a press-drag-release becomes under a finger: a
-  # drawing with a tool in reach arms a finger at once (StretchableCanvasWdgt.ownsDragsStartingOnMe; MACRO-PATTERNS.md,
-  # "Paint"). Its span `millisecondsForDrag` is by default each primitive's own, a mouse's 1000 ms, a finger's 600. In
+  # press that lays a stroke arms a finger at once (ActivePointerWdgt._beginHostedStroke; MACRO-PATTERNS.md, "Paint"). Its
+  # span `millisecondsForDrag` is by default each primitive's own, a mouse's 1000 ms, a finger's 600. In
   # script mode (under a mouse) the stroke by script (_strokeByScript) through the points the press-drag-release hands
   # the hand's stroke: its press point, then each point its drag's sampled path makes (_sampleMovePath, with the
   # press-drag-release's own count, a sample a millisecond of the span asked, whatever the speed), the release point
