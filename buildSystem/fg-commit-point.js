@@ -31,6 +31,7 @@ const os = require('os');
 const path = require('path');
 const { StringDecoder } = require('string_decoder');
 const sup = require('./lib/fg-supervisor');
+const { cullLeftoverBrowsers, testBrowsers } = require('./lib/leftover-browsers');
 
 const FZ = path.resolve(__dirname, '..');
 const ROOT = path.dirname(FZ);
@@ -68,7 +69,6 @@ function childEnv(extra = {}) {
   for (const k of exported) if (vars[k] !== undefined) env[k] = vars[k];
   return Object.assign(env, extra);
 }
-const shellVar = (name, extra) => (extra && extra[name] !== undefined ? extra[name] : vars[name]);
 
 // ---- output --------------------------------------------------------------------------------------------------------------
 const out = (s) => sup.out(s);
@@ -161,12 +161,14 @@ async function withLog(file, flags, fn) {
   try { return await fn(fd); } finally { fs.closeSync(fd); }
 }
 
-// kill_browsers: GLOBAL to the machine — the fallback for what an earlier run left behind
-// (`extra`: the leg's exports, which a kill inside a leg sees as bash's did)
-async function killBrowsers(extra) {
-  if (!sup.isLaunching()) return;
-  await launch(['pkill', '-9', '-f', 'Chrome for Testing|chrome-headless|puppeteer|webkit'], { stdout: 'ignore', stderr: 'ignore', extra });
-  await new Promise((r) => setTimeout(r, 1000));
+// the test browsers a dead run left behind, killed: a browser in use is never touched, whoever started it
+// (lib/leftover-browsers.js). A test run fg did not start is named, since the two share the machine
+function killBrowsers() {
+  if (!sup.isLaunching()) return 0;
+  const killed = cullLeftoverBrowsers('fg');
+  const now = testBrowsers();
+  for (const h of now ? now.held : []) say(`fg: beside this one, a run holds ${h.browsers.length} test browser(s): pid ${h.pid}, ${h.command.slice(0, 120)}`);
+  return killed;
 }
 
 // ---- verdicts ----------------------------------------------------------------------------------------------------------
@@ -320,7 +322,7 @@ async function acquireLongOp(cmd, keepsVerdict) {
     const owner = sup.snapshot().get(Number(m[1]));
     if (owner && owner.start === m[2]) {
       sup.err(`fg ${cmd}: REFUSED — another fg long operation is running: ${m[3]} (pid ${m[1]}). ` +
-        'Two at once share the build tree and kill each other\'s browsers. Wait for it, or set FG_ALLOW_CONCURRENT=1.\n');
+        'Two at once share the build tree and the machine. Wait for it, or set FG_ALLOW_CONCURRENT=1.\n');
       if (keepsVerdict && m[3] !== cmd) writeVerdict(cmd, `${cmd.toUpperCase()} EXIT=2 REFUSED — another fg long operation was running: ${m[3]} (pid ${m[1]}) (${stamp()})`);
       return false;
     }
@@ -406,11 +408,10 @@ async function suiteProfileOrRefuse(flags) {
 }
 
 // fg_suite [flags]: the headless suite vs the current build ("$@" first, so a caller's --shards=N wins over the
-// budget's width). Inside a run (FG_PARALLEL=1) no browser is killed: the run killed them once, up front. Bounded by the
+// budget's width). Bounded by the
 // QUIET rule when its output goes to a log (a leg: a suite run prints as its tests complete); a suite on fg's own terminal
 // (`fg suite`, `fg finger`), whose output no file holds, keeps a 900-s alarm.
 async function fgSuite(flags, opts = {}) {
-  if (shellVar('FG_PARALLEL', opts.extra) !== '1') await killBrowsers(opts.extra);
   return launch(['node', path.join('scripts', 'run-all-headless.js'), ...flags, `--shards=${budgetWidth()}`],
     { cwd: FT, ...(typeof opts.fd === 'number' ? { quietMs: QUIET_SECS * 1000 } : { alarmSecs: 900 }), stdout: opts.fd, stderr: opts.fd, stdin: opts.stdin, extra: opts.extra, label: 'the suite' });
 }
@@ -602,10 +603,9 @@ function writeWork(work) { try { fs.writeFileSync(WORK_FILE(), JSON.stringify(wo
 // a run of the gauntlet or the presuite (`place`): its legs' results, its tally, its verdict, the flags it built with
 function newRun(place, buildFlags = []) { return { res: [], tally: '', ok: true, place, buildFlags }; }
 // run_packed <legs…>: every leg under the budget — `width` browsers, `shards` to each sharded leg —,
-// browsers not culled once the run has begun; each reported as it ends; the results kept in the run's own order (the
+// each reported as it ends; the results kept in the run's own order (the
 // tally's).
 async function runPacked(run, names, width, shards) {
-  const extra = { FIZZYGUM_KEEP_STALE_BROWSERS: '1', FG_PARALLEL: '1' };
   const work = readWork();
   const need = (n) => Math.min(width, L.browsersOf(L.legNamed(n), shards));
   const key = (n) => `${run.place}:${n}`;
@@ -622,7 +622,7 @@ async function runPacked(run, names, width, shards) {
       queue.splice(i, 1);
       free -= k;
       const t0 = Date.now();
-      running.set(n, runLeg(n, extra, shards, run.place, run.buildFlags).catch(() => 1).then((rc) => ({ n, rc, k, secs: (Date.now() - t0) / 1000 })));
+      running.set(n, runLeg(n, {}, shards, run.place, run.buildFlags).catch(() => 1).then((rc) => ({ n, rc, k, secs: (Date.now() - t0) / 1000 })));
     }
     if (!running.size) break;
     const done = await Promise.race(running.values());
@@ -662,7 +662,7 @@ async function collectAndRetry(run) {
     if (nonEmptyDir(imgs)) { fs.renameSync(imgs, pimgsDir); pimgs = `; its failure images at ${pimgsDir}`; }
     const kept = keepWhatItWrote(n, lines);
     const keptNote = kept ? `; what it wrote at ${kept}` : '';
-    await killBrowsers();
+    killBrowsers();
     const rc2 = await runLeg(n, {}, budgetWidth(), run.place, run.buildFlags, more);
     if (rc2 === 0) {
       run.tally += ` ${n}:FAIL(passed-alone)`;
@@ -716,7 +716,7 @@ async function presuite(args) {
   if (await runLint()) { verdictEnd('presuite', 1, 'FAILED — lint'); return stopped() || 1; }
   if (await fgBuild(args, { deferGates: true })) { verdictEnd('presuite', 1, 'FAILED — build'); return stopped() || 1; }
   if (stopped()) return stopped();
-  await killBrowsers();
+  killBrowsers();
   const run = newRun('presuite', args);
   const width = budgetWidth(), shards = shareOf(width, p.names);
   ban(`PRESUITE: ${p.names.join(' ∥ ')}   — a budget of ${width} browsers, ${shards} to each sharded leg`);
@@ -743,7 +743,7 @@ async function gauntlet(args) {
     let tally = '', ok = true;
     for (const n of all) {
       if (stopped()) return stopped();
-      await killBrowsers();
+      killBrowsers();
       const rc = await runLeg(n, {}, budgetWidth(), 'gauntlet', args);
       say(`--- ${n} ---`); await legHeadline(n);
       if (rc === 0) tally += ` ${n}:PASS${slept.has(n) ? `(slept ${slept.get(n)}s)` : ''}`;
@@ -758,7 +758,7 @@ async function gauntlet(args) {
   if (await runLint()) { verdictEnd('gauntlet', 1, 'FAILED — lint'); return stopped() || 1; }
   if (await fgBuild(args, { deferGates: true })) { verdictEnd('gauntlet', 1, 'FAILED — build'); return stopped() || 1; }
   if (stopped()) return stopped();
-  await killBrowsers();
+  killBrowsers();
   const run = newRun('gauntlet', args);
   const width = budgetWidth(), shards = shareOf(width, all);
   ban(`GAUNTLET: ${all.length} legs under a budget of ${width} browsers, ${shards} to each sharded leg, a leg wider than that first, then longest first`);

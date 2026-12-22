@@ -1,8 +1,8 @@
 'use strict';
 // fg-gauntlet-selftest-headless.js — `fg gauntlet` end to end, through the REAL entry point (Fizzygum/fg) and fg's real
 // modules, copied into a temp workspace beside a small leg table whose steps are tiny node scripts, a stand-in build, a
-// stand-in profile reader and a stand-in `pkill` first on PATH (so the run never touches a real browser: this self-test
-// runs in the gauntlet's own `selftests` leg, beside the run's suites). fg's logs and verdicts go to the copy's own temp
+// stand-in profile reader (its browser kill is the real one, which touches no browser in use, so this self-test runs in
+// the gauntlet's own `selftests` leg, beside the run's suites). fg's logs and verdicts go to the copy's own temp
 // directory through its FG_TMP test rail. It holds the worst outcome the port could have — a run that says OK when a
 // leg failed — to every path a verdict takes: a green run is OK; a failing leg FAILS the run whether its diagnostic run
 // alone fails too (FAIL) or passes (FAIL(passed-alone): never a pass), what its log says it wrote kept beside its log
@@ -29,11 +29,11 @@ const t = require('./lib/selftest-verdict').cases('fg-gauntlet');
 
 const FZ_REAL = path.resolve(__dirname, '..');
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'fg-gauntlet-selftest-'));
-const FZ = path.join(temp, 'Fizzygum'), FT = path.join(temp, 'Fizzygum-tests'), TMP = path.join(temp, 'tmp'), BIN = path.join(temp, 'bin');
+const FZ = path.join(temp, 'Fizzygum'), FT = path.join(temp, 'Fizzygum-tests'), TMP = path.join(temp, 'tmp');
 const write = (p, text, mode) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, text); if (mode) fs.chmodSync(p, mode); };
 // fg's own modules; NOT the build-inputs reader `fg status` asks, so every case holds that fg loads without it (a drill
 // below stands one in)
-for (const f of ['fg', 'buildSystem/fg-commit-point.js', 'buildSystem/fg-verbs.js', 'buildSystem/lib/fg-supervisor.js', 'buildSystem/lib/machine-hogs.js']) write(path.join(FZ, f), fs.readFileSync(path.join(FZ_REAL, f), 'utf8'));
+for (const f of ['fg', 'buildSystem/fg-commit-point.js', 'buildSystem/fg-verbs.js', 'buildSystem/lib/fg-supervisor.js', 'buildSystem/lib/machine-hogs.js', 'buildSystem/lib/leftover-browsers.js']) write(path.join(FZ, f), fs.readFileSync(path.join(FZ_REAL, f), 'utf8'));
 // the stand-in build notes the arguments fg gave it
 const BUILD_ARGV = path.join(temp, 'build.argv');
 write(path.join(FZ, 'build_it_please.sh'), '#!/bin/sh\nprintf "%s\\n" "$*" > ' + JSON.stringify(BUILD_ARGV) + '\necho "[selftests] OK"\n[ -f "$FG_FAKE_BUILD_FAILS_FILE" ] && exit 1\n[ -f "$FG_FAKE_BUILD_HANGS_FILE" ] && sleep 30\necho "done!!!"\n', 0o755);
@@ -43,7 +43,6 @@ const PROFILE = path.join(FZ, 'buildSystem/lib/profile.js');
 const PROFILE_STAND_IN = "module.exports = { inDirectory: (dir, fn) => fn(),\n" +
   "  profileForBuild: () => ({ profile: { name: 'dev', shipsHarnessEntry: true } }), finishCommandLine: () => {} };\n";
 write(PROFILE, PROFILE_STAND_IN);
-write(path.join(BIN, 'pkill'), '#!/bin/sh\nexit 1\n', 0o755);
 // a step: prints its name and the arguments after it, then does what the file named by its argument says (an exit code,
 // "hang" — silent, its child alive —, "talk" — a line every 300 ms for 3.3 s, then exit 0 —, "nopass", "violation" — a
 // count of violations printed, then exit 0)
@@ -106,7 +105,7 @@ function fg(args, plan = {}, extraEnv = {}, { keepTmp = false } = {}) {
   const planFile = path.join(temp, `plan-${++runNo}.json`);
   fs.writeFileSync(planFile, JSON.stringify(plan));
   const r = spawnSync(process.execPath, [path.join(FZ, 'fg'), ...args], { encoding: 'utf8', timeout: 120000,
-    env: { PATH: BIN + ':' + process.env.PATH, HOME: process.env.HOME, FG_TEST_RAILS: '1', FG_TMP: TMP, FG_FAKE_PLAN_FILE: planFile, FG_WIDTH: '8', FG_QUIET_SECS: '2', ...extraEnv } });
+    env: { PATH: process.env.PATH, HOME: process.env.HOME, FG_TEST_RAILS: '1', FG_TMP: TMP, FG_FAKE_PLAN_FILE: planFile, FG_WIDTH: '8', FG_QUIET_SECS: '2', ...extraEnv } });
   let verdict = '';
   try { verdict = fs.readFileSync(path.join(TMP, `fg-${args[0]}.verdict`), 'utf8').trim(); } catch (e) { /* none */ }
   return { status: r.status, out: r.stdout + r.stderr, verdict };
@@ -115,7 +114,7 @@ const log = (leg) => { try { return fs.readFileSync(path.join(TMP, `fg-${leg}.lo
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
 const pidsOf = (n) => { try { return fs.readFileSync(path.join(temp, `plan-${n}.json.pids`), 'utf8').split(/\s+/).filter(Boolean).map(Number); } catch (e) { return []; } };
 const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
-const ENV = (planFile, extra = {}) => ({ PATH: BIN + ':' + process.env.PATH, HOME: process.env.HOME, FG_TEST_RAILS: '1', FG_TMP: TMP, FG_FAKE_PLAN_FILE: planFile, FG_WIDTH: '8', ...extra });
+const ENV = (planFile, extra = {}) => ({ PATH: process.env.PATH, HOME: process.env.HOME, FG_TEST_RAILS: '1', FG_TMP: TMP, FG_FAKE_PLAN_FILE: planFile, FG_WIDTH: '8', ...extra });
 // one fg in the background, for the drills: → { child, done, planNo }
 function fgStart(args, plan = {}, extra = {}, opts = {}) {
   fs.rmSync(TMP, { recursive: true, force: true });
@@ -283,7 +282,7 @@ try {
   table(TABLE);
   r = fg(['nosuchverb']);
   t.check(r.status === 2, 'an unknown verb exits 2: a mistyped gating command never reads as a pass', String(r.status));
-  r = spawnSync(process.execPath, [path.join(FZ, 'fg'), 'help'], { encoding: 'utf8', env: { PATH: BIN + ':' + process.env.PATH, HOME: process.env.HOME, FG_TMP: TMP } });
+  r = spawnSync(process.execPath, [path.join(FZ, 'fg'), 'help'], { encoding: 'utf8', env: { PATH: process.env.PATH, HOME: process.env.HOME, FG_TMP: TMP } });
   t.check(r.status === 2 && /FG_TMP is a test rail, refused outside a test/.test(r.stderr), 'a test rail outside a test (no FG_TEST_RAILS=1) is refused, exit 2', r.status + r.stderr);
 } catch (e) { t.check(false, 'the self-test ran to its end', e.stack); }
 

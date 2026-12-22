@@ -18,6 +18,7 @@
 const fs = require('fs');
 const path = require('path');
 const sup = require('./lib/fg-supervisor');
+const { testBrowsers } = require('./lib/leftover-browsers');
 const C = require('./fg-commit-point');
 const { FZ, FT, ROOT, tmp, L, say, ban, out, launch, capture, killBrowsers, verdictStart, verdictEnd } = C;
 
@@ -220,7 +221,7 @@ const VERDICT_VERBS = new Set(['build', 'suite', 'census', 'revisits', 'storage'
 // gate-style verbs: one program, a verdict, OK / INVALID (2) / FAILED
 async function gateVerb(cmd, script, args, alarmSecs, upper, codes = {}) {
   verdictStart(cmd);
-  await killBrowsers();
+  killBrowsers();
   const rc = await inTests(script, args, alarmSecs);
   if (rc === 0) { ban(`${upper} OK`); verdictEnd(cmd, 0, 'OK'); return 0; }
   if (rc === 2 && codes.invalid) { ban(`${upper} INVALID (not a result — measured nothing)`); verdictEnd(cmd, 2, 'INVALID'); return 2; }
@@ -228,7 +229,7 @@ async function gateVerb(cmd, script, args, alarmSecs, upper, codes = {}) {
 }
 // a sweep: one program, a banner, its exit code
 async function sweepVerb(script, args, okText, failText) {
-  await killBrowsers();
+  killBrowsers();
   const rc = await inTests(script, args);
   ban(rc === 0 ? okText : failText);
   return rc;
@@ -257,13 +258,13 @@ const VERBS = {
   vmtruth: (args) => gateVerb('vmtruth', 'scripts/vm-truth-gate.js', args, 900, 'VMTRUTH', { invalid: true }),
   async test(args) {
     if (!args.length) { usage(); return 2; }
-    await killBrowsers();
+    killBrowsers();
     return inTests('scripts/run-macro-test-headless.js', args, 240);
   },
   // glyph-atlas delay fault injection: THREE outcomes, and INVALID is neither a pass nor a fail
   async fuzz(args) {
     verdictStart('fuzz');
-    await killBrowsers();
+    killBrowsers();
     const rc = await inTests('scripts/run-atlas-fuzz.js', args, 5400);
     if (rc === 0) { ban('FUZZ OK'); verdictEnd('fuzz', 0, 'OK'); return 0; }
     if (rc === 1) { ban('FUZZ FAILED — a pixel read is NOT covered by the text-settle gate (do NOT recapture)'); verdictEnd('fuzz', 1, 'FAILED (finding)'); return 1; }
@@ -271,7 +272,7 @@ const VERBS = {
   },
   // a ref|now|CSS-diff review page; exit 2 = INCOMPLETE (a dump that measured nothing is never "no diff")
   async diffpage(args) {
-    await killBrowsers();
+    killBrowsers();
     const rc = await inTests('scripts/make-diff-page.js', args);
     if (rc === 2) ban('DIFFPAGE INCOMPLETE — some group is INVALID (or an image is undecodable/unpaired): do NOT read the page as \'unchanged\' there');
     return rc;
@@ -291,12 +292,12 @@ const VERBS = {
   async recapture(args) {
     if (!args.length) { usage(); return 2; }
     verdictStart('recapture');
-    await killBrowsers();
+    killBrowsers();
     if (await inTests('scripts/recapture.js', args) === 0) { ban('RECAPTURE OK'); verdictEnd('recapture', 0, 'OK'); return 0; }
     ban('RECAPTURE FAILED'); verdictEnd('recapture', 1, 'FAILED'); return 1;
   },
   // a NAMED subset of tests in ONE shared world (a cross-test state leak, DETERMINISM.md §2d)
-  async 'run-sequence'(args) { await killBrowsers(); return inTests('scripts/run-sequence-headless.js', args); },
+  async 'run-sequence'(args) { killBrowsers(); return inTests('scripts/run-sequence-headless.js', args); },
   // the inspector member-list CHURN SET (Fizzygum-tests/scripts/inspector-churn-set.json, read through its one reader),
   // recaptured through the gated recapture.js once per pointer kind
   async 'recapture-inspector'() {
@@ -316,7 +317,7 @@ const VERBS = {
     const n = churn.text.split('\n').filter((l) => l.length).length;
     say(`  recapturing the ${n} tests of the inspector churn set (Fizzygum-tests/scripts/inspector-churn-set.json)`);
     for (const kind of ['mouse', 'finger']) {
-      await killBrowsers();
+      killBrowsers();
       const flag = kind === 'finger' ? '--pointer=finger' : '';
       const lg = tmp(`fg-recapture-inspector-${kind}.log`);
       say(`  ${kind} references: node scripts/recapture.js --dprs=1,2 ${flag} <the ${n} tests>   (log: ${lg})`);
@@ -335,14 +336,14 @@ const VERBS = {
     verdictEnd('recapture-inspector', 0, `OK ${n} tests mouse+finger total=${total}s`);
     return 0;
   },
-  async apps(args) { await killBrowsers(); return inTests('scripts/smoke-apps-headless.js', args, 300); },
+  async apps(args) { killBrowsers(); return inTests('scripts/smoke-apps-headless.js', args, 300); },
   presuite: (args) => C.presuite(args),
   gauntlet: (args) => C.gauntlet(args),
   // the production-profile build + its native boot smoke, then the normal build restored, whatever happened
   async homepage() {
     verdictStart('homepage');
     if (await C.fgBuild(['--profile', 'homepage'])) { verdictEnd('homepage', 1, 'FAILED — homepage build'); return 1; }
-    await killBrowsers();
+    killBrowsers();
     const hrc = await inTests('scripts/smoke-boot-headless.js', ['--production'], 300);
     ban('restoring normal build…');
     if (await C.fgBuild()) { verdictEnd('homepage', 1, 'FAILED — restoring normal build'); return 1; }
@@ -369,7 +370,7 @@ const VERBS = {
   // why is each class in the boot image?
   whatpins: (args) => inFizzygum('buildSystem/what-pins-core.js', args),
   // which tests run what: measure the index (a long op, its own browsers), and ask it (no browser: answers any time)
-  async coverage(args) { await killBrowsers(); return inTests('scripts/who-runs.js', ['--measure', ...args], 900); },
+  async coverage(args) { killBrowsers(); return inTests('scripts/who-runs.js', ['--measure', ...args], 900); },
   whoruns: (args) => inTests('scripts/who-runs.js', args),
   fingerprint: (args) => fingerprint(args),
   async lint() { return (await C.runLint()) ? 1 : 0; },
@@ -382,7 +383,8 @@ const VERBS = {
   async killz() {
     const stale = await C.killStaleRuns();
     if (stale.count) say(`killed ${stale.count} process(es) that a dead fg run left behind: ${stale.runs.join(', ')}`);
-    await killBrowsers(); say('killed leftover headless test browsers (Chrome for Testing / chrome-headless / puppeteer / webkit)'); return 0;
+    if (!killBrowsers()) say('no test browser left behind by a dead run');
+    return 0;
   },
 };
 
@@ -511,8 +513,9 @@ async function status() {
   let tests = 0;
   try { tests = fs.readdirSync(`${FT}/tests`).filter((n) => !n.startsWith('.') && /^SystemTest_/.test(n)).length; } catch (e) { /* 0 */ }
   say(`  tests: ${tests} SystemTests`);
-  const z = await capture(['pgrep', '-f', 'Chrome for Testing|chrome-headless|puppeteer|webkit'], { stderr: 'ignore' });
-  say(`  zombie test browsers: ${z.text.split('\n').filter((l) => l.length).length}   (fg killz clears)`);
+  const b = testBrowsers();
+  say(`  test browsers left behind by a dead run: ${b ? b.leftover.length + ' process(es)' : 'unknown (ps failed)'}   (fg killz clears)`);
+  for (const h of b ? b.held : []) say(`    in use: ${h.browsers.length} by pid ${h.pid}, ${h.command.slice(0, 120)}`);
   // the machine's known CPU hogs, each with its fix (lib/machine-hogs.js; fg's PRE-FLIGHT names them too)
   const hogs = C.machineHogs();
   if (!hogs.length) say('  machine: no known CPU hog (a Spotlight volume stuck indexing, Spotlight past a core, the legacy screensaver)');

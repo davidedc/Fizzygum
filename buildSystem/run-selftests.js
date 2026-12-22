@@ -44,9 +44,8 @@
 // real gate on one test), so one at a time would grow the build's first gate and the gauntlet's selftests leg with
 // every proof added. The node tier runs NODE_POOL at once (each is CPU-bound and writes only its own temp files); the
 // headless tier fills HEADLESS_POOL BROWSERS, each file's own runs sequential on one browser — or on the number its
-// header states, `// browsers: N`, for a proof whose rule needs N pages at once (see browsersOfFile) — its children told
-// to keep sibling files' browsers (FIZZYGUM_KEEP_STALE_BROWSERS=1: a runner otherwise culls every headless browser it did
-// not launch). So fg's budget, which gives the leg its browsers as --pool, counts what the leg runs.
+// header states, `// browsers: N`, for a proof whose rule needs N pages at once (see browsersOfFile).
+// So fg's budget, which gives the leg its browsers as --pool, counts what the leg runs.
 //
 // A file is bounded by its PROGRESS, never by a time: one whose output has not grown for QUIET_SECS (it is stuck) is
 // killed with everything it started and reads as an error. A time for the whole file rotted as its proofs grew, and
@@ -347,9 +346,8 @@ async function main(argv) {
   const failures = [];
   let cases = 0;
   const t0 = Date.now();
-  const env = HEADLESS ? { ...process.env, FIZZYGUM_KEEP_STALE_BROWSERS: '1' } : process.env;
   const durations = readDurations(), took = {};
-  await runAll(tests, POOL || (HEADLESS ? HEADLESS_POOL : NODE_POOL), { quietSecs: QUIET || QUIET_SECS[HEADLESS ? 'headless' : 'node'], env }, (f, r) => {
+  await runAll(tests, POOL || (HEADLESS ? HEADLESS_POOL : NODE_POOL), { quietSecs: QUIET || QUIET_SECS[HEADLESS ? 'headless' : 'node'], env: process.env }, (f, r) => {
     took[f] = +r.secs;
     const secs = r.secs;
     const { token, cases: n } = judge(r);

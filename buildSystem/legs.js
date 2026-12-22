@@ -16,7 +16,7 @@
 //             first, as the machine's budget of browsers frees (fg-commit-point.js, "the budget")
 //   steps     what it runs, in order, the log truncated once and then appended to; the first step that fails ends the
 //             leg with its exit code. A step is
-//               { suite: [flags…] }                   fg's suite step (the suite runner, its browsers culled first), or
+//               { suite: [flags…] }                   fg's suite step (the suite runner), or
 //               { cwd: 'tests'|'fizzygum', script, args: [] }  `node <script> <args>` from that repo
 //             and either may carry `in`, the runs of its row's it plays in — a step a run leaves out (the presuite's
 //             inner loop spared a check only the gauntlet can afford); absent, every run of its row. Each run of a

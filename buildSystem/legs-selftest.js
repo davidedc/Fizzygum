@@ -3,7 +3,7 @@
 // legs-selftest.js — the cases of the gauntlet's leg table (legs.js) and of fg's runner that reads it: a COPY of fg's
 // commit point (fg-commit-point.js, with lib/fg-supervisor.js) in a temp workspace, beside a SMALL table written with
 // legs.js's own code, whose steps are tiny node scripts that print their arguments and working directory and exit as
-// told (a stand-in suite runner, and a stand-in `pkill` first on PATH, so no real browser is touched; the copy's logs go
+// told (a stand-in suite runner; the copy's logs go
 // to its own temp directory through fg's FG_TMP test rail). So it holds, end to end: the lists (a run's legs in table
 // order), a FAILING row (its first failing step ends it with that step's exit code, the steps after it never run), exit
 // 3 (reaching fg as it is, a failure like any other: no exit of any leg is a flake), a pass line, a fail line, the {SHARDS}
@@ -27,7 +27,7 @@ const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'legs-selftest-'));
 const FZ = path.join(temp, 'Fizzygum'), FT = path.join(temp, 'Fizzygum-tests');
 // every leg here writes <its temp dir>/fg-<name>.log (fg's FG_TMP rail): a prefix no real leg has all the same
 const P = 'legs-selftest-' + process.pid + '-';
-const TMP = path.join(temp, 'tmp'), BIN = path.join(temp, 'bin');
+const TMP = path.join(temp, 'tmp');
 
 // ---- a small table, beside a copy of legs.js's code
 const STEP = (cwd, script, ...args) => ({ cwd, script, args });
@@ -79,18 +79,17 @@ write('Fizzygum-tests/scripts/hold.js', "const fs = require('fs'), LOG = " + JSO
   "const t0 = Date.now(), tick = () => ((Date.now() - t0 >= 300 && seen()) || Date.now() - t0 > 120000 ? say('end') : setTimeout(tick, 10));\n" +
   "say('start'); tick();\n");
 
-// ---- a copy of fg's commit point, its supervisor, a stand-in suite runner and a stand-in pkill
+// ---- a copy of fg's commit point, its supervisor, and a stand-in suite runner
 write('Fizzygum/buildSystem/fg-commit-point.js', fs.readFileSync(path.join(__dirname, 'fg-commit-point.js'), 'utf8'));
 write('Fizzygum/buildSystem/lib/fg-supervisor.js', fs.readFileSync(path.join(__dirname, 'lib', 'fg-supervisor.js'), 'utf8'));
 write('Fizzygum-tests/scripts/run-all-headless.js', "console.log('suite ' + process.argv.slice(2).join(' ') + ' in ' + process.cwd());\n");
-write('bin/pkill', '#!/bin/sh\nexit 1\n');
-fs.chmodSync(path.join(BIN, 'pkill'), 0o755);
+write('Fizzygum/buildSystem/lib/leftover-browsers.js', fs.readFileSync(path.join(__dirname, 'lib', 'leftover-browsers.js'), 'utf8'));
 fs.mkdirSync(TMP, { recursive: true });
 const COPY = path.join(FZ, 'buildSystem', 'fg-commit-point.js');
 // one node process running `code` with C = the copy of fg's commit point
 function node(code, env = {}) {
   const r = spawnSync(process.execPath, ['-e', 'const C = require(' + JSON.stringify(COPY) + ');\n(async () => {\n' + code + '\n})().catch((e) => { console.error(e); process.exitCode = 9; });'],
-    { encoding: 'utf8', env: { PATH: BIN + ':' + process.env.PATH, HOME: process.env.HOME, FG_TEST_RAILS: '1', FG_TMP: TMP, ...env } });
+    { encoding: 'utf8', env: { PATH: process.env.PATH, HOME: process.env.HOME, FG_TEST_RAILS: '1', FG_TMP: TMP, ...env } });
   return { status: r.status, out: r.stdout.trim(), err: r.stderr.trim() };
 }
 const logOf = (name) => { try { return fs.readFileSync(path.join(TMP, 'fg-' + name + '.log'), 'utf8'); } catch (e) { return ''; } };
