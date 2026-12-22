@@ -255,7 +255,7 @@ PAGE = '''<!doctype html><meta charset="utf-8"><title>Marks as widgets: what the
  code { background: #f2f2f0; padding: 0 3px; }
 </style>
 <h1>Marks as widgets: what the prototype showed</h1>
-<p><b>The plan</b> written from this: <code>Fizzygum/docs/plans/marks-as-widgets/marks-as-widgets-plan.md</code>
+<p><b>The plan</b> written from this: <code>Fizzygum/docs/archive/marks-as-widgets/marks-as-widgets-plan.md</code>
 (its section 5 lists every decision taken, with how to overrule each; its Appendix B has these numbers in full).</p>
 <p>No source file was changed. The prototype is injected into a booted page: a widget class that keeps a stroke
 (tool, points, ink, pen size, seed) and lays it with the tool's own code, and wrappers round the hand's press, move

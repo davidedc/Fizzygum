@@ -12,10 +12,10 @@ Node resolves `require` from a script's own directory, and these scripts load Pu
 
 ```
 mkdir -p /Users/davidedellacasa/code/Fizzygum-all/Fizzygum-tests/.scratch/marks-as-widgets
-cp /Users/davidedellacasa/code/Fizzygum-all/Fizzygum/docs/plans/marks-as-widgets/prototype/*.js \
+cp /Users/davidedellacasa/code/Fizzygum-all/Fizzygum/docs/archive/marks-as-widgets/prototype/*.js \
    /Users/davidedellacasa/code/Fizzygum-all/Fizzygum-tests/.scratch/marks-as-widgets/
-cp /Users/davidedellacasa/code/Fizzygum-all/Fizzygum/docs/plans/marks-as-widgets/prototype/*.py \
-   /Users/davidedellacasa/code/Fizzygum-all/Fizzygum/docs/plans/marks-as-widgets/prototype/*.sh \
+cp /Users/davidedellacasa/code/Fizzygum-all/Fizzygum/docs/archive/marks-as-widgets/prototype/*.py \
+   /Users/davidedellacasa/code/Fizzygum-all/Fizzygum/docs/archive/marks-as-widgets/prototype/*.sh \
    /Users/davidedellacasa/code/Fizzygum-all/Fizzygum-tests/.scratch/marks-as-widgets/
 cd /Users/davidedellacasa/code/Fizzygum-all/Fizzygum-tests
 ```

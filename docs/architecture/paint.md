@@ -9,7 +9,7 @@ drawing choice, the tool asked for at use, docking a toolbar of drawing choices,
 the alternatives they rejected and the measurements behind them live in `docs/plans/paint-app-plan.md` (§0.5
 decisions D1–D16, §8 rejected alternatives, §9 the architecture questions ruled),
 `docs/archive/paint-tools-as-classes-plan.md` (a tool as a class) and
-`docs/plans/marks-as-widgets/marks-as-widgets-plan.md` (a tool as a widget class, the stroke the hand lays, a mark
+`docs/archive/marks-as-widgets/marks-as-widgets-plan.md` (a tool as a widget class, the stroke the hand lays, a mark
 kept off a drawing and its undo: its §5 decisions, §10 rejected alternatives).
 
 **The rule in one paragraph.** A drawing is pixels at its own size; a tool is a CLASS, a widget class that

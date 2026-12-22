@@ -1,5 +1,5 @@
 'use strict';
-// THE STROKES ORACLE of the marks-as-widgets plan (Fizzygum/docs/plans/marks-as-widgets/): what real pointer
+// THE STROKES ORACLE of the marks-as-widgets plan (Fizzygum/docs/archive/marks-as-widgets/): what real pointer
 // strokes on a drawing leave, RECORDED on the build as it stands before the plan's first unit and COMPARED after
 // each unit of its Run A, which is meant to change none of it.
 //

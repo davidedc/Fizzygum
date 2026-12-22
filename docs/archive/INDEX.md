@@ -32,6 +32,15 @@ Archived docs are immutable history — the current-state truth lives in
   - ⭐ to share a verb, move it up to the common base, never make a cell a subclass of another cell: six tests read `instanceof DrawingInkButtonWdgt` as "a swatch holding a colour", which More colors, holding none, would have broken (U2, measured)
   - ⭐ a script body must leave the hand where its gesture does: after a press-drag-release the hand rests at the RELEASE point with its press noted at the PRESS point, so hover resumes and a tool's preview stands there (U4)
   - ⭐ a kept step's `why:` that names a missing door goes false when the door lands: grep the tests for the reason and unwrap or reword each step (U4: six unwrapped, seven reworded)
+- **`marks-as-widgets/marks-as-widgets-plan.md`** — COMPLETE 2026-12-22 (authored 2026-12-19 on Fable from the owner's idea and a prototype that changed no source, kept beside it in `prototype/`; P0–P12 in one `/loop`, then two rulings at the close; final gauntlet 34/34). A paint tool is a WIDGET CLASS, a subclass of `MarkWdgt`; the hand lays its stroke and makes one mark, an instance, at each press; a drawing takes the stroke into its pixels, while the desktop, a plain panel and a Maker's page being edited keep the mark as a widget, undone by that surface's own history. The glass over a drawing (`CanvasGlassTopWdgt`) and the `PaintTool` plain object are gone. It supersedes how `paint-tools-as-classes-plan.md` lays a stroke. Living truth: `architecture/paint.md`, `toolbars.md`, `input-and-gestures.md`.
+  - ⚖ An eraser's mark carried over a patterned desktop is NOT re-aligned to the pattern: it drops where it drops (the owner: too complex for an edge case).
+  - ⚖ Whether a widget casts a shadow is ONE question asked of the widget (`Widget.castsShadow`), wherever a shadow would be given, never a special case at one of those places.
+  - ⭐⭐ A cost that follows the container's size, not the thing's, is a fault to fix; measure a way's corner cases and the rare scene's cost BEFORE calling it the cleanest.
+  - ⭐⭐ A cache whose rule is "every writer says so" must ask who writes ASYNCHRONOUSLY (a decode): the suite on the virtual clock never interleaves it. Prove a cache by an observer comparing each kept paint with a fresh redraw over the whole suite.
+  - ⭐⭐ An assertion the OLD product also satisfies cannot see a behaviour change, and a plant failing a claim through a running total proves nothing about its rule: each claim reads its own step.
+  - ⭐⭐ A person's code moved to a new station of the cycle needs that station's catch, or a throw ends the loop.
+  - ⭐⭐ A new class-level store owes a world-teardown line: run a follower of the test that fills it.
+  - ⭐ A renamed or added `Widget` member moves the inspector's list pictures: predict them before the run.
 
 ## Layout & settle campaigns
 

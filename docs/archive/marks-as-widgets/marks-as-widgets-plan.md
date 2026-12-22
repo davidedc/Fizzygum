@@ -1,10 +1,16 @@
 # Marks as widgets: a paint tool is a widget class, the hand lays its stroke, the glass goes — PLAN
 
+> **ARCHIVED 2026-12-22 — COMPLETE, final gauntlet 34/34 (52 min).** P0 to P12 landed 2026-12-19 to 2026-12-22, then
+> two rulings of the owner's made at the close: the colour picker gives an empty hand back (Fizzygum `a61507a7`, tests
+> `fdda157455`), and an eraser's mark casts no shadow (Fizzygum `0e540c23`, tests `f4eb91f56a`). The living rules are
+> `docs/architecture/paint.md`, `toolbars.md` and `input-and-gestures.md`; the open items and the follow-ons (§11) are
+> BACKLOG lines under this plan.
+
 **PLAN ONLY. Written to be executed COLD by an LLM/engineer with ZERO prior context.**
 
 **STATUS: EVERY UNIT LANDED, P0 to P12, 2026-12-19 to 2026-12-22 (each unit's "Landed" paragraph in §6 says what was
-built); living truth: `docs/architecture/paint.md`, `toolbars.md`, `input-and-gestures.md`. What is left: the push, the
-move to `docs/archive/` and the follow-ons (§11), each the owner's word.**
+built); living truth: `docs/architecture/paint.md`, `toolbars.md`, `input-and-gestures.md`. What is left:
+the follow-ons (§11), each the owner's word.**
 
 **AS AUTHORED: 2026-12-19 on Fable from the owner's idea of the same day, after a discussion that settled the
 design (§5) and a prototype that measured it with no source change (§0.4, Appendix B). An
@@ -87,7 +93,7 @@ Read these three before anything else. Every unit of §6 is one of them made rea
 
 ### 0.4 What the prototype measured, and what it did not
 
-The prototype is in `docs/plans/marks-as-widgets/prototype/` (its README says how to run it). It changes no
+The prototype is in `docs/archive/marks-as-widgets/prototype/` (its README says how to run it). It changes no
 source: it injects a page script into a booted build that adds a mark class, a fill class and a feedback class
 through the meta-system, and wraps the hand's press, move and release. Every stroke in it is made by real pointer
 events. Every run below ended with 0 console errors. Configurations: `sw@1`, `sw@2` (the SWCanvas page at pixel
@@ -2413,7 +2419,7 @@ undo list. Severity low.
   paint section).
 - `docs/specs/drag-embed-interaction-spec.md` §11–12 (the declared, reconciled ephemerals this plan's feedback
   reuses).
-- The prototype: `docs/plans/marks-as-widgets/prototype/` (README first).
+- The prototype: `docs/archive/marks-as-widgets/prototype/` (README first).
 
 ---
 
@@ -2850,13 +2856,13 @@ callers of the one method.
 ## Appendix C. Start prompt for the executing session
 
 ```
-Execute the plan Fizzygum/docs/plans/marks-as-widgets/marks-as-widgets-plan.md, cold.
+Execute the plan Fizzygum/docs/archive/marks-as-widgets/marks-as-widgets-plan.md, cold.
 
 1. Read /Users/davidedellacasa/code/Fizzygum-all/CLAUDE.md, then the plan from its first line to the end of §5,
    then the docs its §0.1 lists. Do not skim §0.3, §0.5 and §4.
 2. Run /Users/davidedellacasa/code/Fizzygum-all/fg status. All three repos must be clean. Run fg presuite once as
    the baseline (background, output to a log, wait for the notification).
-3. Follow the prototype's README (Fizzygum/docs/plans/marks-as-widgets/prototype/README.md): copy the prototype
+3. Follow the prototype's README (Fizzygum/docs/archive/marks-as-widgets/prototype/README.md): copy the prototype
    where it runs, run its first-contact driver and look at its picture, then record the strokes oracle on all
    four configurations and prove it (compare: OK; compare --plant sw@1: FAILED).
 4. Start at §6 P0 and go one unit at a time, in order. Each unit: re-count the exposure it names with grep, make
