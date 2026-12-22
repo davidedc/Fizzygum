@@ -464,6 +464,23 @@ AUTHORED 2026-11-15, the third SURVEY of ten candidate cleanup arcs, ordered by 
 AUTHORED 2026-11-15, the fourth SURVEY of ten candidate cleanup arcs, ordered by effort (smallest first; the plan's table also gives each item's payoff rank). The source reads clean on every instrument, so seven of the ten are in the tooling and the harness: what the `fg` port's equality rule froze, work that is done twice, and build profiles nothing builds. Each item carries its evidence, its effort estimate, its re-measure command and its first step. OWNER 2026-11-15: §9 left for a later day; the other nine approved along the survey's recommendations, for an unattended loop (the plan's STATUS has the rulings).
 - [ ] ⛔ §9 (1 to 1½ days; left for a later day by the owner 2026-11-15; owner: which profiles are products): no verb, leg or gate builds `lean`, `dev-notests` or `dev-precompiled`
 
+### `plans/unification-survey-plan.md`
+AUTHORED 2026-12-22, a SURVEY of thirteen candidate arcs and fourteen small tidy-ups, each making one mechanism of two or freeing a behaviour kept inside one class or one app (its model: the marks-as-widgets arc), ordered by win against effort. Each item carries its evidence, its effort estimate, its re-measure command and its first step. No item is ruled or started. ⛔ owner ruling first, named in the item.
+- [ ] §1 (Small, then Medium): a surface's undo takes back any widget that arrives on it, not marks only; a first part of "Undo in the other apps" below
+- [ ] §2 (Small): `stampsDroppedWidgets` and `keepsMarksAsPaint` are one surface answer under two names
+- [ ] ⛔ §3 (Medium; owner: what a selected widget does with Delete and the arrows): keys and the clipboard go to the focus, not to a set of registered receivers
+- [ ] §4 (Small to Medium): the tooltip joins the affordances declared and reconciled each cycle; its browser timer and its tests fork go
+- [ ] ⛔ §5 (Large; owner: pick, then press): creators and templates as tools in the hand, and the tool cell's lid goes; takes up "Any widget class drawn out by its box" above
+- [ ] ⛔ §6 (Large; an arc of its own): a command declared once, shown as menu row, tool cell and chord; takes up "Menus as data" above
+- [ ] ⛔ §7 (Medium to Large; owner: the world's arrange precedence): docking as a host's ability; joins "T5 — desktop-edge docking" and the docking family line above
+- [ ] ⛔ §8 (Medium; owner: which bands a kind wears): a Maker kind as data, its bands following its surface; takes up "Toolbars for the Slides and Dashboards apps" above
+- [ ] §9 (Medium): a control's drag as the hand's fifth declared meaning, each control answering only its anchor and its value
+- [ ] ⛔ §10 (Large; owner: a "do not re-attempt" to lift): the sheet as a plane in a viewport; takes up "finger scrolling for the spreadsheet" above
+- [ ] ⛔ §11 (Large; owner: a new island policy): a scaled drawing as a 1:1 drawing in a scale-to-fit island
+- [ ] ⛔ §12 (Medium; owner: the notebook's D1 to D4): a calculating node as a cell outside a sheet, one formula evaluator
+- [ ] ⛔ §13 (Medium; owner: wires on `Widget`): every widget with pins can drive a wire, not only a `ControllerWdgt`
+- [ ] §14 (a day or less each): fourteen small tidy-ups, each with its evidence
+
 ## Residual / parked items (owning doc archived)
 
 ### Scripting API held by its tests 2026-12-11 — residue (no plan doc; filed on the owner's word; the API itself: `archive/two-mode-tests-plan.md` §5.9)
