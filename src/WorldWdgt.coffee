@@ -2428,12 +2428,14 @@ class WorldWdgt extends IconGridPanelWdgt
     if target is previous and host is previousHost
       host.noteHostedSelectionRingChanged()
       return
-    # only invalidate a previous widget still on a screen -- in the world or carried by the hand, which
-    # paints it again only when it moves (isOrphan asks for neither): a destroyed one invalidated its
-    # region on fullDestroy, and a detached one as it left.
+    # A previous widget is invalidated wherever it is, unless destroyed (its region was invalidated as it died): in
+    # the world, on the hand, which paints it again only when it moves, and off the screen too. One resting in the
+    # bin left no ring on the screen, but the island turning it keeps its own picture of it, ring included, and would
+    # show that ring again as it came back (an undo's redo on a turned page): the flush tells the buffers above a
+    # widget that is not showing (Widget.markOnTheBuffersAboveMe), and off any island does nothing.
     # cross-invalidation-sanctioned: selection-overlay reconciler — PULL model (D-3-iii), no
     # method ever runs on the old/new target in which it could self-invalidate
-    previous._changed() if previous? and !previous.isOrphan()
+    previous._changed() if previous? and !previous.destroyed
     # cross-invalidation-sanctioned: selection-overlay reconciler (see above)
     target?._changed()
     # the same rule for the hosts painting a ring outside the selected widget (a window in its gutter,

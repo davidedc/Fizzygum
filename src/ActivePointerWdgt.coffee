@@ -18,6 +18,9 @@ class ActivePointerWdgt extends Widget
   mouseDownPosition: undefined
   wdgtToGrab: undefined
   grabOrigin: undefined
+  # Is what I carry a NEW widget, one that stood nowhere when I lifted it? Set by the grab, read and cleared by the
+  # drop, which tells the surface the widget comes to stand on, so that surface's undo can take it back.
+  carryingANewWidget: false
   # --- drag-embed dwell-to-arm state (docs/specs/drag-embed-interaction-spec.md §6) -------------
   # Live only while float-dragging a payload; all cleared by _endDragEmbedInteraction on release.
   dragEmbedCandidate: undefined              # innermost receptive widget under the cursor (undefined = none / world)
@@ -162,6 +165,7 @@ class ActivePointerWdgt extends Widget
     # above does not reach it
     @textWithStandingSelection = undefined
     @grabOrigin = undefined
+    @carryingANewWidget = false
     # the drag-embed half through the verb a release uses, so the two cannot drift: it clears every
     # drag-embed field — the edge-band record ({host, side}, a widget reference) and the armed flag
     # included — and also undeclares the world's drag affordances and drops the outlined widget from
@@ -779,6 +783,10 @@ class ActivePointerWdgt extends Widget
       # stands nowhere yet (a template's fresh copy is a detached root), so its caller states where the
       # pick-up starts (`origin`: the template's situation, determineGrabs).
       @grabOrigin = origin ? aWdgt.situation()
+      # WHAT I LIFT IS A NEW WIDGET when, seen through any island it rides, it stood in nothing: a tool cell's copy, a
+      # template's copy, a creator's product, a widget a menu made. Its own parent would not tell: a part picked out of
+      # a turned holder comes to me in a fresh island that stands nowhere either (Widget._pickOutRotatedFigureNoSettle).
+      @carryingANewWidget = not aWdgt._dropPolicyProxy().parent?
       # I OWN the settle around this callback: _beforeBeingGrabbed releases the widget from its
       # host's layout (it unlocks from panels and drops its layout spec), which marks the widget
       # AND the holder chain it is leaving. A notification callback declares no settle of its own
@@ -901,6 +909,11 @@ class ActivePointerWdgt extends Widget
 
       wdgtToDrop = @children[0]
 
+      # The NEW widget this drop puts down, if what I carry is one (grab), named now: the plane it lands in may wrap it
+      # in an island, and the surface is told of the widget, never of an island.
+      newWidget = wdgtToDrop._dropPolicyProxy()  if @carryingANewWidget
+      @carryingANewWidget = false
+
       dockSide = undefined
 
       if forcedTarget?
@@ -989,7 +1002,15 @@ class ActivePointerWdgt extends Widget
         target._reactToChildDropped? wdgtToDrop
         wdgtToDrop._reactToBeingDropped? target
 
-  
+      # A NEW WIDGET WAS MADE ON THE SURFACE IT NOW STANDS ON, which hears of it so that its undo can take it back
+      # (PanelWdgt.noteWidgetMadeOnMe says which surfaces keep it; any other holder answers nothing). Asked once the
+      # reactions above are over, since they decide where it stands: a drawing stamps what is dropped on it and hands it
+      # on to the desktop, whose step it then is; one a reaction destroyed is no step at all.
+      if newWidget? and not newWidget.destroyed
+        newWidget._parentThroughIslands()?.noteWidgetMadeOnMe? newWidget
+      return
+
+
   # ActivePointerWdgt event dispatching:
   #
   #    the entry points — processPointerDown, processPointerMove, processPointerUp,

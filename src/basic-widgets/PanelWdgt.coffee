@@ -268,10 +268,18 @@ class PanelWdgt extends ClippingWdgt
   undo: ->
     @_settleLayoutsAfter => @_undoNoSettle()
 
+  # The widget taken back often holds the editor focus, itself or in what it holds (a drop leaves what it drops the
+  # focus): I am the focus then, as after a stroke on me, so the undo keys go on acting on me. Left on a widget resting
+  # in the bin, the focus would hand no tool and no key anything to act on (WorldWdgt.editableEditorFocus), and neither
+  # the redo nor the next undo would answer. A focus standing anywhere else stays where it is.
   _undoNoSettle: ->
     throw new Refusal "Nothing\nto undo"  unless @canUndo()
     throw new Refusal "A stroke is\nunder way"  if @aStrokeIsOpenOnMe()
-    @_surfaceHistory.takeForUndo(@)._closeNoSettle()
+    taken = @_surfaceHistory.takeForUndo @
+    focus = world.editorFocusWdgt
+    heldTheFocus = focus? and taken._enclosingIslandFigure().isAncestorOf focus
+    taken._closeNoSettle()
+    world._setEditorFocusNoSettle @  if heldTheFocus
     return
 
   # Bring back what my history took back, through my core (_redoNoSettle): here the newest undone widget that still
@@ -346,11 +354,17 @@ class PanelWdgt extends ClippingWdgt
   noteHostedSelectionRingChanged: ->
     return
 
-  # A WIDGET WAS MADE ON ME, `aWdgt`, standing on me now: a mark kept on me at its stroke's release
-  # (MarkWdgt.finishAt tells me, after its add). It is the newest widget of my history, the one an undo on me takes
-  # back first, and a widget taken back before it is no more to redo (SurfaceHistory.record). I tell no one of it
-  # (WorldWdgt.noteUndoAnswersChanged says why). PUBLIC notification: what made the widget tells me.
+  # A WIDGET WAS NEWLY MADE ON ME by a person's gesture, `aWdgt`, standing on me now: a mark at its stroke's release
+  # (MarkWdgt.finishAt tells me, after its add) or a widget the hand made and dropped (ActivePointerWdgt.drop). It is
+  # the newest widget of my history, the one an undo on me takes back first, and a widget taken back before it is no
+  # more to redo (SurfaceHistory.record). I tell no one of it (WorldWdgt.noteUndoAnswersChanged says why).
+  #   I KEEP IT ONLY WHERE I TAKE MARKS AND KEEP THEM AS WIDGETS: a page being edited, a plain panel, the desktop. A
+  # panel that arranges what it holds (a document's flow, a folder) takes none and records nothing, since a redo puts a
+  # widget back at a place, not in an order; a drawing keeps marks as paint, and its steps are its own. A mark finds the
+  # answer yes, having asked it at its press, but where a program puts me in view mode while its stroke is open: I keep
+  # the mark then, and no step for it. PUBLIC notification: what made the widget tells me.
   noteWidgetMadeOnMe: (aWdgt) ->
+    return  unless @takesMarks() and not @keepsMarksAsPaint()
     (@_surfaceHistory ?= new SurfaceHistory).record aWdgt
     return
 
