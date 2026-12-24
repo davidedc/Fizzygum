@@ -1,0 +1,109 @@
+THE CENSUS: the whole suite played on the prototype, three times.
+run, from Fizzygum-tests: node scripts/run-all-headless.js --prelude=$PWD/.scratch/undo-of-moves-and-resizes/plant.js
+             and the same with plant-windows-out.js (a window's and an icon's gestures are no steps)
+             and with plant-surface-first.js (a window's gestures are no steps; with no caret live the undo keys ask the surface under the selection first)
+dpr 1, the mouse, events, the real clock; 2026-12-24; Fizzygum 56da9803, Fizzygum-tests 5c9bd1ba82.
+prototype options of every run: keep=record order=true turn=true restore=changed madeRedo=place unchanged=none supersede=true; each run's own are in its MOVE_PROTO installed line below
+
+================ suite-plant
+lines 'MOVE_PROTO installed' (one per shard, 8, and one more for the fresh page a shard opens after a stall): 9
+MOVE_PROTO installed {"keep":"record","order":true,"turn":true,"windows":true,"icons":true,"restore":"changed","madeRedo":"place","unchanged":"none","supersede":true,"subject":"focus-first"}
+lines 'MOVE_PROTO_FAILED': 0
+lines naming a picture that did not match ('no screenshots like'): 0
+
+every FAIL line of the run:
+[shard 5] FAIL (assertion) SystemTest_macroAMadeWidgetIsAStepOnlyWhereItIsKept: (1) a rectangle that stood on the turned page, dragged within it, has moved and is no step [in the page, where it stood at first, the page can undo, the desktop can undo] — expected: true|false|false|false found: true|false|true|false
+[shard 5] FAIL (assertion) SystemTest_macroAMadeWidgetIsAStepOnlyWhereItIsKept: (4) Cmd+Z then sends the rectangle to the bin, the desktop with nothing more to undo [it rests, the desktop can undo] — expected: true|false found: true|true
+[shard 5] FAIL (assertion) SystemTest_macroAMadeWidgetIsAStepOnlyWhereItIsKept: (5) a new rectangle dropped in the document's flow stands in it, the focus, and is a step of nothing: nothing to act on, Cmd+Z left to the browser [in the document, the focus is the rectangle, the desktop can undo, an undo subject, Cmd+Z kept off the browser] — expected: true|true|false|false|false found: true|true|true|false|false
+[shard 1] FAIL (assertion) SystemTest_macroUndoTakesBackAWidgetMadeOnASurface: (1) a rectangle that stood on the page, dragged within it, has moved and is no step of the page [on the page, where it stood at first, the page can undo] — expected: true|false|false found: true|false|true
+[shard 0] FAIL (assertion) SystemTest_macroUndoSkipsAMarkThePersonMoved: (3) Cmd+Z takes back D, moved within the page [D rests, D on the page] — expected: true|false found: false|true
+[shard 0] FAIL (assertion) SystemTest_macroUndoSkipsAMarkThePersonMoved: (4) Cmd+Z takes back C [C rests, C on the page] — expected: true|false found: false|true
+[shard 0] FAIL (assertion) SystemTest_macroUndoSkipsAMarkThePersonMoved: the fixture: Shift+Cmd+Z puts C back on the page, the focus is the page, and Undo and Redo show lit on the screen [C on the page, D rests, the focus is the page, Undo's look, Redo's look] — expected: true|true|true|lit|lit found: true|false|true|lit|lit
+[shard 0] FAIL (assertion) SystemTest_macroUndoSkipsAMarkThePersonMoved: (5) a program carries C onto the desktop, the focus left on the page: the page has nothing to undo, and Undo shows dimmed while Redo shows lit on the screen [C on the desktop, the focus is the page, canUndo, Undo's look, Redo's look] — expected: true|true|false|dimmed|lit found: true|true|true|lit|lit
+[shard 0] UNCAUGHT ERROR during test: SystemTest_macroUndoSkipsAMarkThePersonMoved -- Uncaught Error: restoreFromStorage: this pencil mark rests neither in the bin nor on the shelf
+[shard 0] UNCAUGHT_PAGE_ERROR during SystemTest_macroUndoSkipsAMarkThePersonMoved — FAILING it: UNCAUGHT_PAGE_ERROR: pageerror: restoreFromStorage: this pencil mark rests neither in the bin nor on the shelf
+[run-all-headless] ADVICE UNCAUGHT_PAGE_ERROR — a failing console line: the world reported something wrong (geometry,
+[run-all-headless] RULES fired: ASSERTION_FAILED UNCAUGHT_PAGE_ERROR STALLED · of: UNLISTED_TOKEN_CONSOLE_ERROR STALLED UNEXPLAINED_FAILURE SHARD_SHORT SHARD_INCOMPLETE DID_NOT_START SCREENSHOT_MISMATCH MACRO_INCOMPLETE AMBIGUOUS_REFERENCES ASSERTION_FAILED COMMAND_EXCEPTION NON_FINITE_GEOMETRY NON_INTEGER_GEOMETRY DOWNWALK_UNREACHABLE_CHAINTOP STORAGE_INVARIANT WORLD_CONSTRUCTION_DRIFT POPUP_LARGER_THAN_WORLD DAMAGE_SUPPRESSION_UNBALANCED CACHED_DERIVATION_DIVERGED WORLD_INVENTORY_ LAYOUT_ERROR PAINT_ERROR STEP_ERROR INPUT_ERROR SWCANVAS_TEXT_BOOKKEEPING_FAILED RECALC_NONCONVERGENCE SOURCE_COMPILE_FAILED STALE_ALLOWLIST_ENTRY BAR_PIECE_UNORDERED STACK_DISTRIBUTION_INVARIANT MIXED_DIVISION_AXES APP_CATALOG_ENTRY_MISSING SWCANVAS_FONT_BOOTSTRAP_FAILED HELPER_VAR_NOT_STRIPPED CONSTRUCTOR_NOT_NAMED SOURCE_EVAL_FAILED TRANSIENT_FIELD_UNDECLARED INVARIANT_VIOLATED WALL_CLOCK_STAMP DRIVE_UNCONVERTED VIRTUAL_CLOCK_HOLD_ABANDONED VIRTUAL_CLOCK_SPIN VIRTUAL_CLOCK_BYPASSED UNTOKENIZED_CONSOLE_ERROR UNCAUGHT_PAGE_ERROR
+
+=== RESULT ===
+wall-clock: 3.63 min  |  tests: 666  |  failed: 3  |  gate-violations: 1  |  shards complete: 8/8
+failed tests (3): ["SystemTest_macroUndoSkipsAMarkThePersonMoved","SystemTest_macroUndoTakesBackAWidgetMadeOnASurface","SystemTest_macroAMadeWidgetIsAStepOnlyWhereItIsKept"]
+GATE-TOKEN VIOLATIONS (lib/gate-tokens.js) in (1): ["SystemTest_macroUndoSkipsAMarkThePersonMoved"]
+  shard 0: played 84/84  failed 1  [ok]
+  shard 1: played 84/84  failed 1  [ok]
+  shard 2: played 83/83  failed 0  [ok]
+  shard 3: played 83/83  failed 0  [ok]
+  shard 4: played 83/83  failed 0  [ok]
+  shard 5: played 83/83  failed 1  [ok]
+  shard 6: played 83/83  failed 0  [ok]
+  shard 7: played 83/83  failed 0  [ok]
+
+SUITE FAILED
+
+================ suite-plant-windows-out
+lines 'MOVE_PROTO installed' (one per shard, 8, and one more for the fresh page a shard opens after a stall): 9
+MOVE_PROTO installed {"keep":"record","order":true,"turn":true,"windows":false,"icons":false,"restore":"changed","madeRedo":"place","unchanged":"none","supersede":true,"subject":"focus-first"}
+lines 'MOVE_PROTO_FAILED': 0
+lines naming a picture that did not match ('no screenshots like'): 0
+
+every FAIL line of the run:
+[shard 5] FAIL (assertion) SystemTest_macroAMadeWidgetIsAStepOnlyWhereItIsKept: (1) a rectangle that stood on the turned page, dragged within it, has moved and is no step [in the page, where it stood at first, the page can undo, the desktop can undo] — expected: true|false|false|false found: true|false|true|false
+[shard 1] FAIL (assertion) SystemTest_macroUndoTakesBackAWidgetMadeOnASurface: (1) a rectangle that stood on the page, dragged within it, has moved and is no step of the page [on the page, where it stood at first, the page can undo] — expected: true|false|false found: true|false|true
+[shard 0] FAIL (assertion) SystemTest_macroUndoSkipsAMarkThePersonMoved: (3) Cmd+Z takes back D, moved within the page [D rests, D on the page] — expected: true|false found: false|true
+[shard 0] FAIL (assertion) SystemTest_macroUndoSkipsAMarkThePersonMoved: (4) Cmd+Z takes back C [C rests, C on the page] — expected: true|false found: false|true
+[shard 0] FAIL (assertion) SystemTest_macroUndoSkipsAMarkThePersonMoved: the fixture: Shift+Cmd+Z puts C back on the page, the focus is the page, and Undo and Redo show lit on the screen [C on the page, D rests, the focus is the page, Undo's look, Redo's look] — expected: true|true|true|lit|lit found: true|false|true|lit|lit
+[shard 0] FAIL (assertion) SystemTest_macroUndoSkipsAMarkThePersonMoved: (5) a program carries C onto the desktop, the focus left on the page: the page has nothing to undo, and Undo shows dimmed while Redo shows lit on the screen [C on the desktop, the focus is the page, canUndo, Undo's look, Redo's look] — expected: true|true|false|dimmed|lit found: true|true|true|lit|lit
+[shard 0] UNCAUGHT ERROR during test: SystemTest_macroUndoSkipsAMarkThePersonMoved -- Uncaught Error: restoreFromStorage: this pencil mark rests neither in the bin nor on the shelf
+[shard 0] UNCAUGHT_PAGE_ERROR during SystemTest_macroUndoSkipsAMarkThePersonMoved — FAILING it: UNCAUGHT_PAGE_ERROR: pageerror: restoreFromStorage: this pencil mark rests neither in the bin nor on the shelf
+[run-all-headless] ADVICE UNCAUGHT_PAGE_ERROR — a failing console line: the world reported something wrong (geometry,
+[run-all-headless] RULES fired: ASSERTION_FAILED UNCAUGHT_PAGE_ERROR STALLED · of: UNLISTED_TOKEN_CONSOLE_ERROR STALLED UNEXPLAINED_FAILURE SHARD_SHORT SHARD_INCOMPLETE DID_NOT_START SCREENSHOT_MISMATCH MACRO_INCOMPLETE AMBIGUOUS_REFERENCES ASSERTION_FAILED COMMAND_EXCEPTION NON_FINITE_GEOMETRY NON_INTEGER_GEOMETRY DOWNWALK_UNREACHABLE_CHAINTOP STORAGE_INVARIANT WORLD_CONSTRUCTION_DRIFT POPUP_LARGER_THAN_WORLD DAMAGE_SUPPRESSION_UNBALANCED CACHED_DERIVATION_DIVERGED WORLD_INVENTORY_ LAYOUT_ERROR PAINT_ERROR STEP_ERROR INPUT_ERROR SWCANVAS_TEXT_BOOKKEEPING_FAILED RECALC_NONCONVERGENCE SOURCE_COMPILE_FAILED STALE_ALLOWLIST_ENTRY BAR_PIECE_UNORDERED STACK_DISTRIBUTION_INVARIANT MIXED_DIVISION_AXES APP_CATALOG_ENTRY_MISSING SWCANVAS_FONT_BOOTSTRAP_FAILED HELPER_VAR_NOT_STRIPPED CONSTRUCTOR_NOT_NAMED SOURCE_EVAL_FAILED TRANSIENT_FIELD_UNDECLARED INVARIANT_VIOLATED WALL_CLOCK_STAMP DRIVE_UNCONVERTED VIRTUAL_CLOCK_HOLD_ABANDONED VIRTUAL_CLOCK_SPIN VIRTUAL_CLOCK_BYPASSED UNTOKENIZED_CONSOLE_ERROR UNCAUGHT_PAGE_ERROR
+
+=== RESULT ===
+wall-clock: 3.63 min  |  tests: 666  |  failed: 3  |  gate-violations: 1  |  shards complete: 8/8
+failed tests (3): ["SystemTest_macroUndoSkipsAMarkThePersonMoved","SystemTest_macroUndoTakesBackAWidgetMadeOnASurface","SystemTest_macroAMadeWidgetIsAStepOnlyWhereItIsKept"]
+GATE-TOKEN VIOLATIONS (lib/gate-tokens.js) in (1): ["SystemTest_macroUndoSkipsAMarkThePersonMoved"]
+  shard 0: played 84/84  failed 1  [ok]
+  shard 1: played 84/84  failed 1  [ok]
+  shard 2: played 83/83  failed 0  [ok]
+  shard 3: played 83/83  failed 0  [ok]
+  shard 4: played 83/83  failed 0  [ok]
+  shard 5: played 83/83  failed 1  [ok]
+  shard 6: played 83/83  failed 0  [ok]
+  shard 7: played 83/83  failed 0  [ok]
+
+SUITE FAILED
+
+================ suite-plant-surface-first
+lines 'MOVE_PROTO installed' (one per shard, 8, and one more for the fresh page a shard opens after a stall): 9
+MOVE_PROTO installed {"keep":"record","order":true,"turn":true,"windows":false,"icons":true,"restore":"changed","madeRedo":"place","unchanged":"none","supersede":true,"subject":"surface-first"}
+lines 'MOVE_PROTO_FAILED': 0
+lines naming a picture that did not match ('no screenshots like'): 0
+
+every FAIL line of the run:
+[shard 5] FAIL (assertion) SystemTest_macroAMadeWidgetIsAStepOnlyWhereItIsKept: (1) a rectangle that stood on the turned page, dragged within it, has moved and is no step [in the page, where it stood at first, the page can undo, the desktop can undo] — expected: true|false|false|false found: true|false|true|false
+[shard 3] FAIL (assertion) SystemTest_macroUndoKeysReachTheSurfaceUnderASelectedWidget: (5) a text on the page holding typing, its edit ended, is what an undo acts on, though the page has a step too [its text, a caret live, the focus is the text, the page has a step, the undo subject] — expected: Hello!?|false|true|true|the text found: Hello!?|false|true|true|the page
+[shard 3] FAIL (assertion) SystemTest_macroUndoKeysReachTheSurfaceUnderASelectedWidget: (5) Cmd+Z takes back the last letter typed and leaves A on the page [the text, A on the page] — expected: Hello!|true found: Hello!?|false
+[shard 1] FAIL (assertion) SystemTest_macroUndoTakesBackAWidgetMadeOnASurface: (1) a rectangle that stood on the page, dragged within it, has moved and is no step of the page [on the page, where it stood at first, the page can undo] — expected: true|false|false found: true|false|true
+[shard 0] FAIL (assertion) SystemTest_macroUndoSkipsAMarkThePersonMoved: (3) Cmd+Z takes back D, moved within the page [D rests, D on the page] — expected: true|false found: false|true
+[shard 0] FAIL (assertion) SystemTest_macroUndoSkipsAMarkThePersonMoved: (4) Cmd+Z takes back C [C rests, C on the page] — expected: true|false found: false|true
+[shard 0] FAIL (assertion) SystemTest_macroUndoSkipsAMarkThePersonMoved: the fixture: Shift+Cmd+Z puts C back on the page, the focus is the page, and Undo and Redo show lit on the screen [C on the page, D rests, the focus is the page, Undo's look, Redo's look] — expected: true|true|true|lit|lit found: true|false|true|lit|lit
+[shard 0] FAIL (assertion) SystemTest_macroUndoSkipsAMarkThePersonMoved: (5) a program carries C onto the desktop, the focus left on the page: the page has nothing to undo, and Undo shows dimmed while Redo shows lit on the screen [C on the desktop, the focus is the page, canUndo, Undo's look, Redo's look] — expected: true|true|false|dimmed|lit found: true|true|true|lit|lit
+[shard 0] UNCAUGHT ERROR during test: SystemTest_macroUndoSkipsAMarkThePersonMoved -- Uncaught Error: restoreFromStorage: this pencil mark rests neither in the bin nor on the shelf
+[shard 0] UNCAUGHT_PAGE_ERROR during SystemTest_macroUndoSkipsAMarkThePersonMoved — FAILING it: UNCAUGHT_PAGE_ERROR: pageerror: restoreFromStorage: this pencil mark rests neither in the bin nor on the shelf
+[run-all-headless] ADVICE UNCAUGHT_PAGE_ERROR — a failing console line: the world reported something wrong (geometry,
+[run-all-headless] RULES fired: ASSERTION_FAILED UNCAUGHT_PAGE_ERROR STALLED · of: UNLISTED_TOKEN_CONSOLE_ERROR STALLED UNEXPLAINED_FAILURE SHARD_SHORT SHARD_INCOMPLETE DID_NOT_START SCREENSHOT_MISMATCH MACRO_INCOMPLETE AMBIGUOUS_REFERENCES ASSERTION_FAILED COMMAND_EXCEPTION NON_FINITE_GEOMETRY NON_INTEGER_GEOMETRY DOWNWALK_UNREACHABLE_CHAINTOP STORAGE_INVARIANT WORLD_CONSTRUCTION_DRIFT POPUP_LARGER_THAN_WORLD DAMAGE_SUPPRESSION_UNBALANCED CACHED_DERIVATION_DIVERGED WORLD_INVENTORY_ LAYOUT_ERROR PAINT_ERROR STEP_ERROR INPUT_ERROR SWCANVAS_TEXT_BOOKKEEPING_FAILED RECALC_NONCONVERGENCE SOURCE_COMPILE_FAILED STALE_ALLOWLIST_ENTRY BAR_PIECE_UNORDERED STACK_DISTRIBUTION_INVARIANT MIXED_DIVISION_AXES APP_CATALOG_ENTRY_MISSING SWCANVAS_FONT_BOOTSTRAP_FAILED HELPER_VAR_NOT_STRIPPED CONSTRUCTOR_NOT_NAMED SOURCE_EVAL_FAILED TRANSIENT_FIELD_UNDECLARED INVARIANT_VIOLATED WALL_CLOCK_STAMP DRIVE_UNCONVERTED VIRTUAL_CLOCK_HOLD_ABANDONED VIRTUAL_CLOCK_SPIN VIRTUAL_CLOCK_BYPASSED UNTOKENIZED_CONSOLE_ERROR UNCAUGHT_PAGE_ERROR
+
+=== RESULT ===
+wall-clock: 3.71 min  |  tests: 666  |  failed: 4  |  gate-violations: 1  |  shards complete: 8/8
+failed tests (4): ["SystemTest_macroUndoSkipsAMarkThePersonMoved","SystemTest_macroUndoTakesBackAWidgetMadeOnASurface","SystemTest_macroUndoKeysReachTheSurfaceUnderASelectedWidget","SystemTest_macroAMadeWidgetIsAStepOnlyWhereItIsKept"]
+GATE-TOKEN VIOLATIONS (lib/gate-tokens.js) in (1): ["SystemTest_macroUndoSkipsAMarkThePersonMoved"]
+  shard 0: played 84/84  failed 1  [ok]
+  shard 1: played 84/84  failed 1  [ok]
+  shard 2: played 83/83  failed 0  [ok]
+  shard 3: played 83/83  failed 1  [ok]
+  shard 4: played 83/83  failed 0  [ok]
+  shard 5: played 83/83  failed 1  [ok]
+  shard 6: played 83/83  failed 0  [ok]
+  shard 7: played 83/83  failed 0  [ok]
+
+SUITE FAILED

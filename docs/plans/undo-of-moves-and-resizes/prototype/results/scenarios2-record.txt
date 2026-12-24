@@ -1,0 +1,23 @@
+MODE: record
+0. a rectangle made on the page
+     page 628@415: RectangleWdgt#2 box 97@81 200@130 fractions 0.1545 0.1952 0.3185 0.3133 record 0.154459 0.195181 0.472930 0.508434
+     log: installed | made: RectangleWdgt on StretchablePanelWdgt
+1. the rectangle dragged across the page
+     page 628@415: RectangleWdgt#2 box 317@171 200@130 fractions 0.5048 0.4120 0.3185 0.3133 record 0.504777 0.412048 0.823248 0.725301
+     log: drop: RectangleWdgt on StretchablePanelWdgt STEP keeps {where @97@81 rec 0.1545 0.1952} (it now stands @317@171 200@130 rec[0.5048 0.4120 0.8232 0.7253] behind=none)
+2. the window resized to 960 by 700
+     page 888@587: RectangleWdgt#2 box 448@242 283@184 fractions 0.5045 0.4123 0.3187 0.3135 record 0.504777 0.412048 0.823248 0.725301
+     log: 
+3. Cmd+Z: the rectangle back where it stood (its fractions at step 0 are the truth)
+     page 888@587: RectangleWdgt#2 box 137@115 283@183 fractions 0.1543 0.1959 0.3187 0.3118 record 0.154459 0.195181 0.472930 0.508434
+     log: undo: RectangleWdgt put back {where @97@81 rec 0.1545 0.1952} (it had {where @448@242 rec 0.5048 0.4120})
+4. the window resized back to 700 by 520 (its box at step 0 is the truth)
+     page 628@415: RectangleWdgt#2 box 97@81 200@130 fractions 0.1545 0.1952 0.3185 0.3133 record 0.154459 0.195181 0.472930 0.508434
+     log: 
+5. Shift+Cmd+Z
+     page 628@415: RectangleWdgt#2 box 317@171 200@130 fractions 0.5048 0.4120 0.3185 0.3133 record 0.504777 0.412048 0.823248 0.725301
+     log: redo: RectangleWdgt put again {where @448@242 rec 0.5048 0.4120}
+6. the window resized away and back (its box at step 1 is the truth)
+     page 628@415: RectangleWdgt#2 box 317@171 200@130 fractions 0.5048 0.4120 0.3185 0.3133 record 0.504777 0.412048 0.823248 0.725301
+     log: 
+errors: 0

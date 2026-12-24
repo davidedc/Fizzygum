@@ -1,0 +1,38 @@
+OPTS: {"supersede":false}
+0. a rectangle made on the page, its handles shown
+   R1 @97@81 200@130 | waiting: 
+   record 0.154459 0.195181 0.472930 0.508434
+   page canUndo=true canRedo=false | log=["installed","made: RectangleWdgt on StretchablePanelWdgt"]
+A1. in ONE script turn: a corner resize by 70, 40 is written and ended (nothing flushed yet)
+   R1 @97@81 200@130 | waiting: size re-record
+   record 0.154459 0.195181 0.472930 0.508434
+   page canUndo=true canRedo=false | log=["handle(resizeBothDimensionsHandle): RectangleWdgt on StretchablePanelWdgt STEP keeps {size 200@130 span 0.3185 0.3133} (it now stands @97@81 270@170 rec[0.1545 0.1952 0.5844 0.6048 derived] behind=none)"]
+A2. ...and undone in the same turn
+   R1 @97@81 270@170 | waiting: re-record
+   record 0.154459 0.195181 0.472930 0.508434
+   page canUndo=true canRedo=true | log=["undo: RectangleWdgt put back {size 200@130 span 0.3185 0.3133} (it had {size 270@170 span 0.4299 0.4096})"]
+A3. after the frames that follow
+   R1 @97@81 270@170 | waiting: 
+   record 0.154459 0.195181 0.584395 0.604819
+   page canUndo=true canRedo=true | log=[]
+B1. redo
+   R1 @97@81 270@170 | waiting: 
+   record 0.154459 0.195181 0.584395 0.604819
+   page canUndo=true canRedo=false | log=["redo: RectangleWdgt put again {size 270@170 span 0.4299 0.4096}"]
+B2. after the frames that follow
+   R1 @97@81 270@170 | waiting: 
+   record 0.154459 0.195181 0.584395 0.604819
+   page canUndo=true canRedo=false | log=[]
+C1. in ONE script turn: a move by 90, 50 is written and ended
+   R1 @97@81 270@170 | waiting: place re-record
+   record 0.154459 0.195181 0.584395 0.604819
+   page canUndo=true canRedo=false | log=["handle(moveHandle): RectangleWdgt on StretchablePanelWdgt STEP keeps {where @97@81 rec 0.1545 0.1952} (it now stands @187@131 270@170 rec[0.2978 0.3157 0.7277 0.7253 derived] behind=none)"]
+C2. ...and undone in the same turn
+   R1 @187@131 270@170 | waiting: re-record
+   record 0.154459 0.195181 0.584395 0.604819
+   page canUndo=true canRedo=true | log=["undo: RectangleWdgt put back {where @97@81 rec 0.1545 0.1952} (it had {where @187@131 rec 0.2978 0.3157})"]
+C3. after the frames that follow
+   R1 @187@131 270@170 | waiting: 
+   record 0.297771 0.315663 0.727707 0.725301
+   page canUndo=true canRedo=true | log=[]
+errors: 0

@@ -1,0 +1,10 @@
+MODE: made
+0. a rectangle made on the page
+     page 628@415: RectangleWdgt#2 box 97@81 200@130 fractions 0.1545 0.1952 0.3185 0.3133 record 0.154459 0.195181 0.472930 0.508434
+1. Cmd+Z: it rests in the bin
+     page 628@415: 
+2. the window resized to 960 by 700
+     page 888@595: 
+3. Shift+Cmd+Z: where the rectangle comes back (its fractions at step 0 are the truth)
+     page 888@595: RectangleWdgt#2 box 97@81 200@130 fractions 0.1092 0.1361 0.2252 0.2185 record 0.109234 0.136134 0.334459 0.354622
+errors: 0

@@ -1,0 +1,74 @@
+MODE: baseline {}
+0. a rectangle made on the bare desktop (the newest step of the desktop)
+   focus=RectangleWdgt#2 | undoSubject=the desktop canUndo=true canRedo=false | the desktop: canUndo=true canRedo=false
+   window SlideWdgt#1@40@60 700@520 z=13 | icon AppLauncherWdgt#1@16@14 96@116 z=0 | loose ["RectangleWdgt#2@960@85 200@130 z=14"]
+   bin=[]
+1. the window moved by its bar
+   focus=RectangleWdgt#2 | undoSubject=the desktop canUndo=true canRedo=false | the desktop: canUndo=true canRedo=false
+   window SlideWdgt#1@100@260 700@520 z=14 | icon AppLauncherWdgt#1@16@14 96@116 z=0 | loose ["RectangleWdgt#2@960@85 200@130 z=13"]
+   bin=[]
+2. Cmd+Z right after
+   focus=the desktop | undoSubject=the desktop canUndo=false canRedo=true | the desktop: canUndo=false canRedo=true
+   window SlideWdgt#1@100@260 700@520 z=13 | icon AppLauncherWdgt#1@16@14 96@116 z=0 | loose []
+   bin=["RectangleWdgt#2"]
+3. Shift+Cmd+Z
+   focus=the desktop | undoSubject=the desktop canUndo=true canRedo=false | the desktop: canUndo=true canRedo=false
+   window SlideWdgt#1@100@260 700@520 z=13 | icon AppLauncherWdgt#1@16@14 96@116 z=0 | loose ["RectangleWdgt#2@960@85 200@130 z=14"]
+   bin=[]
+4. the window resized by its grip
+   focus=the desktop | undoSubject=the desktop canUndo=true canRedo=false | the desktop: canUndo=true canRedo=false
+   window SlideWdgt#1@100@260 770@564 z=14 | icon AppLauncherWdgt#1@16@14 96@116 z=0 | loose ["RectangleWdgt#2@960@85 200@130 z=13"]
+   bin=[]
+5. Cmd+Z right after
+   focus=the desktop | undoSubject=the desktop canUndo=false canRedo=true | the desktop: canUndo=false canRedo=true
+   window SlideWdgt#1@100@260 770@564 z=13 | icon AppLauncherWdgt#1@16@14 96@116 z=0 | loose []
+   bin=["RectangleWdgt#2"]
+6. Shift+Cmd+Z
+   focus=the desktop | undoSubject=the desktop canUndo=true canRedo=false | the desktop: canUndo=true canRedo=false
+   window SlideWdgt#1@100@260 770@564 z=13 | icon AppLauncherWdgt#1@16@14 96@116 z=0 | loose ["RectangleWdgt#2@960@85 200@130 z=14"]
+   bin=[]
+7. a click on the bare desktop
+   focus=the desktop | undoSubject=the desktop canUndo=true canRedo=false | the desktop: canUndo=true canRedo=false
+   window SlideWdgt#1@100@260 770@564 z=13 | icon AppLauncherWdgt#1@16@14 96@116 z=0 | loose ["RectangleWdgt#2@960@85 200@130 z=14"]
+   bin=[]
+8. Cmd+Z
+   focus=the desktop | undoSubject=the desktop canUndo=false canRedo=true | the desktop: canUndo=false canRedo=true
+   window SlideWdgt#1@100@260 770@564 z=13 | icon AppLauncherWdgt#1@16@14 96@116 z=0 | loose []
+   bin=["RectangleWdgt#2"]
+9. Cmd+Z
+   focus=the desktop | undoSubject=the desktop canUndo=false canRedo=true | the desktop: canUndo=false canRedo=true
+   window SlideWdgt#1@100@260 770@564 z=13 | icon AppLauncherWdgt#1@16@14 96@116 z=0 | loose []
+   bin=["RectangleWdgt#2"]
+10. Shift+Cmd+Z twice
+   focus=the desktop | undoSubject=the desktop canUndo=true canRedo=false | the desktop: canUndo=true canRedo=false
+   window SlideWdgt#1@100@260 770@564 z=13 | icon AppLauncherWdgt#1@16@14 96@116 z=0 | loose ["RectangleWdgt#2@960@85 200@130 z=14"]
+   bin=[]
+11. a desktop icon dragged
+   focus=AppLauncherWdgt#1 | undoSubject=the desktop canUndo=true canRedo=false | the desktop: canUndo=true canRedo=false
+   window SlideWdgt#1@100@260 770@564 z=13 | icon AppLauncherWdgt#1@1202@362 96@116 z=11 | loose ["RectangleWdgt#2@960@85 200@130 z=14"]
+   bin=[]
+12. Cmd+Z right after
+   focus=AppLauncherWdgt#1 | undoSubject=the desktop canUndo=false canRedo=true | the desktop: canUndo=false canRedo=true
+   window SlideWdgt#1@100@260 770@564 z=13 | icon AppLauncherWdgt#1@1202@362 96@116 z=11 | loose []
+   bin=["RectangleWdgt#2"]
+13. Shift+Cmd+Z
+   focus=AppLauncherWdgt#1 | undoSubject=the desktop canUndo=true canRedo=false | the desktop: canUndo=true canRedo=false
+   window SlideWdgt#1@100@260 770@564 z=13 | icon AppLauncherWdgt#1@1202@362 96@116 z=11 | loose ["RectangleWdgt#2@960@85 200@130 z=14"]
+   bin=[]
+14. the loose rectangle dragged on the desktop
+   focus=RectangleWdgt#2 | undoSubject=the desktop canUndo=true canRedo=false | the desktop: canUndo=true canRedo=false
+   window SlideWdgt#1@100@260 770@564 z=13 | icon AppLauncherWdgt#1@1202@362 96@116 z=11 | loose ["RectangleWdgt#2@990@275 200@130 z=14"]
+   bin=[]
+15. Cmd+Z right after
+   focus=the desktop | undoSubject=the desktop canUndo=false canRedo=true | the desktop: canUndo=false canRedo=true
+   window SlideWdgt#1@100@260 770@564 z=13 | icon AppLauncherWdgt#1@1202@362 96@116 z=11 | loose []
+   bin=["RectangleWdgt#2"]
+16. Cmd+Z
+   focus=the desktop | undoSubject=the desktop canUndo=false canRedo=true | the desktop: canUndo=false canRedo=true
+   window SlideWdgt#1@100@260 770@564 z=13 | icon AppLauncherWdgt#1@1202@362 96@116 z=11 | loose []
+   bin=["RectangleWdgt#2"]
+17. Cmd+Z
+   focus=the desktop | undoSubject=the desktop canUndo=false canRedo=true | the desktop: canUndo=false canRedo=true
+   window SlideWdgt#1@100@260 770@564 z=13 | icon AppLauncherWdgt#1@1202@362 96@116 z=11 | loose []
+   bin=["RectangleWdgt#2"]
+errors: 0

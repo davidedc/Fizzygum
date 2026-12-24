@@ -1,0 +1,17 @@
+BASELINE: the product as it is
+0. a plain panel a program put on the page (no step)
+   the panel @60@60 240@180 on StretchablePanelWdgt#1 takesMarks=true | rectangles on it: 0 | its own canUndo=false canRedo=false
+   focus=nothing | undoSubject=nothing | page canUndo=false canRedo=false
+1. a rectangle dragged out of the tool cell onto the panel
+   the panel @60@60 240@180 on StretchablePanelWdgt#1 takesMarks=true | rectangles on it: 1 | its own canUndo=true canRedo=false
+   focus=RectangleWdgt#2 | undoSubject=PanelWdgt#1 | page canUndo=false canRedo=false
+2. the panel dragged by a bare corner of its body by 180, 120
+   the panel @240@180 240@180 on StretchablePanelWdgt#1 takesMarks=true | rectangles on it: 1 | its own canUndo=true canRedo=false
+   focus=PanelWdgt#1 | undoSubject=PanelWdgt#1 | page canUndo=false canRedo=false
+3. Cmd+Z
+   the panel @240@180 240@180 on StretchablePanelWdgt#1 takesMarks=true | rectangles on it: 0 | its own canUndo=false canRedo=true
+   focus=PanelWdgt#1 | undoSubject=PanelWdgt#1 | page canUndo=false canRedo=false
+4. Cmd+Z again
+   the panel @240@180 240@180 on StretchablePanelWdgt#1 takesMarks=true | rectangles on it: 0 | its own canUndo=false canRedo=true
+   focus=PanelWdgt#1 | undoSubject=PanelWdgt#1 | page canUndo=false canRedo=false
+errors: 0

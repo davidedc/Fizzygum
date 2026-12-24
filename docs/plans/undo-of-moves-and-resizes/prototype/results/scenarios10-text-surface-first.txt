@@ -1,0 +1,30 @@
+PROTO {"subject":"surface-first"}
+0. a text box a program put on the page (no step)
+   the text "hello" @80@90 50@40 on StretchablePanelWdgt#1 | its own canUndo=false canRedo=false
+   focus=nothing caret=none | undoSubject=nothing canUndo=- | page canUndo=false canRedo=false
+   log=["installed"]
+1. edited: " there" typed, then Escape
+   the text "hello there" @80@90 50@40 on StretchablePanelWdgt#1 | its own canUndo=true canRedo=false
+   focus=StretchablePanelWdgt#1 caret=none | undoSubject=StretchablePanelWdgt#1 canUndo=false | page canUndo=false canRedo=false
+   log=[]
+2. the text box dragged by its body by 140, 90
+   the text "hello there" @220@180 50@40 on StretchablePanelWdgt#1 | its own canUndo=true canRedo=false
+   focus=TextWdgt#14 caret=none | undoSubject=StretchablePanelWdgt#1 canUndo=true | page canUndo=true canRedo=false
+   log=["drop: TextWdgt on StretchablePanelWdgt STEP keeps {where @80@90 rec 0.1274 0.2169} (it now stands @220@180 50@40 rec[0.3503 0.4337 0.4299 0.5301] behind=none)"]
+3. Cmd+Z
+   the text "hello there" @80@90 50@40 on StretchablePanelWdgt#1 | its own canUndo=true canRedo=false
+   focus=TextWdgt#14 caret=none | undoSubject=StretchablePanelWdgt#1 canUndo=false | page canUndo=false canRedo=true
+   log=["undo: TextWdgt put back {where @80@90 rec 0.1274 0.2169} (it had {where @220@180 rec 0.3503 0.4337})"]
+4. Cmd+Z again
+   the text "hello there" @80@90 50@40 on StretchablePanelWdgt#1 | its own canUndo=true canRedo=false
+   focus=TextWdgt#14 caret=none | undoSubject=StretchablePanelWdgt#1 canUndo=false | page canUndo=false canRedo=true
+   log=[]
+5. Cmd+Z again
+   the text "hello there" @80@90 50@40 on StretchablePanelWdgt#1 | its own canUndo=true canRedo=false
+   focus=TextWdgt#14 caret=none | undoSubject=StretchablePanelWdgt#1 canUndo=false | page canUndo=false canRedo=true
+   log=[]
+6. the text opened for editing again, then Cmd+Z
+   the text "hello ther" @80@90 50@40 on StretchablePanelWdgt#1 | its own canUndo=true canRedo=true
+   focus=TextWdgt#14 caret=live | undoSubject=CaretWdgt#2 canUndo=true | page canUndo=false canRedo=true
+   log=[]
+errors: 0

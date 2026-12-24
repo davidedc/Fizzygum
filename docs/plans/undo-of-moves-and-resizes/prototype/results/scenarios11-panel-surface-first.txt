@@ -1,0 +1,22 @@
+PROTO {"subject":"surface-first"}
+0. a plain panel a program put on the page (no step)
+   the panel @60@60 240@180 on StretchablePanelWdgt#1 takesMarks=true | rectangles on it: 0 | its own canUndo=false canRedo=false
+   focus=nothing | undoSubject=nothing | page canUndo=false canRedo=false
+   log=["installed"]
+1. a rectangle dragged out of the tool cell onto the panel
+   the panel @60@60 240@180 on StretchablePanelWdgt#1 takesMarks=true | rectangles on it: 1 | its own canUndo=true canRedo=false
+   focus=RectangleWdgt#2 | undoSubject=PanelWdgt#1 | page canUndo=false canRedo=false
+   log=["made: RectangleWdgt on PanelWdgt"]
+2. the panel dragged by a bare corner of its body by 180, 120
+   the panel @240@180 240@180 on StretchablePanelWdgt#1 takesMarks=true | rectangles on it: 1 | its own canUndo=true canRedo=false
+   focus=PanelWdgt#1 | undoSubject=PanelWdgt#1 | page canUndo=true canRedo=false
+   log=["drop: PanelWdgt on StretchablePanelWdgt STEP keeps {where @60@60 rec 0.0955 0.1446} (it now stands @240@180 240@180 rec[0.3822 0.4337 0.7643 0.8675] behind=none)"]
+3. Cmd+Z
+   the panel @240@180 240@180 on StretchablePanelWdgt#1 takesMarks=true | rectangles on it: 0 | its own canUndo=false canRedo=true
+   focus=PanelWdgt#1 | undoSubject=PanelWdgt#1 | page canUndo=true canRedo=false
+   log=["undo: RectangleWdgt to the bin"]
+4. Cmd+Z again
+   the panel @240@180 240@180 on StretchablePanelWdgt#1 takesMarks=true | rectangles on it: 0 | its own canUndo=false canRedo=true
+   focus=PanelWdgt#1 | undoSubject=PanelWdgt#1 | page canUndo=true canRedo=false
+   log=[]
+errors: 0

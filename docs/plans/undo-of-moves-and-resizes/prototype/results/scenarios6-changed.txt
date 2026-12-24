@@ -1,0 +1,80 @@
+OPTS: {}
+A0. a pencil mark drawn on the page, its handles shown
+   focus=StretchablePanelWdgt#1 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=false
+   PencilMarkWdgt#2@124@102 161@108 penSizeAsMade=4 madeBox=[124@102 | 161@108]
+   log=["installed","made: PencilMarkWdgt on StretchablePanelWdgt"]
+A1. its corner handle dragged by 90, 30
+   focus=StretchablePanelWdgt#1 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=false
+   PencilMarkWdgt#2@124@102 240@134 penSizeAsMade=4 madeBox=[124@102 | 161@108]
+   log=["handle(resizeBothDimensionsHandle): PencilMarkWdgt on StretchablePanelWdgt STEP keeps {size 161@108 span 0.2564 0.2602} (it now stands @124@102 240@134 rec[0.1975 0.2458 0.5796 0.5687 derived] behind=none)"]
+A2. Cmd+Z
+   focus=StretchablePanelWdgt#1 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=true
+   PencilMarkWdgt#2@124@102 161@108 penSizeAsMade=4 madeBox=[124@102 | 161@108]
+   log=["undo: PencilMarkWdgt put back {size 161@108 span 0.2564 0.2602} (it had {size 240@134 span 0.3822 0.3229})"]
+   the page against A0: THE SAME PIXELS
+A3. the mark dragged across the page
+   focus=PencilMarkWdgt#2 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=false
+   PencilMarkWdgt#2@297@195 161@108 penSizeAsMade=4 madeBox=[124@102 | 161@108]
+   log=["drop: PencilMarkWdgt on StretchablePanelWdgt STEP keeps {where @124@102 rec 0.1975 0.2458} (it now stands @297@195 161@108 rec[0.4729 0.4699 0.7293 0.7301] behind=none)"]
+A4. a size dot: its pen at step 3 (no step is recorded)
+   focus=PencilMarkWdgt#2 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=false
+   PencilMarkWdgt#2@293@191 169@116 penSizeAsMade=12 madeBox=[120@98 | 169@116]
+   log=[]
+A5. Cmd+Z
+   focus=PencilMarkWdgt#2 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=true
+   PencilMarkWdgt#2@124@102 169@116 penSizeAsMade=12 madeBox=[120@98 | 169@116]
+   log=["undo: PencilMarkWdgt put back {where @124@102 rec 0.1975 0.2458} (it had {where @293@191 rec 0.4666 0.4602})"]
+B0. a tap with the text tool
+   focus=StretchablePanelWdgt#1 | undoSubject=CaretWdgt#1 canUndo=false canRedo=false
+   TextWdgt#14@63@311 5@22 boxFollowsItsLetters=true setSize=18 shownSize=18 text=""
+   log=["made: TextWdgt on StretchablePanelWdgt"]
+B1. typed: its box follows its letters
+   focus=StretchablePanelWdgt#1 | undoSubject=CaretWdgt#1 canUndo=true canRedo=false
+   TextWdgt#14@63@311 89@22 boxFollowsItsLetters=true setSize=18 shownSize=18 text="hello there"
+   log=[]
+B2. Cmd+Z while it is edited
+   focus=StretchablePanelWdgt#1 | undoSubject=CaretWdgt#1 canUndo=true canRedo=true
+   TextWdgt#14@63@311 79@22 boxFollowsItsLetters=true setSize=18 shownSize=18 text="hello ther"
+   log=[]
+B3. Shift+Cmd+Z, then Escape: the edit has ended
+   focus=StretchablePanelWdgt#1 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=false
+   TextWdgt#14@63@311 89@22 boxFollowsItsLetters=false setSize=18 shownSize=18 text="hello there"
+   log=[]
+B4. its corner handle dragged by 80, 40
+   focus=StretchablePanelWdgt#1 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=false
+   TextWdgt#14@63@311 159@57 boxFollowsItsLetters=false setSize=18 shownSize=31 text="hello there"
+   log=["handle(resizeBothDimensionsHandle): TextWdgt on StretchablePanelWdgt STEP keeps {size 89@22 span 0.1417 0.0530} (it now stands @63@311 159@57 rec[0.1003 0.7494 0.3535 0.8867 derived] behind=PencilMarkWdgt#2)"]
+B5. Cmd+Z
+   focus=StretchablePanelWdgt#1 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=true
+   TextWdgt#14@63@311 89@22 boxFollowsItsLetters=false setSize=18 shownSize=18 text="hello there"
+   log=["undo: TextWdgt put back {size 89@22 span 0.1417 0.0530} (it had {size 159@57 span 0.2532 0.1373})"]
+   the page against B3: THE SAME PIXELS
+B6. the text box dragged
+   focus=StretchablePanelWdgt#1 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=false
+   TextWdgt#14@63@311 160@67 boxFollowsItsLetters=false setSize=18 shownSize=33 text="hello there"
+   log=["handle(resizeBothDimensionsHandle): TextWdgt on StretchablePanelWdgt STEP keeps {size 89@22 span 0.1417 0.0530} (it now stands @63@311 160@67 rec[0.1003 0.7494 0.3551 0.9108 derived] behind=PencilMarkWdgt#2)"]
+B7. Cmd+Z
+   focus=StretchablePanelWdgt#1 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=true
+   TextWdgt#14@63@311 89@22 boxFollowsItsLetters=false setSize=18 shownSize=18 text="hello there"
+   log=["undo: TextWdgt put back {size 89@22 span 0.1417 0.0530} (it had {size 160@67 span 0.2548 0.1614})"]
+C0. a rectangle made on the page, a slider on the desktop wired to its width
+   focus=RectangleWdgt#2 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=false
+   RectangleWdgt#2@371@60 150@130 | the slider says 150
+   log=["made: RectangleWdgt on StretchablePanelWdgt"]
+C1. the slider set to 120
+   focus=RectangleWdgt#2 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=false
+   RectangleWdgt#2@371@60 120@130 | the slider says 120
+   log=[]
+C2. the rectangle dragged
+   focus=RectangleWdgt#2 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=false
+   RectangleWdgt#2@442@226 120@130 | the slider says 120
+   log=["drop: RectangleWdgt on StretchablePanelWdgt STEP keeps {where @371@60 rec 0.5908 0.1446} (it now stands @442@226 120@130 rec[0.7038 0.5446 0.8949 0.8578] behind=TextWdgt#14)"]
+C3. the slider set to 60 (the wire resizes it: no step)
+   focus=RectangleWdgt#2 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=false
+   RectangleWdgt#2@442@226 60@130 | the slider says 60
+   log=[]
+C4. Cmd+Z
+   focus=RectangleWdgt#2 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=true
+   RectangleWdgt#2@371@60 120@130 | the slider says 60
+   log=["undo: RectangleWdgt put back {where @371@60 rec 0.5908 0.1446} (it had {where @442@226 rec 0.7038 0.5446})"]
+errors: 0

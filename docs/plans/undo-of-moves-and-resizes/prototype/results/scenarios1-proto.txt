@@ -1,0 +1,104 @@
+MODE: proto {}
+0. two rectangles made on the page, R1 then R2, R2 partly over R1
+   focus=RectangleWdgt#3 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=false
+   page (back to front): ["RectangleWdgt#2@97@81 200@130","RectangleWdgt#3@137@121 200@130"]
+   desktop loose: []
+   bin=[]
+   log=["installed","made: RectangleWdgt on StretchablePanelWdgt","made: RectangleWdgt on StretchablePanelWdgt"]
+1. R1 dragged across the page (it is now in front of R2)
+   focus=RectangleWdgt#2 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=false
+   page (back to front): ["RectangleWdgt#3@137@121 200@130","RectangleWdgt#2@317@171 200@130"]
+   desktop loose: []
+   bin=[]
+   log=["drop: RectangleWdgt on StretchablePanelWdgt STEP keeps {where @97@81 rec 0.1545 0.1952, order behind=none} (it now stands @317@171 200@130 rec[0.5048 0.4120 0.8232 0.7253] behind=RectangleWdgt#3)"]
+2. Cmd+Z
+   focus=RectangleWdgt#2 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=true
+   page (back to front): ["RectangleWdgt#2@97@81 200@130","RectangleWdgt#3@137@121 200@130"]
+   desktop loose: []
+   bin=[]
+   log=["undo: RectangleWdgt put back {where @97@81 rec 0.1545 0.1952, order behind=none} (it had {where @317@171 rec 0.5048 0.4120, order behind=RectangleWdgt#3})"]
+3. Shift+Cmd+Z
+   focus=RectangleWdgt#2 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=false
+   page (back to front): ["RectangleWdgt#3@137@121 200@130","RectangleWdgt#2@317@171 200@130"]
+   desktop loose: []
+   bin=[]
+   log=["redo: RectangleWdgt put again {where @317@171 rec 0.5048 0.4120, order behind=RectangleWdgt#3}"]
+4. Cmd+Z
+   focus=RectangleWdgt#2 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=true
+   page (back to front): ["RectangleWdgt#2@97@81 200@130","RectangleWdgt#3@137@121 200@130"]
+   desktop loose: []
+   bin=[]
+   log=["undo: RectangleWdgt put back {where @97@81 rec 0.1545 0.1952, order behind=none} (it had {where @317@171 rec 0.5048 0.4120, order behind=RectangleWdgt#3})"]
+5. Cmd+Z
+   focus=RectangleWdgt#2 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=true
+   page (back to front): ["RectangleWdgt#2@97@81 200@130"]
+   desktop loose: []
+   bin=["RectangleWdgt#3"]
+   log=["undo: RectangleWdgt to the bin"]
+6. Cmd+Z
+   focus=StretchablePanelWdgt#1 | undoSubject=StretchablePanelWdgt#1 canUndo=false canRedo=true
+   page (back to front): []
+   desktop loose: []
+   bin=["RectangleWdgt#3","RectangleWdgt#2"]
+   log=["undo: RectangleWdgt to the bin"]
+7. Cmd+Z (nothing left)
+   focus=StretchablePanelWdgt#1 | undoSubject=StretchablePanelWdgt#1 canUndo=false canRedo=true
+   page (back to front): []
+   desktop loose: []
+   bin=["RectangleWdgt#3","RectangleWdgt#2"]
+   log=[]
+8. Shift+Cmd+Z
+   focus=StretchablePanelWdgt#1 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=true
+   page (back to front): ["RectangleWdgt#2@97@81 200@130"]
+   desktop loose: []
+   bin=["RectangleWdgt#3"]
+   log=["redo: RectangleWdgt put back"]
+9. Shift+Cmd+Z
+   focus=StretchablePanelWdgt#1 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=true
+   page (back to front): ["RectangleWdgt#2@97@81 200@130","RectangleWdgt#3@137@121 200@130"]
+   desktop loose: []
+   bin=[]
+   log=["redo: RectangleWdgt put back"]
+10. Shift+Cmd+Z
+   focus=StretchablePanelWdgt#1 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=false
+   page (back to front): ["RectangleWdgt#3@137@121 200@130","RectangleWdgt#2@317@171 200@130"]
+   desktop loose: []
+   bin=[]
+   log=["redo: RectangleWdgt put again {where @317@171 rec 0.5048 0.4120, order behind=RectangleWdgt#3}"]
+11. R2 dragged twice in a row
+   focus=RectangleWdgt#3 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=false
+   page (back to front): ["RectangleWdgt#2@317@171 200@130","RectangleWdgt#3@40@181 200@130"]
+   desktop loose: []
+   bin=[]
+   log=["drop: RectangleWdgt on StretchablePanelWdgt STEP keeps {where @137@121 rec 0.2182 0.2916, order behind=none} (it now stands @0@241 200@130 rec[0.0000 0.5807 0.3185 0.8940] behind=RectangleWdgt#2)","drop: RectangleWdgt on StretchablePanelWdgt STEP keeps {where @0@241 rec 0.0000 0.5807} (it now stands @40@181 200@130 rec[0.0637 0.4361 0.3822 0.7494] behind=RectangleWdgt#2)"]
+12. Cmd+Z
+   focus=RectangleWdgt#3 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=true
+   page (back to front): ["RectangleWdgt#2@317@171 200@130","RectangleWdgt#3@0@241 200@130"]
+   desktop loose: []
+   bin=[]
+   log=["undo: RectangleWdgt put back {where @0@241 rec 0.0000 0.5807} (it had {where @40@181 rec 0.0637 0.4361})"]
+13. Cmd+Z
+   focus=RectangleWdgt#3 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=true
+   page (back to front): ["RectangleWdgt#3@137@121 200@130","RectangleWdgt#2@317@171 200@130"]
+   desktop loose: []
+   bin=[]
+   log=["undo: RectangleWdgt put back {where @137@121 rec 0.2182 0.2916, order behind=none} (it had {where @0@241 rec 0.0000 0.5807, order behind=RectangleWdgt#2})"]
+14. Shift+Cmd+Z twice
+   focus=RectangleWdgt#3 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=false
+   page (back to front): ["RectangleWdgt#2@317@171 200@130","RectangleWdgt#3@40@181 200@130"]
+   desktop loose: []
+   bin=[]
+   log=["redo: RectangleWdgt put again {where @0@241 rec 0.0000 0.5807, order behind=RectangleWdgt#2}","redo: RectangleWdgt put again {where @40@181 rec 0.0637 0.4361}"]
+15. R2 dragged away and back to the very place, in one drag
+   focus=RectangleWdgt#3 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=false
+   page (back to front): ["RectangleWdgt#2@317@171 200@130","RectangleWdgt#3@40@181 200@130"]
+   desktop loose: []
+   bin=[]
+   log=["drop: RectangleWdgt stands where it stood: no step"]
+16. Cmd+Z
+   focus=RectangleWdgt#3 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=true
+   page (back to front): ["RectangleWdgt#2@317@171 200@130","RectangleWdgt#3@0@241 200@130"]
+   desktop loose: []
+   bin=[]
+   log=["undo: RectangleWdgt put back {where @0@241 rec 0.0000 0.5807} (it had {where @40@181 rec 0.0637 0.4361})"]
+errors: 0

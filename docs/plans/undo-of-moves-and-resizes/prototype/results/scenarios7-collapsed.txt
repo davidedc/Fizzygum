@@ -1,0 +1,6 @@
+MODE: collapsed
+1. the window resized by its grip: 770@564 | log=["installed","handle(resizeBothDimensionsHandle): SlideWdgt on the desktop STEP keeps {size 700@520 span 0.5000 0.6500} (it now stands @40@60 770@564 rec[0.0286 0.0750 0.5786 0.7800 derived] behind=AnalogClockWdgt#1)"]
+2. the window collapsed (a program stands in for its bar button): 770@564 collapsed=true | log=[]
+3. a click on the bare desktop, Cmd+Z: 770@564 collapsed=true | log=["undo: SlideWdgt put back {size 700@520 span 0.5000 0.6500} (it had {size 770@564 span 0.5500 0.7050})"]
+4. uncollapsed: 770@564 | log=[]
+errors: 0

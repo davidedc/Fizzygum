@@ -1,0 +1,26 @@
+OPTS: {"order":false}
+0. blue made, then red over its corner
+   back to front: blue@97@81, red@177@141 | at (330, 290) the screen shows red | log=["installed","made: RectangleWdgt on StretchablePanelWdgt","made: RectangleWdgt on StretchablePanelWdgt"]
+1. blue dragged by its corner down and right: it comes to the front
+   back to front: red@177@141, blue@312@296 | at (330, 290) the screen shows red | log=["drop: RectangleWdgt on StretchablePanelWdgt STEP keeps {where @97@81 rec 0.1545 0.1952} (it now stands @312@296 200@130 rec[0.4968 0.7133 0.8153 1.0265])"]
+2. a click on the bare page, Cmd+Z
+   back to front: red@177@141, blue@97@81 | at (330, 290) the screen shows blue | log=["undo: RectangleWdgt put back {where @97@81 rec 0.1545 0.1952} (it had {where @312@296 rec 0.4968 0.7133})"]
+3. Shift+Cmd+Z
+   back to front: red@177@141, blue@312@296 | at (330, 290) the screen shows red | log=["redo: RectangleWdgt put again {where @312@296 rec 0.4968 0.7133}"]
+4. Cmd+Z
+   back to front: red@177@141, blue@97@81 | at (330, 290) the screen shows blue | log=["undo: RectangleWdgt put back {where @97@81 rec 0.1545 0.1952} (it had {where @312@296 rec 0.4968 0.7133})"]
+5. Cmd+Z: red, the newest made, to the bin
+   back to front: blue@97@81 | at (330, 290) the screen shows blue | log=["undo: RectangleWdgt to the bin"]
+6. Cmd+Z: blue to the bin
+   back to front:  | at (330, 290) the screen shows rgb(250,250,248) | log=["undo: RectangleWdgt to the bin"]
+7. Shift+Cmd+Z: blue back
+   back to front: blue@97@81 | at (330, 290) the screen shows blue | log=["redo: RectangleWdgt put back"]
+8. Shift+Cmd+Z: red back
+   back to front: blue@97@81, red@177@141 | at (330, 290) the screen shows red | log=["redo: RectangleWdgt put back"]
+9. Shift+Cmd+Z: blue moved again
+   back to front: blue@312@296, red@177@141 | at (330, 290) the screen shows red | log=["redo: RectangleWdgt put again {where @312@296 rec 0.4968 0.7133}"]
+10. Cmd+Z twice: blue back in place, red to the bin
+   back to front: blue@97@81 | at (330, 290) the screen shows blue | log=["undo: RectangleWdgt put back {where @97@81 rec 0.1545 0.1952} (it had {where @312@296 rec 0.4968 0.7133})","undo: RectangleWdgt to the bin"]
+11. Shift+Cmd+Z: red back, in front of blue
+   back to front: blue@97@81, red@177@141 | at (330, 290) the screen shows red | log=["redo: RectangleWdgt put back"]
+errors: 0

@@ -1,0 +1,4 @@
+MODE: wire
+1. a slider wired to the rectangle's width, set to 60: 97@81 60@130
+2. the window made 2 px wider (its page lays what it holds again): 97@81 200@130 | the slider says 60
+errors: 0

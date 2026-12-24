@@ -1,0 +1,82 @@
+OPTS: {}
+0. a rectangle made on the page, its handles shown
+   focus=RectangleWdgt#2 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=false
+   page (back to front): ["RectangleWdgt#2@97@81 200@130"]
+   log=["installed","made: RectangleWdgt on StretchablePanelWdgt"]
+1. the corner resize handle dragged by 70, 40
+   focus=RectangleWdgt#2 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=false
+   page (back to front): ["RectangleWdgt#2@97@81 261@165"]
+   log=["handle(resizeBothDimensionsHandle): RectangleWdgt on StretchablePanelWdgt STEP keeps {size 200@130 span 0.3185 0.3133} (it now stands @97@81 261@165 rec[0.1545 0.1952 0.5701 0.5928 derived] behind=none)"]
+2. Cmd+Z
+   focus=RectangleWdgt#2 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=true
+   page (back to front): ["RectangleWdgt#2@97@81 200@130"]
+   log=["undo: RectangleWdgt put back {size 200@130 span 0.3185 0.3133} (it had {size 261@165 span 0.4156 0.3976})"]
+3. Shift+Cmd+Z
+   focus=RectangleWdgt#2 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=false
+   page (back to front): ["RectangleWdgt#2@97@81 261@165"]
+   log=["redo: RectangleWdgt put again {size 261@165 span 0.4156 0.3976}"]
+4. the move handle dragged by 120, 60
+   focus=RectangleWdgt#2 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=false
+   page (back to front): ["RectangleWdgt#2@202@133 261@165"]
+   log=["handle(moveHandle): RectangleWdgt on StretchablePanelWdgt STEP keeps {where @97@81 rec 0.1545 0.1952} (it now stands @202@133 261@165 rec[0.3217 0.3205 0.7373 0.7181 derived] behind=none)"]
+5. the horizontal resize handle dragged by -50
+   focus=RectangleWdgt#2 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=false
+   page (back to front): ["RectangleWdgt#2@202@133 217@165"]
+   log=["handle(resizeHorizontalHandle): RectangleWdgt on StretchablePanelWdgt STEP keeps {size 261@165 span 0.4156 0.3976} (it now stands @202@133 217@165 rec[0.3217 0.3205 0.6672 0.7181 derived] behind=none)"]
+6. Cmd+Z
+   focus=RectangleWdgt#2 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=true
+   page (back to front): ["RectangleWdgt#2@202@133 261@165"]
+   log=["undo: RectangleWdgt put back {size 261@165 span 0.4156 0.3976} (it had {size 217@165 span 0.3455 0.3976})"]
+7. Cmd+Z
+   focus=RectangleWdgt#2 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=true
+   page (back to front): ["RectangleWdgt#2@97@81 261@165"]
+   log=["undo: RectangleWdgt put back {where @97@81 rec 0.1545 0.1952} (it had {where @202@133 rec 0.3217 0.3205})"]
+8. Shift+Cmd+Z twice
+   focus=RectangleWdgt#2 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=false
+   page (back to front): ["RectangleWdgt#2@202@133 217@165"]
+   log=["redo: RectangleWdgt put again {where @202@133 rec 0.3217 0.3205}","redo: RectangleWdgt put again {size 217@165 span 0.3455 0.3976}"]
+9. a press on the move handle that does not travel
+   focus=RectangleWdgt#2 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=false
+   page (back to front): ["RectangleWdgt#2@202@133 217@165"]
+   log=[]
+10. the move handle dragged away and back to the very place
+   focus=RectangleWdgt#2 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=false
+   page (back to front): ["RectangleWdgt#2@192@127 217@165"]
+   log=["handle(moveHandle): RectangleWdgt on StretchablePanelWdgt STEP keeps {where @202@133 rec 0.3217 0.3205} (it now stands @192@127 217@165 rec[0.3057 0.3060 0.6513 0.7036 derived] behind=none)"]
+11. the rotate handle dragged round
+   focus=RectangleWdgt#2 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=false
+   page (back to front): ["RectangleWdgt#2 in TrackingTransformFrameWdgt@192@127 217@165 turned 308"]
+   log=["handle(rotateHandle): RectangleWdgt on StretchablePanelWdgt STEP keeps {turn 0} (it now stands @192@127 217@165 turned 308 rec[0.3057 0.3060 0.6513 0.7036 derived] behind=none)"]
+12. Cmd+Z right after the rotation
+   focus=RectangleWdgt#2 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=true
+   page (back to front): ["RectangleWdgt#2@192@127 217@165"]
+   log=["undo: RectangleWdgt put back {turn 0} (it had {turn 308})"]
+13. Shift+Cmd+Z
+   focus=RectangleWdgt#2 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=false
+   page (back to front): ["RectangleWdgt#2 in TrackingTransformFrameWdgt@192@127 217@165 turned 308"]
+   log=["redo: RectangleWdgt put again {turn 308}"]
+14. the turned rectangle dragged by its body
+   focus=TrackingTransformFrameWdgt#2 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=false
+   page (back to front): ["RectangleWdgt#2 in TrackingTransformFrameWdgt@102@177 217@165 turned 308"]
+   log=["drop: RectangleWdgt on StretchablePanelWdgt STEP keeps {where @192@127 rec 0.3057 0.3060} (it now stands @102@177 217@165 turned 308 rec[0.1624 0.4265 0.5080 0.8241] behind=none)"]
+15. Cmd+Z
+   focus=TrackingTransformFrameWdgt#2 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=true
+   page (back to front): ["RectangleWdgt#2 in TrackingTransformFrameWdgt@192@127 217@165 turned 308"]
+   log=["undo: RectangleWdgt put back {where @192@127 rec 0.3057 0.3060} (it had {where @102@177 rec 0.1624 0.4265})"]
+16. Shift+Cmd+Z
+   focus=TrackingTransformFrameWdgt#2 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=false
+   page (back to front): ["RectangleWdgt#2 in TrackingTransformFrameWdgt@102@177 217@165 turned 308"]
+   log=["redo: RectangleWdgt put again {where @102@177 rec 0.1624 0.4265}"]
+17. the turned rectangle resized by its corner handle
+   focus=TrackingTransformFrameWdgt#2 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=false
+   page (back to front): ["RectangleWdgt#2 in TrackingTransformFrameWdgt@102@177 261@164 turned 308"]
+   log=["handle(resizeBothDimensionsHandle): RectangleWdgt on StretchablePanelWdgt STEP keeps {size 217@165 span 0.3455 0.3976} (it now stands @102@177 261@164 turned 308 rec[0.1624 0.4265 0.5780 0.8217 derived] behind=none)"]
+18. Cmd+Z
+   focus=TrackingTransformFrameWdgt#2 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=true
+   page (back to front): ["RectangleWdgt#2 in TrackingTransformFrameWdgt@102@177 217@165 turned 308"]
+   log=["undo: RectangleWdgt put back {size 217@165 span 0.3455 0.3976} (it had {size 261@164 span 0.4156 0.3952})"]
+19. Shift+Cmd+Z
+   focus=TrackingTransformFrameWdgt#2 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=false
+   page (back to front): ["RectangleWdgt#2 in TrackingTransformFrameWdgt@102@177 261@164 turned 308"]
+   log=["redo: RectangleWdgt put again {size 261@164 span 0.4156 0.3952}"]
+errors: 0

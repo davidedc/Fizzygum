@@ -1,0 +1,87 @@
+MODE: baseline {}
+0. two rectangles made on the page, R1 then R2, R2 partly over R1
+   focus=RectangleWdgt#3 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=false
+   page (back to front): ["RectangleWdgt#2@97@81 200@130","RectangleWdgt#3@137@121 200@130"]
+   desktop loose: []
+   bin=[]
+1. R1 dragged across the page (it is now in front of R2)
+   focus=RectangleWdgt#2 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=false
+   page (back to front): ["RectangleWdgt#3@137@121 200@130","RectangleWdgt#2@317@171 200@130"]
+   desktop loose: []
+   bin=[]
+2. Cmd+Z
+   focus=RectangleWdgt#2 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=true
+   page (back to front): ["RectangleWdgt#2@317@171 200@130"]
+   desktop loose: []
+   bin=["RectangleWdgt#3"]
+3. Shift+Cmd+Z
+   focus=RectangleWdgt#2 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=false
+   page (back to front): ["RectangleWdgt#2@317@171 200@130","RectangleWdgt#3@137@121 200@130"]
+   desktop loose: []
+   bin=[]
+4. Cmd+Z
+   focus=RectangleWdgt#2 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=true
+   page (back to front): ["RectangleWdgt#2@317@171 200@130"]
+   desktop loose: []
+   bin=["RectangleWdgt#3"]
+5. Cmd+Z
+   focus=StretchablePanelWdgt#1 | undoSubject=StretchablePanelWdgt#1 canUndo=false canRedo=true
+   page (back to front): []
+   desktop loose: []
+   bin=["RectangleWdgt#3","RectangleWdgt#2"]
+6. Cmd+Z
+   focus=StretchablePanelWdgt#1 | undoSubject=StretchablePanelWdgt#1 canUndo=false canRedo=true
+   page (back to front): []
+   desktop loose: []
+   bin=["RectangleWdgt#3","RectangleWdgt#2"]
+7. Cmd+Z (nothing left)
+   focus=StretchablePanelWdgt#1 | undoSubject=StretchablePanelWdgt#1 canUndo=false canRedo=true
+   page (back to front): []
+   desktop loose: []
+   bin=["RectangleWdgt#3","RectangleWdgt#2"]
+8. Shift+Cmd+Z
+   focus=StretchablePanelWdgt#1 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=true
+   page (back to front): ["RectangleWdgt#2@317@171 200@130"]
+   desktop loose: []
+   bin=["RectangleWdgt#3"]
+9. Shift+Cmd+Z
+   focus=StretchablePanelWdgt#1 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=false
+   page (back to front): ["RectangleWdgt#2@317@171 200@130","RectangleWdgt#3@137@121 200@130"]
+   desktop loose: []
+   bin=[]
+10. Shift+Cmd+Z
+   focus=StretchablePanelWdgt#1 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=false
+   page (back to front): ["RectangleWdgt#2@317@171 200@130","RectangleWdgt#3@137@121 200@130"]
+   desktop loose: []
+   bin=[]
+11. R2 dragged twice in a row
+   focus=RectangleWdgt#3 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=false
+   page (back to front): ["RectangleWdgt#2@317@171 200@130","RectangleWdgt#3@40@181 200@130"]
+   desktop loose: []
+   bin=[]
+12. Cmd+Z
+   focus=StretchablePanelWdgt#1 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=true
+   page (back to front): ["RectangleWdgt#2@317@171 200@130"]
+   desktop loose: []
+   bin=["RectangleWdgt#3"]
+13. Cmd+Z
+   focus=StretchablePanelWdgt#1 | undoSubject=StretchablePanelWdgt#1 canUndo=false canRedo=true
+   page (back to front): []
+   desktop loose: []
+   bin=["RectangleWdgt#3","RectangleWdgt#2"]
+14. Shift+Cmd+Z twice
+   focus=StretchablePanelWdgt#1 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=false
+   page (back to front): ["RectangleWdgt#2@317@171 200@130","RectangleWdgt#3@40@181 200@130"]
+   desktop loose: []
+   bin=[]
+15. R2 dragged away and back to the very place, in one drag
+   focus=RectangleWdgt#3 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=false
+   page (back to front): ["RectangleWdgt#2@317@171 200@130","RectangleWdgt#3@40@181 200@130"]
+   desktop loose: []
+   bin=[]
+16. Cmd+Z
+   focus=StretchablePanelWdgt#1 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=true
+   page (back to front): ["RectangleWdgt#2@317@171 200@130"]
+   desktop loose: []
+   bin=["RectangleWdgt#3"]
+errors: 0

@@ -1,0 +1,8 @@
+MODE: least
+1. the corner handle dragged far up and left: 97@81 5@5 | log=["installed","made: RectangleWdgt on StretchablePanelWdgt","handle(resizeBothDimensionsHandle): RectangleWdgt on StretchablePanelWdgt STEP keeps {size 200@130 span 0.3185 0.3133} (it now stands @97@81 5@5 rec[0.1545 0.1952 0.1624 0.2072 derived] behind=none)"]
+2. the corner handle dragged far up and left: 97@81 5@5 | log=["handle(resizeBothDimensionsHandle): RectangleWdgt stands where it stood: no step"]
+3. the corner handle dragged far up and left: 97@81 5@5 | log=["handle(resizeBothDimensionsHandle): RectangleWdgt stands where it stood: no step"]
+4. Cmd+Z: 97@81 200@130 | log=["undo: RectangleWdgt put back {size 200@130 span 0.3185 0.3133} (it had {size 5@5 span 0.0080 0.0120})"]
+5. Cmd+Z: 360@-48 200@130 | log=["undo: RectangleWdgt to the bin"]
+6. Cmd+Z: 360@-48 200@130 | log=[]
+errors: 0

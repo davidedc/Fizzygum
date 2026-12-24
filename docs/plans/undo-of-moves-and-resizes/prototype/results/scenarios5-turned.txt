@@ -1,0 +1,52 @@
+MODE: turned {}
+0. the window turned 20 degrees; a rectangle made on its page
+   focus=TrackingTransformFrameWdgt#2 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=false | page canUndo=true canRedo=false | desktop canUndo=false canRedo=false
+   page (back to front): ["RectangleWdgt#2 in TrackingTransformFrameWdgt@88@80 200@130 turned 340"] | loose on the desktop: []
+   bin=[]
+   log=["installed","made: RectangleWdgt on StretchablePanelWdgt"]
+1. the rectangle dragged across the turned page
+   focus=TrackingTransformFrameWdgt#3 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=false | page canUndo=true canRedo=false | desktop canUndo=false canRedo=false
+   page (back to front): ["RectangleWdgt#2 in TrackingTransformFrameWdgt@340@205 200@130 turned 340"] | loose on the desktop: []
+   bin=[]
+   log=["drop: RectangleWdgt on StretchablePanelWdgt STEP keeps {where @88@80 rec 0.1405 0.1930} (it now stands @340@205 200@130 turned 340 rec[0.5413 0.4928 0.8598 0.8061] behind=none)"]
+2. Cmd+Z
+   focus=TrackingTransformFrameWdgt#3 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=true | page canUndo=true canRedo=true | desktop canUndo=false canRedo=false
+   page (back to front): ["RectangleWdgt#2 in TrackingTransformFrameWdgt@88@80 200@130 turned 340"] | loose on the desktop: []
+   bin=[]
+   log=["undo: RectangleWdgt put back {where @88@80 rec 0.1405 0.1930} (it had {where @340@205 rec 0.5413 0.4928})"]
+3. Shift+Cmd+Z
+   focus=TrackingTransformFrameWdgt#3 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=false | page canUndo=true canRedo=false | desktop canUndo=false canRedo=false
+   page (back to front): ["RectangleWdgt#2 in TrackingTransformFrameWdgt@340@205 200@130 turned 340"] | loose on the desktop: []
+   bin=[]
+   log=["redo: RectangleWdgt put again {where @340@205 rec 0.5413 0.4928}"]
+4. its corner handle dragged on the turned page
+   focus=TrackingTransformFrameWdgt#3 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=false | page canUndo=true canRedo=false | desktop canUndo=false canRedo=false
+   page (back to front): ["RectangleWdgt#2 in TrackingTransformFrameWdgt@340@205 235@174 turned 340"] | loose on the desktop: []
+   bin=[]
+   log=["handle(resizeBothDimensionsHandle): RectangleWdgt on StretchablePanelWdgt STEP keeps {size 200@130 span 0.3185 0.3133} (it now stands @340@205 235@174 turned 340 rec[0.5414 0.4940 0.9156 0.9133 derived] behind=none)"]
+5. Cmd+Z
+   focus=TrackingTransformFrameWdgt#3 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=true | page canUndo=true canRedo=true | desktop canUndo=false canRedo=false
+   page (back to front): ["RectangleWdgt#2 in TrackingTransformFrameWdgt@340@205 200@130 turned 340"] | loose on the desktop: []
+   bin=[]
+   log=["undo: RectangleWdgt put back {size 200@130 span 0.3185 0.3133} (it had {size 235@174 span 0.3742 0.4193})"]
+6. Shift+Cmd+Z
+   focus=TrackingTransformFrameWdgt#3 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=false | page canUndo=true canRedo=false | desktop canUndo=false canRedo=false
+   page (back to front): ["RectangleWdgt#2 in TrackingTransformFrameWdgt@340@205 235@174 turned 340"] | loose on the desktop: []
+   bin=[]
+   log=["redo: RectangleWdgt put again {size 235@174 span 0.3742 0.4193}"]
+7. the window straightened
+   focus=TrackingTransformFrameWdgt#3 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=false | page canUndo=true canRedo=false | desktop canUndo=false canRedo=false
+   page (back to front): ["RectangleWdgt#2 in TrackingTransformFrameWdgt@340@205 235@174 turned 340"] | loose on the desktop: []
+   bin=[]
+   log=[]
+8. Cmd+Z
+   focus=TrackingTransformFrameWdgt#3 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=true | page canUndo=true canRedo=true | desktop canUndo=false canRedo=false
+   page (back to front): ["RectangleWdgt#2 in TrackingTransformFrameWdgt@340@205 200@130 turned 340"] | loose on the desktop: []
+   bin=[]
+   log=["undo: RectangleWdgt put back {size 200@130 span 0.3185 0.3133} (it had {size 235@174 span 0.3742 0.4193})"]
+9. Cmd+Z
+   focus=TrackingTransformFrameWdgt#3 | undoSubject=StretchablePanelWdgt#1 canUndo=true canRedo=true | page canUndo=true canRedo=true | desktop canUndo=false canRedo=false
+   page (back to front): ["RectangleWdgt#2 in TrackingTransformFrameWdgt@88@80 200@130 turned 340"] | loose on the desktop: []
+   bin=[]
+   log=["undo: RectangleWdgt put back {where @88@80 rec 0.1405 0.1930} (it had {where @340@205 rec 0.5414 0.4940})"]
+errors: 0

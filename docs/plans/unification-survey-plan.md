@@ -167,8 +167,13 @@ survey does not rank.
 **Owner ruling first:** step 2.
 **STATUS: step 1 is DONE (2026-12-24), by its own plan,**
 `docs/archive/undo-of-made-widgets/undo-of-made-widgets-plan.md`, the authority for step 1
-where the two differ (what counts as newly made, the three rules about the focus). Steps 2
-and 3 are open, and stay here. What follows is the item as surveyed, before step 1.
+where the two differ (what counts as newly made, the three rules about the focus).
+**Of step 2, a move and a resize within one surface have their own plan,**
+`docs/plans/undo-of-moves-and-resizes/undo-of-moves-and-resizes-plan.md` (AUTHORED
+2026-12-24, its ten decisions ruled the same day), the authority for that part: there a step keeps what
+its gesture changed of a widget's place on its surface, not a `situation()`. The rest of
+step 2 (a delete, a move between surfaces, a container that places its children) and step 3
+are open, and stay here. What follows is the item as surveyed, before step 1.
 
 **In plain words.** On a slide or the desktop, Undo takes back the last mark a paint tool left.
 It does not take back a widget a person has just added there from a toolbar, though the record
