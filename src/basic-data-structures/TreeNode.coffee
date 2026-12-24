@@ -112,6 +112,23 @@ class TreeNode
     # do a _fullChanged() we don't do it
     # here because it seems like a lower-level
     # function calling a higher-level one.
+
+  # I MOVE AMONG MY SIBLINGS TO STAND RIGHT IN FRONT OF `sibling`, or behind them all with none given: the place a
+  # surface's undo puts a widget back at (PanelWdgt._putBackAtNoSettle). Answers whether I moved: not where I stand
+  # there already, where I have no parent, or where `sibling` is no child of my parent (it left since: the order it
+  # named is gone). As moveAsLastChild, I leave the repaint to my caller; no raise is told (_reactToChildMovedToFront
+  # is a raise's), since this puts back an order, it brings nothing forward.
+  moveToStandInFrontOf: (sibling) ->
+    return false  unless @parent?
+    siblings = @parent.children
+    from = siblings.indexOf @
+    behindIndex = if sibling? then siblings.indexOf sibling else -1
+    return false  if from is -1 or (sibling? and behindIndex is -1)
+    to = if behindIndex < from then behindIndex + 1 else behindIndex
+    return false  if to is from
+    siblings.splice from, 1
+    siblings.splice to, 0, @
+    true
   
   removeChild: (node) ->
     WorldWdgt.noteStructureChange()

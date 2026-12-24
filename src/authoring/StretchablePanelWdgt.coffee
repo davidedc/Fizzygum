@@ -157,6 +157,10 @@ class StretchablePanelWdgt extends PanelWdgt
     super
     @_markLayoutAsFixed()
 
+  # I scale what I hold: my record of a child grants its whole box (my _reLayout's own grant)
+  _boxMyRecordGrants: (spec, box) ->
+    spec.grantedBoundsWithin @bounds
+
 
   # DO I TAKE MARKS (Widget.takesMarks; a plain panel's rule, PanelWdgt.takesMarks, names that class alone): while
   # I am in edit mode and sit in no view-mode content (Widget.sitsInViewModeContent, which starts at my parent: my

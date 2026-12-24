@@ -30,6 +30,8 @@
 # changes its box (reTakeExtentFor: the far edges), and a caret's keep-in-view sliding its text along its
 # line states the text's PLACE (CaretWdgt._slideTargetBy, reTakePlaceFor: the near and far
 # edges moved together by the slide).
+#   And one states the WHOLE record again: a surface's undo or redo puts back the four edges it
+# kept at an earlier moment, as they were recorded then (edges, restate).
 #
 # LIFECYCLE is per ATTACHMENT (the family's per-class lifecycle law): created at record
 # moments and armed as the child's ACTIVE layoutSpec, cleared by grab/reparent like any
@@ -60,7 +62,8 @@ class StretchLayoutSpec extends LayoutSpec
 
   # Record the figure's CURRENT edges in its holder. Called only from the framework's
   # record moments (the world drains, the F6 recorder, the stretch arrange's heal) —
-  # never from feature code, which states only half of a record, by the two re-takes below.
+  # never from feature code, which states only half of a record, by the two re-takes below, or states again edges
+  # it read from one (restate).
   recordFor: (fig, provisional = false) ->
     holder = fig.parent.bounds
     @leftFraction = (fig.left() - holder.left()) / holder.width()
@@ -97,6 +100,24 @@ class StretchLayoutSpec extends LayoutSpec
     @leftFraction += slide
     @rightFraction += slide
     @wasPositionedSlightlyOutsidePanel = !holder.containsRectangle fig.bounds
+    return
+
+  # MY FOUR EDGES as one record {left, top, right, bottom}: what a surface keeps of a widget's place where it keeps
+  # a record of it (PanelWdgt.placeOf), read as recorded, never re-derived from the box I granted.
+  edges: ->
+    {left: @leftFraction, top: @topFraction, right: @rightFraction, bottom: @bottomFraction}
+
+  # A SURFACE'S UNDO OR REDO STATES MY EDGES AGAIN (PanelWdgt._boxToPutBack): the four as given, edges read from a
+  # record at an earlier moment (edges) or derived then from the box about to stand, so nothing here is re-derived
+  # from a box I granted. A record stated again is recorded, never provisional. Whether the box sticks out of its
+  # holder is asked of the edges themselves: one below the holder's near side or beyond its far side.
+  restate: (edges) ->
+    @leftFraction = edges.left
+    @topFraction = edges.top
+    @rightFraction = edges.right
+    @bottomFraction = edges.bottom
+    @wasPositionedSlightlyOutsidePanel = edges.left < 0 or edges.top < 0 or edges.right > 1 or edges.bottom > 1
+    @provisional = false
     return
 
   # The child's integer target box at holder size `holderBounds` — each edge rounded

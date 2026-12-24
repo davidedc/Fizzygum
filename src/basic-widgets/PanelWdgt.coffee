@@ -17,9 +17,10 @@ class PanelWdgt extends ClippingWdgt
   color: undefined
   strokeColor: undefined
 
-  # MY HISTORY (SurfaceHistory): the widgets made on me that an undo on me takes back and a redo puts back, made
-  # with the first of them (noteWidgetMadeOnMe). The widgets only, kept in memory only: a copy and a save carry the
-  # widgets standing on me and nothing to undo, so a copied or a loaded surface starts with no history.
+  # MY HISTORY (SurfaceHistory): the steps a person took on me that an undo on me takes back and a redo takes again,
+  # made with the first of them (noteWidgetMadeOnMe). It names widgets, never their pixels, and is kept in memory
+  # only: a copy and a save carry the widgets standing on me and nothing to undo, so a copied or a loaded surface
+  # starts with no history.
   # A subclass's transient lists add to these (classStaticListMergedUpTheChain).
   _surfaceHistory: undefined
   @serializationTransients: ["_surfaceHistory"]
@@ -247,23 +248,23 @@ class PanelWdgt extends ClippingWdgt
   # THE UNDO PROTOCOL (canUndo, canRedo, undo, redo): every widget that answers it is a subject of the Undo and Redo
   # cells and keys (WorldWdgt.undoSubject). The two verbs settle around my own cores (_undoNoSettle, _redoNoSettle),
   # and a subclass keeping a history of another kind answers the two cores, canUndo and canRedo in my place: a
-  # drawing, for its history of steps (StretchableCanvasWdgt). Mine is the undo of the widgets made on me (a slide's
-  # page, a plain panel, the desktop): an undo takes back the newest widget made on me that still stands on me
-  # (SurfaceHistory: one moved off me is passed over, a destroyed one is gone), sending it to the bin as a close
-  # does; a redo puts back on me the newest undone widget that still rests in the bin or on the shelf, where it
-  # stood: at its offset from my top left as at its undo, in front of what stands on me at the redo. A widget made on
-  # me after an undo drops the redo. Neither acts while a stroke is open on me (aStrokeIsOpenOnMe): the mark being
-  # laid is the newest at its release.
+  # drawing, for its history of steps (StretchableCanvasWdgt). Mine is the undo of the steps a person took on me (a
+  # slide's page, a plain panel, the desktop; SurfaceHistory): each a widget made on me. An undo takes back the newest
+  # step whose widget still stands on me (one moved off me is passed over, a destroyed one is gone): the widget goes
+  # to the bin as a close sends it. A redo takes again the newest step taken back whose widget still rests in the bin
+  # or on the shelf: it comes back as I kept it (its place, its size, its turn, its depth among my children). A step
+  # recorded after an undo drops the redo. Neither acts while a stroke is open on me (aStrokeIsOpenOnMe): the mark
+  # being laid is the newest at its release.
 
-  # Have I a widget to undo?
+  # Have I a step to undo?
   # scripting API
   canUndo: ->
     !!@_surfaceHistory?.canUndo @
 
-  # Have I a widget to redo?
+  # Have I a step to redo?
   # scripting API
   canRedo: ->
-    !!@_surfaceHistory?.canRedo()
+    !!@_surfaceHistory?.canRedo @
 
   # Take back the newest of what my history holds, through my core (_undoNoSettle): here the newest widget made on me
   # that still stands on me, sent to the bin; on a drawing its newest step. Refused, by a thrown Refusal in the
@@ -279,7 +280,10 @@ class PanelWdgt extends ClippingWdgt
   _undoNoSettle: ->
     throw new Refusal "Nothing\nto undo"  unless @canUndo()
     throw new Refusal "A stroke is\nunder way"  if @aStrokeIsOpenOnMe()
-    taken = @_surfaceHistory.takeForUndo @
+    step = @_surfaceHistory.takeForUndo @
+    taken = step.widget
+    # the whole place it stands at, kept for its redo: read before the close takes it off me
+    step.kept = place: @placeOf(taken), aspects: @_placeAspects()
     focus = world.editorFocusWdgt
     heldTheFocus = focus? and taken._enclosingIslandFigure().isAncestorOf focus
     taken._closeNoSettle()
@@ -287,26 +291,141 @@ class PanelWdgt extends ClippingWdgt
     return
 
   # Bring back what my history took back, through my core (_redoNoSettle): here the newest undone widget that still
-  # rests in the bin or on the shelf, put back on me where it stood, in front; on a drawing the step undone last.
+  # rests in the bin or on the shelf, put back on me as I kept it; on a drawing the step undone last.
   # Refused, by a thrown Refusal in the core's words, with nothing to redo or while a stroke is open on me (on a
   # drawing, also while a step is under way).
   # scripting API
   redo: ->
     @_settleLayoutsAfter => @_redoNoSettle()
 
-  # The widget's figure (the island turning it, if one does) is placed while it is no child of mine yet, so a holder
-  # that records its children's places at the add records this one, and asked for again once it is mine, so a
-  # holder that places what it is given keeps it there (the idiom openPendingText follows).
+  # A made widget's figure (the island turning it, if one does) is placed while it is no child of mine yet, so a
+  # holder that records its children's places at the add records this one; once it is mine, its whole kept place is
+  # put back (_putBackAtNoSettle): the box as I kept it, its record where I keep one, its turn, and its depth among
+  # my children.
   _redoNoSettle: ->
     throw new Refusal "Nothing\nto redo"  unless @canRedo()
     throw new Refusal "A stroke is\nunder way"  if @aStrokeIsOpenOnMe()
-    taken = @_surfaceHistory.takeForRedo()
-    figure = taken.widget._enclosingIslandFigure()
-    topLeft = @position().add taken.offset
-    figure._applyMoveTo topLeft
+    step = @_surfaceHistory.takeForRedo @
+    figure = step.widget._enclosingIslandFigure()
+    figure._applyMoveTo @position().add step.kept.place.offset
     @_addNoSettle figure
-    figure._moveToNoSettle topLeft
+    @_putBackAtNoSettle step.widget, step.kept.place, step.kept.aspects
+    step.kept = undefined
     return
+
+  # THE ASPECTS OF A PLACE, in the order a put-back writes them: where (the top left), size, turn, and order (the
+  # depth among my children).
+  _placeAspects: ->
+    # hand-list-sanctioned: SystemTest_macroRedoPutsAWidgetBackAsItsSurfaceKeptIt fails with where, size or order
+    # missing. The words are my own, read by _putBackAtNoSettle and _boxToPutBack: they mirror no member.
+    ["where", "size", "turn", "order"]
+
+  # WHERE `aWdgt`, a widget standing on me, STANDS, as I keep it: its PLACE, a record
+  #   offset   its figure's top left from mine (the figure: the island turning it, if one does)
+  #   extent   its figure's extent
+  #   inner    its own extent (the figure's, but under an island, where a resize is written to the widget)
+  #   edges    the record I keep of its box, {left, top, right, bottom} in fractions of mine, where I keep one
+  #            (_edgesIKeepOf); undefined elsewhere
+  #   degrees  its turn
+  #   behind   the child of mine standing right behind its figure; undefined at the very back
+  # A place is read at event time, by my undo, so it must not depend on what the cycle has settled: the box is the one
+  # ASKED FOR where a write still waits (a handle's writes are deferred), the one applied elsewhere. Any panel answers;
+  # whether I keep steps is asked where one is recorded. PUBLIC query.
+  placeOf: (aWdgt) ->
+    figure = aWdgt._enclosingIslandFigure()
+    position = figure.desiredPosition ? figure.position()
+    extent = figure.desiredExtent ? figure.extent()
+    offset: position.subtract @position()
+    extent: extent
+    inner: aWdgt.desiredExtent ? aWdgt.extent()
+    edges: @_edgesIKeepOf aWdgt, figure, position, extent
+    degrees: aWdgt.rotationDegrees()
+    behind: @children[@children.indexOf(figure) - 1]
+
+  # THE RECORD I KEEP OF `figure`'s BOX, as its four edges, or undefined where I keep none (I consume no record of
+  # it: Widget.consumesFractionalGeometryOf; or I have no area to take fractions of). The record that STANDS is read
+  # as it is (StretchLayoutSpec.edges), never re-derived from the box it granted, which would drift. Where none
+  # stands yet (a provisional one, or none: the fill drain has not recorded it), or one is about to be re-taken (a
+  # write waits on the figure, or a re-record was asked for: a handle's drag, WorldWdgt.pendingFractionalReRecords),
+  # the edges are the ones the next drain will take: the box about to stand, in my box, by the arithmetic of
+  # StretchLayoutSpec.recordFor.
+  _edgesIKeepOf: (aWdgt, figure, position, extent) ->
+    return undefined  unless @consumesFractionalGeometryOf(figure) and @width() > 0 and @height() > 0
+    spec = figure.layoutSpec
+    reRecords = world.pendingFractionalReRecords
+    waiting = figure.desiredPosition? or figure.desiredExtent? or reRecords.has(aWdgt) or reRecords.has(figure)
+    return spec.edges()  if spec?.isStretchElement?() and not spec.provisional and not waiting
+    left: (position.x - @left()) / @width()
+    top: (position.y - @top()) / @height()
+    right: (position.x + extent.x - @left()) / @width()
+    bottom: (position.y + extent.y - @top()) / @height()
+
+  # PUT `aWdgt` BACK AT `place` IN THE ASPECTS NAMED, inside my undo's or my redo's settle; every other aspect of
+  # where it stands stays as it is. Its turn first (an island comes or goes with it, so the figure is read after).
+  # Under an island a kept size is written to the widget itself, the island following it. Then the box
+  # (_boxToPutBack), which SUPERSEDES what a gesture left waiting on the figure: a write not yet applied (the
+  # non-settling cores compare with the applied box, so a kept box equal to it would leave a waiting write to win at
+  # the flush) is dropped first, as a holder drops them where it grants a child's box (StretchablePanelWdgt._reLayout).
+  # Last the order: its figure back in front of the sibling it stood in front of, where that one is a child of mine
+  # still.
+  _putBackAtNoSettle: (aWdgt, place, aspects) ->
+    if aspects.includes("turn") and aWdgt.rotationDegrees() isnt place.degrees
+      aWdgt._setRotationDegreesNoSettle place.degrees
+    figure = aWdgt._enclosingIslandFigure()
+    if aspects.includes("where") or aspects.includes("size")
+      if aspects.includes("size") and figure isnt aWdgt
+        aWdgt.desiredExtent = undefined
+        aWdgt._setExtentNoSettle place.inner
+      box = @_boxToPutBack aWdgt, figure, place, aspects
+      figure.desiredPosition = undefined
+      figure.desiredExtent = undefined
+      figure._setBoundsNoSettle box
+    if aspects.includes("order") and figure.moveToStandInFrontOf place.behind
+      # cross-invalidation-sanctioned: z-order structural verb -- I moved this child among my children, and the
+      # repaint of what moved is the child's own to ask (the shape of Widget.bringToForeground's)
+      figure._fullChanged()
+    return
+
+  # THE BOX TO PUT `figure` BACK AT: the kept offset and extent for the aspects named, the ones it stands at for the
+  # others. Where I keep a record of it now and kept one then, the record is stated again from the same mix (the
+  # kept near edges, the kept spans; the kept record whole where both are named) and the box is the one I grant from
+  # it at my size now (_boxMyRecordGrants), so a widget goes back to its place on me however I was resized since; the
+  # re-record a gesture asked for is answered by it. Where I keep a record now and kept none then, the record is
+  # re-taken from the box after the flush, as after a handle's drag.
+  _boxToPutBack: (aWdgt, figure, place, aspects) ->
+    now = @placeOf aWdgt
+    offset = if aspects.includes("where") then place.offset else now.offset
+    extent = if aspects.includes("size") then place.extent else now.extent
+    box = @position().add(offset).extent extent
+    unless now.edges? and place.edges?
+      world.pendingFractionalReRecords.add aWdgt  if now.edges?
+      return box
+    near = if aspects.includes("where") then place.edges else now.edges
+    span = if aspects.includes("size") then place.edges else now.edges
+    edges = near
+    unless near is span
+      edges =
+        left: near.left
+        top: near.top
+        right: near.left + (span.right - span.left)
+        bottom: near.top + (span.bottom - span.top)
+    spec = figure.layoutSpec
+    unless spec?.isStretchElement?()
+      spec = new StretchLayoutSpec
+      figure._setLayoutSpec spec
+    spec.restate edges
+    world.pendingFractionalReRecords.delete aWdgt
+    world.pendingFractionalReRecords.delete figure
+    @_boxMyRecordGrants spec, box
+
+  # THE BOX MY RECORD `spec` GRANTS a child about to stand at `box`: its PLACE alone, along each axis whose near
+  # edge is recorded inside me (a positive fraction), its extent kept -- what the desktop grants from a record
+  # (Widget._moveInDesktopToFractionalPosition says why an edge recorded outside is left alone). A surface that
+  # scales what it holds grants the whole box (StretchablePanelWdgt).
+  _boxMyRecordGrants: (spec, box) ->
+    x = if spec.leftFraction > 0 then @left() + Math.round(spec.leftFraction * @width()) else box.left()
+    y = if spec.topFraction > 0 then @top() + Math.round(spec.topFraction * @height()) else box.top()
+    new Point(x, y).extent box.extent()
 
   #: drawing
 
@@ -362,7 +481,7 @@ class PanelWdgt extends ClippingWdgt
   # (MarkWdgt.finishAt tells me, after its add), a new widget the hand dropped (ActivePointerWdgt.drop), what a click on
   # a creator placed (CreatorWdgt._noteMadeByMyClick) or the text tool's note (openPendingText). It is the newest widget
   # of my history, the one an undo on me takes back first, and a widget taken back before it is no more to redo
-  # (SurfaceHistory.record). I tell no one of it (WorldWdgt.noteUndoAnswersChanged says why).
+  # (SurfaceHistory.recordMade). I tell no one of it (WorldWdgt.noteUndoAnswersChanged says why).
   #   I KEEP IT ONLY WHERE I TAKE MARKS AND KEEP THEM AS WIDGETS: a page being edited, a plain panel, the desktop. A
   # panel that arranges what it holds (a document's flow, a folder) takes none and records nothing, since a redo puts a
   # widget back at a place, not in an order; a drawing keeps marks as paint, and its steps are its own. A mark finds the
@@ -370,7 +489,7 @@ class PanelWdgt extends ClippingWdgt
   # the mark then, and no step for it. PUBLIC notification: what made the widget tells me.
   noteWidgetMadeOnMe: (aWdgt) ->
     return  unless @takesMarks() and not @keepsMarksAsPaint()
-    (@_surfaceHistory ?= new SurfaceHistory).record aWdgt
+    (@_surfaceHistory ?= new SurfaceHistory).recordMade aWdgt
     return
 
   # Gesture-driven re-fit of my enclosing container (@parent): DEFER to the cycle. Dispatched from

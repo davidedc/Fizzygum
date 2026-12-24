@@ -357,7 +357,7 @@ which takes no marks. A drawing keeps its steps instead (§9): a widget dropped 
 drawing, and handed on to the desktop, where it is a step of the desktop.
   The history (`_surfaceHistory`, a `SurfaceHistory`, a core class) is made with the first widget told, and holds the
 widgets themselves, never their pixels, in the one order they were made: LINEAR (a widget made drops every widget kept
-for redo) and capped at `SurfaceHistory.MAXIMUM_WIDGETS` (100), the oldest dropped first. An undo takes the newest
+for redo) and capped at `SurfaceHistory.MAXIMUM_STEPS` (100), the oldest dropped first. An undo takes the newest
 widget that still STANDS on the surface (alive, and its home, seen through any island that turns it, the surface
 itself: `SurfaceHistory._stands`) and sends it to the bin as a close does, keeping its top left's offset from the
 surface's; where that widget holds the editor focus, itself or in what it holds, the surface takes the focus, as a

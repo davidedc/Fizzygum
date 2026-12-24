@@ -100,7 +100,12 @@ const { methodBoundary, methodSpans } = require('./lib/coffee-method-header');
 // surface), and the mark shows that raster stretched by where it stands within its surface
 // (`MarkWdgt._drawMyRasterStretched`: `@left() - surface.left()`, as the feedback above), the surface being its
 // PARENT while its stroke is open (`MarkWdgt.beginOn` adds it): one plane, and one grid, by construction.
-const CROSS_PLANE_MIX_BASELINE = 38;
+// Raised 38 -> 40 on 2026-12-24 (undo-of-moves-and-resizes plan, U1; the owner's word): `PanelWdgt._boxMyRecordGrants`
+// answers the box my record of a child grants it, along each axis (x, y) from my own edge or, where the record says
+// nothing I follow, from the box the child is about to stand at (`box`, built from my position in `_boxToPutBack`).
+// The child is mine: a panel and the box of its own child, one plane by construction, the arithmetic of
+// `Widget._moveInDesktopToFractionalPosition` counted above.
+const CROSS_PLANE_MIX_BASELINE = 40;
 
 // ---- POSITIONAL: Widget's own position queries, READ from Widget.coffee, never hand-listed ----
 // THE RULE: a Widget instance method taking no parameter that answers a point, an edge or a rectangle
