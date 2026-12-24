@@ -5381,8 +5381,10 @@ class Widget extends TreeNode
   # transform rides the hand and no island is stranded), then grab it via pickUp. Off any island the figure
   # IS me ⇒ identical to the old behaviour. Left as a distinct entry point (not a change to bare `pickUp`)
   # because pickUp has programmatic callers on DETACHED widgets (deserialiseFromMemoryAndAttachToHand,
-  # test helpers) for which figure resolution is a no-op anyway.
+  # test helpers) for which figure resolution is a no-op anyway. The hand is told where I stand before the figure
+  # is resolved (ActivePointerWdgt.noteAboutToLift), so the surface I stand on hears of it if I am put down on it.
   pickUpMenuAction: ->
+    world.hand.noteAboutToLift @
     @_resolvePickUpFigure().pickUp()
 
   grabbedWidgetSwitcheroo: ->

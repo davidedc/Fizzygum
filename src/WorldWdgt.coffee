@@ -4155,22 +4155,26 @@ class WorldWdgt extends IconGridPanelWdgt
   # of a toolbar and the undo keys (focusVerbForKey). In this order:
   #   - the live caret, while the text it edits stands in `hostWindow`'s reach or no window is given: a caret's text
   #     has its own history, whatever the focus;
-  #   - the editor focus the editing tools may act on (editableEditorFocus: within `hostWindow`'s reach, else the
-  #     window's own subject, never content in view mode nor anything on no screen), WHILE IT KEEPS A STEP OF ITS
-  #     OWN to take back or put back: a text's typing with no caret live, a drawing's paint, a surface's own history;
-  #   - else the surface a mark drawn on that focus is laid on (Widget.surfaceTakingMarksOnMe), whose history holds
-  #     what was made on it: with a shape, a mark or a text with nothing typed selected on a slide, the slide's page;
-  #   - else that focus where it answers the protocol, with nothing to take back or put back; else undefined.
-  # The focus is asked for a step, not for the protocol alone, because a text box answers the protocol from its
-  # making: taken for the subject with nothing typed in it, it would keep the keys from the page it stands on.
+  #   - the surface a mark drawn on the editor focus is laid on (Widget.surfaceTakingMarksOnMe), WHILE IT KEEPS A STEP
+  #     to take back or put back: with a shape, a mark or a text box selected on a slide, the slide's page, whose
+  #     history holds what was made on it and what was moved there. The focus is the one the editing tools may act on
+  #     (editableEditorFocus: within `hostWindow`'s reach, else the window's own subject, never content in view mode
+  #     nor anything on no screen); a drawing, a page or the desktop selected is its own surface;
+  #   - else that focus while IT keeps a step: a text's typing with no caret live, where no surface under it has one;
+  #   - else that surface, else that focus where it answers the protocol, each with nothing to take back or put back;
+  #     else undefined.
+  # So inside a text the keys are the text's, and anywhere else on a surface they are the surface's, in its one order:
+  # the newest step there can be the move of the very text selected. Each is asked for a step, not for the protocol
+  # alone, because a text box answers the protocol from its making, and a page before anything is done on it.
   # PUBLIC query: what moves its answer is announced (noteUndoAnswersChanged, the focus's own announcements, and my
   # once-per-cycle look at a surface's, _keepEditingOnScreenNoSettle), so a cell's look follows it.
   undoSubject: (hostWindow) ->
     return @caret if @caret? and (!hostWindow? or hostWindow.contents?.isAncestorOf @caret.target)
     focus = @editableEditorFocus hostWindow
     return undefined  unless focus?
-    return focus  if focus.undo? and (focus.canUndo() or focus.canRedo())
     surface = focus.surfaceTakingMarksOnMe()
+    return surface  if surface?.undo? and (surface.canUndo() or surface.canRedo())
+    return focus  if focus.undo? and (focus.canUndo() or focus.canRedo())
     return surface  if surface?.undo?
     focus if focus.undo?
 

@@ -21,6 +21,11 @@ class ActivePointerWdgt extends Widget
   # Is what I carry a NEW widget, one that stood nowhere when I lifted it? Set by the grab, read and cleared by the
   # drop, which tells the surface the widget comes to stand on, so that surface's undo can take it back.
   carryingANewWidget: false
+  # WHERE WHAT I CARRY STOOD when a person lifted it (SurfaceHistory.standingOf: its surface, the widget, its place
+  # there), or undefined: read before the lift resolves the figure that comes onto me (noteAboutToLift), kept by the
+  # grab only if it is of the very widget grabbed, read and cleared by the drop, which tells that surface if the
+  # widget stands on it again, so its undo can put the widget back.
+  liftedFrom: undefined
   # --- drag-embed dwell-to-arm state (docs/specs/drag-embed-interaction-spec.md §6) -------------
   # Live only while float-dragging a payload; all cleared by _endDragEmbedInteraction on release.
   dragEmbedCandidate: undefined              # innermost receptive widget under the cursor (undefined = none / world)
@@ -166,6 +171,7 @@ class ActivePointerWdgt extends Widget
     @textWithStandingSelection = undefined
     @grabOrigin = undefined
     @carryingANewWidget = false
+    @liftedFrom = undefined
     # the drag-embed half through the verb a release uses, so the two cannot drift: it clears every
     # drag-embed field — the edge-band record ({host, side}, a widget reference) and the armed flag
     # included — and also undeclares the world's drag affordances and drops the outlined widget from
@@ -787,6 +793,8 @@ class ActivePointerWdgt extends Widget
       # template's copy, a creator's product, a widget a menu made. Its own parent would not tell: a part picked out of
       # a turned holder comes to me in a fresh island that stands nowhere either (Widget._pickOutRotatedFigureNoSettle).
       @carryingANewWidget = not aWdgt._dropPolicyProxy().parent?
+      # where it stood is kept only if a person's lift of this very widget read it (noteAboutToLift)
+      @liftedFrom = undefined  unless @liftedFrom?.widget is aWdgt._dropPolicyProxy()
       # I OWN the settle around this callback: _beforeBeingGrabbed releases the widget from its
       # host's layout (it unlocks from panels and drops its layout spec), which marks the widget
       # AND the holder chain it is leaving. A notification callback declares no settle of its own
@@ -913,6 +921,9 @@ class ActivePointerWdgt extends Widget
       # in an island, and the surface is told of the widget, never of an island.
       newWidget = wdgtToDrop._dropPolicyProxy()  if @carryingANewWidget
       @carryingANewWidget = false
+      # where what I carry stood when a person lifted it, read and let go of now (liftedFrom)
+      stood = @liftedFrom
+      @liftedFrom = undefined
 
       dockSide = undefined
 
@@ -1008,6 +1019,11 @@ class ActivePointerWdgt extends Widget
       # on to the desktop, whose step it then is; one a reaction destroyed is no step at all.
       if newWidget? and not newWidget.destroyed
         newWidget._parentThroughIslands()?.noteWidgetMadeOnMe? newWidget
+
+      # A WIDGET THAT STOOD ON A SURFACE WHEN A PERSON LIFTED IT, AND STANDS ON THAT SURFACE AGAIN, was placed again
+      # there, which hears of it so that its undo can put it back (PanelWdgt.noteWidgetPlacedOnMe). Asked once the
+      # reactions above are over, as the made tell is: one that landed elsewhere, or died, is no step.
+      SurfaceHistory.notePlacedAgain stood
       return
 
 
@@ -2199,6 +2215,15 @@ class ActivePointerWdgt extends Widget
     return 0  unless pointerType is 'touch' or aWdgt.parent != world or (!aWdgt.isEditable? or aWdgt.isEditable)
     WorldWdgt.preferencesAndSettings.grabDragThreshold
 
+  # A PERSON IS ABOUT TO LIFT `aWdgt` onto me: I keep where it stands (liftedFrom) now, since the lift may pick it
+  # out of a turned holder into a fresh island that stands nowhere (Widget._resolvePickUpFigure), and nothing then
+  # says which surface it stood on. Told by a person's two lifts, each before it resolves the figure: a drag's
+  # (liftAsADragLifts) and the menu's "Pick up" (Widget.pickUpMenuAction). A program's pickUp tells nothing, and its
+  # move is no step. PUBLIC notification.
+  noteAboutToLift: (aWdgt) ->
+    @liftedFrom = SurfaceHistory.standingOf aWdgt  unless @isThisPointerFloatDraggingSomething()
+    return
+
   # THE LIFT A FLOAT-DRAG MAKES of `aWdgt` (the root a press met, findRootForGrab), moved by `displacement` (screen)
   # as it comes onto me: a TEMPLATE lifts a copy of itself, picked up from where the template stands (the grab's
   # origin); a widget that detaches when dragged lifts what its switcheroo gives (grabbedWidgetSwitcheroo: itself,
@@ -2217,6 +2242,7 @@ class ActivePointerWdgt extends Widget
       return copy
     switched = aWdgt.grabbedWidgetSwitcheroo()
     return undefined  unless switched?
+    @noteAboutToLift switched
     # Affine transforms (§6 Phase 4D-2a): PICK-OUT + Bug-F identity-wrapper dissolve. Resolve the FIGURE that comes
     # onto me — reuse the sole-content island, extract a genuine sub-part into a fresh island, or (off any island)
     # the widget UNCHANGED ⇒ byte-identical dormant — then dissolve an identity compensating sugar wrapper so the BARE

@@ -267,7 +267,10 @@ const METHOD_CEILINGS = {
   // Lowered 98 -> 97 on 2026-12-20 (the marks-as-widgets plan's P6, its reviews' fixes): isLayingAStrokeOn went, as a
   // drawing now asks its own children whether an open stroke's mark stands on it (MarkWdgt.strokeIsOpen), one fact for
   // a press's stroke and a call's alike.
-  ActivePointerWdgt: { file: 'ActivePointerWdgt.coffee', ceiling: 97 },
+  // Raised 97 -> 98 on 2026-12-24 (the undo-of-moves-and-resizes plan's U2, grant 1): noteAboutToLift, the one place a
+  // person's lift says where its widget stands before the figure is resolved, asked by the drag's lift and by the
+  // menu's Pick up.
+  ActivePointerWdgt: { file: 'ActivePointerWdgt.coffee', ceiling: 98 },
   // raised 170 -> 171 on 2026-11-17 under the owner's standing ruling of 2026-11-16 (the right shape over the count): a
   // window is a holder of a paint tool and answers the person's pair (armedDrawingTool / armDrawingTool), offers its
   // docked payloads (dockedPayloads) and the window whose edge slot it occupies (dockHost) as generic queries, so a
