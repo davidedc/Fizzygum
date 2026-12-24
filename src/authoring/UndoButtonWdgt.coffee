@@ -1,7 +1,7 @@
 # THE UNDO CELL of a toolbar: a press takes back the last step of what an undo acts on (WorldWdgt.undoSubject) --
-# the text a live caret edits, else the editor focus where it keeps a history of its own (a drawing's canvas, or a
-# surface its marks are kept on as widgets: a slide's page, a plain panel, the desktop) -- within the window my
-# toolbar works for (ToolbarWdgt.hostWindowOf), or wherever while it floats.
+# the text a live caret edits, else the editor focus while it keeps a step of its own (a text's typing, a drawing's
+# paint), else the surface the focus stands on, which keeps what was made on it (a slide's page, a plain panel, the
+# desktop) -- within the window my toolbar works for (ToolbarWdgt.hostWindowOf), or wherever while it floats.
 #   A tool of the editor's property family (EditorContentPropertyChangerButtonWdgt), under the family's contract: my VERB
 # is the undo protocol's "undo", which a press calls on my subject; my SUBJECT is what an undo acts on, while its
 # CAN-READER (canReader, "canUndo") answers true. So I have something to act on while my subject keeps a step to

@@ -5182,12 +5182,25 @@ class Widget extends TreeNode
 
   # DO I TAKE MARKS: does a primary press on me, with a paint tool in reach, lay that tool's stroke on me as a
   # mark of the tool's class, which a drawing takes into its painting at the release and every other surface
-  # keeps, standing where it is drawn? The hand asks it of every widget a press climbs through, the pressed one
-  # first (ActivePointerWdgt.strokeHostOf), and the first to answer true is the surface the stroke lays on.
+  # keeps, standing where it is drawn? The climb from a widget to the surface under it asks it of each widget on
+  # the way, the widget itself first (surfaceTakingMarksOnMe), and the first to answer true is that surface.
   # Mine: no -- a widget is no surface unless it says so (a drawing, the desktop, a plain panel, a page being
   # edited).
   takesMarks: ->
     false
+
+  # THE SURFACE A MARK DRAWN ON ME IS LAID ON: the first of me and my holders that takes marks (takesMarks), or
+  # undefined where a window's edge comes first (isFrame) or nothing above me takes any: what stands in a window is
+  # on the window's own paper, never on the desktop behind it. Two ask it, and must agree: the hand, for the
+  # surface a press's stroke lays on (ActivePointerWdgt.strokeHostOf), and the world, for the surface whose history
+  # an undo acts on with me selected (WorldWdgt.undoSubject). PUBLIC query, and it changes nothing.
+  surfaceTakingMarksOnMe: ->
+    each = @
+    while each?
+      return each  if each.takesMarks()
+      return undefined  if each.isFrame?()
+      each = each.parent
+    undefined
 
   activated: (pos, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9) ->
     @escalateEvent "activated", pos, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9

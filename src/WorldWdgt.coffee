@@ -2147,9 +2147,9 @@ class WorldWdgt extends IconGridPanelWdgt
   # page, StretchableWidgetContainerWdgt._reactToChildRemoved, as a fresh page takes the page's place), and by me
   # where a caret is built or torn down (_editTearingAndAddingCaretWith, _stopEditingTearingCaretDownWith): the
   # subject of the undo cells and keys (undoSubject) changes there while the focus stands. A surface whose answers
-  # follow where the widgets made on it stand (PanelWdgt, SurfaceHistory) tells nothing: they leave it and come back
-  # through generic writes no teller could list, so my station derives its answers instead
-  # (_keepEditingOnScreenNoSettle).
+  # follow where the widgets made on it stand (PanelWdgt, SurfaceHistory) tells nothing, whether it is the subject as
+  # the focus or as the surface under it: they leave it and come back through generic writes no teller could list,
+  # so my station derives its answers instead (_keepEditingOnScreenNoSettle).
   # Nothing the focus announces carries a history's answers: I announce, as I announce a new focus, and every
   # toolbar re-reads (ToolbarWdgt.noteToolStatesChanged), so an Undo or Redo cell shows lit exactly while its
   # subject answers that it can (UndoButtonWdgt). A drawing in the middle of a stroke
@@ -2227,12 +2227,13 @@ class WorldWdgt extends IconGridPanelWdgt
   #     (ToolbarWdgt.noteToolStatesChanged), so a tool's LOOK follows its answer: a tool that refuses
   #     its press never shows lit.
   #   - WHAT AN UNDO WOULD DO IS ANNOUNCED for a surface, which tells nothing: its undo answers
-  #     follow where the marks of its history stand (noteUndoAnswersChanged says why), and they leave
+  #     follow where the widgets of its history stand (noteUndoAnswersChanged says why), and they leave
   #     it and come back through generic writes only I see -- the bin emptied (a yes in its "Empty
-  #     bin…" menu), a program's add of a mark to another widget. So every cycle I read what the
+  #     bin…" menu), a program's add of one to another widget. So every cycle I read what the
   #     subject of an undo with no window (undoSubject: the one the undo keys and a floating toolbar's
-  #     cells act on) answers to canUndo and canRedo (_undoAnswersSeen), and announce a flip, as for
-  #     the focus: an Undo or Redo cell that would refuse its press never shows lit. A toolbar docked
+  #     cells act on, the focus or the surface under it) answers to canUndo and canRedo
+  #     (_undoAnswersSeen), and announce a flip, as for the focus: an Undo or Redo cell that would
+  #     refuse its press never shows lit. A toolbar docked
   #     on a window that names its own subject (subjectForToolsWithNoFocusInReach) reads that subject
   #     while the focus is out of the window's reach, and I do not: it hears only the tells, which
   #     today reach it from the Draw window's drawing.
@@ -2241,7 +2242,8 @@ class WorldWdgt extends IconGridPanelWdgt
   # deferral DECLARED as such (_deferredSettleDeclare), as the focused-frame station declares its own.
   # What I read each cycle: whether the caret's text shows, one walk up from the focus, whether the
   # tools may act on the focus (editableEditorFocus), and the undo subject's two answers (undoSubject,
-  # which asks editableEditorFocus once more where no caret is live).
+  # which with no caret live asks editableEditorFocus once more, the focus's own two answers, and one
+  # more walk up from it where it keeps no step).
   _keepEditingOnScreenNoSettle: ->
     if @caret?.target.surelyNotShowingUpOnScreenBasedOnVisibilityCollapseAndOrphanage()
       @_deferredSettleDeclare => @_stopEditingNoSettle()
@@ -4147,18 +4149,27 @@ class WorldWdgt extends IconGridPanelWdgt
   #: undo
 
   # WHAT AN UNDO ACTS ON -- the undo protocol's subject (undo, redo, canUndo, canRedo), for the Undo and Redo cells
-  # of a toolbar and the undo keys (focusVerbForKey): the live caret, while the text it edits stands in
-  # `hostWindow`'s reach or no window is given -- a caret's text has its own history, whatever the focus; else the
-  # editor focus the editing tools may act on (editableEditorFocus: within `hostWindow`'s reach, else the window's
-  # own subject, never content in view mode nor anything on no screen), where it answers the protocol (a drawing's
-  # canvas, a text that keeps its history with no caret live, any panel: a surface its marks are kept on answers
-  # for them); else undefined. PUBLIC query: what moves its answer is announced (noteUndoAnswersChanged, the
-  # focus's own announcements, and my once-per-cycle look at a surface's, _keepEditingOnScreenNoSettle), so a
-  # cell's look follows it.
+  # of a toolbar and the undo keys (focusVerbForKey). In this order:
+  #   - the live caret, while the text it edits stands in `hostWindow`'s reach or no window is given: a caret's text
+  #     has its own history, whatever the focus;
+  #   - the editor focus the editing tools may act on (editableEditorFocus: within `hostWindow`'s reach, else the
+  #     window's own subject, never content in view mode nor anything on no screen), WHILE IT KEEPS A STEP OF ITS
+  #     OWN to take back or put back: a text's typing with no caret live, a drawing's paint, a surface's own history;
+  #   - else the surface a mark drawn on that focus is laid on (Widget.surfaceTakingMarksOnMe), whose history holds
+  #     what was made on it: with a shape, a mark or a text with nothing typed selected on a slide, the slide's page;
+  #   - else that focus where it answers the protocol, with nothing to take back or put back; else undefined.
+  # The focus is asked for a step, not for the protocol alone, because a text box answers the protocol from its
+  # making: taken for the subject with nothing typed in it, it would keep the keys from the page it stands on.
+  # PUBLIC query: what moves its answer is announced (noteUndoAnswersChanged, the focus's own announcements, and my
+  # once-per-cycle look at a surface's, _keepEditingOnScreenNoSettle), so a cell's look follows it.
   undoSubject: (hostWindow) ->
     return @caret if @caret? and (!hostWindow? or hostWindow.contents?.isAncestorOf @caret.target)
     focus = @editableEditorFocus hostWindow
-    focus if focus?.undo?
+    return undefined  unless focus?
+    return focus  if focus.undo? and (focus.canUndo() or focus.canRedo())
+    surface = focus.surfaceTakingMarksOnMe()
+    return surface  if surface?.undo?
+    focus if focus.undo?
 
   # THE HISTORY VERB I TAKE A KEY FOR: "undo" or "redo", when the key pressed with these modifiers is that chord on
   # the person's keyboard (CaretWdgt.historyVerbFor, the one reading of a chord and Shift, with the family a caret

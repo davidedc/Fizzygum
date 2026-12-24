@@ -1516,29 +1516,30 @@ class ActivePointerWdgt extends Widget
   # {surface, toolClass}; undefined where a press there is an ordinary press. Asked at a primary press and at
   # every hover, by a press before it is processed (pressWouldBakeColdText: the pending stamp the stroke would
   # commit, the surface its tool would read), and by a program laying a pointer's stroke by call where the pointer
-  # would lay it (MacroToolkit._surfaceAStrokeLaysOn): one climb, so what a press lays, what it waits for and where a
-  # program lays it never disagree. Climbing from the pressed widget: editor chrome keeps its press (the
-  # ancestry opt-out a click's focus asks, excludedFromEditorFocusTracking); a widget a tool is still making
-  # keeps its press (isStillBeingMadeByATool: a drawing's pending text, whose press puts the caret back in
-  # it); the first widget that takes marks (takesMarks) is the surface; a window's edge ends a tool's reach
-  # (isFrame). The tool is the class the surface's holder of the tool holds (User.toolClassHeldFor), none
-  # for a holder holding none. Then the tool is asked whether it leaves the press to the pressed widget
-  # (leavesThePressTo, of its class's prototype, where the class answers it: the text tool does, on a widget
-  # that takes typing, so a press there puts the caret in it), and a tool that does lays no stroke there.
-  # Capabilities are asked, never a class: no paint class is named here.
+  # would lay it (MacroToolkit._surfaceAStrokeLaysOn): one answer, so what a press lays, what it waits for and where a
+  # program lays it never disagree. The surface is the one a mark drawn on the pressed widget is laid on
+  # (Widget.surfaceTakingMarksOnMe: the first widget up from it that takes marks, a window's edge ending a tool's
+  # reach). From the pressed widget up to that surface, the surface included, two kinds of widget keep their press:
+  # editor chrome (the ancestry opt-out a click's focus asks, excludedFromEditorFocusTracking), and a widget a tool
+  # is still making (isStillBeingMadeByATool: a drawing's pending text, whose press puts the caret back in it). The
+  # tool is the class the surface's holder of the tool holds (User.toolClassHeldFor), none for a holder holding
+  # none. Then the tool is asked whether it leaves the press to the pressed widget (leavesThePressTo, of its
+  # class's prototype, where the class answers it: the text tool does, on a widget that takes typing, so a press
+  # there puts the caret in it), and a tool that does lays no stroke there. Capabilities are asked, never a class:
+  # no paint class is named here.
   strokeHostOf: (pressed) ->
+    surface = pressed.surfaceTakingMarksOnMe()
+    return undefined  unless surface?
     each = pressed
-    while each?
+    loop
       return undefined  if each.excludedFromEditorFocusTracking?()
       return undefined  if each.isStillBeingMadeByATool?()
-      break  if each.takesMarks()
-      return undefined  if each.isFrame?()
+      break  if each is surface
       each = each.parent
-    return undefined  unless each?
-    toolClass = User.toolClassHeldFor each
+    toolClass = User.toolClassHeldFor surface
     return undefined  unless toolClass?
     return undefined  if toolClass.prototype.leavesThePressTo? pressed
-    {surface: each, toolClass}
+    {surface, toolClass}
 
   # A STROKE OPENS on `host` ({surface, toolClass}: strokeHostOf) at the press. The press is a primary one,
   # booked on no widget (mouseDownWdgt): its release is no click and a finger's hold opens no menu. Its

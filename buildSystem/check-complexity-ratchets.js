@@ -135,7 +135,10 @@ const METHOD_CEILINGS = {
   // count): yieldsPointerAt, the one question the hand asks of a pointer target whose box is not all substance.
   // Raised 421 -> 422 on 2026-12-21 under the same ruling (the marks-as-widgets plan, P7, grant 3): takesMarks, the
   // one surface question the hand's climb asks of every widget it passes, false here, true where a class says so.
-  Widget: { file: 'basic-widgets/Widget.coffee', ceiling: 422 },
+  // Raised 422 -> 423 on 2026-12-24 under the same ruling (the undo-of-made-widgets plan's U2, grant 5):
+  // surfaceTakingMarksOnMe, the climb from a widget to the surface under it, beside the question it asks of each: the
+  // hand's stroke and the undo's subject both take their surface from it, where the hand held the climb alone.
+  Widget: { file: 'basic-widgets/Widget.coffee', ceiling: 423 },
   // raised 126 -> 128 on 2026-11-16, owner-approved (the right shape over the count): content in view mode refuses
   // restyling through one public funnel, editableEditorFocus, and the edit-mode flip is announced by its own
   // intent-named notification, noteEditModeChanged. Raised 128 -> 129 on 2026-11-18 for the toolbar residue's U3, on
