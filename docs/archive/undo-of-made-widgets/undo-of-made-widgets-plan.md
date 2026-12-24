@@ -1046,13 +1046,13 @@ If the macro grows past what one test holds comfortably, split it after claim 6.
   the island turning the binned one kept the ring in its own picture and showed it again at the redo. The fault stood
   before the plan; U3 made it an ordinary path. It was found by looking at a new test's picture, confirmed by the
   island-truth gate (12 findings) and fixed at its cause: any previous widget not destroyed is told. The icon's line
-  beside it has the same guard and is filed.
+  beside it had the same guard, and the same fault: fixed the same day, after the close (the ledger below).
 - **Two ceilings raised, each with its dated reason.** `Widget`'s methods 422 to 423 (U2, `surfaceTakingMarksOnMe`); the
   layering gate's sanctioned settling calls 37 to 38 (U4, the focus written at the end of a creator's click).
 - **One picture beyond the code browser's (U2).** `SystemTest_macroInspectorGreyedVerbsSayWhy` image_1: its member list
   stands one row higher, `Widget` having one more member. The inspector churn set does not name that test; filed.
 - **A driver self-test failed U4's first presuite** in its `static` leg and passed alone: its 150 ms bound met a starved
-  gap on a loaded machine. The whole presuite was run again and passed; the self-test is filed, unchanged.
+  gap on a loaded machine. The whole presuite was run again and passed; the self-test was mended after the close (the ledger below).
 
 ---
 
@@ -1183,7 +1183,14 @@ message.
 
 ## BACKLOG ledger (closed items, moved from docs/BACKLOG.md)
 
-The closed item this plan closed, moved VERBATIM from `docs/BACKLOG.md`, ticked, with what closed it after it.
+The closed items, moved VERBATIM from `docs/BACKLOG.md`, ticked, with what closed each after it.
 
 - [x] ⛔ U0 to U6 (Small; owner: D1 to D7, its §5): Undo takes back a widget newly made on a slide, a panel or the desktop, in the order made with the marks; a first part of "Undo in the other apps" below
   Filed under this plan's own section. CLOSED 2026-12-24 by U1 to U5 as committed above; D1 to D7 ruled as recommended.
+- [x] **A turned icon binned while selected may keep its selected look** — the per-cycle look that clears it skips an icon off the screen, whose island keeps its own picture (`WorldWdgt._updateEditorSelectionOverlay`); the ring beside it had that fault, fixed (plan, "As built"); read, not demonstrated — low.
+  Filed under this plan's residue. CLOSED 2026-12-24, on the owner's word: reproduced by
+  `SystemTest_macroATurnedIconComesBackUnselected` (an undo of a turned, selected icon, then its redo) and fixed as the
+  ring was: a previous icon not destroyed is told, on the screen or off it.
+- [x] **A driver self-test judges the machine's load** — `headless-driver-selftest.js`'s slow but advancing run moves every 80 ms under a 150 ms bound, so one starved gap reads as stuck and fails a `static` leg (plan, "As built"); a clock the case drives would judge the rule — low.
+  Filed under this plan's residue. CLOSED 2026-12-24, on the owner's word: the two cases of `finishedWithin` run on a
+  clock of their own (`onItsOwnClock`), so each is judged at exact times; the driver and its rule are unchanged.

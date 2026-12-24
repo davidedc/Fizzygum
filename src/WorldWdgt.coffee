@@ -2397,9 +2397,9 @@ class WorldWdgt extends IconGridPanelWdgt
   # place its last paint recorded, its ring included.
   #   The same pass caches the SELECTED ICON: the widget the focus selects (_widgetTheFocusSelects)
   # when it is a desktop icon (isDesktopIcon), else undefined -- so none while a caret is in its
-  # caption (a rename). On a change it invalidates the old icon (when still on a screen) and the
-  # new one, whole subtree, since its caption's ink changes with its border and plate and the caption
-  # is its child, which may stand outside its box (WidgetHolderWithCaptionWdgt).
+  # caption (a rename). On a change it invalidates the old icon (on a screen or off it, unless destroyed)
+  # and the new one, whole subtree, since its caption's ink changes with its border and plate and the
+  # caption is its child, which may stand outside its box (WidgetHolderWithCaptionWdgt).
   # PULL, not push (D-3-iii): the target is recomputed here, never wired into the focus-set sites. Same
   # doOneCycle slot the old addEditorFocusIndicatorWidget reconciler ran in.
   _updateEditorSelectionOverlay: ->
@@ -2408,9 +2408,10 @@ class WorldWdgt extends IconGridPanelWdgt
     unless icon is @_selectedIcon
       previousIcon = @_selectedIcon
       @_selectedIcon = icon
+      # off the screen too, for the picture the island turning it keeps, as the previous widget below is
       # cross-invalidation-sanctioned: selection-overlay reconciler — PULL model (D-3-iii), no method
       # ever runs on the old/new icon in which it could self-invalidate
-      previousIcon._fullChanged() if previousIcon? and !previousIcon.isOrphan()
+      previousIcon._fullChanged() if previousIcon? and !previousIcon.destroyed
       # cross-invalidation-sanctioned: selection-overlay reconciler (see above)
       icon?._fullChanged()
     target = @_widgetBeingEdited()
