@@ -21,7 +21,8 @@ while the desktop, a plain panel and a Maker's page being edited keep the mark i
 was drawn. A program lays the same stroke by a call, on the same path.
 A stock tool's class is not edited from its cell: "Make my own" makes a subclass of it, a class like any other,
 which every toolbox of the person's shows. Every stroke, stamp and size change on a drawing is a step its history
-can take back, and every mark kept on any other surface is one that surface's history of marks can take back.
+can take back, and every widget a person newly makes on any other surface, a kept mark among them, is one that
+surface's history can take back.
 
 ---
 
@@ -157,8 +158,8 @@ box, cut at the grid, the mark's box the whole plane units that hold it (5 by 5 
 grid's edge may reach up to 4 units past its surface, which clips it). On a drawing shown at its own size the raster
 is what the mark shows; on one shown scaled the mark shows it stretched over its box, as the drawing shows its
 painting. A drawing's painting is untouched until the release, so a pressed move repaints what the stroke laid, never
-the drawing, and on every surface an undo or a redo is refused until the release (§3, "The undo of marks"; §9). What
-a stroke
+the drawing, and on every surface an undo or a redo is refused until the release (§3, "The undo of what is made on a
+surface"; §9). What a stroke
 reads of its surface (`pixelAt`, `fillAt`) is what the surface shows there as each read is made (its picture,
 `pictureForMarks`, told the box it reads: `pixelAt` the one pixel, a hover's and a stroke's alike, `fillAt` the boxes
 its flood grows through), never the stroke's own ink, which stays on the mark's raster until the release. The drawing's grid against its extent is read
@@ -207,7 +208,8 @@ edit ends it is an ordinary text box, whose handle and whose page's resize scale
 page shows it at another size may come back a size smaller. An empty text box of either making shows the largest size
 whose one line fits its box (`StringWdgt.searchLargestFittingFont`), so its caret is no taller than its box. A text
 the tool opens that ends an edit EMPTY goes (`TextWdgt.goesWhenLeftEmpty`, asked as every edit ends, `WorldWdgt.
-_editOfTextEnded`), so a tap that types nothing leaves nothing. The text tool pressed on a text that takes
+_editOfTextEnded`), so a tap that types nothing leaves nothing; one with letters is a step of the surface it was
+opened on (below). The text tool pressed on a text that takes
 typing (`StringWdgt.isTextEntryField`) leaves the press to that text (`TextMarkWdgt.leavesThePressTo`, asked by the
 hand's climb): the caret goes where it was pressed, and no second text opens over it; every other tool draws over
 texts, and a stroke pressed on the text being typed ends its edit, as a press on the stroke's surface does.
@@ -267,8 +269,8 @@ painting follows the stroke, not the drawing's size.
 ## 3. A mark off a drawing
 
 On every surface but a drawing (§2, "The surfaces") a stroke's mark outlives its release: a widget of the tool's
-class, standing where it was drawn, keeping its stroke and laying it again wherever it stands, which the surface's
-history of marks takes back and brings again.
+class, standing where it was drawn, keeping its stroke and laying it again wherever it stands, which an undo on the
+surface takes back and a redo brings again.
 
 THE KEPT MARK. On a surface that keeps no paint the mark outlives its stroke: at its release it is CUT to what it laid
 (`MarkWdgt._cutToWhatILaid`: its box the laid box outward to whole plane units, widened to a widget's least extent
@@ -336,32 +338,45 @@ shadow taken into the painting as one step of the drawing's history), and goes b
 released. A tool class is not removed while one of its marks is kept anywhere, the bin included
 (`PackageRef.whyClassCannotBeRemoved`, the words any class with instances gets).
 
-THE UNDO OF MARKS. A surface answers the undo protocol for the marks kept on it ([`toolbars.md`](toolbars.md)
-§5.4): every panel does (`PanelWdgt`'s `canUndo`, `canRedo`, `undo` and `redo`), the desktop included, and a
-stroke's release makes its surface the editor focus (§2), so the undo keys, and the Undo and Redo of a toolbox
-floating on the desktop, then act on it. Its history (`_surfaceHistory`, a `SurfaceHistory`, a core class) is made with
-the first mark kept on it, which the mark tells it after its add (`MarkWdgt.finishAt` →
-`PanelWdgt.noteWidgetMadeOnMe`), and holds the marks themselves, never their pixels: LINEAR (a mark kept drops every
-mark kept for redo) and capped at `SurfaceHistory.MAXIMUM_WIDGETS` (100) marks, the oldest dropped first. An undo takes
-the newest mark that still STANDS on the surface (alive, and its home, seen through any island that turns it, the
-surface itself: `SurfaceHistory._stands`)
-and sends it to the bin as a close does, keeping its top left's offset from the surface's. A mark the person moved
-off the surface is passed over and kept, and counts again once it is back; a destroyed mark is dropped, one that dies
-on the surface (deleted, destroyed with it) as it dies (`PanelWdgt._reactToChildRemoved`). A redo puts back the
-newest undone mark that still RESTS in the bin or on the shelf (`SurfaceHistory._rests`), at that offset, in front of
-what stands on the surface then (`PanelWdgt._redoNoSettle`: the mark, or the island turning it, placed before the add
-and again after it, so a page records the place and keeps it). Each refuses by a thrown `Refusal`, in words, with
+THE UNDO OF WHAT IS MADE ON A SURFACE. A surface that takes marks and keeps them as widgets (`takesMarks`, and not
+`keepsMarksAsPaint`: a slide's page being edited, a plain panel, the desktop) keeps the history of the widgets a
+person's gesture newly MADE on it, a kept mark being one of them, and answers the undo protocol for it
+([`toolbars.md`](toolbars.md) §5.4; every panel answers, `PanelWdgt`'s `canUndo`, `canRedo`, `undo` and `redo`, one
+with no history that there is nothing to undo). What made the widget tells the surface it then stands on,
+`PanelWdgt.noteWidgetMadeOnMe`, where that rule is stated once:
+- a mark at its release, after its add (`MarkWdgt.finishAt`);
+- the hand at the drop of a NEW widget: a tool cell's or a template's copy, a creator's product, a widget a menu made
+  (`ActivePointerWdgt.drop`; what counts as new: [`input-and-gestures.md`](input-and-gestures.md), "The
+  grab-threshold rules");
+- a creator whose click placed its product (`CreatorWdgt._noteMadeByMyClick`);
+- the surface itself, for the text the text tool opens on it (`PanelWdgt.openPendingText`).
+
+No step is made of a widget that stood somewhere before (it was moved), of what a program adds or embeds, of a menu's
+Duplicate or of a window a launcher opens; nor where the holder ARRANGES what it takes (a document's flow, a folder),
+which takes no marks. A drawing keeps its steps instead (§9): a widget dropped on it is stamped, a step of the
+drawing, and handed on to the desktop, where it is a step of the desktop.
+  The history (`_surfaceHistory`, a `SurfaceHistory`, a core class) is made with the first widget told, and holds the
+widgets themselves, never their pixels, in the one order they were made: LINEAR (a widget made drops every widget kept
+for redo) and capped at `SurfaceHistory.MAXIMUM_WIDGETS` (100), the oldest dropped first. An undo takes the newest
+widget that still STANDS on the surface (alive, and its home, seen through any island that turns it, the surface
+itself: `SurfaceHistory._stands`) and sends it to the bin as a close does, keeping its top left's offset from the
+surface's; where that widget holds the editor focus, itself or in what it holds, the surface takes the focus, as a
+stroke's release gives it (§2), so the undo keys go on acting there. A widget the person moved off the surface is
+passed over and kept, and counts again once it is back; a destroyed one is dropped, one that dies on the surface
+(deleted, destroyed with it) as it dies (`PanelWdgt._reactToChildRemoved`). A redo puts back the newest undone widget
+that still RESTS in the bin or on the shelf (`SurfaceHistory._rests`), at that offset, in front of what stands on the
+surface then (`PanelWdgt._redoNoSettle`: the widget, or the island turning it, placed before the add and again after
+it, so a page records the place and keeps it), and writes no focus. Each refuses by a thrown `Refusal`, in words, with
 nothing to act on ("Nothing to undo", "Nothing to redo") and while a stroke is open on the surface ("A stroke is under
-way", `aStrokeIsOpenOnMe`: the mark being laid is the newest at its release); a panel that keeps no marks, and a
-selected mark, answer that there is nothing to undo. A surface tells no one when its answers flip: its marks leave it
-and come back through writes no teller could list (the bin emptied, a program's add elsewhere), so the world reads
-the two answers of the undo subject no window names once a cycle and announces a flip
+way", `aStrokeIsOpenOnMe`: the mark being laid is the newest at its release). A surface tells no one when its answers
+flip: its widgets leave it and come back through writes no teller could list (the bin emptied, a program's add
+elsewhere), so the world reads the two answers of the undo subject no window names once a cycle and announces a flip
 (`WorldWdgt._keepEditingOnScreenNoSettle`, [`toolbars.md`](toolbars.md) §7). The history is in memory only, in both
 the surface's `@serializationTransients` and its `@copyTransients`: a loaded or copied surface has nothing to undo,
 the original keeps its own, and a world's teardown lets the desktop's go
 ([`serialization-duplication-reference.md`](serialization-duplication-reference.md)). Each surface keeps its own: a
-Draw window standing on a slide's page undoes its drawing's strokes, the page its marks. A drawing answers the same
-protocol for a history of another kind, its steps (§9).
+Draw window standing on a slide's page undoes its drawing's strokes, the page what was made on it. A drawing answers
+the same protocol for a history of another kind, its steps (§9).
 
 ## 4. The paint verbs
 
@@ -584,7 +599,8 @@ as it stands, else from the hovered pixel's number. The plots' sample data draw 
 
 A drawing's canvas answers the undo protocol for its picture ([`toolbars.md`](toolbars.md) §5.4: the protocol, what
 an undo acts on, the cells, the keys): its own `canUndo`, `canRedo` and cores, round which `PanelWdgt`'s `undo` and
-`redo` settle; every other surface answers it for the marks kept on it (§3, "The undo of marks").
+`redo` settle; every other panel answers it for what a person newly made on it (§3, "The undo of what is made on a
+surface").
 
 - **A drawing's history** (`DrawingHistory`, a plain class the canvas makes at its first step, `_history`, in both
   `@serializationTransients` and `@copyTransients`: a loaded or copied drawing has nothing to undo, and the
@@ -684,9 +700,12 @@ SystemTests:
   `SystemTest_macroAVariantWithMarksCannotBeRemoved`; what its stroke reads and the paper it lays,
   `SystemTest_macroFillOnASlideIsAWidgetOfItsShape`, `SystemTest_macroPickerTakesAnInkFromTheDesktop`,
   `SystemTest_macroEraserOnASlideLaysThePagesPaper`, `SystemTest_macroEraserOnAPatternedDesktopLaysThePattern`; the
-  text tool's text, `SystemTest_macroTextToolLeavesATextOffADrawing`; its undo,
+  text tool's text, `SystemTest_macroTextToolLeavesATextOffADrawing`, a step of its surface,
+  `SystemTest_macroATextToolsNoteIsAStepOfItsSurface`; its undo,
   `SystemTest_macroUndoTakesBackTheLastMarkOnASlide`, `SystemTest_macroUndoSkipsAMarkThePersonMoved`,
-  `SystemTest_scriptUndoOffADrawingByACall`;
+  `SystemTest_scriptUndoOffADrawingByACall`; the undo of any widget made on a surface,
+  `SystemTest_macroUndoTakesBackAWidgetMadeOnASurface`, `SystemTest_macroAMadeWidgetIsAStepOnlyWhereItIsKept`,
+  `SystemTest_macroACreatorsClickIsAStepOfItsSurface`;
 - a tool's name: `SystemTest_macroAToolNamesItselfFromItsClass`;
 - the tool-code save and its refusal of code that does not compile: `SystemTest_macroToolCodeSaveRefusesCodeThatDoesNotCompile`;
 - the paint verbs (§4), each reached by a tool of its own: `SystemTest_macroPaintVocabularyReachesEveryVerb`;

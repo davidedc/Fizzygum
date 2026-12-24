@@ -314,8 +314,10 @@ that stroke ([`paint.md`](paint.md) §2: the stroke and its hooks, the paint ver
 and of whom:
 
 - the climb (`ActivePointerWdgt.strokeHostOf`), from the widget the pointer meets: the first widget up that takes
-  marks (`takesMarks`: a drawing or a Maker's page in edit mode and a plain panel, each in no view-mode content,
-  `Widget.sitsInViewModeContent`, and the desktop; [`paint.md`](paint.md) §2, "The surfaces") is the surface, short of editor chrome, of a widget a tool is still making (a drawing's pending text) and of a window's
+  marks (`Widget.surfaceTakingMarksOnMe`, asking each `takesMarks`: a drawing or a Maker's page in edit mode and a
+  plain panel, each in no view-mode content, `Widget.sitsInViewModeContent`, and the desktop; [`paint.md`](paint.md)
+  §2, "The surfaces") is the surface, short of editor chrome, of a widget a tool is still making (a drawing's pending
+  text) and of a window's
   edge; its tool is the class whose name the surface's holder of the tool holds (`User.toolClassHeldFor`, the class
   a name names, §4.3, that opens a stroke); none while that holder holds no name, or a name naming no tool (a loaded
   hand naming a tool the file does not make). The drawing asks the same two questions of itself
@@ -499,9 +501,9 @@ by the world at every flip).
 
 The UNDO PROTOCOL is four messages, `undo`, `redo`, `canUndo` and `canRedo`, answered by whatever keeps a history:
 a text for itself (`StringWdgt`, its own history), the caret for the text it edits (`CaretWdgt`, asking the text,
-and bringing back its own slot and the text's selection with the text), every panel for the marks kept on it as
-widgets (`PanelWdgt`, over its `SurfaceHistory`: a slide's page, a plain panel, the desktop; [`paint.md`](paint.md)
-§3, "The undo of marks") and a drawing's canvas for its picture (`StretchableCanvasWdgt`, over its
+and bringing back its own slot and the text's selection with the text), every panel for the widgets a person newly
+made on it (`PanelWdgt`, over its `SurfaceHistory`: a slide's page, a plain panel, the desktop; [`paint.md`](paint.md)
+§3, "The undo of what is made on a surface") and a drawing's canvas for its picture (`StretchableCanvasWdgt`, over its
 `DrawingHistory`, its own answers and cores under `PanelWdgt`'s two verbs). Each acts only when it has something to
 take back or bring again: a caret's does nothing otherwise, a text's, a panel's and a canvas's refuse in words
 ("Nothing to undo", a program's call of the scripting API), so the cells and the keys ask `canUndo` or `canRedo`
@@ -510,10 +512,16 @@ text, slot and selection. A panel and a canvas also refuse while a stroke is und
 way"), which the cells and the keys meet too, and say in a bubble beside the hand (`Refusal.saidBy`), and a canvas
 while a program's own painting step is open ("A step is under way", [`paint.md`](paint.md) §9).
 
-- **What an undo acts on** is ONE query in core, `WorldWdgt.undoSubject(hostWindow)`: the live caret, while the
-  text it edits stands in the host's reach (or no host is given); else the funnel's answer (§5.1), where it answers
-  `undo` (a drawing's canvas, a text with no caret live, any panel: a stroke's release makes its surface the focus,
-  so a slide's page or the desktop is the subject after a stroke on it); else nothing. So an Undo docked on a Draw window acts on its drawing while the focus is in another window
+- **What an undo acts on** is ONE query in core, `WorldWdgt.undoSubject(hostWindow)`: the live caret, while the text
+  it edits stands in the host's reach (or no host is given); else the funnel's answer (§5.1) while it keeps a STEP OF
+  ITS OWN to take back or bring again (a text's typing with no caret live, a drawing's paint, a surface's own
+  history); else the SURFACE that focus stands on (`Widget.surfaceTakingMarksOnMe`, the climb a tool's stroke takes,
+  §4.4), so with a shape, a mark or a text box with nothing typed selected on a slide it is the slide's page; else
+  that focus where it answers `undo`, and else nothing. A text box answers the protocol from its making, which is why
+  the focus is asked for a step and not for the protocol alone; a window's edge ends the climb, so a paragraph or a
+  sheet never hands the keys to the desktop behind its window. What a person makes on a surface comes to be the focus
+  (a drop's payload, a creator's click placement) or makes the surface it (a stroke's release), so the undo keys act
+  on that surface next. So an Undo docked on a Draw window acts on its drawing while the focus is in another window
   (the window's own subject), and on the typing while a caret is live in its reach.
 - **The cells**: `UndoButtonWdgt` and its subclass `RedoButtonWdgt` (`authoring/`), the first row of a Drawings
   Maker's toolbox, are property tools: their verb is `undo` or `redo`, and their subject is their window's
@@ -527,14 +535,14 @@ while a program's own painting step is open ("A step is under way", [`paint.md`]
   through `StringWdgt._changingUndoHistory`, the one wrapper of its history's writes; a canvas through
   `_changingMyHistory`; the world itself where a caret is built or torn down (what an undo acts on changes there
   while the focus stands); a Drawings Maker where its own subject changes (its page leaving, alive or destroyed, and
-  its payload rebuilt). A panel tells nothing: its answers follow where its marks stand, and they leave it and come
-  back through generic writes no teller could list (the bin emptied, a program's add elsewhere), so the world reads
-  the two answers of the undo subject no window names once a cycle and announces a flip (§7). Every toolbar
-  re-reads (§7).
+  its payload rebuilt). A panel tells nothing: its answers follow where the widgets made on it stand, and they leave
+  it and come back through generic writes no teller could list (the bin emptied, a program's add elsewhere), so the
+  world reads the two answers of the undo subject no window names once a cycle and announces a flip (§7). Every
+  toolbar re-reads (§7).
 - **The keys** take one route, through the world, while no caret is live: `input-and-gestures.md`, "The keyboard
   family".
 - **A drawing's history**, its steps and what an undo or a redo of one swaps: [`paint.md`](paint.md) §9; a surface's
-  history of marks: [`paint.md`](paint.md) §3, "The undo of marks".
+  history: [`paint.md`](paint.md) §3, "The undo of what is made on a surface".
 - **A drawing is a whole focus** (`StretchableCanvasWdgt.focusesAsAWhole`): a press on it makes its canvas the
   editor focus, and it shows no selection ring, the drawing being all it edits.
 
@@ -567,6 +575,9 @@ picker or on its OK neither takes the editor focus nor ends the edit.
   be placed must never be made.
 - **Floating: `_placeForThePerson()`.** Into the topmost window whose content `acceptsSmartPlacedWidgets`, else
   beside the tool on the desktop.
+
+Either ends as a drag's drop does (`_noteMadeByMyClick`): the surface the widget stands on is told it was made there,
+so an undo there takes it back (§5.4), and the widget is the editor focus.
 
 A content takes no placed widget while its editing is off (a window in view mode), nor when it stamps what is
 dropped on it (`StretchableWidgetContainerWdgt.acceptsSmartPlacedWidgets` asks its canvas
@@ -681,11 +692,13 @@ SystemTests:
 - undo and redo (§5.4): the cells and the history (`SystemTest_macroUndoRemovesTheLastStrokeAndRedoBringsItBack`,
   `SystemTest_macroUndoCellIsDimmedWithNothingToUndo`, `SystemTest_macroANewStrokeDropsTheRedo`), the keys
   (`SystemTest_macroUndoKeysActOnTheFocusedDrawing`, `SystemTest_macroUndoKeysStayTheCaretsWhileATextIsEdited`), the
-  subject (`SystemTest_macroDockedUndoActsOnItsWindowsDrawing`, `SystemTest_macroFloatingUndoUndoesTypingInAText`),
+  subject (`SystemTest_macroDockedUndoActsOnItsWindowsDrawing`, `SystemTest_macroFloatingUndoUndoesTypingInAText`,
+  `SystemTest_macroUndoKeysReachTheSurfaceUnderASelectedWidget`),
   what a step is (`SystemTest_macroUndoOfAStampedWidget`, `SystemTest_macroUndoOfACanvasSizeChange`,
   `SystemTest_macroACancelledStrokeIsNoUndoStep`), a stroke under way refusing an undo
-  (`SystemTest_macroAStrokeUnderWayRefusesAnUndo`), the undo of marks off a drawing
+  (`SystemTest_macroAStrokeUnderWayRefusesAnUndo`), the undo of what is made off a drawing
   (`SystemTest_macroUndoTakesBackTheLastMarkOnASlide`, `SystemTest_macroUndoSkipsAMarkThePersonMoved`,
+  `SystemTest_macroUndoTakesBackAWidgetMadeOnASurface`, `SystemTest_macroACreatorsClickIsAStepOfItsSurface`,
   `SystemTest_scriptUndoOffADrawingByACall`) and a history left out of saves and copies
   (`SystemTest_macroAReloadedDrawingHasNothingToUndo`);
 - a copied font tool's own Fonts menu, and a window whose Fonts menu was opened saving:

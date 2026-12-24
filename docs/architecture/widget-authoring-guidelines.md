@@ -634,23 +634,28 @@ mark after `add` + `setExtent` adds nothing.
   the mode follows the widget's OWN mode, heard at its own flip, never the content around it, whose flips it does
   not hear (a sheet's headers and gridlines: `showsHeaders`). A widget focused as a whole (`focusesAsAWhole`)
   shows its own selection, so the editor-focus outline never frames it, whatever it declares.
-- **A widget that keeps a history ANSWERS THE UNDO PROTOCOL: `undo`, `redo`, `canUndo` and `canRedo`.** [convention]
-  The Undo and Redo cells and the undo keys find what they act on through one query, `WorldWdgt.undoSubject`: the
-  live caret, else the editor focus where it answers `undo`. So a widget joins them by answering the four messages,
-  and no toolbar or key table names it. `canUndo` and `canRedo` answer whether the verb would act; `undo` and `redo`
-  are public and settle their own change, and with nothing to take back or bring again a program's call is refused
-  in words (a thrown `Refusal`), while the cells and the keys ask `canUndo` or `canRedo` first
-  (`WorldWdgt.processKeyDownAsFocusVerb`), so a key with nothing to act on does nothing. Every panel answers already,
-  for the marks kept on it (`PanelWdgt`, over a `SurfaceHistory`): a panel subclass keeping a history of another kind
-  answers `canUndo`, `canRedo` and the two cores, `_undoNoSettle` and `_redoNoSettle`, and inherits the verbs that
-  settle round them, as a drawing does (`StretchableCanvasWdgt`). A history whose answers are its own tells the
-  world: every write of it goes through ONE wrapper that compares both answers before and after and calls
-  `world.noteUndoAnswersChanged()` only when one flips, never per step (`StretchableCanvasWdgt._changingMyHistory`,
-  `StringWdgt._changingUndoHistory`), the one way a cell docked on a window that names its own subject hears its
-  look changed. A history whose answers follow where other widgets stand (a panel's marks, which leave it and come
-  back through generic writes) tells nothing: the world reads the undo subject's answers once a cycle instead
-  (`WorldWdgt._keepEditingOnScreenNoSettle`). A history of derived state is in both `@serializationTransients` and
-  `@copyTransients`, so a loaded or a copied widget has nothing to undo and the original keeps its own (a drawing's
+- **A widget that keeps a history ANSWERS THE UNDO PROTOCOL: `undo`, `redo`, `canUndo` and `canRedo`.**
+  [convention] The Undo and Redo cells and the undo keys find what they act on through one query,
+  `WorldWdgt.undoSubject`: the live caret, else the editor focus while it keeps a step of its own, else the
+  surface the focus stands on (`Widget.surfaceTakingMarksOnMe`). So a widget with a history joins them by
+  answering the four messages, and no toolbar or key table names it; a widget with NONE does nothing to be
+  undoable: newly made on a slide's page, a plain panel or the desktop by a person's drag or click, it is a
+  step of that surface's history, told by what made it. `canUndo` and `canRedo` answer whether the verb would
+  act; `undo` and `redo` are public and settle their own change, and with nothing to take back or bring again
+  a program's call is refused in words (a thrown `Refusal`), while the cells and the keys ask `canUndo` or
+  `canRedo` first (`WorldWdgt.processKeyDownAsFocusVerb`), so a key with nothing to act on does nothing. Every
+  panel answers already, for the widgets newly made on it (`PanelWdgt`, over a `SurfaceHistory`): a panel
+  subclass keeping a history of another kind answers `canUndo`, `canRedo` and the two cores, `_undoNoSettle`
+  and `_redoNoSettle`, and inherits the verbs that settle round them, as a drawing does
+  (`StretchableCanvasWdgt`). A history whose answers are its own tells the world: every write of it goes
+  through ONE wrapper that compares both answers before and after and calls `world.noteUndoAnswersChanged()`
+  only when one flips, never per step (`StretchableCanvasWdgt._changingMyHistory`,
+  `StringWdgt._changingUndoHistory`), the one way a cell docked on a window that names its own subject hears
+  its look changed. A history whose answers follow where other widgets stand (what was made on a panel, which
+  leaves it and comes back through generic writes) tells nothing: the world reads the undo subject's answers
+  once a cycle instead (`WorldWdgt._keepEditingOnScreenNoSettle`). A history of derived state is in both
+  `@serializationTransients` and `@copyTransients`, so a loaded or a copied widget has nothing to undo and the
+  original keeps its own (a drawing's
   `StretchableCanvasWdgt._history`, a panel's `PanelWdgt._surfaceHistory`); a text's (`StringWdgt.undoHistory`,
   `redoHistory`) is not, and rides its saves and copies. A widget whose parts take the press answers
   `focusesAsAWhole: -> true`, so a press anywhere on it makes it the focus the cells act on. The protocol and its

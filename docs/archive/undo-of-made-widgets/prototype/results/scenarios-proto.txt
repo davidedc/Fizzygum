@@ -1,0 +1,164 @@
+MODE: proto
+keyboard family: mac, the person holds the tool: undefined
+0. the fixture
+   focus=nothing | undoSubject=nothing | caret=false
+   page: canUndo=false canRedo=false children=[]
+   desktop: canUndo=false canRedo=false loose=[]
+   bin=[]
+   log=[]
+1. a rectangle dragged out of its tool cell onto the page
+   focus=RectangleWdgt | undoSubject=StretchablePanelWdgt | caret=false
+   page: canUndo=true canRedo=false children=["RectangleWdgt@300@235 200@130"]
+   desktop: canUndo=false canRedo=false loose=[]
+   bin=[]
+   log=["grab RectangleWdgt FRESH","drop: RectangleWdgt on StretchablePanelWdgt RECORDED"]
+2. Cmd+Z
+   focus=StretchablePanelWdgt | undoSubject=StretchablePanelWdgt | caret=false
+   page: canUndo=false canRedo=true children=[]
+   desktop: canUndo=false canRedo=false loose=[]
+   bin=["RectangleWdgt"]
+   log=["undo took the focus away: the focus is now StretchablePanelWdgt"]
+3. Shift+Cmd+Z
+   focus=StretchablePanelWdgt | undoSubject=StretchablePanelWdgt | caret=false
+   page: canUndo=true canRedo=false children=["RectangleWdgt@300@235 200@130"]
+   desktop: canUndo=false canRedo=false loose=[]
+   bin=[]
+   log=[]
+4a. a pencil mark drawn on the page
+   focus=StretchablePanelWdgt | undoSubject=StretchablePanelWdgt | caret=false
+   page: canUndo=true canRedo=false children=["RectangleWdgt@300@235 200@130","PencilMarkWdgt@198@198 124@24","ToolFeedbackWdgt@317@217 6@6"]
+   desktop: canUndo=false canRedo=false loose=[]
+   bin=[]
+   log=[]
+4b. a second rectangle dragged onto the page
+   focus=RectangleWdgt | undoSubject=StretchablePanelWdgt | caret=false
+   page: canUndo=true canRedo=false children=["RectangleWdgt@300@235 200@130","PencilMarkWdgt@198@198 124@24","RectangleWdgt@460@355 200@130"]
+   desktop: canUndo=false canRedo=false loose=[]
+   bin=[]
+   log=["grab RectangleWdgt FRESH","drop: RectangleWdgt on StretchablePanelWdgt RECORDED"]
+4c. Cmd+Z
+   focus=StretchablePanelWdgt | undoSubject=StretchablePanelWdgt | caret=false
+   page: canUndo=true canRedo=true children=["RectangleWdgt@300@235 200@130","PencilMarkWdgt@198@198 124@24"]
+   desktop: canUndo=false canRedo=false loose=[]
+   bin=["RectangleWdgt"]
+   log=["undo took the focus away: the focus is now StretchablePanelWdgt"]
+4d. Cmd+Z
+   focus=StretchablePanelWdgt | undoSubject=StretchablePanelWdgt | caret=false
+   page: canUndo=true canRedo=true children=["RectangleWdgt@300@235 200@130"]
+   desktop: canUndo=false canRedo=false loose=[]
+   bin=["RectangleWdgt","PencilMarkWdgt"]
+   log=[]
+4e. Cmd+Z
+   focus=StretchablePanelWdgt | undoSubject=StretchablePanelWdgt | caret=false
+   page: canUndo=false canRedo=true children=[]
+   desktop: canUndo=false canRedo=false loose=[]
+   bin=["RectangleWdgt","PencilMarkWdgt","RectangleWdgt"]
+   log=[]
+4f. Shift+Cmd+Z
+   focus=StretchablePanelWdgt | undoSubject=StretchablePanelWdgt | caret=false
+   page: canUndo=true canRedo=true children=["RectangleWdgt@300@235 200@130"]
+   desktop: canUndo=false canRedo=false loose=[]
+   bin=["RectangleWdgt","PencilMarkWdgt"]
+   log=[]
+4g. Shift+Cmd+Z
+   focus=StretchablePanelWdgt | undoSubject=StretchablePanelWdgt | caret=false
+   page: canUndo=true canRedo=true children=["RectangleWdgt@300@235 200@130","PencilMarkWdgt@198@198 124@24"]
+   desktop: canUndo=false canRedo=false loose=[]
+   bin=["RectangleWdgt"]
+   log=[]
+4h. Shift+Cmd+Z
+   focus=StretchablePanelWdgt | undoSubject=StretchablePanelWdgt | caret=false
+   page: canUndo=true canRedo=false children=["RectangleWdgt@300@235 200@130","PencilMarkWdgt@198@198 124@24","RectangleWdgt@460@355 200@130"]
+   desktop: canUndo=false canRedo=false loose=[]
+   bin=[]
+   log=[]
+5a. a click on the rectangle cell (click placement)
+   focus=RectangleWdgt | undoSubject=StretchablePanelWdgt | caret=false
+   page: canUndo=true canRedo=false children=["RectangleWdgt@300@235 200@130","PencilMarkWdgt@198@198 124@24","RectangleWdgt@460@355 200@130","RectangleWdgt@317@256 200@130"]
+   desktop: canUndo=false canRedo=false loose=[]
+   bin=[]
+   log=["click: RectangleWdgt on StretchablePanelWdgt RECORDED"]
+5b. Cmd+Z
+   focus=StretchablePanelWdgt | undoSubject=StretchablePanelWdgt | caret=false
+   page: canUndo=true canRedo=true children=["RectangleWdgt@300@235 200@130","PencilMarkWdgt@198@198 124@24","RectangleWdgt@460@355 200@130"]
+   desktop: canUndo=false canRedo=false loose=[]
+   bin=["RectangleWdgt"]
+   log=["undo took the focus away: the focus is now StretchablePanelWdgt"]
+6a. a rectangle dragged out onto the bare desktop
+   focus=RectangleWdgt | undoSubject=the desktop | caret=false
+   page: canUndo=true canRedo=true children=["RectangleWdgt@300@235 200@130","PencilMarkWdgt@198@198 124@24","RectangleWdgt@460@355 200@130"]
+   desktop: canUndo=true canRedo=false loose=["RectangleWdgt@850@355 200@130"]
+   bin=["RectangleWdgt"]
+   log=["grab RectangleWdgt FRESH","drop: RectangleWdgt on WorldWdgt RECORDED"]
+6b. Cmd+Z
+   focus=the desktop | undoSubject=the desktop | caret=false
+   page: canUndo=true canRedo=true children=["RectangleWdgt@300@235 200@130","PencilMarkWdgt@198@198 124@24","RectangleWdgt@460@355 200@130"]
+   desktop: canUndo=false canRedo=true loose=[]
+   bin=["RectangleWdgt","RectangleWdgt"]
+   log=["undo took the focus away: the focus is now WorldWdgt"]
+6c. Shift+Cmd+Z
+   focus=the desktop | undoSubject=the desktop | caret=false
+   page: canUndo=true canRedo=true children=["RectangleWdgt@300@235 200@130","PencilMarkWdgt@198@198 124@24","RectangleWdgt@460@355 200@130"]
+   desktop: canUndo=true canRedo=false loose=["RectangleWdgt@850@355 200@130"]
+   bin=["RectangleWdgt"]
+   log=[]
+7a. the first rectangle moved within the page
+   focus=RectangleWdgt | undoSubject=StretchablePanelWdgt | caret=false
+   page: canUndo=true canRedo=true children=["PencilMarkWdgt@198@198 124@24","RectangleWdgt@460@355 200@130","RectangleWdgt@360@155 200@130"]
+   desktop: canUndo=true canRedo=false loose=["RectangleWdgt@850@355 200@130"]
+   bin=["RectangleWdgt"]
+   log=["grab RectangleWdgt (stood on a parent)","drop of a moved RectangleWdgt: not told"]
+7b. the same rectangle carried from the page onto the desktop
+   focus=RectangleWdgt | undoSubject=the desktop | caret=false
+   page: canUndo=true canRedo=true children=["PencilMarkWdgt@198@198 124@24","RectangleWdgt@460@355 200@130"]
+   desktop: canUndo=true canRedo=false loose=["RectangleWdgt@850@355 200@130","RectangleWdgt@1000@535 200@130"]
+   bin=["RectangleWdgt"]
+   log=["grab RectangleWdgt (stood on a parent)","drop of a moved RectangleWdgt: not told"]
+7c. Cmd+Z (the focus is the carried rectangle, on the desktop)
+   focus=RectangleWdgt | undoSubject=the desktop | caret=false
+   page: canUndo=true canRedo=true children=["PencilMarkWdgt@198@198 124@24","RectangleWdgt@460@355 200@130"]
+   desktop: canUndo=false canRedo=true loose=["RectangleWdgt@1000@535 200@130"]
+   bin=["RectangleWdgt","RectangleWdgt"]
+   log=[]
+8a. a click on the text box creator
+   focus=TextWdgt | undoSubject=StretchablePanelWdgt | caret=false
+   page: canUndo=true canRedo=false children=["PencilMarkWdgt@198@198 124@24","RectangleWdgt@460@355 200@130","TextWdgt@342@284 150@75"]
+   desktop: canUndo=false canRedo=true loose=["RectangleWdgt@1000@535 200@130"]
+   bin=["RectangleWdgt","RectangleWdgt"]
+   log=["click: TextWdgt on StretchablePanelWdgt RECORDED"]
+8b. Cmd+Z
+   focus=StretchablePanelWdgt | undoSubject=StretchablePanelWdgt | caret=false
+   page: canUndo=true canRedo=true children=["PencilMarkWdgt@198@198 124@24","RectangleWdgt@460@355 200@130"]
+   desktop: canUndo=false canRedo=true loose=["RectangleWdgt@1000@535 200@130"]
+   bin=["RectangleWdgt","RectangleWdgt","TextWdgt"]
+   log=["undo took the focus away: the focus is now StretchablePanelWdgt"]
+8c. Shift+Cmd+Z
+   focus=StretchablePanelWdgt | undoSubject=StretchablePanelWdgt | caret=false
+   page: canUndo=true canRedo=false children=["PencilMarkWdgt@198@198 124@24","RectangleWdgt@460@355 200@130","TextWdgt@342@284 150@75"]
+   desktop: canUndo=false canRedo=true loose=["RectangleWdgt@1000@535 200@130"]
+   bin=["RectangleWdgt","RectangleWdgt"]
+   log=[]
+drawing: class=StretchableCanvasWdgt canUndo=true children=[] undoSubject=StretchableCanvasWdgt focus=StretchableCanvasWdgt
+9. a fresh rectangle dropped on a drawing
+   focus=StretchableCanvasWdgt | undoSubject=StretchableCanvasWdgt | caret=false
+   page: canUndo=true canRedo=false children=["PencilMarkWdgt@198@198 124@24","RectangleWdgt@460@355 200@130","TextWdgt@342@284 150@75"]
+   desktop: canUndo=true canRedo=false loose=["RectangleWdgt@1000@535 200@130","RectangleWdgt@1012@278 200@130"]
+   bin=["RectangleWdgt","RectangleWdgt"]
+   log=["grab RectangleWdgt FRESH","drop: RectangleWdgt on WorldWdgt RECORDED"]
+docs: DocumentWdgt contents=DocumentViewportWdgt
+in a document: focus=RectangleWdgt stands on VerticalStackPanelWdgt takesMarks=false canUndo=undefined undoSubject=nothing
+10. a fresh rectangle dropped in a document
+   focus=RectangleWdgt | undoSubject=nothing | caret=false
+   page: canUndo=true canRedo=false children=["PencilMarkWdgt@198@198 124@24","RectangleWdgt@460@355 200@130","TextWdgt@342@284 150@75"]
+   desktop: canUndo=true canRedo=false loose=["RectangleWdgt@1000@535 200@130","RectangleWdgt@1012@278 200@130","DocumentWdgt@800@60 420@420"]
+   bin=["RectangleWdgt","RectangleWdgt","ImageWdgt"]
+   log=["grab RectangleWdgt FRESH","drop: RectangleWdgt on VerticalStackPanelWdgt not recorded"]
+10b. Cmd+Z
+   focus=RectangleWdgt | undoSubject=nothing | caret=false
+   page: canUndo=true canRedo=false children=["PencilMarkWdgt@198@198 124@24","RectangleWdgt@460@355 200@130","TextWdgt@342@284 150@75"]
+   desktop: canUndo=true canRedo=false loose=["RectangleWdgt@1000@535 200@130","RectangleWdgt@1012@278 200@130","DocumentWdgt@800@60 420@420"]
+   bin=["RectangleWdgt","RectangleWdgt","ImageWdgt"]
+   log=[]
+11a. focus written DocumentViewportWdgt (reads DocumentViewportWdgt) -> undoSubject nothing
+11b. focus written ToolPanelWdgt (reads ToolPanelWdgt) -> undoSubject nothing
+errors: 0

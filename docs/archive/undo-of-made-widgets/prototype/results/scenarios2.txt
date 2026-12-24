@@ -1,0 +1,17 @@
+A. click placement: focus=RectangleWdgt subject=StretchablePanelWdgt caret=false page canUndo=true canRedo=false children=["RectangleWdgt"] bin=[] log=["click: RectangleWdgt on StretchablePanelWdgt RECORDED"]
+A. Cmd+Z: focus=StretchablePanelWdgt subject=StretchablePanelWdgt caret=false page canUndo=false canRedo=true children=[] bin=["RectangleWdgt"] log=["undo took the focus away: the focus is now StretchablePanelWdgt"]
+C. a tap with the text tool: focus=StretchablePanelWdgt subject=CaretWdgt caret=true page canUndo=true canRedo=false children=["TextWdgt","CaretWdgt"] bin=["RectangleWdgt"] log=["note: TextWdgt on StretchablePanelWdgt RECORDED"]
+C. typed "hi": focus=StretchablePanelWdgt subject=CaretWdgt caret=true page canUndo=true canRedo=false children=["TextWdgt","CaretWdgt"] bin=["RectangleWdgt"] log=[]
+C. Escape: focus=StretchablePanelWdgt subject=StretchablePanelWdgt caret=false page canUndo=true canRedo=false children=["TextWdgt"] bin=["RectangleWdgt"] log=[]
+C. a click on the bare page: focus=StretchablePanelWdgt subject=StretchablePanelWdgt caret=false page canUndo=true canRedo=false children=["TextWdgt"] bin=["RectangleWdgt"] log=[]
+C. Cmd+Z: focus=StretchablePanelWdgt subject=StretchablePanelWdgt caret=false page canUndo=false canRedo=true children=[] bin=["RectangleWdgt","TextWdgt"] log=[]
+C. Shift+Cmd+Z: focus=StretchablePanelWdgt subject=StretchablePanelWdgt caret=false page canUndo=true canRedo=false children=["TextWdgt"] bin=["RectangleWdgt"] log=[]
+C. an empty note, Escape: focus=StretchablePanelWdgt subject=StretchablePanelWdgt caret=false page canUndo=true canRedo=false children=["TextWdgt"] bin=["RectangleWdgt"] log=["note: TextWdgt on StretchablePanelWdgt RECORDED"]
+C. the history: undo list ["TextWdgt"] canUndo=true
+B. turned: cell at 48,331, page centre at 415,330
+B. dropped on the turned page: focus=TrackingTransformFrameWdgt subject=StretchablePanelWdgt caret=false page canUndo=true canRedo=false children=["TextWdgt","TrackingTransformFrameWdgt"] bin=["RectangleWdgt"] log=["grab RectangleWdgt FRESH","drop: RectangleWdgt on StretchablePanelWdgt RECORDED"]
+B. where it stands: RectangleWdgt box [323@254 | 200@130] in TrackingTransformFrameWdgt [323@254 | 200@130] deg 340 on StretchablePanelWdgt | direct child of the page: TrackingTransformFrameWdgt
+B. Cmd+Z: focus=StretchablePanelWdgt subject=StretchablePanelWdgt caret=false page canUndo=true canRedo=true children=["TextWdgt"] bin=["RectangleWdgt","RectangleWdgt"] log=["undo took the focus away: the focus is now StretchablePanelWdgt"]
+B. Shift+Cmd+Z: focus=StretchablePanelWdgt subject=StretchablePanelWdgt caret=false page canUndo=true canRedo=false children=["TextWdgt","TrackingTransformFrameWdgt"] bin=["RectangleWdgt"] log=[]
+B. where it stands now: RectangleWdgt box [323@254 | 200@130] in TrackingTransformFrameWdgt [323@254 | 200@130] deg 340 on StretchablePanelWdgt
+errors: 0

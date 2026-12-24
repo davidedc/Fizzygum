@@ -1,0 +1,18 @@
+rule: parent
+0. a rectangle a program put on the page (no step): it stands on StretchablePanelWdgt; the page's history none, the desktop's none
+1. the window turned by 20 degrees: it stands on StretchablePanelWdgt; the page's history none, the desktop's none
+2. the rectangle dragged within the turned page: it stands on StretchablePanelWdgt; the page's history [RectangleWdgt], the desktop's none
+      log: grab TrackingTransformFrameWdgt FRESH | drop: RectangleWdgt on StretchablePanelWdgt RECORDED
+3. the rectangle carried to the desktop: it stands on the desktop; the page's history [RectangleWdgt], the desktop's [RectangleWdgt]
+      log: grab TrackingTransformFrameWdgt FRESH | drop: RectangleWdgt on WorldWdgt RECORDED
+errors: 0
+
+rule: bare
+0. a rectangle a program put on the page (no step): it stands on StretchablePanelWdgt; the page's history none, the desktop's none
+1. the window turned by 20 degrees: it stands on StretchablePanelWdgt; the page's history none, the desktop's none
+2. the rectangle dragged within the turned page: it stands on StretchablePanelWdgt; the page's history none, the desktop's none
+      log: grab TrackingTransformFrameWdgt (stood on a parent) | drop of a moved RectangleWdgt: not told
+3. the rectangle carried to the desktop: it stands on the desktop; the page's history none, the desktop's none
+      log: grab TrackingTransformFrameWdgt (stood on a parent) | drop of a moved RectangleWdgt: not told
+errors: 0
+

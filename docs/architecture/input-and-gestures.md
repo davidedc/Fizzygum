@@ -397,11 +397,12 @@ its owner:
 Where the press lands decides what a drag from it means, and the four meanings a stroke can take beside a control's
 own (a lift, a scroll, a selection, a tool's stroke) are each the hand's: a primary press on a surface that takes marks
 (a drawing, the desktop, a plain panel, a Maker's page being edited), or on what stands on it, with a tool in its
-reach lays that tool's stroke (`ActivePointerWdgt.strokeHostOf`: the first widget up
-from the pressed one that takes marks, `takesMarks`, short of editor chrome, a widget a tool is still making — a
-drawing's pending text, a press on which puts the caret back in it — and a window's edge; the tool, the class its
-holder of the tool holds, `User.toolClassHeldFor`, unless that tool leaves the press to the widget pressed,
-`leavesThePressTo`: the text tool does, on a text that takes typing, so the press puts the caret there), booked on no widget, so its release is no click and a finger's
+reach lays that tool's stroke (`ActivePointerWdgt.strokeHostOf`: the first widget up from the pressed one that takes
+marks, `Widget.surfaceTakingMarksOnMe`, short of editor chrome, a widget a tool is still making — a drawing's pending
+text, a press on which puts the caret back in it — and a window's edge; the tool, the class its holder of the tool
+holds, `User.toolClassHeldFor`, unless that tool leaves the press to the widget pressed, `leavesThePressTo`: the text
+tool does, on a text that takes typing, so the press puts the caret there), booked on no widget, so its release is no
+click and a finger's
 hold opens no menu (a right-click, or Ctrl, is no stroke: the menu is the mouse's); a window moves by its strip alone, since it takes no drag
 through its content (`FrameWdgt.takesNoDragThrough`, asked by `Widget.findFirstLooseWidget` of the child the climb
 came through); a document takes none through a paragraph it places that is declared selectable and is no template
@@ -634,6 +635,18 @@ states where the pick-up starts itself (`grab`'s `origin`: the template's situat
 sticky re-embed reads (`@grabOrigin.origin`). Pinned by `SystemTest_macroTemplateDraggedOutOfToolbarInflates`
 and `SystemTest_macroRefusedToolCopyIsNotCarried`.
 
+THE HAND KNOWS WHETHER WHAT IT CARRIES IS NEW (`carryingANewWidget`, set at the grab, read and cleared at the drop): it
+is when, seen through any island it rides, it stood in nothing as it was lifted. That one fact covers a creator's
+product, a template's copy and a widget a menu made, with no list of sources; the lifted figure's own parent would not
+tell, since a part picked out of a turned holder comes to the hand in a fresh island that stands nowhere either. Once
+the drop's reactions are over the hand tells the surface the new widget then stands on
+(`PanelWdgt.noteWidgetMadeOnMe`), so an undo there takes it back: after the reactions, because a drawing hands what is
+dropped on it on to the desktop in its own, and the widget itself, never the island a turned plane wraps it in. A
+creator's click ends the same way (`CreatorWdgt._noteMadeByMyClick`): the surface is told, and what was placed is the
+editor focus, as a drop leaves what it drops. Which surfaces record: [`paint.md`](paint.md) §3, "The undo of what is
+made on a surface". Pinned by `SystemTest_macroUndoTakesBackAWidgetMadeOnASurface`,
+`SystemTest_macroAMadeWidgetIsAStepOnlyWhereItIsKept` and `SystemTest_macroACreatorsClickIsAStepOfItsSurface`.
+
 `checkDraggingThreshold` (reached from `determineGrabs`) carries two touch-specific rules ahead
 of the ordinary grab-threshold test: a zero-displacement move on a touch stroke NEVER grabs — a
 finger holding perfectly still still emits a move to cross its hold window, and floating the
@@ -695,9 +708,9 @@ own (`User.keyboardFamilyOfThisPage`: a Mac, an iPhone or an iPad is "mac", ever
   (`StringWdgt.pushUndoState`), so the undo chord brings back the typing the reload replaced.
 - ONE place turns a chord into a HISTORY verb, `CaretWdgt.historyVerbFor`: the family's undo chord is `"undo"`,
   with Shift `"redo"`, and a PC's Ctrl+Y `"redo"`; the caret's own keystroke handling reads it before `verbFor`.
-  While NO caret is live, the WORLD takes those chords for what an undo acts on (`WorldWdgt.undoSubject`: the
-  editor focus where it answers the undo protocol: a drawing's canvas, or any panel, for the marks kept on it; `toolbars.md` §5.4). ONE route:
-  `KeydownInputEvent.processEvent`, after the keyboard receivers, hands every key to
+  While NO caret is live, the WORLD takes those chords for what an undo acts on (`WorldWdgt.undoSubject`: the editor
+  focus while it keeps a step of its own, else the surface it stands on, for what was made there; `toolbars.md` §5.4).
+  ONE route: `KeydownInputEvent.processEvent`, after the keyboard receivers, hands every key to
   `WorldWdgt.processKeyDownAsFocusVerb`, which sends the chord's verb to it while its `canUndo` or `canRedo` answers
   yes (a key with nothing to take back or bring again does nothing; a drawing or a panel would refuse it in words). The rule that while a caret is live the keys are its own is stated once, in
   `WorldWdgt.focusVerbForKey`, which answers no verb while a caret is live; the route asks it once the receivers

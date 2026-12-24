@@ -109,7 +109,7 @@ One chrome container (`FrameWdgt`) with a runtime `lifetime` state and manifesta
 - [ ] **A fill can still keep a placeholder past its first chunk** — a press that reads waits on a trial of its first chunk only, so a text put down in the press's own step farther out is flooded cold (a program, or one long frame). Low
 - [ ] **The size tools change nothing seen on a text box** — they step its set size, which a box fitting its letters ignores: a slide's text box and, after its first edit, the text tool's. Low to medium
 - [ ] **An undo subject whose canUndo or canRedo throws freezes the world** — the world's per-cycle look reads the undo subject's two answers outside any catch, so a person's override that throws ends the loop; the hovered hook's class and fix. Medium
-- [ ] **An undone mark dragged back by hand out of the bin is stuck** — it no longer rests, so it is no redo, and the undo moved it off the undo list: neither key reaches it until the next mark. Low
+- [ ] **A widget an undo took back, dragged out of the bin by hand, is stuck** — a mark or any widget made on a surface: it no longer rests, so it is no redo, and the undo moved it off the undo list: neither key reaches it until the next one made there. Low
 - [ ] **A stroke's every move repaints its whole mark** — a pressed move damages the open mark's whole box, so a stroke across 1400 × 500 costs 14.8 ms a move on SWCanvas at ratio 2; damage for part of a widget would make a move cost what it lays (plan §11). Low to medium
 - [ ] **A widget dropped on a scaled drawing lands resampled** — its picture is taken at the screen's pixels and scaled to the drawing's grid (`Widget.fullImage` takes no scale), where a mark lays at the grid; a stamp that has the widget paint at the drawing's scale would keep it sharp (plan §11). Low
 - [ ] **Any widget class drawn out by its box** — a drag that draws a widget of any class by its box, as a tool's stroke draws a mark: the creators as tools, `RectangleWdgt` as the filled rectangle (plan §11) — a follow-on.
@@ -465,8 +465,8 @@ AUTHORED 2026-11-15, the fourth SURVEY of ten candidate cleanup arcs, ordered by
 - [ ] ⛔ §9 (1 to 1½ days; left for a later day by the owner 2026-11-15; owner: which profiles are products): no verb, leg or gate builds `lean`, `dev-notests` or `dev-precompiled`
 
 ### `plans/unification-survey-plan.md`
-AUTHORED 2026-12-22, a SURVEY of thirteen candidate arcs and fourteen small tidy-ups, each making one mechanism of two or freeing a behaviour kept inside one class or one app (its model: the marks-as-widgets arc), ordered by win against effort. Each item carries its evidence, its effort estimate, its re-measure command and its first step. No item is ruled or started. ⛔ owner ruling first, named in the item.
-- [ ] §1 (Small, then Medium): a surface's undo takes back any widget that arrives on it, not marks only; a first part of "Undo in the other apps" below
+AUTHORED 2026-12-22, a SURVEY of thirteen candidate arcs and fourteen small tidy-ups, each making one mechanism of two or freeing a behaviour kept inside one class or one app (its model: the marks-as-widgets arc), ordered by win against effort. Each item carries its evidence, its effort estimate, its re-measure command and its first step. §1's step 1 is done; no other item is ruled or started. ⛔ owner ruling first, named in the item.
+- [ ] ⛔ §1, steps 2 and 3 (Medium each; owner: who owns the step of a move between surfaces): a move, a resize and a delete as steps, then one history class; step 1, a widget newly made, is done (`archive/undo-of-made-widgets/`)
 - [ ] §2 (Small): `stampsDroppedWidgets` and `keepsMarksAsPaint` are one surface answer under two names
 - [ ] ⛔ §3 (Medium; owner: what a selected widget does with Delete and the arrows): keys and the clipboard go to the focus, not to a set of registered receivers
 - [ ] §4 (Small to Medium): the tooltip joins the affordances declared and reconciled each cycle; its browser timer and its tests fork go
@@ -483,12 +483,20 @@ AUTHORED 2026-12-22, a SURVEY of thirteen candidate arcs and fourteen small tidy
 
 ## Residual / parked items (owning doc archived)
 
+### `archive/undo-of-made-widgets/undo-of-made-widgets-plan.md` — a surface's undo takes back what is newly made on it (✅ CLOSED 2026-12-24: U0–U6; living truth `architecture/paint.md` §3, `toolbars.md` §5.4; the items below are its §11's and what its units met)
+- [ ] **A menu's Duplicate is no step of an undo** — the copy a menu makes stands on the surface with nothing told to its history, so an undo there passes it by — reachable, low.
+- [ ] **A window a launcher opens is no step of the desktop** — an undo on the desktop passes it by, as it does any window a program opens — reachable, low.
+- [ ] **After a move, Undo takes back an earlier made widget** — a move is no step, so an undo right after one sends the newest made widget still on that surface to the bin; the survey's §1, step 2, makes the move a step — reachable, medium.
+- [ ] **A turned icon binned while selected may keep its selected look** — the per-cycle look that clears it skips an icon off the screen, whose island keeps its own picture (`WorldWdgt._updateEditorSelectionOverlay`); the ring beside it had that fault, fixed (plan, "As built"); read, not demonstrated — low.
+- [ ] **The inspector churn set misses a test a new `Widget` member moves** — `SystemTest_macroInspectorGreyedVerbsSayWhy` image_1 moved by one row when `Widget` gained a method, and `Fizzygum-tests/scripts/inspector-churn-set.json` does not name it, so `fg recapture-inspector` passes it by — low.
+- [ ] **A driver self-test judges the machine's load** — `headless-driver-selftest.js`'s slow but advancing run moves every 80 ms under a 150 ms bound, so one starved gap reads as stuck and fails a `static` leg (plan, "As built"); a clock the case drives would judge the rule — low.
+
 ### Scripting API held by its tests 2026-12-11 — residue (no plan doc; filed on the owner's word; the API itself: `archive/two-mode-tests-plan.md` §5.9)
 - [ ] **An inspector on a live widget cannot list just the calls a program may make** — a "Scripting API only" toggle on an object inspector would list the object's marked calls, inherited ones included (the code browser's row lists a class's own) — RULED 2026-12-12: wanted, a small unit — a feature, low.
 - [ ] **A program cannot embed a widget in a document** — a document refuses a program's `embed` of any widget, while a person's drop on it lands in its page, so no marked call puts a widget in a document — RULED 2026-12-12: the embed lands in the page, as the drop does; a small unit — reachable, low.
 
 ### Undo in the other apps 2026-12-12 — a plan to write (no plan doc yet; filed on the owner's word)
-- [ ] **Only a text and a drawing keep an undo history** — a sheet's entries and styles, a document's structure, slides, patch wiring and a desktop's moves and deletes have no undo, for a person or a program; a plan to write: what one step is in each app, its history answering canUndo, canRedo, undo, redo — a feature.
+- [ ] **Only a text and a drawing undo every change made to them** — a slide, a panel and the desktop take back what is newly made on them, no move, resize or delete; a sheet's entries and styles, a document's structure and patch wiring have no undo; a plan to write: what a step is in each app — a feature.
 
 ### View-mode and dock conformance 2026-11-23 — residue (no plan doc; the arc ran investigation → execution)
 The Sheets Maker gained the edit toggle, a viewing window stopped offering its dock slots, and a dock's outline became the band it makes; seen on the way: → "View-mode and dock conformance 2026-11-23 — the backlog's note"

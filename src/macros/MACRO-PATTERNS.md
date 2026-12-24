@@ -3152,15 +3152,24 @@ What a drawing is and how it is painted: `docs/architecture/paint.md`; whom a to
   pixels after an undo are the ones READ before the stroke.
 - **Undo and redo of the marks off a drawing** (`macroUndoTakesBackTheLastMarkOnASlide`,
   `macroUndoSkipsAMarkThePersonMoved`, `scriptUndoOffADrawingByACall`): every panel answers the undo protocol for the
-  marks kept on it (`paint.md` §3, "The undo of marks"), and a stroke's release makes its surface the focus, so the
-  undo keys and a toolbox floating on the desktop act on a slide's page or the desktop after a stroke there. Read
-  `surface.canUndo()` / `canRedo()`; by call, `surface.undo()` / `redo()`. An undo sends the newest mark still
-  standing on the surface to the bin (`world.binContents()`), a redo puts the newest one still resting there back at
-  its offset from the surface's top left, in front; a mark moved off the surface is passed over until it is back.
-  Each is refused in words ("Nothing to undo", "Nothing to redo", and "A stroke is under way" while a stroke is open
-  on the surface): a value step catches the `Refusal`. A surface tells no one when its answers flip, and the world
-  reads them once a cycle, so read a cell's look after a settle, never in the step that changed them. A copied or
-  loaded surface has nothing to undo.
+  widgets a person newly made on it, the kept marks among them (`paint.md` §3, "The undo of what is made on a
+  surface"), and a stroke's release makes its surface the focus, so the undo keys and a toolbox floating on the
+  desktop act on a slide's page or the desktop after a stroke there. Read `surface.canUndo()` / `canRedo()`; by call,
+  `surface.undo()` / `redo()`. An undo sends the newest mark still standing on the surface to the bin
+  (`world.binContents()`), a redo puts the newest one still resting there back at its offset from the surface's top
+  left, in front; a mark moved off the surface is passed over until it is back. Each is refused in words ("Nothing to
+  undo", "Nothing to redo", and "A stroke is under way" while a stroke is open on the surface): a value step catches
+  the `Refusal`. A surface tells no one when its answers flip, and the world reads them once a cycle, so read a cell's
+  look after a settle, never in the step that changed them. A copied or loaded surface has nothing to undo.
+- **Undo and redo of a widget made on a surface** (`macroUndoTakesBackAWidgetMadeOnASurface`,
+  `macroAMadeWidgetIsAStepOnlyWhereItIsKept`, `macroACreatorsClickIsAStepOfItsSurface`,
+  `macroATextToolsNoteIsAStepOfItsSurface`, `macroUndoKeysReachTheSurfaceUnderASelectedWidget`): a drag out of a tool
+  cell, a creator's click and the text tool's note are each a step of the slide's page, plain panel or desktop the
+  widget comes to stand on, in one order with its marks; a widget moved there, one a program added, and one in a
+  document's flow are none. The widget made is the focus, and the undo keys reach the surface under it. In a turned
+  window the focus after a drop is the island the plane wrapped the widget in, not the widget: ask whether the focus is
+  an ancestor of it. A test that empties a surface by hand reads `surface.canUndo()` first, since a widget its fixture
+  dropped there new is a step too.
 - **The pending text** (`macroTextToolTypesOnADrawingAndAPressCommitsIt`, `macroEscCancelsAPendingText`,
   `macroColdPendingTextStampsItsLetters`): the text tool opens it at a tap's RELEASE, where the tap began: read
   `canvas.pendingStamp` (the drawing holds it, its child in front of its painting; none while the press is held),

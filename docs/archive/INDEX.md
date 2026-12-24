@@ -41,6 +41,10 @@ Archived docs are immutable history — the current-state truth lives in
   - ⭐⭐ A person's code moved to a new station of the cycle needs that station's catch, or a throw ends the loop.
   - ⭐⭐ A new class-level store owes a world-teardown line: run a follower of the test that fills it.
   - ⭐ A renamed or added `Widget` member moves the inspector's list pictures: predict them before the run.
+- **`undo-of-made-widgets/undo-of-made-widgets-plan.md`** — COMPLETE 2026-12-24 (authored 2026-12-22 from step 1 of the unification survey's §1, with a prototype that changed no source, kept beside it in `prototype/`; U0–U6 in one `/loop`). A surface's history (`SurfaceHistory`, once `MarkHistory`) is of every widget a person newly makes on it: a mark, a drag out of a tool cell, a creator's click, the text tool's note; the undo keys reach it from a selection standing on that surface. Moves, resizes and deletes stay with the survey (steps 2 and 3). Living truth: `architecture/paint.md` §3, `toolbars.md` §5.4, `input-and-gestures.md`.
+  - ⭐⭐ LOOK at every new picture, a passing test's too: the reference of a turned slide showed a second selection ring no assertion asked about, a fault older than the plan that its own undo made easy to reach.
+  - ⭐⭐ A widget off the screen is still ON a picture when an island turns it: a look that changes while it rests in the bin must mark the buffers above it, or the old look comes back with it (`WorldWdgt._updateEditorSelectionOverlay`).
+  - ⭐ "New" is a fact of the figure the person lifted, read through its islands at the grab: its own parent says a part picked out of a turned holder is new, which it is not.
 
 ## Layout & settle campaigns
 

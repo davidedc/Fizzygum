@@ -1,0 +1,21 @@
+THE CENSUS: the whole suite played on the prototype (plant.js, every piece of it).
+run, from Fizzygum-tests: node scripts/run-all-headless.js --prelude=$PWD/.scratch/undo-of-made-widgets/plant.js
+dpr 1, the mouse, events, the real clock; 2026-12-22; Fizzygum 3ddefa81, Fizzygum-tests 91ea8bdd26.
+shards that printed 'UNDO_PROTO installed': 8 of 8
+
+every FAIL line of the run:
+[shard 6] FAIL (assertion) SystemTest_macroUndoKeysActOnTheFocusedDrawing: (e) with the focus on a widget that answers no undo, Cmd+Z is left to the browser [the focus is the plain widget, it answers undo, Cmd+Z kept off] — expected: true|false|false found: true|false|true
+
+=== RESULT ===
+wall-clock: 3.63 min  |  tests: 660  |  failed: 1  |  gate-violations: 0  |  shards complete: 8/8
+failed tests (1): ["SystemTest_macroUndoKeysActOnTheFocusedDrawing"]
+  shard 0: played 83/83  failed 0  [ok]
+  shard 1: played 83/83  failed 0  [ok]
+  shard 2: played 83/83  failed 0  [ok]
+  shard 3: played 83/83  failed 0  [ok]
+  shard 4: played 82/82  failed 0  [ok]
+  shard 5: played 82/82  failed 0  [ok]
+  shard 6: played 82/82  failed 1  [ok]
+  shard 7: played 82/82  failed 0  [ok]
+
+SUITE FAILED
