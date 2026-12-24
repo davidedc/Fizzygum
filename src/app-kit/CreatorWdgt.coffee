@@ -48,6 +48,7 @@ class CreatorWdgt extends Widget
     # none made (a copy refused, and told): nothing to place
     return unless widgetToBePlaced?
     host.contents.smartPlace widgetToBePlaced, @
+    @_noteMadeByMyClick widgetToBePlaced
 
   # FLOATING: the topmost window that takes a click-placed widget, else the desktop beside me.
   _placeForThePerson: ->
@@ -79,3 +80,14 @@ class CreatorWdgt extends Widget
       widgetToBePlaced._applyMoveTo (@localPointToScreen @topRight()).round().add new Point 20, -40
       widgetToBePlaced._moveWithin world
       world.add widgetToBePlaced
+    @_noteMadeByMyClick widgetToBePlaced
+
+  # WHAT MY CLICK MADE STANDS WHERE I PLACED IT, and ends as what my drag makes ends at its drop
+  # (ActivePointerWdgt.drop): the surface it stands on hears of it (PanelWdgt.noteWidgetMadeOnMe), so an
+  # undo there takes it back, and it is the editor focus, so the undo keys reach that surface at once and
+  # the editing tools act on it.
+  _noteMadeByMyClick: (made) ->
+    made._parentThroughIslands()?.noteWidgetMadeOnMe? made
+    # settling-call-sanctioned: reached from a click on me alone (activated), at event time, once the
+    # placement's own settle is over: the hand's settle round the one write of the focus is the point
+    world.hand.focusAsAClickOn made

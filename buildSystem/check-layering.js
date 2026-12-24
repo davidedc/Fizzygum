@@ -402,7 +402,9 @@ const SETTLING_CALL_SANCTION = /#\s*settling-call-sanctioned:\s*\S/;
 // way, flat or patterned): MarkWdgt._layInkOver, the one road every laying verb of a mark takes, asks the verbs'
 // funnel (_layingContext) once for them, and so carries the settle round the mark's own growth that each verb's own
 // call to the funnel carried; its callers are the verbs alone, run by a tool's hooks at event time.
-const SETTLING_CALL_MARKER_CEILING = 37;
+// Raised 37 -> 38 on 2026-12-24 (the undo-of-made-widgets plan's U4, its D4): CreatorWdgt._noteMadeByMyClick, the end
+// of a creator's click, makes what it placed the editor focus by the hand's public focusAsAClickOn, as a drop does.
+const SETTLING_CALL_MARKER_CEILING = 38;
 // [H] a GUARD return: a bare `return`, or a postfix `return if … / return unless …`. NOT `return <value>`
 // (that is a legit return-the-result, e.g. `return @_settleLayoutsAfter => …` — what follows `return` is an
 // expression, not if/unless/end-of-line). This is the early-return guard that should live INSIDE the

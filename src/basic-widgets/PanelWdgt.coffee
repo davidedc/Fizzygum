@@ -355,9 +355,10 @@ class PanelWdgt extends ClippingWdgt
     return
 
   # A WIDGET WAS NEWLY MADE ON ME by a person's gesture, `aWdgt`, standing on me now: a mark at its stroke's release
-  # (MarkWdgt.finishAt tells me, after its add) or a widget the hand made and dropped (ActivePointerWdgt.drop). It is
-  # the newest widget of my history, the one an undo on me takes back first, and a widget taken back before it is no
-  # more to redo (SurfaceHistory.record). I tell no one of it (WorldWdgt.noteUndoAnswersChanged says why).
+  # (MarkWdgt.finishAt tells me, after its add), a new widget the hand dropped (ActivePointerWdgt.drop) or what a click
+  # on a creator placed (CreatorWdgt._noteMadeByMyClick). It is the newest widget of my history, the one an undo on me
+  # takes back first, and a widget taken back before it is no more to redo (SurfaceHistory.record). I tell no one of it
+  # (WorldWdgt.noteUndoAnswersChanged says why).
   #   I KEEP IT ONLY WHERE I TAKE MARKS AND KEEP THEM AS WIDGETS: a page being edited, a plain panel, the desktop. A
   # panel that arranges what it holds (a document's flow, a folder) takes none and records nothing, since a redo puts a
   # widget back at a place, not in an order; a drawing keeps marks as paint, and its steps are its own. A mark finds the
