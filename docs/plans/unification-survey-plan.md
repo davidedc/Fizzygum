@@ -3,7 +3,7 @@
 > **PLAN ONLY. Written to be read and executed COLD by an LLM/engineer with ZERO prior context.**
 > This is a SURVEY of thirteen candidate arcs and a list of small tidy-ups, authored 2026-12-22
 > on the owner's request and ordered by win against effort. Each item is a proposal with its
-> evidence. One step of one item is done, the rest unruled (STATUS, below).
+> evidence. One step of one item is done and part of its next, the rest unruled (STATUS, below).
 >
 > **Relation to the earlier surveys.** The four cleanup surveys
 > (`docs/archive/top-10-cleanups-plan.md` and its rounds 2 to 4, 2026-11-11 to 2026-11-15) asked
@@ -14,8 +14,8 @@
 > four. Nine items take up, or bear on, something already filed in `docs/BACKLOG.md` or in an
 > open plan, and each says which (§1, §5, §6, §7, §8, §9, §10, §11, §12).
 >
-> **STATUS (2026-12-24).** Authored and filed 2026-12-22. §1's step 1 is done; no other item is
-> ruled or started. The owner
+> **STATUS (2026-12-24).** Authored and filed 2026-12-22. §1's step 1 is done, and of its
+> step 2 a move, a resize and a turn within one surface; no other item is ruled or started. The owner
 > asked for a survey of opportunities "organised by win / effort"; which items are taken, and in
 > what order, is the owner's to say. §19 has the order this survey suggests.
 >
@@ -168,11 +168,10 @@ survey does not rank.
 **STATUS: step 1 is DONE (2026-12-24), by its own plan,**
 `docs/archive/undo-of-made-widgets/undo-of-made-widgets-plan.md`, the authority for step 1
 where the two differ (what counts as newly made, the three rules about the focus).
-**Of step 2, a move and a resize within one surface have their own plan,**
-`docs/plans/undo-of-moves-and-resizes/undo-of-moves-and-resizes-plan.md` (AUTHORED
-2026-12-24, its ten decisions ruled the same day), the authority for that part: there a step keeps what
-its gesture changed of a widget's place on its surface, not a `situation()`. The rest of
-step 2 (a delete, a move between surfaces, a container that places its children) and step 3
+**Of step 2, a move, a resize and a turn within one surface are DONE (2026-12-24), by their own
+plan,** `docs/archive/undo-of-moves-and-resizes/undo-of-moves-and-resizes-plan.md`, the
+authority for that part: there a step keeps what its gesture changed of a widget's place on its
+surface, not a `situation()`. The rest of step 2 (a delete, a move between surfaces, a container that places its children) and step 3
 are open, and stay here. What follows is the item as surveyed, before step 1.
 
 **In plain words.** On a slide or the desktop, Undo takes back the last mark a paint tool left.

@@ -465,8 +465,8 @@ AUTHORED 2026-11-15, the fourth SURVEY of ten candidate cleanup arcs, ordered by
 - [ ] ⛔ §9 (1 to 1½ days; left for a later day by the owner 2026-11-15; owner: which profiles are products): no verb, leg or gate builds `lean`, `dev-notests` or `dev-precompiled`
 
 ### `plans/unification-survey-plan.md`
-AUTHORED 2026-12-22, a SURVEY of thirteen candidate arcs and fourteen small tidy-ups, each making one mechanism of two or freeing a behaviour kept inside one class or one app (its model: the marks-as-widgets arc), ordered by win against effort. Each item carries its evidence, its effort estimate, its re-measure command and its first step. §1's step 1 is done; no other item is ruled or started. ⛔ owner ruling first, named in the item.
-- [ ] ⛔ §1, the rest of step 2, and step 3 (Medium each; owner: who owns the step of a move between surfaces): a delete and a move between surfaces as steps, then one history class; a move and a resize within one surface have their plan (`plans/undo-of-moves-and-resizes/`); step 1 is done (`archive/undo-of-made-widgets/`)
+AUTHORED 2026-12-22, a SURVEY of thirteen candidate arcs and fourteen small tidy-ups, each making one mechanism of two or freeing a behaviour kept inside one class or one app (its model: the marks-as-widgets arc), ordered by win against effort. Each item carries its evidence, its effort estimate, its re-measure command and its first step. §1's step 1 is done, and of its step 2 a move, a resize and a turn within one surface; no other item is ruled or started. ⛔ owner ruling first, named in the item.
+- [ ] ⛔ §1, the rest of step 2, and step 3 (Medium each; owner: who owns a move between surfaces): a delete and a move between surfaces as steps, then one history class; done: step 1 (`archive/undo-of-made-widgets/`), a move, a resize and a turn within one surface (`archive/undo-of-moves-and-resizes/`)
 - [ ] §2 (Small): `stampsDroppedWidgets` and `keepsMarksAsPaint` are one surface answer under two names
 - [ ] ⛔ §3 (Medium; owner: what a selected widget does with Delete and the arrows): keys and the clipboard go to the focus, not to a set of registered receivers
 - [ ] §4 (Small to Medium): the tooltip joins the affordances declared and reconciled each cycle; its browser timer and its tests fork go
@@ -481,25 +481,27 @@ AUTHORED 2026-12-22, a SURVEY of thirteen candidate arcs and fourteen small tidy
 - [ ] ⛔ §13 (Medium; owner: wires on `Widget`): every widget with pins can drive a wire, not only a `ControllerWdgt`
 - [ ] §14 (a day or less each): fourteen small tidy-ups, each with its evidence
 
-### `plans/undo-of-moves-and-resizes/undo-of-moves-and-resizes-plan.md` — a surface's undo takes back a move, a resize and a turn of a widget that stays on it
-AUTHORED 2026-12-24, part of the unification survey's §1, step 2, with a prototype that changes no source (`prototype/` beside it) and the suite played on it. A step keeps, of a widget's place, what its gesture changed; one history per surface, one order, one resolver. Its §7's ten decisions are RULED (2026-12-24, each as recommended).
-- [ ] §8's units U1 to U4 (Medium), by the start prompt of its Appendix C: the history holds steps, the hand tells, the handles tell, close
-- [ ] **A wire's resize of a widget on a slide is not recorded by the page** — a wire sets a rectangle's width, and the page's next re-lay (the window made 2 pixels wider) puts the old width back while the wire's source says another; measured on today's product, the plan's §6, Q7 — reachable, low.
-
 ## Residual / parked items (owning doc archived)
+
+### `archive/undo-of-moves-and-resizes/undo-of-moves-and-resizes-plan.md` — a surface's undo takes back a move, a resize and a turn of a widget that stays on it (✅ CLOSED 2026-12-24: U0–U4; living truth `architecture/paint.md` §3, `toolbars.md` §5.4; the items below are its §12's and what its units met)
+- [ ] **After a move between two surfaces, Undo takes back another step** — a widget dragged from a slide to the desktop is a step of neither, so an undo on either takes back what came before; a step that names two surfaces, whose owner the survey's §1, step 2, leaves to the owner — reachable, medium.
+- [ ] **A slide's only widget, dragged after the window was resized, comes back another size** — the lift empties the page, which gives up its proportions (plan, "As built") — RULED 2026-12-24: a page keeps them while its last widget is on the hand, a small unit — reachable, medium.
+- [ ] **A size dot on a kept mark is no step** — the dot sets the mark's size anew, and an undo after it takes back what came before it (ruled so, the plan's D8) — reachable, low.
+- [ ] **After a panel or a drawing holding steps of its own is dragged, Undo takes back its own newest step** — the thing dragged comes to be the focus and is a surface itself, asked before the one it stands on; one order across histories is the survey's §1, step 3 — reachable, low.
+- [ ] **Typing and a surface's steps are two orders** — "typed, moved, typed" does not undo in the order it happened: the keys reach the text while it is edited and the page's steps once its edit ends; the survey's §1, step 3 — reachable, low.
+- [ ] **A wire's resize of a widget on a slide is not recorded by the page** — a wire sets a rectangle's width, and the page's next re-lay (the window made 2 pixels wider) puts the old width back while the wire's source says another; measured, older than the plan (its §6, Q7) — reachable, low.
 
 ### `archive/undo-of-made-widgets/undo-of-made-widgets-plan.md` — a surface's undo takes back what is newly made on it (✅ CLOSED 2026-12-24: U0–U6; living truth `architecture/paint.md` §3, `toolbars.md` §5.4; the items below are its §11's and what its units met)
 - [ ] **A menu's Duplicate is no step of an undo** — the copy a menu makes stands on the surface with nothing told to its history, so an undo there passes it by — reachable, low.
 - [ ] **A window a launcher opens is no step of the desktop** — an undo on the desktop passes it by, as it does any window a program opens — reachable, low.
-- [ ] **After a move, Undo takes back an earlier made widget** — a move is no step, so an undo right after one sends the newest made widget still on that surface to the bin; `plans/undo-of-moves-and-resizes/` makes a move within a surface a step — reachable, medium.
-- [ ] **The inspector churn set misses a test a new `Widget` member moves** — `SystemTest_macroInspectorGreyedVerbsSayWhy` image_1 moved by one row when `Widget` gained a method, and `Fizzygum-tests/scripts/inspector-churn-set.json` does not name it, so `fg recapture-inspector` passes it by — low.
+- [ ] **The inspector churn set misses two tests a new member moves** — `macroInspectorGreyedVerbsSayWhy` image_1 (one row) and `macroInspectorShowsAValueAsCode` image_1 (a thumb's pixel): `inspector-churn-set.json` names neither, so `fg recapture-inspector` passes them by — low.
 
 ### Scripting API held by its tests 2026-12-11 — residue (no plan doc; filed on the owner's word; the API itself: `archive/two-mode-tests-plan.md` §5.9)
 - [ ] **An inspector on a live widget cannot list just the calls a program may make** — a "Scripting API only" toggle on an object inspector would list the object's marked calls, inherited ones included (the code browser's row lists a class's own) — RULED 2026-12-12: wanted, a small unit — a feature, low.
 - [ ] **A program cannot embed a widget in a document** — a document refuses a program's `embed` of any widget, while a person's drop on it lands in its page, so no marked call puts a widget in a document — RULED 2026-12-12: the embed lands in the page, as the drop does; a small unit — reachable, low.
 
 ### Undo in the other apps 2026-12-12 — a plan to write (no plan doc yet; filed on the owner's word)
-- [ ] **Only a text and a drawing undo every change made to them** — a slide, a panel and the desktop take back what is newly made on them, no move, resize or delete; a sheet's entries and styles, a document's structure and patch wiring have no undo; a plan to write: what a step is in each app — a feature.
+- [ ] **Only a text and a drawing undo every change made to them** — a slide, a panel and the desktop undo no delete and no move to another surface; a sheet's entries and styles, a document's structure and patch wiring have no undo; a plan to write: what a step is in each app — a feature.
 
 ### View-mode and dock conformance 2026-11-23 — residue (no plan doc; the arc ran investigation → execution)
 The Sheets Maker gained the edit toggle, a viewing window stopped offering its dock slots, and a dock's outline became the band it makes; seen on the way: → "View-mode and dock conformance 2026-11-23 — the backlog's note"

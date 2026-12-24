@@ -1,7 +1,6 @@
-// THE PLANT, windows out and the surface asked first (made by make-plants.sh; edit proto-page.js, not this file)
 'use strict';
 // THE IN-PAGE PROTOTYPE of "undo takes back a move and a resize within one surface"
-// (docs/plans/undo-of-moves-and-resizes/undo-of-moves-and-resizes-plan.md). Patches of the running page only; no
+// (docs/archive/undo-of-moves-and-resizes/undo-of-moves-and-resizes-plan.md). Patches of the running page only; no
 // source file changes. The pieces, numbered as in the plan's section 4:
 //   1. A STEP: a surface's history holds steps {widget, before, after}; a place of undefined is "nowhere on me".
 //      A widget MADE has before undefined; a widget PLACED again (moved, resized, turned) has the place it left.
@@ -300,11 +299,3 @@ window.Proto = {
     Proto.say('installed');
   },
 };
-
-;(function () {
-  var t = setInterval(function () {
-    if (typeof WorldWdgt === 'undefined' || typeof SurfaceHistory === 'undefined' || typeof ActivePointerWdgt === 'undefined' || typeof PanelWdgt === 'undefined' || typeof HandleWdgt === 'undefined' || typeof StretchLayoutSpec === 'undefined' || typeof Widget === 'undefined') return;
-    clearInterval(t);
-    try { Proto.opts.windows = false; Proto.opts.subject = 'surface-first'; Proto.say = function () {}; Proto.install(); console.log('MOVE_PROTO installed ' + JSON.stringify(Proto.opts)); } catch (e) { console.error('MOVE_PROTO_FAILED ' + (e && e.stack || e)); }
-  }, 5);
-})();

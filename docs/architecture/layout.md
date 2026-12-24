@@ -395,12 +395,14 @@ not style. The family (`src/LayoutSpec.coffee` is the abstract base):
   a holder's reflow reaches, record nothing); `provisional` is the one sanctioned overwrite gate. Two moments state
   HALF a record, at once, the other half kept: a text box whose box follows its letters (the text tool's, in its first
   edit) states its EXTENT at each change of them that changes its box (`reTakeExtentFor`), and a caret's keep-in-view
-  that slides a text along its line states the text's PLACE (`CaretWdgt._slideTargetBy`, `reTakePlaceFor`). LIFECYCLE: per ATTACHMENT —
-  created at record moments, cleared by grab/reparent like any active spec, re-derived fresh on
-  re-entry (its values are derivable placement memory with no user-edited knobs, so nothing is
-  lost — unlike the content-stack KNOB, which preserves underivable edits). It rides a sugar
-  island's materialize/dematerialize through the ordinary `layoutSpec:` add-arg (the panel reads
-  the ISLAND's spec — the figure it iterates).
+  that slides a text along its line states the text's PLACE (`CaretWdgt._slideTargetBy`, `reTakePlaceFor`). One moment
+  states a record from ANOTHER RECORD, not from a box: an undo or a redo putting a widget back on its page states the
+  place, the size or both of the record its step kept (`restate`, from what `edges` answered at the step), and the
+  widget takes the box that record grants on the page as it is now (`PanelWdgt._putBackAtNoSettle`). LIFECYCLE: per
+  ATTACHMENT — created at record moments, cleared by grab/reparent like any active spec, re-derived fresh on re-entry
+  (its values are derivable placement memory with no user-edited knobs, so nothing is lost — unlike the content-stack
+  KNOB, which preserves underivable edits). It rides a sugar island's materialize/dematerialize through the ordinary
+  `layoutSpec:` add-arg (the panel reads the ISLAND's spec — the figure it iterates).
 
 A container's own box derives bottom-up: `getRecursiveMinDim`/`getRecursiveDesiredDim`/
 `getRecursiveMaxDim` over the shared `_getRecursiveStackDim` walker — the children's division axis

@@ -1,5 +1,11 @@
 # Undo takes back a move and a resize within one surface
 
+> **ARCHIVED 2026-12-24 — COMPLETE, final gauntlet 34/34 (57 min).** U0 to U4 in one session on Opus, 2026-12-24:
+> this plan committed (Fizzygum `523c5728`), U1 (`12689cf0`, tests `003336c0b6`), U2 (`c111ab7d`, `841c254625`), U3
+> (`0f5feb1b`, `5e8cdae2ca`), then this close. D1 to D10 as recommended. The living rules are
+> `docs/architecture/paint.md` §3, `toolbars.md` §5.4 and `input-and-gestures.md`; the open items are BACKLOG lines
+> under this plan. What the plan did not foresee is under "As built", after §12.
+
 **STATUS: PLAN ONLY. Written to be executed COLD by an LLM/engineer with ZERO prior context.**
 Authored 2026-12-24 on Fizzygum `56da9803` and Fizzygum-tests `5c9bd1ba82` (three clean
 repositories, the build fresh). No source, test or gate was changed to write it: every
@@ -1183,6 +1189,48 @@ them:
 Already filed and left as they are: an undo subject whose `canUndo` throws freezes the
 world; a widget an undo took back, dragged out of the bin by hand, is stuck; the menu's
 Duplicate is no step; a window a launcher opens is no step of the desktop.
+
+---
+
+## As built (2026-12-24): what the plan did not foresee
+
+**The part of a record a gesture did not change (U3; a fault of U2 too, fixed).** §4.4 and B.4 take an aspect the step
+does not name from the record as it stands at the undo. But a gesture's end (a handle's re-record, a drop's fill)
+re-takes the WHOLE record from the pixels, the other aspect with it, and on a surface resized since the record was made
+that rounds it: the undo stated the rounded half again and the widget came back up to a pixel off. MEASURED: 171 x 111
+for 171 x 112, a left edge of 0.247396 for 0.247934, after a corner handle's drag, a move handle's and the hand's. The
+prototype could not see it, its page standing at its first size. Claim (9) met it, and the second half of claim (7)
+states it in ordinary time. `_boxToPutBack` now takes an aspect from the kept record where the step names it OR where the
+widget stands, in pixels, as it was kept. What is left: on a surface resized both before and after the gesture, the
+aspect the gesture did not change is taken as it stands, up to a pixel from the first.
+
+**A slide's only widget (found in U3, older than the plan, not fixed; filed).** Lifting it empties the page, which gives
+up its proportions (`StretchablePanelWdgt._reactToChildRemoved`), fills its window and takes new ones at the drop. The
+undo then grants the widget's record on that other page. MEASURED (`prototype/probe-only-widget.js`), the window made
+smaller first: the page 653 x 422 comes to be 653 x 500 at the drag, and the widget 158 x 102 comes back 158 x 121. With
+a second widget on the page it comes back exactly. RULED at the close, 2026-12-24: a page keeps its proportions while its
+last widget is on the hand. Not built here; a BACKLOG line under this plan.
+
+**An aborted drag (Q4) is run, not read.** The toolkit has a cancel verb (`syntheticEventsPointerCancel_InputEvents`),
+so U3's test has a claim (10): a handle's drag the browser cancels keeps what it did and is a step; a widget lifted off
+a page as the browser cancels lands on the desktop and is a step of neither surface.
+
+**The order of what an undo acts on was stated in two more places (U4)** than U2 and §8's list name: the undo cell's
+class comment (`UndoButtonWdgt`) and `widget-authoring-guidelines.md`.
+
+**Gates and pictures (U1).** `check-plane-discipline.js` counts the two lines of `_boxMyRecordGrants` (its baseline 38 to
+40, by the owner's word). `check-hand-lists.js` read the four words of `_placeAspects` as member names; its marker names
+the test that holds them. The one picture that moved is `SystemTest_macroInspectorShowsAValueAsCode` image_1, its scroll
+thumb a pixel higher for `TreeNode`'s new member: no test of the churn set. Proven by deleting the member at run time.
+U1's claim (3), UNVERIFIED here, was seen on the old product: "B A" where "A B" is right.
+
+**The tests.** A slide's page keeps its proportions, so a window 200 narrower does not make its page 200 narrower: a
+premise asks for "narrower". A document's flow answers no `canUndo`, so its claim is what Cmd+Z leaves.
+`dragResizeMoveHandleTo_InputEvents` takes the topmost handle of a type, inside a window the window's own grip: a corner
+is dragged by `resizeWidgetBy_InputEvents`. A press on a handle has no script twin and stands in a `step_Macro` with its
+reason. Each rule of U2 (four plants) and of U3 (seven) was broken on purpose and its claim seen failing. Of the four
+aspects U1's redo puts back, dropping the turn fails nothing in U1's test, since the island goes to the bin with its
+widget: U3's rotation claim holds it.
 
 ---
 

@@ -3152,7 +3152,7 @@ What a drawing is and how it is painted: `docs/architecture/paint.md`; whom a to
   pixels after an undo are the ones READ before the stroke.
 - **Undo and redo of the marks off a drawing** (`macroUndoTakesBackTheLastMarkOnASlide`,
   `macroUndoSkipsAMarkThePersonMoved`, `scriptUndoOffADrawingByACall`): every panel answers the undo protocol for the
-  widgets a person newly made on it, the kept marks among them (`paint.md` §3, "The undo of what is made on a
+  steps a person took on it, a mark kept there among them (`paint.md` §3, "The undo of what is made and moved on a
   surface"), and a stroke's release makes its surface the focus, so the undo keys and a toolbox floating on the
   desktop act on a slide's page or the desktop after a stroke there. Read `surface.canUndo()` / `canRedo()`; by call,
   `surface.undo()` / `redo()`. An undo sends the newest mark still standing on the surface to the bin
@@ -3165,11 +3165,22 @@ What a drawing is and how it is painted: `docs/architecture/paint.md`; whom a to
   `macroAMadeWidgetIsAStepOnlyWhereItIsKept`, `macroACreatorsClickIsAStepOfItsSurface`,
   `macroATextToolsNoteIsAStepOfItsSurface`, `macroUndoKeysReachTheSurfaceUnderASelectedWidget`): a drag out of a tool
   cell, a creator's click and the text tool's note are each a step of the slide's page, plain panel or desktop the
-  widget comes to stand on, in one order with its marks; a widget moved there, one a program added, and one in a
-  document's flow are none. The widget made is the focus, and the undo keys reach the surface under it. In a turned
-  window the focus after a drop is the island the plane wrapped the widget in, not the widget: ask whether the focus is
-  an ancestor of it. A test that empties a surface by hand reads `surface.canUndo()` first, since a widget its fixture
-  dropped there new is a step too.
+  widget comes to stand on, in one order with its marks; one a program added and one in a document's flow are none. The
+  widget made is the focus, and the undo keys reach the surface under it. In a turned window the focus after a drop is
+  the island the plane wrapped the widget in, not the widget: ask whether the focus is an ancestor of it. A test that
+  empties a surface by hand reads `surface.canUndo()` first, since a widget its fixture dropped there new is a step
+  too.
+- **Undo and redo of a widget moved, resized or turned on a surface** (`macroUndoPutsBackAWidgetMovedOnASlide`,
+  `macroAMoveIsAStepOnlyWhereItsWidgetStays`, `macroUndoPutsBackAWidgetAHandleChanged`): every drag of a widget that
+  stays on its surface is a step, so count it wherever a test counts undos; a window moved on the desktop, a drag that
+  changes nothing and a program's `moveTo` are none. A page's drop brings the widget to the front and the undo puts it
+  back behind what it stood behind; on the desktop the PRESS raised it, so there the undo leaves it in front. Say
+  "back in its box" by the box read before the drag, and on a page resized since by its record
+  (`page.placeOf(widget).edges`). Drag a corner inside a window by `resizeWidgetBy_InputEvents`, which names the
+  widget: `dragResizeMoveHandleTo_InputEvents "resizeBothDimensionsHandle"` takes the topmost such handle, the
+  window's own grip. Keep a second widget on a page whose record is asserted: lifting its only one empties the page,
+  which then gives up its proportions. To prove a gesture was NO step, have a step undone first and assert `canRedo()`
+  still true: a step recorded drops it.
 - **The pending text** (`macroTextToolTypesOnADrawingAndAPressCommitsIt`, `macroEscCancelsAPendingText`,
   `macroColdPendingTextStampsItsLetters`): the text tool opens it at a tap's RELEASE, where the tap began: read
   `canvas.pendingStamp` (the drawing holds it, its child in front of its painting; none while the press is held),

@@ -644,8 +644,20 @@ the drop's reactions are over the hand tells the surface the new widget then sta
 dropped on it on to the desktop in its own, and the widget itself, never the island a turned plane wraps it in. A
 creator's click ends the same way (`CreatorWdgt._noteMadeByMyClick`): the surface is told, and what was placed is the
 editor focus, as a drop leaves what it drops. Which surfaces record: [`paint.md`](paint.md) §3, "The undo of what is
-made on a surface". Pinned by `SystemTest_macroUndoTakesBackAWidgetMadeOnASurface`,
+made and moved on a surface". Pinned by `SystemTest_macroUndoTakesBackAWidgetMadeOnASurface`,
 `SystemTest_macroAMadeWidgetIsAStepOnlyWhereItIsKept` and `SystemTest_macroACreatorsClickIsAStepOfItsSurface`.
+
+THE HAND KNOWS WHERE WHAT IT CARRIES STOOD (`liftedFrom`: the surface, the widget and its place there, or undefined),
+and at the drop, after the same reactions, tells that surface if the widget stands on it again
+(`SurfaceHistory.notePlacedAgain`), so an undo there puts it back. It is read as a person is about to lift
+(`noteAboutToLift`), BEFORE the lift resolves the figure it carries, since a part picked out of a turned holder rides a
+fresh island that stands nowhere; the grab keeps it only if it is of the very widget grabbed, and the drop lets go of
+it. Two lifts tell it, a drag's (`liftAsADragLifts`) and the menu's "Pick up" (`Widget.pickUpMenuAction`); a program's
+`pickUp` does not. A HANDLE's drag has the same two moments with nothing on the hand
+(`HandleWdgt.noteDragOfMyTargetBegins`, `endOfNonFloatDrag`): where its target stands is read at the drag's FIRST
+SAMPLE, never at the press, since a press that drags nothing reaches no end. Pinned by
+`SystemTest_macroUndoPutsBackAWidgetMovedOnASlide`, `SystemTest_macroAMoveIsAStepOnlyWhereItsWidgetStays` and
+`SystemTest_macroUndoPutsBackAWidgetAHandleChanged`.
 
 `checkDraggingThreshold` (reached from `determineGrabs`) carries two touch-specific rules ahead
 of the ordinary grab-threshold test: a zero-displacement move on a touch stroke NEVER grabs — a
@@ -708,8 +720,8 @@ own (`User.keyboardFamilyOfThisPage`: a Mac, an iPhone or an iPad is "mac", ever
   (`StringWdgt.pushUndoState`), so the undo chord brings back the typing the reload replaced.
 - ONE place turns a chord into a HISTORY verb, `CaretWdgt.historyVerbFor`: the family's undo chord is `"undo"`,
   with Shift `"redo"`, and a PC's Ctrl+Y `"redo"`; the caret's own keystroke handling reads it before `verbFor`.
-  While NO caret is live, the WORLD takes those chords for what an undo acts on (`WorldWdgt.undoSubject`: the editor
-  focus while it keeps a step of its own, else the surface it stands on, for what was made there; `toolbars.md` §5.4).
+  While NO caret is live, the WORLD takes those chords for what an undo acts on (`WorldWdgt.undoSubject`: the surface
+  the editor focus stands on while it keeps a step, else that focus while it keeps one of its own; `toolbars.md` §5.4).
   ONE route: `KeydownInputEvent.processEvent`, after the keyboard receivers, hands every key to
   `WorldWdgt.processKeyDownAsFocusVerb`, which sends the chord's verb to it while its `canUndo` or `canRedo` answers
   yes (a key with nothing to take back or bring again does nothing; a drawing or a panel would refuse it in words). The rule that while a caret is live the keys are its own is stated once, in
