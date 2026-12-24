@@ -190,6 +190,9 @@ class PanelWdgt extends ClippingWdgt
   # the add and again after it, as a mark's box is (MarkWdgt.beginOn): placed while it is no child of mine yet, so
   # a holder that records its children's places at the add records this one, and asked for again once it is mine,
   # so a holder that places what it is given keeps it there.
+  #   IT WAS NEWLY MADE ON ME (noteWidgetMadeOnMe), so an undo on me takes it back, with its letters, once its edit
+  # is over: while it is typed in, the undo keys are its caret's, a letter at a time. One left empty is destroyed as
+  # its edit ends, and my history passes over what is destroyed, so it leaves no step.
   openPendingText: (at, fontSize, color) ->
     text = TextWdgt.textBox "", fontSize: fontSize, color: color
     text.goesWhenLeftEmpty = true
@@ -200,6 +203,7 @@ class PanelWdgt extends ClippingWdgt
       text._applyMoveTo topLeft
       @_addNoSettle text
       text._moveToNoSettle topLeft
+    @noteWidgetMadeOnMe text
     world.edit text
 
   # THE SELECTION RING OF A MARK ON ME. Every panel a widget stands on -- a page, the desktop, a folder's panel, a
@@ -355,10 +359,10 @@ class PanelWdgt extends ClippingWdgt
     return
 
   # A WIDGET WAS NEWLY MADE ON ME by a person's gesture, `aWdgt`, standing on me now: a mark at its stroke's release
-  # (MarkWdgt.finishAt tells me, after its add), a new widget the hand dropped (ActivePointerWdgt.drop) or what a click
-  # on a creator placed (CreatorWdgt._noteMadeByMyClick). It is the newest widget of my history, the one an undo on me
-  # takes back first, and a widget taken back before it is no more to redo (SurfaceHistory.record). I tell no one of it
-  # (WorldWdgt.noteUndoAnswersChanged says why).
+  # (MarkWdgt.finishAt tells me, after its add), a new widget the hand dropped (ActivePointerWdgt.drop), what a click on
+  # a creator placed (CreatorWdgt._noteMadeByMyClick) or the text tool's note (openPendingText). It is the newest widget
+  # of my history, the one an undo on me takes back first, and a widget taken back before it is no more to redo
+  # (SurfaceHistory.record). I tell no one of it (WorldWdgt.noteUndoAnswersChanged says why).
   #   I KEEP IT ONLY WHERE I TAKE MARKS AND KEEP THEM AS WIDGETS: a page being edited, a plain panel, the desktop. A
   # panel that arranges what it holds (a document's flow, a folder) takes none and records nothing, since a redo puts a
   # widget back at a place, not in an order; a drawing keeps marks as paint, and its steps are its own. A mark finds the
