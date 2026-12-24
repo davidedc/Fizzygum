@@ -641,7 +641,7 @@ mark after `add` + `setExtent` adds nothing.
   are public and settle their own change, and with nothing to take back or bring again a program's call is refused
   in words (a thrown `Refusal`), while the cells and the keys ask `canUndo` or `canRedo` first
   (`WorldWdgt.processKeyDownAsFocusVerb`), so a key with nothing to act on does nothing. Every panel answers already,
-  for the marks kept on it (`PanelWdgt`, over a `MarkHistory`): a panel subclass keeping a history of another kind
+  for the marks kept on it (`PanelWdgt`, over a `SurfaceHistory`): a panel subclass keeping a history of another kind
   answers `canUndo`, `canRedo` and the two cores, `_undoNoSettle` and `_redoNoSettle`, and inherits the verbs that
   settle round them, as a drawing does (`StretchableCanvasWdgt`). A history whose answers are its own tells the
   world: every write of it goes through ONE wrapper that compares both answers before and after and calls
@@ -651,7 +651,7 @@ mark after `add` + `setExtent` adds nothing.
   back through generic writes) tells nothing: the world reads the undo subject's answers once a cycle instead
   (`WorldWdgt._keepEditingOnScreenNoSettle`). A history of derived state is in both `@serializationTransients` and
   `@copyTransients`, so a loaded or a copied widget has nothing to undo and the original keeps its own (a drawing's
-  `StretchableCanvasWdgt._history`, a panel's `PanelWdgt._markHistory`); a text's (`StringWdgt.undoHistory`,
+  `StretchableCanvasWdgt._history`, a panel's `PanelWdgt._surfaceHistory`); a text's (`StringWdgt.undoHistory`,
   `redoHistory`) is not, and rides its saves and copies. A widget whose parts take the press answers
   `focusesAsAWhole: -> true`, so a press anywhere on it makes it the focus the cells act on. The protocol and its
   keepers: [`toolbars.md`](toolbars.md) §5.4; the keys: [`input-and-gestures.md`](input-and-gestures.md), "The

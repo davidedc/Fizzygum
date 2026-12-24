@@ -339,15 +339,16 @@ released. A tool class is not removed while one of its marks is kept anywhere, t
 THE UNDO OF MARKS. A surface answers the undo protocol for the marks kept on it ([`toolbars.md`](toolbars.md)
 §5.4): every panel does (`PanelWdgt`'s `canUndo`, `canRedo`, `undo` and `redo`), the desktop included, and a
 stroke's release makes its surface the editor focus (§2), so the undo keys, and the Undo and Redo of a toolbox
-floating on the desktop, then act on it. Its history (`_markHistory`, a `MarkHistory`, a core class) is made with the
-first mark kept on it, which the mark tells it after its add (`MarkWdgt.finishAt` → `PanelWdgt.noteMarkKept`), and
-holds the marks themselves, never their pixels: LINEAR (a mark kept drops every mark kept for redo) and capped at
-`MarkHistory.MAXIMUM_MARKS` (100) marks, the oldest dropped first. An undo takes the newest mark that still STANDS on
-the surface (alive, and its home, seen through any island that turns it, the surface itself: `MarkHistory._stands`)
+floating on the desktop, then act on it. Its history (`_surfaceHistory`, a `SurfaceHistory`, a core class) is made with
+the first mark kept on it, which the mark tells it after its add (`MarkWdgt.finishAt` →
+`PanelWdgt.noteWidgetMadeOnMe`), and holds the marks themselves, never their pixels: LINEAR (a mark kept drops every
+mark kept for redo) and capped at `SurfaceHistory.MAXIMUM_WIDGETS` (100) marks, the oldest dropped first. An undo takes
+the newest mark that still STANDS on the surface (alive, and its home, seen through any island that turns it, the
+surface itself: `SurfaceHistory._stands`)
 and sends it to the bin as a close does, keeping its top left's offset from the surface's. A mark the person moved
 off the surface is passed over and kept, and counts again once it is back; a destroyed mark is dropped, one that dies
 on the surface (deleted, destroyed with it) as it dies (`PanelWdgt._reactToChildRemoved`). A redo puts back the
-newest undone mark that still RESTS in the bin or on the shelf (`MarkHistory._rests`), at that offset, in front of
+newest undone mark that still RESTS in the bin or on the shelf (`SurfaceHistory._rests`), at that offset, in front of
 what stands on the surface then (`PanelWdgt._redoNoSettle`: the mark, or the island turning it, placed before the add
 and again after it, so a page records the place and keeps it). Each refuses by a thrown `Refusal`, in words, with
 nothing to act on ("Nothing to undo", "Nothing to redo") and while a stroke is open on the surface ("A stroke is under

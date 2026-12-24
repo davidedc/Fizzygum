@@ -500,7 +500,7 @@ by the world at every flip).
 The UNDO PROTOCOL is four messages, `undo`, `redo`, `canUndo` and `canRedo`, answered by whatever keeps a history:
 a text for itself (`StringWdgt`, its own history), the caret for the text it edits (`CaretWdgt`, asking the text,
 and bringing back its own slot and the text's selection with the text), every panel for the marks kept on it as
-widgets (`PanelWdgt`, over its `MarkHistory`: a slide's page, a plain panel, the desktop; [`paint.md`](paint.md)
+widgets (`PanelWdgt`, over its `SurfaceHistory`: a slide's page, a plain panel, the desktop; [`paint.md`](paint.md)
 §3, "The undo of marks") and a drawing's canvas for its picture (`StretchableCanvasWdgt`, over its
 `DrawingHistory`, its own answers and cores under `PanelWdgt`'s two verbs). Each acts only when it has something to
 take back or bring again: a caret's does nothing otherwise, a text's, a panel's and a canvas's refuse in words

@@ -405,7 +405,7 @@ class MarkWdgt extends CanvasWdgt
   # widget it takes does -- a proportional record seeded where it keeps one (a page:
   # Widget.consumesFractionalGeometryOf), a page's ratio set by its first content
   # (StretchablePanelWdgt._reactToChildAdded), the desktop's shadow kept on me (its add at my press gave it), standing
-  # in front. And the surface is told I was kept on it (PanelWdgt.noteMarkKept): I am the newest mark of its
+  # in front. And the surface is told I was made on it (PanelWdgt.noteWidgetMadeOnMe): I am the newest widget of its
   # history, the one an undo there takes back first.
   finishAt: (planePoint) ->
     point = @_gridPointOf planePoint
@@ -425,7 +425,7 @@ class MarkWdgt extends CanvasWdgt
       @_inkNow = undefined
       unless @destroyed
         surface.add @
-        surface.noteMarkKept @
+        surface.noteWidgetMadeOnMe @
     return
 
   # MY STROKE IS CANCELLED (the hand's: a press that comes before my stroke's release,

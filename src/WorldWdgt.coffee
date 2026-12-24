@@ -2147,8 +2147,9 @@ class WorldWdgt extends IconGridPanelWdgt
   # page, StretchableWidgetContainerWdgt._reactToChildRemoved, as a fresh page takes the page's place), and by me
   # where a caret is built or torn down (_editTearingAndAddingCaretWith, _stopEditingTearingCaretDownWith): the
   # subject of the undo cells and keys (undoSubject) changes there while the focus stands. A surface whose answers
-  # follow where its marks stand (PanelWdgt, MarkHistory) tells nothing: its marks leave it and come back through
-  # generic writes no teller could list, so my station derives its answers instead (_keepEditingOnScreenNoSettle).
+  # follow where the widgets made on it stand (PanelWdgt, SurfaceHistory) tells nothing: they leave it and come back
+  # through generic writes no teller could list, so my station derives its answers instead
+  # (_keepEditingOnScreenNoSettle).
   # Nothing the focus announces carries a history's answers: I announce, as I announce a new focus, and every
   # toolbar re-reads (ToolbarWdgt.noteToolStatesChanged), so an Undo or Redo cell shows lit exactly while its
   # subject answers that it can (UndoButtonWdgt). A drawing in the middle of a stroke
@@ -3733,13 +3734,13 @@ class WorldWdgt extends IconGridPanelWdgt
     # the last text the user edited (used by the document editor's align ops) -- a bare ref to a
     # widget fullDestroyChildren just destroyed.
     @lastEditedText = undefined
-    # MY HISTORY OF MARKS (PanelWdgt._markHistory, the desktop's undo of marks) names marks made on the desktop. One
-    # that dies as my child lets itself go as it dies (PanelWdgt._reactToChildRemoved); every one that does not --
-    # resting in the bin or on the shelf, which die whole below, or standing anywhere off the desktop -- dies in this
-    # teardown unheard, and my history would go on naming it. The load keeps me, and the file carries no history (a
-    # transient), so the restored desktop starts with nothing to undo, as a fresh world does; the next mark kept on
+    # MY HISTORY (PanelWdgt._surfaceHistory, the desktop's undo) names widgets made on the desktop. One that dies as
+    # my child lets itself go as it dies (PanelWdgt._reactToChildRemoved); every one that does not -- resting in the
+    # bin or on the shelf, which die whole below, or standing anywhere off the desktop -- dies in this teardown
+    # unheard, and my history would go on naming it. The load keeps me, and the file carries no history (a
+    # transient), so the restored desktop starts with nothing to undo, as a fresh world does; the next widget made on
     # me makes a new one.
-    @_markHistory = undefined
+    @_surfaceHistory = undefined
     # EPHEMERAL WORLD-LEVEL COLLECTIONS, same shape as the highlights and the pinout sets above: none is
     # emptied by fullDestroyChildren (they are world state, not tree state) and none is emptied by
     # Widget._destroyNoSettle (which unregisters the dying widget from the registries of LIVE widgets --

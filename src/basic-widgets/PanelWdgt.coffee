@@ -17,13 +17,13 @@ class PanelWdgt extends ClippingWdgt
   color: undefined
   strokeColor: undefined
 
-  # MY HISTORY OF MARKS (MarkHistory): the marks made on me that an undo on me takes back and a redo puts back,
-  # made with the first mark kept on me (noteMarkKept). The marks only, kept in memory only: a copy and a save
-  # carry the marks standing on me and nothing to undo, so a copied or a loaded surface starts with no history.
+  # MY HISTORY (SurfaceHistory): the widgets made on me that an undo on me takes back and a redo puts back, made
+  # with the first of them (noteWidgetMadeOnMe). The widgets only, kept in memory only: a copy and a save carry the
+  # widgets standing on me and nothing to undo, so a copied or a loaded surface starts with no history.
   # A subclass's transient lists add to these (classStaticListMergedUpTheChain).
-  _markHistory: undefined
-  @serializationTransients: ["_markHistory"]
-  @copyTransients: ["_markHistory"]
+  _surfaceHistory: undefined
+  @serializationTransients: ["_surfaceHistory"]
+  @copyTransients: ["_surfaceHistory"]
 
   #: initialization
 
@@ -243,25 +243,25 @@ class PanelWdgt extends ClippingWdgt
   # THE UNDO PROTOCOL (canUndo, canRedo, undo, redo): every widget that answers it is a subject of the Undo and Redo
   # cells and keys (WorldWdgt.undoSubject). The two verbs settle around my own cores (_undoNoSettle, _redoNoSettle),
   # and a subclass keeping a history of another kind answers the two cores, canUndo and canRedo in my place: a
-  # drawing, for its history of steps (StretchableCanvasWdgt). Mine is the undo of the marks kept on me as widgets
-  # (a slide's page, a plain panel, the desktop): an undo takes back the newest mark made on me that still stands on
-  # me (MarkHistory: one moved off me is passed over, a destroyed one is gone), sending it to the bin as a close
-  # does; a redo puts back on me the newest undone mark that still rests in the bin or on the shelf, where it stood:
-  # at its offset from my top left as at its undo, in front of what stands on me at the redo. A mark made on me
-  # after an undo drops the redo. Neither acts while a stroke is open on me (aStrokeIsOpenOnMe): the mark being laid
-  # is the newest at its release.
+  # drawing, for its history of steps (StretchableCanvasWdgt). Mine is the undo of the widgets made on me (a slide's
+  # page, a plain panel, the desktop): an undo takes back the newest widget made on me that still stands on me
+  # (SurfaceHistory: one moved off me is passed over, a destroyed one is gone), sending it to the bin as a close
+  # does; a redo puts back on me the newest undone widget that still rests in the bin or on the shelf, where it
+  # stood: at its offset from my top left as at its undo, in front of what stands on me at the redo. A widget made on
+  # me after an undo drops the redo. Neither acts while a stroke is open on me (aStrokeIsOpenOnMe): the mark being
+  # laid is the newest at its release.
 
-  # Have I a mark to undo?
+  # Have I a widget to undo?
   # scripting API
   canUndo: ->
-    !!@_markHistory?.canUndo @
+    !!@_surfaceHistory?.canUndo @
 
-  # Have I a mark to redo?
+  # Have I a widget to redo?
   # scripting API
   canRedo: ->
-    !!@_markHistory?.canRedo()
+    !!@_surfaceHistory?.canRedo()
 
-  # Take back the newest of what my history holds, through my core (_undoNoSettle): here the newest mark made on me
+  # Take back the newest of what my history holds, through my core (_undoNoSettle): here the newest widget made on me
   # that still stands on me, sent to the bin; on a drawing its newest step. Refused, by a thrown Refusal in the
   # core's words, with nothing to undo or while a stroke is open on me (on a drawing, also while a step is under way).
   # scripting API
@@ -271,10 +271,10 @@ class PanelWdgt extends ClippingWdgt
   _undoNoSettle: ->
     throw new Refusal "Nothing\nto undo"  unless @canUndo()
     throw new Refusal "A stroke is\nunder way"  if @aStrokeIsOpenOnMe()
-    @_markHistory.takeForUndo(@)._closeNoSettle()
+    @_surfaceHistory.takeForUndo(@)._closeNoSettle()
     return
 
-  # Bring back what my history took back, through my core (_redoNoSettle): here the newest undone mark that still
+  # Bring back what my history took back, through my core (_redoNoSettle): here the newest undone widget that still
   # rests in the bin or on the shelf, put back on me where it stood, in front; on a drawing the step undone last.
   # Refused, by a thrown Refusal in the core's words, with nothing to redo or while a stroke is open on me (on a
   # drawing, also while a step is under way).
@@ -282,14 +282,14 @@ class PanelWdgt extends ClippingWdgt
   redo: ->
     @_settleLayoutsAfter => @_redoNoSettle()
 
-  # The mark's figure (the island turning it, if one does) is placed while it is no child of mine yet, so a holder
+  # The widget's figure (the island turning it, if one does) is placed while it is no child of mine yet, so a holder
   # that records its children's places at the add records this one, and asked for again once it is mine, so a
   # holder that places what it is given keeps it there (the idiom openPendingText follows).
   _redoNoSettle: ->
     throw new Refusal "Nothing\nto redo"  unless @canRedo()
     throw new Refusal "A stroke is\nunder way"  if @aStrokeIsOpenOnMe()
-    taken = @_markHistory.takeForRedo()
-    figure = taken.mark._enclosingIslandFigure()
+    taken = @_surfaceHistory.takeForRedo()
+    figure = taken.widget._enclosingIslandFigure()
     topLeft = @position().add taken.offset
     figure._applyMoveTo topLeft
     @_addNoSettle figure
@@ -346,12 +346,12 @@ class PanelWdgt extends ClippingWdgt
   noteHostedSelectionRingChanged: ->
     return
 
-  # A MARK WAS KEPT ON ME, `mark`, standing on me as a widget at its stroke's release (MarkWdgt.finishAt tells me,
-  # after its add): it is the newest mark of my history, the one an undo on me takes back first, and a mark taken
-  # back before it is no more to redo (MarkHistory.record). I tell no one of it (WorldWdgt.noteUndoAnswersChanged
-  # says why). PUBLIC notification: the mark tells me.
-  noteMarkKept: (mark) ->
-    (@_markHistory ?= new MarkHistory).record mark
+  # A WIDGET WAS MADE ON ME, `aWdgt`, standing on me now: a mark kept on me at its stroke's release
+  # (MarkWdgt.finishAt tells me, after its add). It is the newest widget of my history, the one an undo on me takes
+  # back first, and a widget taken back before it is no more to redo (SurfaceHistory.record). I tell no one of it
+  # (WorldWdgt.noteUndoAnswersChanged says why). PUBLIC notification: what made the widget tells me.
+  noteWidgetMadeOnMe: (aWdgt) ->
+    (@_surfaceHistory ?= new SurfaceHistory).record aWdgt
     return
 
   # Gesture-driven re-fit of my enclosing container (@parent): DEFER to the cycle. Dispatched from
@@ -363,15 +363,15 @@ class PanelWdgt extends ClippingWdgt
   _reactToChildDropped: (droppedWidget) ->
     @_reFitContainer @parent
 
-  # A child leaves me. A mark of my history that leaves me DESTROYED -- deleted, destroyed by a program, destroyed
+  # A child leaves me. A widget of my history that leaves me DESTROYED -- deleted, destroyed by a program, destroyed
   # with me -- is let go of here, at its death. Its destroyed flag is set before its parent hears
   # (Widget._destroyNoSettle), so by then my canUndo and canRedo count it no more, and no answer of mine flips here.
-  # A mark a person stamps into a drawing does not die here: the drag carries it off me to the hand first, so it is
-  # no child of mine when the drawing destroys it. A mark that merely moves off me stays in my history, passed over
-  # while it stands elsewhere (MarkHistory), since it may come back. Asked first, so the desktop, which has no
+  # A widget a person stamps into a drawing does not die here: the drag carries it off me to the hand first, so it is
+  # no child of mine when the drawing destroys it. A widget that merely moves off me stays in my history, passed over
+  # while it stands elsewhere (SurfaceHistory), since it may come back. Asked first, so the desktop, which has no
   # parent, hears it too.
   _reactToChildRemoved: (child) ->
-    @_markHistory.forget child  if child.destroyed and @_markHistory?.remembers child
+    @_surfaceHistory.forget child  if child.destroyed and @_surfaceHistory?.remembers child
     return unless @parent?
     # Skip the re-fit when @isOrphan() -- SAFE ONLY at this REMOVAL seam (not a blanket rule: a shared
     # orphan-skip in _invalidateLayout broke 63 tests). Attached removals re-fit as before -- see docs/archive/end-of-cycle-flush-endgame-plan.md.

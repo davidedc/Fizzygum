@@ -452,7 +452,7 @@ NAMED like one.
   loaded or copied mark lays its stroke again at its first paint or hit test, at its box as it stands
   and with the paper of what holds it then. Rig check: `mark.strokeKeptAfterSaveAndCopy`
   (`serialization-roundtrip-headless.js`); test `SystemTest_macroAMarkSurvivesASaveAndACopy`.
-- **A surface's history of marks is left out.** `PanelWdgt._markHistory` (a `MarkHistory`: the marks kept on the
+- **A surface's history of marks is left out.** `PanelWdgt._surfaceHistory` (a `SurfaceHistory`: the marks kept on the
   surface, which an undo takes back and a redo puts back, [`paint.md`](paint.md) §3, "The undo of marks") is in both
   its `@serializationTransients` and its `@copyTransients`, so a loaded or copied surface has nothing to undo and
   the original keeps its own; the marks themselves ride the save and the copy as the surface's children. Rig check:
@@ -1041,7 +1041,7 @@ page's code are the registry's, its confirm's clause and its notice side by side
    containers `binWdgt`/`shelfWdgt`, DESTROYED WHOLE and let go of (they are snapshot roots that
    neither caller keeps, so emptying them would leak the shells on every load — and they die
    before the core's paint-queue filter, since a dying widget re-marks damage); the app-window registry,
-   the desktop's history of marks (`_markHistory`: a mark resting in the bin or on the shelf, which die whole, or
+   the desktop's history of marks (`_surfaceHistory`: a mark resting in the bin or on the shelf, which die whole, or
    standing off the desktop dies in the teardown unheard, so the restored desktop starts with nothing to undo),
    the highlight tracking structures, `errorConsole` /
    `lastEditedText` / `_editorSelectedWidget`, the tooltip / pop-up / clicked-hierarchy / handle /
