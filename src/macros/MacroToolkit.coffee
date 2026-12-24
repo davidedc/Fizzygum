@@ -2889,9 +2889,10 @@ class MacroToolkit
   # `pressPoint` to `dropPoint` (screen); in script mode, under a mouse, what that stroke does, by public calls. The
   # pointer comes to rest where the release would (rule 2), then ONE queued action (rule 3), its aim checked at the
   # press point as the press's is: the press's effects at the handle (_whatAPressDoesAt) and its climb's one raise,
-  # the handle's target brought to the foreground (HandleWdgt.pressBegan: the climb stops at a handle); `change`,
-  # handed the target, what the drag asks of it, by its public setters; the drag's end (HandleWdgt.endOfNonFloatDrag:
-  # the target's proportions re-recorded); and the release's: tooltips, the fresh pop-ups, and the focus its click
+  # the handle's target brought to the foreground (HandleWdgt.pressBegan: the climb stops at a handle); the drag's
+  # beginning (HandleWdgt.noteDragOfMyTargetBegins: where the target stands); `change`, handed the target, what the
+  # drag asks of it, by its public setters; the drag's end (HandleWdgt.endOfNonFloatDrag: the target's proportions
+  # re-recorded, its surface told of the step); and the release's: tooltips, the fresh pop-ups, and the focus its click
   # names where it lands on the handle again (a grip's own click is a collapsed bar's tap, which a drag is not). No
   # menu is put away: a drag's release puts none away. Kept under a finger, which places the hand only by touching.
   _dragHandleByScript: (handle, pressPoint, dropPoint, milliseconds, startTime, change) ->
@@ -2905,6 +2906,8 @@ class MacroToolkit
       @_whatAPressDoesAt pressPoint
       target = handle.target
       target.bringToForeground()
+      # the drag's first sample: where the target stands, read before the change (HandleWdgt.noteDragOfMyTargetBegins)
+      handle.noteDragOfMyTargetBegins()
       # what the drag asks of the target, by its public setters, at event time
       change target
       handle.endOfNonFloatDrag()

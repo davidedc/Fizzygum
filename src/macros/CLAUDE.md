@@ -427,8 +427,9 @@ records the place at once, as a drop does (`SystemTest_scriptPlaceStatedIsKept`)
   public `scrolledBy`, which escalates at its travel limit as it does for a notch; the aim, a scroller's own included,
   is checked at the point as the notch's is. A resize by a corner grip (`resizeWindowBy`/`To`, `resizeWidgetBy`;
   `_resizeByGrip`) is the press's effects and the grip's raise of its target, then the extent the grip's drag asks
-  (`HandleWdgt.extentMyDragAsksOfMyTarget`, a frame's floor) by the target's public `setExtent`, the drag's end
-  (`endOfNonFloatDrag`, the target's proportions re-recorded) and the release's focus where it lands on the grip; a
+  (`HandleWdgt.extentMyDragAsksOfMyTarget`, a frame's floor) by the target's public `setExtent`, between the drag's
+  beginning (`HandleWdgt.noteDragOfMyTargetBegins`, where the target stands) and its end (`endOfNonFloatDrag`, the
+  target's proportions re-recorded and its surface told of the step), and the release's focus where it lands on the grip; a
   halo's resize or move handle dragged (`dragResizeMoveHandleTo`; `_dragHandleByScript`, the grip's branch too) is
   the same, what the handle's drag asks of its target for the displacement in the handle's plane set by the
   target's public `setExtent`, `moveTo`, `setWidth` or `setHeight` (a rotation by the halo's handle turns by the

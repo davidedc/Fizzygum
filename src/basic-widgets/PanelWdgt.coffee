@@ -410,10 +410,13 @@ class PanelWdgt extends ClippingWdgt
 
   # THE BOX TO PUT `figure` BACK AT: the kept offset and extent for the aspects named, the ones it stands at for the
   # others. Where I keep a record of it now and kept one then, the record is stated again from the same mix (the
-  # kept near edges, the kept spans; the kept record whole where both are named) and the box is the one I grant from
-  # it at my size now (_boxMyRecordGrants), so a widget goes back to its place on me however I was resized since; the
-  # re-record a gesture asked for is answered by it. Where I keep a record now and kept none then, the record is
-  # re-taken from the box after the flush, as after a handle's drag.
+  # near edges of the one, the spans of the other; the kept record whole where both are the kept ones) and the box is
+  # the one I grant from it at my size now (_boxMyRecordGrants), so a widget goes back to its place on me however I
+  # was resized since; the re-record a gesture asked for is answered by it. An aspect not named is taken from the
+  # kept record too while it stands, in pixels, as it was kept: a gesture's end re-takes the whole record from the
+  # pixels, the aspect it did not change with it, which rounds it on a surface resized since the record was made, and
+  # the widget would come back a pixel off. Where I keep a record now and kept none then, the record is re-taken from
+  # the box after the flush, as after a handle's drag.
   _boxToPutBack: (aWdgt, figure, place, aspects) ->
     now = @placeOf aWdgt
     offset = if aspects.includes("where") then place.offset else now.offset
@@ -422,8 +425,8 @@ class PanelWdgt extends ClippingWdgt
     unless now.edges? and place.edges?
       world.pendingFractionalReRecords.add aWdgt  if now.edges?
       return box
-    near = if aspects.includes("where") then place.edges else now.edges
-    span = if aspects.includes("size") then place.edges else now.edges
+    near = if offset.equals place.offset then place.edges else now.edges
+    span = if extent.equals place.extent then place.edges else now.edges
     edges = near
     unless near is span
       edges =

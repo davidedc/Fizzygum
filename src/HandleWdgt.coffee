@@ -25,6 +25,12 @@ class HandleWdgt extends Widget
   _rotateGrabStartRotationDegrees: undefined
   _rotateGrabStartPointerAngleDegrees: undefined
 
+  # A DRAG OF MINE IS UNDER WAY, from its first sample to its end, and WHERE MY TARGET STOOD as it began
+  # (SurfaceHistory.standingOf). Both at rest between drags (false, undefined), so nothing to serialize, and no
+  # reference outlives the drag: every drag that begins reaches its end (endOfNonFloatDrag).
+  _dragUnderWay: false
+  _targetStoodAtDragStart: undefined
+
   # MY POINTER STATE is the hand's, asked as I am painted and kept nowhere (_plateFillForMyState):
   # pressed while the hand presses me (ActivePointerWdgt.pressesOn: while it drags me, wherever the
   # pointer has run to, and while a press holds me with the pointer on me), hovered while the pointer
@@ -224,7 +230,18 @@ class HandleWdgt extends Widget
       return (cardinal % 360)  if Math.abs(d - cardinal) <= 3   # 360 → 0
     Math.round d
 
+  # A DRAG OF MY TARGET BEGINS: where it stands is read now, before the drag's first write, so the surface it stands
+  # on can be told at the drag's end what the drag changed (endOfNonFloatDrag). Read at the drag's first sample,
+  # never at the press: a press that drags nothing reaches no end, and the read would outlive it. The press's raise
+  # has happened by then, so the order read is the one the press left. PUBLIC: a program that changes my target as
+  # my drag does says it too, before its change (the macro toolkit's script mode, src/macros/CLAUDE.md "Drive mode").
+  noteDragOfMyTargetBegins: ->
+    @_dragUnderWay = true
+    @_targetStoodAtDragStart = SurfaceHistory.standingOf @target  if @target?
+    return
+
   nonFloatDragging: (nonFloatDragPositionWithinWdgtAtStart, pos, deltaDragFromPreviousCall) ->
+    @noteDragOfMyTargetBegins()  unless @_dragUnderWay
     # Affine transforms (§6 4A-2): map the drag pointer into MY plane (my target's plane) before
     # differencing the grab-start offset — so a resize/move handle on a widget inside a non-identity
     # island drags the correct edge along the island's rotated/scaled axes. Because both operands are
@@ -274,6 +291,9 @@ class HandleWdgt extends Widget
 
   # the drag that began on me is over, wherever the pointer is
   endOfNonFloatDrag: ->
+    stood = @_targetStoodAtDragStart
+    @_targetStoodAtDragStart = undefined
+    @_dragUnderWay = false
     # RE-RECORD request (the F6 family, auto-bookkeeping arc): the drag resized/moved my target by
     # user intent, so its fractional bookkeeping is stale. Asked here, at the end of the DRAG — which
     # every drag of mine reaches, however its release lands or if the stroke is aborted — and not at
@@ -282,6 +302,9 @@ class HandleWdgt extends Widget
     # outcome) -- without it, a handle-resized stretch child snaps back to its pre-gesture
     # proportions on the next holder reflow.
     world.pendingFractionalReRecords.add @target  if @target?
+    # ... and the surface my target stands on hears what the drag changed, so its undo can put it back; told after
+    # the re-record is asked for, so the place read is the one about to stand
+    SurfaceHistory.notePlacedAgain stood
 
   # my plate's fill and border for the pointer state I show now, which my appearance reads as it
   # paints: the press look while the hand presses me, else the hover look while the pointer rests on
