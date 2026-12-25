@@ -270,7 +270,13 @@ const METHOD_CEILINGS = {
   // Raised 97 -> 98 on 2026-12-24 (the undo-of-moves-and-resizes plan's U2, grant 1): noteAboutToLift, the one place a
   // person's lift says where its widget stands before the figure is resolved, asked by the drag's lift and by the
   // menu's Pick up.
-  ActivePointerWdgt: { file: 'ActivePointerWdgt.coffee', ceiling: 98 },
+  // Raised 98 -> 101 on 2026-12-25 (the control-drag plan's U1, under the standing ruling of 2026-11-16, the right
+  // shape over the count): a control's drag is measured by the hand, the way a lift, a scroll, a selection and a
+  // tool's stroke are decided there -- _pointInDragPlane (the pointer in the plane the dragged widget names for its
+  // drag), _anchorOfADragBeginningAt (what the drag is measured from, taken once) and _stepNonFloatDragTo (the one
+  // step every drag in place takes, a far-away drag's first included). They replace a mapping written in each of
+  // seven handlers and an anchor kept by two.
+  ActivePointerWdgt: { file: 'ActivePointerWdgt.coffee', ceiling: 101 },
   // raised 170 -> 171 on 2026-11-17 under the owner's standing ruling of 2026-11-16 (the right shape over the count): a
   // window is a holder of a paint tool and answers the person's pair (armedDrawingTool / armDrawingTool), offers its
   // docked payloads (dockedPayloads) and the window whose edge slot it occupies (dockHost) as generic queries, so a
@@ -371,7 +377,7 @@ const RECORDED = {
   // the creator arm's guard for a creator that makes nothing (a tool cell's copy refused, and the person told), the
   // twin of the Template arm's own guard beside it, at its arm's nesting depth; the lid of a tool cell drags through
   // this arm (toolbar-template-one-size plan, Phase 2)
-  'ActivePointerWdgt#determineGrabs': 41,
+  'ActivePointerWdgt#determineGrabs': 30,
   // 17 -> 19 on 2026-11-27 (U4): the press that continues an opened-apart gesture takes no audience, its own branch
   // 19 -> 21 on 2026-12-15 (the drag-meanings plan, U3): the press books the text a drag selects in, beside what a
   // drag lifts

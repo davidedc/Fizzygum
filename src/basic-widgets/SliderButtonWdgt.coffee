@@ -159,16 +159,12 @@ class SliderButtonWdgt extends CircleBoxWdgt
       return false
     return super
 
-  nonFloatDragging: (nonFloatDragPositionWithinWdgtAtStart, pos, deltaDragFromPreviousCall) ->
-    # Affine transforms (§6 4A-2): map the drag pointer into MY plane before differencing the
-    # grab-start offset — the SAME fix HandleWdgt.nonFloatDragging has. ActivePointerWdgt captures
-    # nonFloatDragPositionWithinWdgtAtStart in the widget's (virtual) plane but passes `pos` RAW (screen);
-    # for a slider inside a non-identity island the two live in different planes, so the un-mapped
-    # difference — and the clamp against the slider's VIRTUAL @parent.top()/bottom()/left()/right() below —
-    # drifts with rotation and pins the value to an extreme near 45° (owner report: the C<->F converter's
-    # sliders). Mapping both operands into MY plane makes @dragTargetPosition a virtual-plane position, consistent with
-    # the clamp bounds. Off every island screenPointToMyPlane returns the same point ⇒ byte-identical (dormant).
-    @dragTargetPosition = (@screenPointToMyPlane pos).subtract nonFloatDragPositionWithinWdgtAtStart
+  # A STEP OF MY DRAG (ActivePointerWdgt._stepNonFloatDragTo): `point` is the pointer in my plane, my slider's, and
+  # `anchor` where in me the pointer took hold, so their difference is where I would stand following the pointer, in
+  # the plane my track's bounds are in (_slideToNoSettle holds me to them): on a turned island I follow the pointer
+  # along my slider's own axis.
+  nonFloatDragging: (point, anchor, travel) ->
+    @dragTargetPosition = point.subtract anchor
     if world.hand.mouseButton and
     @visibleBasedOnIsVisibleProperty() and
     !@isInCollapsedSubtree()

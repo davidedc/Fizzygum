@@ -100,16 +100,12 @@ class PaletteWdgt extends ControllerWdgt
   # drag means what a mouse drag means — on a picking surface it never does (ruling I2).
   ownsDragsStartingOnMe: -> true
 
-  nonFloatDragging: (nonFloatDragPositionWithinWdgtAtStart, pos, deltaDragFromPreviousCall) ->
-    # Affine transforms (§6 R4 audit tail): map the drag sample point into MY plane before reading the
-    # pixel. BackBuffer.pixelColorOf does aPoint.toLocalCoordinatesOf me and samples my OWN un-rotated backbuffer, so
-    # it needs a point in my (virtual) plane; ActivePointerWdgt passes `pos` RAW (screen), so for a palette
-    # inside a non-identity island the un-mapped sample reads the WRONG pixel (often out of the backbuffer ⇒
-    # transparent). pressBegan is fine (click dispatch plane-maps via _pointerPositionInPlaneOf); only the
-    # nonFloatDragging pos was raw — the same 4A-2 gap the slider had. Map the whole screen sample point
-    # (pos + the screen lookahead delta) through the inverse. Off any island screenPointToMyPlane is identity
-    # ⇒ byte-identical (dormant).
-    return unless @_rememberColorPickedAt @screenPointToMyPlane (pos.add (deltaDragFromPreviousCall or new Point 0, 0))
+  # A STEP OF MY DRAG (ActivePointerWdgt._stepNonFloatDragTo): the colour picked is the one a step ahead of the
+  # pointer, at `point` plus the pointer's `travel` since the step before (none at the drag's first step). Both are
+  # in my plane, where my own un-turned buffer is read (BackBuffer.pixelColorOf), so on a turned island the pick is
+  # the colour drawn under that point. Where in me the pointer took hold is no input.
+  nonFloatDragging: (point, anchor, travel) ->
+    return unless @_rememberColorPickedAt point.add (travel or new Point 0, 0)
     @updateTarget()
 
   # a press picks the colour under it, and STOPS here: the pick is the whole of what a press on me

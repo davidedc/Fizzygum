@@ -139,8 +139,9 @@ see at a glance whether a verb carries a certified meaning or a raw phase:
 - **Facts — stroke-phase narration, no interpretation.** `pressBegan(pos)`, `pressMoved(pos,
   button)`, `pressEnded(pos, button, buttons, ctrl, shift, alt, meta)`, `pressCancelled()`,
   `hoverEntered()`,
-  `hoverMoved(pos)`, `hoverExited()`, plus the in-place drag pair `nonFloatDragging` /
-  `endOfNonFloatDrag`. A fact says what the pointer did and nothing about what it meant; the 3D
+  `hoverMoved(pos)`, `hoverExited()`, plus the in-place drag pair `nonFloatDragging(point, anchor,
+  travel)` / `endOfNonFloatDrag()`, a control's drag as the hand measures it ("What a drag means",
+  below). A fact says what the pointer did and nothing about what it meant; the 3D
   plot's spin, a slider and a hover highlight all want the raw phase (a text's selection is the hand's: the
   stroke's selection, above).
 - **Gestures — the guarantee the hand CERTIFIES before dispatching.** `activated(pos, …)` means
@@ -395,7 +396,8 @@ its owner:
 ### What a drag means
 
 Where the press lands decides what a drag from it means, and the four meanings a stroke can take beside a control's
-own (a lift, a scroll, a selection, a tool's stroke) are each the hand's: a primary press on a surface that takes marks
+own (a lift, a scroll, a selection, a tool's stroke) are each the hand's, as the measuring of a control's own is
+(a control's drag, below): a primary press on a surface that takes marks
 (a drawing, the desktop, a plain panel, a Maker's page being edited), or on what stands on it, with a tool in its
 reach lays that tool's stroke (`ActivePointerWdgt.strokeHostOf`: the first widget up from the pressed one that takes
 marks, `Widget.surfaceTakingMarksOnMe`, short of editor chrome, a widget a tool is still making — a drawing's pending
@@ -426,6 +428,32 @@ A pen's drag means what a mouse's does. No row differs in what is DRAWN between 
 `SystemTest_macroWindowMovesByItsStripAlone`, `SystemTest_macroDragOnTextSelects`,
 `SystemTest_macroDocumentItemMovesByItsGrip`, and, for the stroke's row, `SystemTest_macroAToolInHandMakesNoMarkOnChrome`
 and `SystemTest_macroAFingerDrawsAtOnceOnASlide`.
+
+**A control's drag.** A control is a widget the hand drags IN PLACE: it defines `nonFloatDragging` and does not detach
+when dragged (`detachesWhenDragged`: a slider's button, a handle on the widget it sizes or moves, a window's grip, a stack's
+divider, a palette). The grab funnel hands a control back before it asks any holder (`Widget.findFirstLooseWidget`), so
+no drag climbs past one, and under a finger its drag arms at once where it, or a widget holding it, owns the drags that
+start there (`ownsDragsStartingOnMe`). What the drag DOES is the control's; how it is MEASURED is the hand's, once for
+them all. At every move the hand hands the control one step, `nonFloatDragging(point, anchor, travel)`
+(`ActivePointerWdgt._stepNonFloatDragTo`): `point` is the pointer in the plane the drag is measured in, `anchor` what
+the drag is measured from, taken once as the drag began, and `travel` the pointer's travel in that plane since the step
+before, absent at the first step. So a control maps no pointer and keeps no anchor. It may say two things, each asked by
+existence: `dragPlane()`, the widget whose plane its drag is measured in (its own where it says nothing:
+`_pointInDragPlane`), and `dragAnchorAt(point)`, what a drag beginning at that point is measured from (where in the
+control the pointer took hold where it says nothing: `_anchorOfADragBeginningAt`). An inspector browser's divider says
+both (`InspectorDividerWdgt`): its drag is measured in the plane its holder's scroll leaves still, and from one number,
+the pointer along its axis less the size of the cell it sizes. The split button that moves the same divider for a finger
+answers both with the divider's and hands every step on, so one handler makes the one write (`SplitGripWdgt`). A drag
+can also begin away from the pointer: a press on a scroll bar's track asks the hand to drag the bar's button as if the
+pointer had taken hold of its centre (`SliderWdgt.pressBegan`, `ActivePointerWdgt.nonFloatDragWdgtFarAwayToHere`),
+handing on the point it was itself handed, which is in that plane already, and its first step has a travel: from the
+button's centre to the press. The drag ends with `endOfNonFloatDrag()`. Pinned by
+`SystemTest_macroTrackPressPagesTheSameInAnyPlane` (one press pages the same document alike upright, turned on an
+island and inside a scrolled document); by a control dragged on a turned or scaled island, each family once:
+`SystemTest_macroSliderDragTracksAxisInRotatedIsland`, `SystemTest_macroTransformFrameResizeInsideScaledIsland`,
+`SystemTest_macroStackAdjusterInTiltedIslandMapsPointerToPlane` and
+`SystemTest_macroPaletteDragPicksCorrectColourInRotatedIsland`; and, for the divider's two answers and the button's
+relay, by `SystemTest_macroInspectorDividerSizesOneColumn`.
 
 **A document's items and their grips.** While a document is edited its page keeps a room on its left as wide as a
 band's strip (`barStripThickness`; `DocumentViewportWdgt.leftPaddingOfPlane`, read by every reader of the stack's

@@ -65,6 +65,8 @@ proveGate({
       [APW, /wdgt\.dockSideAt wdgt\.screenPointToMyPlane @position\(\)/, 'wdgt.dockSideAt @position()'],
       [APW, /w\.tripleActivated @_pointerPositionInPlaneOf\(w\)/, 'w.tripleActivated()'],
       [APW, /\s*$/, '\n\n  bpTableProbe: (w) ->\n    w.bpUnlistedHandler @_pointerPositionInPlaneOf w\n    w.hoverEntered @_pointerPositionInPlaneOf w\n'],
+      // a drag's step handing its point on SECOND: the table's row for it says first
+      [APW, /\.nonFloatDragging\?\(point, @nonFloatDragAnchor, travel\)/, '.nonFloatDragging?(@nonFloatDragAnchor, point, travel)'],
     ],
     expect: {
       TABLE_UNKNOWN_NAME: /^  'scrolledBy' is in the handler table but ActivePointerWdgt never names it/m,
@@ -73,6 +75,7 @@ proveGate({
       TABLE_STALE_POSITION_QUERY: /^  POSITION_QUERIES lists 'dockSideAt', which ActivePointerWdgt no longer hands a position/m,
       TABLE_UNMAPPED_PLANE_HANDLER: /^  the table says 'tripleActivated' is handed a plane-mapped position, but no dispatch of it/m,
     },
+    lines: [/^  the table says 'nonFloatDragging' is handed a plane-mapped position, but no dispatch of it/m],
   }, {
     label: 'the dispatcher gone',
     unplant: [APW],

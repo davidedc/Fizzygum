@@ -209,7 +209,7 @@ class HandleWdgt extends Widget
   # target's SCREEN anchor. DELIBERATELY screen-plane: the rotate handle is in-plane content that
   # spins with the island, so reading its 4A-1-mapped position would measure the angle in the very
   # plane it is rotating — a feedback loop (plan §4.6 / §6 4B). world.hand.position() is the raw
-  # pointer (never plane-mapped), immune to 4A-2 mapping the `pos` passed to nonFloatDragging.
+  # pointer (never plane-mapped), where the `point` the hand passes to nonFloatDragging is in my plane.
   # DETERMINISM (§6 4B risk note): Math.atan2 here is the fdlibm port on every reference-matched page
   # — the boot bundle those pages load runs DetTrig.install(Math) before any class source compiles, so
   # this call site cannot observe the platform's own atan2 there. On the native page it IS the
@@ -240,16 +240,15 @@ class HandleWdgt extends Widget
     @_targetStoodAtDragStart = SurfaceHistory.standingOf @target  if @target?
     return
 
-  nonFloatDragging: (nonFloatDragPositionWithinWdgtAtStart, pos, deltaDragFromPreviousCall) ->
+  # A STEP OF MY DRAG (ActivePointerWdgt._stepNonFloatDragTo): `point` is the pointer in my plane, which is my
+  # target's, and `anchor` where in me the pointer took hold, in that plane too, so their difference is where I would
+  # stand following the pointer. On a turned or scaled island both are mapped points: the translation cancels in the
+  # subtraction and the pointer's travel reaches my target through the island's linear part alone, along the island's
+  # own axes (docs/architecture/transforms.md). The "rotateHandle" case reads neither: its angle is the raw
+  # pointer's about my target's anchor, on the screen, on purpose (_pointerAngleToTargetAnchorDegrees).
+  nonFloatDragging: (point, anchor, travel) ->
     @noteDragOfMyTargetBegins()  unless @_dragUnderWay
-    # Affine transforms (§6 4A-2): map the drag pointer into MY plane (my target's plane) before
-    # differencing the grab-start offset — so a resize/move handle on a widget inside a non-identity
-    # island drags the correct edge along the island's rotated/scaled axes. Because both operands are
-    # now affine-mapped points, the translation cancels in the subtraction, leaving the pointer DELTA
-    # mapped through the inverse LINEAR part only — exactly right for a vector displacement (plan §4.6).
-    # Off every island screenPointToMyPlane returns the same point ⇒ byte-identical (dormant). The
-    # "rotateHandle" case below ignores newPos (its angle uses the RAW pointer, deliberately screen-plane).
-    newPos = (@screenPointToMyPlane pos).subtract nonFloatDragPositionWithinWdgtAtStart
+    newPos = point.subtract anchor
     switch @type
       # 1. all these changes applied to the target are all deferred
       # 2. the position of this handle will be changed when the

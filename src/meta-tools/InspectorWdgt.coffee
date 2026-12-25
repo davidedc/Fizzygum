@@ -207,10 +207,10 @@ class InspectorWdgt extends Widget
     new Point width, most.y
 
   # MY SIZE STATED, as a column: my width, by a drag-move STREAM, the column divider on my right being
-  # dragged, or its split button (InspectorDividerWdgt.nonFloatDragging, SplitGripWdgt.nonFloatDragging:
-  # the stream handlers check-layering [O] lets call a *DeferredSettle entrypoint). The one write every
+  # dragged, or its split button, whose drag is the divider's (InspectorDividerWdgt.nonFloatDragging:
+  # the stream handler check-layering [O] lets call a *DeferredSettle entrypoint). The one write every
   # cell a divider sizes answers (the strip of lists answers it too: InspectorRowViewportWdgt), so the
-  # two handlers write a column and the strip alike. An entrypoint of the private deferred-settle family
+  # one handler writes a column and the strip alike. An entrypoint of the private deferred-settle family
   # Widget._setMaxDimDeferredSettle heads: my core's effect, its layout flush riding the one end-of-cycle
   # settle (world.deferredSettlingEnabled off: settled at each call), both branches reaching the core
   # directly.

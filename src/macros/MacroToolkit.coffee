@@ -2573,7 +2573,7 @@ class MacroToolkit
   # nothing, and the destination is handed on exactly as given. localPointToScreen forward-maps
   # through any enclosing non-identity island (affine transforms §6 4A-2), so a handle inside a
   # scaled/rotated island is pressed where it actually renders and the shift is mapped with it; both
-  # operands then carry the same vector through nonFloatDragging's inverse map, which cancels it exactly.
+  # operands then carry the same vector through the hand's map into the handle's plane, which cancels it exactly.
   _handlePressAndDropPoints: (handle, destination) ->
     screenCentre = handle.localPointToScreen handle.center()
     preferred =

@@ -71,13 +71,13 @@ class StackElementsSizeAdjustingWdgt extends LayoutChromeWdgt
   # drag means what a mouse drag means — on a divider it never does (ruling I2).
   ownsDragsStartingOnMe: -> true
 
-  # A drag on me: re-apportion the split so my left edge lands EXACTLY where the pointer says. The
-  # pointer is mapped into my plane on the line that reads it, my grab point taken off it, and the
-  # split this asks for is my query's (_maxDimsPuttingMyLeadingEdgeAt, below); I make its two writes
-  # myself, the declared deferrer of my own stream. (In an inspector browser nothing is apportioned:
-  # the divider there, InspectorDividerWdgt, a kind of me, sizes the cell before it -- a column of the
-  # set, or the strip of lists above the body -- by a drag of its own, and the split button joined to it
-  # asks that divider's solve, never mine.)
+  # A drag on me: re-apportion the split so my left edge lands EXACTLY where the pointer says. The hand
+  # gives me the pointer in my plane and where in me it took hold (ActivePointerWdgt._stepNonFloatDragTo);
+  # the one taken off the other along my axis is where my leading edge should be, and the split this asks
+  # for is my query's (_maxDimsPuttingMyLeadingEdgeAt, below); I make its two writes myself, the declared
+  # deferrer of my own stream. (In an inspector browser nothing is apportioned: the divider there,
+  # InspectorDividerWdgt, a kind of me, sizes the cell before it -- a column of the set, or the strip of
+  # lists above the body -- by a drag of its own, which the split button joined to it hands its own on to.)
   #
   # WHY ABSOLUTE, NOT INCREMENTAL. The old code integrated deltaDragFromPreviousCall, so every move
   # rejected or halved at a limit discarded that mouse travel FOREVER: drag past the bound and back and
@@ -86,24 +86,22 @@ class StackElementsSizeAdjustingWdgt extends LayoutChromeWdgt
   # perfectly instead. It also makes the split's landing place robust to the sub-pixel rounding in the
   # placement loop, which used to knock this drag onto a wholly different trajectory
   # (docs/archive/fractional-widget-bounds-investigation-plan.md).
-  nonFloatDragging: (nonFloatDragPositionWithinWdgtAtStart, pos, deltaDragFromPreviousCall) ->
+  nonFloatDragging: (point, anchor, travel) ->
 
     # the user is in the process of dragging but didn't actually move the mouse yet. Kept for the "a
     # plain click does nothing" contract -- and it costs nothing now: the solve is ABSOLUTE, so a
     # skipped move's travel is recovered in full by the very next one.
-    if !deltaDragFromPreviousCall?
+    if !travel?
       return
 
     # MY division axis, as my query reads it: "left" reads as "before me along the axis".
     horizontal = @splitAxis() == 'x'
     mainOf = (point) -> if horizontal then point.x else point.y
 
-    # Where the pointer says my LEADING EDGE should be, in MY plane. nonFloatDragPositionWithinWdgtAtStart
-    # is the grab grip, captured in my plane at drag start (ActivePointerWdgt.determineGrabs). An ABSOLUTE
-    # target maps as a point (screenPointToMyPlane), where a screen DELTA would have to be mapped as the
-    # difference of two plane-mapped points or the translation applies twice; off any mapped plane
-    # screenPointToMyPlane returns the point itself, so the dormant path needs no branch of its own.
-    targetLeft = mainOf(@screenPointToMyPlane pos) - mainOf(nonFloatDragPositionWithinWdgtAtStart)
+    # Where the pointer says my LEADING EDGE should be, in MY plane: the pointer less where in me it took
+    # hold, both the hand's and both in my plane (ActivePointerWdgt._anchorOfADragBeginningAt). An ABSOLUTE
+    # target, never the travel summed: a step rejected at a limit loses nothing (WHY ABSOLUTE, above).
+    targetLeft = mainOf(point) - mainOf(anchor)
 
     split = @_maxDimsPuttingMyLeadingEdgeAt targetLeft
     return unless split?

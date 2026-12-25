@@ -29,12 +29,13 @@
 //    stored in one method and consumed in another plane elsewhere; a position forwarded
 //    through an opts key; a bare variable whose provenance is another widget's geometry.
 //
-// C. A POINTER POSITION NOT IN THE RECEIVER'S PLANE (hard zero). The hand hands most positional
-//    handlers the pointer ALREADY mapped into the receiver's own plane — every receiver of a press's
-//    climb and of its endings (pressBegan, pressEnded), every receiver of a move (hoverMoved,
-//    pressMoved), the implementor a click or a context gesture lands on — so those consume their
-//    `pos` as given and are not checked here. Two ways remain for a `pos` to be in some OTHER plane:
-//    C1. ESCALATION. `escalateEvent` forwards its args VERBATIM up the parent chain, so a positional
+// C. A POINTER POSITION NOT IN THE RECEIVER'S PLANE (hard zero). The hand hands every positional
+//    handler the pointer ALREADY mapped into the plane its receiver reads it in — every receiver of a
+//    press's climb and of its endings (pressBegan, pressEnded), every receiver of a move (hoverMoved,
+//    pressMoved), the implementor a click or a context gesture lands on, the widget a drag in place
+//    steps (nonFloatDragging, in the plane it names for its drag) — so those consume their `pos` as
+//    given and are not checked here. One way remains for a `pos` to be in some OTHER plane:
+//    ESCALATION. `escalateEvent` forwards its args VERBATIM up the parent chain, so a positional
 //        handler reached by escalation, defined on a scroll-translation PROVIDER (a class providing
 //        `scrollTranslationOfChild`, or a subclass), can receive a `pos` still expressed in a
 //        descendant's plane — offset-pixels away from its own (the measured
@@ -46,10 +47,6 @@
 //        from the hand (`@screenPointToMyPlane world.hand.position()`); mapping the escalated pos
 //        itself would treat a descendant's plane as the screen. A body that only escalates its pos
 //        on is not reading it.
-//    C2. THE RAW SCREEN POINT. The hand hands `nonFloatDragging` the raw SCREEN pointer (its second
-//        parameter, `pos`), on any class: every line reading it must map it into the receiver's plane
-//        on that same line (`@screenPointToMyPlane pos`) — off any island and outside any scrolled
-//        pane the two are the same point, so the bug is invisible until the widget sits in one.
 //    `scrolledBy` is exempt (deltas, not positions). Exemption marker for a future deliberate
 //    consumer: `# escalated-pos-sanctioned: <reason>` directly above the handler header.
 //
@@ -175,21 +172,19 @@ const MAPPED_RE = /screenPointToMyPlane|localPointToScreen|mapRectToScreen|scree
 const NON_WIDGET_ROOTS = new Set([]);
 const nonWidgetRootsUsed = new Set();
 
-// the pointer handlers whose FIRST parameter is the pointer position (C1 checks the ones of them that
-// some `escalateEvent` call forwards), and the handler handed the raw SCREEN pointer with the
-// position of that parameter (C2) -- both read from the ONE handler table (lib/pointer-handlers.js),
+// the pointer handlers whose FIRST parameter is the pointer position (rule C checks the ones of them
+// that some `escalateEvent` call forwards) -- read from the ONE handler table (lib/pointer-handlers.js),
 // which check-raw-pointer-reads.js holds against what ActivePointerWdgt actually dispatches
 const pointerHandlers = require('./lib/pointer-handlers');
 const POS_HANDLER_NAMES = new Set(pointerHandlers.PLANE_POS_HANDLER_NAMES);
 const ESCALATE_CALL_RE = /escalateEvent\s*\(?\s*["']([A-Za-z_$][A-Za-z0-9_$]*)["']/g;
-const RAW_SCREEN_POS_HANDLERS = pointerHandlers.RAW_SCREEN_POS_HANDLERS;
 const ESCALATED_EXEMPT = /#\s*escalated-pos-sanctioned:\s*\S/;
 
 const files = compiledFiles(ROOTS);
 const funnelViolations = [];
 const mixLines = [];
 const providerDefiners = new Set();
-const escalatedNames = new Set();   // every handler name some `escalateEvent "<name>"` call forwards (C1)
+const escalatedNames = new Set();   // every handler name some `escalateEvent "<name>"` call forwards (rule C)
 const classParent = new Map();   // class -> extends parent
 const classFile = new Map();     // class -> file path
 
@@ -239,8 +234,8 @@ for (const p of files) {
   });
 }
 
-// C — a pointer position not in the receiver's plane: escalated pos on provider classes (C1, transitive
-// subclasses included), the raw screen pos of nonFloatDragging on any class (C2)
+// C — a pointer position not in the receiver's plane: escalated pos on provider classes (transitive
+// subclasses included)
 function providesTranslation(cls) {
   let c = cls, hops = 0;
   while (c && hops++ < 50) { if (providerDefiners.has(c)) return true; c = classParent.get(c); }
@@ -250,35 +245,30 @@ const escalatedPosHandlers = new Set([...POS_HANDLER_NAMES].filter((n) => escala
 const paramNamed = (params, index) => ((params.split(',')[index] || '').trim().replace(/=.*$/, '').trim());
 const readsName = (name) => new RegExp('(?<![A-Za-z0-9_$])' + name.replace('$', '\\$') + '(?![A-Za-z0-9_$])');
 const escalationViolations = [];
-let c1Bodies = 0, c2Bodies = 0;
+let escalatedBodies = 0;
 const units = [...classFile].map(([cls, p]) => [cls, p, providesTranslation(cls)]);
 for (const [cls, p, provider] of units) {
   const { lines, masked } = readingOf(p);
   for (const span of methodSpans(lines)) {
     const i = span.line;
     const mSig = [lines[i], span.name];
-    const c1 = provider && escalatedPosHandlers.has(mSig[1]);
-    const c2 = RAW_SCREEN_POS_HANDLERS.has(mSig[1]);
-    if (!c1 && !c2) continue;
+    if (!(provider && escalatedPosHandlers.has(mSig[1]))) continue;
     const params = (lines[i].match(/\(([^)]*)\)/) || [])[1];
     if (!params) continue;                               // zero-param handler: no position to misread
-    const posName = paramNamed(params, c2 ? RAW_SCREEN_POS_HANDLERS.get(mSig[1]) : 0);
+    const posName = paramNamed(params, 0);
     if (!posName || posName.startsWith('ignored')) continue;
     let exempt = false;
     for (let k = i - 1; k >= 0 && isCommentOnly(masked[k]); k--) if (ESCALATED_EXEMPT.test(masked[k].comment)) exempt = true;
     if (exempt) continue;
     const reads = readsName(posName);
     const passesItOn = new RegExp('escalateEvent\\s*\\(?\\s*["\']' + mSig[1] + '["\']');
-    if (c1) c1Bodies++; else c2Bodies++;
+    escalatedBodies++;
     // body span: the method's own (lib/coffee-method-header.js methodSpans)
     for (let j = i + 1; j < span.end; j++) {
       const code = masked[j].code;
       if (!reads.test(code)) continue;
-      if (c1 && passesItOn.test(code)) continue;        // forwarding the pos on is not reading it
-      if (c2 && /screenPointToMyPlane/.test(code)) continue;
-      escalationViolations.push(c1
-        ? { c1, text: `${sourceName(p, ROOTS)}:${j + 1}: ${cls}.${mSig[1]} reads its escalated '${posName}' (a descendant's plane) — re-derive from the hand: @screenPointToMyPlane world.hand.position()` }
-        : { c1, text: `${sourceName(p, ROOTS)}:${j + 1}: ${cls}.${mSig[1]} reads the raw screen '${posName}' unmapped — map it on the same line: @screenPointToMyPlane ${posName}` });
+      if (passesItOn.test(code)) continue;              // forwarding the pos on is not reading it
+      escalationViolations.push(`${sourceName(p, ROOTS)}:${j + 1}: ${cls}.${mSig[1]} reads its escalated '${posName}' (a descendant's plane) — re-derive from the hand: @screenPointToMyPlane world.hand.position()`);
     }
   }
 }
@@ -314,8 +304,8 @@ if (mixLines.length !== CROSS_PLANE_MIX_BASELINE) {
 if (escalationViolations.length) {
   failed = true;
   console.error(`[plane-discipline C] FAIL — ${escalationViolations.length} read(s) of a pointer position not in the receiver's plane:`);
-  escalationViolations.forEach((v) => console.error(v.c1 ? rules.fired('C1_ESCALATED_POS', '    ' + v.text) : rules.fired('C2_RAW_SCREEN_POS', '    ' + v.text)));
-} else console.log(`[plane-discipline C] positions not in the receiver's plane: 0 reads -- OK (C1: ${c1Bodies} escalated-pos handler bodies [${[...escalatedPosHandlers].sort().join(', ')}] on ${providerDefiners.size} provider class(es) + subclasses; C2: ${c2Bodies} raw-screen-pos bodies [${[...RAW_SCREEN_POS_HANDLERS.keys()].join(', ')}]; ${classFile.size} classes scanned)`);
+  escalationViolations.forEach((text) => console.error(rules.fired('C_ESCALATED_POS', '    ' + text)));
+} else console.log(`[plane-discipline C] positions not in the receiver's plane: 0 reads -- OK (${escalatedBodies} escalated-pos handler bodies [${[...escalatedPosHandlers].sort().join(', ')}] on ${providerDefiners.size} provider class(es) + subclasses; ${classFile.size} classes scanned)`);
 
 // after the whole report: A's and C's quiet fixes and the right answer, and rule B's rise — the one BUDGET here — its
 // question and when a raise is the answer (lib/gate-advice.js); a drop's and a stale entry's own line says what to do

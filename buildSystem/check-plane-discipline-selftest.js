@@ -4,11 +4,11 @@
 // _writeScrollOffset fails, a compound `+=` too, one after a regex holding `#` on its line, and one in a harness file
 // (named harness/<path>, in a run of its own). B: one more line mixing two receivers' positions takes the count over its baseline; a NOT_POSITIONAL entry
 // the derivation no longer catches (the copy's Widget predicate given a parameter) fails as stale; and, in a run of its
-// own, a real mixing line rewritten takes the count UNDER the baseline, which fails too (the count is exact). C1: a
-// scroll provider's escalated `activated` reading its `pos` fails, in a subclass too; C2: `nonFloatDragging` reading
-// its raw screen `pos` unmapped fails. The accepted forms ride the control: the write inside _writeScrollOffset, a
+// own, a real mixing line rewritten takes the count UNDER the baseline, which fails too (the count is exact). C: a
+// scroll provider's escalated `activated` reading its `pos` fails, in a subclass too. The accepted forms ride the
+// control: the write inside _writeScrollOffset, a
 // class-level offset declaration, a comparison; one receiver's own positions; a mapped mix; the escalated-pos marker,
-// an `ignored` parameter, a handler that only forwards; a mapped raw position. A and C print their invariant advice,
+// an `ignored` parameter, a handler that only forwards; a drag's step reading the point it is handed. A and C print their invariant advice,
 // B's rise, the one budget, its budget advice (lib/gate-advice.js); B's drop, the stale entry and the control none.
 // Run by buildSystem/run-selftests.js on every build.
 
@@ -35,12 +35,12 @@ proveGate({
         '  # escalated-pos-sanctioned: the bite-proof fixture',
         '  doubleActivated: (pos) ->', '    @bpAt = pos',
         '  activated: (ignored) ->', '    @bpAt = 1',
-        '  nonFloatDragging: (start, pos, delta) ->', '    @bpAt = @screenPointToMyPlane pos'),
+        '  nonFloatDragging: (point, anchor, travel) ->', '    @bpAt = point.subtract anchor'),
     },
     lines: [/^\[plane-discipline A\] offset funnel: 0 bare writes -- OK$/m, /^\[plane-discipline B\] cross-plane positional mixing: (\d+) \(baseline \1\) -- OK/m],
   },
   runs: [{
-    label: 'a bare offset write, a new mix, a stale exclusion, escalated and raw positions read',
+    label: 'a bare offset write, a new mix, a stale exclusion, an escalated position read',
     plants: {
       'BiteProofOffsetWriteWdgt.coffee': cls('BiteProofOffsetWriteWdgt', 'Widget', '  bpScrollTo: (x) ->', '    @scrollOffsetX = x', '  bpNudge: (d) ->', '    @scrollOffsetY += d', '  bpAfterRegex: (x) ->', '    r = /#x/; @scrollOffsetX = x'),
       'BiteProofMixWdgt.coffee': cls('BiteProofMixWdgt', 'Widget', '  bpMix: (a, b) ->', '    @bpGap = a.left() - b.left()'),
@@ -48,18 +48,16 @@ proveGate({
         '  scrollTranslationOfChild: (child) ->', '    undefined', '  bpForward: (pos) ->', '    @escalateEvent "activated", pos',
         '  activated: (pos) ->', '    @bpAt = pos'),
       'BiteProofEscalatedPosSubWdgt.coffee': cls('BiteProofEscalatedPosSubWdgt', 'BiteProofEscalatedPosWdgt', '  activated: (pos) ->', '    @bpAt = pos'),
-      'BiteProofRawScreenPosWdgt.coffee': cls('BiteProofRawScreenPosWdgt', 'Widget', '  nonFloatDragging: (start, pos, delta) ->', '    @bpAt = pos'),
     },
     edits: [['basic-widgets/Widget.coffee', /^  hasMaybeChangedPaintBounds: ->/m, '  hasMaybeChangedPaintBounds: (bp) ->']],
     expect: {
       A_BARE_OFFSET_WRITE: /^    BiteProofOffsetWriteWdgt\.coffee:3: \[in bpScrollTo\] @scrollOffsetX = x$/m,
       B_MIX_ROSE: /^    New mixed-positional line\(s\)/m,
       B_STALE_NOT_POSITIONAL: /NOT_POSITIONAL names 1 method\(s\) the POSITIONAL derivation no longer catches on Widget: hasMaybeChangedPaintBounds — a stale exclusion/,
-      C1_ESCALATED_POS: /^    BiteProofEscalatedPosWdgt\.coffee:7: BiteProofEscalatedPosWdgt\.activated reads its escalated 'pos'/m,
-      C2_RAW_SCREEN_POS: /^    BiteProofRawScreenPosWdgt\.coffee:3: BiteProofRawScreenPosWdgt\.nonFloatDragging reads the raw screen 'pos' unmapped/m,
+      C_ESCALATED_POS: /^    BiteProofEscalatedPosWdgt\.coffee:7: BiteProofEscalatedPosWdgt\.activated reads its escalated 'pos'/m,
     },
-    // A and C print their invariant rows (C1 and C2 share one), B's rise its budget row; the stale entry none
-    advised: ['A_BARE_OFFSET_WRITE', 'B_MIX_ROSE', 'C1_ESCALATED_POS', 'C2_RAW_SCREEN_POS'],
+    // A and C print their invariant rows, B's rise its budget row; the stale entry none
+    advised: ['A_BARE_OFFSET_WRITE', 'B_MIX_ROSE', 'C_ESCALATED_POS'],
     lines: [/^    BiteProofOffsetWriteWdgt\.coffee:5: \[in bpNudge\] @scrollOffsetY \+= d$/m,
       /^    BiteProofOffsetWriteWdgt\.coffee:7: \[in bpAfterRegex\] r = \/#x\/; @scrollOffsetX = x$/m,
             /^    BiteProofMixWdgt\.coffee:3: \[a vs b\] @bpGap = a\.left\(\) - b\.left\(\)$/m,

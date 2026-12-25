@@ -341,7 +341,9 @@ by `(I − sR)·delta` — the title bar of a collapsed tilted window would visi
 
 Pointer events are **plane-mapped** before they reach a handler. The dispatcher
 (`ActivePointerWdgt`, `src/ActivePointerWdgt.coffee`) hands every handler a plane-mapped `pos`
-**parameter**, and hit-testing runs in the plane where a widget's virtual geometry lives:
+**parameter** (a drag's step, `nonFloatDragging`, its point in the plane the dragged widget names for
+its drag, its own where it names none: `input-and-gestures.md`, "What a drag means"), and hit-testing
+runs in the plane where a widget's virtual geometry lives:
 `w.screenPointToMyPlane(@position())` maps the raw screen pointer down through each ancestor
 island's inverse transform, so a widget's bounds test, corner fall-through, and per-pixel
 surface test (`catchesPointerAt`) come out exact for free. Off every island `screenPointToMyPlane`

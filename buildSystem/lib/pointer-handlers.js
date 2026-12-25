@@ -2,15 +2,17 @@
 // lib/pointer-handlers.js — THE pointer-event handlers ActivePointerWdgt dispatches to widgets, and
 // how each one is handed the pointer. ONE table, read by both gates that judge handler BODIES:
 // check-raw-pointer-reads.js (a handler must not consume the raw screen pointer) and
-// check-plane-discipline.js rule C (a handler's position parameter is already in the receiver's
-// plane — or, for the one handler given the raw screen pointer, is not). Two hand lists of the same
+// check-plane-discipline.js rule C (a handler's position parameter is in the receiver's plane as the
+// hand hands it, so only one a scroll provider is ESCALATED is not). Two hand lists of the same
 // names drifted apart before (16 names in one, 8 in the other, each true only for its own gate).
 //
 // `pos` says what the dispatcher passes:
-//   'plane'  — the FIRST parameter is the pointer mapped into the receiver's own plane;
-//   'screen' — the parameter at index `screenPosParam` is the raw SCREEN pointer;
+//   'plane'  — the FIRST parameter is the pointer mapped into the plane the receiver reads it in: its
+//              own, and for a drag's step (nonFloatDragging) the plane the receiver names for its
+//              drag (dragPlane), its own where it names none;
 //   absent   — no position at all (the handler may still read the pointer, which is what the
 //              raw-pointer gate looks for).
+// No handler is handed the raw SCREEN pointer.
 //
 // ⭐ ASSERTED AGAINST THE DISPATCHER, both ways (dispatchProblems below, run by
 // check-raw-pointer-reads.js on every build):
@@ -19,8 +21,12 @@
 //   - every method the dispatcher HANDS A POINTER POSITION to must be here with a position, or in
 //     POSITION_QUERIES (a question the hand asks a widget about a point, not an event it delivers),
 //     so a new positional handler cannot slip past both gates. The shapes read are the dispatcher's
-//     own: `x.m @_pointerPositionInPlaneOf …`, `x.m?(x.screenPointToMyPlane …)`, and the click
-//     dispatch `w[expectedClick] @_pointerPositionInPlaneOf …` with `expectedClick = "<m>"`.
+//     own: `x.m @_pointerPositionInPlaneOf …`, `x.m?(x.screenPointToMyPlane …)`, the click
+//     dispatch `w[expectedClick] @_pointerPositionInPlaneOf …` with `expectedClick = "<m>"`, and a
+//     drag's step, `x.m?(<p>, …)` in the body of `_stepNonFloatDragTo: (<p>) ->`, the one method that
+//     hands a drag its point (it is handed the pointer already in the drag's plane).
+//   ⚠ Blind spot: what `_stepNonFloatDragTo` is HANDED is not read — a caller passing it a raw screen
+//   point is seen by the suite's drags on a turned island, not here.
 //   ⚠ Blind spot: a NEW handler dispatched with NO position (a hover-enter-shaped event) is not
 //   found by any shape — add it here when you add the dispatch.
 const fs = require('fs');
@@ -43,7 +49,7 @@ const POINTER_HANDLERS = {
   extendDragSelection:  { pos: 'plane' },
   hoverEntered:         {},
   hoverExited:          {},
-  nonFloatDragging:     { pos: 'screen', screenPosParam: 1 },
+  nonFloatDragging:     { pos: 'plane' },
   endOfNonFloatDrag:    {},
   scrolledBy:           {},
   // the hand's answers (restsOn / pressesOn / holdsPressOn) about the receiver may have moved: no
@@ -84,6 +90,12 @@ function dispatchProblems(srcRoot) {
     const CLICK = /expectedClick\s*=\s*"([A-Za-z_$][\w$]*)"/g;
     while ((m = CLICK.exec(text)) !== null) positional.add(m[1]);
   }
+  // a drag's step: what the one method that steps a drag hands on FIRST is the point it was handed
+  const step = /^  _stepNonFloatDragTo\s*:\s*\(\s*([A-Za-z_$][\w$]*)\s*\)\s*->[^\n]*\n((?:(?:    [^\n]*)?\n)*)/m.exec(text);
+  if (step) {
+    const HANDED_ON = new RegExp('\\.([A-Za-z_$][\\w$]*)\\??(?:\\s*\\(\\s*|\\s+)' + step[1].replace('$', '\\$') + '(?![\\w$.])', 'g');
+    while ((m = HANDED_ON.exec(step[2])) !== null) positional.add(m[1]);
+  }
   for (const n of positional) {
     if (POSITION_QUERIES[n]) continue;
     if (!POINTER_HANDLERS[n]) {
@@ -106,7 +118,6 @@ module.exports = {
   POSITION_QUERIES,
   HANDLER_NAMES: names,
   PLANE_POS_HANDLER_NAMES: namesWith('plane'),
-  RAW_SCREEN_POS_HANDLERS: new Map(namesWith('screen').map((n) => [n, POINTER_HANDLERS[n].screenPosParam])),
   dispatchProblems,
   PROBLEM_KINDS,
 };

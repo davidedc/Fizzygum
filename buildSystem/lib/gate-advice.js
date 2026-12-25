@@ -152,9 +152,9 @@ const ROWS = {
     A_BARE_OFFSET_WRITE: { class: 'A',
       head: 'a scroll offset written outside `_writeScrollOffset`, the one funnel every offset write goes through.',
       body: 'Quiet fix: the write spelled so this pattern misses it. Right: call `_writeScrollOffset`.' },
-    'C1_ESCALATED_POS C2_RAW_SCREEN_POS': { class: 'A',
+    C_ESCALATED_POS: { class: 'A',
       head: "a pointer position read in a plane that is not the receiver's: right at offset 0, wrong once scrolled or tilted.",
-      body: "Quiet fixes: the read moved into a helper the handler calls, whose body this scan does not read; a position mapped as if it came from the screen when it is already in another plane (an escalated `pos` is in a descendant's plane); `# escalated-pos-sanctioned:` on a handler that can re-derive. Right: as the line says — an escalated `pos` is re-derived from the hand (`@screenPointToMyPlane world.hand.position()`), a raw screen `pos` is mapped on the line that reads it. The marker, above the handler, answers a provider that consumes a descendant-plane position on purpose, and its reason names what reads it in that plane." },
+      body: "Quiet fixes: the read moved into a helper the handler calls, whose body this scan does not read; a position mapped as if it came from the screen when it is already in another plane (an escalated `pos` is in a descendant's plane); `# escalated-pos-sanctioned:` on a handler that can re-derive. Right: as the line says — an escalated `pos` is re-derived from the hand (`@screenPointToMyPlane world.hand.position()`). The marker, above the handler, answers a provider that consumes a descendant-plane position on purpose, and its reason names what reads it in that plane." },
   },
   'check-hand-lists': {
     OVER_BASELINE: { class: 'C',

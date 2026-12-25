@@ -29,26 +29,20 @@
 # own plane, that slide would read as more travel and run the column down to its least width in a few
 # frames; measured in the still plane, the column narrows by the pointer's travel alone, and the clamp
 # moves the view, never the width.
-#   THE SEAM: three queries on me (dragPlane, dragAnchorAt, sizeDraggedTo), each taking the pointer as a
-# point and reading it along my axis, that my own drag and the split button joined to me both ask
+#   THE SEAM: three queries on me, each taking the pointer as a point and reading it along my axis. Two
+# the hand asks of whatever it drags in place (ActivePointerWdgt._pointInDragPlane,
+# _anchorOfADragBeginningAt): dragPlane, the plane my drag is measured in, and dragAnchorAt, what a drag
+# beginning at a point of it is measured from. The hand maps the pointer into that plane, keeps that
+# anchor for the stroke and hands me both at every step, where I ask the third, sizeDraggedTo, and make
+# the cell's one deferred-settle write (_setStatedSizeDeferredSettle, which a column and the strip both
+# answer; check-layering [O] keeps it to a drag's own stream). The split button joined to me
 # (SplitGripWdgt, the finger's way: the tab at the head of the column on my right, or at the left end of
-# the body's header below me). Each of the two handlers maps its own pointer into dragPlane on the line
-# that reads it, keeps the anchor its own drag began at, and makes the cell's one deferred-settle write
-# itself (_setStatedSizeDeferredSettle, which a column and the strip both answer), as the house's two
-# rules on a drag handler require (check-plane-discipline C2, check-layering [O]): one solve, two
-# handlers, never one handler relayed to the other.
+# the body's header below me) names my plane and my anchor as its own and hands its steps on to me: one
+# solve, one handler, whichever of us the press lands on.
 #   My box is exactly my thickness on both sides, its most no more (spreadability 0), so a division
 # arrange I stand in hands its spare room to its other cells alone. A press on me is kept where it lands
 # (LayoutChromeWdgt.pressBegan), so the pane my set scrolls in never scrolls under my drag.
 class InspectorDividerWdgt extends StackElementsSizeAdjustingWdgt
-
-  # WHERE MY DRAG BEGAN, as one number along my axis in my drag plane: the pointer's place there at my
-  # drag's first move, less the size of the cell I size then (dragAnchorAt), or undefined at rest. Set
-  # by my drag's first move and cleared at its end (endOfNonFloatDrag): a moment of one stroke, which
-  # neither a copy nor a save carries.
-  _dragAnchor: undefined
-  @serializationTransients: ["_dragAnchor"]
-  @copyTransients: ["_dragAnchor"]
 
   #: initialization
 
@@ -94,11 +88,12 @@ class InspectorDividerWdgt extends StackElementsSizeAdjustingWdgt
 
   # THE PLANE A DRAG ON ME, OR ON MY SPLIT BUTTON, IS MEASURED IN: the one my holder's scroll leaves
   # still (planeItsScrollLeavesStill: my set's viewport's, or my browser's own), or undefined standing in
-  # neither. A query of the seam.
+  # neither. A query of the seam, which the hand asks as my drag begins and at each of its steps.
   dragPlane: ->
     @parent?.planeItsScrollLeavesStill?()
 
-  # A DRAG'S ANCHOR, a query of the seam: for a drag that begins with the pointer at `point` (in
+  # A DRAG'S ANCHOR, a query of the seam, which the hand asks once, as my drag begins, and keeps for the
+  # stroke: one number along my axis in my drag plane. For a drag that begins with the pointer at `point` (in
   # dragPlane), where the leading edge of the cell I size stands along my axis in that plane -- the
   # pointer's place along it less the size that cell lies at as its FIELDS state it: its desired size
   # (getDesiredDim: a column's stated width, else its natural one, which is the width it lies at, since
@@ -149,23 +144,14 @@ class InspectorDividerWdgt extends StackElementsSizeAdjustingWdgt
 
   #: event handling
 
-  # A DRAG ON ME: the seam's solve (my header). My drag's first move, and any move while I hold no
-  # anchor, takes the anchor and moves nothing; every later move hands the cell the size the solve
-  # answers. The pointer the hand gives me is the raw SCREEN point, mapped on the line that reads it;
-  # where I was grabbed is no input (the solve counts travel).
-  nonFloatDragging: (ignored_grabPointInMe, pos, deltaDragFromPreviousCall) ->
-    plane = @dragPlane()
-    return unless plane?
-    point = plane.screenPointToMyPlane pos
-    unless deltaDragFromPreviousCall? and @_dragAnchor?
-      @_dragAnchor = @dragAnchorAt point
-      return
-    sized = @sizeDraggedTo @_dragAnchor, point
+  # A STEP OF A DRAG ON ME, OR ON MY SPLIT BUTTON (ActivePointerWdgt._stepNonFloatDragTo): the seam's solve
+  # (my header). `point` is the pointer in my drag plane and `anchor` what my dragAnchorAt answered as the
+  # drag began, both the hand's. The drag's first step states nothing -- the pointer has not travelled, and
+  # stating the size the cell lies at would give a column that states no width one; every later step hands
+  # the cell the size the solve answers, which is none while I size no cell.
+  nonFloatDragging: (point, anchor, travel) ->
+    return unless travel?
+    sized = @sizeDraggedTo anchor, point
     # drag-move STREAM: the _-private deferred-settle entrypoint check-layering [O] restricts to stream
     # handlers like this one, its layout flush riding the one end-of-cycle settle
     sized?.cell._setStatedSizeDeferredSettle sized.size
-
-  # my drag is over: its anchor goes, and my base restores the cursor
-  endOfNonFloatDrag: ->
-    @_dragAnchor = undefined
-    super

@@ -489,7 +489,8 @@ class SliderWdgt extends ControllerWdgt
     # (type-test-elimination ε)
     if @button.parent == @ and @parent?.sliderTrackPressJumpsButton?()
       # the hand now non-float drags my button, so the button shows pressed: that is the hand's
-      # answer about it (ActivePointerWdgt.pressesOn), and the hand tells it so
+      # answer about it (ActivePointerWdgt.pressesOn), and the hand tells it so. `pos` is the press point in my
+      # plane, which is my button's: the hand measures the drag from it as it is
       world.hand.nonFloatDragWdgtFarAwayToHere @button, pos
       return false
     true

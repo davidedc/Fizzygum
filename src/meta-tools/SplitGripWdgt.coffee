@@ -11,10 +11,10 @@
 # am a chrome target's side across it (12 + 32 = 44: the 44 rule, visual-design-system §4.2: a target
 # that must be big is drawn big), and a finger landing anywhere on it, on the divider beside me as on
 # me, sizes what the divider sizes. The divider alone is the mouse's way; we are both always there,
-# since a device can have both. A drag on me sizes it exactly as a drag on the divider does: the solve
-# is the divider's own, its seam of three queries (dragPlane, dragAnchorAt, sizeDraggedTo), which its
-# own drag asks too, and I map my own pointer, keep my own drag's anchor and make the cell's write
-# myself (nonFloatDragging). A press on me is kept where it lands (LayoutChromeWdgt.pressBegan), so the
+# since a device can have both. A drag on me sizes it exactly as a drag on the divider does, because it
+# IS the divider's drag: I name the divider's drag plane and its anchor as mine (dragPlane,
+# dragAnchorAt, which the hand asks of whatever it drags in place) and hand each step of my drag on to
+# it (nonFloatDragging). A press on me is kept where it lands (LayoutChromeWdgt.pressBegan), so the
 # pane the set scrolls in never scrolls under my drag.
 #   I hold no divider: I ask the inspector I stand in which divider I drag, as I am dragged and as I
 # am painted (InspectorWdgt.splitterMovedBy, read off its holder's children), and it answers only while
@@ -34,13 +34,6 @@ class SplitGripWdgt extends LayoutChromeWdgt
   # The inspector whose header I lead builds a fresh one whenever the divider before it splits along
   # another axis (InspectorWdgt._reconcileSplitGripNoSettle).
   axis: undefined
-
-  # WHERE MY DRAG BEGAN, as one number along the divider's axis in its drag plane (the divider's
-  # dragAnchorAt, asked at my drag's first move), or undefined at rest: cleared at my drag's end
-  # (endOfNonFloatDrag), a moment of one stroke, which neither a copy nor a save carries
-  _dragAnchor: undefined
-  @serializationTransients: ["_dragAnchor"]
-  @copyTransients: ["_dragAnchor"]
 
   #: initialization
 
@@ -155,26 +148,22 @@ class SplitGripWdgt extends LayoutChromeWdgt
 
   #: event handling
 
-  # A DRAG ON ME: the divider I drag sizes the cell before it (a column, or the strip of lists), by the
-  # seam's solve, the one its own drag asks (InspectorDividerWdgt.nonFloatDragging): my drag's first
-  # move, and any move while I hold no anchor, takes the anchor from the divider and moves nothing; every
-  # later move hands the cell the size the divider's solve answers. The pointer the hand gives me is the
-  # raw SCREEN point, mapped into the divider's drag plane on the line that reads it, and where I was
-  # grabbed is no input (the solve counts travel), so the divider's drag and mine size the cell by the
-  # same travel. The divider reads the point along its own axis, which is mine. A drag on me while I drag
-  # no divider moves nothing.
-  nonFloatDragging: (ignored_grabPointInMe, pos, deltaDragFromPreviousCall) ->
-    divider = @_mySplitter()
-    plane = divider?.dragPlane()
-    return unless plane?
-    point = plane.screenPointToMyPlane pos
-    unless deltaDragFromPreviousCall? and @_dragAnchor?
-      @_dragAnchor = divider.dragAnchorAt point
-      return
-    sized = divider.sizeDraggedTo @_dragAnchor, point
-    # drag-move STREAM, as the divider's own: the _-private deferred-settle entrypoint check-layering [O]
-    # restricts to stream handlers like this one, its layout flush riding the one end-of-cycle settle
-    sized?.cell._setStatedSizeDeferredSettle sized.size
+  # A DRAG ON ME IS THE DRAG OF THE DIVIDER I MOVE. The hand asks whatever it drags in place which plane
+  # its drag is measured in and what a drag beginning at a point of it is measured from
+  # (ActivePointerWdgt._pointInDragPlane, _anchorOfADragBeginningAt), and I answer both with the divider's
+  # own, so the hand maps my pointer into the divider's plane and keeps the divider's anchor; each step
+  # it hands me I hand on, and the divider sizes the cell before it (a column, or the strip of lists) by
+  # its one solve (InspectorDividerWdgt.nonFloatDragging). So the divider's drag and mine size the cell
+  # by the same travel, the divider reading the point along its own axis, which is mine. While I drag no
+  # divider I name no plane, and a drag on me moves nothing.
+  dragPlane: ->
+    @_mySplitter()?.dragPlane()
+
+  dragAnchorAt: (point) ->
+    @_mySplitter()?.dragAnchorAt point
+
+  nonFloatDragging: (point, anchor, travel) ->
+    @_mySplitter()?.nonFloatDragging point, anchor, travel
 
   # WHAT A DRAG ON ME FROM `from` TO `to` STATES, both SCREEN points: my divider's answer for the same drag
   # (InspectorDividerWdgt.sizeADragStates), my drag being its drag; undefined while I drag no divider. A
@@ -182,7 +171,3 @@ class SplitGripWdgt extends LayoutChromeWdgt
   sizeADragStates: (from, to) ->
     @_mySplitter()?.sizeADragStates from, to
 
-  # my drag is over: its anchor goes, and my base restores the cursor
-  endOfNonFloatDrag: ->
-    @_dragAnchor = undefined
-    super

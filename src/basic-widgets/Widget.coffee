@@ -5423,9 +5423,9 @@ class Widget extends TreeNode
 
   _showResizeAndMoveHandlesAndLayoutAdjustersNoSettle: ->
     # Affine transforms (§6 4A-2): resize/move handles now work on a widget INSIDE a non-identity
-    # island — HandleWdgt.nonFloatDragging (and the grab-start offset in ActivePointerWdgt) map the
-    # drag pointer through screenPointToMyPlane, so the dragged edge follows the island's rotated/
-    # scaled axes. The Phase-1 refusal guard that used to `return` here is therefore lifted. (Float-
+    # island — the hand hands a handle's drag its pointer and its anchor in the handle's own plane
+    # (ActivePointerWdgt._pointInDragPlane, _anchorOfADragBeginningAt), so the dragged edge follows the
+    # island's rotated/scaled axes. The Phase-1 refusal guard that used to `return` here is therefore lifted. (Float-
     # drag of island content resolves the on-hand figure via ActivePointerWdgt.determineGrabs →
     # _resolvePickUpFigure — reuse the island when I am its sole content, else pick-out;
     # the old Phase-1 grabsToParentWhenDragged island-escalation was removed by 4D-2a.)

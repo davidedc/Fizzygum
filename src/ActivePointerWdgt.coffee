@@ -141,10 +141,13 @@ class ActivePointerWdgt extends Widget
   # EVENT-TIME forget gate in processPointerUp (deterministic, load-immune).
   doubleClickWindowMs: 300
   nonFloatDraggedWdgt: undefined
-  nonFloatDragPositionWithinWdgtAtStart: undefined
-  # this is useful during nonFloatDrags to pass the widget
-  # the delta position since the last invocation
-  previousNonFloatDraggingPos: undefined
+  # THE ANCHOR OF THE DRAG I HOLD of a widget in place (nonFloatDraggedWdgt), taken once, at the drag's first sample
+  # (_anchorOfADragBeginningAt): what that widget says a drag beginning there is measured from (dragAnchorAt), or,
+  # where it says nothing, where in it the pointer took hold. Handed back to it at every step.
+  nonFloatDragAnchor: undefined
+  # where the pointer was at that drag's step before, in the plane the drag is measured in (_pointInDragPlane), so
+  # each step is told the pointer's travel since; undefined before a drag's first step
+  previousNonFloatDragPoint: undefined
 
   constructor: ->
     @mouseOverList = new Set
@@ -1830,7 +1833,7 @@ class ActivePointerWdgt extends Widget
       # it and the members above that pane — the ones inside it were cancelled as it committed.
       if @isThisPointerNonFloatDraggingSomething()
         @nonFloatDraggedWdgt.endOfNonFloatDrag?()
-      @previousNonFloatDraggingPos = undefined
+      @previousNonFloatDragPoint = undefined
       @_endPressAt e
     else
 
@@ -1841,7 +1844,7 @@ class ActivePointerWdgt extends Widget
       if @isThisPointerNonFloatDraggingSomething()
         @nonFloatDraggedWdgt.endOfNonFloatDrag?()
 
-      @previousNonFloatDraggingPos = undefined
+      @previousNonFloatDragPoint = undefined
 
       # the press ends for its whole audience BEFORE the click is decided: the click below is a
       # separate verdict about the widget the release landed on, and it does not gate the endings
@@ -2004,7 +2007,7 @@ class ActivePointerWdgt extends Widget
     @_cancelPressOf -> true
     @_forgetPressBookkeeping()
     @mouseButton = undefined
-    @previousNonFloatDraggingPos = undefined
+    @previousNonFloatDragPoint = undefined
     @_dissolveHoverStateOfTouchStroke()
 
 
@@ -2298,16 +2301,11 @@ class ActivePointerWdgt extends Widget
           previouslyDragged = @nonFloatDraggedWdgt
           @nonFloatDraggedWdgt = @wdgtToGrab
           @_tellPointerStateChanged [previouslyDragged, @nonFloatDraggedWdgt]
-          # Affine transforms (§6 4A-2): capture the grab offset IN THE GRABBED WIDGET'S OWN PLANE.
-          # For a handle/slider inside a non-identity island the raw screen `pos` and the widget's
-          # (virtual) position() live in different planes; screenPointToMyPlane maps the pointer into
-          # the widget's plane so this offset — and the newPos differenced from it in nonFloatDragging
-          # — are plane-consistent. Off every island screenPointToMyPlane returns the SAME point ⇒
-          # byte-identical (dormant).
-          @nonFloatDragPositionWithinWdgtAtStart =
-            # if we ever will need to compensate for the grab/drag
-            # threshold here, just add .subtract displacementDueToGrabDragThreshold
-            (@nonFloatDraggedWdgt.screenPointToMyPlane(pos).subtract @nonFloatDraggedWdgt.position())
+          # the drag's anchor, taken once, at this its first sample, in the plane the drag is measured in: every
+          # step hands it back (_stepNonFloatDragTo).
+          # if we ever will need to compensate for the grab/drag
+          # threshold here, just add .subtract displacementDueToGrabDragThreshold
+          @nonFloatDragAnchor = @_anchorOfADragBeginningAt pos
 
 
         # if the mouse has left its fullBounds, center it
@@ -2336,33 +2334,63 @@ class ActivePointerWdgt extends Widget
       # TODO this could be a setting somewhere in Fizzygum.
       # @nonFloatDraggedWdgt.bringToForeground()
 
-      if @mouseButton
-        if @previousNonFloatDraggingPos?
-          deltaDragFromPreviousCall = pos.subtract @previousNonFloatDraggingPos
-        else
-          deltaDragFromPreviousCall = undefined
-        @previousNonFloatDraggingPos = pos
-        @nonFloatDraggedWdgt.nonFloatDragging?(@nonFloatDragPositionWithinWdgtAtStart, pos, deltaDragFromPreviousCall)
+      @_stepNonFloatDragTo @_pointInDragPlane pos
     
 
-  # this is used by the viewport: clicking on the slider
-  # (but OUTSIDE of the button), the (center of the) button
-  # is immediately non-float dragged to where clicked.
-  nonFloatDragWdgtFarAwayToHere: (wdgtFarAway, pos) ->
+  # A CONTROL'S DRAG IS MINE TO MEASURE (docs/architecture/input-and-gestures.md, "What a drag means"). The widget a
+  # press books that does not detach (nonFloatDraggedWdgt) and takes drag steps -- it defines nonFloatDragging: a
+  # slider's button, a handle, a divider, a palette -- is handed three things at every step, and reads the pointer
+  # nowhere else:
+  #   `point`, the pointer in the plane its drag is measured in (_pointInDragPlane);
+  #   `anchor`, what a drag beginning where this one began is measured from (_anchorOfADragBeginningAt);
+  #   `travel`, the pointer's travel in that plane since the step before, undefined at the drag's first step.
+  # So no control maps a pointer or keeps where its drag began, and one that stands in for another (a split button
+  # for its divider) names that other's plane and anchor and hands its steps on.
+
+  # THE POINTER, at `screenPoint`, IN THE PLANE THE DRAG I HOLD IS MEASURED IN: the plane the dragged widget names
+  # (dragPlane: a divider of an inspector browser names the plane its holder's scroll leaves still, since its own
+  # slides under its drag), its own where it names none. Undefined where it names one and stands in none.
+  _pointInDragPlane: (screenPoint) ->
+    control = @nonFloatDraggedWdgt
+    plane = if control.dragPlane? then control.dragPlane() else control
+    plane?.screenPointToMyPlane screenPoint
+
+  # THE ANCHOR OF THE DRAG I HOLD, which begins with the pointer at `screenPoint`: what the dragged widget says a
+  # drag beginning at that point of its drag plane is measured from (dragAnchorAt), or, where it says nothing, where
+  # in it the pointer took hold -- the point less its position, which a step turns back into where the widget would
+  # stand following the pointer (`point.subtract anchor`). Undefined where the drag has no plane.
+  _anchorOfADragBeginningAt: (screenPoint) ->
+    point = @_pointInDragPlane screenPoint
+    return undefined  unless point?
+    control = @nonFloatDraggedWdgt
+    if control.dragAnchorAt? then control.dragAnchorAt point else point.subtract control.position()
+
+  # ONE STEP OF THE DRAG I HOLD, the pointer at `point` in the drag's plane: the dragged widget is handed the point,
+  # the drag's anchor and the pointer's travel since the step before. Only while a button is down, only where the
+  # drag has a plane, and only a widget that takes drag steps: a press on the bare desktop books the world, which
+  # takes none.
+  _stepNonFloatDragTo: (point) ->
+    return unless point? and @mouseButton
+    travel = point.subtract @previousNonFloatDragPoint  if @previousNonFloatDragPoint?
+    @previousNonFloatDragPoint = point
+    @nonFloatDraggedWdgt.nonFloatDragging?(point, @nonFloatDragAnchor, travel)
+
+  # A DRAG OF `wdgtFarAway` BEGINS AWAY FROM THE POINTER, as if the pointer, at `point` in that widget's drag plane,
+  # had taken hold of it by its centre: the widget comes under the pointer at this first step, and follows it from
+  # there. A slider asks it for its button at a press on its track (SliderWdgt.pressBegan), handing on the press
+  # point it was itself handed, which is in its plane and so in its button's: the point is mapped nowhere here.
+  nonFloatDragWdgtFarAwayToHere: (wdgtFarAway, point) ->
     # allParentsTopToBottom makes more logical sense but
     # allParentsBottomToTop is cheaper and it all ends up in a set anyways
     mouseOverNew = new Set wdgtFarAway.allParentsBottomToTop()
-    @previousNonFloatDraggingPos = wdgtFarAway.center()
-    @nonFloatDragPositionWithinWdgtAtStart = (new Point wdgtFarAway.width()/2, wdgtFarAway.height()/2).round()
+    @previousNonFloatDragPoint = wdgtFarAway.center()
+    @nonFloatDragAnchor = (new Point wdgtFarAway.width()/2, wdgtFarAway.height()/2).round()
     previouslyDragged = @nonFloatDraggedWdgt
     @nonFloatDraggedWdgt = wdgtFarAway
     @_tellPointerStateChanged [previouslyDragged, wdgtFarAway]
-    # this one calls the wdgtFarAway's nonFloatDragging method,
-    # for example in case of a SliderWdgt invoking this on its
-    # button, this causes the movement of the button
-    # and adjusting of the Slider values and potentially
-    # adjusting the viewport etc.
-    @determineGrabs pos, wdgtFarAway, mouseOverNew
+    # the drag's first step: the widget's own nonFloatDragging brings it under the pointer -- a slider's button
+    # moves, its slider's value follows, and whatever that value drives (a viewport scrolls)
+    @_stepNonFloatDragTo point
 
     # The teleported widget is now under the (stationary) pointer. Resolve the
     # hoverEntered/hoverExited consequence of that geometry change NOW, while the

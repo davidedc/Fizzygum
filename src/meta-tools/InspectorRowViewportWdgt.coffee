@@ -133,8 +133,8 @@ class InspectorRowViewportWdgt extends ViewportWdgt
   #: layout
 
   # MY HEIGHT STATED, as the strip of lists, by a drag-move STREAM: the divider below me being dragged,
-  # or the split button joined to it (InspectorDividerWdgt.nonFloatDragging,
-  # SplitGripWdgt.nonFloatDragging: the stream handlers check-layering [O] lets call a *DeferredSettle
+  # or the split button joined to it, whose drag is the divider's (InspectorDividerWdgt.nonFloatDragging:
+  # the stream handler check-layering [O] lets call a *DeferredSettle
   # entrypoint). The one write every cell a divider sizes answers, a column's twin
   # (InspectorWdgt._setStatedSizeDeferredSettle). An entrypoint of the private deferred-settle family
   # Widget._setMaxDimDeferredSettle heads: my core's effect, its layout flush riding the one end-of-cycle

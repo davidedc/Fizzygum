@@ -463,8 +463,9 @@ const SEAM_VERB_BANNED = /^_announce\w*ToContainer$/;   // the deleted notify-by
 // the _deferredSettleDeclarationDepth / auditUndeclaredEndOfCycle machinery (WorldWdgt :90-98, Widget :3713) enforces
 // the CONVERSE -- that end-of-cycle mutations are DECLARED -- and treats any *DeferredSettle call as auto-declared
 // regardless of caller. So restrict the CALL to the allowlisted stream handlers by ENCLOSING-METHOD NAME (HandleWdgt,
-// StackElementsSizeAdjustingWdgt, an inspector browser's divider, InspectorDividerWdgt, and the split button
-// joined to it, SplitGripWdgt, each name their drag handler nonFloatDragging, so the one name covers the four callers).
+// StackElementsSizeAdjustingWdgt and an inspector browser's divider, InspectorDividerWdgt, each name their drag
+// handler nonFloatDragging, so the one name covers the three callers; the split button joined to a divider,
+// SplitGripWdgt, hands its drag's steps on to the divider's handler and writes nothing).
 // @-self / .-receiver scoped -- the callers are always direct; a comment or a string mentioning one
 // is blanked (lib/coffee-mask.js). Extend the allowlist ONLY when a genuine new per-event stream (a wheel/scroll or key-repeat
 // handler) adopts a *DeferredSettle entrypoint -- a discrete caller reaching for one is exactly the bug this catches.

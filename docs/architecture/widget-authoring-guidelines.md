@@ -562,7 +562,10 @@ mark after `add` + `setExtent` adds nothing.
 - **Pick your handler by TIER — the name says which you are getting.** The FACT tier narrates a
   stroke's phases and interprets nothing: `pressBegan(pos)`, `pressMoved(pos, button)`,
   `pressEnded(pos, button, buttons, ctrl, shift, alt, meta)`, `pressCancelled()`, `hoverEntered()`,
-  `hoverMoved(pos)`, `hoverExited()`, plus the in-place drag pair `nonFloatDragging` / `endOfNonFloatDrag`. The
+  `hoverMoved(pos)`, `hoverExited()`, plus the in-place drag pair `nonFloatDragging(point, anchor, travel)` /
+  `endOfNonFloatDrag()`: the hand measures a control's drag, so a control maps no pointer and keeps no anchor, and
+  may name the plane its drag is measured in (`dragPlane`) and what it is measured from (`dragAnchorAt`)
+  (`input-and-gestures.md`, "What a drag means"). The
   GESTURE tier hands you a meaning the hand has already certified: `activated(pos, …)` (the stroke
   was examined and meant an activation — multi-click recognition ran, a drag away or a hold
   suppressed it; it, and the double or triple click it completes, carry the release's facts: its button, buttons and

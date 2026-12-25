@@ -86,9 +86,9 @@ class FrameGripWdgt extends HandleWdgt
   # being a tap. After that I track the pointer: the grab offset the drag measures from was taken
   # before I started following it, so I catch up with it at once. An expanded frame's grip tracks from
   # the first pixel, as every handle does.
-  nonFloatDragging: (nonFloatDragPositionWithinWdgtAtStart, pos, deltaDragFromPreviousCall) ->
+  nonFloatDragging: (point, anchor, travel) ->
     if @_tapPressOrigin?
-      travelled = (@screenPointToMyPlane pos).distanceTo @_tapPressOrigin
+      travelled = point.distanceTo @_tapPressOrigin
       return if travelled < WorldWdgt.preferencesAndSettings.grabDragThreshold
       @_tapPressOrigin = undefined
     super

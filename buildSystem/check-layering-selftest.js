@@ -230,7 +230,6 @@ proveGate({
         'authoring/StretchableWidgetContainerWdgt'].map((f) => [`${f}.coffee`, /^  add(\s*:)/m, '  addBiteProofRenamed$1']),
       ['HandleWdgt.coffee', /DeferredSettle\b/g, 'DeferredSettleBiteProofStale'],
       ['StackElementsSizeAdjustingWdgt.coffee', /DeferredSettle\b/g, 'DeferredSettleBiteProofStale'],
-      ['meta-tools/SplitGripWdgt.coffee', /DeferredSettle\b/g, 'DeferredSettleBiteProofStale'],
       ['meta-tools/InspectorDividerWdgt.coffee', /DeferredSettle\b/g, 'DeferredSettleBiteProofStale'],
       ...['authoring/CalculatingPatchNodeWdgt', 'patch-programming-experimental/RegexSubstitutionPatchNodeWdgt',
         'patch-programming-experimental/DiffingPatchNodeWdgt'].map((f) => [`${f}.coffee`, /\._setTextConnector\b/g, '._setTextBiteProofStaleCall']),
