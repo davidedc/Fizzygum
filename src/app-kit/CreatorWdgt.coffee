@@ -64,7 +64,7 @@ class CreatorWdgt extends Widget
     # place it. acceptsSmartPlacedWidgets / smartPlace live on the content widgets (the citizens'
     # StretchableWidgetContainerWdgt payload, and a DocumentWdgt's DocumentViewportWdgt payload),
     # asked through ?(). A content takes none while its editing is off (a window in view mode), nor
-    # when it stamps what is dropped on it (a drawing: StretchableCanvasWdgt.stampsDroppedWidgets),
+    # when it keeps what arrives on it as paint (a drawing: StretchableCanvasWdgt.keepsArrivalsAsPaint),
     # so the search passes over such a window and goes on to the next one down.
     where = world.topmostChildSuchThat (w) ->
       # instead of `w instanceof FrameWdgt` (type-test-elimination campaign)

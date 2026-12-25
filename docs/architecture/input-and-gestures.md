@@ -57,7 +57,7 @@ drains over its own span of real frames, while every time the macro stamps is it
 epoch — a hold across two of its steps is what it wrote, never how long its waits took (`src/macros/CLAUDE.md`,
 "Playback speed"). It is the one "now" an input reader may compare an event's time with. It stops the same way at an event that must WAIT (`InputEvent.waitsBeforeProcessing`): a
 release, or a press while the hand carries something, whose drop would land the carried widget ON one
-that stamps what is dropped on it (a drawing: `StretchableCanvasWdgt.stampsDroppedWidgets`) — the drop's
+that keeps what arrives on it as paint (a drawing: `StretchableCanvasWdgt.keepsArrivalsAsPaint`) — the drop's
 own resolved destination (`ActivePointerWdgt._releaseTargetFor`, with the dwell's verdicts and the event's
 own time and place), not any widget under the pointer — while that widget's OWN text is not in yet
 (`ActivePointerWdgt.landingWouldBakeColdText`); and a press while it carries nothing that lays a stroke on a

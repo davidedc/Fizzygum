@@ -136,7 +136,7 @@ the next stroke through the class itself:
 - the RELEASE (`_finishHostedStroke`): the feedback goes (a shape's preview never outlives the release that paints
   it, nor waits for a move that, under a finger, never comes), `strokeEnded point`, then, whatever the hook did, the
   stroke has one of three endings (`MarkWdgt.finishAt`): a mark that laid nothing is destroyed alone; on a surface
-  that keeps marks as paint (`keepsMarksAsPaint`: a drawing) the drawing TAKES the mark as its paint (`takeAsPaint`:
+  that keeps what arrives on it as paint (`keepsArrivalsAsPaint`: a drawing) the drawing TAKES the mark as its paint (`takeAsPaint`:
   the mark's raster laid into the painting pixel for pixel, as ONE step of its history, which keeps the box the
   stroke laid, `strokeLaidBox`) and the mark is destroyed; on any other surface the mark is KEPT (§3); then what a
   click on the surface does: the surface becomes the editor focus (a drawing as a whole, §9) and the menus a click there leaves are put
@@ -177,7 +177,7 @@ take no marks. With a tool in reach, what stands on a surface is paper: a press 
 track begins a stroke, the climb passing them; editor chrome (a window's bar, a toolbar's cell, a menu, a slider's
 knob, an icon button) keeps its press, and a window stops the climb, so a stroke never reaches past one. A surface
 answers what a mark on it asks (`PanelWdgt`'s `#: marks` answers, which the desktop and a page take as they are):
-whether it keeps marks as paint (`keepsMarksAsPaint`, false), its grid (`gridExtentForMarks`: its extent, a grid pixel
+whether it keeps what arrives on it as paint (`keepsArrivalsAsPaint`, false), its grid (`gridExtentForMarks`: its extent, a grid pixel
 a plane unit, where a drawing answers its own grid) and its paper (`paperForMarks`, a `Paper`: the background it is
 shown with, which an eraser lays -- a ground colour, and over it the pattern the surface wears: the desktop's colour
 under the pattern its wallpaper lays, a Maker's page its presenting fill even while it is edited, a drawing its paper
@@ -339,7 +339,7 @@ released. A tool class is not removed while one of its marks is kept anywhere, t
 (`PackageRef.whyClassCannotBeRemoved`, the words any class with instances gets).
 
 THE UNDO OF WHAT IS MADE AND MOVED ON A SURFACE. A surface that takes marks and keeps them as widgets (`takesMarks`,
-and not `keepsMarksAsPaint`: a slide's page being edited, a plain panel, the desktop) keeps the history of the STEPS a
+and not `keepsArrivalsAsPaint`: a slide's page being edited, a plain panel, the desktop) keeps the history of the STEPS a
 person's gestures took on it, and answers the undo protocol for it ([`toolbars.md`](toolbars.md) §5.4; every panel
 answers, `PanelWdgt`'s `canUndo`, `canRedo`, `undo` and `redo`, one with no history that there is nothing to undo). A
 step is of one widget, and of one of two kinds: the widget was newly MADE there, a kept mark being one, or it was

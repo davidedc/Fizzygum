@@ -583,9 +583,9 @@ picker or on its OK neither takes the editor focus nor ends the edit.
 Either ends as a drag's drop does (`_noteMadeByMyClick`): the surface the widget stands on is told it was made there,
 so an undo there takes it back (§5.4), and the widget is the editor focus.
 
-A content takes no placed widget while its editing is off (a window in view mode), nor when it stamps what is
-dropped on it (`StretchableWidgetContainerWdgt.acceptsSmartPlacedWidgets` asks its canvas
-`stampsDroppedWidgets`: a drawing). So a click ends in the same KIND of result a drop there would, and a floating
+A content takes no placed widget while its editing is off (a window in view mode), nor when it keeps what
+arrives on it as paint (`StretchableWidgetContainerWdgt.acceptsSmartPlacedWidgets` asks its canvas
+`keepsArrivalsAsPaint`: a drawing). So a click ends in the same KIND of result a drop there would, and a floating
 creator's search passes over such a window to the next one down. A DRAG out of a creator carries what a click
 would place, made by the same method (`CreatorWdgt.grabbedWidgetSwitcheroo` answers `_createWidgetToBeHandled`),
 and the drop names its own target, docked or not. The drag takes hold of the creator itself, never of the cell it

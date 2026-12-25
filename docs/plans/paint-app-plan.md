@@ -152,7 +152,7 @@ pictures (`Fizzygum-tests/.scratch/paint-app/review/index.html`). **All are made
   it) and records `extentWhenCanvasGotDirty`; every later call scales the context by
   `extentWhenCanvasGotDirty / current extent`. So the painting's grid is fixed at the first stroke, and a later
   resize of its box rescales the picture (blurry when enlarged). `_paintImage` (line 223) draws a picture into
-  the painting. `stampsDroppedWidgets: -> true` (line 276) and `_reactToChildDropped` (line 305) paint a dropped
+  the painting. `keepsArrivalsAsPaint` (true) and `_reactToChildDropped` (line 305) paint a dropped
   widget's `fullImage(forceShadow: true)` into the painting and hand the widget back to the world.
   ⚠ Its `_reLayout` gives EVERY child its own bounds (each child that is no handle or caret moved to its top left with
   `_applyMoveTo`, carrying the child's children, then `_applyGrantedBounds @bounds`): a widget added to the canvas is
@@ -290,7 +290,7 @@ pictures (`Fizzygum-tests/.scratch/paint-app/review/index.html`). **All are made
 - A drop on a drawing stamps the widget (§1.1). A stamp keeps its pixels for good, so the hand HOLDS an event
   whose drop would stamp text whose SWCanvas glyph atlas is not loaded yet:
   `InputEvent.waitsBeforeProcessing` → `ActivePointerWdgt.landingWouldBakeColdText(pointerEvent)` (line 420), which
-  resolves the landing target at the event's point, asks it `stampsDroppedWidgets?()`, and asks the one trial
+  resolves the landing target at the event's point, asks it `keepsArrivalsAsPaint?()`, and asks the one trial
   (`_wouldBakeColdText`, line 463: it paints the payload, `payload.fullImage noShadow: true`, and answers
   `world.anyTextDirty() and window.swCanvasAnyDrewColdGlyphs payload.allChildrenBottomToTop()`) (the "held drop"; test
   `SystemTest_macroColdTextDroppedOnADrawingStampsItsLetters`).

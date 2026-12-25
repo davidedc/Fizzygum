@@ -412,16 +412,6 @@ class StretchableCanvasWdgt extends CanvasWdgt
       @endStep()  if opensItsOwnStep
     return
 
-  # I STAMP WHAT IS DROPPED ON ME: a drop paints the dropped widget's picture into my image and hands
-  # the widget itself back to the world (_reactToChildDropped below), so a drop never leaves a live
-  # widget in me. Asked through ?() by the container holding me
-  # (StretchableWidgetContainerWdgt.acceptsSmartPlacedWidgets): a creator's click ends in the same
-  # kind of result a drop would, so a drawing takes no click-placed widget and the click passes over
-  # it (CreatorWdgt.activated). Asked by the hand too: a stamp keeps its pixels for good, so a release
-  # whose drop would land on me a widget whose own text's glyph atlas is not in yet waits until it is
-  # (ActivePointerWdgt.landingWouldBakeColdText): a drop made through the input queue stamps the letters.
-  stampsDroppedWidgets: -> true
-
   # I AM FOCUSED AS A WHOLE (WorldWdgt._focusedAsAWholeAround): a press anywhere on me -- the stroke the hand
   # lays on me (ActivePointerWdgt._finishHostedStroke), a click on what stands on me, a widget dropped on me as
   # it lands -- makes ME the editor focus, as a press in a sheet makes the sheet the focus. So what acts on a
@@ -569,9 +559,16 @@ class StretchableCanvasWdgt extends CanvasWdgt
     @_makePaintingBuffersIfMissing()
     @_paintingPixelsUnder box
 
-  # A MARK WHOSE STROKE CLOSES ON ME IS KEPT AS MY PAINT (MarkWdgt.finishAt asks, at the release): its raster laid
-  # into my painting, and the mark gone (takeAsPaint)
-  keepsMarksAsPaint: ->
+  # WHAT ARRIVES ON ME IS KEPT AS MY PAINT, never as a widget in me. A MARK whose stroke closes on me (MarkWdgt.finishAt
+  # asks, at the release): its raster laid into my painting, and the mark gone (takeAsPaint). A WIDGET DROPPED on me:
+  # its picture painted into my image and the widget itself handed back to the world (_reactToChildDropped), so a drop
+  # never leaves a live widget in me. So the container holding me asks, through ?()
+  # (StretchableWidgetContainerWdgt.acceptsSmartPlacedWidgets): a creator's click ends in the same kind of result a
+  # drop would, so a drawing takes no click-placed widget and the click passes over it (CreatorWdgt.activated). And
+  # the hand asks, through ?(): paint keeps its pixels for good, so a release whose drop would land on me a widget
+  # whose own text's glyph atlas is not in yet waits until it is (ActivePointerWdgt.landingWouldBakeColdText): a drop
+  # made through the input queue stamps the letters.
+  keepsArrivalsAsPaint: ->
     true
 
   # A MARK WHOSE STROKE CLOSED ON ME BECOMES MY PAINT, and is gone (MarkWdgt.finishAt, where the mark laid anything

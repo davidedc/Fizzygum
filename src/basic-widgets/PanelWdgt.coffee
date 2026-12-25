@@ -136,9 +136,12 @@ class PanelWdgt extends ClippingWdgt
   #: marks
 
   # WHAT A MARK ON ME ASKS OF ME, once I take marks (takesMarks; the desktop and a Maker's page answer through
-  # these too). A MARK WHOSE STROKE CLOSES ON ME IS KEPT AS A WIDGET, standing where it was drawn (MarkWdgt.finishAt
-  # asks): I keep no painting to take it into, as a drawing does (StretchableCanvasWdgt.keepsMarksAsPaint)
-  keepsMarksAsPaint: ->
+  # these too). WHAT ARRIVES ON ME IS KEPT AS A WIDGET: a mark whose stroke closes on me stands where it was drawn
+  # (MarkWdgt.finishAt asks), and a widget dropped or placed on me stays the widget it is (the hand and a creator's
+  # click ask, through ?(): ActivePointerWdgt.landingWouldBakeColdText,
+  # StretchableWidgetContainerWdgt.acceptsSmartPlacedWidgets). I keep no painting to take either into, as a drawing
+  # does (StretchableCanvasWdgt.keepsArrivalsAsPaint)
+  keepsArrivalsAsPaint: ->
     false
 
   # MY GRID, what a mark on me lays whole pixels of (MarkWdgt.drawingExtent): my extent, a grid pixel a plane unit
@@ -513,7 +516,7 @@ class PanelWdgt extends ClippingWdgt
   # answer yes, having asked it at its press, but where a program puts me in view mode while its stroke is open: I keep
   # the mark then, and no step for it. PUBLIC notification: what made the widget tells me.
   noteWidgetMadeOnMe: (aWdgt) ->
-    return  unless @takesMarks() and not @keepsMarksAsPaint()
+    return  unless @takesMarks() and not @keepsArrivalsAsPaint()
     (@_surfaceHistory ?= new SurfaceHistory).recordMade aWdgt
     return
 
@@ -528,7 +531,7 @@ class PanelWdgt extends ClippingWdgt
   # content there, and its move is a step. PUBLIC notification with no effect but the record.
   noteWidgetPlacedOnMe: (aWdgt, placeBefore) ->
     return  if aWdgt.isTopLevelWindow?()
-    return  unless @takesMarks() and not @keepsMarksAsPaint()
+    return  unless @takesMarks() and not @keepsArrivalsAsPaint()
     placeNow = @placeOf aWdgt
     aspects = @_placeAspects().filter (aspect) => @_placesDifferIn aspect, placeBefore, placeNow
     return  if aspects.length is 0

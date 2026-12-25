@@ -541,8 +541,8 @@ class ActivePointerWdgt extends Widget
 
   # WOULD LANDING WHAT I CARRY NOW KEEP TEXT THAT IS NOT IN YET? Asked by an event that would drop it (a
   # release, a press while I carry: PointerupInputEvent / PointerdownInputEvent.waitsBeforeProcessing)
-  # before the world processes it. A widget that STAMPS what is dropped on it (a drawing:
-  # StretchableCanvasWdgt.stampsDroppedWidgets) keeps its picture as pixels for good, and on a SWCanvas
+  # before the world processes it. A widget that keeps what arrives on it AS PAINT (a drawing:
+  # StretchableCanvasWdgt.keepsArrivalsAsPaint) keeps a dropped widget's picture as pixels for good, and on a SWCanvas
   # page a text's letters come from glyph atlases loaded on first use: a picture taken before they arrive
   # keeps placeholder boxes where the letters should be, and no repaint mends a stamp. So when the drop
   # this event makes would land my payload ON such a widget (_releaseTargetFor, the drop's own question,
@@ -555,7 +555,7 @@ class ActivePointerWdgt extends Widget
     at = if pointerEvent.worldX? then new Point pointerEvent.worldX, pointerEvent.worldY else @position()
     armed = @dragEmbedArmed or (@dragEmbedCandidate? and @_dwellHasArmedBy pointerEvent.time)
     {target} = @_releaseTargetFor payload, armed, @dragEmbedReluctant?, @dragEmbedDockBand, at
-    return false unless target.stampsDroppedWidgets?()
+    return false unless target.keepsArrivalsAsPaint?()
     @_wouldBakeColdText payload
 
   # WOULD THIS PRESS STAMP TEXT THAT IS NOT IN YET? The press's twin of the landing's question above,

@@ -390,7 +390,7 @@ class MarkWdgt extends CanvasWdgt
   # (closedAt): my feedback goes -- a shape's preview never outlives the stroke that paints it, nor waits for a move
   # that, under a finger, never comes -- then my strokeEnded runs at that pixel, at the place after my trail's points
   # (_hookRunsAt), and whatever the hook did, my stroke has one of three endings: where I laid nothing on my
-  # surface's grid (no raster) I am destroyed alone; where my surface keeps marks as paint (keepsMarksAsPaint: a
+  # surface's grid (no raster) I am destroyed alone; where my surface keeps marks as paint (keepsArrivalsAsPaint: a
   # drawing), it takes my raster into its painting and destroys me (StretchableCanvasWdgt.takeAsPaint, one step of
   # its history); else I am KEPT, cut to what I laid (_cutToWhatILaid, which destroys me instead where none of it is
   # left on the grid). A mark destroyed already has
@@ -418,7 +418,7 @@ class MarkWdgt extends CanvasWdgt
     finally
       unless @destroyed
         if !@_raster? then @fullDestroy()
-        else if surface.keepsMarksAsPaint() then surface.takeAsPaint @
+        else if surface.keepsArrivalsAsPaint() then surface.takeAsPaint @
         else @_cutToWhatILaid()
       @_surface = undefined
       @_strokeOpen = false
@@ -802,12 +802,12 @@ class MarkWdgt extends CanvasWdgt
   # pixels a plane unit -- one logical pixel of the picture -- covers on my surface as it stands at the stamp
   # (_gridPixelsPerPlaneUnit), so it lands the size the widget shows then, as a stamp straight into the drawing
   # lands (StretchableCanvasWdgt._paintImage). It reaches my surface with the rest of my stroke, at its release.
-  # REFUSED, by a thrown Refusal, where my surface keeps its marks as widgets (keepsMarksAsPaint answering false):
+  # REFUSED, by a thrown Refusal, where my surface keeps its marks as widgets (keepsArrivalsAsPaint answering false):
   # a kept mark keeps no picture to lay again, so a hook that stamps there throws at my stroke, and throws again
   # where my stroke is laid again (_relayOnMyRaster). While my stroke is not open (a hover's instance, a cancelled
   # stroke whose hook runs on) a stamp lays nothing, as every verb of mine then lays nowhere (_layingContext)
   stamp: (widget, at) ->
-    throw new Refusal "A stamp is laid\non a drawing"  if @_relaying or (@_strokeOpen and !@_surface.keepsMarksAsPaint())
+    throw new Refusal "A stamp is laid\non a drawing"  if @_relaying or (@_strokeOpen and !@_surface.keepsArrivalsAsPaint())
     return unless @_strokeOpen
     image = StretchableCanvasWdgt.pictureToStampOf widget, noShadow: true
     return unless image?
@@ -925,7 +925,7 @@ class MarkWdgt extends CanvasWdgt
   # under the place of the hook that made it (_hookPlace), after that hook's reads before it (_reads) -- where my
   # surface keeps its marks as widgets: a drawing takes my stroke as paint, and nothing of mine is laid again
   _keepRead: (read) ->
-    return  if @_surface.keepsMarksAsPaint()
+    return  if @_surface.keepsArrivalsAsPaint()
     ((@_reads ?= [])[@_hookPlace] ?= []).push read
     return
 
