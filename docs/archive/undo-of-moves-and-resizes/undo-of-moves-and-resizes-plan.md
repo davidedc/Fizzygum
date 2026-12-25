@@ -1209,7 +1209,8 @@ up its proportions (`StretchablePanelWdgt._reactToChildRemoved`), fills its wind
 undo then grants the widget's record on that other page. MEASURED (`prototype/probe-only-widget.js`), the window made
 smaller first: the page 653 x 422 comes to be 653 x 500 at the drag, and the widget 158 x 102 comes back 158 x 121. With
 a second widget on the page it comes back exactly. RULED at the close, 2026-12-24: a page keeps its proportions while its
-last widget is on the hand. Not built here; a BACKLOG line under this plan.
+last widget is on the hand. Not built here; a BACKLOG line under this plan (closed 2026-12-25: the BACKLOG ledger at
+this plan's end).
 
 **An aborted drag (Q4) is run, not read.** The toolkit has a cancel verb (`syntheticEventsPointerCancel_InputEvents`),
 so U3's test has a claim (10): a handle's drag the browser cancels keeps what it did and is a step; a widget lifted off
@@ -1956,3 +1957,19 @@ AT THE END (U4): the four audits by test name, the docs, `fg doc-narration`, ONE
 `fg gauntlet`, the close-arc ritual. Report what the plan did not foresee in an "As built"
 section.
 ```
+
+## BACKLOG ledger (closed items, moved from docs/BACKLOG.md)
+
+The closed items, moved VERBATIM from `docs/BACKLOG.md`, ticked, with what closed each after it.
+
+- [x] **A slide's only widget, dragged after the window was resized, comes back another size** — the lift empties the page, which gives up its proportions (plan, "As built") — RULED 2026-12-24: a page keeps them while its last widget is on the hand, a small unit — reachable, medium.
+  Filed under this plan's residue. CLOSED 2026-12-25, as ruled: a page asks the hand whether a child leaving it is the
+  one a person is lifting (`ActivePointerWdgt.isLiftingOff`, read from the lift's own record, `liftedFrom`) and keeps
+  its proportions then; the hand's drop tells the page the lift is over (`_reactToChildLiftEnded`), and the page gives
+  them up if it still holds no widget (`StretchablePanelWdgt._giveUpProportionsIfEmpty`). MEASURED on a scene like
+  "As built"'s (a rectangle 200 x 130 on the page, the window then made 200 narrower and 40 shorter): the page stays
+  653 x 422 under the lift, and the widget comes back 158 x 103 where it stood (158 x 122 before); carried off to the
+  desktop, the page fills its room at the drop, not at the lift. A program's `pickUp`
+  tells the hand nothing, and the page it empties takes its room at once, as before. No existing test noticed; pinned
+  by `SystemTest_macroAPageKeepsItsProportionsWhileItsLastWidgetIsCarried`, each half of the rule planted away and
+  its claim seen failing. `ActivePointerWdgt`'s method ceiling 101 to 102, for the one question.

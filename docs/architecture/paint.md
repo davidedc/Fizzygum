@@ -362,6 +362,14 @@ A gesture that places a widget again reads where the widget STANDS before it cha
 - a handle, the halo's or a window's grip, from its drag's first sample to the drag's end
   (`HandleWdgt.noteDragOfMyTargetBegins`, `endOfNonFloatDrag`).
 
+On a slide's page the place read and the place put back are fractions of the page's box, and a page holding no widget
+has no proportions of its own: it gives them up and fills the room its window leaves it
+(`StretchablePanelWdgt._giveUpProportionsIfEmpty`, the container's `resetRatio`). A page therefore KEEPS its
+proportions while a person's lift carries its last widget (`ActivePointerWdgt.isLiftingOff`), and gives them up at the
+drop only if the widget stands elsewhere by then (`_reactToChildLiftEnded`): put down on the page, it meets the page it
+left, and an undo of the move puts it back in the very box. A program's `pickUp` tells the hand nothing, and the page
+it empties takes its room at the lift.
+
 A PLACE (`PanelWdgt.placeOf`) is the widget's offset from the surface's top left, its extent, the record the surface
 keeps of its box where it keeps one (a slide's page, the desktop: `StretchLayoutSpec.edges`), its turn, and the sibling
 right behind it. A step keeps the whole place and, for a widget placed again, which of its four ASPECTS the gesture

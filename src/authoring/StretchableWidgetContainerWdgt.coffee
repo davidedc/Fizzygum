@@ -65,8 +65,8 @@ class StretchableWidgetContainerWdgt extends Widget
     return unless freshPage?
     freshPage._disableDragsDropsAndEditingNoSettle() unless @dragsDropsAndEditingEnabled
     @contents = freshPage
-    # public-call-sanctioned: resetRatio is the ratio's one release (the page's own hook calls it as
-    # its last child leaves, StretchablePanelWdgt._reactToChildRemoved): field writes and a layout
+    # public-call-sanctioned: resetRatio is the ratio's one release (the page calls it once it holds no
+    # widget, StretchablePanelWdgt._giveUpProportionsIfEmpty): field writes and a layout
     # mark, settle-free, so it rides the departure's settle like the add below
     @resetRatio()
     freshPage._applyMoveTo @position()

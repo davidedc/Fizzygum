@@ -681,11 +681,17 @@ and at the drop, after the same reactions, tells that surface if the widget stan
 (`noteAboutToLift`), BEFORE the lift resolves the figure it carries, since a part picked out of a turned holder rides a
 fresh island that stands nowhere; the grab keeps it only if it is of the very widget grabbed, and the drop lets go of
 it. Two lifts tell it, a drag's (`liftAsADragLifts`) and the menu's "Pick up" (`Widget.pickUpMenuAction`); a program's
-`pickUp` does not. A HANDLE's drag has the same two moments with nothing on the hand
+`pickUp` does not. Between the two moments the widget is on the hand and no child of its surface, and the surface may
+ask whether a child leaving it is the one a person is lifting (`isLiftingOff`); the drop, in the same reactions' settle,
+tells it the lift is over wherever the widget came to stand (`_reactToChildLiftEnded`, a hook only a surface that
+asked defines). A slide's page asks: it gives up its proportions once it holds no widget, and a lift of its last one
+is no such moment until the drop shows it stands elsewhere ([`paint.md`](paint.md) §3). A HANDLE's drag has the same
+two moments with nothing on the hand
 (`HandleWdgt.noteDragOfMyTargetBegins`, `endOfNonFloatDrag`): where its target stands is read at the drag's FIRST
 SAMPLE, never at the press, since a press that drags nothing reaches no end. Pinned by
-`SystemTest_macroUndoPutsBackAWidgetMovedOnASlide`, `SystemTest_macroAMoveIsAStepOnlyWhereItsWidgetStays` and
-`SystemTest_macroUndoPutsBackAWidgetAHandleChanged`.
+`SystemTest_macroUndoPutsBackAWidgetMovedOnASlide`, `SystemTest_macroAMoveIsAStepOnlyWhereItsWidgetStays`,
+`SystemTest_macroUndoPutsBackAWidgetAHandleChanged` and
+`SystemTest_macroAPageKeepsItsProportionsWhileItsLastWidgetIsCarried`.
 
 `checkDraggingThreshold` (reached from `determineGrabs`) carries two touch-specific rules ahead
 of the ordinary grab-threshold test: a zero-displacement move on a touch stroke NEVER grabs — a

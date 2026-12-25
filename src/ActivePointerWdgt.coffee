@@ -24,7 +24,8 @@ class ActivePointerWdgt extends Widget
   # WHERE WHAT I CARRY STOOD when a person lifted it (SurfaceHistory.standingOf: its surface, the widget, its place
   # there), or undefined: read before the lift resolves the figure that comes onto me (noteAboutToLift), kept by the
   # grab only if it is of the very widget grabbed, read and cleared by the drop, which tells that surface if the
-  # widget stands on it again, so its undo can put the widget back.
+  # widget stands on it again, so its undo can put the widget back, and that the lift is over wherever the widget
+  # came to stand. Until then the surface may ask whether a child leaving it is the one being lifted (isLiftingOff).
   liftedFrom: undefined
   # --- drag-embed dwell-to-arm state (docs/specs/drag-embed-interaction-spec.md §6) -------------
   # Live only while float-dragging a payload; all cleared by _endDragEmbedInteraction on release.
@@ -1012,9 +1013,13 @@ class ActivePointerWdgt extends Widget
       # mutators), so nothing re-enters the flush guard mid-pass; the single tier flushes ONCE at the end and
       # THROWS if a future override sneaks in a public setter (the wanted cores-call-cores discipline).
       # A program's nest (Widget.embed) ends with the same settle.
+      #   Last in that settle, THE LIFT IS OVER for the surface a person lifted the widget off, which hears it
+      # wherever the widget came to stand, the reactions having decided where that is: what it kept for the widget's
+      # return it lets go of now (a page the proportions it kept for its last widget, StretchablePanelWdgt).
       @_settleLayoutsAfter =>
         target._reactToChildDropped? wdgtToDrop
         wdgtToDrop._reactToBeingDropped? target
+        stood?.surface._reactToChildLiftEnded? stood.widget
 
       # A NEW WIDGET WAS MADE ON THE SURFACE IT NOW STANDS ON, which hears of it so that its undo can take it back
       # (PanelWdgt.noteWidgetMadeOnMe says which surfaces keep it; any other holder answers nothing). Asked once the
@@ -2226,6 +2231,14 @@ class ActivePointerWdgt extends Widget
   noteAboutToLift: (aWdgt) ->
     @liftedFrom = SurfaceHistory.standingOf aWdgt  unless @isThisPointerFloatDraggingSomething()
     return
+
+  # IS A PERSON'S LIFT TAKING `aWdgt` OFF `surface`, the lift not over: from the moment it reads where the widget
+  # stands (noteAboutToLift) to the drop that ends it? `aWdgt` is the widget or the island turning it. Asked by a
+  # surface of a child leaving it, since a widget on me may be put down on it again: a page keeps its proportions
+  # while its last widget is on me (StretchablePanelWdgt._reactToChildRemoved), and my drop tells it when the lift is
+  # over (_reactToChildLiftEnded). A program's pickUp says nothing of where its widget stood, and is no such lift.
+  isLiftingOff: (aWdgt, surface) ->
+    @liftedFrom? and @liftedFrom.surface is surface and @liftedFrom.widget is aWdgt._dropPolicyProxy()
 
   # THE LIFT A FLOAT-DRAG MAKES of `aWdgt` (the root a press met, findRootForGrab), moved by `displacement` (screen)
   # as it comes onto me: a TEMPLATE lifts a copy of itself, picked up from where the template stands (the grab's

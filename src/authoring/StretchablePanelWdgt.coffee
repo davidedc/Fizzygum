@@ -87,13 +87,27 @@ class StretchablePanelWdgt extends PanelWdgt
   freshPageOfMyKind: ->
     new StretchablePanelWdgt
 
+  # A CHILD LEAVES ME, and an empty page gives up its proportions (_giveUpProportionsIfEmpty). One a person's lift is
+  # taking (ActivePointerWdgt.isLiftingOff) is still my widget while it is on the hand: I keep my proportions under
+  # it, so put down on me again it finds the page it left. The record I take of it there, and the place an undo puts
+  # it back at, are fractions of that page; on a page that had taken its window's shape meanwhile, a widget put back
+  # would come back another size. The hand tells me when the lift is over (_reactToChildLiftEnded). A program's pickUp
+  # says nothing to the hand of where its widget stood, and I give my proportions up as its widget leaves.
   _reactToChildRemoved: (child) ->
     super
-    if @parent?.setRatio? and @parent.ratio?
-      childrenNotHandlesNorCarets = @childrenNotHandlesNorCarets()
+    @_giveUpProportionsIfEmpty()  unless world.hand.isLiftingOff child, @
 
-      if childrenNotHandlesNorCarets.length == 0
-        @parent.resetRatio()
+  # THE LIFT THAT TOOK A WIDGET OFF ME IS OVER, wherever the widget came to stand (the hand's drop tells me,
+  # ActivePointerWdgt.drop, which owns the settle): one put down elsewhere has left me, as any departing child does.
+  # no super: the hook is ?.-dispatched with no base implementation
+  _reactToChildLiftEnded: (child) ->
+    @_giveUpProportionsIfEmpty()
+
+  # WITH NO WIDGET LEFT ON ME, MY CONTAINER GIVES UP THE PROPORTIONS my first widget crystallized (_reactToChildAdded):
+  # an empty page takes any shape, and its next first widget crystallizes the shape it then has.
+  _giveUpProportionsIfEmpty: ->
+    return  unless @parent?.setRatio? and @parent.ratio?
+    @parent.resetRatio()  if @childrenNotHandlesNorCarets().length is 0
 
   # no super: the notification hook is ?.-dispatched with no base implementation — the
   # scroll-holder relay lives on ScrolledPaneWdgt, a plane role a stretchable never plays

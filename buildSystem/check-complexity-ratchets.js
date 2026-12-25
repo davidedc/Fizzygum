@@ -276,7 +276,10 @@ const METHOD_CEILINGS = {
   // drag), _anchorOfADragBeginningAt (what the drag is measured from, taken once) and _stepNonFloatDragTo (the one
   // step every drag in place takes, a far-away drag's first included). They replace a mapping written in each of
   // seven handlers and an anchor kept by two.
-  ActivePointerWdgt: { file: 'ActivePointerWdgt.coffee', ceiling: 101 },
+  // Raised 101 -> 102 on 2026-12-25 (the owner's ruling of 2026-12-24, a page keeps its proportions while its last
+  // widget is on the hand; under the standing ruling of 2026-11-16): isLiftingOff, the one question a surface asks of
+  // a child leaving it, whether a person's lift is taking it. The fact is the hand's (liftedFrom), so the answer is.
+  ActivePointerWdgt: { file: 'ActivePointerWdgt.coffee', ceiling: 102 },
   // raised 170 -> 171 on 2026-11-17 under the owner's standing ruling of 2026-11-16 (the right shape over the count): a
   // window is a holder of a paint tool and answers the person's pair (armedDrawingTool / armDrawingTool), offers its
   // docked payloads (dockedPayloads) and the window whose edge slot it occupies (dockHost) as generic queries, so a
