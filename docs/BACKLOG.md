@@ -465,11 +465,12 @@ AUTHORED 2026-11-15, the fourth SURVEY of ten candidate cleanup arcs, ordered by
 - [ ] ⛔ §9 (1 to 1½ days; left for a later day by the owner 2026-11-15; owner: which profiles are products): no verb, leg or gate builds `lean`, `dev-notests` or `dev-precompiled`
 
 ### `plans/unification-survey-plan.md`
-AUTHORED 2026-12-22, a SURVEY of thirteen candidate arcs and fourteen small tidy-ups, each making one mechanism of two or freeing a behaviour kept inside one class or one app (its model: the marks-as-widgets arc), ordered by win against effort. Each item carries its evidence, its effort estimate, its re-measure command and its first step. §1's step 1 is done, and of its step 2 a move, a resize and a turn within one surface; §9 is done; no other item is ruled or started. ⛔ owner ruling first, named in the item.
+AUTHORED 2026-12-22, a SURVEY of thirteen candidate arcs and fourteen small tidy-ups, each making one mechanism of two or freeing a behaviour kept inside one class or one app (its model: the marks-as-widgets arc), ordered by win against effort. Each item carries its evidence, its effort estimate, its re-measure command and its first step. §1's step 1 is done, and of its step 2 a move, a resize and a turn within one surface; §9 is done; §4 and §2 have their plan; no other item is ruled or started. ⛔ owner ruling first, named in the item.
 - [ ] ⛔ §1, the rest of step 2, and step 3 (Medium each; owner: who owns a move between surfaces): a delete and a move between surfaces as steps, then one history class; done: step 1 (`archive/undo-of-made-widgets/`), a move, a resize and a turn within one surface (`archive/undo-of-moves-and-resizes/`)
-- [ ] §2 (Small): `stampsDroppedWidgets` and `keepsMarksAsPaint` are one surface answer under two names
+- [ ] §2 (Small): `stampsDroppedWidgets` and `keepsMarksAsPaint` are one surface answer under two names; it has its plan (`plans/tooltip-declared-affordance/`, its U2)
 - [ ] ⛔ §3 (Medium; owner: what a selected widget does with Delete and the arrows): keys and the clipboard go to the focus, not to a set of registered receivers
-- [ ] §4 (Small to Medium): the tooltip joins the affordances declared and reconciled each cycle; its browser timer and its tests fork go
+- [ ] §4 (Small to Medium): the tooltip joins the affordances declared and reconciled each cycle; its browser timer and its tests fork go; it has its plan (`plans/tooltip-declared-affordance/`), which builds all of it but the labels' plate
+- [ ] ⛔ §4, the other half (Small; owner: a change of look): the tooltip's plate as the one look of every label by the pointer, under the drag's label and the pin-out labels; it moves their pictures
 - [ ] ⛔ §5 (Large; owner: pick, then press): creators and templates as tools in the hand, and the tool cell's lid goes; takes up "Any widget class drawn out by its box" above
 - [ ] ⛔ §6 (Large; an arc of its own): a command declared once, shown as menu row, tool cell and chord; takes up "Menus as data" above
 - [ ] ⛔ §7 (Medium to Large; owner: the world's arrange precedence): docking as a host's ability; joins "T5 — desktop-edge docking" and the docking family line above
@@ -479,6 +480,10 @@ AUTHORED 2026-12-22, a SURVEY of thirteen candidate arcs and fourteen small tidy
 - [ ] ⛔ §12 (Medium; owner: the notebook's D1 to D4): a calculating node as a cell outside a sheet, one formula evaluator
 - [ ] ⛔ §13 (Medium; owner: wires on `Widget`): every widget with pins can drive a wire, not only a `ControllerWdgt`
 - [ ] §14 (a day or less each): fourteen small tidy-ups, each with its evidence
+
+### `plans/tooltip-declared-affordance/tooltip-declared-affordance-plan.md` — a tooltip is declared by the hand and reconciled by the world; a surface answers once whether it keeps what arrives as paint
+AUTHORED 2026-12-25, the unification survey's §4 with its §2 as a rider, with a prototype that changes no source (`prototype/` beside it) and the plan's own edits proven on a copy of both repositories (`patches/` beside it). A widget states its words and the hand decides when they show: the browser timer, the list of open tips and the fork that kept tests off a person's path go; a tip follows its widget and stays over a raised window, and a finger is shown none. The half second is counted from the pointer's last move. Its first unit, UA, is not of the survey: the proving met a fault of the paint audit (it read a test's end before its letters were in, the plan's §5.9), and UA makes that read wait. No decision is open (its §6).
+- [ ] §7's units UA and U1 to U3 (Small to Medium), by the start prompt of its Appendix D: the paint audit's read waits for a test's letters, the tooltip declared and reconciled, one surface answer, docs and close
 
 ## Residual / parked items (owning doc archived)
 
@@ -575,6 +580,7 @@ SWCanvas `bba3c4b` draws every stroke and fill thinner than a device pixel one p
 - [ ] **A screenshot whose reference never LOADED reports as a pixel mismatch** — an empty candidate set says "no screenshots like this one" (seen in a loaded `settle` leg); give it its own line, then find why one goes missing. → "A screenshot whose reference never LOADED reports as a pixel mismatch."
 
 ### One line each — every item names the archived plan and section that owns its detail
+- [ ] Three tests fail at `--speed=normal` on either clock (DETERMINISM.md's speed rule): `macroDragEmbedWindowTransitNeverArms`, `macroDragEmbedRepositionNestedWindowStaysWithoutDwell`, `macroAScreenshotMidGestureHoldsNoTime`. → `plans/tooltip-declared-affordance/tooltip-declared-affordance-plan.md`, §5.4
 - [ ] `docs/tooling/visual-review-sample.txt` names `SystemTest_macroEditModeTogglePencilEyeGlyph`, which has no test directory, so `fg diffpage` refuses the sample; drop it, or name the test covering the glyph now. → "visual-review-sample.txt names a test that no longer exists"
 - [ ] Classes are still evaluated in sloppy mode (an indirect `eval.call window`); with `Mixin`'s `arguments.callee` rewrite deleted nothing needs it — whether to compile classes in strict mode is open. → `archive/mixin-removal-plan.md`, "Classes are still evaluated in sloppy mode"
 - [ ] A Drawings Maker keeps a stale `@contents` after "Pick up", "Delete" or "Attach" on its canvas: no fresh canvas is built (a slide's, dashboard's, patch board's or panel's page is: `StretchableWidgetContainerWdgt._reactToChildRemoved`) — medium. → "A StretchableWidgetContainerWdgt keeps a stale @contents"

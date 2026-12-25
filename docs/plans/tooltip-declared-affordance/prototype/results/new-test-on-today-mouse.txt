@@ -1,0 +1,63 @@
+  build: started @ 2026-12-25T14:22:04.972Z (262 min old)
+Macro test runner
+  test: SystemTest_macroATooltipComesOfARest
+  browser: chrome
+  url : file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/worldWithSystemTestHarness.html?dpr=1&speed=fastest&intro=0&watcher=0
+  dpr : 1
+  speed: fastest
+  pointer: mouse
+  drive: events
+  mode: run only
+  prelude: /Users/davidedellacasa/code/Fizzygum-all/Fizzygum-tests/.scratch/tooltip/plants/today-with-the-rest-verb.js
+  ua  : Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36
+
+--- console (tail 45 — pass --all-logs for all) ---
+  [log] TOOLTIP_PLANT installed: today-with-the-rest-verb
+  [log] selectTestsFromTagsOrTestNames
+  [log] JSHandle@array
+  [log] runAllSystemTests
+  [log] Running system tests: SystemTest_macroATooltipComesOfARest
+  [log] >>>>>> doing ResetWorld
+  [log] CAUGHT_ERRORS_EXPECTED SystemTest_macroATooltipComesOfARest: 
+  [log] >>>>>> doing StartMacro
+  [log] FAIL (assertion) SystemTest_macroATooltipComesOfARest: (1) a pointer that has just come onto a widget carrying a tooltip is shown none [the pointer rests on the widget, the tip showing] — expected: true|none found: true|carrier: what a rest shows
+  [log] FAIL (assertion) SystemTest_macroATooltipComesOfARest: ... and none while it keeps moving about within the widget, though it has been on it for longer than the tip's delay: the wait runs from its last move [the tip showing | the event time since before it walked on is past the delay and that walk's own tenth of a second] — expected: none|true found: carrier: what a rest shows|true
+  [log] FAIL (assertion) SystemTest_macroATooltipComesOfARest: ... nor of time alone while a test plays, where an event decides [the tip showing] — expected: none found: carrier: what a rest shows
+  [log] FAIL (assertion) SystemTest_macroATooltipComesOfARest: ... standing by its widget's top right corner, an overlay no pointer lands on, and the only tip on the desktop [from the corner: x, y; an overlay; a pointer at its centre lands elsewhere | the tips on the desktop] — expected: -8,0,true,true|1 found: -8,0,false,false|1
+  [log] FAIL (assertion) SystemTest_macroATooltipComesOfARest: (3) the same tip follows its widget where a program moves it [the tip showing | how it stands | how far the tip travelled] — expected: carrier: what a rest shows|-8,0,true,true|20,10 found: carrier: what a rest shows|-28,-10,false,false|0,0
+  [log] FAIL (assertion) SystemTest_macroATooltipComesOfARest: (4) a window raised while a tip shows comes atop the furniture and stays under the tip [the window atop the furniture | the tip over the window | the tip showing] — expected: true|true|carrier: what a rest shows found: true|false|carrier: what a rest shows
+  [log] trying to match screenshot (raw-pixel hash): SystemTest_macroATooltipComesOfARest_image_1 -> 4cbdce5e49ec4e3dc842a9a20c0b067f5e3e65a86625847196afa53682a30245
+  [log] FAIL - no screenshots like this one: SystemTest_macroATooltipComesOfARest_image_1
+  [log] FAIL (assertion) SystemTest_macroATooltipComesOfARest: (5) a widget that changes its words while its tip shows shows the new words, in one tip [the tip showing | the tips on the desktop] — expected: carrier: its new words|1 found: carrier: what a rest shows|1
+  [log] FAIL (assertion) SystemTest_macroATooltipComesOfARest: (7) a pointer walking straight from a widget it had spent its stay on onto another that carries a tooltip starts a new stay there: none on arrival, and that widget's tip once it has stayed [on arrival | after a rest there] — expected: none|other: what another shows found: other: what another shows|other: what another shows
+  [log] FAIL (assertion) SystemTest_macroATooltipComesOfARest: ... and walking straight back while that tip shows, it is shown none until it has stayed on the first one again [on arrival | after a rest there] — expected: none|carrier: its new words found: carrier: its new words|carrier: its new words
+  [log] FAIL (assertion) SystemTest_macroATooltipComesOfARest: (8) a pointer that slid onto the widget with its button held and stays there is shown none [a button is held, the pointer is over the widget | the tip showing] — expected: true,true|none found: true,true|carrier: its new words
+  [log] FAIL (assertion) SystemTest_macroATooltipComesOfARest: (9) a pointer carrying a widget over the carrier and staying there is shown none [the hand carries, no button is held, the pointer is over the carrier | the tip showing] — expected: true,true,true|none found: true,true,true|carrier: its new words
+  [log] CAUGHT_ERRORS_EXPECTED_END SystemTest_macroATooltipComesOfARest
+  [log] wrapping up the playing of the test
+
+--- result ---
+  steps             : {"selected":true,"completed":true}
+  selected          : ["SystemTest_macroATooltipComesOfARest"]
+  allTestsPassedSoFar: false
+  failedTests       : ["SystemTest_macroATooltipComesOfARest"]
+  failureImages     : 1
+  testsConsole      :
+      FAIL - no screenshots like this one: SystemTest_macroATooltipComesOfARest_image_1
+      FAIL (5) a widget that changes its words while its tip shows shows the new words, in one tip [the tip showing | the tips on the desktop] — expected: carrier: its new words|1 found: carrier: what a rest shows|1
+      PASS (6) a click on the widget takes its tooltip down, and none comes back while the pointer stays there, however long [after the click | after a rest there] (found: none|none)
+      PASS ... until the pointer has left the widget and come back, a new stay [the tip showing] (found: carrier: its new words)
+      PASS ... and a press whose stroke is taken away, with no release, has spent the stay all the same [after the cancel | after a rest there] (found: none|none)
+      PASS the premise of (7): the other carrier's top edge is the first one's bottom edge, so a walk between them crosses no bare desktop [the first's bottom, the other's top] (found: 270|270)
+      FAIL (7) a pointer walking straight from a widget it had spent its stay on onto another that carries a tooltip starts a new stay there: none on arrival, and that widget's tip once it has stayed [on arrival | after a rest there] — expected: none|other: what another shows found: other: what another shows|other: what another shows
+      FAIL ... and walking straight back while that tip shows, it is shown none until it has stayed on the first one again [on arrival | after a rest there] — expected: none|carrier: its new words found: carrier: its new words|carrier: its new words
+      FAIL (8) a pointer that slid onto the widget with its button held and stays there is shown none [a button is held, the pointer is over the widget | the tip showing] — expected: true,true|none found: true,true|carrier: its new words
+      PASS ... and none after its release there, which spends the stay as a press does [after the release | after a rest there] (found: none|none)
+      FAIL (9) a pointer carrying a widget over the carrier and staying there is shown none [the hand carries, no button is held, the pointer is over the carrier | the tip showing] — expected: true,true,true|none found: true,true,true|carrier: its new words
+      PASS (10) a tooltip goes with the widget it is the tip of [before the widget goes | after | the tips on the desktop] (found: carrier: its new words|none|0)
+      PASS nothing the test built stands on the desktop, and no tooltip [the tips on the desktop, the tip showing] (found: 0|none)
+      test complete
+      finished all tests
+  systemInfo        : {"os":"Mac OS X","osVersion":"10_15_7","browser":"Chrome","browserVersion":"148.0.0.0","backend":"SWCanvas"}  ceilPixelRatio=1
+
+TEST FAILED

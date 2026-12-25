@@ -1,0 +1,859 @@
+diff --git a/DETERMINISM.md b/DETERMINISM.md
+index fa1f9177a9..a4164df753 100644
+--- a/DETERMINISM.md
++++ b/DETERMINISM.md
+@@ -734,7 +734,8 @@ how the cycles fell. Read them as patterns — the next one will rhyme with one
+ - **Fix:** the hover look asks the fact the press endings ask. Every hover LOOK is asked of the hand as its widget
+   paints — `world.hand.restsOn @` (`ButtonWdgt._shownState` and the `_fillForMyState` family, a list row's hover plate,
+   the slider thumb, handles and layout chrome) — and `restsOn` is `ActivePointerWdgt.pointerCanRest` (a finger never
+-  rests) plus the over-list. A finger is shown no hover look on any route; tooltips, a represented widget's highlight and a scroll
++  rests) plus the over-list. A finger is shown no hover look on any route, and no tooltip (a tip is declared only while no button is held, and a
++  lifted finger is over nothing: `ActivePointerWdgt._declareToolTip`); a represented widget's highlight and a scroll
+   indicator's fattening still follow the finger. Measured with an in-page TWIN before the edit: the mouse suite and
+   332 of 333 finger tests unchanged; the one that moves is `macroListWdgtAutoScrollsNearDraggedEdge`, images 2–5 at both
+   finger densities, each by exactly the hover plate of the list row under the carrying finger.
+diff --git a/scripts/aim-census.js b/scripts/aim-census.js
+index 116fe8a285..753fccadf3 100644
+--- a/scripts/aim-census.js
++++ b/scripts/aim-census.js
+@@ -390,7 +390,8 @@ const VERBS = {
+ // of such a statement derives from: 'press' (a press or click at wherever the pointer already is — a
+ // move right before it becomes that press), 'wheel' (a wheel notch there), 'release' (a button-up —
+ // it makes a dragging move before it a drop), 'text' (types or pastes text, whose digits the test
+-// AUTHORS), 'keys', 'clipboard', 'cancel', 'query', 'screenshot'. Only 'press' and 'wheel' queue a
++// AUTHORS), 'keys', 'clipboard', 'cancel', 'query', 'screenshot', 'rest' (the pointer stays where it is,
++// as it is, for a tooltip's delay: a move to its own place). Only 'press' and 'wheel' queue a
+ // press. A toolkit verb in neither this table nor VERBS is `AIM-CENSUS UNCLASSIFIED VERB`, so a new
+ // aiming verb cannot slip past the census unclassified. A verb a test defines itself (its main
+ // `theTest_InputEvents_Macro`, its extra subroutines) is read through its own definition instead.
+@@ -409,12 +410,13 @@ const NON_AIM_VERBS = new Map(Object.entries({
+   syntheticEventsWheel_InputEvents: 'wheel',
+   syntheticEventsMouseUp_InputEvents: 'release',
+   syntheticEventsPointerCancel_InputEvents: 'cancel',
++  restPointer_InputEvents: 'rest',
+   cutSelection_InputEvents: 'clipboard',
+   copySelection_InputEvents: 'clipboard',
+   pasteText_InputEvents: 'text',
+   takeScreenshot_InputEvents_Macro: 'screenshot',
+ }));
+-const AT_POINTER_KINDS = new Set(['press', 'wheel', 'release', 'text', 'keys', 'clipboard', 'cancel', 'query', 'screenshot']);
++const AT_POINTER_KINDS = new Set(['press', 'wheel', 'release', 'text', 'keys', 'clipboard', 'cancel', 'query', 'screenshot', 'rest']);
+ 
+ // The single toolkit members this census keys on by name (each asserted to be a MacroToolkit member).
+ const TOOLKIT_MEMBERS_READ = {
+diff --git a/scripts/serialization-roundtrip-headless.js b/scripts/serialization-roundtrip-headless.js
+index 67b3518f5e..16c0566486 100644
+--- a/scripts/serialization-roundtrip-headless.js
++++ b/scripts/serialization-roundtrip-headless.js
+@@ -4850,8 +4850,8 @@ async function inPageObjectListsCarryNoObject(backend) {
+ // those references is the job of the ONE shared core both teardowns call
+ // (WorldWdgt._teardownWorldStructureNoSettle) — and before it existed, the product path simply did
+ // not do it: measured 2026-07-29, a load left a DESTROYED errorConsole (so every later paint error
+-// in the session reported into a dead widget), dead members in the tooltip/pop-up/handle/momentum
+-// sets, an unbalanced trackChanges stack (a false top stops the world recording damage at all), an
++// in the session reported into a dead widget), dead members in the pop-up/handle/momentum
++// sets (and in the tooltip set there then was), an unbalanced trackChanges stack (a false top stops the world recording damage at all), an
+ // info-doc flag the file did not carry (the loader's restore is additive-only, so it could never
+ // be cleared again), and a highlight widget RE-MATERIALISED onto a desktop the snapshot says is empty.
+ //
+@@ -4960,7 +4960,6 @@ async function inPageWorldTeardownHygiene(backend) {
+     world.hierarchyOfClickedMenus.add(panel);
+     world.widgetsGivingErrorWhileRepainting.push(panel);        // paint-error bookkeeping
+     world.widgetsGivingErrorWhileStepping.push(panel);          // step-error bookkeeping
+-    new ToolTipWdgt('hygiene').openAt(R.P(120, 120));           // toolTipsList
+     const menu = world.buildContextMenu();
+     menu.popUpAtHand(world);                                    // openPopUps + freshlyCreatedPopUps
+     world.popUpsMarkedForClosure.add(menu);
+@@ -5027,6 +5026,17 @@ async function inPageWorldTeardownHygiene(backend) {
+     if (!world.toolFeedbackWdgt || world.toolFeedbackWdgt.destroyed) {
+       throw new Error("the teardown fixture shows no tool's feedback: the pencil's hover declared none, or the reconcile showed none");
+     }
++    // The tooltip goes in here too, for the same reason: the hand writes its declaration at every dispatch of the
++    // pointer's position, the per-cycle re-sync among them, so a settle would clear it (no pointer rests anywhere in
++    // this rig). Declared raw for the panel above -- the only product path is a pointer resting on a widget for the
++    // tip's delay, which this rig cannot stage -- and shown by the REAL reconciler, driven once by hand: its widget
++    // the world's child, held in world.toolTipWdgt, a widget slot the teardown must let go of. A fixture that shows
++    // no tip THROWS, for the tool's feedback's reason above.
++    world.toolTipDeclared = { host: panel, contents: 'hygiene' };
++    world.reconcileToolTip();
++    if (!world.toolTipWdgt || world.toolTipWdgt.destroyed) {
++      throw new Error('the teardown fixture shows no tooltip: the reconcile made none of the one declared');
++    }
+     world.addDragAffordanceWidgets();
+     // The two pending fractional-bookkeeping sets go in raw, here, for the drag declarations' reason:
+     // the world cycle DRAINS them (WorldWdgt.doOneCycle's _drainPendingFractional* stations empty
+diff --git a/scripts/smoke-boot-headless.js b/scripts/smoke-boot-headless.js
+index 2f87cfec59..cc49abe5be 100644
+--- a/scripts/smoke-boot-headless.js
++++ b/scripts/smoke-boot-headless.js
+@@ -335,7 +335,8 @@ function inPageSnapshot(settleTimeoutMs) {
+ // ⚠ THE SCAN MUST HAVE SOMETHING TO FIND, or it passes on any world: a clean boot holds nothing
+ // outside the tree for the teardown to let go of. So between the save and the load this brings two
+ // things up through the product's public methods — the world's error console (createErrorConsole, what the world
+-// itself calls when a paint error arrives) and a tooltip — and the check FAILS as VACUOUS unless
++// itself calls when a paint error arrives) and the desktop's context menu, popped up (the world keeps its open
++// pop-ups in sets of its own) — and the check FAILS as VACUOUS unless
+ // the scan saw them live before the load in an own FIELD and in an own COLLECTION other than the
+ // tree (fullDestroyChildren empties the tree itself; the teardown's own clears are what is under
+ // test), and unless the load destroyed every one of them (a reference left to a widget the load
+@@ -367,7 +368,7 @@ function inPageSnapshotRoundTrip() {
+       // --- dirty what the scan reads (see THE SCAN MUST HAVE SOMETHING TO FIND above) ---
+       const childrenAtSave = world.children.slice();
+       world.createErrorConsole();
+-      new ToolTipWdgt('smoke').openAt(new Point(120, 120));
++      world.buildContextMenu().popUpAtHand();
+       await settle(6);
+       const dirtied = world.children.filter((c) => childrenAtSave.indexOf(c) < 0 && !c.destroyed);
+       out.dirtied = dirtied.map(label);
+diff --git a/scripts/smoke-boot-selftest-headless.js b/scripts/smoke-boot-selftest-headless.js
+index 95a153a62b..9448090405 100644
+--- a/scripts/smoke-boot-selftest-headless.js
++++ b/scripts/smoke-boot-selftest-headless.js
+@@ -138,11 +138,12 @@ const CATEGORY_REFUSAL_OFF = onPage(INDEX, whenPresent('smoke-boot', ['Deseriali
+   Class.makeEachAtRunTime = function () { throw new Error('bite-proof plant: no class is made'); };
+ }));
+ 
+-// --production, index.html: the round-trip's fixture (an error console, a tooltip) brings up nothing, so its scans have
+-// nothing to find
+-const ROUND_TRIP_VACUOUS = onPage(INDEX, whenPresent('smoke-boot', ['WorldWdgt.prototype.createErrorConsole', 'ToolTipWdgt.prototype.openAt'], function () {
++// --production, index.html: the round-trip's fixture (an error console, the desktop's menu popped up) brings up
++// nothing, so its scans have nothing to find. The desktop's own menu is what is planted, never a menu's popping up:
++// the still finger's hold opens the menu of the widget it presses by that same method
++const ROUND_TRIP_VACUOUS = onPage(INDEX, whenPresent('smoke-boot', ['WorldWdgt.prototype.createErrorConsole', 'WorldWdgt.prototype.buildContextMenu'], function () {
+   WorldWdgt.prototype.createErrorConsole = function () {};
+-  ToolTipWdgt.prototype.openAt = function () {};
++  WorldWdgt.prototype.buildContextMenu = function () { return { popUpAtHand: function () {} }; };
+ }));
+ 
+ // the dev-tree control told this tree has no font-assets/: a preload on the smoke's own Node process (`--require`), so
+diff --git a/tests/SystemTest_macroAMarkRunOffItsPageFollowsAResize/SystemTest_macroAMarkRunOffItsPageFollowsAResize_automationCommands.js b/tests/SystemTest_macroAMarkRunOffItsPageFollowsAResize/SystemTest_macroAMarkRunOffItsPageFollowsAResize_automationCommands.js
+index a6d21fb346..39078f31e4 100644
+--- a/tests/SystemTest_macroAMarkRunOffItsPageFollowsAResize/SystemTest_macroAMarkRunOffItsPageFollowsAResize_automationCommands.js
++++ b/tests/SystemTest_macroAMarkRunOffItsPageFollowsAResize/SystemTest_macroAMarkRunOffItsPageFollowsAResize_automationCommands.js
+@@ -242,13 +242,12 @@ SystemTest_macroAMarkRunOffItsPageFollowsAResize_automationCommands = {
+     [4, 0, 0].join("|"), [leftMark.penSizeAsMade, leftMark.left() - page.left(), (inkOf leftMark).gaps[0]].join("|")
+ 
+   # the world as the test found it: the person's tool, ink and size step given back, the band's window and the Slides
+-  # window destroyed with what stands on them, the tooltips gone
++  # window destroyed with what stands on them (a tooltip goes with the widget it is the tip of)
+   person.holdDrawingChoice "tool", toolAsFound
+   person.holdDrawingChoice "ink", inkAsFound
+   person.holdDrawingChoice "sizeStep", stepAsFound
+   bandFrame.fullDestroy()
+   win.fullDestroy()
+-  world.destroyToolTips()
+   yield "waitNoInputsOngoing"
+   @assertValuesEqual "the world holds no mark again", 0, marksInTheWorld().length
+ `
+diff --git a/tests/SystemTest_macroASelectedMarkIsRingedByWhatHoldsIt/SystemTest_macroASelectedMarkIsRingedByWhatHoldsIt_automationCommands.js b/tests/SystemTest_macroASelectedMarkIsRingedByWhatHoldsIt/SystemTest_macroASelectedMarkIsRingedByWhatHoldsIt_automationCommands.js
+index 961f8f6516..15f4570d2f 100644
+--- a/tests/SystemTest_macroASelectedMarkIsRingedByWhatHoldsIt/SystemTest_macroASelectedMarkIsRingedByWhatHoldsIt_automationCommands.js
++++ b/tests/SystemTest_macroASelectedMarkIsRingedByWhatHoldsIt/SystemTest_macroASelectedMarkIsRingedByWhatHoldsIt_automationCommands.js
+@@ -336,12 +336,11 @@ SystemTest_macroASelectedMarkIsRingedByWhatHoldsIt_automationCommands = {
+     "true|false|none", [(world.editorFocusWdgt is world), world.isEditorSelected(slideMark), ringHost()].join("|")
+ 
+   # the world as the test found it: the person's tool, ink and size step given back, the Slides window destroyed with
+-  # the mark on its page, the tooltips gone
++  # the mark on its page (a tooltip goes with the widget it is the tip of)
+   person.holdDrawingChoice "tool", toolAsFound
+   person.holdDrawingChoice "ink", inkAsFound
+   person.holdDrawingChoice "sizeStep", stepAsFound
+   win.fullDestroy()
+-  world.destroyToolTips()
+   yield "waitNoInputsOngoing"
+   @assertValuesEqual "the world holds no mark again", 0, marksInTheWorld().length
+ `
+diff --git a/tests/SystemTest_macroASwatchColoursTheTextInItsReach/SystemTest_macroASwatchColoursTheTextInItsReach_automationCommands.js b/tests/SystemTest_macroASwatchColoursTheTextInItsReach/SystemTest_macroASwatchColoursTheTextInItsReach_automationCommands.js
+index 7e8ae28883..45cb68a8a2 100644
+--- a/tests/SystemTest_macroASwatchColoursTheTextInItsReach/SystemTest_macroASwatchColoursTheTextInItsReach_automationCommands.js
++++ b/tests/SystemTest_macroASwatchColoursTheTextInItsReach/SystemTest_macroASwatchColoursTheTextInItsReach_automationCommands.js
+@@ -188,13 +188,12 @@ SystemTest_macroASwatchColoursTheTextInItsReach_automationCommands = {
+       "true|true", [(paraA?.color?.equals(picked) is true), (person.heldDrawingChoice("ink")?.equals(picked) is true)].join("|")
+     prompt.fullDestroy() unless prompt.destroyed
+ 
+-  # the world as the test found it: the windows and the floating band destroyed, the tooltips gone, the person's
+-  # ink and size step given back
++  # the world as the test found it: the windows and the floating band destroyed (a tooltip goes with the widget it
++  # is the tip of), the person's ink and size step given back
+   docsA.fullDestroy()
+   docsB.fullDestroy()
+   frameF.fullDestroy()
+   drawingG.fullDestroy()
+-  world.destroyToolTips()
+   person.holdDrawingChoice "ink", inkAsFound
+   person.holdDrawingChoice "sizeStep", stepAsFound
+   yield "waitNoInputsOngoing"
+diff --git a/tests/SystemTest_macroASwatchRecoloursASelectedMark/SystemTest_macroASwatchRecoloursASelectedMark_automationCommands.js b/tests/SystemTest_macroASwatchRecoloursASelectedMark/SystemTest_macroASwatchRecoloursASelectedMark_automationCommands.js
+index 48aac41b7d..554e0ff20c 100644
+--- a/tests/SystemTest_macroASwatchRecoloursASelectedMark/SystemTest_macroASwatchRecoloursASelectedMark_automationCommands.js
++++ b/tests/SystemTest_macroASwatchRecoloursASelectedMark/SystemTest_macroASwatchRecoloursASelectedMark_automationCommands.js
+@@ -264,13 +264,12 @@ SystemTest_macroASwatchRecoloursASelectedMark_automationCommands = {
+   yield "waitNoInputsOngoing"
+ 
+   # the world as the test found it: the person's tool, ink and size step given back, the band's window and the Slides
+-  # window destroyed with what stands on them, the tooltips gone
++  # window destroyed with what stands on them (a tooltip goes with the widget it is the tip of)
+   person.holdDrawingChoice "tool", toolAsFound
+   person.holdDrawingChoice "ink", inkAsFound
+   person.holdDrawingChoice "sizeStep", stepAsFound
+   bandFrame.fullDestroy()
+   win.fullDestroy()
+-  world.destroyToolTips()
+   yield "waitNoInputsOngoing"
+   @assertValuesEqual "the world holds no mark again", 0, marksInTheWorld().length
+ `
+diff --git a/tests/SystemTest_macroBasicWorldMenuAndBubble/SystemTest_macroBasicWorldMenuAndBubble_automationCommands.js b/tests/SystemTest_macroBasicWorldMenuAndBubble/SystemTest_macroBasicWorldMenuAndBubble_automationCommands.js
+index 8ec3735c62..a6da0b4d50 100644
+--- a/tests/SystemTest_macroBasicWorldMenuAndBubble/SystemTest_macroBasicWorldMenuAndBubble_automationCommands.js
++++ b/tests/SystemTest_macroBasicWorldMenuAndBubble/SystemTest_macroBasicWorldMenuAndBubble_automationCommands.js
+@@ -17,7 +17,8 @@ SystemTest_macroBasicWorldMenuAndBubble_automationCommands = {
+   demoItem = @getTextMenuItemFromMenu theMenu, "Demo"
+   @syntheticEventsMouseMove_InputEvents demoItem, "no button", 200
+   yield "waitNoInputsOngoing"
+-  # let the hover help bubble appear (deterministic under animation pacing)
+-  yield 1500
++  # the pointer rests on it, long enough for its tooltip (a mouse; a finger rests nowhere)
++  @restPointer_InputEvents()
++  yield "waitNoInputsOngoing"
+   takeScreenshot_InputEvents_Macro "SystemTest_macroBasicWorldMenuAndBubble_image_1"`
+ };
+diff --git a/tests/SystemTest_macroBoldActsOnAPendingText/SystemTest_macroBoldActsOnAPendingText_automationCommands.js b/tests/SystemTest_macroBoldActsOnAPendingText/SystemTest_macroBoldActsOnAPendingText_automationCommands.js
+index 5f366dcd4f..937edb4796 100644
+--- a/tests/SystemTest_macroBoldActsOnAPendingText/SystemTest_macroBoldActsOnAPendingText_automationCommands.js
++++ b/tests/SystemTest_macroBoldActsOnAPendingText/SystemTest_macroBoldActsOnAPendingText_automationCommands.js
+@@ -19,7 +19,7 @@ SystemTest_macroBoldActsOnAPendingText_automationCommands = {
+   # right (far past the frame's desktop shadow, Theme.desktopShadowOffset). Each is as tall as its toolbar (its
+   # frame hugs it), which at top 40 ends inside the world's 880, so neither is moved up to keep it on the screen. B
+   # stands LEFT of A because the tooltip the pointer resting on A's Bold raises opens from that Bold's top right and
+-  # runs rightwards (ToolTipWdgt.openAt), never left of A
++  # runs rightwards (ToolTipWdgt._placeByMyRaiser), never left of A
+   barA = new TextToolbarWdgt
+   barB = new TextToolbarWdgt
+   frameB = world.openFrameHuggingPayload barB, new Point 800, 40
+@@ -146,8 +146,8 @@ SystemTest_macroBoldActsOnAPendingText_automationCommands = {
+   @assertValuesEqual "(c) the keystroke after Bold re-hugs the pending text to its bold letters at its own size: it reads boldx, its box exactly that of a reference text holding boldx bold at the same size, rendered at that size [its text, its extent, its rendered size]",
+     ["boldx", boldExtent, fontSize].join("|"), [pending?.text, (if pending? then pending.width() + " x " + pending.height() else "none"), pending?.actualFontSizeUsedInRendering()].join("|")
+ 
+-  # the world as the test found it: the text cancelled, the window and both toolbars' frames destroyed, the
+-  # tooltips the pointer raised gone, the person's size step given back
++  # the world as the test found it: the text cancelled, the window and both toolbars' frames destroyed (a
++  # tooltip goes with the widget it is the tip of), the person's size step given back
+   @syntheticEventsShortcutsAndSpecialKeys_InputEvents "Escape"
+   yield "waitNoInputsOngoing"
+   park()
+@@ -155,7 +155,6 @@ SystemTest_macroBoldActsOnAPendingText_automationCommands = {
+   win.fullDestroy()
+   frameA.fullDestroy()
+   frameB.fullDestroy()
+-  world.destroyToolTips()
+   world.user.holdDrawingChoice "sizeStep", stepAsFound
+   yield "waitNoInputsOngoing"
+ `
+diff --git a/tests/SystemTest_macroButtonTriggersOnlyOnSameWidgetMouseUp/SystemTest_macroButtonTriggersOnlyOnSameWidgetMouseUp_automationCommands.js b/tests/SystemTest_macroButtonTriggersOnlyOnSameWidgetMouseUp/SystemTest_macroButtonTriggersOnlyOnSameWidgetMouseUp_automationCommands.js
+index 71edf3d5aa..dc2b3b14f7 100644
+--- a/tests/SystemTest_macroButtonTriggersOnlyOnSameWidgetMouseUp/SystemTest_macroButtonTriggersOnlyOnSameWidgetMouseUp_automationCommands.js
++++ b/tests/SystemTest_macroButtonTriggersOnlyOnSameWidgetMouseUp/SystemTest_macroButtonTriggersOnlyOnSameWidgetMouseUp_automationCommands.js
+@@ -26,6 +26,9 @@ SystemTest_macroButtonTriggersOnlyOnSameWidgetMouseUp_automationCommands = {
+     events: ->
+       @pressMustLandOn win.closeButton
+       @syntheticEventsMouseMovePressDragRelease_InputEvents (@screenPointAtFractionOf win.closeButton, [0.5, 0.5]), (new Point 720, 380)
++  # the pointer rests where it stands, long enough for the tooltip of what is under it (a mouse; a finger rests nowhere)
++  @restPointer_InputEvents()
++  yield "waitNoInputsOngoing"
+   # image_2: still open, visually unchanged from image_1 — releasing off the button did NOT close the window.
+   takeScreenshot_InputEvents_Macro "SystemTest_macroButtonTriggersOnlyOnSameWidgetMouseUp_image_2"
+   # Now a PROPER click — down AND up both on the close button — triggers it: the window closes.
+diff --git a/tests/SystemTest_macroCodeBrowserCategoryVerbs/SystemTest_macroCodeBrowserCategoryVerbs_automationCommands.js b/tests/SystemTest_macroCodeBrowserCategoryVerbs/SystemTest_macroCodeBrowserCategoryVerbs_automationCommands.js
+index 724f82e548..dde8a622ef 100644
+--- a/tests/SystemTest_macroCodeBrowserCategoryVerbs/SystemTest_macroCodeBrowserCategoryVerbs_automationCommands.js
++++ b/tests/SystemTest_macroCodeBrowserCategoryVerbs/SystemTest_macroCodeBrowserCategoryVerbs_automationCommands.js
+@@ -298,7 +298,7 @@ SystemTest_macroCodeBrowserCategoryVerbs_automationCommands = {
+     @syntheticEventsMouseMove_InputEvents parkPoint, "no button", 200
+     yield "waitNoInputsOngoing"
+     @assertValuesEqual "'drafts' chosen, a category no method stands in: add, rename and remove all enabled, the column after it the class's category drafts, its list holding no method [the row chosen; steps; the next on drafts; its rows; add, rename, remove enabled; tooltips standing]",
+-      ["drafts", "2", "true", "(empty)", "true,true,true", "0"].join(";"), [(chosenOf categories().list), browser.inspectors().length, (draftsColumn?.inspectedObject?.namesCategory?(ProbeClass.prototype, "drafts") is true), (labelsOf draftsColumn?.view?.list), (statesOf categories()), world.toolTipsList.size].join ";"
++      ["drafts", "2", "true", "(empty)", "true,true,true", "0"].join(";"), [(chosenOf categories().list), browser.inspectors().length, (draftsColumn?.inspectedObject?.namesCategory?(ProbeClass.prototype, "drafts") is true), (labelsOf draftsColumn?.view?.list), (statesOf categories()), (if world.toolTipWdgt? then 1 else 0)].join ";"
+     yield "waitForScreenshotReady"
+     # image_1: the band of the categories' verbs at the foot of the class's column, 'drafts' chosen, all three of its
+     # buttons enabled; drafts' member list beside it, empty; the pointer parked off the window
+@@ -411,7 +411,7 @@ SystemTest_macroCodeBrowserCategoryVerbs_automationCommands = {
+     # draftTwo stands -- left out: accessing, settings, testing
+     moveRows = (if @popUpIsShown(moveMenu) then (r.labelString for r in moveMenu.testItems() when r.labelString?) else [])
+     @assertValuesEqual "Move to category opens a menu titled by the method's name, listing the class's other categories in its order, the method's own (notes) left out [shown; its title; its rows; tooltips standing]",
+-      "true|draftTwo|accessing,settings,testing|0", [@popUpIsShown(moveMenu), moveMenu?.title, moveRows.join(","), world.toolTipsList.size].join "|"
++      "true|draftTwo|accessing,settings,testing|0", [@popUpIsShown(moveMenu), moveMenu?.title, moveRows.join(","), (if world.toolTipWdgt? then 1 else 0)].join "|"
+     yield "waitForScreenshotReady"
+     # image_2: the Move to category menu open BESIDE its row of the hierarchy menu over draftTwo's row, its first row
+     # level with that row, abutting the menu's right edge (MenuWdgt.popUpAtHand: the owner's ruling L33), its rows
+diff --git a/tests/SystemTest_macroDimmedToolCellStaysDarkUnderThePointer/SystemTest_macroDimmedToolCellStaysDarkUnderThePointer.js b/tests/SystemTest_macroDimmedToolCellStaysDarkUnderThePointer/SystemTest_macroDimmedToolCellStaysDarkUnderThePointer.js
+index 09dd871c16..e52485079a 100644
+--- a/tests/SystemTest_macroDimmedToolCellStaysDarkUnderThePointer/SystemTest_macroDimmedToolCellStaysDarkUnderThePointer.js
++++ b/tests/SystemTest_macroDimmedToolCellStaysDarkUnderThePointer/SystemTest_macroDimmedToolCellStaysDarkUnderThePointer.js
+@@ -7,9 +7,9 @@ SystemTest_macroDimmedToolCellStaysDarkUnderThePointer = {
+     "timeRecorded": "2026-11-17T00:00:00.000Z",
+     "description": "Macro test: with the pointer resting on a dimmed Bold (a fresh Docs Maker, nothing being edited) its tool cell shows no hover fill; with a subject, the same Bold under the pointer lights its cell.",
+     "intent": "Verify the hover half of P4's dimmed look (docked-and-floating toolbars plan, P4 rulings): a tool cell holding a property tool with nothing to act on (GlassBoxBottomWdgt.holdsToolWithNothingToActOn) shows the rest fill in every pointer state (GlassBoxBottomWdgt._fillForMyState), dropping the hover look as every disabled control does, while its tooltip still shows; and, as the control, the same cell lights with the hover fill once the tool has a subject.",
+-    "scenario": "Open a Docs Maker A (its text bar docked on its top); nothing is being edited. Move the pointer onto A's Bold and leave it there; read the hover and the tooltip, dismiss the tooltip through the world (destroyToolTips) and take image_1. Click at the end of A's paragraph, move the pointer back onto Bold and leave it there; read the hover and the tooltip, dismiss the tooltip and take image_2. Park the pointer, click the empty desktop and destroy the window.",
+-    "assertions": "Values: nothing is being edited, so A's Bold has nothing to act on and its cell holds it dimmed. With the pointer on the dimmed Bold, the hand rests on it, its cell still holds it dimmed and its tooltip shows; after the shot the pointer still rests on Bold and no tooltip is up. The click puts the editor focus in A's paragraph, Bold has something to act on and its cell is not dimmed; with the pointer back on Bold, the hand rests on it, Bold is not the active tool (the paragraph is not bold) and its tooltip shows; after the shot the pointer still rests on Bold and no tooltip is up. image_1: A with the pointer on its dimmed Bold: Bold's cell shows no fill and its B is in the dimmed grey, like its dimmed neighbours. image_2: A with the pointer on its live Bold: Bold's cell lit with the hover fill, every glyph in full ink, the caret at the paragraph's end.",
+-    "provenance": "Authored 2026-11-17 for P4 of the docked-and-floating toolbars arc (Fizzygum/docs/plans/docked-and-floating-toolbars-plan.md, P4 rulings: a dimmed cell shows no hover, pressed or active fill, following SimpleButtonWdgt, ChipWdgt and LabelledToggleWdgt; its tooltip still shows). The tooltip is kept out of the shots on purpose, the shots being about the cell: a playing test raises a tooltip at once where a person waits half a second for it (ToolTipWdgt.createInAWhileIfHandStillContainedInWidget), so each hover is first read with its tooltip up, then the world's own dismissal (destroyToolTips) takes it down and the shot shows what a person sees in the half second before the bubble. Every hover and click is real input aimed by meaning (Bold found in the bar it stands in, its centre on screen; the paragraph by its end slot); programmatic calls only build the fixture, read state and dismiss the tooltip. Proven to bite through a --prelude plant: a cell lighting under the pointer whatever its tool's answer fails image_1. High-level: the window's extent and position and the parking spot are authored, not significant.",
++    "scenario": "Open a Docs Maker A (its text bar docked on its top); nothing is being edited. Move the pointer onto A's Bold; read the hover, with no tooltip up yet, and take image_1; then rest the pointer there (restPointer_InputEvents) and read the tooltip. Click at the end of A's paragraph, move the pointer back onto Bold; read the hover, with no tooltip up yet, and take image_2; then rest the pointer there and read the tooltip. Park the pointer, click the empty desktop and destroy the window.",
++    "assertions": "Values: nothing is being edited, so A's Bold has nothing to act on and its cell holds it dimmed. With the pointer on the dimmed Bold, the hand rests on it, its cell still holds it dimmed and no tooltip is up yet; once the pointer has rested there, after the shot, its tooltip shows and its cell is still dimmed. The click puts the editor focus in A's paragraph, Bold has something to act on and its cell is not dimmed; with the pointer back on Bold, the hand rests on it, Bold is not the active tool (the paragraph is not bold) and no tooltip is up yet; once the pointer has rested there, after the shot, its tooltip shows. image_1: A with the pointer on its dimmed Bold: Bold's cell shows no fill and its B is in the dimmed grey, like its dimmed neighbours. image_2: A with the pointer on its live Bold: Bold's cell lit with the hover fill, every glyph in full ink, the caret at the paragraph's end.",
++    "provenance": "Authored 2026-11-17 for P4 of the docked-and-floating toolbars arc (Fizzygum/docs/plans/docked-and-floating-toolbars-plan.md, P4 rulings: a dimmed cell shows no hover, pressed or active fill, following SimpleButtonWdgt, ChipWdgt and LabelledToggleWdgt; its tooltip still shows). The tooltip is kept out of the shots on purpose, the shots being about the cell: a tooltip comes once the pointer has rested half a second on its widget (ActivePointerWdgt._declareToolTip), so each hover is shot first, showing what a person sees in the half second before the tip, and is then given its rest (restPointer_InputEvents) and read with its tooltip up. Every hover and click is real input aimed by meaning (Bold found in the bar it stands in, its centre on screen; the paragraph by its end slot); programmatic calls only build the fixture, read state and dismiss the tooltip. Proven to bite through a --prelude plant: a cell lighting under the pointer whatever its tool's answer fails image_1. High-level: the window's extent and position and the parking spot are authored, not significant.",
+     "pointerKinds": [
+         "mouse"
+     ],
+diff --git a/tests/SystemTest_macroDimmedToolCellStaysDarkUnderThePointer/SystemTest_macroDimmedToolCellStaysDarkUnderThePointer_automationCommands.js b/tests/SystemTest_macroDimmedToolCellStaysDarkUnderThePointer/SystemTest_macroDimmedToolCellStaysDarkUnderThePointer_automationCommands.js
+index 0bf1be8001..9649ff52ad 100644
+--- a/tests/SystemTest_macroDimmedToolCellStaysDarkUnderThePointer/SystemTest_macroDimmedToolCellStaysDarkUnderThePointer_automationCommands.js
++++ b/tests/SystemTest_macroDimmedToolCellStaysDarkUnderThePointer/SystemTest_macroDimmedToolCellStaysDarkUnderThePointer_automationCommands.js
+@@ -13,10 +13,9 @@ SystemTest_macroDimmedToolCellStaysDarkUnderThePointer_automationCommands = {
+   # whatever the pointer does (GlassBoxBottomWdgt._fillForMyState): the disabled look drops the hover with
+   # it. Its tooltip still shows. The control: the same tool, handed a subject, lights its cell under the
+   # pointer with the hover fill.
+-  #   A playing test raises a tooltip at once where a person waits half a second for it
+-  # (ToolTipWdgt.createInAWhileIfHandStillContainedInWidget), so each hover is read with its tooltip there,
+-  # then the world dismisses it (destroyToolTips) and the shot shows the cell alone, as a person sees it
+-  # in the half second before the bubble.
++  #   A tooltip comes once the pointer has rested half a second on its widget (ActivePointerWdgt._declareToolTip),
++  # so each hover is shot first -- the cell alone, as a person sees it in the half second before the tip -- and
++  # then given its rest (restPointer_InputEvents) and read with its tooltip there.
+   parkingSpot = new Point 1900, 860
+   park = => @syntheticEventsMouseMove_InputEvents parkingSpot, "no button"
+   paragraphOf = (docs) -> (docs.contents.contents.children.filter (c) -> c instanceof SimpleTextWdgt)[0]
+@@ -33,18 +32,18 @@ SystemTest_macroDimmedToolCellStaysDarkUnderThePointer_automationCommands = {
+   boldA = barA.topWdgtSuchThat (w) -> w instanceof BoldButtonWdgt
+   @assertValuesEqual "the fixture: nothing is being edited, so A's Bold has nothing to act on and its cell holds it dimmed", "true,false,true", [!world.editorFocusWdgt?, boldA.hasSomethingToActOn(), boldA.parent.holdsToolWithNothingToActOn()].join()
+ 
+-  # 1) THE POINTER RESTS ON THE DIMMED BOLD: the hand rests on it and its tooltip shows, and the cell keeps
+-  #    its rest look.
++  # 1) THE POINTER RESTS ON THE DIMMED BOLD: the hand rests on it and the cell keeps its rest look; once it
++  #    has rested there, its tooltip shows.
+   @syntheticEventsMouseMove_InputEvents (@screenPointAtFractionOf boldA, [0.5, 0.5]), "no button"
+   yield "waitNoInputsOngoing"
+-  @assertValuesEqual "the pointer rests on the dimmed Bold, its cell still holds it dimmed, and its tooltip shows", "true,true,1", [world.hand.restsOn(boldA), boldA.parent.holdsToolWithNothingToActOn(), tooltips()].join()
+-  world.destroyToolTips()
+-  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the pointer rests on the dimmed Bold, its cell still holds it dimmed, and no tooltip is up yet", "true,true,0", [world.hand.restsOn(boldA), boldA.parent.holdsToolWithNothingToActOn(), tooltips()].join()
+   yield "waitForScreenshotReady"
+   # image_1: the pointer on A's dimmed Bold: its cell shows no fill, the B in the dimmed grey like its
+   # dimmed neighbours
+   takeScreenshot_InputEvents_Macro "SystemTest_macroDimmedToolCellStaysDarkUnderThePointer_image_1"
+-  @assertValuesEqual "the shot was taken with the pointer still on the dimmed Bold and no tooltip", "true,0", [world.hand.restsOn(boldA), tooltips()].join()
++  @restPointer_InputEvents()
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the pointer has rested on the dimmed Bold: its tooltip shows, its cell still dimmed", "true,true,1", [world.hand.restsOn(boldA), boldA.parent.holdsToolWithNothingToActOn(), tooltips()].join()
+ 
+   # 2) THE CONTROL: a click at the end of A's paragraph hands Bold a subject; the pointer back on Bold lights
+   #    its cell with the hover fill.
+@@ -53,14 +52,14 @@ SystemTest_macroDimmedToolCellStaysDarkUnderThePointer_automationCommands = {
+   @assertValuesEqual "the click puts the editor focus in A's paragraph: Bold has something to act on, its cell is not dimmed", "true,true,false", [(world.editorFocusWdgt is paraA), boldA.hasSomethingToActOn(), boldA.parent.holdsToolWithNothingToActOn()].join()
+   @syntheticEventsMouseMove_InputEvents (@screenPointAtFractionOf boldA, [0.5, 0.5]), "no button"
+   yield "waitNoInputsOngoing"
+-  @assertValuesEqual "the pointer rests on the live Bold, which is not the active tool (the paragraph is not bold), and its tooltip shows", "true,false,1", [world.hand.restsOn(boldA), boldA.isActiveTool(), tooltips()].join()
+-  world.destroyToolTips()
+-  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the pointer rests on the live Bold, which is not the active tool (the paragraph is not bold), and no tooltip is up yet", "true,false,0", [world.hand.restsOn(boldA), boldA.isActiveTool(), tooltips()].join()
+   yield "waitForScreenshotReady"
+   # image_2: the pointer on A's live Bold: its cell lit with the hover fill, the glyphs in full ink, the
+   # caret at the paragraph's end
+   takeScreenshot_InputEvents_Macro "SystemTest_macroDimmedToolCellStaysDarkUnderThePointer_image_2"
+-  @assertValuesEqual "the shot was taken with the pointer still on the live Bold and no tooltip", "true,0", [world.hand.restsOn(boldA), tooltips()].join()
++  @restPointer_InputEvents()
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the pointer has rested on the live Bold: its tooltip shows", "true,1", [world.hand.restsOn(boldA), tooltips()].join()
+ 
+   # the world as the test found it: nothing being edited, the window gone
+   park()
+diff --git a/tests/SystemTest_macroEditModeSlidingToggle/SystemTest_macroEditModeSlidingToggle_automationCommands.js b/tests/SystemTest_macroEditModeSlidingToggle/SystemTest_macroEditModeSlidingToggle_automationCommands.js
+index c131e7abf0..d569b204e8 100644
+--- a/tests/SystemTest_macroEditModeSlidingToggle/SystemTest_macroEditModeSlidingToggle_automationCommands.js
++++ b/tests/SystemTest_macroEditModeSlidingToggle/SystemTest_macroEditModeSlidingToggle_automationCommands.js
+@@ -68,6 +68,9 @@ SystemTest_macroEditModeSlidingToggle_automationCommands = {
+   @syntheticEventsMouseMove_InputEvents (@screenPointAtFractionOf toggle, [0.5, 0.5]), "no button"
+   yield "waitNoInputsOngoing"
+   yield "waitForScreenshotReady"
++  # the pointer rests where it stands, long enough for the tooltip of what is under it (a mouse; a finger rests nowhere)
++  @restPointer_InputEvents()
++  yield "waitNoInputsOngoing"
+   # image_3: hovering the toggle: the eye in the active ink + the "switch to view mode" tooltip bubble.
+   takeScreenshot_InputEvents_Macro "SystemTest_macroEditModeSlidingToggle_image_3"
+   @syntheticEventsMouseMove_InputEvents (new Point 800, 300), "no button"
+diff --git a/tests/SystemTest_macroFindInCodeFromASelectedName/SystemTest_macroFindInCodeFromASelectedName_automationCommands.js b/tests/SystemTest_macroFindInCodeFromASelectedName/SystemTest_macroFindInCodeFromASelectedName_automationCommands.js
+index a9a9d4577e..e3bd58f714 100644
+--- a/tests/SystemTest_macroFindInCodeFromASelectedName/SystemTest_macroFindInCodeFromASelectedName_automationCommands.js
++++ b/tests/SystemTest_macroFindInCodeFromASelectedName/SystemTest_macroFindInCodeFromASelectedName_automationCommands.js
+@@ -178,6 +178,9 @@ SystemTest_macroFindInCodeFromASelectedName_automationCommands = {
+     # the pointer brought to rest on the row, as a person's comes to it before pressing (no hover under a finger)
+     @syntheticEventsMouseMove_InputEvents (@pressPointOf findRowsOf(menu)[0])
+     yield "waitNoInputsOngoing"
++    # the pointer rests where it stands, long enough for the tooltip of what is under it (a mouse; a finger rests nowhere)
++    @restPointer_InputEvents()
++    yield "waitNoInputsOngoing"
+     # image_1: the text area's own menu, its text's rows merged in, "Find in code" among them under the pointer;
+     # "Point" highlighted
+     takeScreenshot_InputEvents_Macro "SystemTest_macroFindInCodeFromASelectedName_image_1"
+diff --git a/tests/SystemTest_macroFindInCodeInUserModeAndWithNoReceiver/SystemTest_macroFindInCodeInUserModeAndWithNoReceiver_automationCommands.js b/tests/SystemTest_macroFindInCodeInUserModeAndWithNoReceiver/SystemTest_macroFindInCodeInUserModeAndWithNoReceiver_automationCommands.js
+index e83ea03d64..38d2d18fee 100644
+--- a/tests/SystemTest_macroFindInCodeInUserModeAndWithNoReceiver/SystemTest_macroFindInCodeInUserModeAndWithNoReceiver_automationCommands.js
++++ b/tests/SystemTest_macroFindInCodeInUserModeAndWithNoReceiver/SystemTest_macroFindInCodeInUserModeAndWithNoReceiver_automationCommands.js
+@@ -159,6 +159,9 @@ SystemTest_macroFindInCodeInUserModeAndWithNoReceiver_automationCommands = {
+     # the pointer brought to rest on the row, as a person's comes to it before pressing (no hover under a finger)
+     @syntheticEventsMouseMove_InputEvents (@pressPointOf findRow)
+     yield "waitNoInputsOngoing"
++    # the pointer rests where it stands, long enough for the tooltip of what is under it (a mouse; a finger rests nowhere)
++    @restPointer_InputEvents()
++    yield "waitNoInputsOngoing"
+     # image_2: the recipe's text area's menu, Find in code among its rows, no run row; the verb highlighted
+     takeScreenshot_InputEvents_Macro "SystemTest_macroFindInCodeInUserModeAndWithNoReceiver_image_2"
+     before = world.children.slice()
+diff --git a/tests/SystemTest_macroInspectorCodePaneRunsAgainstItsSubject/SystemTest_macroInspectorCodePaneRunsAgainstItsSubject_automationCommands.js b/tests/SystemTest_macroInspectorCodePaneRunsAgainstItsSubject/SystemTest_macroInspectorCodePaneRunsAgainstItsSubject_automationCommands.js
+index 83e5dd8854..019a4cf8e7 100644
+--- a/tests/SystemTest_macroInspectorCodePaneRunsAgainstItsSubject/SystemTest_macroInspectorCodePaneRunsAgainstItsSubject_automationCommands.js
++++ b/tests/SystemTest_macroInspectorCodePaneRunsAgainstItsSubject/SystemTest_macroInspectorCodePaneRunsAgainstItsSubject_automationCommands.js
+@@ -127,6 +127,9 @@ SystemTest_macroInspectorCodePaneRunsAgainstItsSubject_automationCommands = {
+   @assertValuesEqual "the class's member's pane offers no run row, its source selected or not", "", (runRowLabelsOf classPaneMenu, classCode)
+   @assertValuesEqual "its text's own rows are there (Soft wrap)", 1, (@getTextMenuItemsFromMenu classPaneMenu, "Soft wrap").length
+   bringMenuRowIntoView_InputEvents_Macro (@getTextMenuItemFromMenu classPaneMenu, "Connect")
++  # the pointer rests where it stands, long enough for the tooltip of what is under it (a mouse; a finger rests nowhere)
++  @restPointer_InputEvents()
++  yield "waitNoInputsOngoing"
+   # image_3: the one 1000 window -- its set's three lists side by side, nothing scrolled: the string's member list,
+   # StringWdgt's column on its categories, "selecting" chosen, and that category's member list, selectAll chosen --
+   # and below them, in the browser's body, the editor of StringWdgt's selectAll, its comment above its code -- and that
+diff --git a/tests/SystemTest_macroInspectorNewInspectorLandsBesideItsOriginal/SystemTest_macroInspectorNewInspectorLandsBesideItsOriginal_automationCommands.js b/tests/SystemTest_macroInspectorNewInspectorLandsBesideItsOriginal/SystemTest_macroInspectorNewInspectorLandsBesideItsOriginal_automationCommands.js
+index 2bd4cbb70c..107c4469b0 100644
+--- a/tests/SystemTest_macroInspectorNewInspectorLandsBesideItsOriginal/SystemTest_macroInspectorNewInspectorLandsBesideItsOriginal_automationCommands.js
++++ b/tests/SystemTest_macroInspectorNewInspectorLandsBesideItsOriginal/SystemTest_macroInspectorNewInspectorLandsBesideItsOriginal_automationCommands.js
+@@ -66,10 +66,9 @@ SystemTest_macroInspectorNewInspectorLandsBesideItsOriginal_automationCommands =
+       # its first inspector's class button, 'RectangleWdgt', Cmd-clicked (a Cmd-tap): the class opens apart
+       @cmdClickOn_InputEvents browser.inspectors()[0]?.classButton
+       yield "waitNoInputsOngoing"
+-      # what the opening added to the desktop, the world's EPHEMERAL overlays and its TOOLTIPS left out (a hover outline
+-      # the world makes afresh, and a tooltip a pointer resting on a widget carrying one stands up at once while a test
+-      # plays -- the cascade's new window opens under the resting pointer -- are no child the opening made)
+-      added = (w for w in world.children when (w not in before) and !w.isEphemeral() and !world.toolTipsList.has(w))
++      # what the opening added to the desktop, the world's EPHEMERAL overlays left out (a hover outline the world
++      # makes afresh, and a tooltip, are the world's own and no child the opening made)
++      added = (w for w in world.children when (w not in before) and !w.isEphemeral())
+       built.push each for each in added
+       @assertValuesEqual placing.what + ": ONE new window, holding a browser on the class the button names, at the browser's default extent, landing where the rule puts it; the original where it stood [new desktop children, a browser on RectangleWdgt's prototype in it, its extent, its top-left, the original's box]",
+         "1|true|1000x808|" + placing.lands + "|" + placing.box, [added.length, (added[0]?.contents?.inspectors?()[0]?.inspectedObject is RectangleWdgt.prototype), (if added[0]? then added[0].width() + "x" + added[0].height() else "-"), (if added[0]? then added[0].left() + "," + added[0].top() else "-"), (boxOf originalWin)].join "|"
+diff --git a/tests/SystemTest_macroInspectorOpensAThingInANewInspector/SystemTest_macroInspectorOpensAThingInANewInspector.js b/tests/SystemTest_macroInspectorOpensAThingInANewInspector/SystemTest_macroInspectorOpensAThingInANewInspector.js
+index 17af2b9bb3..a6a638246b 100644
+--- a/tests/SystemTest_macroInspectorOpensAThingInANewInspector/SystemTest_macroInspectorOpensAThingInANewInspector.js
++++ b/tests/SystemTest_macroInspectorOpensAThingInANewInspector/SystemTest_macroInspectorOpensAThingInANewInspector.js
+@@ -8,7 +8,7 @@ SystemTest_macroInspectorOpensAThingInANewInspector = {
+     "description": "Macro test: every thing an inspector browser names -- a row of a list of objects, a member row holding an object worth a list, any other member row, the class button, a trail level and the body's trail level -- opens in a new inspector, beside the original, by its one-row menu in user mode (titled with the thing's words as they are written), by the hierarchy menu's first row in developer mode, by a Cmd-click (a Cmd-tap under a finger); one gesture opens one window: a Cmd-double-click, and a Cmd-click then a plain click, open one, the later click consumed wherever it lands, on the original or on the new window cascaded over a default-size original, its later press raising nothing, while a plain click then a Cmd-click stays a plain double; the new window stands on top, of a panel holder too, the opening click climbing to no holder; each way leaves the original exactly as it was, its set's scroll included where a press on a trail level would scroll it; a button that opens nothing still opens the desktop's menu in user mode -- three screenshots.",
+     "intent": "Pin 'Open in a new inspector' (Fizzygum docs/plans/inspector-browser-plan.md §5.8, §6 U4, decision D12; Fizzygum-tests .scratch/inspector-browser-loop/u4/PREP.md §1, §2, and the reviews' rulings, u4/REVIEWS-FINDINGS.md, u4/IMPL-BRIEF-CP4b.md). A thing an inspector browser names answers ONE capability, ButtonWdgt.toOpenInANewInspector -- {subject, member, name}, asked of the pressed button's target by a method name: a list for its row (ListWdgt.toOpenInANewInspectorBy, through its view: ObjectListWdgt.objectToOpenInANewInspector, MemberListWdgt.memberToOpenInANewInspector), an inspector for its class button, a browser for a step of its trail. FIVE cases, and the body's step: a row of a list of objects opens the OBJECT; a member row whose member holds an object worth a list of its own (the double press's one rule, MemberListWdgt._valueWithMembersToShow) opens that VALUE; any other member row opens the MEMBER as the opener on a member opens it, its holder with the member chosen in it (Widget.spawnInspector's opts.member); the class button opens the CLASS; a trail level opens its step's subject, the body's step the member it shows. Three ways: in USER mode a right-click (a press-and-hold under a finger) on the thing opens a menu of its own titled with the words it shows AS THEY ARE WRITTEN (data is never re-cased: 'aProbePoint', not 'APROBEPOINT'), holding one row, 'Open in a new inspector' (Widget.buildContextMenu's user branch, ButtonWdgt.addMenuEntriesForWhatIName, whose target adds no row of its own for any thing this test opens: the one row a target adds, 'Move to category', is a class's METHOD row's alone, MemberListWdgt.addMenuEntriesForMemberRow), while a button that names nothing still builds no menu and the climb reaches the desktop's; in DEVELOPER mode that row LEADS the hierarchy menu, then a line, the row standing for no widget and opening no submenu, every widget of the hierarchy still with its one row (Widget.buildHierarchyMenu); and a CMD-CLICK opens it INSTEAD of choosing it, before any action of the thing runs (ButtonWdgt._actOnClick) -- the modifier is the keyboard's, so a finger's tap with Cmd held does the same. ONE GESTURE, ONE OPENING: the click that opened apart tells the hand so, and the hand keeps that GESTURE's record, matched by the gesture's own measures alone -- the multi-click window in event time, the grab radius -- never by the widget a later click lands on (ActivePointerWdgt.noteClickActsForItsGesture, _releaseGoesOnWithAnActedGesture, MultiClickRecognizer.continuedBy); so a gesture of several clicks whose FIRST click opened apart consumes its later clicks, wherever they land -- on the original's row (a Cmd-double-click, and a Cmd-click then a plain click, on a member row: no second window, no choice, no double action) or on the new window itself, which a default-size original's cascade puts over the row pressed (no second window, nothing chosen or toggled in it) -- and whatever keys they carry, and their PRESSES take no audience either, so a later press landing on the original beside the new window raises nothing over it (the default-size original's first trail level, whose button the cascade leaves partly uncovered); while a gesture whose first click was PLAIN stays plain (a plain click then a Cmd-click does the plain double: the member chosen, its value opened as a column, no window). The click that opened apart is itself CONSUMED: it climbs to no holder (ButtonWdgt.activated escalates only a click that goes on, ButtonWdgt._actOnClick answering), so a PanelWdgt holding the original, which raises itself when a click reaches it (PanelWdgt.activated), stays under the new window. Every way that opens opens exactly ONE window, holding a browser on the thing, titled by the thing alone as the opener titles one (InspectorBrowserWdgt.colloquialName, its first inspector's), at the browser's default extent, beside the original (InspectorBrowserWdgt._landingBeside: right of it here; cascaded from a default-size original's corner and kept inside the desktop, 48 right and down, then up to the desktop's bottom; its every order is SystemTest_macroInspectorNewInspectorLandsBesideItsOriginal's), on top, and leaves the ORIGINAL exactly as it was: its window, its trail, each step (the same inspector objects, their subjects, views, widths, chosen rows, lists' scrolls and rows, the body's text and Save), the set's scroll -- read where a press on the thing WOULD scroll the set: a trail level whose column the scrolled set hides, and the body's level while the column it was chosen in reaches past the set's viewport (InspectorBrowserWdgt.revealTrailLevel).",
+     "scenario": "Park the pointer on bare desktop at (1908, 864) (a no-button move; none under a finger). Make a class of the test's own in the page (ApartProbeWdgt, a RectangleWdgt kind with one method of its own). Build a rectangle, the holder (never mounted), holding an ApartProbeWdgt, the walked child (its own fields aProbeNumber 7, aProbePoint a Point (3, 4), aProbeText 'probe'), and a plain rectangle. Open the product's inspector browser on the holder in a window 880 x 808 at (0, 40). Click the first column's Children toggle, its 'Apart probe' row, then the second column's 'aProbeText' row; read the fixture. DEVELOPER MODE: bring the 'aProbePoint' row into view; right-click it (a hold under a finger); read the hierarchy menu; take image_1; press its Open in a new inspector row; read the new window and the original; destroy the new window. CMD-CLICK, for each thing in turn -- column 1's 'Rectangle' row, column 2's 'aProbePoint' and 'aProbeNumber' rows (each brought into view first), column 2's class button, the trail's 'Child Apart probe' and 'aProbeText' buttons: a Cmd-click (a Cmd-tap) on it; read the new window and the original; after the class button's, park the pointer and take image_2; destroy the new window. On the 'aProbePoint' row, a Cmd-double-click (a double Cmd-tap), then a Cmd-click and a plain click as one gesture; read each; destroy each new window. USER MODE: right-click bare desktop and press Switch to user mode; for each thing in turn, a right-click (a hold) on it; read its menu, its title as it shows; over the 'aProbePoint' row take image_3; press the menu's row; read the new window and the original; destroy it. Right-click (hold) column 2's lit Members toggle; read the menu that opens; press its Switch to dev mode. A plain click then a Cmd-click as one gesture on the 'aProbePoint' row; read the original. Click the Point's 'x' row in the third column; read the set's scroll; Cmd-click the trail's 'Child Apart probe'; read; destroy the new window. Bring column 1 into view (a sideways notch, a swipe under a finger); read the set; Cmd-click the trail's 'x'; read; destroy the new window. Destroy the original's window. Put a PanelWdgt 700 x 700 at (20, 40) on the desktop holding a browser on the holder over its whole box; Cmd-click its class button, then its trail's 'Rectangle' level; after each, read the new window (on top?) and the browser; destroy the new window; destroy the panel. Open a second browser on the holder in a window 1000 x 808 at (0, 40) and walk it as the first; read it. Cmd-click its column 1's 'Rectangle' row; read the new window (keep its string), the original; destroy it. Cmd-double-click the same row; read the new window, its string against the kept one, and the original; destroy it. Read the aim on its trail's first level, 'Rectangle': the middle of the part of the button left of x 48, the button's middle down. Cmd-click the level; read the new window (keep its string), the original; destroy it. Declare the press on that button and Cmd-double-click at the aim; read the new window (on top?), its string against the kept one, and the original; destroy it. Destroy the windows, the holder and the class.",
+-    "assertions": "Eighty-two assertions (the fixture 1, the hierarchy menu 1, no tooltip standing as each of the three pictures is taken 3, three for each of the seventeen openings beside the first original 51, the two mode switches 2, the six user-mode menus 6, the toggle's menu 1, the plain-then-Cmd gesture 1, the two set-scrolled fixtures 2, the panel holder's two Cmd-clicks 4, the cascade's original 1, the cascade's column-1 row single Cmd-click 2 and double 2, the cascade's first trail level's aim 1, single Cmd-click 2 and double 2), three screenshots, every expected value a written string with its arithmetic in the macro. The fixture: the trail 'Rectangle|Child Apart probe|aProbeText' (the holder by its row name; the child by its list's relation and its row's label, its colloquial name 'apart probe' in sentence case; the member by its name), three steps, column 1 on Children with 'Apart probe' chosen, column 2 on the walked child's Members with 'aProbeText' chosen, the body on aProbeText, developer mode. Developer mode: the hierarchy menu shown, its first row 'Open in a new inspector', standing for no widget, opening no submenu, a line second, one row standing for the member row, one for the original's window, one Open in a new inspector row. For every opening beside the first original -- that one, six Cmd-clicks, one Cmd-double-click and one Cmd-then-plain gesture on the 'aProbePoint' row, six user-mode menu rows, and two Cmd-clicks with the set scrolled -- three lines: (1) the new browser's first inspector on the thing and what stands chosen in it [subject, chosen row, the member its body shows]: 'other|-|-' for the object row, 'walked.aProbePoint|-|-' for the value row (and both gestures on it), 'walked|aProbeNumber|aProbeNumber' for the member row, 'ApartProbeWdgt.prototype|all|-' for the class button (a class opens on its categories, and the test's class names none, so its lone 'all' is the row chosen as the list opens, its members in the column after it, no member chosen), 'walked|-|-' for the trail level, 'walked|aProbeText|aProbeText' for the body's level, 'walked.aProbePoint|x|x' for the body's level 'x' once the walk has gone into the Point; (2) one new desktop child, a window holding the browser, titled 'Inspector — rectangle', 'Inspector — point', 'Inspector — apart probe', 'Inspector — ApartProbeWdgt', 'Inspector — apart probe', 'Inspector — apart probe', 'Inspector — point' respectively, '1000x808' (1000 x 808 against the 1920 x 880 desktop, the smaller of each), at '896,40' (right of the original, 0 + 880 + 16, its top 40); (3) the original's one-string state the same as it read just before the gesture. User mode: Switch to user mode leaves world.isDevMode false; each thing's menu shown, its target the thing, its title SHOWING the words as written ('Rectangle', 'aProbePoint', 'aProbeNumber', 'ApartProbeWdgt', 'Child Apart probe', 'aProbeText'), its rows exactly 'Open in a new inspector'; the Members toggle's right-click opens a shown menu whose target is the desktop, titled 'Desktop', with no Open in a new inspector row and one Switch to dev mode row; Switch to dev mode leaves world.isDevMode true. The plain-then-Cmd gesture: '0|Rectangle|Child Apart probe|Point|3|0,1,-1|aProbePoint|walked.aProbePoint|Members|194' (no window; the trail naming the value by its subject; columns 1 and 2 the same inspectors and a fresh third on the Point, on Members; 'aProbePoint' chosen in column 2; the set at 194, column 2's left edge, 182 + 12, the reveal's rest point for a third column from 571 to 936 in a viewport 878 wide). The set scrolled: 'Rectangle|Child Apart probe|Point|x|4|194|182' (the trail four deep, the set at 194, past column 1's 182); then 'the set back at its start, wider than its viewport', '0|true'. The panel holder (a PanelWdgt 700 x 700 at (20, 40)): its class button's Cmd-click '1|RectangleWdgt.prototype|Inspector — RectangleWdgt|1000x808|736,40|true' and its trail level's '1|holder|Inspector — rectangle|1000x808|736,40|true' (right of the panel, the top widget holding what is pressed: 20 + 700 + 16 = 736, to 1736 <= 1920, its top 40, to 848 <= 880; standing on top: the opening click climbs to no holder), the browser unchanged each time. The cascade: the second original 'its box 0,40,1000,808 and the trail Rectangle|Child Apart probe|aProbeText'; the single Cmd-click on its column-1 'Rectangle' row '1|other|Inspector — rectangle|1000x808|48,72|true' (no side has room: right 1016 + 1000 = 2016 > 1920, left 0 - 1016 < 0, below 864 + 808 = 1672 > 880; cascaded to (48, 88), its bottom 896 past 880, kept inside at (48, 72); standing on top), its new window's ONE string kept, the original unchanged; the Cmd-double-click on that row the same facts followed by ' || ' and its new window's string, required identical to the kept one (its second click, landing on the new window -- on its band of filter toggles -- is consumed: nothing chosen or toggled in it, the lit toggles and the rows of each step read), the original unchanged. The cascade's first trail level: its aim 'true|true|true' (on the 'Rectangle' button, whose left edge is 0 + 1 + 12 = 13; at x (13 + 48) / 2, 30, left of the new window's 48; the button's centre at or right of 48); a single Cmd-click on the level '1|holder|Inspector — rectangle|1000x808|48,72|true' (the first level's subject; the same cascade), its new window's string kept, the original unchanged; then the Cmd-double-click at the aim the same facts (still on top: its second press, on the original's uncovered part of the button, raised nothing) followed by ' || ' and its new window's string, required identical to the kept one, and the original unchanged. Before each picture, no tooltip stands (world.toolTipsList empty: 0). Every read of what an opening added to the desktop, and of whether a window stands on top, leaves out the world's tooltips with its ephemeral overlays and (for on top) its transient pop-ups: a tooltip stands up at once wherever the pointer rests on a widget carrying one while a test plays, a new window opened under a resting pointer included, and is no child any opening made. image_1: the original under the developer's hierarchy menu over the aProbePoint row, Open in a new inspector first, then a line and the hierarchy's rows. image_2: the new window on ApartProbeWdgt's prototype beside the original, at (896, 40) -- its class's column on its categories, 'all' alone and chosen, the class's member list after it --, the pointer parked off both windows. image_3: the user-mode one-row menu over the aProbePoint row, its title 'aProbePoint' as written.",
++    "assertions": "Eighty-two assertions (the fixture 1, the hierarchy menu 1, no tooltip standing as each of the three pictures is taken 3, three for each of the seventeen openings beside the first original 51, the two mode switches 2, the six user-mode menus 6, the toggle's menu 1, the plain-then-Cmd gesture 1, the two set-scrolled fixtures 2, the panel holder's two Cmd-clicks 4, the cascade's original 1, the cascade's column-1 row single Cmd-click 2 and double 2, the cascade's first trail level's aim 1, single Cmd-click 2 and double 2), three screenshots, every expected value a written string with its arithmetic in the macro. The fixture: the trail 'Rectangle|Child Apart probe|aProbeText' (the holder by its row name; the child by its list's relation and its row's label, its colloquial name 'apart probe' in sentence case; the member by its name), three steps, column 1 on Children with 'Apart probe' chosen, column 2 on the walked child's Members with 'aProbeText' chosen, the body on aProbeText, developer mode. Developer mode: the hierarchy menu shown, its first row 'Open in a new inspector', standing for no widget, opening no submenu, a line second, one row standing for the member row, one for the original's window, one Open in a new inspector row. For every opening beside the first original -- that one, six Cmd-clicks, one Cmd-double-click and one Cmd-then-plain gesture on the 'aProbePoint' row, six user-mode menu rows, and two Cmd-clicks with the set scrolled -- three lines: (1) the new browser's first inspector on the thing and what stands chosen in it [subject, chosen row, the member its body shows]: 'other|-|-' for the object row, 'walked.aProbePoint|-|-' for the value row (and both gestures on it), 'walked|aProbeNumber|aProbeNumber' for the member row, 'ApartProbeWdgt.prototype|all|-' for the class button (a class opens on its categories, and the test's class names none, so its lone 'all' is the row chosen as the list opens, its members in the column after it, no member chosen), 'walked|-|-' for the trail level, 'walked|aProbeText|aProbeText' for the body's level, 'walked.aProbePoint|x|x' for the body's level 'x' once the walk has gone into the Point; (2) one new desktop child, a window holding the browser, titled 'Inspector — rectangle', 'Inspector — point', 'Inspector — apart probe', 'Inspector — ApartProbeWdgt', 'Inspector — apart probe', 'Inspector — apart probe', 'Inspector — point' respectively, '1000x808' (1000 x 808 against the 1920 x 880 desktop, the smaller of each), at '896,40' (right of the original, 0 + 880 + 16, its top 40); (3) the original's one-string state the same as it read just before the gesture. User mode: Switch to user mode leaves world.isDevMode false; each thing's menu shown, its target the thing, its title SHOWING the words as written ('Rectangle', 'aProbePoint', 'aProbeNumber', 'ApartProbeWdgt', 'Child Apart probe', 'aProbeText'), its rows exactly 'Open in a new inspector'; the Members toggle's right-click opens a shown menu whose target is the desktop, titled 'Desktop', with no Open in a new inspector row and one Switch to dev mode row; Switch to dev mode leaves world.isDevMode true. The plain-then-Cmd gesture: '0|Rectangle|Child Apart probe|Point|3|0,1,-1|aProbePoint|walked.aProbePoint|Members|194' (no window; the trail naming the value by its subject; columns 1 and 2 the same inspectors and a fresh third on the Point, on Members; 'aProbePoint' chosen in column 2; the set at 194, column 2's left edge, 182 + 12, the reveal's rest point for a third column from 571 to 936 in a viewport 878 wide). The set scrolled: 'Rectangle|Child Apart probe|Point|x|4|194|182' (the trail four deep, the set at 194, past column 1's 182); then 'the set back at its start, wider than its viewport', '0|true'. The panel holder (a PanelWdgt 700 x 700 at (20, 40)): its class button's Cmd-click '1|RectangleWdgt.prototype|Inspector — RectangleWdgt|1000x808|736,40|true' and its trail level's '1|holder|Inspector — rectangle|1000x808|736,40|true' (right of the panel, the top widget holding what is pressed: 20 + 700 + 16 = 736, to 1736 <= 1920, its top 40, to 848 <= 880; standing on top: the opening click climbs to no holder), the browser unchanged each time. The cascade: the second original 'its box 0,40,1000,808 and the trail Rectangle|Child Apart probe|aProbeText'; the single Cmd-click on its column-1 'Rectangle' row '1|other|Inspector — rectangle|1000x808|48,72|true' (no side has room: right 1016 + 1000 = 2016 > 1920, left 0 - 1016 < 0, below 864 + 808 = 1672 > 880; cascaded to (48, 88), its bottom 896 past 880, kept inside at (48, 72); standing on top), its new window's ONE string kept, the original unchanged; the Cmd-double-click on that row the same facts followed by ' || ' and its new window's string, required identical to the kept one (its second click, landing on the new window -- on its band of filter toggles -- is consumed: nothing chosen or toggled in it, the lit toggles and the rows of each step read), the original unchanged. The cascade's first trail level: its aim 'true|true|true' (on the 'Rectangle' button, whose left edge is 0 + 1 + 12 = 13; at x (13 + 48) / 2, 30, left of the new window's 48; the button's centre at or right of 48); a single Cmd-click on the level '1|holder|Inspector — rectangle|1000x808|48,72|true' (the first level's subject; the same cascade), its new window's string kept, the original unchanged; then the Cmd-double-click at the aim the same facts (still on top: its second press, on the original's uncovered part of the button, raised nothing) followed by ' || ' and its new window's string, required identical to the kept one, and the original unchanged. Before each picture, no tooltip stands (world.toolTipWdgt undefined: 0). Every read of what an opening added to the desktop, and of whether a window stands on top, leaves out the world's ephemeral overlays and (for on top) its transient pop-ups: an overlay, a tooltip among them, is the world's own and no child any opening made. image_1: the original under the developer's hierarchy menu over the aProbePoint row, Open in a new inspector first, then a line and the hierarchy's rows. image_2: the new window on ApartProbeWdgt's prototype beside the original, at (896, 40) -- its class's column on its categories, 'all' alone and chosen, the class's member list after it --, the pointer parked off both windows. image_3: the user-mode one-row menu over the aProbePoint row, its title 'aProbePoint' as written.",
+     "provenance": "Authored new (never recorded) on 2026-11-27 for unit U4 of the inspector-browser plan (Fizzygum docs/plans/inspector-browser-plan.md §6 U4 'Tests'; the unit's rulings, Fizzygum-tests .scratch/inspector-browser-loop/u4/PREP.md §2; the research, u4/research/R4-B-tests-rigs.md Q1-Q3), on the product its CP1 built and probed by real input under both pointers (u4/cp1/probe-open-apart.js); extended the same day by its reviews' rulings (u4/REVIEWS-FINDINGS.md, Review A's A1-A3 and A6, Review B's 1-4; u4/IMPL-BRIEF-CP4b.md): one gesture opens one window wherever its later clicks land and whatever keys they carry, a plain first click keeps the gesture plain, the menu's title is data as written, and the original's set is read SCROLLED where a press on a trail level would scroll it. ONE test, run under both pointers, with no pointerKinds: the Cmd-click is no mouse mechanism -- the toolkit's modifier click is a tap with the key held under a finger (MacroToolkit.syntheticEventsMouseClickHolding_InputEvents, the Shift click generalised: one modifier click, the keys named by the caller), and the product reads the release's metaKey whatever the pointer -- and the menu half is a right-click under the mouse and a press-and-hold under a finger, the same verbs. The Cmd-click is the toolkit's widget-aimed verb cmdClickOn_InputEvents; a gesture of several clicks, each with its own keys held, is multiClickOnHolding_InputEvents (['Meta', 'Meta'] a Cmd-double-click, ['Meta', ''] and ['', 'Meta'] the mixed ones). User mode is reached and left as a person does, by the desktop's Switch rows (the precedent of SystemTest_macroEditCodeRowOpensTheToolsFirstMember, macroEditMarkAndMenuRowOpenTheSameMember until 2026-12-03), the test world being born in developer mode. The class the class button opens is the test's own, made in the page by the meta-system as SystemTest_macroInspectorTrailNamesAndRevealsEachLevel makes its own, so no class another test or a product change touches is opened or pictured; the holder and its children are never mounted. Each new window is destroyed right after its checks: it stands over the original's right, and where a window lands is read off the original alone. The original is read as ONE string before and after each gesture, its steps compared by identity, its lists' row counts among its facts, so a filter toggled shows. The first original stands 880 wide so that its right has room on the suite's 1920 x 880 desktop (880 + 16 + 1000 = 1896): every opening from it lands there. Its set holds two columns that fit its 878-wide viewport until the walk goes into the Point, a third column, which overflows the set and rests it at 194; the two set-scrolled Cmd-clicks are read there and back at 0, where each of them, pressed plainly, would move the set. The second original stands at the browser's default extent, where no side has room and the new window cascades over the row pressed, so the second click of a Cmd-double-click lands on the new window; that window is read against the one a single Cmd-click opens. Its trail's first level, partly left uncovered by the cascade, takes a Cmd-double-click aimed at that uncovered part (the toolkit's multi-click at a point, the first press declared with @pressMustLandOn), so the gesture's later press lands on the original beside the new window, where a press that reached an audience would raise the original over it. The panel holder (the probe's fixture, u4/cp1/probe-open-apart.js, PANEL) puts a holder that raises itself when a click reaches it under the original's buttons, so a click that opened apart and climbed would bury the new window. The other branches and orders of where a window lands are the sibling test's, on a desktop of its own. The test owes nothing to the test before it: it parks the pointer on bare desktop before it builds anything, so where the pointer starts, what every later move crosses and where it comes to rest -- and so which tooltip stands up where -- are its own; its menu pictures keep the pointer where the menu opened, on the menu's own corner (the press that opened it took down every tooltip the way there left, and no widget carrying one lies under that corner), and its other picture parks it on bare desktop again. Every expected value was derived from the code before any run. Its plants, one per rule, are Fizzygum-tests .scratch/inspector-browser-loop/u4/plants/OpensAThingInANewInspector--*.js, each naming the line it must fail first. High-level: positions are authored, not significant. Ported 2026-11-28 to the code browser (inspector-browser-plan U7): a class opened apart opens on its first view, its categories, and the test's class names no category, so its lone 'all' is chosen as that list opens -- the class button's case now expects that row chosen ('all') while still no member is chosen and its body shows none (a case field, chosenRow, for the one case whose chosen row is no member), under the Cmd-click and the user-mode row alike; image_2 shows the categories column and the member list after it (the predicted recapture). Ported 2026-11-29 for L36 (inspector-browser plan U12, finding by name; the loop's u12/PREP.md F7, research u12/research/R12-REPORT.md §5): the trail ends in a Find… button wherever the first step lists names, a plain button pressing findByNamePopout, so the trail's faces are read off the buttons pressing revealTrailLevel, the levels' alone, where they were read off every SimpleButtonWdgt of the band (which read 'Find…' last on every line naming the faces); what each line asserts is unchanged, and the three pictures show the Find… button at each trail's right end (the measured recapture, u12/cp0/).",
+     "tags": [
+         "macro",
+diff --git a/tests/SystemTest_macroInspectorOpensAThingInANewInspector/SystemTest_macroInspectorOpensAThingInANewInspector_automationCommands.js b/tests/SystemTest_macroInspectorOpensAThingInANewInspector/SystemTest_macroInspectorOpensAThingInANewInspector_automationCommands.js
+index a82acd21a3..661371ab16 100644
+--- a/tests/SystemTest_macroInspectorOpensAThingInANewInspector/SystemTest_macroInspectorOpensAThingInANewInspector_automationCommands.js
++++ b/tests/SystemTest_macroInspectorOpensAThingInANewInspector/SystemTest_macroInspectorOpensAThingInANewInspector_automationCommands.js
+@@ -38,16 +38,13 @@ SystemTest_macroInspectorOpensAThingInANewInspector_automationCommands = {
+   # 1896) and below them all (the lowest ends at y 880 only left of x 1048, the cascade's)
+   bareDesktop = new Point 1700, 120
+   parkPoint = new Point 1908, 864
+-  # WHAT A GESTURE ADDED TO THE DESKTOP: its children not there before, less the world's EPHEMERAL overlays (a hover
+-  # outline the world makes afresh) and its TOOLTIPS (world.toolTipsList). While a test plays, a pointer coming to rest
+-  # on a widget that carries a tooltip stands one up at once (ToolTipWdgt.createInAWhileIfHandStillContainedInWidget,
+-  # no timer) -- a new window opening under a resting pointer among them -- so whether one stands is the pointer's
+-  # business, never the opening's: no child an opening made.
+-  addedSince = (before) -> (w for w in world.children when (w not in before) and !w.isEphemeral() and !world.toolTipsList.has(w))
++  # WHAT A GESTURE ADDED TO THE DESKTOP: its children not there before, less the world's EPHEMERAL overlays, which
++  # it makes for itself and which no opening made (a tooltip is one of them: WorldWdgt.reconcileToolTip).
++  addedSince = (before) -> (w for w in world.children when (w not in before) and !w.isEphemeral())
+   # DOES A WINDOW STAND ON TOP: the last of the desktop's FURNITURE, the band that floats over it left out -- its
+-  # transient pop-ups and ephemeral overlays, as Widget.isInForeground leaves them out -- and its tooltips with them,
+-  # for the reason above: nothing but those stands above it
+-  standsOnTop = (aWindow) -> aWindow? and ((w for w in world.children when !w.isEphemeral() and !(w.isTransientPopUp?()) and !world.toolTipsList.has(w)).pop() is aWindow)
++  # transient pop-ups and ephemeral overlays, as Widget.isInForeground leaves them out: nothing but those stands
++  # above it
++  standsOnTop = (aWindow) -> aWindow? and ((w for w in world.children when !w.isEphemeral() and !(w.isTransientPopUp?())).pop() is aWindow)
+   # the trail's FACES, in order: the text on each of its LEVELS' buttons, the ones pressing revealTrailLevel (its
+   # chevrons, gaps and spring are no buttons, and its Find… button presses no level)
+   facesOf = (aBrowser) -> (p.faceWidget?.text for p in (aBrowser?.trail?.children ? []) when p.action is "revealTrailLevel").join "|"
+@@ -221,13 +218,13 @@ SystemTest_macroInspectorOpensAThingInANewInspector_automationCommands = {
+     # Members, the body below on aProbeText) under the hierarchy menu over the aProbePoint row: "Open in a new
+     # inspector" first, a line, then the rows Text, Member row, List, Member list, the child's inspector, the browser,
+     # Window. A MENU SHOT KEEPS THE POINTER WHERE THE MENU OPENED, and its picture is the same whatever the pointer
+-    # crossed to get there: the press that opened the menu took down every tooltip the way left standing
+-    # (ActivePointerWdgt.processPointerDown: world.destroyToolTips), and the menu opens with its top-left corner at the
++    # crossed to get there: the press that opened the menu spent the stay of any tooltip the way left standing
++    # (ActivePointerWdgt.processPointerDown: spendToolTipStay), and the menu opens with its top-left corner at the
+     # pointer, the press's own point (the row's centre), so the pointer rests on the menu's corner -- no row of it, and
+     # no widget carrying a tooltip; under a finger the hold's lift leaves no pointer resting at all. Read before the
+     # shot, so a tooltip in the picture fails here, by name, rather than as pixels.
+     @assertValuesEqual "image_1, the hierarchy menu's picture, holds no tooltip: the pointer rests on the menu's corner, where the right-click (the hold) opened it [tooltips standing]",
+-      0, world.toolTipsList.size
++      0, (if world.toolTipWdgt? then 1 else 0)
+     takeScreenshot_InputEvents_Macro "SystemTest_macroInspectorOpensAThingInANewInspector_image_1"
+     yield from pressOpenRow.call @, menu
+     added = checkOpened valueRow, "developer mode's hierarchy menu row", before, held, stateBefore
+@@ -249,10 +246,10 @@ SystemTest_macroInspectorOpensAThingInANewInspector_automationCommands = {
+         # image_2: the new window beside the original, at (896, 40), 1000 x 808, titled 'Inspector — ApartProbeWdgt':
+         # the class's column on its categories, 'all' alone and chosen, and the class's member list after it (its own
+         # members, apartProbeMember and constructor), the divider, the empty body; the original as it stood, nothing chosen by the click; the pointer parked off both windows, on
+-        # bare desktop, so no widget it rests on carries a tooltip, and each it crossed, left, took its tooltip down
+-        # with it (ActivePointerWdgt: a leaver carrying a toolTipMessage)
++        # bare desktop, so no widget it rests on carries a tooltip, and the stay on each it crossed ended as it
++        # left (ActivePointerWdgt._declareToolTip)
+         @assertValuesEqual "image_2, the new window beside the original, holds no tooltip: the pointer parked on bare desktop [tooltips standing]",
+-          0, world.toolTipsList.size
++          0, (if world.toolTipWdgt? then 1 else 0)
+         takeScreenshot_InputEvents_Macro "SystemTest_macroInspectorOpensAThingInANewInspector_image_2"
+       each.fullDestroy() for each in added when !each.destroyed
+       yield "waitNoInputsOngoing"
+@@ -306,7 +303,7 @@ SystemTest_macroInspectorOpensAThingInANewInspector_automationCommands = {
+         # the pointer kept where the menu opened, on its corner (image_1 says why the picture is the same whatever the
+         # way there)
+         @assertValuesEqual "image_3, the one-row menu's picture, holds no tooltip: the pointer rests on the menu's corner, where the right-click (the hold) opened it [tooltips standing]",
+-          0, world.toolTipsList.size
++          0, (if world.toolTipWdgt? then 1 else 0)
+         takeScreenshot_InputEvents_Macro "SystemTest_macroInspectorOpensAThingInANewInspector_image_3"
+       yield from pressOpenRow.call @, menu
+       added = checkOpened aCase, "user mode's menu row", before, held, stateBefore
+diff --git a/tests/SystemTest_macroMenuRepositionsToStayOnScreen/SystemTest_macroMenuRepositionsToStayOnScreen_automationCommands.js b/tests/SystemTest_macroMenuRepositionsToStayOnScreen/SystemTest_macroMenuRepositionsToStayOnScreen_automationCommands.js
+index 5404b950ee..7ac9ea0c72 100644
+--- a/tests/SystemTest_macroMenuRepositionsToStayOnScreen/SystemTest_macroMenuRepositionsToStayOnScreen_automationCommands.js
++++ b/tests/SystemTest_macroMenuRepositionsToStayOnScreen/SystemTest_macroMenuRepositionsToStayOnScreen_automationCommands.js
+@@ -33,5 +33,8 @@ SystemTest_macroMenuRepositionsToStayOnScreen_automationCommands = {
+   # bottom-right flush inside the world, sitting ABOVE-LEFT of the pointer -- still entirely on-screen, never clipped.
+   @clickOnDesktopAt_InputEvents (new Point (world.right() - 12), (world.bottom() - 12)), "right button"
+   yield "waitNoInputsOngoing"
++  # the pointer rests where it stands, long enough for the tooltip of what is under it (a mouse; a finger rests nowhere)
++  @restPointer_InputEvents()
++  yield "waitNoInputsOngoing"
+   takeScreenshot_InputEvents_Macro "SystemTest_macroMenuRepositionsToStayOnScreen_image_3"`
+ };
+diff --git a/tests/SystemTest_macroMenuShadowCorrectWhileAndAfterDrag/SystemTest_macroMenuShadowCorrectWhileAndAfterDrag_automationCommands.js b/tests/SystemTest_macroMenuShadowCorrectWhileAndAfterDrag/SystemTest_macroMenuShadowCorrectWhileAndAfterDrag_automationCommands.js
+index 0259627bd6..3119f8b7c3 100644
+--- a/tests/SystemTest_macroMenuShadowCorrectWhileAndAfterDrag/SystemTest_macroMenuShadowCorrectWhileAndAfterDrag_automationCommands.js
++++ b/tests/SystemTest_macroMenuShadowCorrectWhileAndAfterDrag/SystemTest_macroMenuShadowCorrectWhileAndAfterDrag_automationCommands.js
+@@ -37,6 +37,9 @@ SystemTest_macroMenuShadowCorrectWhileAndAfterDrag_automationCommands = {
+       # Release -> it lands on the desktop as furniture and _reactToBeingDropped derives the shadow its new home calls for.
+       @syntheticEventsMouseUp_InputEvents()
+       yield "waitNoInputsOngoing"
++  # the pointer rests where it stands, long enough for the tooltip of what is under it (a mouse; a finger rests nowhere)
++  @restPointer_InputEvents()
++  yield "waitNoInputsOngoing"
+   # image_3: dropped at the new spot and at rest as a WINDOW -- boxy body, window strip with close and collapse, and the
+   # desktop shadow every world child carries.
+   takeScreenshot_InputEvents_Macro "SystemTest_macroMenuShadowCorrectWhileAndAfterDrag_image_3"`
+diff --git a/tests/SystemTest_macroMenusAndSubMenusRemainOpenWhileDraggingMenusOnly/SystemTest_macroMenusAndSubMenusRemainOpenWhileDraggingMenusOnly_automationCommands.js b/tests/SystemTest_macroMenusAndSubMenusRemainOpenWhileDraggingMenusOnly/SystemTest_macroMenusAndSubMenusRemainOpenWhileDraggingMenusOnly_automationCommands.js
+index 11ea463ce9..bf7657fb00 100644
+--- a/tests/SystemTest_macroMenusAndSubMenusRemainOpenWhileDraggingMenusOnly/SystemTest_macroMenusAndSubMenusRemainOpenWhileDraggingMenusOnly_automationCommands.js
++++ b/tests/SystemTest_macroMenusAndSubMenusRemainOpenWhileDraggingMenusOnly/SystemTest_macroMenusAndSubMenusRemainOpenWhileDraggingMenusOnly_automationCommands.js
+@@ -49,6 +49,9 @@ SystemTest_macroMenusAndSubMenusRemainOpenWhileDraggingMenusOnly_automationComma
+   @assertValuesEqual "after the others drag, all four menus of the cascade are still open", true, (cascade.every isOpen)
+   @assertValuesEqual "the others menu moved to the top-middle", (new Point 336, 6).toString(), (@screenTopLeftOf othersMenu).toString()
+   @assertValuesEqual "the two DRAGGED menus are furniture, the two never moved are still mid-gesture", "transient transient persistent persistent", (cascade.map (menu) -> menu.lifetime).join(" ")
++  # the pointer rests where it stands, long enough for the tooltip of what is under it (a mouse; a finger rests nowhere)
++  @restPointer_InputEvents()
++  yield "waitNoInputsOngoing"
+   # image_1: the whole four-menu cascade STILL open after both drags — world menu + its "Test menu"
+   # sub-menu at the left, still transient; the relocated "Others" and "Icons" along the top, now wearing
+   # the window manifestation their grab gave them; the rectangle untouched.
+diff --git a/tests/SystemTest_macroNoPointerRestsBeforeTheFirstTouch/SystemTest_macroNoPointerRestsBeforeTheFirstTouch.js b/tests/SystemTest_macroNoPointerRestsBeforeTheFirstTouch/SystemTest_macroNoPointerRestsBeforeTheFirstTouch.js
+index a4016efc9e..63cce11cf3 100644
+--- a/tests/SystemTest_macroNoPointerRestsBeforeTheFirstTouch/SystemTest_macroNoPointerRestsBeforeTheFirstTouch.js
++++ b/tests/SystemTest_macroNoPointerRestsBeforeTheFirstTouch/SystemTest_macroNoPointerRestsBeforeTheFirstTouch.js
+@@ -6,8 +6,8 @@ var SystemTest_macroNoPointerRestsBeforeTheFirstTouch;
+ SystemTest_macroNoPointerRestsBeforeTheFirstTouch = {
+     "timeRecorded": "2026-12-21T00:00:00.000Z",
+     "description": "Macro test: on a fresh page and on a world just loaded from a file, no pointer rests anywhere until one comes -- a widget with a tooltip under the hand's spot is not entered, shows no tooltip, and a pencil in the person's hand shows no feedback there and keeps no hover mark; once a click brings the pointer, it rests exactly where a pointer of its kind can rest (a mouse where it stopped, a finger nowhere once it lifts).",
+-    "intent": "Verify that no pointer is on the glass before the first touch: a hand is born with no pointer resting anywhere, and meets a world loaded from a file the same way (ActivePointerWdgt._pointerIsAbsent, true as a class-level value and set again by the load's forget, ActivePointerWdgt._forgetGestureBookkeepingNoSettle, which the shared teardown core runs). While it holds, the hover dispatch (ActivePointerWdgt._dispatchEventsFollowingMouseMove) enters nothing, so the per-cycle re-sync does not enter what the hand's spot holds, no tooltip countdown starts (Widget.startCountdownForBubbleHelp), and the tool in reach shows no feedback (ActivePointerWdgt._showTheToolInReach: WorldWdgt.toolFeedbackDeclared cleared, no hover mark kept). A mouse or a pen ends it by moving (ActivePointerWdgt.processPointerMove), any pointer by pressing (processPointerDown); from then on the pointer rests as its kind rests (ActivePointerWdgt.pointerCanRest, restsOn).",
+-    "scenario": "Note the person's tool. (a) Before any event the test queues: read whether a pointer has come (the hand's pointerType, none before any event) and the hand's spot (world.hand.position()); add a 60 x 40 rectangle carrying a tooltip (toolTipMessage) with its top-left at that spot; the person holds the pencil (holdDrawingChoice); wait 600 ms; read the rectangle's tooltips, whether the hand's over-list holds it, whether that list is empty, whether a tool feedback is declared, and whether the hand keeps a hover mark. (b) The person puts the tool down; click the bare desktop at (800, 600) (clickOnDesktopAt); wait 600 ms; read whether a pointer has come, whether it rests on the desktop (restsOn), whether the over-list holds the desktop, and the first rectangle's tooltips; destroy the rectangle. (c) Move the pointer, buttonless, to (820, 620), 20 px right of and below the click (a mouse comes to rest there; a finger's buttonless move emits nothing, so a finger stays where it lifted); add a second 60 x 40 rectangle carrying the same tooltip with its top-left 50 px left of and 30 px above the hand's spot, save the world (serializeWorldSnapshot) and destroy the rectangle, with no cycle between; load the save by a program (world.loadWorld, in a step of its own: no macro reaches a person's file dialog); find the rectangle the file brought back by its tooltip; the person holds the pencil; wait 600 ms; read the same five facts for it. (d) The person puts the tool down; click the rectangle the file brought back (moveToAndClick); wait 600 ms; read whether the over-list holds it and whether the pointer rests on it. Give the person back the tool found; destroy the rectangle the file brought back; put the tooltips away.",
++    "intent": "Verify that no pointer is on the glass before the first touch: a hand is born with no pointer resting anywhere, and meets a world loaded from a file the same way (ActivePointerWdgt._pointerIsAbsent, true as a class-level value and set again by the load's forget, ActivePointerWdgt._forgetGestureBookkeepingNoSettle, which the shared teardown core runs). While it holds, the hover dispatch (ActivePointerWdgt._dispatchEventsFollowingMouseMove) enters nothing, so the per-cycle re-sync does not enter what the hand's spot holds, no tooltip's stay begins (ActivePointerWdgt._declareToolTip), and the tool in reach shows no feedback (ActivePointerWdgt._showTheToolInReach: WorldWdgt.toolFeedbackDeclared cleared, no hover mark kept). A mouse or a pen ends it by moving (ActivePointerWdgt.processPointerMove), any pointer by pressing (processPointerDown); from then on the pointer rests as its kind rests (ActivePointerWdgt.pointerCanRest, restsOn).",
++    "scenario": "Note the person's tool. (a) Before any press or travel of the test's: read whether a pointer has come (the hand's pointerType, none before any event) and the hand's spot (world.hand.position()); add a 60 x 40 rectangle carrying a tooltip (toolTipMessage) with its top-left at that spot; the person holds the pencil (holdDrawingChoice); rest the pointer for a tooltip's delay (restPointer_InputEvents: a mouse that has come stays where it is, a finger emits nothing); read the rectangle's tooltips, whether the hand's over-list holds it, whether that list is empty, whether a tool feedback is declared, and whether the hand keeps a hover mark. (b) The person puts the tool down; click the bare desktop at (800, 600) (clickOnDesktopAt); rest the pointer there for a tooltip's delay; read whether a pointer has come, whether it rests on the desktop (restsOn), whether the over-list holds the desktop, and the first rectangle's tooltips; destroy the rectangle. (c) Move the pointer, buttonless, to (820, 620), 20 px right of and below the click (a mouse comes to rest there; a finger's buttonless move emits nothing, so a finger stays where it lifted); add a second 60 x 40 rectangle carrying the same tooltip with its top-left 50 px left of and 30 px above the hand's spot, save the world (serializeWorldSnapshot) and destroy the rectangle, with no cycle between; load the save by a program (world.loadWorld, in a step of its own: no macro reaches a person's file dialog); find the rectangle the file brought back by its tooltip; the person holds the pencil; wait 600 ms with no event (a rest would be a mouse's move, a pointer coming); read the same five facts for it. (d) The person puts the tool down; click the rectangle the file brought back (moveToAndClick); wait 600 ms; read whether the over-list holds it and whether the pointer rests on it. Give the person back the tool found; destroy the rectangle the file brought back.",
+     "assertions": "Every expected value is derived from what the hand has been told -- whether a pointer has come (pointerType defined) and whether it can rest (pointerCanRest) -- never from which pointer drives the run. Premise of (a): the rectangle is what the hand finds at its spot, and the pencil is the tool in reach there. (a) With no pointer come (a finger run: nothing comes before the first touch), nothing rests on the rectangle: no tooltip, the over-list does not hold it and is empty, no tool feedback declared, no hover mark kept; with a pointer come (a mouse run: the toolkit's opening placement moves the mouse to the corner before the macro's first statement), the rectangle's tooltip shows, the over-list holds it, and the feedback is declared and a hover mark kept. (b) After the click a pointer has come; it rests on the desktop, and the over-list holds the desktop, exactly when a pointer of its kind can rest; the first rectangle shows no tooltip. Premise of (c): the rectangle saved stood where the hand finds it at its spot; after the load the file brought it back, under the hand's spot, and the pencil is the tool in reach there. (c) After the load, whatever pointer came before it, nothing rests on the rectangle brought back: no tooltip, the over-list does not hold it and is empty, no tool feedback declared, no hover mark kept. (The move before (c) is what lets its feedback half see a pointer left resting: a tool's outline is not shown on the point a click pressed and never left, ActivePointerWdgt._showTheToolInReach; a finger stands on that point, so under a finger (c)'s tooltip and over-list halves see it, and the feedback halves are seen in (a).) (d) After the click on it, the over-list holds the rectangle, and the pointer rests on it, exactly when a pointer of its kind can rest. Last, no rectangle carrying the test's tooltip stands on the desktop. No screenshots: every claim is a value.",
+     "provenance": "Authored 2026-12-21 for the owner's ruling of 2026-12-21 (a fresh page and a loaded world take no pointer to be resting anywhere until the first move or press: the state a finger's lift already left), the follow-up of unit P8 of Fizzygum docs/plans/marks-as-widgets/marks-as-widgets-plan.md, whose P7 measurement found a finger picture (SystemTest_macroToolbarBandIsAsDeepAsAStrip image_0) showing the pencil's outline at the top-left corner, where a fresh page's hand stood before the first touch, once the desktop took marks. The plants under Fizzygum-tests/.scratch/marks-as-widgets/p8fu/plants/, each PREDICTED and not yet run when this was written: born-resting.js (a hand born with the pointer resting, the class-level value false again) fails (a) under the finger alone, at 1|true|false|true|true (expected 0|false|true|false|false), and holds (a) under the mouse, whose opening placement brings the pointer before (a) reads; load-leaves-resting.js (a world's load leaves the hand's pointer resting) fails (c) alone, under the mouse and the finger alike: at 1|true|false|true|true under the mouse, at 1|true|false|false|false under the finger (it stands on its last press point, where no outline is shown). The product before the ruling is both plants at once: predicted to fail (a) under the finger and (c) under both pointers, with those values.",
+     "tags": [
+diff --git a/tests/SystemTest_macroNoPointerRestsBeforeTheFirstTouch/SystemTest_macroNoPointerRestsBeforeTheFirstTouch_automationCommands.js b/tests/SystemTest_macroNoPointerRestsBeforeTheFirstTouch/SystemTest_macroNoPointerRestsBeforeTheFirstTouch_automationCommands.js
+index def81b5c11..86d3f8866a 100644
+--- a/tests/SystemTest_macroNoPointerRestsBeforeTheFirstTouch/SystemTest_macroNoPointerRestsBeforeTheFirstTouch_automationCommands.js
++++ b/tests/SystemTest_macroNoPointerRestsBeforeTheFirstTouch/SystemTest_macroNoPointerRestsBeforeTheFirstTouch_automationCommands.js
+@@ -22,9 +22,9 @@ SystemTest_macroNoPointerRestsBeforeTheFirstTouch_automationCommands = {
+   toolAsFound = person.heldDrawingChoice "tool"
+   bareDesktop = new Point 800, 600
+   tipText = "a widget under the hand"
+-  # the tooltips standing for a widget: the world's list of the tooltips it shows (WorldWdgt.toolTipsList, emptied
+-  # by destroyToolTips), each naming the widget that raised it
+-  tooltipsOf = (aWdgt) -> (Array.from(world.toolTipsList).filter (tip) -> tip.widgetInvokingThis is aWdgt).length
++  # the tooltips standing for a widget: the one tip the world shows (WorldWdgt.toolTipWdgt, made and destroyed by
++  # its reconciler alone), where it names that widget as the one that raised it
++  tooltipsOf = (aWdgt) -> if world.toolTipWdgt?.widgetInvokingThis is aWdgt then 1 else 0
+   # macro-private-call-sanctioned: test oracle -- the mark the hand keeps for its hovers, undefined while it keeps none, a field read: one of the facts a resting pointer leaves
+   hoverMarkKept = -> world.hand._hoverMark?
+   # WHAT A RESTING POINTER LEAVES on a widget under it, read as values: the widget's tooltips, whether the hand's
+@@ -34,8 +34,9 @@ SystemTest_macroNoPointerRestsBeforeTheFirstTouch_automationCommands = {
+   restsThere = "1|true|false|true|true"
+   nothingRests = "0|false|true|false|false"
+ 
+-  # (a) A FRESH PAGE. Before any event this test queues: a widget carrying a tooltip at the hand's spot, and the pencil
+-  # in the person's hand, by the person's own write; then time for a tooltip.
++  # (a) A FRESH PAGE. Before any press or travel of this test's: a widget carrying a tooltip at the hand's spot, and
++  # the pencil in the person's hand, by the person's own write; then the rest a tooltip takes (restPointer_InputEvents:
++  # a mouse that has come stays where it is for the tip's delay; a finger emits nothing, so none comes).
+   aPointerHasCome = world.hand.pointerType?
+   spot = world.hand.position()
+   tipped = new RectangleWdgt (new Point 60, 40), (Color.create 120, 160, 200)
+@@ -45,16 +46,19 @@ SystemTest_macroNoPointerRestsBeforeTheFirstTouch_automationCommands = {
+   person.holdDrawingChoice "tool", "PencilMarkWdgt"
+   @assertValuesEqual "the premise of (a): the widget stands under the hand's spot, and the pencil is the tool in reach there [the widget under the spot, the tool in reach]",
+     "true|true", [(world.hand.topWdgtUnderPointer(spot) is tipped), ((User.toolClassHeldFor world) is PencilMarkWdgt)].join("|")
+-  yield 600
++  @restPointer_InputEvents()
++  yield "waitNoInputsOngoing"
+   @assertValuesEqual "(a) on a fresh page nothing rests under the hand's spot until a pointer comes: no tooltip, the over-list empty, no tool feedback, no hover mark; under a pointer that has come (the toolkit's opening move), the widget entered, its tooltip and the feedback [the widget's tooltips, the over-list holding it, the over-list empty, feedback declared, a hover mark kept]",
+     (if aPointerHasCome then restsThere else nothingRests), restingOn tipped
+ 
+   # (b) THE POINTER COMES: the tool put down by the person's own write (a click with a tool in reach lays a stroke),
+-  # then a click on the bare desktop away from the widget, a gesture both pointers make.
++  # then a click on the bare desktop away from the widget, a gesture both pointers make, and the rest a tooltip
++  # takes, there.
+   person.holdDrawingChoice "tool", undefined
+   @clickOnDesktopAt_InputEvents bareDesktop
+   yield "waitNoInputsOngoing"
+-  yield 600
++  @restPointer_InputEvents()
++  yield "waitNoInputsOngoing"
+   canRest = world.hand.pointerCanRest()
+   @assertValuesEqual "(b) a click on the bare desktop brings the pointer, which rests on the desktop exactly where a pointer of its kind can rest, and the widget it is away from shows no tooltip [a pointer has come, it rests on the desktop, the over-list holds the desktop, the widget's tooltips]",
+     ["true", canRest, canRest, 0].join("|"), [world.hand.pointerType?, world.hand.restsOn(world), world.hand.mouseOverList.has(world), tooltipsOf(tipped)].join("|")
+@@ -67,7 +71,8 @@ SystemTest_macroNoPointerRestsBeforeTheFirstTouch_automationCommands = {
+   # outline too. Then a world holding a widget with a tooltip under the hand's spot, saved and loaded back by a
+   # program. The widget is built, the world saved and the widget destroyed with no cycle between, so no pointer
+   # rests on it before the save; the load brings it back under the hand. Then the pencil in the person's hand, by
+-  # the person's own write, and time for a tooltip.
++  # the person's own write, and time with no event in it: a rest would be a mouse's move, the very coming of a
++  # pointer this claim is about the absence of.
+   @syntheticEventsMouseMove_InputEvents (bareDesktop.add new Point 20, 20)
+   yield "waitNoInputsOngoing"
+   handSpot = world.hand.position()
+@@ -101,11 +106,10 @@ SystemTest_macroNoPointerRestsBeforeTheFirstTouch_automationCommands = {
+   @assertValuesEqual "(d) after the load a click on the widget brings the pointer, which rests on it exactly where a pointer of its kind can rest [the over-list holds the widget, the pointer rests on it]",
+     [canRest, canRest].join("|"), [world.hand.mouseOverList.has(restored), world.hand.restsOn(restored)].join("|")
+ 
+-  # the world as the test found it: the person's tool given back, the widget the file brought destroyed, the
+-  # tooltips gone
++  # the world as the test found it: the person's tool given back, the widget the file brought destroyed (a
++  # tooltip goes with the widget it is the tip of)
+   person.holdDrawingChoice "tool", toolAsFound
+   restored?.fullDestroy()
+-  world.destroyToolTips()
+   yield "waitNoInputsOngoing"
+   @assertValuesEqual "no widget carrying the test's tooltip stands on the desktop again", 0, (world.desktopWidgets().filter (w) -> w.toolTipMessage is tipText).length
+ `
+diff --git a/tests/SystemTest_macroPromptShadowFollowsOnDrag/SystemTest_macroPromptShadowFollowsOnDrag_automationCommands.js b/tests/SystemTest_macroPromptShadowFollowsOnDrag/SystemTest_macroPromptShadowFollowsOnDrag_automationCommands.js
+index c7405c42ac..eb765dd1f5 100644
+--- a/tests/SystemTest_macroPromptShadowFollowsOnDrag/SystemTest_macroPromptShadowFollowsOnDrag_automationCommands.js
++++ b/tests/SystemTest_macroPromptShadowFollowsOnDrag/SystemTest_macroPromptShadowFollowsOnDrag_automationCommands.js
+@@ -35,6 +35,9 @@ SystemTest_macroPromptShadowFollowsOnDrag_automationCommands = {
+   yield "waitNoInputsOngoing"
+   @assertValuesEqual "the first grab made the prompt furniture", "persistent", prompt.lifetime
+   @assertValuesEqual "the drag moved the prompt to the upper-right", (new Point 418, 123).toString(), (@screenTopLeftOf prompt).toString()
++  # the pointer rests where it stands, long enough for the tooltip of what is under it (a mouse; a finger rests nowhere)
++  @restPointer_InputEvents()
++  yield "waitNoInputsOngoing"
+   # image_2: relocated to the upper-right and at rest as a WINDOW -- window strip, boxy body, desktop shadow.
+   takeScreenshot_InputEvents_Macro "SystemTest_macroPromptShadowFollowsOnDrag_image_2"
+ 
+diff --git a/tests/SystemTest_macroScrollPanelUpdatesCorrectlyOnCollapsingAndUncollapsingAndClosingWindow/SystemTest_macroScrollPanelUpdatesCorrectlyOnCollapsingAndUncollapsingAndClosingWindow_automationCommands.js b/tests/SystemTest_macroScrollPanelUpdatesCorrectlyOnCollapsingAndUncollapsingAndClosingWindow/SystemTest_macroScrollPanelUpdatesCorrectlyOnCollapsingAndUncollapsingAndClosingWindow_automationCommands.js
+index 7580d460b8..1f1d5f67e1 100644
+--- a/tests/SystemTest_macroScrollPanelUpdatesCorrectlyOnCollapsingAndUncollapsingAndClosingWindow/SystemTest_macroScrollPanelUpdatesCorrectlyOnCollapsingAndUncollapsingAndClosingWindow_automationCommands.js
++++ b/tests/SystemTest_macroScrollPanelUpdatesCorrectlyOnCollapsingAndUncollapsingAndClosingWindow/SystemTest_macroScrollPanelUpdatesCorrectlyOnCollapsingAndUncollapsingAndClosingWindow_automationCommands.js
+@@ -84,6 +84,9 @@ SystemTest_macroScrollPanelUpdatesCorrectlyOnCollapsingAndUncollapsingAndClosing
+   @collapseOrUncollapseWindow_InputEvents intWin
+   yield "waitNoInputsOngoing"
+   @assertValuesEqual "re-expanded from the parked spot, the window overflows the panel again", true, pane.isScrollableNow()
++  # the pointer rests where it stands, long enough for the tooltip of what is under it (a mouse; a finger rests nowhere)
++  @restPointer_InputEvents()
++  yield "waitNoInputsOngoing"
+   # image_5: the re-expanded window clipped at the panel's bottom-right corner; BOTH scrollbars are
+   # back.
+   takeScreenshot_InputEvents_Macro "SystemTest_macroScrollPanelUpdatesCorrectlyOnCollapsingAndUncollapsingAndClosingWindow_image_5"
+@@ -92,6 +95,9 @@ SystemTest_macroScrollPanelUpdatesCorrectlyOnCollapsingAndUncollapsingAndClosing
+   @collapseOrUncollapseWindow_InputEvents intWin
+   yield "waitNoInputsOngoing"
+   @assertValuesEqual "collapsed again, the bar is back where it was parked and the panel has nothing to scroll", false, pane.isScrollableNow()
++  # the pointer rests where it stands, long enough for the tooltip of what is under it (a mouse; a finger rests nowhere)
++  @restPointer_InputEvents()
++  yield "waitNoInputsOngoing"
+   # image_6: the parked narrow bar again, no scrollbars (image_4's geometry; the pointer now rests on
+   # the just-clicked switch, so its hover + tooltip show).
+   takeScreenshot_InputEvents_Macro "SystemTest_macroScrollPanelUpdatesCorrectlyOnCollapsingAndUncollapsingAndClosingWindow_image_6"
+@@ -99,6 +105,9 @@ SystemTest_macroScrollPanelUpdatesCorrectlyOnCollapsingAndUncollapsingAndClosing
+   # reproduce EXACTLY.
+   @collapseOrUncollapseWindow_InputEvents intWin
+   yield "waitNoInputsOngoing"
++  # the pointer rests where it stands, long enough for the tooltip of what is under it (a mouse; a finger rests nowhere)
++  @restPointer_InputEvents()
++  yield "waitNoInputsOngoing"
+   # image_7: byte-identical to image_5 (same reference dataHash) — the collapse cycle is idempotent,
+   # scrollbars included.
+   takeScreenshot_InputEvents_Macro "SystemTest_macroScrollPanelUpdatesCorrectlyOnCollapsingAndUncollapsingAndClosingWindow_image_7"
+diff --git a/tests/SystemTest_macroSubMenuDroppedIntoPanelPinsItself/SystemTest_macroSubMenuDroppedIntoPanelPinsItself_automationCommands.js b/tests/SystemTest_macroSubMenuDroppedIntoPanelPinsItself/SystemTest_macroSubMenuDroppedIntoPanelPinsItself_automationCommands.js
+index c103f5017c..54f60c1b62 100644
+--- a/tests/SystemTest_macroSubMenuDroppedIntoPanelPinsItself/SystemTest_macroSubMenuDroppedIntoPanelPinsItself_automationCommands.js
++++ b/tests/SystemTest_macroSubMenuDroppedIntoPanelPinsItself/SystemTest_macroSubMenuDroppedIntoPanelPinsItself_automationCommands.js
+@@ -54,6 +54,9 @@ SystemTest_macroSubMenuDroppedIntoPanelPinsItself_automationCommands = {
+       yield 600
+       @syntheticEventsMouseUp_InputEvents()
+       yield "waitNoInputsOngoing"
++  # the pointer rests where it stands, long enough for the tooltip of what is under it (a mouse; a finger rests nowhere)
++  @restPointer_InputEvents()
++  yield "waitNoInputsOngoing"
+   # image_3: the sub-menu dropped inside the panel (now CLIPPED at the panel's bottom edge, unlike the floating
+   # overflow of image_2) and wearing the card manifestation; the world menu is STILL open at the left.
+   takeScreenshot_InputEvents_Macro "SystemTest_macroSubMenuDroppedIntoPanelPinsItself_image_3"
+diff --git a/tests/SystemTest_macroToolbarBandIsAsDeepAsAStrip/SystemTest_macroToolbarBandIsAsDeepAsAStrip_automationCommands.js b/tests/SystemTest_macroToolbarBandIsAsDeepAsAStrip/SystemTest_macroToolbarBandIsAsDeepAsAStrip_automationCommands.js
+index 09a8aeae73..58070bef77 100644
+--- a/tests/SystemTest_macroToolbarBandIsAsDeepAsAStrip/SystemTest_macroToolbarBandIsAsDeepAsAStrip_automationCommands.js
++++ b/tests/SystemTest_macroToolbarBandIsAsDeepAsAStrip/SystemTest_macroToolbarBandIsAsDeepAsAStrip_automationCommands.js
+@@ -152,6 +152,9 @@ SystemTest_macroToolbarBandIsAsDeepAsAStrip_automationCommands = {
+   @syntheticEventsMouseMove_InputEvents leftBold.center(), "no button"
+   yield "waitNoInputsOngoing"
+   yield "waitForScreenshotReady"
++  # the pointer rests where it stands, long enough for the tooltip of what is under it (a mouse; a finger rests nowhere)
++  @restPointer_InputEvents()
++  yield "waitNoInputsOngoing"
+   # image_2: as image_1, with the left band's Bold cell hovered: its plate 38 x 38, 3 px clear of the band's two
+   # border lines, and its tooltip (with a mouse; a finger has no hover and shows image_1 again). The pencil's outline
+   # is gone from the parking spot: the pointer rests on a band's cell, chrome no tool reaches.
+diff --git a/tests/SystemTest_macroToolbarDocksAtTheDepthItFloatsAt/SystemTest_macroToolbarDocksAtTheDepthItFloatsAt.js b/tests/SystemTest_macroToolbarDocksAtTheDepthItFloatsAt/SystemTest_macroToolbarDocksAtTheDepthItFloatsAt.js
+index 9d581a1bc2..889c7f9070 100644
+--- a/tests/SystemTest_macroToolbarDocksAtTheDepthItFloatsAt/SystemTest_macroToolbarDocksAtTheDepthItFloatsAt.js
++++ b/tests/SystemTest_macroToolbarDocksAtTheDepthItFloatsAt/SystemTest_macroToolbarDocksAtTheDepthItFloatsAt.js
+@@ -8,7 +8,7 @@ SystemTest_macroToolbarDocksAtTheDepthItFloatsAt = {
+     "description": "Macro test: a floating toolbar docks at the depth it floats at -- one shaped two cells across by its grip docks two cells deep, outlined so over the offer, floats two cells across again when lifted out, docks two rows deep on a top edge and, lifted out of it wider than deep, two cells deep at a side again -- while a toolbar its Maker frames fresh docks at its own depth (a text bar one cell, the paint toolbox two), and a band down a side squashed shorter than it is deep still runs down it.",
+     "intent": "Verify that a toolbar keeps the depth it STANDS at when it docks (R7 of docs/archive/several-bands-per-side-plan.md): the band records a COUNT of cells (EdgeDockLayoutSpec.depthInCells, written by FrameWdgt._edgeDockSpecFor for a frame that stands somewhere, a window on the desktop or a frame on the hand), the whole cells the toolbar's shorter side holds (ToolbarWdgt.depthInCellsAsIStand), and grants the toolbar that many cells at every measure (thicknessGrantedTo -> ToolbarWdgt.dockThickness). So a shape some pixels past two whole cells docks exactly two cells deep, the outline the hand shows over the offer is that band (bandBoxIfDocked builds the same spec), a band lifted out floats at the shape it had docked, and on a top edge the same count is two rows; the count is the SHORTER side's, so a band lifted out of the top, wider than deep, docks two cells deep at a side again. A toolbar framed fresh by its Maker has no shape of its own and docks at its own depth (ToolbarWdgt.depthInCells, the theme's toolRows unless its class states one: the paint toolbox states two). A docked band's grid runs along the band's edge, never along its box's longer side (ToolbarWdgt.stripRunsVertically, read by ToolPanelWdgt._layOutOwnContents): the paint toolbox down a Drawings Maker squashed to its grip floor, shorter than it is deep, still stands its two cells across. Counts of cells are read off the grids (distinct column lefts or row tops), widths and depths are equalities between widgets laid out independently, never a theme dial.",
+     "scenario": "Open a Slides Maker (its slides toolbar docked down its left), a Docs Maker (its text bar on its top), a Drawings Maker (its paint toolbox down its left), and two floating toolbars in the windows that hug them: a Super toolbar (the first guest) and a Dashboards toolbar (the second). Read the cell pitch off the first guest's floating cells. Take the first guest by its title strip, hold it still over the Docs Maker's left offer past the dwell, release. Resize the second guest by its window's grip one pitch and 20 px wider (and shorter, to stand clear). Hold it over the Slides Maker's left offer, which the Maker's own band holds; screenshot; release. Lift it out by its strip with a plain drag to the desktop. Hold it over the Slides Maker's top offer and release. Read the Makers' own toolbars; screenshot. Lift the guest out of the top by its strip with a plain drag, hold it over the Docs Maker's left offer, which the first guest holds, and release. Resize the Drawings Maker by its grip toward a 20 px height, which stops at its floor; screenshot. Destroy everything.",
+-    "assertions": "Values: the fixture's Makers wear their own toolbars (the Slides Maker its slides toolbar alone at its left and nothing on its top, the Docs Maker its text bar on its top, the Drawings Maker its paint toolbox at its left), both guests float one column across, and the first guest's cells stand one pitch apart, more than a cell. Every hold: the host offers that side at the hold point, and the hand carries the frame, armed, with an outline; after every release the outline read during the hold equals the docked frame's screen box. The first guest docks alone at the Docs Maker's left one cell deep: one column, its payload as wide as it floated, its band as deep as the text bar. Shaped by its grip, the second guest floats two columns across, its payload one cell, one pitch and 20 px wide. Docked at the Slides Maker's left it joins after the Maker's own band, which stays first, stands beside it at one height, shows two columns and its payload is exactly their span, 20 px narrower than it floated. Lifted out, the Slides Maker's left holds its own band alone and the guest is a free-floating window on the desktop, two columns across, as wide as it stood docked. Dropped on the Slides Maker's top it is that side's band, two rows of cells, its payload exactly their span down and as deep as it stood wide at the left. The Docs Maker's own text bar shows one row, its payload one cell deep; the Drawings Maker's own paint toolbox shows two columns, its payload as wide as the guest's two-cell band. Lifted out of the top, the guest floats on the desktop wider than deep, two rows of cells, as deep as it stood wide at the left; dropped on the Docs Maker's left it joins after the first guest, which stays first, and docks two cells deep: two columns, its payload as wide as its first two-cell band. Squashed by its grip, the Drawings Maker's toolbox stands at its shortest docked run, shorter than it is deep, and still shows a tool, its slots (its cells and its overflow chevron) standing in two columns. image_0: the shaped toolbar held over the Slides Maker's left edge, the accent outline a column two tool cells wide beside the Maker's own band, the carried window, two columns across, hanging beside the Maker with the label \"Drop to dock at the left of 'Slides Maker'\" whole under it, and the tooltip of the band's tool the pointer rests over (under either pointer); the first guest docked one cell deep at the Docs Maker's left; the Drawings Maker's two-column toolbox. image_1: the Slides Maker with its own band down its left and the guest two rows deep across its top, the Docs Maker with its text bar and the first guest, the Drawings Maker with its toolbox. image_2: the Docs Maker with the first guest one cell deep and the shaped guest two cells deep down its left; the Drawings Maker squashed to its floor, its toolbox showing a tool beside its overflow chevron; the Slides Maker with its own band alone.",
++    "assertions": "Values: the fixture's Makers wear their own toolbars (the Slides Maker its slides toolbar alone at its left and nothing on its top, the Docs Maker its text bar on its top, the Drawings Maker its paint toolbox at its left), both guests float one column across, and the first guest's cells stand one pitch apart, more than a cell. Every hold: the host offers that side at the hold point, and the hand carries the frame, armed, with an outline; after every release the outline read during the hold equals the docked frame's screen box. The first guest docks alone at the Docs Maker's left one cell deep: one column, its payload as wide as it floated, its band as deep as the text bar. Shaped by its grip, the second guest floats two columns across, its payload one cell, one pitch and 20 px wide. Docked at the Slides Maker's left it joins after the Maker's own band, which stays first, stands beside it at one height, shows two columns and its payload is exactly their span, 20 px narrower than it floated. Lifted out, the Slides Maker's left holds its own band alone and the guest is a free-floating window on the desktop, two columns across, as wide as it stood docked. Dropped on the Slides Maker's top it is that side's band, two rows of cells, its payload exactly their span down and as deep as it stood wide at the left. The Docs Maker's own text bar shows one row, its payload one cell deep; the Drawings Maker's own paint toolbox shows two columns, its payload as wide as the guest's two-cell band. Lifted out of the top, the guest floats on the desktop wider than deep, two rows of cells, as deep as it stood wide at the left; dropped on the Docs Maker's left it joins after the first guest, which stays first, and docks two cells deep: two columns, its payload as wide as its first two-cell band. Squashed by its grip, the Drawings Maker's toolbox stands at its shortest docked run, shorter than it is deep, and still shows a tool, its slots (its cells and its overflow chevron) standing in two columns. image_0: the shaped toolbar held over the Slides Maker's left edge, the accent outline a column two tool cells wide beside the Maker's own band, the carried window, two columns across, hanging beside the Maker with the label \"Drop to dock at the left of 'Slides Maker'\" whole under it, and no tooltip of the band's tool under the pointer, which carries; the first guest docked one cell deep at the Docs Maker's left; the Drawings Maker's two-column toolbox. image_1: the Slides Maker with its own band down its left and the guest two rows deep across its top, the Docs Maker with its text bar and the first guest, the Drawings Maker with its toolbox. image_2: the Docs Maker with the first guest one cell deep and the shaped guest two cells deep down its left; the Drawings Maker squashed to its floor, its toolbox showing a tool beside its overflow chevron; the Slides Maker with its own band alone.",
+     "provenance": "Authored 2026-11-24 for the several-bands plan (docs/archive/several-bands-per-side-plan.md), Phase 4 test 3 (R7, R8, R9): before it a toolbar docked at its class's depth whatever shape it floated at, so a toolbar a person had shaped into a two-cell column by its grip lost that shape at the dock, and the paint toolbox was one cell deep. The guests are a Super toolbar and a Dashboards toolbar, which carry enough tools to fill two rows of the Slides Maker's top band. Bitten by six plants, each under both pointers: the spec's depth left unset (the shaped guest docks one cell deep), the paint toolbox's own depth deleted (the Drawings Maker's toolbox is one column), the depth measured off the toolbar's LONGER side (the first guest docks many cells deep), the spec's depth written for a frame fresh from its constructor too (the Makers' own toolbars dock four cells deep), the depth measured off the toolbar's WIDTH (the guest lifted out of the top docks many cells deep at the side), and the grid's direction read off its box's aspect alone (the squashed toolbox shows its chevron alone). The fixture stands clear of the world's left edge so the hold's label shows whole. High-level: the windows' extents and positions, the guests' starting spots, the 20 px past the pitch, the second guest's height, the lift destinations, the squash's 20 px and the parks are authored; the hold points are the centres of the offer strips, pre-asserted with dockSideAt; the pitch is read off the grid.",
+     "tags": [
+         "macro",
+diff --git a/tests/SystemTest_macroToolbarDocksAtTheDepthItFloatsAt/SystemTest_macroToolbarDocksAtTheDepthItFloatsAt_automationCommands.js b/tests/SystemTest_macroToolbarDocksAtTheDepthItFloatsAt/SystemTest_macroToolbarDocksAtTheDepthItFloatsAt_automationCommands.js
+index c777331935..08f3ca00e8 100644
+--- a/tests/SystemTest_macroToolbarDocksAtTheDepthItFloatsAt/SystemTest_macroToolbarDocksAtTheDepthItFloatsAt_automationCommands.js
++++ b/tests/SystemTest_macroToolbarDocksAtTheDepthItFloatsAt/SystemTest_macroToolbarDocksAtTheDepthItFloatsAt_automationCommands.js
+@@ -119,7 +119,7 @@ SystemTest_macroToolbarDocksAtTheDepthItFloatsAt_automationCommands = {
+   yield "waitForScreenshotReady"
+   # image_0: the shaped toolbar's window held over the Slides Maker's left edge: the accent outline is a column
+   # two tool cells wide beside the Maker's own slides toolbar band, the carried window hanging over that band
+-  # from the pointer, the tooltip of the band's tool the pointer rests over above it (under either pointer);
++  # from the pointer, and no tooltip of the band's tool under the pointer (a pointer that carries is shown none);
+   # the first guest stands docked one cell deep at the Docs Maker's left, and the Drawings Maker wears its
+   # two-column paint toolbox.
+   takeScreenshot_InputEvents_Macro "SystemTest_macroToolbarDocksAtTheDepthItFloatsAt_image_0"
+diff --git a/tests/SystemTest_macroWindowsEmptyCollapsingUncollapsing/SystemTest_macroWindowsEmptyCollapsingUncollapsing_automationCommands.js b/tests/SystemTest_macroWindowsEmptyCollapsingUncollapsing/SystemTest_macroWindowsEmptyCollapsingUncollapsing_automationCommands.js
+index eb4a4d2fda..43a4c6563b 100644
+--- a/tests/SystemTest_macroWindowsEmptyCollapsingUncollapsing/SystemTest_macroWindowsEmptyCollapsingUncollapsing_automationCommands.js
++++ b/tests/SystemTest_macroWindowsEmptyCollapsingUncollapsing/SystemTest_macroWindowsEmptyCollapsingUncollapsing_automationCommands.js
+@@ -24,6 +24,9 @@ SystemTest_macroWindowsEmptyCollapsingUncollapsing_automationCommands = {
+   yield "waitNoInputsOngoing"
+   @collapseOrUncollapseWindow_InputEvents intWin
+   yield "waitNoInputsOngoing"
++  # the pointer rests where it stands, long enough for the tooltip of what is under it (a mouse; a finger rests nowhere)
++  @restPointer_InputEvents()
++  yield "waitNoInputsOngoing"
+   # image_2: both windows collapsed to their bars
+   takeScreenshot_InputEvents_Macro "SystemTest_macroWindowsEmptyCollapsingUncollapsing_image_2"
+   # UNCOLLAPSE both — the same switch button now shows the uncollapse icon, so clicking it restores full size
+@@ -31,6 +34,9 @@ SystemTest_macroWindowsEmptyCollapsingUncollapsing_automationCommands = {
+   yield "waitNoInputsOngoing"
+   @collapseOrUncollapseWindow_InputEvents intWin
+   yield "waitNoInputsOngoing"
++  # the pointer rests where it stands, long enough for the tooltip of what is under it (a mouse; a finger rests nowhere)
++  @restPointer_InputEvents()
++  yield "waitNoInputsOngoing"
+   # image_3: both windows restored to full size (≈ image_1)
+   takeScreenshot_InputEvents_Macro "SystemTest_macroWindowsEmptyCollapsingUncollapsing_image_3"`
+ };
+diff --git a/tests/SystemTest_macroWindowsNestedCollapsingUncollapsing/SystemTest_macroWindowsNestedCollapsingUncollapsing_automationCommands.js b/tests/SystemTest_macroWindowsNestedCollapsingUncollapsing/SystemTest_macroWindowsNestedCollapsingUncollapsing_automationCommands.js
+index 223ada113b..c0887fea9c 100644
+--- a/tests/SystemTest_macroWindowsNestedCollapsingUncollapsing/SystemTest_macroWindowsNestedCollapsingUncollapsing_automationCommands.js
++++ b/tests/SystemTest_macroWindowsNestedCollapsingUncollapsing/SystemTest_macroWindowsNestedCollapsingUncollapsing_automationCommands.js
+@@ -48,6 +48,9 @@ SystemTest_macroWindowsNestedCollapsingUncollapsing_automationCommands = {
+   # it shrinks to its bar and the outer — wrapping its content — follows down to bar-plus-bar.
+   @collapseOrUncollapseWindow_InputEvents intWin
+   yield "waitNoInputsOngoing"
++  # the pointer rests where it stands, long enough for the tooltip of what is under it (a mouse; a finger rests nowhere)
++  @restPointer_InputEvents()
++  yield "waitNoInputsOngoing"
+   # image_3: the cascade — inner down to its bar, outer height followed.
+   takeScreenshot_InputEvents_Macro "SystemTest_macroWindowsNestedCollapsingUncollapsing_image_3"
+   # Now WIDEN the (uncollapsed) outer by 145: a real width change, both bars widen together (the
+@@ -66,6 +69,9 @@ SystemTest_macroWindowsNestedCollapsingUncollapsing_automationCommands = {
+   # the outer was UNCOLLAPSED, so both persist, and the lorem re-wraps to the resulting measure.
+   @collapseOrUncollapseWindow_InputEvents intWin
+   yield "waitNoInputsOngoing"
++  # the pointer rests where it stands, long enough for the tooltip of what is under it (a mouse; a finger rests nowhere)
++  @restPointer_InputEvents()
++  yield "waitNoInputsOngoing"
+   # image_6: the full composite at the width case 2 left it -- the case-2 resizes SURVIVED the uncollapse.
+   takeScreenshot_InputEvents_Macro "SystemTest_macroWindowsNestedCollapsingUncollapsing_image_6"
+   # CASE 3 of 4 -- a collapse round trip on the OUTER, with the inner uncollapsed inside it, with no
+@@ -73,12 +79,18 @@ SystemTest_macroWindowsNestedCollapsingUncollapsing_automationCommands = {
+   # is where the two cases above make them.
+   @collapseOrUncollapseWindow_InputEvents extWin
+   yield "waitNoInputsOngoing"
++  # the pointer rests where it stands, long enough for the tooltip of what is under it (a mouse; a finger rests nowhere)
++  @restPointer_InputEvents()
++  yield "waitNoInputsOngoing"
+   # image_7: a single bar at the composite's current width, with its grip at its corner.
+   takeScreenshot_InputEvents_Macro "SystemTest_macroWindowsNestedCollapsingUncollapsing_image_7"
+   # Complete the uncollapsing (one step -- the inner was never collapsed): the stored expanded extent
+   # returns INTACT.
+   @collapseOrUncollapseWindow_InputEvents extWin
+   yield "waitNoInputsOngoing"
++  # the pointer rests where it stands, long enough for the tooltip of what is under it (a mouse; a finger rests nowhere)
++  @restPointer_InputEvents()
++  yield "waitNoInputsOngoing"
+   # image_8: the full composite back at image_6's geometry -- only the pointer differs (it rests on the
+   # outer switch now, with its tooltip).
+   takeScreenshot_InputEvents_Macro "SystemTest_macroWindowsNestedCollapsingUncollapsing_image_8"
+@@ -88,6 +100,9 @@ SystemTest_macroWindowsNestedCollapsingUncollapsing_automationCommands = {
+   yield "waitNoInputsOngoing"
+   @collapseOrUncollapseWindow_InputEvents extWin
+   yield "waitNoInputsOngoing"
++  # the pointer rests where it stands, long enough for the tooltip of what is under it (a mouse; a finger rests nowhere)
++  @restPointer_InputEvents()
++  yield "waitNoInputsOngoing"
+   # image_9: a single bar again, at the same stored width -- a collapse cycle carries no size of its own.
+   takeScreenshot_InputEvents_Macro "SystemTest_macroWindowsNestedCollapsingUncollapsing_image_9"
+   # Complete the uncollapsing STEP BY STEP. Step 1 -- uncollapse the OUTER: its stored extent was the
+@@ -95,11 +110,17 @@ SystemTest_macroWindowsNestedCollapsingUncollapsing_automationCommands = {
+   # what returns.
+   @collapseOrUncollapseWindow_InputEvents extWin
+   yield "waitNoInputsOngoing"
++  # the pointer rests where it stands, long enough for the tooltip of what is under it (a mouse; a finger rests nowhere)
++  @restPointer_InputEvents()
++  yield "waitNoInputsOngoing"
+   # image_10: the short composite -- outer bar plus collapsed inner bar -- at the stored width.
+   takeScreenshot_InputEvents_Macro "SystemTest_macroWindowsNestedCollapsingUncollapsing_image_10"
+   # Step 2 -- uncollapse the INNER: the lorem is back and both windows re-inflate.
+   @collapseOrUncollapseWindow_InputEvents intWin
+   yield "waitNoInputsOngoing"
++  # the pointer rests where it stands, long enough for the tooltip of what is under it (a mouse; a finger rests nowhere)
++  @restPointer_InputEvents()
++  yield "waitNoInputsOngoing"
+   # image_11: byte-identical to image_6 -- the full composite is restored EXACTLY, down to the same
+   # hover and tooltip, because both shots end with the same uncollapse-inner click.
+   takeScreenshot_InputEvents_Macro "SystemTest_macroWindowsNestedCollapsingUncollapsing_image_11"
+@@ -110,6 +131,9 @@ SystemTest_macroWindowsNestedCollapsingUncollapsing_automationCommands = {
+   yield "waitNoInputsOngoing"
+   @collapseOrUncollapseWindow_InputEvents extWin
+   yield "waitNoInputsOngoing"
++  # the pointer rests where it stands, long enough for the tooltip of what is under it (a mouse; a finger rests nowhere)
++  @restPointer_InputEvents()
++  yield "waitNoInputsOngoing"
+   # image_12: byte-identical to image_8 -- collapse/uncollapse cycles reproduce the state exactly.
+   takeScreenshot_InputEvents_Macro "SystemTest_macroWindowsNestedCollapsingUncollapsing_image_12"
+   @assertScreenshotsIdentical "SystemTest_macroWindowsNestedCollapsingUncollapsing_image_8", "SystemTest_macroWindowsNestedCollapsingUncollapsing_image_12"`

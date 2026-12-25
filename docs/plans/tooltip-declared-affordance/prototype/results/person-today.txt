@@ -1,0 +1,17 @@
+build: /Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest
+mouse: 150 ms after coming onto the widget ................................... none
+mouse: 1 s after coming onto it, never having moved again .................... "what a rest shows" @ -8,0
+mouse: the widget moved 20,-10 by a program, the pointer still on it ......... "what a rest shows" @ -28,10
+mouse: a window raised while the tip shows: the tip is over the window ....... false
+mouse: 1 s after a click on the widget, the pointer still there .............. none
+mouse: a button pressed beside the widget and held 1 s over it ............... "what a rest shows" @ -8,0
+mouse: 1 s after that button is released over the widget ..................... none
+moving: 0.9 s on the widget, moving about within it, never 0.1 s at one place  "what a rest shows" @ -8,0
+moving: 0.7 s after it stopped there ......................................... "what a rest shows" @ -8,0
+moving: the tip showing, the pointer moved again within the widget ........... "what a rest shows" @ -8,0
+finger: 150 ms after a tap on the widget ..................................... none
+finger: 1.15 s after the tap, the finger long gone ........................... "what a rest shows" @ -8,0
+finger: the pointer kind the hand saw ........................................ touch
+nested: 1 s after coming onto the inner carrier .............................. "the inner one" @ -8,0
+nested: 1 s after walking off the inner one, still on the outer .............. none
+page errors: 0

@@ -1,0 +1,129 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index cf882574..2ef6a38c 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -60,7 +60,7 @@ Two fast automated checks complement the (manual/browser) SystemTests:
+ - **Build-time syntax gate** (`buildSystem/check-coffee-syntax.js`, run automatically by `build_it_please.sh`): since the class sources ship as text and compile in-browser, this is what catches CoffeeScript *parse* errors at build time. Its header has the rest.
+ - **Headless boot smoke** (`../Fizzygum-tests/scripts/smoke-boot-headless.js`, via `./build_and_smoke.sh` or `cd ../Fizzygum-tests && npm run smoke`): headless-boots every shipped entry page (`index.html` native, `index-sw.html` SWCanvas, and the harness page — where it also asserts the harness is really there: the world's automator built and a non-empty tests manifest) and fails on any console/page error — catching the load-order/runtime faults the syntax gate cannot, including a harness-only boot fault the two product pages cannot see. Its header has the rest.
+ 
+-- **ONE world teardown, two callers, TWO obligations.** `WorldWdgt._teardownWorldStructureNoSettle` is a **shipping** core, and a line added to it belongs to one of two contracts with different lifetimes, failure modes and gates. **(A)** *after `fullDestroyChildren()`, the world holds no reference to anything just destroyed, and no bookkeeping that assumed it still exists* — the off-tree containers (destroyed WHOLE: the bin and shelf are snapshot roots neither caller keeps, so emptying them would leak the shells on every load), the widget the hand is carrying, the app-window registry (`appWindows`), `errorConsole`/`lastEditedText`, the tooltip/pop-up/handle/highlight collections, the damage-suppression depth, the one-shot `infoDoc_*` flags; ~25 of its ~28 actions, observable only where the world SURVIVES, so `loadWorldSnapshot` is the enforcer and `world.teardownHygiene.*` the measurement. **(B)** *page-lifetime state lets go of what was just destroyed* — a class static (`WorldWdgt.timeOfEventBeingProcessed`), a class-level timer registry (`ToolTipWdgt.ongoingTimeouts`) and a module-level store (the SWCanvas cold-glyph array): these outlive every world the page builds, so **discarding a world does not touch them** and they are owed on BOTH paths, enforced by the object-lifetime tier (`WORLD_INVENTORY_*`, `fg vmtruth`). ⚠ The split is measured, not argued, and it is easy to get backwards: removing an (A) line leaves a reset sequence GREEN and fails only the snapshot rig, while removing a (B) line fails the RESET path with `WORLD_INVENTORY_DRIFT` even though that world is dissolved a phase later. Restoring what the world should LOOK like afterwards is the **caller's** job, and the two callers answer that very differently: `resetWorld` restores nothing, it **CONSTRUCTS** — `_dissolveWorldNoSettle` kills the old world, then `new WorldWdgt` + `finishWorldSetup` build a fresh one and `window.world` is swapped — so a pristine world is pristine BY CONSTRUCTION rather than by a cleanup pass that remembered everything; `loadWorldSnapshot` keeps its world and restores the file's contents onto it. The harness has no reset verb of its own: it takes two SEATS at the shipping reset — `_beforeBeingDissolved` (last rites on the OLD world) and `_afterWorldResetNoSettle` (arming instruments on the NEW one). ⚠ The core still matters exactly as much: `loadWorldSnapshot` is its other caller and gets NO reconstruction, so a reference the core forgets is still a live product bug there. Two hand-synchronised copies of a teardown drift, and the drift is a product bug (a DESTROYED `errorConsole` swallows every later paint error in the session; an additive-only `infoDocFlags` restore can never clear a flag the file lacks). ⚠ Anything you add to a teardown belongs in the core unless it restores appearance. Gates: ⚠ the `WORLD_CONSTRUCTION_DRIFT` ratchet (below) does NOT cover the core through `resetWorld` — a reference the core forgets there is forgotten on a world that is about to die, so it cannot reach the fresh world's fingerprint.
++- **ONE world teardown, two callers, TWO obligations.** `WorldWdgt._teardownWorldStructureNoSettle` is a **shipping** core, and a line added to it belongs to one of two contracts with different lifetimes, failure modes and gates. **(A)** *after `fullDestroyChildren()`, the world holds no reference to anything just destroyed, and no bookkeeping that assumed it still exists* — the off-tree containers (destroyed WHOLE: the bin and shelf are snapshot roots neither caller keeps, so emptying them would leak the shells on every load), the widget the hand is carrying, the app-window registry (`appWindows`), `errorConsole`/`lastEditedText`, the tooltip's slots, the pop-up/handle/highlight collections, the damage-suppression depth, the one-shot `infoDoc_*` flags; ~25 of its ~28 actions, observable only where the world SURVIVES, so `loadWorldSnapshot` is the enforcer and `world.teardownHygiene.*` the measurement. **(B)** *page-lifetime state lets go of what was just destroyed* — a class static (`WorldWdgt.timeOfEventBeingProcessed`) and a module-level store (the SWCanvas cold-glyph array): these outlive every world the page builds, so **discarding a world does not touch them** and they are owed on BOTH paths, enforced by the object-lifetime tier (`WORLD_INVENTORY_*`, `fg vmtruth`). ⚠ The split is measured, not argued, and it is easy to get backwards: removing an (A) line leaves a reset sequence GREEN and fails only the snapshot rig, while removing a (B) line fails the RESET path with `WORLD_INVENTORY_DRIFT` even though that world is dissolved a phase later. Restoring what the world should LOOK like afterwards is the **caller's** job, and the two callers answer that very differently: `resetWorld` restores nothing, it **CONSTRUCTS** — `_dissolveWorldNoSettle` kills the old world, then `new WorldWdgt` + `finishWorldSetup` build a fresh one and `window.world` is swapped — so a pristine world is pristine BY CONSTRUCTION rather than by a cleanup pass that remembered everything; `loadWorldSnapshot` keeps its world and restores the file's contents onto it. The harness has no reset verb of its own: it takes two SEATS at the shipping reset — `_beforeBeingDissolved` (last rites on the OLD world) and `_afterWorldResetNoSettle` (arming instruments on the NEW one). ⚠ The core still matters exactly as much: `loadWorldSnapshot` is its other caller and gets NO reconstruction, so a reference the core forgets is still a live product bug there. Two hand-synchronised copies of a teardown drift, and the drift is a product bug (a DESTROYED `errorConsole` swallows every later paint error in the session; an additive-only `infoDocFlags` restore can never clear a flag the file lacks). ⚠ Anything you add to a teardown belongs in the core unless it restores appearance. Gates: ⚠ the `WORLD_CONSTRUCTION_DRIFT` ratchet (below) does NOT cover the core through `resetWorld` — a reference the core forgets there is forgotten on a world that is about to die, so it cannot reach the fresh world's fingerprint.
+ - **Construction-determinism ratchet** (`WORLD_CONSTRUCTION_DRIFT`; it lives in `../Fizzygum-tests/Automator-and-test-harness-src/WorldTestSupport.coffee`, whose comments have the rest, and runs at every test's reset). The guard fingerprints the first RECONSTRUCTED world's own mutable state — reading every field through the prototype chain, as an effective VALUE, never as "does the world own it" — and re-checks every later world against that **page-scoped** baseline, `console.error`ing `WORLD_CONSTRUCTION_DRIFT` on any disagreement; it is **wired into the headless runners' fail-gate** like `NON_INTEGER_GEOMETRY`. If it fires: find what the constructor or `finishWorldSetup` reads, or name the field in `WorldWdgt._worldStateAuditExemptions` **with its reason** (monotonic counters, deliberate measurement switches, and clock readings taken at construction are legitimate exceptions — `lastTime` is the one reconstruction itself created; anything that can reach a render is not). Audit + full inventory: [`docs/archive/resetworld-teardown-completeness-audit-plan.md`](docs/archive/resetworld-teardown-completeness-audit-plan.md); bug class: `../Fizzygum-tests/DETERMINISM.md` §2d.
+ 
+ Behavioural tests are **SystemTests**: each one drives the running world from a high-level **macro** (a generator that asks the live world where things are and synthesises real input events), then compares canvas screenshots pixel-by-pixel against reference images.
+diff --git a/docs/architecture/input-and-gestures.md b/docs/architecture/input-and-gestures.md
+index f31e5f34..a80d3f62 100644
+--- a/docs/architecture/input-and-gestures.md
++++ b/docs/architecture/input-and-gestures.md
+@@ -518,6 +518,46 @@ selecting it and firing it (a menu row's action, closing the menu). Pinned by
+ standing at release (the finger let go without moving) stays open as an ordinary transient menu;
+ the next outside tap dismisses it like any other.
+ 
++### The tooltip: what a rest earns
++
++A widget's `toolTipMessage` is a DECLARATION: the words shown when a pointer has rested on it. Nothing
++calls a tooltip up and nothing takes one down. The hand keeps the pointer's STAY (`_toolTipStay`: the
++host, where in it the pointer stands and the event time it came to stand there, whether it has rested,
++whether a press spent it) and, at every dispatch of the over-list — a drained move and the per-cycle
++hover re-sync alike (`_declareToolTip`) — writes `world.toolTipDeclared` exactly while the stay has
++rested, is unspent, and the pointer is free. The world reconciles its one tip from that slot once a cycle, after layout, beside the
++drag's ring and a held tool's feedback (`WorldWdgt.reconcileToolTip`, `world.toolTipWdgt`): made when
++one is declared, placed by its host every cycle (`ToolTipWdgt.standByMyRaiser`, so it follows a host
++that moves), destroyed when the declaration goes or names another. It is an ephemeral overlay as they
++are: no pointer lands on it or on its words (`ToolTipWdgt._showsChildAsAPicture`), no copy or save
++holds it, and a window raised under it stays under it. It is the one overlay that casts the desktop
++shadow (`ToolTipWdgt.castsShadow`): a plate lying on the desktop.
++
++- **The host** is the innermost widget of the over-list that carries a message
++  (`_toolTipHostInReach`), whatever the pointer is doing.
++- **A tip comes of a REST.** The stay has rested once the pointer, free, has stood at ONE PLACE of its
++  host for `toolTipDelayMs` (`PreferencesAndSettings`), counted from its last move. A pointer that
++  keeps moving within a widget is shown none, however long it has been on it. So a walk never raises a
++  tip, whatever its span, which a test's playback speed compresses: a picture holds a tip at every
++  speed or at none. A stay that has rested keeps its tip wherever in its host the pointer then moves:
++  a person reads a tip with a hand that is never quite still.
++- **A tip is declared only while the pointer is FREE**: no button held, nothing carried. The stay is
++  kept through a press, so a spent stay stays spent; it is the declaration that waits. So a finger is
++  shown none: its stroke is a press, and once it lifts nothing is under it (`_pointerIsAbsent`).
++- **A new host is a new stay.** The pointer walking onto another carrier, or another carrier coming
++  under a pointer that stands still (a switch's other face after its click, a window dropped under
++  the pointer), starts the wait again.
++- **A press or a release SPENDS the stay** (`spendToolTipStay`): the tip goes, and none comes for
++  that host until the pointer leaves it and returns. A click on a button is never followed by its tip.
++- **The wait is counted on EVENT time**, through `_holdDecisionTime`, the clock the press-and-hold
++  recognizer reads: at a drained event the event's own time; at the per-cycle check, off the harness,
++  the world's input clock bounded by the next queued event. While a test plays only a drained event
++  decides, so a replay raises a tip at the same event however its cycles fall, and a test asks for
++  one as a person does, by resting (`MacroToolkit.restPointer_InputEvents`: a move in place, as
++  the pointer is, stamped past the delay).
++- **A teardown** clears the world's two slots (`_teardownWorldStructureNoSettle`) and the hand's
++  stay (`_forgetGestureBookkeepingNoSettle`).
++
+ ### Touch hover dissolution and the pointer-absence state
+ 
+ A mouse or a pen rests where it stops; a finger does not rest anywhere between strokes — the
+@@ -530,8 +570,8 @@ first move of a mouse or a pen, or any press. At a touch stroke's up or cancel,
+ dispatches `hoverExited` to the whole `mouseOverList` and empties it, then sets
+ `@_pointerIsAbsent = true`. That flag is what makes the dissolution STICK: the
+ per-cycle hover re-sync would otherwise re-derive the over-list from wherever the hand happens to
+-stand a cycle later, re-entering whatever the finger last touched — its tooltip countdown and a
+-represented widget's highlight included. While `_pointerIsAbsent` is true, `_dispatchEventsFollowingMouseMove` treats the
++stand a cycle later, re-entering whatever the finger last touched — a represented widget's highlight
++included. While `_pointerIsAbsent` is true, `_dispatchEventsFollowingMouseMove` treats the
+ mouse-over set as empty: nothing is under a pointer that is not there. The next
+ `processPointerDown` of ANY kind clears the absence (a down states a position — the pointer is
+ back), and so does any hover-capable move (a real mouse/pen move). A `'mouse'`/`'pen'` stroke
+diff --git a/docs/architecture/layout.md b/docs/architecture/layout.md
+index 9702c8eb..2ce37e5e 100644
+--- a/docs/architecture/layout.md
++++ b/docs/architecture/layout.md
+@@ -44,7 +44,8 @@ the whole cycle:
+ - **(d) overlay reconcilers + paint** — `pinouts?.reconcile()`, `_deriveHighlightRecords()` (the highlights as
+   records filed under the widgets that paint them, no widget made),
+   `_updateEditorSelectionOverlay()`, `addDragAffordanceWidgets()`, `reconcileToolFeedback()` (a held tool's
+-  declared feedback, in one ephemeral widget), then **`_repaintDamagedRects()`** repaints the
++  declared feedback, in one ephemeral widget), `reconcileToolTip()` (the tip a pointer's rest has earned, in
++  one more), then **`_repaintDamagedRects()`** repaints the
+   damage rectangles of an already-settled world.
+ 
+ **Four drain stations, one-way coupled.** Phase (c) opens with three cheap value/bookkeeping drains before the
+diff --git a/docs/architecture/serialization-duplication-reference.md b/docs/architecture/serialization-duplication-reference.md
+index 7e0ebacf..e96a4b5c 100644
+--- a/docs/architecture/serialization-duplication-reference.md
++++ b/docs/architecture/serialization-duplication-reference.md
+@@ -165,7 +165,8 @@ Keeping this in one doc is what stops the two walkers from drifting silently.
+   plane and its clip — and no part of it: an EPHEMERAL overlay is built by a reconciler from
+   live state (a pin-out label, `PinoutsOverlay.reconcile`; the drag's dwell ring and its label,
+   `WorldWdgt.addDragAffordanceWidgets`; a held tool's feedback, `WorldWdgt.reconcileToolFeedback`, rig check
+-  `stretchable.toolFeedbackLeftOutOfSaveAndCopy`),
++  `stretchable.toolFeedbackLeftOutOfSaveAndCopy`; the tooltip a rest has earned,
++  `WorldWdgt.reconcileToolTip`),
+   and the CARET is the world's one edit, parked under the
+   edited text's parent (`WorldWdgt._editTearingAndAddingCaretWith`; `world.caret` is the only
+   field that holds it). Two more answer it the same way, each a moment of one gesture standing
+@@ -1046,8 +1047,8 @@ page's code are the registry's, its confirm's clause and its notice side by side
+    the desktop's history of what was made and moved on it (`_surfaceHistory`: a widget of it resting in the bin or on the
+    shelf, which die whole, or standing off the desktop dies in the teardown unheard, so the restored desktop starts with nothing to undo),
+    the highlight tracking structures, `errorConsole` /
+-   `lastEditedText` / `_editorSelectedWidget`, the tooltip / pop-up / clicked-hierarchy / handle /
+-   paint-error collections, the `_damageSuppressionDepth` counter, and the
++   `lastEditedText` / `_editorSelectedWidget`, the tooltip's two slots, the pop-up / clicked-hierarchy /
++   handle / paint-error collections, the `_damageSuppressionDepth` counter, and the
+    one-shot `infoDoc_*` flags. Restoring what the world should LOOK like afterwards is the
+    CALLER's job, which is what steps 3-5 below are. `fullDestroyChildren` also zeroes every per-class
+    `lastBuiltInstanceNumericID`, giving the clean id space the restored iids need.
+diff --git a/docs/architecture/widget-authoring-guidelines.md b/docs/architecture/widget-authoring-guidelines.md
+index 5b53affa..6830165f 100644
+--- a/docs/architecture/widget-authoring-guidelines.md
++++ b/docs/architecture/widget-authoring-guidelines.md
+@@ -759,7 +759,9 @@ mark after `add` + `setExtent` adds nothing.
+   a *different* ancestor's override rather than to the derivation.
+ - **Define `representativeIcon`** when the widget can be referenced from the desktop — a shortcut needs
+   a picture.
+-- **Set `toolTipMessage`** for anything whose purpose is not obvious from its face.
++- **Set `toolTipMessage`** for anything whose purpose is not obvious from its face. It is a declaration, and
++  setting it is all there is to do: the hand shows it once a pointer has rested there and takes it away
++  ([`input-and-gestures.md`](input-and-gestures.md), "The tooltip: what a rest earns").
+ - **A row says WHAT IT IS in plain words; what it shows beside them is stated, never typed.**
+   [convention] A row's label is its plain wording — no trailing arrow, no tick prefix. A row that opens
+   a submenu passes `opensSubmenu: true` (what an action does cannot be read off its name, so its

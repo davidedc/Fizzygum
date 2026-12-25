@@ -1,0 +1,19 @@
+THE PLAN'S SECOND PROTOTYPE (the wait counted from the last move; a tip GOES at the pointer's next move), 2026-12-25
+from the scratch copy's Fizzygum-tests, node scripts/run-all-headless.js with:
+
+--clock=virtual --shards=6 (mouse, the suite's speed)
+wall-clock: 1.54 min  |  tests: 673  |  failed: 0  |  gate-violations: 0  |  shards complete: 6/6
+rc=0
+
+--pointer=finger --clock=virtual --shards=6
+wall-clock: 1.95 min  |  tests: 654  |  failed: 0  |  gate-violations: 0  |  shards complete: 6/6
+rc=0
+
+--speed=normal --clock=virtual --shards=6
+wall-clock: 3.13 min  |  tests: 673  |  failed: 3  |  gate-violations: 0  |  shards complete: 6/6
+failed tests (3): ["SystemTest_macroDragEmbedWindowTransitNeverArms","SystemTest_macroDragEmbedRepositionNestedWindowStaysWithoutDwell","SystemTest_macroAScreenshotMidGestureHoldsNoTime"]
+rc=1
+
+Green wherever the design that was taken is green: the suite does not tell the two apart. Today's behaviour does
+(person-today.txt: 'the tip showing, the pointer moves again within the widget'), and the new test's claim
+'a stay that has rested keeps its tip' with its plant tip-goes-at-a-move (plants.txt).

@@ -1,0 +1,124 @@
+Headless full-suite run — browser=chrome speed=fastest dpr=1 (intro skipped)
+  clock: virtual (lib/virtual-clock-page.js)
+  prelude: /Users/davidedellacasa/code/Fizzygum-all/Fizzygum-tests/.scratch/tooltip/plant-nested-carriers.js
+probing test count for this backend/dpr…
+672 tests across 6 shard(s) (112 each, dealt in turn)
+[shard 0] TOOLTIP_PLANT installed: nested-carriers census
+[shard 1] TOOLTIP_PLANT installed: nested-carriers census
+[shard 2] TOOLTIP_PLANT installed: nested-carriers census
+progress: 3/672 | failed 0 | elapsed 0.1m | ETA 27.5m | shards done 0/6
+[shard 3] TOOLTIP_PLANT installed: nested-carriers census
+[shard 4] TOOLTIP_PLANT installed: nested-carriers census
+progress: 10/672 | failed 0 | elapsed 0.2m | ETA 13.7m | shards done 0/6
+[shard 2] SystemTest_macroAStepThatThrowsStopsStepping: STEP_ERROR: a widget's step threw: a probe step error
+[shard 2] SystemTest_macroAThrownNothingIsToldAndTheWorldGoesOn: STEP_ERROR: a widget's step threw: undefined
+[shard 2] SystemTest_macroAThrownNothingIsToldAndTheWorldGoesOn: STEP_ERROR: a widget's step threw: Symbol(probe)
+[shard 2] SystemTest_macroAThrownNothingIsToldAndTheWorldGoesOn: STEP_ERROR: a widget's step threw: [object Object]
+[shard 2] SystemTest_macroAThrownNothingIsToldAndTheWorldGoesOn: INPUT_ERROR: handling an input event threw: null
+[shard 2] SystemTest_macroAThrownNothingIsToldAndTheWorldGoesOn: DATAFLOW_ERROR: a dataflowRecompute() threw: Symbol(probe)
+[shard 5] TOOLTIP_PLANT installed: nested-carriers census
+[shard 5] SystemTest_macroAPaintAfterItsChildrenThatThrowsHidesItsOwner: PAINT_ERROR: a widget's paint threw: a probe paint error
+[shard 5] SystemTest_macroAPaintAfterItsChildrenThatThrowsHidesItsOwner: PAINT_ERROR: a widget's paint threw: a probe stroke error
+[shard 5] SystemTest_macroAPaintAfterItsChildrenThatThrowsHidesItsOwner: PAINT_ERROR: a widget's paint threw: a probe occlusion error
+[shard 5] SystemTest_macroAPaintAfterItsChildrenThatThrowsHidesItsOwner: PAINT_ERROR: a widget's paint threw: a probe world stroke error
+progress: 60/672 | failed 0 | elapsed 0.3m | ETA 3.0m | shards done 0/6
+progress: 90/672 | failed 0 | elapsed 0.4m | ETA 2.4m | shards done 0/6
+progress: 111/672 | failed 0 | elapsed 0.5m | ETA 2.3m | shards done 0/6
+progress: 138/672 | failed 0 | elapsed 0.5m | ETA 2.1m | shards done 0/6
+progress: 170/672 | failed 0 | elapsed 0.6m | ETA 1.8m | shards done 0/6
+progress: 188/672 | failed 0 | elapsed 0.7m | ETA 1.8m | shards done 0/6
+[shard 1] SystemTest_macroEveryCodeChangeGivesBannedWidgetsAnotherChance: STEP_ERROR: a widget's step threw: a probe step error
+[shard 1] SystemTest_macroEveryCodeChangeGivesBannedWidgetsAnotherChance: STEP_ERROR: a widget's step threw: a probe step error
+[shard 1] SystemTest_macroEveryCodeChangeGivesBannedWidgetsAnotherChance: STEP_ERROR: a widget's step threw: a probe step error
+[shard 1] SystemTest_macroEveryCodeChangeGivesBannedWidgetsAnotherChance: STEP_ERROR: a widget's step threw: a probe step error
+[shard 1] SystemTest_macroEveryCodeChangeGivesBannedWidgetsAnotherChance: STEP_ERROR: a widget's step threw: a probe step error
+[shard 1] SystemTest_macroEveryCodeChangeGivesBannedWidgetsAnotherChance: STEP_ERROR: a widget's step threw: a probe step error
+[shard 1] SystemTest_macroEveryCodeChangeGivesBannedWidgetsAnotherChance: STEP_ERROR: a widget's step threw: a probe step error
+[shard 1] SystemTest_macroEveryCodeChangeGivesBannedWidgetsAnotherChance: STEP_ERROR: a widget's step threw: a probe step error
+progress: 227/672 | failed 0 | elapsed 0.8m | ETA 1.6m | shards done 0/6
+progress: 256/672 | failed 0 | elapsed 0.9m | ETA 1.4m | shards done 0/6
+progress: 276/672 | failed 0 | elapsed 1.0m | ETA 1.4m | shards done 0/6
+progress: 290/672 | failed 0 | elapsed 1.0m | ETA 1.4m | shards done 0/6
+progress: 310/672 | failed 0 | elapsed 1.1m | ETA 1.3m | shards done 0/6
+[shard 1] SystemTest_macroInspectorViewThatCannotBeBuiltLeavesItWhole: INPUT_ERROR: handling an input event threw: TypeError: text.replace is not a function
+    at RectangleWdgt._oneLineStartOf (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:2886:18)
+    at RectangleWdgt.rowName (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:2868:40)
+    at Function.rowLabelsNaming (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:294:27)
+    at ObjectListWdgt._labelsOf (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:473:29)
+    at ObjectListWdgt._derivedRows (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:447:18)
+    at ObjectListWdgt._rereadNoSettle (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:80:36)
+    at ObjectListWdgt._buildAndConnectChildrenNoSettle (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:64:15)
+    at eval (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:59:17)
+    at ObjectListWdgt._settleLayoutsAfter (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:952:14)
+    at ObjectListWdgt._buildAndConnectChildren (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:58:15)
+    at new ObjectListWdgt (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:11:10)
+    at InspectorWdgt._newObjectList (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:239:10)
+    at InspectorWdgt._replaceViewNoSettle (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:370:28)
+    at InspectorWdgt._showViewNoSettle (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:351:12)
+    at eval (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:303:19)
+    at InspectorWdgt._settleLayoutsAfter (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:965:14)
+    at InspectorWdgt._switchToView (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:302:10)
+    at InspectorWdgt.showViewNamed (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:288:10)
+    at LabelledToggleWdgt.trigger (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:138:30)
+    at LabelledToggleWdgt._actOnClick (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:182:10)
+    at LabelledToggleWdgt.activated (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:167:12)
+    at LabelledToggleWdgt.activated (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:51:47)
+    at StringWdgt.escalateEvent (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:5054:35)
+    at StringWdgt.activated (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:1891:17)
+    at ActivePointerWdgt.processPointerUp (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:1786:25)
+    at PointerupInputEvent.processEvent (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:15:21)
+    at WorldWdgt._playQueuedEvents (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:2300:13)
+    at WorldWdgt.doOneCycle (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:2395:8)
+    at Object.e [as fn] (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:912:22154)
+    at runFrame (<anonymous>:169:22)
+    at chan.port1.onmessage (<anonymous>:193:9)
+progress: 341/672 | failed 0 | elapsed 1.2m | ETA 1.2m | shards done 0/6
+progress: 366/672 | failed 0 | elapsed 1.3m | ETA 1.1m | shards done 0/6
+progress: 380/672 | failed 0 | elapsed 1.4m | ETA 1.1m | shards done 0/6
+progress: 409/672 | failed 0 | elapsed 1.5m | ETA 0.9m | shards done 0/6
+progress: 443/672 | failed 0 | elapsed 1.5m | ETA 0.8m | shards done 0/6
+progress: 473/672 | failed 0 | elapsed 1.6m | ETA 0.7m | shards done 0/6
+[shard 2] SystemTest_macroSpreadsheetFormulaBarEditsAndErrors: DATAFLOW_ERROR: a dataflowRecompute() threw: over budget
+progress: 488/672 | failed 0 | elapsed 1.7m | ETA 0.6m | shards done 0/6
+[shard 1] SystemTest_macroSpreadsheetErrorPropagation: DATAFLOW_ERROR: a dataflowRecompute() threw: ReferenceError: boom is not defined
+    at SimpleSpreadsheetWdgt.eval (eval at commit (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1))), <anonymous>:2:3)
+    at SheetCellRecord.dataflowRecompute (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:51:43)
+    at DataflowEngine._processNode (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:605:23)
+    at DataflowEngine._walkOrderedPass (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:492:10)
+    at eval (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:474:17)
+    at WorldWdgt._settleLayoutsAfter (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:965:14)
+    at DataflowEngine._drainOnePass (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:473:9)
+    at DataflowEngine.recalculateDataflow (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:419:12)
+    at WorldWdgt.doOneCycle (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:2436:17)
+    at Object.e [as fn] (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:912:22154)
+    at runFrame (<anonymous>:169:22)
+    at chan.port1.onmessage (<anonymous>:193:9)
+progress: 520/672 | failed 0 | elapsed 1.8m | ETA 0.5m | shards done 0/6
+progress: 547/672 | failed 0 | elapsed 1.9m | ETA 0.4m | shards done 0/6
+progress: 568/672 | failed 0 | elapsed 2.0m | ETA 0.4m | shards done 0/6
+progress: 587/672 | failed 0 | elapsed 2.0m | ETA 0.3m | shards done 0/6
+progress: 602/672 | failed 0 | elapsed 2.1m | ETA 0.2m | shards done 0/6
+[shard 5] CLOCK virtual hold=stop frames=167490 heldFrames=0 holds=1501 abandoned=0 bypasses=0 spins=0
+progress: 622/672 | failed 0 | elapsed 2.2m | ETA 0.2m | shards done 2/6
+[shard 4] CLOCK virtual hold=stop frames=160713 heldFrames=0 holds=1457 abandoned=0 bypasses=0 spins=0
+[shard 3] CLOCK virtual hold=stop frames=101887 heldFrames=0 holds=1484 abandoned=0 bypasses=0 spins=0
+progress: 638/672 | failed 0 | elapsed 2.3m | ETA 0.1m | shards done 3/6
+[shard 1] CLOCK virtual hold=stop frames=17337 heldFrames=0 holds=1573 abandoned=0 bypasses=0 spins=0
+[shard 2] CLOCK virtual hold=stop frames=138453 heldFrames=0 holds=1464 abandoned=0 bypasses=0 spins=0
+progress: 651/672 | failed 0 | elapsed 2.4m | ETA 0.1m | shards done 5/6
+progress: 660/672 | failed 0 | elapsed 2.5m | ETA 0.0m | shards done 5/6
+progress: 662/672 | failed 0 | elapsed 2.5m | ETA 0.0m | shards done 5/6
+progress: 670/672 | failed 0 | elapsed 2.6m | ETA 0.0m | shards done 5/6
+[shard 0] CLOCK virtual hold=stop frames=124274 heldFrames=0 holds=1497 abandoned=0 bypasses=0 spins=0
+
+=== RESULT ===
+wall-clock: 2.71 min  |  tests: 672  |  failed: 0  |  gate-violations: 0  |  shards complete: 6/6
+  shard 0: played 112/112  failed 0  [ok]
+  shard 1: played 112/112  failed 0  [ok]
+  shard 2: played 112/112  failed 0  [ok]
+  shard 3: played 112/112  failed 0  [ok]
+  shard 4: played 112/112  failed 0  [ok]
+  shard 5: played 112/112  failed 0  [ok]
+
+ALL TESTS PASSED
+rc=0

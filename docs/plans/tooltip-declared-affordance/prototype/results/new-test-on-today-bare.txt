@@ -1,0 +1,47 @@
+  build: started @ 2026-12-25T14:22:04.972Z (260 min old)
+Macro test runner
+  test: SystemTest_macroATooltipComesOfARest
+  browser: chrome
+  url : file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/worldWithSystemTestHarness.html?dpr=1&speed=fastest&intro=0&watcher=0
+  dpr : 1
+  speed: fastest
+  pointer: mouse
+  drive: events
+  mode: run only
+  ua  : Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36
+
+--- console (tail 45 — pass --all-logs for all) ---
+  [log] selectTestsFromTagsOrTestNames
+  [log] JSHandle@array
+  [log] runAllSystemTests
+  [log] Running system tests: SystemTest_macroATooltipComesOfARest
+  [log] >>>>>> doing ResetWorld
+  [log] CAUGHT_ERRORS_EXPECTED SystemTest_macroATooltipComesOfARest: 
+  [log] >>>>>> doing StartMacro
+  [log] FAIL (assertion) SystemTest_macroATooltipComesOfARest: (1) a pointer that has just come onto a widget carrying a tooltip is shown none [the pointer rests on the widget, the tip showing] — expected: true|none found: true|carrier: what a rest shows
+  [log] FAIL (assertion) SystemTest_macroATooltipComesOfARest: ... and none while it keeps moving about within the widget, though it has been on it for longer than the tip's delay: the wait runs from its last move [the tip showing | the event time since before it walked on is past the delay and that walk's own tenth of a second] — expected: none|true found: carrier: what a rest shows|false
+  [log] FAIL (assertion) SystemTest_macroATooltipComesOfARest: ... nor of time alone while a test plays, where an event decides [the tip showing] — expected: none found: carrier: what a rest shows
+  [log] UNCAUGHT ERROR during test: SystemTest_macroATooltipComesOfARest -- Uncaught TypeError: this.restPointer_InputEvents is not a function
+
+--- errors ---
+  pageerror: this.restPointer_InputEvents is not a function
+MacroToolkit.theTest_InputEvents_Macro (eval at evaluateString (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:912:16436))), <anonymous>:193:8)
+
+--- result ---
+  steps             : {"selected":true,"completed":false}
+  selected          : ["SystemTest_macroATooltipComesOfARest"]
+  allTestsPassedSoFar: false
+  failedTests       : ["SystemTest_macroATooltipComesOfARest"]
+  failureImages     : 0
+  testsConsole      :
+      playing test: SystemTest_macroATooltipComesOfARest at: 00:00:00
+      PASS the premise: nothing shows a tooltip before the pointer walks anywhere, and the window stands under the widgets added after it [the tip showing, the window atop the furniture] (found: none|false)
+      FAIL (1) a pointer that has just come onto a widget carrying a tooltip is shown none [the pointer rests on the widget, the tip showing] — expected: true|none found: true|carrier: what a rest shows
+      FAIL ... and none while it keeps moving about within the widget, though it has been on it for longer than the tip's delay: the wait runs from its last move [the tip showing | the event time since before it walked on is past the delay and that walk's own tenth of a second] — expected: none|true found: carrier: what a rest shows|false
+      FAIL ... nor of time alone while a test plays, where an event decides [the tip showing] — expected: none found: carrier: what a rest shows
+  systemInfo        : {"os":"Mac OS X","osVersion":"10_15_7","browser":"Chrome","browserVersion":"148.0.0.0","backend":"SWCanvas"}  ceilPixelRatio=1
+
+✗ gate-token violation during this test (1) — failing:
+  UNCAUGHT_PAGE_ERROR: pageerror: this.restPointer_InputEvents is not a function
+
+TEST FAILED

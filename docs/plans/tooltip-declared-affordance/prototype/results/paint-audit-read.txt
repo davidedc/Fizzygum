@@ -1,0 +1,198 @@
+THE PAINT AUDIT'S READ: what the first gauntlet met, and unit UA. 2026-12-25, a 16-core Mac.
+today's build = Fizzygum 4acde8a8, Fizzygum-tests d59fbabca9, no edit. The scratch copy = both repositories with
+the plan's edits, its own build and runners. Every run below is the paint audit, node scripts/run-paint-audit.js,
+from the tree's Fizzygum-tests, on the real clock.
+
+1. THE FIRST GAUNTLET, on the scratch copy with U1 and U2 and no UA
+  GAUNTLET EXIT=1 FAILED — static:PASS(121s) dpr1:PASS(455s) script:PASS(428s) apihold:PASS(421s) dpr2:PASS(534s)
+  webkit:PASS(557s) apps:PASS(133s) parts:PASS(110s) menusweep:PASS(37s) pinsweep:PASS(11s) graph:PASS(18s)
+  selftests:PASS(2314s) paint:PASS(500s) tiernaming:PASS(507s) settle:PASS(1051s) capstone:PASS(539s) refs:PASS(175s)
+  revisits:PASS(530s) census:PASS(15s) serialization:PASS(181s) storage:PASS(520s) islandtruth:PASS(471s)
+  vmtruth:PASS(497s) finger:PASS(746s) dpr2-script:PASS(371s) webkit-script:PASS(587s) paint-script:FAIL(passed-alone)
+  tiernaming-script:PASS(407s) settle-script:PASS(1013s) capstone-script:PASS(328s) revisits-script:PASS(368s)
+  storage-script:PASS(407s) islandtruth-script:PASS(366s) vmtruth-script:PASS(363s) total=3966s (2026-12-25 21:23:06)
+  the leg in the run: [shard 3] PAINT-AUDIT OFFENDER: SystemTest_macroIconYieldsOffItsPicture — canvas changed after world._fullChanged()+_repaintDamagedRects() (stale/ghost region)
+  the leg in the run: ✗ PAINT-TRUTHFULNESS GATE FAILED: 1 offender(s) of 673 checked — a forced world._fullChanged()+_repaintDamagedRects() changed the pixels (stale/ghost region).
+
+2. THE FAILURE MET AGAIN UNDER LOAD, on the scratch copy with U1 and U2 and no UA
+   (--shards=1 --drive=script --tests=<the 63 tests of its shard before it, and it>, 16 such runs at once, 3 rounds,
+    with plant-audit-detail.js, an instrument that changes nothing the audit judges)
+  round 1/3: {"pass":16,"fail":0,"invalid":0,"other":0} in 155s
+  round 2/3: {"pass":15,"fail":1,"invalid":0,"other":0} in 196s
+  round 3/3: {"pass":16,"fail":0,"invalid":0,"other":0} in 185s
+  TOTAL {"pass":47,"fail":1,"invalid":0,"other":0} offenders {"SystemTest_macroIconYieldsOffItsPicture":1}
+  what the check read: truthful=false, differing=204, box="(741,521)-(760,541)", tipWdgt="none", tipDeclared="none", stay={"host": "BoldButtonWdgt", "restingAt": "702@502", "restingSince": 1000089, "rested": false, "spent": true}
+  pixels before->after the full repaint (ABGR): (742,521) ffc87878->ff1c1e1e  (752,521) ffc87878->ff1c1e1e  (743,528) ff1c1e1e->ffc87878  (759,532) ffb06969->ffc87878
+  ✗ PAINT-TRUTHFULNESS GATE FAILED: 1 offender(s) of 64 checked — a forced world._fullChanged()+_repaintDamagedRects() changed the pixels (stale/ghost r
+  exit: not recorded (the gate line above is the verdict)
+
+3. THE LANDING PLACED, ONE TEST
+   (--shards=1 --drive=script --tests=SystemTest_macroIconYieldsOffItsPicture --prelude=plant-atlas-lands-before-stop.js:
+    the atlases the test asks for are sent for only after the cycle of its last click, no cycle runs until they have
+    landed, and the framework is told of them together)
+ today's build:
+  what the check read: truthful=false, differing=204, box="(741,521)-(760,541)", textDirty=true, tipWdgt="n/a", tipDeclared="none"
+  pixels before->after the full repaint (ABGR): (742,521) ffc87878->ff1c1e1e  (752,521) ffc87878->ff1c1e1e  (743,528) ff1c1e1e->ffc87878  (759,532) ffb06969->ffc87878
+    plant: K=0
+    plant: held the asking for density-1-0-Times New Roman-style-normal-weight-bold-size-27-5 at cycle 26
+    plant: held the asking for density-1-0-BitmapTextInvariant-style-normal-weight-normal-size-27-5 at cycle 26
+    plant: held the asking for density-1-0-Arial-style-normal-weight-normal-size-12-0 at cycle 36
+    plant: held the asking for density-1-0-BitmapTextInvariant-style-normal-weight-normal-size-12-0 at cycle 36
+    plant: the button raised in cycle 37
+    plant: sent for 4 atlas(es) after cycle 37
+    plant: landed density-1-0-BitmapTextInvariant-style-normal-weight-normal-size-27-5 has=true
+    plant: landed density-1-0-BitmapTextInvariant-style-normal-weight-normal-size-12-0 has=true
+    plant: landed density-1-0-Times New Roman-style-normal-weight-bold-size-27-5 has=true
+    plant: landed density-1-0-Arial-style-normal-weight-normal-size-12-0 has=true
+    plant: all landed, the framework told of them together, the world cycles again
+    plant: the test stops in cycle 38, 1 frame(s) having come with no cycle
+  ✗ PAINT-TRUTHFULNESS GATE FAILED: 1 offender(s) of 1 checked — a forced world._fullChanged()+_repaintDamagedRects() changed the pixels (stale/ghost re
+  exit: 1
+ today's trees with unit UA alone (ua-tests.patch, built):
+  what the check read: truthful=true, differing=0, textDirty=false, tipWdgt="n/a", tipDeclared="none"
+    plant: K=0
+    plant: held the asking for density-1-0-Times New Roman-style-normal-weight-bold-size-27-5 at cycle 26
+    plant: held the asking for density-1-0-BitmapTextInvariant-style-normal-weight-normal-size-27-5 at cycle 26
+    plant: held the asking for density-1-0-Arial-style-normal-weight-normal-size-12-0 at cycle 36
+    plant: held the asking for density-1-0-BitmapTextInvariant-style-normal-weight-normal-size-12-0 at cycle 36
+    plant: the button raised in cycle 37
+    plant: sent for 4 atlas(es) after cycle 37
+    plant: landed density-1-0-BitmapTextInvariant-style-normal-weight-normal-size-27-5 has=true
+    plant: landed density-1-0-Arial-style-normal-weight-normal-size-12-0 has=true
+    plant: landed density-1-0-BitmapTextInvariant-style-normal-weight-normal-size-12-0 has=true
+    plant: landed density-1-0-Times New Roman-style-normal-weight-bold-size-27-5 has=true
+    plant: all landed, the framework told of them together, the world cycles again
+    plant: the test stops in cycle 39, 1 frame(s) having come with no cycle
+  ✓ PAINT-TRUTHFULNESS GATE PASSED — 0 offenders of 1 checked; every test is paint-truthful.
+  exit: 0
+ the scratch copy with U1 and U2, before UA (run with the plant's first form, which told the framework of each atlas
+ as it landed):
+  what the check read: truthful=false, differing=204, box="(741,521)-(760,541)", textDirty=true, tipWdgt="none", tipDeclared="none"
+  pixels before->after the full repaint (ABGR): (742,521) ffc87878->ff1c1e1e  (752,521) ffc87878->ff1c1e1e  (743,528) ff1c1e1e->ffc87878  (759,532) ffb06969->ffc87878
+    plant: K=0
+    plant: held the asking for density-1-0-Times New Roman-style-normal-weight-bold-size-27-5 at cycle 26
+    plant: held the asking for density-1-0-BitmapTextInvariant-style-normal-weight-normal-size-27-5 at cycle 26
+    plant: the button raised in cycle 37
+    plant: sent for 2 atlas(es) after cycle 37
+    plant: landed density-1-0-BitmapTextInvariant-style-normal-weight-normal-size-27-5 has=true
+    plant: landed density-1-0-Times New Roman-style-normal-weight-bold-size-27-5 has=true
+    plant: all landed, the world cycles again
+    plant: the test stops in cycle 38, 1 frame(s) having come with no cycle
+  ✗ PAINT-TRUTHFULNESS GATE FAILED: 1 offender(s) of 1 checked — a forced world._fullChanged()+_repaintDamagedRects() changed the pixels (stale/ghost re
+  exit: not recorded (the gate line above is the verdict)
+ the scratch copy with UA, U1 and U2:
+  what the check read: truthful=true, differing=0, textDirty=false, tipWdgt="none", tipDeclared="none"
+    plant: K=0
+    plant: held the asking for density-1-0-Times New Roman-style-normal-weight-bold-size-27-5 at cycle 27
+    plant: held the asking for density-1-0-BitmapTextInvariant-style-normal-weight-normal-size-27-5 at cycle 27
+    plant: the button raised in cycle 37
+    plant: sent for 2 atlas(es) after cycle 37
+    plant: landed density-1-0-BitmapTextInvariant-style-normal-weight-normal-size-27-5 has=true
+    plant: landed density-1-0-Times New Roman-style-normal-weight-bold-size-27-5 has=true
+    plant: all landed, the framework told of them together, the world cycles again
+    plant: the test stops in cycle 39, 1 frame(s) having come with no cycle
+  ✓ PAINT-TRUTHFULNESS GATE PASSED — 0 offenders of 1 checked; every test is paint-truthful.
+  exit: 0
+ the same, the landing placed one cycle later (K=1): the stop waits for atlases that have not been sent for yet
+  what the check read: truthful=true, differing=0, textDirty=false, tipWdgt="none", tipDeclared="none"
+    plant: K=1
+    plant: held the asking for density-1-0-Times New Roman-style-normal-weight-bold-size-27-5 at cycle 26
+    plant: held the asking for density-1-0-BitmapTextInvariant-style-normal-weight-normal-size-27-5 at cycle 26
+    plant: the button raised in cycle 37
+    plant: sent for 2 atlas(es) after cycle 38
+    plant: landed density-1-0-BitmapTextInvariant-style-normal-weight-normal-size-27-5 has=true
+    plant: landed density-1-0-Times New Roman-style-normal-weight-bold-size-27-5 has=true
+    plant: all landed, the framework told of them together, the world cycles again
+    plant: the test stops in cycle 40, 1 frame(s) having come with no cycle
+  ✓ PAINT-TRUTHFULNESS GATE PASSED — 0 offenders of 1 checked; every test is paint-truthful.
+  exit: 0
+ today's build, the landing placed one cycle later (the plant's first form): the test has stopped before
+  what the check read: truthful=true, differing=0, textDirty=true, tipWdgt="n/a", tipDeclared="none"
+    plant: K=1
+    plant: held the asking for density-1-0-Times New Roman-style-normal-weight-bold-size-27-5 at cycle 26
+    plant: held the asking for density-1-0-BitmapTextInvariant-style-normal-weight-normal-size-27-5 at cycle 26
+    plant: held the asking for density-1-0-Arial-style-normal-weight-normal-size-12-0 at cycle 36
+    plant: held the asking for density-1-0-BitmapTextInvariant-style-normal-weight-normal-size-12-0 at cycle 36
+    plant: the button raised in cycle 37
+    plant: the test stops in cycle 38, 0 frame(s) having come with no cycle
+  ✓ PAINT-TRUTHFULNESS GATE PASSED — 0 offenders of 1 checked; every test is paint-truthful.
+  exit: not recorded (the gate line above is the verdict)
+ no prelude (the control), by script:   today's build: ✓ PAINT-TRUTHFULNESS GATE PASSED — 0 offenders of 1 checked; every test is paint-truthful.
+                                         the scratch copy before UA: ✓ PAINT-TRUTHFULNESS GATE PASSED — 0 offenders of 1 checked; every test is paint-truthful.
+ driven by events (no --drive), the landing placed (the plant's first form):
+   today's build: ✓ PAINT-TRUTHFULNESS GATE PASSED — 0 offenders of 1 checked; every test is paint-truthful.
+   the scratch copy with UA: ✓ PAINT-TRUTHFULNESS GATE PASSED — 0 offenders of 1 checked; every test is paint-truthful.
+
+4. THE CENSUS: THE WHOLE SUITE, EVERY TEST'S LATE ATLASES PLACED IN THE FRAME BEFORE ITS STOP
+   (--shards=N --drive=script --prelude=plant-gap-and-boxes.js: an atlas asked for while a test plays is held; a text
+    gate's question releases what is held; what is still held when the test would stop is sent for, no cycle runs
+    until it has landed, the framework is told of it together, and the test stops in the next cycle)
+ today's build, 4 shards (the gauntlet's partition):
+  ✗ PAINT-TRUTHFULNESS GATE FAILED: 1 offender(s) of 672 checked — a forced world._fullChanged()+_repaintDamaged   exit 1
+  tests that asked for an atlas while they played: 112; with an atlas still waited for at the stop, placed in the frame before it: 43; of those not truthful: 1 (SystemTest_macroIconYieldsOffItsPicture)
+  placements given up on (an atlas that did not land in 5 s): 0
+  offender: SystemTest_macroIconYieldsOffItsPicture, 204 pixels, box (741,521)-(760,541), text settling at the read: True
+ the scratch copy with UA, 4 shards:
+  ✓ PAINT-TRUTHFULNESS GATE PASSED — 0 offenders of 673 checked; every test is paint-truthful.   exit 0
+  tests that asked for an atlas while they played: 113; with an atlas still waited for at the stop, placed in the frame before it: 45; of those not truthful: 0
+  placements given up on (an atlas that did not land in 5 s): 0
+ today's build, 8 shards:
+  ✗ PAINT-TRUTHFULNESS GATE FAILED: 1 offender(s) of 672 checked — a forced world._fullChanged()+_repaintDamaged   exit 1
+  tests that asked for an atlas while they played: 154; with an atlas still waited for at the stop, placed in the frame before it: 59; of those not truthful: 1 (SystemTest_macroIconYieldsOffItsPicture)
+  placements given up on (an atlas that did not land in 5 s): 0
+  offender: SystemTest_macroIconYieldsOffItsPicture, 204 pixels, box (741,521)-(760,541), text settling at the read: True
+ the scratch copy with UA, 8 shards:
+  ✓ PAINT-TRUTHFULNESS GATE PASSED — 0 offenders of 673 checked; every test is paint-truthful.   exit 0
+  tests that asked for an atlas while they played: 159; with an atlas still waited for at the stop, placed in the frame before it: 64; of those not truthful: 0
+  placements given up on (an atlas that did not land in 5 s): 0
+ (The plant's first form told the framework of each atlas as it landed. A refresh between two landings then marks
+  the widget for a repaint that the audit's own frame completion paints, so whether a test showed depended on the
+  machine: at 8 shards, both builds playing at once, it found no offender on today's build; at 8 shards alone and
+  at 4 shards it found this one. The runs above are the second form's.)
+
+5. fg fuzz's ATLAS-DELAY PRELUDE RIDING THE AUDIT (--shards=8 --drive=script, the house's prelude and plant-audit-offender-boxes.js)
+   today's build: ✓ PAINT-TRUTHFULNESS GATE PASSED — 0 offenders of 672 checked; every test is paint-truthful.   exit 0
+   the scratch copy with UA: ✓ PAINT-TRUTHFULNESS GATE PASSED — 0 offenders of 673 checked; every test is paint-truthful.   exit 0
+   (it delays when the framework is TOLD of an atlas; the gap above opens only when the atlas itself lands late)
+
+6. UNIT UA ALONE, on today's trees (its own scratch copy: today's trees and ua-tests.patch)
+  the build: build OK — 0 violations, done!!!   rc=0
+  the audit's bite-proof (node scripts/run-paint-audit-selftest-headless.js): [run-paint-audit] SELFTEST PASS — 17 cases   rc=0 secs=116
+  fg presuite: PRESUITE EXIT=0 OK — static:PASS(222s) dpr1:PASS(113s) script:PASS(181s) apps:PASS(118s) parts:PASS(95s) menusweep:PASS(22s) pinsweep:PASS(14s) graph:PASS(19s) paint:PASS(155s) refs:PASS(1s) census:PA
+  the paint leg by events, 4 shards: ✓ PAINT-TRUTHFULNESS GATE PASSED — 0 offenders of 672 checked; every test is paint-truthful.   exit 0   rc=0 secs=416
+  the paint leg by script, 4 shards: ✓ PAINT-TRUTHFULNESS GATE PASSED — 0 offenders of 672 checked; every test is paint-truthful.   exit 0   rc=0 secs=228
+
+7. THE FILE AS SHIPPED BESIDE THE PLAN (prototype/plant-atlas-lands-before-stop.js, the command of UA's steps 2 and 5),
+   run after the final gauntlet
+ today's build (UA's step 2 expects this):
+  what the check read: truthful=false, differing=204, box="(741,521)-(760,541)", textDirty=true, tipWdgt="n/a", tipDeclared="none"
+  pixels before->after the full repaint (ABGR): (742,521) ffc87878->ff1c1e1e  (752,521) ffc87878->ff1c1e1e  (743,528) ff1c1e1e->ffc87878  (759,532) ffb06969->ffc87878
+    plant: K=0
+    plant: held the asking for density-1-0-Times New Roman-style-normal-weight-bold-size-27-5 at cycle 26
+    plant: held the asking for density-1-0-BitmapTextInvariant-style-normal-weight-normal-size-27-5 at cycle 26
+    plant: held the asking for density-1-0-Arial-style-normal-weight-normal-size-12-0 at cycle 36
+    plant: held the asking for density-1-0-BitmapTextInvariant-style-normal-weight-normal-size-12-0 at cycle 36
+    plant: the button raised in cycle 37
+    plant: sent for 4 atlas(es) after cycle 37
+    plant: landed density-1-0-BitmapTextInvariant-style-normal-weight-normal-size-27-5 has=true
+    plant: landed density-1-0-BitmapTextInvariant-style-normal-weight-normal-size-12-0 has=true
+    plant: landed density-1-0-Times New Roman-style-normal-weight-bold-size-27-5 has=true
+    plant: landed density-1-0-Arial-style-normal-weight-normal-size-12-0 has=true
+    plant: all landed, the framework told of them together, the world cycles again
+    plant: the test stops in cycle 38, 1 frame(s) having come with no cycle
+  ✗ PAINT-TRUTHFULNESS GATE FAILED: 1 offender(s) of 1 checked — a forced world._fullChanged()+_repaintDamagedRects() changed the pixels (stale/ghost re
+  exit: 1
+ the scratch copy with UA, U1 and U2:
+  what the check read: truthful=true, differing=0, textDirty=false, tipWdgt="none", tipDeclared="none"
+    plant: K=0
+    plant: held the asking for density-1-0-Times New Roman-style-normal-weight-bold-size-27-5 at cycle 26
+    plant: held the asking for density-1-0-BitmapTextInvariant-style-normal-weight-normal-size-27-5 at cycle 26
+    plant: the button raised in cycle 37
+    plant: sent for 2 atlas(es) after cycle 37
+    plant: landed density-1-0-BitmapTextInvariant-style-normal-weight-normal-size-27-5 has=true
+    plant: landed density-1-0-Times New Roman-style-normal-weight-bold-size-27-5 has=true
+    plant: all landed, the framework told of them together, the world cycles again
+    plant: the test stops in cycle 39, 1 frame(s) having come with no cycle
+  ✓ PAINT-TRUTHFULNESS GATE PASSED — 0 offenders of 1 checked; every test is paint-truthful.
+  exit: 0
+ today's build, no prelude: ✓ PAINT-TRUTHFULNESS GATE PASSED — 0 offenders of 1 checked; every test is paint-truthful.   exit 0

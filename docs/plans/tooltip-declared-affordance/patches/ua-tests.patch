@@ -1,0 +1,137 @@
+diff --git a/Automator-and-test-harness-src/AutomatorPlayer.coffee b/Automator-and-test-harness-src/AutomatorPlayer.coffee
+index 37fab2c458..858ac5eaaf 100644
+--- a/Automator-and-test-harness-src/AutomatorPlayer.coffee
++++ b/Automator-and-test-harness-src/AutomatorPlayer.coffee
+@@ -153,6 +153,12 @@ class AutomatorPlayer
+     # ones nothing queued for repaint), while a merely-pending frame is completed, not flagged. Skip the
+     # layout flush if we are (unexpectedly) already inside a layout pass -- its re-entrancy guard would
+     # throw. Only ever runs under FIZZYGUM_PAINT_AUDIT, so it never touches a normal suite run.
++    #   THE LETTERS are the one thing this cannot complete: a glyph atlas lands when it lands, and the repaint
++    # it asks for comes a frame later. A read made in between sees placeholder boxes on the screen and letters
++    # in the full repaint -- a ghost that dropped no invalidation -- so the read waits for the letters BEFORE it
++    # is made, as every pixel read does: the suite-wide audit's by holding the test's stop
++    # (_thePaintAuditsReadMustWait), a macro's own capstone by standing after a screenshot, which waited
++    # (MacroToolkit.readyForMacroScreenshot).
+     world.recalculateLayouts() unless world._recalculatingLayouts
+     # cross-invalidation-sanctioned: the audit completes the frame it observes, with the paint doOneCycle runs
+     world._repaintDamagedRects()
+@@ -306,7 +312,8 @@ class AutomatorPlayer
+   # (WorldWdgt.doOneCycle → advanceTestPlaying): the world's reset; then the test's macro, on the first cycle at least
+   # START_MACRO_AFTER_MS of wall clock after the reset. The macro then paces itself through world.macroToolkit (its
+   # playback SPEED is the global ?speed= level, MacroToolkit.speed, nothing here), and the test stops in the cycle its
+-  # macro reports done. The cycles matter: deferred-cleanup-sensitive shots depend on the cycle the macro starts on
++  # macro reports done (under the paint audit, once its picture is in: _thePaintAuditsReadMustWait). The cycles
++  # matter: deferred-cleanup-sensitive shots depend on the cycle the macro starts on
+   # (macroHoppingBetweenSubMenus image 5).
+   @TEST_START_STEPS: ["ResetWorld", "StartMacro"]
+   @START_MACRO_AFTER_MS: 200
+@@ -315,12 +322,13 @@ class AutomatorPlayer
+   # stops the test once its macro is done. While the macro runs (world.macroToolkit.aMacroIsRunning) there is nothing
+   # to do here: the macro drives the world from the pump (world.macroToolkit.progressOnMacroSteps), which runs
+   # earlier in the same cycle. So checking for the end HERE, at the top, ends the test in the very cycle its macro
+-  # reports done.
++  # reports done -- under the paint audit, in the first cycle from there in which the audit's read may be made
++  # (_thePaintAuditsReadMustWait).
+   advanceTestPlaying: ->
+     return if world.macroToolkit?.aMacroIsRunning
+     steps = AutomatorPlayer.TEST_START_STEPS
+     if @automator.testStartStep >= steps.length
+-      @stopTestPlaying()
++      @stopTestPlaying()  unless @_thePaintAuditsReadMustWait()
+       return
+ 
+     stepName = steps[@automator.testStartStep]
+@@ -359,11 +367,24 @@ class AutomatorPlayer
+     # `and not world.macroToolkit?.aMacroIsRunning`: the step just taken may have been the
+     # macro's start (the LAST step, so the cursor has reached the end). We must NOT end the
+     # test yet — the macro is still running. The end check at the top of this method finishes
+-    # it once the macro is done.
+-    if @automator.testStartStep == steps.length and not world.macroToolkit?.aMacroIsRunning
++    # it once the macro is done, and a macro done already whose stop the paint audit's read holds
++    # (_thePaintAuditsReadMustWait) is left to that same check, a cycle on.
++    if @automator.testStartStep == steps.length and not world.macroToolkit?.aMacroIsRunning and not @_thePaintAuditsReadMustWait()
+       console.log "stopping the test player"
+       @stopTestPlaying()
+ 
++  # MUST THE PAINT AUDIT'S READ WAIT? The suite-wide audit reads the canvas at a test's stop
++  # (runPaintTruthfulnessAuditForCurrentTest), and a pixel read waits for the picture to be in, whoever makes it
++  # (DETERMINISM.md §3e). A stop cannot wait, so the wait stands before it: under the audit a test whose macro is
++  # done stops only once the one screenshot gate lets a read through (MacroToolkit.readyForMacroScreenshot: under
++  # SWCanvas, no glyph atlas in flight and none landed whose repaint is still to come). A test that types letters
++  # no earlier test of its page typed, and takes no screenshot after, can otherwise stop in the frame between its
++  # atlas landing and that repaint: placeholder boxes on the screen, letters in the audit's full repaint, an
++  # offender that dropped no invalidation (DETERMINISM.md §3r). The world cycles on while the stop waits, as it
++  # does under a screenshot's wait. Off the audit a stop reads no pixels, and nothing waits.
++  _thePaintAuditsReadMustWait: ->
++    window.FIZZYGUM_PAINT_AUDIT and world.macroToolkit? and not world.macroToolkit.readyForMacroScreenshot()
++
+   # One step of a test's start, by its name in TEST_START_STEPS. The test's console window opens with its world's
+   # reset, the first thing the test does to the world.
+   _takeTestStartStep: (stepName) ->
+diff --git a/DETERMINISM.md b/DETERMINISM.md
+index fe81b6a723..fa1f9177a9 100644
+--- a/DETERMINISM.md
++++ b/DETERMINISM.md
+@@ -381,6 +381,9 @@ how the cycles fell. Read them as patterns — the next one will rhyme with one
+   it took that snapshot at `stopTestPlaying`, which can land mid-frame → it painted the still-pending last mutation
+   itself and read `before ≠ after` → a FALSE ghost. See the affine-transforms plan §7.5 "Bug C" for the full
+   forensic trail — it cost a full investigation; don't re-derive a "value-assert macros must end settled" rule.)
++  The TEXT half of the rule the audit keeps by WAITING, since a stop cannot complete it: under the audit a test whose
++  macro is done stops only once `readyForMacroScreenshot` lets a read through
++  (`AutomatorPlayer._thePaintAuditsReadMustWait`; §3r is the flake that asked for it).
+ - **The ONE real settle obligation is event-drain, not paint.** `yield "waitNoInputsOngoing"` between steps is
+   needed when a later step reads state that earlier **synthesized input events** produce (drag/click recognition,
+   hover) — see §3a–§3c. A macro of calls alone (only public setters, no synthetic events) needs none of it.
+@@ -853,6 +856,36 @@ how the cycles fell. Read them as patterns — the next one will rhyme with one
+   (`fullImage`) and ask whether its text's atlas was applied at that moment. The overflow menu's miniature
+   (`InertIconHolderWdgt`) is the same class and no drop, so the held release does not reach it (BACKLOG).
+ 
++### 3r. The paint audit read a test's END before its letters were in → a ghost that dropped no invalidation (2026-12-25)
++- **Case:** a gauntlet's `paint-script` leg named `SystemTest_macroIconYieldsOffItsPicture` an OFFENDER in its run and
++  passed it alone. The test takes no screenshot (its claims are values) and stands a bold tool button stretched to
++  100×60 on the world: its "B" is typed at a size no other test types (`TypedFaceIconAppearance`), so its page sends
++  for that atlas in this test.
++- **Mechanism.** The audit read the canvas at `stopTestPlaying` with the frame completed (§3e) and the text not: nothing
++  held the read while `anyTextDirty()`. An atlas that lands between two cycles asks for its repaint through a rAF,
++  which runs AFTER the world's cycle of the next frame (the cycle's callback was registered first). A test that stops
++  in that very cycle has placeholder boxes on the screen, typed cold at the button's last paint, and the audit's full
++  repaint types the letter from the atlas now in memory. Driven by script, this test stops in the cycle after the one
++  whose click repaints the button; on an idle machine its atlas lands about ten cycles before that, so only a page
++  starved for that long opens the gap. The text gate was not lying: it read dirty at the audit's read, which had not
++  asked it.
++- **Proof:** an instrument wrapping the check read the stale pixels of a failure met under load (the test's shard up
++  to it, 16 pages at once: 1 run in 48): 204 pixels in the box (741,521)-(760,541), the "B" and nothing else. A prelude
++  that sends for the test's atlases only after the cycle of its last click, lets no cycle run until they have landed
++  and tells the framework of them together gives those same 204 pixels on every run; with the wait below it passes,
++  the test stopping one cycle later. (Told of each atlas as it lands, the framework's refresh can come between two
++  landings and repaint the button first: such a prelude's verdict depends on the machine.)
++  `fg fuzz`'s prelude riding the audit finds nothing either way: it delays when the framework is TOLD of an atlas, and
++  this gap opens only when the atlas itself lands late. (The instrument and the preludes:
++  `Fizzygum/docs/archive/tooltip-declared-affordance/prototype/`.)
++- **Fix:** the audit's read waits as every pixel read does. A stop cannot wait, so the wait stands before it: under the
++  audit a test whose macro is done stops only once `MacroToolkit.readyForMacroScreenshot` lets a read through
++  (`AutomatorPlayer._thePaintAuditsReadMustWait`, asked by `advanceTestPlaying` each cycle). Off the audit a stop reads
++  no pixels and nothing waits.
++- **Tell:** a paint-audit OFFENDER that passes alone, in a test that types text and takes no screenshot after it, the
++  differing pixels being glyphs. More generally: a pixel read placed where it cannot wait needs its wait placed before
++  it.
++
+ ---
+ 
+ ## 4. Diagnosis & fix playbook (the techniques)
+diff --git a/scripts/run-paint-audit.js b/scripts/run-paint-audit.js
+index 9f5f273c1e..8081c4cbbd 100644
+--- a/scripts/run-paint-audit.js
++++ b/scripts/run-paint-audit.js
+@@ -48,8 +48,9 @@
+ // plants every rule.
+ //
+ // The audit logic lives in Automator-and-test-harness-src/AutomatorPlayer.coffee
+-// (_checkPaintTruthfulness / runPaintTruthfulnessAuditForCurrentTest, and the
+-// stopTestPlaying hook). Needs a full build first.
++// (_checkPaintTruthfulness / runPaintTruthfulnessAuditForCurrentTest, the
++// stopTestPlaying hook, and the wait that holds a test's stop until its letters
++// are in, _thePaintAuditsReadMustWait). Needs a full build first.
+ // -----------------------------------------------------------------------------
+ 
+ const path = require('path');

@@ -1,0 +1,814 @@
+diff --git a/src/ActivePointerWdgt.coffee b/src/ActivePointerWdgt.coffee
+index 4d21b8df..f4cf4c93 100644
+--- a/src/ActivePointerWdgt.coffee
++++ b/src/ActivePointerWdgt.coffee
+@@ -120,6 +120,15 @@ class ActivePointerWdgt extends Widget
+   # pointer by pressing (processPointerDown); nothing a mouse or a pen does brings it back — they
+   # stop, they do not leave.
+   _pointerIsAbsent: true
++  # THE STAY THE POINTER IS IN, of the widget whose tooltip its rest would show: {host, restingAt, restingSince,
++  # rested, spent}, or undefined while it is over no widget carrying a toolTipMessage (_declareToolTip, which
++  # keeps it and reads it: the one seat of when a tip shows). `restingAt` is where the pointer stands and
++  # `restingSince` the decision time (_holdDecisionTime) it came to stand there: its last move, or the stay's
++  # beginning; `rested` is set once it has stood there, free, for the tip's delay, and stays set wherever in its
++  # widget the pointer then moves; `spent` is set by a press and by a release (spendToolTipStay), and a spent
++  # stay shows no tip again: the pointer leaves its widget and comes back for a new one. A moment of the
++  # pointer, never saved or copied: I am neither.
++  _toolTipStay: undefined
+   # whether I was dragging something (isThisPointerDraggingSomething) when I last dispatched the
+   # pointer's position: a look may ask that too (a slider thumb shows no hover while I drag), so when it
+   # flips, every widget the pointer is over is told (_dispatchEventsFollowingMouseMove)
+@@ -187,6 +196,8 @@ class ActivePointerWdgt extends Widget
+     # told like every other write of my answers: what the over-list held is the destroyed tree (told
+     # nothing, a corpse is owed nothing) and, on a file's load, the world that stays
+     @_tellPointerStateChanged forgottenOverList
++    # the stay names a widget of the destroyed tree; the tip it declared the shared core has already let go of
++    @_forgetToolTipStay()
+     # a replacement world has been walked over by nobody, so no pointer rests on it until one comes,
+     # as on a fresh page: where the last pointer stood is not a fact about this world
+     @_pointerIsAbsent = true
+@@ -284,7 +295,8 @@ class ActivePointerWdgt extends Widget
+   # rest or a press answer is told my answers moved (_tellPointerStateChanged), so no look stays lit by
+   # a fact I do not hold; the next hover re-sync enters whatever the pointer is over again. The mark I keep
+   # for hovers goes with the hover (_letHoverMarkGo), so no instance of a tool class outlives a hover I no
+-  # longer hold; the next hover that asks makes one again.
++  # longer hold; the next hover that asks makes one again. The stay goes with it too, and the tip it declared
++  # (_forgetToolTipStay): the next re-sync begins a new one where the pointer still rests.
+   forgetHoverAndNonFloatDrag: ->
+     forgotten = Array.from @mouseOverList
+     forgotten.push @nonFloatDraggedWdgt
+@@ -292,6 +304,7 @@ class ActivePointerWdgt extends Widget
+     @nonFloatDraggedWdgt = undefined
+     @_tellPointerStateChanged forgotten
+     @_letHoverMarkGo()
++    @_forgetToolTipStay()
+     return
+ 
+   # PUBLIC notification — a widget is dying. Widget._destroyNoSettle, the one funnel every death
+@@ -340,7 +353,8 @@ class ActivePointerWdgt extends Widget
+   # rather than the payload itself.
+   #   Not forgotten here: the over-list, which the next dispatch re-derives from the tree and which
+   # owes the leaving widget its last hoverExited (a menu row takes down the highlight on the widget it
+-  # stands for, and I take down the tooltip of a widget that carries one); the multi-click
++  # stands for), and the stay that same dispatch ends once its widget is off the list, the tip it declared
++  # with it (_declareToolTip); the multi-click
+   # candidates, which recognize only the widget a release lands on; the acted gesture's record
+   # (_actedGesture), which names no widget — only the time and place its later clicks are measured
+   # from; and the drag-embed state, which the next dispatch takes down once nothing rides me
+@@ -1435,13 +1449,12 @@ class ActivePointerWdgt extends Widget
+     return unless @pointerType is 'touch'
+     @mouseOverList.forEach (old) =>
+       old.hoverExited?()
+-      world.destroyToolTips()  if old.toolTipMessage
+     leftBehind = Array.from @mouseOverList
+     @mouseOverList.clear()
+     @_tellPointerStateChanged leftBehind
+     # ...and the glass STAYS empty until a pointer comes back. Emptying the list alone would not
+     # last: the per-cycle hover re-sync re-derives the set from where the hand happens to stand, so
+-    # a cycle later it would enter every widget the finger just left, tooltip and highlight and all.
++    # a cycle later it would enter every widget the finger just left, highlight and all.
+     @_pointerIsAbsent = true
+     return
+ 
+@@ -1464,6 +1477,72 @@ class ActivePointerWdgt extends Widget
+   restsOn: (aWdgt) ->
+     @pointerCanRest() and @mouseOverList.has aWdgt
+ 
++  # THE TOOLTIP THE POINTER'S REST HAS EARNED, declared for the world to reconcile (world.toolTipDeclared:
++  # {host, contents}, or undefined for none; WorldWdgt.reconcileToolTip shows it, once a cycle, before paint).
++  # The one seat of when a tip shows, run from every dispatch of the pointer's position (a drained move and the
++  # per-cycle re-sync), so the tip is a function of what I hold and of time, never of a call somebody made:
++  #  - THE WIDGET is the innermost one the pointer is over that carries a toolTipMessage (_toolTipHostInReach);
++  #  - THE STAY (_toolTipStay) begins when that widget becomes another, at this dispatch's decision time, and
++  #    ends when it becomes another again or none. A press does not end it: it spends it (below);
++  #  - THE TIP COMES OF A REST: the stay has RESTED once the pointer, free, has stood at ONE PLACE of it for
++  #    toolTipDelayMs, counted from its last move (or from the stay's beginning, where the widget came under a
++  #    pointer that stood still). A pointer that keeps moving within its widget is shown none, however long: a
++  #    walk's span, which the playback speed of a test compresses, never raises a tip, so a picture holds one
++  #    at every speed or at none (Fizzygum-tests DETERMINISM.md, speed-invariant references). A stay that has
++  #    rested keeps its tip wherever in its widget the pointer then moves: a person reads a tip with a hand
++  #    that is never quite still;
++  #  - THAT TIME is measured as the hold and the dwell are (_holdDecisionTime: an event's own time at a drained
++  #    event and, off the harness, the queue's clock at the re-sync, so a pointer resting PERFECTLY still gets
++  #    its tip on time; while a test plays, event time alone, so a replay shows a tip exactly where its macro
++  #    rests the pointer, MacroToolkit.restPointer_InputEvents: a move to the place the pointer stands);
++  #  - ONLY WHILE THE POINTER IS FREE: no button held and nothing carried. A tip names what a press here would
++  #    do, and a pointer already pressing, or carrying a payload to its drop, is told nothing. So a finger is
++  #    shown none: its stroke is a press, and once it lifts nothing is under it (_pointerIsAbsent);
++  #  - A SPENT STAY declares none (spendToolTipStay: a press or a release ended it), whatever its age.
++  # The contents are read as the tip is declared, so a widget that rewords its message while its tip shows
++  # shows the new words (the reconciler makes another tip).
++  _declareToolTip: (atDrainedEvent) ->
++    host = @_toolTipHostInReach()
++    now = @_holdDecisionTime atDrainedEvent
++    place = @position()
++    stay = @_toolTipStay
++    if host isnt stay?.host
++      stay = @_toolTipStay = if host? then {host, restingAt: place, restingSince: now, rested: false, spent: false} else undefined
++    else if stay? and not place.equals stay.restingAt
++      stay.restingAt = place
++      stay.restingSince = now
++    pointerIsFree = not (@mouseButton? or @isThisPointerFloatDraggingSomething())
++    if stay? and pointerIsFree and now - stay.restingSince >= WorldWdgt.preferencesAndSettings.toolTipDelayMs
++      stay.rested = true
++    earned = stay? and pointerIsFree and stay.rested and not stay.spent
++    world.toolTipDeclared = if earned then {host: stay.host, contents: stay.host.toolTipMessage} else undefined
++    return
++
++  # THE WIDGET WHOSE TOOLTIP A REST HERE WOULD SHOW: the innermost one the pointer is over that carries a
++  # toolTipMessage (the over-list climbs from the root to the widget hit, so the last carrier in it), or none.
++  # An absent pointer is over nothing, so its list is empty.
++  _toolTipHostInReach: ->
++    host = undefined
++    @mouseOverList.forEach (each) -> host = each  if each.toolTipMessage
++    host
++
++  # PUBLIC — THE STAY IS SPENT: the tip goes now and none comes back until the pointer leaves its widget and
++  # returns (_declareToolTip). What a press and a release do to a tip -- mine say it as they are processed
++  # (processPointerDown, processPointerUp), and so does a program standing in for either (the macro toolkit's
++  # script mode: src/macros/CLAUDE.md, "Drive mode"). A click on a control thereby never raises the control's
++  # tip over what the click opened, and a control clicked shows no tip while the pointer stays on it.
++  spendToolTipStay: ->
++    @_toolTipStay?.spent = true
++    world.toolTipDeclared = undefined
++    return
++
++  # the stay forgotten outright, and the tip it declared: a forget of the hover it was a fact of
++  # (forgetHoverAndNonFloatDrag, _forgetGestureBookkeepingNoSettle)
++  _forgetToolTipStay: ->
++    @_toolTipStay = undefined
++    world.toolTipDeclared = undefined
++    return
++
+   # PUBLIC query — does the press in progress HOLD `aWdgt`: is it in the press's audience, wherever the
+   # pointer is now? A LIST row's press look asks this (MenuItemWdgt._shownState), and so does its rows
+   # panel about each row (CommandPanelWdgt.showsAsItsSelection): a list row shows its press for as long
+@@ -1706,7 +1785,7 @@ class ActivePointerWdgt extends Widget
+       if pointerWasAbsent or e.worldX isnt pointerPosition.x or e.worldY isnt pointerPosition.y
+         @processPointerMove e
+ 
+-    world.destroyToolTips()
++    @spendToolTipStay()
+     @wdgtToGrab = undefined
+     @textToSelectIn = undefined
+ 
+@@ -1807,7 +1886,7 @@ class ActivePointerWdgt extends Widget
+ 
+     w = @topWdgtUnderPointer()
+ 
+-    world.destroyToolTips()
++    @spendToolTipStay()
+     world.freshlyCreatedPopUps.clear()
+ 
+     # every release meets the gesture that acted, if one did: it is a later click of it or it ends it
+@@ -2086,7 +2165,6 @@ class ActivePointerWdgt extends Widget
+   # consumed before any is handed out (noteClickActsForItsGesture). While a payload is carried, the
+   # payload is dropped instead.
+   processDoubleClick: (w, e) ->
+-    world.destroyToolTips()
+     if @isThisPointerFloatDraggingSomething()
+       @drop()
+     else
+@@ -2095,7 +2173,6 @@ class ActivePointerWdgt extends Widget
+     @mouseButton = undefined
+ 
+   processTripleClick: (w, e) ->
+-    world.destroyToolTips()
+     if @isThisPointerFloatDraggingSomething()
+       @drop()
+     else
+@@ -2459,8 +2536,8 @@ class ActivePointerWdgt extends Widget
+   # per-event inside _playQueuedEvents; this catches stepping animations, event-driven relayouts, teleports,
+   # opens/closes). It runs AFTER @recalculateLayouts() in WorldWdgt.doOneCycle, so it re-derives the
+   # widgets-under-pointer set against SETTLED geometry (the same fixed point paint reads). Hover handlers
+-  # must not make a careless (off-settle) layout push -- self-settling mutations (e.g. a tooltip fullDestroy)
+-  # are fine; the end-of-cycle capstone gate enforces this. See docs/archive/hover-resync-after-flush-plan.md.
++  # must not make a careless (off-settle) layout push -- self-settling mutations are fine; the end-of-cycle
++  # capstone gate enforces this. See docs/archive/hover-resync-after-flush-plan.md.
+   reCheckMouseEntersAndMouseLeavesAfterPotentialGeometryChanges: ->
+     topWdgt = @topWdgtUnderPointer()
+     # allParentsTopToBottom makes more logical sense but
+@@ -2483,14 +2560,12 @@ class ActivePointerWdgt extends Widget
+     # absence at its down, so this can never starve one.
+     mouseOverNew = new Set  if @_pointerIsAbsent
+ 
+-    # A LEAVER is told it was left, and the tooltip of one carrying a toolTipMessage comes down. A
+-    # JOINER (below) is told it was entered, and, carrying one, starts its tooltip's countdown -- for any
+-    # widget and any pointer: toolTipMessage is the tooltip shown when the pointer rests on its carrier,
+-    # and showing it is mine, at the same moment as the hover hook it follows.
++    # A LEAVER is told it was left, a JOINER (below) that it was entered. The tooltip of a widget carrying a
++    # toolTipMessage is no part of either: it is declared from the list as it stands once replaced
++    # (_declareToolTip, below).
+     @mouseOverList.forEach (old) =>
+       unless mouseOverNew.has old
+         old.hoverExited?()
+-        world.destroyToolTips()  if old.toolTipMessage
+ 
+     # THE GRAMMAR'S THIRD CONSUMER (ruling I2): while a touch stroke is UN-ARMED its moves mean
+     # scroll and nothing else, so no widget is handed a PRESSED move — this is the site a plot
+@@ -2535,7 +2610,6 @@ class ActivePointerWdgt extends Widget
+ 
+       unless @mouseOverList.has newWdgt
+         newWdgt.hoverEntered?()
+-        newWdgt.startCountdownForBubbleHelp newWdgt.toolTipMessage  if newWdgt.toolTipMessage
+ 
+       # autoScrolling support:
+       if @isThisPointerFloatDraggingSomething()
+@@ -2569,6 +2643,10 @@ class ActivePointerWdgt extends Widget
+     # where the tool in reach would land, shown or cleared from the widget the list climbs from, before paint
+     @_showTheToolInReach pressedMovesFlow, topWdgt
+ 
++    # the tooltip the pointer's rest has earned, declared or not from the list as it now stands, on this seat for
++    # the hold's reason below: a pointer that travels and one that rests perfectly still are both seen here
++    @_declareToolTip atDrainedEvent
++
+     # drag-embed dwell state machine (spec §6): resolve candidate + arm, declare the visuals. Runs per
+     # move AND per cycle (via the hover re-sync), so a moving drag and a stationary hold both update.
+     if @isThisPointerFloatDraggingSomething()
+diff --git a/src/PreferencesAndSettings.coffee b/src/PreferencesAndSettings.coffee
+index 262d29c2..07463e04 100644
+--- a/src/PreferencesAndSettings.coffee
++++ b/src/PreferencesAndSettings.coffee
+@@ -80,6 +80,12 @@ class PreferencesAndSettings
+   # (it arms at the press), so this dial is a finger's alone.
+   pressAndHoldMs: 500
+ 
++  # The tooltip's delay: a pointer that stands still on a widget carrying a toolTipMessage for toolTipDelayMs
++  # of ELAPSED EVENT-TIME, counted from its last move, is shown its tip (ActivePointerWdgt._declareToolTip, the
++  # one seat of when a tip shows).
++  # A mouse's and a pen's alone: a finger never rests.
++  toolTipDelayMs: 500
++
+   # decimalFloatFiguresOfFontSizeGranularity would let StringWdgt's
+   # searchLargestFittingFont step through sub-points of font size, trading
+   # jumpiness ("1" was the sweet spot) for a costlier search -- but that method
+diff --git a/src/ToolTipWdgt.coffee b/src/ToolTipWdgt.coffee
+index 48c65646..01b51299 100644
+--- a/src/ToolTipWdgt.coffee
++++ b/src/ToolTipWdgt.coffee
+@@ -1,10 +1,13 @@
+-# when invoked using...
+-#    createInAWhileIfHandStillContainedInWidget / openAt
+-#	... I can temporarily display any widget.
+-# (is you just use the default constructor it will just sit there
+-# and basically _not_ behave like a tool tip)
+-# Note that I'm not a PopUp, for example I can't be pinned.
+-# I'm always attached to the world, without any layout constraints.
++# THE TIP OF A REST: what a widget carrying a toolTipMessage shows of it once the pointer has rested on it.
++# I am never raised by a call: the hand DECLARES the tip its rest has earned (ActivePointerWdgt._declareToolTip:
++# which widget, when, and what ends it) and the world RECONCILES me to that declaration once a cycle, before paint
++# (WorldWdgt.reconcileToolTip), as it does the drag's affordances and a tool's feedback. It makes me, marks me an
++# overlay it keeps for itself (_ephemeralOverlay: the pointer never lands on me, a copy or a save leaves me out, a
++# raised window stays under me), stands me by my raiser every cycle I show, and destroys me when the declaration
++# goes or names another widget or other contents. So there is one of me at most, and nothing else keeps one.
++#   Made by the bare constructor and added like any widget (the world menu's "Tool tip"), I am a plate that just
++# sits there, an ordinary widget, and no tip.
++# I am no pop-up (I cannot be pinned), and I stand on the world, under no layout.
+ #
+ # I am a PLATE, the label plate of docs/archive/redesign/UI-guidelines.md §5.3 (a desktop icon's
+ # caption stands on its sibling, painted by DesktopIconAppearance): a rounded box in my fill, with
+@@ -18,12 +21,10 @@
+ #   I stand with my bottom at the top of the widget that raised me, my left 8 px inside its right
+ # edge, kept within the span across the screen of that widget's parent where the parent asks it
+ # (keepsMyPiecesToolTipsAcrossMe: a list's verbs band, so a verb's tip stays in its list's column),
+-# and then within the world.
++# and then within the world (_placeByMyRaiser).
+ 
+ class ToolTipWdgt extends Widget
+ 
+-  @ongoingTimeouts: new Set
+-
+   contents: undefined
+   # the plate's margin around my contents: at each side of them, and above and below them
+   horizontalPadding: undefined
+@@ -31,8 +32,8 @@ class ToolTipWdgt extends Widget
+   widgetInvokingThis: undefined
+   # per class, not pulled up: this extends Widget, not BoxWdgt
+   cornerRadius: undefined
+-  # the children showing @contents, built when the tip is opened and torn down with it: one
+-  # TextWdgt per line of a text, or the one widget showing any other contents
++  # the children showing @contents, built once as the tip opens (openByMyRaiser) and torn down
++  # with it: one TextWdgt per line of a text, or the one widget showing any other contents
+   contentsWidgets: undefined
+ 
+   # An opener may name my fill, my rounding, and a padding (both axes alike); what it leaves out
+@@ -47,63 +48,60 @@ class ToolTipWdgt extends Widget
+     # the rounded box, and no strokeColor: a plate paints its fill and no border
+     @appearance = new BoxyAppearance @
+   
+-  @createBubbleHelpIfHandStillOnWidget: (contents, widgetInvokingThis) ->
+-    # Only proceed if the invoking widget is still rooted in the world and the
+-    # hand is still over it. The hand is SCREEN-plane and bounds are PLANE-local — map the point into
+-    # the widget's plane so the containment holds for tilted widgets too (off any island the
+-    # mapping returns the same point; the raw-pointer lint's same-line shape).
+-    if widgetInvokingThis.root() == world and widgetInvokingThis.boundsContainPoint (widgetInvokingThis.screenPointToMyPlane world.hand.position())
+-      theTip = new @ contents, widgetInvokingThis: widgetInvokingThis
+-      # the tip is a WORLD child placed against a widget whose plane may be MAPPED (scrolled
+-      # pane, tilted island) — aim at the widget's on-screen corner, not its plane corner
+-      # (identity for the common unmapped widget). Screen-family points can be FRACTIONAL
+-      # under a tilt: round before the integer placement funnel.
+-      theTip.openAt (widgetInvokingThis.localPointToScreen widgetInvokingThis.topRight()).round()
++  # A PLATE CASTS THE DESKTOP SHADOW, kept by the world as its overlay or not: an overlay is nothing material
++  # and casts none (Widget.castsShadow), and I am the one overlay that is a thing lying on the desktop.
++  castsShadow: -> true
+ 
+-  @cancelAllScheduledToolTips: ->
+-    @ongoingTimeouts.forEach (eachTimeout) =>
+-      clearTimeout eachTimeout
+-    @ongoingTimeouts.clear()
++  # MY WORDS ARE A PICTURE (Widget.isPointerTargetAt, AM-I-A-PICTURE): nothing I hold is a pointer target, so a
++  # pointer over my words meets ME -- and where I am the world's overlay it meets none of me, but what stands
++  # under me: a tip never takes the pointer from the widget it is the tip of, nor from its neighbours.
++  _showsChildAsAPicture: (child) -> true
+ 
+-  @createInAWhileIfHandStillContainedInWidget: (widgetInvokingThis, contents, delay = 500) ->
+-    if aTestIsPlaying()
+-      @createBubbleHelpIfHandStillOnWidget contents, widgetInvokingThis
+-    else
+-      # the set tracks PENDING timeouts only (cancelAllScheduledToolTips clears them):
+-      # a fired timeout removes itself, otherwise the set grows for the life of the page
+-      timeoutID = setTimeout (=>
+-        @ongoingTimeouts.delete timeoutID
+-        @createBubbleHelpIfHandStillOnWidget contents, widgetInvokingThis
+-        )
+-        , delay
+-      @ongoingTimeouts.add timeoutID
+-  
+-  openAt: (pos) ->
++  # PUBLIC -- DO I SHOW what `declared` asks: the tip of that widget, with those contents (a declaration is
++  # {host, contents}: ActivePointerWdgt._declareToolTip). Asked by the world's reconciler each cycle, which makes
++  # another of me when I do not: I am built once and never changed.
++  showsWhatIsDeclared: (declared) ->
++    @widgetInvokingThis is declared.host and @contents is declared.contents
++
++  # PUBLIC -- I OPEN: my contents built, I stand by the widget that raised me and go on the world, which
++  # gives me my shadow as it gives one to every child that casts one. The world's reconciler's, once, as it makes
++  # me (WorldWdgt.reconcileToolTip).
++  openByMyRaiser: ->
+     @_buildAndConnectChildren()
+-    @_applyMoveTo pos.subtract new Point 8, @height()
+-    @_keepWithinTheSpanOfMyInvokersParent()
+-    @_moveWithin world
++    @standByMyRaiser()
+     world.add @
+-    # addShadow's own _fullChanged closes the invalidation (the add already set the
+-    # dedup flag) — no trailing repaint call needed.
+-    @addShadow()
+-    world.destroyToolTips()
+-    world.toolTipsList.add @
++    return
++
++  # PUBLIC -- I STAND BY THE WIDGET THAT RAISED ME, moved only when where I belong is not where I stand: asked
++  # as I open and then every cycle I show (WorldWdgt.reconcileToolTip), so I follow a raiser that moves
++  # under a pointer still resting on it.
++  standByMyRaiser: ->
++    @_applyMoveTo @_placeByMyRaiser()
++    return
++
++  # WHERE I BELONG, a pure read of laid-out geometry, outside any layout: my bottom at my raiser's top and my
++  # left 8 px inside its right edge; then kept across its parent where the parent asks it
++  # (_leftKeptAcrossMyRaisersParent); then kept within the world (the one clamp: Widget._clampedPositionWithin).
++  # I am a WORLD child placed against a widget whose plane may be MAPPED (a scrolled pane, a tilted island), so I
++  # aim at its corner ON THE SCREEN, not its plane corner (the same point for the common unmapped widget), and
++  # round it: a screen point can be FRACTIONAL under a tilt, and every placed box is integral.
++  _placeByMyRaiser: ->
++    raiser = @widgetInvokingThis
++    corner = (raiser.localPointToScreen raiser.topRight()).round()
++    place = new Point (@_leftKeptAcrossMyRaisersParent corner.x - 8), corner.y - @height()
++    @_clampedPositionWithin world, place, @extent()
+ 
+   # KEPT ACROSS THE PARENT OF THE WIDGET THAT RAISED ME, where that parent asks it
+-  # (keepsMyPiecesToolTipsAcrossMe): moved left until my right edge is at most the parent's right edge
++  # (keepsMyPiecesToolTipsAcrossMe): `left` moved left until my right edge is at most the parent's right edge
+   # on the screen, and never left of its left edge -- a tip wider than the parent starts at its left and
+   # overflows its right. Only across: my bottom stays at the raiser's top. I am a world child, so my
+   # box is on the screen; the parent's is mapped there (screenBounds: through any scrolled pane or
+-  # tilted island it stands in), and rounded, as every placed box is integral. A read of laid-out
+-  # geometry as I open, outside any layout.
+-  _keepWithinTheSpanOfMyInvokersParent: ->
+-    holder = @widgetInvokingThis?.parent
+-    return  unless holder?.keepsMyPiecesToolTipsAcrossMe?()
+-    left = Math.min @left(), Math.round(holder.screenBounds().right()) - @width()
+-    left = Math.max left, Math.round holder.screenBounds().left()
+-    @_applyMoveTo new Point left, @top()
+-    return
++  # tilted island it stands in), and rounded, as every placed box is integral.
++  _leftKeptAcrossMyRaisersParent: (left) ->
++    holder = @widgetInvokingThis.parent
++    return left  unless holder?.keepsMyPiecesToolTipsAcrossMe?()
++    left = Math.min left, Math.round(holder.screenBounds().right()) - @width()
++    Math.max left, Math.round holder.screenBounds().left()
+ 
+   _buildAndConnectChildren: ->
+     @_settleLayoutsAfter => @_buildAndConnectChildrenNoSettle()
+diff --git a/src/WorldWdgt.coffee b/src/WorldWdgt.coffee
+index 68b6dcbf..1e75a3d6 100644
+--- a/src/WorldWdgt.coffee
++++ b/src/WorldWdgt.coffee
+@@ -155,7 +155,6 @@ class WorldWdgt extends IconGridPanelWdgt
+   popUpsMarkedForClosure: undefined
+   freshlyCreatedPopUps: undefined
+   openPopUps: undefined
+-  toolTipsList: undefined
+ 
+   @frameCount: 0
+   # Monotonic GEOMETRY-CACHE VERSIONS (integers; replaced the four numberOf* counters
+@@ -392,6 +391,17 @@ class WorldWdgt extends IconGridPanelWdgt
+   # none shows: made and placed by reconcileToolFeedback alone, and destroyed there, or with its surface
+   toolFeedbackWdgt: undefined
+ 
++  # --- the tooltip ---------------------------------------------------------------------------------
++  # THE TIP THE POINTER'S REST HAS EARNED, as the hand declares it: {host, contents} -- `host` the widget rested
++  # on, `contents` its toolTipMessage as read then -- or undefined for none. The hand writes it at every dispatch
++  # of the pointer's position, so at least once a cycle (ActivePointerWdgt._declareToolTip, the one seat of when
++  # a tip shows), and clears it at a press and at a release (spendToolTipStay); reconcileToolTip reads it once a
++  # cycle, before paint.
++  toolTipDeclared: undefined
++  # the EPHEMERAL that shows it (a ToolTipWdgt, my child), or undefined while none shows: made, placed and
++  # destroyed by reconcileToolTip alone. The one tip there is.
++  toolTipWdgt: undefined
++
+   # --- editor-focus selection (§5.D D-3/D21; selection-overlay-unification arc) --------------------
+   # The widget generically SELECTED for editing this cycle, or undefined. PULL model: recomputed each cycle from
+   # editorFocusWdgt + the edit-mode predicate + where the caret is (_updateEditorSelectionOverlay), so it can't drift. The
+@@ -670,7 +680,6 @@ class WorldWdgt extends IconGridPanelWdgt
+     @popUpsMarkedForClosure = new Set
+     @freshlyCreatedPopUps = new Set
+     @openPopUps = new Set
+-    @toolTipsList = new Set
+     @widgetsToBeHighlighted = new Map
+     @_highlightRecordsByPainter = new Map
+     @steppingWdgts = new Set
+@@ -2056,6 +2065,30 @@ class WorldWdgt extends IconGridPanelWdgt
+       @toolFeedbackWdgt = undefined
+     return
+ 
++  # THE TOOLTIP reconciled to its declaration (toolTipDeclared), once a cycle before paint, as the drag affordances
++  # and the tool's feedback are. A tip destroyed under me (a sweep of my children) is let go. The tip that shows
++  # something else than what is declared -- nothing declared, another widget, other words -- goes; then, where one
++  # is declared, it is made if absent (opened by its raiser, marked my overlay first: the pointer never lands on
++  # it, a copy or a save leaves it out, a raised window stays under it) and stood by its raiser, which moves it
++  # only when the raiser moved. So the tip lives from the first cycle its declaration stands to the first that
++  # finds it gone or changed, never made per cycle, and there is never a second.
++  #   The declaration is this cycle's: the hand's re-sync writes it right after the geometry settle, from the
++  # widgets under the pointer as they stand, so its host is in my tree.
++  reconcileToolTip: ->
++    @toolTipWdgt = undefined  if @toolTipWdgt?.destroyed
++    declared = @toolTipDeclared
++    if @toolTipWdgt? and not (declared? and @toolTipWdgt.showsWhatIsDeclared declared)
++      @toolTipWdgt.fullDestroy()
++      @toolTipWdgt = undefined
++    return  unless declared?
++    if @toolTipWdgt?
++      @toolTipWdgt.standByMyRaiser()
++    else
++      @toolTipWdgt = new ToolTipWdgt declared.contents, widgetInvokingThis: declared.host
++      @toolTipWdgt._ephemeralOverlay = true
++      @toolTipWdgt.openByMyRaiser()
++    return
++
+   #: focus and selection
+ 
+   # THE ONE WRITE OF THE EDITOR FOCUS (editorFocusWdgt). The pointer's click and drop sites
+@@ -2749,7 +2782,7 @@ class WorldWdgt extends IconGridPanelWdgt
+     # frame's SETTLED geometry -- the same fixed point paint reads -- so hover never lags geometry within
+     # a painted frame (pre-swap it read pre-flush bounds, one stage too early; deferred-settle drag geometry
+     # was still unapplied). Handlers fired here write paint-layer state and at most SELF-SETTLING
+-    # mutations (tooltip fullDestroy), so the world is settled again before _repaintDamagedRects; a careless
++    # mutations, so the world is settled again before _repaintDamagedRects; a careless
+     # (off-settle) push from a hover handler would be caught by the end-of-cycle capstone gate.
+     # See docs/archive/hover-resync-after-flush-plan.md.
+     @hand.reCheckMouseEntersAndMouseLeavesAfterPotentialGeometryChanges()
+@@ -2774,6 +2807,7 @@ class WorldWdgt extends IconGridPanelWdgt
+     @_updateEditorSelectionOverlay()
+     @addDragAffordanceWidgets()
+     @reconcileToolFeedback()
++    @reconcileToolTip()
+ 
+     # here is where the repainting on screen happens
+     @_repaintDamagedRects()
+@@ -3087,27 +3121,6 @@ class WorldWdgt extends IconGridPanelWdgt
+ 
+     super()
+ 
+-  #: pop ups
+-
+-  destroyToolTips: ->
+-    # "toolTipsList" keeps the widgets to be deleted upon
+-    # the next mouse click, or whenever another temporary Widget decides
+-    # that it needs to remove them.
+-    # Tooltips are destroyed outright: nothing revives a dismissed tooltip.
+-    # (Dismissed transient pop-ups die the same way -- FrameWdgt._closeNoSettle's
+-    # dismissal policy.)
+-
+-    # Unconditional, deliberately: a click dismisses every tooltip, hovered or not — the
+-    # conventional behavior. (⛔ do not guard this with `boundsContainPoint @position()`:
+-    # on the WORLD that tests the world's own origin, not the pointer, so it keeps nothing
+-    # except — leakily — a tooltip overlapping the top-left corner. A keep-the-hovered-
+-    # tooltip policy, if ever wanted, tests the HAND's position mapped into the tooltip's
+-    # plane.)
+-    @toolTipsList.forEach (tooltip) =>
+-      tooltip.fullDestroy()
+-      @toolTipsList.delete tooltip
+-  
+-
+   #: copying and serialization
+ 
+   # "Open from file…" world-menu action: pop the file picker; FileLoading routes the chosen
+@@ -3752,23 +3765,13 @@ class WorldWdgt extends IconGridPanelWdgt
+     # stepping, the keyboard receivers, the click-outside set, the caret, the editor focus, dataflow,
+     # the hand's press bookings -- and leaves these ephemeral world-level collections outside its
+     # remit). So tearing down
+-    # with a tooltip up, a menu open or handles shown leaks dead refs into
++    # with a menu open or handles shown leaks dead refs into
+     # whatever comes next -- the next test in the same headless process, or the loaded desktop.
+-    #   toolTipsList              destroyToolTips would then read bounds off a destroyed tooltip
+     #   openPopUps / freshlyCreatedPopUps  mostRecentlyCreatedPopUp and the macro toolkit's
+     #                             "the pop-up that just opened" both pick out of these
+     #   popUpsMarkedForClosure    the next drain would close() an already-destroyed pop-up
+     #   hierarchyOfClicked*       stale gesture bookkeeping (cleared per click, not per teardown)
+     #   temporaryHandles...       dead resize/move handles
+-    @toolTipsList.clear()
+-    # ...and the tooltips not yet BORN. ⭐ OBLIGATION (B): the pending timers live in a CLASS-level
+-    # set (ToolTipWdgt.ongoingTimeouts), which outlives every world the page builds, so unlike the
+-    # list above this is owed on the resetWorld path too — discarding the world cancels nothing. A
+-    # scheduled creation timer closes over the widget that invited it, so clearing the list above
+-    # (which only knows tips already open) leaves the corpse pinned until the timer fires -- and it
+-    # then aims a fresh tip at a destroyed widget. ToolTipWdgt is core, so no existence soak;
+-    # cancelling with nothing pending is a no-op.
+-    ToolTipWdgt.cancelAllScheduledToolTips()
+     @openPopUps.clear()
+     @freshlyCreatedPopUps.clear()
+     @popUpsMarkedForClosure.clear()
+@@ -3809,6 +3812,13 @@ class WorldWdgt extends IconGridPanelWdgt
+     # promise covers, so both are cleared here.
+     @toolFeedbackDeclared = undefined
+     @toolFeedbackWdgt = undefined
++    # ...and the tooltip, the same shape again: its declaration names the widget the pointer rested on and its
++    # widget is my child, both destroyed by this teardown. The hand writes the declaration at every dispatch, so it
++    # stands for as long as a pointer rests on a widget with a tip; the hand's own forget below lets go of the stay
++    # behind it (ActivePointerWdgt._forgetGestureBookkeepingNoSettle), and the reconciler would let go of the
++    # destroyed tip only at the next cycle, after the window the core's promise covers.
++    @toolTipDeclared = undefined
++    @toolTipWdgt = undefined
+     # paint-error bookkeeping: errorsWhileRepainting is re-emptied every paint, but its companion
+     # list never was, so it accumulated dead widgets for the whole life of the page. Its stepping twin likewise.
+     @widgetsGivingErrorWhileRepainting = []
+diff --git a/src/basic-widgets/Widget.coffee b/src/basic-widgets/Widget.coffee
+index ff8067ee..ba925e1d 100644
+--- a/src/basic-widgets/Widget.coffee
++++ b/src/basic-widgets/Widget.coffee
+@@ -252,10 +252,10 @@ class Widget extends TreeNode
+   # (StringFieldWdgt's value), and then there is no setter to name it by.
+   principalPinLabel: undefined
+ 
+-  # hover help text: the tooltip shown when the pointer rests on me. Declared on the base because
+-  # this is where its consumer hook lives (startCountdownForBubbleHelp, below) and because the hand
+-  # reads it on whatever widget the pointer enters (ActivePointerWdgt starts the countdown for any
+-  # one carrying it) — widgets on branches that share no ancestor below Widget.
++  # hover help text: the tooltip shown once the pointer has rested on me. Declared on the base because
++  # the hand reads it on whatever widget the pointer is over (ActivePointerWdgt._declareToolTip, the one
++  # seat of when a tip shows: it declares the tip, the world reconciles it) — widgets on branches that
++  # share no ancestor below Widget.
+   # A subclass may state its own by declaring a value; ButtonWdgt's constructor reads
+   # opts.toolTip GUARDED so that a declared value survives construction.
+   toolTipMessage: undefined
+@@ -429,11 +429,6 @@ class Widget extends TreeNode
+     @constructor.lastBuiltInstanceNumericID++
+     @instanceNumericID = @constructor.lastBuiltInstanceNumericID
+ 
+-  #: event handling
+-
+-  startCountdownForBubbleHelp: (contents) ->
+-    ToolTipWdgt.createInAWhileIfHandStillContainedInWidget @, contents
+-
+   #: initialization
+ 
+   constructor: ->
+@@ -4284,11 +4279,6 @@ class Widget extends TreeNode
+     # directly stay byte-identical.
+     if @ == world
+       aWdgt.addShadow()
+-      # adding to the world cancels scheduled tooltips, so a tooltip doesn't pop over what the
+-      # button just opened (e.g. the Simple Document "snippets" button); a tooltip and an overlay
+-      # the world keeps for itself open nothing.
+-      unless (aWdgt instanceof ToolTipWdgt) or aWdgt.isEphemeral()
+-        ToolTipWdgt.cancelAllScheduledToolTips()
+     else
+       aWdgt.removeShadow()
+ 
+diff --git a/src/macros/CLAUDE.md b/src/macros/CLAUDE.md
+index 92199ddd..0e42d495 100644
+--- a/src/macros/CLAUDE.md
++++ b/src/macros/CLAUDE.md
+@@ -355,10 +355,13 @@ records the place at once, as a drop does (`SystemTest_scriptPlaceStatedIsKept`)
+   fixture verb in a script body. A step whose gesture IS the test's subject (what a drag on a window's content does,
+   what a press outside a pinned menu leaves) keeps it, `why:` naming that subject; a FIXTURE no menu builds is a step
+   with a script body alone, `why:` saying so. A pointer rest between steps (`@syntheticEventsMouseMove_InputEvents`)
+-  stays outside any step: it is no act, and both modes take it.
++  stays outside any step: it is no act, and both modes take it. So does a rest long enough for a tooltip
++  (`@restPointer_InputEvents`, a move in place, as the pointer is, stamped past `toolTipDelayMs`; a finger off the
++  glass queues nothing, resting nowhere): a tooltip is in a picture only where the test rests the pointer for one.
+ - **The four rules** that hold the pictures (each learned from a failure in the plan's prototype): a script body
+   leaves everything visible its gesture leaves, values and UI state alike (Enter in a sheet moves the selection down);
+-  the pointer RESTS where the hand would, a buttonless move, since hover looks and tooltips are in the pictures; a
++  the pointer RESTS where the hand would, a buttonless move, since hover looks are in the pictures and a later rest
++  earns the tooltip of what stands under it; a
+   script action that runs inside a verb runs in the input QUEUE, behind the pointer's arrival, so what opens "at the
+   hand" opens in the same place; and a press's AMBIENT effects (it closes open pop-ups, ends a text edit, keeps a
+   grabbed pop-up, makes the pressed window the active one) are reproduced by the script body, or the step keeps its
+@@ -368,9 +371,9 @@ records the place at once, as a drop does (`SystemTest_scriptPlaceStatedIsKept`)
+   script, `_clickByScript target, setBy, act`: the pointer comes to rest where the gesture's press lands, then ONE
+   queued action does what the click does there, through the pointer's own methods — the press's effects
+   (`_whatAPressDoesAt`: the place the press was made noted, `ActivePointerWdgt.notePressMadeAt`, so the resting
+-  pointer tells what comes under it of no hover move, as after its own click; tooltips gone, unused handles put
+-  away, an edit elsewhere ended, menus it lands outside of closed) and its climb's raise, the release's
+-  (`_whatAReleaseDoesFirst`: tooltips, the fresh pop-ups no longer fresh; then the focus the click names,
++  pointer tells what comes under it of no hover move, as after its own click; the tooltip gone and its stay spent
++  (`ActivePointerWdgt.spendToolTipStay`), unused handles put away, an edit elsewhere ended, menus it lands outside of closed) and its climb's raise, the release's
++  (`_whatAReleaseDoesFirst`: the tooltip's stay spent, the fresh pop-ups no longer fresh; then the focus the click names,
+   `ActivePointerWdgt.focusAsAClickOn`, the same funnel the release, a drop and a hold use), then `act`, then the menus
+   the click leaves put away (`cleanupMenuWdgts`). The action consumes the aim the verb set (or a `pressMustLandOn`),
+   its check queued right before it, so a script click is verified like a press. It serves the clicks whose press
+@@ -454,7 +457,7 @@ records the place at once, as a drop does (`SystemTest_scriptPlaceStatedIsKept`)
+   and the hand's `drop`, which WAITS as a release waits where landing would stamp text whose letters are not in yet.
+   It keeps its gesture where a drag would not lift: a stroke that never travels that far (a click), a press on what
+   no float-drag lifts (a non-float drag), a world with events still queued. The press that drops what the hand
+-  carries (`dropCarriedWidgetAt`, `_dropByScript`) is the carry to the point, then the press's action: the tooltips go, the
++  carries (`dropCarriedWidgetAt`, `_dropByScript`) is the carry to the point, then the press's action: the tooltip's stay is spent, the
+   hand's `drop` — waiting as that press waits for cold letters —, and a click's hold later the release's, its effects
+   (what the drop put under the pointer hovered between them, as the gesture's floored hold leaves a frame); where the pointer already
+   rests, after a linger (`dropCarriedWidgetHere`), the same action with no walk, and after a hold the test times in the
+diff --git a/src/macros/MACRO-PATTERNS.md b/src/macros/MACRO-PATTERNS.md
+index 7cceb7e4..d5c2f599 100644
+--- a/src/macros/MACRO-PATTERNS.md
++++ b/src/macros/MACRO-PATTERNS.md
+@@ -983,8 +983,9 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
+   when the outer collapsed: the full composite (inner was up) or the short bar-plus-bar composite (inner was collapsed), which
+   then needs the second, inner uncollapse step to re-inflate fully. (The single-EMPTY-window version of revert/stickiness is
+   macroCollapsedWindowBarResizeRevertsOnUncollapse's.) TWO determinism gotchas pinned here: (1) macro shots deterministically
+-  include the LAST-CLICKED switch's hover + tooltip (the pointer rests on the icon that toggles into view under it — approved
+-  convention since macroWindowsEmptyCollapsingUncollapsing), so anchor byte-equality pairs on states produced by the SAME last
++  include the LAST-CLICKED switch's hover, and its tooltip where the test rests the pointer before the shot
++  (`restPointer_InputEvents`: the pointer rests on the icon that toggles into view under it, a new carrier, so the click that
++  spent the old face's stay spent none of its own — approved convention since macroWindowsEmptyCollapsingUncollapsing), so anchor byte-equality pairs on states produced by the SAME last
+   click (no pointer-parking needed) — this test lands two such pairs (its step-by-step double restore == the earlier full state;
+   an extra outer round trip == the case-3 restore); (2) a strip glyph wears its strip's ink from the moment it is built
+   (`FrameBarWdgt._inkGlyphButtons` sets every state colour at once, `IconButtonWdgt.setGlyphInk`), so a never-repainted
+@@ -1282,7 +1283,8 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
+   the next uncollapse re-overflows); close via the chrome button → empty panel, clean viewport. SEQUENCING GOTCHA: the nested bar's
+   resizer starts CLIPPED outside the viewport — drag the bar INTO view by its title FIRST, then narrow, then park (the recording's own
+   three-gesture order, decoded by pixel-diffing its references). Anchor a byte-equality on two shots produced by the SAME switch click
+-  (here both UNCOLLAPSE clicks: image_7 == image_5) — the last-clicked switch's hover + tooltip are part of macro shots, so equality
++  (here both UNCOLLAPSE clicks: image_7 == image_5) — the last-clicked switch's hover is part of macro shots, and its tooltip
++  after the rest each shot is taken behind (`restPointer_InputEvents`), so equality
+   pairs with different last gestures (the recording's bar-state pair) would differ by exactly that hover. Fixture: the demo
+   "Viewport" via the real menu path + carry-drop (same as macroMenuPinnedInScrollPanel). No new verb.
+ - **Window CELLS in a constrained scroll-STACK: collapse/close reflow + live width tracking**
+@@ -2377,7 +2379,7 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
+   its lone "all" chosen as it opens, offers add alone. Shots: image_1 the band with the empty category chosen, all
+   three enabled, the pointer parked on bare desktop first (a tooltip stands wherever a pointer rests on a widget that
+   carries one); image_2 the Move to category menu open, the pointer kept where its opening press left it, on the menu,
+-  read before the shot to raise no tooltip (`world.toolTipsList.size` 0 in the line before it). No new verb.
++  read before the shot to raise no tooltip (no `world.toolTipWdgt` in the line before it). No new verb.
+ - **The VERBS of CLASSES: a class added and removed, in a package's Classes list and a class's Subclasses list**
+   (`macroCodeBrowserMakesAndRemovesAClass`, two shots, both pointers): the classes are the PRODUCT's own, made by its
+   Add… and removed by its Remove, never by `new Class`; build the code browser on the packages BY CODE in a window at a
+@@ -3572,6 +3574,25 @@ same stroke: hold with `alsoRelease: false`, drain, assert/screenshot the open m
+ `dragFloorMs` already use: a RECOGNITION window the speed lever must not compress, or it would be
+ recognised at one speed and not another.
+ 
++**A tooltip is asked for the same way, by resting** (`restPointer_InputEvents`, both pointers'
++tests): a tooltip comes once a pointer has stood still for `toolTipDelayMs` on a widget carrying a
++`toolTipMessage`, no button held and nothing carried. The wait runs from the pointer's last move, so a
++walk raises none whatever its span, at every playback speed; and it is counted on event time, so a wait
++(`yield 600`) raises none either — while a test plays only a drained event decides. The verb queues that
++event: a move at the place the pointer stands,
++AS the pointer is (buttonless at rest; with a button held, that press's move; a finger's touch move,
++or its carry move while the hand carries), stamped the delay and `holdWindowMarginMs` past the step
++time, in non-scaled time.
++It refuses, by name, while events are still queued (the pointer has not arrived: `yield
++"waitNoInputsOngoing"` first), and a finger off the glass with nothing carried queues nothing, since
++a finger rests nowhere, so the same lines serve both runs. Rest BEFORE the shot that is to hold the tip, and not after a
++click on the same face: a press or a release spends the stay, and none comes for that widget until
++the pointer leaves it and returns (`macroATooltipComesOfARest` holds each rule). A wait past the delay
++with the pointer on such a widget, followed by a walk, is a rest too: the walk's first sample is a move
++at the place the pointer stands, and the tip it earns stands until the walk leaves the widget. The one tip is
++`world.toolTipWdgt`, its host its `widgetInvokingThis`; it goes with its host, so a test that
++destroys what it built owes it no clean-up.
++
+ Finger WITNESS tests are ordinary suite members with ordinary references — no run-level finger
+ mode needed (a macro may synthesize touch events directly, exactly as the pointer-cancel tests
+ synthesize cancels): `macroFingerHoldOpensTitledContextMenu`,
+@@ -3658,7 +3679,9 @@ would be a different gesture, and the arming the press earned would be gone with
+ **No pointer rests before the first touch** (`macroNoPointerRestsBeforeTheFirstTouch`). A hand is
+ born with no pointer on the glass, and meets a world just loaded the same way
+ (`ActivePointerWdgt._pointerIsAbsent`): nothing is hovered, no tooltip comes and no tool shows its
+-outline until a mouse or a pen moves, or any pointer presses. Under a mouse the toolkit's opening
++outline until a mouse or a pen moves, or any pointer presses (the test reads a world just loaded
++after a wait with no event in it: a rest, `restPointer_InputEvents`, is a mouse's move, the very
++coming of a pointer whose absence it claims). Under a mouse the toolkit's opening
+ placement is that first move, so every macro starts with the pointer resting at the corner; under a
+ finger nothing rests until the first press, and nothing after each lift. So a buttonless CARRY moves
+ its payload over nothing while no finger is on the glass — no container is entered, none
+diff --git a/src/macros/MacroToolkit.coffee b/src/macros/MacroToolkit.coffee
+index d8de0a77..01e5608b 100644
+--- a/src/macros/MacroToolkit.coffee
++++ b/src/macros/MacroToolkit.coffee
+@@ -443,7 +443,8 @@ class MacroToolkit
+ 
+   # WHAT A PRESS AT `place` DOES BEFORE ITS RECEIVER HEARS OF IT (ActivePointerWdgt.processPointerDown), answering the
+   # widget it meets: the pointer notes where the press was made (so, resting there, it tells what comes under it of no
+-  # hover move, as after its own click: ActivePointerWdgt.notePressMadeAt), every tooltip goes, temporary handles it
++  # hover move, as after its own click: ActivePointerWdgt.notePressMadeAt), the tooltip goes and the stay it was the
++  # tip of is spent (ActivePointerWdgt.spendToolTipStay), temporary handles it
+   # does not act on are put away, an edit it is not part of ends, and pop-ups it lands outside of close (fresh ones
+   # too) unless it lands in a menu. A stroke's press acts on the surface it lays on, `opts.strokeSurface`, never on
+   # the widget it meets, so an edit ends unless it is of that surface, as the hand's press asks
+@@ -451,16 +452,17 @@ class MacroToolkit
+   _whatAPressDoesAt: (place, opts = {}) ->
+     pressed = world.hand.topWdgtUnderPointer place
+     world.hand.notePressMadeAt place.round()
+-    world.destroyToolTips()
++    world.hand.spendToolTipStay()
+     world.hand.destroyTemporaryHandlesAndLayoutAdjustersIfHandHasNotActionedThem pressed
+     world.hand.stopEditingIfWidgetDoesntNeedCaretOrActionIsElsewhere opts.strokeSurface ? pressed
+     world.hand.cleanupMenuWdgts pressed, alsoKillFreshMenus: true  unless pressed.enclosingFrame()?.isMenu?()
+     pressed
+ 
+-  # WHAT A RELEASE DOES FIRST (ActivePointerWdgt.processPointerUp): every tooltip goes, and the pop-ups built since
+-  # the press stop being fresh, so what the click opens is what getMostRecentlyOpenedMenu answers next.
++  # WHAT A RELEASE DOES FIRST (ActivePointerWdgt.processPointerUp): the tooltip goes, the stay it was the tip of
++  # spent (a stay begun since the press too), and the pop-ups built since the press stop being fresh, so what the
++  # click opens is what getMostRecentlyOpenedMenu answers next.
+   _whatAReleaseDoesFirst: ->
+-    world.destroyToolTips()
++    world.hand.spendToolTipStay()
+     world.freshlyCreatedPopUps.clear()
+ 
+   # A CLICK ON A CONTROL BY SCRIPT (a button, a toggle, a menu's or a list's row, a pop-up's title): `gesture` in
+@@ -988,6 +990,33 @@ class MacroToolkit
+     return if @fingerMode()
+     @_queueInputEvent PointermoveInputEvent.synthetic 0, 0, false, false, false, false, scheduledTimeOfEvent, place.x, place.y
+ 
++  # THE POINTER STAYS WHERE IT IS, AS IT IS, long enough for the tooltip of what it is over: a SAME-POSITION
++  # move scheduled past `toolTipDelayMs` of real time. A tip is declared at the hand's decision time
++  # (ActivePointerWdgt._declareToolTip), which while a test plays is an EVENT's own time and nothing else, so a
++  # pointer that only waits is shown none: the rest needs an event to be decided ON, at the place the pointer
++  # stands (the tip's wait runs from its last move, so no walk raises one), as a finger's hold does
++  # (syntheticEventsTouchHold_InputEvents, whose slack this reuses). The delay is a RECOGNITION window, so it is
++  # never compressed by the speed lever. The move goes where the hand stands, so it is refused, by name, while
++  # events are still queued: the hand has not arrived yet (wait for them first).
++  #   AS IT IS: with no button held the move is buttonless, a pointer at rest; with one held it is that press's
++  # move (a mouse's with its button, a finger's own), a press held still. A FINGER off the glass is nowhere, so
++  # it queues nothing, unless the hand carries a payload, which stays with it (the carry's move). A rest outside
++  # a press is no act: both drive modes take it as it is. Returns the absolute time of the move, or nothing
++  # where none is queued.
++  restPointer_InputEvents: (startTime = @stepTimeNow()) ->
++    hand = world.hand
++    return if @fingerMode() and not (hand.mouseButton? or hand.isThisPointerFloatDraggingSomething())
++    if world.inputEventsQueue.length > 0
++      throw new Error "restPointer_InputEvents: events are still queued, so the pointer has not arrived where it will rest (yield \"waitNoInputsOngoing\" first)"
++    place = hand.position()
++    restedAbs = (@scaledAbs startTime) + WorldWdgt.preferencesAndSettings.toolTipDelayMs + MacroToolkit.holdWindowMarginMs
++    if @fingerMode()
++      if hand.mouseButton? then @_queueTouchMove place, restedAbs else @_queueTouchCarryMove place, restedAbs
++    else
++      buttons = if hand.mouseButton is "right" then 2 else if hand.mouseButton? then 1 else 0
++      @_queueInputEvent (PointermoveInputEvent.synthetic 0, buttons, false, false, false, false, restedAbs, place.x, place.y), true
++    restedAbs
++
+   # Optional parameters are ordered by how often a caller actually specifies one, most-specified
+   # first, so no caller ever has to pass a hole to reach a later argument. `orig` is last because
+   # it is almost always the default: the move starts wherever the hand currently is.
+@@ -1872,7 +1901,7 @@ class MacroToolkit
+ 
+   # THE PRESS THAT DROPS, BY SCRIPT (dropCarriedWidgetAt in script mode): the hand carries its payload to the point (a
+   # buttonless move, the walk the gesture makes), then a queued action (rule 3) does what the press does while the
+-  # hand carries (ActivePointerWdgt.processPointerDown: the tooltips go, the place it went down is noted, the hand
++  # hand carries (ActivePointerWdgt.processPointerDown: the tooltip's stay is spent, the place it went down is noted, the hand
+   # drops what it carries -- its receiver, its focus), WAITING as the press waits where landing would stamp text
+   # whose letters are not in yet (PointerdownInputEvent.waitsBeforeProcessing), and a second, a click's hold later,
+   # what its release does first (_whatAReleaseDoesFirst). The
+@@ -1888,17 +1917,17 @@ class MacroToolkit
+     pressWaits = (event) -> world.hand.landingWouldBakeColdText { worldX: dropAt.x, worldY: dropAt.y, time: event.time }
+     @_queueScriptAction (=>
+       throw new Error "SCRIPT DROP: the hand carries nothing at #{dropAt}: dropCarriedWidgetAt drops what the hand carries"  unless world.hand.isThisPointerFloatDraggingSomething()
+-      world.destroyToolTips()
++      world.hand.spendToolTipStay()
+       # the press notes where it went down before it drops (ActivePointerWdgt.processPointerDown), so the resting
+-      # pointer tells what the drop puts under it of no hover move: a dropped button raises no tooltip
++      # pointer tells what the drop puts under it of no hover move
+       world.hand.notePressMadeAt dropAt
+       # settling-call-sanctioned: a script's drop, drained as its own queued event at event time, outside any settle
+       # or pass: the drop the press makes, where the hand rests
+       world.hand.drop()
+     ), at: dropAt, waitsWhile: pressWaits, afterMs: afterMs
+     # the release, a click's hold after the press, as the gesture's (its floor leaves a frame between them): what the
+-    # drop put under the resting pointer is hovered at that frame's re-check (a button raising its tooltip there, as a
+-    # test plays), and the release's effects then take the tooltip away
++    # drop put under the resting pointer is hovered at that frame's re-check (a stay begins on a button carrying a
++    # tooltip), and the release's effects then spend that stay, so the button dropped under the pointer shows no tip
+     @_queueScriptAction (=> @_whatAReleaseDoesFirst()), afterMs: @clickHoldWithFloor 100
+ 
+   # Resolve a [widget | text-description identifier | Point] + an [fx, fy] fraction to an absolute

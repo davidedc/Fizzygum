@@ -1,0 +1,122 @@
+tests repo: /Users/davidedellacasa/code/Fizzygum-all/Fizzygum-tests/.scratch/tooltip/ws/Fizzygum-all/Fizzygum-tests
+test: SystemTest_macroATooltipComesOfARest
+plants: 17   pointers: mouse, finger
+
+faithful [mouse].............................. TEST PASSED
+faithful [finger]............................. TEST PASSED
+carry-does-not-suppress [mouse]............... TEST FAILED
+      FAIL (9) a pointer carrying a widget over the carrier and staying there is shown none
+          expected: true,true,true|none found: true,true,true|carrier: its new words
+carry-does-not-suppress [finger].............. TEST PASSED
+declared-at-events-only [mouse]............... TEST FAILED
+      FAIL (5) a widget that changes its words while its tip shows shows the new words, in one tip
+          expected: carrier: its new words|1 found: carrier: what a rest shows|1
+      FAIL (10) a tooltip goes with the widget it is the tip of
+          expected: carrier: its new words|none|0 found: carrier: its new words|carrier: its new words|1
+declared-at-events-only [finger].............. TEST PASSED
+held-button-does-not-suppress [mouse]......... TEST FAILED
+      FAIL (8) a pointer that slid onto the widget with its button held and stays there is shown none
+          expected: true,true|none found: true,true|carrier: its new words
+held-button-does-not-suppress [finger]........ TEST FAILED
+      FAIL (8) a pointer that slid onto the widget with its button held and stays there is shown none
+          expected: true,true|none found: true,true|carrier: its new words
+new-host-keeps-the-spend [mouse].............. TEST FAILED
+      FAIL (7) a pointer walking straight from a widget it had spent its stay on onto another that carries a tooltip starts a new stay there: none on arrival, and that widget's tip once it has stayed
+          expected: none|other: what another shows found: none|none
+      FAIL ... and walking straight back while that tip shows, it is shown none until it has stayed on the first one again
+          expected: none|carrier: its new words found: none|none
+new-host-keeps-the-spend [finger]............. TEST PASSED
+new-host-keeps-the-wait [mouse]............... TEST FAILED
+      FAIL (7) a pointer walking straight from a widget it had spent its stay on onto another that carries a tooltip starts a new stay there: none on arrival, and that widget's tip once it has stayed
+          expected: none|other: what another shows found: other: what another shows|other: what another shows
+      FAIL ... and walking straight back while that tip shows, it is shown none until it has stayed on the first one again
+          expected: none|carrier: its new words found: carrier: its new words|carrier: its new words
+new-host-keeps-the-wait [finger].............. TEST PASSED
+no-delay [mouse].............................. TEST FAILED
+      FAIL (1) a pointer that has just come onto a widget carrying a tooltip is shown none
+          expected: true|none found: true|carrier: what a rest shows
+      FAIL ... and none while it keeps moving about within the widget, though it has been on it for longer than the tip's delay: the wait runs from its last move
+          expected: none|true found: carrier: what a rest shows|true
+      FAIL ... nor of time alone while a test plays, where an event decides
+          expected: none found: carrier: what a rest shows
+      FAIL (7) a pointer walking straight from a widget it had spent its stay on onto another that carries a tooltip starts a new stay there: none on arrival, and that widget's tip once it has stayed
+          expected: none|other: what another shows found: other: what another shows|other: what another shows
+      FAIL ... and walking straight back while that tip shows, it is shown none until it has stayed on the first one again
+          expected: none|carrier: its new words found: carrier: its new words|carrier: its new words
+no-delay [finger]............................. TEST PASSED
+press-does-not-spend [mouse].................. TEST FAILED
+      FAIL ... and a press whose stroke is taken away, with no release, has spent the stay all the same
+          expected: none|none found: carrier: its new words|carrier: its new words
+press-does-not-spend [finger]................. TEST PASSED
+release-does-not-spend [mouse]................ TEST FAILED
+      FAIL ... and none after its release there, which spends the stay as a press does
+          expected: none|none found: carrier: its new words|carrier: its new words
+release-does-not-spend [finger]............... TEST PASSED
+stale-tip-kept [mouse]........................ TEST FAILED
+      FAIL (6) a click on the widget takes its tooltip down, and none comes back while the pointer stays there, however long
+          expected: none|none found: carrier: its new words|carrier: its new words
+      FAIL ... and a press whose stroke is taken away, with no release, has spent the stay all the same
+          expected: none|none found: carrier: its new words|carrier: its new words
+      FAIL (7) a pointer walking straight from a widget it had spent its stay on onto another that carries a tooltip starts a new stay there: none on arrival, and that widget's tip once it has stayed
+          expected: none|other: what another shows found: carrier: its new words|other: what another shows
+      FAIL ... and walking straight back while that tip shows, it is shown none until it has stayed on the first one again
+          expected: none|carrier: its new words found: other: what another shows|carrier: its new words
+      FAIL (8) a pointer that slid onto the widget with its button held and stays there is shown none
+          expected: true,true|none found: true,true|carrier: its new words
+      FAIL ... and none after its release there, which spends the stay as a press does
+          expected: none|none found: carrier: its new words|carrier: its new words
+      FAIL (9) a pointer carrying a widget over the carrier and staying there is shown none
+          expected: true,true,true|none found: true,true,true|carrier: its new words
+      FAIL (10) a tooltip goes with the widget it is the tip of
+          expected: carrier: its new words|none|0 found: carrier: its new words|carrier: its new words|1
+      FAIL nothing the test built stands on the desktop, and no tooltip
+          expected: 0|none found: 1|carrier: its new words
+stale-tip-kept [finger]....................... TEST PASSED
+time-alone-decides [mouse].................... TEST FAILED
+      FAIL ... nor of time alone while a test plays, where an event decides
+          expected: none found: carrier: what a rest shows
+time-alone-decides [finger]................... TEST PASSED
+tip-does-not-follow [mouse]................... TEST FAILED
+      FAIL (3) the same tip follows its widget where a program moves it
+          expected: carrier: what a rest shows|-8,0,true,true|20,10 found: carrier: what a rest shows|-28,-10,true,true|0,0
+      FAIL - no screenshots like this one: SystemTest_macroATooltipComesOfARest_image_1
+tip-does-not-follow [finger].................. TEST PASSED
+tip-goes-at-a-move [mouse].................... TEST FAILED
+      FAIL ... and a stay that has rested keeps its tip while the pointer moves within the widget
+          expected: carrier: what a rest shows|true found: none|false
+      FAIL (3) the same tip follows its widget where a program moves it
+          expected: carrier: what a rest shows|-8,0,true,true|20,10 found: none|none|none
+      FAIL (4) a window raised while a tip shows comes atop the furniture and stays under the tip
+          expected: true|true|carrier: what a rest shows found: true|none|none
+      FAIL - no screenshots like this one: SystemTest_macroATooltipComesOfARest_image_1
+      FAIL (5) a widget that changes its words while its tip shows shows the new words, in one tip
+          expected: carrier: its new words|1 found: none|0
+tip-goes-at-a-move [finger]................... TEST PASSED
+tip-not-an-overlay [mouse].................... TEST FAILED
+      FAIL ... standing by its widget's top right corner, an overlay no pointer lands on, and the only tip on the desktop
+          expected: -8,0,true,true|1 found: -8,0,false,false|1
+      FAIL (3) the same tip follows its widget where a program moves it
+          expected: carrier: what a rest shows|-8,0,true,true|20,10 found: carrier: what a rest shows|-8,0,false,false|20,10
+      FAIL (4) a window raised while a tip shows comes atop the furniture and stays under the tip
+          expected: true|true|carrier: what a rest shows found: true|false|carrier: what a rest shows
+      FAIL - no screenshots like this one: SystemTest_macroATooltipComesOfARest_image_1
+tip-not-an-overlay [finger]................... TEST PASSED
+tip-words-take-the-pointer [mouse]............ TEST FAILED
+      FAIL ... standing by its widget's top right corner, an overlay no pointer lands on, and the only tip on the desktop
+          expected: -8,0,true,true|1 found: -8,0,true,false|1
+      FAIL (3) the same tip follows its widget where a program moves it
+          expected: carrier: what a rest shows|-8,0,true,true|20,10 found: carrier: what a rest shows|-8,0,true,false|20,10
+tip-words-take-the-pointer [finger]........... TEST PASSED
+wait-from-arrival [mouse]..................... TEST FAILED
+      FAIL ... and none while it keeps moving about within the widget, though it has been on it for longer than the tip's delay: the wait runs from its last move
+          expected: none|true found: carrier: what a rest shows|true
+      FAIL ... nor of time alone while a test plays, where an event decides
+          expected: none found: carrier: what a rest shows
+wait-from-arrival [finger].................... TEST PASSED
+words-read-once [mouse]....................... TEST FAILED
+      FAIL (5) a widget that changes its words while its tip shows shows the new words, in one tip
+          expected: carrier: its new words|1 found: carrier: what a rest shows|1
+words-read-once [finger]...................... TEST PASSED
+
+every plant applied, and the control passed
+rc=0

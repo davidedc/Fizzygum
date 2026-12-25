@@ -1,0 +1,26 @@
+THE PLAN'S FIRST PROTOTYPE (the wait counted from the pointer's ARRIVAL on the widget), THE SUITE AT --speed=normal, 2026-12-25
+from the scratch copy's Fizzygum-tests: node scripts/run-all-headless.js --speed=normal --clock=virtual --shards=6
+
+wall-clock: 3.04 min  |  tests: 673  |  failed: 4  |  gate-violations: 0  |  shards complete: 6/6
+failed tests (4): ["SystemTest_macroDragEmbedWindowTransitNeverArms","SystemTest_macroDragEmbedRepositionNestedWindowStaysWithoutDwell","SystemTest_macroDimmedToolCellStaysDarkUnderThePointer","SystemTest_macroAScreenshotMidGestureHoldsNoTime"]
+rc=1
+
+The first three fail on today's build too (normal-speed-today.txt). The fourth is the prototype's:
+[shard 4] FAIL (assertion) SystemTest_macroDimmedToolCellStaysDarkUnderThePointer: the pointer rests on the live Bold, which is not the active tool (the paragraph is not bold), and no tooltip is up yet — expected: true,false,0 found: true,false,1
+[shard 4] FAIL - no screenshots like this one: SystemTest_macroDimmedToolCellStaysDarkUnderThePointer_image_2
+
+THAT TEST ALONE, TRACED: node scripts/run-macro-test-headless.js SystemTest_macroDimmedToolCellStaysDarkUnderThePointer --speed=normal --prelude=/abs/plant-log-tips.js
+(the plant then printed the time the pointer came onto the widget as since=; it prints restingSince= now)
+[log] TOOLTIP_PLANT installed: log-tips
+[log] TIP_MADE host=BoldButtonWdgt words="bold" at=1002608 since=1001667 hand=155@117
+[log] TIP_GONE at=1002699 hand=166@140
+[log] TIP_MADE host=BoldButtonWdgt words="bold" at=1004521 since=1003979 hand=155@117
+[log] FAIL (assertion) SystemTest_macroDimmedToolCellStaysDarkUnderThePointer: the pointer rests on the live Bold, which is not the active tool (the paragraph is not bold), and no tooltip is up yet — expected: true,false,0 found: true,false,1
+[log] FAIL - no screenshots like this one: SystemTest_macroDimmedToolCellStaysDarkUnderThePointer_image_2
+[log] TIP_GONE at=1005121 hand=249@157
+TEST FAILED
+
+The second TIP_MADE is the fault: declared at event time 1004521, 542 ms after the pointer came onto the Bold cell
+(1003979), at a move of the one-second walk that brought it there (the pointer at 155@117): the pointer had
+rested nowhere, and the time its walk spent inside the cell was counted as a rest. At the suite's speed that walk
+lasts 30 ms, so no tip is declared and the test passes.

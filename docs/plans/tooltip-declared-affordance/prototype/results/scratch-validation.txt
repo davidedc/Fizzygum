@@ -1,0 +1,107 @@
+THE PLAN'S OWN EDITS, ON A SCRATCH COPY OF BOTH REPOSITORIES — 2026-12-25
+Fizzygum 4acde8a8 + patches/u1-*.patch + patches/u2-*.patch; Fizzygum-tests d59fbabca9 + patches/ua-tests.patch +
+patches/u1-tests.patch + new-test/ + patches/u2-tests.patch + the references U1 captures. Its own build, its own
+runners, its own fg under FG_TEST_RAILS=1 FG_TMP=<dir>. A 16-core Mac. Each line below is a run's own last word.
+
+WHICH TREE EACH RUN SAW. The copy was first U1 + U2 ("before UA"): every run below not marked otherwise is that
+tree's. Its gauntlet met a fault of the paint audit (paint-audit-read.txt); unit UA and the call-separation
+baseline (96 to 95) were then added, and the runs marked FINAL TREE are UA + U1 + U2 with that baseline.
+
+THE BUILD, EVERY STATIC GATE (fg build), FINAL TREE
+  [aim-census] OK — its tables agree with Fizzygum's source: 113 toolkit verbs, 673 tests' calls
+  [call-separation] OK — [S] 0/0 settling + 0/0 effectful unsanctioned private->public sites (65 sanctioned); [U] 0/0 effectful + 95/95 query self-only public methods (18 allowlisted).
+  build OK — 0 violations, done!!!
+  before the baseline was banked (the same gate's line and its NOTE, build-13):
+    [call-separation] NOTE — [U] QUERY: 95 < baseline 96 — tighten BASELINE_U_QUERY to lock the gain.
+    [call-separation] OK — [S] 0/0 settling + 0/0 effectful unsanctioned private->public sites (65 sanctioned); [U] 0/0 effectful + 95/96 query self-only public methods (18 allowlisted).
+
+fg presuite, FINAL TREE
+  PRESUITE EXIT=0 OK — static:PASS(285s) dpr1:PASS(169s) script:PASS(146s) apps:PASS(136s) parts:PASS(123s) menusweep:PASS(33s) pinsweep:PASS(8s) graph:PASS(16s) paint:PASS(171s) refs:PASS(0s) census:PASS(12s) serialization:PASS(220s) fracplane:PASS(8s) total=434s (2026-12-25 22:39:48)
+
+fg presuite, U1 + U2 before UA
+  PRESUITE OK — static:PASS(185s) dpr1:PASS(212s) script:PASS(135s) apps:PASS(118s) parts:PASS(94s) menusweep:PASS(25s) pinsweep:PASS(7s) graph:PASS(14s) paint:PASS(226s) refs:PASS(1s) census:PASS(10s) serialization:PASS(182s) fracplane:PASS(6s) — total 6m39s
+  (rc=0; run before one test's prose and the smoke proof's plant were corrected, neither of which a presuite plays)
+
+fg presuite, THE TOOLTIP UNIT ALONE (the copy with u2-*.patch reversed; the same references)
+  PRESUITE EXIT=0 OK — static:PASS(275s) dpr1:PASS(160s) script:PASS(139s) apps:PASS(129s) parts:PASS(120s) menusweep:PASS(30s) pinsweep:PASS(8s) graph:PASS(15s) paint:PASS(152s) refs:PASS(0s) census:PASS(11s) serialization:PASS(204s) fracplane:PASS(9s) total=418s (2026-12-25 19:54:51)
+
+THE SUITE UNDER A FINGER (node scripts/run-all-headless.js --clock=virtual --shards=6 --pointer=finger [--dpr=2])
+  dpr 1: wall-clock: 1.87 min  |  tests: 654  |  failed: 0  |  gate-violations: 0  |  shards complete: 6/6
+  dpr 2: wall-clock: 2.45 min  |  tests: 654  |  failed: 0  |  gate-violations: 0  |  shards complete: 6/6
+
+THE SUITE AT --speed=normal (node scripts/run-all-headless.js --speed=normal --clock=virtual --shards=6)
+  wall-clock: 3.29 min  |  tests: 673  |  failed: 3  |  gate-violations: 0  |  shards complete: 6/6
+  failed tests (3): ["SystemTest_macroDragEmbedWindowTransitNeverArms","SystemTest_macroDragEmbedRepositionNestedWindowStaysWithoutDwell","SystemTest_macroAScreenshotMidGestureHoldsNoTime"]
+  (exit 1 for those three, which today's build fails at that speed too: normal-speed-today.txt)
+
+THE SUITE AT --speed=fast (node scripts/run-all-headless.js --speed=fast --clock=virtual --shards=6)
+  wall-clock: 2.45 min  |  tests: 673  |  failed: 0  |  gate-violations: 0  |  shards complete: 6/6
+  today's build, the same run: wall-clock: 1.79 min  |  tests: 672  |  failed: 0  |  gate-violations: 0  |  shards complete: 6/6
+
+THE BOOT SMOKE'S BITE-PROOF (node scripts/smoke-boot-selftest-headless.js)
+  [smoke-boot] SELFTEST PASS — 56 cases   rc=0
+  with the plant on MenuWdgt.prototype.popUpAtHand, which the plan does not ship:
+  FAIL --production on this dev tree, the round-trip's fixture bringing up nothing: fires only the rules it plants — also fired: HOLD_FIRES
+  [smoke-boot] SELFTEST FAIL — 1 of 56 cases
+
+THE PRODUCTION IMAGE, on the tooltip unit alone (fg homepage)
+  HOMEPAGE EXIT=0 OK (2026-12-25 20:03:09)
+
+THE APPLIANCE IMAGE, on the tooltip unit alone (./build_it_please.sh --profile lean; node scripts/smoke-boot-headless.js --lean)
+  build rc=0   BOOT OK   smoke rc=0
+
+THE TEST WHOSE PROSE WAS CORRECTED (SystemTest_macroToolbarDocksAtTheDepthItFloatsAt)
+  mouse: TEST PASSED   finger: TEST PASSED
+
+THE FOLLOWER PROOFS (node scripts/run-sequence-headless.js <the new test> <a follower>)
+  mouse, then SystemTest_macroBasicWorldMenuAndBubble: failed  : none   rc=0   WORLD_INVENTORY_ lines: 0
+  finger, then SystemTest_macroNoPointerRestsBeforeTheFirstTouch: failed  : none   rc=0   WORLD_INVENTORY_ lines: 0
+
+THE FOUR GAUNTLET-ONLY AUDITS OVER THE 24 TESTS OF tooltip-tests.txt (node <gate> --tests=<the 24>)
+  island-truth-gate: rc=0 secs=40
+  tier-naming-gate: rc=0 secs=41
+  settle-gate: rc=0 secs=70
+  capstone-gate: rc=0 secs=40
+
+fg gauntlet, THE FIRST, U1 + U2 before UA
+  GAUNTLET EXIT=1 FAILED — static:PASS(121s) dpr1:PASS(455s) script:PASS(428s) apihold:PASS(421s) dpr2:PASS(534s) 
+  webkit:PASS(557s) apps:PASS(133s) parts:PASS(110s) menusweep:PASS(37s) pinsweep:PASS(11s) graph:PASS(18s) 
+  selftests:PASS(2314s) paint:PASS(500s) tiernaming:PASS(507s) settle:PASS(1051s) capstone:PASS(539s) refs:PASS(175s) 
+  revisits:PASS(530s) census:PASS(15s) serialization:PASS(181s) storage:PASS(520s) islandtruth:PASS(471s) 
+  vmtruth:PASS(497s) finger:PASS(746s) dpr2-script:PASS(371s) webkit-script:PASS(587s) paint-script:FAIL(passed-alone) 
+  tiernaming-script:PASS(407s) settle-script:PASS(1013s) capstone-script:PASS(328s) revisits-script:PASS(368s) 
+  storage-script:PASS(407s) islandtruth-script:PASS(366s) vmtruth-script:PASS(363s) total=3966s (2026-12-25 21:23:06)
+  its failing leg, in the run (the leg's kept log): [shard 3] PAINT-AUDIT OFFENDER: SystemTest_macroIconYieldsOffItsPicture — canvas changed after world._fullChanged()+_repaintDamagedRects() (stale/ghos
+  what that was, and what was run on it: paint-audit-read.txt
+
+fg gauntlet, FINAL TREE
+  GAUNTLET EXIT=0 OK — static:PASS(127s) dpr1:PASS(549s) script:PASS(406s) apihold:PASS(680s) dpr2:PASS(512s) 
+  webkit:PASS(587s) apps:PASS(178s) parts:PASS(185s) menusweep:PASS(34s) pinsweep:PASS(10s) graph:PASS(16s) 
+  selftests:PASS(1997s) paint:PASS(540s) tiernaming:PASS(512s) settle:PASS(1036s) capstone:PASS(471s) refs:PASS(276s) 
+  revisits:PASS(486s) census:PASS(12s) serialization:PASS(242s) storage:PASS(500s) islandtruth:PASS(551s) 
+  vmtruth:PASS(547s) finger:PASS(732s) dpr2-script:PASS(380s) webkit-script:PASS(345s) paint-script:PASS(395s) 
+  tiernaming-script:PASS(335s) settle-script:PASS(998s) capstone-script:PASS(381s) revisits-script:PASS(368s) 
+  storage-script:PASS(345s) islandtruth-script:PASS(374s) vmtruth-script:PASS(384s) total=3776s (2026-12-25 23:42:44)
+
+THE PATCHES REPRODUCE THE COPY (fresh clones of both repositories at the commits above; git apply from each root)
+  (applied in the units' order: ua-tests.patch; then U1's four and the new test's directory; then U2's three)
+  (the clones commit nothing between units, so the counts below add up: U1's own are 35 files of Fizzygum-tests, one of
+   them, DETERMINISM.md, UA's too; U2's own are 10 of Fizzygum, two of them U1's too, and 4 of Fizzygum-tests)
+  clones at: 4acde8a8 d59fbabca9
+  after UA: Fizzygum 0 files, Fizzygum-tests 3 modified + 0 untracked
+   M Automator-and-test-harness-src/AutomatorPlayer.coffee
+   M DETERMINISM.md
+   M scripts/run-paint-audit.js
+  after U1: Fizzygum 17 files, Fizzygum-tests 37 modified + 1 untracked
+  tests edited by U1: 26
+  test files edited by U1: 30
+  OK — 27 docs in architecture/tooling; 0 narration line(s), baseline 0; BACKLOG.md 420 open item(s), 0 closed; Fizzygum/CLAUDE.md 35643 of 35643 bytes, Fizzygum-tests/CLAUDE.md 69342 of 69342 bytes.
+  doc-narration after U1: rc=0
+  after U2: Fizzygum 25 files, Fizzygum-tests 41 modified + 1 untracked
+  OK — 27 docs in architecture/tooling; 0 narration line(s), baseline 0; BACKLOG.md 420 open item(s), 0 closed; Fizzygum/CLAUDE.md 35643 of 35643 bytes, Fizzygum-tests/CLAUDE.md 69342 of 69342 bytes.
+  doc-narration after U2: rc=0
+  only in the scratch copy, none tracked by git: 26 entries
+  differing, or only in the clone: 0
+  
+  IDENTICAL: the patches reproduce the scratch copy
+  WITHOUT UA: u1-tests.patch and u2-tests.patch apply to a clone that has no UA (39 files modified; AutomatorPlayer.coffee untouched: 0)

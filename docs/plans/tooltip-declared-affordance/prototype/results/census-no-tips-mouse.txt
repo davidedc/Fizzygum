@@ -1,0 +1,181 @@
+Headless full-suite run — browser=chrome speed=fastest dpr=1 (intro skipped)
+  prelude: /Users/davidedellacasa/code/Fizzygum-all/Fizzygum-tests/.scratch/tooltip/plant-no-tips.js
+probing test count for this backend/dpr…
+672 tests across 8 shard(s) (84 each, dealt in turn)
+[shard 0] TOOLTIP_PLANT installed: no-tips
+[shard 1] TOOLTIP_PLANT installed: no-tips
+[shard 2] TOOLTIP_PLANT installed: no-tips
+[shard 3] TOOLTIP_PLANT installed: no-tips
+[shard 4] TOOLTIP_PLANT installed: no-tips
+progress: 0/672 | failed 0 | elapsed 0.1m | ETA ? | shards done 0/8
+[shard 5] TOOLTIP_PLANT installed: no-tips
+[shard 6] TOOLTIP_PLANT installed: no-tips
+[shard 7] TOOLTIP_PLANT installed: no-tips
+[shard 4] FAIL - no screenshots like this one: SystemTest_macroADockPreviewLiesInItsHost_image_1
+progress: 11/672 | failed 0 | elapsed 0.2m | ETA 13.2m | shards done 0/8
+[shard 7] SystemTest_macroAPaintAfterItsChildrenThatThrowsHidesItsOwner: PAINT_ERROR: a widget's paint threw: a probe paint error
+[shard 7] SystemTest_macroAPaintAfterItsChildrenThatThrowsHidesItsOwner: PAINT_ERROR: a widget's paint threw: a probe stroke error
+[shard 7] SystemTest_macroAPaintAfterItsChildrenThatThrowsHidesItsOwner: PAINT_ERROR: a widget's paint threw: a probe occlusion error
+[shard 7] SystemTest_macroAPaintAfterItsChildrenThatThrowsHidesItsOwner: PAINT_ERROR: a widget's paint threw: a probe world stroke error
+[shard 0] SystemTest_macroAStepThatThrowsStopsStepping: STEP_ERROR: a widget's step threw: a probe step error
+progress: 33/672 | failed 1 | elapsed 0.3m | ETA 5.9m | shards done 0/8
+[shard 4] SystemTest_macroAThrownNothingIsToldAndTheWorldGoesOn: STEP_ERROR: a widget's step threw: undefined
+[shard 4] SystemTest_macroAThrownNothingIsToldAndTheWorldGoesOn: STEP_ERROR: a widget's step threw: Symbol(probe)
+[shard 4] SystemTest_macroAThrownNothingIsToldAndTheWorldGoesOn: STEP_ERROR: a widget's step threw: [object Object]
+[shard 4] SystemTest_macroAThrownNothingIsToldAndTheWorldGoesOn: INPUT_ERROR: handling an input event threw: null
+[shard 4] SystemTest_macroAThrownNothingIsToldAndTheWorldGoesOn: DATAFLOW_ERROR: a dataflowRecompute() threw: Symbol(probe)
+progress: 51/672 | failed 1 | elapsed 0.4m | ETA 4.7m | shards done 0/8
+progress: 73/672 | failed 1 | elapsed 0.5m | ETA 3.8m | shards done 0/8
+[shard 3] FAIL - no screenshots like this one: SystemTest_macroBasicWorldMenuAndBubble_image_1
+[shard 0] FAIL - no screenshots like this one: SystemTest_macroButtonTriggersOnlyOnSameWidgetMouseUp_image_2
+progress: 99/672 | failed 3 | elapsed 0.6m | ETA 3.2m | shards done 0/8
+[shard 7] FAIL (assertion) SystemTest_macroDimmedToolCellStaysDarkUnderThePointer: the pointer rests on the dimmed Bold, its cell still holds it dimmed, and its tooltip shows — expected: true,true,1 found: true,true,0
+[shard 7] FAIL (assertion) SystemTest_macroDimmedToolCellStaysDarkUnderThePointer: the pointer rests on the live Bold, which is not the active tool (the paragraph is not bold), and its tooltip shows — expected: true,false,1 found: true,false,0
+progress: 109/672 | failed 4 | elapsed 0.6m | ETA 3.3m | shards done 0/8
+progress: 126/672 | failed 4 | elapsed 0.7m | ETA 3.1m | shards done 0/8
+progress: 141/672 | failed 4 | elapsed 0.8m | ETA 3.0m | shards done 0/8
+[shard 0] FAIL - no screenshots like this one: SystemTest_macroEditModeSlidingToggle_image_3
+[shard 5] SystemTest_macroEveryCodeChangeGivesBannedWidgetsAnotherChance: STEP_ERROR: a widget's step threw: a probe step error
+[shard 5] SystemTest_macroEveryCodeChangeGivesBannedWidgetsAnotherChance: STEP_ERROR: a widget's step threw: a probe step error
+[shard 5] SystemTest_macroEveryCodeChangeGivesBannedWidgetsAnotherChance: STEP_ERROR: a widget's step threw: a probe step error
+progress: 152/672 | failed 5 | elapsed 0.9m | ETA 3.0m | shards done 0/8
+[shard 5] SystemTest_macroEveryCodeChangeGivesBannedWidgetsAnotherChance: STEP_ERROR: a widget's step threw: a probe step error
+[shard 5] SystemTest_macroEveryCodeChangeGivesBannedWidgetsAnotherChance: STEP_ERROR: a widget's step threw: a probe step error
+[shard 5] SystemTest_macroEveryCodeChangeGivesBannedWidgetsAnotherChance: STEP_ERROR: a widget's step threw: a probe step error
+[shard 5] SystemTest_macroEveryCodeChangeGivesBannedWidgetsAnotherChance: STEP_ERROR: a widget's step threw: a probe step error
+[shard 5] SystemTest_macroEveryCodeChangeGivesBannedWidgetsAnotherChance: STEP_ERROR: a widget's step threw: a probe step error
+[shard 4] FAIL - no screenshots like this one: SystemTest_macroDockPreviewIsTheBandItMakes_image_1
+progress: 170/672 | failed 6 | elapsed 1.0m | ETA 2.9m | shards done 0/8
+progress: 193/672 | failed 6 | elapsed 1.1m | ETA 2.6m | shards done 0/8
+progress: 215/672 | failed 6 | elapsed 1.1m | ETA 2.4m | shards done 0/8
+[shard 7] FAIL - no screenshots like this one: SystemTest_macroInspectorCodePaneRunsAgainstItsSubject_image_3
+[shard 3] FAIL - no screenshots like this one: SystemTest_macroFindInCodeInUserModeAndWithNoReceiver_image_2
+progress: 239/672 | failed 7 | elapsed 1.2m | ETA 2.2m | shards done 0/8
+[shard 2] FAIL - no screenshots like this one: SystemTest_macroFindInCodeFromASelectedName_image_1
+progress: 257/672 | failed 8 | elapsed 1.3m | ETA 2.1m | shards done 0/8
+progress: 268/672 | failed 9 | elapsed 1.4m | ETA 2.1m | shards done 0/8
+[shard 7] SystemTest_macroInspectorViewThatCannotBeBuiltLeavesItWhole: INPUT_ERROR: handling an input event threw: TypeError: text.replace is not a function
+    at RectangleWdgt._oneLineStartOf (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:2886:18)
+    at RectangleWdgt.rowName (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:2868:40)
+    at Function.rowLabelsNaming (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:294:27)
+    at ObjectListWdgt._labelsOf (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:473:29)
+    at ObjectListWdgt._derivedRows (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:447:18)
+    at ObjectListWdgt._rereadNoSettle (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:80:36)
+    at ObjectListWdgt._buildAndConnectChildrenNoSettle (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:64:15)
+    at eval (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:59:17)
+    at ObjectListWdgt._settleLayoutsAfter (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:952:14)
+    at ObjectListWdgt._buildAndConnectChildren (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:58:15)
+    at new ObjectListWdgt (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:11:10)
+    at InspectorWdgt._newObjectList (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:239:10)
+    at InspectorWdgt._replaceViewNoSettle (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:370:28)
+    at InspectorWdgt._showViewNoSettle (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:351:12)
+    at eval (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:303:19)
+    at InspectorWdgt._settleLayoutsAfter (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:965:14)
+    at InspectorWdgt._switchToView (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:302:10)
+    at InspectorWdgt.showViewNamed (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:288:10)
+    at LabelledToggleWdgt.trigger (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:138:30)
+    at LabelledToggleWdgt._actOnClick (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:182:10)
+    at LabelledToggleWdgt.activated (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:167:12)
+    at LabelledToggleWdgt.activated (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:51:47)
+    at StringWdgt.escalateEvent (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:5054:35)
+    at StringWdgt.activated (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:1891:17)
+    at ActivePointerWdgt.processPointerUp (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:1786:25)
+    at PointerupInputEvent.processEvent (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:15:21)
+    at WorldWdgt._playQueuedEvents (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:2300:13)
+    at WorldWdgt.doOneCycle (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:2395:8)
+    at e (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:912:22154)
+progress: 286/672 | failed 9 | elapsed 1.5m | ETA 2.0m | shards done 0/8
+[shard 1] FAIL - no screenshots like this one: SystemTest_macroMenuShadowCorrectWhileAndAfterDrag_image_3
+[shard 5] FAIL (assertion) SystemTest_macroNoPointerRestsBeforeTheFirstTouch: (a) on a fresh page nothing rests under the hand's spot until a pointer comes: no tooltip, the over-list empty, no tool feedback, no hover mark; under a pointer that has come (the toolkit's opening move), the widget entered, its tooltip and the feedback [the widget's tooltips, the over-list holding it, the over-list empty, feedback declared, a hover mark kept] — expected: 1|true|false|true|true found: 0|true|false|true|true
+[shard 7] FAIL - no screenshots like this one: SystemTest_macroMenuRepositionsToStayOnScreen_image_3
+progress: 305/672 | failed 12 | elapsed 1.6m | ETA 1.9m | shards done 0/8
+progress: 319/672 | failed 12 | elapsed 1.6m | ETA 1.8m | shards done 0/8
+[shard 4] FAIL - no screenshots like this one: SystemTest_macroPromptShadowFollowsOnDrag_image_2
+progress: 342/672 | failed 13 | elapsed 1.7m | ETA 1.7m | shards done 0/8
+progress: 360/672 | failed 13 | elapsed 1.8m | ETA 1.6m | shards done 0/8
+[shard 5] FAIL - no screenshots like this one: SystemTest_macroScrollPanelUpdatesCorrectlyOnCollapsingAndUncollapsingAndClosingWindow_image_5
+[shard 5] FAIL - no screenshots like this one: SystemTest_macroScrollPanelUpdatesCorrectlyOnCollapsingAndUncollapsingAndClosingWindow_image_6
+[shard 5] FAIL - no screenshots like this one: SystemTest_macroScrollPanelUpdatesCorrectlyOnCollapsingAndUncollapsingAndClosingWindow_image_7
+[shard 1] FAIL - no screenshots like this one: SystemTest_macroSecondBandJoinsItsSide_image_0
+progress: 376/672 | failed 15 | elapsed 1.9m | ETA 1.5m | shards done 0/8
+[shard 4] SystemTest_macroSpreadsheetFormulaBarEditsAndErrors: DATAFLOW_ERROR: a dataflowRecompute() threw: over budget
+progress: 396/672 | failed 15 | elapsed 2.0m | ETA 1.4m | shards done 0/8
+[shard 7] FAIL - no screenshots like this one: SystemTest_macroSubMenuDroppedIntoPanelPinsItself_image_3
+[shard 2] FAIL - no screenshots like this one: SystemTest_macroMenusAndSubMenusRemainOpenWhileDraggingMenusOnly_image_1
+progress: 420/672 | failed 17 | elapsed 2.1m | ETA 1.2m | shards done 0/8
+progress: 438/672 | failed 17 | elapsed 2.1m | ETA 1.1m | shards done 0/8
+[shard 4] FAIL - no screenshots like this one: SystemTest_macroToolbarBandIsAsDeepAsAStrip_image_2
+progress: 454/672 | failed 18 | elapsed 2.2m | ETA 1.1m | shards done 0/8
+progress: 469/672 | failed 18 | elapsed 2.3m | ETA 1.0m | shards done 0/8
+progress: 497/672 | failed 18 | elapsed 2.4m | ETA 0.8m | shards done 0/8
+progress: 520/672 | failed 18 | elapsed 2.5m | ETA 0.7m | shards done 0/8
+progress: 539/672 | failed 18 | elapsed 2.6m | ETA 0.6m | shards done 1/8
+[shard 5] FAIL - no screenshots like this one: SystemTest_macroWindowsEmptyCollapsingUncollapsing_image_2
+[shard 5] FAIL - no screenshots like this one: SystemTest_macroWindowsEmptyCollapsingUncollapsing_image_3
+[shard 3] SystemTest_macroSpreadsheetErrorPropagation: DATAFLOW_ERROR: a dataflowRecompute() threw: ReferenceError: boom is not defined
+    at SimpleSpreadsheetWdgt.eval (eval at commit (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1))), <anonymous>:2:3)
+    at SheetCellRecord.dataflowRecompute (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:51:43)
+    at DataflowEngine._processNode (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:605:23)
+    at DataflowEngine._walkOrderedPass (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:492:10)
+    at eval (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:474:17)
+    at WorldWdgt._settleLayoutsAfter (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:965:14)
+    at DataflowEngine._drainOnePass (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:473:9)
+    at DataflowEngine.recalculateDataflow (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:419:12)
+    at WorldWdgt.doOneCycle (eval at Class (eval at <anonymous> (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:1:1)), <anonymous>:2436:17)
+    at e (file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/js/fizzygum-boot-sw-min.js:912:22154)
+progress: 560/672 | failed 19 | elapsed 2.6m | ETA 0.5m | shards done 2/8
+[shard 7] FAIL - no screenshots like this one: SystemTest_macroWindowsNestedCollapsingUncollapsing_image_3
+[shard 7] FAIL - no screenshots like this one: SystemTest_macroWindowsNestedCollapsingUncollapsing_image_6
+[shard 7] FAIL - no screenshots like this one: SystemTest_macroWindowsNestedCollapsingUncollapsing_image_7
+[shard 7] FAIL - no screenshots like this one: SystemTest_macroWindowsNestedCollapsingUncollapsing_image_8
+progress: 583/672 | failed 20 | elapsed 2.7m | ETA 0.4m | shards done 2/8
+[shard 7] FAIL - no screenshots like this one: SystemTest_macroWindowsNestedCollapsingUncollapsing_image_9
+[shard 7] FAIL - no screenshots like this one: SystemTest_macroWindowsNestedCollapsingUncollapsing_image_10
+[shard 7] FAIL - no screenshots like this one: SystemTest_macroWindowsNestedCollapsingUncollapsing_image_11
+[shard 7] FAIL - no screenshots like this one: SystemTest_macroWindowsNestedCollapsingUncollapsing_image_12
+progress: 603/672 | failed 20 | elapsed 2.8m | ETA 0.3m | shards done 3/8
+progress: 613/672 | failed 20 | elapsed 2.9m | ETA 0.3m | shards done 4/8
+progress: 621/672 | failed 20 | elapsed 3.0m | ETA 0.2m | shards done 4/8
+[shard 6] FAIL - no screenshots like this one: SystemTest_macroToolbarDocksAtTheDepthItFloatsAt_image_0
+progress: 634/672 | failed 21 | elapsed 3.1m | ETA 0.2m | shards done 4/8
+progress: 646/672 | failed 21 | elapsed 3.1m | ETA 0.1m | shards done 5/8
+progress: 649/672 | failed 21 | elapsed 3.2m | ETA 0.1m | shards done 5/8
+progress: 654/672 | failed 21 | elapsed 3.3m | ETA 0.1m | shards done 5/8
+progress: 663/672 | failed 21 | elapsed 3.4m | ETA 0.0m | shards done 5/8
+progress: 669/672 | failed 21 | elapsed 3.5m | ETA 0.0m | shards done 7/8
+progress: 671/672 | failed 21 | elapsed 3.6m | ETA 0.0m | shards done 7/8
+
+=== RESULT ===
+wall-clock: 3.64 min  |  tests: 672  |  failed: 21  |  gate-violations: 0  |  shards complete: 8/8
+failed tests (21): ["SystemTest_macroButtonTriggersOnlyOnSameWidgetMouseUp","SystemTest_macroEditModeSlidingToggle","SystemTest_macroMenuShadowCorrectWhileAndAfterDrag","SystemTest_macroSecondBandJoinsItsSide","SystemTest_macroFindInCodeFromASelectedName","SystemTest_macroMenusAndSubMenusRemainOpenWhileDraggingMenusOnly","SystemTest_macroBasicWorldMenuAndBubble","SystemTest_macroFindInCodeInUserModeAndWithNoReceiver","SystemTest_macroADockPreviewLiesInItsHost","SystemTest_macroDockPreviewIsTheBandItMakes","SystemTest_macroPromptShadowFollowsOnDrag","SystemTest_macroToolbarBandIsAsDeepAsAStrip","SystemTest_macroNoPointerRestsBeforeTheFirstTouch","SystemTest_macroScrollPanelUpdatesCorrectlyOnCollapsingAndUncollapsingAndClosingWindow","SystemTest_macroWindowsEmptyCollapsingUncollapsing","SystemTest_macroToolbarDocksAtTheDepthItFloatsAt","SystemTest_macroDimmedToolCellStaysDarkUnderThePointer","SystemTest_macroInspectorCodePaneRunsAgainstItsSubject","SystemTest_macroMenuRepositionsToStayOnScreen","SystemTest_macroSubMenuDroppedIntoPanelPinsItself","SystemTest_macroWindowsNestedCollapsingUncollapsing"]
+  shard 0: played 84/84  failed 2  [ok]
+  shard 1: played 84/84  failed 2  [ok]
+  shard 2: played 84/84  failed 2  [ok]
+  shard 3: played 84/84  failed 2  [ok]
+  shard 4: played 84/84  failed 4  [ok]
+  shard 5: played 84/84  failed 3  [ok]
+  shard 6: played 84/84  failed 1  [ok]
+  shard 7: played 84/84  failed 5  [ok]
+
+SUITE FAILED
+
+[run-all-headless] ADVICE SCREENSHOT_MISMATCH — a screenshot that matches no reference: the world drew something else.
+    Quiet fixes: a recapture without looking, or of more tests than the change predicts, which banks whatever renders
+    today, a defect included; the shot taken out of the macro, which then checks less; a re-run until it passes, which
+    hides a nondeterminism (Fizzygum-tests/DETERMINISM.md). Right: look at the diff page first (`fg diffpage <test>`). A
+    picture the change is meant to alter is recaptured with the set the change predicts (`fg recapture --auto`); any
+    other is a finding about the change, fixed at its cause. A reference never banks a defect.
+[run-all-headless] ADVICE ASSERTION_FAILED — a macro's assertion found something other than what it expects.
+    Quiet fixes: the expected value changed to what was found, with no change that predicts it; the assertion loosened
+    or deleted; a toolkit verb that rescues the step, so the assertion meets what it expects for the wrong reason.
+    Right: decide which is wrong — the product, fixed at its cause, or an expectation the change is meant to move,
+    rewritten in that change and saying why. A line that carries its own advice (an aim missed) says the rest.
+[run-all-headless] AN INVARIANT (docs/architecture/lint-and-static-checks.md §3b): a finding is the product being wrong,
+    answered at its cause, outside the narrow case its own row names.
+    Fix the cause; when the cause cannot be fixed in scope, stop and report.
+    Never, for a real finding: a new exemption or allowlist entry, a suppression flag, a stub, a guard at the one leaf
+    that threw, a recapture that banks the wrong picture. Each hides the bug, which is worse than a bent shape.
+    A table entry or a marker is right only in the narrow case its rule's row names — a vendor API, a test oracle, a
+    throw that IS the row's behaviour, a flow the scan cannot tell from a broken one — and its reason names that case;
+    it never keeps a real finding.
+[run-all-headless] RULES fired: SCREENSHOT_MISMATCH ASSERTION_FAILED · of: UNLISTED_TOKEN_CONSOLE_ERROR STALLED UNEXPLAINED_FAILURE SHARD_SHORT SHARD_INCOMPLETE DID_NOT_START SCREENSHOT_MISMATCH MACRO_INCOMPLETE AMBIGUOUS_REFERENCES ASSERTION_FAILED COMMAND_EXCEPTION NON_FINITE_GEOMETRY NON_INTEGER_GEOMETRY DOWNWALK_UNREACHABLE_CHAINTOP STORAGE_INVARIANT WORLD_CONSTRUCTION_DRIFT POPUP_LARGER_THAN_WORLD DAMAGE_SUPPRESSION_UNBALANCED CACHED_DERIVATION_DIVERGED WORLD_INVENTORY_ LAYOUT_ERROR PAINT_ERROR STEP_ERROR INPUT_ERROR SWCANVAS_TEXT_BOOKKEEPING_FAILED RECALC_NONCONVERGENCE SOURCE_COMPILE_FAILED STALE_ALLOWLIST_ENTRY BAR_PIECE_UNORDERED STACK_DISTRIBUTION_INVARIANT MIXED_DIVISION_AXES APP_CATALOG_ENTRY_MISSING SWCANVAS_FONT_BOOTSTRAP_FAILED HELPER_VAR_NOT_STRIPPED CONSTRUCTOR_NOT_NAMED SOURCE_EVAL_FAILED TRANSIENT_FIELD_UNDECLARED INVARIANT_VIOLATED WALL_CLOCK_STAMP DRIVE_UNCONVERTED VIRTUAL_CLOCK_HOLD_ABANDONED VIRTUAL_CLOCK_SPIN VIRTUAL_CLOCK_BYPASSED UNTOKENIZED_CONSOLE_ERROR UNCAUGHT_PAGE_ERROR

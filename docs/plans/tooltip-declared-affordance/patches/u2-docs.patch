@@ -1,0 +1,83 @@
+diff --git a/docs/architecture/input-and-gestures.md b/docs/architecture/input-and-gestures.md
+index a80d3f62..b0aad126 100644
+--- a/docs/architecture/input-and-gestures.md
++++ b/docs/architecture/input-and-gestures.md
+@@ -57,7 +57,7 @@ drains over its own span of real frames, while every time the macro stamps is it
+ epoch — a hold across two of its steps is what it wrote, never how long its waits took (`src/macros/CLAUDE.md`,
+ "Playback speed"). It is the one "now" an input reader may compare an event's time with. It stops the same way at an event that must WAIT (`InputEvent.waitsBeforeProcessing`): a
+ release, or a press while the hand carries something, whose drop would land the carried widget ON one
+-that stamps what is dropped on it (a drawing: `StretchableCanvasWdgt.stampsDroppedWidgets`) — the drop's
++that keeps what arrives on it as paint (a drawing: `StretchableCanvasWdgt.keepsArrivalsAsPaint`) — the drop's
+ own resolved destination (`ActivePointerWdgt._releaseTargetFor`, with the dwell's verdicts and the event's
+ own time and place), not any widget under the pointer — while that widget's OWN text is not in yet
+ (`ActivePointerWdgt.landingWouldBakeColdText`); and a press while it carries nothing that lays a stroke on a
+diff --git a/docs/architecture/paint.md b/docs/architecture/paint.md
+index 5074b6b6..627f46c3 100644
+--- a/docs/architecture/paint.md
++++ b/docs/architecture/paint.md
+@@ -136,7 +136,7 @@ the next stroke through the class itself:
+ - the RELEASE (`_finishHostedStroke`): the feedback goes (a shape's preview never outlives the release that paints
+   it, nor waits for a move that, under a finger, never comes), `strokeEnded point`, then, whatever the hook did, the
+   stroke has one of three endings (`MarkWdgt.finishAt`): a mark that laid nothing is destroyed alone; on a surface
+-  that keeps marks as paint (`keepsMarksAsPaint`: a drawing) the drawing TAKES the mark as its paint (`takeAsPaint`:
++  that keeps what arrives on it as paint (`keepsArrivalsAsPaint`: a drawing) the drawing TAKES the mark as its paint (`takeAsPaint`:
+   the mark's raster laid into the painting pixel for pixel, as ONE step of its history, which keeps the box the
+   stroke laid, `strokeLaidBox`) and the mark is destroyed; on any other surface the mark is KEPT (§3); then what a
+   click on the surface does: the surface becomes the editor focus (a drawing as a whole, §9) and the menus a click there leaves are put
+@@ -177,7 +177,7 @@ take no marks. With a tool in reach, what stands on a surface is paper: a press
+ track begins a stroke, the climb passing them; editor chrome (a window's bar, a toolbar's cell, a menu, a slider's
+ knob, an icon button) keeps its press, and a window stops the climb, so a stroke never reaches past one. A surface
+ answers what a mark on it asks (`PanelWdgt`'s `#: marks` answers, which the desktop and a page take as they are):
+-whether it keeps marks as paint (`keepsMarksAsPaint`, false), its grid (`gridExtentForMarks`: its extent, a grid pixel
++whether it keeps what arrives on it as paint (`keepsArrivalsAsPaint`, false), its grid (`gridExtentForMarks`: its extent, a grid pixel
+ a plane unit, where a drawing answers its own grid) and its paper (`paperForMarks`, a `Paper`: the background it is
+ shown with, which an eraser lays -- a ground colour, and over it the pattern the surface wears: the desktop's colour
+ under the pattern its wallpaper lays, a Maker's page its presenting fill even while it is edited, a drawing its paper
+@@ -339,7 +339,7 @@ released. A tool class is not removed while one of its marks is kept anywhere, t
+ (`PackageRef.whyClassCannotBeRemoved`, the words any class with instances gets).
+ 
+ THE UNDO OF WHAT IS MADE AND MOVED ON A SURFACE. A surface that takes marks and keeps them as widgets (`takesMarks`,
+-and not `keepsMarksAsPaint`: a slide's page being edited, a plain panel, the desktop) keeps the history of the STEPS a
++and not `keepsArrivalsAsPaint`: a slide's page being edited, a plain panel, the desktop) keeps the history of the STEPS a
+ person's gestures took on it, and answers the undo protocol for it ([`toolbars.md`](toolbars.md) §5.4; every panel
+ answers, `PanelWdgt`'s `canUndo`, `canRedo`, `undo` and `redo`, one with no history that there is nothing to undo). A
+ step is of one widget, and of one of two kinds: the widget was newly MADE there, a kept mark being one, or it was
+diff --git a/docs/architecture/toolbars.md b/docs/architecture/toolbars.md
+index 063133ff..074454b3 100644
+--- a/docs/architecture/toolbars.md
++++ b/docs/architecture/toolbars.md
+@@ -583,9 +583,9 @@ picker or on its OK neither takes the editor focus nor ends the edit.
+ Either ends as a drag's drop does (`_noteMadeByMyClick`): the surface the widget stands on is told it was made there,
+ so an undo there takes it back (§5.4), and the widget is the editor focus.
+ 
+-A content takes no placed widget while its editing is off (a window in view mode), nor when it stamps what is
+-dropped on it (`StretchableWidgetContainerWdgt.acceptsSmartPlacedWidgets` asks its canvas
+-`stampsDroppedWidgets`: a drawing). So a click ends in the same KIND of result a drop there would, and a floating
++A content takes no placed widget while its editing is off (a window in view mode), nor when it keeps what
++arrives on it as paint (`StretchableWidgetContainerWdgt.acceptsSmartPlacedWidgets` asks its canvas
++`keepsArrivalsAsPaint`: a drawing). So a click ends in the same KIND of result a drop there would, and a floating
+ creator's search passes over such a window to the next one down. A DRAG out of a creator carries what a click
+ would place, made by the same method (`CreatorWdgt.grabbedWidgetSwitcheroo` answers `_createWidgetToBeHandled`),
+ and the drop names its own target, docked or not. The drag takes hold of the creator itself, never of the cell it
+diff --git a/docs/plans/paint-app-plan.md b/docs/plans/paint-app-plan.md
+index 12d154fe..f15f44fc 100644
+--- a/docs/plans/paint-app-plan.md
++++ b/docs/plans/paint-app-plan.md
+@@ -152,7 +152,7 @@ pictures (`Fizzygum-tests/.scratch/paint-app/review/index.html`). **All are made
+   it) and records `extentWhenCanvasGotDirty`; every later call scales the context by
+   `extentWhenCanvasGotDirty / current extent`. So the painting's grid is fixed at the first stroke, and a later
+   resize of its box rescales the picture (blurry when enlarged). `_paintImage` (line 223) draws a picture into
+-  the painting. `stampsDroppedWidgets: -> true` (line 276) and `_reactToChildDropped` (line 305) paint a dropped
++  the painting. `keepsArrivalsAsPaint` (true) and `_reactToChildDropped` (line 305) paint a dropped
+   widget's `fullImage(forceShadow: true)` into the painting and hand the widget back to the world.
+   ⚠ Its `_reLayout` gives EVERY child its own bounds (each child that is no handle or caret moved to its top left with
+   `_applyMoveTo`, carrying the child's children, then `_applyGrantedBounds @bounds`): a widget added to the canvas is
+@@ -290,7 +290,7 @@ pictures (`Fizzygum-tests/.scratch/paint-app/review/index.html`). **All are made
+ - A drop on a drawing stamps the widget (§1.1). A stamp keeps its pixels for good, so the hand HOLDS an event
+   whose drop would stamp text whose SWCanvas glyph atlas is not loaded yet:
+   `InputEvent.waitsBeforeProcessing` → `ActivePointerWdgt.landingWouldBakeColdText(pointerEvent)` (line 420), which
+-  resolves the landing target at the event's point, asks it `stampsDroppedWidgets?()`, and asks the one trial
++  resolves the landing target at the event's point, asks it `keepsArrivalsAsPaint?()`, and asks the one trial
+   (`_wouldBakeColdText`, line 463: it paints the payload, `payload.fullImage noShadow: true`, and answers
+   `world.anyTextDirty() and window.swCanvasAnyDrewColdGlyphs payload.allChildrenBottomToTop()`) (the "held drop"; test
+   `SystemTest_macroColdTextDroppedOnADrawingStampsItsLetters`).

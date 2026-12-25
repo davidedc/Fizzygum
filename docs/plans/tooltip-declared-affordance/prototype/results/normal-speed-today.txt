@@ -1,0 +1,21 @@
+THE SUITE AT --speed=normal ON TODAY'S BUILD (Fizzygum 4acde8a8, Fizzygum-tests d59fbabca9), 2026-12-25
+from Fizzygum-tests: node scripts/run-all-headless.js --speed=normal --clock=virtual --shards=6
+
+wall-clock: 2.96 min  |  tests: 672  |  failed: 3  |  gate-violations: 0  |  shards complete: 6/6
+failed tests (3): ["SystemTest_macroDragEmbedWindowTransitNeverArms","SystemTest_macroDragEmbedRepositionNestedWindowStaysWithoutDwell","SystemTest_macroAScreenshotMidGestureHoldsNoTime"]
+rc=1
+
+THE THREE, EACH ALONE ON THE REAL CLOCK: node scripts/run-macro-test-headless.js SystemTest_<name> --speed=normal
+
+SystemTest_macroDragEmbedWindowTransitNeverArms: TEST FAILED
+  FAIL - no screenshots like this one: SystemTest_macroDragEmbedWindowTransitNeverArms_image_0
+
+SystemTest_macroDragEmbedRepositionNestedWindowStaysWithoutDwell: TEST FAILED
+  FAIL SystemTest_macroDragEmbedRepositionNestedWindowStaysWithoutDwell: leg C: the unarmed drag into panel2 landed the window on the WORLD, not in panel2 — expected: true found: false
+  FAIL SystemTest_macroDragEmbedRepositionNestedWindowStaysWithoutDwell: leg C: moving panel2 left left the window where it was — expected: 665@125 found: 385@125
+  FAIL - no screenshots like this one: SystemTest_macroDragEmbedRepositionNestedWindowStaysWithoutDwell_image_4
+
+SystemTest_macroAScreenshotMidGestureHoldsNoTime: TEST FAILED
+  FAIL - no screenshots like this one: SystemTest_macroAScreenshotMidGestureHoldsNoTime_image_1
+
+Each passes at the suite's speed (fastest): the presuite and the gauntlet play them there.

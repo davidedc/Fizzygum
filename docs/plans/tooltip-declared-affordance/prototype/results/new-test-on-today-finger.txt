@@ -1,0 +1,53 @@
+  build: started @ 2026-12-25T14:22:04.972Z (262 min old)
+Macro test runner
+  test: SystemTest_macroATooltipComesOfARest
+  browser: chrome
+  url : file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest/worldWithSystemTestHarness.html?dpr=1&speed=fastest&intro=0&watcher=0&pointer=finger
+  dpr : 1
+  speed: fastest
+  pointer: finger
+  drive: events
+  mode: run only
+  prelude: /Users/davidedellacasa/code/Fizzygum-all/Fizzygum-tests/.scratch/tooltip/plants/today-with-the-rest-verb.js
+  ua  : Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36
+
+--- console (tail 45 — pass --all-logs for all) ---
+  [log] TOOLTIP_PLANT installed: today-with-the-rest-verb
+  [log] selectTestsFromTagsOrTestNames
+  [log] JSHandle@array
+  [log] runAllSystemTests
+  [log] Running system tests: SystemTest_macroATooltipComesOfARest
+  [log] >>>>>> doing ResetWorld
+  [log] CAUGHT_ERRORS_EXPECTED SystemTest_macroATooltipComesOfARest: 
+  [log] >>>>>> doing StartMacro
+  [log] trying to match screenshot (raw-pixel hash): SystemTest_macroATooltipComesOfARest_image_1 -> 32d99b32e4a915f38ad778918045d5098274c9e5a97fd2cf7f89ff798325befc
+  [log] FAIL - no screenshots like this one: SystemTest_macroATooltipComesOfARest_image_1
+  [log] FAIL (assertion) SystemTest_macroATooltipComesOfARest: (8) a pointer that slid onto the widget with its button held and stays there is shown none [a button is held, the pointer is over the widget | the tip showing] — expected: true,true|none found: true,true|carrier: its new words
+  [log] CAUGHT_ERRORS_EXPECTED_END SystemTest_macroATooltipComesOfARest
+  [log] wrapping up the playing of the test
+
+--- result ---
+  steps             : {"selected":true,"completed":true}
+  selected          : ["SystemTest_macroATooltipComesOfARest"]
+  allTestsPassedSoFar: false
+  failedTests       : ["SystemTest_macroATooltipComesOfARest"]
+  failureImages     : 1
+  testsConsole      :
+      FAIL - no screenshots like this one: SystemTest_macroATooltipComesOfARest_image_1
+      PASS (5) a widget that changes its words while its tip shows shows the new words, in one tip [the tip showing | the tips on the desktop] (found: none|0)
+      PASS (6) a click on the widget takes its tooltip down, and none comes back while the pointer stays there, however long [after the click | after a rest there] (found: none|none)
+      PASS ... until the pointer has left the widget and come back, a new stay [the tip showing] (found: none)
+      PASS ... and a press whose stroke is taken away, with no release, has spent the stay all the same [after the cancel | after a rest there] (found: none|none)
+      PASS the premise of (7): the other carrier's top edge is the first one's bottom edge, so a walk between them crosses no bare desktop [the first's bottom, the other's top] (found: 270|270)
+      PASS (7) a pointer walking straight from a widget it had spent its stay on onto another that carries a tooltip starts a new stay there: none on arrival, and that widget's tip once it has stayed [on arrival | after a rest there] (found: none|none)
+      PASS ... and walking straight back while that tip shows, it is shown none until it has stayed on the first one again [on arrival | after a rest there] (found: none|none)
+      FAIL (8) a pointer that slid onto the widget with its button held and stays there is shown none [a button is held, the pointer is over the widget | the tip showing] — expected: true,true|none found: true,true|carrier: its new words
+      PASS ... and none after its release there, which spends the stay as a press does [after the release | after a rest there] (found: none|none)
+      PASS (9) a pointer carrying a widget over the carrier and staying there is shown none [the hand carries, no button is held, the pointer is over the carrier | the tip showing] (found: true,true,false|none)
+      PASS (10) a tooltip goes with the widget it is the tip of [before the widget goes | after | the tips on the desktop] (found: none|none|0)
+      PASS nothing the test built stands on the desktop, and no tooltip [the tips on the desktop, the tip showing] (found: 0|none)
+      test complete
+      finished all tests
+  systemInfo        : {"os":"Mac OS X","osVersion":"10_15_7","browser":"Chrome","browserVersion":"148.0.0.0","backend":"SWCanvas"}  ceilPixelRatio=1
+
+TEST FAILED

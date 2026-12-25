@@ -1,0 +1,83 @@
+THE REFERENCES THIS PLAN MOVES: six pictures, each under both pointers at both densities (24 files), and the new
+test's one picture (4 files). Each line: test, picture, pointer, density, the dataHash today -> the dataHash the
+plan's edits give, then where the two pictures differ (pixels changed; the box holding every changed pixel).
+Measured on the scratch copy; a recapture in U1 must come out with these hashes, and no other reference may move.
+
+SystemTest_macroADockPreviewLiesInItsHost image_1 mouse dpr1
+    dc121179d56af8990eb923c9faf1fe06171f7d3196e708efcf55cdde88b82ac6
+ -> e3c2944f9c403873477f83ca351b3fcfab151c43da26f633c160401ce0c85dc5    2061 px in (699,117)-(810,136)
+SystemTest_macroADockPreviewLiesInItsHost image_1 mouse dpr2
+    d4187034c0047ee4a35830b0738a7cc571d400be70f5d09f5f1855f822be7aef
+ -> 4ea7f17ff38782c02d3a8fcd979a89697c388d5e6feb581f91b00ab0f4c26e24    8232 px in (1398,234)-(1621,273)
+SystemTest_macroADockPreviewLiesInItsHost image_1 finger dpr1
+    dc121179d56af8990eb923c9faf1fe06171f7d3196e708efcf55cdde88b82ac6
+ -> e3c2944f9c403873477f83ca351b3fcfab151c43da26f633c160401ce0c85dc5    2061 px in (699,117)-(810,136)
+SystemTest_macroADockPreviewLiesInItsHost image_1 finger dpr2
+    d4187034c0047ee4a35830b0738a7cc571d400be70f5d09f5f1855f822be7aef
+ -> 4ea7f17ff38782c02d3a8fcd979a89697c388d5e6feb581f91b00ab0f4c26e24    8232 px in (1398,234)-(1621,273)
+SystemTest_macroDockPreviewIsTheBandItMakes image_1 mouse dpr1
+    8fd6c241f7851db22d4c2f0e762e90204ca775e30c881c67da32741e1fabce23
+ -> 50edcd69bea1d2c9e104d194702f8edba1df8f7d539ecacaa8be76edf3df222a    1850 px in (328,82)-(423,101)
+SystemTest_macroDockPreviewIsTheBandItMakes image_1 mouse dpr2
+    e9f5114054016b1f48dbe2481a60a474d1ce96c61064fe52cfc75356d8faf2e9
+ -> ee86aa5db32b1f3d231489d95cab051080fc81517f07d5122f0af548d8143086    7376 px in (656,164)-(847,203)
+SystemTest_macroDockPreviewIsTheBandItMakes image_1 finger dpr1
+    8fd6c241f7851db22d4c2f0e762e90204ca775e30c881c67da32741e1fabce23
+ -> 50edcd69bea1d2c9e104d194702f8edba1df8f7d539ecacaa8be76edf3df222a    1850 px in (328,82)-(423,101)
+SystemTest_macroDockPreviewIsTheBandItMakes image_1 finger dpr2
+    e9f5114054016b1f48dbe2481a60a474d1ce96c61064fe52cfc75356d8faf2e9
+ -> ee86aa5db32b1f3d231489d95cab051080fc81517f07d5122f0af548d8143086    7376 px in (656,164)-(847,203)
+SystemTest_macroSecondBandJoinsItsSide image_0 mouse dpr1
+    77ce756bbe8474c9942ef322bd69e434712f8cfc0dcfd38921902c3c16356b77
+ -> de5f1047c0eec35f2e270f466a2846d1fc0c529fa063c14ec055c94267187095    2250 px in (389,77)-(504,96)
+SystemTest_macroSecondBandJoinsItsSide image_0 mouse dpr2
+    0f5d44b06e1a6060e07fa28720756f6fd5eba2a214244f61e2459d258e43233a
+ -> da47b0a62304990b659df745ee6482b732b861c0349ca9b0af86cbe99fc26313    8976 px in (778,154)-(1009,193)
+SystemTest_macroSecondBandJoinsItsSide image_0 finger dpr1
+    77ce756bbe8474c9942ef322bd69e434712f8cfc0dcfd38921902c3c16356b77
+ -> de5f1047c0eec35f2e270f466a2846d1fc0c529fa063c14ec055c94267187095    2250 px in (389,77)-(504,96)
+SystemTest_macroSecondBandJoinsItsSide image_0 finger dpr2
+    0f5d44b06e1a6060e07fa28720756f6fd5eba2a214244f61e2459d258e43233a
+ -> da47b0a62304990b659df745ee6482b732b861c0349ca9b0af86cbe99fc26313    8976 px in (778,154)-(1009,193)
+SystemTest_macroToolbarDocksAtTheDepthItFloatsAt image_0 mouse dpr1
+    a7e5af97c469ca26d12965676e75ae5b32bb03cf605935e2d23bf947638f3e8e
+ -> fd97d101828e7aa4a0e051ac79965502efd85845195f699b186c7a025db4d73d    1550 px in (206,225)-(286,244)
+SystemTest_macroToolbarDocksAtTheDepthItFloatsAt image_0 mouse dpr2
+    faaf11f19286bf0530ff1f752a0a1758ce93fe739baa930a40befb2d7ce7da03
+ -> be7cf98dacb20d54b4b92a8a911522d381b62f979fe540a3092f8a21a9eb5696    6176 px in (412,450)-(573,489)
+SystemTest_macroToolbarDocksAtTheDepthItFloatsAt image_0 finger dpr1
+    6f45775799b2f1d6c78c133cde7ff44e40de53999ee3229eeac84cc9e8b5c942
+ -> 71a64421636077101f44ba339bbc8fe7677f55aeae487b27c9c5ec0df39af766    1550 px in (206,225)-(286,244)
+SystemTest_macroToolbarDocksAtTheDepthItFloatsAt image_0 finger dpr2
+    5248deeb397e2d6cb4c024b3f53025dba274c12104ef2a2696f34ca040c254e8
+ -> efa7e942817eeb654ce51db4454599e21f8cdf89122e7e09e62177c54fe92c94    6176 px in (412,450)-(573,489)
+SystemTest_macroInspectorShowsAValueAsCode image_1 mouse dpr1
+    b317ab9a79486ee32164237ad51ec3a9dbb774a7c79f2398e8b25624dce32b04
+ -> ba27f2b3ad320fa29a0238d3de7ef78b7c70ab0b40750352b933567e4e58ffa4    8 px in (1094,366)-(1097,370)
+SystemTest_macroInspectorShowsAValueAsCode image_1 mouse dpr2
+    b66aa9db171a16762c941fb8c857e45467011a9a0294e6ed0a6ca17848041d65
+ -> c968e610c8ed4abc22dc5b85de8fcfd75c54aedc1810c2733c2f8522fe9ce0fe    32 px in (2188,732)-(2195,741)
+SystemTest_macroInspectorShowsAValueAsCode image_1 finger dpr1
+    b317ab9a79486ee32164237ad51ec3a9dbb774a7c79f2398e8b25624dce32b04
+ -> ba27f2b3ad320fa29a0238d3de7ef78b7c70ab0b40750352b933567e4e58ffa4    8 px in (1094,366)-(1097,370)
+SystemTest_macroInspectorShowsAValueAsCode image_1 finger dpr2
+    b66aa9db171a16762c941fb8c857e45467011a9a0294e6ed0a6ca17848041d65
+ -> c968e610c8ed4abc22dc5b85de8fcfd75c54aedc1810c2733c2f8522fe9ce0fe    32 px in (2188,732)-(2195,741)
+SystemTest_macroInspectorGreyedVerbsSayWhy image_1 mouse dpr1
+    0792d716a14791a8c6578ddc90aaf0d6ed549de2377943ed1ae2f51caf2eaaac
+ -> c53190d98fdf9b48193f5def2438be39d1175dbc8e22f175e52e4123d6940fa1    66773 px in (105,315)-(1094,424)
+SystemTest_macroInspectorGreyedVerbsSayWhy image_1 mouse dpr2
+    ebdc04fb52218c677d68d8012c8baee27efb2a5b37539ce21d5ab5de41eb86c6
+ -> c32272ea0ec5f0de4d409368df09b0cda49e698dcf443c45975c7dc62e4ba8d9    266737 px in (210,630)-(2189,850)
+SystemTest_macroInspectorGreyedVerbsSayWhy image_1 finger dpr1
+    0792d716a14791a8c6578ddc90aaf0d6ed549de2377943ed1ae2f51caf2eaaac
+ -> c53190d98fdf9b48193f5def2438be39d1175dbc8e22f175e52e4123d6940fa1    66773 px in (105,315)-(1094,424)
+SystemTest_macroInspectorGreyedVerbsSayWhy image_1 finger dpr2
+    ebdc04fb52218c677d68d8012c8baee27efb2a5b37539ce21d5ab5de41eb86c6
+ -> c32272ea0ec5f0de4d409368df09b0cda49e698dcf443c45975c7dc62e4ba8d9    266737 px in (210,630)-(2189,850)
+
+THE NEW TEST (U1), SystemTest_macroATooltipComesOfARest image_1:
+    mouse dpr1  6d83359a236ca440c8f65dc51f3700ba6df5a72035311181b8eb19968f926d17
+    mouse dpr2  b32c0f406fdcb61d1307c7bb096b9f783f726cc984df90bb7045ea8138428871
+    finger dpr1  32d99b32e4a915f38ad778918045d5098274c9e5a97fd2cf7f89ff798325befc
+    finger dpr2  ac340320a3c258842b8684c35286bf4a55a18a756da280db03a01cefa458f8b0

@@ -1,0 +1,182 @@
+diff --git a/src/ActivePointerWdgt.coffee b/src/ActivePointerWdgt.coffee
+index f4cf4c93..34ade16d 100644
+--- a/src/ActivePointerWdgt.coffee
++++ b/src/ActivePointerWdgt.coffee
+@@ -541,8 +541,8 @@ class ActivePointerWdgt extends Widget
+ 
+   # WOULD LANDING WHAT I CARRY NOW KEEP TEXT THAT IS NOT IN YET? Asked by an event that would drop it (a
+   # release, a press while I carry: PointerupInputEvent / PointerdownInputEvent.waitsBeforeProcessing)
+-  # before the world processes it. A widget that STAMPS what is dropped on it (a drawing:
+-  # StretchableCanvasWdgt.stampsDroppedWidgets) keeps its picture as pixels for good, and on a SWCanvas
++  # before the world processes it. A widget that keeps what arrives on it AS PAINT (a drawing:
++  # StretchableCanvasWdgt.keepsArrivalsAsPaint) keeps a dropped widget's picture as pixels for good, and on a SWCanvas
+   # page a text's letters come from glyph atlases loaded on first use: a picture taken before they arrive
+   # keeps placeholder boxes where the letters should be, and no repaint mends a stamp. So when the drop
+   # this event makes would land my payload ON such a widget (_releaseTargetFor, the drop's own question,
+@@ -555,7 +555,7 @@ class ActivePointerWdgt extends Widget
+     at = if pointerEvent.worldX? then new Point pointerEvent.worldX, pointerEvent.worldY else @position()
+     armed = @dragEmbedArmed or (@dragEmbedCandidate? and @_dwellHasArmedBy pointerEvent.time)
+     {target} = @_releaseTargetFor payload, armed, @dragEmbedReluctant?, @dragEmbedDockBand, at
+-    return false unless target.stampsDroppedWidgets?()
++    return false unless target.keepsArrivalsAsPaint?()
+     @_wouldBakeColdText payload
+ 
+   # WOULD THIS PRESS STAMP TEXT THAT IS NOT IN YET? The press's twin of the landing's question above,
+diff --git a/src/app-kit/CreatorWdgt.coffee b/src/app-kit/CreatorWdgt.coffee
+index 7974b5d3..b303b648 100644
+--- a/src/app-kit/CreatorWdgt.coffee
++++ b/src/app-kit/CreatorWdgt.coffee
+@@ -64,7 +64,7 @@ class CreatorWdgt extends Widget
+     # place it. acceptsSmartPlacedWidgets / smartPlace live on the content widgets (the citizens'
+     # StretchableWidgetContainerWdgt payload, and a DocumentWdgt's DocumentViewportWdgt payload),
+     # asked through ?(). A content takes none while its editing is off (a window in view mode), nor
+-    # when it stamps what is dropped on it (a drawing: StretchableCanvasWdgt.stampsDroppedWidgets),
++    # when it keeps what arrives on it as paint (a drawing: StretchableCanvasWdgt.keepsArrivalsAsPaint),
+     # so the search passes over such a window and goes on to the next one down.
+     where = world.topmostChildSuchThat (w) ->
+       # instead of `w instanceof FrameWdgt` (type-test-elimination campaign)
+diff --git a/src/authoring/MarkWdgt.coffee b/src/authoring/MarkWdgt.coffee
+index a05113ef..a0d4dbe9 100644
+--- a/src/authoring/MarkWdgt.coffee
++++ b/src/authoring/MarkWdgt.coffee
+@@ -390,7 +390,7 @@ class MarkWdgt extends CanvasWdgt
+   # (closedAt): my feedback goes -- a shape's preview never outlives the stroke that paints it, nor waits for a move
+   # that, under a finger, never comes -- then my strokeEnded runs at that pixel, at the place after my trail's points
+   # (_hookRunsAt), and whatever the hook did, my stroke has one of three endings: where I laid nothing on my
+-  # surface's grid (no raster) I am destroyed alone; where my surface keeps marks as paint (keepsMarksAsPaint: a
++  # surface's grid (no raster) I am destroyed alone; where my surface keeps marks as paint (keepsArrivalsAsPaint: a
+   # drawing), it takes my raster into its painting and destroys me (StretchableCanvasWdgt.takeAsPaint, one step of
+   # its history); else I am KEPT, cut to what I laid (_cutToWhatILaid, which destroys me instead where none of it is
+   # left on the grid). A mark destroyed already has
+@@ -418,7 +418,7 @@ class MarkWdgt extends CanvasWdgt
+     finally
+       unless @destroyed
+         if !@_raster? then @fullDestroy()
+-        else if surface.keepsMarksAsPaint() then surface.takeAsPaint @
++        else if surface.keepsArrivalsAsPaint() then surface.takeAsPaint @
+         else @_cutToWhatILaid()
+       @_surface = undefined
+       @_strokeOpen = false
+@@ -802,12 +802,12 @@ class MarkWdgt extends CanvasWdgt
+   # pixels a plane unit -- one logical pixel of the picture -- covers on my surface as it stands at the stamp
+   # (_gridPixelsPerPlaneUnit), so it lands the size the widget shows then, as a stamp straight into the drawing
+   # lands (StretchableCanvasWdgt._paintImage). It reaches my surface with the rest of my stroke, at its release.
+-  # REFUSED, by a thrown Refusal, where my surface keeps its marks as widgets (keepsMarksAsPaint answering false):
++  # REFUSED, by a thrown Refusal, where my surface keeps its marks as widgets (keepsArrivalsAsPaint answering false):
+   # a kept mark keeps no picture to lay again, so a hook that stamps there throws at my stroke, and throws again
+   # where my stroke is laid again (_relayOnMyRaster). While my stroke is not open (a hover's instance, a cancelled
+   # stroke whose hook runs on) a stamp lays nothing, as every verb of mine then lays nowhere (_layingContext)
+   stamp: (widget, at) ->
+-    throw new Refusal "A stamp is laid\non a drawing"  if @_relaying or (@_strokeOpen and !@_surface.keepsMarksAsPaint())
++    throw new Refusal "A stamp is laid\non a drawing"  if @_relaying or (@_strokeOpen and !@_surface.keepsArrivalsAsPaint())
+     return unless @_strokeOpen
+     image = StretchableCanvasWdgt.pictureToStampOf widget, noShadow: true
+     return unless image?
+@@ -925,7 +925,7 @@ class MarkWdgt extends CanvasWdgt
+   # under the place of the hook that made it (_hookPlace), after that hook's reads before it (_reads) -- where my
+   # surface keeps its marks as widgets: a drawing takes my stroke as paint, and nothing of mine is laid again
+   _keepRead: (read) ->
+-    return  if @_surface.keepsMarksAsPaint()
++    return  if @_surface.keepsArrivalsAsPaint()
+     ((@_reads ?= [])[@_hookPlace] ?= []).push read
+     return
+ 
+diff --git a/src/authoring/StretchableCanvasWdgt.coffee b/src/authoring/StretchableCanvasWdgt.coffee
+index ed3e77b3..3d7b7318 100644
+--- a/src/authoring/StretchableCanvasWdgt.coffee
++++ b/src/authoring/StretchableCanvasWdgt.coffee
+@@ -412,16 +412,6 @@ class StretchableCanvasWdgt extends CanvasWdgt
+       @endStep()  if opensItsOwnStep
+     return
+ 
+-  # I STAMP WHAT IS DROPPED ON ME: a drop paints the dropped widget's picture into my image and hands
+-  # the widget itself back to the world (_reactToChildDropped below), so a drop never leaves a live
+-  # widget in me. Asked through ?() by the container holding me
+-  # (StretchableWidgetContainerWdgt.acceptsSmartPlacedWidgets): a creator's click ends in the same
+-  # kind of result a drop would, so a drawing takes no click-placed widget and the click passes over
+-  # it (CreatorWdgt.activated). Asked by the hand too: a stamp keeps its pixels for good, so a release
+-  # whose drop would land on me a widget whose own text's glyph atlas is not in yet waits until it is
+-  # (ActivePointerWdgt.landingWouldBakeColdText): a drop made through the input queue stamps the letters.
+-  stampsDroppedWidgets: -> true
+-
+   # I AM FOCUSED AS A WHOLE (WorldWdgt._focusedAsAWholeAround): a press anywhere on me -- the stroke the hand
+   # lays on me (ActivePointerWdgt._finishHostedStroke), a click on what stands on me, a widget dropped on me as
+   # it lands -- makes ME the editor focus, as a press in a sheet makes the sheet the focus. So what acts on a
+@@ -569,9 +559,16 @@ class StretchableCanvasWdgt extends CanvasWdgt
+     @_makePaintingBuffersIfMissing()
+     @_paintingPixelsUnder box
+ 
+-  # A MARK WHOSE STROKE CLOSES ON ME IS KEPT AS MY PAINT (MarkWdgt.finishAt asks, at the release): its raster laid
+-  # into my painting, and the mark gone (takeAsPaint)
+-  keepsMarksAsPaint: ->
++  # WHAT ARRIVES ON ME IS KEPT AS MY PAINT, never as a widget in me. A MARK whose stroke closes on me (MarkWdgt.finishAt
++  # asks, at the release): its raster laid into my painting, and the mark gone (takeAsPaint). A WIDGET DROPPED on me:
++  # its picture painted into my image and the widget itself handed back to the world (_reactToChildDropped), so a drop
++  # never leaves a live widget in me. So the container holding me asks, through ?()
++  # (StretchableWidgetContainerWdgt.acceptsSmartPlacedWidgets): a creator's click ends in the same kind of result a
++  # drop would, so a drawing takes no click-placed widget and the click passes over it (CreatorWdgt.activated). And
++  # the hand asks, through ?(): paint keeps its pixels for good, so a release whose drop would land on me a widget
++  # whose own text's glyph atlas is not in yet waits until it is (ActivePointerWdgt.landingWouldBakeColdText): a drop
++  # made through the input queue stamps the letters.
++  keepsArrivalsAsPaint: ->
+     true
+ 
+   # A MARK WHOSE STROKE CLOSED ON ME BECOMES MY PAINT, and is gone (MarkWdgt.finishAt, where the mark laid anything
+diff --git a/src/authoring/StretchableWidgetContainerWdgt.coffee b/src/authoring/StretchableWidgetContainerWdgt.coffee
+index eed93d31..35c60230 100644
+--- a/src/authoring/StretchableWidgetContainerWdgt.coffee
++++ b/src/authoring/StretchableWidgetContainerWdgt.coffee
+@@ -183,12 +183,12 @@ class StretchableWidgetContainerWdgt extends Widget
+   # SMART PLACEMENT (CreatorWdgt.activated): a creator's click places the widget it makes into the
+   # CONTENT of the topmost window that takes one, and for a window holding me that content is me; I
+   # centre it in me and hand it to my content (add, above). I take one while my editing is on (a
+-  # window in view mode takes none) and while my content keeps what it is given: a content that
+-  # stamps what is dropped on it (a drawing's canvas, StretchableCanvasWdgt.stampsDroppedWidgets,
++  # window in view mode takes none) and while my content keeps what it is given as a widget: a content
++  # that keeps what arrives on it as paint (a drawing's canvas, StretchableCanvasWdgt.keepsArrivalsAsPaint,
+   # asked through ?()) takes no click-placed widget, because a click ends in the same kind of result
+   # a drop would. Either way the search passes over my window to the next one down.
+   acceptsSmartPlacedWidgets: ->
+-    @dragsDropsAndEditingEnabled and !@contents?.stampsDroppedWidgets?()
++    @dragsDropsAndEditingEnabled and !@contents?.keepsArrivalsAsPaint?()
+ 
+   smartPlace: (widgetToBePlaced, creator) ->
+     widgetToBePlaced._applyMoveTo @center().round().subtract widgetToBePlaced.extent().floorDivideBy 2
+diff --git a/src/basic-widgets/PanelWdgt.coffee b/src/basic-widgets/PanelWdgt.coffee
+index 10dde097..d16115de 100644
+--- a/src/basic-widgets/PanelWdgt.coffee
++++ b/src/basic-widgets/PanelWdgt.coffee
+@@ -136,9 +136,12 @@ class PanelWdgt extends ClippingWdgt
+   #: marks
+ 
+   # WHAT A MARK ON ME ASKS OF ME, once I take marks (takesMarks; the desktop and a Maker's page answer through
+-  # these too). A MARK WHOSE STROKE CLOSES ON ME IS KEPT AS A WIDGET, standing where it was drawn (MarkWdgt.finishAt
+-  # asks): I keep no painting to take it into, as a drawing does (StretchableCanvasWdgt.keepsMarksAsPaint)
+-  keepsMarksAsPaint: ->
++  # these too). WHAT ARRIVES ON ME IS KEPT AS A WIDGET: a mark whose stroke closes on me stands where it was drawn
++  # (MarkWdgt.finishAt asks), and a widget dropped or placed on me stays the widget it is (the hand and a creator's
++  # click ask, through ?(): ActivePointerWdgt.landingWouldBakeColdText,
++  # StretchableWidgetContainerWdgt.acceptsSmartPlacedWidgets). I keep no painting to take either into, as a drawing
++  # does (StretchableCanvasWdgt.keepsArrivalsAsPaint)
++  keepsArrivalsAsPaint: ->
+     false
+ 
+   # MY GRID, what a mark on me lays whole pixels of (MarkWdgt.drawingExtent): my extent, a grid pixel a plane unit
+@@ -513,7 +516,7 @@ class PanelWdgt extends ClippingWdgt
+   # answer yes, having asked it at its press, but where a program puts me in view mode while its stroke is open: I keep
+   # the mark then, and no step for it. PUBLIC notification: what made the widget tells me.
+   noteWidgetMadeOnMe: (aWdgt) ->
+-    return  unless @takesMarks() and not @keepsMarksAsPaint()
++    return  unless @takesMarks() and not @keepsArrivalsAsPaint()
+     (@_surfaceHistory ?= new SurfaceHistory).recordMade aWdgt
+     return
+ 
+@@ -528,7 +531,7 @@ class PanelWdgt extends ClippingWdgt
+   # content there, and its move is a step. PUBLIC notification with no effect but the record.
+   noteWidgetPlacedOnMe: (aWdgt, placeBefore) ->
+     return  if aWdgt.isTopLevelWindow?()
+-    return  unless @takesMarks() and not @keepsMarksAsPaint()
++    return  unless @takesMarks() and not @keepsArrivalsAsPaint()
+     placeNow = @placeOf aWdgt
+     aspects = @_placeAspects().filter (aspect) => @_placesDifferIn aspect, placeBefore, placeNow
+     return  if aspects.length is 0
