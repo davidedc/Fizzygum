@@ -52,7 +52,7 @@ const SMALL = [
   { name: P + 'k3', in: ['presuite'], steps: [HOLD('k3', '--shards={SHARDS}')], headline: 'x' },
   { name: P + 'k4', in: ['presuite'], steps: [HOLD('k4', '--after=k0:start')], headline: 'x' },
   { name: P + 'k5', in: ['presuite'], steps: [HOLD('k5', '--after=k4:end')], browsers: 3, headline: 'x' },
-  { name: P + 'k6', in: ['presuite'], steps: [HOLD('k6')], browsers: 9, headline: 'x' },
+  { name: P + 'k6', in: ['presuite'], steps: [HOLD('k6', '--after=k0:start')], browsers: 9, headline: 'x' },
   { name: P + 'k0', in: ['presuite'], steps: [HOLD('k0')], browsers: 0, headline: 'x' },
 ];
 const NEED = { k1: 2, k2: 2, k3: 2, k4: 1, k5: 3, k6: 4, k0: 0 };   // at a width of 4, 2 shards to each sharded leg
@@ -68,9 +68,9 @@ write('Fizzygum-tests/scripts/exit.js', "console.log('exiting ' + process.argv[2
 // a leg that holds its browsers for a while: it notes its start and its end (the time, its name) in hold.log, and holds
 // 300 ms — and, given `--after=<leg>:<start|end>`, until hold.log holds that line (at most 120 s). Every claim the budget
 // cases make is read from an ORDER — fg's launches (its census rail), hold.log's appends — never from a stamp's
-// milliseconds, and the two holds that order the run are events, not windows: k4 holds until k0 has started, k5 until
-// k4 has ended. A process on a loaded machine can take longer than any window to start (the gauntlet's static leg beside
-// 16 browsers, 2026-12-14: one of these cases failed in the run and passed alone).
+// milliseconds, and the three holds that order the run are events, not windows: k6 and k4 hold until k0 has started, k5
+// until k4 has ended. A process on a loaded machine can take longer than any window to start (the gauntlet's static leg
+// beside 16 browsers, 2026-12-14, and a presuite's on 2026-12-25: one of these cases failed in the run and passed alone).
 const HOLD_LOG = path.join(TMP, 'hold.log');
 write('Fizzygum-tests/scripts/hold.js', "const fs = require('fs'), LOG = " + JSON.stringify(HOLD_LOG) + ";\n" +
   "const say = (w) => fs.appendFileSync(LOG, Date.now() + ' ' + w + ' ' + process.argv.slice(2).join(' ') + '\\n');\n" +
@@ -277,6 +277,25 @@ try {
   const missing = L.LEGS.flatMap((r) => r.steps.filter((s) => s.script).map((s) => path.join(s.cwd === 'tests' ? tests : FIZZYGUM, s.script)))
     .filter((f) => !fs.existsSync(f));
   t.check(missing.length === 0, 'every step\'s script exists', missing.join(' '));
+  // an audited suite empties its audit dir, <out>/<gate>, as it starts (Fizzygum-tests/scripts/lib/audited-suite.js
+  // runAuditedSuite), and the packer starts a run's legs when it chooses: two legs of one run that play one audited gate
+  // are handed an --out= each, or the one starting second empties the buckets the other is about to read
+  const audited = (s) => /require\('\.\.?\/lib\/audited-suite'\)/.test(fs.readFileSync(path.join(s.cwd === 'tests' ? tests : FIZZYGUM, s.script), 'utf8'));
+  const outOf = (s) => (s.args.find((a) => a.startsWith('--out=')) || '--out=').slice('--out='.length) || '.scratch';
+  const sharedAuditDirs = (legs) => L.RUNS.flatMap((run) => {
+    const legsOf = new Map();
+    for (const r of legs.filter((x) => x.in.includes(run))) {
+      for (const s of r.steps.filter((x) => x.script && L.stepRunsIn(x, run) && audited(x))) {
+        const dir = run + ': ' + s.script + ' under ' + outOf(s);
+        legsOf.set(dir, [...(legsOf.get(dir) || []), r.name]);
+      }
+    }
+    return [...legsOf].filter(([, names]) => new Set(names).size > 1).map(([dir, names]) => dir + ' (' + names.join(', ') + ')');
+  });
+  t.check(sharedAuditDirs(L.LEGS).length === 0, 'no two legs of one run play one audited gate into one audit dir', sharedAuditDirs(L.LEGS).join(' | '));
+  const oneDir = L.LEGS.map((r) => (r.name !== 'apihold' ? r : { ...r, steps: r.steps.map((s) => ({ ...s, args: s.args.filter((a) => !a.startsWith('--out=')) })) }));
+  t.check(sharedAuditDirs(oneDir).join() === 'gauntlet: scripts/scripting-api-gate.js under .scratch (script, apihold)',
+    'the hold handed no --out= of its own is seen: it and the script leg play the gate into one audit dir', sharedAuditDirs(oneDir).join(' | '));
   const { VERBS } = require('./fg-verbs');
   const verbs = L.LEGS.filter((r) => r.verb).map((r) => r.verb).filter((v) => !Object.prototype.hasOwnProperty.call(VERBS, v));
   t.check(verbs.length === 0, 'every verb a row names is a verb fg defines', verbs.join(' '));

@@ -450,7 +450,8 @@ is a finding (`SCRIPTING_API_TREE_READ`);
 a toolkit verb or assertion helper is the toolkit's and never wrapped, an override of a marked method keeps its promise,
 and a value the API answers or throws (a class with a code form, `codeForm`; a `Refusal`) is read freely; a tagged
 test whose own calls were not scanned is INVALID. In the gauntlet alone (its `apihold` leg, the gate with `--unnoticed`,
-which plays and judges the tagged tests again first), each marked call is then HELD: made a no-op in turn
+which plays and judges the tagged tests again first, under an `--out=` of its own: the `script` leg plays the same gate
+beside it, and an audited suite empties its audit dir as it starts), each marked call is then HELD: made a no-op in turn
 (`audit-preludes/scripting-api-noop-prelude.js`) while the tagged tests that make it straight replay on a page of their
 own, one of which must fail (`SCRIPTING_API_UNNOTICED`; a stall is a failure, and so is a world the no-op keeps from
 being built), each replay ending at its first failing test (the runner's `--stop-at-first-failure`, whose stopped
@@ -1552,7 +1553,8 @@ source to satisfy a new rule.
 - `buildSystem/legs.js` — `fg`'s gauntlet legs, one row per leg (its waves, its steps with their cwd and alarm, its pass
   line, its headline, its verb), which `fg`'s commit point requires (the waves, the
   serial path, the stale-proofed logs, the usage roster) and `lib/what-runs.js` reads as data; its cases, a copy of fg's
-  own leg runner run on a small table included, are `legs-selftest.js`.
+  own leg runner run on a small table included, are `legs-selftest.js`, which also holds that no two legs of one run
+  play one audited gate into one audit dir.
 - `fg` (`Fizzygum/fg`, a Node launcher) + `buildSystem/fg-commit-point.js` (the commit point) + `buildSystem/fg-verbs.js`
   (the other verbs, the dispatcher) + `buildSystem/lib/fg-supervisor.js` (how a program is started, timed out and made
   to end, with every process it started); their cases are `lib/fg-supervisor-selftest.js` (every build) and

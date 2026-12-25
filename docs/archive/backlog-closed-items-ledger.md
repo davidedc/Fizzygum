@@ -769,6 +769,17 @@ added.
       regenerated. `macroSpreadsheetSelection` / `…ScrollKeyboardFollow` keep their 6x14 → 7x13 notes: those record
       the move as the corroboration their counts rely on.
 
+- [x] **Two gauntlet legs write one audit directory** — `script`'s gate step and `apihold`'s first half both empty and fill `.scratch/scripting-api-gate`; overlapped, the hold reads INVALID (seen 2026-12-25 on cold leg hints: the control-drag plan, Appendix A.4). Give `apihold` an `--out=` of its own.
+      Filed under "Tooling arc 2026-10-29 — residue". **DONE 2026-12-25**: the `apihold` row hands the gate
+      `--out=.scratch/api-hold` (`legs.js` `API_HOLD_OUT`), and `legs-selftest.js` holds the class: no two legs of one
+      run play one audited gate (a program requiring `lib/audited-suite`) into one audit dir, with the hold handed no
+      `--out=` seen failing it. Reproduced on demand first, the plain gate started 20 s after the hold: the hold INVALID,
+      "15 test(s) played with no audit bucket"; with the row's `--out=`, both OK.
+- [x] **A self-test case of the leg budget still times a window** — `legs-selftest.js` asks that `k0` start before the first leg ends, and `k6` holds 300 ms, not until `k0` has started: a slow launch fails the `static` leg (2026-12-25: the control-drag plan, "As built"). Hold `k6` with `--after=k0:start`.
+      Filed under "Tooling arc 2026-10-29 — residue". **DONE 2026-12-25**: `k6` holds `--after=k0:start`, as `k4`
+      does, so the case waits for an event. With `k0` made 600 ms slow to start, the old case failed and the new one
+      passes; against a runner planted to make a leg holding no browser wait for the width, the case still fails.
+
 ### Overloaded words 2026-12-11 — the word "door" (no plan doc; filed on the owner's word)
 
 

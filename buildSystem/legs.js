@@ -50,6 +50,8 @@ const SUITE = 'wall-clock|failed tests';
 // where an audit gate's script twin writes its audit dir and suite log (the tests repo's, relative), apart from its
 // events twin's default .scratch/
 const SCRIPT_TWIN_OUT = '.scratch/drive-script';
+// where the hold writes: its first half is the gate the `script` leg's last step runs, and the two legs run side by side
+const API_HOLD_OUT = '.scratch/api-hold';
 // a count of violations a gate printed: fg fails the build on one (fgBuild), and the static leg on one alike
 const VIOLATION = '[1-9][0-9]* violation';
 
@@ -95,9 +97,12 @@ const LEGS = [
   // again (the gate's first half, so the leg stands on its own), then makes each marked call a no-op in turn while the
   // tests that make it replay, each replay ending at its first failing test, one of which must. A leg of its own, not
   // the script leg's last step: as a step it could start only once that leg's suite and gate had ended, a chain no
-  // browser could shorten, while as a leg the packer places it as it places any.
+  // browser could shorten, while as a leg the packer places it as it places any. So the two play that gate at times the
+  // packer chooses, and an audited suite empties its audit dir as it starts: the hold writes under an --out= of its own,
+  // or the one starting second would empty the buckets the other is about to read (seen 2026-12-25: INVALID, "played
+  // with no audit bucket").
   { name: 'apihold', in: ['gauntlet'],
-    steps: [{ cwd: 'tests', script: 'scripts/scripting-api-gate.js', args: ['{SHARDS}', '--unnoticed'] }],
+    steps: [{ cwd: 'tests', script: 'scripts/scripting-api-gate.js', args: ['{SHARDS}', '--unnoticed', '--out=' + API_HOLD_OUT] }],
     headline: 'scripting-api-gate: (OK|FAILED|INVALID)',
     // its diagnostic holds again only the calls the run's hold did not see noticed (unnoticed, or a replay that measured
     // nothing), each by its progress line, `  [k/N] <call>: <what it found>`

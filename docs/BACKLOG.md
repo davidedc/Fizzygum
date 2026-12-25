@@ -574,8 +574,6 @@ SWCanvas `bba3c4b` draws every stroke and fill thinner than a device pixel one p
 
 ### Tooling arc 2026-10-29 — residue (no plan doc; closed items in `archive/backlog-closed-items-ledger.md`)
 - [ ] **A screenshot whose reference never LOADED reports as a pixel mismatch** — an empty candidate set says "no screenshots like this one" (seen in a loaded `settle` leg); give it its own line, then find why one goes missing. → "A screenshot whose reference never LOADED reports as a pixel mismatch."
-- [ ] **Two gauntlet legs write one audit directory** — `script`'s gate step and `apihold`'s first half both empty and fill `.scratch/scripting-api-gate`; overlapped, the hold reads INVALID (seen 2026-12-25 on cold leg hints: the control-drag plan, Appendix A.4). Give `apihold` an `--out=` of its own.
-- [ ] **A self-test case of the leg budget still times a window** — `legs-selftest.js` asks that `k0` start before the first leg ends, and `k6` holds 300 ms, not until `k0` has started: a slow launch fails the `static` leg (2026-12-25: the control-drag plan, "As built"). Hold `k6` with `--after=k0:start`.
 
 ### One line each — every item names the archived plan and section that owns its detail
 - [ ] `docs/tooling/visual-review-sample.txt` names `SystemTest_macroEditModeTogglePencilEyeGlyph`, which has no test directory, so `fg diffpage` refuses the sample; drop it, or name the test covering the glyph now. → "visual-review-sample.txt names a test that no longer exists"
