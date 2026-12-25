@@ -1,0 +1,193 @@
+WHO NOTICES A FAULT: the prototype with one fault planted, on the unchanged build (Fizzygum 478650b1), over the 167
+tests that reach a control's drag (drag-tests.txt). A class name = that control's anchor 3 px off (every instance of
+the class, its kinds too: HandleWdgt's includes FrameGripWdgt); teleport = the anchor of a drag begun away from the
+pointer 3 px off; raw = the hand hands every control the SCREEN point unmapped. One suite run per fault, 8 shards,
+dpr 1, mouse. Every shard of every run printed DRAG_PROTO installed {"fault":"<X>"}.
+
+== HandleWdgt: tests: 167  |  failed: 70  |  gate-violations: 0  |  shards complete: 8/8  installed in 8 shards  EXIT=1
+   SystemTest_macroAStrokeOnAScaledDrawingLandsOnItsPixels
+   SystemTest_macroCanMoveAndResizeColorPaletteWdgt
+   SystemTest_macroCollapsedBarGrip
+   SystemTest_macroDuplicateComplexWidgetPaintsCleanly
+   SystemTest_macroHandleWdgtIsItselfResizable
+   SystemTest_macroLayoutsAndCollapsing
+   SystemTest_macroNakedInspectorRendersResizesAndEdits
+   SystemTest_macroRedoPutsAWidgetBackAsItsSurfaceKeptIt
+   SystemTest_macroScrollPanelUpdatesCorrectlyOnCollapsingAndUncollapsingAndClosingWindow
+   SystemTest_macroSpreadsheetResizeViewport
+   SystemTest_macroStretchChildHandleResizeSurvivesReflow
+   SystemTest_macroTextWdgtCaretKeepsCorrectAlignment
+   SystemTest_macroWindowKeepsItsSizeRoundATiltedContent
+   SystemTest_macroAMarkDroppedOnADrawingIsStamped
+   SystemTest_macroCollapsedBarHasTheWindowsWidth
+   SystemTest_macroLayoutsAndVisibility
+   SystemTest_macroNoSpuriousScrollbarsOnScrollPanelResize
+   SystemTest_macroResizeMoveModeIsLosslessAndReenterable
+   SystemTest_macroStringWdgtAndTextWdgtResizingInLayout
+   SystemTest_macroTextWdgtCaretResizing
+   SystemTest_macroTransformFrameResizeInsideScaledIsland
+   SystemTest_macroWindowWhoseContentLeavesShowsItsDefaultContent
+   SystemTest_macroClockInWindowKeepsSquareOnResize
+   SystemTest_macroDuplicatedInspectorsCloseIndependently
+   SystemTest_macroInspectorBodyStandsBelowItsLists
+   SystemTest_macroInspectorResizingOKEvenWhenTakenApart
+   SystemTest_macroPickingUpPartsFromInspector
+   SystemTest_macroResizeWindowContainingInternalWindow
+   SystemTest_macroSheetScrollIndicators
+   SystemTest_macroStringWdgtImprovedSelection
+   SystemTest_macroTextWdgtNoJumpsInLayoutOfLongLine
+   SystemTest_macroWindowWithAClockInAWindowConstructionTwo
+   SystemTest_macroFillOnASlideIsAWidgetOfItsShape
+   SystemTest_macroInspectorFindsByName
+   SystemTest_macroMarksFollowASlideWindowsResize
+   SystemTest_macroPinnedMenuTicksFollowTheirState
+   SystemTest_macroResizingButtonDoesntCauseItToClick
+   SystemTest_macroSheetScrollPins
+   SystemTest_macroWindowWithPlainWrappingTextResizingFollowsContentSize
+   SystemTest_macroAttachResizingHandleToWidget
+   SystemTest_macroDoubleAndTripleClickThroughCaretWdgt
+   SystemTest_macroIslandLensWindowHeightLock
+   SystemTest_macroResizingPristineInspector
+   SystemTest_macroToolbarChevronPopsOverflow
+   SystemTest_macroWindowCellsInConstrainedScrollStackReflow
+   SystemTest_macroWindowsEmptyResizing
+   SystemTest_macroBareTextWdgtAsWindowContentReflowsOnResize
+   SystemTest_macroLayoutBasicProportions
+   SystemTest_macroMixedToolbarKeepsEveryLookCurrent
+   SystemTest_macroSimpleDocumentHandlesInspector
+   SystemTest_macroToolbarDocksAtTheDepthItFloatsAt
+   SystemTest_macroWindowContentKeepsFixedWidth
+   SystemTest_macroWindowsNestedCollapsingUncollapsing
+   SystemTest_macroAScrollingContentDrawsNoLineInItsWindow
+   SystemTest_macroCodeBrowserWalksPackageClassCategoryMethod
+   SystemTest_macroGripKeepsTheTitleStripWhole
+   SystemTest_macroStackDividerReproportionsCells
+   SystemTest_macroTextRelayoutsCorrectlyOnResize
+   SystemTest_macroToolbarGridPacksAndSpreadsOnlyWhenFull
+   SystemTest_macroUndoPutsBackAWidgetAHandleChanged
+   SystemTest_macroWindowContentResizesFreely
+   SystemTest_macroWrappingTextFieldResizesOK
+   SystemTest_macroCodeShowsItsLooks
+   SystemTest_macroGripStopsWhereDockedBarsStayUsable
+   SystemTest_macroLayoutSpacerEatsSpareSpace
+   SystemTest_macroSizeDotsShowTheCurrentInk
+   SystemTest_macroStackPanelLooseWhenEmptyTightWhenFilled
+   SystemTest_macroTextToolLeavesATextOffADrawing
+   SystemTest_macroToolbarWindowBarCrossesItsRun
+   SystemTest_macroWindowGripStrip
+
+== FrameGripWdgt: tests: 167  |  failed: 47  |  gate-violations: 0  |  shards complete: 8/8  installed in 8 shards  EXIT=1
+   SystemTest_macroCollapsedBarGrip
+   SystemTest_macroDuplicateComplexWidgetPaintsCleanly
+   SystemTest_macroRedoPutsAWidgetBackAsItsSurfaceKeptIt
+   SystemTest_macroScrollPanelUpdatesCorrectlyOnCollapsingAndUncollapsingAndClosingWindow
+   SystemTest_macroSpreadsheetResizeViewport
+   SystemTest_macroStretchChildHandleResizeSurvivesReflow
+   SystemTest_macroWindowKeepsItsSizeRoundATiltedContent
+   SystemTest_macroAMarkDroppedOnADrawingIsStamped
+   SystemTest_macroCollapsedBarHasTheWindowsWidth
+   SystemTest_macroWindowWhoseContentLeavesShowsItsDefaultContent
+   SystemTest_macroClockInWindowKeepsSquareOnResize
+   SystemTest_macroDuplicatedInspectorsCloseIndependently
+   SystemTest_macroInspectorBodyStandsBelowItsLists
+   SystemTest_macroInspectorResizingOKEvenWhenTakenApart
+   SystemTest_macroPickingUpPartsFromInspector
+   SystemTest_macroResizeWindowContainingInternalWindow
+   SystemTest_macroSheetScrollIndicators
+   SystemTest_macroWindowWithAClockInAWindowConstructionTwo
+   SystemTest_macroFillOnASlideIsAWidgetOfItsShape
+   SystemTest_macroInspectorFindsByName
+   SystemTest_macroMarksFollowASlideWindowsResize
+   SystemTest_macroPinnedMenuTicksFollowTheirState
+   SystemTest_macroSheetScrollPins
+   SystemTest_macroWindowWithPlainWrappingTextResizingFollowsContentSize
+   SystemTest_macroIslandLensWindowHeightLock
+   SystemTest_macroResizingPristineInspector
+   SystemTest_macroToolbarChevronPopsOverflow
+   SystemTest_macroWindowCellsInConstrainedScrollStackReflow
+   SystemTest_macroWindowsEmptyResizing
+   SystemTest_macroBareTextWdgtAsWindowContentReflowsOnResize
+   SystemTest_macroMixedToolbarKeepsEveryLookCurrent
+   SystemTest_macroSimpleDocumentHandlesInspector
+   SystemTest_macroToolbarDocksAtTheDepthItFloatsAt
+   SystemTest_macroWindowContentKeepsFixedWidth
+   SystemTest_macroWindowsNestedCollapsingUncollapsing
+   SystemTest_macroAScrollingContentDrawsNoLineInItsWindow
+   SystemTest_macroCodeBrowserWalksPackageClassCategoryMethod
+   SystemTest_macroGripKeepsTheTitleStripWhole
+   SystemTest_macroToolbarGridPacksAndSpreadsOnlyWhenFull
+   SystemTest_macroWindowContentResizesFreely
+   SystemTest_macroWrappingTextFieldResizesOK
+   SystemTest_macroCodeShowsItsLooks
+   SystemTest_macroGripStopsWhereDockedBarsStayUsable
+   SystemTest_macroSizeDotsShowTheCurrentInk
+   SystemTest_macroTextToolLeavesATextOffADrawing
+   SystemTest_macroToolbarWindowBarCrossesItsRun
+   SystemTest_macroWindowGripStrip
+
+== SliderButtonWdgt: tests: 167  |  failed: 32  |  gate-violations: 0  |  shards complete: 8/8  installed in 8 shards  EXIT=1
+   SystemTest_macroInspectorOpensAThingInANewInspector
+   SystemTest_macroNakedInspectorRendersResizesAndEdits
+   SystemTest_macroSliderButtonStateColors
+   SystemTest_macroInspectorRejectsDrops
+   SystemTest_macroSliderDragTracksAxisInRotatedIsland
+   SystemTest_macroSpreadsheetScrollRichCellRetain
+   SystemTest_macroAddEditSaveRenameRemoveProperty
+   SystemTest_macroDegreesConverterFourWayDrive
+   SystemTest_macroDuplicatedInspectorsCloseIndependently
+   SystemTest_macroInspectorBodyStandsBelowItsLists
+   SystemTest_macroInspectorResizingOKEvenWhenTakenApart
+   SystemTest_macroPickingUpPartsFromInspector
+   SystemTest_macroSheetScrollIndicators
+   SystemTest_macroSpreadsheetSliderCell
+   SystemTest_macroAnalogClockInspectEdit
+   SystemTest_macroCodeBrowserCategoryVerbs
+   SystemTest_macroPaddingAreaIsPartOfWidget
+   SystemTest_macroSheetScrollPins
+   SystemTest_macroSliderTextSliderPatchCycle
+   SystemTest_macroCodeBrowserMakesAndRemovesAClass
+   SystemTest_macroFingerChromeDragNeedsNoHold
+   SystemTest_macroMenuPinnedInScrollPanel
+   SystemTest_macroSliderTextTwoWayPatchCycle
+   SystemTest_macroInspectorCodePaneRunsAgainstItsSubject
+   SystemTest_macroInspectorScrollbarUnplugged
+   SystemTest_macroBindTwoSlidersAndUnbind
+   SystemTest_macroCodeBrowserWalksPackageClassCategoryMethod
+   SystemTest_macroMovingSlidersSidewaysDoesntCauseContentToMoveSideways
+   SystemTest_macroSlidersControlTextWidget
+   SystemTest_macroWrappingTextFieldResizesOK
+   SystemTest_macroMultilineTextInputScrollsWell
+   SystemTest_macroSpreadsheetDropWidgetIntoCell
+
+== PaletteWdgt: tests: 167  |  failed: 0  |  gate-violations: 0  |  shards complete: 8/8  installed in 8 shards  EXIT=0
+
+== StackElementsSizeAdjustingWdgt: tests: 167  |  failed: 6  |  gate-violations: 0  |  shards complete: 8/8  installed in 8 shards  EXIT=1
+   SystemTest_macroInspectorDividerSizesOneColumn
+   SystemTest_macroVerticalDivisionBorderSkeleton
+   SystemTest_macroInspectorBodyStandsBelowItsLists
+   SystemTest_macroInspectorViewSwitchDropsWhatWasChosen
+   SystemTest_macroStackDividerFollowsPointerExactly
+   SystemTest_macroStackDividerFollowsPointerExactlyVertical
+
+== InspectorDividerWdgt: tests: 167  |  failed: 3  |  gate-violations: 0  |  shards complete: 8/8  installed in 8 shards  EXIT=1
+   SystemTest_macroInspectorDividerSizesOneColumn
+   SystemTest_macroInspectorBodyStandsBelowItsLists
+   SystemTest_macroInspectorViewSwitchDropsWhatWasChosen
+
+== SplitGripWdgt: tests: 167  |  failed: 3  |  gate-violations: 0  |  shards complete: 8/8  installed in 8 shards  EXIT=1
+   SystemTest_macroInspectorDividerSizesOneColumn
+   SystemTest_macroInspectorTakenOutLeavesNoStraySplitter
+   SystemTest_macroInspectorBodyStandsBelowItsLists
+
+== teleport: tests: 167  |  failed: 4  |  gate-violations: 0  |  shards complete: 8/8  installed in 8 shards  EXIT=1
+   SystemTest_macroTrackPressInTheFatteningCycleStillPages
+   SystemTest_macroSheetScrollIndicators
+   SystemTest_macroSliderTrackClickMovesButton
+   SystemTest_macroBoxTransparencyAndColorChanging
+
+== raw: tests: 167  |  failed: 4  |  gate-violations: 0  |  shards complete: 8/8  installed in 8 shards  EXIT=1
+   SystemTest_macroSliderDragTracksAxisInRotatedIsland
+   SystemTest_macroTransformFrameResizeInsideScaledIsland
+   SystemTest_macroStackAdjusterInTiltedIslandMapsPointerToPlane
+   SystemTest_macroPaletteDragPicksCorrectColourInRotatedIsland
+

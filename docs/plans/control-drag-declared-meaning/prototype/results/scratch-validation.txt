@@ -1,0 +1,63 @@
+THE PLAN'S OWN EDITS, ON A SCRATCH COPY OF BOTH REPOSITORIES (2026-12-25)
+Fizzygum 478650b1 + patches/u1-src, u1-buildSystem, u2-src, u2-buildSystem; Fizzygum-tests 3de8fbfde3 + patches/u1-tests + the new test and its references.
+The copy's src and buildSystem were compared with the trees the patches produce before its presuite: diff -r printed nothing.
+
+== build
+EXIT=0
+== static gates (buildSystem/run-gates.js)
+the build's gates passed
+EXIT=0
+== whole suite, dpr1
+wall-clock: 3.55 min  |  tests: 671  |  failed: 0  |  gate-violations: 0  |  shards complete: 8/8
+EXIT=0
+== whole suite, dpr2
+wall-clock: 3.71 min  |  tests: 671  |  failed: 0  |  gate-violations: 0  |  shards complete: 8/8
+EXIT=0
+== whole suite, script
+wall-clock: 2.13 min  |  tests: 671  |  failed: 0  |  gate-violations: 0  |  shards complete: 8/8
+EXIT=0
+== whole suite, finger
+wall-clock: 5.05 min  |  tests: 652  |  failed: 0  |  gate-violations: 0  |  shards complete: 8/8
+EXIT=0
+
+== the suite on U1 alone (the four overrides still in place), earlier
+-- dpr1
+wall-clock: 3.80 min  |  tests: 670  |  failed: 0  |  gate-violations: 0  |  shards complete: 8/8
+EXIT=0
+-- dpr2
+wall-clock: 3.96 min  |  tests: 670  |  failed: 0  |  gate-violations: 0  |  shards complete: 8/8
+EXIT=0
+-- script
+wall-clock: 2.05 min  |  tests: 671  |  failed: 0  |  gate-violations: 0  |  shards complete: 8/8
+EXIT=0
+
+== the four gauntlet-only audits by name, over the 167 drag tests and the new test
+islandtruth-gate: OK — every kept island buffer was its content and every screen its buffers composited (1769 buffers compared, 473 whole repaints compared, 8 deferred to a later cycle (damage still waiting), over 168 test buckets).
+EXIT=0
+✓ TIER-NAMING GATE PASSED — 0 leaf/arrange leaks across 168 tests; [K]-positive coverage reported above.
+EXIT=0
+suite runner exit=0 · per-test logs=168 · prelude installed=168/168 · callbacks observed=168/168 · settle-in-callback violations=0
+✓ NOTIFICATION-SETTLE GATE PASSED — every callback is settle-neutral across 168 tests.
+EXIT=0
+suite runner exit=0 · per-test logs=168 · prelude installed=168/168 · flags armed: careless 168/168, paint 168/168 · careless pushes=0 · paint-time schedules=0
+✓ CAPSTONE GATE PASSED — zero careless end-of-cycle pushes and zero layout schedules during paint across 168 tests.
+EXIT=0
+
+== fg presuite (the copy's own fg, FG_TEST_RAILS=1 FG_TMP=<dir>)
+PRESUITE EXIT=0 OK — static:PASS(174s) dpr1:PASS(123s) script:PASS(171s) apps:PASS(116s) parts:PASS(98s) menusweep:PASS(22s) pinsweep:PASS(15s) graph:PASS(20s) paint:PASS(157s) refs:PASS(1s) census:PASS(15s) serialization:PASS(196s) fracplane:PASS(6s) total=334s (2026-12-25 00:21:26)
+
+== fg gauntlet (the copy's own fg, FG_TEST_RAILS=1 FG_TMP=<dir>)
+GAUNTLET EXIT=1 FAILED — static:PASS(221s) dpr1:PASS(444s) script:PASS(317s) apihold:FAIL(passed-alone) dpr2:PASS(481s) webkit:PASS(573s) apps:PASS(124s) parts:PASS(101s) menusweep:PASS(37s) pinsweep:PASS(13s) graph:PASS(17s) selftests:PASS(2096s) paint:PASS(460s) tiernaming:PASS(467s) settle:PASS(1010s) capstone:PASS(485s) refs:PASS(173s) revisits:PASS(479s) census:PASS(13s) serialization:PASS(172s) storage:PASS(452s) islandtruth:PASS(445s) vmtruth:PASS(445s) finger:PASS(669s) dpr2-script:PASS(290s) webkit-script:PASS(361s) paint-script:PASS(261s) tiernaming-script:PASS(322s) settle-script:PASS(894s) capstone-script:PASS(367s) revisits-script:PASS(371s) storage-script:PASS(358s) islandtruth-script:PASS(332s) vmtruth-script:PASS(336s) total=3670s (2026-12-25 01:22:36)
+-- the apihold leg in the run (its last lines):
+✗ SCRIPTING-API GATE INVALID — 23 test(s) played with no audit bucket (their TESTSTART marker never arrived), so nothing about them was measured: SystemTest_macroADrawingLeavingMidStrokeTakesTheStrokeWithIt SystemTest_macroAPendingTextStays
+fg-leg: apihold rc=2 46s
+-- the apihold leg alone (the gauntlet's own diagnostic):
+scripting-api-gate: OK — every held call's no-op fails one of its scriptingApi tests (125 call(s), 258 replay(s), 148 s).
+fg-leg: apihold rc=0 168s
+-- the collision, as read at 00:33 while the run was going (the solo re-run of 01:19 has re-created the directory since):
+   the audit directory both legs write, Fizzygum-tests/.scratch/scripting-api-gate: birth 00:25:54, last change 00:26:33
+   fg-static.log  last write 00:25:10 (the static leg, 221 s: apihold started as it ended)
+   fg-apihold.log last write 00:25:56 (the apihold leg, 46 s: it played 00:25:10 to 00:25:56)
+   fg-script.log  last write 00:26:46 (the script leg, 317 s: its suite 4.41 min, then its gate run 0.84 min)
+   scripts/lib/audited-suite.js:132  fs.rmSync(auditDir, { recursive: true, force: true });  then mkdirSync, as a run starts
+   the hint file the run began with held presuite lines only (no gauntlet line): legs started in the order legs.js lists them

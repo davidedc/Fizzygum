@@ -1,0 +1,6 @@
+build: /Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest
+upright {"before":{"mode":"fat","value":0,"aim":[334,216]},"after":{"dragsTheButton":true,"pressInBarPlane":[334,216],"buttonCentre":[334,216],"offAxis":0,"reachable":[80,300],"value":880,"island":false}}
+turned  {"before":{"mode":"fat","value":0,"aim":[741.71,344.52]},"after":{"dragsTheButton":true,"pressInBarPlane":[774,276],"buttonCentre":[774,201],"offAxis":-75,"reachable":[140,360],"value":395,"island":true}}
+inner   {"before":{"mode":"fat","value":0,"aim":[1300,376]},"after":{"dragsTheButton":true,"pressInBarPlane":[1300,556],"buttonCentre":[1300,621],"offAxis":65,"reachable":[451,621],"value":1132,"island":false}}
+nest:   {"outerValue":180,"innerInOuterTop":436,"innerScreenTop":256}
+page errors: 0

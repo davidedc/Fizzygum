@@ -1,0 +1,17 @@
+THE NEW TEST'S REFERENCES, CAPTURED ON THE SCRATCH COPY (U1 and U2 applied), 2026-12-24
+== capture-macro-test-references.js SystemTest_macroTrackPressPagesTheSameInAnyPlane --dprs=1,2
+wrote reference : Fizzygum-tests/tests/SystemTest_macroTrackPressPagesTheSameInAnyPlane/automation-assets/Mac-OS-X/10_15_7/Chrome/148_0_0_0/SWCanvas/ceilPixRatio_1/SystemTest_macroTrackPressPagesTheSameInAnyPlane_image_1-automatorV0_3_0-dataHash2a8828f53f841f02ad6b5e246155a13042ca64de22b25da5297a5db246fa1991.js  (dataHash 2a8828f53f841f02ad6b5e246155a13042ca64de22b25da5297a5db246fa1991)
+pixel check: 1 written reference(s), each decodes to the pixels its dataHash names
+wrote reference : Fizzygum-tests/tests/SystemTest_macroTrackPressPagesTheSameInAnyPlane/automation-assets/Mac-OS-X/10_15_7/Chrome/148_0_0_0/SWCanvas/ceilPixRatio_2/SystemTest_macroTrackPressPagesTheSameInAnyPlane_image_1-automatorV0_3_0-dataHash537c18d7d4b059bbb10fa0dc9278e5988e5817953252ecde94baf5f4e894ea23.js  (dataHash 537c18d7d4b059bbb10fa0dc9278e5988e5817953252ecde94baf5f4e894ea23)
+pixel check: 1 written reference(s), each decodes to the pixels its dataHash names
+PASS - screenshot SystemTest_macroTrackPressPagesTheSameInAnyPlane_image_1-automatorV0_3_0-dataHash2a8828f53f841f02ad6b5e246155a13042ca64de22b25da5297a5db246fa1991 matched
+PASS - screenshot SystemTest_macroTrackPressPagesTheSameInAnyPlane_image_1-automatorV0_3_0-dataHash537c18d7d4b059bbb10fa0dc9278e5988e5817953252ecde94baf5f4e894ea23 matched
+DONE — references captured + verified
+== the same with --pointer=finger
+wrote reference : Fizzygum-tests/tests/SystemTest_macroTrackPressPagesTheSameInAnyPlane/automation-assets/Mac-OS-X/10_15_7/Chrome/148_0_0_0/SWCanvas/ceilPixRatio_1/finger/SystemTest_macroTrackPressPagesTheSameInAnyPlane_image_1-automatorV0_3_0-dataHashd6da75cae957bebf710d8f87fc775ced3af6195b2a6a0580285bf289b79de592.js  (dataHash d6da75cae957bebf710d8f87fc775ced3af6195b2a6a0580285bf289b79de592)
+pixel check: 1 written reference(s), each decodes to the pixels its dataHash names
+wrote reference : Fizzygum-tests/tests/SystemTest_macroTrackPressPagesTheSameInAnyPlane/automation-assets/Mac-OS-X/10_15_7/Chrome/148_0_0_0/SWCanvas/ceilPixRatio_2/finger/SystemTest_macroTrackPressPagesTheSameInAnyPlane_image_1-automatorV0_3_0-dataHash27fb2bf33545658d88f62660a25b4223eb01b120b31324ea54a90cd1d877baba.js  (dataHash 27fb2bf33545658d88f62660a25b4223eb01b120b31324ea54a90cd1d877baba)
+pixel check: 1 written reference(s), each decodes to the pixels its dataHash names
+PASS - screenshot SystemTest_macroTrackPressPagesTheSameInAnyPlane_image_1-automatorV0_3_0-dataHashd6da75cae957bebf710d8f87fc775ced3af6195b2a6a0580285bf289b79de592 matched
+PASS - screenshot SystemTest_macroTrackPressPagesTheSameInAnyPlane_image_1-automatorV0_3_0-dataHash27fb2bf33545658d88f62660a25b4223eb01b120b31324ea54a90cd1d877baba matched
+DONE — references captured + verified

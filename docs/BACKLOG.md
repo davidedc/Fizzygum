@@ -465,7 +465,7 @@ AUTHORED 2026-11-15, the fourth SURVEY of ten candidate cleanup arcs, ordered by
 - [ ] ⛔ §9 (1 to 1½ days; left for a later day by the owner 2026-11-15; owner: which profiles are products): no verb, leg or gate builds `lean`, `dev-notests` or `dev-precompiled`
 
 ### `plans/unification-survey-plan.md`
-AUTHORED 2026-12-22, a SURVEY of thirteen candidate arcs and fourteen small tidy-ups, each making one mechanism of two or freeing a behaviour kept inside one class or one app (its model: the marks-as-widgets arc), ordered by win against effort. Each item carries its evidence, its effort estimate, its re-measure command and its first step. §1's step 1 is done, and of its step 2 a move, a resize and a turn within one surface; no other item is ruled or started. ⛔ owner ruling first, named in the item.
+AUTHORED 2026-12-22, a SURVEY of thirteen candidate arcs and fourteen small tidy-ups, each making one mechanism of two or freeing a behaviour kept inside one class or one app (its model: the marks-as-widgets arc), ordered by win against effort. Each item carries its evidence, its effort estimate, its re-measure command and its first step. §1's step 1 is done, and of its step 2 a move, a resize and a turn within one surface; §9 has its plan; no other item is ruled or started. ⛔ owner ruling first, named in the item.
 - [ ] ⛔ §1, the rest of step 2, and step 3 (Medium each; owner: who owns a move between surfaces): a delete and a move between surfaces as steps, then one history class; done: step 1 (`archive/undo-of-made-widgets/`), a move, a resize and a turn within one surface (`archive/undo-of-moves-and-resizes/`)
 - [ ] §2 (Small): `stampsDroppedWidgets` and `keepsMarksAsPaint` are one surface answer under two names
 - [ ] ⛔ §3 (Medium; owner: what a selected widget does with Delete and the arrows): keys and the clipboard go to the focus, not to a set of registered receivers
@@ -474,12 +474,16 @@ AUTHORED 2026-12-22, a SURVEY of thirteen candidate arcs and fourteen small tidy
 - [ ] ⛔ §6 (Large; an arc of its own): a command declared once, shown as menu row, tool cell and chord; takes up "Menus as data" above
 - [ ] ⛔ §7 (Medium to Large; owner: the world's arrange precedence): docking as a host's ability; joins "T5 — desktop-edge docking" and the docking family line above
 - [ ] ⛔ §8 (Medium; owner: which bands a kind wears): a Maker kind as data, its bands following its surface; takes up "Toolbars for the Slides and Dashboards apps" above
-- [ ] §9 (Medium): a control's drag as the hand's fifth declared meaning, each control answering only its anchor and its value
+- [ ] §9 (Medium): a control's drag as the hand's fifth declared meaning; it has its plan (`plans/control-drag-declared-meaning/`), which builds the hand's part and says why the rest of the item's list stays
 - [ ] ⛔ §10 (Large; owner: a "do not re-attempt" to lift): the sheet as a plane in a viewport; takes up "finger scrolling for the spreadsheet" above
 - [ ] ⛔ §11 (Large; owner: a new island policy): a scaled drawing as a 1:1 drawing in a scale-to-fit island
 - [ ] ⛔ §12 (Medium; owner: the notebook's D1 to D4): a calculating node as a cell outside a sheet, one formula evaluator
 - [ ] ⛔ §13 (Medium; owner: wires on `Widget`): every widget with pins can drive a wire, not only a `ControllerWdgt`
 - [ ] §14 (a day or less each): fourteen small tidy-ups, each with its evidence
+
+### `plans/control-drag-declared-meaning/control-drag-declared-meaning-plan.md` — the hand measures a control's drag: its point, its anchor and its travel
+AUTHORED 2026-12-25, the unification survey's §9, with a prototype that changes no source (`prototype/` beside it) and the plan's own edits proven on a copy of both repositories (`patches/` beside it). No handler maps a pointer or keeps an anchor, and a press on a scroll bar's track lands its button under the pointer in a turned or scrolled holder, where today it lands away. No decision is open (its §6).
+- [ ] §7's units U1 to U3 (Medium), by the start prompt of its Appendix D: the hand measures a control's drag, four overrides no drag asks go, docs and close
 
 ## Residual / parked items (owning doc archived)
 
@@ -575,6 +579,7 @@ SWCanvas `bba3c4b` draws every stroke and fill thinner than a device pixel one p
 
 ### Tooling arc 2026-10-29 — residue (no plan doc; closed items in `archive/backlog-closed-items-ledger.md`)
 - [ ] **A screenshot whose reference never LOADED reports as a pixel mismatch** — an empty candidate set says "no screenshots like this one" (seen in a loaded `settle` leg); give it its own line, then find why one goes missing. → "A screenshot whose reference never LOADED reports as a pixel mismatch."
+- [ ] **Two gauntlet legs write one audit directory** — `script`'s gate step and `apihold`'s first half both empty and fill `.scratch/scripting-api-gate`; overlapped, the hold reads INVALID (seen 2026-12-25 on cold leg hints: the control-drag plan, Appendix A.4). Give `apihold` an `--out=` of its own.
 
 ### One line each — every item names the archived plan and section that owns its detail
 - [ ] `docs/tooling/visual-review-sample.txt` names `SystemTest_macroEditModeTogglePencilEyeGlyph`, which has no test directory, so `fg diffpage` refuses the sample; drop it, or name the test covering the glyph now. → "visual-review-sample.txt names a test that no longer exists"

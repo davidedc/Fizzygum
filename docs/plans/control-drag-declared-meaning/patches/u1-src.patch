@@ -1,0 +1,558 @@
+diff --git a/src/ActivePointerWdgt.coffee b/src/ActivePointerWdgt.coffee
+index 9b346ed..f43275a 100644
+--- a/src/ActivePointerWdgt.coffee
++++ b/src/ActivePointerWdgt.coffee
+@@ -141,10 +141,13 @@ class ActivePointerWdgt extends Widget
+   # EVENT-TIME forget gate in processPointerUp (deterministic, load-immune).
+   doubleClickWindowMs: 300
+   nonFloatDraggedWdgt: undefined
+-  nonFloatDragPositionWithinWdgtAtStart: undefined
+-  # this is useful during nonFloatDrags to pass the widget
+-  # the delta position since the last invocation
+-  previousNonFloatDraggingPos: undefined
++  # THE ANCHOR OF THE DRAG I HOLD of a widget in place (nonFloatDraggedWdgt), taken once, at the drag's first sample
++  # (_anchorOfADragBeginningAt): what that widget says a drag beginning there is measured from (dragAnchorAt), or,
++  # where it says nothing, where in it the pointer took hold. Handed back to it at every step.
++  nonFloatDragAnchor: undefined
++  # where the pointer was at that drag's step before, in the plane the drag is measured in (_pointInDragPlane), so
++  # each step is told the pointer's travel since; undefined before a drag's first step
++  previousNonFloatDragPoint: undefined
+ 
+   constructor: ->
+     @mouseOverList = new Set
+@@ -1830,7 +1833,7 @@ class ActivePointerWdgt extends Widget
+       # it and the members above that pane — the ones inside it were cancelled as it committed.
+       if @isThisPointerNonFloatDraggingSomething()
+         @nonFloatDraggedWdgt.endOfNonFloatDrag?()
+-      @previousNonFloatDraggingPos = undefined
++      @previousNonFloatDragPoint = undefined
+       @_endPressAt e
+     else
+ 
+@@ -1841,7 +1844,7 @@ class ActivePointerWdgt extends Widget
+       if @isThisPointerNonFloatDraggingSomething()
+         @nonFloatDraggedWdgt.endOfNonFloatDrag?()
+ 
+-      @previousNonFloatDraggingPos = undefined
++      @previousNonFloatDragPoint = undefined
+ 
+       # the press ends for its whole audience BEFORE the click is decided: the click below is a
+       # separate verdict about the widget the release landed on, and it does not gate the endings
+@@ -2004,7 +2007,7 @@ class ActivePointerWdgt extends Widget
+     @_cancelPressOf -> true
+     @_forgetPressBookkeeping()
+     @mouseButton = undefined
+-    @previousNonFloatDraggingPos = undefined
++    @previousNonFloatDragPoint = undefined
+     @_dissolveHoverStateOfTouchStroke()
+ 
+ 
+@@ -2298,16 +2301,11 @@ class ActivePointerWdgt extends Widget
+           previouslyDragged = @nonFloatDraggedWdgt
+           @nonFloatDraggedWdgt = @wdgtToGrab
+           @_tellPointerStateChanged [previouslyDragged, @nonFloatDraggedWdgt]
+-          # Affine transforms (§6 4A-2): capture the grab offset IN THE GRABBED WIDGET'S OWN PLANE.
+-          # For a handle/slider inside a non-identity island the raw screen `pos` and the widget's
+-          # (virtual) position() live in different planes; screenPointToMyPlane maps the pointer into
+-          # the widget's plane so this offset — and the newPos differenced from it in nonFloatDragging
+-          # — are plane-consistent. Off every island screenPointToMyPlane returns the SAME point ⇒
+-          # byte-identical (dormant).
+-          @nonFloatDragPositionWithinWdgtAtStart =
+-            # if we ever will need to compensate for the grab/drag
+-            # threshold here, just add .subtract displacementDueToGrabDragThreshold
+-            (@nonFloatDraggedWdgt.screenPointToMyPlane(pos).subtract @nonFloatDraggedWdgt.position())
++          # the drag's anchor, taken once, at this its first sample, in the plane the drag is measured in: every
++          # step hands it back (_stepNonFloatDragTo).
++          # if we ever will need to compensate for the grab/drag
++          # threshold here, just add .subtract displacementDueToGrabDragThreshold
++          @nonFloatDragAnchor = @_anchorOfADragBeginningAt pos
+ 
+ 
+         # if the mouse has left its fullBounds, center it
+@@ -2336,33 +2334,63 @@ class ActivePointerWdgt extends Widget
+       # TODO this could be a setting somewhere in Fizzygum.
+       # @nonFloatDraggedWdgt.bringToForeground()
+ 
+-      if @mouseButton
+-        if @previousNonFloatDraggingPos?
+-          deltaDragFromPreviousCall = pos.subtract @previousNonFloatDraggingPos
+-        else
+-          deltaDragFromPreviousCall = undefined
+-        @previousNonFloatDraggingPos = pos
+-        @nonFloatDraggedWdgt.nonFloatDragging?(@nonFloatDragPositionWithinWdgtAtStart, pos, deltaDragFromPreviousCall)
++      @_stepNonFloatDragTo @_pointInDragPlane pos
+     
+ 
+-  # this is used by the viewport: clicking on the slider
+-  # (but OUTSIDE of the button), the (center of the) button
+-  # is immediately non-float dragged to where clicked.
+-  nonFloatDragWdgtFarAwayToHere: (wdgtFarAway, pos) ->
++  # A CONTROL'S DRAG IS MINE TO MEASURE (docs/architecture/input-and-gestures.md, "What a drag means"). The widget a
++  # press books that does not detach (nonFloatDraggedWdgt) and takes drag steps -- it defines nonFloatDragging: a
++  # slider's button, a handle, a divider, a palette -- is handed three things at every step, and reads the pointer
++  # nowhere else:
++  #   `point`, the pointer in the plane its drag is measured in (_pointInDragPlane);
++  #   `anchor`, what a drag beginning where this one began is measured from (_anchorOfADragBeginningAt);
++  #   `travel`, the pointer's travel in that plane since the step before, undefined at the drag's first step.
++  # So no control maps a pointer or keeps where its drag began, and one that stands in for another (a split button
++  # for its divider) names that other's plane and anchor and hands its steps on.
++
++  # THE POINTER, at `screenPoint`, IN THE PLANE THE DRAG I HOLD IS MEASURED IN: the plane the dragged widget names
++  # (dragPlane: a divider of an inspector browser names the plane its holder's scroll leaves still, since its own
++  # slides under its drag), its own where it names none. Undefined where it names one and stands in none.
++  _pointInDragPlane: (screenPoint) ->
++    control = @nonFloatDraggedWdgt
++    plane = if control.dragPlane? then control.dragPlane() else control
++    plane?.screenPointToMyPlane screenPoint
++
++  # THE ANCHOR OF THE DRAG I HOLD, which begins with the pointer at `screenPoint`: what the dragged widget says a
++  # drag beginning at that point of its drag plane is measured from (dragAnchorAt), or, where it says nothing, where
++  # in it the pointer took hold -- the point less its position, which a step turns back into where the widget would
++  # stand following the pointer (`point.subtract anchor`). Undefined where the drag has no plane.
++  _anchorOfADragBeginningAt: (screenPoint) ->
++    point = @_pointInDragPlane screenPoint
++    return undefined  unless point?
++    control = @nonFloatDraggedWdgt
++    if control.dragAnchorAt? then control.dragAnchorAt point else point.subtract control.position()
++
++  # ONE STEP OF THE DRAG I HOLD, the pointer at `point` in the drag's plane: the dragged widget is handed the point,
++  # the drag's anchor and the pointer's travel since the step before. Only while a button is down, only where the
++  # drag has a plane, and only a widget that takes drag steps: a press on the bare desktop books the world, which
++  # takes none.
++  _stepNonFloatDragTo: (point) ->
++    return unless point? and @mouseButton
++    travel = point.subtract @previousNonFloatDragPoint  if @previousNonFloatDragPoint?
++    @previousNonFloatDragPoint = point
++    @nonFloatDraggedWdgt.nonFloatDragging?(point, @nonFloatDragAnchor, travel)
++
++  # A DRAG OF `wdgtFarAway` BEGINS AWAY FROM THE POINTER, as if the pointer, at `point` in that widget's drag plane,
++  # had taken hold of it by its centre: the widget comes under the pointer at this first step, and follows it from
++  # there. A slider asks it for its button at a press on its track (SliderWdgt.pressBegan), handing on the press
++  # point it was itself handed, which is in its plane and so in its button's: the point is mapped nowhere here.
++  nonFloatDragWdgtFarAwayToHere: (wdgtFarAway, point) ->
+     # allParentsTopToBottom makes more logical sense but
+     # allParentsBottomToTop is cheaper and it all ends up in a set anyways
+     mouseOverNew = new Set wdgtFarAway.allParentsBottomToTop()
+-    @previousNonFloatDraggingPos = wdgtFarAway.center()
+-    @nonFloatDragPositionWithinWdgtAtStart = (new Point wdgtFarAway.width()/2, wdgtFarAway.height()/2).round()
++    @previousNonFloatDragPoint = wdgtFarAway.center()
++    @nonFloatDragAnchor = (new Point wdgtFarAway.width()/2, wdgtFarAway.height()/2).round()
+     previouslyDragged = @nonFloatDraggedWdgt
+     @nonFloatDraggedWdgt = wdgtFarAway
+     @_tellPointerStateChanged [previouslyDragged, wdgtFarAway]
+-    # this one calls the wdgtFarAway's nonFloatDragging method,
+-    # for example in case of a SliderWdgt invoking this on its
+-    # button, this causes the movement of the button
+-    # and adjusting of the Slider values and potentially
+-    # adjusting the viewport etc.
+-    @determineGrabs pos, wdgtFarAway, mouseOverNew
++    # the drag's first step: the widget's own nonFloatDragging brings it under the pointer -- a slider's button
++    # moves, its slider's value follows, and whatever that value drives (a viewport scrolls)
++    @_stepNonFloatDragTo point
+ 
+     # The teleported widget is now under the (stationary) pointer. Resolve the
+     # hoverEntered/hoverExited consequence of that geometry change NOW, while the
+diff --git a/src/FrameGripWdgt.coffee b/src/FrameGripWdgt.coffee
+index d4139cf..206b712 100644
+--- a/src/FrameGripWdgt.coffee
++++ b/src/FrameGripWdgt.coffee
+@@ -86,9 +86,9 @@ class FrameGripWdgt extends HandleWdgt
+   # being a tap. After that I track the pointer: the grab offset the drag measures from was taken
+   # before I started following it, so I catch up with it at once. An expanded frame's grip tracks from
+   # the first pixel, as every handle does.
+-  nonFloatDragging: (nonFloatDragPositionWithinWdgtAtStart, pos, deltaDragFromPreviousCall) ->
++  nonFloatDragging: (point, anchor, travel) ->
+     if @_tapPressOrigin?
+-      travelled = (@screenPointToMyPlane pos).distanceTo @_tapPressOrigin
++      travelled = point.distanceTo @_tapPressOrigin
+       return if travelled < WorldWdgt.preferencesAndSettings.grabDragThreshold
+       @_tapPressOrigin = undefined
+     super
+diff --git a/src/HandleWdgt.coffee b/src/HandleWdgt.coffee
+index 0728626..e44c19b 100644
+--- a/src/HandleWdgt.coffee
++++ b/src/HandleWdgt.coffee
+@@ -240,16 +240,15 @@ class HandleWdgt extends Widget
+     @_targetStoodAtDragStart = SurfaceHistory.standingOf @target  if @target?
+     return
+ 
+-  nonFloatDragging: (nonFloatDragPositionWithinWdgtAtStart, pos, deltaDragFromPreviousCall) ->
++  # A STEP OF MY DRAG (ActivePointerWdgt._stepNonFloatDragTo): `point` is the pointer in my plane, which is my
++  # target's, and `anchor` where in me the pointer took hold, in that plane too, so their difference is where I would
++  # stand following the pointer. On a turned or scaled island both are mapped points: the translation cancels in the
++  # subtraction and the pointer's travel reaches my target through the island's linear part alone, along the island's
++  # own axes (docs/architecture/transforms.md). The "rotateHandle" case reads neither: its angle is the raw
++  # pointer's about my target's anchor, on the screen, on purpose (_pointerAngleToTargetAnchorDegrees).
++  nonFloatDragging: (point, anchor, travel) ->
+     @noteDragOfMyTargetBegins()  unless @_dragUnderWay
+-    # Affine transforms (§6 4A-2): map the drag pointer into MY plane (my target's plane) before
+-    # differencing the grab-start offset — so a resize/move handle on a widget inside a non-identity
+-    # island drags the correct edge along the island's rotated/scaled axes. Because both operands are
+-    # now affine-mapped points, the translation cancels in the subtraction, leaving the pointer DELTA
+-    # mapped through the inverse LINEAR part only — exactly right for a vector displacement (plan §4.6).
+-    # Off every island screenPointToMyPlane returns the same point ⇒ byte-identical (dormant). The
+-    # "rotateHandle" case below ignores newPos (its angle uses the RAW pointer, deliberately screen-plane).
+-    newPos = (@screenPointToMyPlane pos).subtract nonFloatDragPositionWithinWdgtAtStart
++    newPos = point.subtract anchor
+     switch @type
+       # 1. all these changes applied to the target are all deferred
+       # 2. the position of this handle will be changed when the
+diff --git a/src/PaletteWdgt.coffee b/src/PaletteWdgt.coffee
+index 0251779..ead0672 100644
+--- a/src/PaletteWdgt.coffee
++++ b/src/PaletteWdgt.coffee
+@@ -100,16 +100,12 @@ class PaletteWdgt extends ControllerWdgt
+   # drag means what a mouse drag means — on a picking surface it never does (ruling I2).
+   ownsDragsStartingOnMe: -> true
+ 
+-  nonFloatDragging: (nonFloatDragPositionWithinWdgtAtStart, pos, deltaDragFromPreviousCall) ->
+-    # Affine transforms (§6 R4 audit tail): map the drag sample point into MY plane before reading the
+-    # pixel. BackBuffer.pixelColorOf does aPoint.toLocalCoordinatesOf me and samples my OWN un-rotated backbuffer, so
+-    # it needs a point in my (virtual) plane; ActivePointerWdgt passes `pos` RAW (screen), so for a palette
+-    # inside a non-identity island the un-mapped sample reads the WRONG pixel (often out of the backbuffer ⇒
+-    # transparent). pressBegan is fine (click dispatch plane-maps via _pointerPositionInPlaneOf); only the
+-    # nonFloatDragging pos was raw — the same 4A-2 gap the slider had. Map the whole screen sample point
+-    # (pos + the screen lookahead delta) through the inverse. Off any island screenPointToMyPlane is identity
+-    # ⇒ byte-identical (dormant).
+-    return unless @_rememberColorPickedAt @screenPointToMyPlane (pos.add (deltaDragFromPreviousCall or new Point 0, 0))
++  # A STEP OF MY DRAG (ActivePointerWdgt._stepNonFloatDragTo): the colour picked is the one a step ahead of the
++  # pointer, at `point` plus the pointer's `travel` since the step before (none at the drag's first step). Both are
++  # in my plane, where my own un-turned buffer is read (BackBuffer.pixelColorOf), so on a turned island the pick is
++  # the colour drawn under that point. Where in me the pointer took hold is no input.
++  nonFloatDragging: (point, anchor, travel) ->
++    return unless @_rememberColorPickedAt point.add (travel or new Point 0, 0)
+     @updateTarget()
+ 
+   # a press picks the colour under it, and STOPS here: the pick is the whole of what a press on me
+diff --git a/src/StackElementsSizeAdjustingWdgt.coffee b/src/StackElementsSizeAdjustingWdgt.coffee
+index 40dbce2..21efe39 100644
+--- a/src/StackElementsSizeAdjustingWdgt.coffee
++++ b/src/StackElementsSizeAdjustingWdgt.coffee
+@@ -71,13 +71,13 @@ class StackElementsSizeAdjustingWdgt extends LayoutChromeWdgt
+   # drag means what a mouse drag means — on a divider it never does (ruling I2).
+   ownsDragsStartingOnMe: -> true
+ 
+-  # A drag on me: re-apportion the split so my left edge lands EXACTLY where the pointer says. The
+-  # pointer is mapped into my plane on the line that reads it, my grab point taken off it, and the
+-  # split this asks for is my query's (_maxDimsPuttingMyLeadingEdgeAt, below); I make its two writes
+-  # myself, the declared deferrer of my own stream. (In an inspector browser nothing is apportioned:
+-  # the divider there, InspectorDividerWdgt, a kind of me, sizes the cell before it -- a column of the
+-  # set, or the strip of lists above the body -- by a drag of its own, and the split button joined to it
+-  # asks that divider's solve, never mine.)
++  # A drag on me: re-apportion the split so my left edge lands EXACTLY where the pointer says. The hand
++  # gives me the pointer in my plane and where in me it took hold (ActivePointerWdgt._stepNonFloatDragTo);
++  # the one taken off the other along my axis is where my leading edge should be, and the split this asks
++  # for is my query's (_maxDimsPuttingMyLeadingEdgeAt, below); I make its two writes myself, the declared
++  # deferrer of my own stream. (In an inspector browser nothing is apportioned: the divider there,
++  # InspectorDividerWdgt, a kind of me, sizes the cell before it -- a column of the set, or the strip of
++  # lists above the body -- by a drag of its own, which the split button joined to it hands its own on to.)
+   #
+   # WHY ABSOLUTE, NOT INCREMENTAL. The old code integrated deltaDragFromPreviousCall, so every move
+   # rejected or halved at a limit discarded that mouse travel FOREVER: drag past the bound and back and
+@@ -86,24 +86,22 @@ class StackElementsSizeAdjustingWdgt extends LayoutChromeWdgt
+   # perfectly instead. It also makes the split's landing place robust to the sub-pixel rounding in the
+   # placement loop, which used to knock this drag onto a wholly different trajectory
+   # (docs/archive/fractional-widget-bounds-investigation-plan.md).
+-  nonFloatDragging: (nonFloatDragPositionWithinWdgtAtStart, pos, deltaDragFromPreviousCall) ->
++  nonFloatDragging: (point, anchor, travel) ->
+ 
+     # the user is in the process of dragging but didn't actually move the mouse yet. Kept for the "a
+     # plain click does nothing" contract -- and it costs nothing now: the solve is ABSOLUTE, so a
+     # skipped move's travel is recovered in full by the very next one.
+-    if !deltaDragFromPreviousCall?
++    if !travel?
+       return
+ 
+     # MY division axis, as my query reads it: "left" reads as "before me along the axis".
+     horizontal = @splitAxis() == 'x'
+     mainOf = (point) -> if horizontal then point.x else point.y
+ 
+-    # Where the pointer says my LEADING EDGE should be, in MY plane. nonFloatDragPositionWithinWdgtAtStart
+-    # is the grab grip, captured in my plane at drag start (ActivePointerWdgt.determineGrabs). An ABSOLUTE
+-    # target maps as a point (screenPointToMyPlane), where a screen DELTA would have to be mapped as the
+-    # difference of two plane-mapped points or the translation applies twice; off any mapped plane
+-    # screenPointToMyPlane returns the point itself, so the dormant path needs no branch of its own.
+-    targetLeft = mainOf(@screenPointToMyPlane pos) - mainOf(nonFloatDragPositionWithinWdgtAtStart)
++    # Where the pointer says my LEADING EDGE should be, in MY plane: the pointer less where in me it took
++    # hold, both the hand's and both in my plane (ActivePointerWdgt._anchorOfADragBeginningAt). An ABSOLUTE
++    # target, never the travel summed: a step rejected at a limit loses nothing (WHY ABSOLUTE, above).
++    targetLeft = mainOf(point) - mainOf(anchor)
+ 
+     split = @_maxDimsPuttingMyLeadingEdgeAt targetLeft
+     return unless split?
+diff --git a/src/basic-widgets/SliderButtonWdgt.coffee b/src/basic-widgets/SliderButtonWdgt.coffee
+index c8e1839..2da777f 100644
+--- a/src/basic-widgets/SliderButtonWdgt.coffee
++++ b/src/basic-widgets/SliderButtonWdgt.coffee
+@@ -159,16 +159,12 @@ class SliderButtonWdgt extends CircleBoxWdgt
+       return false
+     return super
+ 
+-  nonFloatDragging: (nonFloatDragPositionWithinWdgtAtStart, pos, deltaDragFromPreviousCall) ->
+-    # Affine transforms (§6 4A-2): map the drag pointer into MY plane before differencing the
+-    # grab-start offset — the SAME fix HandleWdgt.nonFloatDragging has. ActivePointerWdgt captures
+-    # nonFloatDragPositionWithinWdgtAtStart in the widget's (virtual) plane but passes `pos` RAW (screen);
+-    # for a slider inside a non-identity island the two live in different planes, so the un-mapped
+-    # difference — and the clamp against the slider's VIRTUAL @parent.top()/bottom()/left()/right() below —
+-    # drifts with rotation and pins the value to an extreme near 45° (owner report: the C<->F converter's
+-    # sliders). Mapping both operands into MY plane makes @dragTargetPosition a virtual-plane position, consistent with
+-    # the clamp bounds. Off every island screenPointToMyPlane returns the same point ⇒ byte-identical (dormant).
+-    @dragTargetPosition = (@screenPointToMyPlane pos).subtract nonFloatDragPositionWithinWdgtAtStart
++  # A STEP OF MY DRAG (ActivePointerWdgt._stepNonFloatDragTo): `point` is the pointer in my plane, my slider's, and
++  # `anchor` where in me the pointer took hold, so their difference is where I would stand following the pointer, in
++  # the plane my track's bounds are in (_slideToNoSettle holds me to them): on a turned island I follow the pointer
++  # along my slider's own axis.
++  nonFloatDragging: (point, anchor, travel) ->
++    @dragTargetPosition = point.subtract anchor
+     if world.hand.mouseButton and
+     @visibleBasedOnIsVisibleProperty() and
+     !@isInCollapsedSubtree()
+diff --git a/src/basic-widgets/SliderWdgt.coffee b/src/basic-widgets/SliderWdgt.coffee
+index c2d9196..171a378 100644
+--- a/src/basic-widgets/SliderWdgt.coffee
++++ b/src/basic-widgets/SliderWdgt.coffee
+@@ -489,7 +489,8 @@ class SliderWdgt extends ControllerWdgt
+     # (type-test-elimination ε)
+     if @button.parent == @ and @parent?.sliderTrackPressJumpsButton?()
+       # the hand now non-float drags my button, so the button shows pressed: that is the hand's
+-      # answer about it (ActivePointerWdgt.pressesOn), and the hand tells it so
++      # answer about it (ActivePointerWdgt.pressesOn), and the hand tells it so. `pos` is the press point in my
++      # plane, which is my button's: the hand measures the drag from it as it is
+       world.hand.nonFloatDragWdgtFarAwayToHere @button, pos
+       return false
+     true
+diff --git a/src/basic-widgets/Widget.coffee b/src/basic-widgets/Widget.coffee
+index 35141b9..be375b4 100644
+--- a/src/basic-widgets/Widget.coffee
++++ b/src/basic-widgets/Widget.coffee
+@@ -5423,9 +5423,9 @@ class Widget extends TreeNode
+ 
+   _showResizeAndMoveHandlesAndLayoutAdjustersNoSettle: ->
+     # Affine transforms (§6 4A-2): resize/move handles now work on a widget INSIDE a non-identity
+-    # island — HandleWdgt.nonFloatDragging (and the grab-start offset in ActivePointerWdgt) map the
+-    # drag pointer through screenPointToMyPlane, so the dragged edge follows the island's rotated/
+-    # scaled axes. The Phase-1 refusal guard that used to `return` here is therefore lifted. (Float-
++    # island — the hand hands a handle's drag its pointer and its anchor in the handle's own plane
++    # (ActivePointerWdgt._pointInDragPlane, _anchorOfADragBeginningAt), so the dragged edge follows the
++    # island's rotated/scaled axes. The Phase-1 refusal guard that used to `return` here is therefore lifted. (Float-
+     # drag of island content resolves the on-hand figure via ActivePointerWdgt.determineGrabs →
+     # _resolvePickUpFigure — reuse the island when I am its sole content, else pick-out;
+     # the old Phase-1 grabsToParentWhenDragged island-escalation was removed by 4D-2a.)
+diff --git a/src/macros/MacroToolkit.coffee b/src/macros/MacroToolkit.coffee
+index e0724c0..d8de0a7 100644
+--- a/src/macros/MacroToolkit.coffee
++++ b/src/macros/MacroToolkit.coffee
+@@ -2573,7 +2573,7 @@ class MacroToolkit
+   # nothing, and the destination is handed on exactly as given. localPointToScreen forward-maps
+   # through any enclosing non-identity island (affine transforms §6 4A-2), so a handle inside a
+   # scaled/rotated island is pressed where it actually renders and the shift is mapped with it; both
+-  # operands then carry the same vector through nonFloatDragging's inverse map, which cancels it exactly.
++  # operands then carry the same vector through the hand's map into the handle's plane, which cancels it exactly.
+   _handlePressAndDropPoints: (handle, destination) ->
+     screenCentre = handle.localPointToScreen handle.center()
+     preferred =
+diff --git a/src/meta-tools/InspectorDividerWdgt.coffee b/src/meta-tools/InspectorDividerWdgt.coffee
+index 16211af..88e1974 100644
+--- a/src/meta-tools/InspectorDividerWdgt.coffee
++++ b/src/meta-tools/InspectorDividerWdgt.coffee
+@@ -29,27 +29,21 @@
+ # own plane, that slide would read as more travel and run the column down to its least width in a few
+ # frames; measured in the still plane, the column narrows by the pointer's travel alone, and the clamp
+ # moves the view, never the width.
+-#   THE SEAM: three queries on me (dragPlane, dragAnchorAt, sizeDraggedTo), each taking the pointer as a
+-# point and reading it along my axis, that my own drag and the split button joined to me both ask
++#   THE SEAM: three queries on me, each taking the pointer as a point and reading it along my axis. Two
++# the hand asks of whatever it drags in place (ActivePointerWdgt._pointInDragPlane,
++# _anchorOfADragBeginningAt): dragPlane, the plane my drag is measured in, and dragAnchorAt, what a drag
++# beginning at a point of it is measured from. The hand maps the pointer into that plane, keeps that
++# anchor for the stroke and hands me both at every step, where I ask the third, sizeDraggedTo, and make
++# the cell's one deferred-settle write (_setStatedSizeDeferredSettle, which a column and the strip both
++# answer; check-layering [O] keeps it to a drag's own stream). The split button joined to me
+ # (SplitGripWdgt, the finger's way: the tab at the head of the column on my right, or at the left end of
+-# the body's header below me). Each of the two handlers maps its own pointer into dragPlane on the line
+-# that reads it, keeps the anchor its own drag began at, and makes the cell's one deferred-settle write
+-# itself (_setStatedSizeDeferredSettle, which a column and the strip both answer), as the house's two
+-# rules on a drag handler require (check-plane-discipline C2, check-layering [O]): one solve, two
+-# handlers, never one handler relayed to the other.
++# the body's header below me) names my plane and my anchor as its own and hands its steps on to me: one
++# solve, one handler, whichever of us the press lands on.
+ #   My box is exactly my thickness on both sides, its most no more (spreadability 0), so a division
+ # arrange I stand in hands its spare room to its other cells alone. A press on me is kept where it lands
+ # (LayoutChromeWdgt.pressBegan), so the pane my set scrolls in never scrolls under my drag.
+ class InspectorDividerWdgt extends StackElementsSizeAdjustingWdgt
+ 
+-  # WHERE MY DRAG BEGAN, as one number along my axis in my drag plane: the pointer's place there at my
+-  # drag's first move, less the size of the cell I size then (dragAnchorAt), or undefined at rest. Set
+-  # by my drag's first move and cleared at its end (endOfNonFloatDrag): a moment of one stroke, which
+-  # neither a copy nor a save carries.
+-  _dragAnchor: undefined
+-  @serializationTransients: ["_dragAnchor"]
+-  @copyTransients: ["_dragAnchor"]
+-
+   #: initialization
+ 
+   # my box, my base's thickness each way, with no most beyond it (my header says why)
+@@ -94,11 +88,12 @@ class InspectorDividerWdgt extends StackElementsSizeAdjustingWdgt
+ 
+   # THE PLANE A DRAG ON ME, OR ON MY SPLIT BUTTON, IS MEASURED IN: the one my holder's scroll leaves
+   # still (planeItsScrollLeavesStill: my set's viewport's, or my browser's own), or undefined standing in
+-  # neither. A query of the seam.
++  # neither. A query of the seam, which the hand asks as my drag begins and at each of its steps.
+   dragPlane: ->
+     @parent?.planeItsScrollLeavesStill?()
+ 
+-  # A DRAG'S ANCHOR, a query of the seam: for a drag that begins with the pointer at `point` (in
++  # A DRAG'S ANCHOR, a query of the seam, which the hand asks once, as my drag begins, and keeps for the
++  # stroke: one number along my axis in my drag plane. For a drag that begins with the pointer at `point` (in
+   # dragPlane), where the leading edge of the cell I size stands along my axis in that plane -- the
+   # pointer's place along it less the size that cell lies at as its FIELDS state it: its desired size
+   # (getDesiredDim: a column's stated width, else its natural one, which is the width it lies at, since
+@@ -149,23 +144,14 @@ class InspectorDividerWdgt extends StackElementsSizeAdjustingWdgt
+ 
+   #: event handling
+ 
+-  # A DRAG ON ME: the seam's solve (my header). My drag's first move, and any move while I hold no
+-  # anchor, takes the anchor and moves nothing; every later move hands the cell the size the solve
+-  # answers. The pointer the hand gives me is the raw SCREEN point, mapped on the line that reads it;
+-  # where I was grabbed is no input (the solve counts travel).
+-  nonFloatDragging: (ignored_grabPointInMe, pos, deltaDragFromPreviousCall) ->
+-    plane = @dragPlane()
+-    return unless plane?
+-    point = plane.screenPointToMyPlane pos
+-    unless deltaDragFromPreviousCall? and @_dragAnchor?
+-      @_dragAnchor = @dragAnchorAt point
+-      return
+-    sized = @sizeDraggedTo @_dragAnchor, point
++  # A STEP OF A DRAG ON ME, OR ON MY SPLIT BUTTON (ActivePointerWdgt._stepNonFloatDragTo): the seam's solve
++  # (my header). `point` is the pointer in my drag plane and `anchor` what my dragAnchorAt answered as the
++  # drag began, both the hand's. The drag's first step states nothing -- the pointer has not travelled, and
++  # stating the size the cell lies at would give a column that states no width one; every later step hands
++  # the cell the size the solve answers, which is none while I size no cell.
++  nonFloatDragging: (point, anchor, travel) ->
++    return unless travel?
++    sized = @sizeDraggedTo anchor, point
+     # drag-move STREAM: the _-private deferred-settle entrypoint check-layering [O] restricts to stream
+     # handlers like this one, its layout flush riding the one end-of-cycle settle
+     sized?.cell._setStatedSizeDeferredSettle sized.size
+-
+-  # my drag is over: its anchor goes, and my base restores the cursor
+-  endOfNonFloatDrag: ->
+-    @_dragAnchor = undefined
+-    super
+diff --git a/src/meta-tools/InspectorRowViewportWdgt.coffee b/src/meta-tools/InspectorRowViewportWdgt.coffee
+index 3b68789..c3cfd6a 100644
+--- a/src/meta-tools/InspectorRowViewportWdgt.coffee
++++ b/src/meta-tools/InspectorRowViewportWdgt.coffee
+@@ -133,8 +133,8 @@ class InspectorRowViewportWdgt extends ViewportWdgt
+   #: layout
+ 
+   # MY HEIGHT STATED, as the strip of lists, by a drag-move STREAM: the divider below me being dragged,
+-  # or the split button joined to it (InspectorDividerWdgt.nonFloatDragging,
+-  # SplitGripWdgt.nonFloatDragging: the stream handlers check-layering [O] lets call a *DeferredSettle
++  # or the split button joined to it, whose drag is the divider's (InspectorDividerWdgt.nonFloatDragging:
++  # the stream handler check-layering [O] lets call a *DeferredSettle
+   # entrypoint). The one write every cell a divider sizes answers, a column's twin
+   # (InspectorWdgt._setStatedSizeDeferredSettle). An entrypoint of the private deferred-settle family
+   # Widget._setMaxDimDeferredSettle heads: my core's effect, its layout flush riding the one end-of-cycle
+diff --git a/src/meta-tools/InspectorWdgt.coffee b/src/meta-tools/InspectorWdgt.coffee
+index d610c51..3351f89 100644
+--- a/src/meta-tools/InspectorWdgt.coffee
++++ b/src/meta-tools/InspectorWdgt.coffee
+@@ -207,10 +207,10 @@ class InspectorWdgt extends Widget
+     new Point width, most.y
+ 
+   # MY SIZE STATED, as a column: my width, by a drag-move STREAM, the column divider on my right being
+-  # dragged, or its split button (InspectorDividerWdgt.nonFloatDragging, SplitGripWdgt.nonFloatDragging:
+-  # the stream handlers check-layering [O] lets call a *DeferredSettle entrypoint). The one write every
++  # dragged, or its split button, whose drag is the divider's (InspectorDividerWdgt.nonFloatDragging:
++  # the stream handler check-layering [O] lets call a *DeferredSettle entrypoint). The one write every
+   # cell a divider sizes answers (the strip of lists answers it too: InspectorRowViewportWdgt), so the
+-  # two handlers write a column and the strip alike. An entrypoint of the private deferred-settle family
++  # one handler writes a column and the strip alike. An entrypoint of the private deferred-settle family
+   # Widget._setMaxDimDeferredSettle heads: my core's effect, its layout flush riding the one end-of-cycle
+   # settle (world.deferredSettlingEnabled off: settled at each call), both branches reaching the core
+   # directly.
+diff --git a/src/meta-tools/SplitGripWdgt.coffee b/src/meta-tools/SplitGripWdgt.coffee
+index 2de696b..a2f770e 100644
+--- a/src/meta-tools/SplitGripWdgt.coffee
++++ b/src/meta-tools/SplitGripWdgt.coffee
+@@ -11,10 +11,10 @@
+ # am a chrome target's side across it (12 + 32 = 44: the 44 rule, visual-design-system §4.2: a target
+ # that must be big is drawn big), and a finger landing anywhere on it, on the divider beside me as on
+ # me, sizes what the divider sizes. The divider alone is the mouse's way; we are both always there,
+-# since a device can have both. A drag on me sizes it exactly as a drag on the divider does: the solve
+-# is the divider's own, its seam of three queries (dragPlane, dragAnchorAt, sizeDraggedTo), which its
+-# own drag asks too, and I map my own pointer, keep my own drag's anchor and make the cell's write
+-# myself (nonFloatDragging). A press on me is kept where it lands (LayoutChromeWdgt.pressBegan), so the
++# since a device can have both. A drag on me sizes it exactly as a drag on the divider does, because it
++# IS the divider's drag: I name the divider's drag plane and its anchor as mine (dragPlane,
++# dragAnchorAt, which the hand asks of whatever it drags in place) and hand each step of my drag on to
++# it (nonFloatDragging). A press on me is kept where it lands (LayoutChromeWdgt.pressBegan), so the
+ # pane the set scrolls in never scrolls under my drag.
+ #   I hold no divider: I ask the inspector I stand in which divider I drag, as I am dragged and as I
+ # am painted (InspectorWdgt.splitterMovedBy, read off its holder's children), and it answers only while
+@@ -35,13 +35,6 @@ class SplitGripWdgt extends LayoutChromeWdgt
+   # another axis (InspectorWdgt._reconcileSplitGripNoSettle).
+   axis: undefined
+ 
+-  # WHERE MY DRAG BEGAN, as one number along the divider's axis in its drag plane (the divider's
+-  # dragAnchorAt, asked at my drag's first move), or undefined at rest: cleared at my drag's end
+-  # (endOfNonFloatDrag), a moment of one stroke, which neither a copy nor a save carries
+-  _dragAnchor: undefined
+-  @serializationTransients: ["_dragAnchor"]
+-  @copyTransients: ["_dragAnchor"]
+-
+   #: initialization
+ 
+   # `axis` is my identity, my one positional parameter. My box is fixed, my band holding me at my own
+@@ -155,26 +148,22 @@ class SplitGripWdgt extends LayoutChromeWdgt
+ 
+   #: event handling
+ 
+-  # A DRAG ON ME: the divider I drag sizes the cell before it (a column, or the strip of lists), by the
+-  # seam's solve, the one its own drag asks (InspectorDividerWdgt.nonFloatDragging): my drag's first
+-  # move, and any move while I hold no anchor, takes the anchor from the divider and moves nothing; every
+-  # later move hands the cell the size the divider's solve answers. The pointer the hand gives me is the
+-  # raw SCREEN point, mapped into the divider's drag plane on the line that reads it, and where I was
+-  # grabbed is no input (the solve counts travel), so the divider's drag and mine size the cell by the
+-  # same travel. The divider reads the point along its own axis, which is mine. A drag on me while I drag
+-  # no divider moves nothing.
+-  nonFloatDragging: (ignored_grabPointInMe, pos, deltaDragFromPreviousCall) ->
+-    divider = @_mySplitter()
+-    plane = divider?.dragPlane()
+-    return unless plane?
+-    point = plane.screenPointToMyPlane pos
+-    unless deltaDragFromPreviousCall? and @_dragAnchor?
+-      @_dragAnchor = divider.dragAnchorAt point
+-      return
+-    sized = divider.sizeDraggedTo @_dragAnchor, point
+-    # drag-move STREAM, as the divider's own: the _-private deferred-settle entrypoint check-layering [O]
+-    # restricts to stream handlers like this one, its layout flush riding the one end-of-cycle settle
+-    sized?.cell._setStatedSizeDeferredSettle sized.size
++  # A DRAG ON ME IS THE DRAG OF THE DIVIDER I MOVE. The hand asks whatever it drags in place which plane
++  # its drag is measured in and what a drag beginning at a point of it is measured from
++  # (ActivePointerWdgt._pointInDragPlane, _anchorOfADragBeginningAt), and I answer both with the divider's
++  # own, so the hand maps my pointer into the divider's plane and keeps the divider's anchor; each step
++  # it hands me I hand on, and the divider sizes the cell before it (a column, or the strip of lists) by
++  # its one solve (InspectorDividerWdgt.nonFloatDragging). So the divider's drag and mine size the cell
++  # by the same travel, the divider reading the point along its own axis, which is mine. While I drag no
++  # divider I name no plane, and a drag on me moves nothing.
++  dragPlane: ->
++    @_mySplitter()?.dragPlane()
++
++  dragAnchorAt: (point) ->
++    @_mySplitter()?.dragAnchorAt point
++
++  nonFloatDragging: (point, anchor, travel) ->
++    @_mySplitter()?.nonFloatDragging point, anchor, travel
+ 
+   # WHAT A DRAG ON ME FROM `from` TO `to` STATES, both SCREEN points: my divider's answer for the same drag
+   # (InspectorDividerWdgt.sizeADragStates), my drag being its drag; undefined while I drag no divider. A
+@@ -182,7 +171,3 @@ class SplitGripWdgt extends LayoutChromeWdgt
+   sizeADragStates: (from, to) ->
+     @_mySplitter()?.sizeADragStates from, to
+ 
+-  # my drag is over: its anchor goes, and my base restores the cursor
+-  endOfNonFloatDrag: ->
+-    @_dragAnchor = undefined
+-    super

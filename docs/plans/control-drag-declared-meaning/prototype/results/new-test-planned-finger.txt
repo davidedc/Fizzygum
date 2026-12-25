@@ -1,0 +1,49 @@
+  build: started @ 2026-12-24T22:34:43.722Z (31 min old)
+Macro test runner
+  test: SystemTest_macroTrackPressPagesTheSameInAnyPlane
+  browser: chrome
+  url : file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-tests/.scratch/control-drag/ws/Fizzygum-all/Fizzygum-builds/latest/worldWithSystemTestHarness.html?dpr=1&speed=fastest&intro=0&watcher=0&pointer=finger
+  dpr : 1
+  speed: fastest
+  pointer: finger
+  drive: events
+  mode: run only
+  ua  : Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36
+
+--- console (tail 45 — pass --all-logs for all) ---
+  [log] selectTestsFromTagsOrTestNames
+  [log] JSHandle@array
+  [log] runAllSystemTests
+  [log] Running system tests: SystemTest_macroTrackPressPagesTheSameInAnyPlane
+  [log] >>>>>> doing ResetWorld
+  [log] CAUGHT_ERRORS_EXPECTED SystemTest_macroTrackPressPagesTheSameInAnyPlane: 
+  [log] >>>>>> doing StartMacro
+  [log] trying to match screenshot (raw-pixel hash): SystemTest_macroTrackPressPagesTheSameInAnyPlane_image_1 -> d6da75cae957bebf710d8f87fc775ced3af6195b2a6a0580285bf289b79de592
+  [log] PASS - screenshot SystemTest_macroTrackPressPagesTheSameInAnyPlane_image_1-automatorV0_3_0-dataHashd6da75cae957bebf710d8f87fc775ced3af6195b2a6a0580285bf289b79de592 matched
+  [log] CAUGHT_ERRORS_EXPECTED_END SystemTest_macroTrackPressPagesTheSameInAnyPlane
+  [log] wrapping up the playing of the test
+
+--- result ---
+  steps             : {"selected":true,"completed":true}
+  selected          : ["SystemTest_macroTrackPressPagesTheSameInAnyPlane"]
+  allTestsPassedSoFar: true
+  failedTests       : []
+  failureImages     : 0
+  testsConsole      :
+      playing test: SystemTest_macroTrackPressPagesTheSameInAnyPlane at: 00:00:00
+      PASS premise: the turned document stands on an island (found: true)
+      PASS premise: one outer document is at rest and the other scrolled (found: 0,40)
+      PASS premise: no document is paged before its press (found: 0,0,0,0)
+      PASS premise: the documents of each pair scroll over the same range (found: true,true)
+      PASS the upright press paged its document (found: true)
+      PASS the turned document is paged to where the upright one is (within a hundredth of its range) (found: true)
+      PASS the press inside the document at rest paged its inner document (found: true)
+      PASS the inner document of the scrolled one is paged exactly where the other is (found: 3271)
+      PASS the presses left the outer documents where they were (found: 0,40)
+      PASS - screenshot SystemTest_macroTrackPressPagesTheSameInAnyPlane_image_1-automatorV0_3_0-dataHashd6da75cae957bebf710d8f87fc775ced3af6195b2a6a0580285bf289b79de592 matched
+      test complete
+      finished all tests
+  systemInfo        : {"os":"Mac OS X","osVersion":"10_15_7","browser":"Chrome","browserVersion":"148.0.0.0","backend":"SWCanvas"}  ceilPixelRatio=1
+
+TEST PASSED
+EXIT=0

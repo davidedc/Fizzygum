@@ -1,0 +1,345 @@
+diff --git a/buildSystem/check-complexity-ratchets.js b/buildSystem/check-complexity-ratchets.js
+index 17341c9..7ebc634 100644
+--- a/buildSystem/check-complexity-ratchets.js
++++ b/buildSystem/check-complexity-ratchets.js
+@@ -270,7 +270,13 @@ const METHOD_CEILINGS = {
+   // Raised 97 -> 98 on 2026-12-24 (the undo-of-moves-and-resizes plan's U2, grant 1): noteAboutToLift, the one place a
+   // person's lift says where its widget stands before the figure is resolved, asked by the drag's lift and by the
+   // menu's Pick up.
+-  ActivePointerWdgt: { file: 'ActivePointerWdgt.coffee', ceiling: 98 },
++  // Raised 98 -> 101 on 2026-12-25 (the control-drag plan's U1, under the standing ruling of 2026-11-16, the right
++  // shape over the count): a control's drag is measured by the hand, the way a lift, a scroll, a selection and a
++  // tool's stroke are decided there -- _pointInDragPlane (the pointer in the plane the dragged widget names for its
++  // drag), _anchorOfADragBeginningAt (what the drag is measured from, taken once) and _stepNonFloatDragTo (the one
++  // step every drag in place takes, a far-away drag's first included). They replace a mapping written in each of
++  // seven handlers and an anchor kept by two.
++  ActivePointerWdgt: { file: 'ActivePointerWdgt.coffee', ceiling: 101 },
+   // raised 170 -> 171 on 2026-11-17 under the owner's standing ruling of 2026-11-16 (the right shape over the count): a
+   // window is a holder of a paint tool and answers the person's pair (armedDrawingTool / armDrawingTool), offers its
+   // docked payloads (dockedPayloads) and the window whose edge slot it occupies (dockHost) as generic queries, so a
+@@ -371,7 +377,7 @@ const RECORDED = {
+   // the creator arm's guard for a creator that makes nothing (a tool cell's copy refused, and the person told), the
+   // twin of the Template arm's own guard beside it, at its arm's nesting depth; the lid of a tool cell drags through
+   // this arm (toolbar-template-one-size plan, Phase 2)
+-  'ActivePointerWdgt#determineGrabs': 41,
++  'ActivePointerWdgt#determineGrabs': 30,
+   // 17 -> 19 on 2026-11-27 (U4): the press that continues an opened-apart gesture takes no audience, its own branch
+   // 19 -> 21 on 2026-12-15 (the drag-meanings plan, U3): the press books the text a drag selects in, beside what a
+   // drag lifts
+diff --git a/buildSystem/check-layering-selftest.js b/buildSystem/check-layering-selftest.js
+index 659307d..0d48dca 100644
+--- a/buildSystem/check-layering-selftest.js
++++ b/buildSystem/check-layering-selftest.js
+@@ -230,7 +230,6 @@ proveGate({
+         'authoring/StretchableWidgetContainerWdgt'].map((f) => [`${f}.coffee`, /^  add(\s*:)/m, '  addBiteProofRenamed$1']),
+       ['HandleWdgt.coffee', /DeferredSettle\b/g, 'DeferredSettleBiteProofStale'],
+       ['StackElementsSizeAdjustingWdgt.coffee', /DeferredSettle\b/g, 'DeferredSettleBiteProofStale'],
+-      ['meta-tools/SplitGripWdgt.coffee', /DeferredSettle\b/g, 'DeferredSettleBiteProofStale'],
+       ['meta-tools/InspectorDividerWdgt.coffee', /DeferredSettle\b/g, 'DeferredSettleBiteProofStale'],
+       ...['authoring/CalculatingPatchNodeWdgt', 'patch-programming-experimental/RegexSubstitutionPatchNodeWdgt',
+         'patch-programming-experimental/DiffingPatchNodeWdgt'].map((f) => [`${f}.coffee`, /\._setTextConnector\b/g, '._setTextBiteProofStaleCall']),
+diff --git a/buildSystem/check-layering.js b/buildSystem/check-layering.js
+index 9f4110a..0759c34 100644
+--- a/buildSystem/check-layering.js
++++ b/buildSystem/check-layering.js
+@@ -463,8 +463,9 @@ const SEAM_VERB_BANNED = /^_announce\w*ToContainer$/;   // the deleted notify-by
+ // the _deferredSettleDeclarationDepth / auditUndeclaredEndOfCycle machinery (WorldWdgt :90-98, Widget :3713) enforces
+ // the CONVERSE -- that end-of-cycle mutations are DECLARED -- and treats any *DeferredSettle call as auto-declared
+ // regardless of caller. So restrict the CALL to the allowlisted stream handlers by ENCLOSING-METHOD NAME (HandleWdgt,
+-// StackElementsSizeAdjustingWdgt, an inspector browser's divider, InspectorDividerWdgt, and the split button
+-// joined to it, SplitGripWdgt, each name their drag handler nonFloatDragging, so the one name covers the four callers).
++// StackElementsSizeAdjustingWdgt and an inspector browser's divider, InspectorDividerWdgt, each name their drag
++// handler nonFloatDragging, so the one name covers the three callers; the split button joined to a divider,
++// SplitGripWdgt, hands its drag's steps on to the divider's handler and writes nothing).
+ // @-self / .-receiver scoped -- the callers are always direct; a comment or a string mentioning one
+ // is blanked (lib/coffee-mask.js). Extend the allowlist ONLY when a genuine new per-event stream (a wheel/scroll or key-repeat
+ // handler) adopts a *DeferredSettle entrypoint -- a discrete caller reaching for one is exactly the bug this catches.
+diff --git a/buildSystem/check-plane-discipline-selftest.js b/buildSystem/check-plane-discipline-selftest.js
+index d50075e..6ed0fd5 100644
+--- a/buildSystem/check-plane-discipline-selftest.js
++++ b/buildSystem/check-plane-discipline-selftest.js
+@@ -4,11 +4,11 @@
+ // _writeScrollOffset fails, a compound `+=` too, one after a regex holding `#` on its line, and one in a harness file
+ // (named harness/<path>, in a run of its own). B: one more line mixing two receivers' positions takes the count over its baseline; a NOT_POSITIONAL entry
+ // the derivation no longer catches (the copy's Widget predicate given a parameter) fails as stale; and, in a run of its
+-// own, a real mixing line rewritten takes the count UNDER the baseline, which fails too (the count is exact). C1: a
+-// scroll provider's escalated `activated` reading its `pos` fails, in a subclass too; C2: `nonFloatDragging` reading
+-// its raw screen `pos` unmapped fails. The accepted forms ride the control: the write inside _writeScrollOffset, a
++// own, a real mixing line rewritten takes the count UNDER the baseline, which fails too (the count is exact). C: a
++// scroll provider's escalated `activated` reading its `pos` fails, in a subclass too. The accepted forms ride the
++// control: the write inside _writeScrollOffset, a
+ // class-level offset declaration, a comparison; one receiver's own positions; a mapped mix; the escalated-pos marker,
+-// an `ignored` parameter, a handler that only forwards; a mapped raw position. A and C print their invariant advice,
++// an `ignored` parameter, a handler that only forwards; a drag's step reading the point it is handed. A and C print their invariant advice,
+ // B's rise, the one budget, its budget advice (lib/gate-advice.js); B's drop, the stale entry and the control none.
+ // Run by buildSystem/run-selftests.js on every build.
+ 
+@@ -35,12 +35,12 @@ proveGate({
+         '  # escalated-pos-sanctioned: the bite-proof fixture',
+         '  doubleActivated: (pos) ->', '    @bpAt = pos',
+         '  activated: (ignored) ->', '    @bpAt = 1',
+-        '  nonFloatDragging: (start, pos, delta) ->', '    @bpAt = @screenPointToMyPlane pos'),
++        '  nonFloatDragging: (point, anchor, travel) ->', '    @bpAt = point.subtract anchor'),
+     },
+     lines: [/^\[plane-discipline A\] offset funnel: 0 bare writes -- OK$/m, /^\[plane-discipline B\] cross-plane positional mixing: (\d+) \(baseline \1\) -- OK/m],
+   },
+   runs: [{
+-    label: 'a bare offset write, a new mix, a stale exclusion, escalated and raw positions read',
++    label: 'a bare offset write, a new mix, a stale exclusion, an escalated position read',
+     plants: {
+       'BiteProofOffsetWriteWdgt.coffee': cls('BiteProofOffsetWriteWdgt', 'Widget', '  bpScrollTo: (x) ->', '    @scrollOffsetX = x', '  bpNudge: (d) ->', '    @scrollOffsetY += d', '  bpAfterRegex: (x) ->', '    r = /#x/; @scrollOffsetX = x'),
+       'BiteProofMixWdgt.coffee': cls('BiteProofMixWdgt', 'Widget', '  bpMix: (a, b) ->', '    @bpGap = a.left() - b.left()'),
+@@ -48,18 +48,16 @@ proveGate({
+         '  scrollTranslationOfChild: (child) ->', '    undefined', '  bpForward: (pos) ->', '    @escalateEvent "activated", pos',
+         '  activated: (pos) ->', '    @bpAt = pos'),
+       'BiteProofEscalatedPosSubWdgt.coffee': cls('BiteProofEscalatedPosSubWdgt', 'BiteProofEscalatedPosWdgt', '  activated: (pos) ->', '    @bpAt = pos'),
+-      'BiteProofRawScreenPosWdgt.coffee': cls('BiteProofRawScreenPosWdgt', 'Widget', '  nonFloatDragging: (start, pos, delta) ->', '    @bpAt = pos'),
+     },
+     edits: [['basic-widgets/Widget.coffee', /^  hasMaybeChangedPaintBounds: ->/m, '  hasMaybeChangedPaintBounds: (bp) ->']],
+     expect: {
+       A_BARE_OFFSET_WRITE: /^    BiteProofOffsetWriteWdgt\.coffee:3: \[in bpScrollTo\] @scrollOffsetX = x$/m,
+       B_MIX_ROSE: /^    New mixed-positional line\(s\)/m,
+       B_STALE_NOT_POSITIONAL: /NOT_POSITIONAL names 1 method\(s\) the POSITIONAL derivation no longer catches on Widget: hasMaybeChangedPaintBounds — a stale exclusion/,
+-      C1_ESCALATED_POS: /^    BiteProofEscalatedPosWdgt\.coffee:7: BiteProofEscalatedPosWdgt\.activated reads its escalated 'pos'/m,
+-      C2_RAW_SCREEN_POS: /^    BiteProofRawScreenPosWdgt\.coffee:3: BiteProofRawScreenPosWdgt\.nonFloatDragging reads the raw screen 'pos' unmapped/m,
++      C_ESCALATED_POS: /^    BiteProofEscalatedPosWdgt\.coffee:7: BiteProofEscalatedPosWdgt\.activated reads its escalated 'pos'/m,
+     },
+-    // A and C print their invariant rows (C1 and C2 share one), B's rise its budget row; the stale entry none
+-    advised: ['A_BARE_OFFSET_WRITE', 'B_MIX_ROSE', 'C1_ESCALATED_POS', 'C2_RAW_SCREEN_POS'],
++    // A and C print their invariant rows, B's rise its budget row; the stale entry none
++    advised: ['A_BARE_OFFSET_WRITE', 'B_MIX_ROSE', 'C_ESCALATED_POS'],
+     lines: [/^    BiteProofOffsetWriteWdgt\.coffee:5: \[in bpNudge\] @scrollOffsetY \+= d$/m,
+       /^    BiteProofOffsetWriteWdgt\.coffee:7: \[in bpAfterRegex\] r = \/#x\/; @scrollOffsetX = x$/m,
+             /^    BiteProofMixWdgt\.coffee:3: \[a vs b\] @bpGap = a\.left\(\) - b\.left\(\)$/m,
+diff --git a/buildSystem/check-plane-discipline.js b/buildSystem/check-plane-discipline.js
+index c766a93..b1bd31f 100644
+--- a/buildSystem/check-plane-discipline.js
++++ b/buildSystem/check-plane-discipline.js
+@@ -29,12 +29,13 @@
+ //    stored in one method and consumed in another plane elsewhere; a position forwarded
+ //    through an opts key; a bare variable whose provenance is another widget's geometry.
+ //
+-// C. A POINTER POSITION NOT IN THE RECEIVER'S PLANE (hard zero). The hand hands most positional
+-//    handlers the pointer ALREADY mapped into the receiver's own plane — every receiver of a press's
+-//    climb and of its endings (pressBegan, pressEnded), every receiver of a move (hoverMoved,
+-//    pressMoved), the implementor a click or a context gesture lands on — so those consume their
+-//    `pos` as given and are not checked here. Two ways remain for a `pos` to be in some OTHER plane:
+-//    C1. ESCALATION. `escalateEvent` forwards its args VERBATIM up the parent chain, so a positional
++// C. A POINTER POSITION NOT IN THE RECEIVER'S PLANE (hard zero). The hand hands every positional
++//    handler the pointer ALREADY mapped into the plane its receiver reads it in — every receiver of a
++//    press's climb and of its endings (pressBegan, pressEnded), every receiver of a move (hoverMoved,
++//    pressMoved), the implementor a click or a context gesture lands on, the widget a drag in place
++//    steps (nonFloatDragging, in the plane it names for its drag) — so those consume their `pos` as
++//    given and are not checked here. One way remains for a `pos` to be in some OTHER plane:
++//    ESCALATION. `escalateEvent` forwards its args VERBATIM up the parent chain, so a positional
+ //        handler reached by escalation, defined on a scroll-translation PROVIDER (a class providing
+ //        `scrollTranslationOfChild`, or a subclass), can receive a `pos` still expressed in a
+ //        descendant's plane — offset-pixels away from its own (the measured
+@@ -46,10 +47,6 @@
+ //        from the hand (`@screenPointToMyPlane world.hand.position()`); mapping the escalated pos
+ //        itself would treat a descendant's plane as the screen. A body that only escalates its pos
+ //        on is not reading it.
+-//    C2. THE RAW SCREEN POINT. The hand hands `nonFloatDragging` the raw SCREEN pointer (its second
+-//        parameter, `pos`), on any class: every line reading it must map it into the receiver's plane
+-//        on that same line (`@screenPointToMyPlane pos`) — off any island and outside any scrolled
+-//        pane the two are the same point, so the bug is invisible until the widget sits in one.
+ //    `scrolledBy` is exempt (deltas, not positions). Exemption marker for a future deliberate
+ //    consumer: `# escalated-pos-sanctioned: <reason>` directly above the handler header.
+ //
+@@ -175,21 +172,19 @@ const MAPPED_RE = /screenPointToMyPlane|localPointToScreen|mapRectToScreen|scree
+ const NON_WIDGET_ROOTS = new Set([]);
+ const nonWidgetRootsUsed = new Set();
+ 
+-// the pointer handlers whose FIRST parameter is the pointer position (C1 checks the ones of them that
+-// some `escalateEvent` call forwards), and the handler handed the raw SCREEN pointer with the
+-// position of that parameter (C2) -- both read from the ONE handler table (lib/pointer-handlers.js),
++// the pointer handlers whose FIRST parameter is the pointer position (rule C checks the ones of them
++// that some `escalateEvent` call forwards) -- read from the ONE handler table (lib/pointer-handlers.js),
+ // which check-raw-pointer-reads.js holds against what ActivePointerWdgt actually dispatches
+ const pointerHandlers = require('./lib/pointer-handlers');
+ const POS_HANDLER_NAMES = new Set(pointerHandlers.PLANE_POS_HANDLER_NAMES);
+ const ESCALATE_CALL_RE = /escalateEvent\s*\(?\s*["']([A-Za-z_$][A-Za-z0-9_$]*)["']/g;
+-const RAW_SCREEN_POS_HANDLERS = pointerHandlers.RAW_SCREEN_POS_HANDLERS;
+ const ESCALATED_EXEMPT = /#\s*escalated-pos-sanctioned:\s*\S/;
+ 
+ const files = compiledFiles(ROOTS);
+ const funnelViolations = [];
+ const mixLines = [];
+ const providerDefiners = new Set();
+-const escalatedNames = new Set();   // every handler name some `escalateEvent "<name>"` call forwards (C1)
++const escalatedNames = new Set();   // every handler name some `escalateEvent "<name>"` call forwards (rule C)
+ const classParent = new Map();   // class -> extends parent
+ const classFile = new Map();     // class -> file path
+ 
+@@ -239,8 +234,8 @@ for (const p of files) {
+   });
+ }
+ 
+-// C — a pointer position not in the receiver's plane: escalated pos on provider classes (C1, transitive
+-// subclasses included), the raw screen pos of nonFloatDragging on any class (C2)
++// C — a pointer position not in the receiver's plane: escalated pos on provider classes (transitive
++// subclasses included)
+ function providesTranslation(cls) {
+   let c = cls, hops = 0;
+   while (c && hops++ < 50) { if (providerDefiners.has(c)) return true; c = classParent.get(c); }
+@@ -250,35 +245,30 @@ const escalatedPosHandlers = new Set([...POS_HANDLER_NAMES].filter((n) => escala
+ const paramNamed = (params, index) => ((params.split(',')[index] || '').trim().replace(/=.*$/, '').trim());
+ const readsName = (name) => new RegExp('(?<![A-Za-z0-9_$])' + name.replace('$', '\\$') + '(?![A-Za-z0-9_$])');
+ const escalationViolations = [];
+-let c1Bodies = 0, c2Bodies = 0;
++let escalatedBodies = 0;
+ const units = [...classFile].map(([cls, p]) => [cls, p, providesTranslation(cls)]);
+ for (const [cls, p, provider] of units) {
+   const { lines, masked } = readingOf(p);
+   for (const span of methodSpans(lines)) {
+     const i = span.line;
+     const mSig = [lines[i], span.name];
+-    const c1 = provider && escalatedPosHandlers.has(mSig[1]);
+-    const c2 = RAW_SCREEN_POS_HANDLERS.has(mSig[1]);
+-    if (!c1 && !c2) continue;
++    if (!(provider && escalatedPosHandlers.has(mSig[1]))) continue;
+     const params = (lines[i].match(/\(([^)]*)\)/) || [])[1];
+     if (!params) continue;                               // zero-param handler: no position to misread
+-    const posName = paramNamed(params, c2 ? RAW_SCREEN_POS_HANDLERS.get(mSig[1]) : 0);
++    const posName = paramNamed(params, 0);
+     if (!posName || posName.startsWith('ignored')) continue;
+     let exempt = false;
+     for (let k = i - 1; k >= 0 && isCommentOnly(masked[k]); k--) if (ESCALATED_EXEMPT.test(masked[k].comment)) exempt = true;
+     if (exempt) continue;
+     const reads = readsName(posName);
+     const passesItOn = new RegExp('escalateEvent\\s*\\(?\\s*["\']' + mSig[1] + '["\']');
+-    if (c1) c1Bodies++; else c2Bodies++;
++    escalatedBodies++;
+     // body span: the method's own (lib/coffee-method-header.js methodSpans)
+     for (let j = i + 1; j < span.end; j++) {
+       const code = masked[j].code;
+       if (!reads.test(code)) continue;
+-      if (c1 && passesItOn.test(code)) continue;        // forwarding the pos on is not reading it
+-      if (c2 && /screenPointToMyPlane/.test(code)) continue;
+-      escalationViolations.push(c1
+-        ? { c1, text: `${sourceName(p, ROOTS)}:${j + 1}: ${cls}.${mSig[1]} reads its escalated '${posName}' (a descendant's plane) — re-derive from the hand: @screenPointToMyPlane world.hand.position()` }
+-        : { c1, text: `${sourceName(p, ROOTS)}:${j + 1}: ${cls}.${mSig[1]} reads the raw screen '${posName}' unmapped — map it on the same line: @screenPointToMyPlane ${posName}` });
++      if (passesItOn.test(code)) continue;              // forwarding the pos on is not reading it
++      escalationViolations.push(`${sourceName(p, ROOTS)}:${j + 1}: ${cls}.${mSig[1]} reads its escalated '${posName}' (a descendant's plane) — re-derive from the hand: @screenPointToMyPlane world.hand.position()`);
+     }
+   }
+ }
+@@ -314,8 +304,8 @@ if (mixLines.length !== CROSS_PLANE_MIX_BASELINE) {
+ if (escalationViolations.length) {
+   failed = true;
+   console.error(`[plane-discipline C] FAIL — ${escalationViolations.length} read(s) of a pointer position not in the receiver's plane:`);
+-  escalationViolations.forEach((v) => console.error(v.c1 ? rules.fired('C1_ESCALATED_POS', '    ' + v.text) : rules.fired('C2_RAW_SCREEN_POS', '    ' + v.text)));
+-} else console.log(`[plane-discipline C] positions not in the receiver's plane: 0 reads -- OK (C1: ${c1Bodies} escalated-pos handler bodies [${[...escalatedPosHandlers].sort().join(', ')}] on ${providerDefiners.size} provider class(es) + subclasses; C2: ${c2Bodies} raw-screen-pos bodies [${[...RAW_SCREEN_POS_HANDLERS.keys()].join(', ')}]; ${classFile.size} classes scanned)`);
++  escalationViolations.forEach((text) => console.error(rules.fired('C_ESCALATED_POS', '    ' + text)));
++} else console.log(`[plane-discipline C] positions not in the receiver's plane: 0 reads -- OK (${escalatedBodies} escalated-pos handler bodies [${[...escalatedPosHandlers].sort().join(', ')}] on ${providerDefiners.size} provider class(es) + subclasses; ${classFile.size} classes scanned)`);
+ 
+ // after the whole report: A's and C's quiet fixes and the right answer, and rule B's rise — the one BUDGET here — its
+ // question and when a raise is the answer (lib/gate-advice.js); a drop's and a stale entry's own line says what to do
+diff --git a/buildSystem/check-raw-pointer-reads-selftest.js b/buildSystem/check-raw-pointer-reads-selftest.js
+index c47037f..3b94b8d 100644
+--- a/buildSystem/check-raw-pointer-reads-selftest.js
++++ b/buildSystem/check-raw-pointer-reads-selftest.js
+@@ -65,6 +65,8 @@ proveGate({
+       [APW, /wdgt\.dockSideAt wdgt\.screenPointToMyPlane @position\(\)/, 'wdgt.dockSideAt @position()'],
+       [APW, /w\.tripleActivated @_pointerPositionInPlaneOf\(w\)/, 'w.tripleActivated()'],
+       [APW, /\s*$/, '\n\n  bpTableProbe: (w) ->\n    w.bpUnlistedHandler @_pointerPositionInPlaneOf w\n    w.hoverEntered @_pointerPositionInPlaneOf w\n'],
++      // a drag's step handing its point on SECOND: the table's row for it says first
++      [APW, /\.nonFloatDragging\?\(point, @nonFloatDragAnchor, travel\)/, '.nonFloatDragging?(@nonFloatDragAnchor, point, travel)'],
+     ],
+     expect: {
+       TABLE_UNKNOWN_NAME: /^  'scrolledBy' is in the handler table but ActivePointerWdgt never names it/m,
+@@ -73,6 +75,7 @@ proveGate({
+       TABLE_STALE_POSITION_QUERY: /^  POSITION_QUERIES lists 'dockSideAt', which ActivePointerWdgt no longer hands a position/m,
+       TABLE_UNMAPPED_PLANE_HANDLER: /^  the table says 'tripleActivated' is handed a plane-mapped position, but no dispatch of it/m,
+     },
++    lines: [/^  the table says 'nonFloatDragging' is handed a plane-mapped position, but no dispatch of it/m],
+   }, {
+     label: 'the dispatcher gone',
+     unplant: [APW],
+diff --git a/buildSystem/lib/gate-advice.js b/buildSystem/lib/gate-advice.js
+index 4885dc8..bc2051d 100644
+--- a/buildSystem/lib/gate-advice.js
++++ b/buildSystem/lib/gate-advice.js
+@@ -152,9 +152,9 @@ const ROWS = {
+     A_BARE_OFFSET_WRITE: { class: 'A',
+       head: 'a scroll offset written outside `_writeScrollOffset`, the one funnel every offset write goes through.',
+       body: 'Quiet fix: the write spelled so this pattern misses it. Right: call `_writeScrollOffset`.' },
+-    'C1_ESCALATED_POS C2_RAW_SCREEN_POS': { class: 'A',
++    C_ESCALATED_POS: { class: 'A',
+       head: "a pointer position read in a plane that is not the receiver's: right at offset 0, wrong once scrolled or tilted.",
+-      body: "Quiet fixes: the read moved into a helper the handler calls, whose body this scan does not read; a position mapped as if it came from the screen when it is already in another plane (an escalated `pos` is in a descendant's plane); `# escalated-pos-sanctioned:` on a handler that can re-derive. Right: as the line says — an escalated `pos` is re-derived from the hand (`@screenPointToMyPlane world.hand.position()`), a raw screen `pos` is mapped on the line that reads it. The marker, above the handler, answers a provider that consumes a descendant-plane position on purpose, and its reason names what reads it in that plane." },
++      body: "Quiet fixes: the read moved into a helper the handler calls, whose body this scan does not read; a position mapped as if it came from the screen when it is already in another plane (an escalated `pos` is in a descendant's plane); `# escalated-pos-sanctioned:` on a handler that can re-derive. Right: as the line says — an escalated `pos` is re-derived from the hand (`@screenPointToMyPlane world.hand.position()`). The marker, above the handler, answers a provider that consumes a descendant-plane position on purpose, and its reason names what reads it in that plane." },
+   },
+   'check-hand-lists': {
+     OVER_BASELINE: { class: 'C',
+diff --git a/buildSystem/lib/pointer-handlers.js b/buildSystem/lib/pointer-handlers.js
+index e8dc36c..ec34f45 100644
+--- a/buildSystem/lib/pointer-handlers.js
++++ b/buildSystem/lib/pointer-handlers.js
+@@ -2,15 +2,17 @@
+ // lib/pointer-handlers.js — THE pointer-event handlers ActivePointerWdgt dispatches to widgets, and
+ // how each one is handed the pointer. ONE table, read by both gates that judge handler BODIES:
+ // check-raw-pointer-reads.js (a handler must not consume the raw screen pointer) and
+-// check-plane-discipline.js rule C (a handler's position parameter is already in the receiver's
+-// plane — or, for the one handler given the raw screen pointer, is not). Two hand lists of the same
++// check-plane-discipline.js rule C (a handler's position parameter is in the receiver's plane as the
++// hand hands it, so only one a scroll provider is ESCALATED is not). Two hand lists of the same
+ // names drifted apart before (16 names in one, 8 in the other, each true only for its own gate).
+ //
+ // `pos` says what the dispatcher passes:
+-//   'plane'  — the FIRST parameter is the pointer mapped into the receiver's own plane;
+-//   'screen' — the parameter at index `screenPosParam` is the raw SCREEN pointer;
++//   'plane'  — the FIRST parameter is the pointer mapped into the plane the receiver reads it in: its
++//              own, and for a drag's step (nonFloatDragging) the plane the receiver names for its
++//              drag (dragPlane), its own where it names none;
+ //   absent   — no position at all (the handler may still read the pointer, which is what the
+ //              raw-pointer gate looks for).
++// No handler is handed the raw SCREEN pointer.
+ //
+ // ⭐ ASSERTED AGAINST THE DISPATCHER, both ways (dispatchProblems below, run by
+ // check-raw-pointer-reads.js on every build):
+@@ -19,8 +21,12 @@
+ //   - every method the dispatcher HANDS A POINTER POSITION to must be here with a position, or in
+ //     POSITION_QUERIES (a question the hand asks a widget about a point, not an event it delivers),
+ //     so a new positional handler cannot slip past both gates. The shapes read are the dispatcher's
+-//     own: `x.m @_pointerPositionInPlaneOf …`, `x.m?(x.screenPointToMyPlane …)`, and the click
+-//     dispatch `w[expectedClick] @_pointerPositionInPlaneOf …` with `expectedClick = "<m>"`.
++//     own: `x.m @_pointerPositionInPlaneOf …`, `x.m?(x.screenPointToMyPlane …)`, the click
++//     dispatch `w[expectedClick] @_pointerPositionInPlaneOf …` with `expectedClick = "<m>"`, and a
++//     drag's step, `x.m?(<p>, …)` in the body of `_stepNonFloatDragTo: (<p>) ->`, the one method that
++//     hands a drag its point (it is handed the pointer already in the drag's plane).
++//   ⚠ Blind spot: what `_stepNonFloatDragTo` is HANDED is not read — a caller passing it a raw screen
++//   point is seen by the suite's drags on a turned island, not here.
+ //   ⚠ Blind spot: a NEW handler dispatched with NO position (a hover-enter-shaped event) is not
+ //   found by any shape — add it here when you add the dispatch.
+ const fs = require('fs');
+@@ -43,7 +49,7 @@ const POINTER_HANDLERS = {
+   extendDragSelection:  { pos: 'plane' },
+   hoverEntered:         {},
+   hoverExited:          {},
+-  nonFloatDragging:     { pos: 'screen', screenPosParam: 1 },
++  nonFloatDragging:     { pos: 'plane' },
+   endOfNonFloatDrag:    {},
+   scrolledBy:           {},
+   // the hand's answers (restsOn / pressesOn / holdsPressOn) about the receiver may have moved: no
+@@ -84,6 +90,12 @@ function dispatchProblems(srcRoot) {
+     const CLICK = /expectedClick\s*=\s*"([A-Za-z_$][\w$]*)"/g;
+     while ((m = CLICK.exec(text)) !== null) positional.add(m[1]);
+   }
++  // a drag's step: what the one method that steps a drag hands on FIRST is the point it was handed
++  const step = /^  _stepNonFloatDragTo\s*:\s*\(\s*([A-Za-z_$][\w$]*)\s*\)\s*->[^\n]*\n((?:(?:    [^\n]*)?\n)*)/m.exec(text);
++  if (step) {
++    const HANDED_ON = new RegExp('\\.([A-Za-z_$][\\w$]*)\\??(?:\\s*\\(\\s*|\\s+)' + step[1].replace('$', '\\$') + '(?![\\w$.])', 'g');
++    while ((m = HANDED_ON.exec(step[2])) !== null) positional.add(m[1]);
++  }
+   for (const n of positional) {
+     if (POSITION_QUERIES[n]) continue;
+     if (!POINTER_HANDLERS[n]) {
+@@ -106,7 +118,6 @@ module.exports = {
+   POSITION_QUERIES,
+   HANDLER_NAMES: names,
+   PLANE_POS_HANDLER_NAMES: namesWith('plane'),
+-  RAW_SCREEN_POS_HANDLERS: new Map(namesWith('screen').map((n) => [n, POINTER_HANDLERS[n].screenPosParam])),
+   dispatchProblems,
+   PROBLEM_KINDS,
+ };

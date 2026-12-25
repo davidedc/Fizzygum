@@ -1,0 +1,18 @@
+THE PROTOTYPE (prototype/proto-page.js, through --prelude=plant.js) OVER THE WHOLE SUITE, ON THE UNCHANGED BUILD (2026-12-24)
+Each run: the runner's RESULT line, how many shards printed 'DRAG_PROTO installed', the exit code.
+== dpr1
+wall-clock: 3.79 min  |  tests: 670  |  failed: 0  |  gate-violations: 0  |  shards complete: 8/8
+DRAG_PROTO installed: 8 of 8 shards
+EXIT=0
+== dpr2-verbose
+wall-clock: 3.96 min  |  tests: 670  |  failed: 0  |  gate-violations: 0  |  shards complete: 8/8
+DRAG_PROTO installed: 8 of 8 shards
+EXIT=0
+== finger-verbose
+wall-clock: 4.80 min  |  tests: 651  |  failed: 0  |  gate-violations: 0  |  shards complete: 8/8
+DRAG_PROTO installed: 8 of 8 shards
+EXIT=0
+== script
+wall-clock: 2.13 min  |  tests: 670  |  failed: 0  |  gate-violations: 0  |  shards complete: 8/8
+DRAG_PROTO installed: 8 of 8 shards
+EXIT=0

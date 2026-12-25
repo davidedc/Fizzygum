@@ -14,8 +14,9 @@
 > four. Nine items take up, or bear on, something already filed in `docs/BACKLOG.md` or in an
 > open plan, and each says which (§1, §5, §6, §7, §8, §9, §10, §11, §12).
 >
-> **STATUS (2026-12-24).** Authored and filed 2026-12-22. §1's step 1 is done, and of its
-> step 2 a move, a resize and a turn within one surface; no other item is ruled or started. The owner
+> **STATUS (2026-12-25).** Authored and filed 2026-12-22. §1's step 1 is done, and of its
+> step 2 a move, a resize and a turn within one surface; §9 has its plan; no other item is
+> ruled or started. The owner
 > asked for a survey of opportunities "organised by win / effort"; which items are taken, and in
 > what order, is the owner's to say. §19 has the order this survey suggests.
 >
@@ -663,6 +664,15 @@ titles and new bands mean recaptures.
 ## §9. A control's drag is the hand's fifth declared meaning
 
 **Win** Medium. **Effort** Medium. No owner ruling.
+**STATUS: it has its own plan,**
+`docs/plans/control-drag-declared-meaning/control-drag-declared-meaning-plan.md` (AUTHORED
+2026-12-25, no decision open), the authority where the two differ. That plan builds the
+hand's part: the hand maps the pointer into the plane the control names, keeps the drag's
+anchor and hands every step both with the pointer's travel, so no handler maps and none
+keeps an anchor, a remote is three relays, and gate rule C2 goes. Of what this item REPORTED
+could go, the press a control keeps, `ownsDragsStartingOnMe` and the three scripted drags
+stay, each read in the source to be another thing (that plan's §10). What follows is the
+item as surveyed.
 
 **In plain words.** The hand knows four things a drag can mean: lift, scroll, select text, lay
 a tool's stroke. A fifth, "a control's own gesture" (a slider's knob, a resize handle, a split

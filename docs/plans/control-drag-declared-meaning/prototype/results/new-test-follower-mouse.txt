@@ -1,0 +1,17 @@
+run-sequence: 2 test(s), dpr=1, browser=chrome
+  ran     : SystemTest_macroTrackPressPagesTheSameInAnyPlane, SystemTest_macroAnalogClockInspectEdit
+  failed  : none
+  --- console tail ---
+    PASS premise: the documents of each pair scroll over the same range (found: true,true)
+    PASS the upright press paged its document (found: true)
+    PASS the turned document is paged to where the upright one is (within a hundredth of its range) (found: true)
+    PASS the press inside the document at rest paged its inner document (found: true)
+    PASS the inner document of the scrolled one is paged exactly where the other is (found: 3271)
+    PASS the presses left the outer documents where they were (found: 0,40)
+    PASS - screenshot SystemTest_macroTrackPressPagesTheSameInAnyPlane_image_1-automatorV0_3_0-dataHash2a8828f53f841f02ad6b5e246155a13042ca64de22b25da5297a5db246fa1991 matched
+    test complete
+    playing test: SystemTest_macroAnalogClockInspectEdit at: 00:00:00
+    PASS - screenshot SystemTest_macroAnalogClockInspectEdit_image_0-automatorV0_3_0-dataHash47ef7018cfce1893285d329fa8f7417de5f2b1475f47873fed833b315fa5080c matched
+    test complete
+    finished all tests
+EXIT=0

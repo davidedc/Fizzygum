@@ -1,0 +1,112 @@
+diff --git a/tests/SystemTest_macroPaletteDragPicksCorrectColourInRotatedIsland/SystemTest_macroPaletteDragPicksCorrectColourInRotatedIsland.js b/tests/SystemTest_macroPaletteDragPicksCorrectColourInRotatedIsland/SystemTest_macroPaletteDragPicksCorrectColourInRotatedIsland.js
+index eb1a7b3..23474df 100644
+--- a/tests/SystemTest_macroPaletteDragPicksCorrectColourInRotatedIsland/SystemTest_macroPaletteDragPicksCorrectColourInRotatedIsland.js
++++ b/tests/SystemTest_macroPaletteDragPicksCorrectColourInRotatedIsland/SystemTest_macroPaletteDragPicksCorrectColourInRotatedIsland.js
+@@ -5,8 +5,8 @@ var SystemTest_macroPaletteDragPicksCorrectColourInRotatedIsland;
+ 
+ SystemTest_macroPaletteDragPicksCorrectColourInRotatedIsland = {
+     "timeRecorded": "2026-07-10T00:00:00.000Z",
+-    "description": "Macro test: drag-picking a colour from a PaletteWdgt inside a rotated island reads the correct pixel. The drag sample point is mapped into the palette's plane (screenPointToMyPlane) in PaletteWdgt.nonFloatDragging, so a rotated palette picks the same colour as an un-rotated one (affine transforms — the R4 audit-tail gap for the palette; the same 4A-2 class as the slider).",
+-    "intent": "Verify that PaletteWdgt.nonFloatDragging maps the drag pointer into the widget's plane before sampling BackBuffer.pixelColorOf (which does aPoint.toLocalCoordinatesOf the widget and reads the widget's own un-rotated backbuffer). Pre-fix it sampled at the raw screen pos, so a rotated palette read the wrong pixel (often out of the short backbuffer -> transparent black) while dragging. Magnitude-free check: the same visual drag picks the same colour rotated or not.",
++    "description": "Macro test: drag-picking a colour from a PaletteWdgt inside a rotated island reads the correct pixel. The hand hands PaletteWdgt.nonFloatDragging the drag's point in the palette's plane (ActivePointerWdgt._pointInDragPlane), so a rotated palette picks the same colour as an un-rotated one (affine transforms — the R4 audit-tail gap for the palette; the same 4A-2 class as the slider).",
++    "intent": "Verify that PaletteWdgt.nonFloatDragging samples BackBuffer.pixelColorOf (which does aPoint.toLocalCoordinatesOf the widget and reads the widget's own un-rotated backbuffer) at a point of the palette's plane: the hand maps the drag's pointer into it (ActivePointerWdgt._pointInDragPlane). Sampled at the raw screen pos, a rotated palette read the wrong pixel (often out of the short backbuffer -> transparent black) while dragging. Magnitude-free check: the same visual drag picks the same colour rotated or not.",
+     "scenario": "Add a horizontal gray GrayPaletteWdgt (120x40) and drag-pick ~75% across its gradient (baseline colour). Add a second identical palette, rotate it 40 deg (auto-materialises a sugar island), and perform the SAME visual drag along the rotated gradient (press at 10% across, release at 75% across, both on-screen via screenPointAtFractionOf).",
+     "assertions": "The rotated-palette drag picks the SAME colour as the un-rotated baseline drag (per-channel sum-of-differences < 30 — the thumb tracked the gradient axis); pre-fix these diverged wildly (the rotated pick fell out of the backbuffer -> transparent black). Sanity: the baseline drag picked a non-trivial mid-gray, and the second palette is wrapped in a TransformFrameWdgt. image_1: the rotated gray palette.",
+     "provenance": "Authored for the affine-transforms arc (docs/plans/affine-transforms-plan.md §6 rough edge R4 audit tail, §7.12). Found while auditing all four nonFloatDragging consumers after the owner-reported rotated-slider bug: PaletteWdgt.nonFloatDragging had the same raw-pos gap. Value-asserted (the pick is invisible internal state — a screenshot alone can't verify it).",
+diff --git a/tests/SystemTest_macroSliderDragTracksAxisInRotatedIsland/SystemTest_macroSliderDragTracksAxisInRotatedIsland.js b/tests/SystemTest_macroSliderDragTracksAxisInRotatedIsland/SystemTest_macroSliderDragTracksAxisInRotatedIsland.js
+index 53bd4ec..097a6a5 100644
+--- a/tests/SystemTest_macroSliderDragTracksAxisInRotatedIsland/SystemTest_macroSliderDragTracksAxisInRotatedIsland.js
++++ b/tests/SystemTest_macroSliderDragTracksAxisInRotatedIsland/SystemTest_macroSliderDragTracksAxisInRotatedIsland.js
+@@ -5,8 +5,8 @@ var SystemTest_macroSliderDragTracksAxisInRotatedIsland;
+ 
+ SystemTest_macroSliderDragTracksAxisInRotatedIsland = {
+     "timeRecorded": "2026-07-10T00:00:00.000Z",
+-    "description": "Macro test: dragging a slider thumb inside a rotated island tracks the slider axis. The drag pointer is mapped into the slider's plane (screenPointToMyPlane) in SliderButtonWdgt.nonFloatDragging, so a slider inside a rotated window behaves identically to an un-rotated one (affine transforms — the 4A-2 gap for the second nonFloatDragging consumer; owner-reported via the C<->F converter).",
+-    "intent": "Verify that SliderButtonWdgt.nonFloatDragging maps the drag pointer into the widget's plane before differencing the grab-start offset — the same 4A-2 fix HandleWdgt.nonFloatDragging already has. Pre-fix it used the raw screen pos against the slider's virtual-plane bounds, so the value diverged toward an extreme as the enclosing island's rotation approached 45°. Magnitude-free check: the same visual drag yields the same value rotated or not.",
++    "description": "Macro test: dragging a slider thumb inside a rotated island tracks the slider axis. The hand hands SliderButtonWdgt.nonFloatDragging the drag's point in the slider's plane (ActivePointerWdgt._pointInDragPlane), so a slider inside a rotated window behaves identically to an un-rotated one (affine transforms — the 4A-2 gap for the second nonFloatDragging consumer; owner-reported via the C<->F converter).",
++    "intent": "Verify that the point SliderButtonWdgt.nonFloatDragging differences with the drag's anchor is in the widget's plane, as the anchor is: the hand maps the drag's pointer for every control (ActivePointerWdgt._pointInDragPlane). With the raw screen pos against the slider's virtual-plane bounds, the value diverged toward an extreme as the enclosing island's rotation approached 45°. Magnitude-free check: the same visual drag yields the same value rotated or not.",
+     "scenario": "Add a vertical SliderWdgt (value 50) and drag its thumb to 75% down the track (baseline value). Add a second identical slider, rotate it 40 deg (auto-materialises a sugar island), and perform the SAME visual drag along the rotated axis (press at the thumb's on-screen centre, release at the on-screen point 75% down the rotated track).",
+     "assertions": "The rotated-slider drag yields the SAME value as the un-rotated baseline drag (the thumb tracked the axis) — pre-fix these differed. Sanity: the baseline drag moved the value well off centre (>55), and the second slider is wrapped in a TransformFrameWdgt. image_1: the rotated slider at its mid value. image_2: the rotated slider with its thumb dragged 75% down the rotated track.",
+     "provenance": "Authored for the affine-transforms arc (docs/plans/affine-transforms-plan.md §6). The owner reported that the C<->F converter window's sliders became very tricky as the window rotated toward 45 deg, snapping the value to an extreme, while the thumb's hover/grab still worked. Root cause: 4A-2 mapped the drag pointer for HandleWdgt.nonFloatDragging but not for the other nonFloatDragging consumer, SliderButtonWdgt.nonFloatDragging. Value-asserted (a screenshot alone can't distinguish a small projection error from correct tracking).",
+diff --git a/tests/SystemTest_macroStackAdjusterInTiltedIslandMapsPointerToPlane/SystemTest_macroStackAdjusterInTiltedIslandMapsPointerToPlane.js b/tests/SystemTest_macroStackAdjusterInTiltedIslandMapsPointerToPlane/SystemTest_macroStackAdjusterInTiltedIslandMapsPointerToPlane.js
+index 90a41f2..89c276e 100644
+--- a/tests/SystemTest_macroStackAdjusterInTiltedIslandMapsPointerToPlane/SystemTest_macroStackAdjusterInTiltedIslandMapsPointerToPlane.js
++++ b/tests/SystemTest_macroStackAdjusterInTiltedIslandMapsPointerToPlane/SystemTest_macroStackAdjusterInTiltedIslandMapsPointerToPlane.js
+@@ -6,7 +6,7 @@ var SystemTest_macroStackAdjusterInTiltedIslandMapsPointerToPlane;
+ SystemTest_macroStackAdjusterInTiltedIslandMapsPointerToPlane = {
+     "timeRecorded": "2026-07-12T00:00:00.000Z",
+     "description": "Macro test: dragging a stack-cell size adjuster (divider) inside a rotated island resizes the cells in the direction the user actually drags on screen. The adjuster steers by an absolute POINTER POSITION against plane-local cell widths, so it must map the screen point into its plane (pre-fix, a 180-degree-tilted holder resized backwards: dragging the divider toward a cell GREW it). Value-assert only.",
+-    "intent": "Verify affine-transforms 7.12 for StackElementsSizeAdjustingWdgt.nonFloatDragging: the pointer is a SCREEN-space point but the cell widths it re-apportions are plane-local, so the drag target must be mapped into the adjuster's own plane (screenPointToMyPlane pos, minus the grab grip nonFloatDragPositionWithinWdgtAtStart, which ActivePointerWdgt captured in that same plane). Off any island screenPointToMyPlane is the identity, so the dormant path is unaffected. The 180-degree tilt is what discriminates: it inverts the mapping's sign, so an unmapped (raw-screen) read resizes the WRONG cell.",
++    "intent": "Verify affine-transforms 7.12 for StackElementsSizeAdjustingWdgt.nonFloatDragging: the pointer is a SCREEN-space point but the cell widths it re-apportions are plane-local, so the drag's point must be in the adjuster's own plane, as its anchor is: the hand maps both (ActivePointerWdgt._pointInDragPlane, _anchorOfADragBeginningAt) and hands them to the step. Off any island the mapping is the identity, so the dormant path is unaffected. The 180-degree tilt is what discriminates: it inverts the mapping's sign, so an unmapped (raw-screen) point resizes the WRONG cell.",
+     "scenario": "Build a horizontal stack holder [cell1 | adjuster | cell2] (the WidgetFactory demo shape); drag the adjuster 50px right and assert cell1 (the plane-left cell) GROWS (untilted control). Build a second identical holder, rotate it 180 degrees (cell1 now appears on the RIGHT of the divider), drag the adjuster 50px right on screen — toward cell1's visual position — and assert cell1 SHRINKS.",
+     "assertions": "Value assertions on the cells' public width(): untilted control cell1 grows on a right-drag; tilted-180 cell1 shrinks on the same on-screen right-drag (unmapped, it grows — the raw screen coordinate feeds the plane-local widths with an inverted sign — so this assert fails on an un-fixed build). Only the SIGN is asserted, deliberately: the exact magnitude is pinned by macroStackDividerFollowsPointerExactly, leaving this test to isolate the plane mapping.",
+     "provenance": "Authored for the affine-transforms residuals sweep (banked 7.12, from the 4A-2 audit: the fourth position/delta-consuming drag handler; SliderButtonWdgt and PaletteWdgt read positions and were fixed in R4-era work). Reachable publicly: the adjuster is offered in the new-widget menu and ships in the WidgetFactory demo stacks, and any holder can be tilted via the public rotation gestures. 180 degrees chosen for an exact, maximal sign inversion (at 90 the symptom is a dead axis instead). RENAMED 2026-07-16 (from ...MapsDragDelta) with the closed-form divider-drag rewrite: the adjuster used to INTEGRATE deltaDragFromPreviousCall, so the thing needing mapping was a screen VECTOR — mapped as the difference of two plane-mapped points, never a point-map (the translation would double-apply), and gated on _isInsideNonIdentityIsland to keep the dormant path off the ancestor walk. The drag now takes an ABSOLUTE target from the pointer, so there is no delta to map and no gate; the test itself was unchanged and passed as-is, because a sign inversion under a 180-degree tilt discriminates either mechanism equally — only its name and prose were lying.",
+diff --git a/tests/SystemTest_macroStackAdjusterInTiltedIslandMapsPointerToPlane/SystemTest_macroStackAdjusterInTiltedIslandMapsPointerToPlane_automationCommands.js b/tests/SystemTest_macroStackAdjusterInTiltedIslandMapsPointerToPlane/SystemTest_macroStackAdjusterInTiltedIslandMapsPointerToPlane_automationCommands.js
+index 0395c6d..5077c2b 100644
+--- a/tests/SystemTest_macroStackAdjusterInTiltedIslandMapsPointerToPlane/SystemTest_macroStackAdjusterInTiltedIslandMapsPointerToPlane_automationCommands.js
++++ b/tests/SystemTest_macroStackAdjusterInTiltedIslandMapsPointerToPlane/SystemTest_macroStackAdjusterInTiltedIslandMapsPointerToPlane_automationCommands.js
+@@ -9,8 +9,8 @@ SystemTest_macroStackAdjusterInTiltedIslandMapsPointerToPlane_automationCommands
+ `theTest_InputEvents_Macro = ->
+   # Affine transforms 7.12 — a stack divider (StackElementsSizeAdjustingWdgt) inside a rotated
+   # island must resize the cells per the drag direction the user SEES: the pointer is a
+-  # screen-space POINT and the cell widths it re-apportions are plane-local, so the adjuster maps
+-  # it into its plane (screenPointToMyPlane, minus the grab grip; identity off any island).
++  # screen-space POINT and the cell widths it re-apportions are plane-local, so the hand hands the
++  # adjuster the point in its plane (and the grab grip there; the mapping is identity off any island).
+   # A 180-degree tilt inverts that mapping's sign, so an unmapped read resizes the WRONG cell —
+   # which is what these two asserts discriminate.
+   #
+diff --git a/tests/SystemTest_macroStackDividerFollowsPointerExactly/SystemTest_macroStackDividerFollowsPointerExactly_automationCommands.js b/tests/SystemTest_macroStackDividerFollowsPointerExactly/SystemTest_macroStackDividerFollowsPointerExactly_automationCommands.js
+index 7d879b2..2c801f3 100644
+--- a/tests/SystemTest_macroStackDividerFollowsPointerExactly/SystemTest_macroStackDividerFollowsPointerExactly_automationCommands.js
++++ b/tests/SystemTest_macroStackDividerFollowsPointerExactly/SystemTest_macroStackDividerFollowsPointerExactly_automationCommands.js
+@@ -36,8 +36,8 @@ SystemTest_macroStackDividerFollowsPointerExactly_automationCommands = {
+   holder.setExtent new Point 380, 180
+   yield "waitNoInputsOngoing"
+   # Press 2px inside the divider's left edge, then read the GRIP back from the live hand: the pointer
+-  # sits wherever the eased move actually left it, and ActivePointerWdgt captured
+-  # nonFloatDragPositionWithinWdgtAtStart from THAT position. Every later expectation is
++  # sits wherever the eased move actually left it, and ActivePointerWdgt takes the drag's anchor
++  # (nonFloatDragAnchor) from THAT position. Every later expectation is
+   # (hand.x - grip) -- i.e. "my left edge is under the pointer, held at the same grip I was grabbed by".
+   step_Macro "press the divider and drag it right, left, past its bound and back, the button held",
+     why: "the subject is where the divider stands under the live pointer at each move of one held drag, read before the release: the divider's own solve reads the pointer's travel (StackElementsSizeAdjustingWdgt.nonFloatDragging), and no public method states a divider's position"
+diff --git a/tests/SystemTest_macroStackDividerFollowsPointerExactlyVertical/SystemTest_macroStackDividerFollowsPointerExactlyVertical_automationCommands.js b/tests/SystemTest_macroStackDividerFollowsPointerExactlyVertical/SystemTest_macroStackDividerFollowsPointerExactlyVertical_automationCommands.js
+index 90e8a79..00274cd 100644
+--- a/tests/SystemTest_macroStackDividerFollowsPointerExactlyVertical/SystemTest_macroStackDividerFollowsPointerExactlyVertical_automationCommands.js
++++ b/tests/SystemTest_macroStackDividerFollowsPointerExactlyVertical/SystemTest_macroStackDividerFollowsPointerExactlyVertical_automationCommands.js
+@@ -30,7 +30,7 @@ SystemTest_macroStackDividerFollowsPointerExactlyVertical_automationCommands = {
+   holder.setExtent new Point 180, 380
+   yield "waitNoInputsOngoing"
+   # Press 2px inside the divider's top edge, then read the GRIP back from the live hand
+-  # (ActivePointerWdgt captured nonFloatDragPositionWithinWdgtAtStart from wherever the eased
++  # (ActivePointerWdgt takes the drag's anchor, nonFloatDragAnchor, from wherever the eased
+   # move actually left the pointer). Every later expectation is (hand.y - grip).
+   step_Macro "press the divider and drag it down, up, past its bound and back, the button held",
+     why: "the subject is where the divider stands under the live pointer at each move of one held drag, read before the release: the divider's own solve reads the pointer's travel (StackElementsSizeAdjustingWdgt.nonFloatDragging), and no public method states a divider's position"
+diff --git a/tests/SystemTest_macroTransformFrameResizeInsideScaledIsland/SystemTest_macroTransformFrameResizeInsideScaledIsland.js b/tests/SystemTest_macroTransformFrameResizeInsideScaledIsland/SystemTest_macroTransformFrameResizeInsideScaledIsland.js
+index 58b7016..8deafae 100644
+--- a/tests/SystemTest_macroTransformFrameResizeInsideScaledIsland/SystemTest_macroTransformFrameResizeInsideScaledIsland.js
++++ b/tests/SystemTest_macroTransformFrameResizeInsideScaledIsland/SystemTest_macroTransformFrameResizeInsideScaledIsland.js
+@@ -6,7 +6,7 @@ var SystemTest_macroTransformFrameResizeInsideScaledIsland;
+ SystemTest_macroTransformFrameResizeInsideScaledIsland = {
+     "timeRecorded": "2026-07-10T00:00:00.000Z",
+     "description": "Macro test: a resize handle on a widget INSIDE a scale-2 TransformFrameWdgt island now appears (the Phase-1 refusal guard is lifted) and drags the correct edge — the extent changes by the pointer delta mapped through the inverse of the island's linear transform, so the on-screen corner tracks the pointer (affine transforms Phase 4A-2 drag-delta mapping, §4.6 / §6 4A-2).",
+-    "intent": "Verify Phase 4A-2: HandleWdgt.nonFloatDragging (and the grab-start offset in ActivePointerWdgt) map the drag pointer through screenPointToMyPlane, so a resize handle on a widget inside a non-identity island drags along the island's scaled/rotated axes instead of raw screen axes. Also verifies the Phase-1 'refuse handles inside a non-identity island' guard is now LIFTED (the handle exists to be grabbed).",
++    "intent": "Verify Phase 4A-2: the hand maps a handle's drag pointer and its anchor into the handle's plane (ActivePointerWdgt._pointInDragPlane, _anchorOfADragBeginningAt) before HandleWdgt.nonFloatDragging differences them, so a resize handle on a widget inside a non-identity island drags along the island's scaled/rotated axes instead of raw screen axes. Also verifies the Phase-1 'refuse handles inside a non-identity island' guard is now LIFTED (the handle exists to be grabbed).",
+     "scenario": "Wrap a labelled box in a scale-2 island (scaled about the box centre); show the inner box's halo (its resize/move handles now appear — guard lifted); grab the bottom-right resize handle at its ON-SCREEN position and drag it inward by (-40,-40) screen pixels; assert the box's extent shrank by (-20,-20) = the screen delta mapped through the inverse scale (so the on-screen corner tracked the pointer 1:1); screenshot.",
+     "assertions": "Value assertion 1: a resizeBothDimensionsHandle exists on the inner box (guard lifted). Value assertion 2: after the drag, box.extent() == before + inverseLinear((-40,-40)) == (100,60) — the corner followed the pointer (pre-4A-2 it would have moved at 2x, the extent changing by the raw (-40,-40)). image_1: the scaled box before. image_2: the shrunk scaled box with its handles, corner under where the pointer released.",
+     "provenance": "Authored for the affine-transforms arc (docs/plans/affine-transforms-plan.md Phase 4A-2). Prerequisite for the universal (all-widgets) rotate handle: once resize/move work inside an island, a rotated widget's whole halo stays correct. Drags INWARD (shrinks) so the content stays within the frozen slot box (slot-tracking on grow-past-slot is a deferred refinement). showResizeAndMoveHandlesAndLayoutAdjusters is a fixture escape-hatch (transparent island).",
+diff --git a/tests/SystemTest_macroTransformFrameResizeInsideScaledIsland/SystemTest_macroTransformFrameResizeInsideScaledIsland_automationCommands.js b/tests/SystemTest_macroTransformFrameResizeInsideScaledIsland/SystemTest_macroTransformFrameResizeInsideScaledIsland_automationCommands.js
+index 437d480..f383fb4 100644
+--- a/tests/SystemTest_macroTransformFrameResizeInsideScaledIsland/SystemTest_macroTransformFrameResizeInsideScaledIsland_automationCommands.js
++++ b/tests/SystemTest_macroTransformFrameResizeInsideScaledIsland/SystemTest_macroTransformFrameResizeInsideScaledIsland_automationCommands.js
+@@ -9,7 +9,7 @@ SystemTest_macroTransformFrameResizeInsideScaledIsland_automationCommands = {
+ `theTest_InputEvents_Macro = ->
+   # Affine transforms Phase 4A-2 — the drag-DELTA plane mapping (§4.6 / §6 4A-2). A resize handle on a
+   # widget INSIDE a non-identity island now (a) APPEARS — the Phase-1 refusal guard is lifted — and (b)
+-  # drags the correct edge: HandleWdgt.nonFloatDragging maps the pointer through screenPointToMyPlane, so
++  # drags the correct edge: HandleWdgt.nonFloatDragging is handed the pointer in the handle's plane, so
+   # the extent changes by the pointer delta mapped through the inverse of the island's LINEAR part (the
+   # affine translation cancels in the difference). Here a scale-2 island ⇒ a screen drag of (-40,-40)
+   # shrinks the box by (-20,-20), so the on-screen corner tracks the pointer 1:1 (pre-4A-2 the corner

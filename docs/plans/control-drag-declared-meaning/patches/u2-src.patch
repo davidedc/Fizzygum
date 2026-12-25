@@ -1,0 +1,72 @@
+diff --git a/src/HandleWdgt.coffee b/src/HandleWdgt.coffee
+index e44c19b..82854fb 100644
+--- a/src/HandleWdgt.coffee
++++ b/src/HandleWdgt.coffee
+@@ -126,11 +126,6 @@ class HandleWdgt extends Widget
+     else
+       return false
+ 
+-  # HandleWdgts (and SliderButtonWdgts attached to a SliderWdgt) don't grab to their parent
+-  # when dragged, by default. The move handle could too, but stays uniform with the rest instead.
+-  grabsToParentWhenDragged: ->
+-    return false
+-
+   # I am CHROME: a drag that starts on me is the reshape/move/rotate gesture I exist for, and nothing
+   # competes for it. The hand asks this of a press's ancestry (ActivePointerWdgt._touchPressArmsAtOnce)
+   # to know whether a FINGER must press and hold before its drag means what a mouse drag means — on a
+diff --git a/src/StackElementsSizeAdjustingWdgt.coffee b/src/StackElementsSizeAdjustingWdgt.coffee
+index 21efe39..f5813ee 100644
+--- a/src/StackElementsSizeAdjustingWdgt.coffee
++++ b/src/StackElementsSizeAdjustingWdgt.coffee
+@@ -60,9 +60,6 @@ class StackElementsSizeAdjustingWdgt extends LayoutChromeWdgt
+   detachesWhenDragged: ->
+     return false
+ 
+-  grabsToParentWhenDragged: ->
+-    return false
+-
+   #: event handling
+ 
+   # I am CHROME: a drag that starts on me re-apportions the split I sit in, which is the only thing I
+diff --git a/src/basic-widgets/SliderButtonWdgt.coffee b/src/basic-widgets/SliderButtonWdgt.coffee
+index 2da777f..4ecbd5c 100644
+--- a/src/basic-widgets/SliderButtonWdgt.coffee
++++ b/src/basic-widgets/SliderButtonWdgt.coffee
+@@ -154,11 +154,6 @@ class SliderButtonWdgt extends CircleBoxWdgt
+ 
+     new Rectangle (new Point posX, posY), (new Point posX + extent.x, posY + extent.y)
+ 
+-  grabsToParentWhenDragged: ->
+-    if @parent instanceof SliderWdgt
+-      return false
+-    return super
+-
+   # A STEP OF MY DRAG (ActivePointerWdgt._stepNonFloatDragTo): `point` is the pointer in my plane, my slider's, and
+   # `anchor` where in me the pointer took hold, so their difference is where I would stand following the pointer, in
+   # the plane my track's bounds are in (_slideToNoSettle holds me to them): on a turned island I follow the pointer
+diff --git a/src/basic-widgets/Widget.coffee b/src/basic-widgets/Widget.coffee
+index be375b4..ff8067e 100644
+--- a/src/basic-widgets/Widget.coffee
++++ b/src/basic-widgets/Widget.coffee
+@@ -4966,6 +4966,9 @@ class Widget extends TreeNode
+     if @rejectDrags()
+       return undefined
+ 
++    # a widget that takes drag steps in place (it defines nonFloatDragging: a handle, a slider's button, a
++    # divider, a palette) is what a drag from it grabs, here and where the climb below reaches one: the climb
++    # never passes it, so it is never asked grabsToParentWhenDragged and states none of its own
+     if @nonFloatDragging?
+       return @
+ 
+diff --git a/src/meta-tools/SplitGripWdgt.coffee b/src/meta-tools/SplitGripWdgt.coffee
+index a2f770e..701f830 100644
+--- a/src/meta-tools/SplitGripWdgt.coffee
++++ b/src/meta-tools/SplitGripWdgt.coffee
+@@ -76,7 +76,6 @@ class SplitGripWdgt extends LayoutChromeWdgt
+   ownsDragsStartingOnMe: -> true
+   #: drag and drop
+   detachesWhenDragged: -> false
+-  grabsToParentWhenDragged: -> false
+ 
+   #: event handling
+ 
