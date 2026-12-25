@@ -4966,6 +4966,9 @@ class Widget extends TreeNode
     if @rejectDrags()
       return undefined
 
+    # a widget that takes drag steps in place (it defines nonFloatDragging: a handle, a slider's button, a
+    # divider, a palette) is what a drag from it grabs, here and where the climb below reaches one: the climb
+    # never passes it, so it is never asked grabsToParentWhenDragged and states none of its own
     if @nonFloatDragging?
       return @
 

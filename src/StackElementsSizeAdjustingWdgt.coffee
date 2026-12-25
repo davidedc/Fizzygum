@@ -60,9 +60,6 @@ class StackElementsSizeAdjustingWdgt extends LayoutChromeWdgt
   detachesWhenDragged: ->
     return false
 
-  grabsToParentWhenDragged: ->
-    return false
-
   #: event handling
 
   # I am CHROME: a drag that starts on me re-apportions the split I sit in, which is the only thing I

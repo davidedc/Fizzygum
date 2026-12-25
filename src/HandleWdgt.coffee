@@ -126,11 +126,6 @@ class HandleWdgt extends Widget
     else
       return false
 
-  # HandleWdgts (and SliderButtonWdgts attached to a SliderWdgt) don't grab to their parent
-  # when dragged, by default. The move handle could too, but stays uniform with the rest instead.
-  grabsToParentWhenDragged: ->
-    return false
-
   # I am CHROME: a drag that starts on me is the reshape/move/rotate gesture I exist for, and nothing
   # competes for it. The hand asks this of a press's ancestry (ActivePointerWdgt._touchPressArmsAtOnce)
   # to know whether a FINGER must press and hold before its drag means what a mouse drag means — on a

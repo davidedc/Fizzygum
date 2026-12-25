@@ -154,11 +154,6 @@ class SliderButtonWdgt extends CircleBoxWdgt
 
     new Rectangle (new Point posX, posY), (new Point posX + extent.x, posY + extent.y)
 
-  grabsToParentWhenDragged: ->
-    if @parent instanceof SliderWdgt
-      return false
-    return super
-
   # A STEP OF MY DRAG (ActivePointerWdgt._stepNonFloatDragTo): `point` is the pointer in my plane, my slider's, and
   # `anchor` where in me the pointer took hold, so their difference is where I would stand following the pointer, in
   # the plane my track's bounds are in (_slideToNoSettle holds me to them): on a turned island I follow the pointer

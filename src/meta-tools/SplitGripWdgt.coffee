@@ -76,7 +76,6 @@ class SplitGripWdgt extends LayoutChromeWdgt
   ownsDragsStartingOnMe: -> true
   #: drag and drop
   detachesWhenDragged: -> false
-  grabsToParentWhenDragged: -> false
 
   #: event handling
 
