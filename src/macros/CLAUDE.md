@@ -355,10 +355,13 @@ records the place at once, as a drop does (`SystemTest_scriptPlaceStatedIsKept`)
   fixture verb in a script body. A step whose gesture IS the test's subject (what a drag on a window's content does,
   what a press outside a pinned menu leaves) keeps it, `why:` naming that subject; a FIXTURE no menu builds is a step
   with a script body alone, `why:` saying so. A pointer rest between steps (`@syntheticEventsMouseMove_InputEvents`)
-  stays outside any step: it is no act, and both modes take it.
+  stays outside any step: it is no act, and both modes take it. So does a rest long enough for a tooltip
+  (`@restPointer_InputEvents`, a move in place, as the pointer is, stamped past `toolTipDelayMs`; a finger off the
+  glass queues nothing, resting nowhere): a tooltip is in a picture only where the test rests the pointer for one.
 - **The four rules** that hold the pictures (each learned from a failure in the plan's prototype): a script body
   leaves everything visible its gesture leaves, values and UI state alike (Enter in a sheet moves the selection down);
-  the pointer RESTS where the hand would, a buttonless move, since hover looks and tooltips are in the pictures; a
+  the pointer RESTS where the hand would, a buttonless move, since hover looks are in the pictures and a later rest
+  earns the tooltip of what stands under it; a
   script action that runs inside a verb runs in the input QUEUE, behind the pointer's arrival, so what opens "at the
   hand" opens in the same place; and a press's AMBIENT effects (it closes open pop-ups, ends a text edit, keeps a
   grabbed pop-up, makes the pressed window the active one) are reproduced by the script body, or the step keeps its
@@ -368,9 +371,9 @@ records the place at once, as a drop does (`SystemTest_scriptPlaceStatedIsKept`)
   script, `_clickByScript target, setBy, act`: the pointer comes to rest where the gesture's press lands, then ONE
   queued action does what the click does there, through the pointer's own methods — the press's effects
   (`_whatAPressDoesAt`: the place the press was made noted, `ActivePointerWdgt.notePressMadeAt`, so the resting
-  pointer tells what comes under it of no hover move, as after its own click; tooltips gone, unused handles put
-  away, an edit elsewhere ended, menus it lands outside of closed) and its climb's raise, the release's
-  (`_whatAReleaseDoesFirst`: tooltips, the fresh pop-ups no longer fresh; then the focus the click names,
+  pointer tells what comes under it of no hover move, as after its own click; the tooltip gone and its stay spent
+  (`ActivePointerWdgt.spendToolTipStay`), unused handles put away, an edit elsewhere ended, menus it lands outside of closed) and its climb's raise, the release's
+  (`_whatAReleaseDoesFirst`: the tooltip's stay spent, the fresh pop-ups no longer fresh; then the focus the click names,
   `ActivePointerWdgt.focusAsAClickOn`, the same funnel the release, a drop and a hold use), then `act`, then the menus
   the click leaves put away (`cleanupMenuWdgts`). The action consumes the aim the verb set (or a `pressMustLandOn`),
   its check queued right before it, so a script click is verified like a press. It serves the clicks whose press
@@ -454,7 +457,7 @@ records the place at once, as a drop does (`SystemTest_scriptPlaceStatedIsKept`)
   and the hand's `drop`, which WAITS as a release waits where landing would stamp text whose letters are not in yet.
   It keeps its gesture where a drag would not lift: a stroke that never travels that far (a click), a press on what
   no float-drag lifts (a non-float drag), a world with events still queued. The press that drops what the hand
-  carries (`dropCarriedWidgetAt`, `_dropByScript`) is the carry to the point, then the press's action: the tooltips go, the
+  carries (`dropCarriedWidgetAt`, `_dropByScript`) is the carry to the point, then the press's action: the tooltip's stay is spent, the
   hand's `drop` — waiting as that press waits for cold letters —, and a click's hold later the release's, its effects
   (what the drop put under the pointer hovered between them, as the gesture's floored hold leaves a frame); where the pointer already
   rests, after a linger (`dropCarriedWidgetHere`), the same action with no walk, and after a hold the test times in the

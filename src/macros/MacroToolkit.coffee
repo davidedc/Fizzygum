@@ -443,7 +443,8 @@ class MacroToolkit
 
   # WHAT A PRESS AT `place` DOES BEFORE ITS RECEIVER HEARS OF IT (ActivePointerWdgt.processPointerDown), answering the
   # widget it meets: the pointer notes where the press was made (so, resting there, it tells what comes under it of no
-  # hover move, as after its own click: ActivePointerWdgt.notePressMadeAt), every tooltip goes, temporary handles it
+  # hover move, as after its own click: ActivePointerWdgt.notePressMadeAt), the tooltip goes and the stay it was the
+  # tip of is spent (ActivePointerWdgt.spendToolTipStay), temporary handles it
   # does not act on are put away, an edit it is not part of ends, and pop-ups it lands outside of close (fresh ones
   # too) unless it lands in a menu. A stroke's press acts on the surface it lays on, `opts.strokeSurface`, never on
   # the widget it meets, so an edit ends unless it is of that surface, as the hand's press asks
@@ -451,16 +452,17 @@ class MacroToolkit
   _whatAPressDoesAt: (place, opts = {}) ->
     pressed = world.hand.topWdgtUnderPointer place
     world.hand.notePressMadeAt place.round()
-    world.destroyToolTips()
+    world.hand.spendToolTipStay()
     world.hand.destroyTemporaryHandlesAndLayoutAdjustersIfHandHasNotActionedThem pressed
     world.hand.stopEditingIfWidgetDoesntNeedCaretOrActionIsElsewhere opts.strokeSurface ? pressed
     world.hand.cleanupMenuWdgts pressed, alsoKillFreshMenus: true  unless pressed.enclosingFrame()?.isMenu?()
     pressed
 
-  # WHAT A RELEASE DOES FIRST (ActivePointerWdgt.processPointerUp): every tooltip goes, and the pop-ups built since
-  # the press stop being fresh, so what the click opens is what getMostRecentlyOpenedMenu answers next.
+  # WHAT A RELEASE DOES FIRST (ActivePointerWdgt.processPointerUp): the tooltip goes, the stay it was the tip of
+  # spent (a stay begun since the press too), and the pop-ups built since the press stop being fresh, so what the
+  # click opens is what getMostRecentlyOpenedMenu answers next.
   _whatAReleaseDoesFirst: ->
-    world.destroyToolTips()
+    world.hand.spendToolTipStay()
     world.freshlyCreatedPopUps.clear()
 
   # A CLICK ON A CONTROL BY SCRIPT (a button, a toggle, a menu's or a list's row, a pop-up's title): `gesture` in
@@ -987,6 +989,33 @@ class MacroToolkit
     @currentPointerTarget = place
     return if @fingerMode()
     @_queueInputEvent PointermoveInputEvent.synthetic 0, 0, false, false, false, false, scheduledTimeOfEvent, place.x, place.y
+
+  # THE POINTER STAYS WHERE IT IS, AS IT IS, long enough for the tooltip of what it is over: a SAME-POSITION
+  # move scheduled past `toolTipDelayMs` of real time. A tip is declared at the hand's decision time
+  # (ActivePointerWdgt._declareToolTip), which while a test plays is an EVENT's own time and nothing else, so a
+  # pointer that only waits is shown none: the rest needs an event to be decided ON, at the place the pointer
+  # stands (the tip's wait runs from its last move, so no walk raises one), as a finger's hold does
+  # (syntheticEventsTouchHold_InputEvents, whose slack this reuses). The delay is a RECOGNITION window, so it is
+  # never compressed by the speed lever. The move goes where the hand stands, so it is refused, by name, while
+  # events are still queued: the hand has not arrived yet (wait for them first).
+  #   AS IT IS: with no button held the move is buttonless, a pointer at rest; with one held it is that press's
+  # move (a mouse's with its button, a finger's own), a press held still. A FINGER off the glass is nowhere, so
+  # it queues nothing, unless the hand carries a payload, which stays with it (the carry's move). A rest outside
+  # a press is no act: both drive modes take it as it is. Returns the absolute time of the move, or nothing
+  # where none is queued.
+  restPointer_InputEvents: (startTime = @stepTimeNow()) ->
+    hand = world.hand
+    return if @fingerMode() and not (hand.mouseButton? or hand.isThisPointerFloatDraggingSomething())
+    if world.inputEventsQueue.length > 0
+      throw new Error "restPointer_InputEvents: events are still queued, so the pointer has not arrived where it will rest (yield \"waitNoInputsOngoing\" first)"
+    place = hand.position()
+    restedAbs = (@scaledAbs startTime) + WorldWdgt.preferencesAndSettings.toolTipDelayMs + MacroToolkit.holdWindowMarginMs
+    if @fingerMode()
+      if hand.mouseButton? then @_queueTouchMove place, restedAbs else @_queueTouchCarryMove place, restedAbs
+    else
+      buttons = if hand.mouseButton is "right" then 2 else if hand.mouseButton? then 1 else 0
+      @_queueInputEvent (PointermoveInputEvent.synthetic 0, buttons, false, false, false, false, restedAbs, place.x, place.y), true
+    restedAbs
 
   # Optional parameters are ordered by how often a caller actually specifies one, most-specified
   # first, so no caller ever has to pass a hole to reach a later argument. `orig` is last because
@@ -1872,7 +1901,7 @@ class MacroToolkit
 
   # THE PRESS THAT DROPS, BY SCRIPT (dropCarriedWidgetAt in script mode): the hand carries its payload to the point (a
   # buttonless move, the walk the gesture makes), then a queued action (rule 3) does what the press does while the
-  # hand carries (ActivePointerWdgt.processPointerDown: the tooltips go, the place it went down is noted, the hand
+  # hand carries (ActivePointerWdgt.processPointerDown: the tooltip's stay is spent, the place it went down is noted, the hand
   # drops what it carries -- its receiver, its focus), WAITING as the press waits where landing would stamp text
   # whose letters are not in yet (PointerdownInputEvent.waitsBeforeProcessing), and a second, a click's hold later,
   # what its release does first (_whatAReleaseDoesFirst). The
@@ -1888,17 +1917,17 @@ class MacroToolkit
     pressWaits = (event) -> world.hand.landingWouldBakeColdText { worldX: dropAt.x, worldY: dropAt.y, time: event.time }
     @_queueScriptAction (=>
       throw new Error "SCRIPT DROP: the hand carries nothing at #{dropAt}: dropCarriedWidgetAt drops what the hand carries"  unless world.hand.isThisPointerFloatDraggingSomething()
-      world.destroyToolTips()
+      world.hand.spendToolTipStay()
       # the press notes where it went down before it drops (ActivePointerWdgt.processPointerDown), so the resting
-      # pointer tells what the drop puts under it of no hover move: a dropped button raises no tooltip
+      # pointer tells what the drop puts under it of no hover move
       world.hand.notePressMadeAt dropAt
       # settling-call-sanctioned: a script's drop, drained as its own queued event at event time, outside any settle
       # or pass: the drop the press makes, where the hand rests
       world.hand.drop()
     ), at: dropAt, waitsWhile: pressWaits, afterMs: afterMs
     # the release, a click's hold after the press, as the gesture's (its floor leaves a frame between them): what the
-    # drop put under the resting pointer is hovered at that frame's re-check (a button raising its tooltip there, as a
-    # test plays), and the release's effects then take the tooltip away
+    # drop put under the resting pointer is hovered at that frame's re-check (a stay begins on a button carrying a
+    # tooltip), and the release's effects then spend that stay, so the button dropped under the pointer shows no tip
     @_queueScriptAction (=> @_whatAReleaseDoesFirst()), afterMs: @clickHoldWithFloor 100
 
   # Resolve a [widget | text-description identifier | Point] + an [fx, fy] fraction to an absolute

@@ -1,10 +1,13 @@
-# when invoked using...
-#    createInAWhileIfHandStillContainedInWidget / openAt
-#	... I can temporarily display any widget.
-# (is you just use the default constructor it will just sit there
-# and basically _not_ behave like a tool tip)
-# Note that I'm not a PopUp, for example I can't be pinned.
-# I'm always attached to the world, without any layout constraints.
+# THE TIP OF A REST: what a widget carrying a toolTipMessage shows of it once the pointer has rested on it.
+# I am never raised by a call: the hand DECLARES the tip its rest has earned (ActivePointerWdgt._declareToolTip:
+# which widget, when, and what ends it) and the world RECONCILES me to that declaration once a cycle, before paint
+# (WorldWdgt.reconcileToolTip), as it does the drag's affordances and a tool's feedback. It makes me, marks me an
+# overlay it keeps for itself (_ephemeralOverlay: the pointer never lands on me, a copy or a save leaves me out, a
+# raised window stays under me), stands me by my raiser every cycle I show, and destroys me when the declaration
+# goes or names another widget or other contents. So there is one of me at most, and nothing else keeps one.
+#   Made by the bare constructor and added like any widget (the world menu's "Tool tip"), I am a plate that just
+# sits there, an ordinary widget, and no tip.
+# I am no pop-up (I cannot be pinned), and I stand on the world, under no layout.
 #
 # I am a PLATE, the label plate of docs/archive/redesign/UI-guidelines.md §5.3 (a desktop icon's
 # caption stands on its sibling, painted by DesktopIconAppearance): a rounded box in my fill, with
@@ -18,11 +21,9 @@
 #   I stand with my bottom at the top of the widget that raised me, my left 8 px inside its right
 # edge, kept within the span across the screen of that widget's parent where the parent asks it
 # (keepsMyPiecesToolTipsAcrossMe: a list's verbs band, so a verb's tip stays in its list's column),
-# and then within the world.
+# and then within the world (_placeByMyRaiser).
 
 class ToolTipWdgt extends Widget
-
-  @ongoingTimeouts: new Set
 
   contents: undefined
   # the plate's margin around my contents: at each side of them, and above and below them
@@ -31,8 +32,8 @@ class ToolTipWdgt extends Widget
   widgetInvokingThis: undefined
   # per class, not pulled up: this extends Widget, not BoxWdgt
   cornerRadius: undefined
-  # the children showing @contents, built when the tip is opened and torn down with it: one
-  # TextWdgt per line of a text, or the one widget showing any other contents
+  # the children showing @contents, built once as the tip opens (openByMyRaiser) and torn down
+  # with it: one TextWdgt per line of a text, or the one widget showing any other contents
   contentsWidgets: undefined
 
   # An opener may name my fill, my rounding, and a padding (both axes alike); what it leaves out
@@ -47,63 +48,60 @@ class ToolTipWdgt extends Widget
     # the rounded box, and no strokeColor: a plate paints its fill and no border
     @appearance = new BoxyAppearance @
   
-  @createBubbleHelpIfHandStillOnWidget: (contents, widgetInvokingThis) ->
-    # Only proceed if the invoking widget is still rooted in the world and the
-    # hand is still over it. The hand is SCREEN-plane and bounds are PLANE-local — map the point into
-    # the widget's plane so the containment holds for tilted widgets too (off any island the
-    # mapping returns the same point; the raw-pointer lint's same-line shape).
-    if widgetInvokingThis.root() == world and widgetInvokingThis.boundsContainPoint (widgetInvokingThis.screenPointToMyPlane world.hand.position())
-      theTip = new @ contents, widgetInvokingThis: widgetInvokingThis
-      # the tip is a WORLD child placed against a widget whose plane may be MAPPED (scrolled
-      # pane, tilted island) — aim at the widget's on-screen corner, not its plane corner
-      # (identity for the common unmapped widget). Screen-family points can be FRACTIONAL
-      # under a tilt: round before the integer placement funnel.
-      theTip.openAt (widgetInvokingThis.localPointToScreen widgetInvokingThis.topRight()).round()
+  # A PLATE CASTS THE DESKTOP SHADOW, kept by the world as its overlay or not: an overlay is nothing material
+  # and casts none (Widget.castsShadow), and I am the one overlay that is a thing lying on the desktop.
+  castsShadow: -> true
 
-  @cancelAllScheduledToolTips: ->
-    @ongoingTimeouts.forEach (eachTimeout) =>
-      clearTimeout eachTimeout
-    @ongoingTimeouts.clear()
+  # MY WORDS ARE A PICTURE (Widget.isPointerTargetAt, AM-I-A-PICTURE): nothing I hold is a pointer target, so a
+  # pointer over my words meets ME -- and where I am the world's overlay it meets none of me, but what stands
+  # under me: a tip never takes the pointer from the widget it is the tip of, nor from its neighbours.
+  _showsChildAsAPicture: (child) -> true
 
-  @createInAWhileIfHandStillContainedInWidget: (widgetInvokingThis, contents, delay = 500) ->
-    if aTestIsPlaying()
-      @createBubbleHelpIfHandStillOnWidget contents, widgetInvokingThis
-    else
-      # the set tracks PENDING timeouts only (cancelAllScheduledToolTips clears them):
-      # a fired timeout removes itself, otherwise the set grows for the life of the page
-      timeoutID = setTimeout (=>
-        @ongoingTimeouts.delete timeoutID
-        @createBubbleHelpIfHandStillOnWidget contents, widgetInvokingThis
-        )
-        , delay
-      @ongoingTimeouts.add timeoutID
-  
-  openAt: (pos) ->
+  # PUBLIC -- DO I SHOW what `declared` asks: the tip of that widget, with those contents (a declaration is
+  # {host, contents}: ActivePointerWdgt._declareToolTip). Asked by the world's reconciler each cycle, which makes
+  # another of me when I do not: I am built once and never changed.
+  showsWhatIsDeclared: (declared) ->
+    @widgetInvokingThis is declared.host and @contents is declared.contents
+
+  # PUBLIC -- I OPEN: my contents built, I stand by the widget that raised me and go on the world, which
+  # gives me my shadow as it gives one to every child that casts one. The world's reconciler's, once, as it makes
+  # me (WorldWdgt.reconcileToolTip).
+  openByMyRaiser: ->
     @_buildAndConnectChildren()
-    @_applyMoveTo pos.subtract new Point 8, @height()
-    @_keepWithinTheSpanOfMyInvokersParent()
-    @_moveWithin world
+    @standByMyRaiser()
     world.add @
-    # addShadow's own _fullChanged closes the invalidation (the add already set the
-    # dedup flag) — no trailing repaint call needed.
-    @addShadow()
-    world.destroyToolTips()
-    world.toolTipsList.add @
+    return
+
+  # PUBLIC -- I STAND BY THE WIDGET THAT RAISED ME, moved only when where I belong is not where I stand: asked
+  # as I open and then every cycle I show (WorldWdgt.reconcileToolTip), so I follow a raiser that moves
+  # under a pointer still resting on it.
+  standByMyRaiser: ->
+    @_applyMoveTo @_placeByMyRaiser()
+    return
+
+  # WHERE I BELONG, a pure read of laid-out geometry, outside any layout: my bottom at my raiser's top and my
+  # left 8 px inside its right edge; then kept across its parent where the parent asks it
+  # (_leftKeptAcrossMyRaisersParent); then kept within the world (the one clamp: Widget._clampedPositionWithin).
+  # I am a WORLD child placed against a widget whose plane may be MAPPED (a scrolled pane, a tilted island), so I
+  # aim at its corner ON THE SCREEN, not its plane corner (the same point for the common unmapped widget), and
+  # round it: a screen point can be FRACTIONAL under a tilt, and every placed box is integral.
+  _placeByMyRaiser: ->
+    raiser = @widgetInvokingThis
+    corner = (raiser.localPointToScreen raiser.topRight()).round()
+    place = new Point (@_leftKeptAcrossMyRaisersParent corner.x - 8), corner.y - @height()
+    @_clampedPositionWithin world, place, @extent()
 
   # KEPT ACROSS THE PARENT OF THE WIDGET THAT RAISED ME, where that parent asks it
-  # (keepsMyPiecesToolTipsAcrossMe): moved left until my right edge is at most the parent's right edge
+  # (keepsMyPiecesToolTipsAcrossMe): `left` moved left until my right edge is at most the parent's right edge
   # on the screen, and never left of its left edge -- a tip wider than the parent starts at its left and
   # overflows its right. Only across: my bottom stays at the raiser's top. I am a world child, so my
   # box is on the screen; the parent's is mapped there (screenBounds: through any scrolled pane or
-  # tilted island it stands in), and rounded, as every placed box is integral. A read of laid-out
-  # geometry as I open, outside any layout.
-  _keepWithinTheSpanOfMyInvokersParent: ->
-    holder = @widgetInvokingThis?.parent
-    return  unless holder?.keepsMyPiecesToolTipsAcrossMe?()
-    left = Math.min @left(), Math.round(holder.screenBounds().right()) - @width()
-    left = Math.max left, Math.round holder.screenBounds().left()
-    @_applyMoveTo new Point left, @top()
-    return
+  # tilted island it stands in), and rounded, as every placed box is integral.
+  _leftKeptAcrossMyRaisersParent: (left) ->
+    holder = @widgetInvokingThis.parent
+    return left  unless holder?.keepsMyPiecesToolTipsAcrossMe?()
+    left = Math.min left, Math.round(holder.screenBounds().right()) - @width()
+    Math.max left, Math.round holder.screenBounds().left()
 
   _buildAndConnectChildren: ->
     @_settleLayoutsAfter => @_buildAndConnectChildrenNoSettle()

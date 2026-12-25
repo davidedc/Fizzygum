@@ -138,7 +138,9 @@ const METHOD_CEILINGS = {
   // Raised 422 -> 423 on 2026-12-24 under the same ruling (the undo-of-made-widgets plan's U2, grant 5):
   // surfaceTakingMarksOnMe, the climb from a widget to the surface under it, beside the question it asks of each: the
   // hand's stroke and the undo's subject both take their surface from it, where the hand held the climb alone.
-  Widget: { file: 'basic-widgets/Widget.coffee', ceiling: 423 },
+  // Lowered 423 -> 422 on 2026-12-26 (the tooltip plan's U1): startCountdownForBubbleHelp went with the timer it
+  // started -- a widget states its tooltip (toolTipMessage) and the hand decides when it shows.
+  Widget: { file: 'basic-widgets/Widget.coffee', ceiling: 422 },
   // raised 126 -> 128 on 2026-11-16, owner-approved (the right shape over the count): content in view mode refuses
   // restyling through one public funnel, editableEditorFocus, and the edit-mode flip is announced by its own
   // intent-named notification, noteEditModeChanged. Raised 128 -> 129 on 2026-11-18 for the toolbar residue's U3, on
@@ -279,7 +281,13 @@ const METHOD_CEILINGS = {
   // Raised 101 -> 102 on 2026-12-25 (the owner's ruling of 2026-12-24, a page keeps its proportions while its last
   // widget is on the hand; under the standing ruling of 2026-11-16): isLiftingOff, the one question a surface asks of
   // a child leaving it, whether a person's lift is taking it. The fact is the hand's (liftedFrom), so the answer is.
-  ActivePointerWdgt: { file: 'ActivePointerWdgt.coffee', ceiling: 102 },
+  // Raised 102 -> 106 on 2026-12-26 (the tooltip plan's U1, under the standing ruling of 2026-11-16, the right shape
+  // over the count): when a tooltip shows is decided by the hand, the way a hold, a dwell and a tool's feedback are --
+  // _declareToolTip (the one seat: the stay, its age, the declaration), _toolTipHostInReach (the widget a rest here
+  // is on), spendToolTipStay (what a press and a release do to it, a program standing in for either included) and
+  // _forgetToolTipStay (a forget of the hover it is a fact of). They replace a browser timer, a class-level set of
+  // pending timers, a list of open tips and a destroy written at ten sites.
+  ActivePointerWdgt: { file: 'ActivePointerWdgt.coffee', ceiling: 106 },
   // raised 170 -> 171 on 2026-11-17 under the owner's standing ruling of 2026-11-16 (the right shape over the count): a
   // window is a holder of a paint tool and answers the person's pair (armedDrawingTool / armDrawingTool), offers its
   // docked payloads (dockedPayloads) and the window whose edge slot it occupies (dockHost) as generic queries, so a

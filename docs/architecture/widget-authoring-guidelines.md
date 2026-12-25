@@ -759,7 +759,9 @@ mark after `add` + `setExtent` adds nothing.
   a *different* ancestor's override rather than to the derivation.
 - **Define `representativeIcon`** when the widget can be referenced from the desktop — a shortcut needs
   a picture.
-- **Set `toolTipMessage`** for anything whose purpose is not obvious from its face.
+- **Set `toolTipMessage`** for anything whose purpose is not obvious from its face. It is a declaration, and
+  setting it is all there is to do: the hand shows it once a pointer has rested there and takes it away
+  ([`input-and-gestures.md`](input-and-gestures.md), "The tooltip: what a rest earns").
 - **A row says WHAT IT IS in plain words; what it shows beside them is stated, never typed.**
   [convention] A row's label is its plain wording — no trailing arrow, no tick prefix. A row that opens
   a submenu passes `opensSubmenu: true` (what an action does cannot be read off its name, so its

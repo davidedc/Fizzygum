@@ -983,8 +983,9 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   when the outer collapsed: the full composite (inner was up) or the short bar-plus-bar composite (inner was collapsed), which
   then needs the second, inner uncollapse step to re-inflate fully. (The single-EMPTY-window version of revert/stickiness is
   macroCollapsedWindowBarResizeRevertsOnUncollapse's.) TWO determinism gotchas pinned here: (1) macro shots deterministically
-  include the LAST-CLICKED switch's hover + tooltip (the pointer rests on the icon that toggles into view under it — approved
-  convention since macroWindowsEmptyCollapsingUncollapsing), so anchor byte-equality pairs on states produced by the SAME last
+  include the LAST-CLICKED switch's hover, and its tooltip where the test rests the pointer before the shot
+  (`restPointer_InputEvents`: the pointer rests on the icon that toggles into view under it, a new carrier, so the click that
+  spent the old face's stay spent none of its own — approved convention since macroWindowsEmptyCollapsingUncollapsing), so anchor byte-equality pairs on states produced by the SAME last
   click (no pointer-parking needed) — this test lands two such pairs (its step-by-step double restore == the earlier full state;
   an extra outer round trip == the case-3 restore); (2) a strip glyph wears its strip's ink from the moment it is built
   (`FrameBarWdgt._inkGlyphButtons` sets every state colour at once, `IconButtonWdgt.setGlyphInk`), so a never-repainted
@@ -1282,7 +1283,8 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   the next uncollapse re-overflows); close via the chrome button → empty panel, clean viewport. SEQUENCING GOTCHA: the nested bar's
   resizer starts CLIPPED outside the viewport — drag the bar INTO view by its title FIRST, then narrow, then park (the recording's own
   three-gesture order, decoded by pixel-diffing its references). Anchor a byte-equality on two shots produced by the SAME switch click
-  (here both UNCOLLAPSE clicks: image_7 == image_5) — the last-clicked switch's hover + tooltip are part of macro shots, so equality
+  (here both UNCOLLAPSE clicks: image_7 == image_5) — the last-clicked switch's hover is part of macro shots, and its tooltip
+  after the rest each shot is taken behind (`restPointer_InputEvents`), so equality
   pairs with different last gestures (the recording's bar-state pair) would differ by exactly that hover. Fixture: the demo
   "Viewport" via the real menu path + carry-drop (same as macroMenuPinnedInScrollPanel). No new verb.
 - **Window CELLS in a constrained scroll-STACK: collapse/close reflow + live width tracking**
@@ -2377,7 +2379,7 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   its lone "all" chosen as it opens, offers add alone. Shots: image_1 the band with the empty category chosen, all
   three enabled, the pointer parked on bare desktop first (a tooltip stands wherever a pointer rests on a widget that
   carries one); image_2 the Move to category menu open, the pointer kept where its opening press left it, on the menu,
-  read before the shot to raise no tooltip (`world.toolTipsList.size` 0 in the line before it). No new verb.
+  read before the shot to raise no tooltip (no `world.toolTipWdgt` in the line before it). No new verb.
 - **The VERBS of CLASSES: a class added and removed, in a package's Classes list and a class's Subclasses list**
   (`macroCodeBrowserMakesAndRemovesAClass`, two shots, both pointers): the classes are the PRODUCT's own, made by its
   Add… and removed by its Remove, never by `new Class`; build the code browser on the packages BY CODE in a window at a
@@ -3572,6 +3574,25 @@ same stroke: hold with `alsoRelease: false`, drain, assert/screenshot the open m
 `dragFloorMs` already use: a RECOGNITION window the speed lever must not compress, or it would be
 recognised at one speed and not another.
 
+**A tooltip is asked for the same way, by resting** (`restPointer_InputEvents`, both pointers'
+tests): a tooltip comes once a pointer has stood still for `toolTipDelayMs` on a widget carrying a
+`toolTipMessage`, no button held and nothing carried. The wait runs from the pointer's last move, so a
+walk raises none whatever its span, at every playback speed; and it is counted on event time, so a wait
+(`yield 600`) raises none either — while a test plays only a drained event decides. The verb queues that
+event: a move at the place the pointer stands,
+AS the pointer is (buttonless at rest; with a button held, that press's move; a finger's touch move,
+or its carry move while the hand carries), stamped the delay and `holdWindowMarginMs` past the step
+time, in non-scaled time.
+It refuses, by name, while events are still queued (the pointer has not arrived: `yield
+"waitNoInputsOngoing"` first), and a finger off the glass with nothing carried queues nothing, since
+a finger rests nowhere, so the same lines serve both runs. Rest BEFORE the shot that is to hold the tip, and not after a
+click on the same face: a press or a release spends the stay, and none comes for that widget until
+the pointer leaves it and returns (`macroATooltipComesOfARest` holds each rule). A wait past the delay
+with the pointer on such a widget, followed by a walk, is a rest too: the walk's first sample is a move
+at the place the pointer stands, and the tip it earns stands until the walk leaves the widget. The one tip is
+`world.toolTipWdgt`, its host its `widgetInvokingThis`; it goes with its host, so a test that
+destroys what it built owes it no clean-up.
+
 Finger WITNESS tests are ordinary suite members with ordinary references — no run-level finger
 mode needed (a macro may synthesize touch events directly, exactly as the pointer-cancel tests
 synthesize cancels): `macroFingerHoldOpensTitledContextMenu`,
@@ -3658,7 +3679,9 @@ would be a different gesture, and the arming the press earned would be gone with
 **No pointer rests before the first touch** (`macroNoPointerRestsBeforeTheFirstTouch`). A hand is
 born with no pointer on the glass, and meets a world just loaded the same way
 (`ActivePointerWdgt._pointerIsAbsent`): nothing is hovered, no tooltip comes and no tool shows its
-outline until a mouse or a pen moves, or any pointer presses. Under a mouse the toolkit's opening
+outline until a mouse or a pen moves, or any pointer presses (the test reads a world just loaded
+after a wait with no event in it: a rest, `restPointer_InputEvents`, is a mouse's move, the very
+coming of a pointer whose absence it claims). Under a mouse the toolkit's opening
 placement is that first move, so every macro starts with the pointer resting at the corner; under a
 finger nothing rests until the first press, and nothing after each lift. So a buttonless CARRY moves
 its payload over nothing while no finger is on the glass — no container is entered, none

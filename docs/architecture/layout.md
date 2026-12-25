@@ -44,7 +44,8 @@ the whole cycle:
 - **(d) overlay reconcilers + paint** — `pinouts?.reconcile()`, `_deriveHighlightRecords()` (the highlights as
   records filed under the widgets that paint them, no widget made),
   `_updateEditorSelectionOverlay()`, `addDragAffordanceWidgets()`, `reconcileToolFeedback()` (a held tool's
-  declared feedback, in one ephemeral widget), then **`_repaintDamagedRects()`** repaints the
+  declared feedback, in one ephemeral widget), `reconcileToolTip()` (the tip a pointer's rest has earned, in
+  one more), then **`_repaintDamagedRects()`** repaints the
   damage rectangles of an already-settled world.
 
 **Four drain stations, one-way coupled.** Phase (c) opens with three cheap value/bookkeeping drains before the

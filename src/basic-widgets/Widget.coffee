@@ -252,10 +252,10 @@ class Widget extends TreeNode
   # (StringFieldWdgt's value), and then there is no setter to name it by.
   principalPinLabel: undefined
 
-  # hover help text: the tooltip shown when the pointer rests on me. Declared on the base because
-  # this is where its consumer hook lives (startCountdownForBubbleHelp, below) and because the hand
-  # reads it on whatever widget the pointer enters (ActivePointerWdgt starts the countdown for any
-  # one carrying it) — widgets on branches that share no ancestor below Widget.
+  # hover help text: the tooltip shown once the pointer has rested on me. Declared on the base because
+  # the hand reads it on whatever widget the pointer is over (ActivePointerWdgt._declareToolTip, the one
+  # seat of when a tip shows: it declares the tip, the world reconciles it) — widgets on branches that
+  # share no ancestor below Widget.
   # A subclass may state its own by declaring a value; ButtonWdgt's constructor reads
   # opts.toolTip GUARDED so that a declared value survives construction.
   toolTipMessage: undefined
@@ -428,11 +428,6 @@ class Widget extends TreeNode
     @constructor.instancesCounter++
     @constructor.lastBuiltInstanceNumericID++
     @instanceNumericID = @constructor.lastBuiltInstanceNumericID
-
-  #: event handling
-
-  startCountdownForBubbleHelp: (contents) ->
-    ToolTipWdgt.createInAWhileIfHandStillContainedInWidget @, contents
 
   #: initialization
 
@@ -4284,11 +4279,6 @@ class Widget extends TreeNode
     # directly stay byte-identical.
     if @ == world
       aWdgt.addShadow()
-      # adding to the world cancels scheduled tooltips, so a tooltip doesn't pop over what the
-      # button just opened (e.g. the Simple Document "snippets" button); a tooltip and an overlay
-      # the world keeps for itself open nothing.
-      unless (aWdgt instanceof ToolTipWdgt) or aWdgt.isEphemeral()
-        ToolTipWdgt.cancelAllScheduledToolTips()
     else
       aWdgt.removeShadow()
 

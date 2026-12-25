@@ -80,6 +80,12 @@ class PreferencesAndSettings
   # (it arms at the press), so this dial is a finger's alone.
   pressAndHoldMs: 500
 
+  # The tooltip's delay: a pointer that stands still on a widget carrying a toolTipMessage for toolTipDelayMs
+  # of ELAPSED EVENT-TIME, counted from its last move, is shown its tip (ActivePointerWdgt._declareToolTip, the
+  # one seat of when a tip shows).
+  # A mouse's and a pen's alone: a finger never rests.
+  toolTipDelayMs: 500
+
   # decimalFloatFiguresOfFontSizeGranularity would let StringWdgt's
   # searchLargestFittingFont step through sub-points of font size, trading
   # jumpiness ("1" was the sweet spot) for a costlier search -- but that method

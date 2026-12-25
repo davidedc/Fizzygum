@@ -518,6 +518,46 @@ selecting it and firing it (a menu row's action, closing the menu). Pinned by
 standing at release (the finger let go without moving) stays open as an ordinary transient menu;
 the next outside tap dismisses it like any other.
 
+### The tooltip: what a rest earns
+
+A widget's `toolTipMessage` is a DECLARATION: the words shown when a pointer has rested on it. Nothing
+calls a tooltip up and nothing takes one down. The hand keeps the pointer's STAY (`_toolTipStay`: the
+host, where in it the pointer stands and the event time it came to stand there, whether it has rested,
+whether a press spent it) and, at every dispatch of the over-list — a drained move and the per-cycle
+hover re-sync alike (`_declareToolTip`) — writes `world.toolTipDeclared` exactly while the stay has
+rested, is unspent, and the pointer is free. The world reconciles its one tip from that slot once a cycle, after layout, beside the
+drag's ring and a held tool's feedback (`WorldWdgt.reconcileToolTip`, `world.toolTipWdgt`): made when
+one is declared, placed by its host every cycle (`ToolTipWdgt.standByMyRaiser`, so it follows a host
+that moves), destroyed when the declaration goes or names another. It is an ephemeral overlay as they
+are: no pointer lands on it or on its words (`ToolTipWdgt._showsChildAsAPicture`), no copy or save
+holds it, and a window raised under it stays under it. It is the one overlay that casts the desktop
+shadow (`ToolTipWdgt.castsShadow`): a plate lying on the desktop.
+
+- **The host** is the innermost widget of the over-list that carries a message
+  (`_toolTipHostInReach`), whatever the pointer is doing.
+- **A tip comes of a REST.** The stay has rested once the pointer, free, has stood at ONE PLACE of its
+  host for `toolTipDelayMs` (`PreferencesAndSettings`), counted from its last move. A pointer that
+  keeps moving within a widget is shown none, however long it has been on it. So a walk never raises a
+  tip, whatever its span, which a test's playback speed compresses: a picture holds a tip at every
+  speed or at none. A stay that has rested keeps its tip wherever in its host the pointer then moves:
+  a person reads a tip with a hand that is never quite still.
+- **A tip is declared only while the pointer is FREE**: no button held, nothing carried. The stay is
+  kept through a press, so a spent stay stays spent; it is the declaration that waits. So a finger is
+  shown none: its stroke is a press, and once it lifts nothing is under it (`_pointerIsAbsent`).
+- **A new host is a new stay.** The pointer walking onto another carrier, or another carrier coming
+  under a pointer that stands still (a switch's other face after its click, a window dropped under
+  the pointer), starts the wait again.
+- **A press or a release SPENDS the stay** (`spendToolTipStay`): the tip goes, and none comes for
+  that host until the pointer leaves it and returns. A click on a button is never followed by its tip.
+- **The wait is counted on EVENT time**, through `_holdDecisionTime`, the clock the press-and-hold
+  recognizer reads: at a drained event the event's own time; at the per-cycle check, off the harness,
+  the world's input clock bounded by the next queued event. While a test plays only a drained event
+  decides, so a replay raises a tip at the same event however its cycles fall, and a test asks for
+  one as a person does, by resting (`MacroToolkit.restPointer_InputEvents`: a move in place, as
+  the pointer is, stamped past the delay).
+- **A teardown** clears the world's two slots (`_teardownWorldStructureNoSettle`) and the hand's
+  stay (`_forgetGestureBookkeepingNoSettle`).
+
 ### Touch hover dissolution and the pointer-absence state
 
 A mouse or a pen rests where it stops; a finger does not rest anywhere between strokes — the
@@ -530,8 +570,8 @@ first move of a mouse or a pen, or any press. At a touch stroke's up or cancel, 
 dispatches `hoverExited` to the whole `mouseOverList` and empties it, then sets
 `@_pointerIsAbsent = true`. That flag is what makes the dissolution STICK: the
 per-cycle hover re-sync would otherwise re-derive the over-list from wherever the hand happens to
-stand a cycle later, re-entering whatever the finger last touched — its tooltip countdown and a
-represented widget's highlight included. While `_pointerIsAbsent` is true, `_dispatchEventsFollowingMouseMove` treats the
+stand a cycle later, re-entering whatever the finger last touched — a represented widget's highlight
+included. While `_pointerIsAbsent` is true, `_dispatchEventsFollowingMouseMove` treats the
 mouse-over set as empty: nothing is under a pointer that is not there. The next
 `processPointerDown` of ANY kind clears the absence (a down states a position — the pointer is
 back), and so does any hover-capable move (a real mouse/pen move). A `'mouse'`/`'pen'` stroke

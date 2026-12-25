@@ -165,7 +165,8 @@ Keeping this in one doc is what stops the two walkers from drifting silently.
   plane and its clip — and no part of it: an EPHEMERAL overlay is built by a reconciler from
   live state (a pin-out label, `PinoutsOverlay.reconcile`; the drag's dwell ring and its label,
   `WorldWdgt.addDragAffordanceWidgets`; a held tool's feedback, `WorldWdgt.reconcileToolFeedback`, rig check
-  `stretchable.toolFeedbackLeftOutOfSaveAndCopy`),
+  `stretchable.toolFeedbackLeftOutOfSaveAndCopy`; the tooltip a rest has earned,
+  `WorldWdgt.reconcileToolTip`),
   and the CARET is the world's one edit, parked under the
   edited text's parent (`WorldWdgt._editTearingAndAddingCaretWith`; `world.caret` is the only
   field that holds it). Two more answer it the same way, each a moment of one gesture standing
@@ -1046,8 +1047,8 @@ page's code are the registry's, its confirm's clause and its notice side by side
    the desktop's history of what was made and moved on it (`_surfaceHistory`: a widget of it resting in the bin or on the
    shelf, which die whole, or standing off the desktop dies in the teardown unheard, so the restored desktop starts with nothing to undo),
    the highlight tracking structures, `errorConsole` /
-   `lastEditedText` / `_editorSelectedWidget`, the tooltip / pop-up / clicked-hierarchy / handle /
-   paint-error collections, the `_damageSuppressionDepth` counter, and the
+   `lastEditedText` / `_editorSelectedWidget`, the tooltip's two slots, the pop-up / clicked-hierarchy /
+   handle / paint-error collections, the `_damageSuppressionDepth` counter, and the
    one-shot `infoDoc_*` flags. Restoring what the world should LOOK like afterwards is the
    CALLER's job, which is what steps 3-5 below are. `fullDestroyChildren` also zeroes every per-class
    `lastBuiltInstanceNumericID`, giving the clean id space the restored iids need.

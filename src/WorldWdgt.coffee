@@ -155,7 +155,6 @@ class WorldWdgt extends IconGridPanelWdgt
   popUpsMarkedForClosure: undefined
   freshlyCreatedPopUps: undefined
   openPopUps: undefined
-  toolTipsList: undefined
 
   @frameCount: 0
   # Monotonic GEOMETRY-CACHE VERSIONS (integers; replaced the four numberOf* counters
@@ -391,6 +390,17 @@ class WorldWdgt extends IconGridPanelWdgt
   # the EPHEMERAL that shows it (ToolFeedbackWdgt), the declaration's surface's front child, or undefined while
   # none shows: made and placed by reconcileToolFeedback alone, and destroyed there, or with its surface
   toolFeedbackWdgt: undefined
+
+  # --- the tooltip ---------------------------------------------------------------------------------
+  # THE TIP THE POINTER'S REST HAS EARNED, as the hand declares it: {host, contents} -- `host` the widget rested
+  # on, `contents` its toolTipMessage as read then -- or undefined for none. The hand writes it at every dispatch
+  # of the pointer's position, so at least once a cycle (ActivePointerWdgt._declareToolTip, the one seat of when
+  # a tip shows), and clears it at a press and at a release (spendToolTipStay); reconcileToolTip reads it once a
+  # cycle, before paint.
+  toolTipDeclared: undefined
+  # the EPHEMERAL that shows it (a ToolTipWdgt, my child), or undefined while none shows: made, placed and
+  # destroyed by reconcileToolTip alone. The one tip there is.
+  toolTipWdgt: undefined
 
   # --- editor-focus selection (§5.D D-3/D21; selection-overlay-unification arc) --------------------
   # The widget generically SELECTED for editing this cycle, or undefined. PULL model: recomputed each cycle from
@@ -670,7 +680,6 @@ class WorldWdgt extends IconGridPanelWdgt
     @popUpsMarkedForClosure = new Set
     @freshlyCreatedPopUps = new Set
     @openPopUps = new Set
-    @toolTipsList = new Set
     @widgetsToBeHighlighted = new Map
     @_highlightRecordsByPainter = new Map
     @steppingWdgts = new Set
@@ -2056,6 +2065,30 @@ class WorldWdgt extends IconGridPanelWdgt
       @toolFeedbackWdgt = undefined
     return
 
+  # THE TOOLTIP reconciled to its declaration (toolTipDeclared), once a cycle before paint, as the drag affordances
+  # and the tool's feedback are. A tip destroyed under me (a sweep of my children) is let go. The tip that shows
+  # something else than what is declared -- nothing declared, another widget, other words -- goes; then, where one
+  # is declared, it is made if absent (opened by its raiser, marked my overlay first: the pointer never lands on
+  # it, a copy or a save leaves it out, a raised window stays under it) and stood by its raiser, which moves it
+  # only when the raiser moved. So the tip lives from the first cycle its declaration stands to the first that
+  # finds it gone or changed, never made per cycle, and there is never a second.
+  #   The declaration is this cycle's: the hand's re-sync writes it right after the geometry settle, from the
+  # widgets under the pointer as they stand, so its host is in my tree.
+  reconcileToolTip: ->
+    @toolTipWdgt = undefined  if @toolTipWdgt?.destroyed
+    declared = @toolTipDeclared
+    if @toolTipWdgt? and not (declared? and @toolTipWdgt.showsWhatIsDeclared declared)
+      @toolTipWdgt.fullDestroy()
+      @toolTipWdgt = undefined
+    return  unless declared?
+    if @toolTipWdgt?
+      @toolTipWdgt.standByMyRaiser()
+    else
+      @toolTipWdgt = new ToolTipWdgt declared.contents, widgetInvokingThis: declared.host
+      @toolTipWdgt._ephemeralOverlay = true
+      @toolTipWdgt.openByMyRaiser()
+    return
+
   #: focus and selection
 
   # THE ONE WRITE OF THE EDITOR FOCUS (editorFocusWdgt). The pointer's click and drop sites
@@ -2749,7 +2782,7 @@ class WorldWdgt extends IconGridPanelWdgt
     # frame's SETTLED geometry -- the same fixed point paint reads -- so hover never lags geometry within
     # a painted frame (pre-swap it read pre-flush bounds, one stage too early; deferred-settle drag geometry
     # was still unapplied). Handlers fired here write paint-layer state and at most SELF-SETTLING
-    # mutations (tooltip fullDestroy), so the world is settled again before _repaintDamagedRects; a careless
+    # mutations, so the world is settled again before _repaintDamagedRects; a careless
     # (off-settle) push from a hover handler would be caught by the end-of-cycle capstone gate.
     # See docs/archive/hover-resync-after-flush-plan.md.
     @hand.reCheckMouseEntersAndMouseLeavesAfterPotentialGeometryChanges()
@@ -2774,6 +2807,7 @@ class WorldWdgt extends IconGridPanelWdgt
     @_updateEditorSelectionOverlay()
     @addDragAffordanceWidgets()
     @reconcileToolFeedback()
+    @reconcileToolTip()
 
     # here is where the repainting on screen happens
     @_repaintDamagedRects()
@@ -3086,27 +3120,6 @@ class WorldWdgt extends IconGridPanelWdgt
         eachClassFunction.lastBuiltInstanceNumericID = 0
 
     super()
-
-  #: pop ups
-
-  destroyToolTips: ->
-    # "toolTipsList" keeps the widgets to be deleted upon
-    # the next mouse click, or whenever another temporary Widget decides
-    # that it needs to remove them.
-    # Tooltips are destroyed outright: nothing revives a dismissed tooltip.
-    # (Dismissed transient pop-ups die the same way -- FrameWdgt._closeNoSettle's
-    # dismissal policy.)
-
-    # Unconditional, deliberately: a click dismisses every tooltip, hovered or not — the
-    # conventional behavior. (⛔ do not guard this with `boundsContainPoint @position()`:
-    # on the WORLD that tests the world's own origin, not the pointer, so it keeps nothing
-    # except — leakily — a tooltip overlapping the top-left corner. A keep-the-hovered-
-    # tooltip policy, if ever wanted, tests the HAND's position mapped into the tooltip's
-    # plane.)
-    @toolTipsList.forEach (tooltip) =>
-      tooltip.fullDestroy()
-      @toolTipsList.delete tooltip
-  
 
   #: copying and serialization
 
@@ -3752,23 +3765,13 @@ class WorldWdgt extends IconGridPanelWdgt
     # stepping, the keyboard receivers, the click-outside set, the caret, the editor focus, dataflow,
     # the hand's press bookings -- and leaves these ephemeral world-level collections outside its
     # remit). So tearing down
-    # with a tooltip up, a menu open or handles shown leaks dead refs into
+    # with a menu open or handles shown leaks dead refs into
     # whatever comes next -- the next test in the same headless process, or the loaded desktop.
-    #   toolTipsList              destroyToolTips would then read bounds off a destroyed tooltip
     #   openPopUps / freshlyCreatedPopUps  mostRecentlyCreatedPopUp and the macro toolkit's
     #                             "the pop-up that just opened" both pick out of these
     #   popUpsMarkedForClosure    the next drain would close() an already-destroyed pop-up
     #   hierarchyOfClicked*       stale gesture bookkeeping (cleared per click, not per teardown)
     #   temporaryHandles...       dead resize/move handles
-    @toolTipsList.clear()
-    # ...and the tooltips not yet BORN. ⭐ OBLIGATION (B): the pending timers live in a CLASS-level
-    # set (ToolTipWdgt.ongoingTimeouts), which outlives every world the page builds, so unlike the
-    # list above this is owed on the resetWorld path too — discarding the world cancels nothing. A
-    # scheduled creation timer closes over the widget that invited it, so clearing the list above
-    # (which only knows tips already open) leaves the corpse pinned until the timer fires -- and it
-    # then aims a fresh tip at a destroyed widget. ToolTipWdgt is core, so no existence soak;
-    # cancelling with nothing pending is a no-op.
-    ToolTipWdgt.cancelAllScheduledToolTips()
     @openPopUps.clear()
     @freshlyCreatedPopUps.clear()
     @popUpsMarkedForClosure.clear()
@@ -3809,6 +3812,13 @@ class WorldWdgt extends IconGridPanelWdgt
     # promise covers, so both are cleared here.
     @toolFeedbackDeclared = undefined
     @toolFeedbackWdgt = undefined
+    # ...and the tooltip, the same shape again: its declaration names the widget the pointer rested on and its
+    # widget is my child, both destroyed by this teardown. The hand writes the declaration at every dispatch, so it
+    # stands for as long as a pointer rests on a widget with a tip; the hand's own forget below lets go of the stay
+    # behind it (ActivePointerWdgt._forgetGestureBookkeepingNoSettle), and the reconciler would let go of the
+    # destroyed tip only at the next cycle, after the window the core's promise covers.
+    @toolTipDeclared = undefined
+    @toolTipWdgt = undefined
     # paint-error bookkeeping: errorsWhileRepainting is re-emptied every paint, but its companion
     # list never was, so it accumulated dead widgets for the whole life of the page. Its stepping twin likewise.
     @widgetsGivingErrorWhileRepainting = []
