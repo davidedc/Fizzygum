@@ -3,7 +3,8 @@
 > **PLAN ONLY. Written to be read and executed COLD by an LLM/engineer with ZERO prior context.**
 > This is a SURVEY of thirteen candidate arcs and a list of small tidy-ups, authored 2026-12-22
 > on the owner's request and ordered by win against effort. Each item is a proposal with its
-> evidence. One step of one item is done and part of its next, the rest unruled (STATUS, below).
+> evidence. One item is done, and one step of another and part of its next; the rest are unruled
+> (STATUS, below).
 >
 > **Relation to the earlier surveys.** The four cleanup surveys
 > (`docs/archive/top-10-cleanups-plan.md` and its rounds 2 to 4, 2026-11-11 to 2026-11-15) asked
@@ -15,8 +16,8 @@
 > open plan, and each says which (§1, §5, §6, §7, §8, §9, §10, §11, §12).
 >
 > **STATUS (2026-12-25).** Authored and filed 2026-12-22. §1's step 1 is done, and of its
-> step 2 a move, a resize and a turn within one surface; §9 has its plan; no other item is
-> ruled or started. The owner
+> step 2 a move, a resize and a turn within one surface; §9 is done; no other item is ruled
+> or started. The owner
 > asked for a survey of opportunities "organised by win / effort"; which items are taken, and in
 > what order, is the owner's to say. §19 has the order this survey suggests.
 >
@@ -664,15 +665,14 @@ titles and new bands mean recaptures.
 ## §9. A control's drag is the hand's fifth declared meaning
 
 **Win** Medium. **Effort** Medium. No owner ruling.
-**STATUS: it has its own plan,**
-`docs/plans/control-drag-declared-meaning/control-drag-declared-meaning-plan.md` (AUTHORED
-2026-12-25, no decision open), the authority where the two differ. That plan builds the
-hand's part: the hand maps the pointer into the plane the control names, keeps the drag's
-anchor and hands every step both with the pointer's travel, so no handler maps and none
-keeps an anchor, a remote is three relays, and gate rule C2 goes. Of what this item REPORTED
-could go, the press a control keeps, `ownsDragsStartingOnMe` and the three scripted drags
-stay, each read in the source to be another thing (that plan's §10). What follows is the
-item as surveyed.
+**STATUS: DONE (2026-12-25), by its own plan,**
+`docs/archive/control-drag-declared-meaning/control-drag-declared-meaning-plan.md`, the
+authority where the two differ. The hand maps the pointer into the plane the control names,
+keeps the drag's anchor and hands every step both with the pointer's travel, so no handler
+maps and none keeps an anchor, a remote is three relays, and gate rule C2 is gone. Of what
+this item REPORTED could go, the press a control keeps, `ownsDragsStartingOnMe` and the three
+scripted drags stay, each read in the source to be another thing (that plan's §10). What
+follows is the item as surveyed.
 
 **In plain words.** The hand knows four things a drag can mean: lift, scroll, select text, lay
 a tool's stroke. A fifth, "a control's own gesture" (a slider's knob, a resize handle, a split

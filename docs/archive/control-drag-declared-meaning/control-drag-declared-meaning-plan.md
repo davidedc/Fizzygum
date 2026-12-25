@@ -1,5 +1,12 @@
 # A control's drag is the hand's fifth declared meaning
 
+> **ARCHIVED 2026-12-25 — COMPLETE, closed on one green gauntlet, 34 legs of 34.** U0 to U3 in one unattended
+> session on Opus: this plan committed (Fizzygum `f735b730`), U1 (`ddf6335d`, Fizzygum-tests `2b88e31081`), U2
+> (`cf213acf`), then this close. The living rules are `docs/architecture/input-and-gestures.md` ("A control's drag"),
+> `transforms.md` §7 and the gate index, `lint-and-static-checks.md` (rows 27 and 28, [O]). What the plan did not
+> foresee is under "As built", before the ledger. The verdict line:
+> `GAUNTLET EXIT=0 OK — static:PASS(91s) dpr1:PASS(470s) script:PASS(371s) apihold:PASS(423s) dpr2:PASS(465s) webkit:PASS(504s) apps:PASS(160s) parts:PASS(149s) menusweep:PASS(27s) pinsweep:PASS(9s) graph:PASS(16s) selftests:PASS(1547s) paint:PASS(478s) tiernaming:PASS(491s) settle:PASS(855s) capstone:PASS(499s) refs:PASS(221s) revisits:PASS(497s) census:PASS(13s) serialization:PASS(202s) storage:PASS(494s) islandtruth:PASS(470s) vmtruth:PASS(490s) finger:PASS(681s) dpr2-script:PASS(333s) webkit-script:PASS(499s) paint-script:PASS(349s) tiernaming-script:PASS(322s) settle-script:PASS(805s) capstone-script:PASS(357s) revisits-script:PASS(320s) storage-script:PASS(338s) islandtruth-script:PASS(331s) vmtruth-script:PASS(338s) total=3325s (2026-12-25 11:20:17)`
+
 **STATUS: PLAN ONLY. Written to be executed COLD by an LLM/engineer with ZERO prior context.**
 Authored 2026-12-24 and 25 on Fizzygum `478650b1` and Fizzygum-tests `3de8fbfde3` (three clean
 repositories, the build fresh, 670 SystemTests, the last gauntlet green at 34 of 34 legs). No
@@ -1134,6 +1141,57 @@ Each was in the survey's §9 as REPORTED, or was a shape considered here.
   plan, not caused by it. FILED already, one line under BACKLOG's "Tooling arc 2026-10-29 —
   residue", with its fix shape (the `apihold` leg an `--out=` of its own, as the script twins
   have). Nothing of it is built here.
+
+---
+
+## As built (2026-12-25): what the plan did not foresee
+
+**The code landed as planned.** Every patch applied unedited to the commits it was written on, the four references of
+the new test came out with Appendix C's hashes, every number the units ask to compare was the one given, and no existing
+picture moved in any run. What follows is the rest.
+
+**One comment more (U1).** `HandleWdgt._pointerAngleToTargetAnchorDegrees` still spoke of "4A-2 mapping the `pos` passed
+to nonFloatDragging", a parameter the unit removes, and neither the patches nor Appendix B.3 named it. It says now that
+the `point` the hand passes is in the handle's plane, where the angle's pointer is raw. Found by reading every comment
+that names the handler, which the greps of U1's step 2, written for the old parameters' names, do not do.
+
+**U1's first presuite failed, on a self-test of the harness.** `static:FAIL(passed-alone)`: `legs-selftest.js`, 1 of its
+81 cases, with every other leg green, 671 tests and no picture moved. The run was taken once more, as the start prompt's
+LIMITS say, and was green. The cause is a window of time in the self-test, not these edits. The leg's log keeps only a
+failed self-test's last lines and cut the case's name off, so the case was found by planting: with the simulated leg
+`k0` made 600 ms slow to start, exactly one case fails, "a leg holding no browser starts at once". It asks that `k0`
+start before the first leg ends, and that leg, `k6`, holds for 300 ms and not until `k0` has started, so a process slow
+to launch on a loaded machine fails it. That it was this case in the failed run is INFERRED: it is one of those the log
+cut off, and the one whose claim a slow launch breaks. With `k6` given `--after=k0:start` and the same plant, all 81
+pass. Not built: a harness fault, FILED as one line under BACKLOG's "Tooling arc 2026-10-29 — residue".
+
+**U3's four audits ran side by side**, not one at a time as its step 1 says: four browsers each, which is how the gauntlet
+plays them (a quarter of the width a leg), each writing a directory of its own. All four exit 0 over the 168 tests, in
+the time of the longest, 5.85 min.
+
+**The gauntlet.** Taken once, green at once: 34 legs of 34 in 3325 s, 671 tests in every suite leg (652 under the finger), no
+failure and no picture moved. `apihold`, the leg that read INVALID in the scratch copy's run (§9, trap 9), passed in the
+run. Nothing under `src/`, `buildSystem/`, the tests or the harness changed after it.
+
+---
+
+## BACKLOG ledger (closed items, moved from docs/BACKLOG.md)
+
+The section's own paragraph, as it stood there: AUTHORED 2026-12-25, the unification survey's §9, with a prototype that changes no source (`prototype/` beside it) and the plan's own edits proven on a copy of both repositories (`patches/` beside it). No handler maps a pointer or keeps an anchor, and a press on a scroll bar's track lands its button under the pointer in a turned or scrolled holder, where today it lands away. No decision is open (its §6).
+
+- [x] §7's units U1 to U3 (Medium), by the start prompt of its Appendix D: the hand measures a control's drag, four overrides no drag asks go, docs and close — CLOSED 2026-12-25: U1 is Fizzygum `ddf6335d` with Fizzygum-tests `2b88e31081`, U2 is Fizzygum `cf213acf`, and U3 is the commit that archives this plan.
+- [x] §9 (Medium): a control's drag as the hand's fifth declared meaning; it has its plan (`plans/control-drag-declared-meaning/`), which builds the hand's part and says why the rest of the item's list stays (Filed under the survey's section, `plans/unification-survey-plan.md`.) — CLOSED 2026-12-25 by U1 (Fizzygum `ddf6335d`, Fizzygum-tests `2b88e31081`) and U2 (Fizzygum `cf213acf`): the hand maps the pointer into the plane the control names, keeps the drag's anchor and hands every step both with the pointer's travel; what stays of the item's list is this plan's §10.
+
+Noted, not queued (this plan's §11):
+
+- No test drags an inspector browser's divider, or its split button, where its drag plane is not the screen's (the
+  inspector on a turned island, or in a scrolled holder). The mapping is the hand's one line and four tests watch it;
+  the plane the divider names, none does. Low: no person reaches a fault there today.
+- A drag begun away from the pointer takes the widget's centre for its anchor, never the widget's own `dragAnchorAt`:
+  its one caller drags a slider's button, which has none. Nobody reaches it.
+- After a finger's press on a track the button's centre is not at the press point, on an upright document too; the
+  cause is UNVERIFIED (the bar is drawn thin again once no pointer rests on it). No defect a person meets: the document
+  is paged to the right place.
 
 ---
 
