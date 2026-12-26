@@ -1,0 +1,10 @@
+The whole suite under the prototype plant, on today's build (Fizzygum 9f5fe643, Fizzygum-tests c66ad9f51b).
+From Fizzygum-tests:
+  node scripts/run-all-headless.js --clock=virtual --verbose --prelude=<abs>/prototype/plant-focus-keys.js
+dpr 1, eight shards, the virtual clock, by events.
+
+  lines "FOCUS_KEYS_PLANT installed" ...... 8   (one a shard: the plant was live in every page)
+  lines "FOCUS_KEYS acted" ................ 0   (the plant logs one each time Delete, Backspace or an arrow acts on a ringed item)
+  the runner's summary .................... wall-clock: 3.72 min  |  tests: 673  |  failed: 0  |  gate-violations: 0  |  shards complete: 8/8
+
+No test of the suite presses Delete, Backspace or an arrow on a ringed item with no caret live.

@@ -1,0 +1,46 @@
+The plan's edits on the scratch copy of both repositories: the verdict line of each run.
+(each run: the scratch copy's own fg, FG_TEST_RAILS=1 and its own FG_TMP; base Fizzygum 9f5fe643, Fizzygum-tests c66ad9f51b)
+
+fg presuite, the tree of U1:
+PRESUITE OK — static:PASS(222s) dpr1:PASS(124s) script:PASS(176s) apps:PASS(121s) parts:PASS(101s) menusweep:PASS(25s) pinsweep:PASS(7s) graph:PASS(15s) paint:PASS(148s) refs:PASS(1s) census:PASS(16s) serialization:PASS(177s) fracplane:PASS(13s) — total 6m13s
+tests: 30  |  failed: 0;tests: 673  |  failed: 0;
+
+fg presuite, the tree of U2:
+PRESUITE OK — static:PASS(200s) dpr1:PASS(186s) script:PASS(130s) apps:PASS(116s) parts:PASS(93s) menusweep:PASS(25s) pinsweep:PASS(8s) graph:PASS(14s) paint:PASS(197s) refs:PASS(0s) census:PASS(10s) serialization:PASS(180s) fracplane:PASS(6s) — total 6m28s
+tests: 30  |  failed: 0;tests: 674  |  failed: 0;
+
+fg presuite, the tree of U3:
+PRESUITE OK — static:PASS(247s) dpr1:PASS(134s) script:PASS(133s) apps:PASS(123s) parts:PASS(102s) menusweep:PASS(27s) pinsweep:PASS(14s) graph:PASS(23s) paint:PASS(113s) refs:PASS(1s) census:PASS(18s) serialization:PASS(181s) fracplane:PASS(16s) — total 6m23s
+tests: 30  |  failed: 0;tests: 675  |  failed: 0;
+
+fg presuite, the tree of U4:
+PRESUITE OK — static:PASS(305s) dpr1:PASS(171s) script:PASS(133s) apps:PASS(128s) parts:PASS(104s) menusweep:PASS(41s) pinsweep:PASS(19s) graph:PASS(16s) paint:PASS(138s) refs:PASS(4s) census:PASS(18s) serialization:PASS(222s) fracplane:PASS(24s) — total 7m21s
+tests: 30  |  failed: 0;tests: 676  |  failed: 0;
+
+fg gauntlet, the final tree (U4, with the comment and provenance corrections):
+GAUNTLET OK — static:PASS(220s) dpr1:PASS(461s) script:PASS(341s) apihold:PASS(524s) dpr2:PASS(509s) webkit:PASS(598s) apps:PASS(128s) parts:PASS(104s) menusweep:PASS(36s) pinsweep:PASS(11s) graph:PASS(17s) selftests:PASS(2520s) paint:PASS(490s) tiernaming:PASS(497s) settle:PASS(1102s) capstone:PASS(518s) refs:PASS(193s) revisits:PASS(524s) census:PASS(13s) serialization:PASS(184s) storage:PASS(481s) islandtruth:PASS(484s) vmtruth:PASS(487s) finger:PASS(707s) dpr2-script:PASS(330s) webkit-script:PASS(355s) paint-script:PASS(275s) tiernaming-script:PASS(314s) settle-script:PASS(972s) capstone-script:PASS(342s) revisits-script:PASS(393s) storage-script:PASS(401s) islandtruth-script:PASS(402s) vmtruth-script:PASS(268s) — total 64m18s
+   1 tests: 30  |  failed: 0;   1 tests: 657  |  failed: 0;  19 tests: 676  |  failed: 0;
+
+The four gauntlet-only audits by name, on the 36 tests of results/touched-tests.txt (the final tree):
+islandtruth-gate: OK — every kept island buffer was its content and every screen its buffers composited (707 buffers compared, 64 whole repaints compared, 7 deferred to a later cycle (damage still waiting), over 36 test buckets).
+✓ TIER-NAMING GATE PASSED — 0 leaf/arrange leaks across 36 tests; [K]-positive coverage reported above.
+✓ NOTIFICATION-SETTLE GATE PASSED — every callback is settle-neutral across 36 tests.
+✓ CAPSTONE GATE PASSED — zero careless end-of-cycle pushes and zero layout schedules during paint across 36 tests.
+
+U1's fourteen keyboard tests as a named subset (results/u1-keyboard-tests.txt), on the final tree:
+by events:  wall-clock: 0.25 min  |  tests: 14  |  failed: 0  |  gate-violations: 0  |  shards complete: 8/8
+by script:  wall-clock: 0.17 min  |  tests: 14  |  failed: 0  |  gate-violations: 0  |  shards complete: 8/8
+on U1's tree, by events:  wall-clock: 0.17 min  |  tests: 14  |  failed: 0  |  gate-violations: 0  |  shards complete: 4/4
+
+The patches, applied with git apply from each repository's root to fresh clones at the base, unit after unit,
+each unit then compared with the authoring's commit of it (the Fizzygum tree whole; the tests repository in every
+path but the reference pictures, which no patch carries):
+U1: src 8 | buildSystem 1 | docs 5 | other Fizzygum paths 0 | tests 19 (new files 0)
+U2: src 9 | buildSystem 1 | docs 7 | other Fizzygum paths 0 | tests 2 (new files 2)
+U3: src 5 | buildSystem 1 | docs 5 | other Fizzygum paths 0 | tests 9 (new files 2)
+U4: src 4 | buildSystem 0 | docs 2 | other Fizzygum paths 0 | tests 5 (new files 2)
+no patch touches BACKLOG, docs/plans or docs/archive
+U1 applied: Fizzygum status [  14  M ] tests status [  19  M ] | Fizzygum tree SAME, tests paths differing (pictures aside) 0/0 -> IDENTICAL
+U2 applied: Fizzygum status [  17  M ] tests status [   1 ?? ] | Fizzygum tree SAME, tests paths differing (pictures aside) 0/0 -> IDENTICAL
+U3 applied: Fizzygum status [  11  M ] tests status [   7  M    1 ?? ] | Fizzygum tree SAME, tests paths differing (pictures aside) 0/0 -> IDENTICAL
+U4 applied: Fizzygum status [   6  M ] tests status [   3  M    1 ?? ] | Fizzygum tree SAME, tests paths differing (pictures aside) 0/0 -> IDENTICAL

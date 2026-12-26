@@ -1,0 +1,10 @@
+[
+  {"test":"SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem","shot":"image_0","pointer":"finger","dpr":1,"after":"efbecada7ea15df6cee45ff426e7ae410e7b693cf5e7a2c28df1eb41f8c64ffa"},
+  {"test":"SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem","shot":"image_0","pointer":"finger","dpr":2,"after":"71477fa925acab265e722e39ebf7b8229b7931789103f758b848573d1e4e39f3"},
+  {"test":"SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem","shot":"image_0","pointer":"mouse","dpr":1,"after":"dc405b91c5745451944149a7b377fdabb5395f3876ba6753a0bdc5c54d325dc6"},
+  {"test":"SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem","shot":"image_0","pointer":"mouse","dpr":2,"after":"f32b6c17ee7ea69a9c3e9b81874800876b28091110b720bbcf5a19f32a61a8a4"},
+  {"test":"SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem","shot":"image_1","pointer":"finger","dpr":1,"after":"de7e09280ec074432952a180d7d66f3168eb8e683ae09f23197040232e782a45"},
+  {"test":"SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem","shot":"image_1","pointer":"finger","dpr":2,"after":"a929fbf33edd9321961174dd9623b18beb86e51963697ff86e699cd580739b63"},
+  {"test":"SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem","shot":"image_1","pointer":"mouse","dpr":1,"after":"fca6f5c20ad82bd14a44d44945bca8f6a564241277e12aff5ba2979dfed6a5d8"},
+  {"test":"SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem","shot":"image_1","pointer":"mouse","dpr":2,"after":"0d0cb6ca43586a00836b00c6363baac50215afb4308e973fb95757f865e9aabd"}
+]

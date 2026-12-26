@@ -1,0 +1,9 @@
+the slide in edit mode: true; the window stands on the page: true
+the fixture................................... nested window on the page at 120@120 | focus nothing | ring on nothing | Delete reads as undefined, ArrowRight as undefined | page undo false
+a click on the nested window's title.......... nested window on the page at 120@120 | focus nothing | ring on nothing | Delete reads as undefined, ArrowRight as undefined | page undo false
+ArrowRight.................................... nested window on the page at 120@120 | focus nothing | ring on nothing | Delete reads as undefined, ArrowRight as undefined | page undo false
+Delete........................................ nested window on the page at 120@120 | focus nothing | ring on nothing | Delete reads as undefined, ArrowRight as undefined | page undo false
+a click on the nested window's content........ nested window on the page at 120@120 | focus the nested window's content | ring on the nested window's content | Delete reads as undefined, ArrowRight as undefined | page undo false
+ArrowRight.................................... nested window on the page at 120@120 | focus the nested window's content | ring on the nested window's content | Delete reads as undefined, ArrowRight as undefined | page undo false
+Delete........................................ nested window on the page at 120@120 | focus the nested window's content | ring on the nested window's content | Delete reads as undefined, ArrowRight as undefined | page undo false
+page errors: none

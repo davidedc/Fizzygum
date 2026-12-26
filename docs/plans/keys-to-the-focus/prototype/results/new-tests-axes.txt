@@ -1,0 +1,31 @@
+SystemTest_macroUndoPutsBackAWidgetAPersonDeleted | (dpr 1, mouse, events, fastest, chrome) | rc=0 | TEST PASSED | failureImages 0
+SystemTest_macroUndoPutsBackAWidgetAPersonDeleted | --dpr=2 | rc=0 | TEST PASSED | failureImages 0
+SystemTest_macroUndoPutsBackAWidgetAPersonDeleted | --pointer=finger | rc=0 | TEST PASSED | failureImages 0
+SystemTest_macroUndoPutsBackAWidgetAPersonDeleted | --pointer=finger --dpr=2 | rc=0 | TEST PASSED | failureImages 0
+SystemTest_macroUndoPutsBackAWidgetAPersonDeleted | --drive=script | rc=0 | TEST PASSED | failureImages 0
+SystemTest_macroUndoPutsBackAWidgetAPersonDeleted | --drive=script --pointer=finger | rc=0 | TEST PASSED | failureImages 0
+SystemTest_macroUndoPutsBackAWidgetAPersonDeleted | --speed=normal | rc=0 | TEST PASSED | failureImages 0
+SystemTest_macroUndoPutsBackAWidgetAPersonDeleted | --browser=webkit --dpr=2 --pointer=finger | rc=0 | TEST PASSED | failureImages 0
+SystemTest_macroUndoPutsBackAWidgetAPersonDeleted | follower, mouse | rc=0 | WORLD_INVENTORY_ lines: 0 |     PASS - screenshot SystemTest_macroAnalogClockInspectEdit_image_0-automatorV0_3_0-dataHash47ef7018cfce1893285d329fa8f7417de5f2b1475f47873fed833b315fa5080c ma
+SystemTest_macroUndoPutsBackAWidgetAPersonDeleted | follower, finger | rc=0 | WORLD_INVENTORY_ lines: 0 |     PASS - screenshot SystemTest_macroAnalogClockInspectEdit_image_0-automatorV0_3_0-dataHash47ef7018cfce1893285d329fa8f7417de5f2b1475f47873fed833b315fa5080c ma
+SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem | (dpr 1, mouse, events, fastest, chrome) | rc=0 | TEST PASSED | failureImages 0
+SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem | --dpr=2 | rc=0 | TEST PASSED | failureImages 0
+SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem | --pointer=finger | rc=0 | TEST PASSED | failureImages 0
+SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem | --pointer=finger --dpr=2 | rc=0 | TEST PASSED | failureImages 0
+SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem | --drive=script | rc=0 | TEST PASSED | failureImages 0
+SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem | --drive=script --pointer=finger | rc=0 | TEST PASSED | failureImages 0
+SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem | --speed=normal | rc=0 | TEST PASSED | failureImages 0
+SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem | --browser=webkit --dpr=2 --pointer=finger | rc=0 | TEST PASSED | failureImages 0
+SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem | follower, mouse | rc=0 | WORLD_INVENTORY_ lines: 0 |     PASS - screenshot SystemTest_macroAnalogClockInspectEdit_image_0-automatorV0_3_0-dataHash47ef7018cfce1893285d329fa8f7417de5f2b1475f47873fed833b315fa5080c ma
+SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem | follower, finger | rc=0 | WORLD_INVENTORY_ lines: 0 |     PASS - screenshot SystemTest_macroAnalogClockInspectEdit_image_0-automatorV0_3_0-dataHash47ef7018cfce1893285d329fa8f7417de5f2b1475f47873fed833b315fa5080c ma
+SystemTest_macroShiftAndAMovementKeyExtendAStandingSelection | (dpr 1, mouse, events, fastest, chrome) | rc=0 | TEST PASSED | failureImages 0
+SystemTest_macroShiftAndAMovementKeyExtendAStandingSelection | --dpr=2 | rc=0 | TEST PASSED | failureImages 0
+SystemTest_macroShiftAndAMovementKeyExtendAStandingSelection | --pointer=finger | rc=0 | TEST PASSED | failureImages 0
+SystemTest_macroShiftAndAMovementKeyExtendAStandingSelection | --pointer=finger --dpr=2 | rc=0 | TEST PASSED | failureImages 0
+SystemTest_macroShiftAndAMovementKeyExtendAStandingSelection | --drive=script | rc=0 | TEST PASSED | failureImages 0
+SystemTest_macroShiftAndAMovementKeyExtendAStandingSelection | --drive=script --pointer=finger | rc=0 | TEST PASSED | failureImages 0
+SystemTest_macroShiftAndAMovementKeyExtendAStandingSelection | --speed=normal | rc=0 | TEST PASSED | failureImages 0
+SystemTest_macroShiftAndAMovementKeyExtendAStandingSelection | --browser=webkit --dpr=2 --pointer=finger | rc=0 | TEST PASSED | failureImages 0
+SystemTest_macroShiftAndAMovementKeyExtendAStandingSelection | follower, mouse | rc=0 | WORLD_INVENTORY_ lines: 0 |     PASS - screenshot SystemTest_macroAnalogClockInspectEdit_image_0-automatorV0_3_0-dataHash47ef7018cfce1893285d329fa8f7417de5f2b1475f47873fed833b315fa5080c ma
+SystemTest_macroShiftAndAMovementKeyExtendAStandingSelection | follower, finger | rc=0 | WORLD_INVENTORY_ lines: 0 |     PASS - screenshot SystemTest_macroAnalogClockInspectEdit_image_0-automatorV0_3_0-dataHash47ef7018cfce1893285d329fa8f7417de5f2b1475f47873fed833b315fa5080c ma
+CHAIN-B-DONE

@@ -1,0 +1,4 @@
+the world keeps a set of key receivers: false
+the widget file: REFUSED (SerializationError): its object table is malformed (entry 0 records a membership of "keyboardReceiver", a world set this build does not have)
+the world snapshot: REFUSED (Refusal): This world snapshot cannot be loaded here: its object table is malformed (entry 529 records a membership of "keyboardReceiver", a world set this build does not have). Your desktop has been left as it was.
+sheets on the desktop after both: 0

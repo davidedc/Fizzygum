@@ -1,0 +1,4 @@
+the world keeps a set of key receivers: true
+the sheet saved as a widget file names "keyboardReceiver" 1 time(s)
+the world saved as a world snapshot names "keyboardReceiver" 1 time(s)
+both written to the file named

@@ -1,0 +1,248 @@
+diff --git a/tests/SystemTest_macroPCChordsGoByPositionOnANonLatinLayout/SystemTest_macroPCChordsGoByPositionOnANonLatinLayout_automationCommands.js b/tests/SystemTest_macroPCChordsGoByPositionOnANonLatinLayout/SystemTest_macroPCChordsGoByPositionOnANonLatinLayout_automationCommands.js
+index 722cc8a710..8c7cc586e4 100644
+--- a/tests/SystemTest_macroPCChordsGoByPositionOnANonLatinLayout/SystemTest_macroPCChordsGoByPositionOnANonLatinLayout_automationCommands.js
++++ b/tests/SystemTest_macroPCChordsGoByPositionOnANonLatinLayout/SystemTest_macroPCChordsGoByPositionOnANonLatinLayout_automationCommands.js
+@@ -83,7 +83,7 @@ SystemTest_macroPCChordsGoByPositionOnANonLatinLayout_automationCommands = {
+   @assertValuesEqual "pc: a named key keeps its name: Ctrl+Home at Numpad7 (NumLock off) is goDocumentStart", "goDocumentStart", CaretWdgt.verbFor "Home", "Numpad7", true, false, false, "pc"
+   # 5) a chord no table names is not the caret's: Ctrl+С, at KeyC, is not claimed, so the browser's copy stays
+   yield from reseed.call @, "Ctrl+С"
+-  @assertValuesEqual "pc: the live caret does not claim Ctrl+С at KeyC", "true,false", [world.caret?, (world.caret?.actsOnKeyAsCommand "с", "KeyC", true, false, false)].join()
++  @assertValuesEqual "pc: the live caret does not claim Ctrl+С at KeyC", "true,false", [world.caret?, (world.caret?.actsOnKeyAsCommand "с", "KeyC", false, true, false, false)].join()
+   # 6) the browser bridge asks the live caret with the key's code: it keeps the browser's default off Ctrl+Я at KeyZ,
+   #    not off Ctrl+С at KeyC
+   yield from reseed.call @, "the bridge"
+diff --git a/tests/SystemTest_macroSheetPutAwayTakesNoKeys/SystemTest_macroSheetPutAwayTakesNoKeys_automationCommands.js b/tests/SystemTest_macroSheetPutAwayTakesNoKeys/SystemTest_macroSheetPutAwayTakesNoKeys_automationCommands.js
+index 18de9e0e58..fe13563791 100644
+--- a/tests/SystemTest_macroSheetPutAwayTakesNoKeys/SystemTest_macroSheetPutAwayTakesNoKeys_automationCommands.js
++++ b/tests/SystemTest_macroSheetPutAwayTakesNoKeys/SystemTest_macroSheetPutAwayTakesNoKeys_automationCommands.js
+@@ -14,7 +14,7 @@ SystemTest_macroSheetPutAwayTakesNoKeys_automationCommands = {
+   key = (k) => @syntheticEventsShortcutsAndSpecialKeys_InputEvents k
+   sourceOf = (s, address) -> s.model.cellAt(address)?.source
+   putAway = (s) -> s.surelyNotShowingUpOnScreenBasedOnVisibilityCollapseAndOrphanage()
+-  claimsCmdLeft = (s) -> s.actsOnKeyAsCommand "ArrowLeft", "ArrowLeft", false, false, true
++  claimsCmdLeft = (s) -> s.actsOnKeyAsCommand "ArrowLeft", "ArrowLeft", false, false, false, true
+   @syntheticEventsMouseMove_InputEvents (new Point 1900, 860), "no button"
+   yield "waitNoInputsOngoing"
+ 
+diff --git a/tests/SystemTest_macroSheetSelectionKeepsCmdLeftFromBack/SystemTest_macroSheetSelectionKeepsCmdLeftFromBack_automationCommands.js b/tests/SystemTest_macroSheetSelectionKeepsCmdLeftFromBack/SystemTest_macroSheetSelectionKeepsCmdLeftFromBack_automationCommands.js
+index 4ff0891b27..fb763f7acd 100644
+--- a/tests/SystemTest_macroSheetSelectionKeepsCmdLeftFromBack/SystemTest_macroSheetSelectionKeepsCmdLeftFromBack_automationCommands.js
++++ b/tests/SystemTest_macroSheetSelectionKeepsCmdLeftFromBack/SystemTest_macroSheetSelectionKeepsCmdLeftFromBack_automationCommands.js
+@@ -42,7 +42,7 @@ SystemTest_macroSheetSelectionKeepsCmdLeftFromBack_automationCommands = {
+   # 3) While an edit's caret is live the keys are the caret's: the sheet claims none (the caret answers for its own).
+   @syntheticEventsShortcutsAndSpecialKeys_InputEvents "Enter"
+   yield "waitNoInputsOngoing"
+-  @assertValuesEqual "while a cell is edited (a caret live), the sheet claims no arrow", "true,false", [world.caret?, sheet.actsOnKeyAsCommand "ArrowLeft", "ArrowLeft", false, false, true].join()
++  @assertValuesEqual "while a cell is edited (a caret live), the sheet claims no arrow", "true,false", [world.caret?, sheet.actsOnKeyAsCommand "ArrowLeft", "ArrowLeft", false, false, false, true].join()
+   @syntheticEventsShortcutsAndSpecialKeys_InputEvents "Escape"
+   yield "waitNoInputsOngoing"
+   # 4) Once the sheet is not the focus, its arrows are the browser's again (a plain Left asked: Cmd+Left's Back the
+diff --git a/tests/SystemTest_macroShiftAndAMovementKeyExtendAStandingSelection/SystemTest_macroShiftAndAMovementKeyExtendAStandingSelection.js b/tests/SystemTest_macroShiftAndAMovementKeyExtendAStandingSelection/SystemTest_macroShiftAndAMovementKeyExtendAStandingSelection.js
+new file mode 100644
+index 0000000000..be51903e9c
+--- /dev/null
++++ b/tests/SystemTest_macroShiftAndAMovementKeyExtendAStandingSelection/SystemTest_macroShiftAndAMovementKeyExtendAStandingSelection.js
+@@ -0,0 +1,28 @@
++// HIGH-LEVEL "macro" SystemTest (the new style). Its per-test semantics are the mandatory
++// `intent` / `scenario` / `assertions` / `provenance` string fields below; HOW macro tests
++// work in general is documented on AutomatorPlayer._startTheTestsMacro.
++var SystemTest_macroShiftAndAMovementKeyExtendAStandingSelection;
++
++SystemTest_macroShiftAndAMovementKeyExtendAStandingSelection = {
++    "timeRecorded": "2026-12-26T00:00:00.000Z",
++    "description": "Macro test, 26 value assertions and 1 screenshot: a selection a drag leaves standing in a text with no caret (a paragraph of a document in view mode) is extended by Shift with a movement key -- the arrows, Home and End, and the keyboard family's word, line and document chords -- from its moving end, past the end the drag began at; no caret appears, a copy takes the extended selection, every other key is left alone, and a text holding no selection takes no key.",
++    "intent": "Verify that SHIFT AND A MOVEMENT KEY EXTEND A SELECTION STANDING IN A TEXT WITH NO CARET. A drag on a text that takes no typing leaves a selection standing in it, the text the editor focus and the one the hand names (ActivePointerWdgt.textWithStandingSelection). A key goes to the focus while no caret is live (WorldWdgt.pressKey), and a text takes Shift with a key the caret reads as a movement (StringWdgt.processKeyDown, read by CaretWdgt.verbFor on the person's keyboard family): its moving end (endMark) goes where a caret's move of that verb lands from it (CaretWdgt.slotAMoveLandsOn, the one definition the caret's own moves and delete chords read), the end the drag began at (startMark) stays, and the selection may cross it. An Up or a Down goes by the moving end's own column. The same keys are said to be commands, so the browser's default stays off them (StringWdgt.actsOnKeyAsCommand through WorldWdgt.keyIsACommand). A key with no Shift, typing, Backspace, Enter, Cmd+A and a chord of the other keyboard family are not the text's; a text that holds no selection any more takes none, though the hand names it until a press elsewhere; and with a caret in the text the keys are the caret's, as before.",
++    "scenario": "A Docs Maker (420x420 at 200,100) with three added paragraphs; P, the second, wraps onto two lines, the second the shorter. The pencil turns the document to view mode. (1) The toolkit's press-drag-release from slot 3 to slot 16 of P (a mouse's drag, a finger's hold then slide), the pointer parked; then the world is asked, as the browser bridge asks it, which keys are commands. (2) Shift+Right twice, Shift+Left seventeen times. (3) Shift+Option+Right twice, Shift+Option+Left. (4) Shift+End, Shift+Down, the screenshot, the copy funnel called as the browser's copy listener calls it, Shift+Home, Shift+Up. (5) Shift+Cmd+Down, Shift+Cmd+Up, Shift+Cmd+Right. (6) Left, Home, Option+Left, Backspace, Cmd+A, and two typed characters. (7) The person's keyboard family set to a PC's: Shift+Home, Shift+Ctrl+Right, Shift+Ctrl+End, Shift+Alt+Left, Shift+Cmd+Up; the family set back. (8) A click on slot 30 of P, then Shift+Right, Shift+End, Shift+Option+Left. (9) The pencil back to edit mode, a click on slot 5 of P, Shift+Right twice. The window is destroyed.",
++    "assertions": "26 value assertions and 1 screenshot. Every expected slot is derived from P's wording and from where it wraps, which the fixture assertion states as a premise (two lines, the break at a space, the second line the shorter). Each selection is asserted as its two marks and the text between them. (1) The drag leaves slots 3 to 16 selected with no caret, P the focus and the hand's text; Shift with each of ten movement keys is a command and each of nine other keys is none. (2) 3 to 18, then 3 back to 1 ('ec'): the end the drag began at stays and is crossed. (3) the moving end at the end of 'Second', the end of 'paragraph', the start of 'paragraph'. (4) the end of the first line; then the text's end, with no caret, nothing scrolled and the window where it was; image_0 shows the selection across both lines, no caret, the document in view mode; a copy claims the event and writes the selected text; then the start of the second line; then the text's start. (5) the text's end, its start, the first line's end. (6) the selection, the text and the absence of a caret are unchanged. (7) on a PC the two Ctrl chords are commands and a Mac's Cmd chord is none; the moving end at the start of 'paragraph'; then one character before the text's end. (8) no marks, P the focus, no caret, the hand still naming P, Shift+Right and Shift+End no commands; after the keys still no marks. (9) slots 5 to 7 selected, the caret in P at slot 7. The error console never opened; the world holds no window at the end.",
++    "provenance": "Authored 2026-12-26 for unit U4 of the plan that keys go to the focus and an undo takes back a delete (Fizzygum/docs/archive/keys-to-the-focus/keys-to-the-focus-plan.md), which is where its proof is recorded: on the unit's edits it passes by events and by script, under a mouse and a finger, at both densities; with each of the unit's rules planted away it fails first at that rule's own assertion (the plan's prototype/plants/u4-*.js). The fixture is the one SystemTest_macroDragOnTextSelects uses, with fewer paragraphs so the document does not scroll. The drag is a kept gesture in both drive modes: only a stroke that travels leaves a selection standing with no caret. The keyboard family is set on the world's person directly, as the caret's family tests set it; a world reset makes a new person.",
++    "tags": [
++        "macro",
++        "StringWdgt",
++        "TextWdgt",
++        "CaretWdgt",
++        "WorldWdgt",
++        "ActivePointerWdgt",
++        "DocumentWdgt",
++        "keyboard",
++        "text-selection",
++        "view-mode",
++        "clipboard",
++        "assertion"
++    ],
++    "testDuration": 60000
++};
+diff --git a/tests/SystemTest_macroShiftAndAMovementKeyExtendAStandingSelection/SystemTest_macroShiftAndAMovementKeyExtendAStandingSelection_automationCommands.js b/tests/SystemTest_macroShiftAndAMovementKeyExtendAStandingSelection/SystemTest_macroShiftAndAMovementKeyExtendAStandingSelection_automationCommands.js
+new file mode 100644
+index 0000000000..4921ca9ee6
+--- /dev/null
++++ b/tests/SystemTest_macroShiftAndAMovementKeyExtendAStandingSelection/SystemTest_macroShiftAndAMovementKeyExtendAStandingSelection_automationCommands.js
+@@ -0,0 +1,169 @@
++// A HIGH-LEVEL "macro" test: the test IS its macro, which the harness compiles and starts once the world is reset.
++// What THIS test does is the mandatory `intent`, `scenario`, `assertions` and `provenance` string fields on its
++// metadata file (SystemTest_macroShiftAndAMovementKeyExtendAStandingSelection.js); HOW macro tests work in general is
++// documented on AutomatorPlayer._startTheTestsMacro.
++var SystemTest_macroShiftAndAMovementKeyExtendAStandingSelection_automationCommands;
++
++SystemTest_macroShiftAndAMovementKeyExtendAStandingSelection_automationCommands = {
++    "mainMacroSource":
++`theTest_InputEvents_Macro = ->
++  # SHIFT AND A MOVEMENT KEY EXTEND A SELECTION STANDING IN A TEXT WITH NO CARET. A drag on a text that takes no
++  # typing (content in view mode) leaves a selection standing in it with no caret, the text the editor focus
++  # (ActivePointerWdgt.textWithStandingSelection). A key then goes to the focus (WorldWdgt.pressKey), and the text
++  # takes Shift with a key the caret reads as a movement (StringWdgt.processKeyDown, through CaretWdgt.verbFor): its
++  # moving end goes where a caret's move of that verb lands from it (CaretWdgt.slotAMoveLandsOn), the end the drag
++  # began at stays, and the selection may cross it. No caret appears, a copy takes what is selected then, and any
++  # other key is not the text's: a key with no Shift, typing, a chord of the other keyboard family. With no
++  # selection standing the text takes no key at all, and with a caret in it the keys are the caret's as before.
++  #   The expected slots are derived here from the paragraph's own wording, and from where it wraps (a premise).
++  key = (k) => @syntheticEventsShortcutsAndSpecialKeys_InputEvents k
++  parkingSpot = new Point 1900, 860
++  park = => @syntheticEventsMouseMove_InputEvents parkingSpot, "no button"
++  # would the browser's own default be kept off a key, asked as the bridge asks the world of a keydown
++  # (WorldWdgt.keyIsACommand); the chord as the key verb takes it ("Shift+ArrowRight", "Shift+Alt+ArrowRight")
++  aCommand = (chord) ->
++    parts = chord.split "+"
++    k = parts[parts.length - 1]
++    world.keyIsACommand k, k, ("Shift" in parts), ("Ctrl" in parts), ("Alt" in parts), ("Meta" in parts)
++  # press each key in turn, the queue drained after each. Run as press.call @, ..., so @ is the toolkit
++  press = (keys...) ->
++    for k in keys
++      key k
++      yield "waitNoInputsOngoing"
++    return
++  # the clipboard funnel as the browser's copy listener calls it, on a stand-in for the browser's event: whether
++  # it claimed the event, and what it wrote to the clipboard
++  whatACopyTakes = =>
++    claimed = false
++    written = []
++    browserEvent =
++      clipboardData:
++        setData: (type, data) -> written.push data
++      preventDefault: -> claimed = true
++    CopyInputEvent.fromBrowserEvent browserEvent, true, @stepTimeNow()
++    [claimed, written.join "+"].join "|"
++  wording = "Second paragraph: words to select among, and enough of them to wrap onto a second line."
++  # the selection from the slot where the drag began to the slot of its moving end: the two marks as the text
++  # holds them, then the text between them
++  selected = (from, to) -> [from, to, (wording.slice (Math.min from, to), (Math.max from, to))].join "|"
++
++  # FIXTURE: a Docs Maker D, 420 x 420 at (200, 100), holding three paragraphs after its own; the second is P.
++  docs = world.openFrameWith (new DocumentWdgt), (new Point 420, 420), (new Point 200, 100)
++  docs.contents.addNormalParagraph "First paragraph: a line of words above."
++  docs.contents.addNormalParagraph wording
++  docs.contents.addNormalParagraph "Third paragraph: a line of words below."
++  yield "waitNoInputsOngoing"
++  park()
++  yield "waitNoInputsOngoing"
++  vp = docs.contents
++  page = vp.contents
++  paragraph = (c for c in page.children when c instanceof StringWdgt and c.text is wording)[0]
++  marks = -> [paragraph.startMark, paragraph.endMark, paragraph.selection()].join "|"
++  @clickOnControl_InputEvents docs.editButton
++  yield "waitNoInputsOngoing"
++  park()
++  yield "waitNoInputsOngoing"
++  # where P wraps: its second line's first slot, and the slot its first line ends at (its break's own slot)
++  secondLine = paragraph.wrappedLineSlots[1]
++  firstLineEnd = secondLine - 1
++  @assertValuesEqual "the fixture: D in view mode, P an item of its page that takes no typing and selects when dragged; P lays out as two lines, breaking at the space after '" + (wording.slice secondLine - 9, secondLine - 1) + "', the second line the shorter",
++    "false,true,false,true,2,true,true", [docs.isInEditMode(), paragraph.parent is page, paragraph.isTextEntryField(), paragraph.selectsWhenDragged(), paragraph.wrappedLines.length, (wording.charAt firstLineEnd) is " ", wording.length - secondLine < firstLineEnd].join()
++  docsAt = (@screenTopLeftOf docs).toString()
++  scrollAsFound = vp.getScrollY()
++
++  # (1) THE PREMISE: a drag from slot 3 to slot 16 of P leaves a selection standing with no caret, P the focus
++  [from, to] = [(@textSlotScreenPoint paragraph, 3), (@textSlotScreenPoint paragraph, 16)]
++  step_Macro "a drag from slot 3 to slot 16 of P, in view mode",
++    why: "it leaves a selection standing in a text with no caret, which only a stroke that travels makes"
++    events: ->
++      @pressMustLandOn paragraph
++      @syntheticEventsMouseMovePressDragRelease_InputEvents from, to
++  park()
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "(1) the drag leaves 'ond paragraph' selected in P with no caret, P the editor focus and the text the hand remembers [the marks and the selection, a caret, the focus, the hand's text]",
++    [(selected 3, 16), false, true, true].join(), [marks(), world.caret?, world.editorFocusWdgt is paragraph, world.hand.textWithStandingSelection is paragraph].join()
++  @assertValuesEqual "(1) Shift with a movement key is a command then, on a Mac's keyboard: the arrows, Home and End, Option+arrow, Cmd+arrow [Shift+Right, Shift+Left, Shift+Up, Shift+Down, Shift+Home, Shift+End, Shift+Option+Right, Shift+Option+Left, Shift+Cmd+Right, Shift+Cmd+Down]",
++    "true,true,true,true,true,true,true,true,true,true", (aCommand c for c in ["Shift+ArrowRight", "Shift+ArrowLeft", "Shift+ArrowUp", "Shift+ArrowDown", "Shift+Home", "Shift+End", "Shift+Alt+ArrowRight", "Shift+Alt+ArrowLeft", "Shift+Meta+ArrowRight", "Shift+Meta+ArrowDown"]).join()
++  @assertValuesEqual "(1) and no other key is: a movement key with no Shift, typing, Backspace, Enter, a PC's chord, Cmd+A [Right, Home, Option+Right, Shift+A, Shift+Backspace, Shift+Enter, Shift+Ctrl+Right, Shift+Ctrl+End, Shift+Cmd+A]",
++    "false,false,false,false,false,false,false,false,false", (aCommand c for c in ["ArrowRight", "Home", "Alt+ArrowRight", "Shift+A", "Shift+Backspace", "Shift+Enter", "Shift+Ctrl+ArrowRight", "Shift+Ctrl+End", "Shift+Meta+a"]).join()
++
++  # (2) Shift+Right and Shift+Left move the end the drag left, a character a key; the end it began at stays, and
++  #     the selection crosses it
++  yield from press.call @, "Shift+ArrowRight", "Shift+ArrowRight"
++  @assertValuesEqual "(2) Shift+Right twice extends the selection by two characters, from the end the drag left", (selected 3, 18), marks()
++  @repeatSpecialKey_InputEvents "Shift+ArrowLeft", 17
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "(2) Shift+Left seventeen times takes the moving end back past the end the drag began at, which stays: 'ec' is selected, from slot 3 back to slot 1", (selected 3, 1), marks()
++
++  # (3) by a word, as a Mac's Option+arrow moves a caret: right to a word's end, left to a word's start
++  yield from press.call @, "Shift+Alt+ArrowRight"
++  @assertValuesEqual "(3) Shift+Option+Right takes the moving end to the end of 'Second'", (selected 3, 6), marks()
++  yield from press.call @, "Shift+Alt+ArrowRight"
++  @assertValuesEqual "(3) and again to the end of 'paragraph'", (selected 3, (wording.indexOf ":")), marks()
++  yield from press.call @, "Shift+Alt+ArrowLeft"
++  @assertValuesEqual "(3) Shift+Option+Left takes it back to the start of 'paragraph'", (selected 3, (wording.indexOf "paragraph")), marks()
++
++  # (4) by a line: End, Down (the second line is the shorter, so under the first line's end stands its own end),
++  #     Home, Up
++  yield from press.call @, "Shift+End"
++  @assertValuesEqual "(4) Shift+End takes the moving end to the end of P's first line", (selected 3, firstLineEnd), marks()
++  yield from press.call @, "Shift+ArrowDown"
++  @assertValuesEqual "(4) Shift+Down takes it to the line below, under where it stood: the end of the shorter second line, the text's end; no caret, nothing scrolled, the window where it was",
++    [(selected 3, wording.length), false, scrollAsFound, docsAt].join(), [marks(), world.caret?, vp.getScrollY(), (@screenTopLeftOf docs).toString()].join()
++  takeScreenshot_InputEvents_Macro "SystemTest_macroShiftAndAMovementKeyExtendAStandingSelection_image_0"
++  @assertValuesEqual "(4) a copy takes the selection as the keys left it", "true|" + (wording.slice 3), whatACopyTakes()
++  yield from press.call @, "Shift+Home"
++  @assertValuesEqual "(4) Shift+Home takes the moving end to the start of the second line", (selected 3, secondLine), marks()
++  yield from press.call @, "Shift+ArrowUp"
++  @assertValuesEqual "(4) Shift+Up takes it to the line above, under where it stood: the start of the first line, the text's start, past the end the drag began at", (selected 3, 0), marks()
++
++  # (5) to the text's ends, as a Mac's Cmd+Down and Cmd+Up move a caret; and Cmd+Right to the line's end
++  yield from press.call @, "Shift+Meta+ArrowDown"
++  @assertValuesEqual "(5) Shift+Cmd+Down takes the moving end to the text's end", (selected 3, wording.length), marks()
++  yield from press.call @, "Shift+Meta+ArrowUp"
++  @assertValuesEqual "(5) Shift+Cmd+Up takes it to the text's start", (selected 3, 0), marks()
++  yield from press.call @, "Shift+Meta+ArrowRight"
++  @assertValuesEqual "(5) Shift+Cmd+Right takes it to the end of the first line", (selected 3, firstLineEnd), marks()
++
++  # (6) a key that is not the selection's changes nothing: a movement key with no Shift, typing, Backspace, Cmd+A
++  yield from press.call @, "ArrowLeft", "Home", "Alt+ArrowLeft", "Backspace", "Meta+a"
++  @syntheticEventsStringKeys_InputEvents "xY"
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "(6) a movement key with no Shift, Backspace, Cmd+A and typing change nothing: the selection, the text, no caret", [(selected 3, firstLineEnd), wording, false].join("|"), [marks(), paragraph.text, world.caret?].join("|")
++
++  # (7) on a PC's keyboard the chords are a PC's: Ctrl+Right to the next word's start, Ctrl+End to the text's end;
++  #     Alt+Left is Left; a Mac's Cmd chord is nothing
++  world.user.keyboardFamily = "pc"
++  @assertValuesEqual "(7) on a PC's keyboard Shift+Ctrl+Right and Shift+Ctrl+End are commands, and a Mac's Shift+Cmd+Down is none", "true,true,false", (aCommand c for c in ["Shift+Ctrl+ArrowRight", "Shift+Ctrl+End", "Shift+Meta+ArrowDown"]).join()
++  yield from press.call @, "Shift+Home", "Shift+Ctrl+ArrowRight"
++  @assertValuesEqual "(7) pc: from the first line's start Shift+Ctrl+Right takes the moving end to the start of the next word, 'paragraph'", (selected 3, (wording.indexOf "paragraph")), marks()
++  yield from press.call @, "Shift+Ctrl+End", "Shift+Alt+ArrowLeft", "Shift+Meta+ArrowUp"
++  @assertValuesEqual "(7) pc: Shift+Ctrl+End takes it to the text's end, Shift+Alt+Left one character back, and Shift+Cmd+Up nowhere", (selected 3, wording.length - 1), marks()
++  world.user.keyboardFamily = "mac"
++
++  # (8) a click on P ends the selection. P is still the focus, and the text the hand names until a press elsewhere;
++  #     holding no selection it takes no key: none is a command, none selects
++  @clickOnTextSlot_InputEvents paragraph, 30
++  yield "waitNoInputsOngoing"
++  park()
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "(8) a click on P ends the selection; P is the focus, with no caret, the text the hand still names until a press elsewhere, and Shift+Right is no command [the marks and the selection, the focus, a caret, the hand's text, Shift+Right a command, Shift+End a command]",
++    ["||", true, false, true, false, false].join(), [marks(), world.editorFocusWdgt is paragraph, world.caret?, world.hand.textWithStandingSelection is paragraph, (aCommand "Shift+ArrowRight"), (aCommand "Shift+End")].join()
++  yield from press.call @, "Shift+ArrowRight", "Shift+End", "Shift+Alt+ArrowLeft"
++  @assertValuesEqual "(8) and the keys select nothing there", "||", marks()
++
++  # (9) with a caret in P the keys are the caret's, as they were: Shift+Right extends from the caret
++  @clickOnControl_InputEvents docs.editButton
++  yield "waitNoInputsOngoing"
++  @clickOnTextSlot_InputEvents paragraph, 5
++  yield "waitNoInputsOngoing"
++  yield from press.call @, "Shift+ArrowRight", "Shift+ArrowRight"
++  @assertValuesEqual "(9) in edit mode, a caret at slot 5 of P: Shift+Right twice selects two characters from it, the caret at the moving end [the marks and the selection, the caret's text and slot]",
++    [(selected 5, 7), true, 7].join(), [marks(), world.caret?.target is paragraph, world.caret?.slot].join()
++
++  @assertValuesEqual "no step opened the error console", false, world.errorConsole?.parent?
++  world.stopEditing()
++  docs.fullDestroy()
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the world holds no window again", 0, world.windows().length`
++};

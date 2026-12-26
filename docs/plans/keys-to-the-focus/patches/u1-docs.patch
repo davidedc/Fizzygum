@@ -1,0 +1,128 @@
+diff --git a/docs/architecture/input-and-gestures.md b/docs/architecture/input-and-gestures.md
+index 04c91382..51b15711 100644
+--- a/docs/architecture/input-and-gestures.md
++++ b/docs/architecture/input-and-gestures.md
+@@ -646,7 +646,7 @@ each way has ONE funnel that tells the hand:
+ 
+ - **A death.** `Widget._destroyNoSettle`, the funnel every death passes through, tells the hand
+   (`ActivePointerWdgt.noteWidgetDestroyed`), as it tells the world's other registries of live
+-  widgets (the caret, the editor focus, stepping, the keyboard receivers, dataflow). A corpse is
++  widgets (the caret, the editor focus, stepping, dataflow). A corpse is
+   owed nothing.
+ - **Being put away** — into storage alive (the bin, or the shelf when something still reaches it).
+   `Widget._closeNoSettle`, the funnel every close passes through (a close button, a menu's Close or
+@@ -798,13 +798,18 @@ own (`User.keyboardFamilyOfThisPage`: a Mac, an iPhone or an iPad is "mac", ever
+   with Shift `"redo"`, and a PC's Ctrl+Y `"redo"`; the caret's own keystroke handling reads it before `verbFor`.
+   While NO caret is live, the WORLD takes those chords for what an undo acts on (`WorldWdgt.undoSubject`: the surface
+   the editor focus stands on while it keeps a step, else that focus while it keeps one of its own; `toolbars.md` §5.4).
+-  ONE route: `KeydownInputEvent.processEvent`, after the keyboard receivers, hands every key to
+-  `WorldWdgt.processKeyDownAsFocusVerb`, which sends the chord's verb to it while its `canUndo` or `canRedo` answers
+-  yes (a key with nothing to take back or bring again does nothing; a drawing or a panel would refuse it in words). The rule that while a caret is live the keys are its own is stated once, in
+-  `WorldWdgt.focusVerbForKey`, which answers no verb while a caret is live; the route asks it once the receivers
+-  are done, since a receiver can build a caret and hand it the key (a sheet's edit left open resumes inside them),
+-  and the world would then act on the key a second time. The bridge asks the world the same question (read in
+-  `_aKeyboardReceiverActsOnAsCommand`), so the browser's default stays off a chord the world takes.
++  ONE route, `WorldWdgt.pressKey`, which a keydown event (`KeydownInputEvent.processEvent`) and a program typing
++  both call: a key goes to the live caret; with none, to the editor focus where it takes keys of its own (it
++  answers `processKeyDown`, and answers true for a key that was one of them: a spreadsheet, for the keys of its
++  grid); and a key the focus leaves goes to `WorldWdgt.processKeyDownAsFocusVerb`, which sends the chord's verb to
++  what an undo acts on while its `canUndo` or `canRedo` answers yes (a key with nothing to take back or bring again
++  does nothing; a drawing or a panel would refuse it in words). No widget is registered to hear the keyboard: who
++  takes a key is read off the caret and the focus as it arrives. The rule that while a caret is live the keys are
++  its own is stated once more where the world would act, in `WorldWdgt.focusVerbForKey`, which answers no verb while
++  a caret is live: the focus can build a caret for a key and hand it over (a sheet's edit left open resumes), and
++  the world must not then act on that key a second time. The bridge asks the world whether a key is a command
++  along the same order (`WorldWdgt.keyIsACommand`, read in `_theWorldActsOnAsCommand`), so the browser's default
++  stays off a chord the world takes.
+ - ONE rule says whether a keystroke that is no verb may TYPE, `CaretWdgt.keystrokeMayType`, asked by
+   the caret and by a spreadsheet's type-to-edit: with neither Ctrl nor Cmd held, or as AltGr on a PC.
+   Windows reports AltGr as Ctrl+Alt, so a one-character key with Ctrl and Alt and no Win key types
+@@ -816,10 +821,10 @@ own (`User.keyboardFamilyOfThisPage`: a Mac, an iPhone or an iPad is "mac", ever
+   code (`MacroToolkit.syntheticEventsShortcutsAndSpecialKeys_InputEvents`), so a test of this rule
+   queues `KeydownInputEvent`s with real codes.
+ - The caret's keystroke handling reads it, and so, through the caret, does the browser bridge: every key
+-  a keyboard receiver acts on as a command has its browser default kept off, on the canvas and on the
+-  virtual keyboard's input alike (`BrowserInputBridge._aKeyboardReceiverActsOnAsCommand` asks each
+-  receiver's `actsOnKeyAsCommand`: the world's live caret's verbs through `verbFor`; a spreadsheet's
+-  arrows while it is the focus, shows on a screen and has no live caret, which it moves on whatever modifier is
++  the world acts on as a command has its browser default kept off, on the canvas and on the
++  virtual keyboard's input alike (`BrowserInputBridge._theWorldActsOnAsCommand` asks `WorldWdgt.keyIsACommand`,
++  which asks whoever the key goes to, by its `actsOnKeyAsCommand`: the live caret's verbs through `verbFor`; with
++  no caret, the focused spreadsheet's arrows while it shows on a screen, which it moves on whatever modifier is
+   held; a focused sheet put away, its window collapsed or closed, stays the focus but takes no key, so its arrows'
+   defaults are not kept off). That keeps off the page's scroll on the arrows, Home and End; typing is never
+   prevented.
+diff --git a/docs/architecture/serialization-duplication-reference.md b/docs/architecture/serialization-duplication-reference.md
+index e96a4b5c..e6d96609 100644
+--- a/docs/architecture/serialization-duplication-reference.md
++++ b/docs/architecture/serialization-duplication-reference.md
+@@ -183,9 +183,8 @@ Keeping this in one doc is what stops the two walkers from drifting silently.
+   world snapshot while a text in it is being edited carries no caret, at whatever depth the
+   text stands — a rotated text's own copy included, whose caret stands in its transform island
+   — and neither walk touches the original: its edit goes on. A caret that travelled would join
+-  the keyboard receivers and the stepping widgets (the copy's aligners, a record's
+-  `memberships`), outlive the edit (`world.stopEditing` ends only `world.caret`) and type into
+-  the copy's text. The rule is asked of the CHILDREN a walk meets: a copy or a save whose ROOT
++  the stepping widgets (the copy's aligners, a record's `memberships`) and outlive the edit
++  (`world.stopEditing` ends only `world.caret`), a caret the world hands no key. The rule is asked of the CHILDREN a walk meets: a copy or a save whose ROOT
+   is such a widget carries it (no gesture makes one: the pointer never lands on a caret or an
+   overlay), and a field holding one would meet the external-widget rule above (none does). The
+   edited TEXT travels as it stands, with the text typed so far, its undo history and its
+diff --git a/docs/architecture/widget-authoring-guidelines.md b/docs/architecture/widget-authoring-guidelines.md
+index 6830165f..3557523c 100644
+--- a/docs/architecture/widget-authoring-guidelines.md
++++ b/docs/architecture/widget-authoring-guidelines.md
+@@ -1084,7 +1084,7 @@ the public wrapper is skipped exactly when a whole subtree goes away — the cas
+ 
+ What a widget cleans up itself: anything it put in a world-level registry that the base does not know
+ about (a reference tracker, an open-pop-up set, the app-window registry). What it does not: `steppingWdgts`,
+-`keyboardEventsReceivers`, `wdgtsDetectingClickOutsideMeOrAnyOfMeChildren` and its dataflow edges —
++`wdgtsDetectingClickOutsideMeOrAnyOfMeChildren` and its dataflow edges —
+ `Widget._destroyNoSettle` already drops all of those, and it tells the hand
+ (`ActivePointerWdgt.noteWidgetDestroyed`), which forgets every press booking the dying widget is or
+ contains; a close tells it too (`Widget._closeNoSettle` → `noteWidgetClosed`), so a widget put away
+diff --git a/docs/architecture/words.md b/docs/architecture/words.md
+index 8f8b0c0d..6d602e31 100644
+--- a/docs/architecture/words.md
++++ b/docs/architecture/words.md
+@@ -80,8 +80,9 @@ role") applied to prose, and the same shape as the damage/dirty law in
+ ## command — an act a person asks for
+ 
+ - **A command** is an act a person asks for by choosing it: a menu's or a command panel's row (`CommandSpec`,
+-  `CommandPanelWdgt`), a button's target (the graph's command edge, which confers nothing on storage), a key a
+-  keyboard receiver acts on rather than leaving it to the browser (`actsOnKeyAsCommand`).
++  `CommandPanelWdgt`), a button's target (the graph's command edge, which confers nothing on storage), a key the
++  world acts on rather than leaving it to the browser (`WorldWdgt.keyIsACommand`, which asks whoever the key goes
++  to: the caret's or the editor focus's `actsOnKeyAsCommand`, or the world's own verbs).
+ - A method that changes something, as against one that only answers (a query), is a **settling** or an
+   **effectful** method, the call-separation gate's two kinds (`check-call-separation.js`), never a command. A
+   shell's command, a drawing context's drawing commands and LiveCodeLang's commands are the platform's words, each
+diff --git a/src/spreadsheet/CLAUDE.md b/src/spreadsheet/CLAUDE.md
+index ac1c5ea9..18400f3a 100644
+--- a/src/spreadsheet/CLAUDE.md
++++ b/src/spreadsheet/CLAUDE.md
+@@ -348,9 +348,10 @@ declares `keptByReferenceOnDeepCopy` (immutable), and the `@cells` Map clones th
+ engine's own `Map`/`Set` handlers. A cell record's derived fields are dropped on serialize
+ (`@serializationTransients`) and left out of a copy (`@copyTransients`, the Duplicator's Note 5): the
+ copied sheet recommits every cell and the next drain recomputes them, as a loaded one does. **Keys follow the editor
+-focus:** every sheet joins `world.keyboardEventsReceivers` when built (a copy or a restore through the
+-membership it carries), and `processKeyDown` acts only while that sheet is `world.editorFocusWdgt`,
+-shows on a screen and no caret is live (`_keysAreMine`) — so of several sheets only the focused one acts (a
++focus:** with no caret live the world hands a key to the editor focus (`WorldWdgt.pressKey`), so a sheet's
++`processKeyDown` is reached only while that sheet is `world.editorFocusWdgt`; it acts while the sheet
++shows on a screen (`_keysAreMine`), and answers true for a key of its grid, leaving any other to the world (an
++undo chord) — so of several sheets only the focused one acts (a
+ duplicate never edits in lockstep), a sheet worked on earlier never takes keys typed into another text, and a
+ focused sheet put away (its window collapsed or closed) stays the focus but clears and edits nothing unseen. **A sheet holds an
+ edit mode, and in view mode takes no entry.** The mode is the grid's own (`providesAmenitiesForEditing: true`, its
+@@ -377,8 +378,8 @@ A Sheets Maker nested in a document answers to its own pencil, as every nested M
+ (`SheetFormulaBarWdgt`), the data cells (`CellWdgt`, inside the transparent
+ `SheetCellsPanelWdgt`) and the header cells (`SheetHeaderCellWdgt`, direct children) each paint
+ their own fill/edges/ring and carry their label/value as CHILD widgets (hosted value / presenter /
+-passive scalar-text `StringWdgt`) — the sheet is the model owner, formula scope, keyboard receiver,
+-editor focus and geometry authority, and its appearance (`SheetAppearance`) lays the edit-mode tone
++passive scalar-text `StringWdgt`) — the sheet is the model owner, formula scope,
++editor focus (which is what takes its keys) and geometry authority, and its appearance (`SheetAppearance`) lays the edit-mode tone
+ under them in its window and, off a window, draws its 1 px page edge over them. The widgetisation's history: "painted chrome, widgetized contents" (Phase 4,
+ sockets for rich cells only) → "widgetized viewport over painted chrome" (Phase 8, every visible
+ DATA cell a widget) → "everything a widget" (F5, owner direction 2026-07-17: anything

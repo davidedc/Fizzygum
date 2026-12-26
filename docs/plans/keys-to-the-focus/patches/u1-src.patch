@@ -1,0 +1,466 @@
+diff --git a/src/WorldWdgt.coffee b/src/WorldWdgt.coffee
+index fb23ebb1..1ebd1c7c 100644
+--- a/src/WorldWdgt.coffee
++++ b/src/WorldWdgt.coffee
+@@ -560,13 +560,11 @@ class WorldWdgt extends IconGridPanelWdgt
+ 
+   # the world's input and text-editing state, all established in the constructor.
+   #   @hand — the ONE ActivePointerWdgt: the pointer, and the carrier of whatever is being dragged.
+-  #   @keyboardEventsReceivers — widgets currently listening for keyboard input.
+   #   @caret — the single live CaretWdgt, or undefined when nothing is being edited.
+   #   @lastEditedText — the widget the caret was last in, kept after the caret goes so an editor
+   #     can still act on "the text the user last touched" (see @editorFocusWdgt above).
+   #   @temporaryHandlesAndLayoutAdjusters — the ephemeral handles/adjusters overlaid on a widget.
+   hand: undefined
+-  keyboardEventsReceivers: undefined
+   caret: undefined
+   lastEditedText: undefined
+   temporaryHandlesAndLayoutAdjusters: undefined
+@@ -717,7 +715,6 @@ class WorldWdgt extends IconGridPanelWdgt
+     # additional properties:
+     @isDevMode = false
+     @hand = new ActivePointerWdgt
+-    @keyboardEventsReceivers = new Set
+     @lastEditedText = undefined
+     @caret = undefined
+     @temporaryHandlesAndLayoutAdjusters = new Set
+@@ -3761,7 +3758,7 @@ class WorldWdgt extends IconGridPanelWdgt
+     # EPHEMERAL WORLD-LEVEL COLLECTIONS, same shape as the highlights and the pinout sets above: none is
+     # emptied by fullDestroyChildren (they are world state, not tree state) and none is emptied by
+     # Widget._destroyNoSettle (which unregisters the dying widget from the registries of LIVE widgets --
+-    # stepping, the keyboard receivers, the click-outside set, the caret, the editor focus, dataflow,
++    # stepping, the click-outside set, the caret, the editor focus, dataflow,
+     # the hand's press bookings -- and leaves these ephemeral world-level collections outside its
+     # remit). So tearing down
+     # with a menu open or handles shown leaks dead refs into
+@@ -4191,9 +4188,9 @@ class WorldWdgt extends IconGridPanelWdgt
+   # the person's keyboard (CaretWdgt.historyVerbFor, the one reading of a chord and Shift, with the family a caret
+   # reads) and what an undo acts on (undoSubject) answers it; else undefined, and always while a caret is live: its
+   # keys are its own (CaretWdgt.processKeyDown), a rule the key route (KeydownInputEvent.processEvent) leaves to me.
+-  # Asked by the browser bridge, to keep the browser's own default off a key I take
+-  # (BrowserInputBridge._aKeyboardReceiverActsOnAsCommand), and by my own route below, once the keyboard receivers
+-  # are done with the key, so a caret one of them builds for it (a sheet's edit left open) keeps it.
++  # Asked where the browser's own default is kept off a key I take (keyIsACommand), and by my own route below,
++  # once the editor focus has left the key to me, so a caret the focus built for it (a sheet's edit left open) keeps
++  # it.
+   focusVerbForKey: (key, code, shiftKey, ctrlKey, altKey, metaKey) ->
+     return undefined if @caret?
+     verb = CaretWdgt.historyVerbFor key, code, shiftKey, ctrlKey, altKey, metaKey, @user.keyboardFamily
+@@ -4201,27 +4198,43 @@ class WorldWdgt extends IconGridPanelWdgt
+ 
+   # A KEY GOES DOWN: the keyboard's one funnel, through which a keydown event (KeydownInputEvent.processEvent) and a
+   # program typing (the macro toolkit's script mode: src/macros/CLAUDE.md, "Drive mode") both hand me a key, with the
+-  # modifiers held as it goes down. Every keyboard receiver hears it (a caret, a sheet that has the keyboard), then I
+-  # do, for what I act on with no caret live.
+-  #   SNAPSHOT the receivers: the key is delivered to the receivers registered when it ARRIVED. A receiver added
+-  # while it is being handled (world.edit creating a caret from inside a receiver's handler — a Tab hop's
+-  # switchTextFieldFocus, the spreadsheet starting a cell edit on a printable/Enter key) must NOT also receive it:
+-  # iterating the live Set made one Tab press runaway-hop through every entry field (each new caret was visited and
+-  # re-handled the same Tab), and made an edit-starting key double-deliver into the fresh caret (a seeded char typed
+-  # twice; Enter-to-edit instantly self-accepted).
+-  #   Then I am handed the key, for what I act on with no caret live (an undo chord sent to a drawing:
+-  # processKeyDownAsFocusVerb). The rule that while a caret is live the keys are its own is mine, stated once where
+-  # I would act (focusVerbForKey, which the browser bridge asks too), and it is asked once the receivers are done: a
+-  # receiver can build a caret and hand it the key (a sheet's edit left open resumes inside them), and I would then
+-  # act on that key a second time. A key's release changes nothing a receiver keeps (no receiver handles one).
++  # modifiers held as it goes down. ONE of these takes it, the first that can:
++  #   - the live caret, whose keys are its own (CaretWdgt.processKeyDown);
++  #   - with no caret live, the editor focus, where it takes keys of its own (it answers processKeyDown: a spreadsheet,
++  #     for the keys of its grid) and answers true, that this key was one of them;
++  #   - else I, for what I act on with no caret live (an undo chord sent to a drawing: processKeyDownAsFocusVerb).
++  #   WHO TAKES THE KEY IS DECIDED AS IT ARRIVES. A caret built while the key is handled (world.edit from inside a
++  # handler -- a Tab hop's switchTextFieldFocus, a spreadsheet starting a cell edit on a printable key or on Enter) is
++  # not handed it by me: handed it as well, one Tab press hopped through every entry field (each new caret handled
++  # the same Tab), and an edit-starting key was delivered twice (a seeded character typed twice; Enter-to-edit
++  # accepted at once). A focus that builds a caret for the key hands it over itself where it means to (a sheet's edit
++  # left open resumes: SimpleSpreadsheetWdgt.processKeyDown).
++  #   A key the focus leaves is mine. The rule that while a caret is live the keys are its own is stated once where
++  # I would act (focusVerbForKey, which answers none then), so a key the focus built a caret for and then left is not
++  # acted on by me either. A key's release goes to no one (KeyupInputEvent).
+   pressKey: (key, code, shiftKey, ctrlKey, altKey, metaKey) ->
+-    for eachKeyboardEventsReceiver in Array.from @keyboardEventsReceivers
+-      eachKeyboardEventsReceiver.processKeyDown key, code, shiftKey, ctrlKey, altKey, metaKey
+-    @processKeyDownAsFocusVerb key, code, shiftKey, ctrlKey, altKey, metaKey
++    if @caret?
++      @caret.processKeyDown key, code, shiftKey, ctrlKey, altKey, metaKey
++    else unless @editorFocusWdgt?.processKeyDown?(key, code, shiftKey, ctrlKey, altKey, metaKey) is true
++      @processKeyDownAsFocusVerb key, code, shiftKey, ctrlKey, altKey, metaKey
+     return
+ 
+-  # A KEY THE RECEIVERS ARE DONE WITH (pressKey hands me every key, after the keyboard
+-  # receivers): its history verb (focusVerbForKey, none while a caret is live) sent to what an undo acts on
++  # WHETHER A KEY IS ACTED ON AS A COMMAND, so that the browser's own default must stay off it (the arrows, Home and
++  # End scroll the page; asked by BrowserInputBridge._theWorldActsOnAsCommand for both of its listeners). The question
++  # goes the key's own way (pressKey), to each that may take it: a live caret answers for its verbs
++  # (CaretWdgt.actsOnKeyAsCommand, through CaretWdgt.verbFor, the one definition its own keystroke handling reads
++  # too), and no one else is asked; with none, the editor focus where it takes keys (a spreadsheet in selection mode
++  # for the arrows it moves on), or I, for a key I read as a verb (focusVerbForKey). Typing is never one.
++  #   Named apart from the question it puts to the caret and to the focus (actsOnKeyAsCommand): I am the editor focus
++  # myself after a click on the bare desktop, and as one I take no key.
++  # PUBLIC query.
++  keyIsACommand: (key, code, shiftKey, ctrlKey, altKey, metaKey) ->
++    return (@caret.actsOnKeyAsCommand key, code, ctrlKey, altKey, metaKey) is true  if @caret?
++    (@editorFocusWdgt?.actsOnKeyAsCommand?(key, code, ctrlKey, altKey, metaKey) is true) or
++      (@focusVerbForKey key, code, shiftKey, ctrlKey, altKey, metaKey)?
++
++  # A KEY NEITHER A CARET NOR THE EDITOR FOCUS TOOK (pressKey hands it to me then): its history verb
++  # (focusVerbForKey, none while a caret is live) sent to what an undo acts on
+   # (undoSubject), as it stands, while its query (canUndo / canRedo, as the Undo and Redo cells ask:
+   # UndoButtonWdgt.canReader) says the verb has something to act on: a key with nothing to undo does nothing, where
+   # a drawing asked to undo nothing refuses a program in words (StretchableCanvasWdgt._undoNoSettle). A verb that
+@@ -4286,8 +4299,6 @@ class WorldWdgt extends IconGridPanelWdgt
+     # create the new Caret
+     @caret = new CaretWdgt aStringWidgetOrTextWidget
+     addCaret aStringWidgetOrTextWidget.parent, @caret
+-    # the only place where the caret is added to the keyboardEventsReceivers
+-    @keyboardEventsReceivers.add @caret
+     # a live caret is what the undo cells and keys act on (undoSubject), whether or not the focus moved
+     @noteUndoAnswersChanged()
+ 
+@@ -4342,8 +4353,7 @@ class WorldWdgt extends IconGridPanelWdgt
+       # not the focus moved
+       @noteUndoAnswersChanged()
+ 
+-    # the virtual keyboard's hidden input is removed (the caret leaves the keyboardEventsReceivers in its
+-    # own destroy, Widget._destroyNoSettle)
++    # the virtual keyboard's hidden input is removed
+     if @browserInput.inputDOMElementForVirtualKeyboard
+       @browserInput.inputDOMElementForVirtualKeyboard.blur()
+       document.body.removeChild @browserInput.inputDOMElementForVirtualKeyboard
+diff --git a/src/basic-widgets/CaretWdgt.coffee b/src/basic-widgets/CaretWdgt.coffee
+index 7d017b3b..9398bee8 100644
+--- a/src/basic-widgets/CaretWdgt.coffee
++++ b/src/basic-widgets/CaretWdgt.coffee
+@@ -63,8 +63,8 @@ class CaretWdgt extends BlinkerWdgt
+ 
+   # I AM LEFT OUT OF A COPY OR A SAVE OF WHAT I STAND IN (Widget.isLeftOutOfCopiesAndSaves): the world builds me for
+   # its one edit and parks me under my target's parent, and I am no part of that parent. A copy of me would join the
+-  # keyboard receivers and the stepping widgets, outlive the edit (world.stopEditing ends only world.caret) and type
+-  # into the copy's text; a saved one would come back the same way at the load.
++  # stepping widgets and outlive the edit (world.stopEditing ends only world.caret), a caret the world never hands a
++  # key; a saved one would come back the same way at the load.
+   isLeftOutOfCopiesAndSaves: -> true
+ 
+   # The INERT re-sync of the caret to its target: re-size it to the target's caret box and re-place it
+@@ -193,11 +193,9 @@ class CaretWdgt extends BlinkerWdgt
+     return "redo" if verb is "undo" and shiftKey
+     verb if verb is "undo" or verb is "redo"
+ 
+-  # whether I act on this key as a COMMAND, asked of every keyboard receiver by the browser bridge so that the
+-  # browser's own default stays off such a key (BrowserInputBridge._aKeyboardReceiverActsOnAsCommand): a key that has
+-  # a verb for my person's keyboard family. The caret among the receivers is the world's live one: the world adds me
+-  # as it builds me for an edit (WorldWdgt._editTearingAndAddingCaretWith), my destroy takes me out
+-  # (Widget._destroyNoSettle), and no copy or save of what I stand in carries me (isLeftOutOfCopiesAndSaves).
++  # whether I act on this key as a COMMAND, asked of whoever a key goes to so that the browser's own default stays
++  # off such a key (WorldWdgt.keyIsACommand): a key that has a verb for my person's keyboard family. I am asked
++  # while I am the world's live caret, the one a key goes to (WorldWdgt.pressKey).
+   actsOnKeyAsCommand: (key, code, ctrlKey, altKey, metaKey) ->
+     (CaretWdgt.verbFor key, code, ctrlKey, altKey, metaKey, world.user.keyboardFamily)?
+ 
+diff --git a/src/basic-widgets/Widget.coffee b/src/basic-widgets/Widget.coffee
+index f167b9dc..aa536852 100644
+--- a/src/basic-widgets/Widget.coffee
++++ b/src/basic-widgets/Widget.coffee
+@@ -938,7 +938,6 @@ class Widget extends TreeNode
+ 
+     @unregisterThisInstance()
+     world.wdgtsDetectingClickOutsideMeOrAnyOfMeChildren.delete @
+-    world.keyboardEventsReceivers.delete @
+     # node-death, both halves (spec §2 + graph-edges plan §4.3). First SEVER the wires still
+     # aiming at me: they live on each living producer's own @wires list, which the engine's
+     # reverse index — still populated at this point — can find; left in place, the producer's
+@@ -4580,12 +4579,6 @@ class Widget extends TreeNode
+     if world.steppingWdgts.has @
+       world.steppingWdgts.add copiedWidget
+ 
+-  # in case we copy a widget, if the original was receiving
+-  # keyboard events, then we have to add the copy too.
+-  alignCopiedWidgetToKeyboardEventsReceiversSet: (copiedWidget) ->
+-    if world.keyboardEventsReceivers.has @
+-      world.keyboardEventsReceivers.add copiedWidget
+-
+   # THE ARROW CONTRACT's copy closure (reference-widgets plan §4.4): the set of widgets that
+   # count as IN-STRUCTURE for a copy or a save of me — my own subtree, PLUS, through every
+   # in-structure icon that presents as content (ShortcutWdgt.representsContents), the referent's
+diff --git a/src/duplication/Duplicator.coffee b/src/duplication/Duplicator.coffee
+index d89731ad..65c53e6d 100644
+--- a/src/duplication/Duplicator.coffee
++++ b/src/duplication/Duplicator.coffee
+@@ -14,15 +14,14 @@
+ # Note 1: we deep-copy all kinds of data structures, not just widgets.
+ # Note 2: the copying mechanism also takes care of inserting the copied widget
+ # in whatever other data structures the original widget was in (the
+-# alignCopiedWidgetTo* hooks: damage rectangles, stepping, reference tracker,
+-# keyboard receivers).
++# alignCopiedWidgetTo* hooks: damage rectangles, stepping, reference tracker).
+ # Note 3: a copy is BUILT WHOLE before anything outside it learns of it. Each widget shell's
+ # registration in its classes' instance sets (in the order the walk built the shells) and each
+ # object's alignment and last-chance hook (Note 2, _reactToBeingCopied; in the order the walk
+ # finished the objects, a child before its parent) wait, and run only once the walk has copied
+ # everything (duplicate). So a copy refused part-way -- a value of a type the copier does not
+ # know (_copyFizzygumObject's closed set) -- leaves no half-built widget in an instance set, the
+-# stepping set, a damage list or the keyboard receivers. (Its shells did take fresh IDs.)
++# stepping set or a damage list. (Its shells did take fresh IDs.)
+ # Note 4: a refusal names where the refused value is held, as a save's does, in SerializationError's one path
+ # vocabulary: each step the walk took to reach it -- a property, an Array's item, a Map's value, a Set's item, a widget
+ # of the copy entered -- is told to the refusal as it unwinds through that step (_refusalThrough), and duplicate names
+@@ -234,7 +233,6 @@ class Duplicator
+       obj.alignCopiedWidgetToDamageInfoDataStructures? cloneOfMe
+       obj.alignCopiedWidgetToSteppingStructures? cloneOfMe
+       obj.alignCopiedWidgetToReferenceTracker? cloneOfMe
+-      obj.alignCopiedWidgetToKeyboardEventsReceiversSet? cloneOfMe
+       cloneOfMe._reactToBeingCopied?()
+ 
+     cloneOfMe
+diff --git a/src/events-input/BrowserInputBridge.coffee b/src/events-input/BrowserInputBridge.coffee
+index 629de6ca..a83d3776 100644
+--- a/src/events-input/BrowserInputBridge.coffee
++++ b/src/events-input/BrowserInputBridge.coffee
+@@ -98,8 +98,8 @@ class BrowserInputBridge
+     @inputDOMElementForVirtualKeyboard.addEventListener "keydown",
+       @inputDOMElementForVirtualKeyboardKeydownBrowserEventListener, false
+ 
+-    # a soft-keyboard key RELEASE is a KeyupInputEvent (it dispatches processKeyUp), never a
+-    # KeydownInputEvent -- that would re-run processKeyDown and double every keystroke on touch devices
++    # a soft-keyboard key RELEASE is a KeyupInputEvent (a release goes to no one: KeyupInputEvent.processEvent),
++    # never a KeydownInputEvent -- that would re-run processKeyDown and double every keystroke on touch devices
+     @inputDOMElementForVirtualKeyboardKeyupBrowserEventListener = (event) =>
+       @world.inputEventsQueue.push KeyupInputEvent.fromBrowserEvent event
+       event.preventDefault()
+@@ -212,21 +212,21 @@ class BrowserInputBridge
+   #   keypress event (just the keydown comes), which is why the keydown processes the space (stopPropagation
+   #   instead, or as well, did not work);
+   # - Tab on my canvas: browsers do special things with it;
+-  # - every key a keyboard receiver acts on as a COMMAND (_aKeyboardReceiverActsOnAsCommand).
++  # - every key the world acts on as a COMMAND (_theWorldActsOnAsCommand).
+   _keydownDefaultIsPrevented: (event) ->
+     return true if event.key is "Backspace"
+     return true if @_leavesThePage event
+     return true if event.target == @world.worldCanvas and event.key in [" ", "Tab"]
+-    @_aKeyboardReceiverActsOnAsCommand event
++    @_theWorldActsOnAsCommand event
+ 
+   # WHETHER THE BROWSER'S OWN DEFAULT for a keydown on the virtual keyboard's input is kept off: that input's own
+   # list, beside my canvas's (_keydownDefaultIsPrevented), with no space rule and Tab always. Backspace (in several
+   # browsers the "back button"), the browser's page-leaving chords (_leavesThePage), Tab (so every browser hands it to
+-  # us rather than moving the focus), and every key a keyboard receiver acts on as a command
+-  # (_aKeyboardReceiverActsOnAsCommand), as on my canvas. The key is read as my canvas's listener reads it, by
++  # us rather than moving the focus), and every key the world acts on as a command
++  # (_theWorldActsOnAsCommand), as on my canvas. The key is read as my canvas's listener reads it, by
+   # `event.key`.
+   _virtualKeyboardKeydownDefaultIsPrevented: (event) ->
+-    event.key in ["Backspace", "Tab"] or (@_leavesThePage event) or @_aKeyboardReceiverActsOnAsCommand event
++    event.key in ["Backspace", "Tab"] or (@_leavesThePage event) or @_theWorldActsOnAsCommand event
+ 
+   # THE BROWSER'S PAGE-LEAVING CHORDS, each spelled as _leavesThePage reads a keydown (Shift first, then
+   # CaretWdgt.chordOf's spelling): Back and Forward, a Mac browser's on Cmd+Left/Right and Cmd+[ / ], a PC browser's
+@@ -251,17 +251,13 @@ class BrowserInputBridge
+     chord = CaretWdgt.chordOf event.key, event.code, event.ctrlKey, event.altKey, event.metaKey
+     chord? and ((if event.shiftKey then "Shift+" else "") + chord) in BrowserInputBridge.pageLeavingChords
+ 
+-  # whether a keyboard receiver (world.keyboardEventsReceivers) acts on this key as a COMMAND, so that the browser's own
+-  # default must stay off it, whichever of my two listeners (my canvas's, the virtual keyboard's input) it reaches: the
+-  # arrows, Home and End scroll the page. Each receiver answers for itself (actsOnKeyAsCommand, asked with the key and
+-  # its code): a live caret through CaretWdgt.verbFor, the one definition its own keystroke handling reads too; a
+-  # spreadsheet in selection mode for the arrows it moves on. The world, which takes the keys no caret takes, answers
+-  # for itself too: an undo chord it sends to what it acts on (WorldWdgt.focusVerbForKey). Typing is never one. The
+-  # browser's page-leaving chords stay off whether or not a receiver claims them (_leavesThePage).
+-  _aKeyboardReceiverActsOnAsCommand: (event) ->
+-    aReceiverActs = Array.from(@world.keyboardEventsReceivers).some (receiver) ->
+-      receiver.actsOnKeyAsCommand?(event.key, event.code, event.ctrlKey, event.altKey, event.metaKey) is true
+-    aReceiverActs or @world.focusVerbForKey(event.key, event.code, event.shiftKey, event.ctrlKey, event.altKey, event.metaKey)?
++  # whether the world acts on this keydown as a COMMAND, so that the browser's own default must stay off it,
++  # whichever of my two listeners (my canvas's, the virtual keyboard's input) it reaches: the arrows, Home and End
++  # scroll the page. The world answers, by the way a key goes in it (WorldWdgt.keyIsACommand: the live caret,
++  # else the editor focus where it takes keys, or the world's own verbs); I hand it the event's key, code and
++  # modifiers. The browser's page-leaving chords stay off whether or not anything claims them (_leavesThePage).
++  _theWorldActsOnAsCommand: (event) ->
++    @world.keyIsACommand event.key, event.code, event.shiftKey, event.ctrlKey, event.altKey, event.metaKey
+ 
+   _initKeyboardEventListeners: ->
+     canvas = @world.worldCanvas
+diff --git a/src/events-input/KeyupInputEvent.coffee b/src/events-input/KeyupInputEvent.coffee
+index 17572c09..54b5b591 100644
+--- a/src/events-input/KeyupInputEvent.coffee
++++ b/src/events-input/KeyupInputEvent.coffee
+@@ -1,15 +1,8 @@
+ class KeyupInputEvent extends KeyboardInputEvent
+ 
+   processEvent: ->
+-    # dispatch to keyboard receivers (world.keyboardEventsReceivers -- the caret always;
+-    # the spreadsheet registers too). Neither implements
+-    # processKeyUp today, so this loop is currently a no-op.
+-    # SNAPSHOT the receivers (same contract as KeydownInputEvent: the event is delivered to
+-    # the receivers registered when it arrived, never to one added mid-dispatch)
+-    for eachKeyboardEventsReceiver in Array.from world.keyboardEventsReceivers
+-      eachKeyboardEventsReceiver.processKeyUp? @key, @code, @shiftKey, @ctrlKey, @altKey, @metaKey
+-
+-    # catch the F2 key: it opens the macro test menu, which lives with the harness
++    # A key's release goes to no one: what takes a key acts as it goes down (WorldWdgt.pressKey). But for the
++    # F2 key: it opens the macro test menu, which lives with the harness
+     # (Automator-and-test-harness-src/MenusHelperTestSupport.coffee). The soak is what
+     # makes the key inert in a build that ships no harness.
+     if @key == "F2" and !@shiftKey and !@ctrlKey and !@altKey and !@metaKey
+diff --git a/src/serialization/Serializer.coffee b/src/serialization/Serializer.coffee
+index bb115ba4..8d6f3f70 100644
+--- a/src/serialization/Serializer.coffee
++++ b/src/serialization/Serializer.coffee
+@@ -24,8 +24,6 @@ class Serializer
+   # itself (a restored throttled stepper NaN-stalls otherwise -- see _runChildrensStepFunction), and a
+   # viewport saved mid-gesture, whose dropped scroll step was the one thing it stepped for, leaves the
+   # set in its own hook, pass 4(c) (ViewportWdgt._afterDeserialization); the
+-  # KEYBOARD dispatch reads only the prototype method, and the one receiver with transient state (the
+-  # spreadsheet) rebuilds it in the per-class hook, pass 4(c), before any event can arrive; the
+   # REFERENCE TRACKER's consumers read destroyed + referencedWidget, both serialized (ShortcutWdgt
+   # declares no transients); the OPENPOPUPS consumers read isOrphan()/instanceNumericID (re-derived /
+   # serialized) and an opener's search for its own open menu its widgetOpeningThePopUp and title (both
+@@ -37,7 +35,6 @@ class Serializer
+   # transient-dropped?
+   @WORLD_SET_MEMBERSHIPS:
+     stepping:         "steppingWdgts"
+-    keyboardReceiver: "keyboardEventsReceivers"
+     referenceTracker: "widgetsReferencingOtherWidgets"
+     openPopUp:        "openPopUps"
+ 
+diff --git a/src/spreadsheet/SimpleSpreadsheetWdgt.coffee b/src/spreadsheet/SimpleSpreadsheetWdgt.coffee
+index 784f8a9a..2bfa724f 100644
+--- a/src/spreadsheet/SimpleSpreadsheetWdgt.coffee
++++ b/src/spreadsheet/SimpleSpreadsheetWdgt.coffee
+@@ -70,14 +70,13 @@
+ #     otherwise that key ends it through the commit, as a click elsewhere in the sheet does
+ #     either way: the commit writes what the editor holds, but nothing in view mode or once the
+ #     editor's cell has left the viewport (processKeyDown, _acceptEditNoSettle). While the caret
+-#     edit is live this widget's processKeyDown IGNORES keys (the caret owns them; the
+-#     receivers-Set dispatch snapshot in KeydownInputEvent keeps the edit-starting key from
+-#     double-delivering into the fresh caret); Tab is swallowed at the cell. Multi-line
+-#     editing stays deferred (spec §9.1).
++#     edit is live no key reaches this widget's processKeyDown (the caret takes them, and a key
++#     that starts an edit is not handed to the caret it builds: WorldWdgt.pressKey); Tab is
++#     swallowed at the cell. Multi-line editing stays deferred (spec §9.1).
+ #
+-# Keyboard selection + editing use the standard receiver path (world.keyboardEventsReceivers, which
+-# I join when built, + processKeyDown, which acts while I am the editor focus, show and no caret is
+-# live); never a DOM listener.
++# Keyboard selection + editing use the world's key route (WorldWdgt.pressKey: with no caret live a
++# key goes to the editor focus, and I answer processKeyDown, acting while I am that focus and
++# show); never a DOM listener.
+ # I HOLD AN EDIT MODE, my own (providesAmenitiesForEditing; my window's strip switches it with its
+ # pencil, as every Maker's). In VIEW mode I am a sheet to read and to use: I take no entry -- my edit
+ # start, commit and clear refuse (_takesEntry), and my cells' drop and drag-out with them -- my headers
+@@ -219,10 +218,6 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
+     # and restores/copies the cells and the bars instead, which _reindexCellsNoSettle then adopts
+     # through the same funnel — no double grid).
+     @_reDeriveViewNoSettle()
+-    # I hear the keyboard from the start and act on it while I am the editor focus, show and no
+-    # caret is live (processKeyDown). A copy and a restore are receivers
+-    # through the membership they carry (Widget's copy hook, the serializer's marker).
+-    world.keyboardEventsReceivers.add @
+     return
+ 
+   colloquialName: -> "spreadsheet"
+@@ -938,19 +933,21 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
+ 
+   # standard keyboard path (§1.17): the keys are mine while I am the EDITOR FOCUS — the thing the
+   # user works on, which a click in me, or my window's opening, makes me (WorldWdgt.openFrameWith) —
+-  # I show on a screen, and no caret is live. A live caret owns every key, whether it edits me (in a
+-  # cell or the formula bar: Enter / Escape / Tab come back through the accept / cancel / nextTab
+-  # handlers holding the editor) or any other text; and once the user works on something else, keys
+-  # reach me and I let them pass. So of several sheets, only the focused one acts (a duplicate
+-  # carries its original's membership and never edits in lockstep), and a sheet clicked earlier
+-  # never takes the keys typed into another text. In SELECTION mode I drive the grid keys (arrows /
+-  # Tab / Enter / F2 / Delete / type-to-edit). PUBLIC event entry: it opens the ONE settle; the
+-  # mode handler + edit lifecycle below are NoSettle cores (mount/teardown of the overlay editor
+-  # mutate the tree, so they run inside this settle — the layering discipline).
++  # I show on a screen, and no caret is live. The world hands me a key on those terms
++  # (WorldWdgt.pressKey: the live caret takes every key, whether it edits me -- in a cell or the
++  # formula bar: Enter / Escape / Tab come back through the accept / cancel / nextTab handlers
++  # holding the editor -- or any other text; with none, the key goes to the editor focus). So of
++  # several sheets, only the focused one acts (a duplicate never edits in lockstep), and a sheet
++  # clicked earlier never takes the keys typed into another text. In SELECTION mode I drive the grid
++  # keys (arrows / Tab / Enter / F2 / Delete / type-to-edit). I ANSWER WHETHER THE KEY WAS MINE: true
++  # for a key I act on, so the world reads no verb of its own in it; any other key I leave to the
++  # world (an undo chord, which it sends to the surface I stand on). PUBLIC event entry: it opens
++  # the ONE settle; the mode handler + edit lifecycle below are NoSettle cores (mount/teardown of
++  # the overlay editor mutate the tree, so they run inside this settle — the layering discipline).
+   processKeyDown: (key, code, shiftKey, ctrlKey, altKey, metaKey) ->
+-    # early-return-sanctioned: every key reaches every receiver, and a key that is not mine must
+-    # not open a settle.
+-    return unless @_keysAreMine()
++    # early-return-sanctioned: a key that is not mine must not open a settle (a program may hand
++    # me one while I am not the focus, or do not show).
++    return false unless @_keysAreMine()
+     # AN EDIT LEFT OPEN -- its caret ended by a path that fires no accept or cancel: my window put away
+     # (collapsed, or closed into storage), where the world ends the caret of a text on no screen
+     # (WorldWdgt._keepEditingOnScreenNoSettle), or the flip to view mode, among others -- RESUMES on my next
+@@ -965,15 +962,16 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
+         not editor.surelyNotShowingUpOnScreenBasedOnVisibilityCollapseAndOrphanage() and editor.isTextEntryField()
+       @_settleLayoutsAfter => world._editNoSettle editor
+       world.caret.processKeyDown key, code, shiftKey, ctrlKey, altKey, metaKey
+-      return
++      return true
++    wasMine = false
+     @_settleLayoutsAfter =>
+       # the key ENDS any other edit left open through the commit (_acceptEditNoSettle), which writes what its
+       # editor holds, but nothing while I sit in view-mode content or once its cell has left my viewport (the
+       # commit's unreachable-editor branch drops it); then I handle the key in selection mode. A click
+       # elsewhere in me ends an edit left open the same way (activated).
+       @_acceptEditNoSettle() if @_editing
+-      @_processKeyWhileSelectingNoSettle key, code, shiftKey, ctrlKey, altKey, metaKey
+-    return
++      wasMine = @_processKeyWhileSelectingNoSettle key, code, shiftKey, ctrlKey, altKey, metaKey
++    wasMine
+ 
+   # whether the keys are mine (processKeyDown, above; actsOnKeyAsCommand, below): I am the editor focus, I show on
+   # a screen, and no caret is live. Put away (my window collapsed or closed into storage, or I am hidden) I stay
+@@ -1004,10 +1002,10 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
+   _entryMoveFor: (how) ->
+     if how? and Object::hasOwnProperty.call(SimpleSpreadsheetWdgt.entryMoves, how) then SimpleSpreadsheetWdgt.entryMoves[how]
+ 
+-  # whether I act on this key as a COMMAND, asked of every keyboard receiver by the browser bridge so that the
+-  # browser's own default stays off such a key (BrowserInputBridge._aKeyboardReceiverActsOnAsCommand): an arrow,
+-  # while the keys are mine. I move my selection on it whatever modifier is held, so the page's scroll must stay off
+-  # it; the key's code, which every receiver is asked with, tells me nothing more. Tab, space, Backspace and the
++  # whether I act on this key as a COMMAND, asked of whoever a key goes to so that the browser's own default stays
++  # off such a key (WorldWdgt.keyIsACommand): an arrow, while the keys are mine. I move my selection on it
++  # whatever modifier is held, so the page's scroll must stay off it; the key's code, which I am asked with, tells me
++  # nothing more. Tab, space, Backspace and the
+   # browser's page-leaving chords (Back on a Mac's Cmd+Left, on a PC's Alt+Left, among them) already are, on every
+   # page (BrowserInputBridge._keydownDefaultIsPrevented); my other keys have no default to keep off in the browsers the
+   # suite runs (Chrome, Safari). The arrows' "whatever modifier" is read in two places, here and in
+@@ -1031,17 +1029,20 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
+   # minimally to keep the selection in view); Tab / Shift+Tab move right / left as they do out of
+   # an edit; Enter/F2 edit the existing source; Delete and Backspace CLEAR the cell (its content,
+   # never its format); a printable key begins an edit seeded with that character (Excel-style
+-  # type-to-edit).
++  # type-to-edit). Answers whether the key was one of these (true), for processKeyDown's own answer.
+   _processKeyWhileSelectingNoSettle: (key, code, shiftKey, ctrlKey, altKey, metaKey) ->
+     arrowMove = SimpleSpreadsheetWdgt.arrowMoves[key]
+-    return @_moveSelectionNoSettle arrowMove[0], arrowMove[1] if arrowMove?
++    if arrowMove?
++      @_moveSelectionNoSettle arrowMove[0], arrowMove[1]
++      return true
+     switch key
+       when "Tab" then @_moveSelectionNoSettle (if shiftKey then -1 else 1), 0
+       when "Enter", "F2" then @_startEditNoSettle @_currentCellSource()
+       when "Delete", "Backspace" then @_clearSelectedCellNoSettle()
+       else
+-        @_startEditNoSettle key if @_isPrintable key, code, ctrlKey, altKey, metaKey
+-    return
++        return false unless @_isPrintable key, code, ctrlKey, altKey, metaKey
++        @_startEditNoSettle key
++    true
+ 
+   # THE one move of the selection: by (dCol, dRow), clamped to the logical sheet, the view
+   # following it, and the move told to whatever mirrors my selection — the editing tools (their
+@@ -1764,9 +1765,8 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
+   # The @model? guard covers the deserialization path, where an Object.create'd instance can be
+   # destroyed before its model lands; forEachCell over an empty Map is a no-op, and
+   # removeAllEdgesOf is cheap for a cell that was never a node.
+-  # My keyboard membership needs no line here — the base core drops me from world.keyboardEventsReceivers
+-  # itself, and the whole subtree (panel, headers, cells, any live editor on a cell) goes down with
+-  # super's child destruction.
++  # The whole subtree (panel, headers, cells, any live editor on a cell) goes down with super's child
++  # destruction.
+   _destroyNoSettle: ->
+     super
+     @model?.forEachCell (cell) -> world.dataflow?.removeAllEdgesOf cell

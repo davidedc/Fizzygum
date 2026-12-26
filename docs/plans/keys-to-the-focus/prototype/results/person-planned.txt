@@ -1,0 +1,18 @@
+prelude: (none: the build as it is)
+keyboard family: mac; the slide in edit mode: true
+the fixture............................................... slide item at 200@150 | desktop item at 900@500 | page undo/redo false/false | desk undo/redo false/false | focus none | ring on nothing
+a click on the slide item................................. slide item at 200@150 | desktop item at 900@500 | page undo/redo false/false | desk undo/redo false/false | focus RectangleWdgt | ring on RectangleWdgt
+ArrowRight x 3............................................ slide item at 203@150 | desktop item at 900@500 | page undo/redo true/false | desk undo/redo false/false | focus RectangleWdgt | ring on RectangleWdgt
+Shift+ArrowDown........................................... slide item at 203@160 | desktop item at 900@500 | page undo/redo true/false | desk undo/redo false/false | focus RectangleWdgt | ring on RectangleWdgt
+undo...................................................... slide item at 200@150 | desktop item at 900@500 | page undo/redo false/true | desk undo/redo false/false | focus RectangleWdgt | ring on RectangleWdgt
+undo...................................................... slide item at 200@150 | desktop item at 900@500 | page undo/redo false/true | desk undo/redo false/false | focus RectangleWdgt | ring on RectangleWdgt
+Delete.................................................... slide item IN THE BIN | desktop item at 900@500 | page undo/redo true/false | desk undo/redo false/false | focus StretchablePanelWdgt | ring on StretchablePanelWdgt
+undo...................................................... slide item at 200@150 | desktop item at 900@500 | page undo/redo false/true | desk undo/redo false/false | focus StretchablePanelWdgt | ring on StretchablePanelWdgt
+a click on the slide item again........................... slide item at 200@150 | desktop item at 900@500 | page undo/redo false/true | desk undo/redo false/false | focus RectangleWdgt | ring on RectangleWdgt
+Backspace................................................. slide item IN THE BIN | desktop item at 900@500 | page undo/redo true/false | desk undo/redo false/false | focus StretchablePanelWdgt | ring on StretchablePanelWdgt
+undo...................................................... slide item at 200@150 | desktop item at 900@500 | page undo/redo false/true | desk undo/redo false/false | focus StretchablePanelWdgt | ring on StretchablePanelWdgt
+redo...................................................... slide item IN THE BIN | desktop item at 900@500 | page undo/redo true/false | desk undo/redo false/false | focus StretchablePanelWdgt | ring on StretchablePanelWdgt
+undo...................................................... slide item at 200@150 | desktop item at 900@500 | page undo/redo false/true | desk undo/redo false/false | focus StretchablePanelWdgt | ring on StretchablePanelWdgt
+a click on the desktop item (no ring there)............... slide item at 200@150 | desktop item at 900@500 | page undo/redo false/true | desk undo/redo false/false | focus RectangleWdgt | ring on nothing
+Delete, then ArrowRight................................... slide item at 200@150 | desktop item at 900@500 | page undo/redo false/true | desk undo/redo false/false | focus RectangleWdgt | ring on nothing
+page errors: none

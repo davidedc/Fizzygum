@@ -1,0 +1,17 @@
+diff --git a/buildSystem/check-complexity-ratchets.js b/buildSystem/check-complexity-ratchets.js
+index 00cfe8c1..d58da56a 100644
+--- a/buildSystem/check-complexity-ratchets.js
++++ b/buildSystem/check-complexity-ratchets.js
+@@ -143,7 +143,11 @@ const METHOD_CEILINGS = {
+   // Lowered 422 -> 421 on 2026-12-26 (the keys-to-the-focus plan's U1): alignCopiedWidgetToKeyboardEventsReceiversSet
+   // went with the set it enrolled a copy in -- a key goes to the caret, else to the editor focus, and no widget is
+   // registered to hear the keyboard.
+-  Widget: { file: 'basic-widgets/Widget.coffee', ceiling: 421 },
++  // Raised 421 -> 423 on 2026-12-26 under the owner's standing ruling of 2026-11-16 (the keys-to-the-focus plan, U2):
++  // closeAsAStep and its core _closeAsAStepNoSettle, a person's close of a widget -- the menu's Delete, an
++  // inspector's Remove, a window's bar's close button -- which the surface it stood on keeps as a step an undo takes
++  // back, where close is a program's and keeps none.
++  Widget: { file: 'basic-widgets/Widget.coffee', ceiling: 423 },
+   // raised 126 -> 128 on 2026-11-16, owner-approved (the right shape over the count): content in view mode refuses
+   // restyling through one public funnel, editableEditorFocus, and the edit-mode flip is announced by its own
+   // intent-named notification, noteEditModeChanged. Raised 128 -> 129 on 2026-11-18 for the toolbar residue's U3, on

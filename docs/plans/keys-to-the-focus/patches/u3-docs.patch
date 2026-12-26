@@ -1,0 +1,123 @@
+diff --git a/docs/architecture/input-and-gestures.md b/docs/architecture/input-and-gestures.md
+index 741f1ea6..bd124d90 100644
+--- a/docs/architecture/input-and-gestures.md
++++ b/docs/architecture/input-and-gestures.md
+@@ -801,15 +801,33 @@ own (`User.keyboardFamilyOfThisPage`: a Mac, an iPhone or an iPad is "mac", ever
+   ONE route, `WorldWdgt.pressKey`, which a keydown event (`KeydownInputEvent.processEvent`) and a program typing
+   both call: a key goes to the live caret; with none, to the editor focus where it takes keys of its own (it
+   answers `processKeyDown`, and answers true for a key that was one of them: a spreadsheet, for the keys of its
+-  grid); and a key the focus leaves goes to `WorldWdgt.processKeyDownAsFocusVerb`, which sends the chord's verb to
+-  what an undo acts on while its `canUndo` or `canRedo` answers yes (a key with nothing to take back or bring again
+-  does nothing; a drawing or a panel would refuse it in words). No widget is registered to hear the keyboard: who
+-  takes a key is read off the caret and the focus as it arrives. The rule that while a caret is live the keys are
++  grid); and a key the focus leaves the world reads as a verb of its own (`WorldWdgt.focusVerbForKey`) and acts on
++  there, in `pressKey`: an undo chord's verb is sent to what an undo acts on while its `canUndo` or `canRedo`
++  answers yes (a key with nothing to take back or bring again does nothing; a drawing or a panel would refuse it in
++  words), and Delete and the arrows act on the selected item (the next point). No widget is registered to hear the
++  keyboard: who takes a key is read off the caret and the focus as it arrives. The rule that while a caret is live the keys are
+   its own is stated once more where the world would act, in `WorldWdgt.focusVerbForKey`, which answers no verb while
+   a caret is live: the focus can build a caret for a key and hand it over (a sheet's edit left open resumes), and
+   the world must not then act on that key a second time. The bridge asks the world whether a key is a command
+   along the same order (`WorldWdgt.keyIsACommand`, read in `_theWorldActsOnAsCommand`), so the browser's default
+   stays off a chord the world takes.
++- THE SELECTED ITEM takes Delete and the arrows. With no caret live, none of Ctrl, Alt and Cmd held and a key the
++  focus leaves, the world acts on the widget wearing the selection ring (`WorldWdgt._widgetBeingEdited`) where the
++  surface that widget itself stands on keeps as a step what a person does to it (`WorldWdgt._itemTakingKeys`, through
++  `SurfaceHistory.surfaceKeepingStepsOf`: a slide's page being edited, a plain panel, the desktop). Delete and
++  Backspace close it as its menu's Delete does (`Widget.closeAsAStep`): it rests in the bin, a step of its surface,
++  which is the focus then, so the undo chord puts it back. An arrow nudges it one pixel its way, ten with Shift
++  (`WorldWdgt.arrowDirectionOf`, the one reading of an arrow, a spreadsheet's move of its selection too), where no
++  layout places the figure that shows it (`Widget.isFreeFloating`), by the surface's own verb,
++  `PanelWdgt.nudgeAsAStep`: the figure is placed as a program's `moveTo` places it, and the surface records a
++  placing IN A RUN. The nudges of one widget are ONE step of the surface while their run stays open
++  (`SurfaceHistory.recordPlaced`, `openRun`): any other step recorded there closes it, and so does an undo, so one
++  undo chord takes a whole run back and a nudge after it starts another. One condition serves both verbs, so a key
++  acts nowhere a step would not be kept: not on a page ringed in its own window, which stands on that window, nor on
++  a window's content, nor in a document's flow, nor on a shape standing on the desktop, which wears no ring, nor in
++  view mode. A panel or a kept mark standing on the desktop wears the ring, and takes them. The browser's default
++  stays off exactly the keys acted on (`keyIsACommand` asks `focusVerbForKey`), so an arrow that nudges nothing
++  scrolls the page as before (`SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem`).
+ - ONE rule says whether a keystroke that is no verb may TYPE, `CaretWdgt.keystrokeMayType`, asked by
+   the caret and by a spreadsheet's type-to-edit: with neither Ctrl nor Cmd held, or as AltGr on a PC.
+   Windows reports AltGr as Ctrl+Alt, so a one-character key with Ctrl and Alt and no Win key types
+diff --git a/docs/architecture/paint.md b/docs/architecture/paint.md
+index 651d644c..8c2955f3 100644
+--- a/docs/architecture/paint.md
++++ b/docs/architecture/paint.md
+@@ -363,6 +363,14 @@ A gesture that places a widget again reads where the widget STANDS before it cha
+ - a handle, the halo's or a window's grip, from its drag's first sample to the drag's end
+   (`HandleWdgt.noteDragOfMyTargetBegins`, `endOfNonFloatDrag`).
+ 
++An ARROW KEY'S NUDGE of the selected widget is a placing the surface makes itself (`PanelWdgt.nudgeAsAStep`; which
++widget the keys act on: [`input-and-gestures.md`](input-and-gestures.md), "THE SELECTED ITEM"): it reads the place,
++moves the figure that shows the widget as a program's `moveTo` moves it, and records a placing IN A RUN. The nudges of
++one widget are one step while their run stays open (`SurfaceHistory.openRun`): a nudge of that widget joins it, the
++step going on keeping where the widget stood before the first, and any other step recorded on the surface closes it,
++as an undo does (a redo only ever follows one). So one undo takes a whole run back, and a nudge made after a drag, an
++undo or a nudge of another widget begins a step of its own.
++
+ A PERSON'S CLOSE of a widget is `Widget.closeAsAStep`: the widget menu's Delete (Close, on a window), an inspector's
+ Remove of a child (`ObjectListWdgt.removeChosenChild`), and a window's bar's close button where its press ends in a
+ close (`FrameWdgt.closeButtonInBarPressed` and what it reaches: a save prompt and a destroy are no close). What leaves
+@@ -758,8 +766,9 @@ SystemTests:
+   `SystemTest_macroUndoTakesBackAWidgetMadeOnASurface`, `SystemTest_macroAMadeWidgetIsAStepOnlyWhereItIsKept`,
+   `SystemTest_macroACreatorsClickIsAStepOfItsSurface`, `SystemTest_macroRedoPutsAWidgetBackAsItsSurfaceKeptIt`, and of
+   one moved, resized or turned there, `SystemTest_macroUndoPutsBackAWidgetMovedOnASlide`,
+-  `SystemTest_macroAMoveIsAStepOnlyWhereItsWidgetStays`, `SystemTest_macroUndoPutsBackAWidgetAHandleChanged`, and of
+-  one a person deleted, `SystemTest_macroUndoPutsBackAWidgetAPersonDeleted`;
++  `SystemTest_macroAMoveIsAStepOnlyWhereItsWidgetStays`, `SystemTest_macroUndoPutsBackAWidgetAHandleChanged`, of
++  one a person deleted, `SystemTest_macroUndoPutsBackAWidgetAPersonDeleted`, and of one nudged or deleted by a key,
++  `SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem`;
+ - a tool's name: `SystemTest_macroAToolNamesItselfFromItsClass`;
+ - the tool-code save and its refusal of code that does not compile: `SystemTest_macroToolCodeSaveRefusesCodeThatDoesNotCompile`;
+ - the paint verbs (§4), each reached by a tool of its own: `SystemTest_macroPaintVocabularyReachesEveryVerb`;
+diff --git a/docs/architecture/widget-authoring-guidelines.md b/docs/architecture/widget-authoring-guidelines.md
+index 5fe65445..e4cbb1b6 100644
+--- a/docs/architecture/widget-authoring-guidelines.md
++++ b/docs/architecture/widget-authoring-guidelines.md
+@@ -647,7 +647,7 @@ mark after `add` + `setExtent` adds nothing.
+   resized or turned there by a person's drag, it is a step of that surface's history, told by the gesture. `canUndo`
+   and `canRedo` answer whether the verb would act; `undo` and `redo` are public and settle their own change, and with
+   nothing to take back or bring again a program's call is refused in words (a thrown `Refusal`), while the cells and
+-  the keys ask `canUndo` or `canRedo` first (`WorldWdgt.processKeyDownAsFocusVerb`), so a key with nothing to act on
++  the keys ask `canUndo` or `canRedo` first (`WorldWdgt.pressKey`), so a key with nothing to act on
+   does nothing. Every panel answers already, for the widgets made, placed again and deleted on it (`PanelWdgt`, over a
+   `SurfaceHistory`): a panel subclass keeping a history of another kind answers `canUndo`, `canRedo` and the two cores,
+   `_undoNoSettle` and `_redoNoSettle`, and inherits the verbs that settle round them, as a drawing does
+diff --git a/src/macros/CLAUDE.md b/src/macros/CLAUDE.md
+index 858de974..7bb2841c 100644
+--- a/src/macros/CLAUDE.md
++++ b/src/macros/CLAUDE.md
+@@ -474,8 +474,9 @@ records the place at once, as a drop does (`SystemTest_scriptPlaceStatedIsKept`)
+   (`_clickOnAControl` with `clicks:` and `shiftKey:`): the text's own `activated`, then `doubleActivated` or
+   `tripleActivated` to the first widget up the chain that takes it, as the hand's dispatch sends them — a text has
+   no press of its own (a drag from the press may select in it, which a click never is), so the press itself only
+-  raises. A KEY goes down through the keyboard's own funnel, `WorldWdgt.pressKey` (the one a keydown event takes,
+-  every receiver hearing it as it arrives, then the world's undo keys): a typed string is ONE action pressing each
++  raises. A KEY goes down through the keyboard's own funnel, `WorldWdgt.pressKey` (the one a keydown event takes:
++  to the live caret, else to the editor focus where it takes keys, else to the world's own verbs, the undo chords
++  and Delete and the arrows on the selected item): a typed string is ONE action pressing each
+   character's key in turn (Shift first where the events hold it), a combination or a special key one action
+   pressing it — so what each keystroke does (the character inserted, the target told, the scroll following the
+   caret) is done as the keystroke does it, to whatever takes typing then; a key's release changes nothing and is not
+diff --git a/src/macros/MACRO-PATTERNS.md b/src/macros/MACRO-PATTERNS.md
+index 29c81e56..6671bf19 100644
+--- a/src/macros/MACRO-PATTERNS.md
++++ b/src/macros/MACRO-PATTERNS.md
+@@ -3192,6 +3192,16 @@ What a drawing is and how it is painted: `docs/architecture/paint.md`; whom a to
+   record (`page.placeOf(widget).edges`), and the sibling it stands behind. No step, proven by a `canRedo()` left
+   standing: a program's `close()`, a window closed on the desktop, a menu or prompt closed mid-gesture (destroyed, so
+   nothing rests either), a widget deleted in a document's flow.
++- **Delete and the arrow keys on the selected item** (`macroDeleteAndArrowKeysActOnTheSelectedItem`): with no caret
++  live the keys act on the widget in the selection RING, where the surface it stands on keeps steps: an arrow nudges
++  it 1 px, 10 with Shift (`"Shift+ArrowRight"`), and `"Delete"` or `"Backspace"` close it as its menu's Delete does.
++  Select by a click on the widget (a drop leaves it selected) and assert `world.isEditorSelected widget` first: on
++  the desktop a shape is the focus yet wears no ring, and takes no key. Expect a nudge by the box read before the
++  key plus the arrow's reach; a turned widget by its corners on the screen (`localPointToScreen`). The nudges of one
++  widget are ONE undo step until another step of the surface or an undo comes between, so count undos by RUNS. To
++  say a key was left alone, ask `world.keyIsACommand key, code, shift, ctrl, alt, meta` (false: the browser keeps
++  its default) and assert nothing moved or left. A text takes the keys itself while its caret is live: press
++  `"Escape"` first to nudge the text box.
+ - **The pending text** (`macroTextToolTypesOnADrawingAndAPressCommitsIt`, `macroEscCancelsAPendingText`,
+   `macroColdPendingTextStampsItsLetters`): the text tool opens it at a tap's RELEASE, where the tap began: read
+   `canvas.pendingStamp` (the drawing holds it, its child in front of its painting; none while the press is held),

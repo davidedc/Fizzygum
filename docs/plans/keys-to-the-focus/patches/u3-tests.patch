@@ -1,0 +1,462 @@
+diff --git a/tests/SystemTest_macroAStrokeUnderWayRefusesAnUndo/SystemTest_macroAStrokeUnderWayRefusesAnUndo.js b/tests/SystemTest_macroAStrokeUnderWayRefusesAnUndo/SystemTest_macroAStrokeUnderWayRefusesAnUndo.js
+index 727834ba59..b8a69f6edd 100644
+--- a/tests/SystemTest_macroAStrokeUnderWayRefusesAnUndo/SystemTest_macroAStrokeUnderWayRefusesAnUndo.js
++++ b/tests/SystemTest_macroAStrokeUnderWayRefusesAnUndo/SystemTest_macroAStrokeUnderWayRefusesAnUndo.js
+@@ -6,7 +6,7 @@ var SystemTest_macroAStrokeUnderWayRefusesAnUndo;
+ SystemTest_macroAStrokeUnderWayRefusesAnUndo = {
+     "timeRecorded": "2026-12-12T00:00:00.000Z",
+     "description": "Macro test: on a Drawings Maker, while a stroke is held (pressed, not released), a program's undo and redo are refused in words, and the undo key and a press on the Undo cell say the same words in a bubble beside the hand; released, the stroke is a step an undo takes back. A tool's own strokeEnded asking its drawing's undo meets the same refusal, and a program's undo and redo inside its own open step are refused, \"A step is under way\".",
+-    "intent": "Verify that a drawing never does nothing silently when asked to undo or redo while a stroke is open on it, from its press to its release, which lays it into the painting as the newest step (the owner's ruling QB3 (b), 2026-12-12): StretchableCanvasWdgt._undoNoSettle and _redoNoSettle, asking aStrokeIsOpenOnMe, throw a Refusal, \"A stroke is under way\", where they once returned; the drawing's history answers as it stands meanwhile, so the Undo cell (the property family's press, EditorContentPropertyChangerButtonWdgt.activated) and the undo key (WorldWdgt.processKeyDownAsFocusVerb) reach the drawing and say its refusal through Refusal.saidBy, the one seat where a thrown refusal becomes what a person reads. A stroke is open until its release's ending is done, through the tool's own strokeEnded, whoever still names its mark then (the hand lets go of its mark before the ending runs: ActivePointerWdgt._finishHostedStroke), because the drawing asks the one fact, each child's MarkWdgt.strokeIsOpen; so a hand's stroke whose strokeEnded asks the undo is refused, and lands as the newest step over the one before it, both kept. And while a program's own step stands open (StretchableCanvasWdgt.beginStep ... endStep) its undo and its redo refuse, \"A step is under way\": an undo swaps pixels into the painting past the drawing's funnel, which the open step's kept picture would not match.",
++    "intent": "Verify that a drawing never does nothing silently when asked to undo or redo while a stroke is open on it, from its press to its release, which lays it into the painting as the newest step (the owner's ruling QB3 (b), 2026-12-12): StretchableCanvasWdgt._undoNoSettle and _redoNoSettle, asking aStrokeIsOpenOnMe, throw a Refusal, \"A stroke is under way\", where they once returned; the drawing's history answers as it stands meanwhile, so the Undo cell (the property family's press, EditorContentPropertyChangerButtonWdgt.activated) and the undo key (WorldWdgt.pressKey) reach the drawing and say its refusal through Refusal.saidBy, the one seat where a thrown refusal becomes what a person reads. A stroke is open until its release's ending is done, through the tool's own strokeEnded, whoever still names its mark then (the hand lets go of its mark before the ending runs: ActivePointerWdgt._finishHostedStroke), because the drawing asks the one fact, each child's MarkWdgt.strokeIsOpen; so a hand's stroke whose strokeEnded asks the undo is refused, and lands as the newest step over the one before it, both kept. And while a program's own step stands open (StretchableCanvasWdgt.beginStep ... endStep) its undo and its redo refuse, \"A step is under way\": an undo swaps pixels into the painting past the drawing's funnel, which the open step's kept picture would not match.",
+     "scenario": "Open a Drawings Maker through its funnel at (40, 40); park the pointer. Stroke along drawing rows 100 and 200 (released), and undo the second by a program's call. Then press the drawing at (100, 250) and carry the press to (300, 250) without releasing it; while it is held, call the drawing's undo and redo, press the undo key (Meta+z), and deliver a press to the Undo cell's tool (a person's second finger); then release, park, and undo by a program's call. Make the person's own pencil, Pencil2MarkWdgt, a subclass of the pencil (PackageRef.addClassNamed), its strokeEnded an edit of its class (world.changeMethod) that asks its drawing's undo inside a try, keeps on the drawing what it threw (caughtAtTheEnding) and counts its calls there (endingsCounted); the window holds it (holdDrawingChoice). Bring the pointer to (100, 300) (a mouse walks there with no button), press there and drag in three pressed moves to (300, 300), then release, in one step; once that step is done, whatever it did (a finally), give the window the pencil back and remove Pencil2MarkWdgt (PackageRef.removeClass); park; undo by a program's call. Then, by a program alone: open a step (beginStep), paint a 20 x 20 block at drawing pixel (20, 20) through the funnel (getContextForPainting told the block's box), call the drawing's undo, close the step (endStep); undo by a program's call; the same with a block at (60, 20) and the drawing's redo; undo by a program's call. Destroy the window.",
+     "assertions": "This is a non-screenshot assertion test. The fixture: the drawing keeps a step to undo and one to redo, and the Undo cell has something to act on. While the stroke is held: the drawing answers canUndo and canRedo true; a program's undo and its redo each throw a Refusal reading \"A stroke is under way\"; the undo key shows one bubble with those words; a press on the Undo cell shows one bubble with those words; and the step undone last is still there to redo. Released: the stroke is a step to undo and the redo is gone; a program's undo then takes it back, refusing nothing, leaving it to redo. Fixture: the drawing keeps one step to undo and no tool class is made here. (3) The person's pencil's strokeEnded was told its ending once, and what its undo threw is a Refusal reading \"A stroke is under way\"; released, canUndo is true and canRedo false, a program's undo is taken, and canUndo is still true (the stroke along row 100 stands under the new one). Fixture: canUndo and canRedo true. (4) Inside the program's open step, its undo throws a Refusal reading \"A step is under way\"; closed, the block's pixel (30, 30) is the program's ink (paintingColorAt), canUndo true, canRedo false; a program's undo is then taken, the painting is, every device pixel, the one read before the step opened, and canUndo is still true. Inside the second open step, its redo throws the same Refusal; closed, the block's pixel (70, 30) is the program's ink, canUndo true, canRedo false; a program's undo is then taken and the painting is the one read before that step opened. Last: no tool class made here.",
+     "provenance": "Authored 2026-12-12 for the words-and-api follow-up's unit Q5b, the owner's ruling QB3 (b): a marked call never does nothing silently. A stroke's held step, its press and pressed moves, follow SystemTest_macroACancelledStrokeIsNoUndoStep's. Reworded 2026-12-20 for unit P6 of Fizzygum docs/plans/marks-as-widgets/marks-as-widgets-plan.md, where a stroke opens no step of its drawing (its release lays it as one) and the refusal asks whether a stroke is open on the drawing (StretchableCanvasWdgt.aStrokeIsOpenOnMe): the intent, the macro's opening comment and the held step's why say so; no line changed. Extended 2026-12-20 for the same unit's review, where the refusal asks one fact, each child mark's strokeIsOpen, in place of the two holders of a stroke's mark (the drawing's for a call's stroke, the hand's for a press's), the hand letting go of its mark before the stroke's own ending runs, and where an undo or a redo also refuses while a program's step stands open: (3) a hand's stroke of a tool whose strokeEnded asks the undo, played as a kept gesture under both drives and both pointers (a call's stroke, which the toolkit's stroke plays under the mouse's script drive, is refused by either reading), and (4) a program's undo and redo inside its own open step, read by value (the history, the block's pixel, and the whole painting against the one read before the step). Plants under Fizzygum-tests/.scratch/marks-as-widgets/p6/plants/: refusal-two-holders.js (the refusal asking the two holders) fails (3), and undo-in-open-step.js (no refusal for an open step) fails (4). Every earlier line is unchanged.",
+diff --git a/tests/SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem/SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem.js b/tests/SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem/SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem.js
+new file mode 100644
+index 0000000000..18f793602d
+--- /dev/null
++++ b/tests/SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem/SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem.js
+@@ -0,0 +1,31 @@
++// HIGH-LEVEL "macro" SystemTest (the new style). Its per-test semantics are the mandatory
++// `intent` / `scenario` / `assertions` / `provenance` string fields below; HOW macro tests
++// work in general is documented on AutomatorPlayer._startTheTestsMacro.
++var SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem;
++
++SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem = {
++    "timeRecorded": "2026-12-26T00:00:00.000Z",
++    "description": "Macro test: with a shape selected on a slide, the arrow keys nudge it (one pixel, ten with Shift) and Delete or Backspace send it to the bin; Cmd+Z takes back a whole run of nudges, or the delete; the keys do nothing on the page itself, with Cmd or Alt held, in view mode, on a shape on the desktop, on a window's content and in a document, and while a text is edited they are the text's.",
++    "intent": "Verify that Delete and the arrow keys act on the selected item. With no caret live and a key the editor focus leaves, the world acts (WorldWdgt.pressKey, reading WorldWdgt.focusVerbForKey) on the widget wearing the selection ring where the surface that widget itself stands on keeps as a step what a person does to it (WorldWdgt._itemTakingKeys, through SurfaceHistory.surfaceKeepingStepsOf: a slide's page being edited, a plain panel, the desktop), with none of Ctrl, Alt and Cmd held. An arrow nudges it one pixel its way, ten with Shift (WorldWdgt.arrowDirectionOf), by the surface's verb PanelWdgt.nudgeAsAStep, which places the figure showing it as a program's moveTo does and records a placing in a run: the nudges of one widget are ONE step while their run stays open (SurfaceHistory.recordPlaced, openRun), closed by any other step of the surface and by an undo, so one undo chord takes a whole run back. Delete and Backspace close it as its menu's Delete does (Widget.closeAsAStep): it rests in the bin, a step of its surface, which is the focus then, so the undo chord puts it back. The browser's default stays off exactly the keys acted on (WorldWdgt.keyIsACommand). The keys act nowhere a step would not be kept: not on a page ringed in its window, a window's content, an item in a document's flow, a shape on the desktop (the focus, but wearing no ring), nor in view mode; and while a caret is live they are the caret's. Before this, Delete, Backspace and the arrows did nothing outside a text or a sheet, and the browser kept its default on the arrows.",
++    "scenario": "A Slides window (840 x 640 at 20, 40) is opened as a program opens one, the person holding no tool. (1) Rectangle A, blue, is dragged out of the Slides toolbar's cell to page point (260, 200), then B, red, to (560, 360), which its drop leaves in the selection ring. Ten keys are pressed, the box read after each: the four arrows, the four with Shift, ArrowRight and Shift+ArrowDown; keyIsACommand is asked for each first. A screenshot is taken. (2) Cmd+Z twice, then Shift+Cmd+Z twice. (3) B is clicked and nudged right once, A clicked and nudged down twice, B clicked and nudged right once, then Cmd+Z three times; then ArrowRight on B, B dragged by the hand to page point (400, 400), ArrowDown, and Cmd+Z three times. (4) Backspace with B in the ring; Backspace, Delete and ArrowRight with the page in the ring; Cmd+Z; A is clicked, Delete, Cmd+Z. (5) B is turned 20 degrees by a program and clicked; ArrowRight and Shift+ArrowDown; a screenshot; Cmd+Z. (6) With B in the ring: Cmd+ArrowRight, Alt+ArrowRight, Cmd+Backspace, Alt+Delete. An editable text 'note' is embedded on the page and clicked at its end; Backspace and ArrowLeft; Escape; ArrowRight. A small window holding a rectangle is embedded on the page and its content clicked; Backspace, Delete, ArrowRight. The Slides window is put in view mode, A clicked, Backspace and ArrowRight pressed, and edit mode restored. Rectangle D is dragged out onto the bare desktop at (1700, 700); Backspace and ArrowRight. A plain panel is embedded on the desktop and clicked; Shift+ArrowDown, Backspace, Cmd+Z. A Docs window is opened and a rectangle dragged into its flow; Backspace, Delete, ArrowRight. Everything built is destroyed.",
++    "assertions": "21 value assertions and 2 screenshots, every expected value derived in the test from a box, a record or corners read before the keys plus what the keys add. The fixture: the page a stretchable panel in edit mode, empty, nothing to undo. (1) premise: B is the focus and selected, no caret; each of the ten arrows is a command; B's box after each key is the box before moved by 1 or by 10 its way; the page's record of B grants B's box, A never moved, B still selected. (2) one Cmd+Z puts B back in its box before the run (and B stands, the page can still undo), the next sends B to the bin (its making taken back); the two redos bring it back and then to where the run left it. (3) three runs (B, A, B) are three steps, each taken back alone; then a nudge after an undo, a drag by the hand and a nudge after the drag are three steps, each taken back alone. (4) Backspace is a command and sends B to the bin, a step of the page, which is the focus and the undo subject; with the page in the ring Backspace, Delete and ArrowRight are no command and change nothing (the window stands); Cmd+Z puts B back in its box in front of A; the Delete key sends A, selected, to the bin and Cmd+Z puts it back behind B in its box. (5) B turned: its three corners on the screen move by (1, 10) and Cmd+Z puts them back. (6) with Cmd or Alt held the keys are no command and B stays; with a caret in a text Backspace deletes a letter and ArrowLeft moves the caret, the text box staying, and after Escape the text is selected and ArrowRight nudges it; a window's content, selected, takes no key and its window stays; in view mode A wears no ring and takes no key; D on the desktop is the focus, wears no ring and takes no key; a panel on the desktop, selected, is nudged ten down, sent to the bin with the desktop the focus, and put back by Cmd+Z; a rectangle in a document's flow is selected and takes no key. Last: the world holds no window and no rectangle and the bin is empty. image_0: the Slides window with A, blue, and B, red, in the selection ring one pixel right of and ten below where it was dropped. image_1: B turned 20 degrees in its ring, one pixel right of and ten below where it stood when turned.",
++    "provenance": "Authored 2026-12-26 for unit U3 of the plan that keys go to the focus and an undo takes back a delete (Fizzygum/docs/archive/keys-to-the-focus/keys-to-the-focus-plan.md), which is where its proof is recorded: on the unit's edits it passes by events and by script, under a mouse and a finger, at dpr 1 and 2, and with a follower; under a plant equal to the behaviour before the unit for each key (no delete key; no nudge) it fails at (4) and at (1); and under eleven more plants, one per rule (Shift reaching one pixel; each nudge its own step; a run joining any widget's; an undo leaving the run open; another step leaving it open; the keys acting on a focus with no ring, where no step is kept, with Cmd or Alt held; a turned item moved along its own axes; an arrow always a command; an item's key left to the browser), it fails first at that rule's own assertion. The plants are in the plan's prototype directory.",
++    "tags": [
++        "macro",
++        "WorldWdgt",
++        "PanelWdgt",
++        "SurfaceHistory",
++        "Widget",
++        "FrameWdgt",
++        "StretchablePanelWdgt",
++        "SlideWdgt",
++        "SlidesToolbarWdgt",
++        "DocumentWdgt",
++        "RectangleWdgt",
++        "StringWdgt",
++        "keyboard",
++        "undo",
++        "assertion"
++    ],
++    "testDuration": 120000
++};
+diff --git a/tests/SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem/SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem_automationCommands.js b/tests/SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem/SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem_automationCommands.js
+new file mode 100644
+index 0000000000..6b267dff60
+--- /dev/null
++++ b/tests/SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem/SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem_automationCommands.js
+@@ -0,0 +1,328 @@
++// A HIGH-LEVEL "macro" test: the test IS its macro, which the harness compiles and starts once the world is reset.
++// What THIS test does is the mandatory `intent`, `scenario`, `assertions` and `provenance` string fields on its
++// metadata file (SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem.js); HOW macro tests work in general is
++// documented on AutomatorPlayer._startTheTestsMacro.
++var SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem_automationCommands;
++
++SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem_automationCommands = {
++    "mainMacroSource":
++`theTest_InputEvents_Macro = ->
++  # DELETE AND THE ARROW KEYS ACT ON THE SELECTED ITEM. With no caret live and a key the editor focus leaves, the
++  # world acts on the widget wearing the selection ring, where the surface it stands on keeps as a step what a person
++  # does to it (WorldWdgt.pressKey, focusVerbForKey): a slide's page being edited, a plain panel, the desktop. So:
++  #   - an arrow nudges the item one pixel, ten with Shift held, placed as a program's moveTo places it
++  #     (PanelWdgt.nudgeAsAStep); the nudges of one item, no other step of the surface between, are ONE step, which
++  #     one Cmd+Z takes back whole;
++  #   - Delete and Backspace close it as its menu's Delete does (Widget.closeAsAStep): it rests in the bin, a step
++  #     of its surface, which is the focus then, so Cmd+Z puts it back;
++  #   - the keys do nothing, and the browser's own default stays on them (WorldWdgt.keyIsACommand), on the page
++  #     itself, with Cmd or Alt held, in view mode, on a widget wearing no ring, on a window's content and in a
++  #     document's flow; and while a caret is live they are the caret's. A panel on the desktop wears the ring, and
++  #     takes them.
++  #   Every expected value is derived here from the test's own acts: a box read before the keys, plus what they add.
++  key = (k) => @syntheticEventsShortcutsAndSpecialKeys_InputEvents k
++  toolAsFound = world.user.heldDrawingChoice "tool"
++  bareDesktop = new Point 1880, 840
++  park = => @syntheticEventsMouseMove_InputEvents bareDesktop, "no button"
++  # does a widget rest in the bin (as a program reads it, WorldWdgt.binContents)
++  rests = (w) -> world.binContents().indexOf(w) >= 0
++  boxOn = (surface, w) -> (w.position().subtract surface.position()).toString() + " " + w.extent().toString()
++  # the box a widget would have, moved by (dx, dy) from the box given as boxOn gives it
++  movedBy = (surface, w, dx, dy) -> (w.position().subtract(surface.position()).add new Point dx, dy).toString() + " " + w.extent().toString()
++  # would the browser's own default be kept off a key, asked as the bridge asks the world of a keydown
++  # (WorldWdgt.keyIsACommand); the chord as the key verb takes it ("Shift+ArrowRight", "Meta+ArrowRight")
++  aCommand = (chord) ->
++    parts = chord.split "+"
++    k = parts[parts.length - 1]
++    world.keyIsACommand k, k, ("Shift" in parts), ("Ctrl" in parts), ("Alt" in parts), ("Meta" in parts)
++  # press each key in turn, the queue drained after each. Run as press.call @, ..., so @ is the toolkit
++  press = (keys...) ->
++    for k in keys
++      key k
++      yield "waitNoInputsOngoing"
++    return
++  undo = ->
++    key "Meta+z"
++    yield "waitNoInputsOngoing"
++  redo = ->
++    key "Shift+Meta+z"
++    yield "waitNoInputsOngoing"
++
++  # FIXTURE: a Slides window, 840 x 640 at (20, 40), opened as a program opens one round a slide, its Slides toolbar
++  # docked on it; its page; and the toolbar's cell holding a rectangle, 200 x 130. The person holds no tool.
++  world.user.holdDrawingChoice "tool", undefined
++  slides = world.openFrameWith (new SlideWdgt), (new Point 840, 640), (new Point 20, 40)
++  yield "waitNoInputsOngoing"
++  page = slides.workpiece()
++  pagePoint = (dx, dy) -> page.position().add new Point dx, dy
++  slidesBar = (slides.dockedPayloads().filter (p) -> p instanceof SlidesToolbarWdgt)[0]
++  rectangleCell = slidesBar.contents.childrenNotHandlesNorCarets().find (c) -> (c instanceof GlassBoxBottomWdgt) and c.glassBoxItem()?.constructor is RectangleWdgt
++  park()
++  yield "waitNoInputsOngoing"
++  # the plain rectangles standing on a surface itself
++  rectanglesOn = (surface) -> surface.children.filter (w) -> w.constructor is RectangleWdgt
++  # a rectangle dragged out of its cell and dropped at a screen point (it is carried centred under the pointer), then
++  # the pointer parked: answers the rectangle that came to stand on the surface, in the colour given. Run as
++  # rectangleOnto.call @, ..., so @ is the toolkit
++  rectangleOnto = (surface, at, colour) ->
++    before = rectanglesOn(surface).slice()
++    @dragWidgetTo_InputEvents rectangleCell, at
++    yield "waitNoInputsOngoing"
++    park()
++    yield "waitNoInputsOngoing"
++    [made] = rectanglesOn(surface).filter (w) -> w not in before
++    made.setColor colour
++    made
++  # a left click on a widget, where it shows, and the pointer parked: the click that selects it. Run as
++  # select.call @, ..., so @ is the toolkit
++  select = (widget, fraction = [0.5, 0.5]) ->
++    @moveToAndClickAtScreenFractionOf_InputEvents widget, fraction
++    yield "waitNoInputsOngoing"
++    park()
++    yield "waitNoInputsOngoing"
++  blue = Color.create 120, 160, 230
++  red = Color.create 230, 130, 120
++  # the record the page keeps of a widget's box, and the box that record grants on the page as it is now: each edge
++  # the fraction of the page, rounded alone
++  recordOf = (w) -> page.placeOf(w).edges
++  boxGranted = (edges) ->
++    left = Math.round edges.left * page.width()
++    top = Math.round edges.top * page.height()
++    (new Point left, top).toString() + " " + (new Point Math.round(edges.right * page.width()) - left, Math.round(edges.bottom * page.height()) - top).toString()
++  # a widget as it shows on the screen: its top left, top right and bottom left corners, rounded
++  cornersOnScreen = (w) ->
++    ((w.localPointToScreen corner).round() for corner in [w.topLeft(), w.topRight(), w.bottomLeft()])
++  a = b = undefined
++  backToFront = ->
++    named = [[a, "A"], [b, "B"]]
++    names = page.children.map (child) -> (named.find ([w]) -> w? and child.isAncestorOf w)?[1] ? ""
++    (names.filter (name) -> name isnt "").join " "
++  @assertValuesEqual "the fixture: the page a stretchable panel in edit mode, empty, with nothing to undo; the docked toolbar shows a cell holding a rectangle [the page's class, edit mode, its rectangles, the cell shows, the page can undo]",
++    "StretchablePanelWdgt|true|0|true|false", [page.constructor.name, slides.isInEditMode(), rectanglesOn(page).length, (rectangleCell?.isVisible is true), page.canUndo()].join("|")
++
++  # (1) THE ARROWS NUDGE THE ITEM IN THE RING. A, blue, made at page point (260, 200), then B, red, at (560, 360):
++  # B's drop leaves it the focus, in the ring. Each arrow moves B one pixel its way, ten with Shift held; the record
++  # the page keeps of B's box follows it; A stays. The browser's default is kept off each of these keys.
++  a = yield from rectangleOnto.call @, page, (pagePoint 260, 200), blue
++  b = yield from rectangleOnto.call @, page, (pagePoint 560, 360), red
++  aStart = boxOn page, a
++  bStart = boxOn page, b
++  @assertValuesEqual "the premise of (1): B, just dropped on the page, is the focus and wears the ring; no caret is live [the focus is B, B is selected, a caret, back to front]",
++    "true|true|false|A B", [(world.editorFocusWdgt is b), world.isEditorSelected(b), world.caret?, backToFront()].join("|")
++  arrows = ["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp", "Shift+ArrowRight", "Shift+ArrowDown", "Shift+ArrowLeft", "Shift+ArrowUp", "ArrowRight", "Shift+ArrowDown"]
++  reaches = [[1, 0], [1, 1], [0, 1], [0, 0], [10, 0], [10, 10], [0, 10], [0, 0], [1, 0], [1, 10]]
++  commands = (aCommand chord for chord in arrows)
++  expectedBoxes = (movedBy(page, b, dx, dy) for [dx, dy] in reaches)
++  foundBoxes = []
++  for chord in arrows
++    yield from press.call @, chord
++    foundBoxes.push boxOn page, b
++  @assertValuesEqual "(1) each arrow is a command of the world, kept off the browser [ArrowRight, ArrowDown, ArrowLeft, ArrowUp, then each with Shift, then ArrowRight and Shift+ArrowDown]",
++    (true for chord in arrows).join("|"), commands.join("|")
++  @assertValuesEqual "(1) each arrow moves B one pixel its way, ten with Shift held [B's box on the page after each of the ten keys]",
++    expectedBoxes.join("|"), foundBoxes.join("|")
++  bNudged = boxOn page, b
++  @assertValuesEqual "(1) the record the page keeps of B grants the box B stands in; A never moved; B is the focus, in the ring [the box B's record grants, B's box, A's box, the focus is B, B is selected]",
++    bNudged + "|" + bNudged + "|" + aStart + "|true|true", [boxGranted(recordOf b), (boxOn page, b), (boxOn page, a), (world.editorFocusWdgt is b), world.isEditorSelected(b)].join("|")
++  yield "waitForScreenshotReady"
++  # image_0: the Slides window; on its page A, blue, where it was dropped, and B, red, in the selection ring, one
++  # pixel right of and ten below where it was dropped.
++  takeScreenshot_InputEvents_Macro "SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem_image_0"
++
++  # (2) A RUN OF NUDGES IS ONE STEP. The page keeps two steps: B's making, and the ten nudges. One Cmd+Z puts B back
++  # where it stood before the first; a second takes B's making back, so B rests in the bin: there was no other nudge
++  # step between. Shift+Cmd+Z twice brings B back, then to where the run left it.
++  yield from undo()
++  afterOneUndo = [(boxOn page, b), rests(b), page.canUndo()].join " "
++  yield from undo()
++  afterTwoUndos = [rests(b), page.canUndo()].join " "
++  yield from redo()
++  afterOneRedo = [(boxOn page, b), rests(b)].join " "
++  yield from redo()
++  afterTwoRedos = [(boxOn page, b), page.canRedo()].join " "
++  @assertValuesEqual "(2) one Cmd+Z takes the whole run back, the next B's making; the two redos bring B back and then to where the run left it [after one undo: B's box, B rests, can undo; after two: B rests, can undo; after one redo: B's box, B rests; after two: B's box, can redo]",
++    [bStart + " false true", "true true", bStart + " false", bNudged + " false"].join("|"), [afterOneUndo, afterTwoUndos, afterOneRedo, afterTwoRedos].join("|")
++
++  # (3) A RUN ENDS AT ANOTHER STEP, AND IS OF ONE ITEM. B selected again by a click and nudged right by one; A
++  # selected and nudged down twice; B selected and nudged right by one more. Three steps: Cmd+Z takes B back by its
++  # last nudge alone, the next takes both of A's back, the next B's first.
++  yield from select.call @, b
++  selectedByAClick = world.isEditorSelected b
++  # A's and B's boxes, and the ones expected: where the two stand now, A moved down and B moved right by so much
++  boxes = -> (boxOn page, a) + " / " + (boxOn page, b)
++  both = (aDown, bRight) -> movedBy(page, a, 0, aDown) + " / " + movedBy(page, b, bRight, 0)
++  expectedBoxes = [both(2, 2), both(2, 1), both(0, 1), both(0, 0)]
++  yield from press.call @, "ArrowRight"
++  yield from select.call @, a
++  yield from press.call @, "ArrowDown", "ArrowDown"
++  yield from select.call @, b
++  yield from press.call @, "ArrowRight"
++  foundBoxes = [boxes()]
++  for each in [1..3]
++    yield from undo()
++    foundBoxes.push boxes()
++  @assertValuesEqual "(3) a click selects B; three runs are three steps, each taken back alone [B selected by the click; A's and B's boxes after the runs, after one undo, after two, after three]",
++    ["true"].concat(expectedBoxes).join("|"), [selectedByAClick].concat(foundBoxes).join("|")
++
++  # A RUN ENDS AT AN UNDO TOO, AND AT A STEP OF ANOTHER KIND. B is the focus still. ArrowRight, after the three
++  # undos, is a step of its own; B dragged by the hand to page point (400, 400) is another; ArrowDown after the drag
++  # another. Cmd+Z takes each back alone: the nudge down, the drag, the nudge right.
++  stillSelected = world.isEditorSelected b
++  nudgedRight = movedBy page, b, 1, 0
++  yield from press.call @, "ArrowRight"
++  @dragWidgetTo_InputEvents b, pagePoint 400, 400
++  yield "waitNoInputsOngoing"
++  park()
++  yield "waitNoInputsOngoing"
++  dragged = boxOn page, b
++  draggedAndSelected = [(dragged isnt nudgedRight), world.isEditorSelected(b)].join " "
++  nudgedDown = movedBy page, b, 0, 1
++  yield from press.call @, "ArrowDown"
++  foundBoxes = [boxOn page, b]
++  for each in [1..3]
++    yield from undo()
++    foundBoxes.push boxOn page, b
++  @assertValuesEqual "(3) a nudge after an undo, a drag by the hand and a nudge after the drag are three steps, each taken back alone [B selected after the undos; B moved by the drag and selected; B's box after the three acts, after one undo, after two, after three]",
++    ["true", "true true", nudgedDown, dragged, nudgedRight, bNudged].join("|"), [stillSelected, draggedAndSelected].concat(foundBoxes).join("|")
++
++  # (4) DELETE AND BACKSPACE CLOSE THE ITEM IN THE RING AS ITS MENU'S DELETE DOES. B is the focus still. Backspace
++  # sends it to the bin, a step of the page, which is the focus then; a second Backspace finds the page in the ring,
++  # no item, and does nothing. Cmd+Z puts B back in its box, in front of A. Then A, selected, and the Delete key.
++  bHere = boxOn page, b
++  backspaceIsACommand = aCommand "Backspace"
++  yield from press.call @, "Backspace"
++  @assertValuesEqual "(4) Backspace, with B in the ring, is a command of the world and sends B to the bin: a step of the page, which is the focus and what an undo acts on [a command, B rests, back to front, the focus is the page, the undo subject is the page]",
++    "true|true|A|true|true", [backspaceIsACommand, rests(b), backToFront(), (world.editorFocusWdgt is page), (world.undoSubject() is page)].join("|")
++  commandOnThePage = [aCommand("Backspace"), aCommand("Delete"), aCommand("ArrowRight")].join " "
++  yield from press.call @, "Backspace", "Delete", "ArrowRight"
++  @assertValuesEqual "(4) with the page itself in the ring, Backspace, Delete and an arrow are no command and do nothing: the window stands, A stands where it was [commands, the page is selected, the window stands, back to front, A's box]",
++    "false false false|true|true|A|" + aStart, [commandOnThePage, world.isEditorSelected(page), (slides.parent is world), backToFront(), (boxOn page, a)].join("|")
++  yield from undo()
++  @assertValuesEqual "(4) Cmd+Z puts B back in its box, in front of A [B rests, back to front, B's box]",
++    "false|A B|" + bHere, [rests(b), backToFront(), (boxOn page, b)].join("|")
++  yield from select.call @, a
++  yield from press.call @, "Delete"
++  aRested = rests a
++  yield from undo()
++  @assertValuesEqual "(4) the Delete key sends A, selected, to the bin, and Cmd+Z puts it back behind B, in its box [A rested, A rests, back to front, A's box]",
++    "true|false|A B|" + aStart, [aRested, rests(a), backToFront(), (boxOn page, a)].join("|")
++
++  # (5) A TURNED ITEM is nudged as it shows: B, turned 20 degrees by a program, then selected; ArrowRight and
++  # Shift+ArrowDown move each of its corners on the screen one pixel right and ten down; Cmd+Z puts them back.
++  b.setRotationDegrees 20
++  yield "waitNoInputsOngoing"
++  yield from select.call @, b
++  cornersBefore = cornersOnScreen b
++  turnedAndSelected = [((cornersBefore[1].y - cornersBefore[0].y) > 40), world.isEditorSelected(b)].join " "
++  yield from press.call @, "ArrowRight", "Shift+ArrowDown"
++  cornersNudged = cornersOnScreen(b).join()
++  yield "waitForScreenshotReady"
++  # image_1: the page with A, blue, and B, red, turned 20 degrees in its ring, which turns with it, one pixel right
++  # of and ten below where it stood when it was turned.
++  takeScreenshot_InputEvents_Macro "SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem_image_1"
++  yield from undo()
++  @assertValuesEqual "(5) B, turned, is nudged where it shows, and one Cmd+Z puts it back [turned on the screen and selected; its corners after the two keys; after the undo]",
++    ["true true", (corner.add(new Point 1, 10) for corner in cornersBefore).join(), cornersBefore.join()].join("|"), [turnedAndSelected, cornersNudged, cornersOnScreen(b).join()].join("|")
++
++  # (6) THE KEYS ARE LEFT ALONE where they would act on no item of a surface that keeps steps. Each time: the key is
++  # no command of the world, and nothing moves or leaves.
++  #   With Cmd or Alt held, B in the ring: nothing.
++  bTurnedBox = cornersOnScreen(b).join()
++  withModifiers = (aCommand chord for chord in ["Meta+ArrowRight", "Alt+ArrowRight", "Meta+Backspace", "Alt+Delete"]).join " "
++  yield from press.call @, "Meta+ArrowRight", "Alt+ArrowRight", "Meta+Backspace", "Alt+Delete"
++  @assertValuesEqual "(6) with Cmd or Alt held the keys are no command and B, in the ring, stays [commands, B selected, B rests, B's corners]",
++    "false false false false|true|false|" + bTurnedBox, [withModifiers, world.isEditorSelected(b), rests(b), cornersOnScreen(b).join()].join("|")
++  #   While a caret is live the keys are the caret's: a text on the page, clicked at its end, loses a letter to
++  #   Backspace and its caret a slot to ArrowLeft, and stands where it was. Escape ends the edit: the text is the
++  #   item in the ring, and ArrowRight nudges it.
++  note = new StringWdgt "note"
++  note.isEditable = true
++  page.embed note, at: pagePoint 80, 470
++  yield "waitNoInputsOngoing"
++  noteBox = boxOn page, note
++  @clickOnTextSlot_InputEvents note, 4
++  yield "waitNoInputsOngoing"
++  park()
++  yield "waitNoInputsOngoing"
++  caretBefore = [world.caret?.target is note, world.caret?.slot].join " "
++  yield from press.call @, "Backspace", "ArrowLeft"
++  whileEditing = [note.text, world.caret?.slot, rests(note), (boxOn page, note)].join " "
++  yield from press.call @, "Escape"
++  afterEscape = [world.caret?, world.isEditorSelected(note)].join " "
++  noteNudged = movedBy page, note, 1, 0
++  yield from press.call @, "ArrowRight"
++  @assertValuesEqual "(6) with a caret in a text the keys are the caret's; once Escape ends the edit the text is the item, and an arrow nudges it [the caret in the text and its slot; after Backspace and ArrowLeft: the text, the caret's slot, it rests, its box; after Escape: a caret, the text selected; after ArrowRight: its box]",
++    ["true 4", "not 2 false " + noteBox, "false true", noteNudged].join("|"), [caretBefore, whileEditing, afterEscape, (boxOn page, note)].join("|")
++  #   A window's content stands on its window, not on the page: the rectangle a small window on the page shows,
++  #   selected, takes no key, and the window stays (its bar's button and its menu close it, each a step of the page:
++  #   SystemTest_macroUndoPutsBackAWidgetAPersonDeleted).
++  nested = world.openFrameWith (new RectangleWdgt (new Point 100, 80), (Color.create 240, 220, 150)), (new Point 240, 180), (new Point 1300, 100)
++  yield "waitNoInputsOngoing"
++  page.embed nested, at: pagePoint 560, 60
++  yield "waitNoInputsOngoing"
++  nestedBox = boxOn page, nested
++  yield from select.call @, nested.contents
++  onContent = [world.isEditorSelected(nested.contents), aCommand("Backspace"), aCommand("Delete"), aCommand("ArrowRight")].join " "
++  yield from press.call @, "Backspace", "Delete", "ArrowRight"
++  @assertValuesEqual "(6) a window's content, selected, takes no key, and its window stays on the page where it was [selected, Backspace a command, Delete a command, ArrowRight a command; the window on the page, it rests, its box]",
++    "true false false false|true|false|" + nestedBox, [onContent, (nested.parent is page), rests(nested), (boxOn page, nested)].join("|")
++  #   In view mode nothing is an item: A, clicked, wears no ring and takes no key.
++  slides.disableDragsDropsAndEditing()
++  yield "waitNoInputsOngoing"
++  yield from select.call @, a
++  inViewMode = [slides.isInEditMode(), world.isEditorSelected(a), aCommand("Backspace"), aCommand("ArrowRight")].join " "
++  yield from press.call @, "Backspace", "ArrowRight"
++  viewModeLeftAlone = [rests(a), (boxOn page, a)].join " "
++  slides.enableDragsDropsAndEditing()
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "(6) in view mode A, clicked, wears no ring; the keys are no command and A stays [edit mode, A selected, Backspace a command, ArrowRight a command; then A rests, A's box]",
++    "false false false false|false " + aStart, [inViewMode, viewModeLeftAlone].join("|")
++  #   On the desktop a shape wears no ring: D, dropped at (1700, 700), is the focus, and takes no key.
++  d = yield from rectangleOnto.call @, world, (new Point 1700, 700), blue
++  dBox = boxOn world, d
++  onTheDesktop = [(world.editorFocusWdgt is d), world.isEditorSelected(d), aCommand("Backspace"), aCommand("ArrowRight")].join " "
++  yield from press.call @, "Backspace", "ArrowRight"
++  @assertValuesEqual "(6) a shape on the desktop is the focus but wears no ring; the keys are no command and it stays [the focus is D, D selected, Backspace a command, ArrowRight a command, D on the desktop, D's box]",
++    "true false false false|true|" + dBox, [onTheDesktop, (d.parent is world), (boxOn world, d)].join("|")
++  #   A PANEL on the desktop does wear the ring, the surface a person edits and an item of the desktop at once: an
++  #   arrow nudges it, Backspace sends it to the bin, a step of the desktop, and Cmd+Z puts it back.
++  panel = new PanelWdgt
++  panel.setExtent new Point 160, 120
++  world.embed panel, at: new Point 1480, 560
++  yield "waitNoInputsOngoing"
++  yield from select.call @, panel
++  panelBox = boxOn world, panel
++  onThePanel = [world.isEditorSelected(panel), aCommand("Backspace"), aCommand("ArrowRight")].join " "
++  panelNudged = movedBy world, panel, 0, 10
++  yield from press.call @, "Shift+ArrowDown"
++  panelAfterTheArrow = boxOn world, panel
++  yield from press.call @, "Backspace"
++  panelGone = [rests(panel), (world.editorFocusWdgt is world)].join " "
++  yield from undo()
++  @assertValuesEqual "(6) a panel on the desktop, clicked, wears the ring and takes the keys [selected, Backspace a command, ArrowRight a command; its box after Shift+ArrowDown; after Backspace: it rests, the focus is the desktop; after Cmd+Z: on the desktop, its box]",
++    ["true true true", panelNudged, "true true", "true " + panelNudged].join("|"), [onThePanel, panelAfterTheArrow, panelGone, [(panel.parent is world), (boxOn world, panel)].join " "].join("|")
++  #   In a document's flow, which keeps no step, an item in the ring takes no key.
++  docs = world.openFrameWith (new DocumentWdgt), (new Point 460, 480), (new Point 1300, 40)
++  yield "waitNoInputsOngoing"
++  @dragWidgetTo_InputEvents rectangleCell, @contentPointOf docs
++  yield "waitNoInputsOngoing"
++  park()
++  yield "waitNoInputsOngoing"
++  [inFlow] = docs.collectAllChildrenBottomToTopSuchThat (w) -> w.constructor is RectangleWdgt
++  flowBox = boxOn docs, inFlow
++  inADocument = [world.isEditorSelected(inFlow), aCommand("Backspace"), aCommand("Delete"), aCommand("ArrowRight")].join " "
++  yield from press.call @, "Backspace", "Delete", "ArrowRight"
++  @assertValuesEqual "(6) a rectangle in a document's flow wears the ring; the keys are no command and it stays in the flow [selected, Backspace a command, Delete a command, ArrowRight a command; it stands in the document, it rests, its box]",
++    "true false false false|true|false|" + flowBox, [inADocument, docs.isAncestorOf(inFlow), rests(inFlow), (boxOn docs, inFlow)].join("|")
++
++  # the world as the test found it: the person's tool given back; the windows, with all they hold, and D destroyed
++  world.user.holdDrawingChoice "tool", toolAsFound
++  d.fullDestroy()
++  panel.fullDestroy()
++  slides.fullDestroy()
++  docs.fullDestroy()
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the world holds no window and no rectangle, and the bin none again [windows, rectangles on the desktop, widgets in the bin]",
++    "0|0|0", [world.windows().length, (world.children.filter (w) -> w.constructor is RectangleWdgt).length, world.binContents().length].join("|")
++`
++};
+diff --git a/tests/SystemTest_macroUndoKeysActOnTheFocusedDrawing/SystemTest_macroUndoKeysActOnTheFocusedDrawing.js b/tests/SystemTest_macroUndoKeysActOnTheFocusedDrawing/SystemTest_macroUndoKeysActOnTheFocusedDrawing.js
+index 734e73084e..e5bf73efcd 100644
+--- a/tests/SystemTest_macroUndoKeysActOnTheFocusedDrawing/SystemTest_macroUndoKeysActOnTheFocusedDrawing.js
++++ b/tests/SystemTest_macroUndoKeysActOnTheFocusedDrawing/SystemTest_macroUndoKeysActOnTheFocusedDrawing.js
+@@ -6,7 +6,7 @@ var SystemTest_macroUndoKeysActOnTheFocusedDrawing;
+ SystemTest_macroUndoKeysActOnTheFocusedDrawing = {
+     "timeRecorded": "2026-12-03T00:00:00.000Z",
+     "description": "Macro test: a stroke on a drawing makes its canvas the editor focus; with no caret live Cmd+Z undoes the stroke and Shift+Cmd+Z redoes it, and on a PC keyboard Ctrl+Y redoes; with another Drawings Maker brought to the front by its title strip, Cmd+Z still undoes the focused drawing only; and the browser's own default stays off those chords while the world takes them.",
+-    "intent": "Verify that the undo keys act on the focused drawing. A press anywhere on a drawing makes its canvas the editor focus, the drawing as a whole (StretchableCanvasWdgt.focusesAsAWhole, WorldWdgt._focusedAsAWholeAround). With no caret live, the world takes the undo and redo chords, which the editor focus leaves to it (KeydownInputEvent.processEvent -> WorldWdgt.processKeyDownAsFocusVerb) for what an undo acts on (WorldWdgt.undoSubject: the editor focus while it keeps a step of its own, else the surface it stands on), each chord read as a caret reads it, by the person's keyboard (CaretWdgt.historyVerbFor: Cmd+Z undo, with Shift redo; on a PC Ctrl+Y redo too). The focus decides, never the front window: a press on a window's title strip is chrome and takes no focus (FrameBarWdgt.excludedFromEditorFocusTracking), so it brings that window to the front and leaves the keys on the drawing that has the focus. And the browser's own default stays off a chord the world takes: the bridge asks the world (BrowserInputBridge._theWorldActsOnAsCommand -> WorldWdgt.keyIsACommand, which reads the chord by WorldWdgt.focusVerbForKey).",
++    "intent": "Verify that the undo keys act on the focused drawing. A press anywhere on a drawing makes its canvas the editor focus, the drawing as a whole (StretchableCanvasWdgt.focusesAsAWhole, WorldWdgt._focusedAsAWholeAround). With no caret live, the world takes the undo and redo chords, which the editor focus leaves to it (KeydownInputEvent.processEvent -> WorldWdgt.pressKey) for what an undo acts on (WorldWdgt.undoSubject: the editor focus while it keeps a step of its own, else the surface it stands on), each chord read as a caret reads it, by the person's keyboard (CaretWdgt.historyVerbFor: Cmd+Z undo, with Shift redo; on a PC Ctrl+Y redo too). The focus decides, never the front window: a press on a window's title strip is chrome and takes no focus (FrameBarWdgt.excludedFromEditorFocusTracking), so it brings that window to the front and leaves the keys on the drawing that has the focus. And the browser's own default stays off a chord the world takes: the bridge asks the world (BrowserInputBridge._theWorldActsOnAsCommand -> WorldWdgt.keyIsACommand, which reads the chord by WorldWdgt.focusVerbForKey).",
+     "scenario": "Open two Drawings Makers through their funnel, B at (760, 40) and then A at (40, 40) (680 x 666 each); park the pointer. Read each drawing's painting over drawing columns 80 to 320 and rows 90 to 110. Stroke B along drawing row 100 from column 100 to 300 with its window's pencil (a mouse's press-drag-release, a finger's plain touch drag), park, read B's area; stroke A the same way, park, read A's area. Press Cmd+Z. Press Shift+Cmd+Z; press Cmd+Z; set the person's keyboard to a PC's and press Ctrl+Y, then give the keyboard back. Press B's title strip (a click, a finger's tap) and park; press Cmd+Z. Ask the browser bridge whether it keeps the browser's default off a keydown of Cmd+Z and of Shift+Cmd+Z on the world's canvas. Embed a plain RectangleWdgt (120 x 80, rgb(200,200,230)) bare on the desktop at (1500, 300) and click it (a finger's tap); ask again for Cmd+Z. Open a Docs window (420 x 300 at (1460, 400)), drag the rectangle into its flow and click it; ask again for Cmd+Z. Click the bare desktop at (1700, 760) and ask again for Cmd+Z. Destroy the Docs window with the rectangle, and both drawings' windows.",
+     "assertions": "This is a non-screenshot assertion test; a drawing's area is read in its painting buffer (a drawing pixel is the device pixel at it times ceilPixelRatio), and two readings of it are compared pixel by pixel, all four channels, as how many pixels differ. Every expected picture is the drawing's own, read before: an undo gives back the pixels read before the stroke, a redo those read after it. Fixture: the suite's keyboard is a Mac's; each stroke changed its area, A stands in front (it opened last) and no caret is live. (a) After the stroke on A the editor focus is A's canvas. (b) After Cmd+Z, 0 pixels of A's area differ from those read before its stroke. (c) After Shift+Cmd+Z 0 pixels differ from the stroked ones; after Cmd+Z again 0 from those before the stroke; after Ctrl+Y on a PC keyboard 0 from the stroked ones. Fixture: the press on B's title strip brings B to the front (the topmost frame of the world) and leaves the focus on A's canvas. (d) After Cmd+Z, 0 pixels of A's area differ from those before its stroke and 0 of B's from its stroked ones. (e) The bridge keeps the browser's default off Cmd+Z and Shift+Cmd+Z while the focus is on A's canvas (true, true); after the click on the plain rectangle the focus is the rectangle, which answers no undo of its own and stands on the desktop, whose undo the chord is for, so the bridge keeps Cmd+Z off the browser (true, false, true); dragged into a document's flow and clicked there, the rectangle stands on no surface that takes marks (the premise, asserted first), and the bridge leaves Cmd+Z to the browser (true, false); after the desktop click the focus is the desktop, which answers the undo of what was made on it (PanelWdgt.undo), so it keeps Cmd+Z off the browser too (true, true).",
+     "provenance": "Authored 2026-12-03 for the paint-app plan's unit U4, where a drawing keeps a history of steps and the undo keys reach a focused drawing through one world route while no caret is live (Fizzygum/docs/plans/paint-app-plan.md; the U4 research report's test 4, as its refresh amends rule (d): the front window brought by its title strip, the focus left on A). Every expected value is derived from the rules -- the strokes taken, the pixels read before and after each, the keyboard's chords -- never read off the product's own rule. Its plants, one per rule, under Fizzygum-tests/.scratch/paint-app/u4/plants/: macroUndoKeysActOnTheFocusedDrawing-canvas-not-focused-as-a-whole.js (a), -keys-never-reach-the-world.js (b), -history-verb-ignores-shift.js (c), -route-asks-the-front-windows-subject.js (d) and -bridge-does-not-ask-the-world.js (e). High-level: the windows' spots, the strokes, the margin of the read area and the parking spots are authored, not significant; the canvases are found by DrawingViewportWdgt.drawingCanvas, each glass as the one whose underlyingCanvasWdgt is its canvas, B's title strip by the toolkit's titleGrabPoint; the bridge's verdict is read through its own question, as SystemTest_macroHistoryChordsStayOffTheBrowser reads it (no headless browser shows a default kept off). Ported 2026-12-22 for the marks-as-widgets plan's §4.9 (the toolbox's pointer cell; a Draw window opens 680 x 666, its fresh drawing 542 x 441); what every assertion judged before is judged as before. Claim (e) rewritten 2026-12-24, as an undo came to reach the surface under a focus that keeps no step (WorldWdgt.undoSubject): the rectangle on the desktop hands the chord to the desktop, and the chord left to the browser is asked of one in a document's flow.",
+diff --git a/tests/SystemTest_macroUndoKeysActOnTheFocusedDrawing/SystemTest_macroUndoKeysActOnTheFocusedDrawing_automationCommands.js b/tests/SystemTest_macroUndoKeysActOnTheFocusedDrawing/SystemTest_macroUndoKeysActOnTheFocusedDrawing_automationCommands.js
+index 3bd9ec0c0d..274869237e 100644
+--- a/tests/SystemTest_macroUndoKeysActOnTheFocusedDrawing/SystemTest_macroUndoKeysActOnTheFocusedDrawing_automationCommands.js
++++ b/tests/SystemTest_macroUndoKeysActOnTheFocusedDrawing/SystemTest_macroUndoKeysActOnTheFocusedDrawing_automationCommands.js
+@@ -9,7 +9,7 @@ SystemTest_macroUndoKeysActOnTheFocusedDrawing_automationCommands = {
+ `theTest_InputEvents_Macro = ->
+   # THE UNDO KEYS ACT ON THE FOCUSED DRAWING. A press anywhere on a drawing makes its canvas the editor focus, the
+   # drawing as a whole (StretchableCanvasWdgt.focusesAsAWhole), and with no caret live the world takes the undo and
+-  # redo chords for what an undo acts on (WorldWdgt.processKeyDownAsFocusVerb, a key the focus leaves): the
++  # redo chords for what an undo acts on (WorldWdgt.pressKey, a key the focus leaves): the
+   # focused drawing, through its own undo protocol (undo, redo, canUndo, canRedo). The chord is read as a caret reads
+   # it, by the person's keyboard (CaretWdgt.historyVerbFor): Cmd+Z undoes, Shift+Cmd+Z redoes on a Mac, and on a PC
+   # Ctrl+Y redoes too. The focus decides, never the front window: a window brought to the front by its title strip
+diff --git a/tests/SystemTest_macroUndoKeysReachTheSurfaceUnderASelectedWidget/SystemTest_macroUndoKeysReachTheSurfaceUnderASelectedWidget.js b/tests/SystemTest_macroUndoKeysReachTheSurfaceUnderASelectedWidget/SystemTest_macroUndoKeysReachTheSurfaceUnderASelectedWidget.js
+index 568bed891e..3c42a87a66 100644
+--- a/tests/SystemTest_macroUndoKeysReachTheSurfaceUnderASelectedWidget/SystemTest_macroUndoKeysReachTheSurfaceUnderASelectedWidget.js
++++ b/tests/SystemTest_macroUndoKeysReachTheSurfaceUnderASelectedWidget/SystemTest_macroUndoKeysReachTheSurfaceUnderASelectedWidget.js
+@@ -6,7 +6,7 @@ var SystemTest_macroUndoKeysReachTheSurfaceUnderASelectedWidget;
+ SystemTest_macroUndoKeysReachTheSurfaceUnderASelectedWidget = {
+     "timeRecorded": "2026-12-24T00:00:00.000Z",
+     "description": "Macro test: with a rectangle, an older mark or a text box, typed in or not, selected on a slide, Cmd+Z takes back the newest mark made on the slide and the selection stands; a text opened for editing takes back its own typing; with a rectangle selected in a document's flow, or on a slide in view mode, there is nothing to undo and the marks stand.",
+-    "intent": "Verify what an undo acts on when a widget is selected on a surface that takes marks (WorldWdgt.undoSubject). It is the live caret; else the surface a mark drawn on the editor focus would be kept on (Widget.surfaceTakingMarksOnMe: the first of the focus and its holders that takes marks, a window's edge ending the climb, the climb a stroke's press makes too, ActivePointerWdgt.strokeHostOf) while it keeps a step to take back or put back (canUndo or canRedo); else the focus while it keeps one; else that surface; and content in view mode is never the subject. The undo and redo keys (WorldWdgt.processKeyDownAsFocusVerb) and a floating toolbox's Undo and Redo cells act on that one subject.",
++    "intent": "Verify what an undo acts on when a widget is selected on a surface that takes marks (WorldWdgt.undoSubject). It is the live caret; else the surface a mark drawn on the editor focus would be kept on (Widget.surfaceTakingMarksOnMe: the first of the focus and its holders that takes marks, a window's edge ending the climb, the climb a stroke's press makes too, ActivePointerWdgt.strokeHostOf) while it keeps a step to take back or put back (canUndo or canRedo); else the focus while it keeps one; else that surface; and content in view mode is never the subject. The undo and redo keys (WorldWdgt.pressKey) and a floating toolbox's Undo and Redo cells act on that one subject.",
+     "scenario": "Open a Slides window (1040 x 800 at (20, 40)) and float a paint toolbox at (1100, 60); embed a rectangle (160 x 110) on the page at page point (440, 260); hold black, the size step 2 and the pencil, the pencil put down after each line. Draw a line A along page row 60, click the rectangle, press Cmd+Z, then Shift+Cmd+Z, and take image_0. Draw a line B along page row 140, click A, press Cmd+Z. Embed a text box reading Hello, click after its last letter, type !?, press Escape, then Cmd+Z; click after its last letter, press Cmd+Z, then Escape. Embed a text box reading World, click it, press Escape, then Shift+Cmd+Z and Cmd+Z. Draw a line D on the bare desktop, open a Docs window (460 x 420 at (1380, 60)), drag a rectangle from the desktop into its flow, click it, press Cmd+Z. Draw a line C along page row 220, turn the Slides window to view mode by its bar's toggle, click the page's rectangle, press Cmd+Z. Destroy everything the test made and give the held choices back.",
+     "assertions": "Fixture: the window is in edit mode, its page a stretchable panel holding the rectangle, which answers no undo; the toolbox floats with an Undo and a Redo cell; the program's embed is no step and moved no focus. (1) With A drawn and the rectangle clicked the focus is the rectangle and the undo subject is the page. (2) Cmd+Z sends A to the bin and the rectangle stands, still the focus; Shift+Cmd+Z puts A back. (3) With A to take back, the floating Undo cell shows lit and Redo dimmed, read off the canvas's pixels; image_0 shows the page with A and the ringed rectangle, and the toolbox. (4) With A, the older mark, selected, Cmd+Z takes back B and leaves A. (5) With a text holding typing selected, its edit ended, the page, which has a step, is the subject: Cmd+Z takes back A and no letter; the text opened for editing, its caret is the subject and Cmd+Z takes back its last letter. (6) A text with nothing typed answers the protocol but can neither undo nor redo, so the page is the subject: Shift+Cmd+Z puts A back and Cmd+Z takes it back. (7) With a rectangle selected in the document's flow, and a mark on the desktop round the window to take back, the subject is nothing, Cmd+Z is left to the browser (the bridge's own verdict) and the desktop's mark stands. (8) In view mode, with the page's rectangle selected and a mark to take back, the subject is nothing and Cmd+Z leaves the mark.",
+     "provenance": "Authored 2026-12-24 for unit U2 of the plan that a surface's undo takes back any widget newly made on it (Fizzygum/docs/plans/undo-of-made-widgets/undo-of-made-widgets-plan.md, §7.1): before it, with a widget that keeps no history selected on a slide, the undo keys did nothing. Claims (5) and (6) state the order the plan that a surface's undo takes back a move gave the question (Fizzygum/docs/archive/undo-of-moves-and-resizes/undo-of-moves-and-resizes-plan.md, §4.11): the surface is asked before a selected text, whose own newest step there can be its move. Every expected value is derived from the test's own strokes, clicks and typing and from the rule stated above, never read off a run. High-level: the windows' spots, the page points and the strokes are authored, not significant; the page is found by the window's workpiece, the cells by the tool each holds, the edit toggle as the window's editButton; the bridge's verdict is read through its own question, as SystemTest_macroUndoKeysActOnTheFocusedDrawing reads it.",
+diff --git a/tests/SystemTest_macroUndoKeysStayTheCaretsWhileATextIsEdited/SystemTest_macroUndoKeysStayTheCaretsWhileATextIsEdited.js b/tests/SystemTest_macroUndoKeysStayTheCaretsWhileATextIsEdited/SystemTest_macroUndoKeysStayTheCaretsWhileATextIsEdited.js
+index 19a6a209bd..56034d0dd5 100644
+--- a/tests/SystemTest_macroUndoKeysStayTheCaretsWhileATextIsEdited/SystemTest_macroUndoKeysStayTheCaretsWhileATextIsEdited.js
++++ b/tests/SystemTest_macroUndoKeysStayTheCaretsWhileATextIsEdited/SystemTest_macroUndoKeysStayTheCaretsWhileATextIsEdited.js
+@@ -6,7 +6,7 @@ var SystemTest_macroUndoKeysStayTheCaretsWhileATextIsEdited;
+ SystemTest_macroUndoKeysStayTheCaretsWhileATextIsEdited = {
+     "timeRecorded": "2026-12-03T00:00:00.000Z",
+     "description": "Macro test: with a caret live in a text, one Cmd+Z undoes one typing step and the world takes the key no second time; and a sheet's edit left open by its window's collapse takes Cmd+Z once -- the key resumes the edit and its fresh caret undoes one step, never two.",
+-    "intent": "Verify that the undo keys stay the caret's while a text is edited. The world takes the undo and redo chords for what an undo acts on only while no caret is live (KeydownInputEvent.processEvent hands every key to WorldWdgt.processKeyDownAsFocusVerb only where neither a caret nor the editor focus took it, and WorldWdgt.focusVerbForKey, asked there, answers nothing while a caret is live: the one place the route asks it), so a caret, the first a key goes to, keeps its keys and one chord undoes one step. A caret can be live for a key in two ways: live as the key arrives (a text being typed in), or built by a receiver while it handles that key -- a sheet's edit left open (its caret ended by the world when its window was collapsed) resumes on the sheet's next key and hands that key to its fresh caret (SimpleSpreadsheetWdgt.processKeyDown) -- and in both the world acts on the key no second time. A text's history keeps a state after each character typed (StringWdgt.pushUndoState, before and after each insert, a move of one character merged), so one undo takes back the last character typed.",
++    "intent": "Verify that the undo keys stay the caret's while a text is edited. The world takes the undo and redo chords for what an undo acts on only while no caret is live (KeydownInputEvent.processEvent hands every key to WorldWdgt.pressKey, which acts on it itself only where neither a caret nor the editor focus took it, and WorldWdgt.focusVerbForKey, asked there, answers nothing while a caret is live: the one place the route asks it), so a caret, the first a key goes to, keeps its keys and one chord undoes one step. A caret can be live for a key in two ways: live as the key arrives (a text being typed in), or built by the editor focus while it handles that key -- a sheet's edit left open (its caret ended by the world when its window was collapsed) resumes on the sheet's next key and hands that key to its fresh caret (SimpleSpreadsheetWdgt.processKeyDown) -- and in both the world acts on the key no second time. A text's history keeps a state after each character typed (StringWdgt.pushUndoState, before and after each insert, a move of one character merged), so one undo takes back the last character typed.",
+     "scenario": "Park the pointer. Put an editable text 'abc' on the desktop, click it at slot 3 and type XY; press Cmd+Z; end the edit and destroy the text. Launch a Sheets Maker; click its cell B2 and type 789; collapse its window by its strip's button and show it again the same way; press Cmd+Z. Press Escape and destroy the Sheets Maker.",
+     "assertions": "This is a non-screenshot assertion test. Fixture: the suite's keyboard is a Mac's; a caret is live in the text, which reads abcXY. (a) After one Cmd+Z the text reads abcX: one typing step (the states the text keeps for XY typed at slot 3 are abc, abcX and abcXY; an undo goes back one). Fixture: an edit of B2 is live, its text 789; put away and shown again, the sheet shows (not put away), is editing, and no caret is live. (b) After one Cmd+Z a caret is live in B2's editor and its text reads 78 (the editor's states for 789 typed are 7, 78 and 789: the seed digit starts the edit, each later digit adds a state; one undo goes back one; two would read 7).",
+     "provenance": "Authored 2026-12-03 for the paint-app plan's unit U4, where the undo keys reach a focused drawing through one world route while no caret is live (Fizzygum/docs/plans/paint-app-plan.md; the U4 research report's test 5, and the unit's ruling R-a: the route also steps aside when a caret is live after the receivers, since a sheet's edit left open builds a caret inside them and hands it the key). Every expected value is derived from the text's undo model (StringWdgt.pushUndoState's states for the characters typed), never read off the product. Its plants, one per rule, under Fizzygum-tests/.scratch/paint-app/u4/plants/: macroUndoKeysStayTheCaretsWhileATextIsEdited-world-takes-keys-while-a-caret-is-live.js (a) and -route-checks-the-caret-only-before-the-receivers.js (b). The edit left open is made as SystemTest_macroSheetEditLeftOpenByAPutAwayResumes makes it, by a collapse of the sheet's window. High-level: the text's spot and the cell are authored, not significant; the sheet is found by its class, its cell by the toolkit's spreadsheetCellAt, the sheet's window as the frame its launch added; the sheet's open-edit flag is read as that test reads it.",
+diff --git a/tests/SystemTest_macroUndoKeysStayTheCaretsWhileATextIsEdited/SystemTest_macroUndoKeysStayTheCaretsWhileATextIsEdited_automationCommands.js b/tests/SystemTest_macroUndoKeysStayTheCaretsWhileATextIsEdited/SystemTest_macroUndoKeysStayTheCaretsWhileATextIsEdited_automationCommands.js
+index a619f0d0d2..eb7a60eaef 100644
+--- a/tests/SystemTest_macroUndoKeysStayTheCaretsWhileATextIsEdited/SystemTest_macroUndoKeysStayTheCaretsWhileATextIsEdited_automationCommands.js
++++ b/tests/SystemTest_macroUndoKeysStayTheCaretsWhileATextIsEdited/SystemTest_macroUndoKeysStayTheCaretsWhileATextIsEdited_automationCommands.js
+@@ -8,7 +8,7 @@ SystemTest_macroUndoKeysStayTheCaretsWhileATextIsEdited_automationCommands = {
+     "mainMacroSource":
+ `theTest_InputEvents_Macro = ->
+   # THE UNDO KEYS STAY THE CARET'S WHILE A TEXT IS EDITED. The world takes the undo and redo chords for what an undo
+-  # acts on only while no caret is live (KeydownInputEvent.processEvent -> WorldWdgt.processKeyDownAsFocusVerb): a
++  # acts on only while no caret is live (KeydownInputEvent.processEvent -> WorldWdgt.pressKey): a
+   # live caret takes them itself, the first a key goes to, so one chord undoes one step and never two. Two ways a caret
+   # can be live for a key: it was live as the key arrived (a text being typed in), or the editor focus built it while
+   # handling the key -- a sheet's edit left open resumes on the sheet's next key and hands that key to its fresh caret
+diff --git a/tests/SystemTest_macroUndoTakesBackTheLastMarkOnASlide/SystemTest_macroUndoTakesBackTheLastMarkOnASlide.js b/tests/SystemTest_macroUndoTakesBackTheLastMarkOnASlide/SystemTest_macroUndoTakesBackTheLastMarkOnASlide.js
+index b9e4773dfa..27b3f6896c 100644
+--- a/tests/SystemTest_macroUndoTakesBackTheLastMarkOnASlide/SystemTest_macroUndoTakesBackTheLastMarkOnASlide.js
++++ b/tests/SystemTest_macroUndoTakesBackTheLastMarkOnASlide/SystemTest_macroUndoTakesBackTheLastMarkOnASlide.js
+@@ -6,7 +6,7 @@ var SystemTest_macroUndoTakesBackTheLastMarkOnASlide;
+ SystemTest_macroUndoTakesBackTheLastMarkOnASlide = {
+     "timeRecorded": "2026-12-22T00:00:00.000Z",
+     "description": "Macro test: pencil lines kept as marks on a slide's page are taken back by Cmd+Z and by a floating paint toolbox's Undo cell, each to the bin, and put back by Shift+Cmd+Z and the Redo cell where they stood, in front; a mark kept after an undo drops the redo; the cells follow a flip of the answers that no focus write carries; a Draw window nested on the page undoes its own drawing; a held stroke refuses an undo in words; the desktop keeps its own history.",
+-    "intent": "Verify that a surface that keeps marks as widgets keeps a history of them and answers the undo protocol for it (PanelWdgt.noteWidgetMadeOnMe, canUndo, canRedo, undo, redo): an undo sends the newest mark still standing on the surface to the bin, as a close does; a redo puts the mark undone last back at its offset from the surface's top left as at its undo, in front; a mark kept after an undo drops the redo. The surface is what an undo acts on while it has the editor focus, which a stroke's release gives it (WorldWdgt.undoSubject), so the undo keys reach it (WorldWdgt.processKeyDownAsFocusVerb) and so do the Undo and Redo cells of a paint toolbox floating on the desktop; their looks follow the answers, which the surface tells no one: the world reads them every cycle and announces a flip (WorldWdgt._keepEditingOnScreenNoSettle), so a mark kept where the focus already stands, which writes no new focus, still reaches the cells. Each surface keeps its own: a Draw window nested on the page undoes its drawing's strokes, its docked Undo cell acting on its drawing whatever has the focus. While a stroke is open on the surface an undo is refused in words in a bubble beside the hand (PanelWdgt._undoNoSettle, aStrokeIsOpenOnMe). The desktop keeps a history of its own marks.",
++    "intent": "Verify that a surface that keeps marks as widgets keeps a history of them and answers the undo protocol for it (PanelWdgt.noteWidgetMadeOnMe, canUndo, canRedo, undo, redo): an undo sends the newest mark still standing on the surface to the bin, as a close does; a redo puts the mark undone last back at its offset from the surface's top left as at its undo, in front; a mark kept after an undo drops the redo. The surface is what an undo acts on while it has the editor focus, which a stroke's release gives it (WorldWdgt.undoSubject), so the undo keys reach it (WorldWdgt.pressKey) and so do the Undo and Redo cells of a paint toolbox floating on the desktop; their looks follow the answers, which the surface tells no one: the world reads them every cycle and announces a flip (WorldWdgt._keepEditingOnScreenNoSettle), so a mark kept where the focus already stands, which writes no new focus, still reaches the cells. Each surface keeps its own: a Draw window nested on the page undoes its drawing's strokes, its docked Undo cell acting on its drawing whatever has the focus. While a stroke is open on the surface an undo is refused in words in a bubble beside the hand (PanelWdgt._undoNoSettle, aStrokeIsOpenOnMe). The desktop keeps a history of its own marks.",
+     "scenario": "Open a Slides window by a program (world.openFrameWith, 1040 x 800 at (20, 40)) and float a paint toolbox at (1100, 60); the person holds black, the size step 2 and the pencil. Every line is a pencil line on the page from page column 60 to 300, the press declared on the page, the pointer parked after it. Line A along page row 60; Cmd+Z. Line B along row 140, the focus read before it. Line C along row 220. Cmd+Z, Shift+Cmd+Z; tap the floating Undo cell, then the Redo cell; Cmd+Z twice; Shift+Cmd+Z twice. Put the hand down, park, take the picture, take the pencil again. Press the page at row 300 and carry the press to column 300, holding it while Cmd+Z is pressed, then release; Cmd+Z. Open a Draw window and nest it on the page at page point (330, 40) (embed); stroke its drawing along drawing row 100 from column 100 to 300; a line on the page along row 380; Cmd+Z; stroke the drawing along row 200, its area read; Cmd+Z; a line on the page along row 460; tap the Draw window's docked Undo cell. A pencil line on the bare desktop from (1300, 780) to (1600, 780); Cmd+Z. Give the person back the choices; destroy every mark resting in the bin, the Slides window and the toolbox.",
+     "assertions": "Every expected value is derived from the test's own strokes and the places their marks stood before each change. A cell's look on the screen is read over its box inset by 4 px: lit where pixels of theme.toolbarGlyph show and none of theme.toolbarGlyphDimmed, dimmed the other way round. A rests in a bin means WorldWdgt.binContents lists it. Fixture: after A the page has the focus and is the undo subject; Undo lit, Redo dimmed. (2) Cmd+Z: A rests, the page holds no mark, the focus still on it; Undo dimmed, Redo lit. (1) The focus on the page before B; B kept, the focus still on the page; Undo lit and Redo dimmed, read on the screen at B's step. (4) canRedo is false, Redo dimmed, and A rests in the bin still, not destroyed. (2) Cmd+Z: C rests, B stands; Shift+Cmd+Z: C stands where it stood, in front, out of the bin. (3) The floating Undo cell's press: C rests, B stands, the focus on the page; the Redo cell's press: C where it stood, in front. (2) Cmd+Z twice: B and C rest, the page holds no mark, Undo dimmed and Redo lit; Shift+Cmd+Z: B where it stood, C resting; again: C where it stood, in front, two marks. Undo lit and Redo dimmed before the picture. (6) While the line is held: canUndo true, canRedo false, one bubble saying 'A stroke is\\nunder way', C standing; released, Cmd+Z sends the held line to the bin and leaves C. (5) The Draw window nested on the page, holding the pencil, with a docked Undo cell; its stroke gives its drawing the focus, the page's line gives the page the focus; Cmd+Z sends the page's line to the bin and 0 pixels of the drawing's area differ from those after its stroke; a second stroke on the drawing changes its area (more than 0 pixels differ from those after the first stroke) and leaves the focus on the drawing, and Cmd+Z then leaves the focus on the drawing, 0 pixels differing from those after the first stroke, the page's marks as before; with the focus on the page, the docked Undo's press leaves 0 pixels differing from those before the first stroke and the page's marks as before. (7) The desktop's line is kept on the desktop and gives it the focus, Undo lit; Cmd+Z sends it to the bin, off the desktop, Undo dimmed and Redo lit. Last, no window, no mark in the world and none in the bin. Picture image_0, after the second redo: the page holding B and C, the floating toolbox's Undo lit and Redo dimmed.",
+     "provenance": "Authored 2026-12-22 for unit P11 of Fizzygum docs/plans/marks-as-widgets/marks-as-widgets-plan.md (§4.10 undo off a drawing; the unit's research, Fizzygum-tests/.scratch/marks-as-widgets/p11/RESEARCH.md §7.1, claims 1 to 7). Claim (1) is read where the release writes no new focus, after an undo left the page with nothing to undo, so nothing the focus announces brings the cells B's flip: only the world's once-per-cycle look at the undo subject's answers (WorldWdgt._keepEditingOnScreenNoSettle) does, and (1) reads both looks on the screen at B's step. Its plants, one per rule, under Fizzygum-tests/.scratch/marks-as-widgets/p11/plants/, each header naming the claim it fails first; here: always-the-desktop.js fails the fixture after A first (Undo dimmed); station-blind-to-undo.js fails (2), the first Cmd+Z (the looks not announced, lit and dimmed still); moved-within-forgotten.js fails that same (2) (Redo dimmed: A forgotten as it left the page); record-keeps-redo.js fails (1) (Redo lit: A still one to redo), (4) beside it; redo-without-place.js fails (2), the Shift+Cmd+Z that puts C back (C's place); open-stroke-not-refused.js fails (6). This test holds whole under the others (moved-off-taken.js, passed-over-dropped.js, prune-removed.js, rests-anywhere.js, redo-open-stroke-not-refused.js, one-shared-history.js), each failing another test of the unit first. High-level: the windows' spots, the lines' rows and columns and the parking spot are authored, not significant.",

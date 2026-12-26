@@ -463,9 +463,9 @@ AUTHORED 2026-11-15, the fourth SURVEY of ten candidate cleanup arcs, ordered by
 - [ ] ⛔ §9 (1 to 1½ days; left for a later day by the owner 2026-11-15; owner: which profiles are products): no verb, leg or gate builds `lean`, `dev-notests` or `dev-precompiled`
 
 ### `plans/unification-survey-plan.md`
-AUTHORED 2026-12-22, a SURVEY of thirteen candidate arcs and fourteen small tidy-ups, each making one mechanism of two or freeing a behaviour kept inside one class or one app (its model: the marks-as-widgets arc), ordered by win against effort. Each item carries its evidence, its effort estimate, its re-measure command and its first step. §1's step 1 is done, and of its step 2 a move, a resize and a turn within one surface; §9, §4 and §2 are done; no other item is ruled or started. ⛔ owner ruling first, named in the item.
+AUTHORED 2026-12-22, a SURVEY of thirteen candidate arcs and fourteen small tidy-ups, each making one mechanism of two or freeing a behaviour kept inside one class or one app (its model: the marks-as-widgets arc), ordered by win against effort. Each item carries its evidence, its effort estimate, its re-measure command and its first step. §1's step 1 is done, and of its step 2 a move, a resize and a turn within one surface; §9, §4 and §2 are done; §3 has its plan, which also takes §1's delete; no other item is ruled or started. ⛔ owner ruling first, named in the item.
 - [ ] ⛔ §1, the rest of step 2, and step 3 (Medium each; owner: who owns a move between surfaces): a delete and a move between surfaces as steps, then one history class; done: step 1 (`archive/undo-of-made-widgets/`), a move, a resize and a turn within one surface (`archive/undo-of-moves-and-resizes/`)
-- [ ] ⛔ §3 (Medium; owner: what a selected widget does with Delete and the arrows): keys and the clipboard go to the focus, not to a set of registered receivers
+- [ ] §3 (Medium): keys and the clipboard go to the focus, not to a set of registered receivers; ruled 2026-12-26; it has its plan (`plans/keys-to-the-focus/`), which builds the keys, takes §1's delete, and leaves the clipboard
 - [ ] ⛔ §5 (Large; owner: pick, then press): creators and templates as tools in the hand, and the tool cell's lid goes; takes up "Any widget class drawn out by its box" above
 - [ ] ⛔ §6 (Large; an arc of its own): a command declared once, shown as menu row, tool cell and chord; takes up "Menus as data" above
 - [ ] ⛔ §7 (Medium to Large; owner: the world's arrange precedence): docking as a host's ability; joins "T5 — desktop-edge docking" and the docking family line above
@@ -474,6 +474,10 @@ AUTHORED 2026-12-22, a SURVEY of thirteen candidate arcs and fourteen small tidy
 - [ ] ⛔ §11 (Large; owner: a new island policy): a scaled drawing as a 1:1 drawing in a scale-to-fit island
 - [ ] ⛔ §12 (Medium; owner: the notebook's D1 to D4): a calculating node as a cell outside a sheet, one formula evaluator
 - [ ] ⛔ §13 (Medium; owner: wires on `Widget`): every widget with pins can drive a wire, not only a `ControllerWdgt`
+
+### `plans/keys-to-the-focus/keys-to-the-focus-plan.md` — a key has one taker: the caret, else the focus, else the world; Delete and the arrows act on the selected item, and undo takes back a delete
+AUTHORED 2026-12-26, the unification survey's §3 with the delete of its §1 (step 2) folded in, with a prototype that changes no source (`prototype/` beside it) and the plan's own edits proven on a copy of both repositories (`patches/` beside it). The set of keyboard receivers goes, with its marker in a saved file: a key is handed to the live caret, else to what the person works on, else read as a verb of the world's own. On that route Delete and Backspace send the selected item to the bin and the arrows nudge it (a run of nudges is one undo step), a surface's history keeps a widget removed (the menu's Delete and Close, a nested window's bar), and Shift with a movement key extends a selection standing in a text with no caret. A file saved before with a spreadsheet in it is refused (ruled). The owner's eight rulings are its §6.1, what it chose under them its §6.2. It leaves the clipboard, and the keys its §11 lists.
+- [ ] §7's units U0 to U5 (Medium), by the start prompt of its Appendix D: a key goes to one taker, undo takes back a delete, Delete and the arrows act on the selected item, Shift with a movement key extends a standing selection, docs and close
 - [ ] §14 (a day or less each): fourteen small tidy-ups, each with its evidence
 
 ## Residual / parked items (owning doc archived)

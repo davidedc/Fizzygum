@@ -1,0 +1,636 @@
+diff --git a/scripts/lib/serialization-expectations.js b/scripts/lib/serialization-expectations.js
+index 4ea7634fc2..0ae12abfaa 100644
+--- a/scripts/lib/serialization-expectations.js
++++ b/scripts/lib/serialization-expectations.js
+@@ -138,12 +138,12 @@ const EXPECTATIONS = {
+   'world.ephemeral.nestedExcludedFromSnapshot': true, // an ephemeral INSIDE a panel (in a rotated widget's island) is absent from the snapshot
+ 
+   // --- a copy or a save carries no caret and no nested overlay (Widget.isLeftOutOfCopiesAndSaves) ---
+-  'midEdit.copyCarriesNoCaret':           true,   // a panel copied while a text in it is edited: no caret under the copy (its one child the text), the world sets still hold the one live caret
+-  'midEdit.saveCarriesNoCaret':           true,   // ditto saved: no caret record, none naming keyboardReceiver, the root lists one child; the restore adds no caret, and ending the edit leaves none
++  'midEdit.copyCarriesNoCaret':           true,   // a panel copied while a text in it is edited: no caret under the copy (its one child the text), the stepping widgets still hold the one live caret
++  'midEdit.saveCarriesNoCaret':           true,   // ditto saved: no caret record, the root lists one child; the restore adds no caret, and ending the edit leaves none
+   'overlay.nestedEphemeralLeftOut':       true,   // an ephemeral inside a panel (in a rotated widget's island): neither the panel's copy nor its save carries it
+-  'midEdit.rotatedTextCopyCarriesNoCaret': true,  // a tilted desktop text edited (its caret in the text's island): the figure's copy holds no caret, the world sets keep the one live caret, the figure's save no caret record
+-  'spreadsheet.roundtrip.midBarEditCarriesNoCaret': true, // a sheet's window copied, saved and restored while its FORMULA BAR is edited: no caret in the copy, the file or the restore; the sets hold 1/1 through, 0/0 after Escape
+-  'memberships.receiverAndStepperTravel': true,   // a sheet (keyboard receiver) and a blinker (stepper): each record names its set's marker, the restore and the copy each join the set
++  'midEdit.rotatedTextCopyCarriesNoCaret': true,  // a tilted desktop text edited (its caret in the text's island): the figure's copy holds no caret, the stepping widgets keep the one live caret, the figure's save no caret record
++  'spreadsheet.roundtrip.midBarEditCarriesNoCaret': true, // a sheet's window copied, saved and restored while its FORMULA BAR is edited: no caret in the copy, the file or the restore; the stepping widgets hold 1 through, 0 after Escape
++  'memberships.stepperTravels':           true,   // a blinker (a stepper): its record names the set's marker, the restore and the copy each join the set
+   'world.midEdit.snapshotCarriesNoCaret': true,   // a world snapshot taken mid-edit holds no caret record, the caret under a panel or a desktop child; section.children = the children a save carries
+ 
+   // --- shared-teardown hygiene (2026-07-29): loadWorldSnapshot drops every dangling reference ---
+diff --git a/scripts/serialization-roundtrip-headless.js b/scripts/serialization-roundtrip-headless.js
+index 16c0566486..ccca7b62b5 100644
+--- a/scripts/serialization-roundtrip-headless.js
++++ b/scripts/serialization-roundtrip-headless.js
+@@ -1257,10 +1257,10 @@ async function inPageSamePageChecks(backend) {
+     await R.settle(8);
+     const r2A1Cell = r2._cells.get('A1');
+     // no trace of the edit in a world set: no caret, and no destroyed widget, among the
+-    // keyboard receivers or the stepping widgets
++    // stepping widgets
+     const ghostsIn = (set) => [...set].filter((w) => w instanceof CaretWdgt || w.destroyed)
+       .map((w) => w.constructor.name + (w.destroyed ? '(destroyed)' : ''));
+-    const ghosts = ghostsIn(world.keyboardEventsReceivers).concat(ghostsIn(world.steppingWdgts));
++    const ghosts = ghostsIn(world.steppingWdgts);
+     const barText = r2._formulaBar && r2._formulaBar.textWdgt && r2._formulaBar.textWdgt.text;
+     const premise = editingAtSave && caretOnA1Editor && caretRecords === 0 && a1RecordChildren === 2 && !caretAfterEscape;
+     add('spreadsheet.roundtrip.midEditClean',
+@@ -1286,12 +1286,12 @@ async function inPageSamePageChecks(backend) {
+   //     window as the Sheets Maker builds it (SpreadsheetApp.buildWindow), focused as a click in it focuses it, and the
+   //     edit is opened by the bar's own public entry, the one a click on its text calls (SheetFormulaBarWdgt.activated →
+   //     SimpleSpreadsheetWdgt.editInFormulaBarAtPointer). The edit ends as a person ends it: Escape to the live caret.
+-  //     PREMISE: the bar edit open (_editInBar), the caret live under the sheet's SheetFormulaBarWdgt, one caret in each
+-  //     world set. ---
++  //     PREMISE: the bar edit open (_editInBar), the caret live under the sheet's SheetFormulaBarWdgt, one caret among
++  //     the stepping widgets. ---
+   {
+     const caretsUnder = (root) => root.allChildrenBottomToTop().filter((w) => w instanceof CaretWdgt).length;
+     const caretsAmong = (set) => [...set].filter((w) => w instanceof CaretWdgt).length;
+-    const sets = () => caretsAmong(world.keyboardEventsReceivers) + '/' + caretsAmong(world.steppingWdgts);
++    const sets = () => String(caretsAmong(world.steppingWdgts));
+     const win = new SpreadsheetWdgt();
+     let copy, restored;
+     try {
+@@ -1306,7 +1306,7 @@ async function inPageSamePageChecks(backend) {
+       const editInBar = sheet._editInBar === true;
+       const caretUnder = caret && caret.parent ? caret.parent.constructor.name : 'none';
+       const setsAtStart = sets();
+-      const premise = editInBar && !!caret && caret.parent instanceof SheetFormulaBarWdgt && caret.parent === bar && setsAtStart === '1/1';
++      const premise = editInBar && !!caret && caret.parent instanceof SheetFormulaBarWdgt && caret.parent === bar && setsAtStart === '1';
+       copy = win.fullCopy();
+       world.add(copy);
+       copy.moveTo(R.P(620, 90));
+@@ -1323,9 +1323,9 @@ async function inPageSamePageChecks(backend) {
+       await R.settle(4);
+       const setsAfterEnd = sets();
+       add('spreadsheet.roundtrip.midBarEditCarriesNoCaret',
+-        premise && copyCarets === 0 && setsAfterCopy === '1/1' && caretRecords === 0 && restoredCarets === 0 &&
+-          setsAfterLoad === '1/1' && setsAfterEnd === '0/0' && world.caret === undefined,
+-        'premise: editInBar=' + editInBar + ' caretUnder=' + caretUnder + ' carets receiver/stepping=' + setsAtStart +
++        premise && copyCarets === 0 && setsAfterCopy === '1' && caretRecords === 0 && restoredCarets === 0 &&
++          setsAfterLoad === '1' && setsAfterEnd === '0' && world.caret === undefined,
++        'premise: editInBar=' + editInBar + ' caretUnder=' + caretUnder + ' stepping carets=' + setsAtStart +
+           '; copy: carets=' + copyCarets + ' sets=' + setsAfterCopy + '; file: caretRecords=' + caretRecords +
+           '; restored: carets=' + restoredCarets + ' sets=' + setsAfterLoad + '; after Escape: sets=' + setsAfterEnd +
+           ' caret=' + (world.caret === undefined ? 'none' : 'live'));
+@@ -3099,15 +3099,14 @@ async function inPageSamePageChecks(backend) {
+   //     TreeNode.childrenCarriedByCopiesAndSaves): the world parks the text caret under the edited text's PARENT for its
+   //     one edit (WorldWdgt._editTearingAndAddingCaretWith), so it can stand inside a container that is copied or saved,
+   //     and it is no part of it; nor is an EPHEMERAL overlay, at whatever depth it stands. A carried caret is a second
+-  //     keyboard receiver and stepper that world.stopEditing never ends; a carried overlay is one no reconciler owns.
++  //     stepper that world.stopEditing never ends; a carried overlay is one no reconciler owns.
+   //     Each check holds a PREMISE -- an edit open on a text inside a panel, its caret the panel's child and the one
+-  //     caret of both world sets; one ephemeral under the panel, no world child -- so an ordinary copy or save cannot
+-  //     pass it. ---
++  //     caret among the stepping widgets; one ephemeral under the panel, no world child -- so an ordinary copy or save
++  //     cannot pass it. ---
+   {
+     const caretsUnder = (root) => root.allChildrenBottomToTop().filter((w) => w instanceof CaretWdgt).length;
+     const caretsAmong = (set) => [...set].filter((w) => w instanceof CaretWdgt);
+-    const setsDetail = () => 'receiver carets=' + caretsAmong(world.keyboardEventsReceivers).length +
+-      ' stepping carets=' + caretsAmong(world.steppingWdgts).length;
++    const setsDetail = () => 'stepping carets=' + caretsAmong(world.steppingWdgts).length;
+     // a panel on the desktop holding an editable text, the edit open on it; a throw while building it ends the edit and
+     // destroys the panel before it passes on
+     const editedTextInAPanel = async () => {
+@@ -3125,7 +3124,7 @@ async function inPageSamePageChecks(backend) {
+         await R.settle(4);
+         const caret = world.caret;
+         const premise = !!caret && caret.target === txt && caret.parent === panel &&
+-          caretsAmong(world.keyboardEventsReceivers).length === 1 && caretsAmong(world.steppingWdgts).length === 1;
++          caretsAmong(world.steppingWdgts).length === 1;
+         const premiseDetail = 'premise: caret=' + (caret ? 'live' : 'none') + ' onTheText=' + !!(caret && caret.target === txt) +
+           ' underThePanel=' + !!(caret && caret.parent === panel) + ' ' + setsDetail();
+         return { panel, caret, premise, premiseDetail };
+@@ -3146,13 +3145,12 @@ async function inPageSamePageChecks(backend) {
+         world.add(copy);
+         copy.moveTo(R.P(480, 140));
+         await R.settle(4);
+-        const receivers = caretsAmong(world.keyboardEventsReceivers), steppers = caretsAmong(world.steppingWdgts);
++        const steppers = caretsAmong(world.steppingWdgts);
+         const copyChildren = copy.children.map((c) => c.constructor.name).join('+');
+         const copyText = copy.children[0] && copy.children[0].text;
+         add('midEdit.copyCarriesNoCaret',
+           f.premise && caretsUnder(copy) === 0 && copyChildren === 'TextWdgt' && copyText === 'hello' &&
+-            receivers.length === 1 && receivers[0] === f.caret && steppers.length === 1 && steppers[0] === f.caret &&
+-            world.caret === f.caret,
++            steppers.length === 1 && steppers[0] === f.caret && world.caret === f.caret,
+           f.premiseDetail + '; copy: carets=' + caretsUnder(copy) + ' children=' + copyChildren + ' text=' + JSON.stringify(copyText) +
+             '; after the copy: ' + setsDetail() + ' liveCaretUnchanged=' + (world.caret === f.caret));
+       } finally {
+@@ -3163,9 +3161,9 @@ async function inPageSamePageChecks(backend) {
+       }
+     } catch (e) { add('midEdit.copyCarriesNoCaret', false, 'threw: ' + e.message); }
+ 
+-    // the SAVE: no caret record, no record naming the keyboard receivers, the root's children record listing its one
+-    // child; the restore holds no caret and adds none to the world sets; ending the edit leaves no caret in either
+-    // (a restored one outlives the edit there -- the defect's signature)
++    // the SAVE: no caret record, the root's children record listing its one child; the restore holds no caret and adds
++    // none to the stepping widgets; ending the edit leaves no caret there (a restored one outlives the edit there --
++    // the defect's signature)
+     try {
+       const f = await editedTextInAPanel();
+       let restored;
+@@ -3174,7 +3172,6 @@ async function inPageSamePageChecks(backend) {
+         const env = JSON.parse(s);
+         const records = env.objects || [];
+         const caretRecords = records.filter((o) => o && o.class === 'CaretWdgt').length;
+-        const keyboardReceiverRecords = records.filter((o) => o && Array.isArray(o.memberships) && o.memberships.includes('keyboardReceiver')).length;
+         const rootRecord = records[env.root];
+         const rootChildren = rootRecord && rootRecord.props && rootRecord.props.children && records[rootRecord.props.children.$r];
+         const rootChildCount = rootChildren && Array.isArray(rootChildren.items) ? rootChildren.items.length : -1;
+@@ -3184,16 +3181,15 @@ async function inPageSamePageChecks(backend) {
+         await R.settle(4);
+         const restoredCarets = caretsUnder(restored);
+         const afterLoad = setsDetail();
+-        const loadAddsNone = caretsAmong(world.keyboardEventsReceivers).length === 1 && caretsAmong(world.steppingWdgts).length === 1;
++        const loadAddsNone = caretsAmong(world.steppingWdgts).length === 1;
+         world.stopEditing();
+         await R.settle(4);
+         const afterEnd = setsDetail();
+-        const endLeavesNone = world.caret === undefined && caretsAmong(world.keyboardEventsReceivers).length === 0 &&
+-          caretsAmong(world.steppingWdgts).length === 0;
++        const endLeavesNone = world.caret === undefined && caretsAmong(world.steppingWdgts).length === 0;
+         add('midEdit.saveCarriesNoCaret',
+-          f.premise && caretRecords === 0 && keyboardReceiverRecords === 0 && rootChildCount === 1 && restoredCarets === 0 &&
++          f.premise && caretRecords === 0 && rootChildCount === 1 && restoredCarets === 0 &&
+             loadAddsNone && endLeavesNone,
+-          f.premiseDetail + '; file: caretRecords=' + caretRecords + ' keyboardReceiverRecords=' + keyboardReceiverRecords +
++          f.premiseDetail + '; file: caretRecords=' + caretRecords +
+             ' rootChildren=' + rootChildCount + '; restored: carets=' + restoredCarets + '; after the load: ' + afterLoad +
+             '; after the edit ends: ' + afterEnd + ' caret=' + (world.caret === undefined ? 'none' : 'live'));
+       } finally {
+@@ -3225,18 +3221,17 @@ async function inPageSamePageChecks(backend) {
+         const figureIsTheIsland = inAnIsland && figure === txt.parent;
+         const caretInTheIsland = !!caret && caret.target === txt && caret.parent === txt.parent;
+         const setsBefore = setsDetail();
+-        const premise = figureIsTheIsland && caretInTheIsland &&
+-          caretsAmong(world.keyboardEventsReceivers).length === 1 && caretsAmong(world.steppingWdgts).length === 1;
++        const premise = figureIsTheIsland && caretInTheIsland && caretsAmong(world.steppingWdgts).length === 1;
+         copy = figure.fullCopy();
+         world.add(copy);
+         copy.moveTo(R.P(700, 420));
+         await R.settle(4);
+         const copiedText = copy.allChildrenBottomToTop().find((w) => w instanceof TextWdgt);
+-        const receivers = caretsAmong(world.keyboardEventsReceivers), steppers = caretsAmong(world.steppingWdgts);
++        const steppers = caretsAmong(world.steppingWdgts);
+         const caretRecords = (JSON.parse(figure.serialize()).objects || []).filter((o) => o && o.class === 'CaretWdgt').length;
+         add('midEdit.rotatedTextCopyCarriesNoCaret',
+           premise && caretsUnder(copy) === 0 && !!copiedText && copiedText.text === 'rotated' &&
+-            receivers.length === 1 && receivers[0] === caret && steppers.length === 1 && steppers[0] === caret && caretRecords === 0,
++            steppers.length === 1 && steppers[0] === caret && caretRecords === 0,
+           'premise: inAnIsland=' + inAnIsland + ' figureIsTheIsland=' + figureIsTheIsland + ' caretInTheIsland=' + caretInTheIsland +
+             ' ' + setsBefore + '; copy: carets=' + caretsUnder(copy) + ' text=' + JSON.stringify(copiedText && copiedText.text) +
+             '; after the copy: ' + setsDetail() + '; file: caretRecords=' + caretRecords);
+@@ -3291,13 +3286,12 @@ async function inPageSamePageChecks(backend) {
+     } catch (e) { add('overlay.nestedEphemeralLeftOut', false, 'threw: ' + e.message); }
+   }
+ 
+-  // --- THE WORLD SETS TRAVEL WITH THEIR LEGITIMATE MEMBERS: a save writes the marker of each world set holding a widget
++  // --- A WORLD SET TRAVELS WITH ITS LEGITIMATE MEMBERS: a save writes the marker of each world set holding a widget
+   //     (Serializer.membershipsFor, over Serializer.WORLD_SET_MEMBERSHIPS), a load re-registers the restored widget in
+   //     that set (Deserializer, pass 4(b)), and a copy is enrolled where its original is (the Duplicator's finishing:
+-  //     Widget.alignCopiedWidgetToKeyboardEventsReceiversSet, alignCopiedWidgetToSteppingStructures). The caret rides no
+-  //     copy and no save, so members that do carry this proof: a sheet, a keyboard receiver from its constructor, and a
+-  //     blinker, a stepper from its constructor. PREMISE: each original is in its set. Nothing is asserted about the
+-  //     sets' other members. ---
++  //     Widget.alignCopiedWidgetToSteppingStructures). The caret rides no copy and no save, so a member that does
++  //     carries this proof: a blinker, a stepper from its constructor. PREMISE: the original is in its set. Nothing is
++  //     asserted about the set's other members. ---
+   {
+     const made = [];
+     try {
+@@ -3323,11 +3317,10 @@ async function inPageSamePageChecks(backend) {
+             '] names ' + marker + '=' + facts.recordNamesIt + ' restored in ' + setField + '=' + facts.restored +
+             ' copy in ' + setField + '=' + facts.copy };
+       };
+-      const receiver = await travelOf('receiver (SimpleSpreadsheetWdgt)', new SimpleSpreadsheetWdgt(), 'keyboardEventsReceivers', 'keyboardReceiver');
+       const stepper = await travelOf('stepper (BlinkerWdgt)', new BlinkerWdgt(), 'steppingWdgts', 'stepping');
+-      add('memberships.receiverAndStepperTravel', receiver.ok && stepper.ok, receiver.detail + '; ' + stepper.detail);
++      add('memberships.stepperTravels', stepper.ok, stepper.detail);
+     } catch (e) {
+-      add('memberships.receiverAndStepperTravel', false, 'threw: ' + e.message);
++      add('memberships.stepperTravels', false, 'threw: ' + e.message);
+     } finally {
+       for (const w of made) if (w && !w.destroyed) w.fullDestroy();
+       await R.settle(4);
+@@ -4895,7 +4888,6 @@ async function inPageWorldTeardownHygiene(backend) {
+     // destroy unregisters: the dying widget takes itself out, so none ever holds a corpse, and
+     // after a load each legitimately holds LIVE widgets of the restored world
+     steppingWdgts: 'Widget._destroyNoSettle deletes the dying widget',
+-    keyboardEventsReceivers: 'Widget._destroyNoSettle deletes the dying widget',
+     wdgtsDetectingClickOutsideMeOrAnyOfMeChildren: 'Widget._destroyNoSettle deletes the dying widget',
+     widgetsReferencingOtherWidgets: 'its members are shortcuts, and ShortcutWdgt._destroyNoSettle deletes the dying one',
+     // filtered, not cleared: a surviving widget's pending damage is still owed a repaint, and the
+@@ -5598,7 +5590,7 @@ async function inPageWorldLoadGuards(backend) {
+     (env) => { sw(env).props = ['not', 'props']; },
+     (env) => { sw(env).props = JSON.parse('{"__proto__": {"$wk": "world"}}'); },
+     (env) => { env.objects.push({ class: '$Array', items: [], memberships: ['stepping'] }); },
+-    (env) => { env.objects.push({ class: 'Point', props: { x: 1, y: 2 }, memberships: ['keyboardReceiver'] }); },
++    (env) => { env.objects.push({ class: 'Point', props: { x: 1, y: 2 }, memberships: ['openPopUp'] }); },
+     (env) => { sw(env).memberships = 'stepping'; },
+     (env) => { env.objects.push(JSON.parse(JSON.stringify(sw(env)))); },   // a second record of one class with one iid
+     (env) => { env.world.idCounters.StringWdgt = sw(env).iid - 1; },       // an iid above its class's count
+diff --git a/tests/SystemTest_macroCaretJumpsFollowTheKeyboardFamily/SystemTest_macroCaretJumpsFollowTheKeyboardFamily.js b/tests/SystemTest_macroCaretJumpsFollowTheKeyboardFamily/SystemTest_macroCaretJumpsFollowTheKeyboardFamily.js
+index 11d5cfd29e..8bdc9b4c38 100644
+--- a/tests/SystemTest_macroCaretJumpsFollowTheKeyboardFamily/SystemTest_macroCaretJumpsFollowTheKeyboardFamily.js
++++ b/tests/SystemTest_macroCaretJumpsFollowTheKeyboardFamily/SystemTest_macroCaretJumpsFollowTheKeyboardFamily.js
+@@ -8,7 +8,7 @@ SystemTest_macroCaretJumpsFollowTheKeyboardFamily = {
+     "description": "Macro test: a caret's line ends, text ends, word jumps, select-all and its Shift selections follow the keyboard family of the person -- a Mac's chords on a Mac, a PC's on a PC, strictly -- and every key it acts on as a command has the browser's default kept off while it is live.",
+     "intent": "Verify the keyboard family (owner ruling 2026-11-18): the person holds it (User.keyboardFamily: ?keys=, else the platform's), and ONE definition maps a key or chord to a caret verb (CaretWdgt.keyVerbs for every family's arrows, Home and End; CaretWdgt.chordVerbs per family; CaretWdgt.verbFor reads both), read by the caret's keystroke handling and by the browser bridge that keeps the browser's own default (the page's scroll, for one) off those keys while the caret is live. Mac: Cmd+Left/Right the line's ends, Cmd+Up/Down the text's ends, Option+Left/Right word jumps, right landing at the word's END, Cmd+A select all; PC: Ctrl+Home/End the text's ends, Ctrl+Left/Right word jumps, right landing at the next word's START, Ctrl+A select all, Alt+Left plain Left; both: Home/End the line's ends. Strict: a Mac's Ctrl chords and a PC's Cmd chords do nothing. Every jump extends the selection with Shift (CaretWdgt._jumpToNoSettle). A word is a run of letters, digits and underscores (TextSlots), so the smiley separates words and is never split. The suite pins the Mac family (WorldTestSupport._afterWorldResetNoSettle), as it pins the screen.",
+     "scenario": "Add an editable text of three lines whose second is 'sec😀ond line, here'. Before every chord, click right after the smiley. As a Mac: press Cmd+Left, Cmd+Right, Cmd+Up, Cmd+Down, Option+Left, Option+Right, Shift+Cmd+Right, Shift+Option+Left, Home, Ctrl+Home, Ctrl+Left, Ctrl+A and Cmd+A. Set the person's family to pc, then press Ctrl+Home, Ctrl+End, Ctrl+Left, Ctrl+Right, Shift+Ctrl+End, Home, End, Alt+Left, Cmd+Left, Cmd+A and Ctrl+A. Ask CaretWdgt.verbFor about four keys, and the browser bridge for its verdict on four fake keydowns while the caret is live and three after editing stops. Destroy the text.",
+-    "assertions": "Premises: the suite's family is mac; the text lays out as three lines; each click stands right after the smiley. Values, every slot named from the text, each as the slot and the selection a chord leaves: on a Mac, the line's start and end, the text's start and end, the start of 'sec' (over the smiley), the end of 'ond', the selection 'ond line, here', the selection 'sec😀', the line's start for Home, nothing moved for Ctrl+Home, Ctrl+Left and Ctrl+A, and the whole text selected for Cmd+A; on a PC, the text's start and end, the start of 'sec', the START of 'line', the selection to the text's end, the line's ends for Home and End, one character left over the smiley for Alt+Left, nothing for Cmd+Left and Cmd+A, and the whole text for Ctrl+A. verbFor answers goHome for a Mac's Cmd+Left, goLeft for a PC's Alt+Left, goHome for Home, and nothing for a typed letter. With a caret live, the bridge keeps the browser's default off a PC's Ctrl+Left and Ctrl+Home, which are no page-leaving chords (BrowserInputBridge._keydownDefaultIsPrevented), the receivers claim Alt+Left (_aKeyboardReceiverActsOnAsCommand, which the virtual keyboard input's verdict asks too), and the default is never kept off a letter; with no caret, it leaves Ctrl+Home to the browser and no receiver claims Alt+Left, while Alt+Left, a PC browser's Back, stays off on its own (BrowserInputBridge._leavesThePage). No error console opens.",
++    "assertions": "Premises: the suite's family is mac; the text lays out as three lines; each click stands right after the smiley. Values, every slot named from the text, each as the slot and the selection a chord leaves: on a Mac, the line's start and end, the text's start and end, the start of 'sec' (over the smiley), the end of 'ond', the selection 'ond line, here', the selection 'sec😀', the line's start for Home, nothing moved for Ctrl+Home, Ctrl+Left and Ctrl+A, and the whole text selected for Cmd+A; on a PC, the text's start and end, the start of 'sec', the START of 'line', the selection to the text's end, the line's ends for Home and End, one character left over the smiley for Alt+Left, nothing for Cmd+Left and Cmd+A, and the whole text for Ctrl+A. verbFor answers goHome for a Mac's Cmd+Left, goLeft for a PC's Alt+Left, goHome for Home, and nothing for a typed letter. With a caret live, the bridge keeps the browser's default off a PC's Ctrl+Left and Ctrl+Home, which are no page-leaving chords (BrowserInputBridge._keydownDefaultIsPrevented), the world claims Alt+Left (_theWorldActsOnAsCommand, which the virtual keyboard input's verdict asks too), and the default is never kept off a letter; with no caret, it leaves Ctrl+Home to the browser and nothing claims Alt+Left, while Alt+Left, a PC browser's Back, stays off on its own (BrowserInputBridge._leavesThePage). No error console opens.",
+     "provenance": "Authored 2026-11-18 (overnight loop, editing-residue plan U3) for the BACKLOG item 'No keyboard way to a line's ends on a keyboard without Home and End' and the owner's ruling that keys follow each platform's convention, with word jumps added: CaretWdgt's _ctrl and cmd handled only a and z on every machine. Research: Fizzygum-tests/.scratch/overnight-editing-residue/research/R1-text/R1-text.md section B; bite plants in Fizzygum-tests/.scratch/overnight-editing-residue/u3/. Hand check for the owner (not checkable headless): in a headed Chrome on a Mac, Cmd+Left in a text must not navigate Back.",
+     "tags": [
+         "macro",
+diff --git a/tests/SystemTest_macroCaretJumpsFollowTheKeyboardFamily/SystemTest_macroCaretJumpsFollowTheKeyboardFamily_automationCommands.js b/tests/SystemTest_macroCaretJumpsFollowTheKeyboardFamily/SystemTest_macroCaretJumpsFollowTheKeyboardFamily_automationCommands.js
+index 236ebe2d11..508c12837b 100644
+--- a/tests/SystemTest_macroCaretJumpsFollowTheKeyboardFamily/SystemTest_macroCaretJumpsFollowTheKeyboardFamily_automationCommands.js
++++ b/tests/SystemTest_macroCaretJumpsFollowTheKeyboardFamily/SystemTest_macroCaretJumpsFollowTheKeyboardFamily_automationCommands.js
+@@ -72,16 +72,16 @@ SystemTest_macroCaretJumpsFollowTheKeyboardFamily_automationCommands = {
+   # THE BROWSER BRIDGE asks the live caret, which answers by the same definition, on its canvas and on the virtual
+   # keyboard's input alike: while a caret is live (here a PC's), the browser's own default is kept off a PC's
+   # Ctrl+Left and Ctrl+Home, which are no page-leaving chords, so the caret's claim alone keeps them off, and the
+-  # receivers (the caret) claim Alt+Left; never a letter. With no caret, no receiver claims them, so Ctrl+Home is the
++  # caret, which the key goes to, claims Alt+Left; never a letter. With no caret, nothing claims them, so Ctrl+Home is the
+   # browser's again, while Alt+Left, a PC browser's Back, stays off on its own (the bridge's page-leaving rule,
+   # BrowserInputBridge._leavesThePage). (An oracle: no headless browser has a Back for a key to take.)
+   bridge = world.browserInput
+   fake = (k, ctrl, alt) -> {key: k, ctrlKey: ctrl, altKey: alt, metaKey: false, target: world.worldCanvas}
+-  liveVerdicts = [(bridge._keydownDefaultIsPrevented fake "ArrowLeft", true, false), (bridge._keydownDefaultIsPrevented fake "Home", true, false), (bridge._aKeyboardReceiverActsOnAsCommand fake "ArrowLeft", false, true), (bridge._keydownDefaultIsPrevented fake "a", false, false)].join()   # macro-private-call-sanctioned: oracle -- the bridge's own verdict, which no headless browser can show
+-  @assertValuesEqual "with a caret live, the bridge keeps the browser off Ctrl+Left and Ctrl+Home, the receivers claim Alt+Left, and a letter stays the browser's", "true,true,true,false", liveVerdicts
++  liveVerdicts = [(bridge._keydownDefaultIsPrevented fake "ArrowLeft", true, false), (bridge._keydownDefaultIsPrevented fake "Home", true, false), (bridge._theWorldActsOnAsCommand fake "ArrowLeft", false, true), (bridge._keydownDefaultIsPrevented fake "a", false, false)].join()   # macro-private-call-sanctioned: oracle -- the bridge's own verdict, which no headless browser can show
++  @assertValuesEqual "with a caret live, the bridge keeps the browser off Ctrl+Left and Ctrl+Home, the world claims Alt+Left, and a letter stays the browser's", "true,true,true,false", liveVerdicts
+   world.stopEditing()
+-  idleVerdicts = [(bridge._keydownDefaultIsPrevented fake "Home", true, false), (bridge._aKeyboardReceiverActsOnAsCommand fake "ArrowLeft", false, true), (bridge._keydownDefaultIsPrevented fake "ArrowLeft", false, true)].join()   # macro-private-call-sanctioned: oracle -- the bridge's own verdict, which no headless browser can show
+-  @assertValuesEqual "with no caret, the bridge leaves Ctrl+Home to the browser and no receiver claims Alt+Left, whose Back the page-leaving rule keeps off", "false,false,true", idleVerdicts
++  idleVerdicts = [(bridge._keydownDefaultIsPrevented fake "Home", true, false), (bridge._theWorldActsOnAsCommand fake "ArrowLeft", false, true), (bridge._keydownDefaultIsPrevented fake "ArrowLeft", false, true)].join()   # macro-private-call-sanctioned: oracle -- the bridge's own verdict, which no headless browser can show
++  @assertValuesEqual "with no caret, the bridge leaves Ctrl+Home to the browser and nothing claims Alt+Left, whose Back the page-leaving rule keeps off", "false,false,true", idleVerdicts
+   @assertValuesEqual "no chord opened the error console", false, world.errorConsole?.parent?
+   txt.destroy()
+   yield "waitNoInputsOngoing"
+diff --git a/tests/SystemTest_macroEditButtonLabelText/SystemTest_macroEditButtonLabelText.js b/tests/SystemTest_macroEditButtonLabelText/SystemTest_macroEditButtonLabelText.js
+index 391b7057b2..bd099bf60d 100644
+--- a/tests/SystemTest_macroEditButtonLabelText/SystemTest_macroEditButtonLabelText.js
++++ b/tests/SystemTest_macroEditButtonLabelText/SystemTest_macroEditButtonLabelText.js
+@@ -6,7 +6,7 @@ var SystemTest_macroEditButtonLabelText;
+ SystemTest_macroEditButtonLabelText = {
+     "timeRecorded": "2026-06-06T00:00:00.000Z",
+     "description": "Macro test: a button's text label can be edited in place — entering edit mode on the label, selecting all, typing new text and committing changes the button's caption (and the button re-lays-out to fit).",
+-    "intent": "Verify that the text in a button can be changed by editing its label. The button is a MenuItemWdgt (the button-family widget menu items are built on; its label is a self-sizing modern TextWdgt that re-measures on setText); its label is at .label. Editing a button's label can't start with a click — clicking a button TRIGGERS it — so we enter edit mode on the label directly: label.edit() calls world.edit(label), which creates world.caret on the label and registers it as a keyboard receiver (world.edit has no isEditable gate), exactly what the label's 'edit' context-menu item does. Then a select-all (Meta+a → caret → label.selectAll()) and typed keys (→ caret.insert → label.setText, which re-lays-out the label) replace the caption, and world.stopEditing() commits (destroys the caret), as clicking empty desktop would. Driving label.edit()/world.stopEditing() directly avoids a synthetic right-click on a text label (which does not open a usable context menu in the macro harness) while exercising the real caret-editing path.",
++    "intent": "Verify that the text in a button can be changed by editing its label. The button is a MenuItemWdgt (the button-family widget menu items are built on; its label is a self-sizing modern TextWdgt that re-measures on setText); its label is at .label. Editing a button's label can't start with a click — clicking a button TRIGGERS it — so we enter edit mode on the label directly: label.edit() calls world.edit(label), which creates world.caret on the label, the caret a key then goes to (world.edit has no isEditable gate), exactly what the label's 'edit' context-menu item does. Then a select-all (Meta+a → caret → label.selectAll()) and typed keys (→ caret.insert → label.setText, which re-lays-out the label) replace the caption, and world.stopEditing() commits (destroys the caret), as clicking empty desktop would. Driving label.edit()/world.stopEditing() directly avoids a synthetic right-click on a text label (which does not open a usable context menu in the macro harness) while exercising the real caret-editing path.",
+     "scenario": "Put a button reading 'Click me' on the desktop. Edit its label: enter edit mode on the label, select all, type 'Create widget', and commit. Then edit it again to 'Changed!'.",
+     "assertions": "image_1: the button reads 'Click me'. image_2: after the first edit, the button's caption is 'Create widget' (the label changed and re-laid-out). image_3: after the second edit, the caption is 'Changed!'. The caption changing across the three shots is the proof that a button's text can be edited in place.",
+     "provenance": "Migrated (distilled) from the recorded SystemTest_canChangeTextInButtons (1177 cmds, 5 screenshots). The recording built a button by duplicating the world menu's 'Demo' MenuItemWdgt onto the desktop, then edited its label twice via the label's context menu, each time Cmd+A then typing then clicking empty desktop to commit. This macro builds the button directly as a MenuItemWdgt (the same editable-label button-family widget the recorded item belongs to; the deprecated trigger button base it once used was deleted and folded into the ButtonWdgt family), and enters edit mode by calling label.edit() directly — the method the 'edit' menu item invokes — then reuses the existing select-all + type + stop-editing verbs (Meta+a via syntheticEventsShortcutsAndSpecialKeys_InputEvents, syntheticEventsStringKeys_InputEvents, world.stopEditing()). Same arc: a starting caption then two edits. No new verb.",
+diff --git a/tests/SystemTest_macroHistoryChordsStayOffTheBrowser/SystemTest_macroHistoryChordsStayOffTheBrowser.js b/tests/SystemTest_macroHistoryChordsStayOffTheBrowser/SystemTest_macroHistoryChordsStayOffTheBrowser.js
+index bf455f5edc..291528cceb 100644
+--- a/tests/SystemTest_macroHistoryChordsStayOffTheBrowser/SystemTest_macroHistoryChordsStayOffTheBrowser.js
++++ b/tests/SystemTest_macroHistoryChordsStayOffTheBrowser/SystemTest_macroHistoryChordsStayOffTheBrowser.js
+@@ -6,9 +6,9 @@ var SystemTest_macroHistoryChordsStayOffTheBrowser;
+ SystemTest_macroHistoryChordsStayOffTheBrowser = {
+     "timeRecorded": "2026-11-19T00:00:00.000Z",
+     "description": "Macro test: while the world's canvas has the keyboard, the browser bridge keeps the browser's page-leaving chords (Back and Forward: a Mac's Cmd+Left/Right and Cmd+[ / ], a PC's Alt+Left/Right; the home page: a PC's Alt+Home, a Mac's Shift+Cmd+H) off the browser, with no caret live and mid-edit alike, and leaves the tab switches (Shift+Cmd+[, Cmd+Option+Left), a page-leaving key with Ctrl, Cmd+H without Shift, Shift+Alt+Home and the clipboard's Cmd+C, Cmd+V and Cmd+X to it.",
+-    "intent": "Verify the owner's rulings that the world keeps the browser's page-leaving chords off whenever its canvas has the keyboard, mid-edit included: Back and Forward, and the home page (owner ruling 2026-11-20). ONE rule of the browser bridge (BrowserInputBridge._leavesThePage, over its class-side table pageLeavingChords), beside its Backspace rule, asked by both keydown listeners' verdicts (the canvas's, _keydownDefaultIsPrevented, and the virtual keyboard's input's, _virtualKeyboardKeydownDefaultIsPrevented). A chord is read as the caret reads one (CaretWdgt.chordOf), Shift spelled first, and must be one the table spells EXACTLY: one of them with a modifier more or fewer is another chord (Shift+Cmd+[ and Cmd+Option+Left switch the browser's tabs; Ctrl+Alt+Left is a PC's AltGr+Left; Cmd+H without Shift hides a Mac's app), and Cmd+C, Cmd+V and Cmd+X keep their default, which fires the clipboard events the bridge reads. One list serves every page, whatever the person's keyboard family. Without the rule, a key no receiver claims (the desktop clicked, a focused sheet put away, Cmd+[ or Shift+Cmd+H mid-edit) takes the page away from the world.",
+-    "scenario": "Park the pointer clear; click the bare desktop. Ask the bridge whether any keyboard receiver claims Cmd+Left, Alt+Left or Cmd+[, then for the canvas's verdict on fake keydowns, each with its key and code: Cmd+Left, Cmd+Right, Alt+Left, Alt+Right, Cmd+[, Cmd+], Alt+Home, Shift+Cmd+H with its key read h, read H and read as a Russian layout's Р at KeyH, Backspace, Shift+Cmd+[, Cmd+Option+Left, Ctrl+Alt+Left, Ctrl+Cmd+Left, Cmd+H, Shift+Alt+Home, Cmd+C, Cmd+V, Cmd+X, Ctrl+Home, a plain Left and the letter a; and for the virtual keyboard input's verdict on Cmd+C, Cmd+[, Alt+Left and Ctrl+Left. Put an editable text 'abc' on the desktop, click into it, ask the bridge about Cmd+[ and Shift+Cmd+H again. Stop editing and destroy the text.",
+-    "assertions": "Values: with the desktop clicked no caret is live and no receiver claims Cmd+Left, Alt+Left or Cmd+[; the canvas's verdict keeps the browser's default off Cmd+Left, Cmd+Right, Alt+Left and Alt+Right, off Cmd+[ and Cmd+], off Alt+Home and Shift+Cmd+H (its key read h or H, or a Russian layout's Р at KeyH), and off Backspace; it leaves Shift+Cmd+[, Cmd+Option+Left, Ctrl+Alt+Left and Ctrl+Cmd+Left, Cmd+H without Shift, Shift+Alt+Home, Ctrl+Home, a plain Left and the letter a to the browser; Cmd+C, Cmd+V and Cmd+X keep their default on the canvas, and Cmd+C on the virtual keyboard's input; that input's verdict keeps the default off Cmd+[ and Alt+Left and leaves Ctrl+Left to the browser; mid-edit a caret is live, no receiver claims Cmd+[ or Shift+Cmd+H, and the bridge keeps the default off both; no step opens the error console. That a headed browser's Back and home page stay off is a hand check: a headless browser has no accelerators.",
++    "intent": "Verify the owner's rulings that the world keeps the browser's page-leaving chords off whenever its canvas has the keyboard, mid-edit included: Back and Forward, and the home page (owner ruling 2026-11-20). ONE rule of the browser bridge (BrowserInputBridge._leavesThePage, over its class-side table pageLeavingChords), beside its Backspace rule, asked by both keydown listeners' verdicts (the canvas's, _keydownDefaultIsPrevented, and the virtual keyboard's input's, _virtualKeyboardKeydownDefaultIsPrevented). A chord is read as the caret reads one (CaretWdgt.chordOf), Shift spelled first, and must be one the table spells EXACTLY: one of them with a modifier more or fewer is another chord (Shift+Cmd+[ and Cmd+Option+Left switch the browser's tabs; Ctrl+Alt+Left is a PC's AltGr+Left; Cmd+H without Shift hides a Mac's app), and Cmd+C, Cmd+V and Cmd+X keep their default, which fires the clipboard events the bridge reads. One list serves every page, whatever the person's keyboard family. Without the rule, a key nothing claims (the desktop clicked, a focused sheet put away, Cmd+[ or Shift+Cmd+H mid-edit) takes the page away from the world.",
++    "scenario": "Park the pointer clear; click the bare desktop. Ask the bridge whether the world claims Cmd+Left, Alt+Left or Cmd+[, then for the canvas's verdict on fake keydowns, each with its key and code: Cmd+Left, Cmd+Right, Alt+Left, Alt+Right, Cmd+[, Cmd+], Alt+Home, Shift+Cmd+H with its key read h, read H and read as a Russian layout's Р at KeyH, Backspace, Shift+Cmd+[, Cmd+Option+Left, Ctrl+Alt+Left, Ctrl+Cmd+Left, Cmd+H, Shift+Alt+Home, Cmd+C, Cmd+V, Cmd+X, Ctrl+Home, a plain Left and the letter a; and for the virtual keyboard input's verdict on Cmd+C, Cmd+[, Alt+Left and Ctrl+Left. Put an editable text 'abc' on the desktop, click into it, ask the bridge about Cmd+[ and Shift+Cmd+H again. Stop editing and destroy the text.",
++    "assertions": "Values: with the desktop clicked no caret is live and nothing claims Cmd+Left, Alt+Left or Cmd+[; the canvas's verdict keeps the browser's default off Cmd+Left, Cmd+Right, Alt+Left and Alt+Right, off Cmd+[ and Cmd+], off Alt+Home and Shift+Cmd+H (its key read h or H, or a Russian layout's Р at KeyH), and off Backspace; it leaves Shift+Cmd+[, Cmd+Option+Left, Ctrl+Alt+Left and Ctrl+Cmd+Left, Cmd+H without Shift, Shift+Alt+Home, Ctrl+Home, a plain Left and the letter a to the browser; Cmd+C, Cmd+V and Cmd+X keep their default on the canvas, and Cmd+C on the virtual keyboard's input; that input's verdict keeps the default off Cmd+[ and Alt+Left and leaves Ctrl+Left to the browser; mid-edit a caret is live, nothing claims Cmd+[ or Shift+Cmd+H, and the bridge keeps the default off both; no step opens the error console. That a headed browser's Back and home page stay off is a hand check: a headless browser has no accelerators.",
+     "provenance": "Written as a macro test for the owner's rulings that the browser's page-leaving chords stay off whenever the world's canvas has the keyboard (BACKLOG 'Cmd+Left (a PC's Alt+Left) goes Back whenever no keyboard receiver claims it'; the home page added by owner ruling 2026-11-20). Its bite is proven by eight runtime plants: the rule answering no (every stays-off assertion fails, Backspace's passes), the table without Cmd+[ and Cmd+] (only the assertions asking Cmd+[ or Cmd+] fail, the virtual keyboard's and mid-edit included), the Shift prefix dropped (the assertions asking a Shift chord fail: Shift+Cmd+[, the home page, Shift+Alt+Home and mid-edit's Shift+Cmd+H), every Cmd-alone chord counted (only the clipboard's and Cmd+H without Shift's fail), the virtual keyboard input's verdict not asking the rule (only that input's assertion fails), the chord spelled without Ctrl (only the Ctrl assertion fails), the table without the two home-page chords (only the home-page assertions fail, mid-edit's included), and the chord spelled by hand rather than as the caret spells one (only the home-page assertion fails, on the Russian Р).",
+     "tags": [
+         "macro",
+diff --git a/tests/SystemTest_macroHistoryChordsStayOffTheBrowser/SystemTest_macroHistoryChordsStayOffTheBrowser_automationCommands.js b/tests/SystemTest_macroHistoryChordsStayOffTheBrowser/SystemTest_macroHistoryChordsStayOffTheBrowser_automationCommands.js
+index 6e4c970fa2..209967848e 100644
+--- a/tests/SystemTest_macroHistoryChordsStayOffTheBrowser/SystemTest_macroHistoryChordsStayOffTheBrowser_automationCommands.js
++++ b/tests/SystemTest_macroHistoryChordsStayOffTheBrowser/SystemTest_macroHistoryChordsStayOffTheBrowser_automationCommands.js
+@@ -24,15 +24,15 @@ SystemTest_macroHistoryChordsStayOffTheBrowser_automationCommands = {
+     {key: k, code: code, shiftKey: "Shift" in held, ctrlKey: "Ctrl" in held, altKey: "Alt" in held, metaKey: "Meta" in held, target: world.worldCanvas}
+   prevented = (chord, code) -> bridge._keydownDefaultIsPrevented fake chord, code   # macro-private-call-sanctioned: oracle -- the bridge's own verdict, which no headless browser can show
+   preventedOnTheVirtualKeyboard = (chord, code) -> bridge._virtualKeyboardKeydownDefaultIsPrevented fake chord, code   # macro-private-call-sanctioned: oracle -- the virtual keyboard input's verdict, whose listener only a real key on that input reaches
+-  claimed = (chord, code) -> bridge._aKeyboardReceiverActsOnAsCommand fake chord, code   # macro-private-call-sanctioned: oracle -- whether any keyboard receiver claims the key, which no public reader shows
++  claimed = (chord, code) -> bridge._theWorldActsOnAsCommand fake chord, code   # macro-private-call-sanctioned: oracle -- the bridge's own question of the world, asked with the event the bridge is handed
+   @syntheticEventsMouseMove_InputEvents (new Point 1900, 860), "no button"
+   yield "waitNoInputsOngoing"
+ 
+-  # 1) THE DESKTOP CLICKED: no caret is live and no keyboard receiver claims a page-leaving chord, so what keeps them
++  # 1) THE DESKTOP CLICKED: no caret is live and nothing a key goes to claims a page-leaving chord, so what keeps them
+   #    off is the page-leaving rule alone.
+   @clickOnDesktopAt_InputEvents (new Point 1700, 700)
+   yield "waitNoInputsOngoing"
+-  @assertValuesEqual "the fixture: no caret is live, and no keyboard receiver claims Cmd+Left, Alt+Left or Cmd+[", "false,false,false,false", [world.caret?, (claimed "Meta+ArrowLeft", "ArrowLeft"), (claimed "Alt+ArrowLeft", "ArrowLeft"), (claimed "Meta+[", "BracketLeft")].join()
++  @assertValuesEqual "the fixture: no caret is live, and nothing a key goes to claims Cmd+Left, Alt+Left or Cmd+[", "false,false,false,false", [world.caret?, (claimed "Meta+ArrowLeft", "ArrowLeft"), (claimed "Alt+ArrowLeft", "ArrowLeft"), (claimed "Meta+[", "BracketLeft")].join()
+   @assertValuesEqual "Back and Forward stay off: Cmd+Left, Cmd+Right, Alt+Left, Alt+Right", "true,true,true,true", [(prevented "Meta+ArrowLeft", "ArrowLeft"), (prevented "Meta+ArrowRight", "ArrowRight"), (prevented "Alt+ArrowLeft", "ArrowLeft"), (prevented "Alt+ArrowRight", "ArrowRight")].join()
+   @assertValuesEqual "Back and Forward stay off: Cmd+[ and Cmd+]", "true,true", [(prevented "Meta+[", "BracketLeft"), (prevented "Meta+]", "BracketRight")].join()
+   @assertValuesEqual "the home page stays off: Alt+Home, and Shift+Cmd+H whether its key reads h or H, or a Russian layout's Р at KeyH", "true,true,true,true", [(prevented "Alt+Home", "Home"), (prevented "Shift+Meta+h", "KeyH"), (prevented "Shift+Meta+H", "KeyH"), (prevented "Shift+Meta+Р", "KeyH")].join()
+@@ -60,8 +60,8 @@ SystemTest_macroHistoryChordsStayOffTheBrowser_automationCommands = {
+   yield "waitNoInputsOngoing"
+   @clickOnTextSlot_InputEvents txt, 3
+   yield "waitNoInputsOngoing"
+-  @assertValuesEqual "mid-edit: a caret is live, no receiver claims Cmd+[, and Cmd+[ stays off", "true,false,true", [world.caret?, (claimed "Meta+[", "BracketLeft"), (prevented "Meta+[", "BracketLeft")].join()
+-  @assertValuesEqual "mid-edit: no receiver claims Shift+Cmd+H, and it stays off", "false,true", [(claimed "Shift+Meta+h", "KeyH"), (prevented "Shift+Meta+h", "KeyH")].join()
++  @assertValuesEqual "mid-edit: a caret is live, nothing claims Cmd+[, and Cmd+[ stays off", "true,false,true", [world.caret?, (claimed "Meta+[", "BracketLeft"), (prevented "Meta+[", "BracketLeft")].join()
++  @assertValuesEqual "mid-edit: nothing claims Shift+Cmd+H, and it stays off", "false,true", [(claimed "Shift+Meta+h", "KeyH"), (prevented "Shift+Meta+h", "KeyH")].join()
+   world.stopEditing()
+   @assertValuesEqual "no step opened the error console", false, world.errorConsole?.parent?
+   txt.destroy()
+diff --git a/tests/SystemTest_macroMidEditCopyAndSaveCarryNoCaret/SystemTest_macroMidEditCopyAndSaveCarryNoCaret.js b/tests/SystemTest_macroMidEditCopyAndSaveCarryNoCaret/SystemTest_macroMidEditCopyAndSaveCarryNoCaret.js
+index dc94ccbef2..61e27eeaba 100644
+--- a/tests/SystemTest_macroMidEditCopyAndSaveCarryNoCaret/SystemTest_macroMidEditCopyAndSaveCarryNoCaret.js
++++ b/tests/SystemTest_macroMidEditCopyAndSaveCarryNoCaret/SystemTest_macroMidEditCopyAndSaveCarryNoCaret.js
+@@ -6,9 +6,9 @@ var SystemTest_macroMidEditCopyAndSaveCarryNoCaret;
+ SystemTest_macroMidEditCopyAndSaveCarryNoCaret = {
+     "timeRecorded": "2026-11-20T00:00:00.000Z",
+     "description": "Macro test: a panel saved to a file and duplicated, each by the person's path while a text in it is edited, carries no caret: the file holds no caret record, the copy and the panel the file loads back hold their text alone, the world keeps its one live caret, keys type into the edited text alone, and a click on the desktop ends the edit leaving no caret anywhere.",
+-    "intent": "Verify the rule a copy and a save share (Widget.isLeftOutOfCopiesAndSaves, read through TreeNode.childrenCarriedByCopiesAndSaves and subtreeCarriedByCopiesAndSaves by the copy closure, the Duplicator's walk of a widget's children and the Serializer): the text caret, which the world builds for its one edit and parks under the edited text's parent (WorldWdgt._editTearingAndAddingCaretWith), is no part of that parent, so a Duplicate or a Save to file of the container while the edit is live leaves it out, and the edit itself stays live on the original text. Before, a copy cloned the caret into the copy and enrolled the clone among the keyboard receivers and the stepping widgets -- a second caret that typed into the copy's text and that world.stopEditing never ended -- and a save wrote a caret record naming both world sets, which a load re-registered as the same ghost.",
++    "intent": "Verify the rule a copy and a save share (Widget.isLeftOutOfCopiesAndSaves, read through TreeNode.childrenCarriedByCopiesAndSaves and subtreeCarriedByCopiesAndSaves by the copy closure, the Duplicator's walk of a widget's children and the Serializer): the text caret, which the world builds for its one edit and parks under the edited text's parent (WorldWdgt._editTearingAndAddingCaretWith), is no part of that parent, so a Duplicate or a Save to file of the container while the edit is live leaves it out, and the edit itself stays live on the original text. Before, a copy cloned the caret into the copy and enrolled the clone among the stepping widgets -- a second caret that world.stopEditing never ended -- and a save wrote a caret record naming that world set, which a load re-registered as the same ghost.",
+     "scenario": "Build a 300x200 panel on the desktop at (100,100) holding an editable text 'hello' at (120,120); park the pointer. Click at the text's end. Right-click the edited text, click the hierarchy menu's row standing for the panel, then the panel menu's 'Save to file…' (the file a save writes captured instead of downloaded and any inform recorded, both put back). Right-click the edited text again, the panel's row, 'Duplicate'. Type 'x'. Load the captured file through FileLoading.loadEnvelopeString at (600,100); type 'y'. Click the bare desktop at (1000,600); type 'z'. Destroy the three panels. The save comes before the Duplicate because the copy lands 10 px down and right of the original, over its text, where a right-click would meet the copy's text, and a press on anything but the edited text ends the edit.",
+-    "assertions": "Values only: the click starts the edit on the text, its caret at the text's end and under the panel, and each world set (keyboard receivers, stepping widgets) holds one caret, the live one; before Save to file… and before Duplicate the panel's own menu opens through the hierarchy menu with the edit still live, and after each click the edit is still live on the original text; the save writes one file and informs nothing; the file is a widget file whose root is the panel's record listing one child, holds no CaretWdgt record and no record whose memberships name keyboardReceiver, and holds the TextWdgt record with the text as it stands; Duplicate adds exactly one panel to the desktop, holding its text and no caret (its only child the text), and the world sets still hold the one live caret; a key typed changes the original text and not the copy's; the file loads as one new panel on the desktop informing nothing, holding its text and no caret, the world sets still hold the one live caret editing the original, and a key typed changes the original text alone; a click on the bare desktop leaves no caret live, received or stepping, and a key typed then changes none of the three texts; no step opens the error console.",
++    "assertions": "Values only: the click starts the edit on the text, its caret at the text's end and under the panel, and the stepping widgets hold one caret, the live one; before Save to file… and before Duplicate the panel's own menu opens through the hierarchy menu with the edit still live, and after each click the edit is still live on the original text; the save writes one file and informs nothing; the file is a widget file whose root is the panel's record listing one child, holds no CaretWdgt record, and holds the TextWdgt record with the text as it stands; Duplicate adds exactly one panel to the desktop, holding its text and no caret (its only child the text), and the stepping widgets still hold the one live caret; a key typed changes the original text and not the copy's; the file loads as one new panel on the desktop informing nothing, holding its text and no caret, the stepping widgets still hold the one live caret editing the original, and a key typed changes the original text alone; a click on the bare desktop leaves no caret live or stepping, and a key typed then changes none of the three texts; no step opens the error console.",
+     "provenance": "Authored 2026-11-20 for the BACKLOG item 'A container duplicated while a text in it is edited carries a second live caret' (editing-residue plan; loop 3's H5 review B1). Bite plants under Fizzygum-tests/.scratch/dup-caret/plants/: p1-copy-door-carries-all-children.js (the copy closure and the Duplicator walk every child again while a fullCopy runs; saves untouched), p2-save-door-carries-all-children.js (the widget save and the world snapshot walk every child again, the world snapshot's own ephemeral exclusion kept; copies untouched), p3-caret-travels.js (the caret no longer answers that it is left out; ephemerals still are). The save precedes the Duplicate by design: the copy covers the original's text, and pressing anything else ends the edit.",
+     "tags": [
+         "macro",
+diff --git a/tests/SystemTest_macroMidEditCopyAndSaveCarryNoCaret/SystemTest_macroMidEditCopyAndSaveCarryNoCaret_automationCommands.js b/tests/SystemTest_macroMidEditCopyAndSaveCarryNoCaret/SystemTest_macroMidEditCopyAndSaveCarryNoCaret_automationCommands.js
+index af9fe55606..507e279c37 100644
+--- a/tests/SystemTest_macroMidEditCopyAndSaveCarryNoCaret/SystemTest_macroMidEditCopyAndSaveCarryNoCaret_automationCommands.js
++++ b/tests/SystemTest_macroMidEditCopyAndSaveCarryNoCaret/SystemTest_macroMidEditCopyAndSaveCarryNoCaret_automationCommands.js
+@@ -11,21 +11,19 @@ SystemTest_macroMidEditCopyAndSaveCarryNoCaret_automationCommands = {
+   # parks it under the edited text's parent, and world.caret is the only field holding it. A widget the world keeps in
+   # a tree that way is no part of its parent (Widget.isLeftOutOfCopiesAndSaves, which the caret answers true), so a
+   # copy (the Duplicator) or a save (the Serializer) of any container it stands in leaves it out: a carried caret would
+-  # be a second keyboard receiver and stepper that world.stopEditing never ends, typing into the copy's or the restored
+-  # text. The person's paths: a right-click on the edited text (a hold, for a finger) raises the hierarchy menu, whose
++  # be a second stepper that world.stopEditing never ends, standing in the copy's or the restored text, a caret the
++  # world hands no key. The person's paths: a right-click on the edited text (a hold, for a finger) raises the hierarchy menu, whose
+   # row standing for the panel opens the panel's own menu, with "Duplicate" and "Save to file…"; a menu is editor
+   # chrome, so the edit stays live through both. The save comes first: the copy lands 10 px down and right of the
+   # original, over its text, where no right-click on that text reaches it. Values only.
+   original = "hello"
+   park = => @syntheticEventsMouseMove_InputEvents (new Point 1900, 860), "no button"
+   caretsIn = (root) -> if root? then (root.allChildrenBottomToTop().filter (w) -> w instanceof CaretWdgt).length
+-  receiverCarets = -> Array.from(world.keyboardEventsReceivers).filter (w) -> w instanceof CaretWdgt
+   steppingCarets = -> Array.from(world.steppingWdgts).filter (w) -> w instanceof CaretWdgt
+-  # the carets the two world sets hold, each set's first one checked to be the live caret
++  # the carets the stepping widgets hold, the first one checked to be the live caret
+   caretSets = ->
+-    receivers = receiverCarets()
+     steppers = steppingCarets()
+-    [receivers.length, receivers[0] is world.caret, steppers.length, steppers[0] is world.caret].join()
++    [steppers.length, steppers[0] is world.caret].join()
+   # the edit is live on the original text, its caret under the panel
+   editingTheOriginal = -> world.caret? and world.caret.target is txt and world.caret.parent is panel
+   textIn = (holder) -> (holder?.children ? []).find (c) -> c instanceof TextWdgt
+@@ -72,15 +70,15 @@ SystemTest_macroMidEditCopyAndSaveCarryNoCaret_automationCommands = {
+   yield "waitNoInputsOngoing"
+ 
+   # 1) A click at the text's end starts the edit: the caret is live on the text and stands under the panel, the one
+-  #    caret among the keyboard receivers and the steppers.
++  #    caret among the steppers.
+   @clickOnTextSlot_InputEvents txt, original.length
+   yield "waitNoInputsOngoing"
+   @assertValuesEqual "the click starts the edit on the text, its caret at the text's end and under the panel", "true," + original.length, [editingTheOriginal(), world.caret?.slot].join()
+-  @assertValuesEqual "the world sets hold one caret, the live one", "1,true,1,true", caretSets()
++  @assertValuesEqual "the stepping widgets hold one caret, the live one", "1,true", caretSets()
+ 
+-  # 2) SAVE BY THE PERSON'S PATH, mid-edit: the panel's "Save to file…". The file holds no caret record and no record
+-  #    names the keyboard receivers among its world sets, while the panel's record lists its one child and the edited
+-  #    text's record is there, so an empty or failed save cannot pass.
++  # 2) SAVE BY THE PERSON'S PATH, mid-edit: the panel's "Save to file…". The file holds no caret record, while the
++  #    panel's record lists its one child and the edited text's record is there, so an empty or failed save cannot
++  #    pass.
+   stubFileSavingAndInform()
+   try
+     panelMenu = yield from openPanelMenu.call @, "Save to file…"
+@@ -96,11 +94,11 @@ SystemTest_macroMidEditCopyAndSaveCarryNoCaret_automationCommands = {
+   rootChildren = records[rootRecord?.props?.children?.$r]
+   @assertValuesEqual "the save writes one file and informs nothing", "1,0", [saved.length, informs.length].join()
+   @assertValuesEqual "the file is a widget file whose root is the panel's record, listing one child", "widget,PanelWdgt,1", [envelope?.kind, rootRecord?.class, rootChildren?.items?.length].join()
+-  @assertValuesEqual "the file holds no caret record, and no record names the keyboard receivers among its world sets", "0,0", [(records.filter (r) -> r?.class is "CaretWdgt").length, (records.filter (r) -> "keyboardReceiver" in (r?.memberships ? [])).length].join()
++  @assertValuesEqual "the file holds no caret record", "0", [(records.filter (r) -> r?.class is "CaretWdgt").length].join()
+   @assertValuesEqual "the file holds the edited text's record, its text as it stands", true, records.some (r) -> r?.class is "TextWdgt" and r.props?.text is txt.text
+ 
+   # 3) DUPLICATE BY THE PERSON'S PATH, mid-edit: the panel's "Duplicate" adds one panel to the desktop. The copy holds
+-  #    its text and no caret, and the world sets still hold the one live caret.
++  #    its text and no caret, and the stepping widgets still hold the one live caret.
+   panelMenu = yield from openPanelMenu.call @, "Duplicate"
+   beforeDuplicate = world.children.slice()
+   @moveToItemOfMenuAndClick_InputEvents panelMenu, "Duplicate"
+@@ -110,7 +108,7 @@ SystemTest_macroMidEditCopyAndSaveCarryNoCaret_automationCommands = {
+   @assertValuesEqual "the edit is still live on the original text after the Duplicate click", true, editingTheOriginal()
+   @assertValuesEqual "Duplicate adds exactly one panel to the desktop", "1,true", [added.length, theCopy?.parent is world].join()
+   @assertValuesEqual "the copy holds its text and no caret: its only child is the text", "0 | TextWdgt | " + original, holdings theCopy
+-  @assertValuesEqual "after the Duplicate the world sets still hold one caret, the live one", "1,true,1,true", caretSets()
++  @assertValuesEqual "after the Duplicate the stepping widgets still hold one caret, the live one", "1,true", caretSets()
+ 
+   # 4) A key typed goes into the original text alone.
+   @syntheticEventsStringKeys_InputEvents "x"
+@@ -118,7 +116,7 @@ SystemTest_macroMidEditCopyAndSaveCarryNoCaret_automationCommands = {
+   @assertValuesEqual "a key typed goes into the original text, not into the copy's", "hellox | hello", texts [panel, theCopy]
+ 
+   # 5) LOAD THE SAVED FILE by the product's opener for an opened or dropped file (FileLoading.loadEnvelopeString), at a
+-  #    clear spot: the restored panel holds its text and no caret, the world sets still hold the one live caret, and a
++  #    clear spot: the restored panel holds its text and no caret, the stepping widgets still hold the one live caret, and a
+   #    key typed goes into the original text alone.
+   beforeLoad = world.children.slice()
+   stubFileSavingAndInform()
+@@ -131,16 +129,16 @@ SystemTest_macroMidEditCopyAndSaveCarryNoCaret_automationCommands = {
+   restored = loaded[0]
+   @assertValuesEqual "the file loads as one new panel on the desktop, informing nothing", "1,true,0", [loaded.length, restored?.parent is world, informs.length].join()
+   @assertValuesEqual "the restored panel holds its text and no caret: its only child is the text", "0 | TextWdgt | " + original, holdings restored
+-  @assertValuesEqual "after the load the world sets still hold one caret, the live one, editing the original text", "1,true,1,true,true", caretSets() + "," + editingTheOriginal()
++  @assertValuesEqual "after the load the stepping widgets still hold one caret, the live one, editing the original text", "1,true,true", caretSets() + "," + editingTheOriginal()
+   @syntheticEventsStringKeys_InputEvents "y"
+   yield "waitNoInputsOngoing"
+   @assertValuesEqual "a key typed goes into the original text, not into the copy's nor the restored panel's", "helloxy | hello | hello", texts [panel, theCopy, restored]
+ 
+-  # 6) A click on the bare desktop ends the edit as a person ends it: no caret is left, none among the keyboard
+-  #    receivers or the steppers (a carried caret outlives the edit there), and a key typed changes no text.
++  # 6) A click on the bare desktop ends the edit as a person ends it: no caret is left, none among the steppers
++  #    (a carried caret outlives the edit there), and a key typed changes no text.
+   @clickOnDesktopAt_InputEvents (new Point 1000, 600)
+   yield "waitNoInputsOngoing"
+-  @assertValuesEqual "a click on the bare desktop ends the edit, leaving no caret live, received or stepping", "false,0,0", [world.caret?, receiverCarets().length, steppingCarets().length].join()
++  @assertValuesEqual "a click on the bare desktop ends the edit, leaving no caret live or stepping", "false,0", [world.caret?, steppingCarets().length].join()
+   @syntheticEventsStringKeys_InputEvents "z"
+   yield "waitNoInputsOngoing"
+   @assertValuesEqual "with the edit ended a key typed changes none of the three texts", "helloxy | hello | hello", texts [panel, theCopy, restored]
+diff --git a/tests/SystemTest_macroPCChordsGoByPositionOnANonLatinLayout/SystemTest_macroPCChordsGoByPositionOnANonLatinLayout.js b/tests/SystemTest_macroPCChordsGoByPositionOnANonLatinLayout/SystemTest_macroPCChordsGoByPositionOnANonLatinLayout.js
+index 38709ae800..93f41a6cce 100644
+--- a/tests/SystemTest_macroPCChordsGoByPositionOnANonLatinLayout/SystemTest_macroPCChordsGoByPositionOnANonLatinLayout.js
++++ b/tests/SystemTest_macroPCChordsGoByPositionOnANonLatinLayout/SystemTest_macroPCChordsGoByPositionOnANonLatinLayout.js
+@@ -6,7 +6,7 @@ var SystemTest_macroPCChordsGoByPositionOnANonLatinLayout;
+ SystemTest_macroPCChordsGoByPositionOnANonLatinLayout = {
+     "timeRecorded": "2026-11-19T00:00:00.000Z",
+     "description": "Macro test: on a non-Latin keyboard layout a caret's chords go by the key's position (Ctrl+Я, at the Z key, undoes on a PC; Cmd+Я on a Mac), while an ASCII letter goes by its letter wherever it sits (QWERTZ's Ctrl+Z, at the Y key, undoes) and a named key keeps its name; the browser bridge reads the chord the same way.",
+-    "intent": "Verify how a chord's character is read (CaretWdgt._chordCharacterOf, which CaretWdgt.chordOf spells every chord with, for the caret's keystrokes and for the browser bridge alike): the key's own where the key is an ASCII letter or digit, else, for a key that is one character, the character the key's CODE names (CaretWdgt._characterNamedByCode), else the key; a named key is its name whatever its code (a NumLock-off Home, at Numpad7, stays Home). So on a Russian layout Ctrl+Ф (KeyA) selects all, Ctrl+Я (KeyZ) undoes, Ctrl+Н (KeyY) and Shift+Ctrl+Я redo, by the key's place, as Windows apps go; a German layout's Ctrl+Z, at KeyY, stays undo, by its letter. A chord no table names (Ctrl+С, the browser's copy) is not claimed, and the bridge, which asks the live caret with the key and its code (BrowserInputBridge._aKeyboardReceiverActsOnAsCommand), keeps the browser's default off Ctrl+Я. A Mac's Cmd chords read the same way; its Ctrl chords stay strict.",
++    "intent": "Verify how a chord's character is read (CaretWdgt._chordCharacterOf, which CaretWdgt.chordOf spells every chord with, for the caret's keystrokes and for the browser bridge alike): the key's own where the key is an ASCII letter or digit, else, for a key that is one character, the character the key's CODE names (CaretWdgt._characterNamedByCode), else the key; a named key is its name whatever its code (a NumLock-off Home, at Numpad7, stays Home). So on a Russian layout Ctrl+Ф (KeyA) selects all, Ctrl+Я (KeyZ) undoes, Ctrl+Н (KeyY) and Shift+Ctrl+Я redo, by the key's place, as Windows apps go; a German layout's Ctrl+Z, at KeyY, stays undo, by its letter. A chord no table names (Ctrl+С, the browser's copy) is not claimed, and the bridge, which asks the live caret with the key and its code (BrowserInputBridge._theWorldActsOnAsCommand), keeps the browser's default off Ctrl+Я. A Mac's Cmd chords read the same way; its Ctrl chords stay strict.",
+     "scenario": "Park the pointer clear; put an editable text 'abc' on the desktop. As a PC, each check starting from the text re-seeded to 'abc' and a click at its end, every Cyrillic or QWERTZ press queued with its key and a real key code (each typed x and each undo with Ctrl+Z go through the toolkit, which sends the key as its code): Ctrl+ф on KeyA; type x, Ctrl+я on KeyZ; type x, undo with Ctrl+Z, Ctrl+н on KeyY; type x, undo with Ctrl+Z, Shift+Ctrl+Я on KeyZ; type x, Ctrl+z on KeyY; ask CaretWdgt.verbFor for Ctrl+Home on Numpad7; ask the live caret whether it acts on Ctrl+с on KeyC; ask the bridge for its verdict on keydowns of Ctrl+я on KeyZ and Ctrl+с on KeyC. As a Mac (the suite's keyboard, which the test ends on): type x, Cmd+я on KeyZ; type x, Ctrl+я on KeyZ. Destroy the text.",
+     "assertions": "Values: the suite's keyboard is a Mac's; before every check the text holds 'abc' with a caret live at its end; on a PC, Ctrl+ф on KeyA selects the whole text; after an x is typed, Ctrl+я on KeyZ brings back 'abc'; after an undo, Ctrl+н on KeyY brings back 'abcx', and so does Shift+Ctrl+Я on KeyZ; Ctrl+z on KeyY (a German layout's Ctrl+Z) undoes, bringing back 'abc'; Ctrl+Home on Numpad7 is goDocumentStart; the live caret does not claim Ctrl+с on KeyC; with a caret live the bridge keeps the browser's default off Ctrl+я on KeyZ, not off Ctrl+с on KeyC; on a Mac, Cmd+я on KeyZ undoes, and Ctrl+я on KeyZ leaves 'abcx' as it is; no step opens the error console. That a Windows browser reports the layout's character under Ctrl is a hand check: a headless browser has no keyboard layout.",
+     "provenance": "Written as a macro test for the rule that a chord's character goes by the letter where the key is an ASCII letter or digit and by the key's place where it is another character its code names (BACKLOG 'On a non-Latin keyboard layout a PC's Ctrl chords do nothing'). Its bite is proven by four runtime plants: the chord spelled from the key alone (the Cyrillic select-all, undo and redo assertions, the bridge's verdict and the Mac's Cmd+Я fail; QWERTZ's passes), the code always winning where it names a character (only QWERTZ's assertion fails), the bridge asking with no code (only the bridge's verdict fails), and the code read for a named key too (only the named key's assertion fails).",
+diff --git a/tests/SystemTest_macroSheetSelectionKeepsCmdLeftFromBack/SystemTest_macroSheetSelectionKeepsCmdLeftFromBack.js b/tests/SystemTest_macroSheetSelectionKeepsCmdLeftFromBack/SystemTest_macroSheetSelectionKeepsCmdLeftFromBack.js
+index 1644de2b59..e36fabd75d 100644
+--- a/tests/SystemTest_macroSheetSelectionKeepsCmdLeftFromBack/SystemTest_macroSheetSelectionKeepsCmdLeftFromBack.js
++++ b/tests/SystemTest_macroSheetSelectionKeepsCmdLeftFromBack/SystemTest_macroSheetSelectionKeepsCmdLeftFromBack.js
+@@ -6,10 +6,10 @@ var SystemTest_macroSheetSelectionKeepsCmdLeftFromBack;
+ SystemTest_macroSheetSelectionKeepsCmdLeftFromBack = {
+     "timeRecorded": "2026-11-19T00:00:00.000Z",
+     "description": "Macro test: while a spreadsheet is the focus in selection mode, the browser bridge keeps the browser's default off the arrows it moves on, whatever modifier is held, and leaves them to the browser once the sheet is not the focus; Back on Cmd+Left stays off on every page.",
+-    "intent": "Verify that the browser bridge asks every keyboard receiver whether it acts on a key as a command (BrowserInputBridge._aKeyboardReceiverActsOnAsCommand, each receiver's actsOnKeyAsCommand), and that a spreadsheet in selection mode, which moves its selection on the arrows whatever modifier is held, claims them, plain or modified (a plain Down, Cmd+Left, Cmd+Down), while it is the focus with no caret live: the sheet's claim is what keeps the page's scroll off its arrows. Once it is not the focus, or a caret is live, it claims none, and a plain arrow is the browser's again. Back on a Mac's Cmd+Left and a PC's Alt+Left stays off on every page through the bridge's own page-leaving rule (BrowserInputBridge._leavesThePage), claimed or not. What Cmd+Arrow does in a sheet is the owner's later decision; it still moves the selection one cell.",
+-    "scenario": "Park the pointer clear; open a Sheets Maker and click B1. Read the bridge's verdict on keydowns of the canvas: Cmd+Left, Alt+Left, a plain Down, and the letter a; and whether the keyboard receivers claim Cmd+Left and Cmd+Down. Press Cmd+Left and read the selection. Press Enter (an edit starts, a caret live), read the sheet's own answer for Cmd+Left, press Escape. Click the bare desktop and read the verdict on a plain Left. Destroy the sheet's window.",
+-    "assertions": "Values: the sheet is the focus with no caret live and B1 selected; the bridge keeps the browser's default off Cmd+Left, Alt+Left and Down, never off the letter a; the receivers (the focused sheet) claim Cmd+Left and Cmd+Down; Cmd+Left moves the selection to A1; while a cell is edited (a caret live) the sheet claims no arrow; once the desktop is clicked the sheet is not the focus and the bridge leaves a plain Left to the browser; no step opens the error console. That a headed browser's Back stays off is a hand check: a headless browser has no accelerators.",
+-    "provenance": "Authored 2026-11-19 for the editing residue's follow-ups loop, F7 (BACKLOG 'A spreadsheet's selection mode lets Cmd+Left navigate Back', found by the editing residue's U3 review; archived editing-residue plan §U3, BACKLOG ledger; what Cmd+Arrow does in a sheet: owner-postponed). Bite plants under Fizzygum-tests/.scratch/editing-residue-followups/f7/: the sheet answering no, the sheet answering regardless of the focus, the sheet answering while a caret is live, and the bridge asking only a live caret; the receivers' claim on Cmd+Left and Cmd+Down is bitten by a sheet that claims only plain arrows (Fizzygum-tests/.scratch/editing-residue-followups-3/h1/plants/).",
++    "intent": "Verify that the browser bridge asks whether the world acts on a key as a command (BrowserInputBridge._theWorldActsOnAsCommand -> WorldWdgt.keyIsACommand, which asks whoever the key goes to: a live caret, else the editor focus, by its actsOnKeyAsCommand), and that a spreadsheet in selection mode, which moves its selection on the arrows whatever modifier is held, claims them, plain or modified (a plain Down, Cmd+Left, Cmd+Down), while it is the focus with no caret live: the sheet's claim is what keeps the page's scroll off its arrows. Once it is not the focus, or a caret is live, it claims none, and a plain arrow is the browser's again. Back on a Mac's Cmd+Left and a PC's Alt+Left stays off on every page through the bridge's own page-leaving rule (BrowserInputBridge._leavesThePage), claimed or not. What Cmd+Arrow does in a sheet is the owner's later decision; it still moves the selection one cell.",
++    "scenario": "Park the pointer clear; open a Sheets Maker and click B1. Read the bridge's verdict on keydowns of the canvas: Cmd+Left, Alt+Left, a plain Down, and the letter a; and whether the world claims Cmd+Left and Cmd+Down. Press Cmd+Left and read the selection. Press Enter (an edit starts, a caret live), read the sheet's own answer for Cmd+Left, press Escape. Click the bare desktop and read the verdict on a plain Left. Destroy the sheet's window.",
++    "assertions": "Values: the sheet is the focus with no caret live and B1 selected; the bridge keeps the browser's default off Cmd+Left, Alt+Left and Down, never off the letter a; the world (for the focused sheet) claims Cmd+Left and Cmd+Down; Cmd+Left moves the selection to A1; while a cell is edited (a caret live) the sheet claims no arrow; once the desktop is clicked the sheet is not the focus and the bridge leaves a plain Left to the browser; no step opens the error console. That a headed browser's Back stays off is a hand check: a headless browser has no accelerators.",
++    "provenance": "Authored 2026-11-19 for the editing residue's follow-ups loop, F7 (BACKLOG 'A spreadsheet's selection mode lets Cmd+Left navigate Back', found by the editing residue's U3 review; archived editing-residue plan §U3, BACKLOG ledger; what Cmd+Arrow does in a sheet: owner-postponed). Bite plants under Fizzygum-tests/.scratch/editing-residue-followups/f7/: the sheet answering no, the sheet answering regardless of the focus, the sheet answering while a caret is live, and the bridge asking only a live caret; the claim on Cmd+Left and Cmd+Down is bitten by a sheet that claims only plain arrows (Fizzygum-tests/.scratch/editing-residue-followups-3/h1/plants/).",
+     "tags": [
+         "macro",
+         "spreadsheet",
+diff --git a/tests/SystemTest_macroSheetSelectionKeepsCmdLeftFromBack/SystemTest_macroSheetSelectionKeepsCmdLeftFromBack_automationCommands.js b/tests/SystemTest_macroSheetSelectionKeepsCmdLeftFromBack/SystemTest_macroSheetSelectionKeepsCmdLeftFromBack_automationCommands.js
+index 03c98175e0..4ff0891b27 100644
+--- a/tests/SystemTest_macroSheetSelectionKeepsCmdLeftFromBack/SystemTest_macroSheetSelectionKeepsCmdLeftFromBack_automationCommands.js
++++ b/tests/SystemTest_macroSheetSelectionKeepsCmdLeftFromBack/SystemTest_macroSheetSelectionKeepsCmdLeftFromBack_automationCommands.js
+@@ -7,8 +7,8 @@ var SystemTest_macroSheetSelectionKeepsCmdLeftFromBack_automationCommands;
+ SystemTest_macroSheetSelectionKeepsCmdLeftFromBack_automationCommands = {
+     "mainMacroSource":
+ `theTest_InputEvents_Macro = ->
+-  # A SHEET IN SELECTION MODE CLAIMS ITS ARROWS, PLAIN OR MODIFIED. The browser bridge asks every keyboard receiver
+-  # whether it acts on a key as a command, and keeps the browser's default off such a key: a sheet that is the focus,
++  # A SHEET IN SELECTION MODE CLAIMS ITS ARROWS, PLAIN OR MODIFIED. The browser bridge asks whether the world
++  # acts on a key as a command (whoever the key goes to answers), and keeps the browser's default off such a key: a sheet that is the focus,
+   # with no caret live, moves its selection on the arrows whatever modifier is held, so it claims them, and the page's
+   # scroll stays off them. Back on Cmd+Left and Alt+Left stays off on every page through the bridge's own page-leaving
+   # rule (BrowserInputBridge._leavesThePage), claimed or not. What Cmd+Arrow does in a sheet is a later decision: it
+@@ -16,7 +16,7 @@ SystemTest_macroSheetSelectionKeepsCmdLeftFromBack_automationCommands = {
+   bridge = world.browserInput
+   fake = (k, ctrl, alt, meta) -> {key: k, ctrlKey: ctrl, altKey: alt, metaKey: meta, target: world.worldCanvas}
+   prevented = (k, ctrl, alt, meta) -> bridge._keydownDefaultIsPrevented fake k, ctrl, alt, meta   # macro-private-call-sanctioned: oracle -- the bridge's own verdict, which no headless browser can show
+-  claimed = (k, ctrl, alt, meta) -> bridge._aKeyboardReceiverActsOnAsCommand fake k, ctrl, alt, meta   # macro-private-call-sanctioned: oracle -- whether any keyboard receiver claims the key, which no public reader shows
++  claimed = (k, ctrl, alt, meta) -> bridge._theWorldActsOnAsCommand fake k, ctrl, alt, meta   # macro-private-call-sanctioned: oracle -- the bridge's own question of the world, asked with the event the bridge is handed
+   @syntheticEventsMouseMove_InputEvents (new Point 1900, 860), "no button"
+   yield "waitNoInputsOngoing"
+   beforeChildren = world.children.slice()
+@@ -32,9 +32,9 @@ SystemTest_macroSheetSelectionKeepsCmdLeftFromBack_automationCommands = {
+   # 1) The focused sheet claims its arrows, whatever modifier: the scroll stays off them, the plain Down's included
+   #    (Back stays off Cmd+Left and Alt+Left on every page, by the bridge's page-leaving rule).
+   @assertValuesEqual "the bridge keeps the browser off Cmd+Left, Alt+Left and Down, never off a letter", "true,true,true,false", [(prevented "ArrowLeft", false, false, true), (prevented "ArrowLeft", false, true, false), (prevented "ArrowDown", false, false, false), (prevented "a", false, false, false)].join()
+-  #    The modified arrows are the sheet's own claim too, not only the page-leaving rule's: the receivers claim Cmd+Left and
++  #    The modified arrows are the sheet's own claim too, not only the page-leaving rule's: the world claims Cmd+Left and
+   #    Cmd+Down.
+-  @assertValuesEqual "the focused sheet claims its modified arrows: the receivers claim Cmd+Left and Cmd+Down", "true,true", [(claimed "ArrowLeft", false, false, true), (claimed "ArrowDown", false, false, true)].join()
++  @assertValuesEqual "the focused sheet claims its modified arrows: the world claims Cmd+Left and Cmd+Down", "true,true", [(claimed "ArrowLeft", false, false, true), (claimed "ArrowDown", false, false, true)].join()
+   # 2) Cmd+Left still moves the selection one cell (what it should do is the owner's later decision).
+   @syntheticEventsShortcutsAndSpecialKeys_InputEvents "Meta+ArrowLeft"
+   yield "waitNoInputsOngoing"
+diff --git a/tests/SystemTest_macroSpreadsheetScrollKeyboardFollow/SystemTest_macroSpreadsheetScrollKeyboardFollow.js b/tests/SystemTest_macroSpreadsheetScrollKeyboardFollow/SystemTest_macroSpreadsheetScrollKeyboardFollow.js
+index 90ea431067..0cd542af08 100644
+--- a/tests/SystemTest_macroSpreadsheetScrollKeyboardFollow/SystemTest_macroSpreadsheetScrollKeyboardFollow.js
++++ b/tests/SystemTest_macroSpreadsheetScrollKeyboardFollow/SystemTest_macroSpreadsheetScrollKeyboardFollow.js
+@@ -9,7 +9,7 @@ SystemTest_macroSpreadsheetScrollKeyboardFollow = {
+     "intent": "Verify SimpleSpreadsheetWdgt F1 keyboard scroll-follow (plan section 3-F): arrows move the single-cell selection over the LOGICAL sheet (clamped to sheetCols/sheetRows 26x100, not the viewport), and when the selection crosses a viewport edge the view origin shifts MINIMALLY to re-include it (Excel-style; a no-op while the selection stays visible — the 12 in-viewport presses scroll nothing, only the 13th and 14th do). Type-to-edit + Enter-commit work identically in a scrolled viewport (the sheet-space selection maps to the right record; the overlay editor mounts on the visible slot cell). Arrowing back re-crosses the top edge and returns the origin to 0, where the render is byte-identical to the pre-scroll sheet (the F1 origin-0 identity).",
+     "scenario": "From a freshly reset world, launch a spreadsheet, click A1 (screenshot the origin-0 baseline), press ArrowDown 14 times so the selection walks A1 to A15 and the last five presses scroll-follow to viewOriginRow 5, type 42 and Enter to commit into A15 through the scrolled viewport, which moves the selection down to A16 (screenshot), then press ArrowUp 15 times so the selection walks back to A1 and the origin follows back to 0 (screenshot, byte-compared to the baseline).",
+     "assertions": "image_1: origin (0,0), selection ring on the empty A1, headers 1-10. image_2: after 14 ArrowDowns (selectedRow 14 and viewOriginRow 5 asserted: 9 presses moved only the selection, the last five scrolled) + typing 42 + Enter (A15 == 42, and the selection moved down to A16 with the origin at 6, asserted), row headers 7-16, A15 painting its 42, the ring on A16 at the bottom slot. image_3: after 15 ArrowUps -> selectedRow 0 and viewOriginRow 0 asserted, byte-identical to image_1 via assertScreenshotsIdentical (A15's 42 sits off-view below; the origin-0 render is unchanged).",
+-    "provenance": "Authored for spreadsheet follow-on F1 (2026-07-17, docs/plans/dataflow-engine-implementation-plan.md section 3-F). New behavior, no recorded original. Arrows sent as real special-key input events via repeatSpecialKey_InputEvents; the edit drives the sheet's own type-to-edit buffer (the sheet is the sole keyboard receiver). The pointer parks on the corner header before every screenshot so the two byte-compared shots see the fake playback pointer at the same spot.",
++    "provenance": "Authored for spreadsheet follow-on F1 (2026-07-17, docs/plans/dataflow-engine-implementation-plan.md section 3-F). New behavior, no recorded original. Arrows sent as real special-key input events via repeatSpecialKey_InputEvents; the edit drives the sheet's own type-to-edit buffer (the sheet, the editor focus, takes the keys). The pointer parks on the corner header before every screenshot so the two byte-compared shots see the fake playback pointer at the same spot.",
+     "tags": [
+         "macro",
+         "spreadsheet",
+diff --git a/tests/SystemTest_macroSpreadsheetScrollKeyboardFollow/SystemTest_macroSpreadsheetScrollKeyboardFollow_automationCommands.js b/tests/SystemTest_macroSpreadsheetScrollKeyboardFollow/SystemTest_macroSpreadsheetScrollKeyboardFollow_automationCommands.js
+index 7c4b6ed15f..b242992123 100644
+--- a/tests/SystemTest_macroSpreadsheetScrollKeyboardFollow/SystemTest_macroSpreadsheetScrollKeyboardFollow_automationCommands.js
++++ b/tests/SystemTest_macroSpreadsheetScrollKeyboardFollow/SystemTest_macroSpreadsheetScrollKeyboardFollow_automationCommands.js
+@@ -17,7 +17,7 @@ SystemTest_macroSpreadsheetScrollKeyboardFollow_automationCommands = {
+   # the pointer parks on the corner header before every screenshot, so the two byte-compared
+   # shots see the fake playback pointer at the SAME spot
+   parkPoint = sheet.position().add new Point 17, 10
+-  # select A1 (focus-on-click makes the sheet the keyboard receiver)
++  # select A1 (focus-on-click makes the sheet the one a key goes to)
+   @pressMustLandOn @spreadsheetCellAt sheet, "A1"
+   @moveToAndClick_InputEvents cellCentre 0, 0
+   yield "waitNoInputsOngoing"
+diff --git a/tests/SystemTest_macroSpreadsheetSelection/SystemTest_macroSpreadsheetSelection.js b/tests/SystemTest_macroSpreadsheetSelection/SystemTest_macroSpreadsheetSelection.js
+index f7d381a476..36c1257e3e 100644
+--- a/tests/SystemTest_macroSpreadsheetSelection/SystemTest_macroSpreadsheetSelection.js
++++ b/tests/SystemTest_macroSpreadsheetSelection/SystemTest_macroSpreadsheetSelection.js
+@@ -6,7 +6,7 @@ var SystemTest_macroSpreadsheetSelection;
+ SystemTest_macroSpreadsheetSelection = {
+     "timeRecorded": "2026-07-05T00:00:00.000Z",
+     "description": "Macro test: spreadsheet cell selection (Phase 2a) — click a cell to select it (the click makes the sheet the editor focus, whose keys it takes), then move the selection with arrow keys, and screenshot the moved selection rectangle.",
+-    "intent": "Verify SimpleSpreadsheetWdgt selection: a left-click hit-tests the grid to the clicked cell (coordinate math from the pointer position), selects it, and the click makes the sheet the editor focus, which is when it acts on the keys it hears (the world.keyboardEventsReceivers + processKeyDown path); arrow keys then move the single-cell selection, clamped at the grid edges. No DOM listeners, no wall-clock — a pure function of the input stream (spec docs/specs/dataflow-engine-spec.md §9.1, §10).",
++    "intent": "Verify SimpleSpreadsheetWdgt selection: a left-click hit-tests the grid to the clicked cell (coordinate math from the pointer position), selects it, and the click makes the sheet the editor focus, which is when a key goes to it (WorldWdgt.pressKey: with no caret live, to the editor focus's processKeyDown); arrow keys then move the single-cell selection, clamped at the grid edges. No DOM listeners, no wall-clock — a pure function of the input stream (spec docs/specs/dataflow-engine-spec.md §9.1, §10).",
+     "scenario": "From a freshly reset world, launch a spreadsheet, click cell C3, then press ArrowRight then ArrowDown so the selection lands on D4, and screenshot.",
+     "assertions": "image_1: the spreadsheet grid with the blue selection rectangle around cell D4 (clicked C3, moved one right and one down) — proving click hit-testing and arrow-key movement both work. Value assertions (F5): sheet.isSelectedAddress('D4') is true; the sheet has exactly 21 SheetHeaderCellWdgt children (column letters + row numbers + corner are real widgets); the SheetCellsPanelWdgt hosts exactly 91 CellWdgts (the widgetised grid lives inside the transparent cells panel).",
+     "provenance": "Authored for the dataflow-engine spreadsheet (Phase 2a, 2026-07-05, docs/plans/dataflow-engine-implementation-plan.md). New behavior, no recorded original. Opens via launch(); finds the sheet with findTopWidgetByClassNameOrClass and clicks the cell centre computed from the sheet's fixed geometry (headerColWidth/colWidth/…), so the test follows the grid if its geometry changes. Arrow keys are sent as the special keys 'ArrowRight'/'ArrowDown' (key-based, matching CaretWdgt's convention).",
+diff --git a/tests/SystemTest_macroUndoKeysActOnTheFocusedDrawing/SystemTest_macroUndoKeysActOnTheFocusedDrawing.js b/tests/SystemTest_macroUndoKeysActOnTheFocusedDrawing/SystemTest_macroUndoKeysActOnTheFocusedDrawing.js
+index 78f134addc..734e73084e 100644
+--- a/tests/SystemTest_macroUndoKeysActOnTheFocusedDrawing/SystemTest_macroUndoKeysActOnTheFocusedDrawing.js
++++ b/tests/SystemTest_macroUndoKeysActOnTheFocusedDrawing/SystemTest_macroUndoKeysActOnTheFocusedDrawing.js
+@@ -6,7 +6,7 @@ var SystemTest_macroUndoKeysActOnTheFocusedDrawing;
+ SystemTest_macroUndoKeysActOnTheFocusedDrawing = {
+     "timeRecorded": "2026-12-03T00:00:00.000Z",
+     "description": "Macro test: a stroke on a drawing makes its canvas the editor focus; with no caret live Cmd+Z undoes the stroke and Shift+Cmd+Z redoes it, and on a PC keyboard Ctrl+Y redoes; with another Drawings Maker brought to the front by its title strip, Cmd+Z still undoes the focused drawing only; and the browser's own default stays off those chords while the world takes them.",
+-    "intent": "Verify that the undo keys act on the focused drawing. A press anywhere on a drawing makes its canvas the editor focus, the drawing as a whole (StretchableCanvasWdgt.focusesAsAWhole, WorldWdgt._focusedAsAWholeAround). With no caret live, the world takes the undo and redo chords after the keyboard receivers (KeydownInputEvent.processEvent -> WorldWdgt.processKeyDownAsFocusVerb) for what an undo acts on (WorldWdgt.undoSubject: the editor focus while it keeps a step of its own, else the surface it stands on), each chord read as a caret reads it, by the person's keyboard (CaretWdgt.historyVerbFor: Cmd+Z undo, with Shift redo; on a PC Ctrl+Y redo too). The focus decides, never the front window: a press on a window's title strip is chrome and takes no focus (FrameBarWdgt.excludedFromEditorFocusTracking), so it brings that window to the front and leaves the keys on the drawing that has the focus. And the browser's own default stays off a chord the world takes: the bridge asks the world as it asks every keyboard receiver (BrowserInputBridge._aKeyboardReceiverActsOnAsCommand -> WorldWdgt.focusVerbForKey).",
++    "intent": "Verify that the undo keys act on the focused drawing. A press anywhere on a drawing makes its canvas the editor focus, the drawing as a whole (StretchableCanvasWdgt.focusesAsAWhole, WorldWdgt._focusedAsAWholeAround). With no caret live, the world takes the undo and redo chords, which the editor focus leaves to it (KeydownInputEvent.processEvent -> WorldWdgt.processKeyDownAsFocusVerb) for what an undo acts on (WorldWdgt.undoSubject: the editor focus while it keeps a step of its own, else the surface it stands on), each chord read as a caret reads it, by the person's keyboard (CaretWdgt.historyVerbFor: Cmd+Z undo, with Shift redo; on a PC Ctrl+Y redo too). The focus decides, never the front window: a press on a window's title strip is chrome and takes no focus (FrameBarWdgt.excludedFromEditorFocusTracking), so it brings that window to the front and leaves the keys on the drawing that has the focus. And the browser's own default stays off a chord the world takes: the bridge asks the world (BrowserInputBridge._theWorldActsOnAsCommand -> WorldWdgt.keyIsACommand, which reads the chord by WorldWdgt.focusVerbForKey).",
+     "scenario": "Open two Drawings Makers through their funnel, B at (760, 40) and then A at (40, 40) (680 x 666 each); park the pointer. Read each drawing's painting over drawing columns 80 to 320 and rows 90 to 110. Stroke B along drawing row 100 from column 100 to 300 with its window's pencil (a mouse's press-drag-release, a finger's plain touch drag), park, read B's area; stroke A the same way, park, read A's area. Press Cmd+Z. Press Shift+Cmd+Z; press Cmd+Z; set the person's keyboard to a PC's and press Ctrl+Y, then give the keyboard back. Press B's title strip (a click, a finger's tap) and park; press Cmd+Z. Ask the browser bridge whether it keeps the browser's default off a keydown of Cmd+Z and of Shift+Cmd+Z on the world's canvas. Embed a plain RectangleWdgt (120 x 80, rgb(200,200,230)) bare on the desktop at (1500, 300) and click it (a finger's tap); ask again for Cmd+Z. Open a Docs window (420 x 300 at (1460, 400)), drag the rectangle into its flow and click it; ask again for Cmd+Z. Click the bare desktop at (1700, 760) and ask again for Cmd+Z. Destroy the Docs window with the rectangle, and both drawings' windows.",
+     "assertions": "This is a non-screenshot assertion test; a drawing's area is read in its painting buffer (a drawing pixel is the device pixel at it times ceilPixelRatio), and two readings of it are compared pixel by pixel, all four channels, as how many pixels differ. Every expected picture is the drawing's own, read before: an undo gives back the pixels read before the stroke, a redo those read after it. Fixture: the suite's keyboard is a Mac's; each stroke changed its area, A stands in front (it opened last) and no caret is live. (a) After the stroke on A the editor focus is A's canvas. (b) After Cmd+Z, 0 pixels of A's area differ from those read before its stroke. (c) After Shift+Cmd+Z 0 pixels differ from the stroked ones; after Cmd+Z again 0 from those before the stroke; after Ctrl+Y on a PC keyboard 0 from the stroked ones. Fixture: the press on B's title strip brings B to the front (the topmost frame of the world) and leaves the focus on A's canvas. (d) After Cmd+Z, 0 pixels of A's area differ from those before its stroke and 0 of B's from its stroked ones. (e) The bridge keeps the browser's default off Cmd+Z and Shift+Cmd+Z while the focus is on A's canvas (true, true); after the click on the plain rectangle the focus is the rectangle, which answers no undo of its own and stands on the desktop, whose undo the chord is for, so the bridge keeps Cmd+Z off the browser (true, false, true); dragged into a document's flow and clicked there, the rectangle stands on no surface that takes marks (the premise, asserted first), and the bridge leaves Cmd+Z to the browser (true, false); after the desktop click the focus is the desktop, which answers the undo of what was made on it (PanelWdgt.undo), so it keeps Cmd+Z off the browser too (true, true).",
+     "provenance": "Authored 2026-12-03 for the paint-app plan's unit U4, where a drawing keeps a history of steps and the undo keys reach a focused drawing through one world route while no caret is live (Fizzygum/docs/plans/paint-app-plan.md; the U4 research report's test 4, as its refresh amends rule (d): the front window brought by its title strip, the focus left on A). Every expected value is derived from the rules -- the strokes taken, the pixels read before and after each, the keyboard's chords -- never read off the product's own rule. Its plants, one per rule, under Fizzygum-tests/.scratch/paint-app/u4/plants/: macroUndoKeysActOnTheFocusedDrawing-canvas-not-focused-as-a-whole.js (a), -keys-never-reach-the-world.js (b), -history-verb-ignores-shift.js (c), -route-asks-the-front-windows-subject.js (d) and -bridge-does-not-ask-the-world.js (e). High-level: the windows' spots, the strokes, the margin of the read area and the parking spots are authored, not significant; the canvases are found by DrawingViewportWdgt.drawingCanvas, each glass as the one whose underlyingCanvasWdgt is its canvas, B's title strip by the toolkit's titleGrabPoint; the bridge's verdict is read through its own question, as SystemTest_macroHistoryChordsStayOffTheBrowser reads it (no headless browser shows a default kept off). Ported 2026-12-22 for the marks-as-widgets plan's §4.9 (the toolbox's pointer cell; a Draw window opens 680 x 666, its fresh drawing 542 x 441); what every assertion judged before is judged as before. Claim (e) rewritten 2026-12-24, as an undo came to reach the surface under a focus that keeps no step (WorldWdgt.undoSubject): the rectangle on the desktop hands the chord to the desktop, and the chord left to the browser is asked of one in a document's flow.",
+diff --git a/tests/SystemTest_macroUndoKeysActOnTheFocusedDrawing/SystemTest_macroUndoKeysActOnTheFocusedDrawing_automationCommands.js b/tests/SystemTest_macroUndoKeysActOnTheFocusedDrawing/SystemTest_macroUndoKeysActOnTheFocusedDrawing_automationCommands.js
+index ef62a7471e..3bd9ec0c0d 100644
+--- a/tests/SystemTest_macroUndoKeysActOnTheFocusedDrawing/SystemTest_macroUndoKeysActOnTheFocusedDrawing_automationCommands.js
++++ b/tests/SystemTest_macroUndoKeysActOnTheFocusedDrawing/SystemTest_macroUndoKeysActOnTheFocusedDrawing_automationCommands.js
+@@ -9,13 +9,13 @@ SystemTest_macroUndoKeysActOnTheFocusedDrawing_automationCommands = {
+ `theTest_InputEvents_Macro = ->
+   # THE UNDO KEYS ACT ON THE FOCUSED DRAWING. A press anywhere on a drawing makes its canvas the editor focus, the
+   # drawing as a whole (StretchableCanvasWdgt.focusesAsAWhole), and with no caret live the world takes the undo and
+-  # redo chords for what an undo acts on (WorldWdgt.processKeyDownAsFocusVerb, after the keyboard receivers): the
++  # redo chords for what an undo acts on (WorldWdgt.processKeyDownAsFocusVerb, a key the focus leaves): the
+   # focused drawing, through its own undo protocol (undo, redo, canUndo, canRedo). The chord is read as a caret reads
+   # it, by the person's keyboard (CaretWdgt.historyVerbFor): Cmd+Z undoes, Shift+Cmd+Z redoes on a Mac, and on a PC
+   # Ctrl+Y redoes too. The focus decides, never the front window: a window brought to the front by its title strip
+   # (chrome, which takes no focus) leaves the keys on the drawing that has the focus. And the browser's own default
+-  # stays off a chord the world takes (BrowserInputBridge._aKeyboardReceiverActsOnAsCommand asks the world too,
+-  # WorldWdgt.focusVerbForKey). Every expected picture is the drawing's own, read off its painting before: an undo
++  # stays off a chord the world takes (BrowserInputBridge._theWorldActsOnAsCommand asks the world,
++  # WorldWdgt.keyIsACommand). Every expected picture is the drawing's own, read off its painting before: an undo
+   # gives back the pixels read before the stroke, a redo the pixels read after it, exactly.
+   key = (k) => @syntheticEventsShortcutsAndSpecialKeys_InputEvents k
+   park = => @syntheticEventsMouseMove_InputEvents (new Point 1880, 840), "no button"
+diff --git a/tests/SystemTest_macroUndoKeysStayTheCaretsWhileATextIsEdited/SystemTest_macroUndoKeysStayTheCaretsWhileATextIsEdited.js b/tests/SystemTest_macroUndoKeysStayTheCaretsWhileATextIsEdited/SystemTest_macroUndoKeysStayTheCaretsWhileATextIsEdited.js
+index 7f184fe2fd..19a6a209bd 100644
+--- a/tests/SystemTest_macroUndoKeysStayTheCaretsWhileATextIsEdited/SystemTest_macroUndoKeysStayTheCaretsWhileATextIsEdited.js
++++ b/tests/SystemTest_macroUndoKeysStayTheCaretsWhileATextIsEdited/SystemTest_macroUndoKeysStayTheCaretsWhileATextIsEdited.js
+@@ -6,7 +6,7 @@ var SystemTest_macroUndoKeysStayTheCaretsWhileATextIsEdited;
+ SystemTest_macroUndoKeysStayTheCaretsWhileATextIsEdited = {
+     "timeRecorded": "2026-12-03T00:00:00.000Z",
+     "description": "Macro test: with a caret live in a text, one Cmd+Z undoes one typing step and the world takes the key no second time; and a sheet's edit left open by its window's collapse takes Cmd+Z once -- the key resumes the edit and its fresh caret undoes one step, never two.",
+-    "intent": "Verify that the undo keys stay the caret's while a text is edited. The world takes the undo and redo chords for what an undo acts on only while no caret is live (KeydownInputEvent.processEvent hands every key to WorldWdgt.processKeyDownAsFocusVerb once the keyboard receivers are done, and WorldWdgt.focusVerbForKey, asked there, answers nothing while a caret is live: the one place the route asks it), so a caret, a keyboard receiver itself, keeps its keys and one chord undoes one step. A caret can be live for a key in two ways: live as the key arrives (a text being typed in), or built by a receiver while it handles that key -- a sheet's edit left open (its caret ended by the world when its window was collapsed) resumes on the sheet's next key and hands that key to its fresh caret (SimpleSpreadsheetWdgt.processKeyDown) -- and in both the world acts on the key no second time. A text's history keeps a state after each character typed (StringWdgt.pushUndoState, before and after each insert, a move of one character merged), so one undo takes back the last character typed.",
++    "intent": "Verify that the undo keys stay the caret's while a text is edited. The world takes the undo and redo chords for what an undo acts on only while no caret is live (KeydownInputEvent.processEvent hands every key to WorldWdgt.processKeyDownAsFocusVerb only where neither a caret nor the editor focus took it, and WorldWdgt.focusVerbForKey, asked there, answers nothing while a caret is live: the one place the route asks it), so a caret, the first a key goes to, keeps its keys and one chord undoes one step. A caret can be live for a key in two ways: live as the key arrives (a text being typed in), or built by a receiver while it handles that key -- a sheet's edit left open (its caret ended by the world when its window was collapsed) resumes on the sheet's next key and hands that key to its fresh caret (SimpleSpreadsheetWdgt.processKeyDown) -- and in both the world acts on the key no second time. A text's history keeps a state after each character typed (StringWdgt.pushUndoState, before and after each insert, a move of one character merged), so one undo takes back the last character typed.",
+     "scenario": "Park the pointer. Put an editable text 'abc' on the desktop, click it at slot 3 and type XY; press Cmd+Z; end the edit and destroy the text. Launch a Sheets Maker; click its cell B2 and type 789; collapse its window by its strip's button and show it again the same way; press Cmd+Z. Press Escape and destroy the Sheets Maker.",
+     "assertions": "This is a non-screenshot assertion test. Fixture: the suite's keyboard is a Mac's; a caret is live in the text, which reads abcXY. (a) After one Cmd+Z the text reads abcX: one typing step (the states the text keeps for XY typed at slot 3 are abc, abcX and abcXY; an undo goes back one). Fixture: an edit of B2 is live, its text 789; put away and shown again, the sheet shows (not put away), is editing, and no caret is live. (b) After one Cmd+Z a caret is live in B2's editor and its text reads 78 (the editor's states for 789 typed are 7, 78 and 789: the seed digit starts the edit, each later digit adds a state; one undo goes back one; two would read 7).",
+     "provenance": "Authored 2026-12-03 for the paint-app plan's unit U4, where the undo keys reach a focused drawing through one world route while no caret is live (Fizzygum/docs/plans/paint-app-plan.md; the U4 research report's test 5, and the unit's ruling R-a: the route also steps aside when a caret is live after the receivers, since a sheet's edit left open builds a caret inside them and hands it the key). Every expected value is derived from the text's undo model (StringWdgt.pushUndoState's states for the characters typed), never read off the product. Its plants, one per rule, under Fizzygum-tests/.scratch/paint-app/u4/plants/: macroUndoKeysStayTheCaretsWhileATextIsEdited-world-takes-keys-while-a-caret-is-live.js (a) and -route-checks-the-caret-only-before-the-receivers.js (b). The edit left open is made as SystemTest_macroSheetEditLeftOpenByAPutAwayResumes makes it, by a collapse of the sheet's window. High-level: the text's spot and the cell are authored, not significant; the sheet is found by its class, its cell by the toolkit's spreadsheetCellAt, the sheet's window as the frame its launch added; the sheet's open-edit flag is read as that test reads it.",
+diff --git a/tests/SystemTest_macroUndoKeysStayTheCaretsWhileATextIsEdited/SystemTest_macroUndoKeysStayTheCaretsWhileATextIsEdited_automationCommands.js b/tests/SystemTest_macroUndoKeysStayTheCaretsWhileATextIsEdited/SystemTest_macroUndoKeysStayTheCaretsWhileATextIsEdited_automationCommands.js
+index 53d4d8ebc4..a619f0d0d2 100644
+--- a/tests/SystemTest_macroUndoKeysStayTheCaretsWhileATextIsEdited/SystemTest_macroUndoKeysStayTheCaretsWhileATextIsEdited_automationCommands.js
++++ b/tests/SystemTest_macroUndoKeysStayTheCaretsWhileATextIsEdited/SystemTest_macroUndoKeysStayTheCaretsWhileATextIsEdited_automationCommands.js
+@@ -9,8 +9,8 @@ SystemTest_macroUndoKeysStayTheCaretsWhileATextIsEdited_automationCommands = {
+ `theTest_InputEvents_Macro = ->
+   # THE UNDO KEYS STAY THE CARET'S WHILE A TEXT IS EDITED. The world takes the undo and redo chords for what an undo
+   # acts on only while no caret is live (KeydownInputEvent.processEvent -> WorldWdgt.processKeyDownAsFocusVerb): a
+-  # live caret takes them itself, as a keyboard receiver, so one chord undoes one step and never two. Two ways a caret
+-  # can be live for a key: it was live as the key arrived (a text being typed in), or a receiver built it while
++  # live caret takes them itself, the first a key goes to, so one chord undoes one step and never two. Two ways a caret
++  # can be live for a key: it was live as the key arrived (a text being typed in), or the editor focus built it while
+   # handling the key -- a sheet's edit left open resumes on the sheet's next key and hands that key to its fresh caret
+   # (SimpleSpreadsheetWdgt.processKeyDown) -- and in both the world acts on the key no second time. A text's history
+   # keeps a state after each character typed (StringWdgt.pushUndoState), so one undo takes back the last character.
+@@ -46,7 +46,7 @@ SystemTest_macroUndoKeysStayTheCaretsWhileATextIsEdited_automationCommands = {
+   # (b) A CARET BUILT BY A RECEIVER FOR THE KEY: a Sheets Maker, 789 typed into B2 (the first digit starts the edit,
+   # the next two are its history's steps), its window collapsed and shown again (the world ends the caret of a text
+   # on no screen, and the sheet's edit is left open), then Cmd+Z: the sheet resumes the edit and hands the chord to
+-  # its fresh caret, which takes back the 9; the world, a caret live once the receivers are done, takes it no second
++  # its fresh caret, which takes back the 9; the world, which the sheet took the key from, takes it no second
+   # time.
+   beforeChildren = world.children.slice()
+   (new SpreadsheetApp).launch()

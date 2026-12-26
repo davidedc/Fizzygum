@@ -1,0 +1,235 @@
+diff --git a/src/WorldWdgt.coffee b/src/WorldWdgt.coffee
+index 24cb8ded..cad9dc3a 100644
+--- a/src/WorldWdgt.coffee
++++ b/src/WorldWdgt.coffee
+@@ -4233,7 +4233,8 @@ class WorldWdgt extends IconGridPanelWdgt
+   # modifiers held as it goes down. ONE of these takes it, the first that can:
+   #   - the live caret, whose keys are its own (CaretWdgt.processKeyDown);
+   #   - with no caret live, the editor focus, where it takes keys of its own (it answers processKeyDown: a spreadsheet,
+-  #     for the keys of its grid) and answers true, that this key was one of them;
++  #     for the keys of its grid; a text, for Shift with a movement key while a drag's selection stands in it) and
++  #     answers true, that this key was one of them;
+   #   - else I, by the verb I take the key for (focusVerbForKey, none while a caret is live):
+   #       - a history verb is sent to what an undo acts on (undoSubject), as it stands, while its query (canUndo /
+   #         canRedo, as the Undo and Redo cells ask: UndoButtonWdgt.canReader) says the verb has something to act
+@@ -4278,14 +4279,14 @@ class WorldWdgt extends IconGridPanelWdgt
+   # goes the key's own way (pressKey), to each that may take it: a live caret answers for its verbs
+   # (CaretWdgt.actsOnKeyAsCommand, through CaretWdgt.verbFor, the one definition its own keystroke handling reads
+   # too), and no one else is asked; with none, the editor focus where it takes keys (a spreadsheet in selection mode
+-  # for the arrows it moves on), or I, for a key I read as a verb (focusVerbForKey: an undo chord, Delete and the
+-  # arrows on the selected item). Typing is never one.
++  # for the arrows it moves on, a text for the keys that extend a selection standing in it), or I, for a key I read
++  # as a verb (focusVerbForKey: an undo chord, Delete and the arrows on the selected item). Typing is never one.
+   #   Named apart from the question it puts to the caret and to the focus (actsOnKeyAsCommand): I am the editor focus
+   # myself after a click on the bare desktop, and as one I take no key.
+   # PUBLIC query.
+   keyIsACommand: (key, code, shiftKey, ctrlKey, altKey, metaKey) ->
+-    return (@caret.actsOnKeyAsCommand key, code, ctrlKey, altKey, metaKey) is true  if @caret?
+-    (@editorFocusWdgt?.actsOnKeyAsCommand?(key, code, ctrlKey, altKey, metaKey) is true) or
++    return (@caret.actsOnKeyAsCommand key, code, shiftKey, ctrlKey, altKey, metaKey) is true  if @caret?
++    (@editorFocusWdgt?.actsOnKeyAsCommand?(key, code, shiftKey, ctrlKey, altKey, metaKey) is true) or
+       (@focusVerbForKey key, code, shiftKey, ctrlKey, altKey, metaKey)?
+ 
+ 
+diff --git a/src/basic-widgets/CaretWdgt.coffee b/src/basic-widgets/CaretWdgt.coffee
+index 9398bee8..b1385fd3 100644
+--- a/src/basic-widgets/CaretWdgt.coffee
++++ b/src/basic-widgets/CaretWdgt.coffee
+@@ -184,6 +184,27 @@ class CaretWdgt extends BlinkerWdgt
+     CaretWdgt.chordVerbs[family]?[CaretWdgt.chordOf key, code, ctrlKey, altKey, metaKey] ?
+       (CaretWdgt.keyVerbs[key] unless ctrlKey or metaKey)
+ 
++  # WHERE A MOVEMENT VERB LANDS from `slot` in `text`, or undefined for a verb that is no movement. The ONE
++  # definition, beside the one that maps a key to a verb (verbFor): my moves each land me here, my delete chords
++  # delete up to here, and a selection standing in a text with no caret is extended to here
++  # (StringWdgt.processKeyDown). Left and right are one CHARACTER (TextSlots); up and down the line above or below,
++  # under the column of `columnSlot` (the column a vertical run keeps, _columnForVerticalMove); the line's ends and
++  # the text's; and a word (TextSlots's words: left to a word's start in both families, right to the word's end on
++  # a Mac, to the next word's start on a PC).
++  @slotAMoveLandsOn: (verb, text, slot, columnSlot) ->
++    switch verb
++      when "goLeft" then TextSlots.slotBefore text.text, slot
++      when "goRight" then TextSlots.slotAfter text.text, slot
++      when "goUp" then text.upFrom slot, columnSlot
++      when "goDown" then text.downFrom slot, columnSlot
++      when "goHome" then text.startOfLine slot
++      when "goEnd" then text.endOfLine slot
++      when "goDocumentStart" then 0
++      when "goDocumentEnd" then text.text.length
++      when "goWordStart" then TextSlots.wordStartBefore text.text, slot
++      when "goWordEnd" then TextSlots.wordEndAfter text.text, slot
++      when "goNextWordStart" then TextSlots.wordStartAfter text.text, slot
++
+   # THE HISTORY VERB of a key pressed with these modifiers on a keyboard of this family: "undo" or "redo", else
+   # undefined. The ONE place a chord and Shift become one of the two: the undo chord (verbFor) with Shift held is a
+   # redo. Read by my own keystrokes (processKeyDown) and by the world's, which sends the verb to whatever it acts on
+@@ -194,9 +215,9 @@ class CaretWdgt extends BlinkerWdgt
+     verb if verb is "undo" or verb is "redo"
+ 
+   # whether I act on this key as a COMMAND, asked of whoever a key goes to so that the browser's own default stays
+-  # off such a key (WorldWdgt.keyIsACommand): a key that has a verb for my person's keyboard family. I am asked
+-  # while I am the world's live caret, the one a key goes to (WorldWdgt.pressKey).
+-  actsOnKeyAsCommand: (key, code, ctrlKey, altKey, metaKey) ->
++  # off such a key (WorldWdgt.keyIsACommand): a key that has a verb for my person's keyboard family, with Shift or
++  # without. I am asked while I am the world's live caret, the one a key goes to (WorldWdgt.pressKey).
++  actsOnKeyAsCommand: (key, code, shiftKey, ctrlKey, altKey, metaKey) ->
+     (CaretWdgt.verbFor key, code, ctrlKey, altKey, metaKey, world.user.keyboardFamily)?
+ 
+   # WHETHER A KEYSTROKE MAY TYPE, rather than be a chord (one the tables do not name does nothing): with neither Ctrl
+@@ -536,8 +557,8 @@ class CaretWdgt extends BlinkerWdgt
+   # the caret is re-sized (processKeyDown -> _settleScrollFollow). goLeft/goRight and goUp/goDown are self-settling
+   # public wrappers (the keystroke path) around a non-settling core (_goLeftNoSettle, _goRightNoSettle,
+   # _goVerticallyNoSettle), as the line, document and word jumps are around _jumpToNoSettle. Each step is one
+-  # CHARACTER, wherever that is more than one code unit (TextSlots). updateSelection / clearSelectionIf... only
+-  # touch selection marks (no layout).
++  # CHARACTER, wherever that is more than one code unit (TextSlots). Where each move lands is said once
++  # (slotAMoveLandsOn). updateSelection / clearSelectionIf... only touch selection marks (no layout).
+   goLeft: (shift) ->
+     @_settleLayoutsAfter => @_goLeftNoSettle shift
+   _goLeftNoSettle: (shift) ->
+@@ -546,7 +567,7 @@ class CaretWdgt extends BlinkerWdgt
+       @updateSelection shift
+     else
+       @updateSelection shift
+-      @_gotoSlotNoSettle TextSlots.slotBefore @target.text, @slot
++      @_gotoSlotNoSettle CaretWdgt.slotAMoveLandsOn "goLeft", @target, @slot
+       @updateSelection shift
+       @clearSelectionIfStartAndEndMeet shift
+ 
+@@ -558,7 +579,7 @@ class CaretWdgt extends BlinkerWdgt
+       @updateSelection shift
+     else
+       @updateSelection shift
+-      @_gotoSlotNoSettle TextSlots.slotAfter @target.text, @slot
++      @_gotoSlotNoSettle CaretWdgt.slotAMoveLandsOn "goRight", @target, @slot
+       @updateSelection shift
+       @clearSelectionIfStartAndEndMeet shift
+ 
+@@ -586,7 +607,7 @@ class CaretWdgt extends BlinkerWdgt
+     else
+       column = @_columnForVerticalMove()
+       @updateSelection shift
+-      @_gotoSlotNoSettle (if up then @target.upFrom @slot, column else @target.downFrom @slot, column)
++      @_gotoSlotNoSettle CaretWdgt.slotAMoveLandsOn (if up then "goUp" else "goDown"), @target, @slot, column
+       @updateSelection shift
+       @clearSelectionIfStartAndEndMeet shift
+       @_verticalRun = text: @target.text, columnSlot: column
+@@ -600,28 +621,28 @@ class CaretWdgt extends BlinkerWdgt
+ 
+   # the line's ends (Home and End; on a Mac, Cmd+Left and Cmd+Right too)
+   goHome: (shift) ->
+-    @_settleLayoutsAfter => @_jumpToNoSettle (@target.startOfLine @slot), shift
++    @_settleLayoutsAfter => @_jumpToNoSettle (CaretWdgt.slotAMoveLandsOn "goHome", @target, @slot), shift
+ 
+   goEnd: (shift) ->
+-    @_settleLayoutsAfter => @_jumpToNoSettle (@target.endOfLine @slot), shift
++    @_settleLayoutsAfter => @_jumpToNoSettle (CaretWdgt.slotAMoveLandsOn "goEnd", @target, @slot), shift
+ 
+   # the text's ends (Cmd+Up and Cmd+Down on a Mac, Ctrl+Home and Ctrl+End on a PC)
+   goDocumentStart: (shift) ->
+-    @_settleLayoutsAfter => @_jumpToNoSettle 0, shift
++    @_settleLayoutsAfter => @_jumpToNoSettle (CaretWdgt.slotAMoveLandsOn "goDocumentStart", @target, @slot), shift
+ 
+   goDocumentEnd: (shift) ->
+-    @_settleLayoutsAfter => @_jumpToNoSettle @target.text.length, shift
++    @_settleLayoutsAfter => @_jumpToNoSettle (CaretWdgt.slotAMoveLandsOn "goDocumentEnd", @target, @slot), shift
+ 
+   # the word jumps (TextSlots's words): left to a word's start in both families; right to the word's end on a Mac
+   # (Option+Right), to the next word's start on a PC (Ctrl+Right)
+   goWordStart: (shift) ->
+-    @_settleLayoutsAfter => @_jumpToNoSettle (TextSlots.wordStartBefore @target.text, @slot), shift
++    @_settleLayoutsAfter => @_jumpToNoSettle (CaretWdgt.slotAMoveLandsOn "goWordStart", @target, @slot), shift
+ 
+   goWordEnd: (shift) ->
+-    @_settleLayoutsAfter => @_jumpToNoSettle (TextSlots.wordEndAfter @target.text, @slot), shift
++    @_settleLayoutsAfter => @_jumpToNoSettle (CaretWdgt.slotAMoveLandsOn "goWordEnd", @target, @slot), shift
+ 
+   goNextWordStart: (shift) ->
+-    @_settleLayoutsAfter => @_jumpToNoSettle (TextSlots.wordStartAfter @target.text, @slot), shift
++    @_settleLayoutsAfter => @_jumpToNoSettle (CaretWdgt.slotAMoveLandsOn "goNextWordStart", @target, @slot), shift
+ 
+   # Cmd+A on a Mac, Ctrl+A on a PC: my target selects all it shows (Shift changes nothing)
+   selectAll: (shift) ->
+@@ -782,23 +803,24 @@ class CaretWdgt extends BlinkerWdgt
+     @target.pushUndoState? @slot
+ 
+   # THE DELETE CHORDS (chordVerbs): each deletes from me to where its family's move of the same reach lands (the
+-  # slot goWordStart, goHome, goWordEnd or goNextWordStart goes to) -- the span is selected, without moving me, and
+-  # Backspace or Delete deletes the selection -- so a word or a line goes as the person's platform jumps over it.
++  # slot goWordStart, goHome, goWordEnd or goNextWordStart goes to: slotAMoveLandsOn) -- the span is selected,
++  # without moving me, and Backspace or Delete deletes the selection -- so a word or a line goes as the person's
++  # platform jumps over it.
+   # A selection already made is deleted instead, as Backspace and Delete delete one; where the move would go
+   # nowhere (Cmd+Backspace at a line's start) the key deletes one character, as Backspace or Delete does.
+   # (Shift changes nothing.)
+   deleteToWordStart: (shift) ->
+-    @target.selectBetween @slot, (TextSlots.wordStartBefore @target.text, @slot) unless @target.selection()
++    @target.selectBetween @slot, (CaretWdgt.slotAMoveLandsOn "goWordStart", @target, @slot) unless @target.selection()
+     @deleteLeft()
+ 
+   deleteToLineStart: (shift) ->
+-    @target.selectBetween @slot, (@target.startOfLine @slot) unless @target.selection()
++    @target.selectBetween @slot, (CaretWdgt.slotAMoveLandsOn "goHome", @target, @slot) unless @target.selection()
+     @deleteLeft()
+ 
+   deleteToWordEnd: (shift) ->
+-    @target.selectBetween @slot, (TextSlots.wordEndAfter @target.text, @slot) unless @target.selection()
++    @target.selectBetween @slot, (CaretWdgt.slotAMoveLandsOn "goWordEnd", @target, @slot) unless @target.selection()
+     @deleteRight()
+ 
+   deleteToNextWordStart: (shift) ->
+-    @target.selectBetween @slot, (TextSlots.wordStartAfter @target.text, @slot) unless @target.selection()
++    @target.selectBetween @slot, (CaretWdgt.slotAMoveLandsOn "goNextWordStart", @target, @slot) unless @target.selection()
+     @deleteRight()
+diff --git a/src/basic-widgets/StringWdgt.coffee b/src/basic-widgets/StringWdgt.coffee
+index 8111778d..769014cf 100644
+--- a/src/basic-widgets/StringWdgt.coffee
++++ b/src/basic-widgets/StringWdgt.coffee
+@@ -2340,6 +2340,34 @@ class StringWdgt extends ControllerWdgt
+     if @startMark == @endMark
+       @clearSelection()
+ 
++  # THE MOVE A KEY EXTENDS MY STANDING SELECTION BY: a movement verb of the caret's, read as the caret reads it
++  # (CaretWdgt.verbFor, by the person's keyboard), or undefined. With Shift held, while a selection stands in me
++  # with no caret: a drag's, where I take no typing. I answer from my own marks (currentlySelecting), never from
++  # the hand's record of the drag (ActivePointerWdgt.textWithStandingSelection): a click on me ends my selection
++  # (activated) while the hand goes on naming me until a press elsewhere. A key with no Shift is not mine: there
++  # is no caret here for it to move. I am asked only while no caret is live (my two callers' callers:
++  # WorldWdgt.pressKey, keyIsACommand).
++  _moveExtendingMyStandingSelection: (key, code, shiftKey, ctrlKey, altKey, metaKey) ->
++    return undefined  unless shiftKey and @currentlySelecting()
++    verb = CaretWdgt.verbFor key, code, ctrlKey, altKey, metaKey, world.user.keyboardFamily
++    verb  if (CaretWdgt.slotAMoveLandsOn verb, @, @endMark, @endMark)?
++
++  # A KEY THAT COMES TO ME AS THE EDITOR FOCUS, no caret live (WorldWdgt.pressKey): mine, answered true, where it
++  # extends the selection standing in me (_moveExtendingMyStandingSelection). My moving end (endMark) goes where a
++  # caret's move of that verb lands from it (CaretWdgt.slotAMoveLandsOn) and the end the drag began at stays, as
++  # Shift with an arrow extends a selection on a page that takes no typing. An Up or a Down goes by the moving
++  # end's own column, and nothing scrolls to follow it. Any other key I leave, answering false.
++  processKeyDown: (key, code, shiftKey, ctrlKey, altKey, metaKey) ->
++    verb = @_moveExtendingMyStandingSelection key, code, shiftKey, ctrlKey, altKey, metaKey
++    return false  unless verb?
++    @_setEndMark CaretWdgt.slotAMoveLandsOn verb, @, @endMark, @endMark
++    true
++
++  # whether I act on this key as a COMMAND, asked so that the browser's own default stays off it
++  # (WorldWdgt.keyIsACommand): a key that extends the selection standing in me
++  actsOnKeyAsCommand: (key, code, shiftKey, ctrlKey, altKey, metaKey) ->
++    (@_moveExtendingMyStandingSelection key, code, shiftKey, ctrlKey, altKey, metaKey)?
++
+   #: event handling
+ 
+   # A string that takes typing (isTextEntryField) selects the WORD around the caret
+diff --git a/src/spreadsheet/SimpleSpreadsheetWdgt.coffee b/src/spreadsheet/SimpleSpreadsheetWdgt.coffee
+index 8d928f41..80c5631e 100644
+--- a/src/spreadsheet/SimpleSpreadsheetWdgt.coffee
++++ b/src/spreadsheet/SimpleSpreadsheetWdgt.coffee
+@@ -1003,7 +1003,7 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
+   # page (BrowserInputBridge._keydownDefaultIsPrevented); my other keys have no default to keep off in the browsers the
+   # suite runs (Chrome, Safari). The arrows' "whatever modifier" is read in two places, here and in
+   # _processKeyWhileSelectingNoSettle: a rule on what a modified arrow does changes both.
+-  actsOnKeyAsCommand: (key, code, ctrlKey, altKey, metaKey) ->
++  actsOnKeyAsCommand: (key, code, shiftKey, ctrlKey, altKey, metaKey) ->
+     @_keysAreMine() and WorldWdgt.arrowDirectionOf(key)?
+ 
+   # the text widget the caret edits for this sheet: the formula bar's text when the edit is in the

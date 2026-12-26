@@ -1,0 +1,17 @@
+84 census line(s)
+goLeft | caret-move | SystemTest_macroAddEditSaveRenameRemoveProperty (try 1 of 13) | applied | TEST FAILED | first: LIST ROW NOT IN VIEW: row 'aaaaaProperty' of a ListWdgt after its scroll — expected: whole in the pa
+goRight | caret-move | SystemTest_macroAddEditSaveRenameRemoveProperty (try 1 of 17) | applied | TEST FAILED | first: LIST ROW NOT IN VIEW: row 'aaaaaProperty' of a ListWdgt after its scroll — expected: whole in the pa
+goUp | caret-move | SystemTest_macroCaretArrowKeyNavigation (try 1 of 5) | applied | TEST FAILED | first: no screenshots like this one: SystemTest_macroCaretArrowKeyNavigation_image_2
+goDown | caret-move | SystemTest_macroCaretArrowKeyNavigation (try 1 of 9) | applied | TEST FAILED | first: no screenshots like this one: SystemTest_macroCaretArrowKeyNavigation_image_3
+goHome | caret-move | SystemTest_macroCaretJumpsFollowTheKeyboardFamily (try 1 of 4) | applied | TEST FAILED | first: mac: Cmd+Left goes to the line's start — expected: 17| found: 22|
+goHome | delete-chord | SystemTest_macroDeleteChordsFollowTheKeyboardFamily (try 1 of 2) | applied | TEST FAILED | first: mac: Cmd+Backspace deletes to the line's start ('second wor') — expected: first line/ds here|11 foun
+goEnd | caret-move | SystemTest_macroCaretJumpsFollowTheKeyboardFamily (try 1 of 9) | applied | TEST FAILED | first: mac: Cmd+Right goes to the line's end — expected: 36| found: 22|
+goDocumentStart | caret-move | SystemTest_macroCaretJumpsFollowTheKeyboardFamily (try 1 of 1) | applied | TEST FAILED | first: mac: Cmd+Up goes to the text's start — expected: 0| found: 22|
+goDocumentEnd | caret-move | SystemTest_macroCaretJumpsFollowTheKeyboardFamily (try 1 of 1) | applied | TEST FAILED | first: mac: Cmd+Down goes to the text's end — expected: 42| found: 22|
+goWordStart | caret-move | SystemTest_macroCaretJumpsFollowTheKeyboardFamily (try 1 of 1) | applied | TEST FAILED | first: mac: Option+Left jumps back over the smiley and 'sec', to the word's start — expected: 17| found: 22
+goWordStart | delete-chord | SystemTest_macroDeleteChordsFollowTheKeyboardFamily (try 1 of 2) | applied | TEST FAILED | first: mac: Option+Backspace deletes back to the word's start ('wor') — expected: first line/second ds here
+goWordEnd | caret-move | SystemTest_macroCaretJumpsFollowTheKeyboardFamily (try 1 of 1) | applied | TEST FAILED | first: mac: Option+Right jumps to the END of 'ond' — expected: 25| found: 22|
+goWordEnd | delete-chord | SystemTest_macroDeleteChordsFollowTheKeyboardFamily (try 1 of 2) | applied | TEST FAILED | first: mac: Option+Delete deletes to the word's end ('ds') — expected: first line/second wor here|21 found:
+goNextWordStart | caret-move | SystemTest_macroCaretJumpsFollowTheKeyboardFamily (try 1 of 1) | applied | TEST FAILED | first: pc: Ctrl+Right jumps over 'ond' and the space, to the START of 'line' — expected: 26| found: 22|
+goNextWordStart | delete-chord | SystemTest_macroDeleteChordsFollowTheKeyboardFamily (try 1 of 2) | applied | TEST FAILED | first: pc: Ctrl+Delete deletes to the next word's start ('ds ') — expected: first line/second worhere|21 fo
+OK -- every row of the table is held: each plant applied and failed a test
