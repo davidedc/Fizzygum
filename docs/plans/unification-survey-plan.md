@@ -3,8 +3,8 @@
 > **PLAN ONLY. Written to be read and executed COLD by an LLM/engineer with ZERO prior context.**
 > This is a SURVEY of thirteen candidate arcs and a list of small tidy-ups, authored 2026-12-22
 > on the owner's request and ordered by win against effort. Each item is a proposal with its
-> evidence. One item is done, and one step of another and part of its next; the rest are unruled
-> (STATUS, below).
+> evidence. Three items are done (one of them but for a change of look), and one step of another
+> and part of its next; the rest are unruled (STATUS, below).
 >
 > **Relation to the earlier surveys.** The four cleanup surveys
 > (`docs/archive/top-10-cleanups-plan.md` and its rounds 2 to 4, 2026-11-11 to 2026-11-15) asked
@@ -15,9 +15,9 @@
 > four. Nine items take up, or bear on, something already filed in `docs/BACKLOG.md` or in an
 > open plan, and each says which (§1, §5, §6, §7, §8, §9, §10, §11, §12).
 >
-> **STATUS (2026-12-25).** Authored and filed 2026-12-22. §1's step 1 is done, and of its
-> step 2 a move, a resize and a turn within one surface; §9 is done; §4 and §2 have their
-> plan; no other item is ruled or started. The owner
+> **STATUS (2026-12-26).** Authored and filed 2026-12-22. §1's step 1 is done, and of its
+> step 2 a move, a resize and a turn within one surface; §2 and §9 are done, and §4 but for its
+> labels' plate; no other item is ruled or started. The owner
 > asked for a survey of opportunities "organised by win / effort"; which items are taken, and in
 > what order, is the owner's to say. §19 has the order this survey suggests.
 >
@@ -288,11 +288,11 @@ go to the bin and come back where it stood.
 ## §2. One surface answer for "keep it, or take its picture"
 
 **Win** Low. **Effort** Small. No owner ruling.
-**STATUS: it has its plan,**
-`docs/plans/tooltip-declared-affordance/tooltip-declared-affordance-plan.md` (AUTHORED
-2026-12-25, no decision open; this item is its unit U2), the authority where the two differ.
-One name stays, `keepsArrivalsAsPaint`, answered where the marks' answer was and asked by all
-five askers; no picture moves. What follows is the item as surveyed.
+**STATUS: DONE (2026-12-26), by the tooltip's plan,**
+`docs/archive/tooltip-declared-affordance/tooltip-declared-affordance-plan.md` (its unit U2), the
+authority where the two differ. One name stays, `keepsArrivalsAsPaint`, answered where the
+marks' answer was and asked by all five askers; no picture moved. What follows is the item as
+surveyed.
 
 **In plain words.** A drawing is asked the same thing under two names: at a drop, "do you
 stamp what is dropped on you"; at a stroke's end, "do you keep a mark as paint". Ask it once.
@@ -372,17 +372,17 @@ should do with Delete and the arrows; the second list is the owner's to rule.
 ## §4. The tooltip is a declared, reconciled affordance
 
 **Win** Medium. **Effort** Small to Medium. No owner ruling.
-**STATUS: it has its own plan,**
-`docs/plans/tooltip-declared-affordance/tooltip-declared-affordance-plan.md` (AUTHORED
-2026-12-25, no decision open), the authority where the two differ. That plan builds the
-declaration and the reconciler: the hand declares the tip the pointer's rest has earned, the
+**STATUS: DONE (2026-12-26) but for the labels' plate, by its own plan,**
+`docs/archive/tooltip-declared-affordance/tooltip-declared-affordance-plan.md`, the
+authority where the two differ. The hand declares the tip the pointer's rest has earned, the
 world shows what is declared, and the timer, its registry, the list of open tips, the ten
-calls, the type test and the tests' fork go. It measures both defects named below as fixed,
-and a third (a tip left behind by a widget that moves under a still pointer). The half second
+calls, the type test and the tests' fork are gone. Both defects named below are fixed, and a
+third (a tip left behind by a widget that moves under a still pointer). The half second
 is counted from the pointer's last move, not from its arrival: counted from the arrival, a
 tip depends on a walk's span, which a test's playback speed compresses (that plan's §5.4).
 The plate under the drag's label and the pin-out labels is NOT built: a change of look, the
-owner's (that plan's §11). What follows is the item as surveyed.
+owner's (that plan's §11; its line in `docs/BACKLOG.md` stays open). What follows is the item
+as surveyed.
 
 **In plain words.** Everything else that floats by the pointer (the charging ring, the drag
 label, the lock badge, a tool's preview) is worked out fresh each cycle from what the hand is

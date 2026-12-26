@@ -1,5 +1,13 @@
 # The tooltip is a declared, reconciled affordance
 
+> **ARCHIVED 2026-12-26 — COMPLETE, closed on one green gauntlet, 34 legs of 34.** UA to U3 in one unattended
+> session on Opus: this plan committed (Fizzygum `5000d7f4`), UA (Fizzygum-tests `c8d638f819`), U1 (Fizzygum
+> `f3bafb6a`, Fizzygum-tests `bb8a436cb1`), U2 (Fizzygum `520e39a6`, Fizzygum-tests `ab7ebce6cf`), then this close.
+> The living rules are `docs/architecture/input-and-gestures.md` ("The tooltip: what a rest earns"), `layout.md` (the
+> cycle's reconcilers) and, for UA, Fizzygum-tests `DETERMINISM.md` §3r. What the plan did not foresee is under
+> "As built", before the ledger. The verdict line:
+> `GAUNTLET EXIT=0 OK — static:PASS(112s) dpr1:PASS(455s) script:PASS(411s) apihold:PASS(450s) dpr2:PASS(536s) webkit:PASS(582s) apps:PASS(129s) parts:PASS(108s) menusweep:PASS(36s) pinsweep:PASS(13s) graph:PASS(18s) selftests:PASS(1897s) paint:PASS(527s) tiernaming:PASS(538s) settle:PASS(1015s) capstone:PASS(532s) refs:PASS(166s) revisits:PASS(530s) census:PASS(15s) serialization:PASS(172s) storage:PASS(528s) islandtruth:PASS(467s) vmtruth:PASS(501s) finger:PASS(711s) dpr2-script:PASS(379s) webkit-script:PASS(575s) paint-script:PASS(405s) tiernaming-script:PASS(393s) settle-script:PASS(977s) capstone-script:PASS(330s) revisits-script:PASS(367s) storage-script:PASS(402s) islandtruth-script:PASS(368s) vmtruth-script:PASS(357s) total=3722s (2026-12-26 02:00:34)`
+
 **STATUS: PLAN ONLY. Written to be executed COLD by an LLM/engineer with ZERO prior context.**
 Authored 2026-12-25 on Fizzygum `4acde8a8` and Fizzygum-tests `d59fbabca9` (three clean
 repositories, the build fresh, 672 SystemTests, the last gauntlet green at 34 of 34 legs). No
@@ -1529,6 +1537,43 @@ the tests or the harness may change. If something there must, the gauntlet is ow
   arc alike (§5.4). Nothing in `docs/BACKLOG.md` named them, so this plan's own BACKLOG edit
   files one line for them under "One line each"; U3 leaves it open and re-points it at the
   archived plan.
+
+---
+
+## As built (2026-12-26): what the plan did not foresee
+
+**The code landed as planned.** Every patch applied unedited, no gate asked for a number the grants do not name, and
+every figure a unit asks to compare was the one given but the cycle counts below: the new test's four references and the
+24 replaced pictures by their hashes, the 34 plant runs, the person's scenario line for line, and the three tests that
+fail at normal speed. No other picture moved. What follows is the rest.
+
+**A cycle count is the boot's, not the test's (UA).** Step 2 met the fault with its box, its 204 pixels and its
+`textDirty` as written, but the test stopped in cycle 37 where the plan says 38, and every count of that run was one
+lower. A macro starts after 200 ms of wall clock, so the cycle it starts in depends on how fast the page booted. What
+holds is the relation: the stop one cycle after the repaint was asked for before UA (36, 37), two after it (37, 39).
+
+**Checks ran side by side**, where the steps say one after another, within the machine's 16 browsers: the plants of
+step 8 in groups, the followers of step 9, the two recaptures' gates, the smoke's bite-proof and the suite at normal
+speed (U1), and U3's four audits at four browsers each, the quarter of the width the gauntlet gives a leg. Each wrote a
+directory or a log of its own, and none failed for the company. What rebuilds `latest` (`fg homepage`, a presuite) ran
+alone.
+
+**The gauntlet.** Taken once, green at once: 34 legs of 34 in 3722 s, 673 tests in every whole-suite leg (654 under the
+finger), no failure and no picture moved. `paint` and `paint-script`, the family UA mends (§9, risk 12), each read 0
+offenders of 673, in the run and not alone. Nothing under `src/`, `buildSystem/`, the tests or the harness changed after
+it. The presuites closed UA in 376 s, U1 in 409 s and U2 in 424 s.
+
+---
+
+## BACKLOG ledger (closed items, moved from docs/BACKLOG.md)
+
+The section's own paragraph, as it stood there: AUTHORED 2026-12-25, the unification survey's §4 with its §2 as a rider, with a prototype that changes no source (`prototype/` beside it) and the plan's own edits proven on a copy of both repositories (`patches/` beside it). A widget states its words and the hand decides when they show: the browser timer, the list of open tips and the fork that kept tests off a person's path go; a tip follows its widget and stays over a raised window, and a finger is shown none. The half second is counted from the pointer's last move. Its first unit, UA, is not of the survey: the proving met a fault of the paint audit (it read a test's end before its letters were in, the plan's §5.9), and UA makes that read wait. No decision is open (its §6).
+
+- [x] §7's units UA and U1 to U3 (Small to Medium), by the start prompt of its Appendix D: the paint audit's read waits for a test's letters, the tooltip declared and reconciled, one surface answer, docs and close — CLOSED 2026-12-26: UA is Fizzygum-tests `c8d638f819`, U1 is Fizzygum `f3bafb6a` with Fizzygum-tests `bb8a436cb1`, U2 is Fizzygum `520e39a6` with Fizzygum-tests `ab7ebce6cf`, and U3 is the commit that archives this plan.
+- [x] §4 (Small to Medium): the tooltip joins the affordances declared and reconciled each cycle; its browser timer and its tests fork go; it has its plan (`plans/tooltip-declared-affordance/`), which builds all of it but the labels' plate (Filed under the survey's section, `plans/unification-survey-plan.md`.) — CLOSED 2026-12-26 by U1 (Fizzygum `f3bafb6a`, Fizzygum-tests `bb8a436cb1`): the hand declares the tip the pointer's rest has earned and the world reconciles one to it. The labels' plate stays open in BACKLOG, the owner's.
+- [x] §2 (Small): `stampsDroppedWidgets` and `keepsMarksAsPaint` are one surface answer under two names; it has its plan (`plans/tooltip-declared-affordance/`, its U2) (Filed under the survey's section, `plans/unification-survey-plan.md`.) — CLOSED 2026-12-26 by U2 (Fizzygum `520e39a6`, Fizzygum-tests `ab7ebce6cf`): one name, `keepsArrivalsAsPaint`, asked by all five askers.
+- [x] Filed by the inspector browser's U4: raising a window puts it over a tooltip that is showing (`Widget._bandAboveMe` counts pop-ups and ephemeral overlays above a window, not tooltips) — low, reachable (§5.8, As built in U4). (Filed under the inspector browser's section, `plans/inspector-browser-plan.md`.) — CLOSED 2026-12-26 by U1 (Fizzygum `f3bafb6a`): the tip is one of the ephemeral overlays `Widget._bandAboveMe` counts, so a raised window stays under it (`SystemTest_macroATooltipComesOfARest`, claim 4 and its picture).
+- [x] **Under a finger a tooltip comes up after a tap** — a tap whose press opens nothing (a list's Remove; a disabled button that has no reason to say) leaves the tip's countdown running, so the tip shows ~500 ms later with no finger there and stays until the next press; a greyed verb's bubble cancels it — reachable, low. (Filed under the inspector browser's section, `plans/inspector-browser-plan.md`, whose section of that title has the detail.) — CLOSED 2026-12-26 by U1 (Fizzygum `f3bafb6a`): no countdown is left to run; a finger's stroke is a press, during which no tip is declared, and once it lifts nothing is under it.
 
 ---
 

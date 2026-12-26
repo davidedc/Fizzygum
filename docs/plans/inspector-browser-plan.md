@@ -2834,6 +2834,8 @@ moves a column per event and races across the set. No notch accumulator exists i
 
 ### Under a finger a tooltip comes up after a tap
 
+CLOSED 2026-12-26 by docs/archive/tooltip-declared-affordance/tooltip-declared-affordance-plan.md (U1): a finger is shown no tooltip.
+
 Filed by U3 (2026-11-27; Review A's B2, verified in the code). A pointer entering a widget that carries a `toolTipMessage`
 starts the tip's countdown (`ActivePointerWdgt._dispatchEventsFollowingMouseMove` → `Widget.startCountdownForBubbleHelp` →
 `ToolTipWdgt.createInAWhileIfHandStillContainedInWidget`, a 500 ms timer), and a finger enters at its touch-down
