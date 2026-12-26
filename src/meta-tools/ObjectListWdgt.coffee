@@ -453,12 +453,13 @@ class ObjectListWdgt extends Widget
       InspectorBrowserWdgt.showChoice @, undefined
     return
 
-  #   REMOVE: the widget menu's Delete, exactly (Widget.close: into the bin, or onto the shelf when a
+  #   REMOVE: the widget menu's Delete, exactly (Widget.closeAsAStep: into the bin, or onto the shelf when a
   # shortcut or a wire points at the child, as the storage drain files what is closed; from either a
-  # person takes it back), so my list, read again, holds it no more.
+  # person takes it back, and an undo on the surface it stood on puts it back where that surface keeps
+  # steps), so my list, read again, holds it no more.
   removeChosenChild: ->
     if @verbApplies "remove"
-      @_chosenObject().close()
+      @_chosenObject().closeAsAStep()
       @_settleLayoutsAfter => @_rereadNoSettle()
       InspectorBrowserWdgt.showChoice @, undefined
     return

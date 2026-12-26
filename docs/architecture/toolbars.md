@@ -502,8 +502,8 @@ by the world at every flip).
 The UNDO PROTOCOL is four messages, `undo`, `redo`, `canUndo` and `canRedo`, answered by whatever keeps a history:
 a text for itself (`StringWdgt`, its own history), the caret for the text it edits (`CaretWdgt`, asking the text,
 and bringing back its own slot and the text's selection with the text), every panel for the widgets a person
-made, moved, resized or turned on it (`PanelWdgt`, over its `SurfaceHistory`: a slide's page, a plain panel, the
-desktop; [`paint.md`](paint.md) §3, "The undo of what is made and moved on a surface") and a drawing's canvas for its
+made, moved, resized, turned or deleted on it (`PanelWdgt`, over its `SurfaceHistory`: a slide's page, a plain panel, the
+desktop; [`paint.md`](paint.md) §3, "The undo of what is made, moved and deleted on a surface") and a drawing's canvas for its
 picture (`StretchableCanvasWdgt`, over its `DrawingHistory`, its own answers and cores under `PanelWdgt`'s two verbs).
 Each acts only when it has something to take back or bring again: a caret's does nothing otherwise, a text's, a panel's
 and a canvas's refuse in words ("Nothing to undo", a program's call of the scripting API), so the cells and the keys
@@ -546,7 +546,7 @@ person's leave the same text, slot and selection. A panel and a canvas also refu
 - **The keys** take one route, through the world, while no caret is live: `input-and-gestures.md`, "The keyboard
   family".
 - **A drawing's history**, its steps and what an undo or a redo of one swaps: [`paint.md`](paint.md) §9; a surface's
-  history: [`paint.md`](paint.md) §3, "The undo of what is made and moved on a surface".
+  history: [`paint.md`](paint.md) §3, "The undo of what is made, moved and deleted on a surface".
 - **A drawing is a whole focus** (`StretchableCanvasWdgt.focusesAsAWhole`): a press on it makes its canvas the
   editor focus, and it shows no selection ring, the drawing being all it edits.
 
@@ -700,12 +700,14 @@ SystemTests:
   `SystemTest_macroUndoKeysReachTheSurfaceUnderASelectedWidget`),
   what a step is (`SystemTest_macroUndoOfAStampedWidget`, `SystemTest_macroUndoOfACanvasSizeChange`,
   `SystemTest_macroACancelledStrokeIsNoUndoStep`), a stroke under way refusing an undo
-  (`SystemTest_macroAStrokeUnderWayRefusesAnUndo`), the undo of what is made, moved, resized or turned off a drawing
+  (`SystemTest_macroAStrokeUnderWayRefusesAnUndo`), the undo of what is made, moved, resized, turned or deleted off a
+  drawing
   (`SystemTest_macroUndoTakesBackTheLastMarkOnASlide`, `SystemTest_macroUndoSkipsAMarkThePersonMoved`,
   `SystemTest_macroUndoTakesBackAWidgetMadeOnASurface`, `SystemTest_macroACreatorsClickIsAStepOfItsSurface`,
   `SystemTest_macroRedoPutsAWidgetBackAsItsSurfaceKeptIt`, `SystemTest_macroUndoPutsBackAWidgetMovedOnASlide`,
   `SystemTest_macroAMoveIsAStepOnlyWhereItsWidgetStays`, `SystemTest_macroUndoPutsBackAWidgetAHandleChanged`,
-  `SystemTest_scriptUndoOffADrawingByACall`) and a history left out of saves and copies
+  `SystemTest_macroUndoPutsBackAWidgetAPersonDeleted`, `SystemTest_scriptUndoOffADrawingByACall`) and a history left
+  out of saves and copies
   (`SystemTest_macroAReloadedDrawingHasNothingToUndo`);
 - a copied font tool's own Fonts menu, and a window whose Fonts menu was opened saving:
   `SystemTest_macroCopiedFontToolOpensItsOwnFontsMenu`.

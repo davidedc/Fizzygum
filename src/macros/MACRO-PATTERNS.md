@@ -3154,8 +3154,8 @@ What a drawing is and how it is painted: `docs/architecture/paint.md`; whom a to
   pixels after an undo are the ones READ before the stroke.
 - **Undo and redo of the marks off a drawing** (`macroUndoTakesBackTheLastMarkOnASlide`,
   `macroUndoSkipsAMarkThePersonMoved`, `scriptUndoOffADrawingByACall`): every panel answers the undo protocol for the
-  steps a person took on it, a mark kept there among them (`paint.md` §3, "The undo of what is made and moved on a
-  surface"), and a stroke's release makes its surface the focus, so the undo keys and a toolbox floating on the
+  steps a person took on it, a mark kept there among them (`paint.md` §3, "The undo of what is made, moved and
+  deleted on a surface"), and a stroke's release makes its surface the focus, so the undo keys and a toolbox floating on the
   desktop act on a slide's page or the desktop after a stroke there. Read `surface.canUndo()` / `canRedo()`; by call,
   `surface.undo()` / `redo()`. An undo sends the newest mark still standing on the surface to the bin
   (`world.binContents()`), a redo puts the newest one still resting there back at its offset from the surface's top
@@ -3183,6 +3183,15 @@ What a drawing is and how it is painted: `docs/architecture/paint.md`; whom a to
   window's own grip. Keep a second widget on a page whose record is asserted: lifting its only one empties the page,
   which then gives up its proportions. To prove a gesture was NO step, have a step undone first and assert `canRedo()`
   still true: a step recorded drops it.
+- **Undo of a widget a person deleted** (`macroUndoPutsBackAWidgetAPersonDeleted`): the widget menu's Delete (Close, on
+  a window), an inspector's Remove and a nested window's bar's close button are a person's close,
+  `Widget.closeAsAStep`: a step of the surface the widget stood on, which becomes the focus, so the undo keys act
+  there next whatever the focus was (press the bar's button after a click on the bare desktop to prove it). What left
+  is what the close closes: a window's content's Delete takes its window. Read `world.binContents()` for "it rests",
+  `surface.canUndo()` for the step, and after the undo the box read before the delete, or on a page resized since its
+  record (`page.placeOf(widget).edges`), and the sibling it stands behind. No step, proven by a `canRedo()` left
+  standing: a program's `close()`, a window closed on the desktop, a menu or prompt closed mid-gesture (destroyed, so
+  nothing rests either), a widget deleted in a document's flow.
 - **The pending text** (`macroTextToolTypesOnADrawingAndAPressCommitsIt`, `macroEscCancelsAPendingText`,
   `macroColdPendingTextStampsItsLetters`): the text tool opens it at a tap's RELEASE, where the tap began: read
   `canvas.pendingStamp` (the drawing holds it, its child in front of its painting; none while the press is held),

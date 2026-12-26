@@ -338,12 +338,13 @@ shadow taken into the painting as one step of the drawing's history), and goes b
 released. A tool class is not removed while one of its marks is kept anywhere, the bin included
 (`PackageRef.whyClassCannotBeRemoved`, the words any class with instances gets).
 
-THE UNDO OF WHAT IS MADE AND MOVED ON A SURFACE. A surface that takes marks and keeps them as widgets (`takesMarks`,
+THE UNDO OF WHAT IS MADE, MOVED AND DELETED ON A SURFACE. A surface that takes marks and keeps them as widgets (`takesMarks`,
 and not `keepsArrivalsAsPaint`: a slide's page being edited, a plain panel, the desktop) keeps the history of the STEPS a
 person's gestures took on it, and answers the undo protocol for it ([`toolbars.md`](toolbars.md) §5.4; every panel
 answers, `PanelWdgt`'s `canUndo`, `canRedo`, `undo` and `redo`, one with no history that there is nothing to undo). A
-step is of one widget, and of one of two kinds: the widget was newly MADE there, a kept mark being one, or it was
-PLACED AGAIN there: moved, resized or turned, and standing on the same surface before and after.
+step is of one widget, and of one of three kinds: the widget was newly MADE there, a kept mark being one; it was
+PLACED AGAIN there: moved, resized or turned, and standing on the same surface before and after; or a person's close
+REMOVED it from there.
 
 What made a widget tells the surface it then stands on, `PanelWdgt.noteWidgetMadeOnMe`, where that rule is stated once:
 - a mark at its release, after its add (`MarkWdgt.finishAt`);
@@ -362,6 +363,16 @@ A gesture that places a widget again reads where the widget STANDS before it cha
 - a handle, the halo's or a window's grip, from its drag's first sample to the drag's end
   (`HandleWdgt.noteDragOfMyTargetBegins`, `endOfNonFloatDrag`).
 
+A PERSON'S CLOSE of a widget is `Widget.closeAsAStep`: the widget menu's Delete (Close, on a window), an inspector's
+Remove of a child (`ObjectListWdgt.removeChosenChild`), and a window's bar's close button where its press ends in a
+close (`FrameWdgt.closeButtonInBarPressed` and what it reaches: a save prompt and a destroy are no close). What leaves
+is what a close of the widget closes, its window where it is a window's content (`Widget.windowClosedInMyPlace`), and
+the surface that keeps its steps (`SurfaceHistory.surfaceKeepingStepsOf`, which asks `PanelWdgt.keepsStepsOf`, where
+that rule is stated once) takes it off as a step and becomes the editor focus, whatever was
+(`PanelWdgt._removeAsAStepNoSettle`): the person acted on that surface, so the undo keys act on it next. Where no
+surface keeps the step the close is a program's (`Widget.close`): the widget goes to the bin, nothing takes that back
+but the bin, and the focus stays where it was.
+
 On a slide's page the place read and the place put back are fractions of the page's box, and a page holding no widget
 has no proportions of its own: it gives them up and fills the room its window leaves it
 (`StretchablePanelWdgt._giveUpProportionsIfEmpty`, the container's `resetRatio`). A page therefore KEEPS its
@@ -376,25 +387,29 @@ right behind it. A step keeps the whole place and, for a widget placed again, wh
 changed (where, size, turn, order), so an undo of a move leaves a size a program gave since; a gesture that changed
 none is no step.
 
-No step is made of a window moved or resized on the desktop (one nested on a page is a widget of that page like any
-other), of a widget carried from one surface to another, of what a program adds, embeds or moves, of a menu's Duplicate,
-of a kept mark given another size step, or of a window a launcher opens; nor where the holder ARRANGES what it takes (a
-document's flow, a folder), which takes no marks. A drawing keeps its steps instead (§9): a widget dropped on it is
+No step is made of a window moved, resized or closed on the desktop (one nested on a page is a widget of that page like
+any other), of a menu or a prompt still mid-gesture, which its close destroys (`FrameWdgt.isTransientPopUp`), of a
+widget carried from one surface to another, of what a program adds, embeds, moves or closes, of a menu's Duplicate, of
+its "Move to trash", which cuts what reaches the widget, of a kept mark given another size step, or of a window a
+launcher opens; nor where the holder ARRANGES what it takes (a document's flow, a folder), which takes no marks. A drawing keeps its steps instead (§9): a widget dropped on it is
 stamped, a step of the drawing, and handed on to the desktop, where it is a step of the desktop.
   The history (`_surfaceHistory`, a `SurfaceHistory`, a core class) is made with the first step told, and holds the
 steps, each naming its widget, never its pixels, in the one order they were taken: LINEAR (a step taken drops every
 step kept for redo) and capped at `SurfaceHistory.MAXIMUM_STEPS` (100), the oldest dropped first. An undo takes the
-newest step whose widget still STANDS on the surface (alive, and its home, seen through any island that turns it, the
-surface itself: `SurfaceHistory._stands`). A widget made there goes to the bin as a close sends it, its place kept;
-where it holds the editor focus, itself or in what it holds, the surface takes the focus, as a stroke's release gives
-it (§2), so the undo keys go on acting there. A widget placed again goes back to the place the step keeps, in the
-aspects it keeps, and the step then keeps the place it had, for the redo (`PanelWdgt._swapPlaceOfNoSettle`); the focus
-stays where it is. A step whose widget the person moved off the surface is passed over and kept, and counts again once
-the widget is back; a destroyed widget's steps are dropped, one that dies on the surface (deleted, destroyed with it)
-as it dies (`PanelWdgt._reactToChildRemoved`). A redo takes the newest undone step it can take again
-(`SurfaceHistory._canBeRedone`): a made widget that still RESTS in the bin or on the shelf (`SurfaceHistory._rests`)
-comes back as its surface kept it, a widget placed again that still stands goes to its later place; neither writes the
-focus. Putting back (`PanelWdgt._putBackAtNoSettle`) turns the widget first, so it is the widget or the island turning
+newest step, and a redo the newest undone one, whose widget is WHERE THE ACT FINDS IT (`SurfaceHistory._canBeTaken`).
+The act that puts a widget back on the surface, a removed step taken back or a made step taken again, finds it RESTING
+in the bin or on the shelf (`SurfaceHistory._rests`); every other finds it STANDING on the surface (alive, and its
+home, seen through any island that turns it, the surface itself: `SurfaceHistory._stands`). The two kinds mirror each
+other. A made widget taken back, like a removed one taken again, goes to the bin as a close sends it, its place kept
+(`PanelWdgt._takeOffNoSettle`); where it holds the editor focus, itself or in what it holds, the surface takes the
+focus, as a stroke's release gives it (§2), so the undo keys go on acting there. A removed widget taken back, like a
+made one taken again, comes back as its surface kept it (`PanelWdgt._putBackOnNoSettle`), and writes no focus. A
+widget placed again goes back to the place the step keeps, in the aspects it keeps, and the step then keeps the place
+it had, for the redo (`PanelWdgt._swapPlaceOfNoSettle`); the focus stays where it is. A step whose widget is elsewhere
+(moved off the surface by the person, taken out of the bin by hand) is passed over and kept, and counts again once the
+widget is back where the act finds it; a destroyed widget's steps are dropped, one that dies on the surface (destroyed
+by a program, or with it) as it dies (`PanelWdgt._reactToChildRemoved`). Putting back (`PanelWdgt._putBackAtNoSettle`)
+turns the widget first, so it is the widget or the island turning
 it that is placed; then, where the surface keeps a record of its box, states the one the step keeps
 (`StretchLayoutSpec.restate`) and gives the box it grants on the surface as it is now, so on a page resized since the
 widget stands at its place on the page, not at its old pixels (the part of the record the gesture did not change comes
@@ -411,7 +426,7 @@ the world reads the two answers of the undo subject no window names once a cycle
 surface's `@serializationTransients` and its `@copyTransients`: a loaded or copied surface has nothing to undo, the
 original keeps its own, and a world's teardown lets the desktop's go
 ([`serialization-duplication-reference.md`](serialization-duplication-reference.md)). Each surface keeps its own: a
-Draw window standing on a slide's page undoes its drawing's strokes, the page what was made and moved on it. A drawing
+Draw window standing on a slide's page undoes its drawing's strokes, the page what was made, moved and deleted on it. A drawing
 answers the same protocol for a history of another kind, its steps (§9).
 
 ## 4. The paint verbs
@@ -635,8 +650,8 @@ as it stands, else from the hovered pixel's number. The plots' sample data draw 
 
 A drawing's canvas answers the undo protocol for its picture ([`toolbars.md`](toolbars.md) §5.4: the protocol, what
 an undo acts on, the cells, the keys): its own `canUndo`, `canRedo` and cores, round which `PanelWdgt`'s `undo` and
-`redo` settle; every other panel answers it for what a person made, moved, resized or turned on it (§3, "The undo of
-what is made and moved on a surface").
+`redo` settle; every other panel answers it for what a person made, moved, resized, turned or deleted on it (§3, "The
+undo of what is made, moved and deleted on a surface").
 
 - **A drawing's history** (`DrawingHistory`, a plain class the canvas makes at its first step, `_history`, in both
   `@serializationTransients` and `@copyTransients`: a loaded or copied drawing has nothing to undo, and the
@@ -743,7 +758,8 @@ SystemTests:
   `SystemTest_macroUndoTakesBackAWidgetMadeOnASurface`, `SystemTest_macroAMadeWidgetIsAStepOnlyWhereItIsKept`,
   `SystemTest_macroACreatorsClickIsAStepOfItsSurface`, `SystemTest_macroRedoPutsAWidgetBackAsItsSurfaceKeptIt`, and of
   one moved, resized or turned there, `SystemTest_macroUndoPutsBackAWidgetMovedOnASlide`,
-  `SystemTest_macroAMoveIsAStepOnlyWhereItsWidgetStays`, `SystemTest_macroUndoPutsBackAWidgetAHandleChanged`;
+  `SystemTest_macroAMoveIsAStepOnlyWhereItsWidgetStays`, `SystemTest_macroUndoPutsBackAWidgetAHandleChanged`, and of
+  one a person deleted, `SystemTest_macroUndoPutsBackAWidgetAPersonDeleted`;
 - a tool's name: `SystemTest_macroAToolNamesItselfFromItsClass`;
 - the tool-code save and its refusal of code that does not compile: `SystemTest_macroToolCodeSaveRefusesCodeThatDoesNotCompile`;
 - the paint verbs (§4), each reached by a tool of its own: `SystemTest_macroPaintVocabularyReachesEveryVerb`;

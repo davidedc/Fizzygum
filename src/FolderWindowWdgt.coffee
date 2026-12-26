@@ -55,9 +55,9 @@ class FolderWindowWdgt extends FrameWdgt
       prompt = new SaveShortcutPromptWdgt @, @
       prompt.popUpAtHand()
     else
-      # the close-from-bar press, at event time and outside any settle: my close, as the one settle round my
-      # own close core (what Widget.close is), so the world is settled after the press
-      @_settleLayoutsAfter => @_closeNoSettle()
+      # the close-from-bar press, at event time and outside any settle: a person's close of me, as the one
+      # settle round its core (what Widget.closeAsAStep is), so the world is settled after the press
+      @_settleLayoutsAfter => @_closeAsAStepNoSettle()
 
   # My say in FrameWdgt.asksToBeSavedAtClose, which my close above asks too: I ask whenever nothing reaches
   # in, since a folder always holds something to lose.

@@ -1116,7 +1116,7 @@ class FrameWdgt extends ClippingWdgt
 
   closeFromFrameBar: ->
     switch @closeFromFrameBarPolicy
-      when 'close' then @close()
+      when 'close' then @closeAsAStep()
       when 'destroy' then @fullDestroy()
       else @_closeFromFrameBarWhenSaveOrAsk()
 
@@ -1170,10 +1170,11 @@ class FrameWdgt extends ClippingWdgt
   # -- the frame owns what its bar buttons MEAN. closeButtonInBarPressed mirrors
   # the old button branch exactly (a contents-bearing window closes from the
   # bar, an empty one just closes); a non-bar container of a close button has no
-  # such method, so that button falls back to Widget.close().
+  # such method, so that button falls back to Widget.close(). Where the press ends in a close of me it is a
+  # person's (Widget.closeAsAStep): a step of the page I stand on, where I stand on one.
   # (type-test-elimination campaign; A2b routes the asks through FrameBarWdgt.)
   closeButtonInBarPressed: ->
-    if @contents? then @closeFromFrameBar() else @close()
+    if @contents? then @closeFromFrameBar() else @closeAsAStep()
 
   editButtonInBarPressed: ->
     @contents?.editButtonPressedFromFrameBar?()

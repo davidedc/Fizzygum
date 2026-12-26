@@ -453,8 +453,8 @@ NAMED like one.
   and with the paper of what holds it then. Rig check: `mark.strokeKeptAfterSaveAndCopy`
   (`serialization-roundtrip-headless.js`); test `SystemTest_macroAMarkSurvivesASaveAndACopy`.
 - **A surface's history is left out.** `PanelWdgt._surfaceHistory` (a `SurfaceHistory`: the steps a
-  person took on the surface, each naming a widget made or placed again there and the place an undo
-  or a redo gives it, [`paint.md`](paint.md) §3, "The undo of what is made and moved on a surface")
+  person took on the surface, each naming a widget made, placed again or deleted there and the place an undo
+  or a redo gives it, [`paint.md`](paint.md) §3, "The undo of what is made, moved and deleted on a surface")
   is in both its `@serializationTransients` and its
   `@copyTransients`, so a loaded or copied surface has nothing to undo and the original keeps its own;
   the widgets themselves ride the save and the copy as the surface's children. Rig check:
@@ -1043,7 +1043,7 @@ page's code are the registry's, its confirm's clause and its notice side by side
    containers `binWdgt`/`shelfWdgt`, DESTROYED WHOLE and let go of (they are snapshot roots that
    neither caller keeps, so emptying them would leak the shells on every load — and they die
    before the core's paint-queue filter, since a dying widget re-marks damage); the app-window registry,
-   the desktop's history of what was made and moved on it (`_surfaceHistory`: a widget of it resting in the bin or on the
+   the desktop's history of what was made, moved and deleted on it (`_surfaceHistory`: a widget of it resting in the bin or on the
    shelf, which die whole, or standing off the desktop dies in the teardown unheard, so the restored desktop starts with nothing to undo),
    the highlight tracking structures, `errorConsole` /
    `lastEditedText` / `_editorSelectedWidget`, the tooltip's two slots, the pop-up / clicked-hierarchy /

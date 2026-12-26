@@ -3748,8 +3748,9 @@ class WorldWdgt extends IconGridPanelWdgt
     # the last text the user edited (used by the document editor's align ops) -- a bare ref to a
     # widget fullDestroyChildren just destroyed.
     @lastEditedText = undefined
-    # MY HISTORY (PanelWdgt._surfaceHistory, the desktop's undo) names widgets made on the desktop. One that dies as
-    # my child lets itself go as it dies (PanelWdgt._reactToChildRemoved); every one that does not -- resting in the
+    # MY HISTORY (PanelWdgt._surfaceHistory, the desktop's undo) names widgets made on the desktop, moved there or
+    # deleted from it. One that dies as my child lets itself go as it dies (PanelWdgt._reactToChildRemoved); every
+    # one that does not -- resting in the
     # bin or on the shelf, which die whole below, or standing anywhere off the desktop -- dies in this teardown
     # unheard, and my history would go on naming it. The load keeps me, and the file carries no history (a
     # transient), so the restored desktop starts with nothing to undo, as a fresh world does; the next widget made on
@@ -4163,7 +4164,8 @@ class WorldWdgt extends IconGridPanelWdgt
   #     has its own history, whatever the focus;
   #   - the surface a mark drawn on the editor focus is laid on (Widget.surfaceTakingMarksOnMe), WHILE IT KEEPS A STEP
   #     to take back or put back: with a shape, a mark or a text box selected on a slide, the slide's page, whose
-  #     history holds what was made on it and what was moved there. The focus is the one the editing tools may act on
+  #     history holds what was made on it, moved there or deleted from it. The focus is the one the editing tools
+  #     may act on
   #     (editableEditorFocus: within `hostWindow`'s reach, else the window's own subject, never content in view mode
   #     nor anything on no screen); a drawing, a page or the desktop selected is its own surface;
   #   - else that focus while IT keeps a step: a text's typing with no caret live, where no surface under it has one;

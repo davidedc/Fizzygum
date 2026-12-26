@@ -714,7 +714,7 @@ the drop's reactions are over the hand tells the surface the new widget then sta
 dropped on it on to the desktop in its own, and the widget itself, never the island a turned plane wraps it in. A
 creator's click ends the same way (`CreatorWdgt._noteMadeByMyClick`): the surface is told, and what was placed is the
 editor focus, as a drop leaves what it drops. Which surfaces record: [`paint.md`](paint.md) §3, "The undo of what is
-made and moved on a surface". Pinned by `SystemTest_macroUndoTakesBackAWidgetMadeOnASurface`,
+made, moved and deleted on a surface". Pinned by `SystemTest_macroUndoTakesBackAWidgetMadeOnASurface`,
 `SystemTest_macroAMadeWidgetIsAStepOnlyWhereItIsKept` and `SystemTest_macroACreatorsClickIsAStepOfItsSurface`.
 
 THE HAND KNOWS WHERE WHAT IT CARRIES STOOD (`liftedFrom`: the surface, the widget and its place there, or undefined),

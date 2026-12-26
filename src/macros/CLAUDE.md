@@ -862,8 +862,9 @@ mode, and which keep their gesture there and why, is "Drive mode" above. The fam
   (`Widget.copyPlaceBesideMe`: the NEXT place in a division or content stack, by the copy's own copy of
   the spec; FREE in a parent whose children stand where they are put — the desktop, a panel — where the copy is the
   menu's own, on top, 10 px right of and below the child; none in a window's content slot, a docked band or a
-  viewport's bars, so a free child of a plain rectangle offers none either); Remove is the menu's Delete (`close`: into the
-  bin, or onto the shelf when a shortcut or a wire points at the child). After either the list is read again and
+  viewport's bars, so a free child of a plain rectangle offers none either); Remove is the menu's Delete (`closeAsAStep`: into the
+  bin, or onto the shelf when a shortcut or a wire points at the child, a step of the surface the child stood on where
+  that surface keeps steps). After either the list is read again and
   chooses nothing. The desktop's "Switch to user mode" takes the band away at once and "Switch to dev mode" builds it
   back (`WorldWdgt.toggleDevMode` tells every widget that answers `_devModeChangedNoSettle`); a write of
   `world.isDevMode` itself tells no list. A list of CLASSES — a package's Classes list, a class's Subclasses list —

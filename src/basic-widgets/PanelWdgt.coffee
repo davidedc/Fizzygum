@@ -18,7 +18,8 @@ class PanelWdgt extends ClippingWdgt
   strokeColor: undefined
 
   # MY HISTORY (SurfaceHistory): the steps a person took on me that an undo on me takes back and a redo takes again,
-  # made with the first of them (noteWidgetMadeOnMe, noteWidgetPlacedOnMe). It names widgets, never their pixels, and is kept in memory
+  # made with the first of them (noteWidgetMadeOnMe, _removeAsAStepNoSettle, noteWidgetPlacedOnMe). It names widgets, never
+  # their pixels, and is kept in memory
   # only: a copy and a save carry the widgets standing on me and nothing to undo, so a copied or a loaded surface
   # starts with no history.
   # A subclass's transient lists add to these (classStaticListMergedUpTheChain).
@@ -252,12 +253,14 @@ class PanelWdgt extends ClippingWdgt
   # cells and keys (WorldWdgt.undoSubject). The two verbs settle around my own cores (_undoNoSettle, _redoNoSettle),
   # and a subclass keeping a history of another kind answers the two cores, canUndo and canRedo in my place: a
   # drawing, for its history of steps (StretchableCanvasWdgt). Mine is the undo of the steps a person took on me (a
-  # slide's page, a plain panel, the desktop; SurfaceHistory): a widget made on me, and a widget placed again on me
-  # (moved, resized or turned, staying on me). An undo takes back the newest step whose widget still stands on me (one
-  # moved off me is passed over, a destroyed one is gone): a made widget goes to the bin as a close sends it, a placed
-  # one goes back as it stood. A redo takes again the newest step taken back: a made widget, while it rests in the bin
-  # or on the shelf, comes back as I kept it (its place, its size, its turn, its depth among my children), a placed
-  # one, while it stands on me, goes back as its gesture left it. A step recorded after an undo drops the redo.
+  # slide's page, a plain panel, the desktop; SurfaceHistory): a widget made on me, a widget a person closed that
+  # stood on me (_removeAsAStepNoSettle), and a widget placed again on me (moved, resized or turned, staying on me). An undo takes back the
+  # newest step whose widget is where the act finds it (one moved elsewhere is passed over, a destroyed one is gone):
+  # a made widget, standing on me, goes to the bin as a close sends it; a deleted one, resting in the bin or on the
+  # shelf, comes back as I kept it (its place, its size, its turn, its depth among my children); a placed one,
+  # standing on me, goes back as it stood. A redo takes again the newest step taken back, the other way round: a made
+  # widget comes back as I kept it, a deleted one goes to the bin again, a placed one goes back as its gesture left
+  # it. A step recorded after an undo drops the redo.
   # Neither acts while a stroke is open on me (aStrokeIsOpenOnMe): the mark being laid is the newest at its release.
 
   # Have I a step to undo?
@@ -270,24 +273,62 @@ class PanelWdgt extends ClippingWdgt
   canRedo: ->
     !!@_surfaceHistory?.canRedo @
 
-  # Take back the newest of what my history holds, through my core (_undoNoSettle): here the newest step whose widget
-  # still stands on me, a made widget sent to the bin, a placed one put back; on a drawing its newest step. Refused, by a thrown Refusal in the
+  # Take back the newest of what my history holds, through my core (_undoNoSettle): here the newest step that can be
+  # taken back, a made widget sent to the bin, a deleted one put back on me as I kept it, a placed one put back as it
+  # stood; on a drawing its newest step. Refused, by a thrown Refusal in the
   # core's words, with nothing to undo or while a stroke is open on me (on a drawing, also while a step is under way).
   # scripting API
   undo: ->
     @_settleLayoutsAfter => @_undoNoSettle()
 
-  # The widget taken back often holds the editor focus, itself or in what it holds (a drop leaves what it drops the
-  # focus): I am the focus then, as after a stroke on me, so the undo keys go on acting on me. Left on a widget resting
-  # in the bin, the focus would hand no tool and no key anything to act on (WorldWdgt.editableEditorFocus), and neither
-  # the redo nor the next undo would answer. A focus standing anywhere else stays where it is.
   _undoNoSettle: ->
     throw new Refusal "Nothing\nto undo"  unless @canUndo()
     throw new Refusal "A stroke is\nunder way"  if @aStrokeIsOpenOnMe()
     step = @_surfaceHistory.takeForUndo @
-    return @_swapPlaceOfNoSettle step  unless step.made
+    switch step.kind
+      when "made" then @_takeOffNoSettle step
+      when "removed" then @_putBackOnNoSettle step
+      else @_swapPlaceOfNoSettle step
+    return
+
+  # Bring back what my history took back, through my core (_redoNoSettle): here the newest step taken back that can be
+  # taken again, a made widget put back on me as I kept it, a deleted one sent to the bin again, a placed one put
+  # back as its gesture left it; on a drawing the step undone last.
+  # Refused, by a thrown Refusal in the core's words, with nothing to redo or while a stroke is open on me (on a
+  # drawing, also while a step is under way).
+  # scripting API
+  redo: ->
+    @_settleLayoutsAfter => @_redoNoSettle()
+
+  _redoNoSettle: ->
+    throw new Refusal "Nothing\nto redo"  unless @canRedo()
+    throw new Refusal "A stroke is\nunder way"  if @aStrokeIsOpenOnMe()
+    step = @_surfaceHistory.takeForRedo @
+    switch step.kind
+      when "made" then @_putBackOnNoSettle step
+      when "removed" then @_takeOffNoSettle step
+      else @_swapPlaceOfNoSettle step
+    return
+
+  # A PERSON CLOSES `aWdgt`, which stands on me and whose steps I keep (keepsStepsOf; Widget.closeAsAStep asks it and
+  # says which gestures these are). It goes to the bin as a close sends it, and its removal is the newest step of my
+  # history, so an undo on me puts it back as I kept it: its place, its size, its turn, its depth among my children.
+  # I am the editor focus then, whatever was: the person acted on me, so the undo keys act on me next, as after a
+  # stroke on me. A core, inside the settle of the close that asks it.
+  _removeAsAStepNoSettle: (aWdgt) ->
+    @_takeOffNoSettle (@_surfaceHistory ?= new SurfaceHistory).recordRemoved aWdgt
+    world._setEditorFocusNoSettle @
+    return
+
+  # THE WIDGET OF `step` GOES TO THE BIN, as a close sends it: a made step taken back, a removed one taken again, a
+  # person's close (_removeAsAStepNoSettle). The step keeps the whole place it stands at, read before the close takes it off
+  # me, for the act that puts it back (_putBackOnNoSettle).
+  #   The widget often holds the editor focus, itself or in what it holds (a drop leaves what it drops the focus): I
+  # am the focus then, as after a stroke on me, so the undo keys go on acting on me. Left on a widget resting in the
+  # bin, the focus would hand no tool and no key anything to act on (WorldWdgt.editableEditorFocus), and neither the
+  # redo nor the next undo would answer. A focus standing anywhere else stays where it is.
+  _takeOffNoSettle: (step) ->
     taken = step.widget
-    # the whole place it stands at, kept for its redo: read before the close takes it off me
     step.kept = place: @placeOf(taken), aspects: @_placeAspects()
     focus = world.editorFocusWdgt
     heldTheFocus = focus? and taken._enclosingIslandFigure().isAncestorOf focus
@@ -295,24 +336,12 @@ class PanelWdgt extends ClippingWdgt
     world._setEditorFocusNoSettle @  if heldTheFocus
     return
 
-  # Bring back what my history took back, through my core (_redoNoSettle): here the newest step taken back that can be
-  # taken again, a made widget put back on me as I kept it, a placed one as its gesture left it; on a drawing the
-  # step undone last.
-  # Refused, by a thrown Refusal in the core's words, with nothing to redo or while a stroke is open on me (on a
-  # drawing, also while a step is under way).
-  # scripting API
-  redo: ->
-    @_settleLayoutsAfter => @_redoNoSettle()
-
-  # A made widget's figure (the island turning it, if one does) is placed while it is no child of mine yet, so a
-  # holder that records its children's places at the add records this one; once it is mine, its whole kept place is
-  # put back (_putBackAtNoSettle): the box as I kept it, its record where I keep one, its turn, and its depth among
-  # my children.
-  _redoNoSettle: ->
-    throw new Refusal "Nothing\nto redo"  unless @canRedo()
-    throw new Refusal "A stroke is\nunder way"  if @aStrokeIsOpenOnMe()
-    step = @_surfaceHistory.takeForRedo @
-    return @_swapPlaceOfNoSettle step  unless step.made
+  # THE WIDGET OF `step` COMES BACK ON ME from where it rests: a made step taken again, a removed one taken back. Its
+  # figure (the island turning it, if one does) is placed while it is no child of mine yet, so a holder that records
+  # its children's places at the add records this one; once it is mine, its whole kept place is put back
+  # (_putBackAtNoSettle): the box as I kept it, its record where I keep one, its turn, and its depth among my
+  # children. The step keeps nothing while its widget stands on me.
+  _putBackOnNoSettle: (step) ->
     figure = step.widget._enclosingIslandFigure()
     figure._applyMoveTo @position().add step.kept.place.offset
     @_addNoSettle figure
@@ -526,17 +555,24 @@ class PanelWdgt extends ClippingWdgt
   # SurfaceHistory.notePlacedAgain. The step keeps, of where it stood, the aspects the gesture changed, so an undo
   # puts those back and leaves alone what something else changed since. A gesture that changed none (a drag dropped
   # back in place, a handle at its target's least size) is no step. Kept where noteWidgetMadeOnMe keeps a made
-  # widget, and no step is made of a window standing on the desktop (FrameWdgt.isTopLevelWindow): a window is moved
-  # and sized all the time, and the keys after it act on what the person works in. A window nested on a page is
-  # content there, and its move is a step. PUBLIC notification with no effect but the record.
+  # widget, but for a window standing on the desktop (keepsStepsOf). PUBLIC notification with no effect but the
+  # record.
   noteWidgetPlacedOnMe: (aWdgt, placeBefore) ->
-    return  if aWdgt.isTopLevelWindow?()
-    return  unless @takesMarks() and not @keepsArrivalsAsPaint()
+    return  unless @keepsStepsOf aWdgt
     placeNow = @placeOf aWdgt
     aspects = @_placeAspects().filter (aspect) => @_placesDifferIn aspect, placeBefore, placeNow
     return  if aspects.length is 0
     (@_surfaceHistory ?= new SurfaceHistory).recordPlaced aWdgt, place: placeBefore, aspects: aspects
     return
+
+  # DO I KEEP AS A STEP WHAT A PERSON DOES TO `aWdgt`, WHICH STANDS ON ME: its move, its resize, its turn, its close?
+  # Where I keep a widget made on me (noteWidgetMadeOnMe says where), but for a window standing on the desktop
+  # (FrameWdgt.isTopLevelWindow): a window is moved, sized and closed all the time, and the keys after it act on what
+  # the person works in. A window nested on a page is content there, and what a person does to it is a step. Nor
+  # for a menu or a prompt still mid-gesture (FrameWdgt.isTransientPopUp), which its close destroys. PUBLIC query:
+  # asked for a widget about to be closed (SurfaceHistory.surfaceKeepingStepsOf).
+  keepsStepsOf: (aWdgt) ->
+    @takesMarks() and not @keepsArrivalsAsPaint() and not aWdgt.isTopLevelWindow?() and not aWdgt.isTransientPopUp?()
 
   # Gesture-driven re-fit of my enclosing container (@parent): DEFER to the cycle. Dispatched from
   # ActivePointerWdgt.drop AFTER a self-settling add (outside any pass) -> the else arm invalidates the

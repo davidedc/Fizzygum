@@ -53,7 +53,7 @@ class ScriptWdgt extends CodeAreaWdgt
       prompt = new SaveShortcutPromptWdgt @, containerWindow
       prompt.popUpAtHand()
     else
-      containerWindow.close()
+      containerWindow.closeAsAStep()
 
   _buildAndConnectChildrenNoSettle: ->
 

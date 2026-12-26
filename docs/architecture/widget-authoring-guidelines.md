@@ -648,7 +648,7 @@ mark after `add` + `setExtent` adds nothing.
   and `canRedo` answer whether the verb would act; `undo` and `redo` are public and settle their own change, and with
   nothing to take back or bring again a program's call is refused in words (a thrown `Refusal`), while the cells and
   the keys ask `canUndo` or `canRedo` first (`WorldWdgt.processKeyDownAsFocusVerb`), so a key with nothing to act on
-  does nothing. Every panel answers already, for the widgets made and placed again on it (`PanelWdgt`, over a
+  does nothing. Every panel answers already, for the widgets made, placed again and deleted on it (`PanelWdgt`, over a
   `SurfaceHistory`): a panel subclass keeping a history of another kind answers `canUndo`, `canRedo` and the two cores,
   `_undoNoSettle` and `_redoNoSettle`, and inherits the verbs that settle round them, as a drawing does
   (`StretchableCanvasWdgt`). A history whose answers are its own tells the world: every write of it goes through ONE

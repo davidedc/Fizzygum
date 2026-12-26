@@ -696,6 +696,25 @@ class Widget extends TreeNode
     # attached at entry so the orphan guard passes, then the global flush re-lays-out my parent.
     @_settleLayoutsAfter => @_closeNoSettle()
 
+  # A PERSON'S CLOSE OF ME: the widget menu's Delete (Close, on a window), an inspector's Remove of a child
+  # (ObjectListWdgt.removeChosenChild), and a window's bar's close button where it ends in a close (FrameWdgt's
+  # closeButtonInBarPressed and closeFromFrameBar, closeFromContainerFrame below and its overriders, the Makers' and
+  # the folders' _closeFromFrameBarWhenSaveOrAsk). What leaves is what a close of me closes (windowClosedInMyPlace: my
+  # window, where I am its content, else I), and where it stands on a surface that keeps what a person does to it
+  # (SurfaceHistory.surfaceKeepingStepsOf: a page being edited, a plain panel, the desktop), that surface removes it
+  # (PanelWdgt._removeAsAStepNoSettle): its removal is a step there, which an undo takes back, the widget put back as it
+  # stood, and the surface is the focus. Anywhere else -- in a document's flow or a folder, which keep no steps, or a
+  # window standing on the desktop -- it is closed as a program closes it (close): nothing takes that back but the
+  # bin, and the focus stays where it was.
+  closeAsAStep: ->
+    @_settleLayoutsAfter => @_closeAsAStepNoSettle()
+
+  _closeAsAStepNoSettle: ->
+    leaving = @windowClosedInMyPlace() ? @
+    surface = SurfaceHistory.surfaceKeepingStepsOf leaving
+    if surface? then surface._removeAsAStepNoSettle leaving else @_closeNoSettle()
+    return
+
   # restingContainer: which storage container the closed figure comes to rest
   # in -- undefined = the bin (the generic close verdict; the end-of-cycle storage
   # sort re-files anything reachable to the shelf that same cycle). The
@@ -736,7 +755,7 @@ class Widget extends TreeNode
   # silently close the button. A chrome button that means "dismiss" dispatches a zero-parameter
   # verb of its own (ErrorsLogViewerWdgt.hideLog is the worked example).
   closeFromContainerFrame: (containerWindow) ->
-    containerWindow.close()
+    containerWindow.closeAsAStep()
 
   # "Move to trash" (reference-widgets plan §4.3, ratified sever-and-close): close, but FIRST cut
   # every liveness edge aimed at my figure — shortcuts pointing at me die, wires into me are
@@ -5847,9 +5866,9 @@ class Widget extends TreeNode
       menu.addMenuItem "Hide", @, "hide"
 
     if @isFrame?()
-      menu.addMenuItem "Close", @, "close"
+      menu.addMenuItem "Close", @, "closeAsAStep"
     else
-      menu.addMenuItem "Delete", @, "close"
+      menu.addMenuItem "Delete", @, "closeAsAStep"
 
     # only when it DIFFERS from the row above: with no inbound liveness edge, close/delete
     # already files binward and the drain keeps it there — the row would be a synonym paying

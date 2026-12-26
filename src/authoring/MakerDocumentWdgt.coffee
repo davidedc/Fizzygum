@@ -47,18 +47,18 @@ class MakerDocumentWdgt extends FrameWdgt
   # offer to save it (my say in FrameWdgt.asksToBeSavedAtClose, below), the save prompt taking me in both
   # roles (I am the window and the thing saved). Nothing put in it and nothing reaching in: destroy it.
   # Something reaching in: just close it, since what references or wires into it keeps it reachable
-  # already.
+  # already; the close is a person's (Widget.closeAsAStep).
   _closeFromFrameBarWhenSaveOrAsk: ->
     # the close-from-bar press (a top-level bar-button event handler), at event time and outside any
     # settle: each branch that ends me is ONE settle round my own core, as Widget.fullDestroy and
-    # Widget.close are, so the world is settled after the press
+    # Widget.closeAsAStep are, so the world is settled after the press
     if @_asksToBeSavedWhenSaveOrAsk()
       prompt = new SaveShortcutPromptWdgt @, @
       prompt.popUpAtHand()
     else if !world.anyReferenceOrWireIntoWdgt @
       @_settleLayoutsAfter => @_fullDestroyNoSettle()
     else
-      @_settleLayoutsAfter => @_closeNoSettle()
+      @_settleLayoutsAfter => @_closeAsAStepNoSettle()
 
   # My say in FrameWdgt.asksToBeSavedAtClose, which my close above asks too: I ask when something was put
   # in me and nothing reaches in.
