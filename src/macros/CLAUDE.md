@@ -474,8 +474,9 @@ records the place at once, as a drop does (`SystemTest_scriptPlaceStatedIsKept`)
   (`_clickOnAControl` with `clicks:` and `shiftKey:`): the text's own `activated`, then `doubleActivated` or
   `tripleActivated` to the first widget up the chain that takes it, as the hand's dispatch sends them — a text has
   no press of its own (a drag from the press may select in it, which a click never is), so the press itself only
-  raises. A KEY goes down through the keyboard's own funnel, `WorldWdgt.pressKey` (the one a keydown event takes,
-  every receiver hearing it as it arrives, then the world's undo keys): a typed string is ONE action pressing each
+  raises. A KEY goes down through the keyboard's own funnel, `WorldWdgt.pressKey` (the one a keydown event takes:
+  to the live caret, else to the editor focus where it takes keys, else to the world's own verbs, the undo chords
+  and Delete and the arrows on the selected item): a typed string is ONE action pressing each
   character's key in turn (Shift first where the events hold it), a combination or a special key one action
   pressing it — so what each keystroke does (the character inserted, the target told, the scroll following the
   caret) is done as the keystroke does it, to whatever takes typing then; a key's release changes nothing and is not

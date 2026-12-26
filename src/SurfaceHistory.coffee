@@ -7,8 +7,9 @@
 # menu's Delete or, a window standing there, by its Close). The made step's mirror: its undo puts the widget back as
 # the surface kept it; its redo sends it to the bin again.
 #   A WIDGET PLACED AGAIN on the surface (PanelWdgt.noteWidgetPlacedOnMe: moved, resized or turned by the hand or by
-# a handle, staying on the surface). Its undo puts it back as it stood before the gesture; its redo, as the gesture
-# left it.
+# a handle, or nudged by an arrow key, staying on the surface). Its undo puts it back as it stood before the gesture;
+# its redo, as the gesture left it. The nudges of one widget are ONE step while their RUN stays open (openRun): any
+# other step recorded closes it, and so does an undo.
 # A step is a record {widget, kind, kept}: `kind` is "made", "removed" or "placed", and `kept` is what its next undo
 # or redo puts back, a record {place, aspects}: a place as the surface keeps one (PanelWdgt.placeOf) and the names of
 # the aspects of it that count. A made or a removed step keeps the whole place its widget stood at for as long as
@@ -40,6 +41,10 @@ class SurfaceHistory
   # each a step {widget, kind, kept} (my header)
   undoSteps: undefined
   redoSteps: undefined
+  # THE RUN STILL OPEN: the placed step a placing in a run joins (recordPlaced), the newest of my undo list then; or
+  # undefined. Closed by the next step recorded (_record), by an undo (takeForUndo; a redo only ever follows one, so
+  # it finds none open) and when its widget dies (forget).
+  openRun: undefined
 
   #: initialization
 
@@ -116,15 +121,22 @@ class SurfaceHistory
     @_record widget: aWdgt, kind: "removed"
 
   # `aWdgt` WAS PLACED AGAIN on my surface, the newest step; `kept` is the record {place, aspects} of where it stood
-  # before, in the aspects the gesture changed
-  recordPlaced: (aWdgt, kept) ->
-    @_record widget: aWdgt, kind: "placed", kept: kept
+  # before, in the aspects the gesture changed.
+  #   A placing `inARun` (an arrow key's nudge, PanelWdgt.nudgeAsAStep, which changes where and nothing else) joins
+  # the run still open (openRun) where that run is of the same widget: it is that step still, which goes on keeping
+  # where the widget stood before the run, so one undo takes the whole run back. Else it is a step that opens a run.
+  recordPlaced: (aWdgt, kept, inARun) ->
+    return @openRun  if inARun and @openRun?.widget is aWdgt
+    step = @_record widget: aWdgt, kind: "placed", kept: kept
+    @openRun = step  if inARun
+    step
 
   # KEEP `step`, the newest, and answer it: the steps of destroyed widgets go, then every step kept for redo, then
   # the oldest steps while my undo list holds more than MAXIMUM_STEPS.
   _record: (step) ->
     @undoSteps = @undoSteps.filter (each) -> not each.widget.destroyed
     @redoSteps = []
+    @openRun = undefined
     @undoSteps.push step
     @undoSteps.shift()  while @undoSteps.length > SurfaceHistory.MAXIMUM_STEPS
     step
@@ -134,6 +146,7 @@ class SurfaceHistory
   forget: (aWdgt) ->
     @undoSteps = @undoSteps.filter (step) -> step.widget isnt aWdgt
     @redoSteps = @redoSteps.filter (step) -> step.widget isnt aWdgt
+    @openRun = undefined  if @openRun?.widget is aWdgt
     return
 
   #: undoing
@@ -147,6 +160,7 @@ class SurfaceHistory
     return undefined  unless step?
     @undoSteps.splice @undoSteps.indexOf(step), 1
     @redoSteps.push step
+    @openRun = undefined
     step
 
   # THE STEP TO REDO on `surface`: the newest one taken back that can be taken again (_canBeTaken), moved back to my

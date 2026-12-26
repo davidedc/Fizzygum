@@ -3192,6 +3192,16 @@ What a drawing is and how it is painted: `docs/architecture/paint.md`; whom a to
   record (`page.placeOf(widget).edges`), and the sibling it stands behind. No step, proven by a `canRedo()` left
   standing: a program's `close()`, a window closed on the desktop, a menu or prompt closed mid-gesture (destroyed, so
   nothing rests either), a widget deleted in a document's flow.
+- **Delete and the arrow keys on the selected item** (`macroDeleteAndArrowKeysActOnTheSelectedItem`): with no caret
+  live the keys act on the widget in the selection RING, where the surface it stands on keeps steps: an arrow nudges
+  it 1 px, 10 with Shift (`"Shift+ArrowRight"`), and `"Delete"` or `"Backspace"` close it as its menu's Delete does.
+  Select by a click on the widget (a drop leaves it selected) and assert `world.isEditorSelected widget` first: on
+  the desktop a shape is the focus yet wears no ring, and takes no key. Expect a nudge by the box read before the
+  key plus the arrow's reach; a turned widget by its corners on the screen (`localPointToScreen`). The nudges of one
+  widget are ONE undo step until another step of the surface or an undo comes between, so count undos by RUNS. To
+  say a key was left alone, ask `world.keyIsACommand key, code, shift, ctrl, alt, meta` (false: the browser keeps
+  its default) and assert nothing moved or left. A text takes the keys itself while its caret is live: press
+  `"Escape"` first to nudge the text box.
 - **The pending text** (`macroTextToolTypesOnADrawingAndAPressCommitsIt`, `macroEscCancelsAPendingText`,
   `macroColdPendingTextStampsItsLetters`): the text tool opens it at a tap's RELEASE, where the tap began: read
   `canvas.pendingStamp` (the drawing holds it, its child in front of its painting; none while the press is held),

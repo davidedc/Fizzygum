@@ -550,19 +550,33 @@ class PanelWdgt extends ClippingWdgt
     return
 
   # A WIDGET WAS PLACED AGAIN ON ME by a person's gesture, `aWdgt`, which stood on me at `placeBefore` (placeOf) when
-  # the gesture began and stands on me still: the hand dropped it back on me (ActivePointerWdgt.drop), or a handle's
-  # drag moved, resized or turned it (HandleWdgt.endOfNonFloatDrag); both tell me through
-  # SurfaceHistory.notePlacedAgain. The step keeps, of where it stood, the aspects the gesture changed, so an undo
-  # puts those back and leaves alone what something else changed since. A gesture that changed none (a drag dropped
-  # back in place, a handle at its target's least size) is no step. Kept where noteWidgetMadeOnMe keeps a made
-  # widget, but for a window standing on the desktop (keepsStepsOf). PUBLIC notification with no effect but the
-  # record.
-  noteWidgetPlacedOnMe: (aWdgt, placeBefore) ->
+  # the gesture began and stands on me still: the hand dropped it back on me (ActivePointerWdgt.drop) or a handle's
+  # drag moved, resized or turned it (HandleWdgt.endOfNonFloatDrag), both telling me through
+  # SurfaceHistory.notePlacedAgain; or an arrow key nudged it, which I did myself (nudgeAsAStep). The step keeps, of
+  # where it stood, the aspects the gesture changed, so an undo puts those back and leaves alone what something else
+  # changed since. A gesture that changed none (a drag dropped back in place, a handle at its target's least size)
+  # is no step. A nudge is a placing `inARun`, which my history joins to the nudge before it
+  # (SurfaceHistory.recordPlaced). Kept where noteWidgetMadeOnMe keeps a made widget, but for a window standing on
+  # the desktop (keepsStepsOf). PUBLIC notification with no effect but the record.
+  noteWidgetPlacedOnMe: (aWdgt, placeBefore, inARun) ->
     return  unless @keepsStepsOf aWdgt
     placeNow = @placeOf aWdgt
     aspects = @_placeAspects().filter (aspect) => @_placesDifferIn aspect, placeBefore, placeNow
     return  if aspects.length is 0
-    (@_surfaceHistory ?= new SurfaceHistory).recordPlaced aWdgt, place: placeBefore, aspects: aspects
+    (@_surfaceHistory ?= new SurfaceHistory).recordPlaced aWdgt, {place: placeBefore, aspects: aspects}, inARun
+    return
+
+  # A PERSON NUDGES `aWdgt`, WHICH STANDS ON ME, BY `delta` (an arrow key on it selected:
+  # WorldWdgt.pressKey): its figure, the island turning it if one does, moves by `delta` in my
+  # plane, placed as a program's moveTo places it, so where I keep a record of its box I re-record it. It is a step
+  # of mine as a drag's end is (noteWidgetPlacedOnMe), a placing IN A RUN: the nudges of one widget, no other step of
+  # mine between, are one step, which an undo takes back whole (SurfaceHistory.recordPlaced). A widget a layout
+  # places is refused by moveTo's own thrown Refusal: the keys ask first (WorldWdgt.focusVerbForKey).
+  nudgeAsAStep: (aWdgt, delta) ->
+    placeBefore = @placeOf aWdgt
+    figure = aWdgt._enclosingIslandFigure()
+    figure.moveTo figure.position().add delta
+    @noteWidgetPlacedOnMe aWdgt, placeBefore, true
     return
 
   # DO I KEEP AS A STEP WHAT A PERSON DOES TO `aWdgt`, WHICH STANDS ON ME: its move, its resize, its turn, its close?

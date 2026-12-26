@@ -981,13 +981,6 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
     world.editorFocusWdgt is @ and not world.caret? and
       not @surelyNotShowingUpOnScreenBasedOnVisibilityCollapseAndOrphanage()
 
-  # the arrows I move my selection on in SELECTION mode, whatever modifier is held, each as (dCol, dRow)
-  @arrowMoves:
-    "ArrowRight": [1, 0]
-    "ArrowLeft": [-1, 0]
-    "ArrowDown": [0, 1]
-    "ArrowUp": [0, -1]
-
   # the keys that END an edit and move my selection, each as (dCol, dRow): Enter's one "commit and move" verb on two
   # axes. Read by the caret's accept (acceptCellEdit) and by a program's entry (enterSourceAndMove, which looks a
   # key up among the table's OWN names: _entryMoveFor); Tab and Shift+Tab out of an edit come by tabFromEdit.
@@ -1011,7 +1004,7 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
   # suite runs (Chrome, Safari). The arrows' "whatever modifier" is read in two places, here and in
   # _processKeyWhileSelectingNoSettle: a rule on what a modified arrow does changes both.
   actsOnKeyAsCommand: (key, code, ctrlKey, altKey, metaKey) ->
-    @_keysAreMine() and SimpleSpreadsheetWdgt.arrowMoves[key]?
+    @_keysAreMine() and WorldWdgt.arrowDirectionOf(key)?
 
   # the text widget the caret edits for this sheet: the formula bar's text when the edit is in the
   # bar, else the editing cell's editor (read-only)
@@ -1031,7 +1024,7 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
   # never its format); a printable key begins an edit seeded with that character (Excel-style
   # type-to-edit). Answers whether the key was one of these (true), for processKeyDown's own answer.
   _processKeyWhileSelectingNoSettle: (key, code, shiftKey, ctrlKey, altKey, metaKey) ->
-    arrowMove = SimpleSpreadsheetWdgt.arrowMoves[key]
+    arrowMove = WorldWdgt.arrowDirectionOf key
     if arrowMove?
       @_moveSelectionNoSettle arrowMove[0], arrowMove[1]
       return true

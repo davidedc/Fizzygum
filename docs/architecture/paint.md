@@ -363,6 +363,14 @@ A gesture that places a widget again reads where the widget STANDS before it cha
 - a handle, the halo's or a window's grip, from its drag's first sample to the drag's end
   (`HandleWdgt.noteDragOfMyTargetBegins`, `endOfNonFloatDrag`).
 
+An ARROW KEY'S NUDGE of the selected widget is a placing the surface makes itself (`PanelWdgt.nudgeAsAStep`; which
+widget the keys act on: [`input-and-gestures.md`](input-and-gestures.md), "THE SELECTED ITEM"): it reads the place,
+moves the figure that shows the widget as a program's `moveTo` moves it, and records a placing IN A RUN. The nudges of
+one widget are one step while their run stays open (`SurfaceHistory.openRun`): a nudge of that widget joins it, the
+step going on keeping where the widget stood before the first, and any other step recorded on the surface closes it,
+as an undo does (a redo only ever follows one). So one undo takes a whole run back, and a nudge made after a drag, an
+undo or a nudge of another widget begins a step of its own.
+
 A PERSON'S CLOSE of a widget is `Widget.closeAsAStep`: the widget menu's Delete (Close, on a window), an inspector's
 Remove of a child (`ObjectListWdgt.removeChosenChild`), and a window's bar's close button where its press ends in a
 close (`FrameWdgt.closeButtonInBarPressed` and what it reaches: a save prompt and a destroy are no close). What leaves
@@ -758,8 +766,9 @@ SystemTests:
   `SystemTest_macroUndoTakesBackAWidgetMadeOnASurface`, `SystemTest_macroAMadeWidgetIsAStepOnlyWhereItIsKept`,
   `SystemTest_macroACreatorsClickIsAStepOfItsSurface`, `SystemTest_macroRedoPutsAWidgetBackAsItsSurfaceKeptIt`, and of
   one moved, resized or turned there, `SystemTest_macroUndoPutsBackAWidgetMovedOnASlide`,
-  `SystemTest_macroAMoveIsAStepOnlyWhereItsWidgetStays`, `SystemTest_macroUndoPutsBackAWidgetAHandleChanged`, and of
-  one a person deleted, `SystemTest_macroUndoPutsBackAWidgetAPersonDeleted`;
+  `SystemTest_macroAMoveIsAStepOnlyWhereItsWidgetStays`, `SystemTest_macroUndoPutsBackAWidgetAHandleChanged`, of
+  one a person deleted, `SystemTest_macroUndoPutsBackAWidgetAPersonDeleted`, and of one nudged or deleted by a key,
+  `SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem`;
 - a tool's name: `SystemTest_macroAToolNamesItselfFromItsClass`;
 - the tool-code save and its refusal of code that does not compile: `SystemTest_macroToolCodeSaveRefusesCodeThatDoesNotCompile`;
 - the paint verbs (§4), each reached by a tool of its own: `SystemTest_macroPaintVocabularyReachesEveryVerb`;

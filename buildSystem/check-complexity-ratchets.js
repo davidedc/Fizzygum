@@ -220,7 +220,11 @@ const METHOD_CEILINGS = {
   // keyIsACommand, whether a key is acted on as a command, asked along the one way a key goes (pressKey: the live
   // caret, else the editor focus, else the world's own verbs) -- the world owns that order, so the bridge asks it
   // where it looped over a set of receivers before.
-  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 164 },
+  // Raised 164 -> 165 on 2026-12-26 under the same ruling (the keys-to-the-focus plan, U3): _itemTakingKeys, the
+  // selected item Delete and the arrow keys act on, read by the verb the world takes a key for and by the act; and
+  // arrowDirectionOf, the one reading of an arrow key as a direction, the spreadsheet's too; while
+  // processKeyDownAsFocusVerb went, its act standing in pressKey, the public funnel a key comes through.
+  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 165 },
   // raised 74 -> 77 on 2026-11-27 under the owner's standing ruling of 2026-11-16 (the right shape over the count; the
   // inspector-browser plan's U4): a gesture whose first click opened a thing apart consumes its later clicks, and the hand
   // is where presses and releases are decided — noteClickActsForItsGesture (a button's opening click tells the hand),

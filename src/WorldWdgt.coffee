@@ -4186,17 +4186,47 @@ class WorldWdgt extends IconGridPanelWdgt
     return surface  if surface?.undo?
     focus if focus.undo?
 
-  # THE HISTORY VERB I TAKE A KEY FOR: "undo" or "redo", when the key pressed with these modifiers is that chord on
-  # the person's keyboard (CaretWdgt.historyVerbFor, the one reading of a chord and Shift, with the family a caret
-  # reads) and what an undo acts on (undoSubject) answers it; else undefined, and always while a caret is live: its
-  # keys are its own (CaretWdgt.processKeyDown), a rule the key route (KeydownInputEvent.processEvent) leaves to me.
-  # Asked where the browser's own default is kept off a key I take (keyIsACommand), and by my own route below,
-  # once the editor focus has left the key to me, so a caret the focus built for it (a sheet's edit left open) keeps
-  # it.
+  # THE VERB I TAKE A KEY FOR, or undefined:
+  #   - a HISTORY verb, "undo" or "redo", when the key pressed with these modifiers is that chord on the person's
+  #     keyboard (CaretWdgt.historyVerbFor, the one reading of a chord and Shift, with the family a caret reads) and
+  #     what an undo acts on (undoSubject) answers it;
+  #   - an ITEM verb, on the selected item the keys act on (_itemTakingKeys), with none of Ctrl, Alt and Meta held:
+  #     "delete" for Delete and Backspace; "nudge" for an arrow (WorldWdgt.arrowDirectionOf), with Shift or
+  #     without, where no layout places the item's figure (Widget.isFreeFloating).
+  # None while a caret is live: its keys are its own (CaretWdgt.processKeyDown), a rule the key route
+  # (KeydownInputEvent.processEvent) leaves to me. Asked where the browser's own default is kept off a key I take
+  # (keyIsACommand), and by the key's own route (pressKey), once the editor focus has left the key to me, so a caret
+  # the focus built for it (a sheet's edit left open) keeps it.
   focusVerbForKey: (key, code, shiftKey, ctrlKey, altKey, metaKey) ->
     return undefined if @caret?
     verb = CaretWdgt.historyVerbFor key, code, shiftKey, ctrlKey, altKey, metaKey, @user.keyboardFamily
-    verb if verb? and @undoSubject()?[verb]?
+    return (verb if @undoSubject()?[verb]?)  if verb?
+    return undefined  if ctrlKey or altKey or metaKey
+    item = @_itemTakingKeys()
+    return undefined  unless item?
+    return "delete"  if key is "Delete" or key is "Backspace"
+    "nudge"  if WorldWdgt.arrowDirectionOf(key)? and item._enclosingIslandFigure().isFreeFloating()
+
+  # THE DIRECTION OF AN ARROW KEY, as [dx, dy] in unit steps, right and down positive, or undefined for any other
+  # key. Read by whoever moves something on the arrows: my nudge of the selected item (pressKey), a spreadsheet's
+  # move of its selection (SimpleSpreadsheetWdgt).
+  @arrowDirectionOf: (key) ->
+    switch key
+      when "ArrowRight" then [1, 0]
+      when "ArrowLeft" then [-1, 0]
+      when "ArrowDown" then [0, 1]
+      when "ArrowUp" then [0, -1]
+
+  # THE SELECTED ITEM THE KEYS ACT ON, or undefined: the widget wearing the selection ring (_widgetBeingEdited: what
+  # an op acts on, never content in view mode), where the surface it stands on keeps as a step what a person does to
+  # it (SurfaceHistory.surfaceKeepingStepsOf: a slide's page being edited, a plain panel, the desktop). So a key acts
+  # only where an undo takes it back. Never in a document's flow nor in a folder, which keep no such step; never on a
+  # window's content, which stands on its window (a page ringed while nothing on it is selected, the widget a plain
+  # window shows: the window itself, selected, is the item, and its content's menu still deletes it); never on a
+  # widget with no ring, a shape selected on the desktop among them.
+  _itemTakingKeys: ->
+    ringed = @_widgetBeingEdited()
+    ringed  if ringed? and SurfaceHistory.surfaceKeepingStepsOf(ringed)?
 
   # A KEY GOES DOWN: the keyboard's one funnel, through which a keydown event (KeydownInputEvent.processEvent) and a
   # program typing (the macro toolkit's script mode: src/macros/CLAUDE.md, "Drive mode") both hand me a key, with the
@@ -4204,7 +4234,19 @@ class WorldWdgt extends IconGridPanelWdgt
   #   - the live caret, whose keys are its own (CaretWdgt.processKeyDown);
   #   - with no caret live, the editor focus, where it takes keys of its own (it answers processKeyDown: a spreadsheet,
   #     for the keys of its grid) and answers true, that this key was one of them;
-  #   - else I, for what I act on with no caret live (an undo chord sent to a drawing: processKeyDownAsFocusVerb).
+  #   - else I, by the verb I take the key for (focusVerbForKey, none while a caret is live):
+  #       - a history verb is sent to what an undo acts on (undoSubject), as it stands, while its query (canUndo /
+  #         canRedo, as the Undo and Redo cells ask: UndoButtonWdgt.canReader) says the verb has something to act
+  #         on: a key with nothing to undo does nothing, where a drawing asked to undo nothing refuses a program in
+  #         words (StretchableCanvasWdgt._undoNoSettle). A verb that refuses all the same -- a drawing in the middle
+  #         of a stroke -- is said by its subject in a bubble beside the hand (Refusal.saidBy), as the Undo cell's
+  #         press says it;
+  #       - "delete" closes the selected item as a person closes it (Widget.closeAsAStep, the menu's Delete): it
+  #         rests in the bin, a step of the surface it stood on, which is the focus then, so the undo keys put it
+  #         back;
+  #       - "nudge" has the surface the item stands on move it one pixel the arrow's way, ten with Shift held, a
+  #         step of that surface (PanelWdgt.nudgeAsAStep).
+  #     Each act is a public verb of what it acts on, which settles its own change.
   #   WHO TAKES THE KEY IS DECIDED AS IT ARRIVES. A caret built while the key is handled (world.edit from inside a
   # handler -- a Tab hop's switchTextFieldFocus, a spreadsheet starting a cell edit on a printable key or on Enter) is
   # not handed it by me: handed it as well, one Tab press hopped through every entry field (each new caret handled
@@ -4218,7 +4260,17 @@ class WorldWdgt extends IconGridPanelWdgt
     if @caret?
       @caret.processKeyDown key, code, shiftKey, ctrlKey, altKey, metaKey
     else unless @editorFocusWdgt?.processKeyDown?(key, code, shiftKey, ctrlKey, altKey, metaKey) is true
-      @processKeyDownAsFocusVerb key, code, shiftKey, ctrlKey, altKey, metaKey
+      verb = @focusVerbForKey key, code, shiftKey, ctrlKey, altKey, metaKey
+      switch verb
+        when "undo", "redo"
+          subject = @undoSubject()
+          Refusal.saidBy subject, (=> subject[verb]())  if subject[if verb is "undo" then "canUndo" else "canRedo"]()
+        when "delete" then @_itemTakingKeys().closeAsAStep()
+        when "nudge"
+          item = @_itemTakingKeys()
+          [dx, dy] = WorldWdgt.arrowDirectionOf key
+          reach = if shiftKey then 10 else 1
+          SurfaceHistory.surfaceKeepingStepsOf(item).nudgeAsAStep item, new Point dx * reach, dy * reach
     return
 
   # WHETHER A KEY IS ACTED ON AS A COMMAND, so that the browser's own default must stay off it (the arrows, Home and
@@ -4226,7 +4278,8 @@ class WorldWdgt extends IconGridPanelWdgt
   # goes the key's own way (pressKey), to each that may take it: a live caret answers for its verbs
   # (CaretWdgt.actsOnKeyAsCommand, through CaretWdgt.verbFor, the one definition its own keystroke handling reads
   # too), and no one else is asked; with none, the editor focus where it takes keys (a spreadsheet in selection mode
-  # for the arrows it moves on), or I, for a key I read as a verb (focusVerbForKey). Typing is never one.
+  # for the arrows it moves on), or I, for a key I read as a verb (focusVerbForKey: an undo chord, Delete and the
+  # arrows on the selected item). Typing is never one.
   #   Named apart from the question it puts to the caret and to the focus (actsOnKeyAsCommand): I am the editor focus
   # myself after a click on the bare desktop, and as one I take no key.
   # PUBLIC query.
@@ -4234,20 +4287,6 @@ class WorldWdgt extends IconGridPanelWdgt
     return (@caret.actsOnKeyAsCommand key, code, ctrlKey, altKey, metaKey) is true  if @caret?
     (@editorFocusWdgt?.actsOnKeyAsCommand?(key, code, ctrlKey, altKey, metaKey) is true) or
       (@focusVerbForKey key, code, shiftKey, ctrlKey, altKey, metaKey)?
-
-  # A KEY NEITHER A CARET NOR THE EDITOR FOCUS TOOK (pressKey hands it to me then): its history verb
-  # (focusVerbForKey, none while a caret is live) sent to what an undo acts on
-  # (undoSubject), as it stands, while its query (canUndo / canRedo, as the Undo and Redo cells ask:
-  # UndoButtonWdgt.canReader) says the verb has something to act on: a key with nothing to undo does nothing, where
-  # a drawing asked to undo nothing refuses a program in words (StretchableCanvasWdgt._undoNoSettle). A verb that
-  # refuses all the same -- a drawing in the middle of a stroke -- is said by its subject in a bubble beside the hand
-  # (Refusal.saidBy), as the Undo cell's press says it.
-  processKeyDownAsFocusVerb: (key, code, shiftKey, ctrlKey, altKey, metaKey) ->
-    verb = @focusVerbForKey key, code, shiftKey, ctrlKey, altKey, metaKey
-    return unless verb?
-    subject = @undoSubject()
-    Refusal.saidBy subject, (=> subject[verb]())  if subject[if verb is "undo" then "canUndo" else "canRedo"]()
-    return
 
 
   #: editing

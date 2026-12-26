@@ -801,15 +801,33 @@ own (`User.keyboardFamilyOfThisPage`: a Mac, an iPhone or an iPad is "mac", ever
   ONE route, `WorldWdgt.pressKey`, which a keydown event (`KeydownInputEvent.processEvent`) and a program typing
   both call: a key goes to the live caret; with none, to the editor focus where it takes keys of its own (it
   answers `processKeyDown`, and answers true for a key that was one of them: a spreadsheet, for the keys of its
-  grid); and a key the focus leaves goes to `WorldWdgt.processKeyDownAsFocusVerb`, which sends the chord's verb to
-  what an undo acts on while its `canUndo` or `canRedo` answers yes (a key with nothing to take back or bring again
-  does nothing; a drawing or a panel would refuse it in words). No widget is registered to hear the keyboard: who
-  takes a key is read off the caret and the focus as it arrives. The rule that while a caret is live the keys are
+  grid); and a key the focus leaves the world reads as a verb of its own (`WorldWdgt.focusVerbForKey`) and acts on
+  there, in `pressKey`: an undo chord's verb is sent to what an undo acts on while its `canUndo` or `canRedo`
+  answers yes (a key with nothing to take back or bring again does nothing; a drawing or a panel would refuse it in
+  words), and Delete and the arrows act on the selected item (the next point). No widget is registered to hear the
+  keyboard: who takes a key is read off the caret and the focus as it arrives. The rule that while a caret is live the keys are
   its own is stated once more where the world would act, in `WorldWdgt.focusVerbForKey`, which answers no verb while
   a caret is live: the focus can build a caret for a key and hand it over (a sheet's edit left open resumes), and
   the world must not then act on that key a second time. The bridge asks the world whether a key is a command
   along the same order (`WorldWdgt.keyIsACommand`, read in `_theWorldActsOnAsCommand`), so the browser's default
   stays off a chord the world takes.
+- THE SELECTED ITEM takes Delete and the arrows. With no caret live, none of Ctrl, Alt and Cmd held and a key the
+  focus leaves, the world acts on the widget wearing the selection ring (`WorldWdgt._widgetBeingEdited`) where the
+  surface that widget itself stands on keeps as a step what a person does to it (`WorldWdgt._itemTakingKeys`, through
+  `SurfaceHistory.surfaceKeepingStepsOf`: a slide's page being edited, a plain panel, the desktop). Delete and
+  Backspace close it as its menu's Delete does (`Widget.closeAsAStep`): it rests in the bin, a step of its surface,
+  which is the focus then, so the undo chord puts it back. An arrow nudges it one pixel its way, ten with Shift
+  (`WorldWdgt.arrowDirectionOf`, the one reading of an arrow, a spreadsheet's move of its selection too), where no
+  layout places the figure that shows it (`Widget.isFreeFloating`), by the surface's own verb,
+  `PanelWdgt.nudgeAsAStep`: the figure is placed as a program's `moveTo` places it, and the surface records a
+  placing IN A RUN. The nudges of one widget are ONE step of the surface while their run stays open
+  (`SurfaceHistory.recordPlaced`, `openRun`): any other step recorded there closes it, and so does an undo, so one
+  undo chord takes a whole run back and a nudge after it starts another. One condition serves both verbs, so a key
+  acts nowhere a step would not be kept: not on a page ringed in its own window, which stands on that window, nor on
+  a window's content, nor in a document's flow, nor on a shape standing on the desktop, which wears no ring, nor in
+  view mode. A panel or a kept mark standing on the desktop wears the ring, and takes them. The browser's default
+  stays off exactly the keys acted on (`keyIsACommand` asks `focusVerbForKey`), so an arrow that nudges nothing
+  scrolls the page as before (`SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem`).
 - ONE rule says whether a keystroke that is no verb may TYPE, `CaretWdgt.keystrokeMayType`, asked by
   the caret and by a spreadsheet's type-to-edit: with neither Ctrl nor Cmd held, or as AltGr on a PC.
   Windows reports AltGr as Ctrl+Alt, so a one-character key with Ctrl and Alt and no Win key types
