@@ -2340,6 +2340,34 @@ class StringWdgt extends ControllerWdgt
     if @startMark == @endMark
       @clearSelection()
 
+  # THE MOVE A KEY EXTENDS MY STANDING SELECTION BY: a movement verb of the caret's, read as the caret reads it
+  # (CaretWdgt.verbFor, by the person's keyboard), or undefined. With Shift held, while a selection stands in me
+  # with no caret: a drag's, where I take no typing. I answer from my own marks (currentlySelecting), never from
+  # the hand's record of the drag (ActivePointerWdgt.textWithStandingSelection): a click on me ends my selection
+  # (activated) while the hand goes on naming me until a press elsewhere. A key with no Shift is not mine: there
+  # is no caret here for it to move. I am asked only while no caret is live (my two callers' callers:
+  # WorldWdgt.pressKey, keyIsACommand).
+  _moveExtendingMyStandingSelection: (key, code, shiftKey, ctrlKey, altKey, metaKey) ->
+    return undefined  unless shiftKey and @currentlySelecting()
+    verb = CaretWdgt.verbFor key, code, ctrlKey, altKey, metaKey, world.user.keyboardFamily
+    verb  if (CaretWdgt.slotAMoveLandsOn verb, @, @endMark, @endMark)?
+
+  # A KEY THAT COMES TO ME AS THE EDITOR FOCUS, no caret live (WorldWdgt.pressKey): mine, answered true, where it
+  # extends the selection standing in me (_moveExtendingMyStandingSelection). My moving end (endMark) goes where a
+  # caret's move of that verb lands from it (CaretWdgt.slotAMoveLandsOn) and the end the drag began at stays, as
+  # Shift with an arrow extends a selection on a page that takes no typing. An Up or a Down goes by the moving
+  # end's own column, and nothing scrolls to follow it. Any other key I leave, answering false.
+  processKeyDown: (key, code, shiftKey, ctrlKey, altKey, metaKey) ->
+    verb = @_moveExtendingMyStandingSelection key, code, shiftKey, ctrlKey, altKey, metaKey
+    return false  unless verb?
+    @_setEndMark CaretWdgt.slotAMoveLandsOn verb, @, @endMark, @endMark
+    true
+
+  # whether I act on this key as a COMMAND, asked so that the browser's own default stays off it
+  # (WorldWdgt.keyIsACommand): a key that extends the selection standing in me
+  actsOnKeyAsCommand: (key, code, shiftKey, ctrlKey, altKey, metaKey) ->
+    (@_moveExtendingMyStandingSelection key, code, shiftKey, ctrlKey, altKey, metaKey)?
+
   #: event handling
 
   # A string that takes typing (isTextEntryField) selects the WORD around the caret

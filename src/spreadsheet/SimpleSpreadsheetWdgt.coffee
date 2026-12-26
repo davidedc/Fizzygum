@@ -1003,7 +1003,7 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
   # page (BrowserInputBridge._keydownDefaultIsPrevented); my other keys have no default to keep off in the browsers the
   # suite runs (Chrome, Safari). The arrows' "whatever modifier" is read in two places, here and in
   # _processKeyWhileSelectingNoSettle: a rule on what a modified arrow does changes both.
-  actsOnKeyAsCommand: (key, code, ctrlKey, altKey, metaKey) ->
+  actsOnKeyAsCommand: (key, code, shiftKey, ctrlKey, altKey, metaKey) ->
     @_keysAreMine() and WorldWdgt.arrowDirectionOf(key)?
 
   # the text widget the caret edits for this sheet: the formula bar's text when the edit is in the

@@ -3202,6 +3202,19 @@ What a drawing is and how it is painted: `docs/architecture/paint.md`; whom a to
   say a key was left alone, ask `world.keyIsACommand key, code, shift, ctrl, alt, meta` (false: the browser keeps
   its default) and assert nothing moved or left. A text takes the keys itself while its caret is live: press
   `"Escape"` first to nudge the text box.
+- **Shift and a movement key on a selection with no caret** (`macroShiftAndAMovementKeyExtendAStandingSelection`):
+  a drag on a text that takes no typing (a paragraph of a document in view mode) leaves a selection STANDING with no
+  caret, and Shift with an arrow, Home, End or the family's word, line and document chords
+  (`"Shift+ArrowRight"`, `"Shift+Alt+ArrowLeft"`, `"Shift+Meta+ArrowDown"`; a PC's `"Shift+Ctrl+End"` after
+  `world.user.keyboardFamily = "pc"`) moves its far end. Make the selection by a kept-gesture step (only a stroke
+  that travels leaves one: `@syntheticEventsMouseMovePressDragRelease_InputEvents` between two
+  `@textSlotScreenPoint`s, the press declared with `@pressMustLandOn`), park the pointer, then assert the two marks
+  and the text between them (`text.startMark`, `text.endMark`, `text.selection()`): the end the drag began at stays
+  and the other may cross it, so `startMark` can be the larger. Derive line ends from where the text wraps
+  (`text.wrappedLineSlots`), stated first as a premise. Assert `world.caret?` false after the keys, what a copy
+  takes through the copy funnel, and `world.keyIsACommand` for the keys left alone (no Shift, typing, the other
+  family's chord). A click on the text ends the selection and the keys then select nothing, though the hand names
+  the text until a press elsewhere.
 - **The pending text** (`macroTextToolTypesOnADrawingAndAPressCommitsIt`, `macroEscCancelsAPendingText`,
   `macroColdPendingTextStampsItsLetters`): the text tool opens it at a tap's RELEASE, where the tap began: read
   `canvas.pendingStamp` (the drawing holds it, its child in front of its painting; none while the press is held),

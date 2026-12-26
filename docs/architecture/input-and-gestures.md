@@ -125,7 +125,14 @@ carry it:
   so its selection stands after the stroke, until a press anywhere but on that text or on editor chrome ends it
   (`_endStandingSelectionUnlessPressedOn`, the first act of the funnel that ends an edit,
   `stopEditingIfWidgetDoesntNeedCaretOrActionIsElsewhere`; a click on the text ends it there, `StringWdgt.activated`).
-  A copy or a cut reads `WorldWdgt.textHoldingSelection()`: the text being edited, else this one.
+  A copy or a cut reads `WorldWdgt.textHoldingSelection()`: the text being edited, else this one. And SHIFT WITH A
+  MOVEMENT KEY EXTENDS IT, as on a page that takes no typing: the text is the editor focus, so with no caret live
+  the key comes to it (`WorldWdgt.pressKey`), and it takes Shift with a key the caret reads as a movement
+  (`StringWdgt.processKeyDown`, the verb read by `CaretWdgt.verbFor` on the person's keyboard family). Its moving
+  end (`endMark`) goes where a caret's move of that verb lands from it, the end the drag began at (`startMark`)
+  stays, and the selection may cross it; an Up or a Down goes by the moving end's own column, no caret appears and
+  nothing scrolls to follow. A key with no Shift is not the text's, nor is any key once it holds no selection (a
+  click on it ended it, the hand still naming it) (`SystemTest_macroShiftAndAMovementKeyExtendAStandingSelection`).
 
 The two texts are WIDGET references, so a dying widget, or one put away, is forgotten from them too
 (`_forgetBookingsLeavingWith`), and the world's teardown forgets the standing one (`_forgetGestureBookkeepingNoSettle`).
@@ -775,7 +782,9 @@ own (`User.keyboardFamilyOfThisPage`: a Mac, an iPhone or an iPad is "mac", ever
   and its code. A word jump to the right lands at the
   word's END on a Mac, at the next word's START on a PC (`TextSlots.wordEndAfter` / `wordStartAfter`; a
   word is TextSlots's); a delete chord deletes from the caret to where its family's move of the same
-  reach lands (one character where that move goes nowhere). Both families redo with Shift and their undo
+  reach lands (one character where that move goes nowhere). Where each movement verb lands is said ONCE,
+  `CaretWdgt.slotAMoveLandsOn`, beside `verbFor`: the caret's moves, its delete chords and the keys that extend
+  a selection standing in a text with no caret (`textWithStandingSelection`, above) all read it. Both families redo with Shift and their undo
   chord, a PC also with Ctrl+Y. Undo steps back over deleting as over typing: insert and the one delete
   (`CaretWdgt._deleteSelectionOrCharacter`: Backspace, Delete, the delete chords, a cut of a selection) each push an undo
   state before and after the change, so an undone delete brings back what it took, selected if it took a
@@ -801,7 +810,7 @@ own (`User.keyboardFamilyOfThisPage`: a Mac, an iPhone or an iPad is "mac", ever
   ONE route, `WorldWdgt.pressKey`, which a keydown event (`KeydownInputEvent.processEvent`) and a program typing
   both call: a key goes to the live caret; with none, to the editor focus where it takes keys of its own (it
   answers `processKeyDown`, and answers true for a key that was one of them: a spreadsheet, for the keys of its
-  grid); and a key the focus leaves the world reads as a verb of its own (`WorldWdgt.focusVerbForKey`) and acts on
+  grid; a text, for Shift with a movement key while a drag's selection stands in it); and a key the focus leaves the world reads as a verb of its own (`WorldWdgt.focusVerbForKey`) and acts on
   there, in `pressKey`: an undo chord's verb is sent to what an undo acts on while its `canUndo` or `canRedo`
   answers yes (a key with nothing to take back or bring again does nothing; a drawing or a panel would refuse it in
   words), and Delete and the arrows act on the selected item (the next point). No widget is registered to hear the
@@ -844,7 +853,8 @@ own (`User.keyboardFamilyOfThisPage`: a Mac, an iPhone or an iPad is "mac", ever
   which asks whoever the key goes to, by its `actsOnKeyAsCommand`: the live caret's verbs through `verbFor`; with
   no caret, the focused spreadsheet's arrows while it shows on a screen, which it moves on whatever modifier is
   held; a focused sheet put away, its window collapsed or closed, stays the focus but takes no key, so its arrows'
-  defaults are not kept off). That keeps off the page's scroll on the arrows, Home and End; typing is never
+  defaults are not kept off; a focused text's Shift with a movement key, while a drag's selection stands in it).
+  The question is put with the key as it came, Shift among its modifiers. That keeps off the page's scroll on the arrows, Home and End; typing is never
   prevented.
 - The browser's PAGE-LEAVING CHORDS stay off whenever the world's canvas has the keyboard, mid-edit or
   idle, whatever a receiver claims (owner rulings 2026-11-19 and 2026-11-20): `BrowserInputBridge._leavesThePage`,

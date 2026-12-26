@@ -4233,7 +4233,8 @@ class WorldWdgt extends IconGridPanelWdgt
   # modifiers held as it goes down. ONE of these takes it, the first that can:
   #   - the live caret, whose keys are its own (CaretWdgt.processKeyDown);
   #   - with no caret live, the editor focus, where it takes keys of its own (it answers processKeyDown: a spreadsheet,
-  #     for the keys of its grid) and answers true, that this key was one of them;
+  #     for the keys of its grid; a text, for Shift with a movement key while a drag's selection stands in it) and
+  #     answers true, that this key was one of them;
   #   - else I, by the verb I take the key for (focusVerbForKey, none while a caret is live):
   #       - a history verb is sent to what an undo acts on (undoSubject), as it stands, while its query (canUndo /
   #         canRedo, as the Undo and Redo cells ask: UndoButtonWdgt.canReader) says the verb has something to act
@@ -4278,14 +4279,14 @@ class WorldWdgt extends IconGridPanelWdgt
   # goes the key's own way (pressKey), to each that may take it: a live caret answers for its verbs
   # (CaretWdgt.actsOnKeyAsCommand, through CaretWdgt.verbFor, the one definition its own keystroke handling reads
   # too), and no one else is asked; with none, the editor focus where it takes keys (a spreadsheet in selection mode
-  # for the arrows it moves on), or I, for a key I read as a verb (focusVerbForKey: an undo chord, Delete and the
-  # arrows on the selected item). Typing is never one.
+  # for the arrows it moves on, a text for the keys that extend a selection standing in it), or I, for a key I read
+  # as a verb (focusVerbForKey: an undo chord, Delete and the arrows on the selected item). Typing is never one.
   #   Named apart from the question it puts to the caret and to the focus (actsOnKeyAsCommand): I am the editor focus
   # myself after a click on the bare desktop, and as one I take no key.
   # PUBLIC query.
   keyIsACommand: (key, code, shiftKey, ctrlKey, altKey, metaKey) ->
-    return (@caret.actsOnKeyAsCommand key, code, ctrlKey, altKey, metaKey) is true  if @caret?
-    (@editorFocusWdgt?.actsOnKeyAsCommand?(key, code, ctrlKey, altKey, metaKey) is true) or
+    return (@caret.actsOnKeyAsCommand key, code, shiftKey, ctrlKey, altKey, metaKey) is true  if @caret?
+    (@editorFocusWdgt?.actsOnKeyAsCommand?(key, code, shiftKey, ctrlKey, altKey, metaKey) is true) or
       (@focusVerbForKey key, code, shiftKey, ctrlKey, altKey, metaKey)?
 
 
