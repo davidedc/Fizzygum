@@ -252,23 +252,33 @@ class Appearance
   # the analog clock) — where the boxy pattern of swapping ONE fill to the shadow colour cannot
   # reach the art's colours. Renders `paintColoredArt` (the appearance's NORMAL, full-colour
   # painting; receives the scratch context, pre-translated so the art's usual absolute device
-  # coordinates land in the scratch) into a scratch canvas of just the DAMAGED area (w×h
-  # device px — cost tracks damage, not widget size), blackens it in place, and blits it at
-  # the shadow alpha. This honours the shadow-pass PAINT contract (Widget.coffee "How the
+  # coordinates land in the scratch) into a scratch canvas of MY WIDGET'S BOX, blackens it in
+  # place, and blits the DAMAGED part of it (w×h device px at al, at) at the shadow alpha.
+  #   THE SCRATCH STARTS AT MY WIDGET'S CORNER, NEVER AT THE DAMAGE'S. Art is laid out in fractions
+  # of a pixel, and where one of its edges runs through a pixel's centre the answer for that pixel
+  # turns on the last bits of the sum that places the edge, so on the translation the art is drawn
+  # under. A scratch that started where the damage did gave such a pixel one answer under one damage
+  # rectangle and the other under the next, and the screen kept whichever repaint came last: a
+  # shadow no whole repaint would paint (a world map's lost a pixel as a USA map was carried across
+  # it). From my widget's corner the silhouette is one picture, whichever part of it is asked for
+  # (the art itself is already clipped to the damage, so the work it adds is the blackening of the
+  # box). This honours the shadow-pass PAINT contract (Widget.coffee "How the
   # shadow painting works": per-pixel coverage, chroma always black) with zero per-primitive
   # colour surgery, so future art changes stay contract-true for free. The art must paint
   # EXACTLY as its normal (non-shadow) path does, @widget.alpha included — per-pixel opacity
   # carries into the silhouette, so the blit applies ONLY the shadow's own alpha on top
   # (total = appliedShadow.alpha × widget alpha, the recursive pass's formula, not squared).
   _paintDamagedAreaAsBlackSilhouette: (aContext, al, at, w, h, appliedShadow, paintColoredArt) ->
-    scratch = HTMLCanvasElement.createOfPhysicalDimensions new Point w, h
+    cornerX = @widget.left() * ceilPixelRatio
+    cornerY = @widget.top() * ceilPixelRatio
+    scratch = HTMLCanvasElement.createOfPhysicalDimensions new Point @widget.width() * ceilPixelRatio, @widget.height() * ceilPixelRatio
     sctx = scratch.getContext "2d"
-    sctx.translate -al, -at
+    sctx.translate -cornerX, -cornerY
     paintColoredArt sctx
     HTMLCanvasElement.blackenIntoSilhouetteInPlace scratch, WorldWdgt.theme.shadowColor
     aContext.save()
     aContext.globalAlpha = appliedShadow.alpha
-    aContext.drawImage scratch, 0, 0, w, h, al, at, w, h
+    aContext.drawImage scratch, al - cornerX, at - cornerY, w, h, al, at, w, h
     aContext.restore()
 
   # This method only paints this very widget
