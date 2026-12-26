@@ -360,7 +360,7 @@ class Widget extends TreeNode
   # I am a transient EPHEMERAL overlay (a pin-out label, a drag affordance: the charging ring, the
   # armed label, the view-only badge), created and destroyed by a per-cycle reconciler in
   # WorldWdgt.doOneCycle, not by normal widget code. A dedicated overlay class (DragChargingRingWdgt)
-  # sets this on its prototype; ad-hoc overlays (the pin-out and drag-label StringWdgts) set it
+  # sets this on its prototype; ad-hoc overlays (the ToolTipWdgts that show a pin-out, a drag's label, a tip) set it
   # per-instance at creation. Read via the isEphemeral()
   # capability, which drives hit-test exclusion, shadow-skip and exclusion from every copy and save (below).
   _ephemeralOverlay: false
@@ -3209,8 +3209,8 @@ class Widget extends TreeNode
 
   # DO I EVER CAST A SHADOW: asked wherever one would be given me — standing on the desktop, carried by the
   # hand, turned by an island (all through addShadow), and imaged with a forced one (fullImage: a drop on a
-  # drawing). An ephemeral casts none, being nothing material, nor does an eraser's mark, which leaves no
-  # trace (MarkWdgt.castsShadow).
+  # drawing). An ephemeral casts none, being nothing material, unless it is a plate (ToolTipWdgt.castsShadow), nor
+  # does an eraser's mark, which leaves no trace (MarkWdgt.castsShadow).
   castsShadow: -> !@isEphemeral()
 
   turnOnHighlight: ->

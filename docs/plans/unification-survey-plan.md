@@ -3,8 +3,8 @@
 > **PLAN ONLY. Written to be read and executed COLD by an LLM/engineer with ZERO prior context.**
 > This is a SURVEY of thirteen candidate arcs and a list of small tidy-ups, authored 2026-12-22
 > on the owner's request and ordered by win against effort. Each item is a proposal with its
-> evidence. Three items are done (one of them but for a change of look), and one step of another
-> and part of its next; the rest are unruled (STATUS, below).
+> evidence. Three items are done, and one step of another and part of its next; the rest are
+> unruled (STATUS, below).
 >
 > **Relation to the earlier surveys.** The four cleanup surveys
 > (`docs/archive/top-10-cleanups-plan.md` and its rounds 2 to 4, 2026-11-11 to 2026-11-15) asked
@@ -16,8 +16,8 @@
 > open plan, and each says which (§1, §5, §6, §7, §8, §9, §10, §11, §12).
 >
 > **STATUS (2026-12-26).** Authored and filed 2026-12-22. §1's step 1 is done, and of its
-> step 2 a move, a resize and a turn within one surface; §2 and §9 are done, and §4 but for its
-> labels' plate; no other item is ruled or started. The owner
+> step 2 a move, a resize and a turn within one surface; §2, §4 and §9 are done; no other
+> item is ruled or started. The owner
 > asked for a survey of opportunities "organised by win / effort"; which items are taken, and in
 > what order, is the owner's to say. §19 has the order this survey suggests.
 >
@@ -372,7 +372,7 @@ should do with Delete and the arrows; the second list is the owner's to rule.
 ## §4. The tooltip is a declared, reconciled affordance
 
 **Win** Medium. **Effort** Small to Medium. No owner ruling.
-**STATUS: DONE (2026-12-26) but for the labels' plate, by its own plan,**
+**STATUS: DONE (2026-12-26), by its own plan but for the labels' plate, done after it,**
 `docs/archive/tooltip-declared-affordance/tooltip-declared-affordance-plan.md`, the
 authority where the two differ. The hand declares the tip the pointer's rest has earned, the
 world shows what is declared, and the timer, its registry, the list of open tips, the ten
@@ -380,9 +380,9 @@ calls, the type test and the tests' fork are gone. Both defects named below are 
 third (a tip left behind by a widget that moves under a still pointer). The half second
 is counted from the pointer's last move, not from its arrival: counted from the arrival, a
 tip depends on a walk's span, which a test's playback speed compresses (that plan's §5.4).
-The plate under the drag's label and the pin-out labels is NOT built: a change of look, the
-owner's (that plan's §11; its line in `docs/BACKLOG.md` stays open). What follows is the item
-as surveyed.
+The plate under the drag's label, its view-only badge and the pin-out labels was left to the owner
+as a change of look (that plan's §11), ruled yes the same day from before and after pictures, and
+built with no plan of its own (the BACKLOG ledger below). What follows is the item as surveyed.
 
 **In plain words.** Everything else that floats by the pointer (the charging ring, the drag
 label, the lock badge, a tool's preview) is worked out fresh each cycle from what the hand is
@@ -1120,6 +1120,12 @@ survey's §9), `docs/plans/pixel-icons-plan.md`, `docs/plans/wire-vocabulary-ext
 5. **§8** rides well behind §5, since a slide's bands then include the product tools.
 6. **§6, §7, §9 to §13** each wait on the ruling named in its header; §10 and §12 are best
    decided together with the notebook.
+
+---
+
+## BACKLOG ledger (closed items, moved from docs/BACKLOG.md)
+
+- [x] ⛔ §4, the other half (Small; owner: a change of look): the tooltip's plate as the one look of every label by the pointer, under the drag's label and the pin-out labels; it moves their pictures — CLOSED 2026-12-26: the owner ruled yes from before and after pictures. The drag's armed label, its view-only badge and a pin-out's name are each a `ToolTipWdgt` its own reconciler opens (`openOnTheWorld`) and places; their three inks left the theme, and the badge stands `dragBadgeInset` in from its target's corner.
 
 ---
 

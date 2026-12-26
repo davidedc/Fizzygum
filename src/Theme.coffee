@@ -125,8 +125,9 @@ class Theme
     @memberRowTagText = @muted2
     @memberRowSelectedTagText = @accent
 
-    # a tooltip's PLATE: its fill (a plate carries no border, so it has no stroke) and the ink of
-    # its text.
+    # a tooltip's PLATE, which every floating label wears (a drag's armed label and its view-only
+    # badge, a pin-out's name): its fill (a plate carries no border, so it has no stroke) and the
+    # ink of its text.
     @tooltipFill = @plate
     @tooltipText = @ink
     # the SPEECH BUBBLE (SpeechBubbleWdgt, the placeable callout, its tail included): a plate's fill
@@ -451,10 +452,6 @@ class Theme
     # (MarkWdgt.previewDot, shown by ToolFeedbackWdgt): feedback over the person's own pixels, in the
     # accent like the outlines above.
     @paintPreviewOutline = @accent
-    # the status label that follows the pointer through an armed drag, and the "view-only" badge (a
-    # secondary label).
-    @dragLabelText = @ink
-    @dragBadgeText = @muted2
     # the WASH laid over a highlighted widget (a menu row that stands for a widget -- a hierarchy
     # menu's, a chooser's -- lights that widget up this way while hovered; Highlight.paintWash):
     # the accent's tint, translucent by its own alpha and painted at full widget alpha, so the
@@ -579,9 +576,6 @@ class Theme
     # ... and the 1 px border of its TEXT BOXES (PatchNodeWdgt._newTextBox: the mono text panels its
     # formula, regex, substitution and output stand in, their text in fonts.code and codeText).
     @patchNodeTextBoxStroke = @line
-    # the PINOUT overlay's labels (PinoutsOverlay, a dev affordance: each names the widget it points
-    # at): their ink. Not the accent: a pinout marks no state.
-    @pinoutLabelText = @ink
 
     # the background of an editable text item: a document's title and paragraphs, the stack and
     # document samples, the templates, the welcome and how-to-save texts, and the placeholder an
@@ -1016,6 +1010,9 @@ class Theme
     @tooltipCornerRadius = 8
     @tooltipHorizontalPadding = 7
     @tooltipVerticalPadding = 1
+    # ... how far the "view-only" badge's plate stands inside the top and the right edge of the box a
+    # target that declines a drop presents (WorldWdgt.addDragAffordanceWidgets) ...
+    @dragBadgeInset = 6
     # ... and the speech bubble's rounding.
     @speechBubbleCornerRadius = 6
     # a pop-up's CONTENT BOX (a menu's or a prompt's): how far in from its border, and below its

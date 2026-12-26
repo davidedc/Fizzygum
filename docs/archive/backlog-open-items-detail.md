@@ -153,14 +153,6 @@ and `architecture/occlusion-culling.md` §2a. What it deliberately did not take 
   drawing or slide panel keeps its own flag in a view-mode document (`SimpleSpreadsheetWdgt.showsHeaders`).
   Reached only through the dev menu (a grid picked out of its window).
 
-### The view-only badge reads "view-o…"
-
-- [ ] (no plan; found 2026-11-23) The lock badge laid at a declining drop target is a `StringWdgt "view-only"`
-      built without a width, so its text is cropped to "view-o…" (`WorldWdgt.addDragAffordanceWidgets`; the
-      armed label beside it sets a width for this very reason). It is the cue of every view-mode target, and
-      since 2026-11-23 also what a window dragged over the edge of a window in view mode shows, where a dock
-      slot was outlined before. A fix changes every reference that shows the badge.
-
 ### A band whose payload keeps its own height stands short in a side column
 
 - [ ] (no plan; found 2026-11-23) A frame docked in a LEFT or RIGHT slot wears its strip across its top, so its

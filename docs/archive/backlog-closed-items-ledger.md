@@ -982,3 +982,15 @@ added.
       settle tier, the checks' tiers stated, and a promise's settling is JavaScript's word (the commit closing this item). Read, no
       finding: part, plane, slot, edge, surface, holder, leg, rig, plant, reach — each one sense, or senses that
       never share a sentence.
+
+### View-mode and dock conformance 2026-11-23 — residue
+
+- [x] **The view-only badge reads "view-o…"** — a declining drop target's lock badge is cropped, and a window dragged over a view-mode window's edge now shows it too — reachable, low.
+- [x] (no plan; found 2026-11-23) The lock badge laid at a declining drop target is a `StringWdgt "view-only"`
+      built without a width, so its text is cropped to "view-o…" (`WorldWdgt.addDragAffordanceWidgets`; the
+      armed label beside it sets a width for this very reason). It is the cue of every view-mode target, and
+      since 2026-11-23 also what a window dragged over the edge of a window in view mode shows, where a dock
+      slot was outlined before. A fix changes every reference that shows the badge.
+      CLOSED 2026-12-26 with the unification survey's §4, other half: the badge is a plate as wide as its words
+      (`ToolTipWdgt`), placed by its own width in its target's corner, where it was a text of the default width
+      placed 70 px in. Held by `SystemTest_macroDocumentKeepsItsMargin`, L7: its words shown whole.

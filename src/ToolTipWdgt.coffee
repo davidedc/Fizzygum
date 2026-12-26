@@ -5,6 +5,9 @@
 # overlay it keeps for itself (_ephemeralOverlay: the pointer never lands on me, a copy or a save leaves me out, a
 # raised window stays under me), stands me by my raiser every cycle I show, and destroys me when the declaration
 # goes or names another widget or other contents. So there is one of me at most, and nothing else keeps one.
+#   I am also the LABEL the world floats by a thing, raised by nobody: a drag's armed label and its view-only badge
+# (WorldWdgt.addDragAffordanceWidgets), a pin-out's name (PinoutsOverlay.reconcile). Each is an overlay its own
+# reconciler makes, opens (openOnTheWorld), stands where it belongs and destroys, so every floating label wears one plate.
 #   Made by the bare constructor and added like any widget (the world menu's "Tool tip"), I am a plate that just
 # sits there, an ordinary widget, and no tip.
 # I am no pop-up (I cannot be pinned), and I stand on the world, under no layout.
@@ -32,7 +35,7 @@ class ToolTipWdgt extends Widget
   widgetInvokingThis: undefined
   # per class, not pulled up: this extends Widget, not BoxWdgt
   cornerRadius: undefined
-  # the children showing @contents, built once as the tip opens (openByMyRaiser) and torn down
+  # the children showing @contents, built once as I open (openOnTheWorld) and torn down
   # with it: one TextWdgt per line of a text, or the one widget showing any other contents
   contentsWidgets: undefined
 
@@ -49,7 +52,7 @@ class ToolTipWdgt extends Widget
     @appearance = new BoxyAppearance @
   
   # A PLATE CASTS THE DESKTOP SHADOW, kept by the world as its overlay or not: an overlay is nothing material
-  # and casts none (Widget.castsShadow), and I am the one overlay that is a thing lying on the desktop.
+  # and casts none (Widget.castsShadow), and mine is the one kind that is a thing lying on the desktop.
   castsShadow: -> true
 
   # MY WORDS ARE A PICTURE (Widget.isPointerTargetAt, AM-I-A-PICTURE): nothing I hold is a pointer target, so a
@@ -63,12 +66,12 @@ class ToolTipWdgt extends Widget
   showsWhatIsDeclared: (declared) ->
     @widgetInvokingThis is declared.host and @contents is declared.contents
 
-  # PUBLIC -- I OPEN: my contents built, I stand by the widget that raised me and go on the world, which
-  # gives me my shadow as it gives one to every child that casts one. The world's reconciler's, once, as it makes
-  # me (WorldWdgt.reconcileToolTip).
-  openByMyRaiser: ->
+  # PUBLIC -- I OPEN: my contents built, so I have my size, I stand by the widget that raised me, where one did,
+  # and go on the world, which gives me my shadow as it gives one to every child that casts one. My reconciler's,
+  # once, as it makes me; it stands a label no widget raised where it belongs itself.
+  openOnTheWorld: ->
     @_buildAndConnectChildren()
-    @standByMyRaiser()
+    @standByMyRaiser()  if @widgetInvokingThis?
     world.add @
     return
 

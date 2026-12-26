@@ -530,8 +530,10 @@ drag's ring and a held tool's feedback (`WorldWdgt.reconcileToolTip`, `world.too
 one is declared, placed by its host every cycle (`ToolTipWdgt.standByMyRaiser`, so it follows a host
 that moves), destroyed when the declaration goes or names another. It is an ephemeral overlay as they
 are: no pointer lands on it or on its words (`ToolTipWdgt._showsChildAsAPicture`), no copy or save
-holds it, and a window raised under it stays under it. It is the one overlay that casts the desktop
-shadow (`ToolTipWdgt.castsShadow`): a plate lying on the desktop.
+holds it, and a window raised under it stays under it. Unlike the ring and the feedback it casts the
+desktop shadow (`ToolTipWdgt.castsShadow`): a plate lying on the desktop. The other labels the world
+floats by a thing, a drag's armed label, its view-only badge and a pin-out's name, are the same plate,
+each opened, placed and destroyed by its own reconciler.
 
 - **The host** is the innermost widget of the over-list that carries a message
   (`_toolTipHostInReach`), whatever the pointer is doing.

@@ -463,10 +463,9 @@ AUTHORED 2026-11-15, the fourth SURVEY of ten candidate cleanup arcs, ordered by
 - [ ] ⛔ §9 (1 to 1½ days; left for a later day by the owner 2026-11-15; owner: which profiles are products): no verb, leg or gate builds `lean`, `dev-notests` or `dev-precompiled`
 
 ### `plans/unification-survey-plan.md`
-AUTHORED 2026-12-22, a SURVEY of thirteen candidate arcs and fourteen small tidy-ups, each making one mechanism of two or freeing a behaviour kept inside one class or one app (its model: the marks-as-widgets arc), ordered by win against effort. Each item carries its evidence, its effort estimate, its re-measure command and its first step. §1's step 1 is done, and of its step 2 a move, a resize and a turn within one surface; §9 is done; §4 (but for its labels' plate) and §2 are done; no other item is ruled or started. ⛔ owner ruling first, named in the item.
+AUTHORED 2026-12-22, a SURVEY of thirteen candidate arcs and fourteen small tidy-ups, each making one mechanism of two or freeing a behaviour kept inside one class or one app (its model: the marks-as-widgets arc), ordered by win against effort. Each item carries its evidence, its effort estimate, its re-measure command and its first step. §1's step 1 is done, and of its step 2 a move, a resize and a turn within one surface; §9, §4 and §2 are done; no other item is ruled or started. ⛔ owner ruling first, named in the item.
 - [ ] ⛔ §1, the rest of step 2, and step 3 (Medium each; owner: who owns a move between surfaces): a delete and a move between surfaces as steps, then one history class; done: step 1 (`archive/undo-of-made-widgets/`), a move, a resize and a turn within one surface (`archive/undo-of-moves-and-resizes/`)
 - [ ] ⛔ §3 (Medium; owner: what a selected widget does with Delete and the arrows): keys and the clipboard go to the focus, not to a set of registered receivers
-- [ ] ⛔ §4, the other half (Small; owner: a change of look): the tooltip's plate as the one look of every label by the pointer, under the drag's label and the pin-out labels; it moves their pictures
 - [ ] ⛔ §5 (Large; owner: pick, then press): creators and templates as tools in the hand, and the tool cell's lid goes; takes up "Any widget class drawn out by its box" above
 - [ ] ⛔ §6 (Large; an arc of its own): a command declared once, shown as menu row, tool cell and chord; takes up "Menus as data" above
 - [ ] ⛔ §7 (Medium to Large; owner: the world's arrange precedence): docking as a host's ability; joins "T5 — desktop-edge docking" and the docking family line above
@@ -500,7 +499,6 @@ AUTHORED 2026-12-22, a SURVEY of thirteen candidate arcs and fourteen small tidy
 
 ### View-mode and dock conformance 2026-11-23 — residue (no plan doc; the arc ran investigation → execution)
 The Sheets Maker gained the edit toggle, a viewing window stopped offering its dock slots, and a dock's outline became the band it makes; seen on the way: → "View-mode and dock conformance 2026-11-23 — the backlog's note"
-- [ ] **The view-only badge reads "view-o…"** — a declining drop target's lock badge is cropped, and a window dragged over a view-mode window's edge now shows it too — reachable, low.
 - [ ] **A band whose payload keeps its own height stands short in a side column** — a text window docked left or right leaves its column empty below it; whether a band always spans its slot awaits the owner — reachable, low.
 
 ### Pointer hit-test rework 2026-08-21 — residue (no plan doc; the arc ran assessment → execution)

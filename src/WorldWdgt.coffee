@@ -1984,9 +1984,10 @@ class WorldWdgt extends IconGridPanelWdgt
 
   # Reconcile the drag-embed AFFORDANCE overlays (charging ring / armed label / lock badge) to the
   # hand's declarative *Declared slots — created/moved/destroyed once per cycle just before paint, never
-  # recreated while they stand. All are EPHEMERALS (isEphemeral -> hit-test-excluded, shadow-free,
-  # snapshot-excluded). docs/specs/drag-embed-interaction-spec.md §11-12. (The dock band the hand declares
-  # beside them is a highlight, no widget: _deriveHighlightRecords.)
+  # recreated while they stand. All are EPHEMERALS (isEphemeral -> hit-test-excluded, snapshot-excluded).
+  # docs/specs/drag-embed-interaction-spec.md §11-12. The label and the badge are words, so each is on the plate
+  # every floating label wears (ToolTipWdgt), as wide as its words. (The dock band the hand declares beside them is a
+  # highlight, no widget: _deriveHighlightRecords.)
   addDragAffordanceWidgets: ->
     # charging ring — the DragChargingRingWdgt computes its own fill from the declared linger origin
     if @dragEmbedChargeRingDeclared?
@@ -1998,29 +1999,26 @@ class WorldWdgt extends IconGridPanelWdgt
       @dragEmbedChargeRingWdgt.fullDestroy()
       @dragEmbedChargeRingWdgt = undefined
 
-    # armed label — a StringWdgt overlay near the cursor
+    # armed label — a plate below what the hand carries
     if @dragEmbedLabelDeclared?
-      if @dragEmbedLabelWdgt? and @dragEmbedLabelWdgt.text isnt @dragEmbedLabelDeclared.text
+      if @dragEmbedLabelWdgt? and @dragEmbedLabelWdgt.contents isnt @dragEmbedLabelDeclared.text
         @dragEmbedLabelWdgt.fullDestroy()
         @dragEmbedLabelWdgt = undefined
       unless @dragEmbedLabelWdgt?
-        @dragEmbedLabelWdgt = new StringWdgt @dragEmbedLabelDeclared.text
+        @dragEmbedLabelWdgt = new ToolTipWdgt @dragEmbedLabelDeclared.text
         @dragEmbedLabelWdgt._ephemeralOverlay = true
-        @add @dragEmbedLabelWdgt
-        @dragEmbedLabelWdgt.setColor WorldWdgt.theme.dragLabelText
-        @dragEmbedLabelWdgt.setWidth 320   # roomy enough for the full text (else a StringWdgt crops it)
+        @dragEmbedLabelWdgt.openOnTheWorld()
       @dragEmbedLabelWdgt._applyMoveTo @dragEmbedLabelDeclared.point
     else if @dragEmbedLabelWdgt?
       @dragEmbedLabelWdgt.fullDestroy()
       @dragEmbedLabelWdgt = undefined
 
-    # lock badge — a small StringWdgt at the reluctant (view-mode) target's title-bar right
+    # lock badge — a plate inside the top right corner of the reluctant (view-mode) target
     if @dragEmbedLockBadgeDeclared?
       unless @dragEmbedLockBadgeWdgt?
-        @dragEmbedLockBadgeWdgt = new StringWdgt "view-only"
+        @dragEmbedLockBadgeWdgt = new ToolTipWdgt "view-only"
         @dragEmbedLockBadgeWdgt._ephemeralOverlay = true
-        @add @dragEmbedLockBadgeWdgt
-        @dragEmbedLockBadgeWdgt.setColor WorldWdgt.theme.dragBadgeText
+        @dragEmbedLockBadgeWdgt.openOnTheWorld()
       # the badge is a world child, so anchor it to the target's SCREEN footprint — the target can sit
       # inside a rotated/scaled island, where the plane-local box is the wrong plane (§7.11 mapping;
       # off any island mapRectToScreen returns the box unchanged) — at the box the target presents to
@@ -2028,7 +2026,8 @@ class WorldWdgt extends IconGridPanelWdgt
       # plane box)
       badgeTarget = @dragEmbedLockBadgeDeclared.target
       box = badgeTarget.mapRectToScreen badgeTarget.boxPresentedToOverlays()
-      @dragEmbedLockBadgeWdgt._applyMoveTo new Point(box.right() - 70, box.top() + 4)
+      inset = WorldWdgt.theme.dragBadgeInset
+      @dragEmbedLockBadgeWdgt._applyMoveTo new Point(box.right() - inset - @dragEmbedLockBadgeWdgt.width(), box.top() + inset)
     else if @dragEmbedLockBadgeWdgt?
       @dragEmbedLockBadgeWdgt.fullDestroy()
       @dragEmbedLockBadgeWdgt = undefined
@@ -2086,7 +2085,7 @@ class WorldWdgt extends IconGridPanelWdgt
     else
       @toolTipWdgt = new ToolTipWdgt declared.contents, widgetInvokingThis: declared.host
       @toolTipWdgt._ephemeralOverlay = true
-      @toolTipWdgt.openByMyRaiser()
+      @toolTipWdgt.openOnTheWorld()
     return
 
   #: focus and selection

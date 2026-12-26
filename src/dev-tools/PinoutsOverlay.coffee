@@ -1,5 +1,5 @@
-# The PINOUT debug overlay: floating labels, in the theme's pinoutLabelText ink, that name the widget
-# they point at.
+# The PINOUT debug overlay: floating labels, each on the plate every floating label wears (ToolTipWdgt), that
+# name the widget they point at.
 #
 # A dev/debug affordance reached from a widget's context menu ("Show output pins" /
 # "Remove output pins"), never product UI -- so it lives in its own collaborator class
@@ -66,16 +66,14 @@ class PinoutsOverlay
       unless @widgetsBeingPinouted.has eachWidgetNeedingPinout
         # named the way a row names it, with the detail that tells it from its kind, since a label
         # stands alone (Widget.distinguishedRowName)
-        hM = new StringWdgt eachWidgetNeedingPinout.distinguishedRowName()
-        # this bare StringWdgt is used as an ephemeral overlay — mark the INSTANCE before @add so it
-        # is hit-test-excluded and shadow-free (isEphemeral capability), like the drag-embed labels.
+        hM = new ToolTipWdgt eachWidgetNeedingPinout.distinguishedRowName()
+        # an ephemeral overlay — mark the INSTANCE before it opens, so it is hit-test-excluded
+        # (isEphemeral capability), like the drag-embed labels.
         hM._ephemeralOverlay = true
-        world.add hM
+        hM.openOnTheWorld()
         hM.wdgtThisWdgtIsPinouting = eachWidgetNeedingPinout
         # SCREEN-anchor, same box and mapping as the reposition branch above (§7.11)
         peekThroughBox = eachWidgetNeedingPinout.mapRectToScreen eachWidgetNeedingPinout.boxPresentedToOverlays()
         hM._applyMoveTo new Point(peekThroughBox.right() + 10,peekThroughBox.top())
-        hM.setColor WorldWdgt.theme.pinoutLabelText
-        hM.setWidth 400
         @currentPinoutingWidgets.add hM
         @widgetsBeingPinouted.add eachWidgetNeedingPinout
