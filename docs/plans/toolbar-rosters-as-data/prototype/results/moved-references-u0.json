@@ -1,0 +1,6 @@
+[
+  {"test":"SystemTest_macroIconShadowIsWholeAfterACarryAcrossIt","shot":"image_1","pointer":"finger","dpr":1,"after":"9a8ace419d9a72c40475f086b37395ea204f38f5bcd1720c57f82796b9785179"},
+  {"test":"SystemTest_macroIconShadowIsWholeAfterACarryAcrossIt","shot":"image_1","pointer":"finger","dpr":2,"after":"fcd44cb5a9736359eac406293f4e39db50cb1197a11ae83aff74b9f2d80ae938"},
+  {"test":"SystemTest_macroIconShadowIsWholeAfterACarryAcrossIt","shot":"image_1","pointer":"mouse","dpr":1,"after":"8404e0bd80911a30444aefaa59f18ddcab0b8a5d657ee7e5954d134a7140639a"},
+  {"test":"SystemTest_macroIconShadowIsWholeAfterACarryAcrossIt","shot":"image_1","pointer":"mouse","dpr":2,"after":"1feaab7bcda30125e2049c6a0ff7123adb133afcbd13e36c497ad4431ef3ee44"}
+]

@@ -1,0 +1,16 @@
+diff --git a/tests/SystemTest_macroWindowsEmptyClosing/SystemTest_macroWindowsEmptyClosing_automationCommands.js b/tests/SystemTest_macroWindowsEmptyClosing/SystemTest_macroWindowsEmptyClosing_automationCommands.js
+index 47d44a4c44..69db4db177 100644
+--- a/tests/SystemTest_macroWindowsEmptyClosing/SystemTest_macroWindowsEmptyClosing_automationCommands.js
++++ b/tests/SystemTest_macroWindowsEmptyClosing/SystemTest_macroWindowsEmptyClosing_automationCommands.js
+@@ -7,9 +7,8 @@ var SystemTest_macroWindowsEmptyClosing_automationCommands;
+ SystemTest_macroWindowsEmptyClosing_automationCommands = {
+     "mainMacroSource":
+ `theTest_InputEvents_Macro = ->
+-  # create two empty windows exactly as the windows menu does (Widget.createEmptyWindow /
+-  # createEmptyInternalWindow → new FrameWdgt; the 4th ctor arg differs). Both are free on the desktop, so BOTH
+-  # render as boxy EXTERNAL windows — the 4th ctor arg is now inert (internal-ness is derived from nesting).
++  # create two empty windows, each a bare FrameWdgt (what the product "empty window" is made of). Both are free on
++  # the desktop, so BOTH render as boxy EXTERNAL windows (internal-ness is derived from nesting).
+   # Built directly so the test focuses on CLOSING via the chrome close button.
+   extWin = new FrameWdgt()
+   world.add extWin

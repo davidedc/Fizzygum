@@ -1,0 +1,121 @@
+25 rows of 3 tables, 84 facts; 34 roster names of 6 toolbars: 118 plants
+the control (no plant): PASSES
+row "text box" of AuthoringProducts: face: FAILS: FAIL - no screenshots like this one: SystemTest_macroEveryCreatorMakesItsProduct_image_1
+row "text box" of AuthoringProducts: extent: FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Dashboards toolbar's creators, each by its hover words: what a click on it places and a drag out of it l
+row "text box" of AuthoringProducts: make: FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Dashboards toolbar's creators, each by its hover words: what a click on it places and a drag out of it l
+row "external link" of AuthoringProducts: face: FAILS: FAIL - no screenshots like this one: SystemTest_macroEveryCreatorMakesItsProduct_image_1
+row "external link" of AuthoringProducts: extent: FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Dashboards toolbar's creators, each by its hover words: what a click on it places and a drag out of it l
+row "external link" of AuthoringProducts: make: FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Dashboards toolbar's creators, each by its hover words: what a click on it places and a drag out of it l
+row "link to video" of AuthoringProducts: face: FAILS: FAIL - no screenshots like this one: SystemTest_macroEveryCreatorMakesItsProduct_image_2
+row "link to video" of AuthoringProducts: extent: FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Slides toolbar's creators
+row "link to video" of AuthoringProducts: make: FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Slides toolbar's creators
+row "slider node" of AuthoringProducts: face: FAILS: FAIL - no screenshots like this one: SystemTest_macroEveryCreatorMakesItsProduct_image_4
+row "slider node" of AuthoringProducts: make: FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Patch programming toolbar's creators
+row "color palette" of AuthoringProducts: face: FAILS: FAIL - no screenshots like this one: SystemTest_macroEveryCreatorMakesItsProduct_image_4
+row "color palette" of AuthoringProducts: extent: FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Patch programming toolbar's creators
+row "color palette" of AuthoringProducts: make: FAILS: FAIL - no screenshots like this one: SystemTest_macroEveryCreatorMakesItsProduct_image_3
+row "grayscale palette" of AuthoringProducts: face: FAILS: FAIL - no screenshots like this one: SystemTest_macroEveryCreatorMakesItsProduct_image_4
+row "grayscale palette" of AuthoringProducts: extent: FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Patch programming toolbar's creators
+row "grayscale palette" of AuthoringProducts: make: FAILS: FAIL - no screenshots like this one: SystemTest_macroEveryCreatorMakesItsProduct_image_3
+row "calculating node" of AuthoringProducts: face: FAILS: FAIL - no screenshots like this one: SystemTest_macroEveryCreatorMakesItsProduct_image_4
+row "calculating node" of AuthoringProducts: extent: FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Patch programming toolbar's creators
+row "calculating node" of AuthoringProducts: make: FAILS: FAIL - no screenshots like this one: SystemTest_macroEveryCreatorMakesItsProduct_image_3
+row "empty window" of AuthoringProducts: face: FAILS: FAIL - no screenshots like this one: SystemTest_macroEveryCreatorMakesItsProduct_image_3
+row "empty window" of AuthoringProducts: extent: FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Windows toolbar's creators
+row "empty window" of AuthoringProducts: make: FAILS: FAIL - no screenshots like this one: SystemTest_macroEveryCreatorMakesItsProduct_image_3
+row "panel" of AuthoringProducts: face: FAILS: FAIL - no screenshots like this one: SystemTest_macroEveryCreatorMakesItsProduct_image_3
+row "panel" of AuthoringProducts: extent: FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Windows toolbar's creators
+row "panel" of AuthoringProducts: make: FAILS: FAIL - no screenshots like this one: SystemTest_macroEveryCreatorMakesItsProduct_image_3
+row "elastic panel" of AuthoringProducts: face: FAILS: FAIL - no screenshots like this one: SystemTest_macroEveryCreatorMakesItsProduct_image_3
+row "elastic panel" of AuthoringProducts: extent: FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Windows toolbar's creators
+row "elastic panel" of AuthoringProducts: make: FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Windows toolbar's creators
+row "text toolbar" of AuthoringProducts: face: FAILS: FAIL - no screenshots like this one: SystemTest_macroEveryCreatorMakesItsProduct_image_4
+row "text toolbar" of AuthoringProducts: toolTip: FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Super toolbar's creators, each by its hover words: the windows a click on it opens on the desktop, a doc
+row "text toolbar" of AuthoringProducts: opensOnTheDesktop: FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Super toolbar's creators, each by its hover words: the windows a click on it opens on the desktop, a doc
+row "text toolbar" of AuthoringProducts: make: FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Super toolbar's creators, each by its hover words: the windows a click on it opens on the desktop, a doc
+row "text snippets" of AuthoringProducts: face: FAILS: FAIL - no screenshots like this one: SystemTest_macroEveryCreatorMakesItsProduct_image_4
+row "text snippets" of AuthoringProducts: toolTip: FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Super toolbar's creators, each by its hover words: the windows a click on it opens on the desktop, a doc
+row "text snippets" of AuthoringProducts: opensOnTheDesktop: FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Super toolbar's creators, each by its hover words: the windows a click on it opens on the desktop, a doc
+row "text snippets" of AuthoringProducts: faceFillsTheCell: FAILS: FAIL - no screenshots like this one: SystemTest_macroEveryCreatorMakesItsProduct_image_4
+row "text snippets" of AuthoringProducts: make: FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Super toolbar's creators, each by its hover words: the windows a click on it opens on the desktop, a doc
+row "slides toolbar" of AuthoringProducts: face: FAILS: FAIL - no screenshots like this one: SystemTest_macroEveryCreatorMakesItsProduct_image_4
+row "slides toolbar" of AuthoringProducts: toolTip: FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Super toolbar's creators, each by its hover words: the windows a click on it opens on the desktop, a doc
+row "slides toolbar" of AuthoringProducts: opensOnTheDesktop: FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Super toolbar's creators, each by its hover words: the windows a click on it opens on the desktop, a doc
+row "slides toolbar" of AuthoringProducts: make: FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Super toolbar's creators, each by its hover words: the windows a click on it opens on the desktop, a doc
+row "sheet toolbar" of AuthoringProducts: face: FAILS: FAIL - no screenshots like this one: SystemTest_macroEveryCreatorMakesItsProduct_image_4
+row "sheet toolbar" of AuthoringProducts: toolTip: FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Super toolbar's creators, each by its hover words: the windows a click on it opens on the desktop, a doc
+row "sheet toolbar" of AuthoringProducts: opensOnTheDesktop: FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Super toolbar's creators, each by its hover words: the windows a click on it opens on the desktop, a doc
+row "sheet toolbar" of AuthoringProducts: make: FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Super toolbar's creators, each by its hover words: the windows a click on it opens on the desktop, a doc
+row "dashboards toolbar" of AuthoringProducts: face: FAILS: FAIL - no screenshots like this one: SystemTest_macroEveryCreatorMakesItsProduct_image_4
+row "dashboards toolbar" of AuthoringProducts: toolTip: FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Super toolbar's creators, each by its hover words: the windows a click on it opens on the desktop, a doc
+row "dashboards toolbar" of AuthoringProducts: opensOnTheDesktop: FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Super toolbar's creators, each by its hover words: the windows a click on it opens on the desktop, a doc
+row "dashboards toolbar" of AuthoringProducts: make: FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Super toolbar's creators, each by its hover words: the windows a click on it opens on the desktop, a doc
+row "paint toolbar" of AuthoringProducts: face: FAILS: FAIL - no screenshots like this one: SystemTest_macroEveryCreatorMakesItsProduct_image_4
+row "paint toolbar" of AuthoringProducts: toolTip: FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Super toolbar's creators, each by its hover words: the windows a click on it opens on the desktop, a doc
+row "paint toolbar" of AuthoringProducts: opensOnTheDesktop: FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Super toolbar's creators, each by its hover words: the windows a click on it opens on the desktop, a doc
+row "paint toolbar" of AuthoringProducts: make: FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Super toolbar's creators, each by its hover words: the windows a click on it opens on the desktop, a doc
+row "patch programming toolbar" of AuthoringProducts: face: FAILS: FAIL - no screenshots like this one: SystemTest_macroEveryCreatorMakesItsProduct_image_4
+row "patch programming toolbar" of AuthoringProducts: toolTip: FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Super toolbar's creators, each by its hover words: the windows a click on it opens on the desktop, a doc
+row "patch programming toolbar" of AuthoringProducts: opensOnTheDesktop: FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Super toolbar's creators, each by its hover words: the windows a click on it opens on the desktop, a doc
+row "patch programming toolbar" of AuthoringProducts: make: FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Super toolbar's creators, each by its hover words: the windows a click on it opens on the desktop, a doc
+row "windows toolbar" of AuthoringProducts: face: FAILS: FAIL - no screenshots like this one: SystemTest_macroEveryCreatorMakesItsProduct_image_4
+row "windows toolbar" of AuthoringProducts: toolTip: FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Super toolbar's creators, each by its hover words: the windows a click on it opens on the desktop, a doc
+row "windows toolbar" of AuthoringProducts: opensOnTheDesktop: FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Super toolbar's creators, each by its hover words: the windows a click on it opens on the desktop, a doc
+row "windows toolbar" of AuthoringProducts: make: FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Super toolbar's creators, each by its hover words: the windows a click on it opens on the desktop, a doc
+row "scatter plot" of PlotProducts: face: FAILS: FAIL - no screenshots like this one: SystemTest_macroEveryCreatorMakesItsProduct_image_1
+row "scatter plot" of PlotProducts: extent: FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Dashboards toolbar's creators, each by its hover words: what a click on it places and a drag out of it l
+row "scatter plot" of PlotProducts: make: FAILS: FAIL - no screenshots like this one: SystemTest_macroEveryCreatorMakesItsProduct_image_1
+row "function plot" of PlotProducts: face: FAILS: FAIL - no screenshots like this one: SystemTest_macroEveryCreatorMakesItsProduct_image_1
+row "function plot" of PlotProducts: extent: FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Dashboards toolbar's creators, each by its hover words: what a click on it places and a drag out of it l
+row "function plot" of PlotProducts: make: FAILS: FAIL - no screenshots like this one: SystemTest_macroEveryCreatorMakesItsProduct_image_1
+row "bar plot" of PlotProducts: face: FAILS: FAIL - no screenshots like this one: SystemTest_macroEveryCreatorMakesItsProduct_image_1
+row "bar plot" of PlotProducts: extent: FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Dashboards toolbar's creators, each by its hover words: what a click on it places and a drag out of it l
+row "bar plot" of PlotProducts: make: FAILS: FAIL - no screenshots like this one: SystemTest_macroEveryCreatorMakesItsProduct_image_1
+row "3D plot" of PlotProducts: face: FAILS: FAIL - no screenshots like this one: SystemTest_macroEveryCreatorMakesItsProduct_image_1
+row "3D plot" of PlotProducts: extent: FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Dashboards toolbar's creators, each by its hover words: what a click on it places and a drag out of it l
+row "3D plot" of PlotProducts: make: FAILS: FAIL - no screenshots like this one: SystemTest_macroEveryCreatorMakesItsProduct_image_1
+row "plots toolbar" of PlotProducts: face: FAILS: FAIL - no screenshots like this one: SystemTest_macroEveryCreatorMakesItsProduct_image_4
+row "plots toolbar" of PlotProducts: toolTip: FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Super toolbar's creators, each by its hover words: the windows a click on it opens on the desktop, a doc
+row "plots toolbar" of PlotProducts: opensOnTheDesktop: FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Super toolbar's creators, each by its hover words: the windows a click on it opens on the desktop, a doc
+row "plots toolbar" of PlotProducts: make: FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Super toolbar's creators, each by its hover words: the windows a click on it opens on the desktop, a doc
+row "world map" of MapProducts: face: FAILS: FAIL - no screenshots like this one: SystemTest_macroEveryCreatorMakesItsProduct_image_1
+row "world map" of MapProducts: extent: FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Dashboards toolbar's creators, each by its hover words: what a click on it places and a drag out of it l
+row "world map" of MapProducts: make: FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Dashboards toolbar's creators, each by its hover words: what a click on it places and a drag out of it l
+row "USA map" of MapProducts: face: FAILS: FAIL - no screenshots like this one: SystemTest_macroEveryCreatorMakesItsProduct_image_1
+row "USA map" of MapProducts: extent: FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Dashboards toolbar's creators, each by its hover words: what a click on it places and a drag out of it l
+row "USA map" of MapProducts: make: FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Dashboards toolbar's creators, each by its hover words: what a click on it places and a drag out of it l
+roster of DashboardsToolbarWdgt: "text box": FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Dashboards toolbar's creators, each by its hover words: what a click on it places and a drag out of it l
+roster of DashboardsToolbarWdgt: "external link": FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Dashboards toolbar's creators, each by its hover words: what a click on it places and a drag out of it l
+roster of DashboardsToolbarWdgt: "scatter plot": FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Dashboards toolbar's creators, each by its hover words: what a click on it places and a drag out of it l
+roster of DashboardsToolbarWdgt: "function plot": FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Dashboards toolbar's creators, each by its hover words: what a click on it places and a drag out of it l
+roster of DashboardsToolbarWdgt: "bar plot": FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Dashboards toolbar's creators, each by its hover words: what a click on it places and a drag out of it l
+roster of DashboardsToolbarWdgt: "3D plot": FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Dashboards toolbar's creators, each by its hover words: what a click on it places and a drag out of it l
+roster of DashboardsToolbarWdgt: "world map": FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Dashboards toolbar's creators, each by its hover words: what a click on it places and a drag out of it l
+roster of DashboardsToolbarWdgt: "USA map": FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Dashboards toolbar's creators, each by its hover words: what a click on it places and a drag out of it l
+roster of PatchProgrammingToolbarWdgt: "text box": FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Patch programming toolbar's creators
+roster of PatchProgrammingToolbarWdgt: "slider node": FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Patch programming toolbar's creators
+roster of PatchProgrammingToolbarWdgt: "color palette": FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Patch programming toolbar's creators
+roster of PatchProgrammingToolbarWdgt: "grayscale palette": FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Patch programming toolbar's creators
+roster of PatchProgrammingToolbarWdgt: "calculating node": FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Patch programming toolbar's creators
+roster of SlidesToolbarWdgt: "text box": FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Slides toolbar's creators
+roster of SlidesToolbarWdgt: "external link": FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Slides toolbar's creators
+roster of SlidesToolbarWdgt: "link to video": FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Slides toolbar's creators
+roster of SlidesToolbarWdgt: "world map": FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Slides toolbar's creators
+roster of SlidesToolbarWdgt: "USA map": FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Slides toolbar's creators
+roster of SuperToolbarWdgt: "text toolbar": FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Super toolbar's creators, each by its hover words: the windows a click on it opens on the desktop, a doc
+roster of SuperToolbarWdgt: "text snippets": FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Super toolbar's creators, each by its hover words: the windows a click on it opens on the desktop, a doc
+roster of SuperToolbarWdgt: "slides toolbar": FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Super toolbar's creators, each by its hover words: the windows a click on it opens on the desktop, a doc
+roster of SuperToolbarWdgt: "sheet toolbar": FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Super toolbar's creators, each by its hover words: the windows a click on it opens on the desktop, a doc
+roster of SuperToolbarWdgt: "dashboards toolbar": FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Super toolbar's creators, each by its hover words: the windows a click on it opens on the desktop, a doc
+roster of SuperToolbarWdgt: "plots toolbar": FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Super toolbar's creators, each by its hover words: the windows a click on it opens on the desktop, a doc
+roster of SuperToolbarWdgt: "paint toolbar": FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Super toolbar's creators, each by its hover words: the windows a click on it opens on the desktop, a doc
+roster of SuperToolbarWdgt: "patch programming toolbar": FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Super toolbar's creators, each by its hover words: the windows a click on it opens on the desktop, a doc
+roster of SuperToolbarWdgt: "windows toolbar": FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Super toolbar's creators, each by its hover words: the windows a click on it opens on the desktop, a doc
+roster of WindowsToolbarWdgt: "empty window": FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Windows toolbar's creators
+roster of WindowsToolbarWdgt: "panel": FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Windows toolbar's creators
+roster of WindowsToolbarWdgt: "elastic panel": FAILS: FAIL (assertion) SystemTest_macroEveryCreatorMakesItsProduct: the Windows toolbar's creators
+roster of PlotsToolbarWdgt: "scatter plot": FAILS: FAIL - no screenshots like this one: SystemTest_macroEveryCreatorMakesItsProduct_image_4
+roster of PlotsToolbarWdgt: "function plot": FAILS: FAIL - no screenshots like this one: SystemTest_macroEveryCreatorMakesItsProduct_image_4
+roster of PlotsToolbarWdgt: "bar plot": FAILS: FAIL - no screenshots like this one: SystemTest_macroEveryCreatorMakesItsProduct_image_4
+roster of PlotsToolbarWdgt: "3D plot": FAILS: FAIL - no screenshots like this one: SystemTest_macroEveryCreatorMakesItsProduct_image_4
+OK -- the control passes; every plant applied and failed the test (118 plants)

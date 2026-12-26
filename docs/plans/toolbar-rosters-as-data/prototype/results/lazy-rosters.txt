@@ -1,0 +1,14 @@
+at boot: the authoring part is absent, the maps part is absent, the plots part is absent
+the authoring part brought in: the maps part is absent, the plots part is absent
+  SlidesToolbarWdgt offers 3: text box | external link | link to video
+  DashboardsToolbarWdgt offers 2: text box | external link
+  SuperToolbarWdgt offers 8: Text tools | Useful text snippets | items for slides | Sheet tools | Dashboard tools | Paint tools | components that can be connected | many types of pre-made windows
+the maps brought in: the maps part is IN, the plots part is absent
+  SlidesToolbarWdgt offers 5: text box | external link | link to video | world map | USA map
+  DashboardsToolbarWdgt offers 4: text box | external link | world map | USA map
+  SuperToolbarWdgt offers 8: Text tools | Useful text snippets | items for slides | Sheet tools | Dashboard tools | Paint tools | components that can be connected | many types of pre-made windows
+the plots brought in: the maps part is IN, the plots part is IN
+  SlidesToolbarWdgt offers 5: text box | external link | link to video | world map | USA map
+  DashboardsToolbarWdgt offers 8: text box | external link | scatter plot | function plot | bar plot | 3D plot | world map | USA map
+  SuperToolbarWdgt offers 9: Text tools | Useful text snippets | items for slides | Sheet tools | Dashboard tools | plots/graphs | Paint tools | components that can be connected | many types of pre-made windows
+page errors: none

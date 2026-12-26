@@ -1,0 +1,23 @@
+SystemTest_macroEveryCreatorMakesItsProduct on the tree BEFORE the swap: a clone of both repositories at 64c67779 / 45f8af7274
+with u0-src.patch, u0-tests.patch and u1-tests.patch applied and its references captured (the 25 creator classes in place);
+the test's two source files are those of new-test/, byte for byte. One browser at a time, 2026-12-26.
+SystemTest_macroEveryCreatorMakesItsProduct | (dpr 1, mouse, events, fastest, chrome, real clock) | rc=0 | TEST PASSED | failureImages 0
+SystemTest_macroEveryCreatorMakesItsProduct | (dpr 1, mouse, events, fastest, chrome, real clock) | rc=0 | TEST PASSED | failureImages 0
+SystemTest_macroEveryCreatorMakesItsProduct | (dpr 1, mouse, events, fastest, chrome, real clock) | rc=0 | TEST PASSED | failureImages 0
+SystemTest_macroEveryCreatorMakesItsProduct | (dpr 1, mouse, events, fastest, chrome, real clock) | rc=0 | TEST PASSED | failureImages 0
+SystemTest_macroEveryCreatorMakesItsProduct | (dpr 1, mouse, events, fastest, chrome, real clock) | rc=0 | TEST PASSED | failureImages 0
+SystemTest_macroEveryCreatorMakesItsProduct | (dpr 1, mouse, events, fastest, chrome, real clock) | rc=0 | TEST PASSED | failureImages 0
+SystemTest_macroEveryCreatorMakesItsProduct | --dpr=2 | rc=0 | TEST PASSED | failureImages 0
+SystemTest_macroEveryCreatorMakesItsProduct | --pointer=finger | rc=0 | TEST PASSED | failureImages 0
+SystemTest_macroEveryCreatorMakesItsProduct | --pointer=finger --dpr=2 | rc=0 | TEST PASSED | failureImages 0
+SystemTest_macroEveryCreatorMakesItsProduct | --drive=script | rc=0 | TEST PASSED | failureImages 0
+SystemTest_macroEveryCreatorMakesItsProduct | --drive=script --pointer=finger | rc=0 | TEST PASSED | failureImages 0
+SystemTest_macroEveryCreatorMakesItsProduct | --clock=virtual | rc=0 | TEST PASSED | failureImages 0
+SystemTest_macroEveryCreatorMakesItsProduct | --clock=virtual:irregular:3 | rc=0 | TEST PASSED | failureImages 0
+SystemTest_macroEveryCreatorMakesItsProduct | --clock=virtual:irregular:11 | rc=0 | TEST PASSED | failureImages 0
+SystemTest_macroEveryCreatorMakesItsProduct | --clock=virtual:irregular:29 | rc=0 | TEST PASSED | failureImages 0
+SystemTest_macroEveryCreatorMakesItsProduct | --speed=normal | rc=0 | TEST PASSED | failureImages 0
+SystemTest_macroEveryCreatorMakesItsProduct | --browser=webkit --dpr=2 --pointer=finger | rc=0 | TEST PASSED | failureImages 0
+SystemTest_macroEveryCreatorMakesItsProduct | follower, mouse | rc=0 | WORLD_INVENTORY_ lines: 0
+SystemTest_macroEveryCreatorMakesItsProduct | follower, finger | rc=0 | WORLD_INVENTORY_ lines: 0
+17 passed of 17 runs; followers rc: rc=0 rc=0 

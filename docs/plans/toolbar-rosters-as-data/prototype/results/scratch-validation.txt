@@ -1,0 +1,60 @@
+What the scratch copies of both repositories answered, 2026-12-26. Each line is copied from a verdict file or a log.
+
+THE PRESUITES
+U0 and U1 in one run (the clone before the swap, at U1: U1 adds a test and no source):
+  PRESUITE EXIT=0 OK — static:PASS(206s) dpr1:PASS(98s) script:PASS(115s) apps:PASS(116s) parts:PASS(92s) menusweep:PASS(23s) pinsweep:PASS(16s) graph:PASS(17s) paint:PASS(110s) refs:PASS(2s) census:PASS(16s) serialization:PASS(167s) fracplane:PASS(6s) total=321s (2026-12-26 17:38:22)
+U2 (the swap):
+  PRESUITE OK — static:PASS(268s) dpr1:PASS(129s) script:PASS(140s) apps:PASS(130s) parts:PASS(120s) menusweep:PASS(35s) pinsweep:PASS(17s) graph:PASS(23s) paint:PASS(115s) refs:PASS(3s) census:PASS(18s) serialization:PASS(187s) fracplane:PASS(10s) — total 6m26s
+U3 (the demo menus):
+  PRESUITE OK — static:PASS(227s) dpr1:PASS(114s) script:PASS(114s) apps:PASS(117s) parts:PASS(95s) menusweep:PASS(23s) pinsweep:PASS(17s) graph:PASS(15s) paint:PASS(112s) refs:PASS(1s) census:PASS(11s) serialization:PASS(175s) fracplane:PASS(20s) — total 5m41s
+
+THE FOUR GAUNTLET-ONLY AUDITS, by name on the 17 tests of touched-tests.txt, the final tree, each exit 0:
+  island truth: islandtruth-gate: OK — every kept island buffer was its content and every screen its buffers composited (76 buffers compared, 28 whole repaints compared, 0 deferred to a later cycle (damage still waiting), over 17 test buckets).
+  tier naming: ✓ TIER-NAMING GATE PASSED — 0 leaf/arrange leaks across 17 tests; [K]-positive coverage reported above.
+  settle: ✓ NOTIFICATION-SETTLE GATE PASSED — every callback is settle-neutral across 17 tests.
+  capstone: ✓ CAPSTONE GATE PASSED — zero careless end-of-cycle pushes and zero layout schedules during paint across 17 tests.
+
+THE GAUNTLET, the final tree (U3), three runs.
+The first (another run of the author's stood beside it as it started; see the plan's section 5.7):
+  GAUNTLET EXIT=1 FAILED — static:PASS(232s) dpr1:PASS(439s) script:PASS(316s) apihold:PASS(464s) dpr2:PASS(466s) webkit:PASS(545s) apps:PASS(120s) parts:PASS(93s) menusweep:PASS(29s) pinsweep:PASS(8s) graph:PASS(16s) selftests:FAIL(passed-alone) paint:PASS(464s) tiernaming:PASS(467s) settle:PASS(950s) capstone:PASS(481s) refs:PASS(165s) revisits:PASS(482s) census:PASS(11s) serialization:PASS(165s) storage:PASS(460s) islandtruth:PASS(462s) vmtruth:PASS(469s) finger:PASS(656s) dpr2-script:PASS(291s) webkit-script:PASS(331s) paint-script:PASS(258s) tiernaming-script:PASS(280s) settle-script:PASS(828s) capstone-script:PASS(332s) revisits-script:PASS(374s) storage-script:PASS(374s) islandtruth-script:PASS(332s) vmtruth-script:PASS(266s) total=3618s (2026-12-26 17:23:01)
+  its selftests leg (2250 s): 30 of its 31 files PASS in the run; Fizzygum/buildSystem/fg-gauntlet-selftest-headless.js failed in the run (1 of 46 cases, 222 s; the log of the leg shows the last 40 lines of the file, 39 cases ok from the eighth on) and, alone:
+  PASS  Fizzygum/buildSystem/fg-gauntlet-selftest-headless.js — 46 cases (83.47s)
+The second, with nothing beside it:
+  GAUNTLET EXIT=1 FAILED — static:PASS(112s) dpr1:PASS(503s) script:PASS(397s) apihold:PASS(612s) dpr2:PASS(493s) webkit:PASS(581s) apps:PASS(151s) parts:PASS(137s) menusweep:PASS(38s) pinsweep:PASS(19s) graph:PASS(22s) selftests:FAIL(passed-alone) paint:PASS(470s) tiernaming:PASS(466s) settle:PASS(855s) capstone:PASS(452s) refs:PASS(215s) revisits:PASS(450s) census:PASS(18s) serialization:PASS(196s) storage:PASS(473s) islandtruth:PASS(470s) vmtruth:PASS(466s) finger:PASS(720s) dpr2-script:PASS(350s) webkit-script:PASS(540s) paint-script:PASS(321s) tiernaming-script:PASS(324s) settle-script:PASS(796s) capstone-script:PASS(384s) revisits-script:PASS(374s) storage-script:PASS(362s) islandtruth-script:PASS(342s) vmtruth-script:PASS(322s) total=3595s (2026-12-26 18:38:24)
+  its selftests leg (1864 s): the same file (2 of 46 cases, 206 s; again the last 40 lines, 39 cases ok from the eighth on) and, alone:
+  PASS  Fizzygum/buildSystem/fg-gauntlet-selftest-headless.js — 46 cases (83.54s)
+The third, with nothing beside it but a reading of the machine every 20 s, and one line added to the scratch copy's
+buildSystem/run-selftests.js that writes a failed file's whole output to a file (it acts only when a file fails, and
+fired only for the five fixtures the runner's own self-test plants; the line was taken out again afterwards):
+  GAUNTLET EXIT=0 OK — static:PASS(90s) dpr1:PASS(454s) script:PASS(448s) apihold:PASS(382s) dpr2:PASS(486s) webkit:PASS(505s) apps:PASS(185s) parts:PASS(173s) menusweep:PASS(52s) pinsweep:PASS(11s) graph:PASS(22s) selftests:PASS(1660s) paint:PASS(512s) tiernaming:PASS(515s) settle:PASS(830s) capstone:PASS(514s) refs:PASS(317s) revisits:PASS(529s) census:PASS(14s) serialization:PASS(268s) storage:PASS(477s) islandtruth:PASS(502s) vmtruth:PASS(540s) finger:PASS(701s) dpr2-script:PASS(392s) webkit-script:PASS(316s) paint-script:PASS(358s) tiernaming-script:PASS(377s) settle-script:PASS(770s) capstone-script:PASS(374s) revisits-script:PASS(394s) storage-script:PASS(405s) islandtruth-script:PASS(420s) vmtruth-script:PASS(370s) total=3468s (2026-12-26 19:40:13)
+  its selftests leg (1660 s): 31 of 31 files PASS, fg's own in 105 s
+
+FG'S OWN GAUNTLET SELF-TEST, the file the first two runs failed on:
+  that self-test replayed with its whole output kept (the real tree's file: every file it reads is the same, byte for byte, in the scratch copy):
+    beside 40 processes each burning a core (load average 96): 1 run, SELFTEST PASS — 46 cases, 103 s
+    beside the whole suite at 16 shards, three copies at once, twice: 6 runs, each SELFTEST PASS — 46 cases (177 s beside the suite, 84 s after it)
+  TWO PLANTS, each a copy of the self-test in which ONE fake step waits 2.6 s before its first line (every step runs under a quiet bound of 2 s), each played alone:
+    the first `gate` step (the first case's run):
+      [fg-gauntlet] SELFTEST FAIL — 1 of 46 cases
+      FAIL a green gauntlet: exit 0, every leg PASS in table order — GAUNTLET EXIT=1 FAILED — suite:PASS(1s) gate:FAIL(passed-alone) audit:PASS(1s) lone:PASS(0s) last:PASS(0s) total=3s (2026-12-26 19:40:40)
+      fg: quiet for 2 s (its log did not grow) — leg gate: scripts/step.js: its process tree was killed
+      its other 45 cases ok: the first red run's signature
+    the first step that is to write files and fail, the `lone` leg's in the fifth case's run:
+      [fg-gauntlet] SELFTEST FAIL — 2 of 46 cases
+      FAIL a failed leg that passes alone: what its log says it wrote (a dir, a log) kept beside its log, the alone run's in …
+      FAIL a path a log names outside the tests repo's .scratch/ is never moved (a log is not a list of what fg may take) — none
+      its other 44 cases ok: the second red run's signature (two cases of 46, both among the first seven)
+
+THE PATCHES, applied unit by unit to fresh clones of both repositories and compared with the scratch copy at each unit
+(a tests patch carries no picture: the unit captures them, so pictures are left out of the comparison):
+  Fizzygum commits (base U0 U1 U2 U3): 64c67779 2a44ed7e 2a44ed7e dcf99551 47ae9553
+  tests commits    (base U0 U1 U2 U3): 45f8af7274 c4c1b5c23f 76943c4aea de0bf3f309 d2ddf63803
+  U0: src 1 | buildSystem 0 | docs 0 | other Fizzygum paths 0 | tests 2 file(s)
+  U1: src 0 | buildSystem 0 | docs 0 | other Fizzygum paths 0 | tests 2 file(s)
+  U2: src 47 | buildSystem 6 | docs 4 | other Fizzygum paths 0 | tests 19 file(s)
+  U3: src 1 | buildSystem 0 | docs 0 | other Fizzygum paths 0 | tests 1 file(s)
+  U0 applied: Fizzygum status [   1  M ] tests status [   1 ?? ] | Fizzygum tree SAME, tests paths differing (pictures aside) 0/0 -> IDENTICAL
+  U1 applied: Fizzygum status [] tests status [   1 ?? ] | Fizzygum tree SAME, tests paths differing (pictures aside) 0/0 -> IDENTICAL
+  U2 applied: Fizzygum status [  26  D   27  M    4 ?? ] tests status [  19  M ] | Fizzygum tree SAME, tests paths differing (pictures aside) 0/0 -> IDENTICAL
+  U3 applied: Fizzygum status [   1  M ] tests status [   1  M ] | Fizzygum tree SAME, tests paths differing (pictures aside) 0/0 -> IDENTICAL
+  no patch touches BACKLOG, docs/plans or docs/archive

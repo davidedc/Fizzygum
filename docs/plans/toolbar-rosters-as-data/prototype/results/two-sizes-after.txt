@@ -1,0 +1,8 @@
+link               demo menu: SimpleLinkWdgt 330 x 65 rgb(80,80,80) (in the hand) | creator: SimpleLinkWdgt 330 x 65 rgb(80,80,80) | THE SAME THING AT THE SAME SIZE
+video-link         demo menu: SimpleVideoLinkWdgt 330 x 65 rgb(80,80,80) (in the hand) | creator: SimpleVideoLinkWdgt 330 x 65 rgb(80,80,80) | THE SAME THING AT THE SAME SIZE
+calculating-node   demo menu: FrameWdgt of CalculatingPatchNodeWdgt 260 x 265 rgb(255,255,255) (on the desktop, its corner -50,-100 from the pointer) | creator: FrameWdgt of CalculatingPatchNodeWdgt 260 x 265 rgb(255,255,255) | THE SAME THING AT THE SAME SIZE
+empty-window       demo menu: FrameWdgt of FrameContentsPlaceholderText 200 x 200 rgb(255,255,255) (on the desktop, its corner -50,-100 from the pointer) | creator: FrameWdgt of FrameContentsPlaceholderText 200 x 200 rgb(255,255,255) | THE SAME THING AT THE SAME SIZE
+slider             demo menu: SliderWdgt 20 x 100  (in the hand) | creator: SliderWdgt 20 x 100  | THE SAME THING AT THE SAME SIZE
+world-map          demo menu: SimpleWorldMapIconWdgt 50 x 40 rgb(37,37,37) (in the hand) | creator: SimpleWorldMapIconWdgt 240 x 125 rgb(183,183,183) | DIFFERENT
+usa-map            demo menu: SimpleUSAMapIconWdgt 50 x 40 rgb(37,37,37) (in the hand) | creator: SimpleUSAMapIconWdgt 230 x 145 rgb(183,183,183) | DIFFERENT
+page errors: none

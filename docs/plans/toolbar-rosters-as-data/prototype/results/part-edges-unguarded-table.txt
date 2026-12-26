@@ -1,0 +1,33 @@
+[part-edges] scan done — 591 source(s) present at boot or in a part vs 346 part-owned class(es) in 19 part(s) and 32 member(s) that 6 install edge(s) put onto classes outside their part (30 that part's alone): 1 unguarded reference(s), 0 inheritance edge(s), 0 unguarded reach(es) of an installed member, 0 of 19 `requires` entr(ies) naming a part the code never names.
+
+[part-edges] FAIL -- a class present at boot names a part-owned class with no guard.
+On an artifact that does not carry the part -- or, for a LAZY part, before anything has
+fetched it -- this throws '<TheClass> is not defined' at the moment the code runs:
+  src/app-kit/ProductCatalog.coffee:38  app-kit -> PlotProducts (part 'plots', LAZY)
+      tables.push PlotProducts
+
+FIX, for an EAGER part (present or absent, never late): guard the site --
+  (new TheClass).doThing()  if TheClass?        # or a leading `return unless TheClass?`
+FIX, for a LAZY part: a guard is WRONG there (it silently swallows the click). Await the load, and
+name the class bare under it -- the await this gate reads as a guard:
+  world.parts.whenAllLoaded ["thePart"], ->
+    (new TheClass).doThing()
+or, in an app, declare the part in its class-level `requiredParts`.
+Either way, if the reference is genuinely core-critical, the partition is wrong.
+
+[check-part-edges] ADVICE UNGUARDED_CLASS_REF — a reference into a part with no guard: `<TheClass> is not defined` on an
+    artifact without the part, or before a lazy part arrives.
+    Quiet fixes: an `if TheClass?` guard in front of a LAZY part's class, which turns the person's click into nothing;
+    the class spelled as a string (`new (window["TheClass"])`), which this scan cannot see. Right: an eager part's site
+    takes the guard; a lazy part's door awaits it — `world.parts.whenAllLoaded ["thePart"], ->` with the class named
+    bare under it, or the app's class-level `requiredParts` — and a class name that arrives as data goes through
+    `classNamed`. A class core cannot run without belongs in core.
+[check-part-edges] AN INVARIANT (docs/architecture/lint-and-static-checks.md §3b): a finding is the product being wrong,
+    answered at its cause, outside the narrow case its own row names.
+    Fix the cause; when the cause cannot be fixed in scope, stop and report.
+    Never, for a real finding: a new exemption or allowlist entry, a suppression flag, a stub, a guard at the one leaf
+    that threw, a recapture that banks the wrong picture. Each hides the bug, which is worse than a bent shape.
+    A table entry or a marker is right only in the narrow case its rule's row names — a vendor API, a test oracle, a
+    throw that IS the row's behaviour, a flow the scan cannot tell from a broken one — and its reason names that case;
+    it never keeps a real finding.
+[check-part-edges] RULES fired: UNGUARDED_CLASS_REF · of: UNUSED_REQUIRES INHERITS_FROM_PART UNGUARDED_CLASS_REF MEMBER_REFERENCE MEMBER_DISPATCHED_BY_NAME MEMBER_SUPER

@@ -1,0 +1,140 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index 2ef6a38c..034236f0 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -83,7 +83,7 @@ Behavioural tests are **SystemTests**: each one drives the running world from a
+ - **Tests are SERVED through a symlink, never copied.** The build points `../Fizzygum-builds/latest/js/tests` at the sibling `Fizzygum-tests/tests` directory (`ln -sfn`), so a test edit, a freshly captured reference, or a brand-new test directory is live **with no rebuild** — only a change to one of the build's inputs needs one — the framework or harness sources, `src/index.html`, the build and its partition (`buildSystem/lib/build-inputs.js` lists them). ⚠⚠ Never aim a recursive delete at that path: `rm -rf <link>/` (trailing slash) deletes the REAL suite, and `find -L` descends into it; the build owns it via one `ln -sfn` and one `rm -f` after an lstat.
+ - Edit only `src/**/*.coffee`.
+ - **Never `git stash` in this repo.** Use a WIP commit or a `git worktree` for clean-tree A/B comparisons.
+-- **How a build flavour excludes code — NAMED PARTS and existence guards.** The partition lives in **[`buildSystem/parts.json`](buildSystem/parts.json)**: named **parts**, each owning directories, optionally declaring `requires` / `eager` / `vendor` / `assets`. ⛔ The `inHomepage` boolean that used to sit on each part is DELETED (arc 5): **inclusion is the profile's business now**, listed explicitly in `buildSystem/profiles/<name>.json`, so a part added tomorrow does not silently join production. ⭐ One of them, `app-kit`, is not an app slice but the **shared BASE LAYER** the others derive from (`WindowedApp`, the toolbar, and the creator-button family with its base `CreatorWdgt`): when several parts derive from a group of classes, no existing part is the right home — invent the part and have every consumer `requires` it. ⛔ A base class can cross a part boundary ONLY under `requires` (a `class X extends Y` line has no seam to await in), which is also why an EAGER part can never derive from a lazy one. `if Automator?` / `if DemoMenus?` / `if PinoutsOverlay?` / `world.pinouts?.…` / `return unless LayoutElementAdderOrDropletWdgt?` guards make a part's absence a no-op at every call site, and **`buildSystem/check-part-edges.js` fails the build on an unguarded core reference into a part** — or into a MEMBER a part installs onto a core class (`*TestSupport.installOnto`), where an existence test on the member itself (`@m?()`) is a guard too — the one structural defence for a failure mode nothing else catches (the suite runs the harness page, which carries every part; the smoke boots and rotates a widget; neither clicks the menu item that would throw). ⚠ A guard is right for INCLUSION and wrong for LAZINESS: a lazy part's entry point must await `world.parts.whenAllLoaded`, because `if X?` would silently swallow the user's click. ⛔ TWO exclusion mechanisms were retired and are gated at zero — do not resurrect either, and **do not invent a replacement marker syntax**: the lesson is that invisible, text-level exclusion is the wrong tool, not that its spelling was wrong.
++- **How a build flavour excludes code — NAMED PARTS and existence guards.** The partition lives in **[`buildSystem/parts.json`](buildSystem/parts.json)**: named **parts**, each owning directories, optionally declaring `requires` / `eager` / `vendor` / `assets`. ⛔ The `inHomepage` boolean that used to sit on each part is DELETED (arc 5): **inclusion is the profile's business now**, listed explicitly in `buildSystem/profiles/<name>.json`, so a part added tomorrow does not silently join production. ⭐ One of them, `app-kit`, is not an app slice but the **shared BASE LAYER** the others derive from (`WindowedApp`, the toolbar, the creator button with its base `CreatorWdgt`): when several parts derive from a group of classes, no existing part is the right home — invent the part and have every consumer `requires` it. ⛔ A base class can cross a part boundary ONLY under `requires` (a `class X extends Y` line has no seam to await in), which is also why an EAGER part can never derive from a lazy one. `if Automator?` / `if DemoMenus?` / `if PinoutsOverlay?` / `world.pinouts?.…` / `return unless LayoutElementAdderOrDropletWdgt?` guards make a part's absence a no-op at every call site, and **`buildSystem/check-part-edges.js` fails the build on an unguarded core reference into a part** — or into a MEMBER a part installs onto a core class (`*TestSupport.installOnto`), where an existence test on the member itself (`@m?()`) is a guard too — the one structural defence for a failure mode nothing else catches (the suite runs the harness page, which carries every part; the smoke boots and rotates a widget; neither clicks the menu item that would throw). ⚠ A guard is right for INCLUSION and wrong for LAZINESS: a lazy part's entry point must await `world.parts.whenAllLoaded`, because `if X?` would silently swallow the user's click. ⛔ TWO exclusion mechanisms were retired and are gated at zero — do not resurrect either, and **do not invent a replacement marker syntax**: the lesson is that invisible, text-level exclusion is the wrong tool, not that its spelling was wrong.
+   - per-REGION `# »>>` comment spans cut out of the source TEXT (`check-region-markers.js`, whose header has the story);
+   - per-FILE markers (`check-whole-file-markers.js`, whose header has the story).
+   If code is dev/test-only, RE-HOME it: promote it (it is product), move it to `../Fizzygum-tests/Automator-and-test-harness-src/` as a `*TestSupport` class installed onto the core prototype at boot (it is test machinery), extract it into its own guarded collaborator (`PinoutsOverlay`, `DemoMenus`), or put it in a part.
+diff --git a/docs/architecture/build-and-packaging.md b/docs/architecture/build-and-packaging.md
+index 1ca92ebe..72c816db 100644
+--- a/docs/architecture/build-and-packaging.md
++++ b/docs/architecture/build-and-packaging.md
+@@ -142,11 +142,11 @@ ends up awaiting a part it cannot wait for.
+ 
+ ⭐ **A SHARED BASE LAYER IS ITSELF A PART — `app-kit` — and it is the configuration `requires` was
+ built for.** Ten classes are not any app's: the app protocol `WindowedApp`, the
+-toolbar/creator-button family (`ToolbarWdgt`, `ToolbarCreatorButtonWdgt`, `CreatorButtonWdgt`, the base
+-`CreatorWdgt` it shares with `GlassBoxTopWdgt`),
++toolbar and the creator (`ToolbarWdgt`, `CreatorButtonWdgt`, the base
++`CreatorWdgt` it shares with `GlassBoxTopWdgt`, and `ProductCatalog`, the one reader of the product tables),
+ the toolbar's overflow chevron (`OverflowChevronButtonWdgt` and its appearance), the tool-panel grid a toolbar lays its buttons out in (`ToolPanelWdgt`
+ and its `GlassBoxTopWdgt` template header), and `SpeechBubbleWdgt`. **Nine** parts DERIVE from them
+-across 44 inheritance edges, and eleven declare `requires` (`demos` and `dev-tools` merely
++across 25 inheritance edges, and eleven declare `requires` (`demos` and `dev-tools` merely
+ reference). They sat in `core` for two arcs, and the reason is worth keeping because it is a
+ *reasoning* failure rather than an oversight:
+ 
+@@ -155,7 +155,7 @@ reference). They sat in `core` for two arcs, and the reason is worth keeping bec
+   — `authoring` — and against *that* home every one of them is a bad trade: `plots` and `maps` would
+   each declare `requires: ["authoring"]`, so opening a chart or a map would first fetch and compile
+   225.5 KB of Makers it does not use. That produced the standing verdict "movable, but none are free".
+-- **The classes are a LAYER, not a leftover.** 44 edges from 11 parts is the definition of a shared
++- **The classes are a LAYER, not a leftover.** 25 edges from 9 parts is the definition of a shared
+   base, and a shared base with no part of its own is a partition missing a piece. `authoring` is not
+   their owner; it is the largest thing built *on* them.
+ 
+@@ -264,12 +264,16 @@ unhandled promise rejection. (Both halves have since moved on: the apps live in
+ those parts in `optionalParts`, and the icon is drawn behind `canEverProvideClass`. The distinction
+ still has a name so that the next door has to choose deliberately.)
+ 
+-⚠ **A lazy part needs an entry point that CAN await, and not every call site can.** A creator button
+-cannot: `CreatorWdgt.activated` and `CreatorButtonWdgt.grabbedWidgetSwitcheroo`
++⚠ **A lazy part needs an entry point that CAN await, and not every call site can.** A creator
++cannot: `CreatorWdgt.activated` and `CreatorWdgt.grabbedWidgetSwitcheroo`
+ both consume `_createWidgetToBeHandled()`'s RETURN VALUE synchronously, so there is no seam to defer
+-through. The resolution is partition, not cleverness — put the button in the part it creates from
+-(`maps` owns `USAMapCreatorButtonWdgt`), so the button's mere EXISTENCE proves its part is loaded and
+-a core toolbar can filter it with a plain `if USAMapCreatorButtonWdgt?`. An app is the easy case by
++through. The resolution is partition, not cleverness — put what the creator makes FROM in the part it is
++made of: a product is a ROW of a table that stands in its product's part (`maps` owns `MapProducts`, the
++two maps' rows: face, recipe, size), so the table's mere EXISTENCE proves its part is loaded. One class
++reads the tables, `ProductCatalog` in `app-kit`, and asks for each behind a plain `if MapProducts?`; a
++toolbar lists its creators by product NAME (`ToolbarWdgt._creatorsOf`) and gets one only for a product a
++table in the page offers. A creator holds its table, so a saved one names it by class and the file's load
++brings that part in first. An app is the easy case by
+ contrast, because `WindowedApp.launch` is fire-and-forget (the launcher invokes it
+ by reflection and ignores the result).
+ 
+@@ -617,7 +621,7 @@ is what its `refs` column is for. And it is honest about its own ceiling — no
+ partition could have called that art movable, because the app really was eager and "pinned" really was
+ the right verdict. What it can do is price the pinning so the design question gets asked.
+ ⚠ Its own output read twice, one round apart, is where the lesson lives: `ToolbarWdgt`,
+-`ToolbarCreatorButtonWdgt` and `WindowedApp` were left behind the first time with
++the creators' base and `WindowedApp` were left behind the first time with
+ a stated reason — moving them would oblige `plots requires ["authoring"]` for 1.2 KB — and the next
+ round moved all nine of them by rejecting the assumed home rather than the move (`app-kit`, §2).
+ **A tool that ranks candidate homes can only price the homes that exist**, so "movable but not free"
+diff --git a/docs/architecture/toolbars.md b/docs/architecture/toolbars.md
+index 22715628..e6922303 100644
+--- a/docs/architecture/toolbars.md
++++ b/docs/architecture/toolbars.md
+@@ -63,7 +63,7 @@ nothing: a docked toolbar never falls back to working for the person.
+ - **Born locked.** `_buildAndConnectChildrenNoSettle` adds the items and disables drags, drops and editing
+   on the strip: its items are tools to use or to drag out, never editable content.
+ - **Two homes, one object.** A toolbar is always a `FrameWdgt`'s payload. FLOATING, that frame is a desktop
+-  window (a toolbar creator button builds one, `ToolbarCreatorButtonWdgt._buildToolWindow`; the Super toolbar's app
++  window (a tool window's creator makes one, `ToolbarWdgt.inAWindowOfMyOwn`; the Super toolbar's app
+   another, `world.openFrameHuggingPayload`; the colour band has no creator: it floats only when lifted off its window,
+   and a Drawings Maker missing it docks it again from its "Toolbar" row). DOCKED, it is a
+   band in a host window's edge slot. A Maker declares its toolbars with `_toolbarClasses` (a list of toolbar
+@@ -166,7 +166,7 @@ The kind belongs to the TOOL, never to the toolbar.
+ | **Mode** (a drawing choice) | the choice cells, `HolderChoiceButtonWdgt` (§4.1): the paint tool cell, the ink, the size step, More colors | sets its choice of its piece on H, drawings inside or not; a swatch, and More colors' answer, also colour the text in H's reach (§5.5) | sets the person's choice of its piece; a swatch, and More colors' answer, also colour the text in focus (§5.5) | a size step's dot, while the tool in hand takes no size (§4.1); the rest never |
+ | **Property** | the `EditorContentPropertyChangerButtonWdgt` family (Undo and Redo among them) | acts on the editor focus while it is in H's reach, else on H's own subject where H names one (§5.1) | acts on the editor focus wherever it is | while nothing offers its verb (Undo and Redo: while their subject's `canUndo` or `canRedo` answers false, §5.4) |
+ | **Creator** | `CreatorWdgt`: `CreatorButtonWdgt`, the lid `GlassBoxTopWdgt` | places into H's content when it takes a placed widget, else makes nothing | places into the topmost window that takes it, else beside the tool on the desktop | never |
+-| **Subject-less** | `ToolbarCreatorButtonWdgt` subclasses, `TemplatesButtonWdgt` | unaffected | unaffected | never |
++| **Subject-less** | a `CreatorButtonWdgt` whose product is a tool window (its row says `opensOnTheDesktop`), `TemplatesButtonWdgt` | unaffected | unaffected | never |
+ 
+ **Why modes and properties differ.** A property tool is applied when the TOOL is pressed, so "the last thing
+ the person touched" is a usable subject. A mode tool is applied when the CONTENT is pressed, so its answer must
+@@ -591,8 +591,17 @@ would place, made by the same method (`CreatorWdgt.grabbedWidgetSwitcheroo` answ
+ and the drop names its own target, docked or not. The drag takes hold of the creator itself, never of the cell it
+ stands in (`grabsToParentWhenDragged` answers false); the hand centres what it is handed under the pointer, and
+ carries nothing when nothing is made (a refused copy, the person told why). The lid of a drag-out cell
+-(`GlassBoxTopWdgt`) is a creator and inherits all of this: what it makes is its cell's one copy (§1). `ToolbarCreatorButtonWdgt` overrides `activated`: it opens a window beside itself (a toolbar, or the snippets
+-window) and is untouched by docking.
++(`GlassBoxTopWdgt`) is a creator and inherits all of this: what it makes is its cell's one copy (§1).
++
++**Which product a creator makes is data.** `CreatorButtonWdgt` is the one class of every creator that has a face
++of its own: it holds the name of its PRODUCT and the product table that name is a row of, and reads its face, its
++hover words, its recipe and its size off that row (`ProductCatalog` says what a row holds). A table stands in the
++part of what its rows make (`AuthoringProducts`, `PlotProducts`, `MapProducts`), and a toolbar lists its creators
++by product name (`_creatorsOf`), getting one only for a product a table in the page offers: a lazy part's
++products appear in a toolbar built once the part is in. A row that says `opensOnTheDesktop` is a TOOL WINDOW's (a
++toolbar in a window of its own, or the snippets window): a click on its creator stands it on the desktop beside
++the creator (`CreatorWdgt._standBesideMeOnTheDesktop`), whatever windows are open, as no step of any surface and
++not as the editor focus, and is untouched by docking.
+ 
+ ## 7. The refresh
+ 
+@@ -640,8 +649,10 @@ event stream, with no timer.
+   view mode. The subject's setters must announce while it is the focus (`noteStyleChanged`), or no toolbar refreshes.
+ - **A paint tool.** A widget class, a subclass of `MarkWdgt`, and a row of the toolbox's table: [`paint.md`](paint.md)
+   §9.
+-- **A creator.** Subclass `CreatorButtonWdgt` (or `CreatorWdgt`) and answer `_createWidgetToBeHandled`. Placement
+-  is the base's; never search for a target yourself.
++- **A creator.** No class: write the product's ROW in the product table of the part the product is made from
++  (its name, its face, its recipe, its size: `ProductCatalog`) and name the product in the toolbar's roster
++  (`@_creatorsOf ["text box", …]`). Placement is `CreatorWdgt`'s; never search for a target yourself. (A creator
++  of another kind, as a Template's lid is, subclasses `CreatorWdgt` and answers `_createWidgetToBeHandled`.)
+ - **A Template.** Any widget with no drag product of its own: list it in `_toolbarItems`, and its cell puts a lid
+   over it and hands out copies of it (§1). One that should come out at a size of its own declares
+   `toolExtent: new Point w, h` at class level, beside its `toolName` (`SpeechBubbleWdgt` states the rule); its
+diff --git a/docs/architecture/widget-authoring-guidelines.md b/docs/architecture/widget-authoring-guidelines.md
+index e4cbb1b6..b3319bc4 100644
+--- a/docs/architecture/widget-authoring-guidelines.md
++++ b/docs/architecture/widget-authoring-guidelines.md
+@@ -748,7 +748,7 @@ mark after `add` + `setExtent` adds nothing.
+   the product shows: window titles, inspector and console titles, the drag-embed hint, the shortcut
+   auto-namer, the name a saved file gets. The base splits your class name into lowercase words
+   (`FolderPanelWdgt` → *"folder panel"*), so a new widget is named correctly for free. Override when
+-  the derivation reads wrong (an acronym or digit the camelCase split mangles — `Plot3DCreatorButtonWdgt`)
++  the derivation reads wrong (an acronym or digit the camelCase split mangles — `SimpleUSAMapIconWdgt`)
+   or when the thing has a **name** rather than a description (*"Desktop"*, *"Bin"*, *"Fizzytiles"*,
+   *"Docs Maker"*). Lowercase unless it is a proper noun: consumers drop it into a sentence or after a
+   dash (*"Inspector — folder panel"*); a title or a menu header that starts with it shows it in its

@@ -1,0 +1,1135 @@
+diff --git a/src/FrameWdgt.coffee b/src/FrameWdgt.coffee
+index b167f634..2082fd4f 100644
+--- a/src/FrameWdgt.coffee
++++ b/src/FrameWdgt.coffee
+@@ -908,7 +908,7 @@ class FrameWdgt extends ClippingWdgt
+   # placed by code is kept (moveWithin's core, _moveWithinNoSettle, reading the size just asked for):
+   # the room caps how big I grow, never where I stand, so a window low on the desktop that grows would
+   # reach past its bottom edge. A window being built stands on no desktop yet, and its opener places
+-  # it, then keeps it inside (WorldWdgt.openFrameWith, ToolbarCreatorButtonWdgt._buildToolWindow).
++  # it, then keeps it inside (WorldWdgt.openFrameWith, CreatorWdgt._standBesideMeOnTheDesktop).
+   _sizeToPayloadNaturalExtentNoSettle: (depthInCells, runsVertically) ->
+     return unless @contents?.naturalPayloadExtentWithin?
+     return unless @contents.contentStackSpec()?
+diff --git a/src/app-kit/CreatorButtonWdgt.coffee b/src/app-kit/CreatorButtonWdgt.coffee
+index 4000a492..be44c096 100644
+--- a/src/app-kit/CreatorButtonWdgt.coffee
++++ b/src/app-kit/CreatorButtonWdgt.coffee
+@@ -1,10 +1,20 @@
++# THE CREATOR OF A PRODUCT: a toolbar tool whose click places its product and whose drag carries one
++# (CreatorWdgt). Which product is DATA: I hold the table my product is a row of and its name in it, and
++# everything that tells me from another creator is read off that row (ProductCatalog says what a row
++# holds): my face, my hover words, what I make and at what size, and whether what I make is a toolbar
++# in a window of its own, which a click opens on the desktop.
++#   I hold my TABLE and not only the name because the table is a class in the part of what my product
++# is made of: it cannot be in the page without that part, so I cannot stand where my product cannot be
++# made, and a file that saved me names the table by class and brings its part in before I land.
++
+ class CreatorButtonWdgt extends CreatorWdgt
+ 
+   actionableAsThumbnail: true
+ 
+   # MY FACE IS A PICTURE that fills its box, so the tool cell I stand in -- whose whole square is my
+   # target -- names the side it is drawn at (GlassBoxBottomWdgt._reLayoutSelf, the mark box). A
+-  # creator whose face is a glyph drawn for the whole cell carries its own white space and says false.
++  # creator whose face is a glyph drawn for the whole cell carries its own white space and says false
++  # (its row's faceFillsTheCell).
+   drawsFaceInToolMarkBox: true
+ 
+   # THE SIDE MY PICTURE IS DRAWN AT inside my box, read by my icon appearance
+@@ -12,6 +22,11 @@ class CreatorButtonWdgt extends CreatorWdgt
+   # writes it as it seats me, my box staying the cell's whole target; unset, my picture fills my box.
+   glyphSize: undefined
+ 
++  # MY PRODUCT: the table it is a row of (a class: AuthoringProducts, PlotProducts, MapProducts) and
++  # its name there
++  productTable: undefined
++  productName: undefined
++
+   # Editor CHROME (Frame-model plan §5.D D2a): a creator button acts on the
+   # editor focus (smart-place into the focused content), so its press must not
+   # steal the focus pointer nor end the ongoing edit. Ancestry-honored at
+@@ -20,10 +35,37 @@ class CreatorButtonWdgt extends CreatorWdgt
+   excludedFromEditorFocusTracking: ->
+     true
+ 
+-  # subclasses supply createAppearance (the icon, in the toolbarGlyph ink) + toolTipMessage
+-  # (hover text, declared on Widget); the appearance is set here after super, as the original
+-  # ctors did.
+-  constructor: ->
+-    super
++  # my hover words are my product's name unless my row says others; my face is set after super
++  constructor: (@productTable, @productName) ->
++    super()
++    row = @_row()
++    @toolTipMessage = row.toolTip ? @productName
++    @drawsFaceInToolMarkBox = false if row.faceFillsTheCell
+     @appearance = @createAppearance()
+ 
++  # my row's face, in the toolbar's glyph ink
++  createAppearance: ->
++    Face = @_row().face
++    new Face @, WorldWdgt.theme.toolbarGlyph
++
++  # stated, not derived: one class makes every product, so my class's name says nothing of mine
++  colloquialName: ->
++    @productName + " creator button"
++
++  _row: ->
++    ProductCatalog.rowOf @productTable, @productName
++
++  # what a click on me places and a drag out of me carries (CreatorWdgt): my product, made afresh
++  _createWidgetToBeHandled: ->
++    ProductCatalog.make @productTable, @productName
++
++  # A TOOLBAR IN A WINDOW OF ITS OWN OPENS ON THE DESKTOP, beside me, whichever window the toolbar I
++  # stand in works for and whatever windows are open: a toolbar is no content for a document. Nothing
++  # hears of it as a widget made on a surface, and it is not made the editor focus: it is a tool, and
++  # the person's work stays where it was. Any other product is placed as every creator places
++  # (CreatorWdgt.activated).
++  activated: (ignored, ignored2, ignored3, ignored4, ignored5, ignored6, ignored7, partOfDoubleClick) ->
++    unless @_row().opensOnTheDesktop
++      return super
++    return if partOfDoubleClick
++    @_standBesideMeOnTheDesktop @_createWidgetToBeHandled()
+diff --git a/src/app-kit/CreatorWdgt.coffee b/src/app-kit/CreatorWdgt.coffee
+index b303b648..4a343f91 100644
+--- a/src/app-kit/CreatorWdgt.coffee
++++ b/src/app-kit/CreatorWdgt.coffee
+@@ -1,5 +1,6 @@
+ # A CREATOR: a toolbar tool that makes a widget when clicked (_createWidgetToBeHandled, my
+-# subclasses') and places it where the toolbar I stand in works for (ToolbarWdgt.hostWindowOf):
++# subclasses': a product's creator makes its table row's product, a tool cell's lid a copy of its
++# cell's tool) and places it where the toolbar I stand in works for (ToolbarWdgt.hostWindowOf):
+ #   - DOCKED on a window, I work for that window: the widget goes into my host's content when that
+ #     content takes a click-placed widget, and otherwise NOWHERE -- I make nothing at all, so a host
+ #     that takes nothing is never handed a widget it cannot place, and nothing lands elsewhere.
+@@ -8,8 +9,8 @@
+ # A window in view mode takes none, and neither does a content that stamps what is dropped on it (a
+ # drawing): a click ends in the same kind of result a drop would. A DRAG out of me carries the very
+ # thing a click would place, made by the same method (grabbedWidgetSwitcheroo), and where it lands is
+-# the drop's to name, not mine. The base of the creator buttons and of a tool cell's lid
+-# (GlassBoxTopWdgt).
++# the drop's to name, not mine. The base of a product's creator (CreatorButtonWdgt) and of a tool
++# cell's lid (GlassBoxTopWdgt).
+ 
+ class CreatorWdgt extends Widget
+ 
+@@ -73,15 +74,18 @@ class CreatorWdgt extends Widget
+     if where?
+       where.contents.smartPlace widgetToBePlaced, @
+     else
+-      # the new widget is a WORLD child placed beside ME, and I live on a toolbar's
+-      # scrolled plane — emit my corner through the plane→screen map (identity when
+-      # unscrolled/untilted, rounded because screen-family values may be fractional
+-      # under tilt), never the raw plane-local @topRight() (paint-time scroll review F1).
+-      widgetToBePlaced._applyMoveTo (@localPointToScreen @topRight()).round().add new Point 20, -40
+-      widgetToBePlaced._moveWithin world
+-      world.add widgetToBePlaced
++      @_standBesideMeOnTheDesktop widgetToBePlaced
+     @_noteMadeByMyClick widgetToBePlaced
+ 
++  # ON THE DESKTOP, BESIDE ME: what I made becomes a WORLD child placed beside me, kept inside the
++  # desktop. I live on a toolbar's scrolled plane, so my corner is emitted through the plane→screen
++  # map (identity when unscrolled/untilted, rounded because screen-family values may be fractional
++  # under tilt), never the raw plane-local @topRight() (paint-time scroll review F1).
++  _standBesideMeOnTheDesktop: (made) ->
++    made._applyMoveTo (@localPointToScreen @topRight()).round().add new Point 20, -40
++    made._moveWithin world
++    world.add made
++
+   # WHAT MY CLICK MADE STANDS WHERE I PLACED IT, and ends as what my drag makes ends at its drop
+   # (ActivePointerWdgt.drop): the surface it stands on hears of it (PanelWdgt.noteWidgetMadeOnMe), so an
+   # undo there takes it back, and it is the editor focus, so the undo keys reach that surface at once and
+diff --git a/src/app-kit/ProductCatalog.coffee b/src/app-kit/ProductCatalog.coffee
+new file mode 100644
+index 00000000..ee919a83
+--- /dev/null
++++ b/src/app-kit/ProductCatalog.coffee
+@@ -0,0 +1,59 @@
++# ProductCatalog -- THE ONE READER OF THE PRODUCT TABLES. A PRODUCT is a thing a person takes out of a toolbar
++# ready-made: a text box, a link, a plot in its window, a map, a kind of window, a toolbar in a window of its own.
++# What each one is stands in ONE row of a table: the face its creator shows, what makes it, the size it comes at.
++# A creator reads its row through me (CreatorButtonWdgt), and a toolbar lists its creators by product name through
++# me (ToolbarWdgt._creatorsOf).
++#
++# ⚠⚠ A TABLE LIVES IN THE PART OF WHAT ITS ROWS MAKE, which is why there are three (AuthoringProducts, PlotProducts,
++# MapProducts) and not one. A creator has no seam to wait at: a click places its product and a drag carries it within
++# the one task (CreatorWdgt.activated, grabbedWidgetSwitcheroo), so by the time a creator stands, the classes its row
++# names must be in the page. A row names them bare -- its face, and whatever its recipe builds -- so it can stand
++# only where they do: a plot's row with the plots, a map's with the maps. A table that is in the page therefore
++# proves its part is, and a creator, which holds its table, proves its product can be made (a saved creator names
++# its table by class, so the file that holds one brings that part in before it lands).
++#   I am the one place that knows which tables there are. Each is asked for behind its own existence test, so a
++# product of a part that is absent, or not fetched yet, is simply not on offer (tableOffering), and a toolbar's
++# list keeps its order without it. A product's NAME is its key across all the tables: tableOffering answers the
++# first table that has it, so no two tables offer one name.
++#
++# A ROW is a plain object, and its key in its table is the product's NAME:
++#   face               the IconAppearance class of its creator's face, drawn in the toolbar's glyph ink
++#   make               a function answering the product, fresh and in no world yet
++#   extent             the size it comes at (a Point); none: the size it makes itself at
++#   toolTip            its creator's hover words, where they are not the product's name
++#   opensOnTheDesktop  true for a toolbar in a window of its own: a click on its creator stands it on the desktop
++#                      beside the creator, whichever window the creator's toolbar works for
++#   faceFillsTheCell   true where the face is a glyph drawn for the whole tool cell, with its own white space,
++#                      and not a picture for the cell's mark box
++#
++# ⚠ A row is written on ONE LINE, and `rows` is a method (AppCatalog.entries says why: the meta-system compiles
++# each member's body alone, and a continuation line or a field starting on the next line does not survive that).
++
++class ProductCatalog
++
++  # THE TABLES THAT ARE IN THE PAGE, in the order a product is looked for
++  @tables: ->
++    tables = []
++    tables.push AuthoringProducts if AuthoringProducts?
++    tables.push PlotProducts if PlotProducts?
++    tables.push MapProducts if MapProducts?
++    tables
++
++  # THE TABLE THAT OFFERS A PRODUCT, by its name; undefined: none in the page does
++  @tableOffering: (productName) ->
++    for table in @tables()
++      return table if @rowOf(table, productName)?
++    undefined
++
++  # A PRODUCT'S ROW in its table; undefined when the table has none by that name (an own row only: a name is data,
++  # and `constructor` is no product)
++  @rowOf: (table, productName) ->
++    rows = table.rows()
++    if Object::hasOwnProperty.call(rows, productName) then rows[productName] else undefined
++
++  # THE PRODUCT, MADE: what its row's recipe answers, at its row's size
++  @make: (table, productName) ->
++    row = @rowOf table, productName
++    product = row.make()
++    product._applyExtent row.extent if row.extent?
++    product
+diff --git a/src/app-kit/ToolPanelWdgt.coffee b/src/app-kit/ToolPanelWdgt.coffee
+index 14da3528..d7f3ec41 100644
+--- a/src/app-kit/ToolPanelWdgt.coffee
++++ b/src/app-kit/ToolPanelWdgt.coffee
+@@ -68,8 +68,8 @@ class ToolPanelWdgt extends PanelWdgt
+       super aWdgt, opts
+     else
+       # if aWdgt specifies a non-default switcharoo then it
+-      # means it's like the TextBoxCreatorButtonWdgt, which creates a textbox
+-      # when dragged. So in that case we DON'T set it as a template
++      # means it's like a product's creator (CreatorButtonWdgt: the text box's creates a
++      # textbox when dragged). So in that case we DON'T set it as a template
+       # otherwise we do.
+       if aWdgt.grabbedWidgetSwitcheroo == Widget::grabbedWidgetSwitcheroo
+         aWdgt.isTemplate = true
+diff --git a/src/app-kit/ToolbarCreatorButtonWdgt.coffee b/src/app-kit/ToolbarCreatorButtonWdgt.coffee
+deleted file mode 100644
+index d053d177..00000000
+--- a/src/app-kit/ToolbarCreatorButtonWdgt.coffee
++++ /dev/null
+@@ -1,34 +0,0 @@
+-class ToolbarCreatorButtonWdgt extends CreatorButtonWdgt
+-
+-  activated: (ignored, ignored2, ignored3, ignored4, ignored5, ignored6, ignored7, partOfDoubleClick) ->
+-    if partOfDoubleClick
+-      return
+-    windowToBePlaced = @_createWidgetToBeHandled()
+-    # the new window is a WORLD child placed beside ME, and I live on a toolbar's scrolled
+-    # plane — emit my corner through the plane→screen map (identity when unscrolled/untilted,
+-    # rounded because screen-family values may be fractional under tilt), never the raw
+-    # plane-local @topRight() (paint-time scroll review F1).
+-    windowToBePlaced._applyMoveTo (@localPointToScreen @topRight()).round().add new Point 20, -40
+-    world.add windowToBePlaced
+-    windowToBePlaced._moveWithin world
+-
+-  # Shared window-building scaffold for the toolbar creator buttons: take a
+-  # ready-built, drops/edit-disabled tools panel (each subclass fills and locks
+-  # its own), wrap it in a FrameWdgt that HUGS it, and place it down the left of
+-  # the world, centred on whatever height the hug produced. Returns the window.
+-  # The toolbar's size is the ONE payload derivation
+-  # (FrameWdgt.sizeToPayloadNaturalExtent) rather than a constant per toolbar, so
+-  # every toolbar this scaffold opens is sized by the same criterion -- which is
+-  # also why PlotsToolbarCreatorButtonWdgt comes through here now: its own
+-  # size-then-place order had nothing left to differ about.
+-  _buildToolWindow: (toolsPanel) ->
+-    switcherooWm = new FrameWdgt toolsPanel
+-    # settling-call-sanctioned: the window is an orphan built here, reached from a creator's press (activated) or
+-    # grab, where no flush is open: its own settle is the point, so it stands at its hugging size before
+-    # the line below places it by its height
+-    switcherooWm.sizeToPayloadNaturalExtent()
+-    switcherooWm._applyMoveTo new Point 90, Math.floor((world.height() - switcherooWm.height()) / 2)
+-    switcherooWm._moveWithin world
+-    world.add switcherooWm
+-
+-    return switcherooWm
+diff --git a/src/app-kit/ToolbarWdgt.coffee b/src/app-kit/ToolbarWdgt.coffee
+index a89c7100..5aefb24c 100644
+--- a/src/app-kit/ToolbarWdgt.coffee
++++ b/src/app-kit/ToolbarWdgt.coffee
+@@ -1,7 +1,7 @@
+ # The ONE shared toolbar construction (Frame-model plan §5.C): a scrollable
+ # strip of tool thumbnails -- a ViewportWdgt wrapping a ToolPanelWdgt grid.
+ # The SAME construction serves both toolbar homes, and in BOTH it is a FrameWdgt's content: FLOATING
+-# (a window on the desktop, built by the toolbar creator buttons / ToolbarsApp) and DOCKED (a band
++# (a window on the desktop, built by the Super toolbar's creators / ToolbarsApp) and DOCKED (a band
+ # in a host frame's edge slot). The tools inside don't bind to an editor instance, which is exactly
+ # what lets one construction serve every home.
+ #
+@@ -14,7 +14,8 @@
+ #     while I work for the person (WorldWdgt.editorStyleSubject);
+ #   - a CREATOR (CreatorWdgt) places what its click makes into my host's content, or nowhere when that
+ #     content takes none, while I am docked; into the topmost window that takes it, else the desktop,
+-#     while I work for the person;
++#     while I work for the person (a creator whose product is a toolbar in a window of its own opens it
++#     on the desktop either way);
+ #   - a DRAWING CHOICE cell (HolderChoiceButtonWdgt: a paint tool, an ink, a pen size) sets its
+ #     choice of its piece on its HOLDER: my host, else the person.
+ #
+@@ -27,7 +28,8 @@
+ # (_codeChangedNoSettle), since what my tools are can be code.
+ #
+ # A subclass is an ITEM LIST (_toolbarItems) and, where they differ, its docking side and its depth
+-# in cells. The paint toolbox's cells name their tools by KEY: a key is a paint tool CLASS's name, and
++# in cells. Its creators it lists by PRODUCT NAME (_creatorsOf), the rows of the product tables
++# (ProductCatalog). The paint toolbox's cells name their tools by KEY: a key is a paint tool CLASS's name, and
+ # the tools are classes. A subclass whose items stand for KEYS that change under it declares a KEYED
+ # ROSTER (_rosterKeys, the keys it shows now, in order; _toolbarItemFor, the item for a key;
+ # _rosterKeyOf, the key an item stands for), and my cells are reconciled to it before my refresh runs
+@@ -165,6 +167,27 @@ class ToolbarWdgt extends ViewportWdgt
+   _toolbarItems: ->
+     []
+ 
++  # ME IN A WINDOW OF MY OWN, in no world yet: a window around me at the size I name (the ONE payload
++  # derivation, FrameWdgt.sizeToPayloadNaturalExtent, which sizes every free-floating toolbar: the world's
++  # opener of one, WorldWdgt.openFrameHuggingPayload, asks the same of it). What a creator whose product
++  # is a toolbar hands over (the tool windows' rows of the product tables): its click then stands the
++  # window on the desktop, and its drag carries it.
++  inAWindowOfMyOwn: ->
++    toolWindow = new FrameWdgt @
++    toolWindow.sizeToPayloadNaturalExtent()
++    toolWindow
++
++  # A CREATOR FOR EACH OF THESE PRODUCTS, named as its table names it and in the order given (a subclass's
++  # item list asks). A product no table in the page offers -- its part is absent from this build, or not
++  # fetched yet -- gets none, and the others keep their order: a creator stands only where its product can
++  # be made (ProductCatalog).
++  _creatorsOf: (productNames) ->
++    creators = []
++    for productName in productNames
++      table = ProductCatalog.tableOffering productName
++      creators.push new CreatorButtonWdgt table, productName if table?
++    creators
++
+   # MY ROSTER, EACH TOOL AT ITS OWN SIZE: a tool whose class states the size it has as a tool (toolExtent:
+   # a map pin's, a speech bubble's) is given it before its cell takes it in, so that is the size the cell
+   # keeps (GlassBoxBottomWdgt.toolOwnExtent) and a copy leaves at. A tool that states none comes in as it
+diff --git a/src/authoring-icons/TemplatesIconAppearance.coffee b/src/authoring-icons/TemplatesIconAppearance.coffee
+index 52864714..5de074fb 100644
+--- a/src/authoring-icons/TemplatesIconAppearance.coffee
++++ b/src/authoring-icons/TemplatesIconAppearance.coffee
+@@ -4,7 +4,7 @@
+ # style (docs/architecture/visual-design-system.md §4.6), worn by the Docs
+ # Maker's TemplatesButtonWdgt (the whole 44 x 44 tool cell, its 24 px
+ # picture on the toolbar's overflow menu, and the info doc's 50 px cell),
+-# the Super toolbar's UsefulTextSnippetsToolbarCreatorButtonWdgt and the
++# the Super toolbar's "text snippets" creator (AuthoringProducts) and the
+ # demo TemplatesIconWdgt.
+ #   INK ONLY (a tool cell's plate shows through), on ONE LINE t: LINE grid
+ # units of the square (SizeAwareIconAppearance._controlGlyphLine, 2 units:
+diff --git a/src/authoring/AuthoringProducts.coffee b/src/authoring/AuthoringProducts.coffee
+new file mode 100644
+index 00000000..5921bf6a
+--- /dev/null
++++ b/src/authoring/AuthoringProducts.coffee
+@@ -0,0 +1,45 @@
++# AuthoringProducts -- the product table of the authoring part: the ten things its toolbars' creators make and the
++# eight tool windows the Super toolbar's creators open (seven toolbars, each in a window of its own, and the text
++# snippets). What a row is, and why this table stands in this part: ProductCatalog, the tables' one reader.
++#
++# A recipe that is more than one expression is a method below, named by the row through the class: inside a row's
++# function `@` is the row.
++
++class AuthoringProducts
++
++  # The products, then the tool windows in the Super toolbar's order. ONE LINE PER ROW, no blank line and no
++  # comment inside the object (ProductCatalog).
++  @rows: ->
++    "text box": {face: TextIconAppearance, extent: (new Point 150, 75), make: (-> TextWdgt.textBox "insert text here")}
++    "external link": {face: ExternalLinkIconAppearance, extent: (new Point 330, 65), make: (-> new SimpleLinkWdgt)}
++    "link to video": {face: VideoPlayIconAppearance, extent: (new Point 330, 65), make: (-> new SimpleVideoLinkWdgt)}
++    "slider node": {face: SliderNodeIconAppearance, make: (-> new SliderWdgt 1, 100, 50, 10, {smallestValueIsAtBottomEnd: true})}
++    "color palette": {face: ColorPalettePatchProgrammingIconAppearance, extent: (new Point 200, 200), make: (-> new FrameWdgt new ColorPaletteWdgt)}
++    "grayscale palette": {face: GrayscalePalettePatchProgrammingIconAppearance, extent: (new Point 200, 200), make: (-> new FrameWdgt new GrayPaletteWdgt)}
++    "calculating node": {face: CalculatingNodeIconAppearance, extent: (new Point 260, 265), make: (-> new FrameWdgt new CalculatingPatchNodeWdgt)}
++    "empty window": {face: EmptyWindowIconAppearance, extent: (new Point 200, 200), make: (-> new FrameWdgt())}
++    "panel": {face: WindowWithScrollingPanelIconAppearance, extent: (new Point 200, 200), make: (-> new FrameWdgt new ViewportWdgt)}
++    "elastic panel": {face: ElasticWindowIconAppearance, extent: (new Point 200, 200), make: (-> AuthoringProducts.elasticPanel())}
++    "text toolbar": {face: TextToolbarIconAppearance, toolTip: "Text tools", opensOnTheDesktop: true, make: (-> (new TextToolbarWdgt).inAWindowOfMyOwn())}
++    "text snippets": {face: TemplatesIconAppearance, toolTip: "Useful text snippets", opensOnTheDesktop: true, faceFillsTheCell: true, make: (-> TemplatesWindowWdgt.create())}
++    "slides toolbar": {face: SlidesToolbarIconAppearance, toolTip: "items for slides", opensOnTheDesktop: true, make: (-> (new SlidesToolbarWdgt).inAWindowOfMyOwn())}
++    "sheet toolbar": {face: SpreadsheetIconAppearance, toolTip: "Sheet tools", opensOnTheDesktop: true, make: (-> (new SheetToolbarWdgt).inAWindowOfMyOwn())}
++    "dashboards toolbar": {face: DashboardsIconAppearance, toolTip: "Dashboard tools", opensOnTheDesktop: true, make: (-> (new DashboardsToolbarWdgt).inAWindowOfMyOwn())}
++    "paint toolbar": {face: SprayCanIconAppearance, toolTip: "Paint tools", opensOnTheDesktop: true, make: (-> (new PaintToolbarWdgt).inAWindowOfMyOwn())}
++    "patch programming toolbar": {face: PatchProgrammingComponentsIconAppearance, toolTip: "components that can be connected", opensOnTheDesktop: true, make: (-> (new PatchProgrammingToolbarWdgt).inAWindowOfMyOwn())}
++    "windows toolbar": {face: WindowsToolbarIconAppearance, toolTip: "many types of\npre-made windows", opensOnTheDesktop: true, make: (-> AuthoringProducts.windowsToolbarWithItsNote())}
++
++  # THE ELASTIC PANEL: the generic panel's own window (GenericPanelWdgt), titled for what its creator calls it
++  @elasticPanel: ->
++    panel = new GenericPanelWdgt
++    panel.setTitleWithoutPrependedContentName "elastic panel"
++    panel
++
++  # THE WINDOWS TOOLBAR IN ITS WINDOW, AND ITS NOTE: the first time it is made, the note about the kinds of window
++  # opens on the desktop too (InfoDocs: once per world), at a place of its own. The note is opened here, before the
++  # toolbar's window is anywhere, so the window, placed after it, stands in front of it.
++  @windowsToolbarWithItsNote: ->
++    toolWindow = (new WindowsToolbarWdgt).inAWindowOfMyOwn()
++    note = InfoDocs.createNextTo "windowsToolbar", toolWindow
++    note?._applyMoveTo new Point 300, 200
++    toolWindow
+diff --git a/src/authoring/CalculatingNodeCreatorButtonWdgt.coffee b/src/authoring/CalculatingNodeCreatorButtonWdgt.coffee
+deleted file mode 100644
+index 473c2dfb..00000000
+--- a/src/authoring/CalculatingNodeCreatorButtonWdgt.coffee
++++ /dev/null
+@@ -1,10 +0,0 @@
+-class CalculatingNodeCreatorButtonWdgt extends CreatorButtonWdgt
+-
+-  toolTipMessage: "calculating node"
+-
+-  createAppearance: -> new CalculatingNodeIconAppearance @, WorldWdgt.theme.toolbarGlyph
+-
+-  _createWidgetToBeHandled: ->
+-    switcherooWm = new FrameWdgt new CalculatingPatchNodeWdgt
+-    switcherooWm._applyExtent new Point 260, 265
+-    return switcherooWm
+diff --git a/src/authoring/ColorPaletteNodeCreatorButtonWdgt.coffee b/src/authoring/ColorPaletteNodeCreatorButtonWdgt.coffee
+deleted file mode 100644
+index 10e08da7..00000000
+--- a/src/authoring/ColorPaletteNodeCreatorButtonWdgt.coffee
++++ /dev/null
+@@ -1,12 +0,0 @@
+-class ColorPaletteNodeCreatorButtonWdgt extends CreatorButtonWdgt
+-
+-  toolTipMessage: "color palette"
+-
+-  createAppearance: -> new ColorPalettePatchProgrammingIconAppearance @, WorldWdgt.theme.toolbarGlyph
+-
+-  _createWidgetToBeHandled: ->
+-    switcherooWm = new FrameWdgt new ColorPaletteWdgt
+-    switcherooWm._applyExtent new Point 200, 200
+-    return switcherooWm
+-
+-
+diff --git a/src/authoring/DashboardsToolbarCreatorButtonWdgt.coffee b/src/authoring/DashboardsToolbarCreatorButtonWdgt.coffee
+deleted file mode 100644
+index 1edcf7cc..00000000
+--- a/src/authoring/DashboardsToolbarCreatorButtonWdgt.coffee
++++ /dev/null
+@@ -1,12 +0,0 @@
+-# The Super toolbar's entry for the dashboard-authoring toolbar (DashboardsToolbarWdgt): a click (or a
+-# drag out) opens it floating. Its face is the Dashboards desktop icon in the toolbar's ink, the Maker the
+-# toolbar belongs to.
+-
+-class DashboardsToolbarCreatorButtonWdgt extends ToolbarCreatorButtonWdgt
+-
+-  toolTipMessage: "Dashboard tools"
+-
+-  createAppearance: -> new DashboardsIconAppearance @, WorldWdgt.theme.toolbarGlyph
+-
+-  _createWidgetToBeHandled: ->
+-    @_buildToolWindow new DashboardsToolbarWdgt
+diff --git a/src/authoring/DashboardsToolbarWdgt.coffee b/src/authoring/DashboardsToolbarWdgt.coffee
+index 7d5c2b7b..2e67ff96 100644
+--- a/src/authoring/DashboardsToolbarWdgt.coffee
++++ b/src/authoring/DashboardsToolbarWdgt.coffee
+@@ -3,23 +3,13 @@
+ 
+ class DashboardsToolbarWdgt extends ToolbarWdgt
+ 
+-  # The plot tools and the map tools belong to the LAZY 'plots' and 'maps' parts, so they are absent
+-  # on a profile without them and not yet here on a profile that has them but has not loaded them
+-  # (the hosting app awaits both when it launches, so a docked toolbar has the lot). Filtering the
+-  # LIST is what keeps the toolbar's ORDER intact when some are missing -- appending them behind a
+-  # guard would silently reshuffle the whole strip.
++  # The plots and the maps are products of the LAZY 'plots' and 'maps' parts, so they are not on offer
++  # on a profile without those parts, nor on one that has them but has not loaded them (the hosting app
++  # awaits both when it launches, so a docked toolbar has the lot). The list names them all in their
++  # places, and a product not on offer gets no creator (ToolbarWdgt._creatorsOf), so the strip keeps its
++  # ORDER whichever are missing.
+   _toolbarItems: ->
+-    items = [
+-      new TextBoxCreatorButtonWdgt
+-      new ExternalLinkCreatorButtonWdgt
+-
+-      (new ScatterPlotWithAxesCreatorButtonWdgt  if ScatterPlotWithAxesCreatorButtonWdgt?)
+-      (new FunctionPlotWithAxesCreatorButtonWdgt if FunctionPlotWithAxesCreatorButtonWdgt?)
+-      (new BarPlotWithAxesCreatorButtonWdgt      if BarPlotWithAxesCreatorButtonWdgt?)
+-      (new Plot3DCreatorButtonWdgt               if Plot3DCreatorButtonWdgt?)
+-
+-      (new WorldMapCreatorButtonWdgt if WorldMapCreatorButtonWdgt?)
+-      (new USAMapCreatorButtonWdgt   if USAMapCreatorButtonWdgt?)
++    (@_creatorsOf ["text box", "external link", "scatter plot", "function plot", "bar plot", "3D plot", "world map", "USA map"]).concat [
+       new MapPinIconWdgt
+ 
+       new SpeechBubbleWdgt
+@@ -33,4 +23,3 @@ class DashboardsToolbarWdgt extends ToolbarWdgt
+       new ArrowSWIconWdgt
+       new ArrowSEIconWdgt
+     ]
+-    (eachItem for eachItem in items when eachItem?)
+diff --git a/src/authoring/ElasticWindowCreatorButtonWdgt.coffee b/src/authoring/ElasticWindowCreatorButtonWdgt.coffee
+deleted file mode 100644
+index 181e9880..00000000
+--- a/src/authoring/ElasticWindowCreatorButtonWdgt.coffee
++++ /dev/null
+@@ -1,18 +0,0 @@
+-# this is just the same as the "generic panel"
+-
+-class ElasticWindowCreatorButtonWdgt extends CreatorButtonWdgt
+-
+-  toolTipMessage: "elastic panel"
+-
+-  createAppearance: -> new ElasticWindowIconAppearance @, WorldWdgt.theme.toolbarGlyph
+-
+-  _createWidgetToBeHandled: ->
+-    genericPanel = new GenericPanelWdgt
+-    # settling-call-sanctioned: titles the fresh orphan window built just above, at event time (CreatorWdgt's
+-    # press, or a drag on this button, asks me for it), outside any settle or pass
+-    genericPanel.setTitleWithoutPrependedContentName "elastic panel"
+-    genericPanel._applyExtent new Point 200, 200
+-
+-    return genericPanel
+-
+-
+diff --git a/src/authoring/EmptyWindowCreatorButtonWdgt.coffee b/src/authoring/EmptyWindowCreatorButtonWdgt.coffee
+deleted file mode 100644
+index 15b23eb2..00000000
+--- a/src/authoring/EmptyWindowCreatorButtonWdgt.coffee
++++ /dev/null
+@@ -1,12 +0,0 @@
+-class EmptyWindowCreatorButtonWdgt extends CreatorButtonWdgt
+-
+-  toolTipMessage: "empty window"
+-
+-  createAppearance: -> new EmptyWindowIconAppearance @, WorldWdgt.theme.toolbarGlyph
+-
+-  _createWidgetToBeHandled: ->
+-    switcherooWm = new FrameWdgt()
+-    switcherooWm._applyExtent new Point 200, 200
+-    return switcherooWm
+-
+-
+diff --git a/src/authoring/ExternalLinkCreatorButtonWdgt.coffee b/src/authoring/ExternalLinkCreatorButtonWdgt.coffee
+deleted file mode 100644
+index 5052f9aa..00000000
+--- a/src/authoring/ExternalLinkCreatorButtonWdgt.coffee
++++ /dev/null
+@@ -1,12 +0,0 @@
+-class ExternalLinkCreatorButtonWdgt extends CreatorButtonWdgt
+-
+-  toolTipMessage: "external link"
+-
+-  createAppearance: -> new ExternalLinkIconAppearance @, WorldWdgt.theme.toolbarGlyph
+-
+-  _createWidgetToBeHandled: ->
+-    switcheroo = new SimpleLinkWdgt
+-    switcheroo._applyBounds @position(), new Point 330, 65
+-    return switcheroo
+-
+-
+diff --git a/src/authoring/GrayscalePaletteNodeCreatorButtonWdgt.coffee b/src/authoring/GrayscalePaletteNodeCreatorButtonWdgt.coffee
+deleted file mode 100644
+index c21613fb..00000000
+--- a/src/authoring/GrayscalePaletteNodeCreatorButtonWdgt.coffee
++++ /dev/null
+@@ -1,12 +0,0 @@
+-class GrayscalePaletteNodeCreatorButtonWdgt extends CreatorButtonWdgt
+-
+-  toolTipMessage: "grayscale palette"
+-
+-  createAppearance: -> new GrayscalePalettePatchProgrammingIconAppearance @, WorldWdgt.theme.toolbarGlyph
+-
+-  _createWidgetToBeHandled: ->
+-    switcherooWm = new FrameWdgt new GrayPaletteWdgt
+-    switcherooWm._applyExtent new Point 200, 200
+-    return switcherooWm
+-
+-
+diff --git a/src/authoring/InfoDocs.coffee b/src/authoring/InfoDocs.coffee
+index bc7f61b2..a996e4c6 100644
+--- a/src/authoring/InfoDocs.coffee
++++ b/src/authoring/InfoDocs.coffee
+@@ -9,7 +9,7 @@
+ # AppCatalog's header), so the info window a launch opens cannot call the app something its icon
+ # does not ("Draw info" beside the "Draw" icon). A title typed here would be a second name for the
+ # app, free to disagree with the first, so an app entry may not state one. The one entry no app
+-# owns (windowsToolbar, opened by WindowsToolbarCreatorButtonWdgt) states its own title, window
++# owns (windowsToolbar, opened with the windows toolbar: AuthoringProducts) states its own title, window
+ # title and icon. _identityOf holds both shapes, and refuses an entry that is neither (or both) --
+ # loudly, the first time it is built.
+ # (Every app-keyed doc is built by the `apps` gauntlet leg, which launches every desktop app.)
+@@ -159,14 +159,14 @@ class InfoDocs
+   # title + divider header (_identityOf), the per-key body via the entry's `build sdspw` callback,
+   # then the doc window is placed, titled and locked (the once-only `infoDoc_<key>_created` world
+   # flag, the destroy-on-close policy, positioned next to nextToThisWidget). RETURNS the DocumentWdgt --
+-  # WindowsToolbarCreatorButtonWdgt's caller captures it (readmeWindow) to reposition it; the other
+-  # callers discard it.
++  # the windows toolbar's recipe (AuthoringProducts.windowsToolbarWithItsNote) captures it to give it its place; the
++  # other callers discard it.
+   # ⚠ NO await here, and that is a property of where this class LIVES. Every info doc IS a
+   # DocumentWdgt, and InfoDocs sits in the same 'authoring' part as DocumentWdgt -- seven of its
+   # REGISTRY keys name a Maker and the eighth the windows toolbar, so it is authoring-surface material
+   # and nothing in core reaches it.
+   # Its callers are the seven Makers' `windowOpened` hooks, which the base runs after buildWindow,
+-  # i.e. after `launch` already awaited; and WindowsToolbarCreatorButtonWdgt, which is in this part.
++  # i.e. after `launch` already awaited; and the windows toolbar's recipe (AuthoringProducts), which is in this part.
+   @createNextTo: (key, nextToThisWidget) ->
+     identity = @_identityOf key
+     flag = WorldWdgt.infoDocFlagName key
+diff --git a/src/authoring/PaintToolbarCreatorButtonWdgt.coffee b/src/authoring/PaintToolbarCreatorButtonWdgt.coffee
+deleted file mode 100644
+index ad5121e3..00000000
+--- a/src/authoring/PaintToolbarCreatorButtonWdgt.coffee
++++ /dev/null
+@@ -1,12 +0,0 @@
+-# The Super toolbar's entry for Draw's paint toolbar (PaintToolbarWdgt): a click (or a drag out) opens it
+-# floating, arming its tools for whichever drawing is in reach. Its face is Draw's desktop icon, the spray
+-# can, in the toolbar's ink.
+-
+-class PaintToolbarCreatorButtonWdgt extends ToolbarCreatorButtonWdgt
+-
+-  toolTipMessage: "Paint tools"
+-
+-  createAppearance: -> new SprayCanIconAppearance @, WorldWdgt.theme.toolbarGlyph
+-
+-  _createWidgetToBeHandled: ->
+-    @_buildToolWindow new PaintToolbarWdgt
+diff --git a/src/authoring/PatchProgrammingComponentsToolbarCreatorButtonWdgt.coffee b/src/authoring/PatchProgrammingComponentsToolbarCreatorButtonWdgt.coffee
+deleted file mode 100644
+index bcbf8155..00000000
+--- a/src/authoring/PatchProgrammingComponentsToolbarCreatorButtonWdgt.coffee
++++ /dev/null
+@@ -1,11 +0,0 @@
+-class PatchProgrammingComponentsToolbarCreatorButtonWdgt extends ToolbarCreatorButtonWdgt
+-
+-  toolTipMessage: "components that can be connected"
+-
+-  createAppearance: -> new PatchProgrammingComponentsIconAppearance @, WorldWdgt.theme.toolbarGlyph
+-
+-  _createWidgetToBeHandled: ->
+-    # the ONE patch-programming list (§5.C): this floating toolbar shares
+-    # PatchProgrammingWdgt's docked one, incl. the text-box creator
+-    @_buildToolWindow new PatchProgrammingToolbarWdgt
+-
+diff --git a/src/authoring/PatchProgrammingToolbarWdgt.coffee b/src/authoring/PatchProgrammingToolbarWdgt.coffee
+index 884d2df3..ae8c463a 100644
+--- a/src/authoring/PatchProgrammingToolbarWdgt.coffee
++++ b/src/authoring/PatchProgrammingToolbarWdgt.coffee
+@@ -1,14 +1,8 @@
+ # The patch-programming toolbar -- ONE list for both homes (PatchProgrammingWdgt's
+-# docked column and PatchProgrammingComponentsToolbarCreatorButtonWdgt's floating
+-# window), per the one-variant-per-content-type rule (Frame-model plan §5.C).
++# docked column and the floating window the Super toolbar's "patch programming toolbar"
++# creator opens), per the one-variant-per-content-type rule (Frame-model plan §5.C).
+ 
+ class PatchProgrammingToolbarWdgt extends ToolbarWdgt
+ 
+-  _toolbarItems: -> [
+-    new TextBoxCreatorButtonWdgt
+-    new SliderNodeCreatorButtonWdgt
+-
+-    new ColorPaletteNodeCreatorButtonWdgt
+-    new GrayscalePaletteNodeCreatorButtonWdgt
+-    new CalculatingNodeCreatorButtonWdgt
+-  ]
++  _toolbarItems: ->
++    @_creatorsOf ["text box", "slider node", "color palette", "grayscale palette", "calculating node"]
+diff --git a/src/authoring/SheetToolbarCreatorButtonWdgt.coffee b/src/authoring/SheetToolbarCreatorButtonWdgt.coffee
+deleted file mode 100644
+index 9a67f5e6..00000000
+--- a/src/authoring/SheetToolbarCreatorButtonWdgt.coffee
++++ /dev/null
+@@ -1,12 +0,0 @@
+-# The Super toolbar's entry for the spreadsheet's toolbar (SheetToolbarWdgt): a click (or a drag out)
+-# opens it floating, acting on whichever sheet is the editor focus. Its face is Sheets Maker's desktop
+-# icon in the toolbar's ink, the Maker the toolbar belongs to.
+-
+-class SheetToolbarCreatorButtonWdgt extends ToolbarCreatorButtonWdgt
+-
+-  toolTipMessage: "Sheet tools"
+-
+-  createAppearance: -> new SpreadsheetIconAppearance @, WorldWdgt.theme.toolbarGlyph
+-
+-  _createWidgetToBeHandled: ->
+-    @_buildToolWindow new SheetToolbarWdgt
+diff --git a/src/authoring/SliderNodeCreatorButtonWdgt.coffee b/src/authoring/SliderNodeCreatorButtonWdgt.coffee
+deleted file mode 100644
+index 8acff916..00000000
+--- a/src/authoring/SliderNodeCreatorButtonWdgt.coffee
++++ /dev/null
+@@ -1,11 +0,0 @@
+-class SliderNodeCreatorButtonWdgt extends CreatorButtonWdgt
+-
+-  toolTipMessage: "slider node"
+-
+-  createAppearance: -> new SliderNodeIconAppearance @, WorldWdgt.theme.toolbarGlyph
+-
+-  _createWidgetToBeHandled: ->
+-    switcherooWdgt = new SliderWdgt 1, 100, 50, 10, smallestValueIsAtBottomEnd: true
+-    return switcherooWdgt
+-
+-
+diff --git a/src/authoring/SlidesToolbarCreatorButtonWdgt.coffee b/src/authoring/SlidesToolbarCreatorButtonWdgt.coffee
+deleted file mode 100644
+index 43ce55e2..00000000
+--- a/src/authoring/SlidesToolbarCreatorButtonWdgt.coffee
++++ /dev/null
+@@ -1,9 +0,0 @@
+-class SlidesToolbarCreatorButtonWdgt extends ToolbarCreatorButtonWdgt
+-
+-  toolTipMessage: "items for slides"
+-
+-  createAppearance: -> new SlidesToolbarIconAppearance @, WorldWdgt.theme.toolbarGlyph
+-
+-  _createWidgetToBeHandled: ->
+-    @_buildToolWindow new SlidesToolbarWdgt
+-
+diff --git a/src/authoring/SlidesToolbarWdgt.coffee b/src/authoring/SlidesToolbarWdgt.coffee
+index 80a9f918..72f6e982 100644
+--- a/src/authoring/SlidesToolbarWdgt.coffee
++++ b/src/authoring/SlidesToolbarWdgt.coffee
+@@ -1,22 +1,15 @@
+ # The slide-authoring toolbar, shared by SlideWdgt (the Slides Maker's docked
+-# toolbar) and SlidesToolbarCreatorButtonWdgt (the button that pops the
++# toolbar) and the Super toolbar's "slides toolbar" creator (which opens the
+ # same toolbar in a window) -- one `new SlidesToolbarWdgt` at each site. The
+ # extraction precedent the whole ToolbarWdgt family follows: construction,
+ # batching and the born-locked rule all live on the ToolbarWdgt base.
+ 
+ class SlidesToolbarWdgt extends ToolbarWdgt
+ 
+-  # The two map tools belong to the LAZY 'maps' part -- see DashboardsToolbarWdgt for why the LIST
+-  # is filtered rather than each use guarded (order).
++  # The two maps are products of the LAZY 'maps' part -- see DashboardsToolbarWdgt for how the list
++  # keeps its order while they are not on offer.
+   _toolbarItems: ->
+-    items = [
+-      new TextBoxCreatorButtonWdgt
+-      new ExternalLinkCreatorButtonWdgt
+-      new VideoPlayCreatorButtonWdgt
+-
+-      (new WorldMapCreatorButtonWdgt if WorldMapCreatorButtonWdgt?)
+-      (new USAMapCreatorButtonWdgt   if USAMapCreatorButtonWdgt?)
+-
++    (@_creatorsOf ["text box", "external link", "link to video", "world map", "USA map"]).concat [
+       new RectangleWdgt
+ 
+       new MapPinIconWdgt
+@@ -43,4 +36,3 @@ class SlidesToolbarWdgt extends ToolbarWdgt
+       new ArrowSWIconWdgt
+       new ArrowSEIconWdgt
+     ]
+-    (eachItem for eachItem in items when eachItem?)
+diff --git a/src/authoring/SuperToolbarWdgt.coffee b/src/authoring/SuperToolbarWdgt.coffee
+index 02af914a..9164a2be 100644
+--- a/src/authoring/SuperToolbarWdgt.coffee
++++ b/src/authoring/SuperToolbarWdgt.coffee
+@@ -1,5 +1,5 @@
+-# The "Super toolbar" -- the toolbar of toolbar-creator buttons
+-# (ToolbarsApp opens it in a window; each button summons one specific toolbar), the place a toolbar
++# The "Super toolbar" -- the toolbar of the creators whose products are toolbars
++# (ToolbarsApp opens it in a window; each creator opens one specific toolbar in a window of its own), the place a toolbar
+ # can be called up floating, whichever window docks it too: the text, snippets, slides, sheet,
+ # dashboards, plots, paint, patch-programming and windows toolbars. A Drawings Maker's colour band
+ # (PaintColorsToolbarWdgt) has no entry here: it comes with its window, and a window missing it
+@@ -16,21 +16,10 @@ class SuperToolbarWdgt extends ToolbarWdgt
+ 
+   #: initialization
+ 
+-  # The plots toolbar and the button that summons it both belong to the LAZY 'plots' part, so this
+-  # row simply does not offer it until the part is in. That is deliberate and it is why the toolbar
+-  # lives in the part too: every one of PlotsToolbarWdgt's items is a plot button, so leaving the
+-  # opener here and filtering the toolbar's own contents would pop an EMPTY window -- a worse
+-  # answer than not offering the toolbar yet.
++  # The plots toolbar, and the row that opens it, both belong to the LAZY 'plots' part (PlotProducts),
++  # so this strip simply does not offer it until the part is in. That is deliberate and it is why the
++  # toolbar lives in the part too: every one of PlotsToolbarWdgt's items is a plot's creator, so a row
++  # here opening a toolbar whose own list comes up empty would pop an EMPTY window -- a worse answer
++  # than not offering the toolbar yet.
+   _toolbarItems: ->
+-    items = [
+-      new TextToolbarCreatorButtonWdgt
+-      new UsefulTextSnippetsToolbarCreatorButtonWdgt
+-      new SlidesToolbarCreatorButtonWdgt
+-      new SheetToolbarCreatorButtonWdgt
+-      new DashboardsToolbarCreatorButtonWdgt
+-      (new PlotsToolbarCreatorButtonWdgt if PlotsToolbarCreatorButtonWdgt?)
+-      new PaintToolbarCreatorButtonWdgt
+-      new PatchProgrammingComponentsToolbarCreatorButtonWdgt
+-      new WindowsToolbarCreatorButtonWdgt
+-    ]
+-    (eachItem for eachItem in items when eachItem?)
++    @_creatorsOf ["text toolbar", "text snippets", "slides toolbar", "sheet toolbar", "dashboards toolbar", "plots toolbar", "paint toolbar", "patch programming toolbar", "windows toolbar"]
+diff --git a/src/authoring/TemplatesApp.coffee b/src/authoring/TemplatesApp.coffee
+index a487f45f..70208d59 100644
+--- a/src/authoring/TemplatesApp.coffee
++++ b/src/authoring/TemplatesApp.coffee
+@@ -7,7 +7,7 @@
+ # ⚠ NO AppCatalog ENTRY, and none is owed: the catalog states what an app looks like as a DESKTOP
+ # citizen (its launcher's caption and art), and this app has no launcher -- its opener is a toolbar
+ # button. Its window titles itself (TemplatesWindowWdgt.create), so _title is never read for it.
+-# (The super toolbar's UsefulTextSnippetsToolbarCreatorButtonWdgt builds a FRESH templates window per
++# (The Super toolbar's "text snippets" creator makes a FRESH templates window per click or
+ # drag through TemplatesWindowWdgt.create: that one is a widget handed to the user, not this app's.)
+ 
+ class TemplatesApp extends WindowedApp
+diff --git a/src/authoring/TextBoxCreatorButtonWdgt.coffee b/src/authoring/TextBoxCreatorButtonWdgt.coffee
+deleted file mode 100644
+index 8836d3aa..00000000
+--- a/src/authoring/TextBoxCreatorButtonWdgt.coffee
++++ /dev/null
+@@ -1,12 +0,0 @@
+-class TextBoxCreatorButtonWdgt extends CreatorButtonWdgt
+-
+-  toolTipMessage: "text box"
+-
+-  createAppearance: -> new TextIconAppearance @, WorldWdgt.theme.toolbarGlyph
+-
+-  # a text box (TextWdgt.textBox, the one construction of it the text tool's text off a drawing shares), 150 x 75
+-  # where I stand
+-  _createWidgetToBeHandled: ->
+-    switcheroo = TextWdgt.textBox "insert text here"
+-    switcheroo._applyBounds @position(), new Point 150, 75
+-    return switcheroo
+diff --git a/src/authoring/TextToolbarCreatorButtonWdgt.coffee b/src/authoring/TextToolbarCreatorButtonWdgt.coffee
+deleted file mode 100644
+index 0c7ba0b0..00000000
+--- a/src/authoring/TextToolbarCreatorButtonWdgt.coffee
++++ /dev/null
+@@ -1,8 +0,0 @@
+-class TextToolbarCreatorButtonWdgt extends ToolbarCreatorButtonWdgt
+-
+-  toolTipMessage: "Text tools"
+-
+-  createAppearance: -> new TextToolbarIconAppearance @, WorldWdgt.theme.toolbarGlyph
+-
+-  _createWidgetToBeHandled: ->
+-    @_buildToolWindow new TextToolbarWdgt
+diff --git a/src/authoring/TextToolbarWdgt.coffee b/src/authoring/TextToolbarWdgt.coffee
+index 03d75464..36d5f5d9 100644
+--- a/src/authoring/TextToolbarWdgt.coffee
++++ b/src/authoring/TextToolbarWdgt.coffee
+@@ -1,7 +1,7 @@
+ # The TEXT-editing toolbar -- ONE variant serving every text widget, an ITEM LIST on the shared
+ # toolbar construction (ToolbarWdgt): its tools act on the style the editor focus hands over (see
+ # EditorContentPropertyChangerButtonWdgt), so the same list serves the docked home (a Docs frame's
+-# toolbar-slot) and the floating home (TextToolbarCreatorButtonWdgt) alike.
++# toolbar-slot) and the floating home (the window the Super toolbar's "text toolbar" creator opens) alike.
+ #
+ # WHOM IT WORKS FOR decides which focus its tools act on (ToolbarWdgt.hostWindow): docked on a
+ # window, the focus only while it is in that window's reach -- a paragraph of another document, or
+diff --git a/src/authoring/ToolbarsApp.coffee b/src/authoring/ToolbarsApp.coffee
+index aa9b059d..f429cbb4 100644
+--- a/src/authoring/ToolbarsApp.coffee
++++ b/src/authoring/ToolbarsApp.coffee
+@@ -1,5 +1,5 @@
+ # ToolbarsApp -- the "Super toolbar" launcher app: opens the SuperToolbarWdgt
+-# (the toolbar of toolbar-creator buttons) + its info widget on each launch.
++# (the toolbar of the creators whose products are toolbars) + its info widget on each launch.
+ # WindowedApp (Phase 6 6c.4). The window wrap is the shared
+ # world.openFrameWith.
+ class ToolbarsApp extends WindowedApp
+diff --git a/src/authoring/UsefulTextSnippetsToolbarCreatorButtonWdgt.coffee b/src/authoring/UsefulTextSnippetsToolbarCreatorButtonWdgt.coffee
+deleted file mode 100644
+index c745f038..00000000
+--- a/src/authoring/UsefulTextSnippetsToolbarCreatorButtonWdgt.coffee
++++ /dev/null
+@@ -1,12 +0,0 @@
+-class UsefulTextSnippetsToolbarCreatorButtonWdgt extends ToolbarCreatorButtonWdgt
+-
+-  toolTipMessage: "Useful text snippets"
+-
+-  # my face is the Templates GLYPH, drawn for the whole tool cell with its own white space -- the face
+-  # the text toolbar's TemplatesButtonWdgt wears, at the same size -- not a picture for the mark box
+-  drawsFaceInToolMarkBox: false
+-
+-  createAppearance: -> new TemplatesIconAppearance @, WorldWdgt.theme.toolbarGlyph
+-
+-  _createWidgetToBeHandled: ->
+-    return TemplatesWindowWdgt.create()
+diff --git a/src/authoring/VideoPlayCreatorButtonWdgt.coffee b/src/authoring/VideoPlayCreatorButtonWdgt.coffee
+deleted file mode 100644
+index 61731b7a..00000000
+--- a/src/authoring/VideoPlayCreatorButtonWdgt.coffee
++++ /dev/null
+@@ -1,10 +0,0 @@
+-class VideoPlayCreatorButtonWdgt extends ExternalLinkCreatorButtonWdgt
+-
+-  toolTipMessage: "link to video"
+-
+-  createAppearance: -> new VideoPlayIconAppearance @
+-
+-  _createWidgetToBeHandled: ->
+-    switcheroo = new SimpleVideoLinkWdgt
+-    switcheroo._applyBounds @position(), new Point 330, 65
+-    return switcheroo
+diff --git a/src/authoring/WindowWithPanelCreatorButtonWdgt.coffee b/src/authoring/WindowWithPanelCreatorButtonWdgt.coffee
+deleted file mode 100644
+index 795f99c9..00000000
+--- a/src/authoring/WindowWithPanelCreatorButtonWdgt.coffee
++++ /dev/null
+@@ -1,16 +0,0 @@
+-# THE window-with-panel product — ONE button, not a crop-vs-scroll fork at creation time
+-# (scroll-frame role plan P2): the body is a viewport at policy 'auto', which LOOKS like a
+-# plain cropping panel until content overflows, and whose menu can flip it to 'never' (a
+-# permanent crop) or back at any time. A separate cropping-panel product would be the same
+-# widget minus the ability to change your mind.
+-
+-class WindowWithPanelCreatorButtonWdgt extends CreatorButtonWdgt
+-
+-  toolTipMessage: "panel"
+-
+-  createAppearance: -> new WindowWithScrollingPanelIconAppearance @, WorldWdgt.theme.toolbarGlyph
+-
+-  _createWidgetToBeHandled: ->
+-    switcherooWm = new FrameWdgt new ViewportWdgt
+-    switcherooWm._applyExtent new Point 200, 200
+-    return switcherooWm
+diff --git a/src/authoring/WindowsToolbarCreatorButtonWdgt.coffee b/src/authoring/WindowsToolbarCreatorButtonWdgt.coffee
+deleted file mode 100644
+index 8382f86f..00000000
+--- a/src/authoring/WindowsToolbarCreatorButtonWdgt.coffee
++++ /dev/null
+@@ -1,13 +0,0 @@
+-class WindowsToolbarCreatorButtonWdgt extends ToolbarCreatorButtonWdgt
+-
+-  toolTipMessage: "many types of\npre-made windows"
+-
+-  createAppearance: -> new WindowsToolbarIconAppearance @, WorldWdgt.theme.toolbarGlyph
+-
+-  _createWidgetToBeHandled: ->
+-
+-    switcherooWm = @_buildToolWindow new WindowsToolbarWdgt
+-    readmeWindow = InfoDocs.createNextTo "windowsToolbar", switcherooWm
+-    readmeWindow?._applyMoveTo new Point 300, 200
+-
+-    return switcherooWm
+diff --git a/src/authoring/WindowsToolbarWdgt.coffee b/src/authoring/WindowsToolbarWdgt.coffee
+index 72416a9f..a4bdb12f 100644
+--- a/src/authoring/WindowsToolbarWdgt.coffee
++++ b/src/authoring/WindowsToolbarWdgt.coffee
+@@ -1,9 +1,11 @@
+-# The pre-made-windows toolbar (floating home: WindowsToolbarCreatorButtonWdgt).
++# The pre-made-windows toolbar (floating home: the window the Super toolbar's "windows toolbar"
++# creator opens). Its "panel" is THE window-with-panel product -- ONE, not a crop-vs-scroll fork at
++# creation time (scroll-frame role plan P2): its body is a viewport at policy 'auto', which LOOKS like
++# a plain cropping panel until content overflows, and whose menu can flip it to 'never' (a permanent
++# crop) or back at any time. A separate cropping-panel product would be the same widget minus the
++# ability to change your mind. Its "elastic panel" is the generic panel's own window.
+ 
+ class WindowsToolbarWdgt extends ToolbarWdgt
+ 
+-  _toolbarItems: -> [
+-    new EmptyWindowCreatorButtonWdgt
+-    new WindowWithPanelCreatorButtonWdgt
+-    new ElasticWindowCreatorButtonWdgt
+-  ]
++  _toolbarItems: ->
++    @_creatorsOf ["empty window", "panel", "elastic panel"]
+diff --git a/src/basic-widgets/TextWdgt.coffee b/src/basic-widgets/TextWdgt.coffee
+index e41da36e..2fadf8a9 100644
+--- a/src/basic-widgets/TextWdgt.coffee
++++ b/src/basic-widgets/TextWdgt.coffee
+@@ -79,7 +79,7 @@ class TextWdgt extends StringWdgt
+ 
+   # A TEXT BOX: `text`, `opts` as my constructor takes them (a size, an ink), editable, its letters fitting its box
+   # both ways -- grown to fill it (SCALEUP) and shrunk to fit it whole (SCALEDOWN), never cropped -- set middle-left.
+-  # The ONE construction of what the Text button makes (TextBoxCreatorButtonWdgt, which then gives it its box) and
++  # The ONE construction of what the Text button makes (the product tables' text box row, AuthoringProducts, which names its box) and
+   # of the text the text tool opens off a drawing (PanelWdgt.openPendingText, whose box starts as one line at the
+   # pen's size and follows its letters through its first edit).
+   @textBox: (text, opts = {}) ->
+diff --git a/src/graphs-plots-charts/BarPlotWithAxesCreatorButtonWdgt.coffee b/src/graphs-plots-charts/BarPlotWithAxesCreatorButtonWdgt.coffee
+deleted file mode 100644
+index 3a1e10f5..00000000
+--- a/src/graphs-plots-charts/BarPlotWithAxesCreatorButtonWdgt.coffee
++++ /dev/null
+@@ -1,11 +0,0 @@
+-class BarPlotWithAxesCreatorButtonWdgt extends CreatorButtonWdgt
+-
+-  toolTipMessage: "bar plot"
+-
+-  createAppearance: -> new BarPlotIconAppearance @, WorldWdgt.theme.toolbarGlyph
+-
+-  _createWidgetToBeHandled: ->
+-    switcherooWm = new FrameWdgt new PlotWithAxesWdgt(new ExampleBarPlotWdgt)
+-    switcherooWm._applyExtent new Point 200, 200
+-
+-    return switcherooWm
+diff --git a/src/graphs-plots-charts/FunctionPlotWithAxesCreatorButtonWdgt.coffee b/src/graphs-plots-charts/FunctionPlotWithAxesCreatorButtonWdgt.coffee
+deleted file mode 100644
+index 8ae9b2a4..00000000
+--- a/src/graphs-plots-charts/FunctionPlotWithAxesCreatorButtonWdgt.coffee
++++ /dev/null
+@@ -1,13 +0,0 @@
+-class FunctionPlotWithAxesCreatorButtonWdgt extends CreatorButtonWdgt
+-
+-  toolTipMessage: "function plot"
+-
+-  createAppearance: -> new FunctionPlotIconAppearance @, WorldWdgt.theme.toolbarGlyph
+-
+-  _createWidgetToBeHandled: ->
+-    switcherooWm = new FrameWdgt new PlotWithAxesWdgt(new ExampleFunctionPlotWdgt)
+-    switcherooWm._applyExtent new Point 200, 200
+-
+-    return switcherooWm
+-
+-
+diff --git a/src/graphs-plots-charts/Plot3DCreatorButtonWdgt.coffee b/src/graphs-plots-charts/Plot3DCreatorButtonWdgt.coffee
+deleted file mode 100644
+index 43f327d6..00000000
+--- a/src/graphs-plots-charts/Plot3DCreatorButtonWdgt.coffee
++++ /dev/null
+@@ -1,15 +0,0 @@
+-class Plot3DCreatorButtonWdgt extends CreatorButtonWdgt
+-
+-  toolTipMessage: "3D plot"
+-
+-  # stated rather than derived: the camelCase split reads "3" and "D" as separate humps
+-  colloquialName: -> "3D plot creator button"
+-
+-  createAppearance: -> new Plot3DIconAppearance @, WorldWdgt.theme.toolbarGlyph
+-
+-  _createWidgetToBeHandled: ->
+-    switcherooWm = new FrameWdgt new Example3DPlotWdgt
+-    switcherooWm._applyExtent new Point 200, 200
+-    return switcherooWm
+-
+-
+diff --git a/src/graphs-plots-charts/PlotProducts.coffee b/src/graphs-plots-charts/PlotProducts.coffee
+new file mode 100644
+index 00000000..6229eab7
+--- /dev/null
++++ b/src/graphs-plots-charts/PlotProducts.coffee
+@@ -0,0 +1,13 @@
++# PlotProducts -- the product table of the plots part: the four sample plots, each in a window, and the plots
++# toolbar in a window of its own. What a row is, and why this table stands in this part: ProductCatalog, the
++# tables' one reader.
++
++class PlotProducts
++
++  # ONE LINE PER ROW, no blank line and no comment inside the object (ProductCatalog)
++  @rows: ->
++    "scatter plot": {face: ScatterPlotIconAppearance, extent: (new Point 200, 200), make: (-> new FrameWdgt new PlotWithAxesWdgt new ExampleScatterPlotWdgt)}
++    "function plot": {face: FunctionPlotIconAppearance, extent: (new Point 200, 200), make: (-> new FrameWdgt new PlotWithAxesWdgt new ExampleFunctionPlotWdgt)}
++    "bar plot": {face: BarPlotIconAppearance, extent: (new Point 200, 200), make: (-> new FrameWdgt new PlotWithAxesWdgt new ExampleBarPlotWdgt)}
++    "3D plot": {face: Plot3DIconAppearance, extent: (new Point 200, 200), make: (-> new FrameWdgt new Example3DPlotWdgt)}
++    "plots toolbar": {face: AllPlotsIconAppearance, toolTip: "plots/graphs", opensOnTheDesktop: true, make: (-> (new PlotsToolbarWdgt).inAWindowOfMyOwn())}
+diff --git a/src/graphs-plots-charts/PlotsToolbarCreatorButtonWdgt.coffee b/src/graphs-plots-charts/PlotsToolbarCreatorButtonWdgt.coffee
+deleted file mode 100644
+index cc2d0571..00000000
+--- a/src/graphs-plots-charts/PlotsToolbarCreatorButtonWdgt.coffee
++++ /dev/null
+@@ -1,9 +0,0 @@
+-class PlotsToolbarCreatorButtonWdgt extends ToolbarCreatorButtonWdgt
+-
+-  toolTipMessage: "plots/graphs"
+-
+-  createAppearance: -> new AllPlotsIconAppearance @, WorldWdgt.theme.toolbarGlyph
+-
+-  _createWidgetToBeHandled: ->
+-    @_buildToolWindow new PlotsToolbarWdgt
+-
+diff --git a/src/graphs-plots-charts/PlotsToolbarWdgt.coffee b/src/graphs-plots-charts/PlotsToolbarWdgt.coffee
+index ecb8aebc..0508a829 100644
+--- a/src/graphs-plots-charts/PlotsToolbarWdgt.coffee
++++ b/src/graphs-plots-charts/PlotsToolbarWdgt.coffee
+@@ -1,10 +1,6 @@
+-# The plots/graphs toolbar (floating home: PlotsToolbarCreatorButtonWdgt).
++# The plots/graphs toolbar (floating home: the window the Super toolbar's "plots toolbar" creator opens).
+ 
+ class PlotsToolbarWdgt extends ToolbarWdgt
+ 
+-  _toolbarItems: -> [
+-    new ScatterPlotWithAxesCreatorButtonWdgt
+-    new FunctionPlotWithAxesCreatorButtonWdgt
+-    new BarPlotWithAxesCreatorButtonWdgt
+-    new Plot3DCreatorButtonWdgt
+-  ]
++  _toolbarItems: ->
++    @_creatorsOf ["scatter plot", "function plot", "bar plot", "3D plot"]
+diff --git a/src/graphs-plots-charts/ScatterPlotWithAxesCreatorButtonWdgt.coffee b/src/graphs-plots-charts/ScatterPlotWithAxesCreatorButtonWdgt.coffee
+deleted file mode 100644
+index b26463cd..00000000
+--- a/src/graphs-plots-charts/ScatterPlotWithAxesCreatorButtonWdgt.coffee
++++ /dev/null
+@@ -1,13 +0,0 @@
+-class ScatterPlotWithAxesCreatorButtonWdgt extends CreatorButtonWdgt
+-
+-  toolTipMessage: "scatter plot"
+-
+-  createAppearance: -> new ScatterPlotIconAppearance @, WorldWdgt.theme.toolbarGlyph
+-
+-  _createWidgetToBeHandled: ->
+-    switcherooWm = new FrameWdgt new PlotWithAxesWdgt(new ExampleScatterPlotWdgt)
+-    switcherooWm._applyExtent new Point 200, 200
+-
+-    return switcherooWm
+-
+-
+diff --git a/src/maps/MapProducts.coffee b/src/maps/MapProducts.coffee
+new file mode 100644
+index 00000000..0a121475
+--- /dev/null
++++ b/src/maps/MapProducts.coffee
+@@ -0,0 +1,9 @@
++# MapProducts -- the product table of the maps part: the two maps, in the grey a map comes in. What a row is, and
++# why this table stands in this part: ProductCatalog, the tables' one reader.
++
++class MapProducts
++
++  # ONE LINE PER ROW, no blank line and no comment inside the object (ProductCatalog)
++  @rows: ->
++    "world map": {face: LittleWorldIconAppearance, extent: (new Point 240, 125), make: (-> new SimpleWorldMapIconWdgt Color.create 183, 183, 183)}
++    "USA map": {face: LittleUSAIconAppearance, extent: (new Point 230, 145), make: (-> new SimpleUSAMapIconWdgt Color.create 183, 183, 183)}
+diff --git a/src/maps/USAMapCreatorButtonWdgt.coffee b/src/maps/USAMapCreatorButtonWdgt.coffee
+deleted file mode 100644
+index 94abd4d8..00000000
+--- a/src/maps/USAMapCreatorButtonWdgt.coffee
++++ /dev/null
+@@ -1,16 +0,0 @@
+-class USAMapCreatorButtonWdgt extends CreatorButtonWdgt
+-
+-  # stated rather than derived: an acronym keeps its capitals
+-  colloquialName: -> "USA map creator button"
+-
+-  toolTipMessage: "USA map"
+-
+-  createAppearance: -> new LittleUSAIconAppearance @, WorldWdgt.theme.toolbarGlyph
+-
+-  _createWidgetToBeHandled: ->
+-    switcheroo = new SimpleUSAMapIconWdgt
+-    switcheroo._applyExtent new Point 230, 145
+-    switcheroo.setColor Color.create 183, 183, 183
+-    return switcheroo
+-
+-
+diff --git a/src/maps/WorldMapCreatorButtonWdgt.coffee b/src/maps/WorldMapCreatorButtonWdgt.coffee
+deleted file mode 100644
+index 1d88f60b..00000000
+--- a/src/maps/WorldMapCreatorButtonWdgt.coffee
++++ /dev/null
+@@ -1,13 +0,0 @@
+-class WorldMapCreatorButtonWdgt extends CreatorButtonWdgt
+-
+-  toolTipMessage: "world map"
+-
+-  createAppearance: -> new LittleWorldIconAppearance @, WorldWdgt.theme.toolbarGlyph
+-
+-  _createWidgetToBeHandled: ->
+-    switcheroo = new SimpleWorldMapIconWdgt
+-    switcheroo._applyExtent new Point 240, 125
+-    switcheroo.setColor Color.create 183, 183, 183
+-    return switcheroo
+-
+-

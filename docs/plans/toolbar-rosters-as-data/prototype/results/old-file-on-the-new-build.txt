@@ -1,0 +1,9 @@
+the page: index-sw.html
+OPENED the widget file: parts before: authoring IN, maps IN; after: authoring IN, maps IN
+  no error; said to the person: Cannot load this file: it uses TextBoxCreatorButtonWdgt, ExternalLinkCreatorButtonWdgt, VideoPlayCreatorButtonWdgt, WorldMapCreatorButtonWdgt, USAMapCreatorButtonWdgt, which this build does not have
+  landed on the desktop: nothing; creators in the world: none
+  page errors: none
+OPENED the world snapshot: parts before: authoring IN, maps IN; after: authoring IN, maps IN
+  THREW: This world snapshot cannot be loaded here: it uses TextBoxCreatorButtonWdgt, ExternalLinkCreatorButtonWdgt, VideoPlayCreatorButtonWdgt, WorldMapCreatorButtonWdgt, USAMapCreatorButtonWdgt, which this build does not have. Your desktop has been left as it was.; said to the person: nothing
+  landed on the desktop: nothing; creators in the world: none
+  page errors: none

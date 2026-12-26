@@ -1,0 +1,6 @@
+the page: index-sw.html
+SAVED. the Slides toolbar's creators: TextBoxCreatorButtonWdgt "text box" | ExternalLinkCreatorButtonWdgt "external link" | VideoPlayCreatorButtonWdgt "link to video" | WorldMapCreatorButtonWdgt "world map" | USAMapCreatorButtonWdgt "USA map"
+the toolbar's window saved as a widget file names: ExternalLinkCreatorButtonWdgt, TextBoxCreatorButtonWdgt, USAMapCreatorButtonWdgt, VideoPlayCreatorButtonWdgt, WorldMapCreatorButtonWdgt
+the world (that window and a slide's) saved as a world snapshot names: ExternalLinkCreatorButtonWdgt, TextBoxCreatorButtonWdgt, USAMapCreatorButtonWdgt, VideoPlayCreatorButtonWdgt, WorldMapCreatorButtonWdgt
+a copy of the text box's creator: TextBoxCreatorButtonWdgt "text box", its face a TextIconAppearance of its own: true
+page errors while saving: none

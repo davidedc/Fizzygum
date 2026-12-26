@@ -1,0 +1,35 @@
+SystemTest_macroEveryCreatorMakesItsProduct on the scratch copy BEFORE the swap (U0 and U1), the shadow fix planted away
+(--prelude=prototype/plants/silhouette-from-the-damage-corner.js, which puts today's routine back in the page), real clock.
+
+First batch, other test browsers running beside (the swap copy's plants, then its presuite):
+absence mouse dpr1 1: rc=0 TEST PASSED 
+absence mouse dpr1 2: rc=1 TEST FAILED 
+absence mouse dpr1 3: rc=0 TEST PASSED 
+absence mouse dpr1 4: rc=1 TEST FAILED 
+absence mouse dpr1 5: rc=1 TEST FAILED 
+absence mouse dpr1 6: rc=1 TEST FAILED 
+absence mouse dpr2 1: rc=0 TEST PASSED 
+absence mouse dpr2 2: rc=0 TEST PASSED 
+absence mouse dpr2 3: rc=0 TEST PASSED 
+absence finger dpr1 1: rc=1 TEST FAILED 
+absence finger dpr1 2: rc=1 TEST FAILED 
+absence finger dpr1 3: rc=1 TEST FAILED 
+absence finger dpr2 1: rc=0 TEST PASSED 
+absence finger dpr2 2: rc=0 TEST PASSED 
+absence finger dpr2 3: rc=0 TEST PASSED 
+
+Second batch, mouse dpr 1, each failing picture kept and compared with its reference:
+absence mouse dpr1 7: rc=1 TEST FAILED on image_1: differing px 1 box 792 492 792 492 of 1920 880
+absence mouse dpr1 8: rc=1 TEST FAILED on image_1: differing px 1 box 792 492 792 492 of 1920 880
+absence mouse dpr1 9: rc=1 TEST FAILED on image_1: differing px 1 box 792 492 792 492 of 1920 880
+absence mouse dpr1 10: rc=1 TEST FAILED on image_2: differing px 1 box 1487 202 1487 202 of 1920 880
+absence mouse dpr1 11: rc=1 TEST FAILED on image_2: differing px 1 box 1487 202 1487 202 of 1920 880
+absence mouse dpr1 12: rc=1 TEST FAILED on image_1: differing px 1 box 792 492 792 492 of 1920 880
+
+The shadow's own test, SystemTest_macroIconShadowIsWholeAfterACarryAcrossIt, the same plant:
+shadow test, absence, mouse dpr1 1: rc=1 TEST FAILED 
+shadow test, absence, mouse dpr1 2: rc=1 TEST FAILED 
+shadow test, absence, mouse dpr1 3: rc=1 TEST FAILED 
+shadow test, absence, mouse dpr2: rc=0 TEST PASSED 
+shadow test, absence, finger dpr1: rc=1 TEST FAILED 
+shadow test, the fix, mouse dpr1: rc=0 TEST PASSED 

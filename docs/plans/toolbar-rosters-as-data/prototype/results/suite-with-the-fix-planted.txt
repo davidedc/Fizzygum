@@ -1,0 +1,16 @@
+The whole suite on today's build (64c67779 / 45f8af7274) with THE FIX as a page plant (prototype/plants/silhouette-canonical-origin.js),
+dpr 1, 8 shards: does any reference picture move when the silhouette's scratch starts at the widget's corner?
+  node scripts/run-all-headless.js --prelude=<abs>/silhouette-canonical-origin.js
+
+plant installed in 8 pages (one per shard)
+wall-clock: 3.79 min  |  tests: 676  |  failed: 0  |  gate-violations: 0  |  shards complete: 8/8
+  shard 0: played 85/85  failed 0  [ok]
+  shard 1: played 85/85  failed 0  [ok]
+  shard 2: played 85/85  failed 0  [ok]
+  shard 3: played 85/85  failed 0  [ok]
+  shard 4: played 84/84  failed 0  [ok]
+  shard 5: played 84/84  failed 0  [ok]
+  shard 6: played 84/84  failed 0  [ok]
+  shard 7: played 84/84  failed 0  [ok]
+
+ALL TESTS PASSED

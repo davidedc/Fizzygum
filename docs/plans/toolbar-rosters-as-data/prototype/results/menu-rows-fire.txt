@@ -1,0 +1,7 @@
+tests repo: /Users/davidedellacasa/code/Fizzygum-all/Fizzygum-tests/.scratch/rosters/ws/Fizzygum-all/Fizzygum-tests
+createProduct throws for "calculating node": the sweep FAILS, naming the throw: PLANTED THROW: the menu row of calculating node
+createProduct throws for "slider node": the sweep FAILS, naming the throw: PLANTED THROW: the menu row of slider node
+createProduct throws for "empty window": the sweep FAILS, naming the throw: PLANTED THROW: the menu row of empty window
+createProduct throws for "external link": the sweep FAILS, naming the throw: PLANTED THROW: the menu row of external link
+createProduct throws for "link to video": the sweep FAILS, naming the throw: PLANTED THROW: the menu row of link to video
+OK -- each of the 5 rows is fired by the sweep, which fails on its throw

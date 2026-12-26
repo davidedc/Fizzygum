@@ -1,0 +1,137 @@
+{
+ "link": {
+  "menu": {
+   "class": "SimpleLinkWdgt",
+   "extent": "405 x 50",
+   "color": "rgb(80,80,80)"
+  },
+  "menuLands": "in the hand",
+  "creator": {
+   "class": "SimpleLinkWdgt",
+   "extent": "330 x 65",
+   "color": "rgb(80,80,80)"
+  },
+  "clip": {
+   "x": 20,
+   "y": 40,
+   "width": 835,
+   "height": 105
+  }
+ },
+ "video-link": {
+  "menu": {
+   "class": "SimpleVideoLinkWdgt",
+   "extent": "405 x 50",
+   "color": "rgb(80,80,80)"
+  },
+  "menuLands": "in the hand",
+  "creator": {
+   "class": "SimpleVideoLinkWdgt",
+   "extent": "330 x 65",
+   "color": "rgb(80,80,80)"
+  },
+  "clip": {
+   "x": 20,
+   "y": 40,
+   "width": 835,
+   "height": 105
+  }
+ },
+ "calculating-node": {
+  "menu": {
+   "class": "FrameWdgt",
+   "inside": "CalculatingPatchNodeWdgt",
+   "extent": "460 x 400",
+   "color": "rgb(255,255,255)"
+  },
+  "menuLands": "on the desktop, its corner -50,-100 from the pointer",
+  "creator": {
+   "class": "FrameWdgt",
+   "inside": "CalculatingPatchNodeWdgt",
+   "extent": "260 x 265",
+   "color": "rgb(255,255,255)"
+  },
+  "clip": {
+   "x": 20,
+   "y": 40,
+   "width": 820,
+   "height": 440
+  }
+ },
+ "empty-window": {
+  "menu": {
+   "class": "FrameWdgt",
+   "inside": "FrameContentsPlaceholderText",
+   "extent": "300 x 300",
+   "color": "rgb(255,255,255)"
+  },
+  "menuLands": "on the desktop, its corner 0,0 from the pointer",
+  "creator": {
+   "class": "FrameWdgt",
+   "inside": "FrameContentsPlaceholderText",
+   "extent": "200 x 200",
+   "color": "rgb(255,255,255)"
+  },
+  "clip": {
+   "x": 20,
+   "y": 40,
+   "width": 600,
+   "height": 340
+  }
+ },
+ "slider": {
+  "menu": {
+   "class": "SliderWdgt",
+   "extent": "20 x 100"
+  },
+  "menuLands": "in the hand",
+  "creator": {
+   "class": "SliderWdgt",
+   "extent": "20 x 100"
+  },
+  "clip": {
+   "x": 20,
+   "y": 40,
+   "width": 140,
+   "height": 140
+  }
+ },
+ "world-map": {
+  "menu": {
+   "class": "SimpleWorldMapIconWdgt",
+   "extent": "50 x 40",
+   "color": "rgb(37,37,37)"
+  },
+  "menuLands": "in the hand",
+  "creator": {
+   "class": "SimpleWorldMapIconWdgt",
+   "extent": "240 x 125",
+   "color": "rgb(183,183,183)"
+  },
+  "clip": {
+   "x": 20,
+   "y": 40,
+   "width": 390,
+   "height": 165
+  }
+ },
+ "usa-map": {
+  "menu": {
+   "class": "SimpleUSAMapIconWdgt",
+   "extent": "50 x 40",
+   "color": "rgb(37,37,37)"
+  },
+  "menuLands": "in the hand",
+  "creator": {
+   "class": "SimpleUSAMapIconWdgt",
+   "extent": "230 x 145",
+   "color": "rgb(183,183,183)"
+  },
+  "clip": {
+   "x": 20,
+   "y": 40,
+   "width": 380,
+   "height": 185
+  }
+ }
+}

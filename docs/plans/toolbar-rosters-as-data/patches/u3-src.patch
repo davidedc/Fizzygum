@@ -1,0 +1,95 @@
+diff --git a/src/demos/DemoMenus.coffee b/src/demos/DemoMenus.coffee
+index 0e8b072d..bed1873f 100644
+--- a/src/demos/DemoMenus.coffee
++++ b/src/demos/DemoMenus.coffee
+@@ -180,17 +180,10 @@ class DemoMenus
+     world.create fanoutWdgt
+     fanoutWdgt.setExtent new Point 100, 100
+ 
+-  createCalculatingPatchNode: ->
+-    calculatingPatchNodeWdgt = new CalculatingPatchNodeWdgt
+-    world.openFrameWith calculatingPatchNodeWdgt, (new Point 460, 400), world.hand.position().subtract(new Point 50, 100)
+-
+   createDiffingPatchNode: ->
+     diffingPatchNodeWdgt = new DiffingPatchNodeWdgt
+     world.openFrameWith diffingPatchNodeWdgt, (new Point 460, 400), world.hand.position().subtract(new Point 50, 100)
+ 
+-  createSliderWithSmallestValueAtBottomEnd: ->
+-    world.create new SliderWdgt 1, 100, 50, 10, smallestValueIsAtBottomEnd: true
+-
+   createRegexSubstitutionPatchNodeWdgt: ->
+     regexSubstitutionPatchNodeWdgt = new RegexSubstitutionPatchNodeWdgt
+     world.openFrameWith regexSubstitutionPatchNodeWdgt, (new Point 460, 400), world.hand.position().subtract(new Point 50, 100)
+@@ -391,16 +384,6 @@ class DemoMenus
+   createDocumentWdgt: ->
+     world.openFrameWith (new DocumentWdgt), (new Point 368, 335), world.hand.position().subtract(new Point 50, 100)
+ 
+-  createSimpleLinkWdgt: ->
+-    simpleLinkWdgt = new SimpleLinkWdgt
+-    simpleLinkWdgt.setExtent new Point 405, 50
+-    world.create simpleLinkWdgt
+-
+-  createSimpleVideoLinkWdgt: ->
+-    simpleVideoLinkWdgt = new SimpleVideoLinkWdgt
+-    simpleVideoLinkWdgt.setExtent new Point 405, 50
+-    world.create simpleVideoLinkWdgt
+-
+   # ⚠ THE SIX PLOT DEMO ITEMS BELOW NEED THE LAZY 'plots' PART. This is a part->part reference
+   # (demos -> plots) that buildSystem/check-part-edges.js DOES check -- 'demos' is scanned against
+   # every part it does not declare in requires (as the note near the top of this file explains) --
+@@ -472,9 +455,9 @@ class DemoMenus
+   popUpPatchProgrammingMenu: (widgetOpeningThePopUp) ->
+     menu = new MenuWdgt widgetOpeningThePopUp, target: @, title: "Patch programming"
+     menu.addMenuItem "Fanout", demoMenus, "createFanout"
+-    menu.addMenuItem "Calculating node", demoMenus, "createCalculatingPatchNode"
++    menu.addMenuItem "Calculating node", demoMenus, "createProduct", arg1: "calculating node"
+     menu.addMenuItem "Diffing node", demoMenus, "createDiffingPatchNode"
+-    menu.addMenuItem "Slider", demoMenus, "createSliderWithSmallestValueAtBottomEnd"
++    menu.addMenuItem "Slider", demoMenus, "createProduct", arg1: "slider node"
+     menu.addMenuItem "Regex subst. node", demoMenus, "createRegexSubstitutionPatchNodeWdgt"
+     menu.popUpAtHand()
+ 
+@@ -541,8 +524,7 @@ class DemoMenus
+ 
+   popUpWindowsMenu: (widgetOpeningThePopUp) ->
+     menu = new MenuWdgt widgetOpeningThePopUp, target: @, title: "Windows"
+-    menu.addMenuItem "Empty window", demoMenus, "createEmptyWindow"
+-    menu.addMenuItem "Empty internal window", demoMenus, "createEmptyInternalWindow"
++    menu.addMenuItem "Empty window", demoMenus, "createProduct", arg1: "empty window"
+ 
+     menu.popUpAtHand()
+ 
+@@ -553,21 +535,20 @@ class DemoMenus
+     menu.addMenuItem "Fizzypaint launcher", (new FizzyPaintApp), "createOpener"
+     menu.addMenuItem "Document launcher", (new SimpleDocumentApp), "createOpener"
+     menu.addMenuItem "Slide launcher", (new SimpleSlideApp), "createOpener"
+-    menu.addMenuItem "Link", demoMenus, "createSimpleLinkWdgt"
+-    menu.addMenuItem "Video link", demoMenus, "createSimpleVideoLinkWdgt"
++    menu.addMenuItem "Link", demoMenus, "createProduct", arg1: "external link"
++    menu.addMenuItem "Video link", demoMenus, "createProduct", arg1: "link to video"
+     menu.popUpAtHand()
+ 
+-  createEmptyInternalWindow: ->
+-    wm = new FrameWdgt()
+-    wm.moveTo world.hand.position()
+-    wm.moveWithin world
+-    world.add wm
+-
+-  createEmptyWindow: ->
+-    wm = new FrameWdgt()
+-    wm.moveTo world.hand.position()
+-    wm.moveWithin world
+-    world.add wm
++  # A PRODUCT A TOOLBAR'S CREATOR MAKES, FROM A MENU ROW: the product of that name, made by its row of the product
++  # tables (ProductCatalog), so that it is one thing at one size whichever way a person takes it. A window stands
++  # on the desktop by the pointer, as every window these menus open does; anything else comes in the hand. The
++  # menu passes the row's argument third (MenuItemWdgt).
++  createProduct: (ignored, ignored2, productName) ->
++    product = ProductCatalog.make (ProductCatalog.tableOffering productName), productName
++    if product.isFrame?()
++      world.openFrameWith product, product.extent(), world.hand.position().subtract(new Point 50, 100)
++    else
++      world.create product
+ 
+   createNewWrappingSimpleTextWdgtWithBackground: ->
+     newWdgt = new SimpleTextWdgt @LOREM_LONG,

@@ -1,0 +1,138 @@
+diff --git a/buildSystem/census-hierarchy-duplication.js b/buildSystem/census-hierarchy-duplication.js
+index c0628ee6..cd57b042 100644
+--- a/buildSystem/census-hierarchy-duplication.js
++++ b/buildSystem/census-hierarchy-duplication.js
+@@ -38,8 +38,8 @@
+  *   whole (a list running on to the next line) equals nothing, and a signature that does work on its own
+  *   disqualifies a JUST-SENDS-SUPER finding. CoffeeScript's `(@color) ->` auto-assigns
+  *   this.color and `(a = 5) ->` evaluates a default, so `constructor: (@color) -> super` is not
+- *   equivalent to having no constructor however bare its body reads (real case:
+- *   VideoPlayCreatorButtonWdgt — an early cut of this census called it removable, wrongly).
++ *   equivalent to having no constructor however bare its body reads (real case: a creator button
++ *   class of the time — an early cut of this census called its constructor removable, wrongly).
+  *
+  * ── WHAT IS GATED, AND WHY ONLY THAT (the severity policy — do not widen it) ────────────────────
+  * Textual body equivalence is in general a CANDIDATE signal, not a proof of dispatch equivalence,
+@@ -171,7 +171,7 @@ const squeeze = (s) => s.trim().replace(/\s+/g, ' ');
+ // next line, or a header this reading does not recognise). A method is not defined by its body alone: in
+ // CoffeeScript a signature can DO things. `(@color) ->` auto-assigns this.color, and `(a = 5) ->` evaluates a
+ // default — so `constructor: (@color) -> super` is NOT equivalent to having no constructor, however bare its body
+-// looks. (Real case: VideoPlayCreatorButtonWdgt, whose comment says it "keeps a constructor only to capture
++// looks. (Real case: a creator button class of the time, whose comment said it "keeps a constructor only to capture
+ // @color". An early cut of this census flagged it as removable — hence signatureOf, and hence the two uses below.)
+ // The list is read to its BALANCED closing parenthesis on the bare view (a parenthesis in a string is none), so a
+ // default holding a call (`(w = @topWdgtUnderPointer()) ->`) is read whole; its text is taken from the code view.
+diff --git a/buildSystem/check-doc-narration-baseline.json b/buildSystem/check-doc-narration-baseline.json
+index 50059149..4808d0d7 100644
+--- a/buildSystem/check-doc-narration-baseline.json
++++ b/buildSystem/check-doc-narration-baseline.json
+@@ -1,7 +1,7 @@
+ {
+   "narration": {},
+   "instructionBytes": {
+-    "Fizzygum/CLAUDE.md": 35643,
++    "Fizzygum/CLAUDE.md": 35632,
+     "Fizzygum-tests/CLAUDE.md": 69342
+   },
+   "backlogItemChars": 325
+diff --git a/buildSystem/check-layering.js b/buildSystem/check-layering.js
+index 0759c34a..5c017fb5 100644
+--- a/buildSystem/check-layering.js
++++ b/buildSystem/check-layering.js
+@@ -404,7 +404,11 @@ const SETTLING_CALL_SANCTION = /#\s*settling-call-sanctioned:\s*\S/;
+ // call to the funnel carried; its callers are the verbs alone, run by a tool's hooks at event time.
+ // Raised 37 -> 38 on 2026-12-24 (the undo-of-made-widgets plan's U4, its D4): CreatorWdgt._noteMadeByMyClick, the end
+ // of a creator's click, makes what it placed the editor focus by the hand's public focusAsAClickOn, as a drop does.
+-const SETTLING_CALL_MARKER_CEILING = 38;
++// Lowered 38 -> 36 on 2026-12-26 (the toolbar-rosters-as-data plan's U2: a creator is a row of a product table). Two low-level
++// methods went with the classes they stood in, and what they did is done by public methods, which need no marker:
++// ElasticWindowCreatorButtonWdgt._createWidgetToBeHandled's title is AuthoringProducts.elasticPanel's, and
++// ToolbarCreatorButtonWdgt._buildToolWindow's hug is ToolbarWdgt.inAWindowOfMyOwn's.
++const SETTLING_CALL_MARKER_CEILING = 36;
+ // [H] a GUARD return: a bare `return`, or a postfix `return if … / return unless …`. NOT `return <value>`
+ // (that is a legit return-the-result, e.g. `return @_settleLayoutsAfter => …` — what follows `return` is an
+ // expression, not if/unless/end-of-line). This is the early-return guard that should live INSIDE the
+diff --git a/buildSystem/parts.json b/buildSystem/parts.json
+index 8ca648d3..2d678163 100644
+--- a/buildSystem/parts.json
++++ b/buildSystem/parts.json
+@@ -148,7 +148,7 @@
+     },
+ 
+     "app-kit": {
+-      "//": "THE SHARED BASE LAYER THE APP PARTS ARE BUILT FROM. Ten classes: the app protocol (WindowedApp, which owns `launch` and its requiredParts await), the toolbar/creator-button family (ToolbarWdgt, ToolbarCreatorButtonWdgt, CreatorButtonWdgt, and CreatorWdgt, the base it shares with GlassBoxTopWdgt), the toolbar's overflow chevron (OverflowChevronButtonWdgt + its OverflowChevronAppearance), the tool-panel grid a toolbar lays its buttons out in (ToolPanelWdgt + its GlassBoxTopWdgt template header), and SpeechBubbleWdgt. 23.3 KB source, 9.8 KB code.",
++      "//": "THE SHARED BASE LAYER THE APP PARTS ARE BUILT FROM. Ten classes: the app protocol (WindowedApp, which owns `launch` and its requiredParts await), the toolbar and its creators (ToolbarWdgt; CreatorButtonWdgt, the one creator of a product, and CreatorWdgt, the base it shares with GlassBoxTopWdgt; ProductCatalog, the one reader of the product tables the consuming parts hold), the toolbar's overflow chevron (OverflowChevronButtonWdgt + its OverflowChevronAppearance), the tool-panel grid a toolbar lays its buttons out in (ToolPanelWdgt + its GlassBoxTopWdgt template header), and SpeechBubbleWdgt. 23.3 KB source, 9.8 KB code.",
+       "//why-a-part-of-its-own": "⚠⚠ THEY ARE A LAYER, NOT A LEFTOVER -- and pricing them against the WRONG home is what made them look immovable for two arcs. Nothing at boot reaches any of them (buildSystem/what-pins-core.js reported exactly these, plus the two below, every run); they stayed in core only because two or more LAZY parts DERIVE from them, and before `requires` a cross-part base class was an unordered race with nowhere safe to put it. `fg whatpins` proposes 'authoring' as their home, because that is the part that NAMES them most -- and priced that way every one is a bad trade: 'plots' and 'maps' would each have to declare `requires: [\"authoring\"]`, so opening a chart or a map would first fetch and compile 225.5 KB of Makers it does not use. But they are not authoring's classes: `fg hypopart` counts 44 inheritance edges from 9 parts (11 parts declare `requires: [\"app-kit\"]` -- 'demos' and 'dev-tools' merely NAME a class here rather than deriving from one), which is the definition of a shared base. They are the layer 'authoring' ITSELF derives from. So the home is a part of their own that every consumer requires, and the toll drops from 225.5 KB to 23.3 KB of material the consumer is actually built out of.",
+       "//eager": "LAZY, and it costs a consumer nothing extra: every part that derives from it is lazy too and declares `requires` on this one, so PartsRegistry brings this part FULLY IN before ingesting the consumer's own batches -- the only construct that orders a cross-part `class X extends Y` (ensureAllLoaded is a Promise.all and orders nothing). ⚠ The one EAGER namer left is dev-tools' WidgetFactory.createNewSpeechBubbleWdgt, and it AWAITS rather than guarding, exactly like its two demo-part siblings in the same file: a guard answers 'is it here?' when the question is 'get it here', and on a lazy part it would silently swallow the menu click.",
+       "//stays-in-core": "⛔ CanvasWdgt and PatchNodeWdgt are reported alongside these nine by `fg whatpins` and deliberately do NOT come -- see the '//two-that-stay' note on 'core' above for the pricing.",
+@@ -205,31 +205,30 @@
+       "//": "THE AUTHORING SURFACE: the six framed content citizens a user composes documents in -- GenericPanelWdgt and its DashboardWdgt / SlideWdgt / ImageWdgt (Draw) / PatchProgrammingWdgt subclasses, plus DocumentWdgt (Docs Maker) and the WelcomeMessageInfoWdgt built on it -- together with every tool palette that serves them and the creator buttons those palettes hold. Around 140 sources across the part's two dirs -- the authoring classes themselves in src/authoring, plus the icon appearances and their icon widgets in src/authoring-icons, which only these buttons name. Both dirs grow: count them rather than quoting a number.",
+       "//eager": "LAZY. Nothing here exists until a desktop icon is clicked: each of the eight launcher apps here awaits at its `launch`, exactly as SpreadsheetApp does. Production ships it (profiles/homepage.json names it), so a visitor who never opens a Maker never downloads one -- and unlike 'demos' this part is in `lean` too, which makes it the first slice since the spreadsheet to cut the PRODUCTION image rather than only dev boot.",
+       "//why-one-part": "⚠⚠ IT IS ONE PART BECAUSE INHERITANCE SAYS SO, not because that was the tidiest carve. DashboardWdgt / SlideWdgt / ImageWdgt / PatchProgrammingWdgt all `extends GenericPanelWdgt`, and WelcomeMessageInfoWdgt `extends DocumentWdgt`. A door may name SEVERAL parts (`whenAllLoaded [\"maps\", \"plots\"]`), which is enough for a REFERENCE -- but not for a base class: ensureAllLoaded is a Promise.all, so two parts named at one door load CONCURRENTLY with no ordering between them, and `class X extends Y` across that boundary is a race. Within one part _ingestPartPromise orders by findLoadOrder(). So an inheritance family is indivisible: splitting this per app or per toolbar is not a smaller version of this part, it is a broken one.",
+-      "//toolbars": "⚠ A TOOLBAR CANNOT LEAVE WITHOUT ITS HOST. Each palette's docked home reaches it through the synchronous `buildToolbar` hook (DocumentWdgt -> TextToolbarWdgt, SlideWdgt -> SlidesToolbarWdgt, DashboardWdgt -> DashboardsToolbarWdgt, PatchProgrammingWdgt -> its own, ImageWdgt -> PaintToolbarWdgt), a pure factory with no seam to await through -- so host and palette travel together. The floating homes are ToolbarCreatorButtonWdgt subclasses, which are creator buttons and cannot await either; they are here for the reason the maps/plots buttons are in their parts.",
+-      "//stays-in-core": "Four groups did NOT come, each for a stated reason. ⚠ THE FIRST OF THEM HAS SINCE MOVED, and reading why is worth more than the entry: ToolbarWdgt, CreatorButtonWdgt and ToolbarCreatorButtonWdgt stayed because the LAZY 'plots' part extends all three, so putting them HERE would have made 'plots' declare `requires: [\"authoring\"]` and fetch 225.5 KB of Makers to open a chart. That was the right verdict about THIS home and the wrong one about the classes: they are the base layer 'authoring' itself derives from, so they now live in 'app-kit' with CreatorWdgt, the base two of them are made of, which 'plots', 'maps' and this part all require for 23.3 KB. The three groups below still hold. The five window-chrome buttons (Close/Collapse/Uncollapse/Edit/IconButtonWdgt): FrameBarWdgt builds them on every window. PatchNodeWdgt + CalculatingPatchNodeWdgt: the EAGER 'patch-programming-experimental' part extends them, so they must be defined at boot. And 107 of the 118 remaining src/icons files, which are named by something that stays -- mostly DemoMenus.",
++      "//toolbars": "⚠ A TOOLBAR CANNOT LEAVE WITHOUT ITS HOST. Each palette's docked home reaches it through the synchronous `buildToolbar` hook (DocumentWdgt -> TextToolbarWdgt, SlideWdgt -> SlidesToolbarWdgt, DashboardWdgt -> DashboardsToolbarWdgt, PatchProgrammingWdgt -> its own, ImageWdgt -> PaintToolbarWdgt), a pure factory with no seam to await through -- so host and palette travel together. The floating homes are opened by creators, which cannot await either: their rows stand in this part's product table (AuthoringProducts) for the reason the maps' and the plots' rows stand in their parts' tables.",
++      "//stays-in-core": "Four groups did NOT come, each for a stated reason. ⚠ THE FIRST OF THEM HAS SINCE MOVED, and reading why is worth more than the entry: ToolbarWdgt, CreatorButtonWdgt and ToolbarCreatorButtonWdgt (a creator was then a class per product, an opener of a toolbar a subclass of the third) stayed because the LAZY 'plots' part extended all three, so putting them HERE would have made 'plots' declare `requires: [\"authoring\"]` and fetch 225.5 KB of Makers to open a chart. That was the right verdict about THIS home and the wrong one about the classes: they are the base layer 'authoring' itself derives from, so the toolbar and the creator now live in 'app-kit' with CreatorWdgt, the creator's base, which 'plots' and this part require for 23.3 KB. The three groups below still hold. The five window-chrome buttons (Close/Collapse/Uncollapse/Edit/IconButtonWdgt): FrameBarWdgt builds them on every window. PatchNodeWdgt + CalculatingPatchNodeWdgt: the EAGER 'patch-programming-experimental' part extends them, so they must be defined at boot. And 107 of the 118 remaining src/icons files, which are named by something that stays -- mostly DemoMenus.",
+       "//doors": "Eight of the desktop's nine icon apps LIVE here now (their icons are built at boot from core art plus a class NAME, so nothing of them is needed until clicked). They await here (SimpleDocumentApp, SimpleSlideApp, DashboardsApp, FizzyPaintApp, GenericPanelApp, PatchProgrammingApp, ToolbarsApp, HowToSaveMessageApp), plus InfoDocs.createNextTo, which builds every app's info window out of a DocumentWdgt. The ninth desktop opener, FridgeMagnetsApp, sits in 'fizzytiles' -- the part it opens -- which is the door shape again rather than an exception; DegreesConverterApp likewise left for its own one-class 'example-degrees-converter' door in the Examples folder. ⚠ OTHER PARTS REACH IN: the four document doors in the `example-*` parts (SampleDocApp / SampleSlideApp / SampleDashboardApp / DegreesConverterApp each ASSEMBLE one of these citizens -- REQUIRED, so each declares it in `requiredParts` and the inherited `launch` awaits it) and 'demos' (DemoMenus builds an ImageWdgt, a SlideWdgt, a DocumentWdgt and the WelcomeMessageInfoWdgt, covered by `demos requires [authoring]`). Both pairings ARE verified now -- check-part-edges.js covers every source present at boot plus each lazy part.",
+-      "//requires": "⛔ MANDATORY, and it is INHERITANCE that makes it so. Classes here derive from 'app-kit' -- every Maker app from WindowedApp, every docked palette from ToolbarWdgt, every floating palette opener from ToolbarCreatorButtonWdgt, every tool button from CreatorButtonWdgt. A base class arriving concurrently is a race rather than a catchable error, so only `requires` (PartsRegistry loads it FULLY FIRST) makes this legal; a per-site await could not exist at a `class X extends Y` line at all.",
++      "//requires": "⛔ MANDATORY, and it is INHERITANCE that makes it so. Classes here derive from 'app-kit' -- every Maker app from WindowedApp, every palette from ToolbarWdgt. A base class arriving concurrently is a race rather than a catchable error, so only `requires` (PartsRegistry loads it FULLY FIRST) makes this legal; a per-site await could not exist at a `class X extends Y` line at all.",
+       "requires": ["app-kit"],
+       "dirs": ["src/authoring", "src/authoring-icons"],
+       "eager": false
+     },
+ 
+     "plots": {
+-      "//": "The plots/graphs family: AxisWdgt, PlotWithAxesWdgt, the four Example*Plot widgets and the 3D plot's little geometry kit (Point3D, Grid3D, PlaneGrid3D), plus the four creator buttons that make them, the PlotsToolbarWdgt palette and the button that pops it. 12 KB of code and ~19 KB of 3D scaffolding, none of it reachable until someone asks for a chart.",
++      "//": "The plots/graphs family: AxisWdgt, PlotWithAxesWdgt, the four Example*Plot widgets and the 3D plot's little geometry kit (Point3D, Grid3D, PlaneGrid3D), plus the product table whose rows make them and open their toolbar (PlotProducts) and the PlotsToolbarWdgt palette. 12 KB of code and ~19 KB of 3D scaffolding, none of it reachable until someone asks for a chart.",
+       "//eager": "LAZY, for the same reason as maps: production ships it (the sample dashboard, the sample slide and the sample doc all BUILD plots, so it cannot be dropped) but a lazy part's classes are absent from js/pre-compiled.js, so the first load does not carry it.",
+-      "//buttons": "⚠ The four creator buttons AND PlotsToolbarWdgt/PlotsToolbarCreatorButtonWdgt live here, not in core, and for two different reasons. The buttons: a creator button has no async seam (see the maps part), so it must sit in the part it creates from. The TOOLBAR: every one of its four items is a plot button, so a core toolbar filtering them out would open an EMPTY palette window -- worse than not offering it. Keeping the palette and its opener in the part means SuperToolbarWdgt filters ONE button and the palette is simply not offered until plots is in.",
+-      "//requires": "⛔ MANDATORY (inheritance): the four plot creator buttons extend CreatorButtonWdgt, PlotsToolbarWdgt extends ToolbarWdgt and PlotsToolbarCreatorButtonWdgt extends ToolbarCreatorButtonWdgt -- all in 'app-kit'. ⚠ This is the edge that used to be the argument for leaving those three base classes in core: naming 'authoring' (their old proposed home) would have meant fetching 225.5 KB of Makers to open a chart. Against the base layer's own part it is 23.3 KB of material every one of these classes is literally built from, which is why the objection went away rather than being accepted.",
++      "//products": "⚠ The product table (PlotProducts: the four plots' rows and the plots toolbar's) AND PlotsToolbarWdgt live here, not in core, and for two different reasons. The rows: a creator has no async seam (see the maps part), so the row it reads must sit in the part it makes from. The TOOLBAR: every one of its four items is a plot's creator, so a toolbar outside the part, its products not on offer, would open an EMPTY palette window -- worse than not offering it. Keeping the palette and the row that opens it in the part means the Super toolbar's list drops ONE name and the palette is simply not offered until plots is in.",
++      "//requires": "⛔ MANDATORY (inheritance): PlotsToolbarWdgt extends ToolbarWdgt, in 'app-kit'. ⚠ This is the edge that used to be the argument for leaving the toolbar's and the creators' base classes in core: naming 'authoring' (their old proposed home) would have meant fetching 225.5 KB of Makers to open a chart. Against the base layer's own part it is 23.3 KB of material every one of these classes is literally built from, which is why the objection went away rather than being accepted.",
+       "requires": ["app-kit"],
+       "dirs": ["src/graphs-plots-charts"],
+       "eager": false
+     },
+ 
+     "maps": {
+-      "//": "The two vector maps -- SimpleUSAMapIconWdgt and SimpleWorldMapIconWdgt, each with its *Appearance -- and the two toolbar buttons that create them. 8 files, ~39 KB, most of it the two appearances' outline tables (vector-path artwork as data): a slice the rest of the tree barely reaches into, and the least likely to be missed by a user who never opens it.",
++      "//": "The two vector maps -- SimpleUSAMapIconWdgt and SimpleWorldMapIconWdgt, each with its *Appearance -- the two little glyphs their creators show, and the product table whose rows make them (MapProducts). ~39 KB, most of it the two appearances' outline tables (vector-path artwork as data): a slice the rest of the tree barely reaches into, and the least likely to be missed by a user who never opens it.",
+       "//eager": "LAZY, and production ships it that way: a lazy part's classes are NOT in js/pre-compiled.js (the image is harvested by booting index.html, where lazy parts by definition do not load), so profiles/homepage.json can keep the Examples AND not download the artwork until someone asks for a map.",
+-      "//buttons": "⚠ WHY THE TWO CREATOR BUTTONS LIVE HERE rather than with the other sample content. A creator button has NO async seam -- CreatorWdgt.activated and CreatorButtonWdgt.grabbedWidgetSwitcheroo both consume _createWidgetToBeHandled()'s RETURN VALUE synchronously -- so a button outside this part could not await the load before constructing a map. Keeping the button in the part it creates from makes its mere EXISTENCE proof that its part is loaded, which is what turns an `if USAMapCreatorButtonWdgt?` filter in the core toolbars into a correct test instead of a swallowed click.",
+-      "//requires": "⛔ MANDATORY (inheritance): USAMapCreatorButtonWdgt and WorldMapCreatorButtonWdgt both extend CreatorButtonWdgt, which is in 'app-kit'. The note above says a creator button must live in the part it creates FROM; this is the other half of that -- it must also be ORDERED after the part it is built OUT OF.",
+-      "requires": ["app-kit"],
++      "//products": "⚠ WHY THE TWO MAPS' ROWS LIVE HERE (MapProducts) rather than in one table with every other product. A creator has NO async seam -- CreatorWdgt.activated and grabbedWidgetSwitcheroo both consume _createWidgetToBeHandled()'s RETURN VALUE synchronously -- so a row outside this part could not await the load before constructing a map. Keeping the row in the part it makes from makes the table's mere EXISTENCE proof that its part is loaded, which is what turns ProductCatalog's `if MapProducts?` into a correct test instead of a swallowed click: a creator stands only for a product on offer.",
++      "//requires": "NONE: the table names only this part's classes and core's. The creator that reads it (CreatorButtonWdgt, in 'app-kit') is made by a toolbar, which is itself built out of 'app-kit'.",
+       "dirs": ["src/maps"],
+       "eager": false
+     },
+diff --git a/buildSystem/profiles/homepage.json b/buildSystem/profiles/homepage.json
+index 51d93826..f10102ff 100644
+--- a/buildSystem/profiles/homepage.json
++++ b/buildSystem/profiles/homepage.json
+@@ -33,9 +33,9 @@
+     "without its door is code nothing opens -- but it is checked rather than remembered: lib/profile.js",
+     "reads each class's `requiredParts` against this list.",
+     "",
+-    "'app-kit' is the SHARED BASE LAYER every one of those parts is built out of -- the app protocol",
+-    "WindowedApp, the toolbar, and the creator-button family with CreatorWdgt, its",
+-    "base. Naming it is not a choice: 'authoring', 'plots', 'maps' and all five doors declare",
++    "'app-kit' is the SHARED BASE LAYER those parts are built out of -- the app protocol",
++    "WindowedApp, the toolbar, the creator button with CreatorWdgt, its base, and the product",
++    "tables' reader. Naming it is not a choice: 'authoring', 'plots' and all five doors declare",
+     "`requires: [\"app-kit\"]` because they EXTEND its classes, and lib/profile.js fails a profile",
+     "that ships a part without what it requires. It is LAZY like the rest, so it costs the image",
+     "nothing and arrives, in full and first, with whichever consumer is asked for.",
+diff --git a/buildSystem/profiles/lean.json b/buildSystem/profiles/lean.json
+index fc2e582e..46e27e6a 100644
+--- a/buildSystem/profiles/lean.json
++++ b/buildSystem/profiles/lean.json
+@@ -15,7 +15,7 @@
+     "    `{\"$src\"}` function edits are UNAFFECTED -- those only need the compiler, which every",
+     "    profile ships (arc 5 PR-D3).",
+     "  - NO 'app-kit', which is the shared base layer the app parts derive from -- the app protocol",
+-    "    WindowedApp, the toolbar, and the creator-button family with CreatorWdgt, its base. That",
++    "    WindowedApp, the toolbar, the creator button with CreatorWdgt, its base, and the product tables' reader. That",
+     "    is the CONSEQUENCE of the two lines below rather than a separate loss: this profile ships no",
+     "    part that derives from it, so the layer would be code with nothing built on it. ⚠ It is also",
+     "    the reason nothing here draws a Maker or an Examples icon -- createDesktop asks",

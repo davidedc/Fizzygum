@@ -1,0 +1,16 @@
+the page: index-sw.html
+SAVED. the Slides toolbar's creators: CreatorButtonWdgt "text box" (row "text box" of AuthoringProducts) | CreatorButtonWdgt "external link" (row "external link" of AuthoringProducts) | CreatorButtonWdgt "link to video" (row "link to video" of AuthoringProducts) | CreatorButtonWdgt "world map" (row "world map" of MapProducts) | CreatorButtonWdgt "USA map" (row "USA map" of MapProducts)
+the toolbar's window saved as a widget file names: AuthoringProducts, CreatorButtonWdgt, MapProducts
+the world (that window and a slide's) saved as a world snapshot names: AuthoringProducts, CreatorButtonWdgt, MapProducts
+a copy of the text box's creator: CreatorButtonWdgt "text box" (row "text box", the same table: true), its face a TextIconAppearance of its own: true
+page errors while saving: none
+OPENED the widget file: parts before: authoring IN, maps IN; after: authoring IN, maps IN
+  no error; said to the person: nothing
+  landed on the desktop: FrameWdgt; creators in the world: CreatorButtonWdgt "text box" (row "text box" of AuthoringProducts) | CreatorButtonWdgt "external link" (row "external link" of AuthoringProducts) | CreatorButtonWdgt "link to video" (row "link to video" of AuthoringProducts) | CreatorButtonWdgt "world map" (row "world map" of MapProducts) | CreatorButtonWdgt "USA map" (row "USA map" of MapProducts)
+  the world map's creator of the opened file makes: world map: SimpleWorldMapIconWdgt 240x125
+  page errors: none
+OPENED the world snapshot: parts before: authoring IN, maps IN; after: authoring IN, maps IN
+  no error; said to the person: nothing
+  landed on the desktop: AppLauncherWdgt, BinOpenerWdgt, AppLauncherWdgt, AppLauncherWdgt, AppLauncherWdgt, AppLauncherWdgt, AppLauncherWdgt, AppLauncherWdgt, AppLauncherWdgt, AppLauncherWdgt, AppLauncherWdgt, FolderShortcutWdgt, AnalogClockWdgt, FrameWdgt, SlideWdgt, DocumentWdgt; creators in the world: CreatorButtonWdgt "text box" (row "text box" of AuthoringProducts) | CreatorButtonWdgt "external link" (row "external link" of AuthoringProducts) | CreatorButtonWdgt "link to video" (row "link to video" of AuthoringProducts) | CreatorButtonWdgt "world map" (row "world map" of MapProducts) | CreatorButtonWdgt "USA map" (row "USA map" of MapProducts) | CreatorButtonWdgt "text box" (row "text box" of AuthoringProducts) | CreatorButtonWdgt "external link" (row "external link" of AuthoringProducts) | CreatorButtonWdgt "link to video" (row "link to video" of AuthoringProducts) | CreatorButtonWdgt "world map" (row "world map" of MapProducts) | CreatorButtonWdgt "USA map" (row "USA map" of MapProducts)
+  the world map's creator of the opened file makes: world map: SimpleWorldMapIconWdgt 240x125
+  page errors: none

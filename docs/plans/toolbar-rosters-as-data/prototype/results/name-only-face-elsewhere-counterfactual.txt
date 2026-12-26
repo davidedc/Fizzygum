@@ -1,0 +1,20 @@
+the page: index.html
+SAVED. the Slides toolbar's creators: CreatorButtonWdgt "text box" (row "text box" of AuthoringProducts) | CreatorButtonWdgt "external link" (row "external link" of AuthoringProducts) | CreatorButtonWdgt "link to video" (row "link to video" of AuthoringProducts) | CreatorButtonWdgt "world map" (row "world map" of MapProducts) | CreatorButtonWdgt "USA map" (row "USA map" of MapProducts)
+the toolbar's window saved as a widget file names: AuthoringProducts, CreatorButtonWdgt, MapProducts
+the world (that window and a slide's) saved as a world snapshot names: AuthoringProducts, CreatorButtonWdgt, MapProducts
+a copy of the text box's creator: CreatorButtonWdgt "text box" (row "text box", the same table: true), its face a TextIconAppearance of its own: true
+page errors while saving: none
+COUNTERFACTUAL: 2 class key(s) naming MapProducts rewritten in the widgetFile; it now names: AuthoringProducts, CreatorButtonWdgt
+COUNTERFACTUAL: 4 class key(s) naming MapProducts rewritten in the worldFile; it now names: AuthoringProducts, CreatorButtonWdgt
+COUNTERFACTUAL: 2 face record(s) of the maps part rewritten to TextIconAppearance in the widgetFile; classes of the maps part it still names: none
+COUNTERFACTUAL: 4 face record(s) of the maps part rewritten to TextIconAppearance in the worldFile; classes of the maps part it still names: none
+OPENED the widget file: parts before: authoring absent, maps absent; after: authoring IN, maps absent
+  no error; said to the person: nothing
+  landed on the desktop: FrameWdgt; creators in the world: CreatorButtonWdgt "text box" (row "text box" of AuthoringProducts) | CreatorButtonWdgt "external link" (row "external link" of AuthoringProducts) | CreatorButtonWdgt "link to video" (row "link to video" of AuthoringProducts) | CreatorButtonWdgt "world map" (row "world map" of AuthoringProducts) | CreatorButtonWdgt "USA map" (row "USA map" of AuthoringProducts)
+  the world map's creator of the opened file makes: NOTHING, it throws: Cannot read properties of undefined (reading 'make')
+  page errors: none
+OPENED the world snapshot: parts before: authoring absent, maps absent; after: authoring IN, maps absent
+  no error; said to the person: nothing
+  landed on the desktop: AppLauncherWdgt, BinOpenerWdgt, AppLauncherWdgt, AppLauncherWdgt, AppLauncherWdgt, AppLauncherWdgt, AppLauncherWdgt, AppLauncherWdgt, AppLauncherWdgt, AppLauncherWdgt, AppLauncherWdgt, FolderShortcutWdgt, AnalogClockWdgt, FrameWdgt, SlideWdgt, DocumentWdgt; creators in the world: CreatorButtonWdgt "text box" (row "text box" of AuthoringProducts) | CreatorButtonWdgt "external link" (row "external link" of AuthoringProducts) | CreatorButtonWdgt "link to video" (row "link to video" of AuthoringProducts) | CreatorButtonWdgt "world map" (row "world map" of AuthoringProducts) | CreatorButtonWdgt "USA map" (row "USA map" of AuthoringProducts) | CreatorButtonWdgt "text box" (row "text box" of AuthoringProducts) | CreatorButtonWdgt "external link" (row "external link" of AuthoringProducts) | CreatorButtonWdgt "link to video" (row "link to video" of AuthoringProducts) | CreatorButtonWdgt "world map" (row "world map" of AuthoringProducts) | CreatorButtonWdgt "USA map" (row "USA map" of AuthoringProducts)
+  the world map's creator of the opened file makes: NOTHING, it throws: Cannot read properties of undefined (reading 'make')
+  page errors: none

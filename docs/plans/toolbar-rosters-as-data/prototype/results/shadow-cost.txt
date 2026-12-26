@@ -1,0 +1,16 @@
+SWCanvas dpr 1 | 240x125 (its creator's) | a 24x24 damage | scratch of the damage 0.15 ms | scratch of the box 0.12 ms | scratch of the box, the damage alone blackened 0.10 ms
+SWCanvas dpr 1 | 240x125 (its creator's) | the whole widget | scratch of the damage 0.23 ms | scratch of the box 0.22 ms | scratch of the box, the damage alone blackened 0.30 ms
+SWCanvas dpr 1 | 1200x625 (stretched) | a 24x24 damage | scratch of the damage 0.09 ms | scratch of the box 0.76 ms | scratch of the box, the damage alone blackened 0.24 ms
+SWCanvas dpr 1 | 1200x625 (stretched) | the whole widget | scratch of the damage 3.24 ms | scratch of the box 3.39 ms | scratch of the box, the damage alone blackened 4.66 ms
+SWCanvas dpr 2 | 240x125 (its creator's) | a 24x24 damage | scratch of the damage 0.12 ms | scratch of the box 0.23 ms | scratch of the box, the damage alone blackened 0.16 ms
+SWCanvas dpr 2 | 240x125 (its creator's) | the whole widget | scratch of the damage 0.60 ms | scratch of the box 0.63 ms | scratch of the box, the damage alone blackened 0.87 ms
+SWCanvas dpr 2 | 1200x625 (stretched) | a 24x24 damage | scratch of the damage 0.09 ms | scratch of the box 2.80 ms | scratch of the box, the damage alone blackened 0.54 ms
+SWCanvas dpr 2 | 1200x625 (stretched) | the whole widget | scratch of the damage 12.10 ms | scratch of the box 11.80 ms | scratch of the box, the damage alone blackened 17.76 ms
+native   dpr 1 | 240x125 (its creator's) | a 24x24 damage | scratch of the damage 0.04 ms | scratch of the box 0.04 ms | scratch of the box, the damage alone blackened 0.05 ms
+native   dpr 1 | 240x125 (its creator's) | the whole widget | scratch of the damage 0.05 ms | scratch of the box 0.04 ms | scratch of the box, the damage alone blackened 0.06 ms
+native   dpr 1 | 1200x625 (stretched) | a 24x24 damage | scratch of the damage 0.04 ms | scratch of the box 0.32 ms | scratch of the box, the damage alone blackened 0.19 ms
+native   dpr 1 | 1200x625 (stretched) | the whole widget | scratch of the damage 0.27 ms | scratch of the box 0.27 ms | scratch of the box, the damage alone blackened 0.33 ms
+native   dpr 2 | 240x125 (its creator's) | a 24x24 damage | scratch of the damage 0.04 ms | scratch of the box 0.04 ms | scratch of the box, the damage alone blackened 0.09 ms
+native   dpr 2 | 240x125 (its creator's) | the whole widget | scratch of the damage 0.06 ms | scratch of the box 0.11 ms | scratch of the box, the damage alone blackened 0.07 ms
+native   dpr 2 | 1200x625 (stretched) | a 24x24 damage | scratch of the damage 0.03 ms | scratch of the box 0.18 ms | scratch of the box, the damage alone blackened 0.21 ms
+native   dpr 2 | 1200x625 (stretched) | the whole widget | scratch of the damage 0.14 ms | scratch of the box 0.14 ms | scratch of the box, the damage alone blackened 0.14 ms

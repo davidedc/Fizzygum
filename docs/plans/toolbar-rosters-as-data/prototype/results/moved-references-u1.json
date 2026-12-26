@@ -1,0 +1,18 @@
+[
+  {"test":"SystemTest_macroEveryCreatorMakesItsProduct","shot":"image_1","pointer":"finger","dpr":1,"after":"f180b3c1bbf02b26b3c0f837ef35800503c5df9f6677392fd51d4221ad174290"},
+  {"test":"SystemTest_macroEveryCreatorMakesItsProduct","shot":"image_1","pointer":"finger","dpr":2,"after":"f34c65fbbac2392d0a36fae446ed7e2e4041ad4899b8b96f8a0cb89a81d646e8"},
+  {"test":"SystemTest_macroEveryCreatorMakesItsProduct","shot":"image_1","pointer":"mouse","dpr":1,"after":"c4d9cf066060fb51627e2990884fcd405cbdc52474ec224a5761bf1a7b78bc88"},
+  {"test":"SystemTest_macroEveryCreatorMakesItsProduct","shot":"image_1","pointer":"mouse","dpr":2,"after":"2d05b0f20deb19d753571655ddb5048af6b5704420a90c93c8cd141c0c1f68fc"},
+  {"test":"SystemTest_macroEveryCreatorMakesItsProduct","shot":"image_2","pointer":"finger","dpr":1,"after":"694a252d1d501132e58a3a4f320f9cce73afac75a078e7483eef796242e899e3"},
+  {"test":"SystemTest_macroEveryCreatorMakesItsProduct","shot":"image_2","pointer":"finger","dpr":2,"after":"90e5999ed90cf5cdb2c56e55ef305d2d1cb04ba14cc6a63bcba52fb2980689d5"},
+  {"test":"SystemTest_macroEveryCreatorMakesItsProduct","shot":"image_2","pointer":"mouse","dpr":1,"after":"29d26256fa7a60ca518a3d02b5b75c3a6f39d11ba1f11d2b26240a307558f43d"},
+  {"test":"SystemTest_macroEveryCreatorMakesItsProduct","shot":"image_2","pointer":"mouse","dpr":2,"after":"a301ac8f397ad70a65a457ba56295a9d047cd860c6c36ab080f98f8eaf3eacde"},
+  {"test":"SystemTest_macroEveryCreatorMakesItsProduct","shot":"image_3","pointer":"finger","dpr":1,"after":"ecafaf46f1bb5f250c40296d9f28f8a963d027dcf41c947fd0474d765392de3d"},
+  {"test":"SystemTest_macroEveryCreatorMakesItsProduct","shot":"image_3","pointer":"finger","dpr":2,"after":"3d7ca613b5ba494e38d5e5caa841f49339bc328b17744687c93a006fcf3050ad"},
+  {"test":"SystemTest_macroEveryCreatorMakesItsProduct","shot":"image_3","pointer":"mouse","dpr":1,"after":"2d30f903aae89dde063ddff761b59fa23824524afedebe1dc65d401a14c156b3"},
+  {"test":"SystemTest_macroEveryCreatorMakesItsProduct","shot":"image_3","pointer":"mouse","dpr":2,"after":"36c1e7f072533521265c5833302f5f02a104d9fced5ff88460e0d535d8f8bbb2"},
+  {"test":"SystemTest_macroEveryCreatorMakesItsProduct","shot":"image_4","pointer":"finger","dpr":1,"after":"1d0f48daabae31f8201984955e586a34dc4daf7ffa49aae441e63587f7c33b3d"},
+  {"test":"SystemTest_macroEveryCreatorMakesItsProduct","shot":"image_4","pointer":"finger","dpr":2,"after":"cebd2e9ec80f69f1a77206321ac4dbe51978dbf2d8a9cdf2173fc3f4f19aab2c"},
+  {"test":"SystemTest_macroEveryCreatorMakesItsProduct","shot":"image_4","pointer":"mouse","dpr":1,"after":"959a44a3f3b2f9d4e82cc8fc8df3c650e14d064df6cc17ad36a09cf58759cf36"},
+  {"test":"SystemTest_macroEveryCreatorMakesItsProduct","shot":"image_4","pointer":"mouse","dpr":2,"after":"eb8814ec9bc6b4b8e2462798259fdcfb1665fab5ea3a68414bde2fba4f5b6962"}
+]
