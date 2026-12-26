@@ -80,8 +80,9 @@ role") applied to prose, and the same shape as the damage/dirty law in
 ## command — an act a person asks for
 
 - **A command** is an act a person asks for by choosing it: a menu's or a command panel's row (`CommandSpec`,
-  `CommandPanelWdgt`), a button's target (the graph's command edge, which confers nothing on storage), a key a
-  keyboard receiver acts on rather than leaving it to the browser (`actsOnKeyAsCommand`).
+  `CommandPanelWdgt`), a button's target (the graph's command edge, which confers nothing on storage), a key the
+  world acts on rather than leaving it to the browser (`WorldWdgt.keyIsACommand`, which asks whoever the key goes
+  to: the caret's or the editor focus's `actsOnKeyAsCommand`, or the world's own verbs).
 - A method that changes something, as against one that only answers (a query), is a **settling** or an
   **effectful** method, the call-separation gate's two kinds (`check-call-separation.js`), never a command. A
   shell's command, a drawing context's drawing commands and LiveCodeLang's commands are the platform's words, each

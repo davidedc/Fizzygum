@@ -183,9 +183,8 @@ Keeping this in one doc is what stops the two walkers from drifting silently.
   world snapshot while a text in it is being edited carries no caret, at whatever depth the
   text stands — a rotated text's own copy included, whose caret stands in its transform island
   — and neither walk touches the original: its edit goes on. A caret that travelled would join
-  the keyboard receivers and the stepping widgets (the copy's aligners, a record's
-  `memberships`), outlive the edit (`world.stopEditing` ends only `world.caret`) and type into
-  the copy's text. The rule is asked of the CHILDREN a walk meets: a copy or a save whose ROOT
+  the stepping widgets (the copy's aligners, a record's `memberships`) and outlive the edit
+  (`world.stopEditing` ends only `world.caret`), a caret the world hands no key. The rule is asked of the CHILDREN a walk meets: a copy or a save whose ROOT
   is such a widget carries it (no gesture makes one: the pointer never lands on a caret or an
   overlay), and a field holding one would meet the external-widget rule above (none does). The
   edited TEXT travels as it stands, with the text typed so far, its undo history and its

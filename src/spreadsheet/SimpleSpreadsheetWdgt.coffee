@@ -70,14 +70,13 @@
 #     otherwise that key ends it through the commit, as a click elsewhere in the sheet does
 #     either way: the commit writes what the editor holds, but nothing in view mode or once the
 #     editor's cell has left the viewport (processKeyDown, _acceptEditNoSettle). While the caret
-#     edit is live this widget's processKeyDown IGNORES keys (the caret owns them; the
-#     receivers-Set dispatch snapshot in KeydownInputEvent keeps the edit-starting key from
-#     double-delivering into the fresh caret); Tab is swallowed at the cell. Multi-line
-#     editing stays deferred (spec §9.1).
+#     edit is live no key reaches this widget's processKeyDown (the caret takes them, and a key
+#     that starts an edit is not handed to the caret it builds: WorldWdgt.pressKey); Tab is
+#     swallowed at the cell. Multi-line editing stays deferred (spec §9.1).
 #
-# Keyboard selection + editing use the standard receiver path (world.keyboardEventsReceivers, which
-# I join when built, + processKeyDown, which acts while I am the editor focus, show and no caret is
-# live); never a DOM listener.
+# Keyboard selection + editing use the world's key route (WorldWdgt.pressKey: with no caret live a
+# key goes to the editor focus, and I answer processKeyDown, acting while I am that focus and
+# show); never a DOM listener.
 # I HOLD AN EDIT MODE, my own (providesAmenitiesForEditing; my window's strip switches it with its
 # pencil, as every Maker's). In VIEW mode I am a sheet to read and to use: I take no entry -- my edit
 # start, commit and clear refuse (_takesEntry), and my cells' drop and drag-out with them -- my headers
@@ -219,10 +218,6 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
     # and restores/copies the cells and the bars instead, which _reindexCellsNoSettle then adopts
     # through the same funnel — no double grid).
     @_reDeriveViewNoSettle()
-    # I hear the keyboard from the start and act on it while I am the editor focus, show and no
-    # caret is live (processKeyDown). A copy and a restore are receivers
-    # through the membership they carry (Widget's copy hook, the serializer's marker).
-    world.keyboardEventsReceivers.add @
     return
 
   colloquialName: -> "spreadsheet"
@@ -938,19 +933,21 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
 
   # standard keyboard path (§1.17): the keys are mine while I am the EDITOR FOCUS — the thing the
   # user works on, which a click in me, or my window's opening, makes me (WorldWdgt.openFrameWith) —
-  # I show on a screen, and no caret is live. A live caret owns every key, whether it edits me (in a
-  # cell or the formula bar: Enter / Escape / Tab come back through the accept / cancel / nextTab
-  # handlers holding the editor) or any other text; and once the user works on something else, keys
-  # reach me and I let them pass. So of several sheets, only the focused one acts (a duplicate
-  # carries its original's membership and never edits in lockstep), and a sheet clicked earlier
-  # never takes the keys typed into another text. In SELECTION mode I drive the grid keys (arrows /
-  # Tab / Enter / F2 / Delete / type-to-edit). PUBLIC event entry: it opens the ONE settle; the
-  # mode handler + edit lifecycle below are NoSettle cores (mount/teardown of the overlay editor
-  # mutate the tree, so they run inside this settle — the layering discipline).
+  # I show on a screen, and no caret is live. The world hands me a key on those terms
+  # (WorldWdgt.pressKey: the live caret takes every key, whether it edits me -- in a cell or the
+  # formula bar: Enter / Escape / Tab come back through the accept / cancel / nextTab handlers
+  # holding the editor -- or any other text; with none, the key goes to the editor focus). So of
+  # several sheets, only the focused one acts (a duplicate never edits in lockstep), and a sheet
+  # clicked earlier never takes the keys typed into another text. In SELECTION mode I drive the grid
+  # keys (arrows / Tab / Enter / F2 / Delete / type-to-edit). I ANSWER WHETHER THE KEY WAS MINE: true
+  # for a key I act on, so the world reads no verb of its own in it; any other key I leave to the
+  # world (an undo chord, which it sends to the surface I stand on). PUBLIC event entry: it opens
+  # the ONE settle; the mode handler + edit lifecycle below are NoSettle cores (mount/teardown of
+  # the overlay editor mutate the tree, so they run inside this settle — the layering discipline).
   processKeyDown: (key, code, shiftKey, ctrlKey, altKey, metaKey) ->
-    # early-return-sanctioned: every key reaches every receiver, and a key that is not mine must
-    # not open a settle.
-    return unless @_keysAreMine()
+    # early-return-sanctioned: a key that is not mine must not open a settle (a program may hand
+    # me one while I am not the focus, or do not show).
+    return false unless @_keysAreMine()
     # AN EDIT LEFT OPEN -- its caret ended by a path that fires no accept or cancel: my window put away
     # (collapsed, or closed into storage), where the world ends the caret of a text on no screen
     # (WorldWdgt._keepEditingOnScreenNoSettle), or the flip to view mode, among others -- RESUMES on my next
@@ -965,15 +962,16 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
         not editor.surelyNotShowingUpOnScreenBasedOnVisibilityCollapseAndOrphanage() and editor.isTextEntryField()
       @_settleLayoutsAfter => world._editNoSettle editor
       world.caret.processKeyDown key, code, shiftKey, ctrlKey, altKey, metaKey
-      return
+      return true
+    wasMine = false
     @_settleLayoutsAfter =>
       # the key ENDS any other edit left open through the commit (_acceptEditNoSettle), which writes what its
       # editor holds, but nothing while I sit in view-mode content or once its cell has left my viewport (the
       # commit's unreachable-editor branch drops it); then I handle the key in selection mode. A click
       # elsewhere in me ends an edit left open the same way (activated).
       @_acceptEditNoSettle() if @_editing
-      @_processKeyWhileSelectingNoSettle key, code, shiftKey, ctrlKey, altKey, metaKey
-    return
+      wasMine = @_processKeyWhileSelectingNoSettle key, code, shiftKey, ctrlKey, altKey, metaKey
+    wasMine
 
   # whether the keys are mine (processKeyDown, above; actsOnKeyAsCommand, below): I am the editor focus, I show on
   # a screen, and no caret is live. Put away (my window collapsed or closed into storage, or I am hidden) I stay
@@ -1004,10 +1002,10 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
   _entryMoveFor: (how) ->
     if how? and Object::hasOwnProperty.call(SimpleSpreadsheetWdgt.entryMoves, how) then SimpleSpreadsheetWdgt.entryMoves[how]
 
-  # whether I act on this key as a COMMAND, asked of every keyboard receiver by the browser bridge so that the
-  # browser's own default stays off such a key (BrowserInputBridge._aKeyboardReceiverActsOnAsCommand): an arrow,
-  # while the keys are mine. I move my selection on it whatever modifier is held, so the page's scroll must stay off
-  # it; the key's code, which every receiver is asked with, tells me nothing more. Tab, space, Backspace and the
+  # whether I act on this key as a COMMAND, asked of whoever a key goes to so that the browser's own default stays
+  # off such a key (WorldWdgt.keyIsACommand): an arrow, while the keys are mine. I move my selection on it
+  # whatever modifier is held, so the page's scroll must stay off it; the key's code, which I am asked with, tells me
+  # nothing more. Tab, space, Backspace and the
   # browser's page-leaving chords (Back on a Mac's Cmd+Left, on a PC's Alt+Left, among them) already are, on every
   # page (BrowserInputBridge._keydownDefaultIsPrevented); my other keys have no default to keep off in the browsers the
   # suite runs (Chrome, Safari). The arrows' "whatever modifier" is read in two places, here and in
@@ -1031,17 +1029,20 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
   # minimally to keep the selection in view); Tab / Shift+Tab move right / left as they do out of
   # an edit; Enter/F2 edit the existing source; Delete and Backspace CLEAR the cell (its content,
   # never its format); a printable key begins an edit seeded with that character (Excel-style
-  # type-to-edit).
+  # type-to-edit). Answers whether the key was one of these (true), for processKeyDown's own answer.
   _processKeyWhileSelectingNoSettle: (key, code, shiftKey, ctrlKey, altKey, metaKey) ->
     arrowMove = SimpleSpreadsheetWdgt.arrowMoves[key]
-    return @_moveSelectionNoSettle arrowMove[0], arrowMove[1] if arrowMove?
+    if arrowMove?
+      @_moveSelectionNoSettle arrowMove[0], arrowMove[1]
+      return true
     switch key
       when "Tab" then @_moveSelectionNoSettle (if shiftKey then -1 else 1), 0
       when "Enter", "F2" then @_startEditNoSettle @_currentCellSource()
       when "Delete", "Backspace" then @_clearSelectedCellNoSettle()
       else
-        @_startEditNoSettle key if @_isPrintable key, code, ctrlKey, altKey, metaKey
-    return
+        return false unless @_isPrintable key, code, ctrlKey, altKey, metaKey
+        @_startEditNoSettle key
+    true
 
   # THE one move of the selection: by (dCol, dRow), clamped to the logical sheet, the view
   # following it, and the move told to whatever mirrors my selection — the editing tools (their
@@ -1764,9 +1765,8 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
   # The @model? guard covers the deserialization path, where an Object.create'd instance can be
   # destroyed before its model lands; forEachCell over an empty Map is a no-op, and
   # removeAllEdgesOf is cheap for a cell that was never a node.
-  # My keyboard membership needs no line here — the base core drops me from world.keyboardEventsReceivers
-  # itself, and the whole subtree (panel, headers, cells, any live editor on a cell) goes down with
-  # super's child destruction.
+  # The whole subtree (panel, headers, cells, any live editor on a cell) goes down with super's child
+  # destruction.
   _destroyNoSettle: ->
     super
     @model?.forEachCell (cell) -> world.dataflow?.removeAllEdgesOf cell

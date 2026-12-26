@@ -14,15 +14,14 @@
 # Note 1: we deep-copy all kinds of data structures, not just widgets.
 # Note 2: the copying mechanism also takes care of inserting the copied widget
 # in whatever other data structures the original widget was in (the
-# alignCopiedWidgetTo* hooks: damage rectangles, stepping, reference tracker,
-# keyboard receivers).
+# alignCopiedWidgetTo* hooks: damage rectangles, stepping, reference tracker).
 # Note 3: a copy is BUILT WHOLE before anything outside it learns of it. Each widget shell's
 # registration in its classes' instance sets (in the order the walk built the shells) and each
 # object's alignment and last-chance hook (Note 2, _reactToBeingCopied; in the order the walk
 # finished the objects, a child before its parent) wait, and run only once the walk has copied
 # everything (duplicate). So a copy refused part-way -- a value of a type the copier does not
 # know (_copyFizzygumObject's closed set) -- leaves no half-built widget in an instance set, the
-# stepping set, a damage list or the keyboard receivers. (Its shells did take fresh IDs.)
+# stepping set or a damage list. (Its shells did take fresh IDs.)
 # Note 4: a refusal names where the refused value is held, as a save's does, in SerializationError's one path
 # vocabulary: each step the walk took to reach it -- a property, an Array's item, a Map's value, a Set's item, a widget
 # of the copy entered -- is told to the refusal as it unwinds through that step (_refusalThrough), and duplicate names
@@ -234,7 +233,6 @@ class Duplicator
       obj.alignCopiedWidgetToDamageInfoDataStructures? cloneOfMe
       obj.alignCopiedWidgetToSteppingStructures? cloneOfMe
       obj.alignCopiedWidgetToReferenceTracker? cloneOfMe
-      obj.alignCopiedWidgetToKeyboardEventsReceiversSet? cloneOfMe
       cloneOfMe._reactToBeingCopied?()
 
     cloneOfMe

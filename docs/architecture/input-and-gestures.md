@@ -646,7 +646,7 @@ each way has ONE funnel that tells the hand:
 
 - **A death.** `Widget._destroyNoSettle`, the funnel every death passes through, tells the hand
   (`ActivePointerWdgt.noteWidgetDestroyed`), as it tells the world's other registries of live
-  widgets (the caret, the editor focus, stepping, the keyboard receivers, dataflow). A corpse is
+  widgets (the caret, the editor focus, stepping, dataflow). A corpse is
   owed nothing.
 - **Being put away** — into storage alive (the bin, or the shelf when something still reaches it).
   `Widget._closeNoSettle`, the funnel every close passes through (a close button, a menu's Close or
@@ -798,13 +798,18 @@ own (`User.keyboardFamilyOfThisPage`: a Mac, an iPhone or an iPad is "mac", ever
   with Shift `"redo"`, and a PC's Ctrl+Y `"redo"`; the caret's own keystroke handling reads it before `verbFor`.
   While NO caret is live, the WORLD takes those chords for what an undo acts on (`WorldWdgt.undoSubject`: the surface
   the editor focus stands on while it keeps a step, else that focus while it keeps one of its own; `toolbars.md` §5.4).
-  ONE route: `KeydownInputEvent.processEvent`, after the keyboard receivers, hands every key to
-  `WorldWdgt.processKeyDownAsFocusVerb`, which sends the chord's verb to it while its `canUndo` or `canRedo` answers
-  yes (a key with nothing to take back or bring again does nothing; a drawing or a panel would refuse it in words). The rule that while a caret is live the keys are its own is stated once, in
-  `WorldWdgt.focusVerbForKey`, which answers no verb while a caret is live; the route asks it once the receivers
-  are done, since a receiver can build a caret and hand it the key (a sheet's edit left open resumes inside them),
-  and the world would then act on the key a second time. The bridge asks the world the same question (read in
-  `_aKeyboardReceiverActsOnAsCommand`), so the browser's default stays off a chord the world takes.
+  ONE route, `WorldWdgt.pressKey`, which a keydown event (`KeydownInputEvent.processEvent`) and a program typing
+  both call: a key goes to the live caret; with none, to the editor focus where it takes keys of its own (it
+  answers `processKeyDown`, and answers true for a key that was one of them: a spreadsheet, for the keys of its
+  grid); and a key the focus leaves goes to `WorldWdgt.processKeyDownAsFocusVerb`, which sends the chord's verb to
+  what an undo acts on while its `canUndo` or `canRedo` answers yes (a key with nothing to take back or bring again
+  does nothing; a drawing or a panel would refuse it in words). No widget is registered to hear the keyboard: who
+  takes a key is read off the caret and the focus as it arrives. The rule that while a caret is live the keys are
+  its own is stated once more where the world would act, in `WorldWdgt.focusVerbForKey`, which answers no verb while
+  a caret is live: the focus can build a caret for a key and hand it over (a sheet's edit left open resumes), and
+  the world must not then act on that key a second time. The bridge asks the world whether a key is a command
+  along the same order (`WorldWdgt.keyIsACommand`, read in `_theWorldActsOnAsCommand`), so the browser's default
+  stays off a chord the world takes.
 - ONE rule says whether a keystroke that is no verb may TYPE, `CaretWdgt.keystrokeMayType`, asked by
   the caret and by a spreadsheet's type-to-edit: with neither Ctrl nor Cmd held, or as AltGr on a PC.
   Windows reports AltGr as Ctrl+Alt, so a one-character key with Ctrl and Alt and no Win key types
@@ -816,10 +821,10 @@ own (`User.keyboardFamilyOfThisPage`: a Mac, an iPhone or an iPad is "mac", ever
   code (`MacroToolkit.syntheticEventsShortcutsAndSpecialKeys_InputEvents`), so a test of this rule
   queues `KeydownInputEvent`s with real codes.
 - The caret's keystroke handling reads it, and so, through the caret, does the browser bridge: every key
-  a keyboard receiver acts on as a command has its browser default kept off, on the canvas and on the
-  virtual keyboard's input alike (`BrowserInputBridge._aKeyboardReceiverActsOnAsCommand` asks each
-  receiver's `actsOnKeyAsCommand`: the world's live caret's verbs through `verbFor`; a spreadsheet's
-  arrows while it is the focus, shows on a screen and has no live caret, which it moves on whatever modifier is
+  the world acts on as a command has its browser default kept off, on the canvas and on the
+  virtual keyboard's input alike (`BrowserInputBridge._theWorldActsOnAsCommand` asks `WorldWdgt.keyIsACommand`,
+  which asks whoever the key goes to, by its `actsOnKeyAsCommand`: the live caret's verbs through `verbFor`; with
+  no caret, the focused spreadsheet's arrows while it shows on a screen, which it moves on whatever modifier is
   held; a focused sheet put away, its window collapsed or closed, stays the focus but takes no key, so its arrows'
   defaults are not kept off). That keeps off the page's scroll on the arrows, Home and End; typing is never
   prevented.

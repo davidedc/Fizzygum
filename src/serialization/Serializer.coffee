@@ -24,8 +24,6 @@ class Serializer
   # itself (a restored throttled stepper NaN-stalls otherwise -- see _runChildrensStepFunction), and a
   # viewport saved mid-gesture, whose dropped scroll step was the one thing it stepped for, leaves the
   # set in its own hook, pass 4(c) (ViewportWdgt._afterDeserialization); the
-  # KEYBOARD dispatch reads only the prototype method, and the one receiver with transient state (the
-  # spreadsheet) rebuilds it in the per-class hook, pass 4(c), before any event can arrive; the
   # REFERENCE TRACKER's consumers read destroyed + referencedWidget, both serialized (ShortcutWdgt
   # declares no transients); the OPENPOPUPS consumers read isOrphan()/instanceNumericID (re-derived /
   # serialized) and an opener's search for its own open menu its widgetOpeningThePopUp and title (both
@@ -37,7 +35,6 @@ class Serializer
   # transient-dropped?
   @WORLD_SET_MEMBERSHIPS:
     stepping:         "steppingWdgts"
-    keyboardReceiver: "keyboardEventsReceivers"
     referenceTracker: "widgetsReferencingOtherWidgets"
     openPopUp:        "openPopUps"
 

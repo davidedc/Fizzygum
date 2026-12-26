@@ -560,13 +560,11 @@ class WorldWdgt extends IconGridPanelWdgt
 
   # the world's input and text-editing state, all established in the constructor.
   #   @hand — the ONE ActivePointerWdgt: the pointer, and the carrier of whatever is being dragged.
-  #   @keyboardEventsReceivers — widgets currently listening for keyboard input.
   #   @caret — the single live CaretWdgt, or undefined when nothing is being edited.
   #   @lastEditedText — the widget the caret was last in, kept after the caret goes so an editor
   #     can still act on "the text the user last touched" (see @editorFocusWdgt above).
   #   @temporaryHandlesAndLayoutAdjusters — the ephemeral handles/adjusters overlaid on a widget.
   hand: undefined
-  keyboardEventsReceivers: undefined
   caret: undefined
   lastEditedText: undefined
   temporaryHandlesAndLayoutAdjusters: undefined
@@ -717,7 +715,6 @@ class WorldWdgt extends IconGridPanelWdgt
     # additional properties:
     @isDevMode = false
     @hand = new ActivePointerWdgt
-    @keyboardEventsReceivers = new Set
     @lastEditedText = undefined
     @caret = undefined
     @temporaryHandlesAndLayoutAdjusters = new Set
@@ -3761,7 +3758,7 @@ class WorldWdgt extends IconGridPanelWdgt
     # EPHEMERAL WORLD-LEVEL COLLECTIONS, same shape as the highlights and the pinout sets above: none is
     # emptied by fullDestroyChildren (they are world state, not tree state) and none is emptied by
     # Widget._destroyNoSettle (which unregisters the dying widget from the registries of LIVE widgets --
-    # stepping, the keyboard receivers, the click-outside set, the caret, the editor focus, dataflow,
+    # stepping, the click-outside set, the caret, the editor focus, dataflow,
     # the hand's press bookings -- and leaves these ephemeral world-level collections outside its
     # remit). So tearing down
     # with a menu open or handles shown leaks dead refs into
@@ -4191,9 +4188,9 @@ class WorldWdgt extends IconGridPanelWdgt
   # the person's keyboard (CaretWdgt.historyVerbFor, the one reading of a chord and Shift, with the family a caret
   # reads) and what an undo acts on (undoSubject) answers it; else undefined, and always while a caret is live: its
   # keys are its own (CaretWdgt.processKeyDown), a rule the key route (KeydownInputEvent.processEvent) leaves to me.
-  # Asked by the browser bridge, to keep the browser's own default off a key I take
-  # (BrowserInputBridge._aKeyboardReceiverActsOnAsCommand), and by my own route below, once the keyboard receivers
-  # are done with the key, so a caret one of them builds for it (a sheet's edit left open) keeps it.
+  # Asked where the browser's own default is kept off a key I take (keyIsACommand), and by my own route below,
+  # once the editor focus has left the key to me, so a caret the focus built for it (a sheet's edit left open) keeps
+  # it.
   focusVerbForKey: (key, code, shiftKey, ctrlKey, altKey, metaKey) ->
     return undefined if @caret?
     verb = CaretWdgt.historyVerbFor key, code, shiftKey, ctrlKey, altKey, metaKey, @user.keyboardFamily
@@ -4201,27 +4198,43 @@ class WorldWdgt extends IconGridPanelWdgt
 
   # A KEY GOES DOWN: the keyboard's one funnel, through which a keydown event (KeydownInputEvent.processEvent) and a
   # program typing (the macro toolkit's script mode: src/macros/CLAUDE.md, "Drive mode") both hand me a key, with the
-  # modifiers held as it goes down. Every keyboard receiver hears it (a caret, a sheet that has the keyboard), then I
-  # do, for what I act on with no caret live.
-  #   SNAPSHOT the receivers: the key is delivered to the receivers registered when it ARRIVED. A receiver added
-  # while it is being handled (world.edit creating a caret from inside a receiver's handler — a Tab hop's
-  # switchTextFieldFocus, the spreadsheet starting a cell edit on a printable/Enter key) must NOT also receive it:
-  # iterating the live Set made one Tab press runaway-hop through every entry field (each new caret was visited and
-  # re-handled the same Tab), and made an edit-starting key double-deliver into the fresh caret (a seeded char typed
-  # twice; Enter-to-edit instantly self-accepted).
-  #   Then I am handed the key, for what I act on with no caret live (an undo chord sent to a drawing:
-  # processKeyDownAsFocusVerb). The rule that while a caret is live the keys are its own is mine, stated once where
-  # I would act (focusVerbForKey, which the browser bridge asks too), and it is asked once the receivers are done: a
-  # receiver can build a caret and hand it the key (a sheet's edit left open resumes inside them), and I would then
-  # act on that key a second time. A key's release changes nothing a receiver keeps (no receiver handles one).
+  # modifiers held as it goes down. ONE of these takes it, the first that can:
+  #   - the live caret, whose keys are its own (CaretWdgt.processKeyDown);
+  #   - with no caret live, the editor focus, where it takes keys of its own (it answers processKeyDown: a spreadsheet,
+  #     for the keys of its grid) and answers true, that this key was one of them;
+  #   - else I, for what I act on with no caret live (an undo chord sent to a drawing: processKeyDownAsFocusVerb).
+  #   WHO TAKES THE KEY IS DECIDED AS IT ARRIVES. A caret built while the key is handled (world.edit from inside a
+  # handler -- a Tab hop's switchTextFieldFocus, a spreadsheet starting a cell edit on a printable key or on Enter) is
+  # not handed it by me: handed it as well, one Tab press hopped through every entry field (each new caret handled
+  # the same Tab), and an edit-starting key was delivered twice (a seeded character typed twice; Enter-to-edit
+  # accepted at once). A focus that builds a caret for the key hands it over itself where it means to (a sheet's edit
+  # left open resumes: SimpleSpreadsheetWdgt.processKeyDown).
+  #   A key the focus leaves is mine. The rule that while a caret is live the keys are its own is stated once where
+  # I would act (focusVerbForKey, which answers none then), so a key the focus built a caret for and then left is not
+  # acted on by me either. A key's release goes to no one (KeyupInputEvent).
   pressKey: (key, code, shiftKey, ctrlKey, altKey, metaKey) ->
-    for eachKeyboardEventsReceiver in Array.from @keyboardEventsReceivers
-      eachKeyboardEventsReceiver.processKeyDown key, code, shiftKey, ctrlKey, altKey, metaKey
-    @processKeyDownAsFocusVerb key, code, shiftKey, ctrlKey, altKey, metaKey
+    if @caret?
+      @caret.processKeyDown key, code, shiftKey, ctrlKey, altKey, metaKey
+    else unless @editorFocusWdgt?.processKeyDown?(key, code, shiftKey, ctrlKey, altKey, metaKey) is true
+      @processKeyDownAsFocusVerb key, code, shiftKey, ctrlKey, altKey, metaKey
     return
 
-  # A KEY THE RECEIVERS ARE DONE WITH (pressKey hands me every key, after the keyboard
-  # receivers): its history verb (focusVerbForKey, none while a caret is live) sent to what an undo acts on
+  # WHETHER A KEY IS ACTED ON AS A COMMAND, so that the browser's own default must stay off it (the arrows, Home and
+  # End scroll the page; asked by BrowserInputBridge._theWorldActsOnAsCommand for both of its listeners). The question
+  # goes the key's own way (pressKey), to each that may take it: a live caret answers for its verbs
+  # (CaretWdgt.actsOnKeyAsCommand, through CaretWdgt.verbFor, the one definition its own keystroke handling reads
+  # too), and no one else is asked; with none, the editor focus where it takes keys (a spreadsheet in selection mode
+  # for the arrows it moves on), or I, for a key I read as a verb (focusVerbForKey). Typing is never one.
+  #   Named apart from the question it puts to the caret and to the focus (actsOnKeyAsCommand): I am the editor focus
+  # myself after a click on the bare desktop, and as one I take no key.
+  # PUBLIC query.
+  keyIsACommand: (key, code, shiftKey, ctrlKey, altKey, metaKey) ->
+    return (@caret.actsOnKeyAsCommand key, code, ctrlKey, altKey, metaKey) is true  if @caret?
+    (@editorFocusWdgt?.actsOnKeyAsCommand?(key, code, ctrlKey, altKey, metaKey) is true) or
+      (@focusVerbForKey key, code, shiftKey, ctrlKey, altKey, metaKey)?
+
+  # A KEY NEITHER A CARET NOR THE EDITOR FOCUS TOOK (pressKey hands it to me then): its history verb
+  # (focusVerbForKey, none while a caret is live) sent to what an undo acts on
   # (undoSubject), as it stands, while its query (canUndo / canRedo, as the Undo and Redo cells ask:
   # UndoButtonWdgt.canReader) says the verb has something to act on: a key with nothing to undo does nothing, where
   # a drawing asked to undo nothing refuses a program in words (StretchableCanvasWdgt._undoNoSettle). A verb that
@@ -4286,8 +4299,6 @@ class WorldWdgt extends IconGridPanelWdgt
     # create the new Caret
     @caret = new CaretWdgt aStringWidgetOrTextWidget
     addCaret aStringWidgetOrTextWidget.parent, @caret
-    # the only place where the caret is added to the keyboardEventsReceivers
-    @keyboardEventsReceivers.add @caret
     # a live caret is what the undo cells and keys act on (undoSubject), whether or not the focus moved
     @noteUndoAnswersChanged()
 
@@ -4342,8 +4353,7 @@ class WorldWdgt extends IconGridPanelWdgt
       # not the focus moved
       @noteUndoAnswersChanged()
 
-    # the virtual keyboard's hidden input is removed (the caret leaves the keyboardEventsReceivers in its
-    # own destroy, Widget._destroyNoSettle)
+    # the virtual keyboard's hidden input is removed
     if @browserInput.inputDOMElementForVirtualKeyboard
       @browserInput.inputDOMElementForVirtualKeyboard.blur()
       document.body.removeChild @browserInput.inputDOMElementForVirtualKeyboard

@@ -348,9 +348,10 @@ declares `keptByReferenceOnDeepCopy` (immutable), and the `@cells` Map clones th
 engine's own `Map`/`Set` handlers. A cell record's derived fields are dropped on serialize
 (`@serializationTransients`) and left out of a copy (`@copyTransients`, the Duplicator's Note 5): the
 copied sheet recommits every cell and the next drain recomputes them, as a loaded one does. **Keys follow the editor
-focus:** every sheet joins `world.keyboardEventsReceivers` when built (a copy or a restore through the
-membership it carries), and `processKeyDown` acts only while that sheet is `world.editorFocusWdgt`,
-shows on a screen and no caret is live (`_keysAreMine`) — so of several sheets only the focused one acts (a
+focus:** with no caret live the world hands a key to the editor focus (`WorldWdgt.pressKey`), so a sheet's
+`processKeyDown` is reached only while that sheet is `world.editorFocusWdgt`; it acts while the sheet
+shows on a screen (`_keysAreMine`), and answers true for a key of its grid, leaving any other to the world (an
+undo chord) — so of several sheets only the focused one acts (a
 duplicate never edits in lockstep), a sheet worked on earlier never takes keys typed into another text, and a
 focused sheet put away (its window collapsed or closed) stays the focus but clears and edits nothing unseen. **A sheet holds an
 edit mode, and in view mode takes no entry.** The mode is the grid's own (`providesAmenitiesForEditing: true`, its
@@ -377,8 +378,8 @@ A Sheets Maker nested in a document answers to its own pencil, as every nested M
 (`SheetFormulaBarWdgt`), the data cells (`CellWdgt`, inside the transparent
 `SheetCellsPanelWdgt`) and the header cells (`SheetHeaderCellWdgt`, direct children) each paint
 their own fill/edges/ring and carry their label/value as CHILD widgets (hosted value / presenter /
-passive scalar-text `StringWdgt`) — the sheet is the model owner, formula scope, keyboard receiver,
-editor focus and geometry authority, and its appearance (`SheetAppearance`) lays the edit-mode tone
+passive scalar-text `StringWdgt`) — the sheet is the model owner, formula scope,
+editor focus (which is what takes its keys) and geometry authority, and its appearance (`SheetAppearance`) lays the edit-mode tone
 under them in its window and, off a window, draws its 1 px page edge over them. The widgetisation's history: "painted chrome, widgetized contents" (Phase 4,
 sockets for rich cells only) → "widgetized viewport over painted chrome" (Phase 8, every visible
 DATA cell a widget) → "everything a widget" (F5, owner direction 2026-07-17: anything

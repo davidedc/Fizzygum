@@ -140,7 +140,10 @@ const METHOD_CEILINGS = {
   // hand's stroke and the undo's subject both take their surface from it, where the hand held the climb alone.
   // Lowered 423 -> 422 on 2026-12-26 (the tooltip plan's U1): startCountdownForBubbleHelp went with the timer it
   // started -- a widget states its tooltip (toolTipMessage) and the hand decides when it shows.
-  Widget: { file: 'basic-widgets/Widget.coffee', ceiling: 422 },
+  // Lowered 422 -> 421 on 2026-12-26 (the keys-to-the-focus plan's U1): alignCopiedWidgetToKeyboardEventsReceiversSet
+  // went with the set it enrolled a copy in -- a key goes to the caret, else to the editor focus, and no widget is
+  // registered to hear the keyboard.
+  Widget: { file: 'basic-widgets/Widget.coffee', ceiling: 421 },
   // raised 126 -> 128 on 2026-11-16, owner-approved (the right shape over the count): content in view mode refuses
   // restyling through one public funnel, editableEditorFocus, and the edit-mode flip is announced by its own
   // intent-named notification, noteEditModeChanged. Raised 128 -> 129 on 2026-11-18 for the toolbar residue's U3, on
@@ -209,7 +212,11 @@ const METHOD_CEILINGS = {
   // its wallpaper lays, which only the world knows -- where a page's flat fill is the panel's answer it inherits.
   // Raised 162 -> 163 on 2026-12-22 under the owner's ruling of 2026-12-21 (one code version for every cache of what
   // code computes): noteCodeStepped, the one step both kinds of code change take -- the world owns the versions it moves.
-  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 163 },
+  // Raised 163 -> 164 on 2026-12-26 under the owner's standing ruling of 2026-11-16 (the keys-to-the-focus plan, U1):
+  // keyIsACommand, whether a key is acted on as a command, asked along the one way a key goes (pressKey: the live
+  // caret, else the editor focus, else the world's own verbs) -- the world owns that order, so the bridge asks it
+  // where it looped over a set of receivers before.
+  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 164 },
   // raised 74 -> 77 on 2026-11-27 under the owner's standing ruling of 2026-11-16 (the right shape over the count; the
   // inspector-browser plan's U4): a gesture whose first click opened a thing apart consumes its later clicks, and the hand
   // is where presses and releases are decided — noteClickActsForItsGesture (a button's opening click tells the hand),

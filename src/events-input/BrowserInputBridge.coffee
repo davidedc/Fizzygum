@@ -98,8 +98,8 @@ class BrowserInputBridge
     @inputDOMElementForVirtualKeyboard.addEventListener "keydown",
       @inputDOMElementForVirtualKeyboardKeydownBrowserEventListener, false
 
-    # a soft-keyboard key RELEASE is a KeyupInputEvent (it dispatches processKeyUp), never a
-    # KeydownInputEvent -- that would re-run processKeyDown and double every keystroke on touch devices
+    # a soft-keyboard key RELEASE is a KeyupInputEvent (a release goes to no one: KeyupInputEvent.processEvent),
+    # never a KeydownInputEvent -- that would re-run processKeyDown and double every keystroke on touch devices
     @inputDOMElementForVirtualKeyboardKeyupBrowserEventListener = (event) =>
       @world.inputEventsQueue.push KeyupInputEvent.fromBrowserEvent event
       event.preventDefault()
@@ -212,21 +212,21 @@ class BrowserInputBridge
   #   keypress event (just the keydown comes), which is why the keydown processes the space (stopPropagation
   #   instead, or as well, did not work);
   # - Tab on my canvas: browsers do special things with it;
-  # - every key a keyboard receiver acts on as a COMMAND (_aKeyboardReceiverActsOnAsCommand).
+  # - every key the world acts on as a COMMAND (_theWorldActsOnAsCommand).
   _keydownDefaultIsPrevented: (event) ->
     return true if event.key is "Backspace"
     return true if @_leavesThePage event
     return true if event.target == @world.worldCanvas and event.key in [" ", "Tab"]
-    @_aKeyboardReceiverActsOnAsCommand event
+    @_theWorldActsOnAsCommand event
 
   # WHETHER THE BROWSER'S OWN DEFAULT for a keydown on the virtual keyboard's input is kept off: that input's own
   # list, beside my canvas's (_keydownDefaultIsPrevented), with no space rule and Tab always. Backspace (in several
   # browsers the "back button"), the browser's page-leaving chords (_leavesThePage), Tab (so every browser hands it to
-  # us rather than moving the focus), and every key a keyboard receiver acts on as a command
-  # (_aKeyboardReceiverActsOnAsCommand), as on my canvas. The key is read as my canvas's listener reads it, by
+  # us rather than moving the focus), and every key the world acts on as a command
+  # (_theWorldActsOnAsCommand), as on my canvas. The key is read as my canvas's listener reads it, by
   # `event.key`.
   _virtualKeyboardKeydownDefaultIsPrevented: (event) ->
-    event.key in ["Backspace", "Tab"] or (@_leavesThePage event) or @_aKeyboardReceiverActsOnAsCommand event
+    event.key in ["Backspace", "Tab"] or (@_leavesThePage event) or @_theWorldActsOnAsCommand event
 
   # THE BROWSER'S PAGE-LEAVING CHORDS, each spelled as _leavesThePage reads a keydown (Shift first, then
   # CaretWdgt.chordOf's spelling): Back and Forward, a Mac browser's on Cmd+Left/Right and Cmd+[ / ], a PC browser's
@@ -251,17 +251,13 @@ class BrowserInputBridge
     chord = CaretWdgt.chordOf event.key, event.code, event.ctrlKey, event.altKey, event.metaKey
     chord? and ((if event.shiftKey then "Shift+" else "") + chord) in BrowserInputBridge.pageLeavingChords
 
-  # whether a keyboard receiver (world.keyboardEventsReceivers) acts on this key as a COMMAND, so that the browser's own
-  # default must stay off it, whichever of my two listeners (my canvas's, the virtual keyboard's input) it reaches: the
-  # arrows, Home and End scroll the page. Each receiver answers for itself (actsOnKeyAsCommand, asked with the key and
-  # its code): a live caret through CaretWdgt.verbFor, the one definition its own keystroke handling reads too; a
-  # spreadsheet in selection mode for the arrows it moves on. The world, which takes the keys no caret takes, answers
-  # for itself too: an undo chord it sends to what it acts on (WorldWdgt.focusVerbForKey). Typing is never one. The
-  # browser's page-leaving chords stay off whether or not a receiver claims them (_leavesThePage).
-  _aKeyboardReceiverActsOnAsCommand: (event) ->
-    aReceiverActs = Array.from(@world.keyboardEventsReceivers).some (receiver) ->
-      receiver.actsOnKeyAsCommand?(event.key, event.code, event.ctrlKey, event.altKey, event.metaKey) is true
-    aReceiverActs or @world.focusVerbForKey(event.key, event.code, event.shiftKey, event.ctrlKey, event.altKey, event.metaKey)?
+  # whether the world acts on this keydown as a COMMAND, so that the browser's own default must stay off it,
+  # whichever of my two listeners (my canvas's, the virtual keyboard's input) it reaches: the arrows, Home and End
+  # scroll the page. The world answers, by the way a key goes in it (WorldWdgt.keyIsACommand: the live caret,
+  # else the editor focus where it takes keys, or the world's own verbs); I hand it the event's key, code and
+  # modifiers. The browser's page-leaving chords stay off whether or not anything claims them (_leavesThePage).
+  _theWorldActsOnAsCommand: (event) ->
+    @world.keyIsACommand event.key, event.code, event.shiftKey, event.ctrlKey, event.altKey, event.metaKey
 
   _initKeyboardEventListeners: ->
     canvas = @world.worldCanvas

@@ -63,8 +63,8 @@ class CaretWdgt extends BlinkerWdgt
 
   # I AM LEFT OUT OF A COPY OR A SAVE OF WHAT I STAND IN (Widget.isLeftOutOfCopiesAndSaves): the world builds me for
   # its one edit and parks me under my target's parent, and I am no part of that parent. A copy of me would join the
-  # keyboard receivers and the stepping widgets, outlive the edit (world.stopEditing ends only world.caret) and type
-  # into the copy's text; a saved one would come back the same way at the load.
+  # stepping widgets and outlive the edit (world.stopEditing ends only world.caret), a caret the world never hands a
+  # key; a saved one would come back the same way at the load.
   isLeftOutOfCopiesAndSaves: -> true
 
   # The INERT re-sync of the caret to its target: re-size it to the target's caret box and re-place it
@@ -193,11 +193,9 @@ class CaretWdgt extends BlinkerWdgt
     return "redo" if verb is "undo" and shiftKey
     verb if verb is "undo" or verb is "redo"
 
-  # whether I act on this key as a COMMAND, asked of every keyboard receiver by the browser bridge so that the
-  # browser's own default stays off such a key (BrowserInputBridge._aKeyboardReceiverActsOnAsCommand): a key that has
-  # a verb for my person's keyboard family. The caret among the receivers is the world's live one: the world adds me
-  # as it builds me for an edit (WorldWdgt._editTearingAndAddingCaretWith), my destroy takes me out
-  # (Widget._destroyNoSettle), and no copy or save of what I stand in carries me (isLeftOutOfCopiesAndSaves).
+  # whether I act on this key as a COMMAND, asked of whoever a key goes to so that the browser's own default stays
+  # off such a key (WorldWdgt.keyIsACommand): a key that has a verb for my person's keyboard family. I am asked
+  # while I am the world's live caret, the one a key goes to (WorldWdgt.pressKey).
   actsOnKeyAsCommand: (key, code, ctrlKey, altKey, metaKey) ->
     (CaretWdgt.verbFor key, code, ctrlKey, altKey, metaKey, world.user.keyboardFamily)?
 

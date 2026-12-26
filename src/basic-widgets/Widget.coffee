@@ -938,7 +938,6 @@ class Widget extends TreeNode
 
     @unregisterThisInstance()
     world.wdgtsDetectingClickOutsideMeOrAnyOfMeChildren.delete @
-    world.keyboardEventsReceivers.delete @
     # node-death, both halves (spec §2 + graph-edges plan §4.3). First SEVER the wires still
     # aiming at me: they live on each living producer's own @wires list, which the engine's
     # reverse index — still populated at this point — can find; left in place, the producer's
@@ -4579,12 +4578,6 @@ class Widget extends TreeNode
   alignCopiedWidgetToSteppingStructures: (copiedWidget) ->
     if world.steppingWdgts.has @
       world.steppingWdgts.add copiedWidget
-
-  # in case we copy a widget, if the original was receiving
-  # keyboard events, then we have to add the copy too.
-  alignCopiedWidgetToKeyboardEventsReceiversSet: (copiedWidget) ->
-    if world.keyboardEventsReceivers.has @
-      world.keyboardEventsReceivers.add copiedWidget
 
   # THE ARROW CONTRACT's copy closure (reference-widgets plan §4.4): the set of widgets that
   # count as IN-STRUCTURE for a copy or a save of me — my own subtree, PLUS, through every
