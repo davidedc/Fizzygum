@@ -748,7 +748,7 @@ mark after `add` + `setExtent` adds nothing.
   the product shows: window titles, inspector and console titles, the drag-embed hint, the shortcut
   auto-namer, the name a saved file gets. The base splits your class name into lowercase words
   (`FolderPanelWdgt` → *"folder panel"*), so a new widget is named correctly for free. Override when
-  the derivation reads wrong (an acronym or digit the camelCase split mangles — `Plot3DCreatorButtonWdgt`)
+  the derivation reads wrong (an acronym or digit the camelCase split mangles — `SimpleUSAMapIconWdgt`)
   or when the thing has a **name** rather than a description (*"Desktop"*, *"Bin"*, *"Fizzytiles"*,
   *"Docs Maker"*). Lowercase unless it is a proper noun: consumers drop it into a sentence or after a
   dash (*"Inspector — folder panel"*); a title or a menu header that starts with it shows it in its

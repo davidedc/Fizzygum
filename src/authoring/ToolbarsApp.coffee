@@ -1,5 +1,5 @@
 # ToolbarsApp -- the "Super toolbar" launcher app: opens the SuperToolbarWdgt
-# (the toolbar of toolbar-creator buttons) + its info widget on each launch.
+# (the toolbar of the creators whose products are toolbars) + its info widget on each launch.
 # WindowedApp (Phase 6 6c.4). The window wrap is the shared
 # world.openFrameWith.
 class ToolbarsApp extends WindowedApp

@@ -142,11 +142,11 @@ ends up awaiting a part it cannot wait for.
 
 ⭐ **A SHARED BASE LAYER IS ITSELF A PART — `app-kit` — and it is the configuration `requires` was
 built for.** Ten classes are not any app's: the app protocol `WindowedApp`, the
-toolbar/creator-button family (`ToolbarWdgt`, `ToolbarCreatorButtonWdgt`, `CreatorButtonWdgt`, the base
-`CreatorWdgt` it shares with `GlassBoxTopWdgt`),
+toolbar and the creator (`ToolbarWdgt`, `CreatorButtonWdgt`, the base
+`CreatorWdgt` it shares with `GlassBoxTopWdgt`, and `ProductCatalog`, the one reader of the product tables),
 the toolbar's overflow chevron (`OverflowChevronButtonWdgt` and its appearance), the tool-panel grid a toolbar lays its buttons out in (`ToolPanelWdgt`
 and its `GlassBoxTopWdgt` template header), and `SpeechBubbleWdgt`. **Nine** parts DERIVE from them
-across 44 inheritance edges, and eleven declare `requires` (`demos` and `dev-tools` merely
+across 25 inheritance edges, and eleven declare `requires` (`demos` and `dev-tools` merely
 reference). They sat in `core` for two arcs, and the reason is worth keeping because it is a
 *reasoning* failure rather than an oversight:
 
@@ -155,7 +155,7 @@ reference). They sat in `core` for two arcs, and the reason is worth keeping bec
   — `authoring` — and against *that* home every one of them is a bad trade: `plots` and `maps` would
   each declare `requires: ["authoring"]`, so opening a chart or a map would first fetch and compile
   225.5 KB of Makers it does not use. That produced the standing verdict "movable, but none are free".
-- **The classes are a LAYER, not a leftover.** 44 edges from 11 parts is the definition of a shared
+- **The classes are a LAYER, not a leftover.** 25 edges from 9 parts is the definition of a shared
   base, and a shared base with no part of its own is a partition missing a piece. `authoring` is not
   their owner; it is the largest thing built *on* them.
 
@@ -264,12 +264,16 @@ unhandled promise rejection. (Both halves have since moved on: the apps live in 
 those parts in `optionalParts`, and the icon is drawn behind `canEverProvideClass`. The distinction
 still has a name so that the next door has to choose deliberately.)
 
-⚠ **A lazy part needs an entry point that CAN await, and not every call site can.** A creator button
-cannot: `CreatorWdgt.activated` and `CreatorButtonWdgt.grabbedWidgetSwitcheroo`
+⚠ **A lazy part needs an entry point that CAN await, and not every call site can.** A creator
+cannot: `CreatorWdgt.activated` and `CreatorWdgt.grabbedWidgetSwitcheroo`
 both consume `_createWidgetToBeHandled()`'s RETURN VALUE synchronously, so there is no seam to defer
-through. The resolution is partition, not cleverness — put the button in the part it creates from
-(`maps` owns `USAMapCreatorButtonWdgt`), so the button's mere EXISTENCE proves its part is loaded and
-a core toolbar can filter it with a plain `if USAMapCreatorButtonWdgt?`. An app is the easy case by
+through. The resolution is partition, not cleverness — put what the creator makes FROM in the part it is
+made of: a product is a ROW of a table that stands in its product's part (`maps` owns `MapProducts`, the
+two maps' rows: face, recipe, size), so the table's mere EXISTENCE proves its part is loaded. One class
+reads the tables, `ProductCatalog` in `app-kit`, and asks for each behind a plain `if MapProducts?`; a
+toolbar lists its creators by product NAME (`ToolbarWdgt._creatorsOf`) and gets one only for a product a
+table in the page offers. A creator holds its table, so a saved one names it by class and the file's load
+brings that part in first. An app is the easy case by
 contrast, because `WindowedApp.launch` is fire-and-forget (the launcher invokes it
 by reflection and ignores the result).
 
@@ -617,7 +621,7 @@ is what its `refs` column is for. And it is honest about its own ceiling — no 
 partition could have called that art movable, because the app really was eager and "pinned" really was
 the right verdict. What it can do is price the pinning so the design question gets asked.
 ⚠ Its own output read twice, one round apart, is where the lesson lives: `ToolbarWdgt`,
-`ToolbarCreatorButtonWdgt` and `WindowedApp` were left behind the first time with
+the creators' base and `WindowedApp` were left behind the first time with
 a stated reason — moving them would oblige `plots requires ["authoring"]` for 1.2 KB — and the next
 round moved all nine of them by rejecting the assumed home rather than the move (`app-kit`, §2).
 **A tool that ranks candidate homes can only price the homes that exist**, so "movable but not free"

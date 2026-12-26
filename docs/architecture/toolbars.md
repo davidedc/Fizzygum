@@ -63,7 +63,7 @@ nothing: a docked toolbar never falls back to working for the person.
 - **Born locked.** `_buildAndConnectChildrenNoSettle` adds the items and disables drags, drops and editing
   on the strip: its items are tools to use or to drag out, never editable content.
 - **Two homes, one object.** A toolbar is always a `FrameWdgt`'s payload. FLOATING, that frame is a desktop
-  window (a toolbar creator button builds one, `ToolbarCreatorButtonWdgt._buildToolWindow`; the Super toolbar's app
+  window (a tool window's creator makes one, `ToolbarWdgt.inAWindowOfMyOwn`; the Super toolbar's app
   another, `world.openFrameHuggingPayload`; the colour band has no creator: it floats only when lifted off its window,
   and a Drawings Maker missing it docks it again from its "Toolbar" row). DOCKED, it is a
   band in a host window's edge slot. A Maker declares its toolbars with `_toolbarClasses` (a list of toolbar
@@ -166,7 +166,7 @@ The kind belongs to the TOOL, never to the toolbar.
 | **Mode** (a drawing choice) | the choice cells, `HolderChoiceButtonWdgt` (§4.1): the paint tool cell, the ink, the size step, More colors | sets its choice of its piece on H, drawings inside or not; a swatch, and More colors' answer, also colour the text in H's reach (§5.5) | sets the person's choice of its piece; a swatch, and More colors' answer, also colour the text in focus (§5.5) | a size step's dot, while the tool in hand takes no size (§4.1); the rest never |
 | **Property** | the `EditorContentPropertyChangerButtonWdgt` family (Undo and Redo among them) | acts on the editor focus while it is in H's reach, else on H's own subject where H names one (§5.1) | acts on the editor focus wherever it is | while nothing offers its verb (Undo and Redo: while their subject's `canUndo` or `canRedo` answers false, §5.4) |
 | **Creator** | `CreatorWdgt`: `CreatorButtonWdgt`, the lid `GlassBoxTopWdgt` | places into H's content when it takes a placed widget, else makes nothing | places into the topmost window that takes it, else beside the tool on the desktop | never |
-| **Subject-less** | `ToolbarCreatorButtonWdgt` subclasses, `TemplatesButtonWdgt` | unaffected | unaffected | never |
+| **Subject-less** | a `CreatorButtonWdgt` whose product is a tool window (its row says `opensOnTheDesktop`), `TemplatesButtonWdgt` | unaffected | unaffected | never |
 
 **Why modes and properties differ.** A property tool is applied when the TOOL is pressed, so "the last thing
 the person touched" is a usable subject. A mode tool is applied when the CONTENT is pressed, so its answer must
@@ -591,8 +591,17 @@ would place, made by the same method (`CreatorWdgt.grabbedWidgetSwitcheroo` answ
 and the drop names its own target, docked or not. The drag takes hold of the creator itself, never of the cell it
 stands in (`grabsToParentWhenDragged` answers false); the hand centres what it is handed under the pointer, and
 carries nothing when nothing is made (a refused copy, the person told why). The lid of a drag-out cell
-(`GlassBoxTopWdgt`) is a creator and inherits all of this: what it makes is its cell's one copy (§1). `ToolbarCreatorButtonWdgt` overrides `activated`: it opens a window beside itself (a toolbar, or the snippets
-window) and is untouched by docking.
+(`GlassBoxTopWdgt`) is a creator and inherits all of this: what it makes is its cell's one copy (§1).
+
+**Which product a creator makes is data.** `CreatorButtonWdgt` is the one class of every creator that has a face
+of its own: it holds the name of its PRODUCT and the product table that name is a row of, and reads its face, its
+hover words, its recipe and its size off that row (`ProductCatalog` says what a row holds). A table stands in the
+part of what its rows make (`AuthoringProducts`, `PlotProducts`, `MapProducts`), and a toolbar lists its creators
+by product name (`_creatorsOf`), getting one only for a product a table in the page offers: a lazy part's
+products appear in a toolbar built once the part is in. A row that says `opensOnTheDesktop` is a TOOL WINDOW's (a
+toolbar in a window of its own, or the snippets window): a click on its creator stands it on the desktop beside
+the creator (`CreatorWdgt._standBesideMeOnTheDesktop`), whatever windows are open, as no step of any surface and
+not as the editor focus, and is untouched by docking.
 
 ## 7. The refresh
 
@@ -640,8 +649,10 @@ event stream, with no timer.
   view mode. The subject's setters must announce while it is the focus (`noteStyleChanged`), or no toolbar refreshes.
 - **A paint tool.** A widget class, a subclass of `MarkWdgt`, and a row of the toolbox's table: [`paint.md`](paint.md)
   §9.
-- **A creator.** Subclass `CreatorButtonWdgt` (or `CreatorWdgt`) and answer `_createWidgetToBeHandled`. Placement
-  is the base's; never search for a target yourself.
+- **A creator.** No class: write the product's ROW in the product table of the part the product is made from
+  (its name, its face, its recipe, its size: `ProductCatalog`) and name the product in the toolbar's roster
+  (`@_creatorsOf ["text box", …]`). Placement is `CreatorWdgt`'s; never search for a target yourself. (A creator
+  of another kind, as a Template's lid is, subclasses `CreatorWdgt` and answers `_createWidgetToBeHandled`.)
 - **A Template.** Any widget with no drag product of its own: list it in `_toolbarItems`, and its cell puts a lid
   over it and hands out copies of it (§1). One that should come out at a size of its own declares
   `toolExtent: new Point w, h` at class level, beside its `toolName` (`SpeechBubbleWdgt` states the rule); its

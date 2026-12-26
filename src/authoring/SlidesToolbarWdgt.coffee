@@ -1,22 +1,15 @@
 # The slide-authoring toolbar, shared by SlideWdgt (the Slides Maker's docked
-# toolbar) and SlidesToolbarCreatorButtonWdgt (the button that pops the
+# toolbar) and the Super toolbar's "slides toolbar" creator (which opens the
 # same toolbar in a window) -- one `new SlidesToolbarWdgt` at each site. The
 # extraction precedent the whole ToolbarWdgt family follows: construction,
 # batching and the born-locked rule all live on the ToolbarWdgt base.
 
 class SlidesToolbarWdgt extends ToolbarWdgt
 
-  # The two map tools belong to the LAZY 'maps' part -- see DashboardsToolbarWdgt for why the LIST
-  # is filtered rather than each use guarded (order).
+  # The two maps are products of the LAZY 'maps' part -- see DashboardsToolbarWdgt for how the list
+  # keeps its order while they are not on offer.
   _toolbarItems: ->
-    items = [
-      new TextBoxCreatorButtonWdgt
-      new ExternalLinkCreatorButtonWdgt
-      new VideoPlayCreatorButtonWdgt
-
-      (new WorldMapCreatorButtonWdgt if WorldMapCreatorButtonWdgt?)
-      (new USAMapCreatorButtonWdgt   if USAMapCreatorButtonWdgt?)
-
+    (@_creatorsOf ["text box", "external link", "link to video", "world map", "USA map"]).concat [
       new RectangleWdgt
 
       new MapPinIconWdgt
@@ -43,4 +36,3 @@ class SlidesToolbarWdgt extends ToolbarWdgt
       new ArrowSWIconWdgt
       new ArrowSEIconWdgt
     ]
-    (eachItem for eachItem in items when eachItem?)

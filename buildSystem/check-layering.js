@@ -404,7 +404,11 @@ const SETTLING_CALL_SANCTION = /#\s*settling-call-sanctioned:\s*\S/;
 // call to the funnel carried; its callers are the verbs alone, run by a tool's hooks at event time.
 // Raised 37 -> 38 on 2026-12-24 (the undo-of-made-widgets plan's U4, its D4): CreatorWdgt._noteMadeByMyClick, the end
 // of a creator's click, makes what it placed the editor focus by the hand's public focusAsAClickOn, as a drop does.
-const SETTLING_CALL_MARKER_CEILING = 38;
+// Lowered 38 -> 36 on 2026-12-27 (the toolbar-rosters-as-data plan's U2: a creator is a row of a product table). Two low-level
+// methods went with the classes they stood in, and what they did is done by public methods, which need no marker:
+// ElasticWindowCreatorButtonWdgt._createWidgetToBeHandled's title is AuthoringProducts.elasticPanel's, and
+// ToolbarCreatorButtonWdgt._buildToolWindow's hug is ToolbarWdgt.inAWindowOfMyOwn's.
+const SETTLING_CALL_MARKER_CEILING = 36;
 // [H] a GUARD return: a bare `return`, or a postfix `return if … / return unless …`. NOT `return <value>`
 // (that is a legit return-the-result, e.g. `return @_settleLayoutsAfter => …` — what follows `return` is an
 // expression, not if/unless/end-of-line). This is the early-return guard that should live INSIDE the

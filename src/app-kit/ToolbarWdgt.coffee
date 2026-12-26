@@ -1,7 +1,7 @@
 # The ONE shared toolbar construction (Frame-model plan §5.C): a scrollable
 # strip of tool thumbnails -- a ViewportWdgt wrapping a ToolPanelWdgt grid.
 # The SAME construction serves both toolbar homes, and in BOTH it is a FrameWdgt's content: FLOATING
-# (a window on the desktop, built by the toolbar creator buttons / ToolbarsApp) and DOCKED (a band
+# (a window on the desktop, built by the Super toolbar's creators / ToolbarsApp) and DOCKED (a band
 # in a host frame's edge slot). The tools inside don't bind to an editor instance, which is exactly
 # what lets one construction serve every home.
 #
@@ -14,7 +14,8 @@
 #     while I work for the person (WorldWdgt.editorStyleSubject);
 #   - a CREATOR (CreatorWdgt) places what its click makes into my host's content, or nowhere when that
 #     content takes none, while I am docked; into the topmost window that takes it, else the desktop,
-#     while I work for the person;
+#     while I work for the person (a creator whose product is a toolbar in a window of its own opens it
+#     on the desktop either way);
 #   - a DRAWING CHOICE cell (HolderChoiceButtonWdgt: a paint tool, an ink, a pen size) sets its
 #     choice of its piece on its HOLDER: my host, else the person.
 #
@@ -27,7 +28,8 @@
 # (_codeChangedNoSettle), since what my tools are can be code.
 #
 # A subclass is an ITEM LIST (_toolbarItems) and, where they differ, its docking side and its depth
-# in cells. The paint toolbox's cells name their tools by KEY: a key is a paint tool CLASS's name, and
+# in cells. Its creators it lists by PRODUCT NAME (_creatorsOf), the rows of the product tables
+# (ProductCatalog). The paint toolbox's cells name their tools by KEY: a key is a paint tool CLASS's name, and
 # the tools are classes. A subclass whose items stand for KEYS that change under it declares a KEYED
 # ROSTER (_rosterKeys, the keys it shows now, in order; _toolbarItemFor, the item for a key;
 # _rosterKeyOf, the key an item stands for), and my cells are reconciled to it before my refresh runs
@@ -164,6 +166,27 @@ class ToolbarWdgt extends ViewportWdgt
   # method needs no load-order edge: every class is defined by the time a toolbar is built).
   _toolbarItems: ->
     []
+
+  # ME IN A WINDOW OF MY OWN, in no world yet: a window around me at the size I name (the ONE payload
+  # derivation, FrameWdgt.sizeToPayloadNaturalExtent, which sizes every free-floating toolbar: the world's
+  # opener of one, WorldWdgt.openFrameHuggingPayload, asks the same of it). What a creator whose product
+  # is a toolbar hands over (the tool windows' rows of the product tables): its click then stands the
+  # window on the desktop, and its drag carries it.
+  inAWindowOfMyOwn: ->
+    toolWindow = new FrameWdgt @
+    toolWindow.sizeToPayloadNaturalExtent()
+    toolWindow
+
+  # A CREATOR FOR EACH OF THESE PRODUCTS, named as its table names it and in the order given (a subclass's
+  # item list asks). A product no table in the page offers -- its part is absent from this build, or not
+  # fetched yet -- gets none, and the others keep their order: a creator stands only where its product can
+  # be made (ProductCatalog).
+  _creatorsOf: (productNames) ->
+    creators = []
+    for productName in productNames
+      table = ProductCatalog.tableOffering productName
+      creators.push new CreatorButtonWdgt table, productName if table?
+    creators
 
   # MY ROSTER, EACH TOOL AT ITS OWN SIZE: a tool whose class states the size it has as a tool (toolExtent:
   # a map pin's, a speech bubble's) is given it before its cell takes it in, so that is the size the cell

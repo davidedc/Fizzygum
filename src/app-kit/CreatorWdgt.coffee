@@ -1,5 +1,6 @@
 # A CREATOR: a toolbar tool that makes a widget when clicked (_createWidgetToBeHandled, my
-# subclasses') and places it where the toolbar I stand in works for (ToolbarWdgt.hostWindowOf):
+# subclasses': a product's creator makes its table row's product, a tool cell's lid a copy of its
+# cell's tool) and places it where the toolbar I stand in works for (ToolbarWdgt.hostWindowOf):
 #   - DOCKED on a window, I work for that window: the widget goes into my host's content when that
 #     content takes a click-placed widget, and otherwise NOWHERE -- I make nothing at all, so a host
 #     that takes nothing is never handed a widget it cannot place, and nothing lands elsewhere.
@@ -8,8 +9,8 @@
 # A window in view mode takes none, and neither does a content that stamps what is dropped on it (a
 # drawing): a click ends in the same kind of result a drop would. A DRAG out of me carries the very
 # thing a click would place, made by the same method (grabbedWidgetSwitcheroo), and where it lands is
-# the drop's to name, not mine. The base of the creator buttons and of a tool cell's lid
-# (GlassBoxTopWdgt).
+# the drop's to name, not mine. The base of a product's creator (CreatorButtonWdgt) and of a tool
+# cell's lid (GlassBoxTopWdgt).
 
 class CreatorWdgt extends Widget
 
@@ -73,14 +74,17 @@ class CreatorWdgt extends Widget
     if where?
       where.contents.smartPlace widgetToBePlaced, @
     else
-      # the new widget is a WORLD child placed beside ME, and I live on a toolbar's
-      # scrolled plane — emit my corner through the plane→screen map (identity when
-      # unscrolled/untilted, rounded because screen-family values may be fractional
-      # under tilt), never the raw plane-local @topRight() (paint-time scroll review F1).
-      widgetToBePlaced._applyMoveTo (@localPointToScreen @topRight()).round().add new Point 20, -40
-      widgetToBePlaced._moveWithin world
-      world.add widgetToBePlaced
+      @_standBesideMeOnTheDesktop widgetToBePlaced
     @_noteMadeByMyClick widgetToBePlaced
+
+  # ON THE DESKTOP, BESIDE ME: what I made becomes a WORLD child placed beside me, kept inside the
+  # desktop. I live on a toolbar's scrolled plane, so my corner is emitted through the plane→screen
+  # map (identity when unscrolled/untilted, rounded because screen-family values may be fractional
+  # under tilt), never the raw plane-local @topRight() (paint-time scroll review F1).
+  _standBesideMeOnTheDesktop: (made) ->
+    made._applyMoveTo (@localPointToScreen @topRight()).round().add new Point 20, -40
+    made._moveWithin world
+    world.add made
 
   # WHAT MY CLICK MADE STANDS WHERE I PLACED IT, and ends as what my drag makes ends at its drop
   # (ActivePointerWdgt.drop): the surface it stands on hears of it (PanelWdgt.noteWidgetMadeOnMe), so an

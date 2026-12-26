@@ -79,7 +79,7 @@ class TextWdgt extends StringWdgt
 
   # A TEXT BOX: `text`, `opts` as my constructor takes them (a size, an ink), editable, its letters fitting its box
   # both ways -- grown to fill it (SCALEUP) and shrunk to fit it whole (SCALEDOWN), never cropped -- set middle-left.
-  # The ONE construction of what the Text button makes (TextBoxCreatorButtonWdgt, which then gives it its box) and
+  # The ONE construction of what the Text button makes (the product tables' text box row, AuthoringProducts, which names its box) and
   # of the text the text tool opens off a drawing (PanelWdgt.openPendingText, whose box starts as one line at the
   # pen's size and follows its letters through its first edit).
   @textBox: (text, opts = {}) ->

@@ -9,7 +9,7 @@
 # AppCatalog's header), so the info window a launch opens cannot call the app something its icon
 # does not ("Draw info" beside the "Draw" icon). A title typed here would be a second name for the
 # app, free to disagree with the first, so an app entry may not state one. The one entry no app
-# owns (windowsToolbar, opened by WindowsToolbarCreatorButtonWdgt) states its own title, window
+# owns (windowsToolbar, opened with the windows toolbar: AuthoringProducts) states its own title, window
 # title and icon. _identityOf holds both shapes, and refuses an entry that is neither (or both) --
 # loudly, the first time it is built.
 # (Every app-keyed doc is built by the `apps` gauntlet leg, which launches every desktop app.)
@@ -159,14 +159,14 @@ class InfoDocs
   # title + divider header (_identityOf), the per-key body via the entry's `build sdspw` callback,
   # then the doc window is placed, titled and locked (the once-only `infoDoc_<key>_created` world
   # flag, the destroy-on-close policy, positioned next to nextToThisWidget). RETURNS the DocumentWdgt --
-  # WindowsToolbarCreatorButtonWdgt's caller captures it (readmeWindow) to reposition it; the other
-  # callers discard it.
+  # the windows toolbar's recipe (AuthoringProducts.windowsToolbarWithItsNote) captures it to give it its place; the
+  # other callers discard it.
   # ⚠ NO await here, and that is a property of where this class LIVES. Every info doc IS a
   # DocumentWdgt, and InfoDocs sits in the same 'authoring' part as DocumentWdgt -- seven of its
   # REGISTRY keys name a Maker and the eighth the windows toolbar, so it is authoring-surface material
   # and nothing in core reaches it.
   # Its callers are the seven Makers' `windowOpened` hooks, which the base runs after buildWindow,
-  # i.e. after `launch` already awaited; and WindowsToolbarCreatorButtonWdgt, which is in this part.
+  # i.e. after `launch` already awaited; and the windows toolbar's recipe (AuthoringProducts), which is in this part.
   @createNextTo: (key, nextToThisWidget) ->
     identity = @_identityOf key
     flag = WorldWdgt.infoDocFlagName key

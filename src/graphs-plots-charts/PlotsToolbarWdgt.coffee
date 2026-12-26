@@ -1,10 +1,6 @@
-# The plots/graphs toolbar (floating home: PlotsToolbarCreatorButtonWdgt).
+# The plots/graphs toolbar (floating home: the window the Super toolbar's "plots toolbar" creator opens).
 
 class PlotsToolbarWdgt extends ToolbarWdgt
 
-  _toolbarItems: -> [
-    new ScatterPlotWithAxesCreatorButtonWdgt
-    new FunctionPlotWithAxesCreatorButtonWdgt
-    new BarPlotWithAxesCreatorButtonWdgt
-    new Plot3DCreatorButtonWdgt
-  ]
+  _toolbarItems: ->
+    @_creatorsOf ["scatter plot", "function plot", "bar plot", "3D plot"]

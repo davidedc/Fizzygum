@@ -4,7 +4,7 @@
 # style (docs/architecture/visual-design-system.md §4.6), worn by the Docs
 # Maker's TemplatesButtonWdgt (the whole 44 x 44 tool cell, its 24 px
 # picture on the toolbar's overflow menu, and the info doc's 50 px cell),
-# the Super toolbar's UsefulTextSnippetsToolbarCreatorButtonWdgt and the
+# the Super toolbar's "text snippets" creator (AuthoringProducts) and the
 # demo TemplatesIconWdgt.
 #   INK ONLY (a tool cell's plate shows through), on ONE LINE t: LINE grid
 # units of the square (SizeAwareIconAppearance._controlGlyphLine, 2 units:

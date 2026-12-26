@@ -38,8 +38,8 @@
  *   whole (a list running on to the next line) equals nothing, and a signature that does work on its own
  *   disqualifies a JUST-SENDS-SUPER finding. CoffeeScript's `(@color) ->` auto-assigns
  *   this.color and `(a = 5) ->` evaluates a default, so `constructor: (@color) -> super` is not
- *   equivalent to having no constructor however bare its body reads (real case:
- *   VideoPlayCreatorButtonWdgt — an early cut of this census called it removable, wrongly).
+ *   equivalent to having no constructor however bare its body reads (real case: a creator button
+ *   class of the time — an early cut of this census called its constructor removable, wrongly).
  *
  * ── WHAT IS GATED, AND WHY ONLY THAT (the severity policy — do not widen it) ────────────────────
  * Textual body equivalence is in general a CANDIDATE signal, not a proof of dispatch equivalence,
@@ -171,7 +171,7 @@ const squeeze = (s) => s.trim().replace(/\s+/g, ' ');
 // next line, or a header this reading does not recognise). A method is not defined by its body alone: in
 // CoffeeScript a signature can DO things. `(@color) ->` auto-assigns this.color, and `(a = 5) ->` evaluates a
 // default — so `constructor: (@color) -> super` is NOT equivalent to having no constructor, however bare its body
-// looks. (Real case: VideoPlayCreatorButtonWdgt, whose comment says it "keeps a constructor only to capture
+// looks. (Real case: a creator button class of the time, whose comment said it "keeps a constructor only to capture
 // @color". An early cut of this census flagged it as removable — hence signatureOf, and hence the two uses below.)
 // The list is read to its BALANCED closing parenthesis on the bare view (a parenthesis in a string is none), so a
 // default holding a call (`(w = @topWdgtUnderPointer()) ->`) is read whole; its text is taken from the code view.

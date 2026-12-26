@@ -7,7 +7,7 @@
 # ⚠ NO AppCatalog ENTRY, and none is owed: the catalog states what an app looks like as a DESKTOP
 # citizen (its launcher's caption and art), and this app has no launcher -- its opener is a toolbar
 # button. Its window titles itself (TemplatesWindowWdgt.create), so _title is never read for it.
-# (The super toolbar's UsefulTextSnippetsToolbarCreatorButtonWdgt builds a FRESH templates window per
+# (The Super toolbar's "text snippets" creator makes a FRESH templates window per click or
 # drag through TemplatesWindowWdgt.create: that one is a widget handed to the user, not this app's.)
 
 class TemplatesApp extends WindowedApp

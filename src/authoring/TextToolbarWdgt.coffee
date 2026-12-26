@@ -1,7 +1,7 @@
 # The TEXT-editing toolbar -- ONE variant serving every text widget, an ITEM LIST on the shared
 # toolbar construction (ToolbarWdgt): its tools act on the style the editor focus hands over (see
 # EditorContentPropertyChangerButtonWdgt), so the same list serves the docked home (a Docs frame's
-# toolbar-slot) and the floating home (TextToolbarCreatorButtonWdgt) alike.
+# toolbar-slot) and the floating home (the window the Super toolbar's "text toolbar" creator opens) alike.
 #
 # WHOM IT WORKS FOR decides which focus its tools act on (ToolbarWdgt.hostWindow): docked on a
 # window, the focus only while it is in that window's reach -- a paragraph of another document, or

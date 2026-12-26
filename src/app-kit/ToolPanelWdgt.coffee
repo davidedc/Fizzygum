@@ -68,8 +68,8 @@ class ToolPanelWdgt extends PanelWdgt
       super aWdgt, opts
     else
       # if aWdgt specifies a non-default switcharoo then it
-      # means it's like the TextBoxCreatorButtonWdgt, which creates a textbox
-      # when dragged. So in that case we DON'T set it as a template
+      # means it's like a product's creator (CreatorButtonWdgt: the text box's creates a
+      # textbox when dragged). So in that case we DON'T set it as a template
       # otherwise we do.
       if aWdgt.grabbedWidgetSwitcheroo == Widget::grabbedWidgetSwitcheroo
         aWdgt.isTemplate = true
