@@ -7,11 +7,14 @@
 // dies with it (A5); output goes to a file descriptor (A6); a program that cannot start is 127 or 126 with its reason
 // (A7); a grandchild holding the output open does not hold the run (A8); a program ending as its alarm fires has one
 // outcome (A9); the QUIET bound kills a program whose log stopped growing, with its children, 142 and said (Q1), and never
-// one still printing, however long it runs (Q2); fg and its ancestors are never signalled; an interrupted fg kills its trees and says so (B1); a closed
+// one still printing, however long it runs (Q2); a program that ENDED while fg was away keeps its own code under either
+// bound (E1, E2); fg and its ancestors are never signalled; an interrupted fg kills its trees and says so (B1); a closed
 // stdout does not end fg (B4); the exit watchdog exits with fg's code (B5); the sleep note reads the two clocks (B7).
 // No case bounds a run by a time: a loaded machine stretches every alarm, grace and `ps` (the gauntlet's static leg
-// beside 16 browsers, 2026-12-14, took 6 s over a 0.6-s kill). A program that never ends by itself ending at all is
-// the kill; the signal that ended it, and what the supervisor wrote, say which.
+// beside 16 browsers, 2026-12-14, took 6 s over a 0.6-s kill; a whole fg that ends in 0.6 s alone took 10.4 s beside a
+// suite at dpr 2, 2026-12-26). A program that never ends by itself ending at all is the kill; the signal that ended
+// it, and what the supervisor wrote, say which. The cases that run a whole fg to its end give it HANG_MS, far past any
+// loaded machine's time: it names a fg that never ends by its case, and is no measure of one that does.
 
 const fs = require('fs');
 const os = require('os');
@@ -31,6 +34,7 @@ const withLog = async (name, fn) => {
 const read = (name) => { try { return fs.readFileSync(logFile(name), 'utf8'); } catch (e) { return ''; } };
 const pidAlive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const HANG_MS = 100000;      // under run-selftests.js's own bound on a silent file (120 s), so the case is what gets named
 
 // a program that starts a grandchild (its pid written to a file), then behaves as `then` says. One that leaves its
 // grandchild behind ends when this file lets it go (`letGoOnceSeen`)
@@ -133,6 +137,34 @@ else setInterval(() => {}, 1000);
   t.check(q2.rc === 0 && q2.ms >= 1100 && /step 12/.test(read('q2')) && !/fg: quiet/.test(read('q2')),
     'a program still printing runs past three QUIET bounds to its own end (Q2)', JSON.stringify(q2) + read('q2'));
 
+  // E1, E2: a bound judges a program still RUNNING. This one prints nothing and ends at once (exit 7), and fg is then
+  // held AWAY — a synchronous wait in this process, as a `ps` snapshot is — until the KERNEL shows the program ended
+  // (ps state Z: ended, and not yet reaped, which only this process's event loop does) and its bound has passed. So
+  // the bound's timer is due before the loop can hand over the exit, on any machine: the wait is for the two facts,
+  // not for a time. Its code is its own, and its log holds no line of fg's. (Each case begins from the loop's check
+  // phase, so the next thing the loop does after the wait is run its due timers: begun inside a timer's own callback,
+  // the bound's timer would not be due in that pass, and the loop would look for exits first. And the bound is counted
+  // from the supervisor's return, by when its clocks have started, however long its own first snapshot took.)
+  const ENDS = prog('ends.js', 'require("fs").writeFileSync(process.argv[2], String(process.pid)); process.exit(7);');
+  const endedWhileAway = (name, bound) => withLog(name, async (fd) => {
+    await new Promise((res) => setImmediate(res));
+    const pidFile = path.join(dir, name + '.pid');
+    const run = S.run({ argv: node(ENDS, pidFile), stdout: fd, stderr: fd, ...bound, graceMs: 300, label: 'ended' });
+    const t0 = Date.now();
+    let state = '';
+    while (!/Z/.test(state) && Date.now() - t0 < HANG_MS) {
+      state = fs.existsSync(pidFile) ? spawnSync('ps', ['-o', 'stat=', '-p', fs.readFileSync(pidFile, 'utf8')], { encoding: 'utf8' }).stdout || '' : '';
+    }
+    while (Date.now() - t0 < 400) { /* fg, away past the bound (300 ms) */ }
+    return { ...(await run), state: state.trim() };
+  });
+  const e1 = await endedWhileAway('e1', { quietMs: 300 });
+  const e2 = await endedWhileAway('e2', { alarmMs: 300, alarmSecs: 0.3 });
+  t.check(/Z/.test(e1.state) && e1.rc === 7 && !e1.timedOut && read('e1') === '',
+    'a program that ended while fg was away is not QUIET: its code is its own, no kill in its log (E1)', JSON.stringify(e1) + read('e1'));
+  t.check(/Z/.test(e2.state) && e2.rc === 7 && !e2.timedOut && read('e2') === '',
+    'nor is it past its ALARM: its code is its own, no kill in its log (E2)', JSON.stringify(e2) + read('e2'));
+
   // the tree reading, on a synthetic table; fg and its ancestors are never signalled
   const table = new Map([[1, { pid: 1, ppid: 0, start: 'a' }], [10, { pid: 10, ppid: 1, start: 'b' }], [11, { pid: 11, ppid: 10, start: 'c' }],
     [12, { pid: 12, ppid: 11, start: 'd' }], [20, { pid: 20, ppid: 1, start: 'e' }]]);
@@ -153,7 +185,7 @@ const S = require(${JSON.stringify(path.join(__dirname, 'fg-supervisor.js'))});
 S.run({ argv: [process.execPath, '-e', 'setInterval(() => {}, 1000)'], stdout: 'ignore', stderr: 'ignore', alarmMs: 300, alarmSecs: 0.3, graceMs: 200 })
   .then((r) => { console.log('rc=' + r.rc + ' snapshot=' + S.snapshot().size); process.exit(0); });
 `);
-  const np = spawnSync(process.execPath, [noPs], { encoding: 'utf8', timeout: 8000, env: { PATH: '/nonexistent' } });
+  const np = spawnSync(process.execPath, [noPs], { encoding: 'utf8', timeout: HANG_MS, env: { PATH: '/nonexistent' } });
   t.check(/^rc=142 snapshot=0$/m.test(np.stdout), 'a timeout kills its program when `ps` cannot run (no snapshot): 142, not a hang', np.stdout + np.stderr);
 
   // B1: an interrupted fg kills every live tree and hands the signal to its caller
@@ -180,7 +212,7 @@ S.guard({ onInterrupt: async () => 1, onInternalError: async (e) => { require('f
 S.run({ argv: [process.execPath, ${JSON.stringify(PARENT)}, ${JSON.stringify(path.join(dir, 'b3.pid'))}, 'hang'], stdout: 'ignore', stderr: 'ignore', trackMs: 50 });
 setTimeout(() => { throw new Error('a planted bug'); }, 300);
 `);
-  const b3 = spawnSync(process.execPath, [thrower], { encoding: 'utf8', timeout: 8000 });
+  const b3 = spawnSync(process.execPath, [thrower], { encoding: 'utf8', timeout: HANG_MS });
   await sleep(50);
   t.check(b3.status === 2 && fs.readFileSync(path.join(dir, 'b3.done'), 'utf8') === 'a planted bug' && !pidAlive(grandchild('b3')),
     'an error thrown in fg kills every live tree and exits 2 (B3)', `status ${b3.status} ${b3.stderr.slice(0, 200)}`);
@@ -202,7 +234,7 @@ const S = require(${JSON.stringify(path.join(__dirname, 'fg-supervisor.js'))});
 setInterval(() => {}, 1000);
 S.finish(3, 300);
 `);
-  const b5 = spawnSync(process.execPath, [held], { encoding: 'utf8', timeout: 5000 });
+  const b5 = spawnSync(process.execPath, [held], { encoding: 'utf8', timeout: HANG_MS });
   t.check(b5.status === 3 && /held the exit for 0\.3 s: exiting/.test(b5.stderr), 'the exit watchdog names what held the exit and exits with fg\'s code (B5)', `${b5.status} ${b5.stderr}`);
 
   // B7: the sleep note reads the wall clock against the monotonic one

@@ -308,6 +308,11 @@ function gateCensus(layout, isUmbrella) {
 // ---- the verdict on one run: a failure token, or undefined for a pass ---------------------------------------------
 // r: { status, error?, stdout }. Passes only on exit 0 AND a last stdout line that is the shared verdict, PASS, with
 // at least one case.
+// What is printed of a FAILED file: every line it wrote, never a tail. A self-test judges its cases in order, so the
+// one that failed can stand above any number that passed, and the last lines alone do not hold it (fg's gauntlet
+// self-test failed on its first seven cases of 46: the last 40 lines of its output were its passing ones).
+const failedOutput = (r) => `${r.stdout || ''}${r.stderr || ''}`.split('\n').filter(Boolean);
+
 function judge(r) {
   const lines = (r.stdout || '').split('\n').map((l) => l.trimEnd()).filter(Boolean);
   const m = VERDICT_RE.exec(lines[lines.length - 1] || '');
@@ -354,8 +359,7 @@ async function main(argv) {
     if (token) {
       failures.push(f);
       console.error(rules.fired(token, `  ${token}  ${rel(f)}  (exit ${r.error ? [r.error.code, r.error.message].filter(Boolean).join(': ') : r.status}, ${secs}s)`));
-      const out = `${r.stdout || ''}${r.stderr || ''}`.split('\n').filter(Boolean);
-      for (const l of out.slice(-40)) console.error(`      ${l}`);
+      for (const l of failedOutput(r)) console.error(`      ${l}`);
     } else {
       cases += n;
       console.log(`  PASS  ${rel(f)} — ${n} case${n === 1 ? '' : 's'} (${secs}s)`);
@@ -413,7 +417,7 @@ async function main(argv) {
   }
 }
 
-module.exports = { judge, offeredFlags, undiscovered, processTree, gateCensus, longestFirst, browsersOfFile, runAll, NODE_POOL };
+module.exports = { judge, failedOutput, offeredFlags, undiscovered, processTree, gateCensus, longestFirst, browsersOfFile, runAll, NODE_POOL };
 
 if (require.main === module) {
   // a run that ends without reaching its verdict (the event loop drained with a file still owed) is no pass

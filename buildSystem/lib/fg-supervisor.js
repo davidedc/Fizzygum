@@ -17,6 +17,8 @@
 //   - or a QUIET bound, its progress-based twin: the tree is killed the same way (142, said in the log) once the
 //     program's log FILE has not grown for that long — a program that is slow but advancing prints, so a quiet bound
 //     never fires on it, however loaded the machine; a time limit does (fg's legs are bounded so, never by a time);
+//   - a bound judges a program still RUNNING: one that ended by itself keeps its own code, however late fg comes to
+//     hear of it (`judgeIfStillRunning`, below: a bound's timer falls due before the event loop hands fg an exit);
 //   - every descendant seen while the program ran that is still alive when it ends — the same pid AND the same start
 //     time, so a reused pid is never signalled — is killed then (A5): a browser a runner left behind dies with it;
 //   - fg's own ancestors and fg itself are never signalled.
@@ -203,15 +205,24 @@ function run(opts) {
         if (!record.exited) { try { child.kill('SIGKILL'); } catch (e) { /* exited meanwhile */ } }
       }
     };
+    // A BOUND JUDGES A PROGRAM STILL RUNNING, and fg learns that one ended only when its own event loop hands it the
+    // exit — which a loop does AFTER it has run its due timers. A bound judged in its timer would therefore take a
+    // program that ENDED while fg itself was away (a `ps` snapshot is synchronous: a second on a loaded machine, and
+    // one is taken for every program started) for one still running, and call its end a timeout, or its silence
+    // quiet: 142 for a program whose own code was 0. So a bound's timer only asks; the verdict is taken past the loop's
+    // look at what ended (setImmediate runs after it, in the same turn), and only on a program that has not.
+    const judgeIfStillRunning = (verdict) => setImmediate(() => {
+      if (record.exited || record.settled || record.timedOut) return;
+      verdict();
+    });
     // (a timer holds at most 2^31-1 ms, about 24.8 days: a longer alarm is that one, never an overflow that fires at once)
     const alarmMs = Math.min(opts.alarmMs || (opts.alarmSecs > 0 ? opts.alarmSecs * 1000 : 0), 2147483647);
     if (alarmMs) {
-      record.alarm = setTimeout(() => {
-        if (record.exited || record.settled) return;
+      record.alarm = setTimeout(() => judgeIfStillRunning(() => {
         record.timedOut = true;
         note(logFd, `fg: timed out after ${opts.alarmSecs || alarmMs / 1000} s — ${label}: its process tree was killed\n`);
         record.kill(opts.graceMs === undefined ? GRACE_MS : opts.graceMs);
-      }, alarmMs);
+      }), alarmMs);
     }
     // the QUIET bound: the log's size, looked at a few times per bound; a size that has not moved since the bound began
     // counting is a program that is not advancing
@@ -219,8 +230,7 @@ function run(opts) {
     if (opts.quietMs > 0 && typeof quietFd === 'number') {
       const sizeNow = () => { try { return fs.fstatSync(quietFd).size; } catch (e) { return -1; } };
       let size = sizeNow(), since = Date.now();
-      record.quiet = setInterval(() => {
-        if (record.exited || record.settled || record.timedOut) return;
+      record.quiet = setInterval(() => judgeIfStillRunning(() => {
         const now = sizeNow();
         if (now !== size) { size = now; since = Date.now(); return; }
         if (Date.now() - since < opts.quietMs) return;
@@ -228,7 +238,7 @@ function run(opts) {
         clearInterval(record.quiet);
         note(logFd, `fg: quiet for ${opts.quietMs / 1000} s (its log did not grow) — ${label}: its process tree was killed\n`);
         record.kill(opts.graceMs === undefined ? GRACE_MS : opts.graceMs);
-      }, Math.max(20, Math.min(5000, Math.floor(opts.quietMs / 4))));
+      }), Math.max(20, Math.min(5000, Math.floor(opts.quietMs / 4))));
     }
     child.on('exit', (code, signal) => {
       record.exited = true;                       // from here on, the program's own pid is never signalled

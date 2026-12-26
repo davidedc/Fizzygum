@@ -98,14 +98,22 @@ const STATIC = { name: 'static', in: ['gauntlet', 'presuite'], browsers: 8, step
 
 let runNo = 0;
 // one `fg gauntlet` (or another verb) through the real entry point; `plan` says what each step does; `keepTmp` keeps
-// the temp directory (and the hint file in it) from the run before
+// the temp directory (and the hint file in it) from the run before. The QUIET rule's bound is fg's own, 600 s, in every
+// case but the two that are about it (QUIET_2S, QUIET_3S): a bound of seconds on every step of every case would make
+// each a verdict on how soon the machine starts a program (1.2 s to a program's first line, beside a suite at dpr 2,
+// 2026-12-26; a step that starts 2.6 s late under a 2-s bound fails whichever case it is in).
+const QUIET_2S = { FG_QUIET_SECS: '2' }, QUIET_3S = { FG_QUIET_SECS: '3' };
+// How long a whole fg is waited for, in every case and drill: far past any loaded machine's time (a fake gauntlet that
+// ends in half a second alone took 19 s beside suites at dpr 2, 2026-12-26), so that it names a fg that never ends by
+// its case and is no measure of one that does; under run-selftests.js's own bound on a silent file (600 s).
+const HANG_MS = 120000;
 function fg(args, plan = {}, extraEnv = {}, { keepTmp = false } = {}) {
   if (!keepTmp) fs.rmSync(TMP, { recursive: true, force: true });
   fs.mkdirSync(TMP, { recursive: true });
   const planFile = path.join(temp, `plan-${++runNo}.json`);
   fs.writeFileSync(planFile, JSON.stringify(plan));
-  const r = spawnSync(process.execPath, [path.join(FZ, 'fg'), ...args], { encoding: 'utf8', timeout: 120000,
-    env: { PATH: process.env.PATH, HOME: process.env.HOME, FG_TEST_RAILS: '1', FG_TMP: TMP, FG_FAKE_PLAN_FILE: planFile, FG_WIDTH: '8', FG_QUIET_SECS: '2', ...extraEnv } });
+  const r = spawnSync(process.execPath, [path.join(FZ, 'fg'), ...args], { encoding: 'utf8', timeout: HANG_MS,
+    env: { PATH: process.env.PATH, HOME: process.env.HOME, FG_TEST_RAILS: '1', FG_TMP: TMP, FG_FAKE_PLAN_FILE: planFile, FG_WIDTH: '8', ...extraEnv } });
   let verdict = '';
   try { verdict = fs.readFileSync(path.join(TMP, `fg-${args[0]}.verdict`), 'utf8').trim(); } catch (e) { /* none */ }
   return { status: r.status, out: r.stdout + r.stderr, verdict };
@@ -125,9 +133,20 @@ function fgStart(args, plan = {}, extra = {}, opts = {}) {
   const done = new Promise((res) => child.on('exit', (code, signal) => res({ code, signal })));
   return { child, done, planNo: runNo, planFile };
 }
-async function untilStepRuns(r) { for (let i = 0; i < 200 && pidsOf(r.planNo).length < 2; i++) await sleep(100); await sleep(300); }
+async function untilStepRuns(r) { for (const t0 = Date.now(); Date.now() - t0 < HANG_MS && pidsOf(r.planNo).length < 2;) await sleep(100); await sleep(300); }
+// until fg has RECORDED the hung step: a `child=` line of its `.running` file names the step's pid. That line is all a
+// dead run leaves for `fg killz` to go by, and fg writes it when its first `ps` snapshot after the spawn returns: a
+// second and more on a loaded machine, by when the step itself has long said that it runs.
+async function untilStepRecorded(r) {
+  await untilStepRuns(r);
+  const recorded = () => fs.readdirSync(TMP).filter((n) => /^fg-gauntlet\.\d+\.running$/.test(n))
+    .some((n) => new RegExp(`^child=${pidsOf(r.planNo)[0]} `, 'm').test(fs.readFileSync(path.join(TMP, n), 'utf8')));
+  for (const t0 = Date.now(); Date.now() - t0 < HANG_MS && !recorded();) await sleep(100);
+}
 const verdictOf = (cmd) => { try { return fs.readFileSync(path.join(TMP, `fg-${cmd}.verdict`), 'utf8').trim(); } catch (e) { return ''; } };
-const within = (p, ms) => Promise.race([p, sleep(ms).then(() => 'timeout')]);
+// p, or 'timeout' past ms; its timer is cleared once p settles (left pending, it would hold this process open that long
+// after its last case)
+const within = (p, ms) => { let timer; return Promise.race([p, new Promise((res) => { timer = setTimeout(() => res('timeout'), ms); })]).finally(() => clearTimeout(timer)); };
 
 try {
   let r = fg(['gauntlet']);
@@ -195,12 +214,15 @@ try {
   t.check(r.status === 0 && /^PRESUITE EXIT=0 OK/.test(r.verdict), 'the screensaver gone: the next run starts (the refused one let its lock go)', r.verdict + '\n' + r.out.slice(0, 400));
   r = fg(['status'], {}, { FG_HOGS_FILE: SAVER });
   t.check(/  machine: ⚠ the legacy screensaver is running at 0 %/.test(r.out) && /fix: kill 4242/.test(r.out), '`fg status` names it and its kill', r.out);
-  r = fg(['gauntlet'], { gate: 'hang' });
+  // (the verdict read is the hung leg's alone: a step of another leg that starts later than the bound is killed too,
+  // and changes nothing asserted here)
+  r = fg(['gauntlet'], { gate: 'hang' }, QUIET_2S);
   const hung = pidsOf(runNo);
   t.check(r.status === 1 && /gate:FAIL/.test(r.verdict) && /fg: quiet for 2 s \(its log did not grow\)/.test(log('gate')) && /fg-leg: gate rc=1 /.test(log('gate'))
     && hung.length >= 2 && hung.every((p) => !alive(p)),
     'a leg whose log stops growing: the QUIET rule kills its tree (the step AND its child), the leg FAILS (1: a leg with a pass line), the gauntlet FAILS', r.verdict + log('gate') + hung);
-  r = fg(['gauntlet'], { lone: 'talk' });
+  // (a bound of 3 s: the talker's 3.3 s of lines outlast it, and every step of the run has 3 s to its first line)
+  r = fg(['gauntlet'], { lone: 'talk' }, QUIET_3S);
   t.check(r.status === 0 && /^GAUNTLET EXIT=0 OK — /.test(r.verdict) && /lone advancing 11/.test(log('lone')) && !/fg: quiet/.test(log('lone')),
     'a leg that keeps printing runs past the QUIET bound to its end: no time limit cuts it', r.verdict + log('lone'));
   r = fg(['gauntlet'], { gate: 3 });
@@ -292,14 +314,14 @@ try {
     let r = fgStart(['gauntlet'], { gate: 'hang' });
     await untilStepRuns(r);
     r.child.kill('SIGTERM');
-    let end = await within(r.done, 15000);
+    let end = await within(r.done, HANG_MS);
     await sleep(500);
     t.check(end.code === 143 && /^GAUNTLET EXIT=143 INTERRUPTED by SIGTERM \(/.test(verdictOf('gauntlet')) && pidsOf(r.planNo).every((p) => !alive(p)),
       'a SIGTERM mid-run: exit 143, the verdict INTERRUPTED, the leg\'s whole tree killed (B1)', JSON.stringify(end) + verdictOf('gauntlet'));
 
     // B2: a SIGKILL mid-run — `fg status` says STALE, `fg killz` kills what the dead run left
     r = fgStart(['gauntlet'], { gate: 'hang' });
-    await untilStepRuns(r);
+    await untilStepRecorded(r);
     r.child.kill('SIGKILL');
     await r.done;
     const left = pidsOf(r.planNo).filter(alive);
@@ -313,26 +335,26 @@ try {
     // B6: one long operation at a time — a second is REFUSED, its verdict says so
     r = fgStart(['gauntlet'], { gate: 'hang' });
     await untilStepRuns(r);
-    const b = spawnSync(process.execPath, [path.join(FZ, 'fg'), 'build'], { env: ENV(r.planFile), encoding: 'utf8', timeout: 30000 });
+    const b = spawnSync(process.execPath, [path.join(FZ, 'fg'), 'build'], { env: ENV(r.planFile), encoding: 'utf8', timeout: HANG_MS });
     t.check(b.status === 2 && /REFUSED — another fg long operation is running: gauntlet \(pid \d+\)/.test(b.stderr)
       && /^BUILD EXIT=2 REFUSED — another fg long operation was running: gauntlet/.test(verdictOf('build')),
       'a second long operation is REFUSED (exit 2), and its verdict says so (B6)', b.status + b.stderr + verdictOf('build'));
     r.child.kill('SIGTERM');
-    await within(r.done, 15000);
+    await within(r.done, HANG_MS);
 
     // B3: an error thrown in fg — INVALID, 2 (a planted table whose reading of a row throws as the presuite shares its budget)
     const thrower = path.join(temp, 'throwing-table.js');
     fs.writeFileSync(thrower, `const L = require(${JSON.stringify(path.join(FZ, 'buildSystem/legs.js'))});\n` +
       "module.exports = { ...L, isSharded: () => { throw new Error('a planted bug'); } };\n");
     r = fgStart(['presuite'], {}, { FG_LEGS_TABLE: thrower });
-    end = await within(r.done, 30000);
+    end = await within(r.done, HANG_MS);
     t.check(end.code === 2 && /^PRESUITE EXIT=2 INVALID — fg internal error: a planted bug/.test(verdictOf('presuite')), 'an error thrown in fg: exit 2, the verdict INVALID (B3)', JSON.stringify(end) + verdictOf('presuite'));
 
     // B12: a leg table that cannot even load — REFUSED with its verdict; other verbs still work
     const broken = path.join(temp, 'broken-table.js');
     fs.writeFileSync(broken, 'module.exports = { this is not JavaScript\n');
     r = fgStart(['gauntlet'], {}, { FG_LEGS_TABLE: broken });
-    end = await within(r.done, 30000);
+    end = await within(r.done, HANG_MS);
     const help = spawnSync(process.execPath, [path.join(FZ, 'fg'), 'help'], { env: ENV(r.planFile, { FG_LEGS_TABLE: broken }), encoding: 'utf8' });
     t.check(end.code === 2 && /^GAUNTLET EXIT=2 REFUSED — the leg table/.test(verdictOf('gauntlet')) && help.status === 0,
       'a leg table that cannot load: the gauntlet is REFUSED with its verdict, `fg help` still answers (B12)', JSON.stringify(end) + verdictOf('gauntlet') + help.status);
@@ -375,7 +397,7 @@ try {
     // B11: the build's ceiling
     fs.writeFileSync(path.join(temp, 'build-hangs'), '');
     r = fgStart(['build'], {}, { FG_BUILD_ALARM_SECS: '1', FG_FAKE_BUILD_HANGS_FILE: path.join(temp, 'build-hangs') });
-    end = await within(r.done, 30000);
+    end = await within(r.done, HANG_MS);
     t.check(end.code === 1 && /^BUILD EXIT=1 FAILED/.test(verdictOf('build')) && /timed out after 1 s/.test(log('build')),
       'a hanging build is killed past its ceiling: FAILED, its log says it timed out (B11)', JSON.stringify(end) + verdictOf('build'));
 
@@ -383,7 +405,7 @@ try {
     r = fgStart(['gauntlet'], {}, {}, { pipe: true });
     await new Promise((res) => r.child.stdout.once('data', res));
     r.child.stdout.destroy();
-    end = await within(r.done, 60000);
+    end = await within(r.done, HANG_MS);
     t.check(end.code === 0 && /^GAUNTLET EXIT=0 OK/.test(verdictOf('gauntlet')), 'a closed stdout (EPIPE) does not end the run: it finishes, OK (B4)', JSON.stringify(end) + verdictOf('gauntlet'));
   } catch (e) { t.check(false, 'the drills ran to their end', e.stack); }
   finally { fs.rmSync(temp, { recursive: true, force: true }); }

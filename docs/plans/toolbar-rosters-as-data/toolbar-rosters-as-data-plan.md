@@ -9,8 +9,9 @@ twice: first on today's build, through probes of the built pages and page plants
 taken, unit by unit, through the build, every static gate, a presuite (U0 and U1 in one, then
 U2, then U3), the new tests on every axis a leg plays, and the gauntlet on the last unit: green
 in one run of three, the two red runs failing one leg on fg's own self-test, which this arc
-does not reach (§5.7; §5, Appendix A). Those edits are beside this file as patches
-(`patches/`), with the two new tests (`new-test/`).
+does not reach: a fault of fg's supervisor, placed and fixed since (§5.7; §5, Appendix A).
+Those edits are beside this file as patches (`patches/`), with the two new tests
+(`new-test/`).
 
 **FIVE DECISIONS ARE THE OWNER'S** (§6: D0 to D4), each with a recommendation. The patches and
 the start prompt (Appendix D) are written for the five recommended answers; §6 says, per
@@ -891,12 +892,22 @@ an eleventh names one in its prose; U2's tests patch rewrites each finder to the
       gives each run's signature. The first `gate` step late: `SELFTEST FAIL — 1 of 46 cases`,
       the first case, `fg: quiet for 2 s (its log did not grow) — leg gate`. The fifth case's
       failing step late: `SELFTEST FAIL — 2 of 46 cases`, the fifth and the sixth.
-    - UNVERIFIED: that a step starting late is what happened in the two runs, and why it would
-      be the file's first runs both times. The failing lines themselves are lost.
-  - **What follows for this plan.** The red leg is not this arc's doing (the first point above).
-    What made a step late, if that is what happened, is not placed. An executor who meets it
-    follows the start prompt's rule for a failure of something the plan did not touch (§9,
-    Appendix D); it is filed in `docs/BACKLOG.md`, "One line each" (§11).
+    - PLACED AND FIXED the same day, after this plan was written (the commit "fg: a bound judges
+      a program still running", which follows this plan's own). MEASURED: the self-test's first
+      seven cases, replayed 160 times beside the suite at dpr 2 on 16 shards, failed 4 runs, and 7
+      of a second 160, the same way; and every one of the 19 steps the quiet rule had "killed" in
+      the workspaces kept had already ENDED by itself, the kernel showing it ended and its own
+      exit code 0. fg had been away 2 to 9 s in its own synchronous `ps` snapshots, and ran the
+      bound's timer before its event loop handed it the exit. `lib/fg-supervisor.js` now takes
+      a bound's verdict past the loop's look at what ended: 0 runs of 160 failed under the same
+      load, and the whole self-test, three copies at once beside suites at dpr 2, failed 15
+      runs of 18 as it was and passed 9 of 9 as it is. A step starting late (the two plants
+      above) is a second way to the same lines, not what happened: the self-test now sets its
+      bound of seconds only in the two cases about the quiet rule, and both plants pass.
+  - **What follows for this plan.** The red leg was not this arc's doing (the first point above),
+    and its cause is fixed in the tree the executor starts from: a `selftests` leg failing on
+    fg's own self-test is not expected. One met is a failure of something the plan did not
+    touch, under the start prompt's rule (§9, Appendix D).
 - **The patches reproduce the scratch copy.** Each unit's patches, applied in order to fresh
   clones of both repositories at `64c67779` / `45f8af7274`, give the scratch copy's tree at that
   unit: the Fizzygum tree the same, no path of the tests differing (pictures aside: a tests patch
@@ -1400,7 +1411,7 @@ the tests or the harness may change. If something there must, the gauntlet is ow
 | The patches no longer apply (the repositories moved) | depends on the day | §7, "If a patch does not apply": the names and Appendix B are the authority; apply by hand. |
 | The three inspector pictures come out with other hashes | low | They are a function of the class lists and of two counts (§5.6). A different hash means a class was added or removed since: find which, do not capture over it. |
 | A gate's count moves | measured | Two numbers move, both down, by U2's patch: the layering gate's marker ceiling, 38 to 36, with its dated note, and the docs ratchet's size of `Fizzygum/CLAUDE.md`, by 11 bytes. `WorldWdgt` stays at its method ceiling of 165 (§10, 13). No other ceiling, record or baseline moves; if a gate asks for one, stop and report. |
-| The gauntlet's `selftests` leg fails on fg's own self-test, the machine loaded | seen in two of the scratch copy's three gauntlets | §5.7: `fg-gauntlet-selftest-headless.js` failed in the run (one case of 46, then two) and passed alone, both times; it reads no file this arc changes; one fake step of its starting 2 seconds late gives either failure. The start prompt's rule for a failure of something this plan did not touch: `fg killz`, the gauntlet once more; a second failure of the same thing is a finding to report, with the leg's kept log. |
+| The gauntlet's `selftests` leg fails on fg's own self-test, the machine loaded | seen in two of the scratch copy's three gauntlets, before its cause was fixed | §5.7: `fg-gauntlet-selftest-headless.js` failed in the run (one case of 46, then two) and passed alone, both times; it reads no file this arc changes; fg's supervisor judged a step that had ended, and is fixed in the tree the executor starts from. Met again, it is new: the start prompt's rule for a failure of something this plan did not touch (`fg killz`, the gauntlet once more; a second failure of the same thing is a finding to report, with the leg's kept log). |
 | A demo menu row breaks | low | `fg menusweep` fires every row (U3, in the presuite), and `prototype/menu-rows-fire.js` shows each of the five fired: the sweep fails on a throw planted in each. No SystemTest runs them (§1.4). |
 
 ---
@@ -1512,10 +1523,8 @@ most; the docs ratchet measures it):
    - [ ] §4.3: fold the creator zoo (WidgetFactory/MenusHelper "new X") onto the two primitives; the creator buttons are done (`archive/toolbar-rosters-as-data/`) — second wave
    ```
 
-3. Nothing else is queued by U4. One line was filed when this plan was written, under "One line
-   each", and stays: fg's own gauntlet self-test failed the scratch copy's `selftests` leg in two
-   gauntlets of three, FAIL(passed-alone) (§5.7). It is not this arc's to fix. U4's close points
-   its path at the archive with the others (step 7's grep prints it).
+3. Nothing else is queued by U4. (The line filed when this plan was written, fg's own gauntlet
+   self-test failing the scratch copy's `selftests` leg, was closed by its fix: §5.7.)
 
    Beyond those, two things are NOTED in this plan's ledger (U4's step 3), not queued, being
    low and reached by nobody today: a silhouette kept per art widget (§10, 11), and a check
@@ -1632,6 +1641,7 @@ On the plan's edits (the scratch copy):
 | fg's gauntlet self-test replayed under load, its whole output kept: beside 40 core-burning processes, and six times beside the suite at 16 shards | 7 runs of 7 pass (`scratch-validation.txt`, §5.7) |
 | the same self-test with ONE fake step planted to start 2.6 s late, twice (the first case's `gate` step; the fifth case's failing step) | each fails as one of the two red gauntlets did: 1 of 46 cases, the first, killed by its 2-second quiet bound; 2 of 46, the fifth and sixth (`scratch-validation.txt`, §5.7) |
 | `fg gauntlet`, the final tree, three times | two runs 33 legs of 34, their `selftests` leg FAIL(passed-alone) on fg's own self-test; the third green, 34 of 34 (§5.7) |
+| after this plan was written: that self-test's first seven cases, 160 runs beside the suite at dpr 2 on 16 shards, on fg as it was and as fixed | 4 and 7 runs of 160 fail before, each step "killed" having ended by itself with code 0; 0 of 160 after (§5.7) |
 | the patches, on fresh clones of both repositories | each unit IDENTICAL to the scratch copy's, pictures aside (§5.7) |
 
 ### A.3 What a page plant could not show, and what did instead
@@ -2101,10 +2111,10 @@ LIMITS
 - A `fg presuite` or `fg gauntlet` that fails on something this plan did not touch (a
   machine hog, a browser that did not launch, a leg failing alone on an unrelated test):
   read CLAUDE.md's "Long ops" section, run `fg killz`, run it once more. A second failure
-  of the same thing is a finding: stop and report, with the leg's kept log. (Seen when
-  the plan was written, in two gauntlets of three, its §5.7: the `selftests` leg,
-  FAIL(passed-alone), on fg's own `fg-gauntlet-selftest-headless.js`, which reads no file
-  this plan changes. Do not edit fg or that self-test: it is not this arc's.)
+  of the same thing is a finding: stop and report, with the leg's kept log. (The one seen
+  when the plan was written, its §5.7 — the `selftests` leg, FAIL(passed-alone), on fg's
+  own `fg-gauntlet-selftest-headless.js` — had its cause fixed before this arc began, and
+  is not expected again. Do not edit fg or its self-tests: they are not this arc's.)
 - A long run that `fg` refuses at once (exit 2) because the legacy screensaver is running
   is no failure and no finding: run the kill its refusal prints, in a command of its own,
   and launch the run again. The owner's standing word, every time it happens.

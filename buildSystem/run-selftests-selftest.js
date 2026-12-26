@@ -3,10 +3,12 @@
 // (judge), and whether a script's code offers a self-test outside the convention (offeredFlags). Its ship gate is the
 // direction that matters for a runner: no run that did not PROVE a pass reads as a pass — a non-zero exit, a FAIL
 // verdict, no verdict, a verdict that is not the last line, zero cases — and prose or an echo that merely NAMES a
-// self-test flag is not code offering one. Run by run-selftests.js itself, with every other self-test.
+// self-test flag is not code offering one. And what it prints of a failed file is every line the file wrote
+// (failedOutput): the case that failed first is in it, however many passed after. Run by run-selftests.js itself, with
+// every other self-test.
 
 const path = require('path');
-const { judge, offeredFlags, undiscovered, longestFirst, browsersOfFile, runAll } = require('./run-selftests');
+const { judge, failedOutput, offeredFlags, undiscovered, longestFirst, browsersOfFile, runAll } = require('./run-selftests');
 const t = require('./lib/selftest-verdict').cases('run-selftests');
 
 const RUNS = [
@@ -25,6 +27,13 @@ const RUNS = [
 for (const [what, run, want] of RUNS) {
   const got = judge(run).token;
   t.check(got === want, `judge: ${what} -> ${got || 'pass'}`, `expected ${want || 'pass'}`);
+}
+
+{
+  const failedFirst = { status: 1, stdout: '  FAIL the first case — why\n' + '  ok   a later case\n'.repeat(60) + '[x] SELFTEST FAIL — 1 of 61 cases\n', stderr: 'a stack\n' };
+  const lines = failedOutput(failedFirst);
+  t.check(lines.length === 63 && lines[0] === '  FAIL the first case — why' && lines[62] === 'a stack',
+    'failedOutput: every line of a failed file, the case that failed first among them', `${lines.length} line(s), the first: ${lines[0]}`);
 }
 
 const FLAGS = [
