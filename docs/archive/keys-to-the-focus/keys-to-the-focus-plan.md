@@ -1,5 +1,13 @@
 # Keys go to the focus, and undo takes back a delete
 
+> **ARCHIVED 2026-12-26 — CLOSED, COMPLETE, on one green gauntlet, 34 legs of 34.** U0 to U5 in one unattended session
+> on Opus: this plan committed (Fizzygum `b462291c`), U1 (Fizzygum `5e4ed7fc`, Fizzygum-tests `675f45ea1c`), U2 (Fizzygum
+> `d5b6a301`, Fizzygum-tests `c3f014916e`), U3 (Fizzygum `42477502`, Fizzygum-tests `115f7f7a9e`), U4 (Fizzygum `42a36ea5`,
+> Fizzygum-tests `45f8af7274`), then this close. The living rules are `docs/architecture/input-and-gestures.md` (the keyboard,
+> the editor focus, a selecting stroke) and `paint.md` §3 (a surface's undo). What the plan did not foresee is under
+> "As built", before the ledger. The verdict line:
+> `GAUNTLET EXIT=0 OK — static:PASS(92s) dpr1:PASS(491s) script:PASS(356s) apihold:PASS(522s) dpr2:PASS(507s) webkit:PASS(577s) apps:PASS(164s) parts:PASS(161s) menusweep:PASS(31s) pinsweep:PASS(8s) graph:PASS(16s) selftests:PASS(1661s) paint:PASS(449s) tiernaming:PASS(473s) settle:PASS(840s) capstone:PASS(506s) refs:PASS(258s) revisits:PASS(487s) census:PASS(13s) serialization:PASS(221s) storage:PASS(451s) islandtruth:PASS(455s) vmtruth:PASS(462s) finger:PASS(732s) dpr2-script:PASS(371s) webkit-script:PASS(486s) paint-script:PASS(319s) tiernaming-script:PASS(399s) settle-script:PASS(800s) capstone-script:PASS(333s) revisits-script:PASS(361s) storage-script:PASS(341s) islandtruth-script:PASS(317s) vmtruth-script:PASS(369s) total=3409s (2026-12-26 13:00:36)`
+
 **STATUS: PLAN ONLY. Written to be executed COLD by an LLM/engineer with ZERO prior context.**
 Authored 2026-12-26 on Fizzygum `9f5fe643` and Fizzygum-tests `c66ad9f51b` (three clean
 repositories, the build fresh, 673 SystemTests, the last gauntlet green at 34 of 34 legs). No
@@ -1480,6 +1488,46 @@ menu's close icon standing in a container that is no window stays a program's cl
 
 Not this plan's and not filed by it: the survey's §5 and the rest of its §1 (a move between
 surfaces, a container that places its children, one history class) stay as the survey has them.
+
+---
+
+## As built (2026-12-26): what the plan did not foresee
+
+**The code landed as planned.** Every patch applied unedited from its repository's root with the file counts §7 states,
+and no gate asked for a number the grants do not name. Every figure a unit asks to compare was the one given: a person's
+keys before and after, line for line; a spreadsheet's file saved before, refused in the same words; the three new tests'
+20 references and the 148 replaced pictures by their hashes; the 28 plants, each failing at the claim recorded. No other
+picture moved and no other test failed. Nothing was stopped on. What follows is the rest.
+
+**Two sentences of §5.3 were off, the pictures were not.** Each picture carries the hash the plan measured. (U1) In the
+greyed-verbs picture the chosen row `paddingTop` has its LABEL whole, not the row: the top 5 px of its 40 px plate are
+cut by the list's edge; after U2 the row is whole. (U4) Of the 21 pictures whose chosen row is now its list's first, 19
+show the plate cut, by 7 px; the two of `autoSizeBoxToText` (`SystemTest_macroAddEditSaveRenameRemoveProperty` image_1
+and image_5) show it whole. Measured on every one of the 29 at dpr 1, under both pointers. §11's item 6 is filed in
+BACKLOG with 19.
+
+**The plan's own BACKLOG section had cut a line off its list.** It was filed between the survey's §13 and §14 items, so
+"§14 (a day or less each)" read as this plan's. Taking the section out put it back with the survey's.
+
+**Checks ran side by side**, where the steps say one after another, within the machine's 16 browsers: each new test's
+runs and captures under the two pointers, its followers beside its plants (the runner unchanged, over disjoint groups of
+plants, each group with the control), a unit's two recaptures (the finger's started once the mouse's was in its gate),
+and U5's four audits at four browsers each. Each wrote files of its own, and none failed for the company. The presuites
+and the gauntlet ran alone.
+
+**The gauntlet.** Taken once, green at once: 34 legs of 34 in 3409 s, 676 tests in the dpr 1, dpr 2 and WebKit suites and
+657 under the finger, no failure and no picture moved. Nothing under `src/`, `buildSystem/`, the tests or the harness
+changed after it. The presuites closed U1 in 331 s, U2 in 337 s, U3 in 323 s and U4 in 333 s.
+
+---
+
+## BACKLOG ledger (closed items, moved from docs/BACKLOG.md)
+
+The section's own paragraph, as it stood there: AUTHORED 2026-12-26, the unification survey's §3 with the delete of its §1 (step 2) folded in, with a prototype that changes no source (`prototype/` beside it) and the plan's own edits proven on a copy of both repositories (`patches/` beside it). The set of keyboard receivers goes, with its marker in a saved file: a key is handed to the live caret, else to what the person works on, else read as a verb of the world's own. On that route Delete and Backspace send the selected item to the bin and the arrows nudge it (a run of nudges is one undo step), a surface's history keeps a widget removed (the menu's Delete and Close, a nested window's bar), and Shift with a movement key extends a selection standing in a text with no caret. A file saved before with a spreadsheet in it is refused (ruled). The owner's eight rulings are its §6.1, what it chose under them its §6.2. It leaves the clipboard, and the keys its §11 lists.
+
+- [x] §7's units U0 to U5 (Medium), by the start prompt of its Appendix D: a key goes to one taker, undo takes back a delete, Delete and the arrows act on the selected item, Shift with a movement key extends a standing selection, docs and close — CLOSED 2026-12-26: U1 is Fizzygum `5e4ed7fc` with Fizzygum-tests `675f45ea1c`, U2 is Fizzygum `d5b6a301` with Fizzygum-tests `c3f014916e`, U3 is Fizzygum `42477502` with Fizzygum-tests `115f7f7a9e`, U4 is Fizzygum `42a36ea5` with Fizzygum-tests `45f8af7274`, and U5 is the commit that archives this plan.
+- [x] §3 (Medium): keys and the clipboard go to the focus, not to a set of registered receivers; ruled 2026-12-26; it has its plan (`plans/keys-to-the-focus/`), which builds the keys, takes §1's delete, and leaves the clipboard (Filed under the survey's section, `plans/unification-survey-plan.md`.) — CLOSED 2026-12-26 by U1 (Fizzygum `5e4ed7fc`, Fizzygum-tests `675f45ea1c`), one taker for a key, and by U3 (Fizzygum `42477502`, Fizzygum-tests `115f7f7a9e`) and U4 (Fizzygum `42a36ea5`, Fizzygum-tests `45f8af7274`), the keys built on that route. The delete of the survey's §1 is a step since U2 (Fizzygum `d5b6a301`, Fizzygum-tests `c3f014916e`). The clipboard waits on the product clipboard, as ruled.
+- Noted, not queued (§6.2 row 9): the demo menu's close icon, standing in a container that is no window, stays a program's close and makes no step; nobody reaches one through the product.
 
 ---
 

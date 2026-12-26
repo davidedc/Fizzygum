@@ -3,8 +3,8 @@
 > **PLAN ONLY. Written to be read and executed COLD by an LLM/engineer with ZERO prior context.**
 > This is a SURVEY of thirteen candidate arcs and a list of small tidy-ups, authored 2026-12-22
 > on the owner's request and ordered by win against effort. Each item is a proposal with its
-> evidence. Three items are done, and one step of another and part of its next; one more is
-> ruled and has its plan; the rest are unruled (STATUS, below).
+> evidence. Four items are done, and one step of another and part of its next; the rest are
+> unruled (STATUS, below).
 >
 > **Relation to the earlier surveys.** The four cleanup surveys
 > (`docs/archive/top-10-cleanups-plan.md` and its rounds 2 to 4, 2026-11-11 to 2026-11-15) asked
@@ -16,9 +16,8 @@
 > open plan, and each says which (§1, §5, §6, §7, §8, §9, §10, §11, §12).
 >
 > **STATUS (2026-12-26).** Authored and filed 2026-12-22. §1's step 1 is done, and of its
-> step 2 a move, a resize and a turn within one surface; §2, §4 and §9 are done; §3 is ruled
-> and has its plan, which also takes §1's delete; no other item is ruled or started. The owner
-> asked for a survey of opportunities "organised by win / effort"; which items are taken, and in
+> step 2 a move, a resize and a turn within one surface, and a delete; §2, §3, §4 and §9 are
+> done; no other item is ruled or started. The owner asked for a survey of opportunities "organised by win / effort"; which items are taken, and in
 > what order, is the owner's to say. §19 has the order this survey suggests.
 >
 > **Mandate.** This is a survey, so it changes no code. Each item aims at REMOVING a second
@@ -173,11 +172,11 @@ where the two differ (what counts as newly made, the three rules about the focus
 **Of step 2, a move, a resize and a turn within one surface are DONE (2026-12-24), by their own
 plan,** `docs/archive/undo-of-moves-and-resizes/undo-of-moves-and-resizes-plan.md`, the
 authority for that part: there a step keeps what its gesture changed of a widget's place on its
-surface, not a `situation()`. **Of the rest of step 2, a delete has its plan,**
-`docs/plans/keys-to-the-focus/keys-to-the-focus-plan.md` (AUTHORED 2026-12-26, its unit U2: a
-person's close is a step of the surface, and Undo puts the widget back). A move between
-surfaces, a container that places its children, and step 3 are open, and stay here. What
-follows is the item as surveyed, before step 1.
+surface, not a `situation()`. **A delete is a step too (2026-12-26), by §3's plan,**
+`docs/archive/keys-to-the-focus/keys-to-the-focus-plan.md` (its unit U2: a person's
+close is a step of the surface, and Undo puts the widget back). A move between surfaces, a
+container that places its children, and step 3 are open, and stay here. What follows is the
+item as surveyed, before step 1.
 
 **In plain words.** On a slide or the desktop, Undo takes back the last mark a paint tool left.
 It does not take back a widget a person has just added there from a toolbar, though the record
@@ -324,17 +323,17 @@ second answer.
 ## §3. Keys and the clipboard go to the focus
 
 **Win** High. **Effort** Medium. **Owner ruling first:** on the clipboard (below).
-**STATUS: ruled (2026-12-26), and it has its own plan,**
-`docs/plans/keys-to-the-focus/keys-to-the-focus-plan.md` (AUTHORED 2026-12-26; the owner's
-rulings are its §6.1), the authority where the two differ. That plan builds the one route: a
-key goes to the live caret, else to the editor focus where it takes keys, else to the world's
-own verbs, and the set, its serializer membership, its copy hook and its destroy line go. On
-that route Delete and Backspace send the selected item to the bin, the arrows nudge it, and
-Shift with a movement key extends a selection standing in a text with no caret. It folds in the
-delete of §1's step 2, since a key that deletes must be one Undo takes back. The keys act only
-on an item wearing the selection ring, and on no item of a document (ruled: that waits for the
-documents' own undo). The clipboard is NOT built: copy and paste of a widget wait on the product
-clipboard, as below. What follows is the item as surveyed.
+**STATUS: DONE (2026-12-26), by its own plan,**
+`docs/archive/keys-to-the-focus/keys-to-the-focus-plan.md`, the authority where the two differ
+(the owner's rulings are its §6.1). A key has one taker: the live caret, else the editor focus
+where it takes keys, else the world's own verbs; the set, its serializer membership, its copy
+hook and its destroy line are gone. On that route Delete and Backspace send the selected item to
+the bin, the arrows nudge it, and Shift with a movement key extends a selection standing in a
+text with no caret. The delete of §1's step 2 went with it, since a key that deletes must be one
+Undo takes back. The keys act only on an item wearing the selection ring, and on no item of a
+document (ruled: that waits for the documents' own undo). Left, each a BACKLOG line under that
+plan (its §11): the clipboard, which waits on the product clipboard, as below, and Enter, Escape
+and typing on a selected item. What follows is the item as surveyed.
 
 **In plain words.** A key reaches whoever signed up for keys: the text cursor, and every
 spreadsheet (each then checks whether it is the one in focus). A selected widget on a slide
@@ -1129,7 +1128,7 @@ survey's §9), `docs/plans/pixel-icons-plan.md`, `docs/plans/wire-vocabulary-ext
    multiply, and §2 is the first unit of §5.
 2. **§4**, a clean unit at any time; it also removes the one path tests do not run.
 3. **§3**, once the owner has ruled what a selected widget does with Delete and the arrows
-   (ruled 2026-12-26; it has its plan).
+   (ruled and done 2026-12-26).
 4. **§5** as the next arc of the marks arc's size: investigate and prototype with no source
    change, author its plan, run 5a first.
 5. **§8** rides well behind §5, since a slide's bands then include the product tools.

@@ -463,9 +463,8 @@ AUTHORED 2026-11-15, the fourth SURVEY of ten candidate cleanup arcs, ordered by
 - [ ] ⛔ §9 (1 to 1½ days; left for a later day by the owner 2026-11-15; owner: which profiles are products): no verb, leg or gate builds `lean`, `dev-notests` or `dev-precompiled`
 
 ### `plans/unification-survey-plan.md`
-AUTHORED 2026-12-22, a SURVEY of thirteen candidate arcs and fourteen small tidy-ups, each making one mechanism of two or freeing a behaviour kept inside one class or one app (its model: the marks-as-widgets arc), ordered by win against effort. Each item carries its evidence, its effort estimate, its re-measure command and its first step. §1's step 1 is done, and of its step 2 a move, a resize and a turn within one surface; §9, §4 and §2 are done; §3 has its plan, which also takes §1's delete; no other item is ruled or started. ⛔ owner ruling first, named in the item.
-- [ ] ⛔ §1, the rest of step 2, and step 3 (Medium each; owner: who owns a move between surfaces): a delete and a move between surfaces as steps, then one history class; done: step 1 (`archive/undo-of-made-widgets/`), a move, a resize and a turn within one surface (`archive/undo-of-moves-and-resizes/`)
-- [ ] §3 (Medium): keys and the clipboard go to the focus, not to a set of registered receivers; ruled 2026-12-26; it has its plan (`plans/keys-to-the-focus/`), which builds the keys, takes §1's delete, and leaves the clipboard
+AUTHORED 2026-12-22, a SURVEY of thirteen candidate arcs and fourteen small tidy-ups, each making one mechanism of two or freeing a behaviour kept inside one class or one app (its model: the marks-as-widgets arc), ordered by win against effort. Each item carries its evidence, its effort estimate, its re-measure command and its first step. §1's step 1 is done, and of its step 2 a move, a resize and a turn within one surface, and a delete; §9, §4, §2 and §3 are done; no other item is ruled or started. ⛔ owner ruling first, named in the item.
+- [ ] ⛔ §1, the rest of step 2, and step 3 (Medium each; owner: who owns a move between surfaces): that move as a step, then one history class; done: step 1 (`archive/undo-of-made-widgets/`), a move, a resize and a turn within one surface (`archive/undo-of-moves-and-resizes/`), a delete (`archive/keys-to-the-focus/`)
 - [ ] ⛔ §5 (Large; owner: pick, then press): creators and templates as tools in the hand, and the tool cell's lid goes; takes up "Any widget class drawn out by its box" above
 - [ ] ⛔ §6 (Large; an arc of its own): a command declared once, shown as menu row, tool cell and chord; takes up "Menus as data" above
 - [ ] ⛔ §7 (Medium to Large; owner: the world's arrange precedence): docking as a host's ability; joins "T5 — desktop-edge docking" and the docking family line above
@@ -474,13 +473,16 @@ AUTHORED 2026-12-22, a SURVEY of thirteen candidate arcs and fourteen small tidy
 - [ ] ⛔ §11 (Large; owner: a new island policy): a scaled drawing as a 1:1 drawing in a scale-to-fit island
 - [ ] ⛔ §12 (Medium; owner: the notebook's D1 to D4): a calculating node as a cell outside a sheet, one formula evaluator
 - [ ] ⛔ §13 (Medium; owner: wires on `Widget`): every widget with pins can drive a wire, not only a `ControllerWdgt`
-
-### `plans/keys-to-the-focus/keys-to-the-focus-plan.md` — a key has one taker: the caret, else the focus, else the world; Delete and the arrows act on the selected item, and undo takes back a delete
-AUTHORED 2026-12-26, the unification survey's §3 with the delete of its §1 (step 2) folded in, with a prototype that changes no source (`prototype/` beside it) and the plan's own edits proven on a copy of both repositories (`patches/` beside it). The set of keyboard receivers goes, with its marker in a saved file: a key is handed to the live caret, else to what the person works on, else read as a verb of the world's own. On that route Delete and Backspace send the selected item to the bin and the arrows nudge it (a run of nudges is one undo step), a surface's history keeps a widget removed (the menu's Delete and Close, a nested window's bar), and Shift with a movement key extends a selection standing in a text with no caret. A file saved before with a spreadsheet in it is refused (ruled). The owner's eight rulings are its §6.1, what it chose under them its §6.2. It leaves the clipboard, and the keys its §11 lists.
-- [ ] §7's units U0 to U5 (Medium), by the start prompt of its Appendix D: a key goes to one taker, undo takes back a delete, Delete and the arrows act on the selected item, Shift with a movement key extends a standing selection, docs and close
 - [ ] §14 (a day or less each): fourteen small tidy-ups, each with its evidence
 
 ## Residual / parked items (owning doc archived)
+
+### `archive/keys-to-the-focus/keys-to-the-focus-plan.md` — a key has one taker; Delete and the arrows act on the selected item; undo takes back a delete (✅ CLOSED 2026-12-26: U0–U5; living truth `architecture/input-and-gestures.md`, `paint.md` §3; the items below are its §11's)
+- [ ] **A selected item takes no Enter, no Escape and no typing** — Enter to edit a selected text box, Escape to deselect, a letter to start an edit: each an answer on the one key route (`WorldWdgt.focusVerbForKey`), each waiting on a ruling of what it does — a feature, low.
+- [ ] **The keys do not copy or paste a selected widget** — Cmd+C, Cmd+X and Cmd+V on a ringed item do nothing; it waits on "One clipboard a script can write, which also feeds the browser's" above — a feature.
+- [ ] **"Move to trash" is no step of an undo** — it severs the widget's wires and shortcuts before it files it, and an undo would have to put those back: its own design — reachable, low.
+- [ ] **A selection with no caret, extended by the keys, is not scrolled into view, keeps no column across Shift+Up and Down, and takes no Cmd+A** — each needs state a caret keeps and a text with no caret has no home for — reachable, low.
+- [ ] **A window nested on a page takes no Delete key and no arrow** — a click on its title does not select it as an item (its menu's Close and its bar's button are steps); whether a nested window wears the ring is the selection model's to say — reachable, low.
 
 ### `archive/undo-of-moves-and-resizes/undo-of-moves-and-resizes-plan.md` — a surface's undo takes back a move, a resize and a turn of a widget that stays on it (✅ CLOSED 2026-12-24: U0–U4; living truth `architecture/paint.md` §3, `toolbars.md` §5.4; the items below are its §12's and what its units met)
 - [ ] **After a move between two surfaces, Undo takes back another step** — a widget dragged from a slide to the desktop is a step of neither, so an undo on either takes back what came before; a step that names two surfaces, whose owner the survey's §1, step 2, leaves to the owner — reachable, medium.
@@ -499,7 +501,7 @@ AUTHORED 2026-12-26, the unification survey's §3 with the delete of its §1 (st
 - [ ] **A program cannot embed a widget in a document** — a document refuses a program's `embed` of any widget, while a person's drop on it lands in its page, so no marked call puts a widget in a document — RULED 2026-12-12: the embed lands in the page, as the drop does; a small unit — reachable, low.
 
 ### Undo in the other apps 2026-12-12 — a plan to write (no plan doc yet; filed on the owner's word)
-- [ ] **Only a text and a drawing undo every change made to them** — a slide, a panel and the desktop undo no delete and no move to another surface; a sheet's entries and styles, a document's structure and patch wiring have no undo; a plan to write: what a step is in each app — a feature.
+- [ ] **Only a text and a drawing undo every change made to them** — a slide, a panel and the desktop undo no move to another surface; a sheet's entries and styles, a document's structure (so no Delete key on its items) and patch wiring have no undo; a plan to write: what a step is in each app — a feature.
 
 ### View-mode and dock conformance 2026-11-23 — residue (no plan doc; the arc ran investigation → execution)
 The Sheets Maker gained the edit toggle, a viewing window stopped offering its dock slots, and a dock's outline became the band it makes; seen on the way: → "View-mode and dock conformance 2026-11-23 — the backlog's note"
@@ -574,6 +576,7 @@ SWCanvas `bba3c4b` draws every stroke and fill thinner than a device pixel one p
 - [ ] **A screenshot whose reference never LOADED reports as a pixel mismatch** — an empty candidate set says "no screenshots like this one" (seen in a loaded `settle` leg); give it its own line, then find why one goes missing. → "A screenshot whose reference never LOADED reports as a pixel mismatch."
 
 ### One line each — every item names the archived plan and section that owns its detail
+- [ ] `MacroToolkit.assertListItemInView` judges a list's row by its label, so a chosen row can rest with its plate cut at the list's top edge (19 inspector pictures show one); judge the plate, and recapture what moves — the toolkit, low. → `archive/keys-to-the-focus/keys-to-the-focus-plan.md`, §5.3
 - [ ] Three tests fail at `--speed=normal` on either clock (DETERMINISM.md's speed rule): `macroDragEmbedWindowTransitNeverArms`, `macroDragEmbedRepositionNestedWindowStaysWithoutDwell`, `macroAScreenshotMidGestureHoldsNoTime`. → `archive/tooltip-declared-affordance/tooltip-declared-affordance-plan.md`, §5.4
 - [ ] `docs/tooling/visual-review-sample.txt` names `SystemTest_macroEditModeTogglePencilEyeGlyph`, which has no test directory, so `fg diffpage` refuses the sample; drop it, or name the test covering the glyph now. → "visual-review-sample.txt names a test that no longer exists"
 - [ ] Classes are still evaluated in sloppy mode (an indirect `eval.call window`); with `Mixin`'s `arguments.callee` rewrite deleted nothing needs it — whether to compile classes in strict mode is open. → `archive/mixin-removal-plan.md`, "Classes are still evaluated in sloppy mode"
