@@ -49,11 +49,12 @@
 
 class GlassBoxBottomWdgt extends BoxWdgt
 
-  # The LID over my tool, when my tool is there only to be dragged out (not actionableAsThumbnail): the
-  # GlassBoxTopWdgt the tool panel that wraps the tool puts on me and records here
-  # (ToolPanelWdgt._addNoSettle); undefined when my tool catches its own taps, and once my lid has left
-  # me (_reactToChildRemoved). A reference into my own subtree, so a copy holds its own lid and a save
-  # keeps it.
+  # The LID over my tool, when my tool is there only to be looked at (not actionableAsThumbnail): what the tool
+  # panel that wraps the tool lays over it and records here (ToolPanelWdgt._cellFor) -- a GlassBoxTopWdgt over a
+  # widget a person put into the panel, which hands out a copy of it, or a product's creator over a picture of
+  # its product (CreatorButtonWdgt.pictureForMyCell), which makes the product afresh; undefined when my tool
+  # catches its own taps, and once my lid has left me (_reactToChildRemoved). A reference into my own subtree,
+  # so a copy holds its own lid and a save keeps it.
   lid: undefined
 
   # THE SIZE MY TOOL CAME IN AT: its extent as the tool panel stood it in me (ToolPanelWdgt._addNoSettle

@@ -18,16 +18,19 @@ nothing: a docked toolbar never falls back to working for the person.
 - **One construction for every toolbar.** `ToolbarWdgt` (`src/app-kit/`) is a `ViewportWdgt` around a
   `ToolPanelWdgt` grid. `ToolPanelWdgt._addNoSettle` stands each item in a **tool cell**
   (`GlassBoxBottomWdgt`). An item that acts on its own press (`actionableAsThumbnail: true`) is wrapped bare,
-  and a tap on its cell reaches it. Any other item is there to be dragged out, and the cell puts a **lid**
-  over it (`GlassBoxTopWdgt`), which takes the press and hands out a copy.
-- **One way out of a cell, at one size.** A lidded cell hands out ONE thing however it is taken:
-  `GlassBoxBottomWdgt.copyOfToolToHandOut`, a fresh copy of its tool (no Template), at the size the tool came
-  into the cell at. The lid is a creator (§6): a click on it places that copy and a drag out of it carries it.
+  and a tap on its cell reaches it. Any other item is there to be looked at, and the cell puts a **lid**
+  over it, which takes the press: a product with no glyph of its own (a piece of art) is pictured in its
+  cell by the product itself, under its own creator (`CreatorButtonWdgt.pictureForMyCell`, §6), which makes
+  the product afresh; a widget a person puts into a toolbar goes under a `GlassBoxTopWdgt`, which hands out
+  a copy of it.
+- **One way out of a cell, at one size.** A lidded cell hands out ONE thing however it is taken, since every
+  lid is a creator (§6): a click on it places what it makes and a drag out of it carries the same thing. A
+  product's creator makes its row's product at the row's size. A `GlassBoxTopWdgt` makes
+  `GlassBoxBottomWdgt.copyOfToolToHandOut`, a fresh copy of its cell's tool (no Template), at the size the
+  tool came into the cell at.
   The CELL keeps the size (`toolOwnExtent`, recorded by `ToolPanelWdgt._addNoSettle` before the cell fits the
   tool to its mark box), so no size travels on the widget or its copies: a widget a person resizes and puts
-  into a toolbar comes out of it, by a click or a drag, at the size it went in at. A toolbar builds its own
-  roster at each tool's `toolExtent`, where the tool's class states one (`ToolbarWdgt._rosterAtToolExtents`);
-  a tool that states none goes in, and comes out, at the size it is built at.
+  into a toolbar comes out of it, by a click or a drag, at the size it went in at.
 - **A cell's two roles.** What a tap on a cell reaches (its lid, or the tool itself) is the TARGET and fills the
   44 cell; the tool's PICTURE stands in the 32 **mark box** centred in it (`GlassBoxBottomWdgt._reLayoutSelf`). A
   tool under a lid is sized to the mark box. A tool that is its own target keeps the whole cell and draws its face
@@ -590,12 +593,18 @@ creator's search passes over such a window to the next one down. A DRAG out of a
 would place, made by the same method (`CreatorWdgt.grabbedWidgetSwitcheroo` answers `_createWidgetToBeHandled`),
 and the drop names its own target, docked or not. The drag takes hold of the creator itself, never of the cell it
 stands in (`grabsToParentWhenDragged` answers false); the hand centres what it is handed under the pointer, and
-carries nothing when nothing is made (a refused copy, the person told why). The lid of a drag-out cell
-(`GlassBoxTopWdgt`) is a creator and inherits all of this: what it makes is its cell's one copy (§1).
+carries nothing when nothing is made (a refused copy, the person told why). The lid over a widget a person put
+into a toolbar (`GlassBoxTopWdgt`) is a creator and inherits all of this: what it makes is its cell's one copy
+(§1).
 
-**Which product a creator makes is data.** `CreatorButtonWdgt` is the one class of every creator that has a face
-of its own: it holds the name of its PRODUCT and the product table that name is a row of, and reads its face, its
-hover words, its recipe and its size off that row (`ProductCatalog` says what a row holds). A table stands in the
+**Which product a creator makes is data.** `CreatorButtonWdgt` is the one class of every creator a toolbar lists:
+it holds the name of its PRODUCT and the product table that name is a row of, and reads its face, its
+hover words, its recipe and its size off that row (`ProductCatalog` says what a row holds). A row with a face is
+a glyph in its cell, and the creator is the cell's tool. A row with NO face is a piece of art (a rectangle, a map
+pin, an arrow), which is its own best picture: the creator brings the product itself for its cell
+(`pictureForMyCell`), the tool panel shows that as the cell's tool and lays the creator over it as the cell's
+lid (`ToolPanelWdgt._cellFor`), and the creator paints nothing. Either way a click places the row's product, a
+drag carries one, and the hover words are the row's name. A table stands in the
 part of what its rows make (`AuthoringProducts`, `PlotProducts`, `MapProducts`), and a toolbar lists its creators
 by product name (`_creatorsOf`), getting one only for a product a table in the page offers: a lazy part's
 products appear in a toolbar built once the part is in. A row that says `opensOnTheDesktop` is a TOOL WINDOW's (a
@@ -650,13 +659,14 @@ event stream, with no timer.
 - **A paint tool.** A widget class, a subclass of `MarkWdgt`, and a row of the toolbox's table: [`paint.md`](paint.md)
   §9.
 - **A creator.** No class: write the product's ROW in the product table of the part the product is made from
-  (its name, its face, its recipe, its size: `ProductCatalog`) and name the product in the toolbar's roster
-  (`@_creatorsOf ["text box", …]`). Placement is `CreatorWdgt`'s; never search for a target yourself. (A creator
+  (its name, its recipe, its size, and its face unless the product is its own picture: `ProductCatalog`) and
+  name the product in the toolbar's roster (`@_creatorsOf ["text box", …]`). Placement is `CreatorWdgt`'s;
+  never search for a target yourself. (A creator
   of another kind, as a Template's lid is, subclasses `CreatorWdgt` and answers `_createWidgetToBeHandled`.)
 - **A Template.** Any widget with no drag product of its own: list it in `_toolbarItems`, and its cell puts a lid
-  over it and hands out copies of it (§1). One that should come out at a size of its own declares
-  `toolExtent: new Point w, h` at class level, beside its `toolName` (`SpeechBubbleWdgt` states the rule); its
-  thumbnail is the mark box's whatever that size is.
+  over it and hands out copies of it (§1), at the size it went in at; its thumbnail is the mark box's whatever
+  that size is, and its lid's hover words are its `toolName`, where its class states one. (A toolbar's own art
+  is no Template: it is a product, listed by name.)
 - **Its face, in a cell.** A tool that is its own target (`actionableAsThumbnail: true`) and whose face is a
   PICTURE filling its box declares `drawsFaceInToolMarkBox: true` and a `glyphSize` field its appearance reads (the
   creator and paint-tool bases declare both); one whose face is a GLYPH drawn for the whole cell, with its own white

@@ -67,37 +67,20 @@ class ToolPanelWdgt extends PanelWdgt
     if aWdgt.attachesToViewportDirectly?() or aWdgt is @overflowChevron
       super aWdgt, opts
     else
-      # if aWdgt specifies a non-default switcharoo then it
-      # means it's like a product's creator (CreatorButtonWdgt: the text box's creates a
-      # textbox when dragged). So in that case we DON'T set it as a template
-      # otherwise we do.
+      # A CREATOR WHOSE PRODUCT HAS NO GLYPH brings a picture of it for its cell (CreatorButtonWdgt.pictureForMyCell,
+      # asked through ?(): a piece of art, which is its own best picture). The cell's tool is then that picture and
+      # the creator is the cell's lid, in place of the lid a tool that is only looked at is given (_cellFor).
+      lid = undefined
+      if (picture = aWdgt.pictureForMyCell?())?
+        lid = aWdgt
+        aWdgt = picture
+
+      # A tool that says itself what a drag out of it carries is like a product's creator (CreatorButtonWdgt: the
+      # text box's makes a text box when dragged), so it is no Template; any other is one.
       if aWdgt.grabbedWidgetSwitcheroo == Widget::grabbedWidgetSwitcheroo
         aWdgt.isTemplate = true
 
-      unless aWdgt.standsAsAToolCell?()
-        glassBoxBottom = new GlassBoxBottomWdgt
-        # the size the tool comes in at, read before the cell fits it: what a copy of it leaves the cell at
-        glassBoxBottom.toolOwnExtent = aWdgt.extent()
-        glassBoxBottom.add aWdgt
-
-        if !aWdgt.actionableAsThumbnail
-          glassBoxTop = new GlassBoxTopWdgt
-          # the lid is what the pointer rests on, so its tooltip is the tool's NAME -- the word the
-          # tool states for what it is in a panel (toolName: "rectangle", "map pin") -- else the
-          # tooltip the tool shows itself (an app launcher, a button dropped into the panel); a tool
-          # with neither gets a lid with no tooltip
-          glassBoxTop.toolTipMessage = aWdgt.toolName ? aWdgt.toolTipMessage
-          glassBoxBottom.add glassBoxTop
-          glassBoxBottom.lid = glassBoxTop
-
-        # a provisional seat at my corner: the arrange this add schedules places the cell
-        glassBoxBottom._applyMoveTo @topLeft()
-        # TODO anti-pattern - this _applyExtent should be called within _reLayout, not here
-        glassBoxBottom._applyExtent new Point @_cellSide(), @_cellSide()
-        glassBoxBottom._invalidateLayout()
-
-        aWdgt = glassBoxBottom
-
+      aWdgt = @_cellFor aWdgt, lid  unless aWdgt.standsAsAToolCell?()
 
       childrenNotHandlesNorCarets = @childrenNotHandlesNorCarets()
 
@@ -110,6 +93,32 @@ class ToolPanelWdgt extends PanelWdgt
         super aWdgt, opts
 
       @_invalidateLayout()
+
+  # A CELL HOLDING `tool`, seated provisionally at my corner (the arrange my add schedules places it). The tool
+  # stands in it at the size it comes in at, which the cell keeps: what a copy of it leaves the cell at
+  # (GlassBoxBottomWdgt.toolOwnExtent). A tool that is there only to be looked at (not actionableAsThumbnail, or
+  # one that comes with `lid`) wears a LID, which is what the pointer rests on: `lid`, a product's creator over a
+  # picture of its product, else a GlassBoxTopWdgt, which hands out a copy of the tool and whose tooltip is the
+  # tool's NAME -- the word the tool states for what it is in a panel (toolName: "rectangle", "map pin") -- else
+  # the tooltip the tool shows itself (an app launcher, a button dropped into the panel); a tool with neither
+  # gets a lid with no tooltip.
+  _cellFor: (tool, lid) ->
+    cell = new GlassBoxBottomWdgt
+    cell.toolOwnExtent = tool.extent()
+    cell.add tool
+
+    if lid? or !tool.actionableAsThumbnail
+      unless lid?
+        lid = new GlassBoxTopWdgt
+        lid.toolTipMessage = tool.toolName ? tool.toolTipMessage
+      cell.add lid
+      cell.lid = lid
+
+    cell._applyMoveTo @topLeft()
+    # TODO anti-pattern - this _applyExtent should be called within _reLayout, not here
+    cell._applyExtent new Point @_cellSide(), @_cellSide()
+    cell._invalidateLayout()
+    cell
 
   # Where among `children` (a childrenNotHandlesNorCarets list) does a payload dropped at `posInPlane`
   # -- the release point expressed in MY plane (the drop dispatcher maps it, ActivePointerWdgt.drop)

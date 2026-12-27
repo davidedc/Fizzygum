@@ -1406,20 +1406,22 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
 
 ## Drag/drop, attach/detach, duplicate
 
-- **Drag a tool out of a toolbar** (`macroTemplateDraggedOutOfToolbarInflates`): open the toolbar FLOATING
+- **Drag a tool out of a toolbar** (`macroTemplateDraggedOutOfToolbarInflates`, `macroEveryPieceOfArtIsMadeByItsRow`): open the toolbar FLOATING
   (`world.openFrameHuggingPayload (new SlidesToolbarWdgt), new Point 40, 40` shows every tool in a column), find the tool by
   its class (`bar.topWdgtSuchThat (w) -> w instanceof SpeechBubbleWdgt`) and drag its CELL (`template.parent`, the press
-  may meet the cell's lid) with `@dragWidgetTo_InputEvents cell, point`. What lands is a fresh copy of the template (the
-  template stays in its cell): the cell's one copy (`GlassBoxBottomWdgt.copyOfToolToHandOut`), at the size the tool came
-  into the cell at (the cell keeps it, `toolOwnExtent`: a tool's `toolExtent` where its class states one, a speech
-  bubble's 130 x 100, else the size it was built at), centred under the pointer, so its top-left is the drop point minus
-  half its extent, floored. A CLICK on the cell (`@moveToAndClick_InputEvents cell`) places the very same copy, at the
-  same size, through the lid, a creator (`CreatorWdgt.activated`: floating, with no window to take it, beside the
-  tool on the desktop). Assert the copy's extent and place by value; the size is the cell's, so prove such a test by
+  meets the cell's lid) with `@dragWidgetTo_InputEvents cell, point`. A toolbar's own piece of art is a product: its cell's
+  lid is the product's creator (`cell.lid instanceof CreatorButtonWdgt`, its hover words the product's name), and what lands
+  is made afresh by its row, at the row's size (a speech bubble's 130 x 100), while the picture stays in its cell. A widget a
+  PERSON put into a toolbar (`tb.contents.add w` on a `new ToolbarWdgt`, before its window opens) lies under a
+  `GlassBoxTopWdgt`, and what lands is the cell's one copy (`GlassBoxBottomWdgt.copyOfToolToHandOut`), at the size the tool
+  came into the cell at (the cell keeps it, `toolOwnExtent`). Either is centred under the pointer, so its top-left is the
+  drop point minus half its extent, floored. A CLICK on the cell (`@moveToAndClick_InputEvents cell`) places the very same
+  thing, at the same size, through the lid, a creator (`CreatorWdgt.activated`: floating, with no window to take it, beside
+  the tool on the desktop). Assert the extent and place by value; a copy's size is the cell's, so prove such a test by
   making `copyOfToolToHandOut` skip its resize through a `--prelude=` plant (the copy then leaves at the thumbnail's
-  32 x 32). A tool whose copy is refused hands out nothing, by either gesture
-  (`macroRefusedToolCopyIsNotCarried`: a `DOMRect` planted on the tool; the message the copier shows is found by the
-  widget that raised it, `m.target`). No new verb.
+  32 x 32), and a product's is its row's, proven by a plant on `ProductCatalog.make`. A tool whose copy is refused hands
+  out nothing, by either gesture (`macroRefusedToolCopyIsNotCarried`: a `DOMRect` planted on a person's own tool; the
+  message the copier shows is found by the widget that raised it, `m.target`). No new verb.
 - **Drag a widget into a container** (`macroSimpleDocumentManualBuildAndScroll`, `macroIconDroppedIntoDocumentFlows`):
   `@dragWidgetTo_InputEvents widget, target` float-grabs at the widget's centre (press-drag past the grab threshold) and drops it
   at a Point or onto a widget's centre. A SimpleDocument's INNER content panel (`VerticalStackPanelWdgt`,
@@ -1762,7 +1764,7 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   answers. Read the cells BEFORE the first click too (one column alone, the empty body below it), in the same line as after it.
   Build the browser by code through the opener's own two calls
   (`browser = new InspectorBrowserWdgt subject; win = world.openFrameWith browser, browser.extent(), topLeft`, the subject never mounted, so destroyed
-  beside the window in a `finally`). A RectangleWdgt's own class fields `toolName` and `toolExtent` show without the Inherited toggle.
+  beside the window in a `finally`). A RectangleWdgt's own members `toolName` and `constructor` show without the Inherited toggle.
   The reload's text and undo are `macroFormulaBarUndoStaysInItsEdit`'s. A DOUBLE-CLICK drills only into a value with members to show
   (`MemberListWdgt.inspectMemberValue`: an object, or a Fizzygum class, a function carrying the class marker): a plain METHOD's row keeps
   the editor its first click opened. To pin it, give the fixture a method of its own by code (`subject.injectProperty "probeMethod",

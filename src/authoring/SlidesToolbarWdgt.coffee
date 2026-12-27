@@ -9,30 +9,10 @@ class SlidesToolbarWdgt extends ToolbarWdgt
   # The two maps are products of the LAZY 'maps' part -- see DashboardsToolbarWdgt for how the list
   # keeps its order while they are not on offer.
   _toolbarItems: ->
-    (@_creatorsOf ["text box", "external link", "link to video", "world map", "USA map"]).concat [
-      new RectangleWdgt
-
-      new MapPinIconWdgt
-
-      new SpeechBubbleWdgt
-
-      new DestroyIconWdgt
-      new ScratchAreaIconWdgt
-      new FloraIconWdgt
-      new ScooterIconWdgt
-      new HeartIconWdgt
-
-      new FizzygumLogoIconWdgt
-      new FizzygumLogoWithTextIconWdgt
-      new VaporwaveBackgroundIconWdgt
-      new VaporwaveSunIconWdgt
-
-      new ArrowNIconWdgt
-      new ArrowSIconWdgt
-      new ArrowWIconWdgt
-      new ArrowEIconWdgt
-      new ArrowNWIconWdgt
-      new ArrowNEIconWdgt
-      new ArrowSWIconWdgt
-      new ArrowSEIconWdgt
+    @_creatorsOf [
+      "text box", "external link", "link to video", "world map", "USA map"
+      "rectangle", "map pin", "speech bubble"
+      "explosion", "scratch area", "flora", "scooter", "heart"
+      "Fizzygum logo", "Fizzygum logo with text", "vaporwave background", "vaporwave sun"
+      "arrow N", "arrow S", "arrow W", "arrow E", "arrow NW", "arrow NE", "arrow SW", "arrow SE"
     ]

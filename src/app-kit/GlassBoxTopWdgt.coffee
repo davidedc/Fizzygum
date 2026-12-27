@@ -1,6 +1,7 @@
-# THE LID OF A TOOL CELL (GlassBoxBottomWdgt): the tool panel puts me over a tool that is there only to
-# be dragged out (not actionableAsThumbnail), so a press lands on me instead of reaching the tool, and
-# the whole cell is a target as large as the cell.
+# THE LID OF A TOOL CELL (GlassBoxBottomWdgt) whose tool is a widget of the person's own: the tool panel puts
+# me over a tool that is there only to be looked at (not actionableAsThumbnail) and brings no creator of its
+# own, so a press lands on me instead of reaching the tool, and the whole cell is a target as large as the
+# cell. (A product with no glyph is pictured in its cell too, under its own creator: CreatorButtonWdgt.)
 #
 # I am the cell's CREATOR: what I make is the one copy my cell hands out (copyOfToolToHandOut: a fresh
 # copy of its tool, at the size the tool came into the cell at). A click on me places it and a drag

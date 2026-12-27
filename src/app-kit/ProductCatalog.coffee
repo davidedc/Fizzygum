@@ -18,6 +18,7 @@
 #
 # A ROW is a plain object, and its key in its table is the product's NAME:
 #   face               the IconAppearance class of its creator's face, drawn in the toolbar's glyph ink
+#                      none: its creator shows the PRODUCT ITSELF in its cell and lies over it (a piece of art)
 #   make               a function answering the product, fresh and in no world yet
 #   extent             the size it comes at (a Point); none: the size it makes itself at
 #   toolTip            its creator's hover words, where they are not the product's name

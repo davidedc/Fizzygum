@@ -9,17 +9,8 @@ class DashboardsToolbarWdgt extends ToolbarWdgt
   # places, and a product not on offer gets no creator (ToolbarWdgt._creatorsOf), so the strip keeps its
   # ORDER whichever are missing.
   _toolbarItems: ->
-    (@_creatorsOf ["text box", "external link", "scatter plot", "function plot", "bar plot", "3D plot", "world map", "USA map"]).concat [
-      new MapPinIconWdgt
-
-      new SpeechBubbleWdgt
-
-      new ArrowNIconWdgt
-      new ArrowSIconWdgt
-      new ArrowWIconWdgt
-      new ArrowEIconWdgt
-      new ArrowNWIconWdgt
-      new ArrowNEIconWdgt
-      new ArrowSWIconWdgt
-      new ArrowSEIconWdgt
+    @_creatorsOf [
+      "text box", "external link", "scatter plot", "function plot", "bar plot", "3D plot", "world map", "USA map"
+      "map pin", "speech bubble"
+      "arrow N", "arrow S", "arrow W", "arrow E", "arrow NW", "arrow NE", "arrow SW", "arrow SE"
     ]

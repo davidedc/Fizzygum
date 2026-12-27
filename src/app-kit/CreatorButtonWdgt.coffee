@@ -1,7 +1,8 @@
 # THE CREATOR OF A PRODUCT: a toolbar tool whose click places its product and whose drag carries one
 # (CreatorWdgt). Which product is DATA: I hold the table my product is a row of and its name in it, and
 # everything that tells me from another creator is read off that row (ProductCatalog says what a row
-# holds): my face, my hover words, what I make and at what size, and whether what I make is a toolbar
+# holds): my face (or none: then the cell I stand in shows my product itself and I lie over it), my hover words,
+# what I make and at what size, and whether what I make is a toolbar
 # in a window of its own, which a click opens on the desktop.
 #   I hold my TABLE and not only the name because the table is a class in the part of what my product
 # is made of: it cannot be in the page without that part, so I cannot stand where my product cannot be
@@ -35,7 +36,7 @@ class CreatorButtonWdgt extends CreatorWdgt
   excludedFromEditorFocusTracking: ->
     true
 
-  # my hover words are my product's name unless my row says others; my face is set after super
+  # my hover words are my product's name unless my row says others; my face, where my row has one, is set after super
   constructor: (@productTable, @productName) ->
     super()
     row = @_row()
@@ -43,10 +44,18 @@ class CreatorButtonWdgt extends CreatorWdgt
     @drawsFaceInToolMarkBox = false if row.faceFillsTheCell
     @appearance = @createAppearance()
 
-  # my row's face, in the toolbar's glyph ink
+  # my row's face, in the toolbar's glyph ink; none where my row states none: I then paint nothing, as a lid
   createAppearance: ->
     Face = @_row().face
-    new Face @, WorldWdgt.theme.toolbarGlyph
+    new Face @, WorldWdgt.theme.toolbarGlyph  if Face?
+
+  # A PICTURE OF MY PRODUCT FOR THE CELL I STAND IN, where my row states no face: the product itself, made as my
+  # click makes it. The tool panel that seats me shows it as my cell's tool and lays me over it as the cell's LID
+  # (ToolPanelWdgt._addNoSettle asks, through ?()): the cell's whole square is then my target, and what the
+  # person sees in it is what a click or a drag gives. Undefined where my row has a face: I am then the cell's
+  # tool myself.
+  pictureForMyCell: ->
+    @_createWidgetToBeHandled()  unless @_row().face?
 
   # stated, not derived: one class makes every product, so my class's name says nothing of mine
   colloquialName: ->

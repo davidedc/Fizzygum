@@ -188,16 +188,6 @@ class ToolbarWdgt extends ViewportWdgt
       creators.push new CreatorButtonWdgt table, productName if table?
     creators
 
-  # MY ROSTER, EACH TOOL AT ITS OWN SIZE: a tool whose class states the size it has as a tool (toolExtent:
-  # a map pin's, a speech bubble's) is given it before its cell takes it in, so that is the size the cell
-  # keeps (GlassBoxBottomWdgt.toolOwnExtent) and a copy leaves at. A tool that states none comes in as it
-  # is built. Only my own roster passes here: a widget a person puts into a toolbar comes in at the size
-  # the person gave it.
-  _rosterAtToolExtents: ->
-    for tool in @_toolbarItems()
-      tool._applyExtent tool.toolExtent if tool.toolExtent?
-      tool
-
   #: docking
 
   # ===== who I work for =====
@@ -341,13 +331,11 @@ class ToolbarWdgt extends ViewportWdgt
     return
 
   # THE CELL FOR `key`, into my strip at child index `place` (undefined: after every other): the item
-  # for the key (_toolbarItemFor) at its own size as a tool, as my build gives it (_rosterAtToolExtents),
-  # wrapped in its cell by my strip (ToolPanelWdgt._addNoSettle), and the cell LOCKED to my strip as my
-  # build locks every item (Widget._disableDragsDropsAndEditingNoSettle, which passes over a strip locked
-  # already).
+  # for the key (_toolbarItemFor), wrapped in its cell by my strip (ToolPanelWdgt._addNoSettle), and the
+  # cell LOCKED to my strip as my build locks every item (Widget._disableDragsDropsAndEditingNoSettle,
+  # which passes over a strip locked already).
   _addRosterCellNoSettle: (key, place) ->
     item = @_toolbarItemFor key
-    item._applyExtent item.toolExtent  if item.toolExtent?
     @contents._addNoSettle item, atIndex: place
     cell = if item.parent is @contents then item else item.parent
     cell.lockToPanels()
@@ -470,7 +458,7 @@ class ToolbarWdgt extends ViewportWdgt
     @_settleLayoutsAfter => @_buildAndConnectChildrenNoSettle()
 
   _buildAndConnectChildrenNoSettle: ->
-    @_addManyNoSettle @_rosterAtToolExtents()
+    @_addManyNoSettle @_toolbarItems()
     # born LOCKED: a toolbar's items are template thumbnails (dragging one out
     # yields a copy), not editable content -- every home wants the drops/edits
     # lock, so the build applies it once instead of each call site.
