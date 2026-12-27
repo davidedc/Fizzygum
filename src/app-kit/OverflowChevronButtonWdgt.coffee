@@ -46,11 +46,14 @@ class OverflowChevronButtonWdgt extends IconButtonWdgt
     menu = new MenuWdgt @, target: @, title: "more tools"
     for cell in hiddenCells
       tool = cell.glassBoxItem?() ? cell
-      # The row names its tool by the tool's own word: the name it states as a tool in a panel
-      # (toolName: a rectangle's "rectangle", a toothpaste icon's "toothpaste" -- a fact of its own, since
-      # neither shows a tooltip), else the tooltip it shows, which names it ("change font"), else its
-      # colloquial name -- capitalised as a row is ("Change font"); the word itself reads as it does.
-      label = CommandPanelWdgt.rowLabelOfValue (tool.toolName ? tool.toolTipMessage ? tool.colloquialName())
+      # The row names its tool as a pointer resting on its cell is told: by the hover words of the cell's
+      # LID where it wears one with words (a piece of art's is its product's creator, whose words are the
+      # product's name: "heart"; a lid over a person's own tool repeats the tool's word below), else by the
+      # tool's own word: the name it states as a tool in a panel (toolName: a toothpaste icon's
+      # "toothpaste" -- a fact of its own, since it shows no tooltip), else the tooltip it shows, which
+      # names it ("change font"), else its colloquial name -- capitalised as a row is ("Change font"); the
+      # word itself reads as it does.
+      label = CommandPanelWdgt.rowLabelOfValue (cell.lid?.toolTipMessage ? tool.toolName ? tool.toolTipMessage ? tool.colloquialName())
       # a tool that can be the ACTIVE one (isActiveTool: the armed paint tool, a text tool
       # mirroring the edited text) says so with its row's tick, as its cell does with its plate:
       # the row reflects the cell. A tool that is never active, or a cell that is no tool cell,

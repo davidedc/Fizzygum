@@ -77,7 +77,8 @@ nothing: a docked toolbar never falls back to working for the person.
 - **Hidden tools.** Tools the strip cannot show are reached through its overflow chevron
   (`OverflowChevronButtonWdgt`). Each row clicks the widget a tap on that cell reaches
   (`GlassBoxBottomWdgt.thumbnailClickReceiver`, `triggerToolFromMenu`), so a row and a tap obey one dispatch
-  contract. A docked bar's chevron stays usable under a person's grip: a drag of a window's resize grip stops at
+  contract, and each row is named as a pointer resting on its cell is told: by the hover words of the cell's lid
+  where it wears one (a piece of art's product name), else by its tool's own word. A docked bar's chevron stays usable under a person's grip: a drag of a window's resize grip stops at
   the smallest extent at which every docked bar keeps its one-slot run (`ToolbarWdgt.shortestDockedRun`) and
   stays inside the window, and at which a strip carrying a title keeps close, collapse and its edit toggle whole
   (`FrameBarWdgt.shortestStripKeepingEveryPiece`): ONE floor, `FrameWdgt.smallestExtentKeepingMyControlsUsable`,
