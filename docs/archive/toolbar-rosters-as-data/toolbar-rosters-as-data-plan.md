@@ -1,5 +1,14 @@
 # Toolbar rosters as data: a creator is a row of a product table
 
+> **ARCHIVED 2026-12-27 — CLOSED, COMPLETE, on one green gauntlet, 34 legs of 34.** U0 to U4 in one unattended session,
+> the one that authored this plan (on Fable, on the owner's word, the night of 2026-12-26): this plan committed (Fizzygum
+> `cc6b0fd6`), U0 (Fizzygum `69940c7b`, Fizzygum-tests `2baef71f13`), U1 (Fizzygum-tests `d787b88d81`), U2 (Fizzygum
+> `37448ba2`, Fizzygum-tests `4c2ce0f130`), U3 (Fizzygum `bcfc2055`, Fizzygum-tests `f69d341392`), then this close. The
+> living rules are `docs/architecture/toolbars.md` §6 (creators) and §8 (writing a tool) and
+> `docs/architecture/build-and-packaging.md` (which part holds a product table). What the plan did not foresee is under
+> "As built", before the ledger. The verdict line:
+> `GAUNTLET EXIT=0 OK — static:PASS(91s) dpr1:PASS(537s) script:PASS(390s) apihold:PASS(703s) dpr2:PASS(523s) webkit:PASS(574s) apps:PASS(122s) parts:PASS(102s) menusweep:PASS(35s) pinsweep:PASS(13s) graph:PASS(20s) selftests:PASS(1884s) paint:PASS(459s) tiernaming:PASS(532s) settle:PASS(890s) capstone:PASS(480s) refs:PASS(133s) revisits:PASS(531s) census:PASS(17s) serialization:PASS(155s) storage:PASS(464s) islandtruth:PASS(455s) vmtruth:PASS(457s) finger:PASS(722s) dpr2-script:PASS(354s) webkit-script:PASS(464s) paint-script:PASS(397s) tiernaming-script:PASS(344s) settle-script:PASS(856s) capstone-script:PASS(389s) revisits-script:PASS(363s) storage-script:PASS(338s) islandtruth-script:PASS(391s) vmtruth-script:PASS(390s) total=3628s (2026-12-27 01:32:24)`
+
 **STATUS: PLAN ONLY. Written to be executed COLD by an LLM/engineer with ZERO prior context.**
 Authored 2026-12-26 on Fizzygum `64c67779` and Fizzygum-tests `45f8af7274` (three clean
 repositories, the build fresh, 676 SystemTests, the last gauntlet green at 34 of 34 legs). No
@@ -1529,6 +1538,43 @@ most; the docs ratchet measures it):
    Beyond those, two things are NOTED in this plan's ledger (U4's step 3), not queued, being
    low and reached by nobody today: a silhouette kept per art widget (§10, 11), and a check
    that no two product tables offer one name.
+
+---
+
+## As built (2026-12-27): what the plan did not foresee
+
+**The code landed as planned.** Every patch applied unedited from its repository's root, with the file counts §7 states,
+and no gate asked for a number the grants do not name. Every figure a unit asks to compare was the one given: the 400
+facts of the 25 creators, with no difference beyond the change itself, on today's classes (U1) and on the rows (U2);
+the 118 row plants, each failing the products test; the lazy rosters, line for line; a file saved before, refused in
+the same words; both round trips; the five demo-menu products at their creators' sizes, each row fired by the sweep;
+the two new tests' 20 references and the 12 replaced pictures by their hashes; the four audits of U4 on the 17 touched
+tests. No other picture moved and no other test failed. Nothing was stopped on. What follows is the rest.
+
+**The base had moved.** The plan was authored on Fizzygum `64c67779` and Fizzygum-tests `45f8af7274`. Before U0 the
+fault of fg's supervisor that §5.7 names was fixed and pushed (Fizzygum `e158f163`, Fizzygum-tests `d121740e67`). No
+patch touches a file that fix changed, and each applied to the new base as written.
+
+**The session.** Appendix D's prompt was written for a fresh session. The session that authored the plan ran it
+instead, the same night, on the owner's word and under that prompt's grants and limits.
+
+**The days.** U0 and U1 were committed on 2026-12-26; U2, U3 and this close on 2026-12-27. The dated reason beside the
+layering gate's ceiling says the 27th, as U2's step asks of a commit made on another day, and the line at the head of
+`creation-and-templates-plan.md` carries that day too, where U4's step 2 wrote the 26th.
+
+**The gauntlet.** Taken once, green at once: 34 legs of 34 in 3628 s, 678 tests in the dpr 1, dpr 2 and WebKit suites and 659 under the finger, no failure and no picture
+moved. Nothing under `src/`, `buildSystem/`, the tests or the harness changed after it. The presuites closed U0 in
+365 s, U1 in 355 s, U2 in 368 s and U3 in 367 s.
+
+---
+
+## BACKLOG ledger (closed items, moved from docs/BACKLOG.md)
+
+The section's own paragraph, as it stood there: AUTHORED 2026-12-26, plan only, written to run cold; its edits are proven on a scratch copy of both repositories and stand beside it as patches. Its five decisions (its §6) the owner took as recommended, 2026-12-26.
+
+- [x] Execute it, U0 to U4: the 25 creator classes and their second base become rows of three product tables read by one class; five demo-menu rows read the same rows; an old shadow fault its new test met is fixed first. A file saved before that holds a toolbar is then refused, in words. — CLOSED 2026-12-27: U0 is Fizzygum `69940c7b` with Fizzygum-tests `2baef71f13`, U1 is Fizzygum-tests `d787b88d81`, U2 is Fizzygum `37448ba2` with Fizzygum-tests `4c2ce0f130`, U3 is Fizzygum `bcfc2055` with Fizzygum-tests `f69d341392`, and U4 is the commit that archives this plan.
+- Noted, not queued (§10, 11): a silhouette kept per art widget, which would make a shadow repaint cheaper than today's; nothing measured asks for it.
+- Noted, not queued (§11): a check that no two product tables offer one name; `ProductCatalog.tableOffering` answers the first table that has it, and the 25 names all differ.
 
 ---
 

@@ -1,5 +1,7 @@
 # Creation & templates — one way things come into being
 
+**2026-12-27: of its §4.3, the creator buttons are folded**, by the toolbar-rosters-as-data plan: a creator is a row of a product table ([`toolbars.md`](../architecture/toolbars.md) §6). The rest of this note is weighed when the unification survey's 5b is planned.
+
 **STATUS: AUTHORED 2026-07-18 — design-stage, exploratory. NO code written yet. Owner-gated execution.**
 Anchor on **symbol names** (verified 2026-07-18); line numbers drift. Self-contained.
 

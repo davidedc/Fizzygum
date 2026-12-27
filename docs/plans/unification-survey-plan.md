@@ -4,7 +4,7 @@
 > This is a SURVEY of thirteen candidate arcs and a list of small tidy-ups, authored 2026-12-22
 > on the owner's request and ordered by win against effort. Each item is a proposal with its
 > evidence. Four items are done, and one step of another and part of its next; a fifth's first
-> run has its plan; the rest are unruled (STATUS, below).
+> run is done; the rest are unruled (STATUS, below).
 >
 > **Relation to the earlier surveys.** The four cleanup surveys
 > (`docs/archive/top-10-cleanups-plan.md` and its rounds 2 to 4, 2026-11-11 to 2026-11-15) asked
@@ -15,11 +15,11 @@
 > four. Nine items take up, or bear on, something already filed in `docs/BACKLOG.md` or in an
 > open plan, and each says which (§1, §5, §6, §7, §8, §9, §10, §11, §12).
 >
-> **STATUS (2026-12-26).** Authored and filed 2026-12-22. §1's step 1 is done, and of its
+> **STATUS (2026-12-27).** Authored and filed 2026-12-22. §1's step 1 is done, and of its
 > step 2 a move, a resize and a turn within one surface, and a delete; §2, §3, §4 and §9 are
-> done; §5's first run (5a) has its plan,
-> `docs/plans/toolbar-rosters-as-data/toolbar-rosters-as-data-plan.md`, whose five decisions the
-> owner took as recommended on 2026-12-26, agreeing too that its second run (5b) is pick-then-press;
+> done, and §5's first run (5a), by
+> `docs/archive/toolbar-rosters-as-data/toolbar-rosters-as-data-plan.md`; the owner agreed on
+> 2026-12-26 that its second run (5b) is pick-then-press;
 > no other item is ruled or started. The owner asked for a survey of opportunities "organised by win / effort"; which items are taken, and in
 > what order, is the owner's to say. §19 has the order this survey suggests.
 >
@@ -446,15 +446,16 @@ and `grep -rn 'destroyToolTips' Fizzygum/src --include='*.coffee' | grep -v ':\s
 
 **Win** Very high. **Effort** Large; its first run (5a) alone is Medium.
 **Owner ruling first:** pick-then-press.
-**STATUS: 5a HAS ITS PLAN (2026-12-26),**
-`docs/plans/toolbar-rosters-as-data/toolbar-rosters-as-data-plan.md`, the authority where the two
-differ. It measured this item's evidence again, proved its own edits on a scratch copy of both
-repositories; its five decisions (its §6) are taken, as recommended. Where it differs from the shape below:
-there are THREE product tables and one reader, since a row can stand only in the part of what it
-makes; `CreatorButtonWdgt` stays, as the one creator class, and the 25 leaves and
-`ToolbarCreatorButtonWdgt` go; a Template's cell is not touched; and the demo menus' rows that
-make a creator's product are five. 5b has no plan: the owner agreed on 2026-12-26 that it is
-pick-then-press, and whether the tool stays picked after one use is open.
+**STATUS: 5a is DONE (2026-12-27), by its own plan,**
+`docs/archive/toolbar-rosters-as-data/toolbar-rosters-as-data-plan.md`, the authority where the two
+differ. A creator is a row of a product table, and a roster names its products. Where it differs
+from the shape below: there are THREE product tables and one reader (`ProductCatalog`), since a
+row can stand only in the part of what it makes; `CreatorButtonWdgt` stays, as the one creator
+class, and the 25 leaves and `ToolbarCreatorButtonWdgt` are gone; a Template's cell is not
+touched; and the demo menus' rows that make a creator's product, five, read the same rows. An
+old shadow fault the plan's new test met was fixed first. 5b has no plan: the owner agreed on
+2026-12-26 that it is pick-then-press, and whether the tool stays picked after one use is open.
+What follows is the item as surveyed.
 
 **In plain words.** A toolbar cell that gives a text box, a plot or a rectangle works by a
 transparent lid over the cell that catches the press and hands out a copy. That lid is a second
@@ -1144,7 +1145,7 @@ survey's §9), `docs/plans/pixel-icons-plan.md`, `docs/plans/wire-vocabulary-ext
 3. **§3**, once the owner has ruled what a selected widget does with Delete and the arrows
    (ruled and done 2026-12-26).
 4. **§5** as the next arc of the marks arc's size: investigate and prototype with no source
-   change, author its plan, run 5a first (5a's plan authored 2026-12-26).
+   change, author its plan, run 5a first (5a done 2026-12-27).
 5. **§8** rides well behind §5, since a slide's bands then include the product tools.
 6. **§6, §7, §9 to §13** each wait on the ruling named in its header; §10 and §12 are best
    decided together with the notebook.
