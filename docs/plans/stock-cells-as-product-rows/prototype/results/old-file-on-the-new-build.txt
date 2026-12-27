@@ -1,0 +1,9 @@
+the build: Fizzygum-builds/latest
+OPENED the widget file: no error; said to the person: nothing
+  its cells: {"no lid over CreatorButtonWdgt":5,"GlassBoxTopWdgt over a picture":20}
+  a click on the saved heart cell (lid GlassBoxTopWdgt, hover words "undefined") gives: HeartIconWdgt 80x80 template=false
+  errors: none
+OPENED the world snapshot: no error; said to the person: nothing
+  its cells: {"no lid over CreatorButtonWdgt":5,"GlassBoxTopWdgt over a picture":20}
+  a click on the saved heart cell (lid GlassBoxTopWdgt, hover words "undefined") gives: HeartIconWdgt 80x80 template=false
+  errors: none

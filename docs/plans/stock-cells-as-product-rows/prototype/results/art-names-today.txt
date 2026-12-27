@@ -1,0 +1,34 @@
+the build: /Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest
+SlidesToolbarWdgt: 25 cells, 20 of art; 25 behind the chevron in a window 160 tall
+  RectangleWdgt | lid GlassBoxTopWdgt | hover "rectangle" | overflow row "Rectangle" | a click gives RectangleWdgt 200x130
+  MapPinIconWdgt | lid GlassBoxTopWdgt | hover "map pin" | overflow row "Map pin" | a click gives MapPinIconWdgt 35x50
+  SpeechBubbleWdgt | lid GlassBoxTopWdgt | hover "speech bubble" | overflow row "Speech bubble" | a click gives SpeechBubbleWdgt 130x100
+  DestroyIconWdgt | lid GlassBoxTopWdgt | hover "explosion" | overflow row "Explosion" | a click gives DestroyIconWdgt 80x80
+  ScratchAreaIconWdgt | lid GlassBoxTopWdgt | hover undefined | overflow row "Scratch area icon" | a click gives ScratchAreaIconWdgt 80x80
+  FloraIconWdgt | lid GlassBoxTopWdgt | hover undefined | overflow row "Flora icon" | a click gives FloraIconWdgt 80x80
+  ScooterIconWdgt | lid GlassBoxTopWdgt | hover undefined | overflow row "Scooter icon" | a click gives ScooterIconWdgt 80x80
+  HeartIconWdgt | lid GlassBoxTopWdgt | hover undefined | overflow row "Heart icon" | a click gives HeartIconWdgt 80x80
+  FizzygumLogoIconWdgt | lid GlassBoxTopWdgt | hover undefined | overflow row "Fizzygum logo icon" | a click gives FizzygumLogoIconWdgt 140x140
+  FizzygumLogoWithTextIconWdgt | lid GlassBoxTopWdgt | hover undefined | overflow row "Fizzygum logo with text icon" | a click gives FizzygumLogoWithTextIconWdgt 140x140
+  VaporwaveBackgroundIconWdgt | lid GlassBoxTopWdgt | hover undefined | overflow row "Vaporwave background icon" | a click gives VaporwaveBackgroundIconWdgt 320x320
+  VaporwaveSunIconWdgt | lid GlassBoxTopWdgt | hover undefined | overflow row "Vaporwave sun icon" | a click gives VaporwaveSunIconWdgt 140x140
+  ArrowNIconWdgt | lid GlassBoxTopWdgt | hover undefined | overflow row "Arrow N icon" | a click gives ArrowNIconWdgt 80x80
+  ArrowSIconWdgt | lid GlassBoxTopWdgt | hover undefined | overflow row "Arrow S icon" | a click gives ArrowSIconWdgt 80x80
+  ArrowWIconWdgt | lid GlassBoxTopWdgt | hover undefined | overflow row "Arrow W icon" | a click gives ArrowWIconWdgt 80x80
+  ArrowEIconWdgt | lid GlassBoxTopWdgt | hover undefined | overflow row "Arrow E icon" | a click gives ArrowEIconWdgt 80x80
+  ArrowNWIconWdgt | lid GlassBoxTopWdgt | hover undefined | overflow row "Arrow NW icon" | a click gives ArrowNWIconWdgt 80x80
+  ArrowNEIconWdgt | lid GlassBoxTopWdgt | hover undefined | overflow row "Arrow NE icon" | a click gives ArrowNEIconWdgt 80x80
+  ArrowSWIconWdgt | lid GlassBoxTopWdgt | hover undefined | overflow row "Arrow SW icon" | a click gives ArrowSWIconWdgt 80x80
+  ArrowSEIconWdgt | lid GlassBoxTopWdgt | hover undefined | overflow row "Arrow SE icon" | a click gives ArrowSEIconWdgt 80x80
+DashboardsToolbarWdgt: 18 cells, 10 of art; 18 behind the chevron in a window 160 tall
+  MapPinIconWdgt | lid GlassBoxTopWdgt | hover "map pin" | overflow row "Map pin" | a click gives MapPinIconWdgt 35x50
+  SpeechBubbleWdgt | lid GlassBoxTopWdgt | hover "speech bubble" | overflow row "Speech bubble" | a click gives SpeechBubbleWdgt 130x100
+  ArrowNIconWdgt | lid GlassBoxTopWdgt | hover undefined | overflow row "Arrow N icon" | a click gives ArrowNIconWdgt 80x80
+  ArrowSIconWdgt | lid GlassBoxTopWdgt | hover undefined | overflow row "Arrow S icon" | a click gives ArrowSIconWdgt 80x80
+  ArrowWIconWdgt | lid GlassBoxTopWdgt | hover undefined | overflow row "Arrow W icon" | a click gives ArrowWIconWdgt 80x80
+  ArrowEIconWdgt | lid GlassBoxTopWdgt | hover undefined | overflow row "Arrow E icon" | a click gives ArrowEIconWdgt 80x80
+  ArrowNWIconWdgt | lid GlassBoxTopWdgt | hover undefined | overflow row "Arrow NW icon" | a click gives ArrowNWIconWdgt 80x80
+  ArrowNEIconWdgt | lid GlassBoxTopWdgt | hover undefined | overflow row "Arrow NE icon" | a click gives ArrowNEIconWdgt 80x80
+  ArrowSWIconWdgt | lid GlassBoxTopWdgt | hover undefined | overflow row "Arrow SW icon" | a click gives ArrowSWIconWdgt 80x80
+  ArrowSEIconWdgt | lid GlassBoxTopWdgt | hover undefined | overflow row "Arrow SE icon" | a click gives ArrowSEIconWdgt 80x80
+errors: none

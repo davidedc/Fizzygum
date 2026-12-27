@@ -1,6 +1,6 @@
 # Creation & templates — one way things come into being
 
-**2026-12-27: of its §4.3, the creator buttons are folded**, by the toolbar-rosters-as-data plan: a creator is a row of a product table ([`toolbars.md`](../architecture/toolbars.md) §6). The rest of this note is weighed when the unification survey's 5b is planned.
+**2026-12-27: of its §4.3, the creator buttons are folded**, by the toolbar-rosters-as-data plan: a creator is a row of a product table ([`toolbars.md`](../architecture/toolbars.md) §6). The unification survey's 5b is planned within today's click and drag (`stock-cells-as-product-rows/`, not executed): it weighed this note, and row K4 of §5 is what it asks of it.
 
 **STATUS: AUTHORED 2026-07-18 — design-stage, exploratory. NO code written yet. Owner-gated execution.**
 Anchor on **symbol names** (verified 2026-07-18); line numbers drift. Self-contained.
@@ -116,6 +116,7 @@ the "new empty text" defaults), and a Factory always stamps the current template
 | K1 | Scope for v1 | **4.1 + 4.2** (name the primitives; App = Factory) — high-clarity, moderate risk. 4.3 (fold the zoo) is the second wave. |
 | K2 | `FactoryWdgt`/`ScriptRunnerWdgt` vs one `CreatorWdgt`+modes | Lean two named classes (clearer), sharing a reference-family base. |
 | K3 | Does paint code-injection fold in? | Probably not (it's mutation, not creation) — leave unless it's cleanly a ScriptRunner. |
+| K4 | After 5b (`stock-cells-as-product-rows/`, its §10.7): is a toolbar's creation one of this note's two primitives? | **Yes, both, one per kind of cell.** A stock cell runs an assembler: its product row's recipe, for a text box and a heart alike. A widget a person puts into a toolbar is the duplicated template: its lid copies it. Neither a `FactoryWdgt` nor a `ScriptRunnerWdgt` is needed in a toolbar, and `CreatorWdgt` stays as the base of both lids. What is left of this note: the launchers of §4.1, §4.2, `WidgetFactory` and the demo menus of §4.3, and §4.4. |
 
 ## 6. Risks & non-goals
 - **Serialization/duplication correctness** — a Factory is a `fullCopy` of a template; transient/derived

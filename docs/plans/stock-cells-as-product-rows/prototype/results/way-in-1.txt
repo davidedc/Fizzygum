@@ -1,0 +1,35 @@
+M1. WHICH WINDOWS TAKE A CLICK-PLACED WIDGET: today's question | the drop's own
+product "world map": no window (SimpleWorldMapIconWdgt)
+   Slides window (content StretchableWidgetContainerWdgt): true | TAKES (receiver StretchablePanelWdgt, wants true, paint false)
+   Dashboards window (content StretchableWidgetContainerWdgt): true | TAKES (receiver StretchablePanelWdgt, wants true, paint false)
+   Docs window (content DocumentViewportWdgt): true | TAKES (receiver VerticalStackPanelWdgt, wants true, paint false)
+   Draw window (content DrawingViewportWdgt): false | no (receiver StretchableCanvasWdgt, wants true, paint true)
+   product "empty window" (content FrameContentsPlaceholderText): false | no receiver
+   product "panel" (content ViewportWdgt): false | no receiver
+   product "elastic panel" (content StretchableWidgetContainerWdgt): true | TAKES (receiver StretchablePanelWdgt, wants true, paint false)
+   product "calculating node" (content CalculatingPatchNodeWdgt): false | no receiver
+   product "color palette" (content ColorPaletteWdgt): false | no receiver
+   product "scatter plot" (content PlotWithAxesWdgt): false | no receiver
+   Slides window in VIEW mode: false | no (receiver StretchablePanelWdgt, wants false, paint false)
+   Dashboards window in VIEW mode: false | no (receiver StretchablePanelWdgt, wants false, paint false)
+   Docs window in VIEW mode: false | no (receiver VerticalStackPanelWdgt, wants false, paint false)
+
+M2. A DOCUMENT: today's click (smartPlace) against embed at the end, then scrollToBottom
+   A: 255,404 150x75 in VerticalStackPanelWdgt
+   B: 255,487 150x75 in VerticalStackPanelWdgt
+   the flow after A: SimpleText ItemGrip SimpleText ItemGrip SimpleText ItemGrip SimpleText ItemGrip Text ItemGrip
+   the flow after B: SimpleText ItemGrip SimpleText ItemGrip SimpleText ItemGrip SimpleText ItemGrip Text ItemGrip Text ItemGrip
+   fields that differ A|B: bounds: <Rectangle [255@404 | 150@75]> | <Rectangle [255@487 | 150@75]>
+   receiver VerticalStackPanelWdgt, the plane's top after A 228, after B 228
+
+M3. THE DESKTOP: today's world.add beside a cell against world.embed at the same point
+   A: 900,500 150x75 in WorldWdgt
+   B: 900,600 150x75 in WorldWdgt
+   fields that differ A|B: bounds: <Rectangle [900@500 | 150@75]> | <Rectangle [900@600 | 150@75]>; layoutSpec: undefined | <StretchLayoutSpec>
+
+M4. A TURNED Slides window (30 degrees): today's click against embed at the centre
+   A: 362,244 150x75 in StretchablePanelWdgt · holders: StretchablePanelWdgt < StretchableWidgetContainerWdgt < SlideWdgt < TrackingTransformFrameWdgt
+   B: 362,244 150x75 in TrackingTransformFrameWdgt · holders: TrackingTransformFrameWdgt < StretchablePanelWdgt < StretchableWidgetContainerWdgt < SlideWdgt < TrackingTransformFrameWdgt
+   fields that differ A|B: none
+
+errors: []

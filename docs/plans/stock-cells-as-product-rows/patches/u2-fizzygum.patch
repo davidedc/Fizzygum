@@ -1,0 +1,38 @@
+diff --git a/docs/architecture/toolbars.md b/docs/architecture/toolbars.md
+index 16022862..b4433ecc 100644
+--- a/docs/architecture/toolbars.md
++++ b/docs/architecture/toolbars.md
+@@ -77,7 +77,8 @@ nothing: a docked toolbar never falls back to working for the person.
+ - **Hidden tools.** Tools the strip cannot show are reached through its overflow chevron
+   (`OverflowChevronButtonWdgt`). Each row clicks the widget a tap on that cell reaches
+   (`GlassBoxBottomWdgt.thumbnailClickReceiver`, `triggerToolFromMenu`), so a row and a tap obey one dispatch
+-  contract. A docked bar's chevron stays usable under a person's grip: a drag of a window's resize grip stops at
++  contract, and each row is named as a pointer resting on its cell is told: by the hover words of the cell's lid
++  where it wears one (a piece of art's product name), else by its tool's own word. A docked bar's chevron stays usable under a person's grip: a drag of a window's resize grip stops at
+   the smallest extent at which every docked bar keeps its one-slot run (`ToolbarWdgt.shortestDockedRun`) and
+   stays inside the window, and at which a strip carrying a title keeps close, collapse and its edit toggle whole
+   (`FrameBarWdgt.shortestStripKeepingEveryPiece`): ONE floor, `FrameWdgt.smallestExtentKeepingMyControlsUsable`,
+diff --git a/src/app-kit/OverflowChevronButtonWdgt.coffee b/src/app-kit/OverflowChevronButtonWdgt.coffee
+index 69406505..31f8b611 100644
+--- a/src/app-kit/OverflowChevronButtonWdgt.coffee
++++ b/src/app-kit/OverflowChevronButtonWdgt.coffee
+@@ -46,11 +46,14 @@ class OverflowChevronButtonWdgt extends IconButtonWdgt
+     menu = new MenuWdgt @, target: @, title: "more tools"
+     for cell in hiddenCells
+       tool = cell.glassBoxItem?() ? cell
+-      # The row names its tool by the tool's own word: the name it states as a tool in a panel
+-      # (toolName: a rectangle's "rectangle", a toothpaste icon's "toothpaste" -- a fact of its own, since
+-      # neither shows a tooltip), else the tooltip it shows, which names it ("change font"), else its
+-      # colloquial name -- capitalised as a row is ("Change font"); the word itself reads as it does.
+-      label = CommandPanelWdgt.rowLabelOfValue (tool.toolName ? tool.toolTipMessage ? tool.colloquialName())
++      # The row names its tool as a pointer resting on its cell is told: by the hover words of the cell's
++      # LID where it wears one with words (a piece of art's is its product's creator, whose words are the
++      # product's name: "heart"; a lid over a person's own tool repeats the tool's word below), else by the
++      # tool's own word: the name it states as a tool in a panel (toolName: a toothpaste icon's
++      # "toothpaste" -- a fact of its own, since it shows no tooltip), else the tooltip it shows, which
++      # names it ("change font"), else its colloquial name -- capitalised as a row is ("Change font"); the
++      # word itself reads as it does.
++      label = CommandPanelWdgt.rowLabelOfValue (cell.lid?.toolTipMessage ? tool.toolName ? tool.toolTipMessage ? tool.colloquialName())
+       # a tool that can be the ACTIVE one (isActiveTool: the armed paint tool, a text tool
+       # mirroring the edited text) says so with its row's tick, as its cell does with its plate:
+       # the row reflects the cell. A tool that is never active, or a cell that is no tool cell,

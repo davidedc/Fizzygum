@@ -1,0 +1,29 @@
+N1. WINDOWS THE FIRST PROBE DID NOT TRY: today's question | has smartPlace | the drop's receiver, wants a text box, paint
+   Sheets window (SimpleSpreadsheetWdgt): false | false | SimpleSpreadsheetWdgt, wants false, paint false
+   Fridge magnets window (FridgeMagnetsWdgt): false | false | FridgeMagnetsWdgt, wants false, paint false
+   Patch programming window (StretchableWidgetContainerWdgt): true | true | StretchablePanelWdgt, wants true, paint false
+   Generic panel window (StretchableWidgetContainerWdgt): true | true | StretchablePanelWdgt, wants true, paint false
+   Slides window (StretchableWidgetContainerWdgt): true | true | StretchablePanelWdgt, wants true, paint false
+   Docs window (DocumentViewportWdgt): true | true | VerticalStackPanelWdgt, wants true, paint false
+   Draw window: no class PaintWdgt
+   Dashboards window (StretchableWidgetContainerWdgt): true | true | StretchablePanelWdgt, wants true, paint false
+   a window around a scroll panel with a margin (ViewportWdgt): false | false | ScrolledPaneWdgt, wants true, paint false
+   product "color palette" (ColorPaletteWdgt): false | false | no receiver
+   product "grayscale palette" (GrayPaletteWdgt): false | false | no receiver
+   product "calculating node" (CalculatingPatchNodeWdgt): false | false | no receiver
+   product "empty window" (FrameContentsPlaceholderText): false | false | no receiver
+   product "panel" (ViewportWdgt): false | false | no receiver
+   product "elastic panel" (StretchableWidgetContainerWdgt): true | true | StretchablePanelWdgt, wants true, paint false
+   product "scatter plot" (PlotWithAxesWdgt): false | false | no receiver
+   product "function plot" (PlotWithAxesWdgt): false | false | no receiver
+   product "bar plot" (PlotWithAxesWdgt): false | false | no receiver
+   product "3D plot" (Example3DPlotWdgt): false | false | no receiver
+
+N2. A SLIDES WINDOW IN VIEW MODE: is its docked toolbar still there to click?
+   editing on: SlidesToolbarWdgt visible true 44x228
+   view mode: SlidesToolbarWdgt visible true 44x228 | the content takes a click-placed widget: false
+
+N3. TODAY: a stock cell whose picture was restyled hands out what?
+   lid GlassBoxTopWdgt; picture rgb(255,0,0); the click gave a RectangleWdgt 200x130 coloured rgb(255,0,0) (a fresh rectangle is rgb(80,80,80))
+
+errors: []

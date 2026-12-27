@@ -1,0 +1,4 @@
+the build: /Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest
+SAVED a Slides toolbar in its window: 5 product cells, 20 lidded cells
+  first of each: product cell: productName="text box" drawingChoice=undefined words="text box" | lidded cell: RectangleWdgt 32x32
+  errors: none

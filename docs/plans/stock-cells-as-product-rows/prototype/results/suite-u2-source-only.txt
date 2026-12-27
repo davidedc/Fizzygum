@@ -1,0 +1,3 @@
+The whole suite (dpr 1, mouse, 16 shards) on unit 2's SOURCE edit, with its new test added and not yet captured.
+wall-clock: 2.47 min  |  tests: 680  |  failed: 1  |  gate-violations: 0  |  shards complete: 16/16
+  macroOverflowRowNamesAPieceOfArtAsItsCellDoes | picture 1

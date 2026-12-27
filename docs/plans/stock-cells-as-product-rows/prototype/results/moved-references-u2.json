@@ -1,0 +1,6 @@
+[
+  {"test":"SystemTest_macroOverflowRowNamesAPieceOfArtAsItsCellDoes","shot":"image_1","pointer":"finger","dpr":1,"after":"763493ad18a95d3635505eaa3f2845274897047ba511daa5dcccbe6814701dc8"},
+  {"test":"SystemTest_macroOverflowRowNamesAPieceOfArtAsItsCellDoes","shot":"image_1","pointer":"finger","dpr":2,"after":"03a617a17a97695df5de17314899d9800961f1b0a50cd0db22e0e9654683a287"},
+  {"test":"SystemTest_macroOverflowRowNamesAPieceOfArtAsItsCellDoes","shot":"image_1","pointer":"mouse","dpr":1,"after":"763493ad18a95d3635505eaa3f2845274897047ba511daa5dcccbe6814701dc8"},
+  {"test":"SystemTest_macroOverflowRowNamesAPieceOfArtAsItsCellDoes","shot":"image_1","pointer":"mouse","dpr":2,"after":"03a617a17a97695df5de17314899d9800961f1b0a50cd0db22e0e9654683a287"}
+]

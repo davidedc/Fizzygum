@@ -18,8 +18,10 @@
 > **STATUS (2026-12-27).** Authored and filed 2026-12-22. §1's step 1 is done, and of its
 > step 2 a move, a resize and a turn within one surface, and a delete; §2, §3, §4 and §9 are
 > done, and §5's first run (5a), by
-> `docs/archive/toolbar-rosters-as-data/toolbar-rosters-as-data-plan.md`; the owner agreed on
-> 2026-12-26 that its second run (5b) is pick-then-press;
+> `docs/archive/toolbar-rosters-as-data/toolbar-rosters-as-data-plan.md`; of its second run
+> (5b) the owner declined pick-then-press on 2026-12-27, and what remains within today's click
+> and drag has its plan, not executed
+> (`docs/plans/stock-cells-as-product-rows/stock-cells-as-product-rows-plan.md`);
 > no other item is ruled or started. The owner asked for a survey of opportunities "organised by win / effort"; which items are taken, and in
 > what order, is the owner's to say. §19 has the order this survey suggests.
 >
@@ -445,7 +447,7 @@ and `grep -rn 'destroyToolTips' Fizzygum/src --include='*.coffee' | grep -v ':\s
 ## §5. Creators and templates are tools in the hand
 
 **Win** Very high. **Effort** Large; its first run (5a) alone is Medium.
-**Owner ruling first:** pick-then-press.
+**Owner ruling:** pick-then-press DECLINED (2026-12-27); today's click and drag stay.
 **STATUS: 5a is DONE (2026-12-27), by its own plan,**
 `docs/archive/toolbar-rosters-as-data/toolbar-rosters-as-data-plan.md`, the authority where the two
 differ. A creator is a row of a product table, and a roster names its products. Where it differs
@@ -453,9 +455,18 @@ from the shape below: there are THREE product tables and one reader (`ProductCat
 row can stand only in the part of what it makes; `CreatorButtonWdgt` stays, as the one creator
 class, and the 25 leaves and `ToolbarCreatorButtonWdgt` are gone; a Template's cell is not
 touched; and the demo menus' rows that make a creator's product, five, read the same rows. An
-old shadow fault the plan's new test met was fixed first. 5b has no plan: the owner agreed on
-2026-12-26 that it is pick-then-press, and whether the tool stays picked after one use is open.
-What follows is the item as surveyed.
+old shadow fault the plan's new test met was fixed first. **5b: PICK-THEN-PRESS IS DECLINED
+(the owner, 2026-12-27),** after it was planned in full and before any of it ran: a person who
+clicks a cell and sees it only light up does not know a press on a page is owed, and for a
+finger no way was found to show what waits. Today's behaviour stays: a click on a cell places
+its product, a drag out of it carries one. **What remains of 5b within that HAS ITS PLAN (not
+executed):** `docs/plans/stock-cells-as-product-rows/stock-cells-as-product-rows-plan.md`, the
+authority where the two differ. The twenty pieces of art become rows of the product table,
+each made by its row's creator; the lid that copies stays over a widget a person put into a
+toolbar; the creator's placement (where a click lands) stays, being today's behaviour; and
+that plan's §10 records what was measured of "a click lands by the drop's way in" and why it
+is not taken. What follows is the item as surveyed, and its shape (a product as a tool in the
+hand, the lid gone, the placement search gone) is the declined one.
 
 **In plain words.** A toolbar cell that gives a text box, a plot or a rectangle works by a
 transparent lid over the cell that catches the press and hands out a copy. That lid is a second
@@ -1145,7 +1156,8 @@ survey's §9), `docs/plans/pixel-icons-plan.md`, `docs/plans/wire-vocabulary-ext
 3. **§3**, once the owner has ruled what a selected widget does with Delete and the arrows
    (ruled and done 2026-12-26).
 4. **§5** as the next arc of the marks arc's size: investigate and prototype with no source
-   change, author its plan, run 5a first (5a done 2026-12-27).
+   change, author its plan, run 5a first (5a done 2026-12-27; of 5b, pick-then-press declined
+   2026-12-27, and what remains planned the same day, not executed).
 5. **§8** rides well behind §5, since a slide's bands then include the product tools.
 6. **§6, §7, §9 to §13** each wait on the ruling named in its header; §10 and §12 are best
    decided together with the notebook.

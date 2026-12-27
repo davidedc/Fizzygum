@@ -1,0 +1,760 @@
+diff --git a/docs/architecture/toolbars.md b/docs/architecture/toolbars.md
+index e6922303..16022862 100644
+--- a/docs/architecture/toolbars.md
++++ b/docs/architecture/toolbars.md
+@@ -18,16 +18,19 @@ nothing: a docked toolbar never falls back to working for the person.
+ - **One construction for every toolbar.** `ToolbarWdgt` (`src/app-kit/`) is a `ViewportWdgt` around a
+   `ToolPanelWdgt` grid. `ToolPanelWdgt._addNoSettle` stands each item in a **tool cell**
+   (`GlassBoxBottomWdgt`). An item that acts on its own press (`actionableAsThumbnail: true`) is wrapped bare,
+-  and a tap on its cell reaches it. Any other item is there to be dragged out, and the cell puts a **lid**
+-  over it (`GlassBoxTopWdgt`), which takes the press and hands out a copy.
+-- **One way out of a cell, at one size.** A lidded cell hands out ONE thing however it is taken:
+-  `GlassBoxBottomWdgt.copyOfToolToHandOut`, a fresh copy of its tool (no Template), at the size the tool came
+-  into the cell at. The lid is a creator (§6): a click on it places that copy and a drag out of it carries it.
++  and a tap on its cell reaches it. Any other item is there to be looked at, and the cell puts a **lid**
++  over it, which takes the press: a product with no glyph of its own (a piece of art) is pictured in its
++  cell by the product itself, under its own creator (`CreatorButtonWdgt.pictureForMyCell`, §6), which makes
++  the product afresh; a widget a person puts into a toolbar goes under a `GlassBoxTopWdgt`, which hands out
++  a copy of it.
++- **One way out of a cell, at one size.** A lidded cell hands out ONE thing however it is taken, since every
++  lid is a creator (§6): a click on it places what it makes and a drag out of it carries the same thing. A
++  product's creator makes its row's product at the row's size. A `GlassBoxTopWdgt` makes
++  `GlassBoxBottomWdgt.copyOfToolToHandOut`, a fresh copy of its cell's tool (no Template), at the size the
++  tool came into the cell at.
+   The CELL keeps the size (`toolOwnExtent`, recorded by `ToolPanelWdgt._addNoSettle` before the cell fits the
+   tool to its mark box), so no size travels on the widget or its copies: a widget a person resizes and puts
+-  into a toolbar comes out of it, by a click or a drag, at the size it went in at. A toolbar builds its own
+-  roster at each tool's `toolExtent`, where the tool's class states one (`ToolbarWdgt._rosterAtToolExtents`);
+-  a tool that states none goes in, and comes out, at the size it is built at.
++  into a toolbar comes out of it, by a click or a drag, at the size it went in at.
+ - **A cell's two roles.** What a tap on a cell reaches (its lid, or the tool itself) is the TARGET and fills the
+   44 cell; the tool's PICTURE stands in the 32 **mark box** centred in it (`GlassBoxBottomWdgt._reLayoutSelf`). A
+   tool under a lid is sized to the mark box. A tool that is its own target keeps the whole cell and draws its face
+@@ -590,12 +593,18 @@ creator's search passes over such a window to the next one down. A DRAG out of a
+ would place, made by the same method (`CreatorWdgt.grabbedWidgetSwitcheroo` answers `_createWidgetToBeHandled`),
+ and the drop names its own target, docked or not. The drag takes hold of the creator itself, never of the cell it
+ stands in (`grabsToParentWhenDragged` answers false); the hand centres what it is handed under the pointer, and
+-carries nothing when nothing is made (a refused copy, the person told why). The lid of a drag-out cell
+-(`GlassBoxTopWdgt`) is a creator and inherits all of this: what it makes is its cell's one copy (§1).
+-
+-**Which product a creator makes is data.** `CreatorButtonWdgt` is the one class of every creator that has a face
+-of its own: it holds the name of its PRODUCT and the product table that name is a row of, and reads its face, its
+-hover words, its recipe and its size off that row (`ProductCatalog` says what a row holds). A table stands in the
++carries nothing when nothing is made (a refused copy, the person told why). The lid over a widget a person put
++into a toolbar (`GlassBoxTopWdgt`) is a creator and inherits all of this: what it makes is its cell's one copy
++(§1).
++
++**Which product a creator makes is data.** `CreatorButtonWdgt` is the one class of every creator a toolbar lists:
++it holds the name of its PRODUCT and the product table that name is a row of, and reads its face, its
++hover words, its recipe and its size off that row (`ProductCatalog` says what a row holds). A row with a face is
++a glyph in its cell, and the creator is the cell's tool. A row with NO face is a piece of art (a rectangle, a map
++pin, an arrow), which is its own best picture: the creator brings the product itself for its cell
++(`pictureForMyCell`), the tool panel shows that as the cell's tool and lays the creator over it as the cell's
++lid (`ToolPanelWdgt._cellFor`), and the creator paints nothing. Either way a click places the row's product, a
++drag carries one, and the hover words are the row's name. A table stands in the
+ part of what its rows make (`AuthoringProducts`, `PlotProducts`, `MapProducts`), and a toolbar lists its creators
+ by product name (`_creatorsOf`), getting one only for a product a table in the page offers: a lazy part's
+ products appear in a toolbar built once the part is in. A row that says `opensOnTheDesktop` is a TOOL WINDOW's (a
+@@ -650,13 +659,14 @@ event stream, with no timer.
+ - **A paint tool.** A widget class, a subclass of `MarkWdgt`, and a row of the toolbox's table: [`paint.md`](paint.md)
+   §9.
+ - **A creator.** No class: write the product's ROW in the product table of the part the product is made from
+-  (its name, its face, its recipe, its size: `ProductCatalog`) and name the product in the toolbar's roster
+-  (`@_creatorsOf ["text box", …]`). Placement is `CreatorWdgt`'s; never search for a target yourself. (A creator
++  (its name, its recipe, its size, and its face unless the product is its own picture: `ProductCatalog`) and
++  name the product in the toolbar's roster (`@_creatorsOf ["text box", …]`). Placement is `CreatorWdgt`'s;
++  never search for a target yourself. (A creator
+   of another kind, as a Template's lid is, subclasses `CreatorWdgt` and answers `_createWidgetToBeHandled`.)
+ - **A Template.** Any widget with no drag product of its own: list it in `_toolbarItems`, and its cell puts a lid
+-  over it and hands out copies of it (§1). One that should come out at a size of its own declares
+-  `toolExtent: new Point w, h` at class level, beside its `toolName` (`SpeechBubbleWdgt` states the rule); its
+-  thumbnail is the mark box's whatever that size is.
++  over it and hands out copies of it (§1), at the size it went in at; its thumbnail is the mark box's whatever
++  that size is, and its lid's hover words are its `toolName`, where its class states one. (A toolbar's own art
++  is no Template: it is a product, listed by name.)
+ - **Its face, in a cell.** A tool that is its own target (`actionableAsThumbnail: true`) and whose face is a
+   PICTURE filling its box declares `drawsFaceInToolMarkBox: true` and a `glyphSize` field its appearance reads (the
+   creator and paint-tool bases declare both); one whose face is a GLYPH drawn for the whole cell, with its own white
+diff --git a/src/GlassBoxBottomWdgt.coffee b/src/GlassBoxBottomWdgt.coffee
+index 5ab20959..dc8ed144 100644
+--- a/src/GlassBoxBottomWdgt.coffee
++++ b/src/GlassBoxBottomWdgt.coffee
+@@ -49,11 +49,12 @@
+ 
+ class GlassBoxBottomWdgt extends BoxWdgt
+ 
+-  # The LID over my tool, when my tool is there only to be dragged out (not actionableAsThumbnail): the
+-  # GlassBoxTopWdgt the tool panel that wraps the tool puts on me and records here
+-  # (ToolPanelWdgt._addNoSettle); undefined when my tool catches its own taps, and once my lid has left
+-  # me (_reactToChildRemoved). A reference into my own subtree, so a copy holds its own lid and a save
+-  # keeps it.
++  # The LID over my tool, when my tool is there only to be looked at (not actionableAsThumbnail): what the tool
++  # panel that wraps the tool lays over it and records here (ToolPanelWdgt._cellFor) -- a GlassBoxTopWdgt over a
++  # widget a person put into the panel, which hands out a copy of it, or a product's creator over a picture of
++  # its product (CreatorButtonWdgt.pictureForMyCell), which makes the product afresh; undefined when my tool
++  # catches its own taps, and once my lid has left me (_reactToChildRemoved). A reference into my own subtree,
++  # so a copy holds its own lid and a save keeps it.
+   lid: undefined
+ 
+   # THE SIZE MY TOOL CAME IN AT: its extent as the tool panel stood it in me (ToolPanelWdgt._addNoSettle
+diff --git a/src/app-kit/CreatorButtonWdgt.coffee b/src/app-kit/CreatorButtonWdgt.coffee
+index be44c096..0bcd8aeb 100644
+--- a/src/app-kit/CreatorButtonWdgt.coffee
++++ b/src/app-kit/CreatorButtonWdgt.coffee
+@@ -1,7 +1,8 @@
+ # THE CREATOR OF A PRODUCT: a toolbar tool whose click places its product and whose drag carries one
+ # (CreatorWdgt). Which product is DATA: I hold the table my product is a row of and its name in it, and
+ # everything that tells me from another creator is read off that row (ProductCatalog says what a row
+-# holds): my face, my hover words, what I make and at what size, and whether what I make is a toolbar
++# holds): my face (or none: then the cell I stand in shows my product itself and I lie over it), my hover words,
++# what I make and at what size, and whether what I make is a toolbar
+ # in a window of its own, which a click opens on the desktop.
+ #   I hold my TABLE and not only the name because the table is a class in the part of what my product
+ # is made of: it cannot be in the page without that part, so I cannot stand where my product cannot be
+@@ -35,7 +36,7 @@ class CreatorButtonWdgt extends CreatorWdgt
+   excludedFromEditorFocusTracking: ->
+     true
+ 
+-  # my hover words are my product's name unless my row says others; my face is set after super
++  # my hover words are my product's name unless my row says others; my face, where my row has one, is set after super
+   constructor: (@productTable, @productName) ->
+     super()
+     row = @_row()
+@@ -43,10 +44,18 @@ class CreatorButtonWdgt extends CreatorWdgt
+     @drawsFaceInToolMarkBox = false if row.faceFillsTheCell
+     @appearance = @createAppearance()
+ 
+-  # my row's face, in the toolbar's glyph ink
++  # my row's face, in the toolbar's glyph ink; none where my row states none: I then paint nothing, as a lid
+   createAppearance: ->
+     Face = @_row().face
+-    new Face @, WorldWdgt.theme.toolbarGlyph
++    new Face @, WorldWdgt.theme.toolbarGlyph  if Face?
++
++  # A PICTURE OF MY PRODUCT FOR THE CELL I STAND IN, where my row states no face: the product itself, made as my
++  # click makes it. The tool panel that seats me shows it as my cell's tool and lays me over it as the cell's LID
++  # (ToolPanelWdgt._addNoSettle asks, through ?()): the cell's whole square is then my target, and what the
++  # person sees in it is what a click or a drag gives. Undefined where my row has a face: I am then the cell's
++  # tool myself.
++  pictureForMyCell: ->
++    @_createWidgetToBeHandled()  unless @_row().face?
+ 
+   # stated, not derived: one class makes every product, so my class's name says nothing of mine
+   colloquialName: ->
+diff --git a/src/app-kit/GlassBoxTopWdgt.coffee b/src/app-kit/GlassBoxTopWdgt.coffee
+index 6780c3ef..bae1a983 100644
+--- a/src/app-kit/GlassBoxTopWdgt.coffee
++++ b/src/app-kit/GlassBoxTopWdgt.coffee
+@@ -1,6 +1,7 @@
+-# THE LID OF A TOOL CELL (GlassBoxBottomWdgt): the tool panel puts me over a tool that is there only to
+-# be dragged out (not actionableAsThumbnail), so a press lands on me instead of reaching the tool, and
+-# the whole cell is a target as large as the cell.
++# THE LID OF A TOOL CELL (GlassBoxBottomWdgt) whose tool is a widget of the person's own: the tool panel puts
++# me over a tool that is there only to be looked at (not actionableAsThumbnail) and brings no creator of its
++# own, so a press lands on me instead of reaching the tool, and the whole cell is a target as large as the
++# cell. (A product with no glyph is pictured in its cell too, under its own creator: CreatorButtonWdgt.)
+ #
+ # I am the cell's CREATOR: what I make is the one copy my cell hands out (copyOfToolToHandOut: a fresh
+ # copy of its tool, at the size the tool came into the cell at). A click on me places it and a drag
+diff --git a/src/app-kit/ProductCatalog.coffee b/src/app-kit/ProductCatalog.coffee
+index ee919a83..b1ee4022 100644
+--- a/src/app-kit/ProductCatalog.coffee
++++ b/src/app-kit/ProductCatalog.coffee
+@@ -18,6 +18,7 @@
+ #
+ # A ROW is a plain object, and its key in its table is the product's NAME:
+ #   face               the IconAppearance class of its creator's face, drawn in the toolbar's glyph ink
++#                      none: its creator shows the PRODUCT ITSELF in its cell and lies over it (a piece of art)
+ #   make               a function answering the product, fresh and in no world yet
+ #   extent             the size it comes at (a Point); none: the size it makes itself at
+ #   toolTip            its creator's hover words, where they are not the product's name
+diff --git a/src/app-kit/SpeechBubbleWdgt.coffee b/src/app-kit/SpeechBubbleWdgt.coffee
+index ddba083f..22d2a787 100644
+--- a/src/app-kit/SpeechBubbleWdgt.coffee
++++ b/src/app-kit/SpeechBubbleWdgt.coffee
+@@ -15,16 +15,11 @@ class SpeechBubbleWdgt extends Widget
+   # the TextWdgt child holding @contents
+   contentsWidget: undefined
+ 
+-  # what I am as a tool in a panel, in a word: the lid over me in a tool cell shows it as its tooltip
+-  # (ToolPanelWdgt), and a toolbar's overflow row names me by it (OverflowChevronButtonWdgt). I show
+-  # no tooltip of my own.
++  # what I am as a tool in a panel, in a word: the lid over me in a tool cell a person put me into shows it
++  # as its tooltip (ToolPanelWdgt._cellFor; a toolbar's own cell of me shows its product row's name), and a
++  # toolbar's overflow row names me by it (OverflowChevronButtonWdgt). I show no tooltip of my own.
+   toolName: "speech bubble"
+ 
+-  # the size I have as a tool: a toolbar builds me at it before my cell takes me in (ToolbarWdgt), so a
+-  # copy of me leaves the cell at it. Outside a toolbar's own roster it is read by nothing: built anywhere
+-  # else I am born at Widget's size, and put into a toolbar by a person I keep the size I arrive at.
+-  toolExtent: new Point 130, 100
+-
+   # no fill or stroke colour of my own until one is set on me (my color is declared undefined here,
+   # over Widget's content default; my strokeColor is Widget's, undefined): until then my
+   # BubblyAppearance paints me in the speech bubble's roles, read as I am painted (_surfaceFill,
+diff --git a/src/app-kit/ToolPanelWdgt.coffee b/src/app-kit/ToolPanelWdgt.coffee
+index d7f3ec41..a8da52e1 100644
+--- a/src/app-kit/ToolPanelWdgt.coffee
++++ b/src/app-kit/ToolPanelWdgt.coffee
+@@ -67,37 +67,20 @@ class ToolPanelWdgt extends PanelWdgt
+     if aWdgt.attachesToViewportDirectly?() or aWdgt is @overflowChevron
+       super aWdgt, opts
+     else
+-      # if aWdgt specifies a non-default switcharoo then it
+-      # means it's like a product's creator (CreatorButtonWdgt: the text box's creates a
+-      # textbox when dragged). So in that case we DON'T set it as a template
+-      # otherwise we do.
++      # A CREATOR WHOSE PRODUCT HAS NO GLYPH brings a picture of it for its cell (CreatorButtonWdgt.pictureForMyCell,
++      # asked through ?(): a piece of art, which is its own best picture). The cell's tool is then that picture and
++      # the creator is the cell's lid, in place of the lid a tool that is only looked at is given (_cellFor).
++      lid = undefined
++      if (picture = aWdgt.pictureForMyCell?())?
++        lid = aWdgt
++        aWdgt = picture
++
++      # A tool that says itself what a drag out of it carries is like a product's creator (CreatorButtonWdgt: the
++      # text box's makes a text box when dragged), so it is no Template; any other is one.
+       if aWdgt.grabbedWidgetSwitcheroo == Widget::grabbedWidgetSwitcheroo
+         aWdgt.isTemplate = true
+ 
+-      unless aWdgt.standsAsAToolCell?()
+-        glassBoxBottom = new GlassBoxBottomWdgt
+-        # the size the tool comes in at, read before the cell fits it: what a copy of it leaves the cell at
+-        glassBoxBottom.toolOwnExtent = aWdgt.extent()
+-        glassBoxBottom.add aWdgt
+-
+-        if !aWdgt.actionableAsThumbnail
+-          glassBoxTop = new GlassBoxTopWdgt
+-          # the lid is what the pointer rests on, so its tooltip is the tool's NAME -- the word the
+-          # tool states for what it is in a panel (toolName: "rectangle", "map pin") -- else the
+-          # tooltip the tool shows itself (an app launcher, a button dropped into the panel); a tool
+-          # with neither gets a lid with no tooltip
+-          glassBoxTop.toolTipMessage = aWdgt.toolName ? aWdgt.toolTipMessage
+-          glassBoxBottom.add glassBoxTop
+-          glassBoxBottom.lid = glassBoxTop
+-
+-        # a provisional seat at my corner: the arrange this add schedules places the cell
+-        glassBoxBottom._applyMoveTo @topLeft()
+-        # TODO anti-pattern - this _applyExtent should be called within _reLayout, not here
+-        glassBoxBottom._applyExtent new Point @_cellSide(), @_cellSide()
+-        glassBoxBottom._invalidateLayout()
+-
+-        aWdgt = glassBoxBottom
+-
++      aWdgt = @_cellFor aWdgt, lid  unless aWdgt.standsAsAToolCell?()
+ 
+       childrenNotHandlesNorCarets = @childrenNotHandlesNorCarets()
+ 
+@@ -111,6 +94,32 @@ class ToolPanelWdgt extends PanelWdgt
+ 
+       @_invalidateLayout()
+ 
++  # A CELL HOLDING `tool`, seated provisionally at my corner (the arrange my add schedules places it). The tool
++  # stands in it at the size it comes in at, which the cell keeps: what a copy of it leaves the cell at
++  # (GlassBoxBottomWdgt.toolOwnExtent). A tool that is there only to be looked at (not actionableAsThumbnail, or
++  # one that comes with `lid`) wears a LID, which is what the pointer rests on: `lid`, a product's creator over a
++  # picture of its product, else a GlassBoxTopWdgt, which hands out a copy of the tool and whose tooltip is the
++  # tool's NAME -- the word the tool states for what it is in a panel (toolName: "rectangle", "map pin") -- else
++  # the tooltip the tool shows itself (an app launcher, a button dropped into the panel); a tool with neither
++  # gets a lid with no tooltip.
++  _cellFor: (tool, lid) ->
++    cell = new GlassBoxBottomWdgt
++    cell.toolOwnExtent = tool.extent()
++    cell.add tool
++
++    if lid? or !tool.actionableAsThumbnail
++      unless lid?
++        lid = new GlassBoxTopWdgt
++        lid.toolTipMessage = tool.toolName ? tool.toolTipMessage
++      cell.add lid
++      cell.lid = lid
++
++    cell._applyMoveTo @topLeft()
++    # TODO anti-pattern - this _applyExtent should be called within _reLayout, not here
++    cell._applyExtent new Point @_cellSide(), @_cellSide()
++    cell._invalidateLayout()
++    cell
++
+   # Where among `children` (a childrenNotHandlesNorCarets list) does a payload dropped at `posInPlane`
+   # -- the release point expressed in MY plane (the drop dispatcher maps it, ActivePointerWdgt.drop)
+   # -- land? The sibling insertion index (one past a cell whose right half holds the point; a cell
+diff --git a/src/app-kit/ToolbarWdgt.coffee b/src/app-kit/ToolbarWdgt.coffee
+index 5aefb24c..6bb071af 100644
+--- a/src/app-kit/ToolbarWdgt.coffee
++++ b/src/app-kit/ToolbarWdgt.coffee
+@@ -188,16 +188,6 @@ class ToolbarWdgt extends ViewportWdgt
+       creators.push new CreatorButtonWdgt table, productName if table?
+     creators
+ 
+-  # MY ROSTER, EACH TOOL AT ITS OWN SIZE: a tool whose class states the size it has as a tool (toolExtent:
+-  # a map pin's, a speech bubble's) is given it before its cell takes it in, so that is the size the cell
+-  # keeps (GlassBoxBottomWdgt.toolOwnExtent) and a copy leaves at. A tool that states none comes in as it
+-  # is built. Only my own roster passes here: a widget a person puts into a toolbar comes in at the size
+-  # the person gave it.
+-  _rosterAtToolExtents: ->
+-    for tool in @_toolbarItems()
+-      tool._applyExtent tool.toolExtent if tool.toolExtent?
+-      tool
+-
+   #: docking
+ 
+   # ===== who I work for =====
+@@ -341,13 +331,11 @@ class ToolbarWdgt extends ViewportWdgt
+     return
+ 
+   # THE CELL FOR `key`, into my strip at child index `place` (undefined: after every other): the item
+-  # for the key (_toolbarItemFor) at its own size as a tool, as my build gives it (_rosterAtToolExtents),
+-  # wrapped in its cell by my strip (ToolPanelWdgt._addNoSettle), and the cell LOCKED to my strip as my
+-  # build locks every item (Widget._disableDragsDropsAndEditingNoSettle, which passes over a strip locked
+-  # already).
++  # for the key (_toolbarItemFor), wrapped in its cell by my strip (ToolPanelWdgt._addNoSettle), and the
++  # cell LOCKED to my strip as my build locks every item (Widget._disableDragsDropsAndEditingNoSettle,
++  # which passes over a strip locked already).
+   _addRosterCellNoSettle: (key, place) ->
+     item = @_toolbarItemFor key
+-    item._applyExtent item.toolExtent  if item.toolExtent?
+     @contents._addNoSettle item, atIndex: place
+     cell = if item.parent is @contents then item else item.parent
+     cell.lockToPanels()
+@@ -470,7 +458,7 @@ class ToolbarWdgt extends ViewportWdgt
+     @_settleLayoutsAfter => @_buildAndConnectChildrenNoSettle()
+ 
+   _buildAndConnectChildrenNoSettle: ->
+-    @_addManyNoSettle @_rosterAtToolExtents()
++    @_addManyNoSettle @_toolbarItems()
+     # born LOCKED: a toolbar's items are template thumbnails (dragging one out
+     # yields a copy), not editable content -- every home wants the drops/edits
+     # lock, so the build applies it once instead of each call site.
+diff --git a/src/authoring-icons/ArrowEIconWdgt.coffee b/src/authoring-icons/ArrowEIconWdgt.coffee
+index 6edce884..869eb390 100644
+--- a/src/authoring-icons/ArrowEIconWdgt.coffee
++++ b/src/authoring-icons/ArrowEIconWdgt.coffee
+@@ -1,8 +1,5 @@
+ class ArrowEIconWdgt extends IconWdgt
+ 
+-  # the size I have as a tool, which a toolbar builds me at (the rule: SpeechBubbleWdgt's toolExtent)
+-  toolExtent: new Point 80, 80
+-
+   # stated rather than derived: the derivation lowercases the compass point ("arrow e icon")
+   colloquialName: -> "arrow E icon"
+ 
+diff --git a/src/authoring-icons/ArrowNEIconWdgt.coffee b/src/authoring-icons/ArrowNEIconWdgt.coffee
+index c5952ada..65c1daf3 100644
+--- a/src/authoring-icons/ArrowNEIconWdgt.coffee
++++ b/src/authoring-icons/ArrowNEIconWdgt.coffee
+@@ -1,8 +1,5 @@
+ class ArrowNEIconWdgt extends IconWdgt
+ 
+-  # the size I have as a tool, which a toolbar builds me at (the rule: SpeechBubbleWdgt's toolExtent)
+-  toolExtent: new Point 80, 80
+-
+   # stated rather than derived: the derivation lowercases the compass point ("arrow ne icon")
+   colloquialName: -> "arrow NE icon"
+ 
+diff --git a/src/authoring-icons/ArrowNIconWdgt.coffee b/src/authoring-icons/ArrowNIconWdgt.coffee
+index 67445f53..e013c6af 100644
+--- a/src/authoring-icons/ArrowNIconWdgt.coffee
++++ b/src/authoring-icons/ArrowNIconWdgt.coffee
+@@ -1,8 +1,5 @@
+ class ArrowNIconWdgt extends IconWdgt
+ 
+-  # the size I have as a tool, which a toolbar builds me at (the rule: SpeechBubbleWdgt's toolExtent)
+-  toolExtent: new Point 80, 80
+-
+   # stated rather than derived: the derivation lowercases the compass point ("arrow n icon")
+   colloquialName: -> "arrow N icon"
+ 
+diff --git a/src/authoring-icons/ArrowNWIconWdgt.coffee b/src/authoring-icons/ArrowNWIconWdgt.coffee
+index 91721e6e..3c30d8d7 100644
+--- a/src/authoring-icons/ArrowNWIconWdgt.coffee
++++ b/src/authoring-icons/ArrowNWIconWdgt.coffee
+@@ -1,8 +1,5 @@
+ class ArrowNWIconWdgt extends IconWdgt
+ 
+-  # the size I have as a tool, which a toolbar builds me at (the rule: SpeechBubbleWdgt's toolExtent)
+-  toolExtent: new Point 80, 80
+-
+   # stated rather than derived: the derivation lowercases the compass point ("arrow nw icon")
+   colloquialName: -> "arrow NW icon"
+ 
+diff --git a/src/authoring-icons/ArrowSEIconWdgt.coffee b/src/authoring-icons/ArrowSEIconWdgt.coffee
+index 5e45cc4f..e1050446 100644
+--- a/src/authoring-icons/ArrowSEIconWdgt.coffee
++++ b/src/authoring-icons/ArrowSEIconWdgt.coffee
+@@ -1,8 +1,5 @@
+ class ArrowSEIconWdgt extends IconWdgt
+ 
+-  # the size I have as a tool, which a toolbar builds me at (the rule: SpeechBubbleWdgt's toolExtent)
+-  toolExtent: new Point 80, 80
+-
+   # stated rather than derived: the derivation lowercases the compass point ("arrow se icon")
+   colloquialName: -> "arrow SE icon"
+ 
+diff --git a/src/authoring-icons/ArrowSIconWdgt.coffee b/src/authoring-icons/ArrowSIconWdgt.coffee
+index 0ad74573..3ea1362c 100644
+--- a/src/authoring-icons/ArrowSIconWdgt.coffee
++++ b/src/authoring-icons/ArrowSIconWdgt.coffee
+@@ -1,8 +1,5 @@
+ class ArrowSIconWdgt extends IconWdgt
+ 
+-  # the size I have as a tool, which a toolbar builds me at (the rule: SpeechBubbleWdgt's toolExtent)
+-  toolExtent: new Point 80, 80
+-
+   # stated rather than derived: the derivation lowercases the compass point ("arrow s icon")
+   colloquialName: -> "arrow S icon"
+ 
+diff --git a/src/authoring-icons/ArrowSWIconWdgt.coffee b/src/authoring-icons/ArrowSWIconWdgt.coffee
+index 60ec3b1a..7670f36b 100644
+--- a/src/authoring-icons/ArrowSWIconWdgt.coffee
++++ b/src/authoring-icons/ArrowSWIconWdgt.coffee
+@@ -1,8 +1,5 @@
+ class ArrowSWIconWdgt extends IconWdgt
+ 
+-  # the size I have as a tool, which a toolbar builds me at (the rule: SpeechBubbleWdgt's toolExtent)
+-  toolExtent: new Point 80, 80
+-
+   # stated rather than derived: the derivation lowercases the compass point ("arrow sw icon")
+   colloquialName: -> "arrow SW icon"
+ 
+diff --git a/src/authoring-icons/ArrowWIconWdgt.coffee b/src/authoring-icons/ArrowWIconWdgt.coffee
+index 642316b7..ca23db6b 100644
+--- a/src/authoring-icons/ArrowWIconWdgt.coffee
++++ b/src/authoring-icons/ArrowWIconWdgt.coffee
+@@ -1,8 +1,5 @@
+ class ArrowWIconWdgt extends IconWdgt
+ 
+-  # the size I have as a tool, which a toolbar builds me at (the rule: SpeechBubbleWdgt's toolExtent)
+-  toolExtent: new Point 80, 80
+-
+   # stated rather than derived: the derivation lowercases the compass point ("arrow w icon")
+   colloquialName: -> "arrow W icon"
+ 
+diff --git a/src/authoring-icons/DestroyIconWdgt.coffee b/src/authoring-icons/DestroyIconWdgt.coffee
+index 9d2d7245..b889a2ef 100644
+--- a/src/authoring-icons/DestroyIconWdgt.coffee
++++ b/src/authoring-icons/DestroyIconWdgt.coffee
+@@ -3,14 +3,11 @@ class DestroyIconWdgt extends IconWdgt
+   colloquialName: ->
+     "\"Destroy\" icon"
+ 
+-  # what I am as a tool in a panel, in a word: the lid over me in a tool cell shows it as its tooltip
+-  # (ToolPanelWdgt), and a toolbar's overflow row names me by it (OverflowChevronButtonWdgt). I show
+-  # no tooltip of my own.
++  # what I am as a tool in a panel, in a word: the lid over me in a tool cell a person put me into shows it
++  # as its tooltip (ToolPanelWdgt._cellFor; a toolbar's own cell of me shows its product row's name), and a
++  # toolbar's overflow row names me by it (OverflowChevronButtonWdgt). I show no tooltip of my own.
+   toolName: "explosion"
+ 
+-  # the size I have as a tool, which a toolbar builds me at (the rule: SpeechBubbleWdgt's toolExtent)
+-  toolExtent: new Point 80, 80
+-
+   createAppearance: -> new DestroyIconAppearance @
+ 
+   constructor: (@color) ->
+diff --git a/src/authoring-icons/FizzygumLogoIconWdgt.coffee b/src/authoring-icons/FizzygumLogoIconWdgt.coffee
+index cd686d25..ebe66d1d 100644
+--- a/src/authoring-icons/FizzygumLogoIconWdgt.coffee
++++ b/src/authoring-icons/FizzygumLogoIconWdgt.coffee
+@@ -1,8 +1,5 @@
+ class FizzygumLogoIconWdgt extends IconWdgt
+ 
+-  # the size I have as a tool, which a toolbar builds me at (the rule: SpeechBubbleWdgt's toolExtent)
+-  toolExtent: new Point 140, 140
+-
+   # stated rather than derived: a proper name keeps its capital
+   colloquialName: -> "Fizzygum logo icon"
+ 
+diff --git a/src/authoring-icons/FizzygumLogoWithTextIconWdgt.coffee b/src/authoring-icons/FizzygumLogoWithTextIconWdgt.coffee
+index fa02c193..c59eae7f 100644
+--- a/src/authoring-icons/FizzygumLogoWithTextIconWdgt.coffee
++++ b/src/authoring-icons/FizzygumLogoWithTextIconWdgt.coffee
+@@ -1,8 +1,5 @@
+ class FizzygumLogoWithTextIconWdgt extends IconWdgt
+ 
+-  # the size I have as a tool, which a toolbar builds me at (the rule: SpeechBubbleWdgt's toolExtent)
+-  toolExtent: new Point 140, 140
+-
+   # stated rather than derived: a proper name keeps its capital
+   colloquialName: -> "Fizzygum logo with text icon"
+ 
+diff --git a/src/authoring-icons/FloraIconWdgt.coffee b/src/authoring-icons/FloraIconWdgt.coffee
+index 6b4c4164..ed9cbdfd 100644
+--- a/src/authoring-icons/FloraIconWdgt.coffee
++++ b/src/authoring-icons/FloraIconWdgt.coffee
+@@ -1,6 +1,3 @@
+ class FloraIconWdgt extends IconWdgt
+ 
+-  # the size I have as a tool, which a toolbar builds me at (the rule: SpeechBubbleWdgt's toolExtent)
+-  toolExtent: new Point 80, 80
+-
+   createAppearance: -> new FloraIconAppearance @
+diff --git a/src/authoring-icons/HeartIconWdgt.coffee b/src/authoring-icons/HeartIconWdgt.coffee
+index 4da0dcfe..10b91a12 100644
+--- a/src/authoring-icons/HeartIconWdgt.coffee
++++ b/src/authoring-icons/HeartIconWdgt.coffee
+@@ -1,6 +1,3 @@
+ class HeartIconWdgt extends IconWdgt
+ 
+-  # the size I have as a tool, which a toolbar builds me at (the rule: SpeechBubbleWdgt's toolExtent)
+-  toolExtent: new Point 80, 80
+-
+   createAppearance: -> new HeartIconAppearance @
+diff --git a/src/authoring-icons/MapPinIconWdgt.coffee b/src/authoring-icons/MapPinIconWdgt.coffee
+index 7eef7e38..9342f99d 100644
+--- a/src/authoring-icons/MapPinIconWdgt.coffee
++++ b/src/authoring-icons/MapPinIconWdgt.coffee
+@@ -1,13 +1,10 @@
+ class MapPinIconWdgt extends IconWdgt
+ 
+-  # what I am as a tool in a panel, in a word: the lid over me in a tool cell shows it as its tooltip
+-  # (ToolPanelWdgt), and a toolbar's overflow row names me by it (OverflowChevronButtonWdgt). I show
+-  # no tooltip of my own.
++  # what I am as a tool in a panel, in a word: the lid over me in a tool cell a person put me into shows it
++  # as its tooltip (ToolPanelWdgt._cellFor; a toolbar's own cell of me shows its product row's name), and a
++  # toolbar's overflow row names me by it (OverflowChevronButtonWdgt). I show no tooltip of my own.
+   toolName: "map pin"
+ 
+-  # the size I have as a tool, which a toolbar builds me at (the rule: SpeechBubbleWdgt's toolExtent)
+-  toolExtent: new Point 35, 50
+-
+   #: initialization
+ 
+   createAppearance: -> new MapPinIconAppearance @
+diff --git a/src/authoring-icons/ScooterIconWdgt.coffee b/src/authoring-icons/ScooterIconWdgt.coffee
+index 1e6962b6..823e3ea0 100644
+--- a/src/authoring-icons/ScooterIconWdgt.coffee
++++ b/src/authoring-icons/ScooterIconWdgt.coffee
+@@ -1,6 +1,3 @@
+ class ScooterIconWdgt extends IconWdgt
+ 
+-  # the size I have as a tool, which a toolbar builds me at (the rule: SpeechBubbleWdgt's toolExtent)
+-  toolExtent: new Point 80, 80
+-
+   createAppearance: -> new ScooterIconAppearance @
+diff --git a/src/authoring-icons/ScratchAreaIconWdgt.coffee b/src/authoring-icons/ScratchAreaIconWdgt.coffee
+index 1355f4c0..557f4c92 100644
+--- a/src/authoring-icons/ScratchAreaIconWdgt.coffee
++++ b/src/authoring-icons/ScratchAreaIconWdgt.coffee
+@@ -1,9 +1,6 @@
+ # based on https://thenounproject.com/term/organization/153374/
+ class ScratchAreaIconWdgt extends IconWdgt
+ 
+-  # the size I have as a tool, which a toolbar builds me at (the rule: SpeechBubbleWdgt's toolExtent)
+-  toolExtent: new Point 80, 80
+-
+   createAppearance: -> new ScratchAreaIconAppearance @
+ 
+ 
+diff --git a/src/authoring-icons/VaporwaveBackgroundIconWdgt.coffee b/src/authoring-icons/VaporwaveBackgroundIconWdgt.coffee
+index f124b345..675802ca 100644
+--- a/src/authoring-icons/VaporwaveBackgroundIconWdgt.coffee
++++ b/src/authoring-icons/VaporwaveBackgroundIconWdgt.coffee
+@@ -1,7 +1,4 @@
+ class VaporwaveBackgroundIconWdgt extends IconWdgt
+ 
+-  # the size I have as a tool, which a toolbar builds me at (the rule: SpeechBubbleWdgt's toolExtent)
+-  toolExtent: new Point 320, 320
+-
+   createAppearance: -> new VaporwaveBackgroundIconAppearance @
+ 
+diff --git a/src/authoring-icons/VaporwaveSunIconWdgt.coffee b/src/authoring-icons/VaporwaveSunIconWdgt.coffee
+index e2972580..e3bb5ef8 100644
+--- a/src/authoring-icons/VaporwaveSunIconWdgt.coffee
++++ b/src/authoring-icons/VaporwaveSunIconWdgt.coffee
+@@ -1,7 +1,4 @@
+ class VaporwaveSunIconWdgt extends IconWdgt
+ 
+-  # the size I have as a tool, which a toolbar builds me at (the rule: SpeechBubbleWdgt's toolExtent)
+-  toolExtent: new Point 140, 140
+-
+   createAppearance: -> new VaporwaveSunIconAppearance @
+ 
+diff --git a/src/authoring/AuthoringProducts.coffee b/src/authoring/AuthoringProducts.coffee
+index 5921bf6a..82995653 100644
+--- a/src/authoring/AuthoringProducts.coffee
++++ b/src/authoring/AuthoringProducts.coffee
+@@ -1,14 +1,16 @@
+-# AuthoringProducts -- the product table of the authoring part: the ten things its toolbars' creators make and the
+-# eight tool windows the Super toolbar's creators open (seven toolbars, each in a window of its own, and the text
+-# snippets). What a row is, and why this table stands in this part: ProductCatalog, the tables' one reader.
++# AuthoringProducts -- the product table of the authoring part: the ten things its toolbars' creators make, the
++# twenty pieces of art the Slides and Dashboards toolbars offer (rows with no face: each is its own picture,
++# ProductCatalog) and the eight tool windows the Super toolbar's creators open (seven toolbars, each in a window
++# of its own, and the text snippets). What a row is, and why this table stands in this part: ProductCatalog, the
++# tables' one reader.
+ #
+ # A recipe that is more than one expression is a method below, named by the row through the class: inside a row's
+ # function `@` is the row.
+ 
+ class AuthoringProducts
+ 
+-  # The products, then the tool windows in the Super toolbar's order. ONE LINE PER ROW, no blank line and no
+-  # comment inside the object (ProductCatalog).
++  # The products, the art, then the tool windows in the Super toolbar's order. ONE LINE PER ROW, no blank line
++  # and no comment inside the object (ProductCatalog).
+   @rows: ->
+     "text box": {face: TextIconAppearance, extent: (new Point 150, 75), make: (-> TextWdgt.textBox "insert text here")}
+     "external link": {face: ExternalLinkIconAppearance, extent: (new Point 330, 65), make: (-> new SimpleLinkWdgt)}
+@@ -20,6 +22,26 @@ class AuthoringProducts
+     "empty window": {face: EmptyWindowIconAppearance, extent: (new Point 200, 200), make: (-> new FrameWdgt())}
+     "panel": {face: WindowWithScrollingPanelIconAppearance, extent: (new Point 200, 200), make: (-> new FrameWdgt new ViewportWdgt)}
+     "elastic panel": {face: ElasticWindowIconAppearance, extent: (new Point 200, 200), make: (-> AuthoringProducts.elasticPanel())}
++    "rectangle": {extent: (new Point 200, 130), make: (-> new RectangleWdgt)}
++    "map pin": {extent: (new Point 35, 50), make: (-> new MapPinIconWdgt)}
++    "speech bubble": {extent: (new Point 130, 100), make: (-> new SpeechBubbleWdgt)}
++    "explosion": {extent: (new Point 80, 80), make: (-> new DestroyIconWdgt)}
++    "scratch area": {extent: (new Point 80, 80), make: (-> new ScratchAreaIconWdgt)}
++    "flora": {extent: (new Point 80, 80), make: (-> new FloraIconWdgt)}
++    "scooter": {extent: (new Point 80, 80), make: (-> new ScooterIconWdgt)}
++    "heart": {extent: (new Point 80, 80), make: (-> new HeartIconWdgt)}
++    "Fizzygum logo": {extent: (new Point 140, 140), make: (-> new FizzygumLogoIconWdgt)}
++    "Fizzygum logo with text": {extent: (new Point 140, 140), make: (-> new FizzygumLogoWithTextIconWdgt)}
++    "vaporwave background": {extent: (new Point 320, 320), make: (-> new VaporwaveBackgroundIconWdgt)}
++    "vaporwave sun": {extent: (new Point 140, 140), make: (-> new VaporwaveSunIconWdgt)}
++    "arrow N": {extent: (new Point 80, 80), make: (-> new ArrowNIconWdgt)}
++    "arrow S": {extent: (new Point 80, 80), make: (-> new ArrowSIconWdgt)}
++    "arrow W": {extent: (new Point 80, 80), make: (-> new ArrowWIconWdgt)}
++    "arrow E": {extent: (new Point 80, 80), make: (-> new ArrowEIconWdgt)}
++    "arrow NW": {extent: (new Point 80, 80), make: (-> new ArrowNWIconWdgt)}
++    "arrow NE": {extent: (new Point 80, 80), make: (-> new ArrowNEIconWdgt)}
++    "arrow SW": {extent: (new Point 80, 80), make: (-> new ArrowSWIconWdgt)}
++    "arrow SE": {extent: (new Point 80, 80), make: (-> new ArrowSEIconWdgt)}
+     "text toolbar": {face: TextToolbarIconAppearance, toolTip: "Text tools", opensOnTheDesktop: true, make: (-> (new TextToolbarWdgt).inAWindowOfMyOwn())}
+     "text snippets": {face: TemplatesIconAppearance, toolTip: "Useful text snippets", opensOnTheDesktop: true, faceFillsTheCell: true, make: (-> TemplatesWindowWdgt.create())}
+     "slides toolbar": {face: SlidesToolbarIconAppearance, toolTip: "items for slides", opensOnTheDesktop: true, make: (-> (new SlidesToolbarWdgt).inAWindowOfMyOwn())}
+diff --git a/src/authoring/DashboardsToolbarWdgt.coffee b/src/authoring/DashboardsToolbarWdgt.coffee
+index 2e67ff96..cf515b28 100644
+--- a/src/authoring/DashboardsToolbarWdgt.coffee
++++ b/src/authoring/DashboardsToolbarWdgt.coffee
+@@ -9,17 +9,8 @@ class DashboardsToolbarWdgt extends ToolbarWdgt
+   # places, and a product not on offer gets no creator (ToolbarWdgt._creatorsOf), so the strip keeps its
+   # ORDER whichever are missing.
+   _toolbarItems: ->
+-    (@_creatorsOf ["text box", "external link", "scatter plot", "function plot", "bar plot", "3D plot", "world map", "USA map"]).concat [
+-      new MapPinIconWdgt
+-
+-      new SpeechBubbleWdgt
+-
+-      new ArrowNIconWdgt
+-      new ArrowSIconWdgt
+-      new ArrowWIconWdgt
+-      new ArrowEIconWdgt
+-      new ArrowNWIconWdgt
+-      new ArrowNEIconWdgt
+-      new ArrowSWIconWdgt
+-      new ArrowSEIconWdgt
++    @_creatorsOf [
++      "text box", "external link", "scatter plot", "function plot", "bar plot", "3D plot", "world map", "USA map"
++      "map pin", "speech bubble"
++      "arrow N", "arrow S", "arrow W", "arrow E", "arrow NW", "arrow NE", "arrow SW", "arrow SE"
+     ]
+diff --git a/src/authoring/SlidesToolbarWdgt.coffee b/src/authoring/SlidesToolbarWdgt.coffee
+index 72f6e982..729267bd 100644
+--- a/src/authoring/SlidesToolbarWdgt.coffee
++++ b/src/authoring/SlidesToolbarWdgt.coffee
+@@ -9,30 +9,10 @@ class SlidesToolbarWdgt extends ToolbarWdgt
+   # The two maps are products of the LAZY 'maps' part -- see DashboardsToolbarWdgt for how the list
+   # keeps its order while they are not on offer.
+   _toolbarItems: ->
+-    (@_creatorsOf ["text box", "external link", "link to video", "world map", "USA map"]).concat [
+-      new RectangleWdgt
+-
+-      new MapPinIconWdgt
+-
+-      new SpeechBubbleWdgt
+-
+-      new DestroyIconWdgt
+-      new ScratchAreaIconWdgt
+-      new FloraIconWdgt
+-      new ScooterIconWdgt
+-      new HeartIconWdgt
+-
+-      new FizzygumLogoIconWdgt
+-      new FizzygumLogoWithTextIconWdgt
+-      new VaporwaveBackgroundIconWdgt
+-      new VaporwaveSunIconWdgt
+-
+-      new ArrowNIconWdgt
+-      new ArrowSIconWdgt
+-      new ArrowWIconWdgt
+-      new ArrowEIconWdgt
+-      new ArrowNWIconWdgt
+-      new ArrowNEIconWdgt
+-      new ArrowSWIconWdgt
+-      new ArrowSEIconWdgt
++    @_creatorsOf [
++      "text box", "external link", "link to video", "world map", "USA map"
++      "rectangle", "map pin", "speech bubble"
++      "explosion", "scratch area", "flora", "scooter", "heart"
++      "Fizzygum logo", "Fizzygum logo with text", "vaporwave background", "vaporwave sun"
++      "arrow N", "arrow S", "arrow W", "arrow E", "arrow NW", "arrow NE", "arrow SW", "arrow SE"
+     ]
+diff --git a/src/basic-widgets/RectangleWdgt.coffee b/src/basic-widgets/RectangleWdgt.coffee
+index 31a3a24d..40e6cd83 100644
+--- a/src/basic-widgets/RectangleWdgt.coffee
++++ b/src/basic-widgets/RectangleWdgt.coffee
+@@ -11,14 +11,11 @@
+ 
+ class RectangleWdgt extends Widget
+ 
+-  # what I am as a tool in a panel, in a word: the lid over me in a tool cell shows it as its tooltip
+-  # (ToolPanelWdgt), and a toolbar's overflow row names me by it (OverflowChevronButtonWdgt). I show
+-  # no tooltip of my own.
++  # what I am as a tool in a panel, in a word: the lid over me in a tool cell a person put me into shows it
++  # as its tooltip (ToolPanelWdgt._cellFor; a toolbar's own cell of me shows its product row's name), and a
++  # toolbar's overflow row names me by it (OverflowChevronButtonWdgt). I show no tooltip of my own.
+   toolName: "rectangle"
+ 
+-  # the size I have as a tool, which a toolbar builds me at (the rule: SpeechBubbleWdgt's toolExtent)
+-  toolExtent: new Point 200, 130
+-
+   #: initialization
+ 
+   constructor: (extent, color) ->
+diff --git a/src/macros/MACRO-PATTERNS.md b/src/macros/MACRO-PATTERNS.md
+index e3c2cb69..e3835f37 100644
+--- a/src/macros/MACRO-PATTERNS.md
++++ b/src/macros/MACRO-PATTERNS.md
+@@ -1406,20 +1406,22 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
+ 
+ ## Drag/drop, attach/detach, duplicate
+ 
+-- **Drag a tool out of a toolbar** (`macroTemplateDraggedOutOfToolbarInflates`): open the toolbar FLOATING
++- **Drag a tool out of a toolbar** (`macroTemplateDraggedOutOfToolbarInflates`, `macroEveryPieceOfArtIsMadeByItsRow`): open the toolbar FLOATING
+   (`world.openFrameHuggingPayload (new SlidesToolbarWdgt), new Point 40, 40` shows every tool in a column), find the tool by
+   its class (`bar.topWdgtSuchThat (w) -> w instanceof SpeechBubbleWdgt`) and drag its CELL (`template.parent`, the press
+-  may meet the cell's lid) with `@dragWidgetTo_InputEvents cell, point`. What lands is a fresh copy of the template (the
+-  template stays in its cell): the cell's one copy (`GlassBoxBottomWdgt.copyOfToolToHandOut`), at the size the tool came
+-  into the cell at (the cell keeps it, `toolOwnExtent`: a tool's `toolExtent` where its class states one, a speech
+-  bubble's 130 x 100, else the size it was built at), centred under the pointer, so its top-left is the drop point minus
+-  half its extent, floored. A CLICK on the cell (`@moveToAndClick_InputEvents cell`) places the very same copy, at the
+-  same size, through the lid, a creator (`CreatorWdgt.activated`: floating, with no window to take it, beside the
+-  tool on the desktop). Assert the copy's extent and place by value; the size is the cell's, so prove such a test by
++  meets the cell's lid) with `@dragWidgetTo_InputEvents cell, point`. A toolbar's own piece of art is a product: its cell's
++  lid is the product's creator (`cell.lid instanceof CreatorButtonWdgt`, its hover words the product's name), and what lands
++  is made afresh by its row, at the row's size (a speech bubble's 130 x 100), while the picture stays in its cell. A widget a
++  PERSON put into a toolbar (`tb.contents.add w` on a `new ToolbarWdgt`, before its window opens) lies under a
++  `GlassBoxTopWdgt`, and what lands is the cell's one copy (`GlassBoxBottomWdgt.copyOfToolToHandOut`), at the size the tool
++  came into the cell at (the cell keeps it, `toolOwnExtent`). Either is centred under the pointer, so its top-left is the
++  drop point minus half its extent, floored. A CLICK on the cell (`@moveToAndClick_InputEvents cell`) places the very same
++  thing, at the same size, through the lid, a creator (`CreatorWdgt.activated`: floating, with no window to take it, beside
++  the tool on the desktop). Assert the extent and place by value; a copy's size is the cell's, so prove such a test by
+   making `copyOfToolToHandOut` skip its resize through a `--prelude=` plant (the copy then leaves at the thumbnail's
+-  32 x 32). A tool whose copy is refused hands out nothing, by either gesture
+-  (`macroRefusedToolCopyIsNotCarried`: a `DOMRect` planted on the tool; the message the copier shows is found by the
+-  widget that raised it, `m.target`). No new verb.
++  32 x 32), and a product's is its row's, proven by a plant on `ProductCatalog.make`. A tool whose copy is refused hands
++  out nothing, by either gesture (`macroRefusedToolCopyIsNotCarried`: a `DOMRect` planted on a person's own tool; the
++  message the copier shows is found by the widget that raised it, `m.target`). No new verb.
+ - **Drag a widget into a container** (`macroSimpleDocumentManualBuildAndScroll`, `macroIconDroppedIntoDocumentFlows`):
+   `@dragWidgetTo_InputEvents widget, target` float-grabs at the widget's centre (press-drag past the grab threshold) and drops it
+   at a Point or onto a widget's centre. A SimpleDocument's INNER content panel (`VerticalStackPanelWdgt`,
+@@ -1762,7 +1764,7 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
+   answers. Read the cells BEFORE the first click too (one column alone, the empty body below it), in the same line as after it.
+   Build the browser by code through the opener's own two calls
+   (`browser = new InspectorBrowserWdgt subject; win = world.openFrameWith browser, browser.extent(), topLeft`, the subject never mounted, so destroyed
+-  beside the window in a `finally`). A RectangleWdgt's own class fields `toolName` and `toolExtent` show without the Inherited toggle.
++  beside the window in a `finally`). A RectangleWdgt's own members `toolName` and `constructor` show without the Inherited toggle.
+   The reload's text and undo are `macroFormulaBarUndoStaysInItsEdit`'s. A DOUBLE-CLICK drills only into a value with members to show
+   (`MemberListWdgt.inspectMemberValue`: an object, or a Fizzygum class, a function carrying the class marker): a plain METHOD's row keeps
+   the editor its first click opened. To pin it, give the fixture a method of its own by code (`subject.injectProperty "probeMethod",

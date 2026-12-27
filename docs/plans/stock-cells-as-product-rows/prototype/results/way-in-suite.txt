@@ -1,0 +1,17 @@
+the whole suite (the suite runner, scripts/run-all-headless.js) with --prelude=<this folder>/way-in-by-embed.js, on the real build at Fizzygum 31ef8ea4
+"WAY_IN_BY_EMBED installed" in 8 of 8 shards
+wall-clock: 3.63 min  |  tests: 678  |  failed: 0  |  gate-violations: 0  |  shards complete: 8/8
+ALL TESTS PASSED
+
+The tests that run a smartPlace the plant replaces (fg whoruns, the coverage index measured at this commit):
+  SystemTest_macroACreatorsClickIsAStepOfItsSurface                      the slide's + the document's
+  SystemTest_macroAToolInHandMakesNoMarkOnChrome                         the slide's + the document's
+  SystemTest_macroDockedCreatorPlacesOnlyIntoItsHost                     the slide's
+  SystemTest_macroDrawingToolReachesEveryDrawingOfItsHolder              the document's
+  SystemTest_macroPinnedTextMenuGreysItsEditingRowsInViewMode            the slide's
+  SystemTest_macroTextMenuShowsItsStateAsTicks                           the slide's
+  SystemTest_macroViewModeBareDrawingTakesNoPaint                        the document's
+  SystemTest_macroViewModeContentGivesUpNothing                          the document's
+  SystemTest_macroViewModeContentShowsNoSelectionRing                    the document's
+  SystemTest_macroViewModeContentTakesNoDrop                             the document's
+  SystemTest_macroViewModeTakesTypingOnlyInItsInputs                     the document's

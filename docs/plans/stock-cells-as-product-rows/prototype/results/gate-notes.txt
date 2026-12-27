@@ -1,0 +1,9 @@
+The static gates' NOTE lines (advice, never a failure): the same eight on the real tree at 31ef8ea4 (/tmp/fg-static.log of its last run), on U1's tree and on U2's tree (compared by diff, 2026-12-27).
+[call-separation] NOTE — [U] QUERY: 94 < baseline 95 — tighten BASELINE_U_QUERY to lock the gain.
+[dead-methods] NOTE — 1 dead method(s) auto-retained for settle-tier symmetry (live twin): moveWithin↔_moveWithinNoSettle
+NOTE ActivePointerWdgt#_advancePressAndHoldRecognition scores 30: lower its record (32) to 30 here
+NOTE ActivePointerWdgt#_dispatchEventsFollowingMouseMove scores 25: lower its record (31) to 25 here
+NOTE ActivePointerWdgt#processPointerUp scores 74: lower its record (77) to 74 here
+NOTE boot/globalFunctions.coffee#boot scores 26: lower its record (30) to 26 here
+NOTE Fizzygum holds 398 classes with an instance method and no category: lower UNMARKED_CLASSES_BUDGET.fizzygum to 398 here, to lock the gain in
+NOTE ViewportWdgt#takeStrokeScrollFrom scores 91: lower its record (92) to 91 here

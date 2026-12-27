@@ -1,0 +1,34 @@
+the build: /Users/davidedellacasa/code/Fizzygum-all/Fizzygum-tests/.scratch/products-as-tools/v2/Fizzygum-all/Fizzygum-builds/latest
+SlidesToolbarWdgt: 25 cells, 20 of art; 25 behind the chevron in a window 160 tall
+  RectangleWdgt | lid CreatorButtonWdgt | hover "rectangle" | overflow row "Rectangle" | a click gives RectangleWdgt 200x130
+  MapPinIconWdgt | lid CreatorButtonWdgt | hover "map pin" | overflow row "Map pin" | a click gives MapPinIconWdgt 35x50
+  SpeechBubbleWdgt | lid CreatorButtonWdgt | hover "speech bubble" | overflow row "Speech bubble" | a click gives SpeechBubbleWdgt 130x100
+  DestroyIconWdgt | lid CreatorButtonWdgt | hover "explosion" | overflow row "Explosion" | a click gives DestroyIconWdgt 80x80
+  ScratchAreaIconWdgt | lid CreatorButtonWdgt | hover "scratch area" | overflow row "Scratch area icon" | a click gives ScratchAreaIconWdgt 80x80
+  FloraIconWdgt | lid CreatorButtonWdgt | hover "flora" | overflow row "Flora icon" | a click gives FloraIconWdgt 80x80
+  ScooterIconWdgt | lid CreatorButtonWdgt | hover "scooter" | overflow row "Scooter icon" | a click gives ScooterIconWdgt 80x80
+  HeartIconWdgt | lid CreatorButtonWdgt | hover "heart" | overflow row "Heart icon" | a click gives HeartIconWdgt 80x80
+  FizzygumLogoIconWdgt | lid CreatorButtonWdgt | hover "Fizzygum logo" | overflow row "Fizzygum logo icon" | a click gives FizzygumLogoIconWdgt 140x140
+  FizzygumLogoWithTextIconWdgt | lid CreatorButtonWdgt | hover "Fizzygum logo with text" | overflow row "Fizzygum logo with text icon" | a click gives FizzygumLogoWithTextIconWdgt 140x140
+  VaporwaveBackgroundIconWdgt | lid CreatorButtonWdgt | hover "vaporwave background" | overflow row "Vaporwave background icon" | a click gives VaporwaveBackgroundIconWdgt 320x320
+  VaporwaveSunIconWdgt | lid CreatorButtonWdgt | hover "vaporwave sun" | overflow row "Vaporwave sun icon" | a click gives VaporwaveSunIconWdgt 140x140
+  ArrowNIconWdgt | lid CreatorButtonWdgt | hover "arrow N" | overflow row "Arrow N icon" | a click gives ArrowNIconWdgt 80x80
+  ArrowSIconWdgt | lid CreatorButtonWdgt | hover "arrow S" | overflow row "Arrow S icon" | a click gives ArrowSIconWdgt 80x80
+  ArrowWIconWdgt | lid CreatorButtonWdgt | hover "arrow W" | overflow row "Arrow W icon" | a click gives ArrowWIconWdgt 80x80
+  ArrowEIconWdgt | lid CreatorButtonWdgt | hover "arrow E" | overflow row "Arrow E icon" | a click gives ArrowEIconWdgt 80x80
+  ArrowNWIconWdgt | lid CreatorButtonWdgt | hover "arrow NW" | overflow row "Arrow NW icon" | a click gives ArrowNWIconWdgt 80x80
+  ArrowNEIconWdgt | lid CreatorButtonWdgt | hover "arrow NE" | overflow row "Arrow NE icon" | a click gives ArrowNEIconWdgt 80x80
+  ArrowSWIconWdgt | lid CreatorButtonWdgt | hover "arrow SW" | overflow row "Arrow SW icon" | a click gives ArrowSWIconWdgt 80x80
+  ArrowSEIconWdgt | lid CreatorButtonWdgt | hover "arrow SE" | overflow row "Arrow SE icon" | a click gives ArrowSEIconWdgt 80x80
+DashboardsToolbarWdgt: 18 cells, 10 of art; 18 behind the chevron in a window 160 tall
+  MapPinIconWdgt | lid CreatorButtonWdgt | hover "map pin" | overflow row "Map pin" | a click gives MapPinIconWdgt 35x50
+  SpeechBubbleWdgt | lid CreatorButtonWdgt | hover "speech bubble" | overflow row "Speech bubble" | a click gives SpeechBubbleWdgt 130x100
+  ArrowNIconWdgt | lid CreatorButtonWdgt | hover "arrow N" | overflow row "Arrow N icon" | a click gives ArrowNIconWdgt 80x80
+  ArrowSIconWdgt | lid CreatorButtonWdgt | hover "arrow S" | overflow row "Arrow S icon" | a click gives ArrowSIconWdgt 80x80
+  ArrowWIconWdgt | lid CreatorButtonWdgt | hover "arrow W" | overflow row "Arrow W icon" | a click gives ArrowWIconWdgt 80x80
+  ArrowEIconWdgt | lid CreatorButtonWdgt | hover "arrow E" | overflow row "Arrow E icon" | a click gives ArrowEIconWdgt 80x80
+  ArrowNWIconWdgt | lid CreatorButtonWdgt | hover "arrow NW" | overflow row "Arrow NW icon" | a click gives ArrowNWIconWdgt 80x80
+  ArrowNEIconWdgt | lid CreatorButtonWdgt | hover "arrow NE" | overflow row "Arrow NE icon" | a click gives ArrowNEIconWdgt 80x80
+  ArrowSWIconWdgt | lid CreatorButtonWdgt | hover "arrow SW" | overflow row "Arrow SW icon" | a click gives ArrowSWIconWdgt 80x80
+  ArrowSEIconWdgt | lid CreatorButtonWdgt | hover "arrow SE" | overflow row "Arrow SE icon" | a click gives ArrowSEIconWdgt 80x80
+errors: none
