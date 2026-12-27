@@ -19,9 +19,9 @@
 > step 2 a move, a resize and a turn within one surface, and a delete; §2, §3, §4 and §9 are
 > done, and §5's first run (5a), by
 > `docs/archive/toolbar-rosters-as-data/toolbar-rosters-as-data-plan.md`; of its second run
-> (5b) the owner declined pick-then-press on 2026-12-27, and what remains within today's click
-> and drag has its plan, not executed
-> (`docs/plans/stock-cells-as-product-rows/stock-cells-as-product-rows-plan.md`);
+> (5b) the owner declined pick-then-press on 2026-12-27, and what remained within today's click
+> and drag is done (2026-12-27), by
+> `docs/archive/stock-cells-as-product-rows/stock-cells-as-product-rows-plan.md`;
 > no other item is ruled or started. The owner asked for a survey of opportunities "organised by win / effort"; which items are taken, and in
 > what order, is the owner's to say. §19 has the order this survey suggests.
 >
@@ -459,9 +459,9 @@ old shadow fault the plan's new test met was fixed first. **5b: PICK-THEN-PRESS 
 (the owner, 2026-12-27),** after it was planned in full and before any of it ran: a person who
 clicks a cell and sees it only light up does not know a press on a page is owed, and for a
 finger no way was found to show what waits. Today's behaviour stays: a click on a cell places
-its product, a drag out of it carries one. **What remains of 5b within that HAS ITS PLAN (not
-executed):** `docs/plans/stock-cells-as-product-rows/stock-cells-as-product-rows-plan.md`, the
-authority where the two differ. The twenty pieces of art become rows of the product table,
+its product, a drag out of it carries one. **What remained of 5b within that is DONE
+(2026-12-27), by its own plan,** `docs/archive/stock-cells-as-product-rows/stock-cells-as-product-rows-plan.md`,
+the authority where the two differ. The twenty pieces of art become rows of the product table,
 each made by its row's creator; the lid that copies stays over a widget a person put into a
 toolbar; the creator's placement (where a click lands) stays, being today's behaviour; and
 that plan's §10 records what was measured of "a click lands by the drop's way in" and why it
@@ -1157,7 +1157,7 @@ survey's §9), `docs/plans/pixel-icons-plan.md`, `docs/plans/wire-vocabulary-ext
    (ruled and done 2026-12-26).
 4. **§5** as the next arc of the marks arc's size: investigate and prototype with no source
    change, author its plan, run 5a first (5a done 2026-12-27; of 5b, pick-then-press declined
-   2026-12-27, and what remains planned the same day, not executed).
+   2026-12-27, and what remained done the same day).
 5. **§8** rides well behind §5, since a slide's bands then include the product tools.
 6. **§6, §7, §9 to §13** each wait on the ruling named in its header; §10 and §12 are best
    decided together with the notebook.

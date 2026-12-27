@@ -1,5 +1,12 @@
 # Every stock toolbar cell is a row of the product table
 
+> **ARCHIVED 2026-12-27 — CLOSED, COMPLETE, on one green gauntlet, 34 legs of 34.** U1 to U3 in one unattended session
+> (Opus), by Appendix D's prompt: this plan committed (Fizzygum `e3045b13`), U1 (Fizzygum `71e3428b`, Fizzygum-tests
+> `3bf69c8593`), U2 (Fizzygum `56f6937c`, Fizzygum-tests `13a8013a49`), then this close. The living rules are
+> `docs/architecture/toolbars.md` §1 (a cell and its lid), §6 (creators) and §8 (writing a tool). What the plan did not
+> foresee is under "As built", before the ledger. The verdict line:
+> `GAUNTLET EXIT=0 OK — static:PASS(103s) dpr1:PASS(470s) script:PASS(465s) apihold:PASS(451s) dpr2:PASS(543s) webkit:PASS(570s) apps:PASS(172s) parts:PASS(171s) menusweep:PASS(40s) pinsweep:PASS(9s) graph:PASS(22s) selftests:PASS(1765s) paint:PASS(519s) tiernaming:PASS(492s) settle:PASS(955s) capstone:PASS(515s) refs:PASS(294s) revisits:PASS(506s) census:PASS(15s) serialization:PASS(250s) storage:PASS(515s) islandtruth:PASS(542s) vmtruth:PASS(538s) finger:PASS(774s) dpr2-script:PASS(387s) webkit-script:PASS(529s) paint-script:PASS(383s) tiernaming-script:PASS(366s) settle-script:PASS(880s) capstone-script:PASS(414s) revisits-script:PASS(405s) storage-script:PASS(344s) islandtruth-script:PASS(391s) vmtruth-script:PASS(390s) total=3682s (2026-12-27 22:28:22)`
+
 **STATUS: PLAN ONLY. Written to be executed COLD by an LLM/engineer with ZERO prior context.**
 Authored 2026-12-27 on Fizzygum `31ef8ea4` and Fizzygum-tests `f69d341392` (the build fresh,
 678 SystemTests, the last gauntlet green at 34 of 34 legs). No source, test or gate of the
@@ -1213,6 +1220,46 @@ it (§10.1).
   an explosion only where a person put one into a toolbar of their own. It is the copying
   lid's one source of a name.
 - **The hand's two float arms** (§10.7): deferred by two earlier plans; no new evidence.
+
+---
+
+## As built (2026-12-27): what the plan did not foresee
+
+**The code landed as planned.** Each of the four patches applied unedited from its repository's root, with the file
+counts §7 states and the insertions and deletions of the proving clones' commits (A.2), and no gate asked for a
+number. Every figure a unit asks to compare was the one given: the pictures by their hashes (48 added, 40 of them
+replacing one, in U1; 4 added in U2), the nine plants, each failing by its claim, the three axis matrices (52, 338 and
+52 plays), the eight followers with no `WORLD_INVENTORY_` line, the finger suite of each unit (660 and 661 tests, no
+failure), the three audits of U3 on the 15 touched tests. No other picture moved and no test failed. Nothing was
+stopped on. What follows is the rest.
+
+**Side by side, where §7 plays one after another.** To shorten the waits, the eight captures of U1 ran at once, one `capture-both.sh` per test; the matrices, the plants, the followers and the finger suite of a unit
+ran in three lanes of 15 browsers together; the three audits ran at once, 5 shards each. The commands, the tests and
+the number of plays are §7's. The presuites and the gauntlet ran with nothing beside them.
+
+**One sentence of §7 is looser than its picture.** U1's step 6 says that in `…GreyedVerbsSayWhy` and `…ShowsAValueAsCode`
+the member list "stands one row higher around the same selected row". The same row is selected in both; in the second it
+stands higher than before, in the first a little LOWER (one more row, `paddingRight`, shows above it). The hashes are
+the measured ones.
+
+**The new tests name the plan's folder.** §7's U3 says the tests' `provenance` notes name the plan by its title. The two
+new tests' notes name `docs/plans/stock-cells-as-product-rows`, the path it had that day. They are dated notes
+of history and no test changes after the gauntlet, so they are left as they are, as 5a's close left one.
+
+**The gauntlet.** Taken once, green at once: 34 legs of 34 in 3682 s. Nothing under `src/`, `buildSystem/`, the tests or
+the harness changed after it. The presuites closed U1 in 403 s and U2 in 366 s.
+
+---
+
+## BACKLOG ledger (closed items, moved from docs/BACKLOG.md)
+
+The section's own paragraph, as it stood there: AUTHORED 2026-12-27, plan only, written to run cold; its edits are proven on a scratch copy of both repositories and stand beside it as patches. Today's behaviour stays: a click on a cell places its product, a drag out of it carries one. Pick-then-press, the survey's first answer for 5b, is DECLINED by the owner (its §10.1). Its four decisions (its §6) are RULED by the owner (2026-12-27), each the recommended answer, which is what the patches are.
+
+- [x] Execute it, U1 to U3 (its decisions are ruled): the twenty art cells become product rows, each made by its row's creator, which lies over the product's picture as the cell's lid; an overflow row is named as its cell is; `toolExtent` goes; the copying lid stays over a person's own tool only. — CLOSED 2026-12-27: U1 is Fizzygum `71e3428b` with Fizzygum-tests `3bf69c8593`, U2 is Fizzygum `56f6937c` with Fizzygum-tests `13a8013a49`, and U3 is the commit that archives this plan.
+
+Under `plans/unification-survey-plan.md`:
+
+- [x] ⛔ §5b (owner 2026-12-27: pick-then-press DECLINED, today's click and drag stay): what remains, the art cells as product rows, has its plan, its decisions ruled (the section above); 5a done (`archive/toolbar-rosters-as-data/`) — CLOSED 2026-12-27 by the same commits, within today's click and drag; pick-then-press declined by the owner 2026-12-27 (§10.1).
 
 ---
 
