@@ -343,9 +343,10 @@ pressed `toolCellPressedFill` (`chrome`), ACTIVE `toolCellActiveFill` (`desk`, t
 `toolCellCornerRadius` (6). Its children have two ROLES (G3, a target and its mark are separate dials): what a tap on it
 reaches, its lid or a tool that takes its own taps (`thumbnailClickReceiver`), is the TARGET and fills the cell; the
 tool's PICTURE is the MARK and stands in the MARK BOX, `toolMarkSize` (32) square and centred, which keeps it 6 px clear
-of the band's border. A tool under a lid (a Template) is sized to the mark box, on its longer side where it locks a
-ratio. A tool that is its own target keeps the whole cell and draws its face at the mark box's side when that face is a
-PICTURE filling its box: it declares `drawsFaceInToolMarkBox: true`, and the cell writes it a `glyphSize` as it seats it
+of the band's border. A product's picture under its creator is sized to the mark box, on its longer side where it locks a
+ratio; a widget of a person's own (a Template) keeps its size and is shown small in the mark box by the transform frame
+it stands in (`GlassBoxBottomWdgt.miniature`, [`toolbars.md`](toolbars.md) §1). A tool that is its own target
+keeps the whole cell and draws its face at the mark box's side when that face is a PICTURE filling its box: it declares `drawsFaceInToolMarkBox: true`, and the cell writes it a `glyphSize` as it seats it
 (the creator buttons; the paint tools, which seat their face widget in that side; the sheet's paint bucket and slider
 node). A face drawn as a GLYPH for the whole cell, carrying its own white space, declares false and keeps its size (the
 text and sheet tools' script A, B, I, `</>`, the align trio, the font-size pair and the decimals, and the Templates

@@ -269,7 +269,10 @@ stack never stretches on a container resize.
 The **content→slot** hugging direction (`_reLayout` sync-settles a pending content, then
 `_reLayoutChildren` re-hugs) stays for all modes. Slot-set is `@bounds = newSlot` directly (the
 established island slot-set idiom); the buffer rebuilds from `@bounds` on the next composite, so
-content stops clipping at the frozen footprint.
+content stops clipping at the frozen footprint. Round a content that is itself turned or scaled (an
+island in an island: a turned widget shown small by a tool cell, `GlassBoxBottomWdgt.miniature`) the
+slot hugs the box that figure SHOWS in, not its untransformed box, because an island clips what it
+shows to its slot (`TransformFrameWdgt._slotRound`).
 
 ### 5.4 The LENS declarations — an island's content-stack preferences ARE its content's knob
 
@@ -279,7 +282,7 @@ thing, transformed; it has no content-nature of its own. Same doctrine as `catch
 the escalate-only click / `resolvesEditorSelectionToContent`: the invisible wrapper adds no
 behavior of its own. So base `TransformFrameWdgt` overrides the two content-stack initialisers
 (`initialiseDefaultFrameContentLayoutSpec` / `initialiseDefaultVerticalStackLayoutSpec`) to
-DELEGATE creation to `_soleContent()`'s own class-specific initialiser and SHARE the object —
+DELEGATE creation to `soleContent()`'s own class-specific initialiser and SHARE the object —
 identity-mapped by both graph engines, so edits made through the island hit the one knob the
 content resumes on unwrap (a rotated clock's window stays height-locked while wrapped; a
 rotated stack element adopted by a document applies the content's alignment/grow edits). One
@@ -289,7 +292,7 @@ the frame's mount guard runs the initialiser right then — so the materialize P
 island's field with the content's knob before homing.
 
 The island's **`colloquialName` is the third lens member**: it reads through to
-`_soleContent()`'s name ("transform frame" only when empty), so a window bar / inspector
+`soleContent()`'s name ("transform frame" only when empty), so a window bar / inspector
 title / console title naming the island names the displayed thing (dev-facing hierarchy and
 menus stay CLASS-named — they never ask `colloquialName`). Its timing twin of the pre-seed:
 the frame bar CAPTURES the name at mount, during the materialize's empty window, so the

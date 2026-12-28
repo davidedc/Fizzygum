@@ -78,6 +78,15 @@ class InertIconHolderWdgt extends Widget
   # the two rendering backends are not obliged to agree about pixel for pixel.
   _takePictureOf: (aWdgt, fitInto) ->
     extent = @_extentFitting aWdgt, fitInto
+    # A WIDGET SHOWN SMALL (a tool cell's miniature, GlassBoxBottomWdgt) is shown small in my box as it is in its
+    # cell, never re-laid at the box's size: its frame draws it scaled as it does on the strip, and the shot
+    # itself is still one device pixel to one.
+    if aWdgt._showSmallInNoSettle?
+      box = new Rectangle 0, 0, extent.x, extent.y
+      aWdgt._showSmallInNoSettle box
+      @raster = aWdgt.fullImage bounds: box, noShadow: true
+      @__commitExtent extent
+      return
     # A WIDGET WITH CHILDREN IS SIZED THROUGH THE SETTLE: its apply (Widget._applyExtent) only SCHEDULES
     # the re-lay of its interior, so a face sized that way would still stand at its strip size when shot,
     # and the picture would be its corner. The public setter settles the widget's own subtree before it

@@ -42,7 +42,7 @@ class TrackingTransformFrameWdgt extends TransformFrameWdgt
   # _reLayoutMayResizeOwnWidth exclusion is kept verbatim (the §6 early-settle width caution).
   _reLayout: (newBoundsForThisLayout) ->
     super
-    content = @_soleContent()
+    content = @soleContent()
     if content? and !content.layoutIsValid and !content._reLayoutMayResizeOwnWidth?()
       content._reLayout()
     @_reLayoutChildren()
@@ -79,7 +79,7 @@ class TrackingTransformFrameWdgt extends TransformFrameWdgt
   _reLayoutChildren: (arrangeDriven = false) ->
     content = @childrenNotHandlesNorCarets()?[0]
     return if !content?
-    newSlot = new Rectangle content.left(), content.top(), content.right(), content.bottom()
+    newSlot = @_slotRound content
     return if newSlot.equals @bounds
     # Bug-D fix (anchor stability): an undefined anchor means "slot centre", so an
     # EXTENT change moves the anchor and rigidly translates every persisting screen
@@ -150,7 +150,7 @@ class TrackingTransformFrameWdgt extends TransformFrameWdgt
   # and a re-hug that changes the slot is a frame change, so the engine's frame-change up-edge
   # re-fits the parent (no new wiring).
   # ---------------------------------------------------------------------------
-  # (_soleContent lives on the base TransformFrameWdgt — hoisted with the lens overrides.)
+  # (soleContent lives on the base TransformFrameWdgt — hoisted with the lens overrides.)
 
   # Parent arrange sizes ME → size my content, then re-hug the slot to it. I override the POLYMORPHIC
   # _applyExtent (like StretchablePanel / Stack / Viewport / TextWdgt add their re-fit here), NOT the
@@ -166,7 +166,7 @@ class TrackingTransformFrameWdgt extends TransformFrameWdgt
   # forwards. (When aPoint == @extent(), content._applyExtent would no-op anyway; the guard just also
   # keeps _reLayout's spurious self-apply inert.)
   _applyExtent: (aPoint) ->
-    content = @_soleContent()
+    content = @soleContent()
     return super aPoint if @transformSpec.isIdentity() or !content?
     # DELIBERATELY NOT mode-gated (owner correction, claimsSpace arc S2 2026-07-17): _applyExtent
     # is how a DICTATING container (the stretchable panel's fractional model, a window sizing its
@@ -197,7 +197,7 @@ class TrackingTransformFrameWdgt extends TransformFrameWdgt
   # calls this, and the window's as its width→height sizing of its content (Path B) — never my own
   # _reLayout — so no stale-extent guard is needed.
   _setWidthSizeHeightAccordingly: (newWidth) ->
-    content = @_soleContent()
+    content = @soleContent()
     return super newWidth if @transformSpec.isIdentity() or !content?
     if @_claimsSpaceFromMyContainer()
       # claiming (MODE GATE above): FIXED FIGURE — report the CLAIMED height, touch nothing.
@@ -220,7 +220,7 @@ class TrackingTransformFrameWdgt extends TransformFrameWdgt
   # as a window's content my window never reads my claim, while the memo, undefined at every re-hug
   # (_reLayoutChildren above), can at worst false-fire an idempotent re-lay of the window.
   preferredExtentForWidth: (availW) ->
-    content = @_soleContent()
+    content = @soleContent()
     return super availW if @transformSpec.isIdentity() or !content? or @_claimsSpaceFromMyContainer()
     content.preferredExtentForWidth availW
 
@@ -231,6 +231,6 @@ class TrackingTransformFrameWdgt extends TransformFrameWdgt
   # @minimumExtent FIELD directly (see Widget.__commitExtent), not this getter, so overriding it here does not
   # perturb my own slot commits.
   getMinimumExtent: ->
-    content = @_soleContent()
+    content = @soleContent()
     return super() if @transformSpec.isIdentity() or !content? or @_claimsSpaceFromMyContainer()
     content.getMinimumExtent()

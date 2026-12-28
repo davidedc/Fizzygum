@@ -111,7 +111,7 @@ class TransformFrameWdgt extends PanelWdgt
   # title naming me should name the DISPLAYED thing, not the invisible plumbing. An empty
   # authored island falls back to its own name.
   colloquialName: ->
-    @_soleContent()?.colloquialName() ? "transform frame"
+    @soleContent()?.colloquialName() ? "transform frame"
 
   # I am no surface: I answer no panel look (not the generic panel's), so a text standing in me
   # finds no page fill to melt into (SimpleTextWdgt._fillOfMyPage), and nothing paints me.
@@ -191,7 +191,7 @@ class TransformFrameWdgt extends PanelWdgt
 
   # I cast my content's shadow for it, so none where it casts none: a turned eraser mark's
   castsShadow: ->
-    super() and (@_soleContent()?.castsShadow() ? true)
+    super() and (@soleContent()?.castsShadow() ? true)
 
   # Phase 4B-universal (§6): an EXPLICIT island drives the halo rotation protocol against its OWN spec
   # (not the Widget base, which would wrap the island in ANOTHER sugar island). screenAnchor honours an
@@ -235,16 +235,23 @@ class TransformFrameWdgt extends PanelWdgt
   _wrapContent: (contentWidget) ->
     @_settleLayoutsAfter => @_wrapContentNoSettle contentWidget
 
+  # MY SLOT BOX ROUND `content`: its box; round a figure that is itself turned or scaled (an island), the box that
+  # figure shows in, since I clip what I show to my slot.
+  _slotRound: (content) ->
+    box = content.scrollOverflowBoundsInParentPlane?() ? content.bounds
+    new Rectangle box.left(), box.top(), box.right(), box.bottom()
+
   # Wrap an existing widget: the slot box becomes the widget's current bounds (the
   # untransformed footprint), and the widget becomes the island's single free-
   # floating child, keeping its absolute position (virtual ≡ screen at identity).
   _wrapContentNoSettle: (contentWidget) ->
-    @bounds = new Rectangle contentWidget.left(), contentWidget.top(), contentWidget.right(), contentWidget.bottom()
+    @bounds = @_slotRound contentWidget
     @_addNoSettle contentWidget
     @
 
-  # my single wrapped content subtree (handles/carets are chrome, never content)
-  _soleContent: ->
+  # my single wrapped content subtree (handles/carets are chrome, never content). Public: a holder that offers
+  # what I show reads it through me (a tool cell: GlassBoxBottomWdgt.glassBoxItem)
+  soleContent: ->
     @childrenNotHandlesNorCarets()?[0]
 
   # Am I an island round `aWidget` alone -- is it all I hold, handles and carets aside? At identity too:
@@ -319,7 +326,7 @@ class TransformFrameWdgt extends PanelWdgt
   # am the armed carrier).
   # ---------------------------------------------------------------------------
   initialiseDefaultFrameContentLayoutSpec: ->
-    content = @_soleContent()
+    content = @soleContent()
     return super() if !content?
     # mirror the mount seam's own guard: only create fresh on the content when it has no
     # frame-content-capable knob — a veteran knob's explicit edits stay alive
@@ -327,7 +334,7 @@ class TransformFrameWdgt extends PanelWdgt
     @_contentStackSpec = content._contentStackSpec
 
   initialiseDefaultVerticalStackLayoutSpec: ->
-    content = @_soleContent()
+    content = @soleContent()
     return super() if !content?
     # the content's own initialiser carries the keep-a-capable-knob guard
     content.initialiseDefaultVerticalStackLayoutSpec()
@@ -343,6 +350,17 @@ class TransformFrameWdgt extends PanelWdgt
   # ---------------------------------------------------------------------------
   setScale: (s) ->
     @_settleLayoutsAfter => @_setScaleNoSettle s
+
+  # SHOWN SMALL IN `box` (a tool cell's mark box, a menu row's glyph box): scaled until all of me fits, never
+  # enlarged, and centred there. A WIDE one is never shown lower than half the box, since a line of text fitted
+  # by its length alone is a hair: it starts at the box's left edge and runs past its right one, where my holder
+  # cuts it. My content keeps its own size and its own layout: only what is shown of it is small.
+  _showSmallInNoSettle: (box) ->
+    scaleThatFits = Math.min box.width() / @width(), box.height() / @height()
+    @_setScaleNoSettle Math.min 1, Math.max scaleThatFits, box.height() / 2 / @height()
+    shownWidth = @width() * @transformSpec.scale
+    shownLeft = box.left() + (Math.max 0, box.width() - shownWidth) / 2
+    @_applyMoveTo (new Point shownLeft + (shownWidth - @width()) / 2, box.center().y - @height() / 2).round()
 
   _setScaleNoSettle: (s) ->
     return if !(s > 0) or s == @transformSpec.scale

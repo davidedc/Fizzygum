@@ -1413,13 +1413,14 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   lid is the product's creator (`cell.lid instanceof CreatorButtonWdgt`, its hover words the product's name), and what lands
   is made afresh by its row, at the row's size (a speech bubble's 130 x 100), while the picture stays in its cell. A widget a
   PERSON put into a toolbar (`tb.contents.add w` on a `new ToolbarWdgt`, before its window opens) lies under a
-  `GlassBoxTopWdgt`, and what lands is the cell's one copy (`GlassBoxBottomWdgt.copyOfToolToHandOut`), at the size the tool
-  came into the cell at (the cell keeps it, `toolOwnExtent`). Either is centred under the pointer, so its top-left is the
+  `GlassBoxTopWdgt`, standing in its cell at its own size inside the frame that shows it small (its cell is
+  `w.parent.parent`, `cell.glassBoxItem()` answers it, `cell.miniature` is the frame), and what lands is the cell's one copy
+  (`GlassBoxBottomWdgt.copyOfToolToHandOut`), as large as it. Either is centred under the pointer, so its top-left is the
   drop point minus half its extent, floored. A CLICK on the cell (`@moveToAndClick_InputEvents cell`) places the very same
   thing, at the same size, through the lid, a creator (`CreatorWdgt.activated`: floating, with no window to take it, beside
-  the tool on the desktop). Assert the extent and place by value; a copy's size is the cell's, so prove such a test by
-  making `copyOfToolToHandOut` skip its resize through a `--prelude=` plant (the copy then leaves at the thumbnail's
-  32 x 32), and a product's is its row's, proven by a plant on `ProductCatalog.make`. A tool whose copy is refused hands
+  the tool on the desktop). Assert the extent and place by value; a copy's size is the tool's own, so prove such a test by
+  making `showSmall` add the tool itself through a `--prelude=` plant (the cell then sizes it to the mark box and the copy
+  leaves at 32 x 32), and a product's is its row's, proven by a plant on `ProductCatalog.make`. A tool whose copy is refused hands
   out nothing, by either gesture (`macroRefusedToolCopyIsNotCarried`: a `DOMRect` planted on a person's own tool; the
   message the copier shows is found by the widget that raised it, `m.target`). No new verb.
 - **Drag a widget into a container** (`macroSimpleDocumentManualBuildAndScroll`, `macroIconDroppedIntoDocumentFlows`):

@@ -48,7 +48,7 @@ class OverflowChevronButtonWdgt extends IconButtonWdgt
       tool = cell.glassBoxItem?() ? cell
       # The row names its tool as a pointer resting on its cell is told: by the hover words of the cell's
       # LID where it wears one with words (a piece of art's is its product's creator, whose words are the
-      # product's name: "heart"; a lid over a person's own tool repeats the tool's word below), else by the
+      # product's name: "heart"; a person's own widget's say which widget it is, ToolPanelWdgt._cellFor), else by the
       # tool's own word: the name it states as a tool in a panel (toolName: a toothpaste icon's
       # "toothpaste" -- a fact of its own, since it shows no tooltip), else the tooltip it shows, which
       # names it ("change font"), else its colloquial name -- capitalised as a row is ("Change font"); the
@@ -68,7 +68,7 @@ class OverflowChevronButtonWdgt extends IconButtonWdgt
         MenuRowReflectionSpec.enabledWhile cell, "holdsToolWithNothingToActOn", false
       menu.addMenuItem label, @, "triggerToolFromMenu",
         arg1: cell
-        icon: @_miniatureOf tool
+        icon: @_miniatureOf (cell.miniature ? tool)
         reflection: reflection
         enablement: enablement
     menu.popUpAtHand()
@@ -77,6 +77,8 @@ class OverflowChevronButtonWdgt extends IconButtonWdgt
   # The picture is taken HERE, at pop time, from the tool as it stands -- the same derive-at-pop
   # rule the rest of this menu follows, so a strip that re-arranges never leaves a stale portrait
   # behind; the menu is transient and goes with the strip.
+  #   A widget of the person's own is pictured as its cell shows it: what is handed here is the frame that
+  # shows it small (GlassBoxBottomWdgt.miniature).
   #   A COPY is photographed rather than the tool itself, because fitting it to the glyph box
   # means resizing it, and the tool on the strip must not move. A copy comes back a detached root
   # (Duplicator), so neither its resize nor its destruction reaches the strip. It exists for one

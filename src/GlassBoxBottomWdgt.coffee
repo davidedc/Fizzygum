@@ -3,19 +3,19 @@
 # first child -- and, over a tool that is there only to be dragged out (not actionableAsThumbnail),
 # the LID a press lands on (GlassBoxTopWdgt).
 #
-# WHAT I HAND OUT, under a lid, is ONE thing however it is taken: a fresh copy of my tool, at the size
-# my tool came in at (copyOfToolToHandOut). The lid is a creator, so a click on it places that copy and
-# a drag out of it carries it. I keep that size myself (toolOwnExtent), because I am what fits my tool
-# to my mark box: the tool standing in me has my mark box's size, not its own.
+# A WIDGET OF THE PERSON'S OWN put into a toolbar stands in me as it stood outside, at its own size, shown small
+# by the frame it stands in (miniature). WHAT I HAND OUT of it is ONE thing however it is taken: a fresh copy
+# (copyOfToolToHandOut), as large and laid out as it. Its lid is a creator, so a click on it places that copy and
+# a drag out of it carries it.
 #
 # MY CHILDREN HAVE TWO ROLES (ruling G3: a target and its mark are separate dials). What a tap on me
 # reaches -- my lid, or a tool that takes its own taps (thumbnailClickReceiver) -- is the TARGET, and
 # fills my whole square. My tool's PICTURE is the MARK, and stands in the MARK BOX, a toolMarkSize
-# square centred in me, which keeps the picture clear of the band's border: a tool under my lid is
-# sized to the mark box; a tool that is its own target keeps my whole square and draws its picture at
-# the mark box's side when it declares its face a picture (drawsFaceInToolMarkBox; I write it the
-# side, glyphSize); a face drawn as a glyph for my whole square carries its own white space and is
-# left as it is (_reLayoutSelf).
+# square centred in me, which keeps the picture clear of the band's border: a product's picture under
+# its creator is sized to the mark box; a widget of the person's own is shown small in it; a tool that
+# is its own target keeps my whole square and draws its picture at the mark box's side when it
+# declares its face a picture (drawsFaceInToolMarkBox; I write it the side, glyphSize); a face drawn
+# as a glyph for my whole square carries its own white space and is left as it is (_reLayoutSelf).
 #
 # MY LOOK is my tool's state and nothing else, every value a Theme role or metric (the draft's tool
 # button): a PLATE toolCellPlateInset inside my square, rounded at toolCellCornerRadius, with no
@@ -57,12 +57,12 @@ class GlassBoxBottomWdgt extends BoxWdgt
   # so a copy holds its own lid and a save keeps it.
   lid: undefined
 
-  # THE SIZE MY TOOL CAME IN AT: its extent as the tool panel stood it in me (ToolPanelWdgt._addNoSettle
-  # records it), before I fitted it to my mark box or to my whole square. A copy of my tool leaves me at
-  # this size (copyOfToolToHandOut), so a tool comes out of a toolbar as large as it went in. A cell no tool
-  # panel filled keeps none, and its copy leaves at the size the tool stands at in it. A value of my own,
-  # so a copy of me and a save keep it.
-  toolOwnExtent: undefined
+  # THE FRAME THAT SHOWS A PERSON'S OWN WIDGET SMALL: a transform frame round it (showSmall), scaled until the
+  # widget fits my mark box. The widget stands in it as it stood outside, at its own size, laid out as it was, so
+  # what I show is the widget itself, small, and a copy of it leaves me as large as it came in. undefined when my
+  # tool stands in me directly (a tool that takes its own taps, a product's picture). A reference into my own
+  # subtree, as my lid is.
+  miniature: undefined
 
   colloquialName: -> "tool cell"
 
@@ -81,20 +81,25 @@ class GlassBoxBottomWdgt extends BoxWdgt
     true
 
   # The one widget I wrap -- the tool this cell offers, which is what names the cell in a menu, and
-  # what my copyOfToolToHandOut copies.
+  # what my copyOfToolToHandOut copies: read through the frame that shows it small, where it stands in one.
   glassBoxItem: ->
-    @children[0]
+    if @miniature? then @miniature.soleContent() else @children[0]
 
-  # THE ONE THING I HAND OUT, whichever gesture takes it: a fresh copy of my tool, no Template itself, at
-  # the size my tool came in at. A click on my lid places it and a drag out of my lid carries it
-  # (GlassBoxTopWdgt, through CreatorWdgt's two handlers), so the two cannot disagree. Undefined when the
-  # copy is refused (Widget.fullCopy throws why, and the tool says it beside the hand: Refusal.saidBy).
+  # STAND `tool` IN ME AT ITS OWN SIZE, SHOWN SMALL (the tool panel's, for a widget of the person's own:
+  # ToolPanelWdgt._cellFor). My seating fits the frame to my mark box (_reLayoutSelf).
+  showSmall: (tool) ->
+    @miniature = new TrackingTransformFrameWdgt tool, (new TransformSpec 0, 1, "slot")
+    @add @miniature
+
+  # THE ONE THING I HAND OUT, whichever gesture takes it: a fresh copy of my tool, no Template itself, as large
+  # as my tool, which stands in me at its own size (miniature). A click on my lid places it and a drag out of my
+  # lid carries it (GlassBoxTopWdgt, through CreatorWdgt's two handlers), so the two cannot disagree. Undefined
+  # when the copy is refused (Widget.fullCopy throws why, and the tool says it beside the hand: Refusal.saidBy).
   copyOfToolToHandOut: ->
     tool = @glassBoxItem()
     copy = Refusal.saidBy tool, => tool.fullCopy()
     return undefined unless copy?
     copy.isTemplate = false
-    copy.setExtent @toolOwnExtent if @toolOwnExtent?
     copy
 
   # The widget a TAP on me actually reaches, which is therefore what any PROJECTION of this cell
@@ -108,9 +113,11 @@ class GlassBoxBottomWdgt extends BoxWdgt
 
   # MY LID LEFT ME, wherever it went (destroyed, or re-parented by "Attach"): I forget it, so a tap on
   # me reaches my tool again and I never name a widget standing elsewhere, or a destroyed one (the dock
-  # slots' rule, FrameWdgt._freeDockSlotOf). A lid re-added to me is still mine.
+  # slots' rule, FrameWdgt._freeDockSlotOf). A lid re-added to me is still mine. The frame that shows my
+  # tool small, the same.
   _reactToChildRemoved: (child) ->
     @lid = undefined if child is @lid and child.parent isnt @
+    @miniature = undefined if child is @miniature and child.parent isnt @
 
   # ===== my look =====
 
@@ -202,9 +209,10 @@ class GlassBoxBottomWdgt extends BoxWdgt
         @_paintChildrenInsideMyRoundedOutline aContext, damagedPartOfMe, appliedShadow, radii
     @_paintOverlaysOverMySubtree aContext, clippingRectangle, appliedShadow
 
-  # I SEAT EACH CHILD BY ITS ROLE (the two roles, my header): the target at my whole side, a tool under
-  # my lid at the mark box's. A target whose face is a picture is told the mark box's side (glyphSize)
-  # BEFORE it is seated, since a button lays its face out as its box is applied.
+  # I SEAT EACH CHILD BY ITS ROLE (the two roles, my header): the target at my whole side, a product's
+  # picture under its creator at the mark box's, a widget of the person's own shown small in the mark box.
+  # A target whose face is a picture is told the mark box's side (glyphSize) BEFORE it is seated, since a
+  # button lays its face out as its box is applied.
   _reLayoutSelf: ->
 
     @_repaintAsOneUnit =>
@@ -221,6 +229,8 @@ class GlassBoxBottomWdgt extends BoxWdgt
         else if w is target
           w.glyphSize = markSide if w.drawsFaceInToolMarkBox
           @_seatAtSide w, @width()
+        else if w is @miniature
+          w._showSmallInNoSettle @bounds.insetBy (@width() - markSide) / 2
         else
           @_seatAtSide w, markSide
 

@@ -4,9 +4,9 @@
 # cell. (A product with no glyph is pictured in its cell too, under its own creator: CreatorButtonWdgt.)
 #
 # I am the cell's CREATOR: what I make is the one copy my cell hands out (copyOfToolToHandOut: a fresh
-# copy of its tool, at the size the tool came into the cell at). A click on me places it and a drag
-# out of me carries it, through CreatorWdgt's two handlers (activated, grabbedWidgetSwitcheroo), so the
-# two gestures make one thing.
+# copy of its tool, as large as the tool). A click on me places it and a drag out of me carries it,
+# through CreatorWdgt's two handlers (activated, grabbedWidgetSwitcheroo), so the two gestures make one
+# thing.
 #
 # I paint nothing. My hover / press state is the one the cell under me shows (CreatorWdgt tells it;
 # GlassBoxBottomWdgt asks the hand about the widget a tap on it reaches, which is me).

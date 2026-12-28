@@ -22,20 +22,30 @@ nothing: a docked toolbar never falls back to working for the person.
   over it, which takes the press: a product with no glyph of its own (a piece of art) is pictured in its
   cell by the product itself, under its own creator (`CreatorButtonWdgt.pictureForMyCell`, §6), which makes
   the product afresh; a widget a person puts into a toolbar goes under a `GlassBoxTopWdgt`, which hands out
-  a copy of it.
+  a copy of it and whose hover words say which widget it is (below).
 - **One way out of a cell, at one size.** A lidded cell hands out ONE thing however it is taken, since every
   lid is a creator (§6): a click on it places what it makes and a drag out of it carries the same thing. A
   product's creator makes its row's product at the row's size. A `GlassBoxTopWdgt` makes
-  `GlassBoxBottomWdgt.copyOfToolToHandOut`, a fresh copy of its cell's tool (no Template), at the size the
-  tool came into the cell at.
-  The CELL keeps the size (`toolOwnExtent`, recorded by `ToolPanelWdgt._addNoSettle` before the cell fits the
-  tool to its mark box), so no size travels on the widget or its copies: a widget a person resizes and puts
-  into a toolbar comes out of it, by a click or a drag, at the size it went in at.
+  `GlassBoxBottomWdgt.copyOfToolToHandOut`, a fresh copy of its cell's tool (no Template), as large and laid
+  out as the tool.
+- **A widget of a person's own is shown small, never made small.** It stands in its cell inside a transform frame
+  (`GlassBoxBottomWdgt.miniature`, a `TrackingTransformFrameWdgt` claiming no space), at its own size and in its own
+  layout, turned if it came in turned, and the cell fits only the frame to its mark box
+  (`TransformFrameWdgt._showSmallInNoSettle`): the whole widget at the scale that fits, never enlarged; a wide one
+  never lower than half the box, starting at the box's left edge and cut at the cell's, since a line of text fitted
+  by its length is a hair. So its cell shows WHICH window or list it is, and nothing has to be kept or put back for
+  what comes out to be what went in: a widget laid out at 32 px and then set back shows other pixels (a list keeps
+  the small size's scroll thumbs). ⛔ Never size a person's widget to a cell.
+- **It is named.** The lid's hover words are the word the widget states as a tool (`toolName`), else its own
+  tooltip, else the name a row gives it with the detail that tells it from another of its kind
+  (`Widget.distinguishedRowName`: `Text "my own words"`), read through the frame of a turned widget. The overflow
+  menu's row says the same words beside the same picture (§3).
 - **A cell's two roles.** What a tap on a cell reaches (its lid, or the tool itself) is the TARGET and fills the
   44 cell; the tool's PICTURE stands in the 32 **mark box** centred in it (`GlassBoxBottomWdgt._reLayoutSelf`). A
-  tool under a lid is sized to the mark box. A tool that is its own target keeps the whole cell and draws its face
-  at the mark box's side when its face is a picture filling its box (`drawsFaceInToolMarkBox`, written by the cell
-  as `glyphSize`); a face drawn as a glyph for the whole cell keeps its size. The look and the faces:
+  product's picture under its creator is sized to the mark box; a widget of a person's own is shown small in it. A
+  tool that is its own target keeps the whole cell and draws its face at the mark box's side when its face is a
+  picture filling its box (`drawsFaceInToolMarkBox`, written by the cell as `glyphSize`); a face drawn as a glyph
+  for the whole cell keeps its size. The look and the faces:
   [`visual-design-system.md`](visual-design-system.md), "The tool cell".
 - **A one-row band is as deep as a strip.** The grid has padding along its strip only (`ToolPanelWdgt`), so a
   one-row toolbar is one cell deep and its band, with its card's two border lines, 46: a frame strip's thickness.
@@ -665,14 +675,14 @@ event stream, with no timer.
   never search for a target yourself. (A creator
   of another kind, as a Template's lid is, subclasses `CreatorWdgt` and answers `_createWidgetToBeHandled`.)
 - **A Template.** Any widget with no drag product of its own: list it in `_toolbarItems`, and its cell puts a lid
-  over it and hands out copies of it (§1), at the size it went in at; its thumbnail is the mark box's whatever
-  that size is, and its lid's hover words are its `toolName`, where its class states one. (A toolbar's own art
+  over it and hands out copies of it (§1); its cell shows it small, at its own size, and its lid's hover words
+  name it: its `toolName`, where its class states one, else its tooltip or its row's name. (A toolbar's own art
   is no Template: it is a product, listed by name.)
 - **Its face, in a cell.** A tool that is its own target (`actionableAsThumbnail: true`) and whose face is a
   PICTURE filling its box declares `drawsFaceInToolMarkBox: true` and a `glyphSize` field its appearance reads (the
   creator and paint-tool bases declare both); one whose face is a GLYPH drawn for the whole cell, with its own white
   space, declares false (the property-tool base does, and its picture-faced tools say true). A tool under a lid
-  declares nothing: the cell sizes it to the mark box.
+  declares nothing: the cell sizes a product's picture to the mark box, and shows a person's widget small in it.
 - **A subject-less action.** Its own `activated`; answer no `hasSomethingToActOn` (or `true`, as Templates does).
 - **A toolbar.** Subclass `ToolbarWdgt`: `_toolbarItems` (the items, made afresh), `dockSide` when not `'left'`, and
   `depthInCells` when its strip should be more than one cell deep. A toolbar whose items stand for keys that change

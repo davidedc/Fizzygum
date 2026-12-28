@@ -94,23 +94,25 @@ class ToolPanelWdgt extends PanelWdgt
 
       @_invalidateLayout()
 
-  # A CELL HOLDING `tool`, seated provisionally at my corner (the arrange my add schedules places it). The tool
-  # stands in it at the size it comes in at, which the cell keeps: what a copy of it leaves the cell at
-  # (GlassBoxBottomWdgt.toolOwnExtent). A tool that is there only to be looked at (not actionableAsThumbnail, or
-  # one that comes with `lid`) wears a LID, which is what the pointer rests on: `lid`, a product's creator over a
-  # picture of its product, else a GlassBoxTopWdgt, which hands out a copy of the tool and whose tooltip is the
-  # tool's NAME -- the word the tool states for what it is in a panel (toolName: "rectangle", "map pin") -- else
-  # the tooltip the tool shows itself (an app launcher, a button dropped into the panel); a tool with neither
-  # gets a lid with no tooltip.
+  # A CELL HOLDING `tool`, seated provisionally at my corner (the arrange my add schedules places it). A tool that
+  # is there only to be looked at (not actionableAsThumbnail, or one that comes with `lid`) wears a LID, which is
+  # what the pointer rests on: `lid`, a product's creator over a picture of its product, else, over a widget of the
+  # person's own, a GlassBoxTopWdgt, which hands out a copy of it. The person's widget keeps its own size, shown
+  # small by its cell (GlassBoxBottomWdgt.showSmall), and its lid's tooltip says WHICH widget it is: the word it
+  # states for what it is in a panel (toolName: "rectangle", "map pin"), else the tooltip it shows itself (an app
+  # launcher, a button dropped into the panel), else its row's name with what tells it from another of its kind
+  # (Widget.distinguishedRowName) -- read through the frame of a widget turned or scaled, whose own name is a
+  # frame's.
   _cellFor: (tool, lid) ->
     cell = new GlassBoxBottomWdgt
-    cell.toolOwnExtent = tool.extent()
-    cell.add tool
-
-    if lid? or !tool.actionableAsThumbnail
-      unless lid?
-        lid = new GlassBoxTopWdgt
-        lid.toolTipMessage = tool.toolName ? tool.toolTipMessage
+    if lid? or tool.actionableAsThumbnail
+      cell.add tool
+    else
+      lid = new GlassBoxTopWdgt
+      named = tool.soleContent?() ? tool
+      lid.toolTipMessage = named.toolName ? named.toolTipMessage ? named.distinguishedRowName()
+      cell.showSmall tool
+    if lid?
       cell.add lid
       cell.lid = lid
 
