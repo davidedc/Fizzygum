@@ -960,6 +960,15 @@ Legacy icons shown on any redesigned surface are converted with the skill. Every
       small shared glyph-helper would fold both pairs. Work it only when one of these files is
       next touched for its own reasons — standalone it is churn without a consumer.
       (Section "Naming-gloss audit 2026-08-18".)
+- [x] R0 follow-up — a MASS recapture is dominated by its discovery pass: `recapture.js --auto` re-verifies EVERY parallel suite failure single-process, at each density, before capturing. W1 measured about 45 min of discovery for the mouse wave (297 tests × 2 dprs) and about 55 for the finger wave, of 1 h 49 min and 2 h 00 min in all; the recompress pass took about 33 min each. When the parallel failures are all pixel mismatches, a parallel re-verify (or none) would save most of it.
+      **DONE 2026-12-28**: each failed test is played alone side by side, `--jobs` at a time, on the virtual frame
+      clock, in a page of its own in a browser that stays open, and that run settles the test only where it renders
+      exactly the pictures the suite rendered on the real clock; every other test, and every one whose reference the
+      run captured, still gets its quiet run (`Fizzygum-tests/scripts/lib/recapture-verdict.js`). Measured with every
+      picture of the suite stale: 426 tests in 239 s at dpr 1 and 271 s at dpr 2, about 41 min a density at the 5.7 s
+      a test the serial runs take. Side by side on the REAL clock was measured and refused: a test that fails only on a
+      busy machine rendered the same wrong picture there as in the suite, and read as stale. The recompress pass is
+      its own open item ("R0 follow-up — a mass recapture's recompress pass is slow").
 
 ## BACKLOG detail (open items, moved from docs/BACKLOG.md)
 
@@ -995,9 +1004,9 @@ Legacy icons shown on any redesigned surface are converted with the skill. Every
 
 - [ ] G-C follow-up — UNEXPLAINED: the `menusweep` leg hung silently in parallel wave A twice (the G-C close gauntlet 2026-10-21 and the Z close 2026-10-22: the leg's 300 s alarm, rc 142, no output), passing its serial retry each time; 8 instrumented sweeps beside a full parallel suite did not reproduce it. The sweep stamps its stages and every root on stderr as it reaches them (2026-10-29), so the next sighting's log tail names the root it stopped in — read it then.
 
-### R0 follow-up — a MASS recapture is dominated by its discovery pass
+### R0 follow-up — a mass recapture's recompress pass is slow
 
-- [ ] R0 follow-up — a MASS recapture is dominated by its discovery pass: `recapture.js --auto` re-verifies EVERY parallel suite failure single-process, at each density, before capturing. W1 measured about 45 min of discovery for the mouse wave (297 tests × 2 dprs) and about 55 for the finger wave, of 1 h 49 min and 2 h 00 min in all; the recompress pass took about 33 min each. When the parallel failures are all pixel mismatches, a parallel re-verify (or none) would save most of it.
+- [ ] R0 follow-up — a mass recapture's recompress pass is slow: `recapture.js` hands every picture it wrote to `recompress-swcanvas-references.js`, one `zopflipng` process a picture, side by side. Measured 2026-12-28 on 434 pictures of 63 tests: 310 s and 291 s, about 0.7 s a picture. The suite holds 2460 mouse pictures at the two densities, so about half an hour a wave. It was about 33 min in October 2026, and with the runs alone played side by side it is now the longest part of a mass wave.
 
 ### F follow-up — the S2 symbols W6 left
 
