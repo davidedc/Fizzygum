@@ -122,7 +122,10 @@ others but the colour band, which comes with its window).
   never asks its host's content whom it works for.
 - **A window docks only the toolbars its own KIND declares.** A Maker answers `_toolbarClasses` (a Drawings Maker
   two: the toolbox and the colour band, each at its own side), and `FrameWdgt._buildDockedToolbarsNoSettle` docks
-  each, recording its band as one its content BROUGHT on the band's spec (`EdgeDockLayoutSpec.broughtByContent`). A
+  each, recording its band as one its content BROUGHT on the band's spec (`EdgeDockLayoutSpec.broughtByContent`). Of
+  the Makers only a Drawings Maker declares the toolbox and the colour band: a slide's, a dashboard's and a patch's
+  page take marks too, and a person paints there from a toolbox they open, floating or docked on the window by hand
+  (the owner's ruling: `docs/plans/unification-survey-plan.md` §8). A
   plain window declares none, whatever it holds: a Maker dropped into an empty window wears its own toolbars, and the
   outer window docks nothing for it. So a content change retires no
   band: a widget dropped into an empty window, or a content leaving by any path (`FrameWdgt._reactToChildRemoved`),

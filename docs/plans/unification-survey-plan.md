@@ -3,8 +3,8 @@
 > **PLAN ONLY. Written to be read and executed COLD by an LLM/engineer with ZERO prior context.**
 > This is a SURVEY of thirteen candidate arcs and a list of small tidy-ups, authored 2026-12-22
 > on the owner's request and ordered by win against effort. Each item is a proposal with its
-> evidence. Four items are done, and one step of another and part of its next; a fifth's first
-> run is done; the rest are unruled (STATUS, below).
+> evidence. Four items are done, and one step of another and part of its next; a fifth is done
+> within today's click and drag; one the owner declined; the rest are unruled (STATUS, below).
 >
 > **Relation to the earlier surveys.** The four cleanup surveys
 > (`docs/archive/top-10-cleanups-plan.md` and its rounds 2 to 4, 2026-11-11 to 2026-11-15) asked
@@ -15,13 +15,15 @@
 > four. Nine items take up, or bear on, something already filed in `docs/BACKLOG.md` or in an
 > open plan, and each says which (§1, §5, §6, §7, §8, §9, §10, §11, §12).
 >
-> **STATUS (2026-12-27).** Authored and filed 2026-12-22. §1's step 1 is done, and of its
+> **STATUS (2026-12-28).** Authored and filed 2026-12-22. §1's step 1 is done, and of its
 > step 2 a move, a resize and a turn within one surface, and a delete; §2, §3, §4 and §9 are
 > done, and §5's first run (5a), by
 > `docs/archive/toolbar-rosters-as-data/toolbar-rosters-as-data-plan.md`; of its second run
 > (5b) the owner declined pick-then-press on 2026-12-27, and what remained within today's click
 > and drag is done (2026-12-27), by
 > `docs/archive/stock-cells-as-product-rows/stock-cells-as-product-rows-plan.md`;
+> §8 the owner declined on 2026-12-28, from pictures of it and before any plan (its section has
+> what was measured);
 > no other item is ruled or started. The owner asked for a survey of opportunities "organised by win / effort"; which items are taken, and in
 > what order, is the owner's to say. §19 has the order this survey suggests.
 >
@@ -674,6 +676,42 @@ docking.
 ## §8. A Maker kind is data; its bands follow its surface
 
 **Win** Medium to High. **Effort** Medium. **Owner ruling first:** which bands a kind wears.
+**Owner ruling:** DECLINED (2026-12-28). Only the Drawings Maker wears the paint toolbox and the
+colour band; every other Maker keeps the bands it has; a Maker kind stays a small class.
+**STATUS: CLOSED with no change to the product (2026-12-28).** The item was put to the owner as
+pictures and two pages to try before any plan: today's build, with the extra bands docked by a
+script through the product's own dock (`FrameWdgt.dockFrame`, where a drop of a toolbar window
+on a window's edge lands). The ruling: the Slides, Dashboards, Patch programming and Generic panel
+Makers stay as they are. A person paints or styles a text there from a toolbar they open,
+floating or docked on the window by hand, and a test that needs a tool on a slide brings it
+itself, by hand or by script, as the tests do (READ: `world.user.holdDrawingChoice`, or a
+floating `PaintToolbarWdgt` docked by a drag). What the first look measured (MEASURED
+2026-12-28 on Fizzygum `da666760` and Fizzygum-tests `91c4678d07`, unless labelled):
+- The bands work as they are when docked on a Slides window: a pencil stroke from the docked
+  toolbox, its Undo, a text box made bold by a docked text bar and coloured by a docked swatch.
+  Wearing them would have been a change of each kind's `_toolbarClasses` and of the size its
+  app opens at, nothing more.
+- Room: under the creators, the toolbox, the colour band and the text bar, a Slides window of
+  today's 460 × 400 leaves its page 284 × 137 (today 388 × 295); one of 680 × 666, the Drawings
+  Maker's size, leaves it 504 × 403.
+- A window that wears a toolbox holds the tool its page's strokes lay
+  (`docs/architecture/toolbars.md` §4.2), so the pencil of a toolbox floating on the desktop
+  lays no mark on a slide whose window wears its own: 0 marks, and 1 by the window's own pencil.
+- With the toolbox, the colour band and the text bar declared on the four panel Makers at
+  today's window sizes, 47 of the 682 tests fail: 8 by a picture alone, the other 39 by an
+  assertion, an aim or a stall (READ from their failure lines: their fixtures ask a page wider
+  and taller than the banded one leaves, or hold by script a tool the window's own toolbox then
+  answers for).
+
+**The kinds stay classes** (the owner, the same day). The three classes are a name, an icon and
+a list each, and the Drawings, Docs and Sheets Makers hold behaviour of their own and stay
+classes whatever is done, so a table of three rows beside them would be a second way to declare
+a kind. Whether Docs wears a colour band stays with its own filed line ("A swatch reaches a
+text from a colour band only"); this ruling does not settle it. **Noted, not taken up** (READ):
+a Maker's name and icon are stated on its document class and again in its row of `AppCatalog`,
+and three of the names differ ("Dashboards Maker" and "Dashboards", "Drawings Maker" and "Draw",
+"generic panel" and "Generic panel"). What follows is the item as surveyed; its shape is the
+declined one.
 
 **In plain words.** A Slides Maker, a Dashboards Maker and a Patch programming window are the
 same class three times, differing in a name, an icon and one list of toolbars. And a slide's
@@ -1115,6 +1153,7 @@ a later reader does not rediscover it cold.
 | Descriptor fields on the app class | "Behaviour, not identity" stays on the class; no gate that two copies agree. | `docs/archive/app-descriptor-unification-plan.md` §4, §8 |
 | One ratio protocol for the classes that keep a ratio | Deliberate pinned-`@ratio` variants: "do not re-attempt the conversion or unify the two ratio protocols". | `docs/archive/INDEX.md`, the mixin removal's entry |
 | Marks on a document or a sheet | They place their children: "saying no once beats saying it thirteen times". | the marks plan, D7 |
+| The paint toolbox, the colour band or the text bar on a Slides, Dashboards, Patch programming or Generic panel window; a Maker kind as a row of a table | Declined from pictures: only the Drawings Maker wears the paint bands, and a kind stays a small class. | §8 (the owner, 2026-12-28) |
 | A drawing's history per holder; steps that replay a command | Undo B rejected; D7 (tools are editable code). | `docs/plans/paint-app-plan.md` |
 | A split of the determinism core of `Widget` or `WorldWdgt` (and, by the same reasoning, of the hand's recognition into "meaning objects") | Assessed and left: "no clean determinism-safe seam". | `docs/archive/god-class-decomposition-plan.md`, Tier 4 |
 | `ButtonWdgt.trigger` through the dataflow drain | A recorded refusal: commands are not pins. | `docs/BACKLOG.md`, P10(a) |
@@ -1158,7 +1197,8 @@ survey's §9), `docs/plans/pixel-icons-plan.md`, `docs/plans/wire-vocabulary-ext
 4. **§5** as the next arc of the marks arc's size: investigate and prototype with no source
    change, author its plan, run 5a first (5a done 2026-12-27; of 5b, pick-then-press declined
    2026-12-27, and what remained done the same day).
-5. **§8** rides well behind §5, since a slide's bands then include the product tools.
+5. **§8** rides well behind §5, since a slide's bands then include the product tools (declined
+   by the owner 2026-12-28).
 6. **§6, §7, §9 to §13** each wait on the ruling named in its header; §10 and §12 are best
    decided together with the notebook.
 
@@ -1167,6 +1207,8 @@ survey's §9), `docs/plans/pixel-icons-plan.md`, `docs/plans/wire-vocabulary-ext
 ## BACKLOG ledger (closed items, moved from docs/BACKLOG.md)
 
 - [x] ⛔ §4, the other half (Small; owner: a change of look): the tooltip's plate as the one look of every label by the pointer, under the drag's label and the pin-out labels; it moves their pictures — CLOSED 2026-12-26: the owner ruled yes from before and after pictures. The drag's armed label, its view-only badge and a pin-out's name are each a `ToolTipWdgt` its own reconciler opens (`openOnTheWorld`) and places; their three inks left the theme, and the badge stands `dragBadgeInset` in from its target's corner.
+- [x] ⛔ §8 (Medium; owner: which bands a kind wears): a Maker kind as data, its bands following its surface — CLOSED 2026-12-28, DECLINED: the owner ruled from pictures that only the Drawings Maker wears the paint toolbox and the colour band and that a Maker kind stays a small class; no change to the product (§8 has what was measured).
+- [x] **Toolbars for the Slides and Dashboards apps** (filed under the marks plan, its §11) — CLOSED 2026-12-28, DECLINED by the same ruling: a person paints on a slide or a dashboard from a toolbox they open, floating or docked on the window by hand.
 
 ---
 
