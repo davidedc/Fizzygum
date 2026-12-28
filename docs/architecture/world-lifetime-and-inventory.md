@@ -107,8 +107,11 @@ green suite):
 
 - ⚠ **Attribution:** a `WORLD_INVENTORY_*` line fires during a test's OPENING `resetWorld`, so
   the runner attributes it to the test being loaded — the LEAKER is the PREVIOUS test on that
-  shard page (the same semantics as `WORLD_CONSTRUCTION_DRIFT`). Reproduce in isolation
-  (`run-sequence-headless.js [predecessor, victim]`) before believing the attributed name.
+  shard page (the same semantics as `WORLD_CONSTRUCTION_DRIFT`), and what it left fails every later
+  test of the page too. The suite runner names the leaker, a line for each test it fails:
+  `LEFT BEHIND by <leaker>: what fails <test> — node scripts/run-sequence-headless.js <leaker> <test>`
+  (`Fizzygum-tests/scripts/lib/gate-tokens.js`, `leftBehindLine`). Reproduce with that command
+  before believing the name.
 - `WORLD_INVENTORY_ESCAPED`: some code removed a widget from the tree without destroying it
   (the classic shape: chrome rebuilt during a destroy cascade, or a spare/off-tree
   collaborator widget nothing tears down; or a TEST that single-widget-`destroy()`s a holder,
