@@ -1,0 +1,29 @@
+== RECAPTURE 1 test(s) at dpr 1 (mouse, 6 job(s)) ==
+  cleaned 4 ref file(s)
+  captured [1/1] SystemTest_macroAttachTargetExcludesClippedWidget @dpr1
+  captures took 4 s
+  recompressing 2 written reference(s)…
+    recompress took 2 s
+    rewrote      : 2
+    size                : 92.7 KiB -> 9.5 KiB  (89.7% smaller)
+  gate: full suite dpr1 (parallel) ... (33 s) 2 failure(s); each run alone, to say what kind it is...
+    ✗ SystemTest_macroInternalVsExternalWindowDrop (dpr1): passes alone: it failed by what SystemTest_macroAttachTargetExcludesClippedWidget left behind
+    ✗ SystemTest_macroTextYieldsOffItsLines (dpr1): passes alone: it failed by what SystemTest_macroAttachTargetExcludesClippedWidget left behind
+
+════════════════════════════════════════════════════════════════════════
+RECAPTURE COMPLETENESS GATE
+════════════════════════════════════════════════════════════════════════
+  recaptured this run (1): SystemTest_macroAttachTargetExcludesClippedWidget
+  verified densities: dpr 1
+
+  VERDICT: ❌ THE SUITE IS NOT GREEN — and recapturing changes nothing: no test below has a
+           stale reference. Each is a fault to find.
+
+    FAILED BY WHAT ANOTHER TEST LEFT BEHIND (each passes alone). The fault is the test that leaves it,
+    or what it exercises; its victims need nothing. Reproduce, then fix the one that leaves it:
+      SystemTest_macroAttachTargetExcludesClippedWidget fails 2:
+      - SystemTest_macroInternalVsExternalWindowDrop  (dpr1)
+      - SystemTest_macroTextYieldsOffItsLines  (dpr1)
+        node scripts/run-sequence-headless.js --dpr=1 SystemTest_macroAttachTargetExcludesClippedWidget SystemTest_macroInternalVsExternalWindowDrop
+════════════════════════════════════════════════════════════════════════
+

@@ -1,0 +1,333 @@
+diff --git a/scripts/audit-preludes/island-truth-prelude.js b/scripts/audit-preludes/island-truth-prelude.js
+index 3f2761af79..050bf5f1bd 100644
+--- a/scripts/audit-preludes/island-truth-prelude.js
++++ b/scripts/audit-preludes/island-truth-prelude.js
+@@ -6,10 +6,12 @@
+ // and re-warps it at every composite. The cache is meant to be invisible: what the screen shows of an island is what a
+ // fresh raster of its content would show. After EVERY world cycle this asks the two questions that, together, are that
+ // invariant:
+-//   1. IS EACH KEPT PICTURE ITS CONTENT? For every island in the world or on the hand whose buffer is CURRENT — the
++//   1. IS EACH KEPT PICTURE ITS CONTENT? For every island SHOWN in the world or on the hand whose buffer is CURRENT — the
+ //      three conditions TransformFrameWdgt._refreshIslandBuffer reads: no damage waiting, the slot extent it was built
+ //      at, the glyph epoch it was built at — the buffer's bytes equal those of island._freshRasterForAPicture(), the
+-//      product's own picture raster (no warp, no record, the buffer untouched).
++//      product's own picture raster (no warp, no record, the buffer untouched). An island in a hidden or collapsed
++//      subtree is not asked about: nothing paints it, and a raster of it lacks its texts, since a widget drawn from its
++//      back buffer draws nothing while an ancestor is hidden (BackBuffer.blitOf). It is asked again once it shows.
+ //   2. IS THE SCREEN ITS KEPT PICTURES, COMPOSITED? After a cycle that composited an island (or, when that cycle
+ //      cannot be compared, the first later one that can): the world canvas is copied, the whole world repainted through the ordinary route (cache ON: each island composites the buffer it
+ //      holds, through its warped layer where it has one, so the two sides warp alike and meet no tie), compared, and
+@@ -82,12 +84,12 @@
+     return { pixels: n, box: n ? [x0, y0, x1, y1] : null };
+   }
+ 
+-  // every island under `root` whose kept buffer is CURRENT (_refreshIslandBuffer would reuse it as it is); the walk
+-  // does not enter `skip` (the hand, walked on its own)
++  // every island SHOWN under `root` whose kept buffer is CURRENT (_refreshIslandBuffer would reuse it as it is); the walk
++  // enters no hidden or collapsed subtree, as paint does not, nor `skip` (the hand, walked on its own)
+   function islandsWithACurrentBuffer(root, into, skip) {
+     var T = window.TransformFrameWdgt, W = window.WorldWdgt;
+     (function walk(w) {
+-      if (w === skip) return;
++      if (w === skip || !w.isVisible || w.collapsed) return;
+       if (w instanceof T && !w.transformSpec.isIdentity() && w._islandBufferCacheActive() &&
+           w._islandBuffer != null && w._islandBufferDamageRects == null &&
+           w._islandBufferSlotExtent != null && w._islandBufferSlotExtent.equals(w.bounds.extent()) &&
+diff --git a/scripts/island-truth-gate-selftest-headless.js b/scripts/island-truth-gate-selftest-headless.js
+index 436911a858..e7e38896c2 100644
+--- a/scripts/island-truth-gate-selftest-headless.js
++++ b/scripts/island-truth-gate-selftest-headless.js
+@@ -2,7 +2,8 @@
+ // island-truth-gate-selftest-headless.js — the island buffer cache's standing check (island-truth-gate.js, the
+ // `islandtruth` leg) proved to fail on EVERY rule it can fire, by running the REAL gate on a test or two
+ // (lib/gate-bite-proof.js proveLeg; Fizzygum docs/archive/island-buffer-truth-plan.md §6.2):
+-//   the control: the two tests written for the cache's truth and each plant's test,
++//   the control: the two tests written for the cache's truth, each plant's test, and one that hides islands holding
++//       texts (tool cells behind a toolbar's chevron: a hidden island is not asked about),
+ //       unplanted (so a planted run's finding is the plant's, not a fault its test had)  → islandtruth-gate: OK
+ //   audit-preludes/island-truth-plant.js 'shortcut' — the 2015 float-drag shortcut back → BUFFER_NOT_ITS_CONTENT
+ //   audit-preludes/island-truth-plant.js 'sourceless' — a moved widget inside an island
+@@ -27,7 +28,8 @@ const PLANT = path.join(__dirname, 'audit-preludes', 'island-truth-plant.js');
+ const TRUTH_TESTS = ['SystemTest_macroCarriedTiltedFigureContentKeepsChanging', 'SystemTest_macroIslandBufferTrueAfterItsIslandChanges'];
+ const SHORTCUT_TEST = 'SystemTest_macroDropKeepsHandOrientation';
+ const SOURCELESS_TEST = 'SystemTest_macroExplicitIslandTravelsWholeThroughCloseReopen';
+-const CONTROL_TESTS = [...TRUTH_TESTS, SHORTCUT_TEST, SOURCELESS_TEST];
++const HIDDEN_ISLANDS_TEST = 'SystemTest_macroAPersonsWidgetIsShownSmallAndNamedInItsCell';
++const CONTROL_TESTS = [...TRUTH_TESTS, SHORTCUT_TEST, SOURCELESS_TEST, HIDDEN_ISLANDS_TEST];
+ 
+ const islandPlant = (kind, test) => 'var ISLAND_TRUTH_PLANT = ' + JSON.stringify({ kind, test }) + ';\n' + fileText(PLANT);
+ 
+@@ -50,7 +52,7 @@ proveLeg({
+   name: 'island-truth-gate',
+   leg: (plant, out, run) => [process.execPath, GATE, '1', '--out=' + out, '--tests=' + (run.tests || CONTROL_TESTS).join(','), ...plantArg(plant)],
+   pass: /islandtruth-gate: OK/,
+-  controlWhat: 'the two tests of the cache\'s truth and each plant\'s test, unplanted',
++  controlWhat: 'the two tests of the cache\'s truth, each plant\'s test and one that hides islands, unplanted',
+   control: { tests: CONTROL_TESTS },
+   runs: [
+     { label: 'the 2015 float-drag shortcut put back', tests: [SHORTCUT_TEST],
+diff --git a/scripts/serialization-roundtrip-headless.js b/scripts/serialization-roundtrip-headless.js
+index ccca7b62b5..4510b64173 100644
+--- a/scripts/serialization-roundtrip-headless.js
++++ b/scripts/serialization-roundtrip-headless.js
+@@ -6525,7 +6525,7 @@ async function inPageEveryAppWorldSnapshot(backend) {
+ // ===========================================================================
+ // THE LENS ONE-OBJECT IDENTITY (island-content-preferences arc, 2026-08-06). A transform
+ // island's content-stack preferences ARE its content's knob: base TransformFrameWdgt overrides
+-// the two content-stack initialisers to DELEGATE creation to `_soleContent()`'s own initialiser
++// the two content-stack initialisers to DELEGATE creation to `soleContent()`'s own initialiser
+ // and SHARE the resulting object, and `Widget._materializeSugarIslandNoSettle` PRE-SEEDS the
+ // island's field for the one seam that asks while the island is still empty (transforms.md
+ // §5.4). So while an island exists, ONE spec object is reachable three ways — the island's SLOT
+diff --git a/tests/SystemTest_macroAPersonsWidgetIsShownSmallAndNamedInItsCell/SystemTest_macroAPersonsWidgetIsShownSmallAndNamedInItsCell.js b/tests/SystemTest_macroAPersonsWidgetIsShownSmallAndNamedInItsCell/SystemTest_macroAPersonsWidgetIsShownSmallAndNamedInItsCell.js
+new file mode 100644
+index 0000000000..8e16a82758
+--- /dev/null
++++ b/tests/SystemTest_macroAPersonsWidgetIsShownSmallAndNamedInItsCell/SystemTest_macroAPersonsWidgetIsShownSmallAndNamedInItsCell.js
+@@ -0,0 +1,23 @@
++// HIGH-LEVEL "macro" SystemTest (the new style). Its per-test semantics are the mandatory
++// `intent` / `scenario` / `assertions` / `provenance` string fields below; HOW macro tests
++// work in general is documented on AutomatorPlayer._startTheTestsMacro.
++var SystemTest_macroAPersonsWidgetIsShownSmallAndNamedInItsCell;
++
++SystemTest_macroAPersonsWidgetIsShownSmallAndNamedInItsCell = {
++    "timeRecorded": "2026-12-28T00:00:00.000Z",
++    "description": "Macro test: a widget a person puts into a toolbar stands in its cell at its own size, shown small whole and named, and a click on the cell gives back what went in.",
++    "intent": "Verify what a tool cell does with a widget of a person's own. The cell stands the widget inside a transform frame (GlassBoxBottomWdgt.showSmall, its miniature) and fits only the frame to its mark box (TransformFrameWdgt._showSmallInNoSettle), so the widget is never laid out at the cell's size: the cell shows the whole of it, small, and a copy of it is laid out as it was. Squeezed into the mark box instead, every window shows the same corner of its frame, whatever it holds, and a scrolling widget comes out with the thumbs of the small size. And the cell's lid says which widget it holds: the word it states as a tool (toolName), else its own tooltip, else the name a row gives it with the detail that tells it from another of its kind (Widget.distinguishedRowName), read through the frame of a turned widget; the overflow menu's row says the same words beside the same picture.",
++    "scenario": "Open an empty toolbar in a window of 260 x 300 and press the window's pencil. Drag a rectangle of 120 x 70, turned by 30 degrees, onto the toolbar. Add a Slides Maker window of 460 x 400, a list of four rows of 140 x 90, a line of text and a rectangle of 20 x 16 by the panel's own add. Press the pencil again. Click the list's cell and the turned rectangle's cell, and stand the two copies beside the toolbar. Take the first picture. Shorten and narrow the window by its grip, and click the chevron. Take the second picture. Destroy everything the test made.",
++    "assertions": "The premise: the pencil puts the toolbar's window in edit mode. The dropped rectangle stands in a cell of the toolbar. Every widget keeps its own size in its cell, and the list its scroll thumbs' lengths. The slide is shown at 32/460, the list at 32/140, the small rectangle at 1, the turned one at 32/142 (142 across is the box it shows in, so no corner is cut), and the line of text 16 high, half the mark box. The hover words of the five cells' lids are 'rectangle', 'Slides Maker', 'List', 'Text \"A long line of a per…\"' and 'rectangle'. A click on the list's cell places a list of 140 x 90 with the same scroll thumbs; a click on the turned rectangle's places one of 120 x 70 turned by 30. Each row of the overflow menu says its cell's hover words, capitalised. image_1: the five cells, each showing its widget whole and small (the line of text from its start, cut at the cell's edge), and the two copies beside the toolbar. image_2: the shortened toolbar and the menu of its hidden tools, each row a small picture of its widget and its name.",
++    "provenance": "Authored new (never recorded) on 2026-12-28 for the plan docs/plans/a-persons-tool-and-the-recapture-gate (unit U1). Before it, a tool cell set its widget to the 32 px mark box and kept the size it came in at apart, to set a copy back to: six windows of six kinds showed six identical cells with no hover words, and their overflow rows all read 'Internal window'; a list's copy, set back while it stood nowhere, kept a scroll thumb of 15 in place of 43. High-level, so exact positions are authored, not significant.",
++    "tags": [
++        "macro",
++        "toolbar",
++        "menu",
++        "GlassBoxBottomWdgt",
++        "ToolPanelWdgt",
++        "TransformFrameWdgt",
++        "OverflowChevronButtonWdgt"
++    ],
++    "testDuration": 40000
++};
+diff --git a/tests/SystemTest_macroAPersonsWidgetIsShownSmallAndNamedInItsCell/SystemTest_macroAPersonsWidgetIsShownSmallAndNamedInItsCell_automationCommands.js b/tests/SystemTest_macroAPersonsWidgetIsShownSmallAndNamedInItsCell/SystemTest_macroAPersonsWidgetIsShownSmallAndNamedInItsCell_automationCommands.js
+new file mode 100644
+index 0000000000..a0eeab44a8
+--- /dev/null
++++ b/tests/SystemTest_macroAPersonsWidgetIsShownSmallAndNamedInItsCell/SystemTest_macroAPersonsWidgetIsShownSmallAndNamedInItsCell_automationCommands.js
+@@ -0,0 +1,125 @@
++// A HIGH-LEVEL "macro" test: the test IS its macro, which the harness compiles and starts once the world is reset.
++// What THIS test does is the mandatory `intent`, `scenario`, `assertions` and `provenance` string fields on its
++// metadata file (SystemTest_macroAPersonsWidgetIsShownSmallAndNamedInItsCell.js); HOW macro tests work in general is
++// documented on AutomatorPlayer._startTheTestsMacro.
++var SystemTest_macroAPersonsWidgetIsShownSmallAndNamedInItsCell_automationCommands;
++
++SystemTest_macroAPersonsWidgetIsShownSmallAndNamedInItsCell_automationCommands = {
++    "mainMacroSource":
++`theTest_InputEvents_Macro = ->
++
++  # A WIDGET A PERSON PUTS INTO A TOOLBAR STANDS THERE AS IT WAS, SHOWN SMALL AND NAMED: at its own size, its cell
++  # showing the whole of it at the scale that fits, its hover words saying which it is, and what comes out of the
++  # cell the widget that went in.
++  parkingSpot = new Point 1900, 860
++  park = => @syntheticEventsMouseMove_InputEvents parkingSpot, "no button"
++  desktopAtStart = world.children.slice()
++  cellOf = (w) ->
++    w = w.parent until (w instanceof GlassBoxBottomWdgt) or !w?
++    w
++  extentOf = (w) -> w.width() + "x" + w.height()
++  # the lengths of a list's scroll thumbs, which are its own size's: a list laid out at another size has others
++  thumbsOf = (aList) ->
++    thumbs = []
++    aList.forAllChildrenBottomToTop (w) -> thumbs.push (extentOf w) if w instanceof SliderButtonWdgt
++    thumbs.sort().join "/"
++
++  # FIXTURE: an empty toolbar of the person's own, its window wide enough to show its pencil, which unlocks it
++  toolbar = new ToolbarWdgt
++  win = world.openFrameWith toolbar, (new Point 260, 300), (new Point 60, 40)
++  yield "waitNoInputsOngoing"
++  @clickOnControl_InputEvents win.editButton
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the premise: the pencil unlocks the toolbar, whose window is in edit mode", true, win.isInEditMode()
++
++  # BY HAND: a rectangle, turned, dropped on the toolbar
++  turned = new RectangleWdgt new Point 120, 70
++  world.add turned
++  turned.moveTo new Point 700, 200
++  turned.setRotationDegrees 30
++  yield "waitNoInputsOngoing"
++  @dragWidgetTo_InputEvents turned, (new Point 190, 200)
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "a turned rectangle dropped on the toolbar stands in a cell of it", true, (cellOf(turned)?.parent is toolbar.contents)
++
++  # BY THE PANEL'S OWN ADD: a window, a list with more rows than it shows, a long line of text, a small square
++  slide = world.openFrameWith (new SlideWdgt), (new Point 460, 400), (new Point 800, 200)
++  list = new ListWdgt ["one", "two", "three", "four"]
++  world.add list
++  list.setExtent new Point 140, 90
++  line = new SimpleTextWdgt "A long line of a person's own words"
++  world.add line
++  small = new RectangleWdgt new Point 20, 16
++  yield "waitNoInputsOngoing"
++  thumbsBefore = thumbsOf list
++  lineBefore = extentOf line
++  toolbar.contents.addMany [slide, list, line, small]
++  yield "waitNoInputsOngoing"
++
++  # EACH KEEPS ITS OWN SIZE, and is shown at the scale its cell's 32 mark box takes: the whole of it, but a wide
++  # one never lower than half the box, and a small one as large as it is
++  @assertValuesEqual "each widget keeps its own size in its cell [slide | list | line as before | small | turned]",
++    "460x400|140x90|true|20x16|120x70", [(extentOf slide), (extentOf list), (extentOf line) is lineBefore, (extentOf small), (extentOf turned)].join("|")
++  @assertValuesEqual "a list is laid out in its cell as it was outside [its scroll thumbs]", thumbsBefore, thumbsOf list
++  scaleOf = (w) -> Math.round (cellOf w).miniature.transformSpec.scale * 1000
++  @assertValuesEqual "each is shown at the scale that fits it, in thousandths [slide 32/460 | list 32/140 | small as it is]",
++    "70|229|1000", [(scaleOf slide), (scaleOf list), (scaleOf small)].join("|")
++  # the turned rectangle shows in a box 142 across (120 cos 30 + 70 sin 30, on whole pixels, one to spare each
++  # side), and that box is what fits: scaled by its own 120 its corners would be cut
++  @assertValuesEqual "a turned one is shown by the box it shows in, no corner cut, in thousandths [32/142]", 225, scaleOf turned
++  @assertValuesEqual "a long line is shown half the mark box high, never as a hair", 16, Math.round line.height() * (cellOf line).miniature.transformSpec.scale
++
++  # EACH IS NAMED: what a pointer resting on its cell is told
++  wordsOf = (w) -> (cellOf w).lid.toolTipMessage
++  @assertValuesEqual "each cell's hover words say which widget it holds [turned | slide | list | line | small]",
++    "rectangle|Slides Maker|List|Text 'A long line of a per…'|rectangle", ((wordsOf w)?.replace(/"/g, "'") for w in [turned, slide, list, line, small]).join("|")
++
++  # WHAT COMES OUT IS WHAT WENT IN: the pencil off, a click on the list's cell, then on the turned rectangle's
++  @clickOnControl_InputEvents win.editButton
++  yield "waitNoInputsOngoing"
++  madeSince = (before) -> world.children.filter (w) -> w not in before
++  before = world.children.slice()
++  @moveToAndClick_InputEvents cellOf list
++  yield "waitNoInputsOngoing"
++  [listCopy] = madeSince before
++  @assertValuesEqual "a click on the list's cell places a list as large as it, its scroll thumbs as long [size | thumbs]",
++    "140x90|" + thumbsBefore, (if listCopy instanceof ListWdgt then [(extentOf listCopy), (thumbsOf listCopy)].join("|") else "no list")
++  before = world.children.slice()
++  @moveToAndClick_InputEvents cellOf turned
++  yield "waitNoInputsOngoing"
++  [turnedCopy] = madeSince before
++  turnedRectangle = turnedCopy?.topWdgtSuchThat (w) -> w instanceof RectangleWdgt
++  @assertValuesEqual "a click on the turned rectangle's cell places one turned as it is, as large [size | turn]",
++    "120x70|30", (if turnedRectangle? then [(extentOf turnedRectangle), turnedRectangle.rotationDegrees()].join("|") else "none")
++  listCopy?.moveTo new Point 400, 60
++  turnedCopy?.moveTo new Point 400, 200
++  park()
++  yield "waitNoInputsOngoing"
++  yield "waitForScreenshotReady"
++  # image_1: the toolbar's five cells: the turned rectangle, a small Slides Maker window, a small list, the start of
++  # the line of text at its own height, the small square; beside it the list and the turned rectangle the clicks made
++  takeScreenshot_InputEvents_Macro "SystemTest_macroAPersonsWidgetIsShownSmallAndNamedInItsCell_image_1"
++
++  # THE OVERFLOW MENU: the window shortened until one row of cells is left, the rest behind its chevron
++  @resizeWindowBy_InputEvents win, (new Point -130, -120)
++  yield "waitNoInputsOngoing"
++  hidden = toolbar.contents.cellsBehindTheOverflowChevron()
++  @moveToAndClick_InputEvents toolbar.contents.overflowChevron
++  yield "waitNoInputsOngoing"
++  menu = @getMostRecentlyOpenedMenu()
++  rows = if @popUpIsShown menu then (item.labelString for item in menu.testItems()) else ["no menu shown"]
++  @assertValuesEqual "each hidden cell's row says its cell's hover words, capitalised as a row is",
++    (CommandPanelWdgt.rowLabelOfValue cell.lid.toolTipMessage for cell in hidden).join("|"), rows.join("|")
++  park()
++  yield "waitNoInputsOngoing"
++  yield "waitForScreenshotReady"
++  # image_2: the shortened toolbar, and the menu of the hidden tools: each row a picture of the widget shown small as
++  # its cell shows it, and its name
++  takeScreenshot_InputEvents_Macro "SystemTest_macroAPersonsWidgetIsShownSmallAndNamedInItsCell_image_2"
++
++  # put away what the test made
++  park()
++  yield "waitNoInputsOngoing"
++  each.fullDestroy() for each in world.children.slice() when each not in desktopAtStart
++  yield "waitNoInputsOngoing"`
++};
+diff --git a/tests/SystemTest_macroRefusedToolCopyIsNotCarried/SystemTest_macroRefusedToolCopyIsNotCarried_automationCommands.js b/tests/SystemTest_macroRefusedToolCopyIsNotCarried/SystemTest_macroRefusedToolCopyIsNotCarried_automationCommands.js
+index 83165535a1..180bc31acb 100644
+--- a/tests/SystemTest_macroRefusedToolCopyIsNotCarried/SystemTest_macroRefusedToolCopyIsNotCarried_automationCommands.js
++++ b/tests/SystemTest_macroRefusedToolCopyIsNotCarried/SystemTest_macroRefusedToolCopyIsNotCarried_automationCommands.js
+@@ -28,7 +28,8 @@ SystemTest_macroRefusedToolCopyIsNotCarried_automationCommands = {
+   ownBar.contents.add template
+   bar = world.openFrameHuggingPayload ownBar, new Point 300, 40
+   yield "waitNoInputsOngoing"
+-  cell = template.parent
++  # the rectangle stands in its cell inside the frame that shows it small
++  cell = template.parent.parent
+   @assertValuesEqual "the rectangle stands in a cell the toolbar shows, and the desktop holds no rectangle", "true,0", [cell.isVisible, rectanglesOnTheDesktop().length].join()
+   template.somethingTheCopierRefuses = new DOMRect 0, 0, 1, 1
+ 
+diff --git a/tests/SystemTest_macroToolCellAddedToAToolPanelIsNotWrappedAgain/SystemTest_macroToolCellAddedToAToolPanelIsNotWrappedAgain.js b/tests/SystemTest_macroToolCellAddedToAToolPanelIsNotWrappedAgain/SystemTest_macroToolCellAddedToAToolPanelIsNotWrappedAgain.js
+index 5100e5dc1a..ac011cdbcb 100644
+--- a/tests/SystemTest_macroToolCellAddedToAToolPanelIsNotWrappedAgain/SystemTest_macroToolCellAddedToAToolPanelIsNotWrappedAgain.js
++++ b/tests/SystemTest_macroToolCellAddedToAToolPanelIsNotWrappedAgain/SystemTest_macroToolCellAddedToAToolPanelIsNotWrappedAgain.js
+@@ -7,8 +7,8 @@ SystemTest_macroToolCellAddedToAToolPanelIsNotWrappedAgain = {
+     "timeRecorded": "2026-11-22T00:00:00.000Z",
+     "description": "Macro assertion test: a tool cell added to a toolbar's tool panel stands in it as itself, while a plain widget added to the same panel is seated in a fresh cell that wears a lid, which the cell forgets once the lid is gone.",
+     "intent": "Verify that a tool panel seats a widget that already stands as a tool cell as it is, and wraps every other widget in a fresh cell of its own (ToolPanelWdgt._addNoSettle asks what it is given, GlassBoxBottomWdgt.standsAsAToolCell, and only a cell answers). A cell arriving whole -- a document's templates button on its cell, dragged into an unlocked toolbar, or code -- must never end up as the item of a second cell. And the fresh cell the panel makes round a tool that is there only to be dragged out wears a lid, which it holds (GlassBoxBottomWdgt.lid) and which a tap on the cell reaches (thumbnailClickReceiver); once that lid has left the cell (destroyed, or re-parented), the cell holds it no more and a tap reaches the tool (GlassBoxBottomWdgt._reactToChildRemoved), so a live cell never names a destroyed lid.",
+-    "scenario": "Open a toolbar of one rectangle tool in a window that hugs it (world.openFrameHuggingPayload). Build a tool cell round a second rectangle and add the cell to the toolbar's tool panel. Then add a third, plain rectangle to the same panel. Then destroy the lid of the plain rectangle's cell (the call dev mode's 'Destroy' row on the lid's own menu makes). The window is destroyed whole.",
+-    "assertions": "This is a non-screenshot assertion test. The added cell's parent is the panel, and its tool's parent is the cell. The plain rectangle's parent is a tool cell whose parent is the panel (true,true); that cell holds one lid (a GlassBoxTopWdgt child) and its tap receiver is that lid (1,true). Once the lid is destroyed, the cell holds no lid and its tap receiver is the plain rectangle (false,true).",
++    "scenario": "Open a toolbar of one rectangle tool in a window that hugs it (world.openFrameHuggingPayload). Build a tool cell round a second rectangle and add the cell to the toolbar's tool panel. Then add a third, plain rectangle to the same panel. Then destroy the lid of the plain rectangle's cell (the call dev mode's 'Destroy' row on the lid's own menu makes). Then destroy the frame that shows the plain rectangle small. The window is destroyed whole.",
++    "assertions": "This is a non-screenshot assertion test. The added cell's parent is the panel, and its tool's parent is the cell. The plain rectangle stands, inside the frame that shows it small, in a tool cell whose parent is the panel (true,true); that cell holds one lid (a GlassBoxTopWdgt child) and its tap receiver is that lid (1,true). Once the lid is destroyed, the cell holds no lid and its tap receiver is the plain rectangle (false,true). Once the frame that shows the rectangle small is destroyed, the cell holds no such frame and offers no tool (false,false).",
+     "provenance": "Authored 2026-11-22, when ToolPanelWdgt._addNoSettle came to ask standsAsAToolCell and the tool cell to hold its lid in a field rather than search its children for it. Values only (the house form of SystemTest_macroAWidgetOffTheWorldIsNotStepped); the toolbar fixture is SystemTest_macroToolbarChevronPopsOverflow's, and positions are authored, not significant. Found by reading: no other test adds a cell to a panel, so this is the one that reaches the seat-as-itself branch. Measured 2026-11-22 (before the lid-gone step): it passes under the mouse and the finger, a follower run after it reads clean, and each of three plants through --prelude= fails it on both pointers by its own line -- a cell that stops answering standsAsAToolCell is wrapped again (the first assertion reads false), every widget answering it seats the plain rectangle bare (the third reads false,false and the fourth 0,true), a cell holding no lid makes the fourth read 1,false. The lid-gone step is the cell's own removal reaction, added after a review found that a lid destroyed or re-parented by dev mode's menu left the live cell naming it; predicted, not yet run: a plant that undoes the reaction makes its assertion read true,false.",
+     "tags": [
+         "macro",
+diff --git a/tests/SystemTest_macroToolCellAddedToAToolPanelIsNotWrappedAgain/SystemTest_macroToolCellAddedToAToolPanelIsNotWrappedAgain_automationCommands.js b/tests/SystemTest_macroToolCellAddedToAToolPanelIsNotWrappedAgain/SystemTest_macroToolCellAddedToAToolPanelIsNotWrappedAgain_automationCommands.js
+index f58846d74a..801db05577 100644
+--- a/tests/SystemTest_macroToolCellAddedToAToolPanelIsNotWrappedAgain/SystemTest_macroToolCellAddedToAToolPanelIsNotWrappedAgain_automationCommands.js
++++ b/tests/SystemTest_macroToolCellAddedToAToolPanelIsNotWrappedAgain/SystemTest_macroToolCellAddedToAToolPanelIsNotWrappedAgain_automationCommands.js
+@@ -23,13 +23,13 @@ SystemTest_macroToolCellAddedToAToolPanelIsNotWrappedAgain_automationCommands =
+   yield "waitNoInputsOngoing"
+   @assertValuesEqual "the cell stands in the panel itself", true, (cell.parent is tb.contents)
+   @assertValuesEqual "its tool stands in it directly", true, (tool.parent is cell)
+-  # a plain widget added to the same panel: seated in a fresh cell, which wears a lid over it (a
++  # a plain widget added to the same panel: seated in a fresh cell, inside the frame that shows it small, which wears a lid over it (a
+   # rectangle is not actionable as a thumbnail), and the cell's tap receiver is the lid
+   plain = new RectangleWdgt (new Point 30, 30), (Color.create 120, 190, 80)
+   tb.contents.add plain
+   yield "waitNoInputsOngoing"
+-  @assertValuesEqual "a plain widget is seated in a cell of its own", "true,true", [(plain.parent instanceof GlassBoxBottomWdgt), (plain.parent?.parent is tb.contents)].join()
+-  plainsCell = plain.parent
++  @assertValuesEqual "a plain widget is seated in a cell of its own", "true,true", [(plain.parent.parent instanceof GlassBoxBottomWdgt), (plain.parent.parent.parent is tb.contents)].join()
++  plainsCell = plain.parent.parent
+   lids = plainsCell.children.filter (c) -> c instanceof GlassBoxTopWdgt
+   @assertValuesEqual "its cell wears one lid, and the cell's tap receiver is that lid", "1,true", [lids.length, (plainsCell.thumbnailClickReceiver?() is lids[0])].join()
+   # the lid destroyed (the call dev mode's "Destroy" row on the lid's own menu makes): the cell holds no lid
+@@ -37,6 +37,10 @@ SystemTest_macroToolCellAddedToAToolPanelIsNotWrappedAgain_automationCommands =
+   lids[0]?.fullDestroy()
+   yield "waitNoInputsOngoing"
+   @assertValuesEqual "its lid gone, the cell holds none, and its tap receiver is its tool", "false,true", [plainsCell.lid?, (plainsCell.thumbnailClickReceiver?() is plain)].join()
++  # the frame that shows the plain widget small destroyed too, the widget with it: the cell names neither any more
++  plain.parent.fullDestroy()
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the frame that shows its tool small gone, the cell holds none and offers no tool", "false,false", [plainsCell.miniature?, plainsCell.glassBoxItem()?].join()
+   # put away what the test made: the window, destroyed whole with the toolbar and every cell in it
+   win.fullDestroy()
+   yield "waitNoInputsOngoing"`
+diff --git a/tests/SystemTest_macroToolCellHandsOutOneSizeHoweverTaken/SystemTest_macroToolCellHandsOutOneSizeHoweverTaken.js b/tests/SystemTest_macroToolCellHandsOutOneSizeHoweverTaken/SystemTest_macroToolCellHandsOutOneSizeHoweverTaken.js
+index 8d5ef531f5..5d29e5041f 100644
+--- a/tests/SystemTest_macroToolCellHandsOutOneSizeHoweverTaken/SystemTest_macroToolCellHandsOutOneSizeHoweverTaken.js
++++ b/tests/SystemTest_macroToolCellHandsOutOneSizeHoweverTaken/SystemTest_macroToolCellHandsOutOneSizeHoweverTaken.js
+@@ -6,9 +6,9 @@ var SystemTest_macroToolCellHandsOutOneSizeHoweverTaken;
+ SystemTest_macroToolCellHandsOutOneSizeHoweverTaken = {
+     "timeRecorded": "2026-11-23T00:00:00.000Z",
+     "description": "Macro test: a toolbar's tool cell hands out one thing however it is taken — a click on the speech bubble's cell places a copy at 130 x 100, a drag carries one at 130 x 100, and the map pin, the rectangle and an arrow come out at their own sizes the same way — and a copy a person resizes and puts into a toolbar comes back out of it, by a drag or a click, at the size it went in at.",
+-    "intent": "Verify that a tool cell hands out one thing, whichever gesture takes it, and at one size. A toolbar's own cell of a piece of art is a product's cell: its lid is the product's creator, lying over a picture of the product (CreatorButtonWdgt.pictureForMyCell); a click on it places the product its table row makes and a drag out of it carries one, both at the size the row states (AuthoringProducts: a speech bubble 130 x 100, a map pin 35 x 50, a rectangle 200 x 130, an arrow 80 x 80), so the Slides and Dashboards toolbars, which list the same rows, agree. A widget a person puts into a toolbar has no row: its cell's lid is a GlassBoxTopWdgt, which hands out the cell's one copy (GlassBoxBottomWdgt.copyOfToolToHandOut), a fresh copy of the tool, no Template, at the size the tool came into the cell at, which the CELL keeps (toolOwnExtent) because the cell is what shrinks its tool to the mark box. Both lids are creators (CreatorWdgt): a click places what the lid makes and a drag out carries the same thing (grabbedWidgetSwitcheroo).",
++    "intent": "Verify that a tool cell hands out one thing, whichever gesture takes it, and at one size. A toolbar's own cell of a piece of art is a product's cell: its lid is the product's creator, lying over a picture of the product (CreatorButtonWdgt.pictureForMyCell); a click on it places the product its table row makes and a drag out of it carries one, both at the size the row states (AuthoringProducts: a speech bubble 130 x 100, a map pin 35 x 50, a rectangle 200 x 130, an arrow 80 x 80), so the Slides and Dashboards toolbars, which list the same rows, agree. A widget a person puts into a toolbar has no row: its cell's lid is a GlassBoxTopWdgt, which hands out the cell's one copy (GlassBoxBottomWdgt.copyOfToolToHandOut), a fresh copy of the tool, no Template, as large as the tool, which stands in its cell at its own size, inside the frame that shows it small (GlassBoxBottomWdgt.miniature). Both lids are creators (CreatorWdgt): a click places what the lid makes and a drag out carries the same thing (grabbedWidgetSwitcheroo).",
+     "scenario": "Open a floating Slides toolbar (no other window, so a click places beside the tool on the desktop) and a floating Dashboards toolbar. For the map pin and the rectangle of the Slides toolbar and the north arrow of the Dashboards one: click its cell, drag its cell out to (700, 400), then destroy both copies; close the Dashboards toolbar. Click the speech bubble's cell. Drag the same cell out to (700, 400). Resize the dragged copy to 300 x 200, add it to a second, empty toolbar and open that toolbar's window, hugging it. Drag that copy's cell out to (1300, 450), then click it. Take the screenshot, then destroy both windows and every bubble.",
+-    "assertions": "Values: each of the map pin, the rectangle and the arrow stands in a cell its toolbar shows, and a click on it places one copy, and a drag out of it lands one more, both at 35 x 50, 200 x 130 and 80 x 80 respectively; the click places one speech bubble on the desktop, a fresh copy and no Template, 130 x 100 with its text laid out at 118 x 68, and the template stays in its cell; the drag lands a second, independent copy, no Template, 130 x 100 with its text at 118 x 68; the resized copy stands in a cell of the second toolbar; a drag out of that cell lands one more bubble at 300 x 200, and a click on it places one more at 300 x 200. image_1: the Slides toolbar with its bubble in its cell and the clicked bubble beside it; the second toolbar with the resized copy as its tool; the two bubbles it handed out, each 300 x 200.",
++    "assertions": "Values: each of the map pin, the rectangle and the arrow stands in a cell its toolbar shows, and a click on it places one copy, and a drag out of it lands one more, both at 35 x 50, 200 x 130 and 80 x 80 respectively; the click places one speech bubble on the desktop, a fresh copy and no Template, 130 x 100 with its text laid out at 118 x 68, and the template stays in its cell; the drag lands a second, independent copy, no Template, 130 x 100 with its text at 118 x 68; the resized copy stands in a cell of the second toolbar, itself still 300 x 200; a drag out of that cell lands one more bubble at 300 x 200, and a click on it places one more at 300 x 200. image_1: the Slides toolbar with its bubble in its cell and the clicked bubble beside it; the second toolbar with the resized copy as its tool; the two bubbles it handed out, each 300 x 200.",
+     "provenance": "Authored for the one-size arc (docs/archive/toolbar-template-one-size-plan.md, owner ruling 2026-11-23: a click places what a drag places). Seen failing on the unchanged build for exactly the plan's reasons: the click placed 32 x 32 (the thumbnail as it stands in the mark box) with its text at 20 x 14, the re-entered copy's drag gave 105 x 80 (a size field written on the widget only when absent, which travelled with the copy) and its click 32 x 32. The copy goes into the second toolbar by the panel's add (tb.contents.add, the add SystemTest_macroToolCellAddedToAToolPanelIsNotWrappedAgain makes), before the toolbar's window opens so that the window hugs its one tool: a toolbar is born locked and takes no drop. The Slides toolbar stands well clear of the desktop's left edge, where a lifted copy would be fitted inside the desktop at a place the mouse and the finger disagree on. High-level, so exact positions are authored, not significant: the tool is found by its class, each press by its cell. Reworded 2026-12-27 (stock cells as product rows, U1): a toolbar's own piece of art is made by its product row, at the row's size, where it was a copy of an instance the toolbar built at its class's toolExtent; the lid's copy is now only the second toolbar's, the one holding the bubble the person resized. No step and no expected value changed.",
+     "tags": [
+         "macro",
+diff --git a/tests/SystemTest_macroToolCellHandsOutOneSizeHoweverTaken/SystemTest_macroToolCellHandsOutOneSizeHoweverTaken_automationCommands.js b/tests/SystemTest_macroToolCellHandsOutOneSizeHoweverTaken/SystemTest_macroToolCellHandsOutOneSizeHoweverTaken_automationCommands.js
+index a2c03d9f96..08a30e6087 100644
+--- a/tests/SystemTest_macroToolCellHandsOutOneSizeHoweverTaken/SystemTest_macroToolCellHandsOutOneSizeHoweverTaken_automationCommands.js
++++ b/tests/SystemTest_macroToolCellHandsOutOneSizeHoweverTaken/SystemTest_macroToolCellHandsOutOneSizeHoweverTaken_automationCommands.js
+@@ -85,7 +85,9 @@ SystemTest_macroToolCellHandsOutOneSizeHoweverTaken_automationCommands = {
+   tb.contents.add draggedCopy
+   world.openFrameHuggingPayload tb, (new Point 560, 40)
+   yield "waitNoInputsOngoing"
+-  secondCell = draggedCopy.parent
++  # it stands in its cell inside the frame that shows it small, at its own size
++  secondCell = draggedCopy.parent.parent
++  @assertValuesEqual "it keeps its own size in its cell", "300,200", [draggedCopy.width(), draggedCopy.height()].join()
+   @assertValuesEqual "the resized copy stands in a cell of the second toolbar", "true,true", [(secondCell instanceof GlassBoxBottomWdgt), (secondCell?.parent is tb.contents)].join()
+ 
+   # a drag out of that cell carries it at the size it went in at

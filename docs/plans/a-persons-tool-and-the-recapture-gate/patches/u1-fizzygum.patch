@@ -1,0 +1,524 @@
+diff --git a/docs/architecture/toolbars.md b/docs/architecture/toolbars.md
+index b4433ecc..71235df3 100644
+--- a/docs/architecture/toolbars.md
++++ b/docs/architecture/toolbars.md
+@@ -22,20 +22,30 @@ nothing: a docked toolbar never falls back to working for the person.
+   over it, which takes the press: a product with no glyph of its own (a piece of art) is pictured in its
+   cell by the product itself, under its own creator (`CreatorButtonWdgt.pictureForMyCell`, §6), which makes
+   the product afresh; a widget a person puts into a toolbar goes under a `GlassBoxTopWdgt`, which hands out
+-  a copy of it.
++  a copy of it and whose hover words say which widget it is (below).
+ - **One way out of a cell, at one size.** A lidded cell hands out ONE thing however it is taken, since every
+   lid is a creator (§6): a click on it places what it makes and a drag out of it carries the same thing. A
+   product's creator makes its row's product at the row's size. A `GlassBoxTopWdgt` makes
+-  `GlassBoxBottomWdgt.copyOfToolToHandOut`, a fresh copy of its cell's tool (no Template), at the size the
+-  tool came into the cell at.
+-  The CELL keeps the size (`toolOwnExtent`, recorded by `ToolPanelWdgt._addNoSettle` before the cell fits the
+-  tool to its mark box), so no size travels on the widget or its copies: a widget a person resizes and puts
+-  into a toolbar comes out of it, by a click or a drag, at the size it went in at.
++  `GlassBoxBottomWdgt.copyOfToolToHandOut`, a fresh copy of its cell's tool (no Template), as large and laid
++  out as the tool.
++- **A widget of a person's own is shown small, never made small.** It stands in its cell inside a transform frame
++  (`GlassBoxBottomWdgt.miniature`, a `TrackingTransformFrameWdgt` claiming no space), at its own size and in its own
++  layout, turned if it came in turned, and the cell fits only the frame to its mark box
++  (`TransformFrameWdgt._showSmallInNoSettle`): the whole widget at the scale that fits, never enlarged; a wide one
++  never lower than half the box, starting at the box's left edge and cut at the cell's, since a line of text fitted
++  by its length is a hair. So its cell shows WHICH window or list it is, and nothing has to be kept or put back for
++  what comes out to be what went in: a widget laid out at 32 px and then set back shows other pixels (a list keeps
++  the small size's scroll thumbs). ⛔ Never size a person's widget to a cell.
++- **It is named.** The lid's hover words are the word the widget states as a tool (`toolName`), else its own
++  tooltip, else the name a row gives it with the detail that tells it from another of its kind
++  (`Widget.distinguishedRowName`: `Text "my own words"`), read through the frame of a turned widget. The overflow
++  menu's row says the same words beside the same picture (§3).
+ - **A cell's two roles.** What a tap on a cell reaches (its lid, or the tool itself) is the TARGET and fills the
+   44 cell; the tool's PICTURE stands in the 32 **mark box** centred in it (`GlassBoxBottomWdgt._reLayoutSelf`). A
+-  tool under a lid is sized to the mark box. A tool that is its own target keeps the whole cell and draws its face
+-  at the mark box's side when its face is a picture filling its box (`drawsFaceInToolMarkBox`, written by the cell
+-  as `glyphSize`); a face drawn as a glyph for the whole cell keeps its size. The look and the faces:
++  product's picture under its creator is sized to the mark box; a widget of a person's own is shown small in it. A
++  tool that is its own target keeps the whole cell and draws its face at the mark box's side when its face is a
++  picture filling its box (`drawsFaceInToolMarkBox`, written by the cell as `glyphSize`); a face drawn as a glyph
++  for the whole cell keeps its size. The look and the faces:
+   [`visual-design-system.md`](visual-design-system.md), "The tool cell".
+ - **A one-row band is as deep as a strip.** The grid has padding along its strip only (`ToolPanelWdgt`), so a
+   one-row toolbar is one cell deep and its band, with its card's two border lines, 46: a frame strip's thickness.
+@@ -665,14 +675,14 @@ event stream, with no timer.
+   never search for a target yourself. (A creator
+   of another kind, as a Template's lid is, subclasses `CreatorWdgt` and answers `_createWidgetToBeHandled`.)
+ - **A Template.** Any widget with no drag product of its own: list it in `_toolbarItems`, and its cell puts a lid
+-  over it and hands out copies of it (§1), at the size it went in at; its thumbnail is the mark box's whatever
+-  that size is, and its lid's hover words are its `toolName`, where its class states one. (A toolbar's own art
++  over it and hands out copies of it (§1); its cell shows it small, at its own size, and its lid's hover words
++  name it: its `toolName`, where its class states one, else its tooltip or its row's name. (A toolbar's own art
+   is no Template: it is a product, listed by name.)
+ - **Its face, in a cell.** A tool that is its own target (`actionableAsThumbnail: true`) and whose face is a
+   PICTURE filling its box declares `drawsFaceInToolMarkBox: true` and a `glyphSize` field its appearance reads (the
+   creator and paint-tool bases declare both); one whose face is a GLYPH drawn for the whole cell, with its own white
+   space, declares false (the property-tool base does, and its picture-faced tools say true). A tool under a lid
+-  declares nothing: the cell sizes it to the mark box.
++  declares nothing: the cell sizes a product's picture to the mark box, and shows a person's widget small in it.
+ - **A subject-less action.** Its own `activated`; answer no `hasSomethingToActOn` (or `true`, as Templates does).
+ - **A toolbar.** Subclass `ToolbarWdgt`: `_toolbarItems` (the items, made afresh), `dockSide` when not `'left'`, and
+   `depthInCells` when its strip should be more than one cell deep. A toolbar whose items stand for keys that change
+diff --git a/docs/architecture/transforms.md b/docs/architecture/transforms.md
+index 1b4009c5..cae7850c 100644
+--- a/docs/architecture/transforms.md
++++ b/docs/architecture/transforms.md
+@@ -269,7 +269,10 @@ stack never stretches on a container resize.
+ The **content→slot** hugging direction (`_reLayout` sync-settles a pending content, then
+ `_reLayoutChildren` re-hugs) stays for all modes. Slot-set is `@bounds = newSlot` directly (the
+ established island slot-set idiom); the buffer rebuilds from `@bounds` on the next composite, so
+-content stops clipping at the frozen footprint.
++content stops clipping at the frozen footprint. Round a content that is itself turned or scaled (an
++island in an island: a turned widget shown small by a tool cell, `GlassBoxBottomWdgt.miniature`) the
++slot hugs the box that figure SHOWS in, not its untransformed box, because an island clips what it
++shows to its slot (`TransformFrameWdgt._slotRound`).
+ 
+ ### 5.4 The LENS declarations — an island's content-stack preferences ARE its content's knob
+ 
+@@ -279,7 +282,7 @@ thing, transformed; it has no content-nature of its own. Same doctrine as `catch
+ the escalate-only click / `resolvesEditorSelectionToContent`: the invisible wrapper adds no
+ behavior of its own. So base `TransformFrameWdgt` overrides the two content-stack initialisers
+ (`initialiseDefaultFrameContentLayoutSpec` / `initialiseDefaultVerticalStackLayoutSpec`) to
+-DELEGATE creation to `_soleContent()`'s own class-specific initialiser and SHARE the object —
++DELEGATE creation to `soleContent()`'s own class-specific initialiser and SHARE the object —
+ identity-mapped by both graph engines, so edits made through the island hit the one knob the
+ content resumes on unwrap (a rotated clock's window stays height-locked while wrapped; a
+ rotated stack element adopted by a document applies the content's alignment/grow edits). One
+@@ -289,7 +292,7 @@ the frame's mount guard runs the initialiser right then — so the materialize P
+ island's field with the content's knob before homing.
+ 
+ The island's **`colloquialName` is the third lens member**: it reads through to
+-`_soleContent()`'s name ("transform frame" only when empty), so a window bar / inspector
++`soleContent()`'s name ("transform frame" only when empty), so a window bar / inspector
+ title / console title naming the island names the displayed thing (dev-facing hierarchy and
+ menus stay CLASS-named — they never ask `colloquialName`). Its timing twin of the pre-seed:
+ the frame bar CAPTURES the name at mount, during the materialize's empty window, so the
+diff --git a/docs/architecture/visual-design-system.md b/docs/architecture/visual-design-system.md
+index cca7fdf6..9d26ef7f 100644
+--- a/docs/architecture/visual-design-system.md
++++ b/docs/architecture/visual-design-system.md
+@@ -343,9 +343,10 @@ pressed `toolCellPressedFill` (`chrome`), ACTIVE `toolCellActiveFill` (`desk`, t
+ `toolCellCornerRadius` (6). Its children have two ROLES (G3, a target and its mark are separate dials): what a tap on it
+ reaches, its lid or a tool that takes its own taps (`thumbnailClickReceiver`), is the TARGET and fills the cell; the
+ tool's PICTURE is the MARK and stands in the MARK BOX, `toolMarkSize` (32) square and centred, which keeps it 6 px clear
+-of the band's border. A tool under a lid (a Template) is sized to the mark box, on its longer side where it locks a
+-ratio. A tool that is its own target keeps the whole cell and draws its face at the mark box's side when that face is a
+-PICTURE filling its box: it declares `drawsFaceInToolMarkBox: true`, and the cell writes it a `glyphSize` as it seats it
++of the band's border. A product's picture under its creator is sized to the mark box, on its longer side where it locks a
++ratio; a widget of a person's own (a Template) keeps its size and is shown small in the mark box by the transform frame
++it stands in (`GlassBoxBottomWdgt.miniature`, [`toolbars.md`](toolbars.md) §1). A tool that is its own target
++keeps the whole cell and draws its face at the mark box's side when that face is a PICTURE filling its box: it declares `drawsFaceInToolMarkBox: true`, and the cell writes it a `glyphSize` as it seats it
+ (the creator buttons; the paint tools, which seat their face widget in that side; the sheet's paint bucket and slider
+ node). A face drawn as a GLYPH for the whole cell, carrying its own white space, declares false and keeps its size (the
+ text and sheet tools' script A, B, I, `</>`, the align trio, the font-size pair and the decimals, and the Templates
+diff --git a/src/GlassBoxBottomWdgt.coffee b/src/GlassBoxBottomWdgt.coffee
+index dc8ed144..23b24361 100644
+--- a/src/GlassBoxBottomWdgt.coffee
++++ b/src/GlassBoxBottomWdgt.coffee
+@@ -3,19 +3,19 @@
+ # first child -- and, over a tool that is there only to be dragged out (not actionableAsThumbnail),
+ # the LID a press lands on (GlassBoxTopWdgt).
+ #
+-# WHAT I HAND OUT, under a lid, is ONE thing however it is taken: a fresh copy of my tool, at the size
+-# my tool came in at (copyOfToolToHandOut). The lid is a creator, so a click on it places that copy and
+-# a drag out of it carries it. I keep that size myself (toolOwnExtent), because I am what fits my tool
+-# to my mark box: the tool standing in me has my mark box's size, not its own.
++# A WIDGET OF THE PERSON'S OWN put into a toolbar stands in me as it stood outside, at its own size, shown small
++# by the frame it stands in (miniature). WHAT I HAND OUT of it is ONE thing however it is taken: a fresh copy
++# (copyOfToolToHandOut), as large and laid out as it. Its lid is a creator, so a click on it places that copy and
++# a drag out of it carries it.
+ #
+ # MY CHILDREN HAVE TWO ROLES (ruling G3: a target and its mark are separate dials). What a tap on me
+ # reaches -- my lid, or a tool that takes its own taps (thumbnailClickReceiver) -- is the TARGET, and
+ # fills my whole square. My tool's PICTURE is the MARK, and stands in the MARK BOX, a toolMarkSize
+-# square centred in me, which keeps the picture clear of the band's border: a tool under my lid is
+-# sized to the mark box; a tool that is its own target keeps my whole square and draws its picture at
+-# the mark box's side when it declares its face a picture (drawsFaceInToolMarkBox; I write it the
+-# side, glyphSize); a face drawn as a glyph for my whole square carries its own white space and is
+-# left as it is (_reLayoutSelf).
++# square centred in me, which keeps the picture clear of the band's border: a product's picture under
++# its creator is sized to the mark box; a widget of the person's own is shown small in it; a tool that
++# is its own target keeps my whole square and draws its picture at the mark box's side when it
++# declares its face a picture (drawsFaceInToolMarkBox; I write it the side, glyphSize); a face drawn
++# as a glyph for my whole square carries its own white space and is left as it is (_reLayoutSelf).
+ #
+ # MY LOOK is my tool's state and nothing else, every value a Theme role or metric (the draft's tool
+ # button): a PLATE toolCellPlateInset inside my square, rounded at toolCellCornerRadius, with no
+@@ -57,12 +57,12 @@ class GlassBoxBottomWdgt extends BoxWdgt
+   # so a copy holds its own lid and a save keeps it.
+   lid: undefined
+ 
+-  # THE SIZE MY TOOL CAME IN AT: its extent as the tool panel stood it in me (ToolPanelWdgt._addNoSettle
+-  # records it), before I fitted it to my mark box or to my whole square. A copy of my tool leaves me at
+-  # this size (copyOfToolToHandOut), so a tool comes out of a toolbar as large as it went in. A cell no tool
+-  # panel filled keeps none, and its copy leaves at the size the tool stands at in it. A value of my own,
+-  # so a copy of me and a save keep it.
+-  toolOwnExtent: undefined
++  # THE FRAME THAT SHOWS A PERSON'S OWN WIDGET SMALL: a transform frame round it (showSmall), scaled until the
++  # widget fits my mark box. The widget stands in it as it stood outside, at its own size, laid out as it was, so
++  # what I show is the widget itself, small, and a copy of it leaves me as large as it came in. undefined when my
++  # tool stands in me directly (a tool that takes its own taps, a product's picture). A reference into my own
++  # subtree, as my lid is.
++  miniature: undefined
+ 
+   colloquialName: -> "tool cell"
+ 
+@@ -81,20 +81,25 @@ class GlassBoxBottomWdgt extends BoxWdgt
+     true
+ 
+   # The one widget I wrap -- the tool this cell offers, which is what names the cell in a menu, and
+-  # what my copyOfToolToHandOut copies.
++  # what my copyOfToolToHandOut copies: read through the frame that shows it small, where it stands in one.
+   glassBoxItem: ->
+-    @children[0]
+-
+-  # THE ONE THING I HAND OUT, whichever gesture takes it: a fresh copy of my tool, no Template itself, at
+-  # the size my tool came in at. A click on my lid places it and a drag out of my lid carries it
+-  # (GlassBoxTopWdgt, through CreatorWdgt's two handlers), so the two cannot disagree. Undefined when the
+-  # copy is refused (Widget.fullCopy throws why, and the tool says it beside the hand: Refusal.saidBy).
++    if @miniature? then @miniature.soleContent() else @children[0]
++
++  # STAND `tool` IN ME AT ITS OWN SIZE, SHOWN SMALL (the tool panel's, for a widget of the person's own:
++  # ToolPanelWdgt._cellFor). My seating fits the frame to my mark box (_reLayoutSelf).
++  showSmall: (tool) ->
++    @miniature = new TrackingTransformFrameWdgt tool, (new TransformSpec 0, 1, "slot")
++    @add @miniature
++
++  # THE ONE THING I HAND OUT, whichever gesture takes it: a fresh copy of my tool, no Template itself, as large
++  # as my tool, which stands in me at its own size (miniature). A click on my lid places it and a drag out of my
++  # lid carries it (GlassBoxTopWdgt, through CreatorWdgt's two handlers), so the two cannot disagree. Undefined
++  # when the copy is refused (Widget.fullCopy throws why, and the tool says it beside the hand: Refusal.saidBy).
+   copyOfToolToHandOut: ->
+     tool = @glassBoxItem()
+     copy = Refusal.saidBy tool, => tool.fullCopy()
+     return undefined unless copy?
+     copy.isTemplate = false
+-    copy.setExtent @toolOwnExtent if @toolOwnExtent?
+     copy
+ 
+   # The widget a TAP on me actually reaches, which is therefore what any PROJECTION of this cell
+@@ -108,9 +113,11 @@ class GlassBoxBottomWdgt extends BoxWdgt
+ 
+   # MY LID LEFT ME, wherever it went (destroyed, or re-parented by "Attach"): I forget it, so a tap on
+   # me reaches my tool again and I never name a widget standing elsewhere, or a destroyed one (the dock
+-  # slots' rule, FrameWdgt._freeDockSlotOf). A lid re-added to me is still mine.
++  # slots' rule, FrameWdgt._freeDockSlotOf). A lid re-added to me is still mine. The frame that shows my
++  # tool small, the same.
+   _reactToChildRemoved: (child) ->
+     @lid = undefined if child is @lid and child.parent isnt @
++    @miniature = undefined if child is @miniature and child.parent isnt @
+ 
+   # ===== my look =====
+ 
+@@ -202,9 +209,10 @@ class GlassBoxBottomWdgt extends BoxWdgt
+         @_paintChildrenInsideMyRoundedOutline aContext, damagedPartOfMe, appliedShadow, radii
+     @_paintOverlaysOverMySubtree aContext, clippingRectangle, appliedShadow
+ 
+-  # I SEAT EACH CHILD BY ITS ROLE (the two roles, my header): the target at my whole side, a tool under
+-  # my lid at the mark box's. A target whose face is a picture is told the mark box's side (glyphSize)
+-  # BEFORE it is seated, since a button lays its face out as its box is applied.
++  # I SEAT EACH CHILD BY ITS ROLE (the two roles, my header): the target at my whole side, a product's
++  # picture under its creator at the mark box's, a widget of the person's own shown small in the mark box.
++  # A target whose face is a picture is told the mark box's side (glyphSize) BEFORE it is seated, since a
++  # button lays its face out as its box is applied.
+   _reLayoutSelf: ->
+ 
+     @_repaintAsOneUnit =>
+@@ -221,6 +229,8 @@ class GlassBoxBottomWdgt extends BoxWdgt
+         else if w is target
+           w.glyphSize = markSide if w.drawsFaceInToolMarkBox
+           @_seatAtSide w, @width()
++        else if w is @miniature
++          w._showSmallInNoSettle @bounds.insetBy (@width() - markSide) / 2
+         else
+           @_seatAtSide w, markSide
+ 
+diff --git a/src/TrackingTransformFrameWdgt.coffee b/src/TrackingTransformFrameWdgt.coffee
+index 384d82a8..418dc4d1 100644
+--- a/src/TrackingTransformFrameWdgt.coffee
++++ b/src/TrackingTransformFrameWdgt.coffee
+@@ -42,7 +42,7 @@ class TrackingTransformFrameWdgt extends TransformFrameWdgt
+   # _reLayoutMayResizeOwnWidth exclusion is kept verbatim (the §6 early-settle width caution).
+   _reLayout: (newBoundsForThisLayout) ->
+     super
+-    content = @_soleContent()
++    content = @soleContent()
+     if content? and !content.layoutIsValid and !content._reLayoutMayResizeOwnWidth?()
+       content._reLayout()
+     @_reLayoutChildren()
+@@ -79,7 +79,7 @@ class TrackingTransformFrameWdgt extends TransformFrameWdgt
+   _reLayoutChildren: (arrangeDriven = false) ->
+     content = @childrenNotHandlesNorCarets()?[0]
+     return if !content?
+-    newSlot = new Rectangle content.left(), content.top(), content.right(), content.bottom()
++    newSlot = @_slotRound content
+     return if newSlot.equals @bounds
+     # Bug-D fix (anchor stability): an undefined anchor means "slot centre", so an
+     # EXTENT change moves the anchor and rigidly translates every persisting screen
+@@ -150,7 +150,7 @@ class TrackingTransformFrameWdgt extends TransformFrameWdgt
+   # and a re-hug that changes the slot is a frame change, so the engine's frame-change up-edge
+   # re-fits the parent (no new wiring).
+   # ---------------------------------------------------------------------------
+-  # (_soleContent lives on the base TransformFrameWdgt — hoisted with the lens overrides.)
++  # (soleContent lives on the base TransformFrameWdgt — hoisted with the lens overrides.)
+ 
+   # Parent arrange sizes ME → size my content, then re-hug the slot to it. I override the POLYMORPHIC
+   # _applyExtent (like StretchablePanel / Stack / Viewport / TextWdgt add their re-fit here), NOT the
+@@ -166,7 +166,7 @@ class TrackingTransformFrameWdgt extends TransformFrameWdgt
+   # forwards. (When aPoint == @extent(), content._applyExtent would no-op anyway; the guard just also
+   # keeps _reLayout's spurious self-apply inert.)
+   _applyExtent: (aPoint) ->
+-    content = @_soleContent()
++    content = @soleContent()
+     return super aPoint if @transformSpec.isIdentity() or !content?
+     # DELIBERATELY NOT mode-gated (owner correction, claimsSpace arc S2 2026-07-17): _applyExtent
+     # is how a DICTATING container (the stretchable panel's fractional model, a window sizing its
+@@ -197,7 +197,7 @@ class TrackingTransformFrameWdgt extends TransformFrameWdgt
+   # calls this, and the window's as its width→height sizing of its content (Path B) — never my own
+   # _reLayout — so no stale-extent guard is needed.
+   _setWidthSizeHeightAccordingly: (newWidth) ->
+-    content = @_soleContent()
++    content = @soleContent()
+     return super newWidth if @transformSpec.isIdentity() or !content?
+     if @_claimsSpaceFromMyContainer()
+       # claiming (MODE GATE above): FIXED FIGURE — report the CLAIMED height, touch nothing.
+@@ -220,7 +220,7 @@ class TrackingTransformFrameWdgt extends TransformFrameWdgt
+   # as a window's content my window never reads my claim, while the memo, undefined at every re-hug
+   # (_reLayoutChildren above), can at worst false-fire an idempotent re-lay of the window.
+   preferredExtentForWidth: (availW) ->
+-    content = @_soleContent()
++    content = @soleContent()
+     return super availW if @transformSpec.isIdentity() or !content? or @_claimsSpaceFromMyContainer()
+     content.preferredExtentForWidth availW
+ 
+@@ -231,6 +231,6 @@ class TrackingTransformFrameWdgt extends TransformFrameWdgt
+   # @minimumExtent FIELD directly (see Widget.__commitExtent), not this getter, so overriding it here does not
+   # perturb my own slot commits.
+   getMinimumExtent: ->
+-    content = @_soleContent()
++    content = @soleContent()
+     return super() if @transformSpec.isIdentity() or !content? or @_claimsSpaceFromMyContainer()
+     content.getMinimumExtent()
+diff --git a/src/TransformFrameWdgt.coffee b/src/TransformFrameWdgt.coffee
+index dfd82523..daa14e32 100644
+--- a/src/TransformFrameWdgt.coffee
++++ b/src/TransformFrameWdgt.coffee
+@@ -111,7 +111,7 @@ class TransformFrameWdgt extends PanelWdgt
+   # title naming me should name the DISPLAYED thing, not the invisible plumbing. An empty
+   # authored island falls back to its own name.
+   colloquialName: ->
+-    @_soleContent()?.colloquialName() ? "transform frame"
++    @soleContent()?.colloquialName() ? "transform frame"
+ 
+   # I am no surface: I answer no panel look (not the generic panel's), so a text standing in me
+   # finds no page fill to melt into (SimpleTextWdgt._fillOfMyPage), and nothing paints me.
+@@ -191,7 +191,7 @@ class TransformFrameWdgt extends PanelWdgt
+ 
+   # I cast my content's shadow for it, so none where it casts none: a turned eraser mark's
+   castsShadow: ->
+-    super() and (@_soleContent()?.castsShadow() ? true)
++    super() and (@soleContent()?.castsShadow() ? true)
+ 
+   # Phase 4B-universal (§6): an EXPLICIT island drives the halo rotation protocol against its OWN spec
+   # (not the Widget base, which would wrap the island in ANOTHER sugar island). screenAnchor honours an
+@@ -235,16 +235,23 @@ class TransformFrameWdgt extends PanelWdgt
+   _wrapContent: (contentWidget) ->
+     @_settleLayoutsAfter => @_wrapContentNoSettle contentWidget
+ 
++  # MY SLOT BOX ROUND `content`: its box; round a figure that is itself turned or scaled (an island), the box that
++  # figure shows in, since I clip what I show to my slot.
++  _slotRound: (content) ->
++    box = content.scrollOverflowBoundsInParentPlane?() ? content.bounds
++    new Rectangle box.left(), box.top(), box.right(), box.bottom()
++
+   # Wrap an existing widget: the slot box becomes the widget's current bounds (the
+   # untransformed footprint), and the widget becomes the island's single free-
+   # floating child, keeping its absolute position (virtual ≡ screen at identity).
+   _wrapContentNoSettle: (contentWidget) ->
+-    @bounds = new Rectangle contentWidget.left(), contentWidget.top(), contentWidget.right(), contentWidget.bottom()
++    @bounds = @_slotRound contentWidget
+     @_addNoSettle contentWidget
+     @
+ 
+-  # my single wrapped content subtree (handles/carets are chrome, never content)
+-  _soleContent: ->
++  # my single wrapped content subtree (handles/carets are chrome, never content). Public: a holder that offers
++  # what I show reads it through me (a tool cell: GlassBoxBottomWdgt.glassBoxItem)
++  soleContent: ->
+     @childrenNotHandlesNorCarets()?[0]
+ 
+   # Am I an island round `aWidget` alone -- is it all I hold, handles and carets aside? At identity too:
+@@ -319,7 +326,7 @@ class TransformFrameWdgt extends PanelWdgt
+   # am the armed carrier).
+   # ---------------------------------------------------------------------------
+   initialiseDefaultFrameContentLayoutSpec: ->
+-    content = @_soleContent()
++    content = @soleContent()
+     return super() if !content?
+     # mirror the mount seam's own guard: only create fresh on the content when it has no
+     # frame-content-capable knob — a veteran knob's explicit edits stay alive
+@@ -327,7 +334,7 @@ class TransformFrameWdgt extends PanelWdgt
+     @_contentStackSpec = content._contentStackSpec
+ 
+   initialiseDefaultVerticalStackLayoutSpec: ->
+-    content = @_soleContent()
++    content = @soleContent()
+     return super() if !content?
+     # the content's own initialiser carries the keep-a-capable-knob guard
+     content.initialiseDefaultVerticalStackLayoutSpec()
+@@ -344,6 +351,17 @@ class TransformFrameWdgt extends PanelWdgt
+   setScale: (s) ->
+     @_settleLayoutsAfter => @_setScaleNoSettle s
+ 
++  # SHOWN SMALL IN `box` (a tool cell's mark box, a menu row's glyph box): scaled until all of me fits, never
++  # enlarged, and centred there. A WIDE one is never shown lower than half the box, since a line of text fitted
++  # by its length alone is a hair: it starts at the box's left edge and runs past its right one, where my holder
++  # cuts it. My content keeps its own size and its own layout: only what is shown of it is small.
++  _showSmallInNoSettle: (box) ->
++    scaleThatFits = Math.min box.width() / @width(), box.height() / @height()
++    @_setScaleNoSettle Math.min 1, Math.max scaleThatFits, box.height() / 2 / @height()
++    shownWidth = @width() * @transformSpec.scale
++    shownLeft = box.left() + (Math.max 0, box.width() - shownWidth) / 2
++    @_applyMoveTo (new Point shownLeft + (shownWidth - @width()) / 2, box.center().y - @height() / 2).round()
++
+   _setScaleNoSettle: (s) ->
+     return if !(s > 0) or s == @transformSpec.scale
+     @transformSpec = @transformSpec.withScale s   # replace the immutable spec (guarded above)
+diff --git a/src/app-kit/GlassBoxTopWdgt.coffee b/src/app-kit/GlassBoxTopWdgt.coffee
+index bae1a983..2abbc432 100644
+--- a/src/app-kit/GlassBoxTopWdgt.coffee
++++ b/src/app-kit/GlassBoxTopWdgt.coffee
+@@ -4,9 +4,9 @@
+ # cell. (A product with no glyph is pictured in its cell too, under its own creator: CreatorButtonWdgt.)
+ #
+ # I am the cell's CREATOR: what I make is the one copy my cell hands out (copyOfToolToHandOut: a fresh
+-# copy of its tool, at the size the tool came into the cell at). A click on me places it and a drag
+-# out of me carries it, through CreatorWdgt's two handlers (activated, grabbedWidgetSwitcheroo), so the
+-# two gestures make one thing.
++# copy of its tool, as large as the tool). A click on me places it and a drag out of me carries it,
++# through CreatorWdgt's two handlers (activated, grabbedWidgetSwitcheroo), so the two gestures make one
++# thing.
+ #
+ # I paint nothing. My hover / press state is the one the cell under me shows (CreatorWdgt tells it;
+ # GlassBoxBottomWdgt asks the hand about the widget a tap on it reaches, which is me).
+diff --git a/src/app-kit/OverflowChevronButtonWdgt.coffee b/src/app-kit/OverflowChevronButtonWdgt.coffee
+index 31f8b611..55bf45be 100644
+--- a/src/app-kit/OverflowChevronButtonWdgt.coffee
++++ b/src/app-kit/OverflowChevronButtonWdgt.coffee
+@@ -48,7 +48,7 @@ class OverflowChevronButtonWdgt extends IconButtonWdgt
+       tool = cell.glassBoxItem?() ? cell
+       # The row names its tool as a pointer resting on its cell is told: by the hover words of the cell's
+       # LID where it wears one with words (a piece of art's is its product's creator, whose words are the
+-      # product's name: "heart"; a lid over a person's own tool repeats the tool's word below), else by the
++      # product's name: "heart"; a person's own widget's say which widget it is, ToolPanelWdgt._cellFor), else by the
+       # tool's own word: the name it states as a tool in a panel (toolName: a toothpaste icon's
+       # "toothpaste" -- a fact of its own, since it shows no tooltip), else the tooltip it shows, which
+       # names it ("change font"), else its colloquial name -- capitalised as a row is ("Change font"); the
+@@ -68,7 +68,7 @@ class OverflowChevronButtonWdgt extends IconButtonWdgt
+         MenuRowReflectionSpec.enabledWhile cell, "holdsToolWithNothingToActOn", false
+       menu.addMenuItem label, @, "triggerToolFromMenu",
+         arg1: cell
+-        icon: @_miniatureOf tool
++        icon: @_miniatureOf (cell.miniature ? tool)
+         reflection: reflection
+         enablement: enablement
+     menu.popUpAtHand()
+@@ -77,6 +77,8 @@ class OverflowChevronButtonWdgt extends IconButtonWdgt
+   # The picture is taken HERE, at pop time, from the tool as it stands -- the same derive-at-pop
+   # rule the rest of this menu follows, so a strip that re-arranges never leaves a stale portrait
+   # behind; the menu is transient and goes with the strip.
++  #   A widget of the person's own is pictured as its cell shows it: what is handed here is the frame that
++  # shows it small (GlassBoxBottomWdgt.miniature).
+   #   A COPY is photographed rather than the tool itself, because fitting it to the glyph box
+   # means resizing it, and the tool on the strip must not move. A copy comes back a detached root
+   # (Duplicator), so neither its resize nor its destruction reaches the strip. It exists for one
+diff --git a/src/app-kit/ToolPanelWdgt.coffee b/src/app-kit/ToolPanelWdgt.coffee
+index a8da52e1..67f8284d 100644
+--- a/src/app-kit/ToolPanelWdgt.coffee
++++ b/src/app-kit/ToolPanelWdgt.coffee
+@@ -94,23 +94,25 @@ class ToolPanelWdgt extends PanelWdgt
+ 
+       @_invalidateLayout()
+ 
+-  # A CELL HOLDING `tool`, seated provisionally at my corner (the arrange my add schedules places it). The tool
+-  # stands in it at the size it comes in at, which the cell keeps: what a copy of it leaves the cell at
+-  # (GlassBoxBottomWdgt.toolOwnExtent). A tool that is there only to be looked at (not actionableAsThumbnail, or
+-  # one that comes with `lid`) wears a LID, which is what the pointer rests on: `lid`, a product's creator over a
+-  # picture of its product, else a GlassBoxTopWdgt, which hands out a copy of the tool and whose tooltip is the
+-  # tool's NAME -- the word the tool states for what it is in a panel (toolName: "rectangle", "map pin") -- else
+-  # the tooltip the tool shows itself (an app launcher, a button dropped into the panel); a tool with neither
+-  # gets a lid with no tooltip.
++  # A CELL HOLDING `tool`, seated provisionally at my corner (the arrange my add schedules places it). A tool that
++  # is there only to be looked at (not actionableAsThumbnail, or one that comes with `lid`) wears a LID, which is
++  # what the pointer rests on: `lid`, a product's creator over a picture of its product, else, over a widget of the
++  # person's own, a GlassBoxTopWdgt, which hands out a copy of it. The person's widget keeps its own size, shown
++  # small by its cell (GlassBoxBottomWdgt.showSmall), and its lid's tooltip says WHICH widget it is: the word it
++  # states for what it is in a panel (toolName: "rectangle", "map pin"), else the tooltip it shows itself (an app
++  # launcher, a button dropped into the panel), else its row's name with what tells it from another of its kind
++  # (Widget.distinguishedRowName) -- read through the frame of a widget turned or scaled, whose own name is a
++  # frame's.
+   _cellFor: (tool, lid) ->
+     cell = new GlassBoxBottomWdgt
+-    cell.toolOwnExtent = tool.extent()
+-    cell.add tool
+-
+-    if lid? or !tool.actionableAsThumbnail
+-      unless lid?
+-        lid = new GlassBoxTopWdgt
+-        lid.toolTipMessage = tool.toolName ? tool.toolTipMessage
++    if lid? or tool.actionableAsThumbnail
++      cell.add tool
++    else
++      lid = new GlassBoxTopWdgt
++      named = tool.soleContent?() ? tool
++      lid.toolTipMessage = named.toolName ? named.toolTipMessage ? named.distinguishedRowName()
++      cell.showSmall tool
++    if lid?
+       cell.add lid
+       cell.lid = lid
+ 
+diff --git a/src/basic-widgets/menu-system/InertIconHolderWdgt.coffee b/src/basic-widgets/menu-system/InertIconHolderWdgt.coffee
+index b36d0d5f..6e69f1dc 100644
+--- a/src/basic-widgets/menu-system/InertIconHolderWdgt.coffee
++++ b/src/basic-widgets/menu-system/InertIconHolderWdgt.coffee
+@@ -78,6 +78,15 @@ class InertIconHolderWdgt extends Widget
+   # the two rendering backends are not obliged to agree about pixel for pixel.
+   _takePictureOf: (aWdgt, fitInto) ->
+     extent = @_extentFitting aWdgt, fitInto
++    # A WIDGET SHOWN SMALL (a tool cell's miniature, GlassBoxBottomWdgt) is shown small in my box as it is in its
++    # cell, never re-laid at the box's size: its frame draws it scaled as it does on the strip, and the shot
++    # itself is still one device pixel to one.
++    if aWdgt._showSmallInNoSettle?
++      box = new Rectangle 0, 0, extent.x, extent.y
++      aWdgt._showSmallInNoSettle box
++      @raster = aWdgt.fullImage bounds: box, noShadow: true
++      @__commitExtent extent
++      return
+     # A WIDGET WITH CHILDREN IS SIZED THROUGH THE SETTLE: its apply (Widget._applyExtent) only SCHEDULES
+     # the re-lay of its interior, so a face sized that way would still stand at its strip size when shot,
+     # and the picture would be its corner. The public setter settles the widget's own subtree before it
+diff --git a/src/macros/MACRO-PATTERNS.md b/src/macros/MACRO-PATTERNS.md
+index e3835f37..5867538a 100644
+--- a/src/macros/MACRO-PATTERNS.md
++++ b/src/macros/MACRO-PATTERNS.md
+@@ -1413,13 +1413,14 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
+   lid is the product's creator (`cell.lid instanceof CreatorButtonWdgt`, its hover words the product's name), and what lands
+   is made afresh by its row, at the row's size (a speech bubble's 130 x 100), while the picture stays in its cell. A widget a
+   PERSON put into a toolbar (`tb.contents.add w` on a `new ToolbarWdgt`, before its window opens) lies under a
+-  `GlassBoxTopWdgt`, and what lands is the cell's one copy (`GlassBoxBottomWdgt.copyOfToolToHandOut`), at the size the tool
+-  came into the cell at (the cell keeps it, `toolOwnExtent`). Either is centred under the pointer, so its top-left is the
++  `GlassBoxTopWdgt`, standing in its cell at its own size inside the frame that shows it small (its cell is
++  `w.parent.parent`, `cell.glassBoxItem()` answers it, `cell.miniature` is the frame), and what lands is the cell's one copy
++  (`GlassBoxBottomWdgt.copyOfToolToHandOut`), as large as it. Either is centred under the pointer, so its top-left is the
+   drop point minus half its extent, floored. A CLICK on the cell (`@moveToAndClick_InputEvents cell`) places the very same
+   thing, at the same size, through the lid, a creator (`CreatorWdgt.activated`: floating, with no window to take it, beside
+-  the tool on the desktop). Assert the extent and place by value; a copy's size is the cell's, so prove such a test by
+-  making `copyOfToolToHandOut` skip its resize through a `--prelude=` plant (the copy then leaves at the thumbnail's
+-  32 x 32), and a product's is its row's, proven by a plant on `ProductCatalog.make`. A tool whose copy is refused hands
++  the tool on the desktop). Assert the extent and place by value; a copy's size is the tool's own, so prove such a test by
++  making `showSmall` add the tool itself through a `--prelude=` plant (the cell then sizes it to the mark box and the copy
++  leaves at 32 x 32), and a product's is its row's, proven by a plant on `ProductCatalog.make`. A tool whose copy is refused hands
+   out nothing, by either gesture (`macroRefusedToolCopyIsNotCarried`: a `DOMRect` planted on a person's own tool; the
+   message the copier shows is found by the widget that raised it, `m.target`). No new verb.
+ - **Drag a widget into a container** (`macroSimpleDocumentManualBuildAndScroll`, `macroIconDroppedIntoDocumentFlows`):

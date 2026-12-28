@@ -1,0 +1,658 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index e257bf0ee2..c8ba104fb6 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -104,7 +104,7 @@ Node tooling here needs `npm i` here (Puppeteer) and `npm ci` in `../Fizzygum` (
+ - `node scripts/make-diff-page.js <SystemTest_name...> [--dprs=1,2] [--out=DIR]` (or **`fg diffpage <name...>`**, which kills leftover browsers first) — **build a self-contained local HTML review page** that shows, for every CHANGED screenshot of the given tests, three columns side by side: committed **reference** | the current build's **render** | live CSS `mix-blend-mode:difference` (bright = changed), full uncropped and each fitted to its column, with a diff-amplification slider. It dumps live renders **serially** via `run-macro-test-headless.js --dump-failures` (one browser at a time) and **never writes into the references** (read-only). **Each test×dpr gets one of THREE outcomes, never two** — CHANGED (pixel failure, every image dumped), UNCHANGED (the test PASSED alone), INVALID (the run measured nothing or not everything: a crash, a stale-build/bad-name refusal, an assertion failure with no picture, a lost image, a MACRO INCOMPLETE) — recorded per group as `run.json` + `run.log` in the work dir, so `--assemble-only` and `fg classify` read the same answer. ⚠ Zero images never means unchanged on its own: a crashed dump leaves zero images too, and the runner exits 1 for a crash exactly as for a real failure — the runner's `TEST PASSED`/`TEST FAILED` line and its `failureImages` count are what separate them (logic + corpus: `scripts/lib/diffwork.js`, `lib/diffwork-selftest.js`). Prereq: a build whose render already reflects the change under review (build AFTER vendoring/patching). Its header has the rest.
+ - `node scripts/derive-inspector-churn-set.js [--check|--write]` (or `npm run derive-inspector-churn-set`) — re-derives `scripts/inspector-churn-set.json`, the tests `fg recapture-inspector` recaptures; its header has the rest.
+ - `node scripts/run-sequence-headless.js [--dpr=N] [--browser=chrome|webkit] [--dump=<substr>] SystemTest_A SystemTest_B …` — run a NAMED SUBSET of tests **IN ORDER, in ONE browser process** (a single shared world, reset between each). ⚠ That is what makes a new test's FOLLOWER proof real: a leak is seen only at a FOLLOWING reset, and in manifest order a follower that sorts earlier (`macroAnalogClock…` sorts before nearly everything) would run FIRST and leave the new test unswept, reading clean. Run `[predecessor, victim]`; a fail *is* the leak, reproduced deterministically — then bisect the predecessors. ⚠ A sequence is an ORDER, so a name the run cannot play is refused before anything plays, exit 2 (the "nothing was measured" family): a name with no `tests/<name>/` directory (checked before a browser launches — to the player an empty selection is the WHOLE manifest), and a test the page's own filter drops (this run's pointer kind), named with its reason. Its header has the rest.
+-- `node scripts/recapture.js [--dprs=1,2] [--pointer=finger] [--jobs=N] SystemTest_A …`  **or**  `node scripts/recapture.js --auto [--dprs=1,2] [--pointer=finger]` — **RELIABLE batch recapture with a COMPLETENESS GATE — prefer this over eyeballing a "footprint".** Then it RE-RUNS THE FULL SUITE at every recaptured density and prints an unambiguous verdict: `✅ RECAPTURE COMPLETE` (suite green AND every capture written) or `❌ RECAPTURE INCOMPLETE`. The tests that still fail are each classified as *needs-recapture* (a PIXEL signal: mismatch verdict lines OR retained failure images) vs *needs-a-fix* (non-pixel — an assertion or error — in BOTH of two single-process samples; a failing verify with no pixel signal is always sampled twice, because a load-sensitive test can flip failure modes run-to-run and one 0-image sample mis-filed a pixel-stale test on 2026-08-13) vs *UNSTABLE* (fails then passes across the two samples — never auto-recaptured, investigate via DETERMINISM.md). Its header has the rest.
++- `node scripts/recapture.js [--dprs=1,2] [--pointer=finger] [--jobs=N] SystemTest_A …`  **or**  `node scripts/recapture.js --auto [--dprs=1,2] [--pointer=finger]` — **RELIABLE batch recapture with a COMPLETENESS GATE — prefer this over eyeballing a "footprint".** Then it RE-RUNS THE FULL SUITE at every recaptured density: `✅ RECAPTURE COMPLETE` (suite green AND every capture written), `❌ RECAPTURE INCOMPLETE` (stale references remain) or `❌ THE SUITE IS NOT GREEN` (recapturing changes nothing). The suite's verdict stands: a failed test is run ALONE only to say what it is — a stale reference, a fault to fix, UNSTABLE (it renders two ways: never recaptured again, DETERMINISM.md), failed by what another test LEFT BEHIND (the suite's log names that test), or failing in the suite only — and none of these is excused. The kinds and the words: `lib/recapture-verdict.js`.
+ 
+ - `node scripts/run-atlas-fuzz.js [--rounds=N] [--seed=N] [--max-ms=N] [--no-rigs|--rigs-only]` (or **`fg fuzz`**, or `npm run fuzz --`) — **ON-DEMAND fault injection that measures the COVERAGE of the SWCanvas text-settle gate.** ⛔ **NOT a test and NOT a gate** — it is nondeterministic by construction, must never live in `tests/`, and is deliberately not a gauntlet leg (owner-declined 2026-07-29). ⚠ **A fuzz failure is NEVER a reason to recapture a reference** — fix the READ (add `yield "waitForScreenshotReady"` before the measurement). **THREE verdicts, never two: PASS (0) / FAIL (1) / INVALID (2).** INVALID means the run measured *nothing* — injection not proven live in every shard, or a shard `DISCONNECTED`/`STALLED`/incomplete — and it exists because `failed: 0` is emitted by shards that died before running anything, so a no-op injector reporting 268/268 would certify coverage that was never tested. Its header has the rest.
+ - `node scripts/graph-liveness-headless.js` (or **`fg graph`**, a presuite and gauntlet leg) — **the widget-graph LIVENESS CONTRACT, end to end (~35s, one browser).** The `storage` leg below gates the classifier's IDEMPOTENCE; this gates its SEMANTICS, driving the REAL drain station through real chokepoints (never calling the classifier directly): wire death severs the living producer's record (no re-declaration onto the corpse, no delivery into it, no tracking re-subscription FROM it — before the graph-edges §4.3 arc all three happened silently); the collector files by the three-edge union (wire into a bin resident ⇒ shelf, un-wire ⇒ bin, nested targets shelve the whole resident, a LOST resident's wires confer nothing until a reference activates it and then RELAY in the same classification, a COMMAND edge confers nothing); the close paths' `anyReferenceOrWireIntoWdgt` (internal wiring never parks, an outside wire into a descendant does, bin-held holders count); `graphEdgesOut` terminates on SimpleTextWdgt/TitleWdgt, and a wired SimpleTextWdgt enumerates its flow edge through what it inherits from `ControllerWdgt` (`SUPER_CHAIN_TERMINATES`); and **trash = sever + close** (reference-widgets plan §4.3): `moveToTrash` cuts exactly the edges the query counts — the two ride ONE shared walk, so they cannot disagree — then files to the bin where the drain KEEPS it, the conditional menu row's `_wouldTrashSeverAnything` answers both ways, a referent's DEATH severs its dangling shortcuts (the reference half of no-edge-outlives-its-target), and BOTH bin drop surfaces — the open window and the desktop icon — carry trash intent (plan R5): a user drop severs and sticks, while automatic filing (the `_addNoSettle` path) never severs; and **the arrow contract** (reference-widgets plan §4.4, glyph = copy semantics): a FILING leaves a content-presenting icon (`representsContents` true, bare art) whose `fullCopy` DEEPENS — fresh referent figures filed to the SHELF, tracker-enrolled, transitive through in-folder content icons, the original untouched, the copies surviving a real drain (the declaration never feeds liveness) — while "Create shortcut" keeps the arrow'd alias whose copy SHARES the referent, the bin opener's context menu carries no "Duplicate" row where a plain widget's does, and the shortcut-class seam (`Widget._buildShortcutWidget`) holds on the FILING path (a filed script window keeps its script-ness). Its header has the rest.
+diff --git a/scripts/lib/gate-tokens-selftest.js b/scripts/lib/gate-tokens-selftest.js
+index 9898dc475b..b57cdf16fb 100644
+--- a/scripts/lib/gate-tokens-selftest.js
++++ b/scripts/lib/gate-tokens-selftest.js
+@@ -42,7 +42,7 @@ const { compiledFiles } = require('../../../Fizzygum/buildSystem/lib/source-file
+ const {
+   GATE_TOKENS, NOT_GATED, NOT_GATED_KINDS, gateTokenIn,
+   failingConsoleLine, failingPageError, UNTOKENIZED_CONSOLE_ERROR, UNCAUGHT_PAGE_ERROR, caughtErrorsWindow,
+-  DECLARABLE_CAUGHT_ERRORS,
++  DECLARABLE_CAUGHT_ERRORS, leftBehindLine, leftBehindBy,
+ } = require('./gate-tokens');
+ 
+ const WORKSPACE = path.resolve(__dirname, '..', '..', '..');
+@@ -209,6 +209,20 @@ const say = (ok, msg) => { judged++; console.log((ok ? '  ok   ' : '  FAIL ') +
+     stale.line === 'STALE_ALLOWLIST_ENTRY expectsCaughtErrors SystemTest_x: STEP_ERROR was declared and never emitted',
+   'window: a stale entry names the test and the token, its line led by its own gated token (got ' + JSON.stringify(stale) + ')');
+   say(w.current() === 'SystemTest_x', 'window: current() names the test the latest marker named (got ' + w.current() + ')');
++  // what an earlier test of the page left behind: the test that left it, named once a test, by the page's first such line
++  const leftBy = (what, consoleLines, want) => {
++    const page = caughtErrorsWindow();
++    const got = consoleLines.flatMap((entry) => page.judge(entry[0], entry[1])).map((f) => f.test + '<-' + (f.leftBy || 'none'));
++    say(got.join('|') === want.join('|'), 'left behind: ' + what + ' (got ' + got.join('|') + ')');
++  };
++  const starts = (name) => ['log', 'CAUGHT_ERRORS_EXPECTED ' + name + ': '], ends = (name) => ['log', 'CAUGHT_ERRORS_EXPECTED_END ' + name];
++  const ESCAPED = ['error', 'WORLD_INVENTORY_ESCAPED RectangleWdgt#9 held at x'], DRIFT = ['error', 'WORLD_CONSTRUCTION_DRIFT f firstWorld=0 thisWorld=1'];
++  leftBy('the test played before the first one it fails, for every test it fails, on its first line alone',
++    [starts('A'), ends('A'), starts('B'), ends('B'), starts('C'), ESCAPED, ESCAPED, ends('C'), starts('D'), DRIFT, ends('D')], ['C<-B', 'C<-none', 'D<-B']);
++  leftBy('no test, where the page had played none', [starts('A'), ESCAPED, ends('A'), starts('B'), ESCAPED], ['A<-none', 'B<-none']);
++  leftBy('no test, for a token that is no opening reset\'s', [starts('A'), ends('A'), starts('B'), ['error', 'PAINT_ERROR x']], ['B<-none']);
++  const said = leftBehindBy('[shard 3] ' + leftBehindLine('SystemTest_a', 'SystemTest_b') + '\n[shard 0] LEFT BEHIND nothing of the kind\n[shard 12] ' + leftBehindLine('SystemTest_a', 'SystemTest_c') + '\n');
++  say([...said].join('|') === 'SystemTest_b,SystemTest_a|SystemTest_c,SystemTest_a', 'left behind: a log\'s lines are read back as they are written (got ' + [...said].join('|') + ')');
+   // the judge's list of declarable tokens is the harness's own: two copies held equal, so neither can drift
+   const harness = fs.readFileSync(path.join(WORKSPACE, 'Fizzygum-tests', 'Automator-and-test-harness-src', 'AutomatorPlayer.coffee'), 'utf8');
+   const declared = /^\s*@DECLARABLE_CAUGHT_ERRORS:\s*\[([^\]]*)\]/m.exec(harness);
+diff --git a/scripts/lib/gate-tokens.js b/scripts/lib/gate-tokens.js
+index 464056ed88..1f35952870 100644
+--- a/scripts/lib/gate-tokens.js
++++ b/scripts/lib/gate-tokens.js
+@@ -204,6 +204,10 @@ function failingPageError(message) {
+ //     and a marker naming it, or any token outside DECLARABLE_CAUGHT_ERRORS below, excuses nothing here either.
+ // judge(type, text) answers the failing lines this console line makes, [{ test, token, line }] (none, one, or the
+ // stale entries a marker closes); a marker line itself never fails (it carries the very tokens it declares).
++// A test's first failing line of a LEFT_BEHIND_TOKENS token carries leftBy, the test that left the thing behind: those
++// tokens fire at a test's OPENING reset, so what they found was left by the test played before it on that page (null
++// when it is the page's first). The first such line of a page decides it for the page, since what was left stays and
++// fails each test after it.
+ // current() is the test a line would be filed under now (null before any marker); close() answers what the page's
+ // open window still owes. A caller files those only for a page that played its run to the end: a window left open
+ // on a page that STALLED, crashed or stopped answering is a test that never ended, which the caller already fails
+@@ -216,8 +220,19 @@ const START_MARKER_RE = /^CAUGHT_ERRORS_EXPECTED (\S+): ?([A-Z0-9_,]*)$/;
+ // harness regression, a plant's rewrite) excuses nothing: defence in depth, since a settle that throws is a defect.
+ const DECLARABLE_CAUGHT_ERRORS = ['PAINT_ERROR', 'STEP_ERROR', 'INPUT_ERROR'];
+ 
++// The tokens of the audits a test's opening reset runs (WorldTestSupport: the object-lifetime inventory and the
++// construction ratchet), and the line a suite runner prints of each test they fail: written and read here alone.
++const LEFT_BEHIND_TOKENS = ['WORLD_INVENTORY_', 'WORLD_CONSTRUCTION_DRIFT'];
++const leftBehindLine = (leaver, victim) => 'LEFT BEHIND by ' + leaver + ': what fails ' + victim +
++  ' — node scripts/run-sequence-headless.js ' + leaver + ' ' + victim;
++// a suite log's text -> Map: each test failed by what another left behind -> the test that left it
++const leftBehindBy = (text) => new Map([...String(text).matchAll(/^\[shard \d+\] LEFT BEHIND by (\S+): what fails (\S+) — /gm)].map((m) => [m[2], m[1]]));
++
+ function caughtErrorsWindow() {
+   let current = null;   // the test the latest marker named
++  let before = null;    // the test played before it on this page
++  let leaver;           // the test whose leavings failed a test of this page first (null: no test had played yet)
++  let toldOf;           // the latest test whose lines said so
+   let open = null;      // { test, declared, seen } while a test's window is open
+   const owed = () => {
+     if (!open) return [];
+@@ -237,6 +252,7 @@ function caughtErrorsWindow() {
+     const start = type === 'log' && first.startsWith(START_MARKER) ? START_MARKER_RE.exec(first) : null;
+     if (start) {
+       const stale = owed();
++      before = current;
+       current = start[1];
+       const named = start[2] ? start[2].split(',') : [];
+       open = { test: start[1], declared: named.filter((token) => DECLARABLE_CAUGHT_ERRORS.includes(token)), seen: new Set() };
+@@ -246,7 +262,11 @@ function caughtErrorsWindow() {
+     if (!failing) return [];
+     const lead = type === 'error' && open ? LEADING_TOKEN_RE.exec(String(text).trimStart()) : null;
+     if (lead && open.declared.includes(lead[1])) { open.seen.add(lead[1]); return []; }
+-    return [{ test: current, token: failing.token, line: failing.line }];
++    const filed = { test: current, token: failing.token, line: failing.line };
++    if (!LEFT_BEHIND_TOKENS.includes(failing.token) || toldOf === current) return [filed];
++    if (leaver === undefined) leaver = before;
++    toldOf = current;
++    return [{ ...filed, leftBy: leaver }];
+   }
+   return { judge, close: owed, current: () => current };
+ }
+@@ -254,5 +274,5 @@ function caughtErrorsWindow() {
+ module.exports = {
+   GATE_TOKENS, NOT_GATED, NOT_GATED_KINDS, gateTokenIn,
+   failingConsoleLine, failingPageError, UNTOKENIZED_CONSOLE_ERROR, UNCAUGHT_PAGE_ERROR,
+-  caughtErrorsWindow, DECLARABLE_CAUGHT_ERRORS,
++  caughtErrorsWindow, DECLARABLE_CAUGHT_ERRORS, LEFT_BEHIND_TOKENS, leftBehindLine, leftBehindBy,
+ };
+diff --git a/scripts/lib/recapture-verdict-selftest.js b/scripts/lib/recapture-verdict-selftest.js
+new file mode 100644
+index 0000000000..19f7af8be6
+--- /dev/null
++++ b/scripts/lib/recapture-verdict-selftest.js
+@@ -0,0 +1,77 @@
++#!/usr/bin/env node
++'use strict';
++/*
++ * recapture-verdict-selftest.js — the acceptance corpus for lib/recapture-verdict.js: what a test that failed the
++ * completeness suite is, and what recapture.js says and exits for the whole run.
++ *
++ * SHIP GATE: only a run with no failed test, no failed capture and no unread suite is COMPLETE. The tool's one
++ * dangerous answer is "✅ RECAPTURE COMPLETE — the full suite is GREEN" over a suite that failed: a test that passes
++ * when run alone was once dropped as load, so a leaking test's victims, and any fault only the suite shows, read as a
++ * green run. So every kind of entry is judged alone, in every combination, and none of them may exit 0.
++ *
++ * RUN:  node scripts/lib/recapture-verdict-selftest.js        (exit 0 = gate holds)
++ */
++const { needsASecondRun, classifySuiteFailure, entryLine, recaptureVerdict } = require('./recapture-verdict');
++const cases = require('../../../Fizzygum/buildSystem/lib/selftest-verdict').cases('recapture-verdict');
++const check = (label, good, detail) => cases.check(good, label, detail);
++
++const PASS = { pass: true, mismatches: 0, failureImages: 0 }, SHOT = { pass: false, mismatches: 2, failureImages: 2 };
++const LINES_ONLY = { pass: false, mismatches: 1, failureImages: 0 }, IMAGES_ONLY = { pass: false, mismatches: 0, failureImages: 1 };
++const ASSERTION = { pass: false, mismatches: 0, failureImages: 0 }, NO_COUNT = { pass: false, mismatches: 0, failureImages: null };
++const T = 'SystemTest_x', LEAVER = 'SystemTest_leaver';
++const kindOf = (runs) => classifySuiteFailure({ test: T, dpr: '1', ...runs });
++
++// ---- which test is run a second time
++for (const [what, run, want] of [['a pass', PASS, false], ['a mismatch', SHOT, false], ['a mismatch with no image kept', LINES_ONLY, false],
++  ['an image kept with no line', IMAGES_ONLY, false], ['an assertion', ASSERTION, true], ['a run with no count', NO_COUNT, true]]) {
++  check('second run: ' + what, needsASecondRun(run) === want);
++}
++
++// ---- what each failure is
++for (const [what, runs, want] of [
++  ['a mismatch alone too is a stale reference', { alone: SHOT }, 'PIXEL'],
++  ['a mismatch with no image kept is one too', { alone: LINES_ONLY }, 'PIXEL'],
++  ['a mismatch its second run shows is one too', { alone: ASSERTION, again: SHOT }, 'PIXEL'],
++  ['a mismatch on the reference this run captured renders two ways', { alone: SHOT, capturedHere: true }, 'UNSTABLE'],
++  ['an assertion twice is a fault', { alone: ASSERTION, again: ASSERTION }, 'FIX'],
++  ['an assertion twice in a test this run captured is a fault', { alone: ASSERTION, again: NO_COUNT, capturedHere: true }, 'FIX'],
++  ['a fail then a pass is unstable', { alone: ASSERTION, again: PASS }, 'UNSTABLE'],
++  ['a pass alone, a test named as leaving something', { alone: PASS, leftBy: LEAVER }, 'LEFT_BEHIND'],
++  ['a pass alone, nothing named', { alone: PASS }, 'SUITE_ONLY'],
++  ['a victim that is stale as well is stale', { alone: SHOT, leftBy: LEAVER }, 'PIXEL'],
++]) {
++  const got = kindOf(runs);
++  check('kind: ' + what, got.kind === want, 'got ' + got.kind);
++  check('kind: ' + what + ' — its line names it', entryLine(got).includes(T) && entryLine(got).includes('dpr1'));
++}
++
++// ---- the run's verdict
++const verdictOf = (over) => recaptureVerdict({ pointer: 'mouse', dprs: ['1', '2'], recaptured: ['SystemTest_r'], entries: [], inconclusive: [], captureFailures: [], ...over });
++const ENTRIES = {
++  PIXEL: kindOf({ alone: SHOT }), FIX: kindOf({ alone: ASSERTION, again: ASSERTION }), UNSTABLE: kindOf({ alone: ASSERTION, again: PASS }),
++  LEFT_BEHIND: kindOf({ alone: PASS, leftBy: LEAVER }), SUITE_ONLY: kindOf({ alone: PASS }),
++};
++const green = verdictOf({});
++check('a green suite, every capture written: COMPLETE, exit 0', green.outcome === 'COMPLETE' && green.exitCode === 0 && green.lines.join('\n').includes('✅ RECAPTURE COMPLETE'));
++const kinds = Object.keys(ENTRIES);
++for (let mask = 1; mask < 1 << kinds.length; mask++) {
++  const some = kinds.filter((k, i) => mask & (1 << i)), v = verdictOf({ entries: some.map((k) => ENTRIES[k]) }), text = v.lines.join('\n');
++  const stale = some.includes('PIXEL');
++  check('SHIP GATE ' + some.join('+') + ': never green, exit 1', v.exitCode === 1 && !text.includes('✅') && v.outcome === (stale ? 'INCOMPLETE' : 'NOT_GREEN'), v.outcome + ' ' + v.exitCode);
++  check('SHIP GATE ' + some.join('+') + ': says to recapture only where a reference is stale', /Re-run: {2}node scripts\/recapture\.js/.test(text) === stale && /recapturing changes nothing/.test(text) === !stale);
++}
++const saysOf = (over) => verdictOf(over).lines.join('\n');
++const victims = saysOf({ entries: [ENTRIES.LEFT_BEHIND, { ...ENTRIES.LEFT_BEHIND, test: 'SystemTest_y' }] });
++check('a leaver is named once, over its victims, with the sequence that shows it', victims.split(LEAVER + ' fails 2:').length === 2 &&
++  victims.includes('SystemTest_y') && victims.includes('node scripts/run-sequence-headless.js --dpr=1 ' + LEAVER + ' ' + T), victims);
++check('a finger run\'s commands say so', saysOf({ pointer: 'finger', entries: [ENTRIES.PIXEL] }).includes('recapture.js --auto --pointer=finger ' + T) &&
++  saysOf({ pointer: 'finger', entries: [ENTRIES.LEFT_BEHIND] }).includes('--dpr=1 --pointer=finger ' + LEAVER));
++check('a failed capture with a green suite: INCOMPLETE, exit 1, the test and its density named', (() => {
++  const v = verdictOf({ captureFailures: [['SystemTest_c', ['2']]] });
++  return v.outcome === 'INCOMPLETE' && v.exitCode === 1 && v.lines.join('\n').includes('SystemTest_c  (dpr 2)');
++})());
++for (const [what, over] of [['nothing else', {}], ['a failure at the other density', { entries: [ENTRIES.PIXEL] }], ['a failed capture', { captureFailures: [['SystemTest_c', ['2']]] }]]) {
++  const v = verdictOf({ inconclusive: ['2'], ...over });
++  check('an unread suite with ' + what + ': INCONCLUSIVE, exit 3', v.outcome === 'INCONCLUSIVE' && v.exitCode === 3 && !v.lines.join('\n').includes('✅'));
++}
++cases.done();
+diff --git a/scripts/lib/recapture-verdict.js b/scripts/lib/recapture-verdict.js
+new file mode 100644
+index 0000000000..7285c15d1c
+--- /dev/null
++++ b/scripts/lib/recapture-verdict.js
+@@ -0,0 +1,123 @@
++'use strict';
++/*
++ * recapture-verdict.js — what a test that failed recapture.js's completeness suite IS, and what the tool says about
++ * the whole run. ONE place that knows it: recapture.js plays the suite and the single runs, and reads its answers here.
++ *
++ * THE SUITE'S VERDICT STANDS. A test that failed it is run ALONE only to say what kind of failure it is, never to
++ * excuse it: no run retried alone turns a red suite into a green one (the gauntlet's rule, FAIL(passed-alone)). So a
++ * gate with any entry, of any kind, is not COMPLETE, and exits 1.
++ *
++ *   PIXEL       it mismatches alone too, on a reference this run did not capture: stale. The one kind --auto recaptures
++ *   FIX         it fails alone twice with no pixel signal: an assertion or an error
++ *   UNSTABLE    it fails and passes across its two single runs; or it mismatches the reference THIS run captured
++ *               for it, so it renders two ways. Never recaptured again: a second capture keeps whichever rendering
++ *               came up (DETERMINISM.md)
++ *   LEFT_BEHIND it passes alone, and the suite's log names the test whose leavings failed it (lib/gate-tokens.js
++ *               leftBehindBy): the fault is that OTHER test's, or what it exercises
++ *   SUITE_ONLY  it passes alone and nothing says why it failed in the suite: state another test left that no token
++ *               names, or the machine's load. A fault to find
++ *
++ * Cases: lib/recapture-verdict-selftest.js.
++ */
++
++// A single run: { pass, mismatches, failureImages }. failureImages is the harness's RETAINED-ARTIFACT count,
++// mismatches the "FAIL - no screenshots like this one" lines; either is a pixel signal (on 2026-08-13 a stale test
++// verified with failureImages=0 in one run and was filed as needing a fix).
++const isPixelSignal = (run) => run.mismatches > 0 || run.failureImages > 0;
++// a run with no pixel signal is sampled a second time: a test can flip its failure mode from run to run
++const needsASecondRun = (alone) => !alone.pass && !isPixelSignal(alone);
++
++// failure = { test, dpr, leftBy: the test named as leaving something behind (or undefined), capturedHere: this run
++// wrote its reference at this density, alone, again: the second run where one was needed }
++function classifySuiteFailure({ test, dpr, leftBy, capturedHere, alone, again }) {
++  const entry = (kind, extra) => ({ test, dpr, kind, ...extra });
++  if (alone.pass) return leftBy ? entry('LEFT_BEHIND', { leftBy }) : entry('SUITE_ONLY');
++  const pixelRun = [alone, again].find((run) => run && isPixelSignal(run));
++  if (pixelRun) return capturedHere ? entry('UNSTABLE', { capturedHere }) : entry('PIXEL', { modeFlip: pixelRun === again, mismatches: pixelRun.mismatches });
++  if (again && again.pass) return entry('UNSTABLE');
++  return entry('FIX');
++}
++
++// one line for the run's own progress, as each failure is judged
++const SAID = {
++  PIXEL: (e) => 'fails alone too: a pixel mismatch' + (e.modeFlip ? ' (on its second run)' : '') + ', ' + e.mismatches + ' shot(s)',
++  FIX: () => 'fails alone too, twice, with no pixel signal',
++  UNSTABLE: (e) => e.capturedHere ? 'mismatches the reference this run captured for it: it renders two ways' : 'fails and passes across two runs alone',
++  LEFT_BEHIND: (e) => 'passes alone: it failed by what ' + e.leftBy + ' left behind',
++  SUITE_ONLY: () => 'passes alone: it fails in the suite only',
++};
++const entryLine = (e) => '    ✗ ' + e.test + ' (dpr' + e.dpr + '): ' + SAID[e.kind](e);
++
++const RULE = '════════════════════════════════════════════════════════════════════════';
++const at = (e) => '      - ' + e.test + '  (dpr' + e.dpr + ')';
++
++// run = { pointer, dprs: [..], recaptured: [test…], entries: [classifySuiteFailure's…], inconclusive: [dpr…],
++//         captureFailures: [[test, [dpr…]]…] }
++// Answers { outcome: COMPLETE | INCOMPLETE | NOT_GREEN | INCONCLUSIVE, exitCode, lines }.
++function recaptureVerdict({ pointer, dprs, recaptured, entries, inconclusive, captureFailures }) {
++  const of = (kind) => entries.filter((e) => e.kind === kind);
++  const pointerArg = pointer === 'finger' ? '--pointer=finger ' : '';
++  const lines = ['', RULE, 'RECAPTURE COMPLETENESS GATE', RULE,
++    '  recaptured this run (' + recaptured.length + '): ' + (recaptured.join(', ') || '(none)'),
++    '  verified densities: dpr ' + dprs.join(', ')];
++  const done = (outcome, exitCode) => ({ outcome, exitCode, lines: [...lines, RULE, ''] });
++  const uncaptured = captureFailures.map(([test, at_]) => test + '@dpr' + at_.join(','));
++
++  // AN INCONCLUSIVE SUITE MEASURED NOTHING, so it certifies nothing: it is not a third, softer verdict.
++  if (inconclusive.length) {
++    lines.push('', '  VERDICT: ⛔ RECAPTURE INCONCLUSIVE — the suite run could not be read, or did not play every test, at dpr: ' + inconclusive.join(', ') + '.',
++      '           This is NOT a pass and NOT a fail: nothing was measured, so nothing is',
++      '           certified. Re-run the gate; if it repeats, read the suite log at',
++      '           .scratch/recapture-suite-' + pointer + '-dpr<N>.log before trusting any verdict.');
++    if (uncaptured.length) lines.push('           Also FAILED TO CAPTURE (no reference there now): ' + uncaptured.join(', '));
++    return done('INCONCLUSIVE', 3);
++  }
++  if (!entries.length && !captureFailures.length) {
++    lines.push('', '  VERDICT: ✅ RECAPTURE COMPLETE — the full suite is GREEN at every recaptured density.',
++      '           Nothing else needs recapturing. (webkit reuses these refs; the gauntlet confirms cross-engine.)');
++    return done('COMPLETE', 0);
++  }
++
++  const recapturable = of('PIXEL').length > 0 || captureFailures.length > 0;
++  if (recapturable) lines.push('', '  VERDICT: ❌ RECAPTURE INCOMPLETE — DO NOT assume recapture is done:');
++  else {
++    lines.push('', '  VERDICT: ❌ THE SUITE IS NOT GREEN — and recapturing changes nothing: no test below has a',
++      '           stale reference. Each is a fault to find.');
++  }
++  if (captureFailures.length) {
++    lines.push('', '    FAILED TO CAPTURE — NO reference at these densities now (the old ones were cleaned):',
++      ...captureFailures.map(([test, at_]) => '      - ' + test + '  (dpr ' + at_.join(',') + ')'),
++      '    Re-run for just those names once the capture itself works (run one with',
++      '    scripts/run-macro-test-headless.js <name> --capture-ref to read why it fails).');
++  }
++  if (of('PIXEL').length) {
++    lines.push('', '    NEEDS RECAPTURE (a screenshot mismatch, alone too — a stale or missing reference):', ...of('PIXEL').map(at),
++      '    Re-run:  node scripts/recapture.js --auto ' + pointerArg + [...new Set(of('PIXEL').map((e) => e.test))].join(' '),
++      '    (or diffpage them first to confirm the new render is CORRECT before baking it.)');
++  }
++  if (of('LEFT_BEHIND').length) {
++    lines.push('', '    FAILED BY WHAT ANOTHER TEST LEFT BEHIND (each passes alone). The fault is the test that leaves it,',
++      '    or what it exercises; its victims need nothing. Reproduce, then fix the one that leaves it:');
++    for (const leaver of new Set(of('LEFT_BEHIND').map((e) => e.leftBy))) {
++      const victims = of('LEFT_BEHIND').filter((e) => e.leftBy === leaver);
++      lines.push('      ' + leaver + ' fails ' + victims.length + ':', ...victims.map(at),
++        '        node scripts/run-sequence-headless.js --dpr=' + victims[0].dpr + ' ' + pointerArg + leaver + ' ' + victims[0].test);
++    }
++  }
++  if (of('SUITE_ONLY').length) {
++    lines.push('', '    FAILS IN THE SUITE, PASSES ALONE (state another test left that no gate names, or a race the load',
++      '    shows). Read its lines in .scratch/recapture-suite-' + pointer + '-dpr<N>.log, then replay its shard\'s order',
++      '    with scripts/run-sequence-headless.js:', ...of('SUITE_ONLY').map(at));
++  }
++  if (of('UNSTABLE').length) {
++    lines.push('', '    UNSTABLE (a timing or state sensitivity, DETERMINISM.md). NEVER recapture these again; reproduce and',
++      '    root-cause first:', ...of('UNSTABLE').map((e) => at(e) + (e.capturedHere ? '  mismatches the reference this run captured for it' : '  fails and passes alone')));
++  }
++  if (of('FIX').length) {
++    lines.push('', '    NEEDS A FIX, NOT A RECAPTURE (fails alone twice, an assertion or an error):', ...of('FIX').map(at),
++      '    Recapturing these would bake nothing / hide a real regression. Investigate each.');
++  }
++  return done(recapturable ? 'INCOMPLETE' : 'NOT_GREEN', 1);
++}
++
++module.exports = { isPixelSignal, needsASecondRun, classifySuiteFailure, entryLine, recaptureVerdict };
+diff --git a/scripts/lib/suite-gate-proof.js b/scripts/lib/suite-gate-proof.js
+index 67a4fa7c40..73944555b6 100644
+--- a/scripts/lib/suite-gate-proof.js
++++ b/scripts/lib/suite-gate-proof.js
+@@ -44,7 +44,7 @@
+ // leg (Fizzygum/buildSystem/run-selftests.js --headless); needs the built harness page.
+ 
+ const { TEST, whenPresent, rewrittenDeclarations, NEVER_STARTS } = require('./gate-bite-proof');
+-const { GATE_TOKENS, UNTOKENIZED_CONSOLE_ERROR, UNCAUGHT_PAGE_ERROR } = require('./gate-tokens');
++const { GATE_TOKENS, LEFT_BEHIND_TOKENS, UNTOKENIZED_CONSOLE_ERROR, UNCAUGHT_PAGE_ERROR } = require('./gate-tokens');
+ 
+ const MISMATCH = TEST;                                          // its shot's live hash is replaced
+ const AMBIGUOUS = 'SystemTest_macroBasicWorldMenuAndBubble';    // its shot gets a second reference hash
+@@ -147,8 +147,9 @@ function suitePlant(cfg) {
+   L.testsList = function () {
+     return list.apply(this, arguments).filter(function (n) { return n !== cfg.dropped; });
+   };
+-  // a second after the first test starts: every gate token, an untokenized error, a page error, a failed
+-  // assertion and a phantom failure
++  // a second after the first test starts: every gate token but those of an opening reset (the real plants' own: a page's
++  // first test has none before it to have left anything), an untokenized error, a page error, a failed assertion and a
++  // phantom failure
+   var started = false;
+   var watch = setInterval(function () {
+     if (started || playing() !== cfg.mismatch) return;
+@@ -354,7 +355,7 @@ const filed = (token, test) => new RegExp('^\\[shard 0\\] ' + token + ' during '
+ // a token is matched as a substring, so it may run straight into the plant's own word
+ const PLANT = whenPresent('suite-gate', SUITE_HOOKS, suitePlant, { arg: {
+   mismatch: MISMATCH, ambiguous: AMBIGUOUS, throwing: THROWING, stalled: STALLED, dropped: DROPPED, phantom: PHANTOM,
+-  tokens: GATE_TOKENS.map((tk) => (tk.endsWith('_') ? tk : tk + ' ')),
++  tokens: GATE_TOKENS.filter((tk) => !LEFT_BEHIND_TOKENS.includes(tk)).map((tk) => (tk.endsWith('_') ? tk : tk + ' ')),
+ } }) + whenPresent('suite-gate', REAL_HOOKS, realPlant, { arg: { drifted: DRIFTED, aimMiss: MISMATCH, mouseOnly: MOUSE_ONLY, madeHere: MADE_HERE_TEXT } });
+ // (its line also says whether the page draws a watcher's aids: the runner composes ?watcher=0, so the control expects not)
+ const CONTROL_PLANT = "setTimeout(function () { console.error('DATAFLOW_ERROR bite-proof: a formula that throws is data, by design; " +
+@@ -399,6 +400,8 @@ const REAL_PLANT_LINES = [
+     'RectangleWdgt#\\d+ at <\\?>\\.WorldWdgt\\.biteProofRetainedZombie -- destroyed widget still retained$', 'm'),
+   new RegExp('^\\[shard 0\\] WORLD_INVENTORY_ during ' + DRIFTED + ' — FAILING it: WORLD_INVENTORY_ZOMBIE ' +
+     'RectangleWdgt#\\d+ at world\\.biteProofLeakedField\\.\\[0\\] -- destroyed widget still retained$', 'm'),
++  // what a test's opening reset finds was left by the test before it, which the runner names (lib/gate-tokens.js leftBehindLine)
++  new RegExp('^\\[shard 0\\] LEFT BEHIND by ' + MISMATCH + ': what fails ' + DRIFTED + ' — node scripts/run-sequence-headless\\.js ' + MISMATCH + ' ' + DRIFTED + '$', 'm'),
+   new RegExp('FAIL \\(assertion\\) ' + MISMATCH + ': AIM MISSED: the mouse press set up by the bite-proof plant must land on ' +
+     '.* or a widget inside it, but at \\(\\S+, \\S+\\) it meets .*\\. Aim by meaning: .*; re-aiming at a raw point, declaring ' +
+     'whatever the press met, or changing the example until the row happens to show hides the miss — expected: '),
+diff --git a/scripts/recapture.js b/scripts/recapture.js
+index 0b584eca17..01c5e73ede 100644
+--- a/scripts/recapture.js
++++ b/scripts/recapture.js
+@@ -18,9 +18,10 @@
+  *   (also reachable as `fg recapture …` / `npm run recapture -- …`)
+  *
+  * Recaptures N tests WITHOUT building anything, then RE-RUNS THE FULL SUITE at every recaptured density
+- * and prints an unambiguous "✅ RECAPTURE COMPLETE" (suite green) or "❌ RECAPTURE INCOMPLETE — these
+- * tests still fail" verdict — so a silently-incomplete recapture (the dpr1-only-footprint miss that later
+- * reads as a determinism flake) is impossible. See CLAUDE.md (maintenance scripts) and DETERMINISM.md §2d.
++ * and prints an unambiguous verdict: "✅ RECAPTURE COMPLETE" (suite green), "❌ RECAPTURE INCOMPLETE" (stale
++ * references remain) or "❌ THE SUITE IS NOT GREEN" (what fails is no reference's fault) — so a silently-incomplete
++ * recapture (the dpr1-only-footprint miss that later reads as a determinism flake) is impossible. See CLAUDE.md
++ * (maintenance scripts) and DETERMINISM.md §2d.
+  */
+ // recapture.js — RELIABLE batch recapture of SystemTest references, with a built-in
+ // COMPLETENESS GATE. This exists because the failure mode that confuses a session most is a
+@@ -60,15 +61,12 @@
+ //   node scripts/recapture.js --auto [names...]                           # recapture names, then
+ //                                                                          # auto-discover any stragglers
+ //
+-// The completeness gate runs the suite in PARALLEL (fast) at each dpr; a parallel PASS is
+-// trustworthy for pixel staleness (a stale ref fails regardless of load — and the harness's
+-// MACRO-INCOMPLETE guard turns a swallowed macro error into a loud FAIL rather than a phantom
+-// pass), and each parallel FAILURE is re-verified SINGLE-PROCESS to filter load flakes (a test
+-// that fails only under a loaded parallel run) from real stale refs. A still-failing test with a PIXEL signal — mismatch verdict
+-// lines OR retained failure images — is recapturable; one failing with NO pixel signal is
+-// sampled a SECOND time before classification (a load-sensitive test can flip failure modes
+-// run-to-run): non-pixel in both samples = needs a FIX; fail-then-pass = UNSTABLE (investigate,
+-// never auto-recapture). Exit 0 iff COMPLETE.
++// The completeness gate runs the suite in PARALLEL (fast) at each dpr, and THE SUITE'S VERDICT STANDS: a
++// failure there is never retried into a pass. Each failed test is run ALONE only to say what kind of failure
++// it is — a stale reference, a fault to fix, a test that renders two ways, one failed by what another test
++// left behind, one that fails in the suite only — and every kind leaves the gate not COMPLETE
++// (lib/recapture-verdict.js, which holds the kinds and every word of the verdict). Exit 0 iff COMPLETE, 1
++// when the suite is not green or a capture failed, 3 when a suite run measured nothing.
+ const path = require('path');
+ const { testNames, testNameOf } = require(path.join(__dirname, '..', '..', 'Fizzygum', 'buildSystem', 'lib', 'tests-repo-code'));
+ const fs = require('fs');
+@@ -79,6 +77,8 @@ const { flagValue, printDocHelp } = require('./lib/cli');
+ const { ensureTestsManifests } = require('./lib/tests-manifests');
+ const { readSuiteResult, measuredEverything } = require('./lib/suite-summary');
+ const { classifyCaptureRun } = require('./lib/capture-verdict');
++const { leftBehindBy } = require('./lib/gate-tokens');
++const { needsASecondRun, classifySuiteFailure, entryLine, recaptureVerdict } = require('./lib/recapture-verdict');
+ 
+ const FT = path.resolve(__dirname, '..');                 // Fizzygum-tests
+ const RUNNER = path.join('scripts', 'run-macro-test-headless.js');
+@@ -168,13 +168,7 @@ async function runStaggeredPool(items, limit, worker) {
+   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, lane));
+ }
+ 
+-// single-process verify of ONE test; returns {pass, failureImages, mismatches}.
+-// failureImages is the harness's RETAINED-ARTIFACT count; mismatches counts the
+-// actual "FAIL - no screenshots like this one" verdict lines. The pixel-stale
+-// classification keys on EITHER (see isPixelSignal): on 2026-08-13 a genuinely
+-// pixel-stale test verified with failureImages=0 in one run (a load-flipped
+-// assertion-failure mode) and was mis-filed as needs-a-fix — a single sample of
+-// one counter is not the whole truth.
++// ONE test run alone: { pass, failureImages, mismatches } (lib/recapture-verdict.js isPixelSignal says why both counts)
+ function verifyOne(test, dpr) {
+   cullLeftoverBrowsers('recapture.js');
+   const r = node([RUNNER, test, '--dpr=' + dpr, ...POINTER_ARGS]);
+@@ -184,11 +178,9 @@ function verifyOne(test, dpr) {
+   return { pass: r.status === 0, failureImages: m ? parseInt(m[1], 10) : null, mismatches };
+ }
+ 
+-const isPixelSignal = (v) => (v.mismatches > 0) || (v.failureImages > 0);
+-
+-// Run the FULL suite (parallel) at dpr. Answers { fails: [test…] } — the failed tests and those that
+-// tripped a gate token — or { inconclusive: why } when the summary is unreadable or the run did not
+-// play every test it owned.
++// Run the FULL suite (parallel) at dpr. Answers { fails: [test…], leftBy: Map } — the failed tests and those that
++// tripped a gate token, and which test left behind what failed one (lib/gate-tokens.js leftBehindBy) — or
++// { inconclusive: why } when the summary is unreadable or the run did not play every test it owned.
+ //
+ // The suite's stdout goes to a FILE, the log an INCONCLUSIVE verdict points at. A summary cut short
+ // (the truncated-pipe failure lib/safe-exit.js documents, which cuts a mass-failure list mid-name)
+@@ -207,7 +199,8 @@ function suiteFailures(dpr) {
+   // One reader of the summary (lib/suite-summary.js). A summary it refuses, or a run that did not play
+   // every test it owned, measured less than the suite: inconclusive, never "fewer failures". A test
+   // that tripped a gate token failed the suite too, so it joins the set the gate re-verifies.
+-  const s = readSuiteResult(fs.readFileSync(logPath, 'utf8'), { exitCode: r.status });
++  const text = fs.readFileSync(logPath, 'utf8');
++  const s = readSuiteResult(text, { exitCode: r.status });
+   if (s.invalid.length) return { inconclusive: 'the summary is unreadable: ' + s.invalid.join('; ') };
+   if (!measuredEverything(s)) return { inconclusive: 'the run did not play every test it owned (shards complete ' + s.shardsComplete + '/' + s.shardsTotal + ')' };
+   const fails = [...new Set(s.failed.concat(s.gateViolations))];
+@@ -215,7 +208,7 @@ function suiteFailures(dpr) {
+   // capture or single-test re-run can address it
+   const notTests = fails.filter((n) => !isTestName(n));
+   if (notTests.length) return { inconclusive: 'a gate token fired outside any test (' + notTests.join(', ') + '); read the suite log' };
+-  return { fails };
++  return { fails, leftBy: leftBehindBy(text) };
+ }
+ 
+ // a name is a test when lib/tests-repo-code.js testNames reads it (tests/ membership is the enabled set); a tests tree
+@@ -293,101 +286,28 @@ async function recapturePass(set) {
+   return failedByTest;
+ }
+ 
+-// COMPLETENESS GATE: for each dpr, run the suite; single-verify parallel failures to drop infra flakes.
+-// A failing verify with NO pixel signal is sampled a SECOND time before classification — a
+-// load-sensitive test can flip failure modes between runs (pixel-mismatch vs assertion), and one
+-// 0-image sample must not decide "needs a fix". The two samples classify as:
+-//   both pixel / one pixel  -> pixel (recapturable; a flip is flagged UNSTABLE-leaning)
+-//   fail+fail, no pixel     -> nonPixel (needs a fix, not a recapture)
+-//   fail+pass               -> unstable (mode-flips run-to-run — investigate, never auto-recapture)
+-// returns { real: [{test,dpr,failureImages,mismatches,pixel,unstable,modeFlip}], flakes, inconclusive }
+-function completenessGate() {
+-  const real = [], flakes = [], inconclusive = [];
+-  for (const dp of DPRS) {
+-    process.stdout.write('  gate: full suite dpr' + dp + ' (parallel) ... ');
++// COMPLETENESS GATE: for each dpr, run the suite, then each test that failed it ALONE, to say what kind of failure
++// it is (lib/recapture-verdict.js). wasCaptured(test, dpr) = this run captured its reference at that density.
++// Answers { entries, inconclusive }.
++function completenessGate(wasCaptured) {
++  const entries = [], inconclusive = [];
++  for (const dpr of DPRS) {
++    process.stdout.write('  gate: full suite dpr' + dpr + ' (parallel) ... ');
+     const gateStart = Date.now();
+-    const run = suiteFailures(dp);
++    const run = suiteFailures(dpr);
+     process.stdout.write('(' + secondsSince(gateStart) + ') ');
+-    if (run.inconclusive) { console.log('INCONCLUSIVE — ' + run.inconclusive); inconclusive.push(dp); continue; }
+-    const fails = run.fails;
+-    if (fails.length === 0) { console.log('0 failures — green'); continue; }
+-    console.log(fails.length + ' parallel failure(s); single-process re-verifying...');
+-    for (const t of fails) {
+-      const v = verifyOne(t, dp);
+-      if (v.pass) { flakes.push({ test: t, dpr: dp }); console.log('    ~ ' + t + ' (dpr' + dp + '): passes single-process -> infra flake, ignored'); continue; }
+-      let entry = { test: t, dpr: dp, failureImages: v.failureImages, mismatches: v.mismatches, pixel: isPixelSignal(v), unstable: false, modeFlip: false };
+-      if (!entry.pixel) {
+-        console.log('    ? ' + t + ' (dpr' + dp + '): fails with NO pixel signal — sampling a second time before classifying...');
+-        const v2 = verifyOne(t, dp);
+-        if (v2.pass) { entry.unstable = true; }
+-        else if (isPixelSignal(v2)) { entry.pixel = true; entry.modeFlip = true; entry.mismatches = v2.mismatches; entry.failureImages = v2.failureImages; }
+-      }
+-      real.push(entry);
+-      const tag = entry.unstable ? 'UNSTABLE (fails/passes across two single-process runs)'
+-        : entry.pixel ? ('STILL FAILS single-process (pixel mismatch' + (entry.modeFlip ? ', mode-flipped on the retry' : '') + ': ' + entry.mismatches + ' shot(s), failureImages=' + entry.failureImages + ')')
+-        : ('STILL FAILS single-process (NON-pixel both runs, failureImages=' + entry.failureImages + ')');
+-      console.log('    ✗ ' + t + ' (dpr' + dp + '): ' + tag);
++    if (run.inconclusive) { console.log('INCONCLUSIVE — ' + run.inconclusive); inconclusive.push(dpr); continue; }
++    if (run.fails.length === 0) { console.log('0 failures — green'); continue; }
++    console.log(run.fails.length + ' failure(s); each run alone, to say what kind it is...');
++    for (const test of run.fails) {
++      const alone = verifyOne(test, dpr);
++      const again = needsASecondRun(alone) ? verifyOne(test, dpr) : undefined;
++      const entry = classifySuiteFailure({ test, dpr, leftBy: run.leftBy.get(test), capturedHere: wasCaptured(test, dpr), alone, again });
++      entries.push(entry);
++      console.log(entryLine(entry));
+     }
+   }
+-  return { real, flakes, inconclusive };
+-}
+-
+-function verdict(complete, recaptured, gate, captureFailures = new Map()) {
+-  const line = '════════════════════════════════════════════════════════════════════════';
+-  console.log('\n' + line + '\nRECAPTURE COMPLETENESS GATE\n' + line);
+-  console.log('  recaptured this run (' + recaptured.size + '): ' + ([...recaptured].join(', ') || '(none)'));
+-  console.log('  verified densities: dpr ' + DPRS.join(', '));
+-  if (gate.flakes.length) console.log('  infra flakes ignored (pass single-process): ' + gate.flakes.map(f => f.test + '@dpr' + f.dpr).join(', '));
+-  // An INCONCLUSIVE run measured NOTHING, so it can never certify completeness — it is not a
+-  // third, softer verdict. It used to reach the COMPLETE branch (an inconclusive gate leaves
+-  // `real` empty, and empty read as green), which is the exact silent-incompleteness trap this
+-  // gate exists to kill: on 2026-08-13 it printed "✅ RECAPTURE COMPLETE" having recaptured 0
+-  // tests, with 164 known-stale references still on disk.
+-  if (gate.inconclusive.length) {
+-    console.log('\n  VERDICT: ⛔ RECAPTURE INCONCLUSIVE — the suite run could not be read, or did not play every test, at dpr: ' +
+-      gate.inconclusive.join(', ') + '.');
+-    console.log('           This is NOT a pass and NOT a fail: nothing was measured, so nothing is');
+-    console.log('           certified. Re-run the gate; if it repeats, read the suite log at');
+-    console.log('           .scratch/recapture-suite-' + POINTER + '-dpr<N>.log before trusting any verdict.');
+-    if (captureFailures.size) console.log('           Also FAILED TO CAPTURE (no reference there now): ' +
+-      [...captureFailures].map(([t, dprs]) => t + '@dpr' + dprs.join(',')).join(', '));
+-    console.log(line + '\n');
+-    return;
+-  }
+-  if (complete) {
+-    console.log('\n  VERDICT: ✅ RECAPTURE COMPLETE — the full suite is GREEN at every recaptured density.');
+-    console.log('           Nothing else needs recapturing. (webkit reuses these refs; the gauntlet confirms cross-engine.)');
+-  } else {
+-    console.log('\n  VERDICT: ❌ RECAPTURE INCOMPLETE — DO NOT assume recapture is done:');
+-    if (captureFailures.size) {
+-      console.log('\n    FAILED TO CAPTURE — NO reference at these densities now (the old ones were cleaned):');
+-      captureFailures.forEach((dprs, t) => console.log('      - ' + t + '  (dpr ' + dprs.join(',') + ')'));
+-      console.log('    Re-run for just those names once the capture itself works (run one with');
+-      console.log('    scripts/run-macro-test-headless.js <name> --capture-ref to read why it fails).');
+-    }
+-    if (gate.real.length) console.log('\n    After recapturing, these tests STILL FAIL deterministically (single-process):');
+-    const pix = gate.real.filter(f => f.pixel);
+-    const unstable = gate.real.filter(f => f.unstable);
+-    const non = gate.real.filter(f => !f.pixel && !f.unstable);
+-    if (pix.length) {
+-      console.log('\n    NEEDS RECAPTURE (screenshot mismatch — a stale/missing ref):');
+-      pix.forEach(f => console.log('      - ' + f.test + '  (dpr' + f.dpr + (f.modeFlip ? ', mode-flips between runs — also see UNSTABLE guidance' : '') + ')'));
+-      console.log('    Re-run:  node scripts/recapture.js --auto ' + POINTER_ARGS.map(x => x + ' ').join('') + [...new Set(pix.map(f => f.test))].join(' '));
+-      console.log('    (or diffpage them first to confirm the new render is CORRECT before baking it.)');
+-    }
+-    if (unstable.length) {
+-      console.log('\n    UNSTABLE (fails/passes across two single-process runs — a timing/state sensitivity,');
+-      console.log('    DETERMINISM.md class). NEVER auto-recapture these; reproduce and root-cause first:');
+-      unstable.forEach(f => console.log('      - ' + f.test + '  (dpr' + f.dpr + ')'));
+-    }
+-    if (non.length) {
+-      console.log('\n    NEEDS A FIX, NOT A RECAPTURE (failed for a NON-pixel reason in BOTH samples — an assertion or error):');
+-      non.forEach(f => console.log('      - ' + f.test + '  (dpr' + f.dpr + ', failureImages=' + f.failureImages + ')'));
+-      console.log('    Recapturing these would bake nothing / hide a real regression. Investigate each.');
+-    }
+-    if (gate.inconclusive.length) console.log('\n    INCONCLUSIVE suite runs at dpr: ' + gate.inconclusive.join(', ') + ' — re-run the gate.');
+-  }
+-  console.log(line + '\n');
++  return { entries, inconclusive };
+ }
+ 
+ (async function main() {
+@@ -400,18 +320,23 @@ function verdict(complete, recaptured, gate, captureFailures = new Map()) {
+   const notTests = seedNames.filter(n => !isTestName(n));
+   if (notTests.length) { console.error('Not a test: ' + notTests.join(', ')); process.exit(2); }
+ 
++  // the end of the run: what the gate found, and what it exits
++  const finish = (gate) => {
++    const v = recaptureVerdict({ pointer: POINTER, dprs: DPRS, recaptured: [...recaptured], captureFailures: [...captureFailures], ...gate });
++    console.log(v.lines.join('\n'));
++    process.exit(v.exitCode);
++  };
++  const staleIn = (gate) => [...new Set(gate.entries.filter((e) => e.kind === 'PIXEL').map((e) => e.test))];
++  const wasCaptured = (test, dpr) => recaptured.has(test) && !(captureFailures.get(test) || []).includes(dpr);
++
+   // --auto with no explicit names: discover the stale set from an initial gate (no recapture yet).
+   if (AUTO && toRecapture.length === 0) {
+     console.log('== --auto: discovering the stale set from a suite run ==');
+-    const g0 = completenessGate();
+-    // inconclusive => measured nothing => cannot proceed and MUST NOT read as green
+-    if (g0.inconclusive.length) { verdict(false, recaptured, g0); process.exit(3); }
+-    if (g0.real.length === 0) { verdict(true, recaptured, g0); process.exit(0); }
+-    toRecapture = [...new Set(g0.real.filter(f => f.pixel).map(f => f.test))];
+-    const nonPix = g0.real.filter(f => !f.pixel);
+-    if (toRecapture.length === 0) { console.log('  no PIXEL-stale tests found — only non-pixel failures.'); verdict(false, recaptured, g0); process.exit(1); }
+-    console.log('  discovered ' + toRecapture.length + ' pixel-stale test(s): ' + toRecapture.join(', '));
+-    if (nonPix.length) console.log('  (also ' + nonPix.length + ' non-pixel failure(s) — NOT recapturing those.)');
++    const found = completenessGate(wasCaptured);
++    toRecapture = staleIn(found);
++    // a run that measured nothing, a green suite, or one no recapture helps: there is nothing to do but say so
++    if (found.inconclusive.length || toRecapture.length === 0) finish(found);
++    console.log('  discovered ' + toRecapture.length + ' stale test(s): ' + toRecapture.join(', '));
+   }
+ 
+   if (toRecapture.length === 0) { console.error('Nothing to recapture. Pass SystemTest_ names, or --auto to discover them.'); process.exit(2); }
+@@ -423,14 +348,11 @@ function verdict(complete, recaptured, gate, captureFailures = new Map()) {
+       (await recapturePass(set)).forEach((dprs, t) => captureFailures.set(t, dprs));
+     }
+ 
+-    const gate = completenessGate();
+-    if (gate.inconclusive.length) { verdict(false, recaptured, gate, captureFailures); process.exit(3); }
+-    if (gate.real.length === 0 && captureFailures.size === 0) { verdict(true, recaptured, gate); process.exit(0); }
+-
+-    const freshPixel = [...new Set(gate.real.filter(f => f.pixel).map(f => f.test))].filter(t => !recaptured.has(t));
+-    if (AUTO && freshPixel.length) { console.log('\n== --auto round ' + round + ': ' + freshPixel.length + ' more stale test(s) surfaced — recapturing ==\n'); toRecapture = freshPixel; continue; }
+-
+-    verdict(false, recaptured, gate, captureFailures); process.exit(1);
++    const gate = completenessGate(wasCaptured);
++    const fresh = staleIn(gate).filter(t => !recaptured.has(t));
++    if (!AUTO || gate.inconclusive.length || !fresh.length) finish(gate);
++    console.log('\n== --auto round ' + round + ': ' + fresh.length + ' more stale test(s) surfaced — recapturing ==\n');
++    toRecapture = fresh;
+   }
+   console.error('reached MAX_ROUNDS (' + MAX_ROUNDS + ') without converging — see the last gate output.');
+   process.exit(1);
+diff --git a/scripts/run-all-headless.js b/scripts/run-all-headless.js
+index 7564e80000..b8fc5d4b83 100644
+--- a/scripts/run-all-headless.js
++++ b/scripts/run-all-headless.js
+@@ -87,7 +87,7 @@ const { launchDriver, answerWithin, answeredWithin, TIMED_OUT, startedWithin, HA
+ const { rejectUnknownFlags, resolveBrowser, flagValue } = require('./lib/cli');
+ const { assertHarnessBuilt } = require('./lib/build-paths');
+ const { clampShards, probeTests } = require('./lib/shards');
+-const { failingConsoleLine, failingPageError, caughtErrorsWindow, GATE_TOKENS, UNTOKENIZED_CONSOLE_ERROR, UNCAUGHT_PAGE_ERROR } = require('./lib/gate-tokens');
++const { failingConsoleLine, failingPageError, caughtErrorsWindow, leftBehindLine, GATE_TOKENS, UNTOKENIZED_CONSOLE_ERROR, UNCAUGHT_PAGE_ERROR } = require('./lib/gate-tokens');
+ // Every way this run can FAIL is a named rule (Fizzygum/buildSystem/lib/gate-rules.js), so its bite-proof
+ // (lib/suite-gate-proof.js, one self-test per engine) can be held to planting each one; a failure no rule names reads as exit 2.
+ const rules = require('../../Fizzygum/buildSystem/lib/gate-rules').forGate(__filename);
+@@ -316,6 +316,8 @@ function fileGateViolation(rec, nm, failing, log) {
+   if (!rec.gateViolations.includes(nm)) rec.gateViolations.push(nm);
+   rec.gateTokens.push(failing.token);
+   log(failing.token + ' during ' + nm + ' — FAILING it: ' + failing.line);
++  // what failed it was left by an earlier test of the page: name that one
++  if (failing.leftBy) log(leftBehindLine(failing.leftBy, nm));
+ }
+ 
+ // ---- TIER 2 of the VM-truth gate: does a suspect actually have a RETAINER? --------------

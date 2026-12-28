@@ -1,0 +1,23 @@
+== RECAPTURE 1 test(s) at dpr 1 (mouse, 6 job(s)) ==
+  cleaned 4 ref file(s)
+  captured [1/1] SystemTest_macroAttachTargetExcludesClippedWidget @dpr1
+  captures took 4 s
+  recompressing 2 written reference(s)…
+    recompress took 2 s
+    rewrote      : 2
+    size                : 92.7 KiB -> 9.5 KiB  (89.7% smaller)
+  gate: full suite dpr1 (parallel) ... (33 s) 2 parallel failure(s); single-process re-verifying...
+    ~ SystemTest_macroInternalVsExternalWindowDrop (dpr1): passes single-process -> infra flake, ignored
+    ~ SystemTest_macroTextYieldsOffItsLines (dpr1): passes single-process -> infra flake, ignored
+
+════════════════════════════════════════════════════════════════════════
+RECAPTURE COMPLETENESS GATE
+════════════════════════════════════════════════════════════════════════
+  recaptured this run (1): SystemTest_macroAttachTargetExcludesClippedWidget
+  verified densities: dpr 1
+  infra flakes ignored (pass single-process): SystemTest_macroInternalVsExternalWindowDrop@dpr1, SystemTest_macroTextYieldsOffItsLines@dpr1
+
+  VERDICT: ✅ RECAPTURE COMPLETE — the full suite is GREEN at every recaptured density.
+           Nothing else needs recapturing. (webkit reuses these refs; the gauntlet confirms cross-engine.)
+════════════════════════════════════════════════════════════════════════
+
