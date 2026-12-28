@@ -1,5 +1,14 @@
 # A person's own tool shown small and named, and a recapture gate that excuses nothing
 
+> **ARCHIVED 2026-12-28 — CLOSED, COMPLETE, on one green gauntlet, 34 legs of 34.** The owner ruled its five
+> decisions, each the recommended answer (§6: D1 to D5, all (a)). U1: Fizzygum `2d56abdb`, Fizzygum-tests
+> `bd037d0dab`. U2: Fizzygum `41107c6c`, Fizzygum-tests `afe8dc9f17`. U3 is the commit that archives this plan.
+> The fix of a stale layout it had accepted ("As built"): Fizzygum `af5df4e5`, Fizzygum-tests `5ddffce8eb`.
+> The gauntlet's verdict: `GAUNTLET EXIT=0 OK — static:PASS(118s) dpr1:PASS(521s) script:PASS(373s) apihold:PASS(651s) dpr2:PASS(516s) webkit:PASS(601s) apps:PASS(117s) parts:PASS(98s) menusweep:PASS(31s) pinsweep:PASS(12s) graph:PASS(18s) selftests:PASS(1737s) paint:PASS(496s) tiernaming:PASS(535s) settle:PASS(941s) capstone:PASS(532s) refs:PASS(124s) revisits:PASS(541s) census:PASS(16s) serialization:PASS(146s) storage:PASS(528s) islandtruth:PASS(489s) vmtruth:PASS(484s) finger:PASS(737s) dpr2-script:PASS(393s) webkit-script:PASS(449s) paint-script:PASS(402s) tiernaming-script:PASS(399s) settle-script:PASS(871s) capstone-script:PASS(328s) revisits-script:PASS(342s) storage-script:PASS(384s) islandtruth-script:PASS(346s) vmtruth-script:PASS(364s) total=3649s (2026-12-28 12:14:07)`.
+> What it did not foresee: "As built", below. Living truth: `docs/architecture/toolbars.md` §1, §3, §6 and §8,
+> `docs/architecture/transforms.md`, `docs/architecture/world-lifetime-and-inventory.md` §4. The rest of this file
+> is the plan as it was written, before it ran.
+
 **STATUS: PLAN ONLY. Written to be executed COLD by an LLM/engineer with ZERO prior context.**
 Authored 2026-12-28 on Fizzygum `ec283612` and Fizzygum-tests `13a8013a49` (680 SystemTests, the
 last gauntlet green at 34 of 34 legs). No source, test or gate of the working trees was changed
@@ -568,6 +577,81 @@ Docs only: after the gauntlet NOTHING under `src/`, `buildSystem/`, the tests or
 - A menu command to rename a tool (D3 b).
 - The hash of both renderings of an UNSTABLE test in the verdict, which the older item asked for: the
   verdict names the test, and `fg diffpage` shows both pictures.
+
+---
+
+## As built (2026-12-28)
+
+Every patch applied as written, every captured picture had the hash §7 lists, and every plant bit. What this plan did
+not foresee:
+
+**The difference §5.1 accepts was a fault, and is fixed.** The 139 px between a kept toolbar's picture and the one it
+shows when opened again are a window's grip strip, 42 px, seen at the cell's scale of 32/460. Opening the file does
+not cause it; it corrects it. A window put into another window tells the windows standing in it whether it is viewed,
+and one in a viewed window offers no grip and keeps no strip. That was skipped at the FIRST mount of a window's
+contents: the constructor names its contents before it adds them, so the add read as a chrome rebuild's re-add. A
+toolbar put into a window with a window already in it therefore kept that window's grip and strip until something laid
+it out again. Dropped in by hand with the pencil on, a window never met this. The owner asked for the fix with the
+order to execute. It is a change of its own beside the three units (Fizzygum `af5df4e5`, Fizzygum-tests `5ddffce8eb`), in
+`FrameWdgt._addNoSettle`, held by `SystemTest_macroAWindowInsideWhatIsFramedFollowsItsMode`. With it `prototype/probe-kept.js` reads 0 px where §5.1
+reads 139. It stood in the tree the gauntlet ran on.
+
+**Its first shape met the complexity gate.** Asking in one more condition whether the contents already stand in the
+window put `_addNoSettle` at 16, one above its ceiling. The method already asked that question three lines below, to
+decide whether to detach them; asked once, the ceiling stands and no number moved.
+
+**A picture read out of a widget waits for its glyphs.** The fix's test compares two pictures it takes itself, and
+under WebKit they differed (183 and 708 values) on the fixed build: each was read before its glyphs had arrived. It
+yields `"waitForScreenshotReady"` before each, as a reference shot does.
+
+**Side by side, where §7 plays one after another.** The four captures of U1 ran at once; its axis matrix ran as two
+halves of 7 browsers instead of one run of 8; the audits, the followers and the plants ran together, within 15
+browsers. The commands and the number of plays are §7's. The presuites and the gauntlet ran with nothing beside them.
+
+**One sentence of §7 is looser than its picture.** U1's step 6 says the chevron test shows a person's text small. Its
+cells hold a blue square. The hashes are the measured ones.
+
+**Seen, not changed.** In the new test's image_2 the Slides Maker's row in the overflow menu shows the grip strip its
+cell does not: the row photographs a copy that stands in no window.
+
+**The new test names the plan's old folder.** Its `provenance` says `docs/plans/a-persons-tool-and-the-recapture-gate`,
+the path it had that day. No test changes after the gauntlet, so it is left.
+
+**The gauntlet.** Taken once, green at once: 34 legs of 34 in 3649 s. Nothing under `src/`, `buildSystem/`, the tests or
+the harness changed after it. The presuites closed U1 in 330 s, U2 in 332 s and the fix
+in 390 s.
+
+---
+
+## BACKLOG ledger (closed items, moved from docs/BACKLOG.md)
+
+The section's own paragraph, as it stood there: AUTHORED 2026-12-28, plan only, written to run cold; its edits are proven on a scratch copy of both repositories and stand beside it as patches. It answers the two items above and, further down, "`recapture.js`'s completeness gate waves a failing verify through". Its decisions are its §6.
+
+- [x] Execute it, U1 to U3: a person's widget stands in its cell at its own size inside a frame that shows it small, and its cell says which it is; `recapture.js` fails whenever its suite fails, and the suite names the test that left something behind. — CLOSED 2026-12-28: U1 is Fizzygum `2d56abdb` with Fizzygum-tests `bd037d0dab`, U2 is Fizzygum `41107c6c` with Fizzygum-tests `afe8dc9f17`, and U3 is the commit that archives this plan.
+
+Under `archive/stock-cells-as-product-rows/stock-cells-as-product-rows-plan.md`, a section that leaves BACKLOG with its last two items. Its paragraph, as it stood there: A click on a cell places its product and a drag out of it carries one, as before. Pick-then-press, the survey's first answer for 5b, is DECLINED by the owner (its §10.1).
+
+- [x] **A person's own tool as a row** — a widget dropped into a toolbar becomes a row its cell makes from, and the copying lid goes entirely: it needs a saved table of a person's rows, a name for each and a copy as the recipe (its §11) — a follow-on; planned, with another answer (the section below). — CLOSED 2026-12-28: ANSWERED OTHERWISE (D1 (a)): no table was built and the copying lid stays; the widget stands in its cell at its own size, shown small and named. U1 is Fizzygum `2d56abdb` with Fizzygum-tests `bd037d0dab`.
+- [x] **A recapture's gate reads a leak's victims as load** — a test that leaves a widget behind fails the tests after it in its shard, each passes alone, and `recapture.js` counts each "infra flake, ignored"; it could name a `WORLD_INVENTORY_` token as a leak (its §11) — low to medium; planned (below). — CLOSED 2026-12-28: a suite that failed fails the recapture, and the suite names the test that left something behind. U2 is Fizzygum `41107c6c` with Fizzygum-tests `afe8dc9f17`.
+
+Among the items filed by `archive/gate-contortions-undo-plan.md`:
+
+- [x] **`recapture.js`'s completeness gate waves a failing verify through** — a parallel failure that passes one single-process re-run is "infra flake, ignored", and a test recaptured in that very run that then mismatches is listed as NEEDS RECAPTURE, not UNSTABLE (U18) — medium (plan §BACKLOG detail). — CLOSED 2026-12-28: by the same commits of U2: a failed test run alone only says what the failure is, never excuses it, and a recaptured test that then mismatches reads UNSTABLE. The hash of both renderings is not printed (§11).
+
+Its full text, moved from that plan's `## BACKLOG detail`:
+
+> Filed by U18 (§U18, "Filed for U19"); its re-sample half is R7's retry-on-any-failure. In
+> `Fizzygum-tests/scripts/recapture.js`, `completenessGate` and `verdict`:
+> - each test that fails the gate's parallel suite run is re-verified single-process, and one that passes there is
+>   logged `passes single-process -> infra flake, ignored` and dropped: the run can then end `✅ RECAPTURE COMPLETE`,
+>   exit 0, over a test that failed under load — by `DETERMINISM.md`, a finding;
+> - a test this run recaptured whose verify then pixel-mismatches is listed under "NEEDS RECAPTURE (screenshot mismatch
+>   — a stale/missing ref)", with a re-run command naming it (`--auto` already declines to recapture it again: its
+>   `freshPixel` excludes the recaptured set). A reference that does not match the next run of its own test is
+>   U18's UNSTABLE at batch level, a nondeterminism finding, never a stale reference.
+> - Right shape: the U18 split at batch level — a fail-under-load-pass-alone is reported as its own outcome, never
+>   ignored; a recaptured test that mismatches reads UNSTABLE, with both hashes, exit non-zero.
+> - Medium: an on-demand tool whose COMPLETE verdict a unit trusts before its commit.
 
 ---
 

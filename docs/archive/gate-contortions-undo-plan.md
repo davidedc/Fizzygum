@@ -1547,18 +1547,7 @@ a faithfulness bug").
 
 ### `recapture.js`'s completeness gate waves a failing verify through
 
-Filed by U18 (§U18, "Filed for U19"); its re-sample half is R7's retry-on-any-failure. In
-`Fizzygum-tests/scripts/recapture.js`, `completenessGate` and `verdict`:
-- each test that fails the gate's parallel suite run is re-verified single-process, and one that passes there is
-  logged `passes single-process -> infra flake, ignored` and dropped: the run can then end `✅ RECAPTURE COMPLETE`,
-  exit 0, over a test that failed under load — by `DETERMINISM.md`, a finding;
-- a test this run recaptured whose verify then pixel-mismatches is listed under "NEEDS RECAPTURE (screenshot mismatch
-  — a stale/missing ref)", with a re-run command naming it (`--auto` already declines to recapture it again: its
-  `freshPixel` excludes the recaptured set). A reference that does not match the next run of its own test is
-  U18's UNSTABLE at batch level, a nondeterminism finding, never a stale reference.
-- Right shape: the U18 split at batch level — a fail-under-load-pass-alone is reported as its own outcome, never
-  ignored; a recaptured test that mismatches reads UNSTABLE, with both hashes, exit non-zero.
-- Medium: an on-demand tool whose COMPLETE verdict a unit trusts before its commit.
+**CLOSED 2026-12-28** — see the BACKLOG ledger of `docs/archive/a-persons-tool-and-the-recapture-gate/a-persons-tool-and-the-recapture-gate-plan.md`, which holds its text.
 
 ### The editing station ends an edit inside a settle declaration
 
