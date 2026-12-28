@@ -841,17 +841,6 @@ class FrameWdgt extends ClippingWdgt
     if !@contents?
       @defaultContents = new FrameContentsPlaceholderText
       @contents = @defaultContents
-    else if @contents._contentStackSpec?.isFrameContentSpec?()
-      # (U2 re-arm, constructor edition) ctor-supplied content may be a VETERAN
-      # of a previous windowed life (the bin: closed with its window destroyed,
-      # then re-wrapped fresh at the next open), carrying a spec still LATCHED
-      # and still BOUND (@stack) to the dead window -- widths would then be
-      # granted from the dead frame's frozen geometry (the reopened-bin bug,
-      # 2026-07-23). Un-latch exactly as the public add does for a cross-window
-      # remount (see add's isSameContentRemount note): this mount's first
-      # placement then re-captures and re-binds. A fresh spec is already
-      # unlatched, so this is a no-op for the universal fresh-content case.
-      @contents._contentStackSpec.desiredWidth = undefined
 
     @dockedFrames = {}
     for side in FrameWdgt.DOCK_SIDES
@@ -1374,19 +1363,22 @@ class FrameWdgt extends ClippingWdgt
       # is ALREADY my content. That is bookkeeping, not a re-mount: the placement it would
       # re-negotiate was just negotiated in the same flush, so re-arming for it only produced
       # a duplicate first-placement pass (one settle re-visit per drop, probe-verified).
-      isSameContentRemount = aWdgt == @contents
-      # detach the OLD occupant -- but only if it is actually MY child:
-      # TreeNode.removeChild clears node.parent unconditionally, so in the ctor
-      # case (@contents pre-assigned to the incoming widget) removing a widget
-      # that still belongs to ANOTHER parent would clobber that parentage --
+      isSameContentRemount = false
+      # MY OCCUPANT is the content that STANDS in me, never one I only name: my constructor names its
+      # content (@contents) before it adds it. So the ctor's add is a FIRST mount, not a re-add: its
+      # content's spec is un-latched and the windows standing in it are told my mode, below.
+      #   Only my occupant is detached, too: TreeNode.removeChild clears node.parent unconditionally, so
+      # removing a widget that still belongs to ANOTHER parent would clobber that parentage --
       # Widget._addNoSettle below would then see no previousParent, so the real
       # old parent would neither be notified (_reactToChildRemoved, its re-fit)
       # nor have its children list cleaned by __add. It matters wherever a ctor
       # is handed a widget that still has a home.
-      @removeChild @contents if @contents.parent == @
+      if @contents.parent is @
+        isSameContentRemount = aWdgt is @contents
+        @removeChild @contents
       # real contents replace my placeholder, which exists only while it is shown: destroyed here,
       # never kept (a drop has already taken it off my tree, _beforeChildDropped)
-      if @defaultContents? and !isSameContentRemount
+      if @defaultContents? and aWdgt isnt @defaultContents
         @defaultContents._fullDestroyNoSettle()
         @defaultContents = undefined
       @contents = aWdgt
@@ -1403,8 +1395,10 @@ class FrameWdgt extends ClippingWdgt
       # window re-negotiates its placement. The old model re-ran the capture via
       # the contentNeverSetInPlaceYet flag; the CAPTURE is now itself the latch, so un-latch it
       # (a fresh spec is already unlatched; this covers content carrying a spec from a prior
-      # life) -- but NOT for a same-widget chrome-rebuild re-add (§9.7-Q above): the standing
-      # capture is exactly the placement this mount already has.
+      # life, my constructor's included: the bin's, closed with its window destroyed and wrapped
+      # afresh at the next open, is still bound to the dead window, whose frozen geometry would
+      # grant its widths) -- but NOT for a same-widget chrome-rebuild re-add (§9.7-Q above): the
+      # standing capture is exactly the placement this mount already has.
       aWdgt._contentStackSpec.desiredWidth = undefined unless isSameContentRemount
       super aWdgt, Object.assign {}, opts, layoutSpec: aWdgt._contentStackSpec
       # the windows standing in my new payload now stand in me, and my mode is my payload's
