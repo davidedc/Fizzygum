@@ -22,10 +22,11 @@ class ActivePointerWdgt extends Widget
   # drop, which tells the surface the widget comes to stand on, so that surface's undo can take it back.
   carryingANewWidget: false
   # WHERE WHAT I CARRY STOOD when a person lifted it (PanelWdgt.standingOf: its surface, the widget, its place
-  # there), or undefined: read before the lift resolves the figure that comes onto me (noteAboutToLift), kept by the
-  # grab only if it is of the very widget grabbed, read and cleared by the drop, which tells that surface if the
-  # widget stands on it again, so its undo can put the widget back, and that the lift is over wherever the widget
-  # came to stand. Until then the surface may ask whether a child leaving it is the one being lifted (isLiftingOff).
+  # there, and two facts of its standing there), or undefined: read before the lift resolves the figure that comes
+  # onto me (noteAboutToLift), kept by the grab only if it is of the very widget grabbed, read and cleared by the
+  # drop, which says where the widget came to stand (PanelWdgt.noteGestureEnded: a step of that surface, of the one
+  # reached, or of both), and tells that surface the lift is over wherever that is. Until then the surface may ask
+  # whether a child leaving it is the one being lifted (isLiftingOff).
   liftedFrom: undefined
   # --- drag-embed dwell-to-arm state (docs/specs/drag-embed-interaction-spec.md §6) -------------
   # Live only while float-dragging a payload; all cleared by _endDragEmbedInteraction on release.
@@ -1042,10 +1043,11 @@ class ActivePointerWdgt extends Widget
       if newWidget? and not newWidget.destroyed
         newWidget._parentThroughIslands()?.noteWidgetMadeOnMe? newWidget
 
-      # A WIDGET THAT STOOD ON A SURFACE WHEN A PERSON LIFTED IT, AND STANDS ON THAT SURFACE AGAIN, was placed again
-      # there, which hears of it so that its undo can put it back (PanelWdgt.noteWidgetPlacedOnMe). Asked once the
-      # reactions above are over, as the made tell is: one that landed elsewhere, or died, is no step.
-      PanelWdgt.notePlacedAgain stood
+      # A WIDGET THAT STOOD ON A SURFACE WHEN A PERSON LIFTED IT has been put down: on that surface again, on another,
+      # or in the bin. Where it came to stand says which step the lift and the drop were, and whose, and each surface
+      # that keeps it hears of it so that its undo can take it back (PanelWdgt.noteGestureEnded). Asked once the
+      # reactions above are over, as the made tell is, since they decide where it stands: one that died is no step.
+      PanelWdgt.noteGestureEnded stood
       return
 
 

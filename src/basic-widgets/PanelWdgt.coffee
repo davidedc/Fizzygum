@@ -258,15 +258,25 @@ class PanelWdgt extends ClippingWdgt
   # and a subclass keeping steps of another kind in the history I keep (UndoHistory) answers the two cores, and which of
   # its steps can be taken (_stepCanBeTaken), in my place: a drawing, for its pixels (StretchableCanvasWdgt).
   #   MINE ARE THE STEPS A PERSON TOOK ON ME (a slide's page, a plain panel, the desktop), each a record
-  # {widget, kind, kept}: `kind` is "made", "removed" or "placed", and `kept` is what its next undo or redo puts back,
-  # a record {place, aspects}: a place as I keep one (placeOf) and the names of the aspects of it that count.
+  # {widget, kind, kept}: `kind` is "made", "removed", "placed" or "moved", and `kept` is what its next undo or redo
+  # puts back, a record {place, aspects}: a place as I keep one (placeOf) and the names of the aspects of it that
+  # count.
   #   A WIDGET MADE on me (noteWidgetMadeOnMe: a paint tool's mark kept here as a widget at its release, a new widget
-  # the hand dropped, a creator's product, the text tool's note). Its undo sends the widget to the bin, as a close
-  # sends it; its redo puts it back as I kept it (its place, its size, its turn, its depth among my children).
-  #   A WIDGET REMOVED from me (_removeAsAStepNoSettle: a person's close of it sent it to the bin, by its menu's
-  # Delete or, a window standing here, by its Close). The made step's mirror: its undo puts the widget back as I kept
-  # it; its redo sends it to the bin again. A made or a removed step keeps the whole place its widget stood at for as
-  # long as the widget is off me, and nothing while it stands here.
+  # the hand dropped, a creator's product, the text tool's note, a widget a person carried here out of the bin). Its
+  # undo sends the widget to the bin, as a close sends it; its redo puts it back as I kept it (its place, its size, its
+  # turn, its depth among my children).
+  #   A WIDGET REMOVED from me (a person's close of it sent it to the bin, by its menu's Delete or, a window standing
+  # here, by its Close: _removeAsAStepNoSettle; or a person carried it off me into the bin:
+  # noteWidgetCarriedOffToStorage). The made step's mirror: its undo puts the widget back as I kept it; its redo sends
+  # it to the bin again. A made or a removed step keeps the whole place its widget stood at for as long as the widget
+  # is off me, and nothing while it stands here.
+  #   A WIDGET MOVED between me and another holder that keeps places (noteWidgetMovedBetween: a person carried it
+  # from the one and put it down on the other). ONE step, kept by each of the two that keeps steps, a record
+  # {widget, kind, on, kept}: `on` is the holder the widget stands on, and `kept` is {surface, place}, the holder it
+  # left and its place there. Each undo or redo of it takes the widget from the one to the other, placed as kept, and
+  # the step then names them the other way round (_swapHolderOfNoSettle), so the two are one act; and the other
+  # holder's history hears it (UndoHistory.noteTakenElsewhere), so whichever of the two a person stands on, the step's
+  # next taking is the same.
   #   A WIDGET PLACED AGAIN on me (noteWidgetPlacedOnMe: moved, resized or turned by the hand or by a handle, or
   # nudged by an arrow key, staying on me). It keeps, of the place its gesture changed, the aspects the gesture
   # changed; each undo or redo of it puts those back and keeps what it found in their place (_swapPlaceOfNoSettle), so
@@ -275,7 +285,8 @@ class PanelWdgt extends ClippingWdgt
   # that puts a widget back on me -- a removed step taken back, a made step taken again -- finds it RESTING in the bin
   # or on the shelf (alive, the test a program's way back out of storage makes, Widget.restoreFromStorage). Every
   # other act finds it STANDING on me: alive, and its home seen through any island that turns it
-  # (Widget._parentThroughIslands) myself. A step whose widget is elsewhere is passed over and kept, and counts again
+  # (Widget._parentThroughIslands) myself; a moved step's finds it standing on the holder the step names, the other
+  # holder on a screen to take it. A step whose widget is elsewhere is passed over and kept, and counts again
   # once the widget is back where the act finds it (moved off me and back; taken out of the bin by hand and deleted
   # again); a step of a destroyed widget (the bin emptied, a widget stamped into a drawing) is dropped. A step
   # recorded after an undo drops the redo.
@@ -315,8 +326,10 @@ class PanelWdgt extends ClippingWdgt
   _stepCanBeTaken: (step, back) ->
     widget = step.widget
     return false  if widget.destroyed
-    if step.kind is (if back then "removed" else "made")
-      world.binWdgt?.holds(widget) or world.shelfWdgt?.holds(widget)
+    if step.kind is "moved"
+      widget._parentThroughIslands() is step.on and not step.kept.surface.surelyNotShowingUpOnScreenBasedOnVisibilityCollapseAndOrphanage()
+    else if step.kind is (if back then "removed" else "made")
+      PanelWdgt.restsInStorage widget
     else
       widget._parentThroughIslands() is @
 
@@ -336,6 +349,7 @@ class PanelWdgt extends ClippingWdgt
     switch step.kind
       when "made" then @_takeOffNoSettle step
       when "removed" then @_putBackOnNoSettle step
+      when "moved" then @_swapHolderOfNoSettle step, true
       else @_swapPlaceOfNoSettle step
     return
 
@@ -356,6 +370,7 @@ class PanelWdgt extends ClippingWdgt
     switch step.kind
       when "made" then @_putBackOnNoSettle step
       when "removed" then @_takeOffNoSettle step
+      when "moved" then @_swapHolderOfNoSettle step, false
       else @_swapPlaceOfNoSettle step
     return
 
@@ -385,17 +400,42 @@ class PanelWdgt extends ClippingWdgt
     world._setEditorFocusNoSettle @  if heldTheFocus
     return
 
-  # THE WIDGET OF `step` COMES BACK ON ME from where it rests: a made step taken again, a removed one taken back. Its
-  # figure (the island turning it, if one does) is placed while it is no child of mine yet, so a holder that records
-  # its children's places at the add records this one; once it is mine, its whole kept place is put back
-  # (_putBackAtNoSettle): the box as I kept it, its record where I keep one, its turn, and its depth among my
-  # children. The step keeps nothing while its widget stands on me.
+  # THE WIDGET OF `step` COMES BACK ON ME from where it rests: a made step taken again, a removed one taken back,
+  # stood on me as kept (_standAsKeptNoSettle). The step keeps nothing while its widget stands on me.
   _putBackOnNoSettle: (step) ->
-    figure = step.widget._enclosingIslandFigure()
-    figure._applyMoveTo @position().add step.kept.place.offset
-    @_addNoSettle figure
-    @_putBackAtNoSettle step.widget, step.kept.place, step.kept.aspects
+    @_standAsKeptNoSettle step.widget, step.kept.place, step.kept.aspects
     step.kept = undefined
+    return
+
+  # `aWdgt`, WHICH STANDS ELSEWHERE, STANDS ON ME AGAIN AT `place`, a place I kept of it (placeOf): its figure (the
+  # island turning it, if one does) is placed while it is no child of mine yet, so a holder that records its
+  # children's places at the add records this one; once it is mine, its kept place is put back in the aspects named,
+  # all of them where none is (_putBackAtNoSettle): the box as I kept it, its record where I keep one, its turn, and
+  # its depth among my children.
+  _standAsKeptNoSettle: (aWdgt, place, aspects = @_placeAspects()) ->
+    figure = aWdgt._enclosingIslandFigure()
+    figure._applyMoveTo @position().add place.offset
+    @_addNoSettle figure
+    @_putBackAtNoSettle aWdgt, place, aspects
+    return
+
+  # THE UNDO AND THE REDO OF A MOVED STEP are one act: its widget goes from the holder it stands on (step.on) to the
+  # one the step keeps, stood there as kept, and the step then names that holder as the one it stands on and keeps
+  # the one it left, with the widget's place there, for the next time. The other of the two holders hears that the
+  # step was taken (noteStepTakenElsewhere), back or again. THE FOCUS FOLLOWS THE WIDGET: where it is the figure that
+  # shows the widget, as its drop left it (the widget, or the island turning it), it is the figure that shows it on
+  # the holder reached, since an island comes or goes as the widget changes plane and a focus on one that went would
+  # be on nothing; so the widget stands, focused, on the page the undo keys act on next. Any other focus stays.
+  _swapHolderOfNoSettle: (step, back) ->
+    left = step.on
+    reached = step.kept.surface
+    found = left.placeOf step.widget
+    focused = world.editorFocusWdgt is step.widget._enclosingIslandFigure()
+    reached._standAsKeptNoSettle step.widget, step.kept.place
+    world._setEditorFocusNoSettle step.widget._enclosingIslandFigure()  if focused
+    step.on = reached
+    step.kept = surface: left, place: found
+    (if left is @ then reached else left).noteStepTakenElsewhere step, back
     return
 
   # THE UNDO AND THE REDO OF A PLACED STEP are one act: its widget is put back as the step keeps it, in the aspects
@@ -601,7 +641,7 @@ class PanelWdgt extends ClippingWdgt
   # A WIDGET WAS PLACED AGAIN ON ME by a person's gesture, `aWdgt`, which stood on me at `placeBefore` (placeOf) when
   # the gesture began and stands on me still: the hand dropped it back on me (ActivePointerWdgt.drop) or a handle's
   # drag moved, resized or turned it (HandleWdgt.endOfNonFloatDrag), both telling me through
-  # PanelWdgt.notePlacedAgain; or an arrow key nudged it, which I did myself (nudgeAsAStep). The step keeps, of
+  # PanelWdgt.noteGestureEnded; or an arrow key nudged it, which I did myself (nudgeAsAStep). The step keeps, of
   # where it stood, the aspects the gesture changed, so an undo puts those back and leaves alone what something else
   # changed since. A gesture that changed none (a drag dropped back in place, a handle at its target's least size)
   # is no step. A nudge is a placing `inARun` (it changes where and nothing else): it joins the step still open
@@ -616,6 +656,31 @@ class PanelWdgt extends ClippingWdgt
     return  if aspects.length is 0
     return  if inARun and @_history?.openStep?.widget is aWdgt
     @_recordStepOf aWdgt, "placed", {place: placeBefore, aspects: aspects}, inARun
+    return
+
+  # A PERSON CARRIED `aWdgt`, WHICH STOOD ON ME AT `placeBefore` (placeOf) and whose steps I kept, INTO THE BIN (a drop
+  # on the bin's icon or in its window; PanelWdgt.noteGestureEnded tells me): the step a close of it makes
+  # (_removeAsAStepNoSettle), so an undo on me puts it back as it stood, and a redo sends it to the bin again. And I
+  # am the editor focus, as after a close: the drop left the focus on the widget, which rests in the bin now, where
+  # no tool and no key has anything to act on. What the bin's own drop did stands (it cut the wires into the widget
+  # and out of it, Widget.moveToTrash), and no undo rebuilds a wire. PUBLIC notification.
+  noteWidgetCarriedOffToStorage: (aWdgt, placeBefore) ->
+    @_recordStepOf aWdgt, "removed", place: placeBefore, aspects: @_placeAspects()
+    @_settleLayoutsAfter => world._setEditorFocusNoSettle @
+    return
+
+  # A PERSON CARRIED A WIDGET BETWEEN ME AND ANOTHER HOLDER, and `step` is the record of it (my undo section: a moved
+  # step, the one record both holders are told of, each where it keeps steps: PanelWdgt.noteGestureEnded). It is the
+  # newest step of my history. PUBLIC notification with no effect but the record.
+  noteWidgetMovedBetween: (step) ->
+    @_forgetStepsOfDestroyedWidgets()
+    @_recordStep step
+    return
+
+  # A STEP I KEEP WITH ANOTHER HOLDER (a moved step) WAS TAKEN THERE, back or again: my history has it change sides
+  # too (UndoHistory.noteTakenElsewhere). PUBLIC notification.
+  noteStepTakenElsewhere: (step, back) ->
+    @_history?.noteTakenElsewhere step, back
     return
 
   # KEEP A STEP OF `aWdgt` IN MY HISTORY, the newest, and answer it: a record {widget, kind, kept} (my undo section),
@@ -641,9 +706,10 @@ class PanelWdgt extends ClippingWdgt
   _weightOfStep: (step) ->
     1
 
-  # LET GO OF the steps of destroyed widgets, in either list of my history: before a step is recorded or taken
+  # LET GO OF the steps of destroyed widgets, in either list of my history, and of the moved steps one of whose two
+  # holders is destroyed: before a step is recorded or taken
   _forgetStepsOfDestroyedWidgets: ->
-    @_history?.forgetWhere (step) -> step.widget.destroyed
+    @_history?.forgetWhere (step) -> step.widget.destroyed or step.on?.destroyed or step.kept?.surface?.destroyed
     return
 
   # A PERSON NUDGES `aWdgt`, WHICH STANDS ON ME, BY `delta` (an arrow key on it selected:
@@ -668,25 +734,54 @@ class PanelWdgt extends ClippingWdgt
   keepsStepsOf: (aWdgt) ->
     @takesMarks() and not @keepsArrivalsAsPaint() and not aWdgt.isTopLevelWindow?() and not aWdgt.isTransientPopUp?()
 
-  # WHERE `aWdgt` STANDS, for a gesture about to move it: a record {surface, widget, place} of the widget proper (the
-  # content of an island that turns it), the holder it stands on seen through that island, and its place there as
-  # that holder keeps one (placeOf); undefined where it stands on nothing that keeps a place. Asked by the
-  # two gestures that place a widget again, each before its first write: the hand as a person lifts
-  # (ActivePointerWdgt.noteAboutToLift), a handle at its drag's first sample (HandleWdgt.noteDragOfMyTargetBegins).
+  # WHERE `aWdgt` STANDS, for a gesture about to move it: a record {surface, widget, place, keepsSteps, rested} of the
+  # widget proper (the content of an island that turns it), the holder it stands on seen through that island, its
+  # place there as that holder keeps one (placeOf), whether that holder keeps as a step what a person does to it
+  # (keepsStepsOf) and whether it rests in the bin or on the shelf (restsInStorage); undefined where it stands on
+  # nothing that keeps a place. The last two are facts of where it stands NOW, read here because the gesture's end
+  # cannot ask them: a window standing on the desktop is no step of the desktop, and is no such window once it
+  # stands on a page. Asked by the two gestures that place a widget again, each before its first write: the hand as
+  # a person lifts (ActivePointerWdgt.noteAboutToLift), a handle at its drag's first sample
+  # (HandleWdgt.noteDragOfMyTargetBegins).
   @standingOf: (aWdgt) ->
     widget = aWdgt._dropPolicyProxy()
     surface = widget._parentThroughIslands()
     place = surface?.placeOf? widget
     return undefined  unless place?
-    {surface, widget, place}
+    {surface, widget, place, keepsSteps: surface.keepsStepsOf(widget), rested: PanelWdgt.restsInStorage(widget)}
 
-  # THE GESTURE THAT READ `stood` (standingOf) IS OVER: its widget, if it is alive and stands on that surface still,
-  # was placed again there, and the surface hears of it with the place it stood at before
-  # (noteWidgetPlacedOnMe). One that left for another holder, or died, is no step of the surface.
-  @notePlacedAgain: (stood) ->
+  # DOES `aWdgt` REST IN THE BIN OR ON THE SHELF (their holds looks through an island)? PUBLIC query.
+  @restsInStorage: (aWdgt) ->
+    (world.binWdgt?.holds(aWdgt) or world.shelfWdgt?.holds(aWdgt)) is true
+
+  # THE GESTURE THAT READ `stood` (standingOf) IS OVER, and where its widget came to stand says what the gesture was
+  # (one that died is no step of anyone):
+  #   - on the surface it stood on: it was PLACED AGAIN there, which hears of it with the place it stood at before
+  #     (noteWidgetPlacedOnMe);
+  #   - in the bin or on the shelf, a person having carried it there (a drop on the bin; a drop into a folder, which
+  #     files it and rests it on the shelf): it was REMOVED from that surface, which hears of it where it kept the
+  #     widget's steps (noteWidgetCarriedOffToStorage);
+  #   - on another holder, having rested in the bin or on the shelf: it was MADE on that holder as far as a person
+  #     sees, which hears of it (noteWidgetMadeOnMe), so its undo sends the widget back to the bin;
+  #   - on another holder that keeps places: it was MOVED from the one to the other, ONE step both are told of
+  #     (noteWidgetMovedBetween), each where it keeps the widget's steps -- the surface it left as it kept them when
+  #     the gesture began, the holder reached as it keeps them now. So an undo on either takes the widget back, and
+  #     a redo on either brings it over again. A holder that keeps no place (a document's flow, a window taking it
+  #     as its content) ends no step.
+  @noteGestureEnded: (stood) ->
     return  unless stood? and not stood.widget.destroyed
-    return  unless stood.widget._parentThroughIslands() is stood.surface
-    stood.surface.noteWidgetPlacedOnMe stood.widget, stood.place
+    {surface, widget, place} = stood
+    holder = widget._parentThroughIslands()
+    if holder is surface
+      surface.noteWidgetPlacedOnMe widget, place
+    else if PanelWdgt.restsInStorage widget
+      surface.noteWidgetCarriedOffToStorage widget, place  if stood.keepsSteps
+    else if stood.rested
+      holder?.noteWidgetMadeOnMe? widget
+    else if holder?.placeOf?
+      step = {widget, kind: "moved", on: holder, kept: {surface, place}}
+      surface.noteWidgetMovedBetween step  if stood.keepsSteps
+      holder.noteWidgetMovedBetween step  if holder.keepsStepsOf widget
     return
 
   # THE SURFACE THAT KEEPS AS A STEP WHAT A PERSON DOES TO `aWdgt` WHERE IT STANDS -- its move, its resize, its turn,

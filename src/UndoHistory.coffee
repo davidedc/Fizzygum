@@ -138,6 +138,15 @@ class UndoHistory
   takeForRedo: (canBeTaken) ->
     @_take @stepToRedo(canBeTaken), @redoSteps, @undoSteps
 
+  # `step`, WHICH ANOTHER HISTORY KEEPS TOO (a widget's move from one surface to another is one step, kept by both:
+  # PanelWdgt.noteGestureEnded), WAS TAKEN THERE, back or again: where I hold it on the side it was taken from, it
+  # changes sides here as well, the newest of the side it joins, so the two histories agree on what its next taking
+  # is. A history that let go of it since (a step recorded dropped its redo, its budget its oldest) does nothing.
+  noteTakenElsewhere: (step, back) ->
+    [from, to] = if back then [@undoSteps, @redoSteps] else [@redoSteps, @undoSteps]
+    @_take step, from, to  if step in from
+    return
+
   # MOVE `step` from the list it is in to the end of the other, stamped, and answer it; nothing with no step
   _take: (step, from, to) ->
     return undefined  unless step?

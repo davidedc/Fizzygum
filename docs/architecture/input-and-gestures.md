@@ -738,7 +738,7 @@ is no such moment until the drop shows it stands elsewhere ([`paint.md`](paint.m
 two moments with nothing on the hand
 (`HandleWdgt.noteDragOfMyTargetBegins`, `endOfNonFloatDrag`): where its target stands is read at the drag's FIRST
 SAMPLE, never at the press, since a press that drags nothing reaches no end. Pinned by
-`SystemTest_macroUndoPutsBackAWidgetMovedOnASlide`, `SystemTest_macroAMoveIsAStepOnlyWhereItsWidgetStays`,
+`SystemTest_macroUndoPutsBackAWidgetMovedOnASlide`, `SystemTest_macroAMoveIsAStepOnlyWhereStepsAreKept`,
 `SystemTest_macroUndoPutsBackAWidgetAHandleChanged` and
 `SystemTest_macroAPageKeepsItsProportionsWhileItsLastWidgetIsCarried`.
 

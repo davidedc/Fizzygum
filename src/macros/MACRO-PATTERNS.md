@@ -3156,7 +3156,7 @@ What a drawing is and how it is painted: `docs/architecture/paint.md`; whom a to
   text) or one "Canvas size…"; a cancelled stroke is none; a copied or reloaded drawing has nothing to undo. Expected
   pixels after an undo are the ones READ before the stroke.
 - **Undo and redo of the marks off a drawing** (`macroUndoTakesBackTheLastMarkOnASlide`,
-  `macroUndoSkipsAMarkThePersonMoved`, `scriptUndoOffADrawingByACall`): every panel answers the undo protocol for the
+  `macroUndoSkipsAMarkThatStandsElsewhere`, `scriptUndoOffADrawingByACall`): every panel answers the undo protocol for the
   steps a person took on it, a mark kept there among them (`paint.md` §3, "The undo of what is made, moved and
   deleted on a surface"), and a stroke's release makes its surface the focus, so the undo keys and a toolbox floating on the
   desktop act on a slide's page or the desktop after a stroke there. Read `surface.canUndo()` / `canRedo()`; by call,
@@ -3176,7 +3176,7 @@ What a drawing is and how it is painted: `docs/architecture/paint.md`; whom a to
   empties a surface by hand reads `surface.canUndo()` first, since a widget its fixture dropped there new is a step
   too.
 - **Undo and redo of a widget moved, resized or turned on a surface** (`macroUndoPutsBackAWidgetMovedOnASlide`,
-  `macroAMoveIsAStepOnlyWhereItsWidgetStays`, `macroUndoPutsBackAWidgetAHandleChanged`): every drag of a widget that
+  `macroAMoveIsAStepOnlyWhereStepsAreKept`, `macroUndoPutsBackAWidgetAHandleChanged`): every drag of a widget that
   stays on its surface is a step, so count it wherever a test counts undos; a window moved on the desktop, a drag that
   changes nothing and a program's `moveTo` are none. A page's drop brings the widget to the front and the undo puts it
   back behind what it stood behind; on the desktop the PRESS raised it, so there the undo leaves it in front. Say

@@ -761,12 +761,12 @@ SystemTests:
   `SystemTest_macroEraserOnASlideLaysThePagesPaper`, `SystemTest_macroEraserOnAPatternedDesktopLaysThePattern`; the
   text tool's text, `SystemTest_macroTextToolLeavesATextOffADrawing`, a step of its surface,
   `SystemTest_macroATextToolsNoteIsAStepOfItsSurface`; its undo,
-  `SystemTest_macroUndoTakesBackTheLastMarkOnASlide`, `SystemTest_macroUndoSkipsAMarkThePersonMoved`,
+  `SystemTest_macroUndoTakesBackTheLastMarkOnASlide`, `SystemTest_macroUndoSkipsAMarkThatStandsElsewhere`,
   `SystemTest_scriptUndoOffADrawingByACall`; the undo of any widget made on a surface,
   `SystemTest_macroUndoTakesBackAWidgetMadeOnASurface`, `SystemTest_macroAMadeWidgetIsAStepOnlyWhereItIsKept`,
   `SystemTest_macroACreatorsClickIsAStepOfItsSurface`, `SystemTest_macroRedoPutsAWidgetBackAsItsSurfaceKeptIt`, and of
   one moved, resized or turned there, `SystemTest_macroUndoPutsBackAWidgetMovedOnASlide`,
-  `SystemTest_macroAMoveIsAStepOnlyWhereItsWidgetStays`, `SystemTest_macroUndoPutsBackAWidgetAHandleChanged`, of
+  `SystemTest_macroAMoveIsAStepOnlyWhereStepsAreKept`, `SystemTest_macroUndoPutsBackAWidgetAHandleChanged`, of
   one a person deleted, `SystemTest_macroUndoPutsBackAWidgetAPersonDeleted`, and of one nudged or deleted by a key,
   `SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem`;
 - a tool's name: `SystemTest_macroAToolNamesItselfFromItsClass`;

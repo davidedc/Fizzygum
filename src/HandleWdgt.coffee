@@ -296,9 +296,10 @@ class HandleWdgt extends Widget
     # outcome) -- without it, a handle-resized stretch child snaps back to its pre-gesture
     # proportions on the next holder reflow.
     world.pendingFractionalReRecords.add @target  if @target?
-    # ... and the surface my target stands on hears what the drag changed, so its undo can put it back; told after
-    # the re-record is asked for, so the place read is the one about to stand
-    PanelWdgt.notePlacedAgain stood
+    # ... and the surface my target stands on hears what the drag changed, so its undo can put it back (my target
+    # stands on it still: a handle carries nothing off); told after the re-record is asked for, so the place read is
+    # the one about to stand
+    PanelWdgt.noteGestureEnded stood
 
   # my plate's fill and border for the pointer state I show now, which my appearance reads as it
   # paints: the press look while the hand presses me, else the hover look while the pointer rests on
