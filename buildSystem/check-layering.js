@@ -8,7 +8,7 @@
  *   A) A LOW-LEVEL method (name starting raw / _ / __ , ending NoSettle, or one of
  *      _reLayout / _positionAndResizeChildren / _reLayoutScrollbars) must NOT call a public
  *      geometry setter, a SINGLE-settling text setter (setText / setFontSize / setFontName /
- *      toggleWeight / toggleItalic / toggleIsPassword), or recalculateLayouts.
+ *      setBold / setItalic / toggleIsPassword), or recalculateLayouts.
  *      Low-level code mutates immediately (raw pixels / the _ and __ private tiers) and must never reach UP into the
  *      public, self-flushing layer. (The text setters self-settle via the single _settleLayoutsAfter,
  *      so reaching one from a layout pass throws the flow-violation — AxisWdgt._reLayout once called
@@ -111,7 +111,7 @@ const PUB_CALL = new RegExp('[@.]\\s*(' + PUBLIC_SETTERS.join('|') + ')\\b');
 const CANVAS_MOVETO = /\b(context|pctx|backBufferContext|aContext|ctx)\s*\.\s*moveTo\b/;
 const CANVAS_EXT_FILE = /boot[\/\\]extensions[\/\\].*[Cc]anvas/;
 // The SINGLE-settling text setters: StringWdgt's self-settling `set<X>`/`toggle<X>` methods (setText,
-// setFontSize, setFontName, toggleWeight, toggleItalic, toggleIsPassword — lib/settling-setters.js). Each
+// setFontSize, setFontName, setBold, setItalic, toggleIsPassword — lib/settling-setters.js). Each
 // self-settles via _settleLayoutsAfter, so being reached from a layout pass / another settle throws the
 // flow-violation. Low-level code that must set text uses the NON-settling core (_setTextNoSettle) or a raw
 // setter. NB sizeToTextAndDisableFitting is not in THIS list (it sets no text property) but it is NOT a free

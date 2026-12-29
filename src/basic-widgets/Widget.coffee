@@ -3929,7 +3929,7 @@ class Widget extends TreeNode
     @removeFromTree() if @parent?
 
   # THE MENU ADAPTER for the "Create shortcut" item — the shape shared with
-  # PanelWdgt.makeFolderFromMenu and StringWdgt.setFontNameFromMenu. ButtonWdgt dispatches a FIXED
+  # PanelWdgt.makeFolderFromMenu and CommandCatalog.performFromMenu. ButtonWdgt dispatches a FIXED
   # 4-slot convention (`@target[@action].call @target, theButton, subject, arg1, arg2`), so a menu item
   # carrying no arguments of its own still arrives with WIDGETS in the leading slots. Keeping the
   # adapter separate from the verb is what lets createReference take the parameters IT wants: a menu

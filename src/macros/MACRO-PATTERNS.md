@@ -282,7 +282,7 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   method, ticked while SCALEUP) flips SCALEUP→FLOAT with content in place: the auto-grown font SNAPS back to
   the natural set size (the entries above assert each MODE; this asserts the live SWITCH). NB both fitting toggles call
   `world.stopEditing()` — the caret is gone after them, which is exactly what makes the next law shootable: (2)
-  `txt.toggleWeight()` twice (bold → normal weight, `:1034-1036`) is a perfect round-trip — the pre-bold and post-normal
+  `txt.setBold true` then `txt.setBold false` (bold → normal weight) is a perfect round-trip — the pre-bold and post-normal
   shots share ONE reference dataHash (the no-op pixel-identical idiom; also the suite's only asserted BOLD pixels —
   italic is the caret-glued entry's). (3) a paste with a LIVE selection REPLACES it (`CaretWdgt.processPaste` →
   `insert` → `@target.deleteSelection()` first): dblClick a word, `clip = @copySelection_InputEvents()`,

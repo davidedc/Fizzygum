@@ -20,7 +20,7 @@
 //     `_moveWithinNoSettle` core), setMaxDim, setRotationDegrees, setScaleFactor — face no apply corner,
 //     so they are not here: the [G] wrapper discovery covers them as it covers any settling wrapper.
 //   TEXT — a StringWdgt instance method named `set<X>` or `toggle<X>` whose body settles. Today: setFontName,
-//     toggleWeight, toggleItalic, toggleIsPassword, setText, setFontSize. sizeToTextAndDisableFitting
+//     setBold, setItalic, toggleIsPassword, setText, setFontSize. sizeToTextAndDisableFitting
 //     settles too but sets no text property, so [G] covers it.
 // "Settles" = a line of the body (the part after the header's arrow included) calls `@_settleLayoutsAfter`
 // — the single-mutation tier, spelled as check-layering's SETTLE_CALL spells it (`\b` keeps the
@@ -31,8 +31,8 @@
 // forward to `super`: SimpleTextWdgt and FizzytilesCodeWdgt override setText with `super theTextContent`,
 // which settles through StringWdgt's. An override that does neither THROWS here — on that subtree the name
 // the gates read as settling does not settle. (A same-named method on a class OUTSIDE the definer's
-// subtree is a different method the name match cannot tell apart — SheetCellStyle's toggleWeight /
-// toggleItalic / setFontName / setFontSize restyle a sheet cell — and is not held: every name match in
+// subtree is a different method the name match cannot tell apart — SheetCellStyle's setBold /
+// setItalic / setFontName / setFontSize restyle a sheet cell — and is not held: every name match in
 // these gates is receiver-blind.)
 //
 // ⚠ VACUITY GUARD. This THROWS — and a gate calling it then exits 2 naming the cause — when Widget.coffee or

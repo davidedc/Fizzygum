@@ -107,7 +107,7 @@ class OverflowChevronButtonWdgt extends IconButtonWdgt
     toolCopy._fullDestroyNoSettle()
     icon
 
-  # THE MENU ADAPTER (see StringWdgt.setFontNameFromMenu for the shape): dispatch fills the
+  # THE MENU ADAPTER (see CommandCatalog.performFromMenu for the shape): dispatch fills the
   # leading slots with the menu item + the menu's subject, so the cell this row stands for rides
   # slot 3.
   #   ONE DISPATCH CONTRACT, no per-family case: a row does what a TAP on its grid cell does, and

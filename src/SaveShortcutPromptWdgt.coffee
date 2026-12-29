@@ -58,7 +58,7 @@ class SaveShortcutPromptWdgt extends PromptWdgt
     @okButton = new SimpleButtonWdgt target: @, action: "createReferenceAndCloseFromMenu", face: "OK", primary: true
     @_addButtonsRowInto panel, [@dontSaveButton, @cancelButton, @okButton]
 
-  # THE MENU ADAPTER for my own OK button (the shape StringWdgt.setFontNameFromMenu describes: a
+  # THE MENU ADAPTER for my own OK button (the shape CommandCatalog.performFromMenu describes: a
   # menu/button action is dispatched through ButtonWdgt's four slots): it takes the name the user
   # typed and the place the opener chose, so it has nothing to take from those slots. The name is
   # deliberately NOT the family verb's — an arity-0 method called createReferenceAndClose would

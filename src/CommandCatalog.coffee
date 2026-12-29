@@ -1,10 +1,12 @@
 # CommandCatalog -- THE ONE READER OF THE COMMAND TABLES. A COMMAND is one thing a person asks of what they are
 # working on: make it bold, align it left, take the last step back. What each one is stands in ONE row of a table:
 # its act, and the state it shows. A toolbar's cell reads its command's row through me (CommandButtonWdgt, which
-# finds what to act on at each press).
+# finds what to act on at each press), and a widget's own menu builds its rows of the same commands from them
+# (addRowTo: a text's menu, over the text).
 #
 # A ROW IS NOT A MENU ROW'S RECORD (CommandSpec): a row here says what a command IS, whatever it is asked of, and
-# holds no subject; a CommandSpec is one row of one menu, bound to its target.
+# holds no subject; a CommandSpec is one row of one menu, bound to its target. A menu's row for a command is a
+# CommandSpec all the same, made from the command's row for one subject (addRowTo), so nothing is stated twice.
 #
 # ⚠ A TABLE LIVES IN THE PART OF WHAT ITS ROWS NAME, as a product table does (ProductCatalog). CoreCommands is
 # core's: what a text's style is asked, and the undo pair. AuthoringCommands is the authoring part's: what only
@@ -117,6 +119,47 @@ class CommandCatalog
 
   @_offValueOf: (flag, subject) ->
     if flag.offValue? then subject[flag.offValue] else false
+
+  # A MENU'S ROW FOR A COMMAND OVER ONE SUBJECT, added to `menu`: what a widget's own menu shows of the commands a
+  # toolbar's cells show (a text's menu, over the text). The row says the command's name as a row words it
+  # (CommandPanelWdgt.rowLabelOfValue; opts.label where the menu words it otherwise, opts.toolTip its hover words),
+  # is ticked while the command's state is on for the subject, and acts as a press on the command's cell acts
+  # (performFromMenu; a choice opens its values beside the row, openChoiceFromMenu). opts.enablement is the menu's
+  # own answer to when its rows act (a text's: StringWdgt._editingRowEnablement).
+  #   The tick reads me, asked with the command and the subject, and the SUBJECT announces it: the state is the
+  # subject's, and every setter of it announces where it changes.
+  @addRowTo: (menu, commandName, subject, opts = {}) ->
+    label = opts.label ? CommandPanelWdgt.rowLabelOfValue commandName
+    if @rowOf(commandName).choice?
+      menu.addMenuItem label, CommandCatalog, "openChoiceFromMenu", arg1: commandName, arg2: subject, closesUnpinnedPopUps: false, opensSubmenu: true, toolTip: opts.toolTip, enablement: opts.enablement
+    else
+      reflection = if @showsAState commandName then MenuRowReflectionSpec.tickWhen CommandCatalog, "isOnFor", true, label, readerArguments: [commandName, subject], announcedBy: subject
+      menu.addMenuItem label, CommandCatalog, "performFromMenu", arg1: commandName, arg2: subject, toolTip: opts.toolTip, reflection: reflection, enablement: opts.enablement
+
+  # THE MENU ADAPTER. A menu/button action is dispatched as
+  #   target[action].call target, theButton, subject, arg1, arg2   (ButtonWdgt)
+  # so what a row carries necessarily rides slots 3 and 4, and the menu item arrives in slot 1. That fixed
+  # foreign convention is the only reason for the ignored slots -- code asking a command of a subject wants the
+  # plain perform above, because passing `undefined, undefined` to reach past a dispatcher's slots is the hole
+  # R3 names (docs/architecture/constructor-and-parameter-conventions.md). Here the command rides slot 3 and
+  # its subject slot 4.
+  @performFromMenu: (ignored, ignored2, commandName, subject) ->
+    @perform commandName, subject
+
+  # A CHOICE'S VALUES, opened beside the row that offers them (slot 1, the row: MenuWdgt.popUpAtHand): a row per
+  # value, ticked while it is the subject's (announced by the subject, where its setter changes it), and enabled as
+  # the row that opened them is (that row's own enablement record, which rows may share: it is immutable). The
+  # menu's target is the SUBJECT, which is how each row is handed it (chooseFromMenu).
+  @openChoiceFromMenu: (menuItem, ignored, commandName, subject) ->
+    menu = new MenuWdgt menuItem, target: subject, title: @rowOf(commandName).choice.title
+    for [ value, valueLabel ] in @choicesOf commandName
+      menu.addMenuItem valueLabel, CommandCatalog, "chooseFromMenu", arg1: value, arg2: commandName, reflection: (MenuRowReflectionSpec.tickWhen CommandCatalog, "chosenFor", value, valueLabel, readerArguments: [commandName, subject], announcedBy: subject), enablement: menuItem.rowEnablement
+    menu.popUpAtHand()
+
+  # the menu adapter of a choice's value row (performFromMenu has the shape): the menu's subject, which is the
+  # choice's, arrives in slot 2, the value rides slot 3 and the command slot 4
+  @chooseFromMenu: (ignored, subject, value, commandName) ->
+    @choose commandName, subject, value
 
   # A CHOICE'S VALUES, each a [value, label] pair, in the order a menu shows them
   @choicesOf: (commandName) ->

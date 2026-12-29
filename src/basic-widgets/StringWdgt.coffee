@@ -1579,15 +1579,6 @@ class StringWdgt extends ControllerWdgt
       world.noteStyleChanged @   # ... and my font is my style (see setHorizontalAlignment)
     @_reflowContainedTextThenInvalidateLayout()
 
-  # THE MENU ADAPTER. A menu/button action is dispatched as
-  #   target[action].call target, theButton, subject, arg1, arg2   (ButtonWdgt)
-  # so the picked font necessarily rides slot 3 and the menu item arrives in slot 1. That fixed
-  # foreign convention is the only reason for the ignored slots — code setting a font wants the
-  # plain setFontName above, because passing `undefined, undefined` to reach past a dispatcher's
-  # slots is the hole R3 names (docs/architecture/constructor-and-parameter-conventions.md).
-  setFontNameFromMenu: (ignored, ignored2, theNewFontName) ->
-    @setFontName theNewFontName
-
   #: menus
 
   # what a reflecting menu row reads to decide whether it is the ticked one
@@ -1595,11 +1586,13 @@ class StringWdgt extends ControllerWdgt
   # scripting API
   currentFontName: -> @fontName
 
-  # ONE READER PER STATE my text menu's rows tick on (_addTextMenuEntries), each announced where it changes: the
+  # ONE READER PER STATE: what a program reads my weight, my slant, my font and my alignment back by, and what
+  # my text menu's own rows tick on (_addTextMenuEntries: my header line, my mask, my vertical alignment and my
+  # fitting; the rows of a text COMMAND -- bold, italic, the font, a horizontal alignment -- are built from the
+  # command's row and tick on what it reads, CommandCatalog.addRowTo). Each is announced where it changes: the
   # three rows of an alignment axis share their axis's reader, each ticked at its own value. A weight, slant,
-  # header line or mask never set answers false, not undefined, so a row's comparison to true holds. Of
-  # them, a program reads my weight, my slant and my alignment back by the same readers. Here: am I drawn
-  # bold (setBold)?
+  # header line or mask never set answers false, not undefined, so a row's comparison to true holds. Here: am I
+  # drawn bold (setBold)?
   # scripting API
   drawsBold: -> !!@isBold
   # am I drawn italic (setItalic)?
@@ -1615,8 +1608,9 @@ class StringWdgt extends ControllerWdgt
   currentFittingWhenBoundsTooSmall: -> @fittingSpecWhenBoundsTooSmall
 
   # THE FONTS A FONTS MENU OFFERS, in menu order, each stack paired with the label it shows — ONE list
-  # for every fonts menu (mine, and the text toolbar's font cell's, whose command names me: CoreCommands), so the
-  # menus are built by iterating it rather than by hand-numbered rows.
+  # for every fonts menu (the one my menu's font row opens and the one the text toolbar's font cell opens, both
+  # built from the font command's row, which names me: CoreCommands), so the menus are built by iterating it
+  # rather than by hand-numbered rows.
   # NB the "Treby" label intentionally differs from its trebuFontStack property name.
   @fontStackMenuEntries: ->
     [
@@ -1636,26 +1630,6 @@ class StringWdgt extends ControllerWdgt
   @isOfferedFont: (fontName) ->
     fontName in (fontStack for [ fontStack ] in @fontStackMenuEntries())
 
-  # My text menu's "Font" submenu, opened by that row (slot 1), beside which it stands
-  # (MenuWdgt.popUpAtHand).
-  fontsMenu: (menuItem, targetWidget)->
-    menu = new MenuWdgt menuItem, target: targetWidget, title: "Fonts"
-
-    # Each row DECLARES that it shows my current font; it is born with the right tick and re-derives
-    # it whenever I announce a change, here and in every other open copy of this menu. Nothing
-    # indexes rows[1..9] any more — that hand-numbering broke the day anyone added a divider, and it
-    # could only ever fix up the ONE menu whose item had just been clicked. A font is an edit, so
-    # each row is enabled while I may be edited (_editingRowEnablement), its tick greyed with it.
-    editable = @_editingRowEnablement()
-    for [ fontStack, menuLabel ] in StringWdgt.fontStackMenuEntries()
-      menu.addMenuItem menuLabel, @, "setFontNameFromMenu",
-        arg1: fontStack
-        reflection: MenuRowReflectionSpec.tickWhen @, "currentFontName", fontStack, menuLabel
-        enablement: editable
-
-    menu.popUpAtHand()
-
-
   # My menu: the base's entries, my text rows, then the ONE connection block every controller ends
   # its menu with (ControllerWdgt._addTargetConnectionMenuEntries) — on every page, since what a
   # text can connect to does not depend on which HTML file booted the world.
@@ -1671,6 +1645,10 @@ class StringWdgt extends ControllerWdgt
   # me, so content in VIEW mode (sitsInViewModeContent) offers none of them: it refuses restyling
   # from my menu as it does from the editing tools (WorldWdgt.editableEditorFocus). A menu built in
   # edit mode and left open across a flip greys them instead (_editingRowEnablement).
+  #   THE ROWS OF A TEXT COMMAND -- the font, bold, italic, and below the three alignments -- ARE THE COMMAND'S
+  # ROW, asked of me (CommandCatalog.addRowTo): the act, the tick and the font's menu of values are the ones the
+  # toolbar's cell of that command has, read from the one row that states the command (CoreCommands). Where my
+  # menu words a command otherwise than its name, the row is handed my words.
   _addTextMenuEntries: (menu) ->
     return if @sitsInViewModeContent()
     editable = @_editingRowEnablement()
@@ -1678,17 +1656,14 @@ class StringWdgt extends ControllerWdgt
     menu.addMenuItem "Edit…", @, "editPopout", toolTip: "set this String's\ncontent", enablement: editable
     menu.addMenuItem "Font size…", @, "fontSizePopout", toolTip: "set this String's\nfont point size", enablement: editable
 
-    menu.addMenuItem "Font", @, "fontsMenu", closesUnpinnedPopUps: false, opensSubmenu: true, toolTip: "pick a font", enablement: editable
+    CommandCatalog.addRowTo menu, "change font", @, label: "Font", toolTip: "pick a font", enablement: editable
 
     # a STATE is drawn as a TICK, never typed into a label (owner ruling 2026-11-18): each row keeps ONE label
-    # whatever my state, and SHOWS the state through its reflection (MenuRowReflectionSpec.tickWhen over one reader
-    # per state), so a menu left open re-ticks as the state changes by any route
-    menu.addMenuItem "Bold", @, "toggleWeight",
-      reflection: MenuRowReflectionSpec.tickWhen @, "drawsBold", true, "Bold"
-      enablement: editable
-    menu.addMenuItem "Italic", @, "toggleItalic",
-      reflection: MenuRowReflectionSpec.tickWhen @, "drawsItalic", true, "Italic"
-      enablement: editable
+    # whatever my state, and SHOWS the state through its reflection (a command's row through the command's own
+    # state; a row of mine through MenuRowReflectionSpec.tickWhen over one reader per state), so a menu left open
+    # re-ticks as the state changes by any route
+    CommandCatalog.addRowTo menu, "bold", @, enablement: editable
+    CommandCatalog.addRowTo menu, "italic", @, enablement: editable
     menu.addMenuItem "Header line", @, "toggleHeaderLine",
       reflection: MenuRowReflectionSpec.tickWhen @, "drawsHeaderLine", true, "Header line"
       enablement: editable
@@ -1700,20 +1675,15 @@ class StringWdgt extends ControllerWdgt
 
   # my rows placing my text in my box -- alignment, then fitting -- the rest of my text rows
   # (_addTextMenuEntries), and so offered only where I may be edited, and enabled only while I may
-  # (_editingRowEnablement). Every alignment is offered, the current one ticked: the three rows of an axis read
-  # that axis's ONE reader, each ticked at its own value.
+  # (_editingRowEnablement). Every alignment is offered, the current one ticked: the three rows of the horizontal
+  # axis are the three alignment commands' (each lit at its own value of my one alignment), the three of the
+  # vertical axis read that axis's ONE reader, each ticked at its own value.
   _addAlignmentAndFittingMenuEntries: (menu) ->
     editable = @_editingRowEnablement()
     menu.addLine()
-    menu.addMenuItem "← Align left", @, "alignLeft",
-      reflection: MenuRowReflectionSpec.tickWhen @, "currentHorizontalAlignment", AlignmentSpecHorizontal.LEFT, "← Align left"
-      enablement: editable
-    menu.addMenuItem "∸ Align center", @, "alignCenter",
-      reflection: MenuRowReflectionSpec.tickWhen @, "currentHorizontalAlignment", AlignmentSpecHorizontal.CENTER, "∸ Align center"
-      enablement: editable
-    menu.addMenuItem "→ Align right", @, "alignRight",
-      reflection: MenuRowReflectionSpec.tickWhen @, "currentHorizontalAlignment", AlignmentSpecHorizontal.RIGHT, "→ Align right"
-      enablement: editable
+    CommandCatalog.addRowTo menu, "align left", @, label: "← Align left", enablement: editable
+    CommandCatalog.addRowTo menu, "align center", @, label: "∸ Align center", enablement: editable
+    CommandCatalog.addRowTo menu, "align right", @, label: "→ Align right", enablement: editable
 
     menu.addLine()
     menu.addMenuItem "↑ Align top", @, "alignTop",
@@ -1781,10 +1751,6 @@ class StringWdgt extends ControllerWdgt
       @_setBoldNoSettle bold, @fitBold
       world.noteStyleChanged @
 
-  # my text menu's "Bold" row: the weight I draw in flipped
-  toggleWeight: ->
-    @setBold not @isBold
-
   # The NON-settling core of a weight change: my two weights set -- `bold` the one I draw in,
   # `fitBold` the one my fit is measured in (fitBold; undefined measures me in `bold`) -- my repaint
   # (my canvas font and, while it differs from it, my fit's weight are keys of my back buffer) and
@@ -1820,10 +1786,6 @@ class StringWdgt extends ControllerWdgt
       world.noteStyleChanged @
       world.dataflow?.markNonValueChange @
       @_reflowContainedTextThenInvalidateLayout()
-
-  # my text menu's "Italic" row: my slant flipped
-  toggleItalic: ->
-    @setItalic not @isItalic
 
   # THE COLOUR I AM WRITTEN IN becomes `color` (a Color; none changes nothing): the verb a colour swatch
   # calls on the text in its reach (DrawingInkButtonWdgt). My colour is my style, as my font and my

@@ -179,7 +179,7 @@ class Wallpaper
     # follow, because they are views of this value rather than a redraw somebody remembered to do.
     world.dataflow.markStale @
 
-  # THE MENU ADAPTER (see StringWdgt.setFontNameFromMenu for the shape): a menu action is
+  # THE MENU ADAPTER (see CommandCatalog.performFromMenu for the shape): a menu action is
   # dispatched as `target[action].call target, theButton, subject, arg1, arg2`, so the
   # picked pattern rides slot 3 and the item itself slot 1.
   setPatternFromMenu: (menuItem, ignored2, thePatternName) ->

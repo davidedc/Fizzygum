@@ -150,7 +150,7 @@ class SimpleTextWdgt extends TextWdgt
   # pin above, because `bang` is the one controller verb that IS specific to it.
 
   # setText (above) + the inherited setFontSize / setFontName /
-  # toggleWeight / toggleItalic / toggleIsPassword all re-flow the box AND nudge the
+  # setBold / setItalic / toggleIsPassword all re-flow the box AND nudge the
   # container via StringWdgt::_reflowContainedTextThenInvalidateLayout (gated by FIT_BOX_TO_TEXT).
   # setSoftWrap (above) re-lays the box itself, and flips my viewport's isTextLineWrapping while I
   # am its lone text.

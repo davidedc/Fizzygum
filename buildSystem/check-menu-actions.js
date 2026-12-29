@@ -110,7 +110,7 @@ rules.declare(Object.values(HARD_RULE_IDS));
 const RULE3_BASELINE = 0;
 
 // A parameter name that DECLARES itself unread. `ignored`/`ignored2`/`unused` are the tree's
-// existing spelling (PanelWdgt.makeFolderFromMenu, StringWdgt.setFontNameFromMenu).
+// existing spelling (PanelWdgt.makeFolderFromMenu, CommandCatalog.performFromMenu).
 const DECLARED_UNREAD = /^(ignored|unused)\d*$/;
 
 // Every file is read once through lib/coffee-mask.js: the rules read each line's code (its comment blanked, strings

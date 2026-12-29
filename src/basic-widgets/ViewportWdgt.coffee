@@ -665,7 +665,7 @@ class ViewportWdgt extends ScrollIndicatorHostWdgt
     @_settleLayoutsAfter => @_invalidateLayout()
     return policy
 
-  # THE MENU ADAPTER (see StringWdgt.setFontNameFromMenu for the shape): the
+  # THE MENU ADAPTER (see CommandCatalog.performFromMenu for the shape): the
   # menu items carry no arguments, and dispatch fills the leading slots with
   # the menu item + the enclosing panel's target, so the real setter must not
   # be wired directly.

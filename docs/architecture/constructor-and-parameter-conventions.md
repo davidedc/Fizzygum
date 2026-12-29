@@ -151,7 +151,7 @@ into the `Widget` core *and* both overrides — three copies of a runtime type t
 to undo the dispatcher — and the sniff also pinned the parameter order, so the two drop recipients
 kept punching `undefined` through to reach the place they cared about. One line of indirection fixes
 all of it: a `…FromMenu` / `…MenuAction` adapter (the shape `PanelWdgt.makeFolderFromMenu` and
-`StringWdgt.setFontNameFromMenu` already use) translating the click into the call the verb actually
+`CommandCatalog.performFromMenu` already use) translating the click into the call the verb actually
 wants — for a menu, usually the NO-argument call. The three sniffs then delete and the verb is free
 to take the parameters it should have had. ⚠ It applies in reverse too: never give an adapter the
 verb's own name — an arity-0 `createReferenceAndClose` menu action on a prompt class SHADOWS
