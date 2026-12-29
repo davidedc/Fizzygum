@@ -18,7 +18,7 @@
 # only a toolbar draws it (CommandButtonWdgt.faces).
 #
 # A ROW is a plain object, and its key in its table is the command's NAME, which is what a person reads of it: a
-# cell's hover words. It states ONE ACT, of:
+# cell's hover words, and a menu's row of it (capitalised as a row is). It states ONE ACT, of:
 #     does (+ with)  the subject's method the command calls, with these arguments
 #     flag           {field, set, onValue, offValue}: the field flipped between two values through its setter --
 #                    set to the on value unless it holds it already, then to the off value. `onValue` and
@@ -122,19 +122,19 @@ class CommandCatalog
 
   # A MENU'S ROW FOR A COMMAND OVER ONE SUBJECT, added to `menu`: what a widget's own menu shows of the commands a
   # toolbar's cells show (a text's menu, over the text). The row says the command's name as a row words it
-  # (CommandPanelWdgt.rowLabelOfValue; opts.label where the menu words it otherwise, opts.toolTip its hover words),
-  # is ticked while the command's state is on for the subject, and acts as a press on the command's cell acts
-  # (performFromMenu; a choice opens its values beside the row, openChoiceFromMenu). opts.enablement is the menu's
-  # own answer to when its rows act (a text's: StringWdgt._editingRowEnablement).
+  # (CommandPanelWdgt.rowLabelOfValue: "Change font"), is ticked while the command's state is on for the subject,
+  # and acts as a press on the command's cell acts (performFromMenu; a choice opens its values beside the row,
+  # openChoiceFromMenu). opts.enablement is the menu's own answer to when its rows act (a text's:
+  # StringWdgt._editingRowEnablement).
   #   The tick reads me, asked with the command and the subject, and the SUBJECT announces it: the state is the
   # subject's, and every setter of it announces where it changes.
   @addRowTo: (menu, commandName, subject, opts = {}) ->
-    label = opts.label ? CommandPanelWdgt.rowLabelOfValue commandName
+    label = CommandPanelWdgt.rowLabelOfValue commandName
     if @rowOf(commandName).choice?
-      menu.addMenuItem label, CommandCatalog, "openChoiceFromMenu", arg1: commandName, arg2: subject, closesUnpinnedPopUps: false, opensSubmenu: true, toolTip: opts.toolTip, enablement: opts.enablement
+      menu.addMenuItem label, CommandCatalog, "openChoiceFromMenu", arg1: commandName, arg2: subject, closesUnpinnedPopUps: false, opensSubmenu: true, enablement: opts.enablement
     else
       reflection = if @showsAState commandName then MenuRowReflectionSpec.tickWhen CommandCatalog, "isOnFor", true, label, readerArguments: [commandName, subject], announcedBy: subject
-      menu.addMenuItem label, CommandCatalog, "performFromMenu", arg1: commandName, arg2: subject, toolTip: opts.toolTip, reflection: reflection, enablement: opts.enablement
+      menu.addMenuItem label, CommandCatalog, "performFromMenu", arg1: commandName, arg2: subject, reflection: reflection, enablement: opts.enablement
 
   # THE MENU ADAPTER. A menu/button action is dispatched as
   #   target[action].call target, theButton, subject, arg1, arg2   (ButtonWdgt)

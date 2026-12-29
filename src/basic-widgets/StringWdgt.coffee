@@ -1646,9 +1646,8 @@ class StringWdgt extends ControllerWdgt
   # from my menu as it does from the editing tools (WorldWdgt.editableEditorFocus). A menu built in
   # edit mode and left open across a flip greys them instead (_editingRowEnablement).
   #   THE ROWS OF A TEXT COMMAND -- the font, bold, italic, and below the three alignments -- ARE THE COMMAND'S
-  # ROW, asked of me (CommandCatalog.addRowTo): the act, the tick and the font's menu of values are the ones the
-  # toolbar's cell of that command has, read from the one row that states the command (CoreCommands). Where my
-  # menu words a command otherwise than its name, the row is handed my words.
+  # ROW, asked of me (CommandCatalog.addRowTo): the words, the act, the tick and the font's menu of values are the
+  # ones the toolbar's cell of that command has, read from the one row that states the command (CoreCommands).
   _addTextMenuEntries: (menu) ->
     return if @sitsInViewModeContent()
     editable = @_editingRowEnablement()
@@ -1656,7 +1655,7 @@ class StringWdgt extends ControllerWdgt
     menu.addMenuItem "Edit…", @, "editPopout", toolTip: "set this String's\ncontent", enablement: editable
     menu.addMenuItem "Font size…", @, "fontSizePopout", toolTip: "set this String's\nfont point size", enablement: editable
 
-    CommandCatalog.addRowTo menu, "change font", @, label: "Font", toolTip: "pick a font", enablement: editable
+    CommandCatalog.addRowTo menu, "change font", @, enablement: editable
 
     # a STATE is drawn as a TICK, never typed into a label (owner ruling 2026-11-18): each row keeps ONE label
     # whatever my state, and SHOWS the state through its reflection (a command's row through the command's own
@@ -1681,9 +1680,9 @@ class StringWdgt extends ControllerWdgt
   _addAlignmentAndFittingMenuEntries: (menu) ->
     editable = @_editingRowEnablement()
     menu.addLine()
-    CommandCatalog.addRowTo menu, "align left", @, label: "← Align left", enablement: editable
-    CommandCatalog.addRowTo menu, "align center", @, label: "∸ Align center", enablement: editable
-    CommandCatalog.addRowTo menu, "align right", @, label: "→ Align right", enablement: editable
+    CommandCatalog.addRowTo menu, "align left", @, enablement: editable
+    CommandCatalog.addRowTo menu, "align center", @, enablement: editable
+    CommandCatalog.addRowTo menu, "align right", @, enablement: editable
 
     menu.addLine()
     menu.addMenuItem "↑ Align top", @, "alignTop",

@@ -85,10 +85,10 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   SUBTRACTS the shift before resolving the slot (`:791`) — re-click the same `[0.40,0.5]` under right vs the original left placement
   (image_4). Set alignment through the REAL context menu — for a `world.add`-ed widget in dev mode the morph menu is TOP-LEVEL (no
   hierarchy-menu step, `Widget.buildContextMenu`); items carry a leading glyph, which is part of the EXACT label
-  (`"∸ Align center"` / `"→ Align right"`): `@openMenuOf_InputEvents txt` → `menu = @getMostRecentlyOpenedMenu()` →
-  `bringMenuRowIntoView_InputEvents_Macro (@getTextMenuItemFromMenu menu, "∸ Align center")` (a TextWdgt's menu is taller
+  (`"Align center"` / `"Align right"`): `@openMenuOf_InputEvents txt` → `menu = @getMostRecentlyOpenedMenu()` →
+  `bringMenuRowIntoView_InputEvents_Macro (@getTextMenuItemFromMenu menu, "Align center")` (a TextWdgt's menu is taller
   than the world and its alignment rows lie past the fold: see "Reach a row in an OVER-TALL menu") →
-  `@moveToItemOfMenuAndClick_InputEvents menu, "∸ Align center"`. Build an editable multi-line TextWdgt (`\n` via `String.fromCharCode 10`)
+  `@moveToItemOfMenuAndClick_InputEvents menu, "Align center"`. Build an editable multi-line TextWdgt (`\n` via `String.fromCharCode 10`)
   with DISTINCT per-line widths so the shift is obvious. GOTCHAS: `isEditable = true`; extent WIDE enough that the longest line
   FITS (else a click opens the "edit:" prompt, not an inline caret); settle (`yield "waitNoInputsOngoing"`) after each alignment
   change before the screenshot (the caret re-shows on the next paint via `gotoSlot`, blink frozen in playback). (Beware: TextWdgt
@@ -2771,10 +2771,10 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   horizontal stack that FITS to its cells when small and SPLITS its width between them when grown. Resizing through the real
   resize/move handles re-wraps the TextWdgt's paragraphs to its CELL width (and re-fits the font SMALLER when the cell
   narrows); the StringWdgt cell honours its own menu (reached through the cell's row of its hierarchy menu, by the widget) —
-  "∸ Align center" (`StringWdgt.alignCenter:342`), "⍿ Align middle" (`.alignMiddle:351`), "→← Shrink to fit"
+  "Align center" (`StringWdgt.alignCenter:342`), "⍿ Align middle" (`.alignMiddle:351`), "→← Shrink to fit"
   (`.togglefittingSpecWhenBoundsTooSmall:1155`, inherited by TextWdgt) — the leading glyph decorations are part of each EXACT
-  label, so click via `@moveToItemOfMenuAndClick_InputEvents menu, "∸ Align center"` once
-  `bringMenuRowIntoView_InputEvents_Macro (@getTextMenuItemFromMenu menu, "∸ Align center")` has brought it into view
+  label, so click via `@moveToItemOfMenuAndClick_InputEvents menu, "Align center"` once
+  `bringMenuRowIntoView_InputEvents_Macro (@getTextMenuItemFromMenu menu, "Align center")` has brought it into view
   (the string's own menu is taller than the world, its alignment rows past the fold); and caret editing keeps working in a
   cell (`@moveToAndClickAtFractionOf_InputEvents` → `@repeatSpecialKey_InputEvents "Shift+ArrowRight", 3` → overtype). FIXTURE
   GOTCHAS: create the widgets through the REAL demo/test menus (`world.create` floats them on the hand, a mouse-down drops them;

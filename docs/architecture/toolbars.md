@@ -513,8 +513,9 @@ core row holds none), finds its subject at each press and asks the catalog. A to
   an argument where a cell finds its subject at each press. It is ticked by the catalog's own readers (`isOnFor`,
   `chosenFor`), announced by the subject's changes, and enabled by the menu's own answer (a text's
   `_editingRowEnablement`: an edit, so greyed in view-mode content). A text holds no menu action of its own for a
-  command: the act, the tick and the font's values are stated once, in the row. The menu still says its own words
-  for a row where they differ from the command's name (`opts.label`, `opts.toolTip`).
+  command: the words, the act, the tick and the font's values are stated once, in the row. The row says the
+  command's name as a row words it (`CommandPanelWdgt.rowLabelOfValue`: "Change font", "Align left"), the words
+  its cell says on hover.
 
 ### 5.3 Dimming
 
