@@ -1,0 +1,66 @@
+MODE: typed (with the plant)
+0. a text box T stands on the page, put there by a program (no step)
+     focus=nothing | the keys act on: nothing
+     T: on the page at 60@60 text="Title" (own canUndo=false canRedo=false)
+     plant log: []
+1. T clicked and " A" typed at its end
+     focus=T (caret live in T) | the keys act on: CaretWdgt canUndo=true canRedo=false
+     T: on the page at 60@60 text="Title A" (own canUndo=true canRedo=false)
+     plant log: []
+2. Escape ends the edit; T stays selected
+     focus=T | the keys act on: T canUndo=true canRedo=false
+     T: on the page at 60@60 text="Title A" (own canUndo=true canRedo=false)
+     plant log: []
+3. T dragged to another place on the page
+     focus=T | the keys act on: the page canUndo=true canRedo=false
+     T: on the page at 308@243 text="Title A" (own canUndo=true canRedo=false)
+     plant log: []
+4. T clicked and "B" typed at its end
+     focus=T (caret live in T) | the keys act on: CaretWdgt canUndo=true canRedo=false
+     T: on the page at 308@243 text="Title AB" (own canUndo=true canRedo=false)
+     plant log: []
+5. Escape ends the edit; T stays selected
+     focus=T | the keys act on: T canUndo=true canRedo=false
+     T: on the page at 308@243 text="Title AB" (own canUndo=true canRedo=false)
+     plant log: []
+6. Cmd+Z (1)
+     focus=T | the keys act on: the page canUndo=true canRedo=false
+     T: on the page at 308@243 text="Title A" (own canUndo=true canRedo=true)
+     plant log: []
+7. Cmd+Z (2)
+     focus=T | the keys act on: T canUndo=true canRedo=true
+     T: on the page at 60@60 text="Title A" (own canUndo=true canRedo=true)
+     plant log: []
+8. Cmd+Z (3)
+     focus=T | the keys act on: T canUndo=false canRedo=true
+     T: on the page at 60@60 text="Title" (own canUndo=false canRedo=true)
+     plant log: []
+9. Cmd+Z (4)
+     focus=T | the keys act on: T canUndo=false canRedo=true
+     T: on the page at 60@60 text="Title" (own canUndo=false canRedo=true)
+     plant log: []
+10. Cmd+Z (5)
+     focus=T | the keys act on: T canUndo=false canRedo=true
+     T: on the page at 60@60 text="Title" (own canUndo=false canRedo=true)
+     plant log: []
+11. Shift+Cmd+Z (1)
+     focus=T | the keys act on: T canUndo=true canRedo=true
+     T: on the page at 60@60 text="Title A" (own canUndo=true canRedo=true)
+     plant log: []
+12. Shift+Cmd+Z (2)
+     focus=T | the keys act on: the page canUndo=true canRedo=false
+     T: on the page at 308@243 text="Title A" (own canUndo=true canRedo=true)
+     plant log: []
+13. Shift+Cmd+Z (3)
+     focus=T | the keys act on: T canUndo=true canRedo=false
+     T: on the page at 308@243 text="Title AB" (own canUndo=true canRedo=false)
+     plant log: []
+14. Shift+Cmd+Z (4)
+     focus=T | the keys act on: T canUndo=true canRedo=false
+     T: on the page at 308@243 text="Title AB" (own canUndo=true canRedo=false)
+     plant log: []
+15. Shift+Cmd+Z (5)
+     focus=T | the keys act on: T canUndo=true canRedo=false
+     T: on the page at 308@243 text="Title AB" (own canUndo=true canRedo=false)
+     plant log: []
+errors: 0

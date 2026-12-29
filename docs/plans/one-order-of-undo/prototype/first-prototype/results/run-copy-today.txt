@@ -1,0 +1,18 @@
+MODE: copy (today's build)
+0. T typed in (" one"), its edit ended
+     focus=the page | the keys act on: the page canUndo=false canRedo=false
+     T: on the page at 60@60 text="start one" (own canUndo=true canRedo=false)
+1. C is a copy of T, put on the page by a program
+     focus=the page | the keys act on: the page canUndo=false canRedo=false
+     T: on the page at 60@60 text="start one" (own canUndo=true canRedo=false)
+     C: on the page at 60@260 text="start one" (own canUndo=true canRedo=false)
+2. a press and release on C
+     focus=C (caret live in C) | the keys act on: CaretWdgt canUndo=true canRedo=false
+     T: on the page at 60@60 text="start one" (own canUndo=true canRedo=false)
+     C: on the page at 60@260 text="start one" (own canUndo=true canRedo=false)
+3. C.undo() by a program
+     focus=C (caret live in C) | the keys act on: CaretWdgt canUndo=true canRedo=true
+     T: on the page at 60@60 text="start one" (own canUndo=true canRedo=false)
+     C: on the page at 60@260 text="start on" (own canUndo=true canRedo=true)
+   SAVE AND LOAD: the text saved {"text":"start one","canUndo":true,"states":6} -> the text loaded {"text":"start one","canUndo":true,"states":6,"textAfterUndo":"start on"}
+errors: 0

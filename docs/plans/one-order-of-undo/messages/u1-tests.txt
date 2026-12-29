@@ -1,0 +1,7 @@
+Tests: one class behind every undo; a copied or loaded text has nothing to undo
+
+New: SystemTest_macroACopiedOrLoadedTextHasNothingToUndo. The tests' words and
+the serialization rig name the history by its class (UndoHistory) and its
+keeper's field. Thirteen tests' pictures move by the members the text classes
+gain and lose in an inspector's lists and by the class's name in the code
+browser's list, on both pointers.

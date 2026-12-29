@@ -1,0 +1,1271 @@
+diff --git a/buildSystem/check-complexity-ratchets.js b/buildSystem/check-complexity-ratchets.js
+index 956a6607..3fb419b0 100644
+--- a/buildSystem/check-complexity-ratchets.js
++++ b/buildSystem/check-complexity-ratchets.js
+@@ -224,7 +224,10 @@ const METHOD_CEILINGS = {
+   // selected item Delete and the arrow keys act on, read by the verb the world takes a key for and by the act; and
+   // arrowDirectionOf, the one reading of an arrow key as a direction, the spreadsheet's too; while
+   // processKeyDownAsFocusVerb went, its act standing in pressKey, the public funnel a key comes through.
+-  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 165 },
++  // Raised 165 -> 166 on 2026-12-29 under the same ruling (the one-order-of-undo plan, U1): stampForAStep, the one
++  // count every history stamps its steps by -- the world holds every history, so the count that says which of two
++  // steps is the newer is its.
++  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 166 },
+   // raised 74 -> 77 on 2026-11-27 under the owner's standing ruling of 2026-11-16 (the right shape over the count; the
+   // inspector-browser plan's U4): a gesture whose first click opened a thing apart consumes its later clicks, and the hand
+   // is where presses and releases are decided — noteClickActsForItsGesture (a button's opening click tells the hand),
+diff --git a/src/ActivePointerWdgt.coffee b/src/ActivePointerWdgt.coffee
+index 34ade16d..77e043ba 100644
+--- a/src/ActivePointerWdgt.coffee
++++ b/src/ActivePointerWdgt.coffee
+@@ -21,7 +21,7 @@ class ActivePointerWdgt extends Widget
+   # Is what I carry a NEW widget, one that stood nowhere when I lifted it? Set by the grab, read and cleared by the
+   # drop, which tells the surface the widget comes to stand on, so that surface's undo can take it back.
+   carryingANewWidget: false
+-  # WHERE WHAT I CARRY STOOD when a person lifted it (SurfaceHistory.standingOf: its surface, the widget, its place
++  # WHERE WHAT I CARRY STOOD when a person lifted it (PanelWdgt.standingOf: its surface, the widget, its place
+   # there), or undefined: read before the lift resolves the figure that comes onto me (noteAboutToLift), kept by the
+   # grab only if it is of the very widget grabbed, read and cleared by the drop, which tells that surface if the
+   # widget stands on it again, so its undo can put the widget back, and that the lift is over wherever the widget
+@@ -1045,7 +1045,7 @@ class ActivePointerWdgt extends Widget
+       # A WIDGET THAT STOOD ON A SURFACE WHEN A PERSON LIFTED IT, AND STANDS ON THAT SURFACE AGAIN, was placed again
+       # there, which hears of it so that its undo can put it back (PanelWdgt.noteWidgetPlacedOnMe). Asked once the
+       # reactions above are over, as the made tell is: one that landed elsewhere, or died, is no step.
+-      SurfaceHistory.notePlacedAgain stood
++      PanelWdgt.notePlacedAgain stood
+       return
+ 
+ 
+@@ -2306,7 +2306,7 @@ class ActivePointerWdgt extends Widget
+   # (liftAsADragLifts) and the menu's "Pick up" (Widget.pickUpMenuAction). A program's pickUp tells nothing, and its
+   # move is no step. PUBLIC notification.
+   noteAboutToLift: (aWdgt) ->
+-    @liftedFrom = SurfaceHistory.standingOf aWdgt  unless @isThisPointerFloatDraggingSomething()
++    @liftedFrom = PanelWdgt.standingOf aWdgt  unless @isThisPointerFloatDraggingSomething()
+     return
+ 
+   # IS A PERSON'S LIFT TAKING `aWdgt` OFF `surface`, the lift not over: from the moment it reads where the widget
+diff --git a/src/HandleWdgt.coffee b/src/HandleWdgt.coffee
+index 655c42a8..ae3ad2f2 100644
+--- a/src/HandleWdgt.coffee
++++ b/src/HandleWdgt.coffee
+@@ -26,7 +26,7 @@ class HandleWdgt extends Widget
+   _rotateGrabStartPointerAngleDegrees: undefined
+ 
+   # A DRAG OF MINE IS UNDER WAY, from its first sample to its end, and WHERE MY TARGET STOOD as it began
+-  # (SurfaceHistory.standingOf). Both at rest between drags (false, undefined), so nothing to serialize, and no
++  # (PanelWdgt.standingOf). Both at rest between drags (false, undefined), so nothing to serialize, and no
+   # reference outlives the drag: every drag that begins reaches its end (endOfNonFloatDrag).
+   _dragUnderWay: false
+   _targetStoodAtDragStart: undefined
+@@ -232,7 +232,7 @@ class HandleWdgt extends Widget
+   # my drag does says it too, before its change (the macro toolkit's script mode, src/macros/CLAUDE.md "Drive mode").
+   noteDragOfMyTargetBegins: ->
+     @_dragUnderWay = true
+-    @_targetStoodAtDragStart = SurfaceHistory.standingOf @target  if @target?
++    @_targetStoodAtDragStart = PanelWdgt.standingOf @target  if @target?
+     return
+ 
+   # A STEP OF MY DRAG (ActivePointerWdgt._stepNonFloatDragTo): `point` is the pointer in my plane, which is my
+@@ -298,7 +298,7 @@ class HandleWdgt extends Widget
+     world.pendingFractionalReRecords.add @target  if @target?
+     # ... and the surface my target stands on hears what the drag changed, so its undo can put it back; told after
+     # the re-record is asked for, so the place read is the one about to stand
+-    SurfaceHistory.notePlacedAgain stood
++    PanelWdgt.notePlacedAgain stood
+ 
+   # my plate's fill and border for the pointer state I show now, which my appearance reads as it
+   # paints: the press look while the hand presses me, else the hover look while the pointer rests on
+diff --git a/src/SurfaceHistory.coffee b/src/SurfaceHistory.coffee
+deleted file mode 100644
+index dfadf904..00000000
+--- a/src/SurfaceHistory.coffee
++++ /dev/null
+@@ -1,181 +0,0 @@
+-# A SURFACE'S HISTORY, owned by the surface it is of (PanelWdgt: a slide's page, a plain panel, the desktop): the
+-# STEPS a person took on it that an undo takes back and a redo takes again, in the order taken. Three kinds, one list:
+-#   A WIDGET MADE on the surface (PanelWdgt.noteWidgetMadeOnMe: a paint tool's mark kept there as a widget at its
+-# release, a new widget the hand dropped, a creator's product, the text tool's note). Its undo sends the widget to
+-# the bin; its redo puts it back as the surface kept it.
+-#   A WIDGET REMOVED from the surface (PanelWdgt._removeAsAStepNoSettle: a person's close of it sent it to the bin, by its
+-# menu's Delete or, a window standing there, by its Close). The made step's mirror: its undo puts the widget back as
+-# the surface kept it; its redo sends it to the bin again.
+-#   A WIDGET PLACED AGAIN on the surface (PanelWdgt.noteWidgetPlacedOnMe: moved, resized or turned by the hand or by
+-# a handle, or nudged by an arrow key, staying on the surface). Its undo puts it back as it stood before the gesture;
+-# its redo, as the gesture left it. The nudges of one widget are ONE step while their RUN stays open (openRun): any
+-# other step recorded closes it, and so does an undo.
+-# A step is a record {widget, kind, kept}: `kind` is "made", "removed" or "placed", and `kept` is what its next undo
+-# or redo puts back, a record {place, aspects}: a place as the surface keeps one (PanelWdgt.placeOf) and the names of
+-# the aspects of it that count. A made or a removed step keeps the whole place its widget stood at for as long as
+-# the widget is off the surface, and nothing while it stands there. A placed step keeps, of the place its gesture
+-# changed, the aspects the gesture changed; each undo or redo of it puts those back and keeps what it found in their
+-# place (PanelWdgt._swapPlaceOfNoSettle), so the two are one act.
+-#   I hold the widgets themselves, never their pixels: the tree or the bin keeps them. I ask nothing of them that any
+-# widget does not answer, so no class of widget is named here. Two lists: the undo list, the oldest step first, and
+-# the redo list, the step taken back last at its end.
+-#   LINEAR: a step recorded drops every step kept for redo.
+-#   CAPPED BY COUNT, at each step recorded (_record): the undo list holds at most MAXIMUM_STEPS, the oldest dropped
+-# first.
+-#   WHAT AN UNDO OR A REDO TAKES is the newest step of its list whose widget is WHERE THE ACT FINDS IT (_canBeTaken).
+-# The act that puts a widget back on the surface -- a removed step taken back, a made step taken again -- finds it
+-# RESTING in the bin or on the shelf (alive, the test a program's way back out of storage makes,
+-# Widget.restoreFromStorage). Every other act finds it STANDING on the surface: alive, and its home seen through any
+-# island that turns it (Widget._parentThroughIslands) the surface itself. A step whose widget is elsewhere is passed
+-# over and kept, and counts again once the widget is back where the act finds it (moved off the surface and back;
+-# taken out of the bin by hand and deleted again); a step of a destroyed widget (the bin emptied, a widget stamped
+-# into a drawing) is dropped.
+-#   In memory only: the surface leaves me out of every copy and every save (its transient lists), so a copied or
+-# a loaded surface has nothing to undo.
+-
+-class SurfaceHistory
+-
+-  # the most steps my undo list holds once a step is recorded (_record)
+-  @MAXIMUM_STEPS: 100
+-
+-  # each a step {widget, kind, kept} (my header)
+-  undoSteps: undefined
+-  redoSteps: undefined
+-  # THE RUN STILL OPEN: the placed step a placing in a run joins (recordPlaced), the newest of my undo list then; or
+-  # undefined. Closed by the next step recorded (_record), by an undo (takeForUndo; a redo only ever follows one, so
+-  # it finds none open) and when its widget dies (forget).
+-  openRun: undefined
+-
+-  #: initialization
+-
+-  constructor: ->
+-    @undoSteps = []
+-    @redoSteps = []
+-
+-  #: testing
+-
+-  # Have I a step to undo on `surface`, the surface I am of: can a step of my undo list be taken back
+-  # (_canBeTaken)? Asked every cycle (WorldWdgt._keepEditingOnScreenNoSettle): it reads no place and cannot throw.
+-  canUndo: (surface) ->
+-    @undoSteps.some (step) => @_canBeTaken step, surface, true
+-
+-  # Have I a step to redo on `surface`? Asked every cycle, as canUndo is.
+-  canRedo: (surface) ->
+-    @redoSteps.some (step) => @_canBeTaken step, surface, false
+-
+-  # Is `aWdgt` the widget of a step of mine, to undo or to redo?
+-  remembers: (aWdgt) ->
+-    (@undoSteps.some (step) -> step.widget is aWdgt) or @redoSteps.some (step) -> step.widget is aWdgt
+-
+-  # Does `aWdgt` STAND on `surface`: alive, and its home seen through any island that turns it the surface itself?
+-  _stands: (aWdgt, surface) ->
+-    not aWdgt.destroyed and aWdgt._parentThroughIslands() is surface
+-
+-  # Does `aWdgt` REST in the bin or on the shelf: alive, and held by either (their holds looks through an island)?
+-  _rests: (aWdgt) ->
+-    not aWdgt.destroyed and (world.binWdgt?.holds(aWdgt) or world.shelfWdgt?.holds(aWdgt))
+-
+-  # CAN `step` BE TAKEN on `surface` -- back, for an undo (`back` true), or again, for a redo: is its widget where
+-  # the act finds it (my header)? The act that puts the widget back on the surface (a removed step taken back, a
+-  # made step taken again) finds it resting; every other finds it standing on the surface.
+-  _canBeTaken: (step, surface, back) ->
+-    if step.kind is (if back then "removed" else "made") then @_rests step.widget else @_stands step.widget, surface
+-
+-  #: recording
+-
+-  # WHERE `aWdgt` STANDS, for a gesture about to move it: a record {surface, widget, place} of the widget proper (the
+-  # content of an island that turns it), the holder it stands on seen through that island, and its place there as
+-  # that holder keeps one (PanelWdgt.placeOf); undefined where it stands on nothing that keeps a place. Asked by the
+-  # two gestures that place a widget again, each before its first write: the hand as a person lifts
+-  # (ActivePointerWdgt.noteAboutToLift), a handle at its drag's first sample (HandleWdgt.noteDragOfMyTargetBegins).
+-  @standingOf: (aWdgt) ->
+-    widget = aWdgt._dropPolicyProxy()
+-    surface = widget._parentThroughIslands()
+-    place = surface?.placeOf? widget
+-    return undefined  unless place?
+-    {surface, widget, place}
+-
+-  # THE GESTURE THAT READ `stood` (standingOf) IS OVER: its widget, if it is alive and stands on that surface still,
+-  # was placed again there, and the surface hears of it with the place it stood at before
+-  # (PanelWdgt.noteWidgetPlacedOnMe). One that left for another holder, or died, is no step of the surface.
+-  @notePlacedAgain: (stood) ->
+-    return  unless stood? and not stood.widget.destroyed
+-    return  unless stood.widget._parentThroughIslands() is stood.surface
+-    stood.surface.noteWidgetPlacedOnMe stood.widget, stood.place
+-    return
+-
+-  # THE SURFACE THAT KEEPS AS A STEP WHAT A PERSON DOES TO `aWdgt` WHERE IT STANDS -- its move, its resize, its turn,
+-  # its close -- or undefined: the holder it stands on seen through any island that turns it (standingOf), where that
+-  # holder keeps such steps (PanelWdgt.keepsStepsOf). Asked before a person's close of a widget (Widget.closeAsAStep).
+-  @surfaceKeepingStepsOf: (aWdgt) ->
+-    stood = @standingOf aWdgt
+-    stood.surface  if stood?.surface.keepsStepsOf stood.widget
+-
+-  # `aWdgt` WAS MADE on my surface: the newest step
+-  recordMade: (aWdgt) ->
+-    @_record widget: aWdgt, kind: "made"
+-
+-  # `aWdgt` IS BEING REMOVED from my surface by a person's close of it: the newest step, answered so the surface, as
+-  # it takes the widget off, gives it the place to keep (PanelWdgt._removeAsAStepNoSettle)
+-  recordRemoved: (aWdgt) ->
+-    @_record widget: aWdgt, kind: "removed"
+-
+-  # `aWdgt` WAS PLACED AGAIN on my surface, the newest step; `kept` is the record {place, aspects} of where it stood
+-  # before, in the aspects the gesture changed.
+-  #   A placing `inARun` (an arrow key's nudge, PanelWdgt.nudgeAsAStep, which changes where and nothing else) joins
+-  # the run still open (openRun) where that run is of the same widget: it is that step still, which goes on keeping
+-  # where the widget stood before the run, so one undo takes the whole run back. Else it is a step that opens a run.
+-  recordPlaced: (aWdgt, kept, inARun) ->
+-    return @openRun  if inARun and @openRun?.widget is aWdgt
+-    step = @_record widget: aWdgt, kind: "placed", kept: kept
+-    @openRun = step  if inARun
+-    step
+-
+-  # KEEP `step`, the newest, and answer it: the steps of destroyed widgets go, then every step kept for redo, then
+-  # the oldest steps while my undo list holds more than MAXIMUM_STEPS.
+-  _record: (step) ->
+-    @undoSteps = @undoSteps.filter (each) -> not each.widget.destroyed
+-    @redoSteps = []
+-    @openRun = undefined
+-    @undoSteps.push step
+-    @undoSteps.shift()  while @undoSteps.length > SurfaceHistory.MAXIMUM_STEPS
+-    step
+-
+-  # LET GO OF every step of `aWdgt`, in either list: the surface tells me at its death on it
+-  # (PanelWdgt._reactToChildRemoved)
+-  forget: (aWdgt) ->
+-    @undoSteps = @undoSteps.filter (step) -> step.widget isnt aWdgt
+-    @redoSteps = @redoSteps.filter (step) -> step.widget isnt aWdgt
+-    @openRun = undefined  if @openRun?.widget is aWdgt
+-    return
+-
+-  #: undoing
+-
+-  # THE STEP TO UNDO on `surface`, the surface I am of: my newest step that can be taken back (_canBeTaken), moved to
+-  # my redo list and answered, for the surface to take back; undefined with none. The steps of destroyed widgets go;
+-  # a step passed over whose widget is alive stays where it is in my list.
+-  takeForUndo: (surface) ->
+-    @undoSteps = @undoSteps.filter (each) -> not each.widget.destroyed
+-    step = @_newestOf @undoSteps, (each) => @_canBeTaken each, surface, true
+-    return undefined  unless step?
+-    @undoSteps.splice @undoSteps.indexOf(step), 1
+-    @redoSteps.push step
+-    @openRun = undefined
+-    step
+-
+-  # THE STEP TO REDO on `surface`: the newest one taken back that can be taken again (_canBeTaken), moved back to my
+-  # undo list and answered, for the surface to take again; undefined with none. The steps of destroyed widgets go; a
+-  # step passed over whose widget is alive stays where it is.
+-  takeForRedo: (surface) ->
+-    @redoSteps = @redoSteps.filter (each) -> not each.widget.destroyed
+-    step = @_newestOf @redoSteps, (each) => @_canBeTaken each, surface, false
+-    return undefined  unless step?
+-    @redoSteps.splice @redoSteps.indexOf(step), 1
+-    @undoSteps.push step
+-    step
+-
+-  # the newest entry of `list` (its last) that `isIt` answers true of, or undefined
+-  _newestOf: (list, isIt) ->
+-    for index in [list.length - 1..0] by -1
+-      return list[index]  if isIt list[index]
+-    undefined
+diff --git a/src/UndoHistory.coffee b/src/UndoHistory.coffee
+new file mode 100644
+index 00000000..edf6b16f
+--- /dev/null
++++ b/src/UndoHistory.coffee
+@@ -0,0 +1,127 @@
++# A HISTORY, owned by its KEEPER: the STEPS a person took there that an undo takes back and a redo takes again, in the
++# order taken. One class behind every undo. Three kinds of keeper today, each with steps of its own making:
++#   a SURFACE (PanelWdgt: a slide's page, a plain panel, the desktop), for the widgets made on it, placed again on it
++# and removed from it;
++#   a DRAWING (StretchableCanvasWdgt), for the pixels its strokes, stamps and size changes replaced;
++#   a TEXT (StringWdgt), for the states its typing left.
++# A STEP is a plain record its keeper makes and reads; I read nothing of it and write two fields of my own on it: `at`,
++# its STAMP, and `weight`. What a step holds is what its keeper needs to go to the other side of it, and TAKING a step
++# SWAPS: the keeper puts back what the step holds and leaves in it what it replaced, so an undo and a redo of a step are
++# one act of its keeper, and the step taken back holds what a redo needs.
++#   Two lists: the undo list, the oldest step first, and the redo list, the step taken back last at its end.
++#   STAMPED: a step's `at` is the world's count of steps (WorldWdgt.stampForAStep) when it last changed sides --
++# recorded, taken back or taken again -- so within a list a later step has the greater stamp, and the newest steps of
++# two histories can be told apart.
++#   LINEAR: a step recorded drops every step kept for redo.
++#   CAPPED BY WEIGHT, at each step recorded (record): its keeper states my BUDGET when it makes me and what each step
++# WEIGHS as it records it (a surface: one a step, a hundred steps; a drawing and a text: the bytes the step holds).
++# Once a step is kept my undo list weighs at most my budget, the oldest steps dropped first and the newest always kept,
++# however heavy.
++#   WHAT AN UNDO OR A REDO TAKES is the newest step of its list that its keeper CAN TAKE now, by the test the keeper
++# hands me (a surface: a step whose widget is where the act finds it; a drawing and a text hand none, and every step
++# of theirs can be taken). A step passed over stays where it is in my list, and counts again once it can be taken.
++#   A STEP MAY STAY OPEN (openStep): the newest step, which its keeper may go on joining acts to in place of recording
++# a step for each (a surface: the nudges of one widget are one step). The next step recorded closes it, and so does a
++# step taken back.
++#   I TELL THE WORLD WHEN MY ANSWERS FLIP (_changing): whenever my undo list, or my redo list, comes to hold a step or
++# to hold none, so the Undo and Redo cells read their subject again (WorldWdgt.noteUndoAnswersChanged).
++#   In memory only: every keeper leaves me out of its copies and its saves (its transient lists), so a copied or a
++# loaded keeper has nothing to undo.
++
++class UndoHistory
++
++  # each a step, a record of my keeper's (my header)
++  undoSteps: undefined
++  redoSteps: undefined
++  # the most my undo list weighs once a step is recorded (record), in the unit my keeper weighs its steps in
++  budget: undefined
++  # THE STEP STILL OPEN, the newest of my undo list then, or undefined (my header)
++  openStep: undefined
++
++  #: initialization
++
++  constructor: (@budget) ->
++    @undoSteps = []
++    @redoSteps = []
++
++  #: testing
++
++  # THE STEP AN UNDO WOULD TAKE: the newest of my undo list that `canBeTaken` answers true of (every step, with no
++  # test handed), or undefined. Asked every cycle (WorldWdgt._keepEditingOnScreenNoSettle), so the test reads no place
++  # and cannot throw.
++  stepToUndo: (canBeTaken) ->
++    @_newestOf @undoSteps, canBeTaken
++
++  # THE STEP A REDO WOULD TAKE: the newest of my redo list that `canBeTaken` answers true of. Asked every cycle, as
++  # stepToUndo is.
++  stepToRedo: (canBeTaken) ->
++    @_newestOf @redoSteps, canBeTaken
++
++  #: recording
++
++  # KEEP `step`, the newest, weighing `weight`, and answer it: every step kept for redo goes, then the oldest steps
++  # while my undo list weighs more than my budget, never `step` itself. With `staysOpen` it is the step still open
++  # (openStep).
++  record: (step, weight, staysOpen) ->
++    @_changing =>
++      step.at = world.stampForAStep()
++      step.weight = weight
++      @redoSteps = []
++      @undoSteps.push step
++      held = 0
++      held += each.weight  for each in @undoSteps
++      held -= @undoSteps.shift().weight  while held > @budget and @undoSteps.length > 1
++      @openStep = if staysOpen then step else undefined
++      step
++
++  # LET GO OF every step `isIt` answers true of, in either list
++  forgetWhere: (isIt) ->
++    @_changing =>
++      @undoSteps = @undoSteps.filter (step) -> not isIt step
++      @redoSteps = @redoSteps.filter (step) -> not isIt step
++      @openStep = undefined  if @openStep? and isIt @openStep
++      return
++
++  # LET GO OF every step kept for redo
++  forgetRedo: ->
++    @_changing =>
++      @redoSteps = []
++      return
++
++  #: undoing
++
++  # THE STEP TO UNDO: my newest step that can be taken back (stepToUndo), moved to my redo list, stamped and answered,
++  # for my keeper to swap with what stands; undefined with none. It closes the step still open.
++  takeForUndo: (canBeTaken) ->
++    @_take @stepToUndo(canBeTaken), @undoSteps, @redoSteps
++
++  # THE STEP TO REDO: the newest one taken back that can be taken again (stepToRedo), moved back to my undo list, its
++  # newest then, stamped and answered, for my keeper to swap with what stands; undefined with none.
++  takeForRedo: (canBeTaken) ->
++    @_take @stepToRedo(canBeTaken), @redoSteps, @undoSteps
++
++  # MOVE `step` from the list it is in to the end of the other, stamped, and answer it; nothing with no step
++  _take: (step, from, to) ->
++    return undefined  unless step?
++    @_changing =>
++      from.splice from.indexOf(step), 1
++      to.push step
++      step.at = world.stampForAStep()
++      @openStep = undefined
++      step
++
++  # RUN `change`, a change of my lists, and answer what it answers; where my undo list, or my redo list, came to hold
++  # a step or to hold none, the world hears that what an undo would do has changed.
++  _changing: (change) ->
++    hadUndo = @undoSteps.length > 0
++    hadRedo = @redoSteps.length > 0
++    answer = change()
++    world.noteUndoAnswersChanged()  if (@undoSteps.length > 0) isnt hadUndo or (@redoSteps.length > 0) isnt hadRedo
++    answer
++
++  # the newest entry of `list` (its last) that `isIt` answers true of (the last itself with no test), or undefined
++  _newestOf: (list, isIt) ->
++    return list[list.length - 1]  unless isIt?
++    for index in [list.length - 1..0] by -1
++      return list[index]  if isIt list[index]
++    undefined
+diff --git a/src/WorldWdgt.coffee b/src/WorldWdgt.coffee
+index f3372cbd..1948c17c 100644
+--- a/src/WorldWdgt.coffee
++++ b/src/WorldWdgt.coffee
+@@ -557,6 +557,8 @@ class WorldWdgt extends IconGridPanelWdgt
+   _focusChainSeen: undefined
+   _focusEditableSeen: false
+   _undoAnswersSeen: "false false"
++  # THE COUNT OF STEPS STAMPED (stampForAStep), none yet
++  _stepsStamped: 0
+ 
+   # the world's input and text-editing state, all established in the constructor.
+   #   @hand — the ONE ActivePointerWdgt: the pointer, and the carrier of whatever is being dragged.
+@@ -2170,15 +2172,15 @@ class WorldWdgt extends IconGridPanelWdgt
+     @dataflow?.markNonValueChange @
+     return
+ 
+-  # WHAT AN UNDO WOULD DO HAS CHANGED: told by a history whose answers are its own when what it answers to canUndo
+-  # or canRedo flips (a text, StringWdgt._changingUndoHistory; a drawing, StretchableCanvasWdgt._changingMyHistory),
++  # WHAT AN UNDO WOULD DO HAS CHANGED: told by a history when its undo list, or its redo list, comes to hold a step or
++  # to hold none (UndoHistory._changing: a text's, a drawing's, a surface's),
+   # by a window whose own subject is replaced (ImageWdgt, as its page or its payload is rebuilt; the holder of its
+   # page, StretchableWidgetContainerWdgt._reactToChildRemoved, as a fresh page takes the page's place), and by me
+   # where a caret is built or torn down (_editTearingAndAddingCaretWith, _stopEditingTearingCaretDownWith): the
+   # subject of the undo cells and keys (undoSubject) changes there while the focus stands. A surface whose answers
+-  # follow where the widgets made on it stand (PanelWdgt, SurfaceHistory) tells nothing, whether it is the subject as
+-  # the focus or as the surface under it: they leave it and come back through generic writes no teller could list,
+-  # so my station derives its answers instead (_keepEditingOnScreenNoSettle).
++  # follow where the widgets of its steps stand too (PanelWdgt._stepCanBeTaken) tells nothing of that, whether it is
++  # the subject as the focus or as the surface under it: they leave it and come back through generic writes no teller
++  # could list, so my station derives its answers instead (_keepEditingOnScreenNoSettle).
+   # Nothing the focus announces carries a history's answers: I announce, as I announce a new focus, and every
+   # toolbar re-reads (ToolbarWdgt.noteToolStatesChanged), so an Undo or Redo cell shows lit exactly while its
+   # subject answers that it can (its row's onlyWhile: CoreCommands). A drawing in the middle of a stroke
+@@ -2189,6 +2191,12 @@ class WorldWdgt extends IconGridPanelWdgt
+     @dataflow?.markNonValueChange @
+     return
+ 
++  # A STAMP FOR A STEP of a history: my count of steps, one more at each asking, so a later stamp is the greater,
++  # whichever history asks (UndoHistory: a step is stamped as it is recorded, taken back and taken again). It says which
++  # of two steps is the newer, and nothing else. Started again where my histories go (my teardown).
++  stampForAStep: ->
++    ++@_stepsStamped
++
+   #: focus and selection
+ 
+   # THE EDITOR FOCUS THE EDITING TOOLS MAY ACT ON: the focus, or undefined while it sits in content in
+@@ -3748,14 +3756,15 @@ class WorldWdgt extends IconGridPanelWdgt
+     # the last text the user edited (used by the document editor's align ops) -- a bare ref to a
+     # widget fullDestroyChildren just destroyed.
+     @lastEditedText = undefined
+-    # MY HISTORY (PanelWdgt._surfaceHistory, the desktop's undo) names widgets made on the desktop, moved there or
++    # MY HISTORY (PanelWdgt._history, the desktop's undo) names widgets made on the desktop, moved there or
+     # deleted from it. One that dies as my child lets itself go as it dies (PanelWdgt._reactToChildRemoved); every
+     # one that does not -- resting in the
+     # bin or on the shelf, which die whole below, or standing anywhere off the desktop -- dies in this teardown
+     # unheard, and my history would go on naming it. The load keeps me, and the file carries no history (a
+     # transient), so the restored desktop starts with nothing to undo, as a fresh world does; the next widget made on
+     # me makes a new one.
+-    @_surfaceHistory = undefined
++    @_history = undefined
++    @_stepsStamped = 0
+     # EPHEMERAL WORLD-LEVEL COLLECTIONS, same shape as the highlights and the pinout sets above: none is
+     # emptied by fullDestroyChildren (they are world state, not tree state) and none is emptied by
+     # Widget._destroyNoSettle (which unregisters the dying widget from the registries of LIVE widgets --
+@@ -4219,14 +4228,14 @@ class WorldWdgt extends IconGridPanelWdgt
+ 
+   # THE SELECTED ITEM THE KEYS ACT ON, or undefined: the widget wearing the selection ring (_widgetBeingEdited: what
+   # an op acts on, never content in view mode), where the surface it stands on keeps as a step what a person does to
+-  # it (SurfaceHistory.surfaceKeepingStepsOf: a slide's page being edited, a plain panel, the desktop). So a key acts
++  # it (PanelWdgt.surfaceKeepingStepsOf: a slide's page being edited, a plain panel, the desktop). So a key acts
+   # only where an undo takes it back. Never in a document's flow nor in a folder, which keep no such step; never on a
+   # window's content, which stands on its window (a page ringed while nothing on it is selected, the widget a plain
+   # window shows: the window itself, selected, is the item, and its content's menu still deletes it); never on a
+   # widget with no ring, a shape selected on the desktop among them.
+   _itemTakingKeys: ->
+     ringed = @_widgetBeingEdited()
+-    ringed  if ringed? and SurfaceHistory.surfaceKeepingStepsOf(ringed)?
++    ringed  if ringed? and PanelWdgt.surfaceKeepingStepsOf(ringed)?
+ 
+   # A KEY GOES DOWN: the keyboard's one funnel, through which a keydown event (KeydownInputEvent.processEvent) and a
+   # program typing (the macro toolkit's script mode: src/macros/CLAUDE.md, "Drive mode") both hand me a key, with the
+@@ -4271,7 +4280,7 @@ class WorldWdgt extends IconGridPanelWdgt
+           item = @_itemTakingKeys()
+           [dx, dy] = WorldWdgt.arrowDirectionOf key
+           reach = if shiftKey then 10 else 1
+-          SurfaceHistory.surfaceKeepingStepsOf(item).nudgeAsAStep item, new Point dx * reach, dy * reach
++          PanelWdgt.surfaceKeepingStepsOf(item).nudgeAsAStep item, new Point dx * reach, dy * reach
+     return
+ 
+   # WHETHER A KEY IS ACTED ON AS A COMMAND, so that the browser's own default must stay off it (the arrows, Home and
+diff --git a/src/authoring/DrawingHistory.coffee b/src/authoring/DrawingHistory.coffee
+deleted file mode 100644
+index deadc4a6..00000000
+--- a/src/authoring/DrawingHistory.coffee
++++ /dev/null
+@@ -1,85 +0,0 @@
+-# A DRAWING'S HISTORY, owned by its canvas (StretchableCanvasWdgt): the STEPS an undo takes back and a
+-# redo brings again, each one the pixels a step changed, never a widget. Two lists: the undo list, oldest
+-# step first, and the redo list, the step undone last at its end.
+-#   LINEAR: a step recorded drops every step kept for redo.
+-#   CAPPED BY BYTES, at each step recorded (record): once it is kept, the steps of both lists hold at most
+-# MAXIMUM_BYTES of pixels between them, the oldest steps dropped first and the newest always kept, however
+-# large. Between records the lists may hold more: an undo or a redo of a size step leaves in the step the
+-# painting the drawing stood in, which may be larger than the one it gave back, until the next record trims
+-# them. That swap moves a painting between the drawing and its step and adds none to the memory they hold.
+-#   A STEP is a plain record the canvas makes and reads. A PAINT step holds a rectangle of the painting,
+-# its top left (`x`, `y`, in the painting's own pixels) and its `pixels` (an ImageData of the rectangle's
+-# size); a SIZE step holds the drawing's `painting` as it was (a canvas, or none for a drawing never
+-# painted), its `grid` and its page's `extent`. A step's bytes are its pixels' bytes (_bytesOf).
+-#   Undo and redo SWAP a step with the drawing, which is the canvas's work: a step taken for undo moves to
+-# the redo list, and the canvas hands it what it replaced, so a redo takes it back the other way.
+-#   In memory only: the canvas leaves me out of every copy and every save (its transient lists), so a
+-# copied or a loaded drawing has nothing to undo.
+-
+-class DrawingHistory
+-
+-  # the most bytes of step pixels my two lists hold between them once a step is recorded (record): 32 MB
+-  @MAXIMUM_BYTES: 32 * 1024 * 1024
+-
+-  undoSteps: undefined
+-  redoSteps: undefined
+-
+-  #: initialization
+-
+-  constructor: ->
+-    @undoSteps = []
+-    @redoSteps = []
+-
+-  #: testing
+-
+-  # Have I a step to undo?
+-  canUndo: ->
+-    @undoSteps.length > 0
+-
+-  # Have I a step to redo?
+-  canRedo: ->
+-    @redoSteps.length > 0
+-
+-  #: recording
+-
+-  # KEEP `step`, the newest: every step kept for redo goes, then the oldest steps go while both my lists
+-  # hold more than MAXIMUM_BYTES of pixels, never `step` itself.
+-  record: (step) ->
+-    @redoSteps = []
+-    @undoSteps.push step
+-    held = @_bytesHeld()
+-    while held > DrawingHistory.MAXIMUM_BYTES and @undoSteps.length > 1
+-      held -= @_bytesOf @undoSteps.shift()
+-    return
+-
+-  #: undoing
+-
+-  # THE STEP TO UNDO, my newest, moved to my redo list and answered, for the canvas to swap with its
+-  # drawing; undefined with none
+-  takeForUndo: ->
+-    step = @undoSteps.pop()
+-    @redoSteps.push step  if step?
+-    step
+-
+-  # THE STEP TO REDO, the one undone last, moved back to my undo list and answered, for the canvas to
+-  # swap with its drawing; undefined with none
+-  takeForRedo: ->
+-    step = @redoSteps.pop()
+-    @undoSteps.push step  if step?
+-    step
+-
+-  #: measuring
+-
+-  # the bytes of pixels my two lists hold, counted afresh: a size step swapped with its drawing holds a
+-  # painting of another size than it held before
+-  _bytesHeld: ->
+-    held = 0
+-    held += @_bytesOf step  for step in @undoSteps
+-    held += @_bytesOf step  for step in @redoSteps
+-    held
+-
+-  # A STEP'S BYTES, its pixels': four bytes a pixel of a paint step's rectangle or of a size step's
+-  # painting; none for a size step of a drawing never painted
+-  _bytesOf: (step) ->
+-    pixels = step.pixels ? step.painting
+-    if pixels? then pixels.width * pixels.height * 4 else 0
+diff --git a/src/authoring/StretchableCanvasWdgt.coffee b/src/authoring/StretchableCanvasWdgt.coffee
+index 3a9260e1..1018587c 100644
+--- a/src/authoring/StretchableCanvasWdgt.coffee
++++ b/src/authoring/StretchableCanvasWdgt.coffee
+@@ -40,7 +40,7 @@
+ # one funnel to my painting (getContextForPainting) is framed in
+ # those pixels. A painter can hold its changes as one STEP
+ # (beginStep, endStep), which, closed, is kept in my HISTORY
+-# (DrawingHistory), as a stamp and a size change are, and I answer
++# (UndoHistory), as a stamp and a size change are, and I answer
+ # the undo protocol for it (undo, redo, canUndo, canRedo): an undo
+ # takes the newest step back, a redo brings it again. I am a WHOLE
+ # FOCUS (focusesAsAWhole): a press anywhere on me makes me the
+@@ -115,13 +115,14 @@ class StretchableCanvasWdgt extends CanvasWdgt
+   # which neither a copy nor a save carries (an ImageData is neither copied nor saved).
+   _openStep: undefined
+   _openStepDamage: undefined
+-  # MY HISTORY (DrawingHistory): the steps an undo takes back and a redo brings again, made with the
+-  # first step I record (_recordStep). Pixels only, kept in memory only: a copy and a save carry my
+-  # picture as it stands and nothing to undo (a save refuses an ImageData), so a copied or a loaded
+-  # drawing starts with no history.
+-  _history: undefined
+-  @serializationTransients: ["_openStep", "_openStepDamage", "_history", "_shownIsStale", "_shownCodeVersion", "_paintingMayStillArrive"]
+-  @copyTransients: ["_openStep", "_openStepDamage", "_history", "_shownIsStale", "_shownCodeVersion", "_paintingMayStillArrive"]
++  # MY HISTORY is the one every surface keeps (PanelWdgt._history, a UndoHistory), and my steps in it are of my own
++  # kinds, pixels only (my undo section): a copy and a save carry my picture as it stands and nothing to undo (a
++  # save refuses an ImageData), so a copied or a loaded drawing starts with no history.
++  @serializationTransients: ["_openStep", "_openStepDamage", "_shownIsStale", "_shownCodeVersion", "_paintingMayStillArrive"]
++  @copyTransients: ["_openStep", "_openStepDamage", "_shownIsStale", "_shownCodeVersion", "_paintingMayStillArrive"]
++
++  # the most bytes of step pixels my history keeps (its budget, UndoHistory): 32 MB
++  @MAXIMUM_STEP_BYTES: 32 * 1024 * 1024
+ 
+   # A CHILD LEAVES ME. When it is my PENDING STAMP -- committed, cancelled, destroyed with me, or re-homed
+   # elsewhere -- I hold none from here on: the ONE place my field is cleared (a destroy and a reparent both
+@@ -856,15 +857,30 @@ class StretchableCanvasWdgt extends CanvasWdgt
+   # funnel, while the open step keeps as its "before" my painting from before that swap -- closed, it would keep,
+   # wherever its painters and the swap met, the undone step's pixels as what an undo of it puts back.
+ 
+-  # Have I a step to undo?
+-  # scripting API
+-  canUndo: ->
+-    !!@_history?.canUndo()
++  #   MY STEPS are plain records of two kinds. A PAINT step holds a rectangle of the painting, its top left (`x`,
++  # `y`, in the painting's own pixels) and its `pixels` (an ImageData of the rectangle's size); a SIZE step holds the
++  # drawing's `painting` as it was (a canvas, or none for a drawing never painted), its `grid` and its page's
++  # `extent`. A step weighs its pixels' bytes (_weightOfStep), and my history keeps 32 MB of them
++  # (MAXIMUM_STEP_BYTES), the newest step always, however large. Between records it may hold more: an undo or a redo
++  # of a size step leaves in the step the painting the drawing stood in, which may be larger than the one it gave
++  # back, until the next record trims. That swap moves a painting between the drawing and its step and adds none to
++  # the memory they hold.
++  #   Whether I have a step to undo or to redo is the answer every surface gives (PanelWdgt.canUndo, canRedo), and
++  # every step of mine can be taken (_stepCanBeTaken).
++
++  # every step of mine can be taken, back or again: it names no widget that could be elsewhere
++  _stepCanBeTaken: (step, back) ->
++    true
+ 
+-  # Have I a step to redo?
+-  # scripting API
+-  canRedo: ->
+-    !!@_history?.canRedo()
++  # THE MOST MY HISTORY KEEPS, in bytes of step pixels
++  _historyBudget: ->
++    StretchableCanvasWdgt.MAXIMUM_STEP_BYTES
++
++  # A STEP'S WEIGHT, its pixels' bytes: four bytes a pixel of a paint step's rectangle or of a size step's painting;
++  # none for a size step of a drawing never painted
++  _weightOfStep: (step) ->
++    pixels = step.pixels ? step.painting
++    if pixels? then pixels.width * pixels.height * 4 else 0
+ 
+   # TAKE MY NEWEST STEP BACK: a program's undo of a drawing, the Undo cell's and the undo key's, through the undo
+   # every surface answers (PanelWdgt.undo, which settles around this core). Read back by canUndo / canRedo.
+@@ -872,7 +888,7 @@ class StretchableCanvasWdgt extends CanvasWdgt
+     throw new Refusal "Nothing\nto undo"  unless @canUndo()
+     throw new Refusal "A stroke is\nunder way"  if @aStrokeIsOpenOnMe()
+     throw new Refusal "A step is\nunder way"  if @_openStep?
+-    @_swapWithDrawingNoSettle @_changingMyHistory => @_history.takeForUndo()
++    @_swapWithDrawingNoSettle @_history.takeForUndo()
+ 
+   # BRING THE STEP UNDONE LAST AGAIN: a program's redo of a drawing, the Redo cell's and the redo key's, through the
+   # redo every surface answers (PanelWdgt.redo, which settles around this core). Read back by canRedo / canUndo.
+@@ -880,7 +896,7 @@ class StretchableCanvasWdgt extends CanvasWdgt
+     throw new Refusal "Nothing\nto redo"  unless @canRedo()
+     throw new Refusal "A stroke is\nunder way"  if @aStrokeIsOpenOnMe()
+     throw new Refusal "A step is\nunder way"  if @_openStep?
+-    @_swapWithDrawingNoSettle @_changingMyHistory => @_history.takeForRedo()
++    @_swapWithDrawingNoSettle @_history.takeForRedo()
+ 
+   # SWAP `step` WITH THE DRAWING: a paint step's pixels (it holds `pixels`), else a size step's size
+   _swapWithDrawingNoSettle: (step) ->
+@@ -905,22 +921,6 @@ class StretchableCanvasWdgt extends CanvasWdgt
+     step.grid = replaced.grid
+     step.extent = replaced.extent
+ 
+-  # KEEP `step` in my history (DrawingHistory.record), the history made with the first step kept
+-  _recordStep: (step) ->
+-    @_changingMyHistory =>
+-      @_history ?= new DrawingHistory
+-      @_history.record step
+-
+-  # RUN `change`, a change of my history, and answer what it answers; where it flips what I answer to
+-  # canUndo or canRedo, the world hears of it (WorldWdgt.noteUndoAnswersChanged), so the Undo and Redo
+-  # cells read me again. A step that leaves both answers as they were tells no one.
+-  _changingMyHistory: (change) ->
+-    couldUndo = @canUndo()
+-    couldRedo = @canRedo()
+-    answer = change()
+-    world.noteUndoAnswersChanged()  if @canUndo() isnt couldUndo or @canRedo() isnt couldRedo
+-    answer
+-
+   # ===== the drawing's size =====
+ 
+   # THE DRAWING'S SIZE, in pixels: the grid my painting lives on (extentWhenCanvasGotDirty, fixed at
+@@ -989,7 +989,7 @@ class StretchableCanvasWdgt extends CanvasWdgt
+     @_recordStep step
+     return
+ 
+-  # THE DRAWING'S SIZE AS IT STANDS, as a size step keeps it (DrawingHistory): my painting while
++  # THE DRAWING'S SIZE AS IT STANDS, as a size step keeps it (my undo section): my painting while
+   # anything is painted (none for a drawing never painted, whose painting my re-lay remakes at my
+   # extent: _reLayoutSelf), the grid it lives on, and my page's extent.
+   _drawingSizeAsItStands: ->
+diff --git a/src/basic-widgets/CaretWdgt.coffee b/src/basic-widgets/CaretWdgt.coffee
+index b1385fd3..d4ef64ab 100644
+--- a/src/basic-widgets/CaretWdgt.coffee
++++ b/src/basic-widgets/CaretWdgt.coffee
+@@ -29,7 +29,7 @@ class CaretWdgt extends BlinkerWdgt
+ 
+     # if the only thing in the undo history is the first positioning of the caret via click, we
+     # clear it because we are going to set our own with the first click. The text widget owns its
+-    # undo history, so it does the check (was an @target.undoHistory = [] reach-in here). (Phase 7a)
++    # undo history, so it does the check. (Phase 7a)
+     @target.clearUndoHistoryIfOnlyFirstClickPositioning()
+ 
+     # font could be really small I guess?
+@@ -372,8 +372,8 @@ class CaretWdgt extends BlinkerWdgt
+     # follow -- the viewport chases the caret only when the caret MOVES.
+     @_requestScrollFollow()
+ 
+-    if becauseOfMouseClick and @target.undoHistory?.length == 0
+-      @target.pushUndoState? @slot, true
++    if becauseOfMouseClick and @target.keepsNoUndoState?()
++      @target.pushUndoState @slot, true
+ 
+   # WHERE I STAND at my slot, in my target's plane: my target's caretTopLeftAt answers the slot's
+   # boundary on its line, at the top of the caret box in that line, and I stand the theme's caretGap to
+@@ -699,14 +699,13 @@ class CaretWdgt extends BlinkerWdgt
+   # (StringWdgt.undo): my text goes back a state
+   undo: ->
+     return unless @canUndo()
+-    @target.popUndoState()
+-    @_bringTextAndCaretToState @target.undoHistory[@target.undoHistory.length - 1]
++    @_bringTextAndCaretToState @target.takeStateBack()
+ 
+   # The undo chord with Shift, or Ctrl+Y on a PC (historyVerbFor), a Redo cell, or a program's redo of my text
+   # (StringWdgt.redo): the state undone last comes back
+   redo: ->
+     return unless @canRedo()
+-    @_bringTextAndCaretToState @target.popRedoState()
++    @_bringTextAndCaretToState @target.takeStateAgain()
+ 
+   # AN UNDO OR REDO RESTORE (undo, redo), at event time or a program's call, outside any pass: two settles in turn. My target's own
+   # text setter first -- a subclass extends it (FizzytilesCodeWdgt recompiles its pane after it) -- then my move,
+diff --git a/src/basic-widgets/PanelWdgt.coffee b/src/basic-widgets/PanelWdgt.coffee
+index ebc9c1ed..91d09285 100644
+--- a/src/basic-widgets/PanelWdgt.coffee
++++ b/src/basic-widgets/PanelWdgt.coffee
+@@ -17,15 +17,19 @@ class PanelWdgt extends ClippingWdgt
+   color: undefined
+   strokeColor: undefined
+ 
+-  # MY HISTORY (SurfaceHistory): the steps a person took on me that an undo on me takes back and a redo takes again,
+-  # made with the first of them (noteWidgetMadeOnMe, _removeAsAStepNoSettle, noteWidgetPlacedOnMe). It names widgets, never
+-  # their pixels, and is kept in memory
+-  # only: a copy and a save carry the widgets standing on me and nothing to undo, so a copied or a loaded surface
+-  # starts with no history.
++  # MY HISTORY (UndoHistory): the steps a person took on me that an undo on me takes back and a redo takes again, made
++  # with the first of them (_recordStep). Mine are of three kinds, one list (my undo section says what each keeps):
++  # a widget MADE on me, a widget REMOVED from me, a widget PLACED AGAIN on me. They name widgets, never their pixels:
++  # the tree or the bin keeps those. A subclass keeping steps of another kind keeps them here too (a drawing, its
++  # pixels: StretchableCanvasWdgt). Kept in memory only: a copy and a save carry the widgets standing on me and
++  # nothing to undo, so a copied or a loaded surface starts with no history.
+   # A subclass's transient lists add to these (classStaticListMergedUpTheChain).
+-  _surfaceHistory: undefined
+-  @serializationTransients: ["_surfaceHistory"]
+-  @copyTransients: ["_surfaceHistory"]
++  _history: undefined
++  @serializationTransients: ["_history"]
++  @copyTransients: ["_history"]
++
++  # the most steps my history keeps (its budget, UndoHistory: each step of mine weighs one)
++  @MAXIMUM_STEPS: 100
+ 
+   #: initialization
+ 
+@@ -251,27 +255,53 @@ class PanelWdgt extends ClippingWdgt
+ 
+   # THE UNDO PROTOCOL (canUndo, canRedo, undo, redo): every widget that answers it is a subject of the Undo and Redo
+   # cells and keys (WorldWdgt.undoSubject). The two verbs settle around my own cores (_undoNoSettle, _redoNoSettle),
+-  # and a subclass keeping a history of another kind answers the two cores, canUndo and canRedo in my place: a
+-  # drawing, for its history of steps (StretchableCanvasWdgt). Mine is the undo of the steps a person took on me (a
+-  # slide's page, a plain panel, the desktop; SurfaceHistory): a widget made on me, a widget a person closed that
+-  # stood on me (_removeAsAStepNoSettle), and a widget placed again on me (moved, resized or turned, staying on me). An undo takes back the
+-  # newest step whose widget is where the act finds it (one moved elsewhere is passed over, a destroyed one is gone):
+-  # a made widget, standing on me, goes to the bin as a close sends it; a deleted one, resting in the bin or on the
+-  # shelf, comes back as I kept it (its place, its size, its turn, its depth among my children); a placed one,
+-  # standing on me, goes back as it stood. A redo takes again the newest step taken back, the other way round: a made
+-  # widget comes back as I kept it, a deleted one goes to the bin again, a placed one goes back as its gesture left
+-  # it. A step recorded after an undo drops the redo.
++  # and a subclass keeping steps of another kind in the history I keep (UndoHistory) answers the two cores, and which of
++  # its steps can be taken (_stepCanBeTaken), in my place: a drawing, for its pixels (StretchableCanvasWdgt).
++  #   MINE ARE THE STEPS A PERSON TOOK ON ME (a slide's page, a plain panel, the desktop), each a record
++  # {widget, kind, kept}: `kind` is "made", "removed" or "placed", and `kept` is what its next undo or redo puts back,
++  # a record {place, aspects}: a place as I keep one (placeOf) and the names of the aspects of it that count.
++  #   A WIDGET MADE on me (noteWidgetMadeOnMe: a paint tool's mark kept here as a widget at its release, a new widget
++  # the hand dropped, a creator's product, the text tool's note). Its undo sends the widget to the bin, as a close
++  # sends it; its redo puts it back as I kept it (its place, its size, its turn, its depth among my children).
++  #   A WIDGET REMOVED from me (_removeAsAStepNoSettle: a person's close of it sent it to the bin, by its menu's
++  # Delete or, a window standing here, by its Close). The made step's mirror: its undo puts the widget back as I kept
++  # it; its redo sends it to the bin again. A made or a removed step keeps the whole place its widget stood at for as
++  # long as the widget is off me, and nothing while it stands here.
++  #   A WIDGET PLACED AGAIN on me (noteWidgetPlacedOnMe: moved, resized or turned by the hand or by a handle, or
++  # nudged by an arrow key, staying on me). It keeps, of the place its gesture changed, the aspects the gesture
++  # changed; each undo or redo of it puts those back and keeps what it found in their place (_swapPlaceOfNoSettle), so
++  # the two are one act. The nudges of one widget are ONE step while that step stays open (UndoHistory.openStep).
++  #   WHAT AN UNDO OR A REDO TAKES is my newest step whose widget is WHERE THE ACT FINDS IT (_stepCanBeTaken). The act
++  # that puts a widget back on me -- a removed step taken back, a made step taken again -- finds it RESTING in the bin
++  # or on the shelf (alive, the test a program's way back out of storage makes, Widget.restoreFromStorage). Every
++  # other act finds it STANDING on me: alive, and its home seen through any island that turns it
++  # (Widget._parentThroughIslands) myself. A step whose widget is elsewhere is passed over and kept, and counts again
++  # once the widget is back where the act finds it (moved off me and back; taken out of the bin by hand and deleted
++  # again); a step of a destroyed widget (the bin emptied, a widget stamped into a drawing) is dropped. A step
++  # recorded after an undo drops the redo.
+   # Neither acts while a stroke is open on me (aStrokeIsOpenOnMe): the mark being laid is the newest at its release.
+ 
+-  # Have I a step to undo?
++  # Have I a step to undo? Asked every cycle (WorldWdgt._keepEditingOnScreenNoSettle).
+   # scripting API
+   canUndo: ->
+-    !!@_surfaceHistory?.canUndo @
++    @_history?.stepToUndo((step) => @_stepCanBeTaken step, true)?
+ 
+-  # Have I a step to redo?
++  # Have I a step to redo? Asked every cycle, as canUndo is.
+   # scripting API
+   canRedo: ->
+-    !!@_surfaceHistory?.canRedo @
++    @_history?.stepToRedo((step) => @_stepCanBeTaken step, false)?
++
++  # CAN `step` OF MY HISTORY BE TAKEN -- back, for an undo (`back` true), or again, for a redo: is its widget where
++  # the act finds it (my undo section)? The act that puts the widget back on me (a removed step taken back, a made
++  # step taken again) finds it resting in the bin or on the shelf (their holds looks through an island); every other
++  # finds it standing on me.
++  _stepCanBeTaken: (step, back) ->
++    widget = step.widget
++    return false  if widget.destroyed
++    if step.kind is (if back then "removed" else "made")
++      world.binWdgt?.holds(widget) or world.shelfWdgt?.holds(widget)
++    else
++      widget._parentThroughIslands() is @
+ 
+   # Take back the newest of what my history holds, through my core (_undoNoSettle): here the newest step that can be
+   # taken back, a made widget sent to the bin, a deleted one put back on me as I kept it, a placed one put back as it
+@@ -284,7 +314,8 @@ class PanelWdgt extends ClippingWdgt
+   _undoNoSettle: ->
+     throw new Refusal "Nothing\nto undo"  unless @canUndo()
+     throw new Refusal "A stroke is\nunder way"  if @aStrokeIsOpenOnMe()
+-    step = @_surfaceHistory.takeForUndo @
++    @_forgetStepsOfDestroyedWidgets()
++    step = @_history.takeForUndo (each) => @_stepCanBeTaken each, true
+     switch step.kind
+       when "made" then @_takeOffNoSettle step
+       when "removed" then @_putBackOnNoSettle step
+@@ -303,7 +334,8 @@ class PanelWdgt extends ClippingWdgt
+   _redoNoSettle: ->
+     throw new Refusal "Nothing\nto redo"  unless @canRedo()
+     throw new Refusal "A stroke is\nunder way"  if @aStrokeIsOpenOnMe()
+-    step = @_surfaceHistory.takeForRedo @
++    @_forgetStepsOfDestroyedWidgets()
++    step = @_history.takeForRedo (each) => @_stepCanBeTaken each, false
+     switch step.kind
+       when "made" then @_putBackOnNoSettle step
+       when "removed" then @_takeOffNoSettle step
+@@ -316,7 +348,7 @@ class PanelWdgt extends ClippingWdgt
+   # I am the editor focus then, whatever was: the person acted on me, so the undo keys act on me next, as after a
+   # stroke on me. A core, inside the settle of the close that asks it.
+   _removeAsAStepNoSettle: (aWdgt) ->
+-    @_takeOffNoSettle (@_surfaceHistory ?= new SurfaceHistory).recordRemoved aWdgt
++    @_takeOffNoSettle @_recordStepOf aWdgt, "removed"
+     world._setEditorFocusNoSettle @
+     return
+ 
+@@ -376,7 +408,7 @@ class PanelWdgt extends ClippingWdgt
+   # A place is read at event time, by a gesture before and after it writes and by my undo, so it must not depend on
+   # what the cycle has settled: the box is the one ASKED FOR where a write still waits (a handle's writes are
+   # deferred), the one applied elsewhere. Any panel answers; whether I keep steps is asked where one is recorded.
+-  # PUBLIC query: a gesture that moves a widget asks it of the surface the widget stands on (SurfaceHistory.standingOf).
++  # PUBLIC query: a gesture that moves a widget asks it of the surface the widget stands on (PanelWdgt.standingOf).
+   placeOf: (aWdgt) ->
+     figure = aWdgt._enclosingIslandFigure()
+     position = figure.desiredPosition ? figure.position()
+@@ -538,7 +570,7 @@ class PanelWdgt extends ClippingWdgt
+   # (MarkWdgt.finishAt tells me, after its add), a new widget the hand dropped (ActivePointerWdgt.drop), what a click on
+   # a creator placed (CreatorWdgt._noteMadeByMyClick) or the text tool's note (openPendingText). It is the newest widget
+   # of my history, the one an undo on me takes back first, and a widget taken back before it is no more to redo
+-  # (SurfaceHistory.recordMade). I tell no one of it (WorldWdgt.noteUndoAnswersChanged says why).
++  # (_recordStepOf). I tell no one of it (WorldWdgt.noteUndoAnswersChanged says why).
+   #   I KEEP IT ONLY WHERE I TAKE MARKS AND KEEP THEM AS WIDGETS: a page being edited, a plain panel, the desktop. A
+   # panel that arranges what it holds (a document's flow, a folder) takes none and records nothing, since a redo puts a
+   # widget back at a place, not in an order; a drawing keeps marks as paint, and its steps are its own. A mark finds the
+@@ -546,31 +578,59 @@ class PanelWdgt extends ClippingWdgt
+   # the mark then, and no step for it. PUBLIC notification: what made the widget tells me.
+   noteWidgetMadeOnMe: (aWdgt) ->
+     return  unless @takesMarks() and not @keepsArrivalsAsPaint()
+-    (@_surfaceHistory ?= new SurfaceHistory).recordMade aWdgt
++    @_recordStepOf aWdgt, "made"
+     return
+ 
+   # A WIDGET WAS PLACED AGAIN ON ME by a person's gesture, `aWdgt`, which stood on me at `placeBefore` (placeOf) when
+   # the gesture began and stands on me still: the hand dropped it back on me (ActivePointerWdgt.drop) or a handle's
+   # drag moved, resized or turned it (HandleWdgt.endOfNonFloatDrag), both telling me through
+-  # SurfaceHistory.notePlacedAgain; or an arrow key nudged it, which I did myself (nudgeAsAStep). The step keeps, of
++  # PanelWdgt.notePlacedAgain; or an arrow key nudged it, which I did myself (nudgeAsAStep). The step keeps, of
+   # where it stood, the aspects the gesture changed, so an undo puts those back and leaves alone what something else
+   # changed since. A gesture that changed none (a drag dropped back in place, a handle at its target's least size)
+-  # is no step. A nudge is a placing `inARun`, which my history joins to the nudge before it
+-  # (SurfaceHistory.recordPlaced). Kept where noteWidgetMadeOnMe keeps a made widget, but for a window standing on
++  # is no step. A nudge is a placing `inARun` (it changes where and nothing else): it joins the step still open
++  # (UndoHistory.openStep) where that step is of the same widget -- it is that step still, which goes on keeping where
++  # the widget stood before the run, so one undo takes the whole run back -- and else it is a step that stays open.
++  # Kept where noteWidgetMadeOnMe keeps a made widget, but for a window standing on
+   # the desktop (keepsStepsOf). PUBLIC notification with no effect but the record.
+   noteWidgetPlacedOnMe: (aWdgt, placeBefore, inARun) ->
+     return  unless @keepsStepsOf aWdgt
+     placeNow = @placeOf aWdgt
+     aspects = @_placeAspects().filter (aspect) => @_placesDifferIn aspect, placeBefore, placeNow
+     return  if aspects.length is 0
+-    (@_surfaceHistory ?= new SurfaceHistory).recordPlaced aWdgt, {place: placeBefore, aspects: aspects}, inARun
++    return  if inARun and @_history?.openStep?.widget is aWdgt
++    @_recordStepOf aWdgt, "placed", {place: placeBefore, aspects: aspects}, inARun
++    return
++
++  # KEEP A STEP OF `aWdgt` IN MY HISTORY, the newest, and answer it: a record {widget, kind, kept} (my undo section),
++  # weighing one. The steps of widgets destroyed since go first (the bin emptied, a widget stamped into a drawing).
++  _recordStepOf: (aWdgt, kind, kept, staysOpen) ->
++    @_forgetStepsOfDestroyedWidgets()
++    @_recordStep {widget: aWdgt, kind: kind, kept: kept}, staysOpen
++
++  # KEEP `step` IN MY HISTORY, the newest, and answer it; my history is made with the first step kept, with my budget
++  # (_historyBudget), and the step weighs what I say it does (_weightOfStep).
++  _recordStep: (step, staysOpen) ->
++    @_history ?= new UndoHistory @_historyBudget()
++    @_history.record step, @_weightOfStep(step), staysOpen
++
++  # THE MOST MY HISTORY KEEPS (UndoHistory's budget), in the unit my steps weigh in (_weightOfStep): mine, a hundred steps
++  _historyBudget: ->
++    PanelWdgt.MAXIMUM_STEPS
++
++  # WHAT `step` WEIGHS against my history's budget: mine, one each
++  _weightOfStep: (step) ->
++    1
++
++  # LET GO OF the steps of destroyed widgets, in either list of my history: before a step is recorded or taken
++  _forgetStepsOfDestroyedWidgets: ->
++    @_history?.forgetWhere (step) -> step.widget.destroyed
+     return
+ 
+   # A PERSON NUDGES `aWdgt`, WHICH STANDS ON ME, BY `delta` (an arrow key on it selected:
+   # WorldWdgt.pressKey): its figure, the island turning it if one does, moves by `delta` in my
+   # plane, placed as a program's moveTo places it, so where I keep a record of its box I re-record it. It is a step
+   # of mine as a drag's end is (noteWidgetPlacedOnMe), a placing IN A RUN: the nudges of one widget, no other step of
+-  # mine between, are one step, which an undo takes back whole (SurfaceHistory.recordPlaced). A widget a layout
++  # mine between, are one step, which an undo takes back whole (noteWidgetPlacedOnMe). A widget a layout
+   # places is refused by moveTo's own thrown Refusal: the keys ask first (WorldWdgt.focusVerbForKey).
+   nudgeAsAStep: (aWdgt, delta) ->
+     placeBefore = @placeOf aWdgt
+@@ -584,10 +644,38 @@ class PanelWdgt extends ClippingWdgt
+   # (FrameWdgt.isTopLevelWindow): a window is moved, sized and closed all the time, and the keys after it act on what
+   # the person works in. A window nested on a page is content there, and what a person does to it is a step. Nor
+   # for a menu or a prompt still mid-gesture (FrameWdgt.isTransientPopUp), which its close destroys. PUBLIC query:
+-  # asked for a widget about to be closed (SurfaceHistory.surfaceKeepingStepsOf).
++  # asked for a widget about to be closed (PanelWdgt.surfaceKeepingStepsOf).
+   keepsStepsOf: (aWdgt) ->
+     @takesMarks() and not @keepsArrivalsAsPaint() and not aWdgt.isTopLevelWindow?() and not aWdgt.isTransientPopUp?()
+ 
++  # WHERE `aWdgt` STANDS, for a gesture about to move it: a record {surface, widget, place} of the widget proper (the
++  # content of an island that turns it), the holder it stands on seen through that island, and its place there as
++  # that holder keeps one (placeOf); undefined where it stands on nothing that keeps a place. Asked by the
++  # two gestures that place a widget again, each before its first write: the hand as a person lifts
++  # (ActivePointerWdgt.noteAboutToLift), a handle at its drag's first sample (HandleWdgt.noteDragOfMyTargetBegins).
++  @standingOf: (aWdgt) ->
++    widget = aWdgt._dropPolicyProxy()
++    surface = widget._parentThroughIslands()
++    place = surface?.placeOf? widget
++    return undefined  unless place?
++    {surface, widget, place}
++
++  # THE GESTURE THAT READ `stood` (standingOf) IS OVER: its widget, if it is alive and stands on that surface still,
++  # was placed again there, and the surface hears of it with the place it stood at before
++  # (noteWidgetPlacedOnMe). One that left for another holder, or died, is no step of the surface.
++  @notePlacedAgain: (stood) ->
++    return  unless stood? and not stood.widget.destroyed
++    return  unless stood.widget._parentThroughIslands() is stood.surface
++    stood.surface.noteWidgetPlacedOnMe stood.widget, stood.place
++    return
++
++  # THE SURFACE THAT KEEPS AS A STEP WHAT A PERSON DOES TO `aWdgt` WHERE IT STANDS -- its move, its resize, its turn,
++  # its close -- or undefined: the holder it stands on seen through any island that turns it (standingOf), where that
++  # holder keeps such steps (keepsStepsOf). Asked before a person's close of a widget (Widget.closeAsAStep).
++  @surfaceKeepingStepsOf: (aWdgt) ->
++    stood = @standingOf aWdgt
++    stood.surface  if stood?.surface.keepsStepsOf stood.widget
++
+   # Gesture-driven re-fit of my enclosing container (@parent): DEFER to the cycle. Dispatched from
+   # ActivePointerWdgt.drop AFTER a self-settling add (outside any pass) -> the else arm invalidates the
+   # container so its _reLayout re-fits on the cycle. Gated on @parent?._reLayoutChildren? to preserve the
+@@ -602,10 +690,10 @@ class PanelWdgt extends ClippingWdgt
+   # (Widget._destroyNoSettle), so by then my canUndo and canRedo count it no more, and no answer of mine flips here.
+   # A widget a person stamps into a drawing does not die here: the drag carries it off me to the hand first, so it is
+   # no child of mine when the drawing destroys it. A widget that merely moves off me stays in my history, passed over
+-  # while it stands elsewhere (SurfaceHistory), since it may come back. Asked first, so the desktop, which has no
++  # while it stands elsewhere (_stepCanBeTaken), since it may come back. Asked first, so the desktop, which has no
+   # parent, hears it too.
+   _reactToChildRemoved: (child) ->
+-    @_surfaceHistory.forget child  if child.destroyed and @_surfaceHistory?.remembers child
++    @_history?.forgetWhere((step) -> step.widget is child)  if child.destroyed
+     return unless @parent?
+     # Skip the re-fit when @isOrphan() -- SAFE ONLY at this REMOVAL seam (not a blanket rule: a shared
+     # orphan-skip in _invalidateLayout broke 63 tests). Attached removals re-fit as before -- see docs/archive/end-of-cycle-flush-endgame-plan.md.
+diff --git a/src/basic-widgets/StringWdgt.coffee b/src/basic-widgets/StringWdgt.coffee
+index 70a8e8e7..d5054ac2 100644
+--- a/src/basic-widgets/StringWdgt.coffee
++++ b/src/basic-widgets/StringWdgt.coffee
+@@ -294,8 +294,19 @@ class StringWdgt extends ControllerWdgt
+   hashOfTextConsideredAsReference: undefined
+   widgetToBeNotifiedOfTextModificationChange: undefined
+ 
+-  undoHistory: undefined
+-  redoHistory: undefined
++  # MY HISTORY (UndoHistory): the steps of my typing an undo takes back and a redo takes again, made with the first step
++  # kept (pushUndoState), and THE STATE IT STANDS AT (a TextEditingState: my text, the caret's slot and my selection
++  # as the newest push found them; undefined before a first push). My undo section says what a step holds. Both kept
++  # in memory only: a copy and a save carry my text as it stands and nothing to undo, so a copied or a loaded text
++  # starts with no history.
++  # A subclass's transient lists add to these (classStaticListMergedUpTheChain).
++  _history: undefined
++  _stateKept: undefined
++  @serializationTransients: ["_history", "_stateKept"]
++  @copyTransients: ["_history", "_stateKept"]
++
++  # the most bytes of step letters my history keeps (its budget, UndoHistory): 32 MB, as a drawing's of its pixels
++  @MAXIMUM_STEP_BYTES: 32 * 1024 * 1024
+ 
+   #: initialization
+ 
+@@ -355,9 +366,6 @@ class StringWdgt extends ControllerWdgt
+     @backgroundColor = opts.backgroundColor if opts.backgroundColor?
+     @backgroundTransparency = opts.backgroundTransparency if opts.backgroundTransparency?
+ 
+-    @undoHistory = []
+-    @redoHistory = []
+-
+     super()
+ 
+     @_changed()
+@@ -556,21 +564,23 @@ class StringWdgt extends ControllerWdgt
+ 
+   #: undo
+ 
+-  # WHAT MY HISTORY KEEPS, stated here and nowhere else: my undo list ends at the state I stand in, so a state to go
+-  # back to is one before that last; my redo list holds the states undone, the one undone last at its end. I answer
+-  # the undo protocol from it (canUndo, canRedo, undo, redo) to a program, and to the caret editing me, which a
+-  # person's undo keys and Undo and Redo cells act on while it is live (WorldWdgt.undoSubject) and which asks me in
+-  # turn (CaretWdgt.canUndo, canRedo); my writers tell the world when either answer flips (_changingUndoHistory).
++  # WHAT MY HISTORY KEEPS, stated here and nowhere else: THE STATE IT STANDS AT is mine to hold (_stateKept), and each
++  # STEP of it (UndoHistory) is a record {state}, the state I stood at before the push that recorded it. An undo SWAPS:
++  # the step taken gives me its state to stand at and keeps the one I stood at, so the redo takes that back, and the
++  # two are one act (_swapStateWith). A step weighs its state's letters, two bytes each. I answer the undo protocol
++  # from it (canUndo, canRedo, undo, redo) to a program, and to the caret editing me, which a person's undo keys and
++  # Undo and Redo cells act on while it is live (WorldWdgt.undoSubject) and which asks me in turn (CaretWdgt.canUndo,
++  # canRedo); my history tells the world when either answer flips (UndoHistory._changing).
+ 
+-  # Have I a state before the one I stand in, to go back to?
++  # Have I a state before the one I stand at, to go back to?
+   # scripting API
+   canUndo: ->
+-    @undoHistory?.length > 1
++    @_history?.stepToUndo()?
+ 
+   # Have I a state undone, to bring back?
+   # scripting API
+   canRedo: ->
+-    @redoHistory?.length > 0
++    @_history?.stepToRedo()?
+ 
+   # GO BACK A STATE: a program's undo of my text, as the undo key's while a caret edits me. With a caret editing me
+   # it is the caret's undo, which brings back my text, its own slot and my selection (CaretWdgt.undo); with none, my
+@@ -584,8 +594,7 @@ class StringWdgt extends ControllerWdgt
+     if caret?
+       caret.undo()
+     else
+-      @popUndoState()
+-      @setText @undoHistory[@undoHistory.length - 1].textContent
++      @setText @takeStateBack().textContent
+     return
+ 
+   # BRING BACK THE STATE UNDONE LAST: a program's redo of my text, as the redo key's, the caret's while one edits me
+@@ -597,16 +606,35 @@ class StringWdgt extends ControllerWdgt
+     if caret?
+       caret.redo()
+     else
+-      @setText @popRedoState().textContent
++      @setText @takeStateAgain().textContent
+     return
+ 
+-  # MY HISTORY'S FIVE WRITERS (pushUndoState, popRedoState, popUndoState, clearUndoHistoryIfOnlyFirstClickPositioning,
+-  # forgetUndoHistory) each change it through _changingUndoHistory, so the world hears whenever what I keep, and so
+-  # what a caret answers for me to the undo protocol, flips.
+-
++  # MY HISTORY GOES BACK A STEP, and I answer the state it then stands at, for whoever shows it: my undo, with my
++  # text alone, and the caret editing me, with its slot and my selection too (CaretWdgt.undo). Asked only while I can
++  # undo.
++  takeStateBack: ->
++    @_swapStateWith @_history.takeForUndo()
++
++  # MY HISTORY TAKES AGAIN THE STEP TAKEN BACK LAST, and I answer the state it then stands at, as takeStateBack does.
++  # Asked only while I can redo.
++  takeStateAgain: ->
++    @_swapStateWith @_history.takeForRedo()
++
++  # THE UNDO AND THE REDO OF A STEP are one act: its state is the one my history stands at, and it keeps the one my
++  # history stood at, for the next time. Answers the state now stood at.
++  _swapStateWith: (step) ->
++    [step.state, @_stateKept] = [@_stateKept, step.state]
++    @_stateKept
++
++  # MY HISTORY'S WRITERS are these: a push (pushUndoState), an undo and a redo (takeStateBack, takeStateAgain) and
++  # the two that forget (clearUndoHistoryIfOnlyFirstClickPositioning, forgetUndoHistory).
++
++  # MY STATE AS IT STANDS, the caret at `slot`, IS THE ONE MY HISTORY STANDS AT FROM NOW, and the one it stood at is
++  # the newest step, to go back to: pushed before and after each change of my letters (CaretWdgt.insert says why
++  # both). Two pushes keep no step, so that typing and deleting leave one step a change and no more.
+   pushUndoState: (slot, justFirstClickToPositionCursor) ->
+-    @_changingUndoHistory =>
+-
++    kept = @_stateKept
++    if kept?
+       # Little definition here: a "positional" change
+       # are pairs of states that only differ for the
+       # position.
+@@ -620,70 +648,46 @@ class StringWdgt extends ControllerWdgt
+       # changes when the user is just typing or deleting, so discard the
+       # positional changes of one character (TextSlots: an emoji
+       # is one character, two code units)
+-      if @undoHistory.length > 0
+-        lastUndoState = @undoHistory[@undoHistory.length - 1]
+-        if lastUndoState.selectionStart == @startMark and
+-         lastUndoState.selectionEnd == @endMark and
+-         lastUndoState.textContent == @text and
+-         (TextSlots.count @text.slice (Math.min slot, lastUndoState.cursorPos), (Math.max slot, lastUndoState.cursorPos)) <= 1
+-          return
+-
+-      # We never want three consecutive positional-only undo states -- just the
+-      # initial and the last. Check the last two pushes: if both are purely
+-      # positional (same selection/text as each other and @), discard the
+-      # second one before adding the new one below. This makes undo land on the
+-      # position BEFORE an edit rather than jumping to the end of the prior one.
+-      if @undoHistory.length > 1
+-        lastUndoState = @undoHistory[@undoHistory.length - 1]
+-        beforeLastUndoState = @undoHistory[@undoHistory.length - 2]
+-        if beforeLastUndoState.selectionStart == lastUndoState.selectionStart == @startMark and
+-         beforeLastUndoState.selectionEnd == lastUndoState.selectionEnd == @endMark and
+-         beforeLastUndoState.textContent == lastUndoState.textContent == @text
+-          @undoHistory.pop()
+-
+-
+-      @redoHistory = []
+-
+-      @undoHistory.push new TextEditingState @startMark, @endMark, slot, @text, justFirstClickToPositionCursor
++      if kept.selectionStart == @startMark and
++       kept.selectionEnd == @endMark and
++       kept.textContent == @text and
++       (TextSlots.count @text.slice (Math.min slot, kept.cursorPos), (Math.max slot, kept.cursorPos)) <= 1
++        return
++
++      # We never want three consecutive positional-only states -- just the
++      # initial and the last. Check the state stood at and the one before it (my
++      # newest step's): if both are purely positional (same selection/text as
++      # each other and @), the state stood at is replaced by the new one below,
++      # no step kept for it. This makes undo land on the position BEFORE an
++      # edit rather than jumping to the end of the prior one. A push that is
++      # kept drops what could be redone, this one too.
++      before = @_history?.stepToUndo()?.state
++      if before? and
++       before.selectionStart == kept.selectionStart == @startMark and
++       before.selectionEnd == kept.selectionEnd == @endMark and
++       before.textContent == kept.textContent == @text
++        @_history.forgetRedo()
++      else
++        @_history ?= new UndoHistory StringWdgt.MAXIMUM_STEP_BYTES
++        @_history.record {state: kept}, 2 * kept.textContent.length
++
++    @_stateKept = new TextEditingState @startMark, @endMark, slot, @text, justFirstClickToPositionCursor
+     return
+ 
+-  popRedoState: (slot) ->
+-    @_changingUndoHistory =>
+-      poppedElement = @redoHistory.pop()
+-      if poppedElement?
+-        @undoHistory.push poppedElement
+-      poppedElement
+-
+-  popUndoState: ->
+-    @_changingUndoHistory =>
+-      poppedElement = @undoHistory.pop()
+-      if poppedElement?
+-        @redoHistory.push poppedElement
+-      poppedElement
+-
+-  # RUN `change`, a change of my history, and answer what it answers; where it flips my answer to canUndo or canRedo,
+-  # which a caret editing me answers for me too, the world hears of it (WorldWdgt.noteUndoAnswersChanged), so the Undo
+-  # and Redo cells read their subject again.
+-  _changingUndoHistory: (change) ->
+-    couldUndo = @canUndo()
+-    couldRedo = @canRedo()
+-    answer = change()
+-    if @canUndo() isnt couldUndo or @canRedo() isnt couldRedo
+-      world.noteUndoAnswersChanged()
+-    answer
+-
+-  # Caret-editing-session state (undoHistory) lives here so the caret asks rather than pokes; history:
++  # Does my history stand at no state yet: has nothing been pushed since it was made, or since it last forgot? Asked
++  # by the caret a click places in me, which pushes the click's state only then (CaretWdgt._gotoSlotNoSettle).
++  keepsNoUndoState: ->
++    not @_stateKept?
++
++  # Caret-editing-session state (my history) lives here so the caret asks rather than pokes; history:
+   # docs/archive/oo-smells-refactoring-backlog.md (Phase 7a). The column an Up or Down keeps is no state of mine:
+   # the caret derives it from its own vertical run (CaretWdgt._columnForVerticalMove).
+ 
+-  # When a caret first attaches via a positioning click, the only undo entry is that click, which
+-  # we discard so the user's first real edit becomes the first undo step (CaretWdgt's constructor).
++  # When a caret first attaches via a positioning click, the only state kept is that click's, with no step to go
++  # back to: it is discarded, so the user's first real edit becomes the first undo step (CaretWdgt's constructor).
++  # What could be redone goes with it: it led away from the state discarded.
+   clearUndoHistoryIfOnlyFirstClickPositioning: ->
+-    @_changingUndoHistory =>
+-      if @undoHistory?.length == 1
+-        onlyUndo = @undoHistory[@undoHistory.length - 1]
+-        if onlyUndo.isJustFirstClickToPositionCursor
+-          @undoHistory = []
++    @forgetUndoHistory()  if @_stateKept?.isJustFirstClickToPositionCursor and not @canUndo()
+     return
+ 
+   # AN UNDO HISTORY BELONGS TO THE TEXT IT WAS BUILT IN. An owner that LOADS me with a subject's text tells me
+@@ -695,9 +699,8 @@ class StringWdgt extends ControllerWdgt
+   # knows it loaded: a setText keeps my history and pushes no state, since the caret's own typing and its undo
+   # and redo set my text through it.
+   forgetUndoHistory: ->
+-    @_changingUndoHistory =>
+-      @undoHistory = []
+-      @redoHistory = []
++    @_history?.forgetWhere -> true
++    @_stateKept = undefined
+     return
+ 
+   #: style
+diff --git a/src/basic-widgets/Widget.coffee b/src/basic-widgets/Widget.coffee
+index f4d3ad50..1c80fc1f 100644
+--- a/src/basic-widgets/Widget.coffee
++++ b/src/basic-widgets/Widget.coffee
+@@ -701,7 +701,7 @@ class Widget extends TreeNode
+   # closeButtonInBarPressed and closeFromFrameBar, closeFromContainerFrame below and its overriders, the Makers' and
+   # the folders' _closeFromFrameBarWhenSaveOrAsk). What leaves is what a close of me closes (windowClosedInMyPlace: my
+   # window, where I am its content, else I), and where it stands on a surface that keeps what a person does to it
+-  # (SurfaceHistory.surfaceKeepingStepsOf: a page being edited, a plain panel, the desktop), that surface removes it
++  # (PanelWdgt.surfaceKeepingStepsOf: a page being edited, a plain panel, the desktop), that surface removes it
+   # (PanelWdgt._removeAsAStepNoSettle): its removal is a step there, which an undo takes back, the widget put back as it
+   # stood, and the surface is the focus. Anywhere else -- in a document's flow or a folder, which keep no steps, or a
+   # window standing on the desktop -- it is closed as a program closes it (close): nothing takes that back but the
+@@ -711,7 +711,7 @@ class Widget extends TreeNode
+ 
+   _closeAsAStepNoSettle: ->
+     leaving = @windowClosedInMyPlace() ? @
+-    surface = SurfaceHistory.surfaceKeepingStepsOf leaving
++    surface = PanelWdgt.surfaceKeepingStepsOf leaving
+     if surface? then surface._removeAsAStepNoSettle leaving else @_closeNoSettle()
+     return
+ 

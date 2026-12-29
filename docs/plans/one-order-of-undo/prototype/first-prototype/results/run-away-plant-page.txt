@@ -1,0 +1,48 @@
+MODE: away (with the plant)
+0. R1 and R2 stand on the page; a document window stands beside it
+     focus=nothing | the keys act on: nothing
+     R1: on the page at 60@60
+     R2: on the page at 300@200
+     plant log: []
+1. R1 dragged off the page into the document's flow
+     focus=R1 | the keys act on: nothing
+     R1: in the document's flow (child 2)
+     R2: on the page at 300@200
+     plant log: ["a move between surfaces recorded (by the one left)"]
+2. Cmd+Z right after
+     focus=R1 | the keys act on: nothing
+     R1: in the document's flow (child 2)
+     R2: on the page at 300@200
+     plant log: []
+3. Shift+Cmd+Z
+     focus=R1 | the keys act on: nothing
+     R1: in the document's flow (child 2)
+     R2: on the page at 300@200
+     plant log: []
+4. a click on the bare page, then Cmd+Z
+     focus=the page | the keys act on: the page canUndo=false canRedo=true
+     R1: on the page at 60@60
+     R2: on the page at 300@200
+     plant log: ["undo of a move between surfaces"]
+   the bin's icon at [1352,735]
+5. R2 dragged off the page onto the bin's icon
+     focus=the page | the keys act on: the page canUndo=true canRedo=false
+     R1: on the page at 60@60
+     R2: in the bin
+     plant log: ["a drag to the bin recorded as a removal, by the surface left"]
+6. Cmd+Z right after
+     focus=the page | the keys act on: the page canUndo=false canRedo=true
+     R1: on the page at 60@60
+     R2: on the page at 300@200
+     plant log: []
+7. a click on the bare page, then Cmd+Z
+     focus=the page | the keys act on: the page canUndo=false canRedo=true
+     R1: on the page at 60@60
+     R2: on the page at 300@200
+     plant log: []
+8. Shift+Cmd+Z
+     focus=the page | the keys act on: the page canUndo=true canRedo=false
+     R1: on the page at 60@60
+     R2: in the bin
+     plant log: []
+errors: 0

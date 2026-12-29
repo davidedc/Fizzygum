@@ -1,0 +1,36 @@
+MODE: nested (with the plant)
+0. a plain panel P stands on the page, put there by a program (no step); P takes marks: true
+     focus=nothing | the keys act on: nothing
+     P: on the page at 40@40 (own canUndo=false canRedo=false)
+     plant log: []
+1. a rectangle R1 dragged out of the toolbar into P
+     focus=R1 | the keys act on: P canUndo=true canRedo=false
+     P: on the page at 40@40 (own canUndo=true canRedo=false)
+     R1: on P at 30@25
+     plant log: []
+2. P dragged by its bare corner to another place on the page
+     focus=P | the keys act on: the page canUndo=true canRedo=false
+     P: on the page at 337@220 (own canUndo=true canRedo=false)
+     R1: on P at 30@25
+     plant log: []
+3. Cmd+Z right after
+     focus=P | the keys act on: P canUndo=true canRedo=false
+     P: on the page at 40@40 (own canUndo=true canRedo=false)
+     R1: on P at 30@25
+     plant log: []
+4. Cmd+Z
+     focus=P | the keys act on: P canUndo=false canRedo=true
+     P: on the page at 40@40 (own canUndo=false canRedo=true)
+     R1: in the bin
+     plant log: []
+5. Shift+Cmd+Z
+     focus=P | the keys act on: P canUndo=true canRedo=false
+     P: on the page at 40@40 (own canUndo=true canRedo=false)
+     R1: on P at 30@25
+     plant log: []
+6. Shift+Cmd+Z
+     focus=P | the keys act on: the page canUndo=true canRedo=false
+     P: on the page at 337@220 (own canUndo=true canRedo=false)
+     R1: on P at 30@25
+     plant log: []
+errors: 0

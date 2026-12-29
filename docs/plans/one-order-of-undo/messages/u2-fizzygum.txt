@@ -1,0 +1,20 @@
+The undo keys take the newest step on the page, whoever keeps it
+
+An undo's subject, with no caret live, is the keeper of the newest step
+among those in the reach of the editor focus: the page the focus stands
+on and every surface and text standing on it, short of a window's edge
+(UndoHistory.keepersInReachOf, by each step's stamp). A redo has its
+own subject, the keeper of the step taken back last there
+(WorldWdgt.redoSubject; the redo row of the command table names it).
+This replaces the order of 2026-12-24, the surface before a selected
+text, by the owner's ruling of 2026-12-29.
+
+A text asked from outside takes back and takes again a whole edit, from
+the click that began it to the one that ended it; its caret still takes
+a letter. A step recorded by one keeper drops what the others in its
+reach kept for redo. A text that goes when left empty forgets its
+history as an edit of it ends while that history leads back to no
+letters, so the undo of a note takes the note with its letters.
+
+WorldWdgt's method ceiling goes 166 to 168 for redoSubject and
+_historySubject, with its dated reason beside the number.

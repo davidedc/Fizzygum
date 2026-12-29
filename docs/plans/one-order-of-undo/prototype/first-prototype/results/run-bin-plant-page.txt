@@ -1,0 +1,28 @@
+MODE: bin (with the plant)
+0. R1 (red) and R2 (blue) stand on the page
+     focus=nothing | the keys act on: nothing
+     R1: on the page at 60@60
+     R2: on the page at 300@200
+     plant log: []
+   the bin's icon at [1352,735]
+1. R2 dragged off the page onto the bin's icon
+     focus=the page | the keys act on: the page canUndo=true canRedo=false
+     R1: on the page at 60@60
+     R2: in the bin
+     plant log: ["a drag to the bin recorded as a removal, by the surface left"]
+2. Cmd+Z right after
+     focus=the page | the keys act on: the page canUndo=false canRedo=true
+     R1: on the page at 60@60
+     R2: on the page at 300@200
+     plant log: []
+3. Shift+Cmd+Z
+     focus=the page | the keys act on: the page canUndo=true canRedo=false
+     R1: on the page at 60@60
+     R2: in the bin
+     plant log: []
+4. Cmd+Z
+     focus=the page | the keys act on: the page canUndo=false canRedo=true
+     R1: on the page at 60@60
+     R2: on the page at 300@200
+     plant log: []
+errors: 0

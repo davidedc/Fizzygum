@@ -1,0 +1,5 @@
+{"count":0,"keepers":1,"focusName":"StretchablePanelWdgt","perCycleMs":0.0008,"idleCycleMs":0}
+{"count":100,"keepers":21,"focusName":"TextWdgt","perCycleMs":0.0023,"idleCycleMs":0}
+{"count":1000,"keepers":201,"focusName":"TextWdgt","perCycleMs":0.0175,"idleCycleMs":0.1}
+{"count":5000,"keepers":1001,"focusName":"TextWdgt","perCycleMs":0.093,"idleCycleMs":0.5}
+errors: 0

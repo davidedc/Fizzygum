@@ -5,7 +5,7 @@
 > on the owner's request and ordered by win against effort. Each item is a proposal with its
 > evidence. Four items are done, and one step of another and part of its next; a fifth is done
 > within today's click and drag; one the owner declined; one is ruled, its first slice done;
-> the rest are unruled (STATUS, below).
+> what §1 left is ruled and planned; the rest are unruled (STATUS, below).
 >
 > **Relation to the earlier surveys.** The four cleanup surveys
 > (`docs/archive/top-10-cleanups-plan.md` and its rounds 2 to 4, 2026-11-11 to 2026-11-15) asked
@@ -28,6 +28,8 @@
 > §6 the owner ruled on 2026-12-28 as a table of commands, and its first slice (the text's
 > commands and the toolbars' property tools) is done (2026-12-29), by
 > `docs/archive/commands-as-rows/commands-as-rows-plan.md`;
+> what §1 left (a move between surfaces, one history class) the owner ruled on 2026-12-29, and
+> it is PLANNED, not executed: `docs/plans/one-order-of-undo/one-order-of-undo-plan.md`;
 > no other item is ruled or started. The owner asked for a survey of opportunities "organised by win / effort"; which items are taken, and in
 > what order, is the owner's to say. §19 has the order this survey suggests.
 >
@@ -185,9 +187,12 @@ plan,** `docs/archive/undo-of-moves-and-resizes/undo-of-moves-and-resizes-plan.m
 authority for that part: there a step keeps what its gesture changed of a widget's place on its
 surface, not a `situation()`. **A delete is a step too (2026-12-26), by §3's plan,**
 `docs/archive/keys-to-the-focus/keys-to-the-focus-plan.md` (its unit U2: a person's
-close is a step of the surface, and Undo puts the widget back). A move between surfaces, a
-container that places its children, and step 3 are open, and stay here. What follows is the
-item as surveyed, before step 1.
+close is a step of the surface, and Undo puts the widget back). **A move between surfaces and
+step 3 are RULED and PLANNED, not executed (2026-12-29):**
+`docs/plans/one-order-of-undo/one-order-of-undo-plan.md`, the authority where the two differ
+(past step 3's one class it gives a page ONE ORDER of undo across its keepers, and a move
+between surfaces is one step kept by both). A container that places its children is open, and
+stays here. What follows is the item as surveyed, before step 1.
 
 **In plain words.** On a slide or the desktop, Undo takes back the last mark a paint tool left.
 It does not take back a widget a person has just added there from a toolbar, though the record

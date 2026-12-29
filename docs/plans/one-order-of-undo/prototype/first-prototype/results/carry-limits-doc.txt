@@ -1,0 +1,16 @@
+MODE doc
+0. R0 and R1 stand on the page
+     R1 under THE PAGE < StretchableWidgetContainerWdgt < SlideWdgt < world | R0 at 320@260 | page canUndo=false canRedo=false | focus=nothing | undo subject=nothing (-) | in the target: 2 child(ren)
+1. R0 nudged on the page (a step of the page)
+     R1 under THE PAGE < StretchableWidgetContainerWdgt < SlideWdgt < world | R0 at 360@280 | page canUndo=true canRedo=false | focus=R0 | undo subject=the page (true) | in the target: 2 child(ren)
+2. R1 dragged off the page into the doc
+     R1 under VerticalStackPanelWdgt < DocumentViewportWdgt < DocumentWdgt < world | R0 at 360@280 | page canUndo=true canRedo=false | focus=R1 | undo subject=nothing (-) | in the target: 4 child(ren)
+3. Cmd+Z right after
+     R1 under VerticalStackPanelWdgt < DocumentViewportWdgt < DocumentWdgt < world | R0 at 360@280 | page canUndo=true canRedo=false | focus=R1 | undo subject=nothing (-) | in the target: 4 child(ren)
+4. a click on the bare page
+     R1 under VerticalStackPanelWdgt < DocumentViewportWdgt < DocumentWdgt < world | R0 at 360@280 | page canUndo=true canRedo=false | focus=the page | undo subject=the page (true) | in the target: 4 child(ren)
+5. Cmd+Z
+     R1 under VerticalStackPanelWdgt < DocumentViewportWdgt < DocumentWdgt < world | R0 at 320@260 | page canUndo=false canRedo=true | focus=the page | undo subject=the page (false) | in the target: 4 child(ren)
+6. Cmd+Z again
+     R1 under VerticalStackPanelWdgt < DocumentViewportWdgt < DocumentWdgt < world | R0 at 320@260 | page canUndo=false canRedo=true | focus=the page | undo subject=the page (false) | in the target: 4 child(ren)
+errors: []

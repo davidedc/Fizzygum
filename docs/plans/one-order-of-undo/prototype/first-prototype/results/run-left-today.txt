@@ -1,0 +1,42 @@
+MODE: left (today's build)
+0. R1 (red) and R2 (blue) stand on the page, put there by a program (no step)
+     focus=nothing | the keys act on: nothing
+     R1: on the page at 60@60
+     R2: on the page at 300@200
+1. R2 dragged within the page
+     focus=R2 | the keys act on: the page canUndo=true canRedo=false
+     R1: on the page at 60@60
+     R2: on the page at 411@271
+2. R1 dragged out of the page onto the desktop
+     focus=R1 | the keys act on: the desktop canUndo=false canRedo=false
+     R1: on the desktop at 1090@260
+     R2: on the page at 411@271
+3. Cmd+Z right after
+     focus=R1 | the keys act on: the desktop canUndo=false canRedo=false
+     R1: on the desktop at 1090@260
+     R2: on the page at 411@271
+4. Shift+Cmd+Z
+     focus=R1 | the keys act on: the desktop canUndo=false canRedo=false
+     R1: on the desktop at 1090@260
+     R2: on the page at 411@271
+5. a click on the bare page
+     focus=the page | the keys act on: the page canUndo=true canRedo=false
+     R1: on the desktop at 1090@260
+     R2: on the page at 411@271
+6. Cmd+Z
+     focus=the page | the keys act on: the page canUndo=false canRedo=true
+     R1: on the desktop at 1090@260
+     R2: on the page at 300@200
+7. Cmd+Z
+     focus=the page | the keys act on: the page canUndo=false canRedo=true
+     R1: on the desktop at 1090@260
+     R2: on the page at 300@200
+8. Shift+Cmd+Z
+     focus=the page | the keys act on: the page canUndo=true canRedo=false
+     R1: on the desktop at 1090@260
+     R2: on the page at 411@271
+9. Shift+Cmd+Z
+     focus=the page | the keys act on: the page canUndo=true canRedo=false
+     R1: on the desktop at 1090@260
+     R2: on the page at 411@271
+errors: 0

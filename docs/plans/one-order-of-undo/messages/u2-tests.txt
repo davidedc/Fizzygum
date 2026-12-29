@@ -1,0 +1,13 @@
+Tests: an undo takes the newest step on the page
+
+A new test, UndoTakesTheNewestStepOnThePage: the newest step whoever
+keeps it, the redo of what was taken back last, a letter inside a text
+and a whole edit from outside, a new step ending the others' redo, a
+panel's step reached from its page, and the reach ending at a window's
+edge from both sides.
+
+UndoKeysReachTheSurfaceUnderASelectedWidget states the new order in its
+claim 5: the newest step on the page can be a text's typing.
+
+The inspector pictures that list a text's or a panel's members, and the
+two that list the classes, are captured again, on both pointers.

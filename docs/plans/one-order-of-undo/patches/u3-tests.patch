@@ -1,0 +1,1609 @@
+diff --git a/tests/SystemTest_macroACarriedWidgetIsOneStepOfBothItsSurfaces/SystemTest_macroACarriedWidgetIsOneStepOfBothItsSurfaces.js b/tests/SystemTest_macroACarriedWidgetIsOneStepOfBothItsSurfaces/SystemTest_macroACarriedWidgetIsOneStepOfBothItsSurfaces.js
+new file mode 100644
+index 0000000000..9926c39432
+--- /dev/null
++++ b/tests/SystemTest_macroACarriedWidgetIsOneStepOfBothItsSurfaces/SystemTest_macroACarriedWidgetIsOneStepOfBothItsSurfaces.js
+@@ -0,0 +1,31 @@
++// HIGH-LEVEL "macro" SystemTest (the new style). Its per-test semantics are the mandatory
++// `intent` / `scenario` / `assertions` / `provenance` string fields below; HOW macro tests
++// work in general is documented on AutomatorPlayer._startTheTestsMacro.
++var SystemTest_macroACarriedWidgetIsOneStepOfBothItsSurfaces;
++
++SystemTest_macroACarriedWidgetIsOneStepOfBothItsSurfaces = {
++    "timeRecorded": "2026-12-29T00:00:00.000Z",
++    "description": "Macro test: a widget a person carries off a surface is a step wherever it comes to stand. Carried from a slide to the desktop, or from a plain panel to the page under it, it is one step kept by both: Cmd+Z on either takes it back and Shift+Cmd+Z on either brings it over again. Dropped on the bin it is the step a Delete makes; dragged out of the bin it is made where it lands; a step whose other surface is collapsed away waits until it shows; and a widget carried off a turned slide goes back into it, and out again, with its corners where they showed.",
++    "intent": "Verify what the end of a person's carry records (PanelWdgt.noteGestureEnded), by where the widget stood at the lift (PanelWdgt.standingOf) and where it came to stand. On another holder that keeps places: ONE moved step {widget, kind, on, kept: {surface, place}} told to each of the two surfaces that keeps steps (noteWidgetMovedBetween); its undo and its redo are one act (_swapHolderOfNoSettle), and the surface that did not take it hears it was taken (noteStepTakenElsewhere, UndoHistory.noteTakenElsewhere), so the step has one side on both. In the bin: a removed step of the surface left (noteWidgetCarriedOffToStorage), which is the focus then. Out of the bin: a made step of the surface reached (noteWidgetMadeOnMe). A moved step can be taken only while its widget stands on the holder the step names and the other holder shows on screen (PanelWdgt._stepCanBeTaken). The focus follows the widget: where it is the figure that shows it (the island turning it, off a turned page), it is the figure that shows it on the holder reached, so the next key still has a subject.",
++    "scenario": "Open a Slides window, 1040 x 800 at (860, 40). Put on its page, by a program (no step): a rectangle R at page point (440, 60); a plain panel P, 300 x 220, at (60, 300), holding a rectangle Q at its point (20, 20). Put on the desktop a rectangle C at (560, 600) and a link to the bin at (700, 300). (1) Drag R to the desktop at (300, 640); press Cmd+Z, then Shift+Cmd+Z. (2) Click the bare page at page point (640, 420); press Cmd+Z; click C; press Shift+Cmd+Z. (3) Drag Q to page point (640, 420); press Cmd+Z twice. (4) Drag R onto the bin's link; press Cmd+Z, then Shift+Cmd+Z. (5) Click the bin's link; drag R out of the bin's window to page point (640, 420); press Cmd+Z, then Shift+Cmd+Z; close the bin's window. (6) Drag R to the desktop at (300, 640); collapse the Slides window by its bar's control; click R; press Cmd+Z; uncollapse the window; click R; press Cmd+Z. (7) Turn the Slides window 20 degrees by a program; drag R to the desktop at (300, 640); press Cmd+Z, then Shift+Cmd+Z. Destroy the window, R, C and the link.",
++    "assertions": "This is a non-screenshot assertion test. Fixture: the page, the panel and the desktop have nothing to undo or redo, and the bin is empty. (1) R carried to the desktop stands there, the focus; the page and the desktop each have a step to undo and the undo's subject is the desktop; Cmd+Z takes R back to its first box on the page, still the focus, and each has the step to redo and nothing to undo, the redo's subject the page; Shift+Cmd+Z takes R to the desktop again, in the box the drop left it. (2) With the bare page clicked the undo's subject is the page and Cmd+Z takes R back though it stands on the desktop, which then has nothing to undo; with C selected the redo's subject is the desktop and Shift+Cmd+Z takes R over again. (3) Q carried from the panel to the page is one step of both: one Cmd+Z takes it back to its first box on the panel, which then has nothing to undo, and the next takes the step before it on the page, bringing R back from the desktop. (4) R dropped on the bin's link rests in the bin, a step of the page, which is the focus; Cmd+Z puts it back in its first box; Shift+Cmd+Z sends it to the bin again. (5) R dragged out of the bin's window onto the page is the page's newest step: Cmd+Z sends it back to the bin, Shift+Cmd+Z puts it back where it was dropped. (6) With the Slides window collapsed the desktop cannot undo and Cmd+Z leaves R on the desktop; with it shown again the desktop can, and Cmd+Z takes R back to the page. (7) R carried off the turned page stands on the desktop, a step of both; Cmd+Z takes it back into the turned page with three of its corners at the screen points they showed at; Shift+Cmd+Z, with no click between, brings it to the desktop again with its corners where the drop left them.",
++    "provenance": "Authored 2026-12-29 for the one-order-of-undo plan's unit U3 (Fizzygum docs, one-order-of-undo-plan.md), under the owner's ruling of that day that a widget carried from one surface to another is ONE step kept by BOTH surfaces, and a drag to the bin the step Delete makes; before it a widget carried between surfaces was a step of neither (SystemTest_macroAMoveIsAStepOnlyWhereStepsAreKept, its claim (5) before this unit), a drag to the bin was no step, and a widget an undo had sent to the bin, dragged out by hand, left a step that could not be taken. Every expected value is derived here from the test's own acts: a box read before the gesture an undo must take back, or after the gesture a redo must bring again. Its plants, one per rule, are in the plan's folder (plants/u3-*.js), the focus that does not follow the widget among them (claim 7: the island that turned R on the desktop goes as R enters the page's plane, and a focus left on it leaves the redo key with nothing to act on). High-level: every spot is authored, not significant; the bin's window is found as the bin's holder, and the widgets by the test's own references.",
++    "tags": [
++        "macro",
++        "PanelWdgt",
++        "UndoHistory",
++        "WorldWdgt",
++        "ActivePointerWdgt",
++        "BinWdgt",
++        "BinOpenerWdgt",
++        "SlideWdgt",
++        "RectangleWdgt",
++        "TransformFrameWdgt",
++        "keyboard",
++        "undo",
++        "drag",
++        "assertion",
++        "no-screenshot"
++    ],
++    "testDuration": 60000
++};
+diff --git a/tests/SystemTest_macroACarriedWidgetIsOneStepOfBothItsSurfaces/SystemTest_macroACarriedWidgetIsOneStepOfBothItsSurfaces_automationCommands.js b/tests/SystemTest_macroACarriedWidgetIsOneStepOfBothItsSurfaces/SystemTest_macroACarriedWidgetIsOneStepOfBothItsSurfaces_automationCommands.js
+new file mode 100644
+index 0000000000..f57c9de9a4
+--- /dev/null
++++ b/tests/SystemTest_macroACarriedWidgetIsOneStepOfBothItsSurfaces/SystemTest_macroACarriedWidgetIsOneStepOfBothItsSurfaces_automationCommands.js
+@@ -0,0 +1,212 @@
++// A HIGH-LEVEL "macro" test: the test IS its macro, which the harness compiles and starts once the world is reset.
++// What THIS test does is the mandatory `intent`, `scenario`, `assertions` and `provenance` string fields on its
++// metadata file (SystemTest_macroACarriedWidgetIsOneStepOfBothItsSurfaces.js); HOW macro tests work in general is
++// documented on AutomatorPlayer._startTheTestsMacro.
++var SystemTest_macroACarriedWidgetIsOneStepOfBothItsSurfaces_automationCommands;
++
++SystemTest_macroACarriedWidgetIsOneStepOfBothItsSurfaces_automationCommands = {
++    "mainMacroSource":
++`theTest_InputEvents_Macro = ->
++  # A WIDGET A PERSON CARRIES OFF A SURFACE IS A STEP WHEREVER IT COMES TO STAND (PanelWdgt.noteGestureEnded):
++  #   - on another surface: ONE step, kept by both surfaces (PanelWdgt.noteWidgetMovedBetween). An undo on either takes
++  #     the widget back where it stood, a redo on either brings it over again, and the step taken on one changes sides
++  #     on the other too (UndoHistory.noteTakenElsewhere);
++  #   - in the bin: the step a Delete of it makes, of the surface it left (noteWidgetCarriedOffToStorage);
++  #   - out of the bin, on a surface: made there as far as a person sees (noteWidgetMadeOnMe).
++  # A step whose other surface does not show waits until it does.
++  #   Every expected value is derived here from the test's own acts: a box read before the gesture an undo must take
++  # back, or after the gesture a redo must bring again.
++  key = (k) => @syntheticEventsShortcutsAndSpecialKeys_InputEvents k
++  toolAsFound = world.user.heldDrawingChoice "tool"
++  world.user.holdDrawingChoice "tool", undefined
++  bareDesktop = new Point 1880, 866
++  park = => @syntheticEventsMouseMove_InputEvents bareDesktop, "no button"
++  # does a widget rest in the bin (as a program reads it, WorldWdgt.binContents)
++  rests = (w) -> world.binContents().indexOf(w) >= 0
++  boxOn = (surface, w) -> (w.position().subtract surface.position()).toString() + " " + w.extent().toString()
++  # a widget dragged by its middle to a screen point, then the pointer parked; run as dragTo.call @, ..., so @ is the
++  # toolkit
++  dragTo = (dragged, at) ->
++    @dragWidgetTo_InputEvents dragged, at
++    yield "waitNoInputsOngoing"
++    park()
++    yield "waitNoInputsOngoing"
++  # a click on a widget, or at a screen point, with an empty hand, then the pointer parked
++  click = (target) ->
++    @moveToAndClick_InputEvents target
++    yield "waitNoInputsOngoing"
++    park()
++    yield "waitNoInputsOngoing"
++  # a key or a chord pressed, then a cycle
++  press = (chord) ->
++    key chord
++    yield "waitNoInputsOngoing"
++  park()
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the fixture: the suite's keyboard is a Mac's", "mac", world.user.keyboardFamily
++
++  # FIXTURE: a Slides window, 1040 x 800 at (860, 40), and its page; on the page, each put there by a program (embed,
++  # which is no step and moves no focus): a rectangle R at page point (440, 60); a plain panel P, 300 x 220 at page
++  # point (60, 300), holding a rectangle Q. On the desktop a rectangle C at (560, 600) and a link to the bin at
++  # (700, 300).
++  slides = world.openFrameWith (new SlideWdgt), (new Point 1040, 800), (new Point 860, 40)
++  yield "waitNoInputsOngoing"
++  page = slides.workpiece()
++  pagePoint = (dx, dy) -> page.position().add new Point dx, dy
++  r = new RectangleWdgt (new Point 160, 110), (Color.create 200, 200, 230)
++  page.embed r, at: pagePoint 440, 60
++  p = new PanelWdgt
++  page.embed p, at: pagePoint 60, 300
++  p.setBounds (pagePoint 60, 300), new Point 300, 220
++  yield "waitNoInputsOngoing"
++  q = new RectangleWdgt (new Point 80, 60), (Color.create 230, 200, 200)
++  p.embed q, at: p.position().add new Point 20, 20
++  c = new RectangleWdgt (new Point 120, 80), (Color.create 200, 230, 200)
++  world.embed c, at: new Point 560, 600
++  binLink = new BinOpenerWdgt
++  world.add binLink
++  binLink.moveTo new Point 700, 300
++  yield "waitNoInputsOngoing"
++  # a keeper, or anything else an undo acts on, by the test's own name for it
++  named = (w) ->
++    return "nothing"  unless w?
++    (name for name, each of {"the page": page, "the panel": p, "the desktop": world} when each is w)[0] ? "another"
++  undoOn = -> named world.undoSubject()
++  redoOn = -> named world.redoSubject()
++  # can a keeper undo, can it redo
++  answers = (keeper) -> [keeper.canUndo(), keeper.canRedo()].join()
++  @assertValuesEqual "the fixture: the window in edit mode; R and P stand on the page and Q on P, which takes marks; C stands on the desktop; the page, the panel and the desktop have nothing to undo or redo; nothing rests in the bin [edit mode, R on the page, P on the page, Q on P, P takes marks, C on the desktop, the page, the panel, the desktop, the bin's widgets]",
++    "true|true|true|true|true|true|false,false|false,false|false,false|0", [slides.isInEditMode(), (r.parent is page), (p.parent is page), (q.parent is p), p.takesMarks(), (c.parent is world), answers(page), answers(p), answers(world), world.binContents().length].join("|")
++
++  # (1) FROM THE PAGE TO THE DESKTOP, ONE STEP OF BOTH. R dragged to the desktop at (300, 640) stands there, the focus;
++  # the page and the desktop each have the step. With R selected on the desktop the undo's subject is the desktop:
++  # Cmd+Z takes R back to its first box on the page, and the step has changed sides on the page too. R, still the
++  # focus, stands on the page now, so the redo's subject is the page: Shift+Cmd+Z takes R to the desktop again.
++  rAtFirst = boxOn page, r
++  yield from dragTo.call @, r, new Point 300, 640
++  rOnDesktop = boxOn world, r
++  @assertValuesEqual "(1) R carried from the page to the desktop stands there, the focus; the page and the desktop each have a step to undo, and the undo's subject is the desktop [on the desktop, the focus is R, the page, the desktop, the undo's subject]",
++    "true|true|true,false|true,false|the desktop", [(r.parent is world), (world.editorFocusWdgt is r), answers(page), answers(world), undoOn()].join("|")
++  yield from press "Meta+z"
++  @assertValuesEqual "(1) Cmd+Z takes R back to the page, in its first box, still the focus; the step changed sides on both: each has it to redo and nothing to undo, and the redo's subject is the page [R's box, on the page, the focus is R, the page, the desktop, the redo's subject]",
++    rAtFirst + "|true|true|false,true|false,true|the page", [(boxOn page, r), (r.parent is page), (world.editorFocusWdgt is r), answers(page), answers(world), redoOn()].join("|")
++  yield from press "Shift+Meta+z"
++  @assertValuesEqual "(1) Shift+Cmd+Z, R selected on the page, takes it to the desktop again, in the box the drop left it; each has the step to undo again [R's box, on the desktop, the page, the desktop]",
++    rOnDesktop + "|true|true,false|true,false", [(boxOn world, r), (r.parent is world), answers(page), answers(world)].join("|")
++
++  # (2) THE SAME STEP FROM THE OTHER SIDE. The bare page clicked at page point (640, 420), the focus is the page and the
++  # undo's subject the page: Cmd+Z takes R back, though it stands on the desktop, and the desktop has nothing to undo.
++  # C clicked on the desktop, the redo's subject is the desktop: Shift+Cmd+Z takes R to the desktop again.
++  @pressMustLandOn page
++  yield from click.call @, pagePoint 640, 420
++  fromThePage = [(world.editorFocusWdgt is page), undoOn()].join ","
++  yield from press "Meta+z"
++  @assertValuesEqual "(2) with the bare page clicked the focus is the page and the undo's subject the page; Cmd+Z takes R back to its first box on the page, and the desktop has nothing to undo and the step to redo [the focus is the page and the undo's subject, R's box, on the page, the page, the desktop]",
++    "true,the page|" + rAtFirst + "|true|false,true|false,true", [fromThePage, (boxOn page, r), (r.parent is page), answers(page), answers(world)].join("|")
++  yield from click.call @, c
++  fromTheDesktop = [(world.editorFocusWdgt is c), redoOn()].join ","
++  yield from press "Shift+Meta+z"
++  @assertValuesEqual "(2) with C selected on the desktop the redo's subject is the desktop; Shift+Cmd+Z takes R to the desktop again, and the page has the step to undo again [the focus is C and the redo's subject, R's box, on the desktop, the page, the desktop]",
++    "true,the desktop|" + rOnDesktop + "|true|true,false|true,false", [fromTheDesktop, (boxOn world, r), (r.parent is world), answers(page), answers(world)].join("|")
++
++  # (3) BETWEEN TWO SURFACES OF ONE PAGE. Q dragged from the panel to the bare page at page point (640, 420) is one step
++  # of the panel and of the page, both in the reach of one undo. ONE Cmd+Z takes Q back to the panel, and the panel has
++  # nothing left to undo; the next, Q still the focus, takes the step before it on the page: R comes back from the
++  # desktop.
++  qAtFirst = boxOn p, q
++  yield from dragTo.call @, q, pagePoint 640, 420
++  @assertValuesEqual "the premise of (3): Q carried from the panel stands on the page, the focus; the panel and the page each have a step to undo [on the page, the focus is Q, the panel, the page can undo]",
++    "true|true|true,false|true", [(q.parent is page), (world.editorFocusWdgt is q), answers(p), page.canUndo()].join("|")
++  yield from press "Meta+z"
++  @assertValuesEqual "(3) one Cmd+Z takes Q back to the panel, in its first box, still the focus; the panel has nothing to undo and the step to redo, and R stands on the desktop still [Q's box, on the panel, the focus is Q, the panel, R on the desktop]",
++    qAtFirst + "|true|true|false,true|true", [(boxOn p, q), (q.parent is p), (world.editorFocusWdgt is q), answers(p), (r.parent is world)].join("|")
++  yield from press "Meta+z"
++  @assertValuesEqual "(3) the next Cmd+Z takes the step before it on the page: R comes back from the desktop to its first box, and Q stays [R's box, on the page, Q's box, on the panel, the desktop]",
++    rAtFirst + "|true|" + qAtFirst + "|true|false,true", [(boxOn page, r), (r.parent is page), (boxOn p, q), (q.parent is p), answers(world)].join("|")
++
++  # (4) INTO THE BIN. R dragged from the page onto the bin's link rests in the bin: the step a Delete makes, of the
++  # page, which is the focus then. Cmd+Z puts R back in its first box; Shift+Cmd+Z sends it to the bin again.
++  yield from dragTo.call @, r, binLink.center()
++  @assertValuesEqual "(4) R dragged from the page onto the bin's link rests in the bin; the page has a step to undo and is the focus, and the undo's subject is the page [R rests, the page, the focus is the page, the undo's subject]",
++    "true|true,false|true|the page", [rests(r), answers(page), (world.editorFocusWdgt is page), undoOn()].join("|")
++  yield from press "Meta+z"
++  @assertValuesEqual "(4) Cmd+Z puts R back on the page in its first box [R's box, on the page, R rests]",
++    rAtFirst + "|true|false", [(boxOn page, r), (r.parent is page), rests(r)].join("|")
++  yield from press "Shift+Meta+z"
++  @assertValuesEqual "(4) Shift+Cmd+Z sends it to the bin again [R rests, on the page, the page]",
++    "true|false|true,false", [rests(r), (r.parent is page), answers(page)].join("|")
++
++  # (5) OUT OF THE BIN. The bin's window opened by a click on its link; R dragged out of it onto the bare page at page
++  # point (640, 420) stands on the page, made there as far as a person sees: the page's newest step. Cmd+Z sends it
++  # back to the bin; Shift+Cmd+Z puts it back where the person dropped it.
++  yield from click.call @, binLink
++  binWindow = world.binWdgt.parent
++  @assertValuesEqual "the premise of (5): the bin's window is open on the desktop, R resting in it [a window, on the desktop, R rests]",
++    "true|true|true", [(binWindow instanceof FrameWdgt), (binWindow.parent is world), rests(r)].join("|")
++  @pressMustLandOn r
++  yield from dragTo.call @, r, pagePoint 640, 420
++  rDropped = boxOn page, r
++  @assertValuesEqual "(5) R dragged out of the bin onto the page stands on the page, the focus, and the undo's subject is the page [on the page, R rests, the focus is R, the page can undo, the undo's subject]",
++    "true|false|true|true|the page", [(r.parent is page), rests(r), (world.editorFocusWdgt is r), page.canUndo(), undoOn()].join("|")
++  yield from press "Meta+z"
++  @assertValuesEqual "(5) Cmd+Z sends R back to the bin [R rests, on the page]",
++    "true|false", [rests(r), (r.parent is page)].join("|")
++  yield from press "Shift+Meta+z"
++  @assertValuesEqual "(5) Shift+Cmd+Z puts it back on the page where the person dropped it [R's box, on the page, R rests]",
++    rDropped + "|true|false", [(boxOn page, r), (r.parent is page), rests(r)].join("|")
++  binWindow.closeWindow()
++  yield "waitNoInputsOngoing"
++
++  # (6) A STEP WHOSE OTHER SURFACE DOES NOT SHOW WAITS. R dragged to the desktop again at (300, 640), then the Slides
++  # window collapsed to its bar by its own control: the page does not show, so the desktop cannot take the step back,
++  # and Cmd+Z, R selected, leaves R where it is. The window shown again, Cmd+Z takes R back to the page.
++  yield from dragTo.call @, r, new Point 300, 640
++  rOnDesktopAgain = boxOn world, r
++  rOnPageBefore = rDropped
++  @collapseOrUncollapseWindow_InputEvents slides
++  yield "waitNoInputsOngoing"
++  yield from click.call @, r
++  whileCollapsed = [(r.parent is world), world.canUndo()].join ","
++  yield from press "Meta+z"
++  @assertValuesEqual "(6) with the window collapsed the desktop cannot take the step back, and Cmd+Z leaves R on the desktop [R on the desktop and the desktop can undo, R's box, on the desktop]",
++    "true,false|" + rOnDesktopAgain + "|true", [whileCollapsed, (boxOn world, r), (r.parent is world)].join("|")
++  @collapseOrUncollapseWindow_InputEvents slides
++  yield "waitNoInputsOngoing"
++  yield from click.call @, r
++  shownAgain = world.canUndo()
++  yield from press "Meta+z"
++  @assertValuesEqual "(6) the window shown again, the desktop can take the step back, and Cmd+Z takes R back to the page where it stood [the desktop can undo, R's box, on the page]",
++    "true|" + rOnPageBefore + "|true", [shownAgain, (boxOn page, r), (r.parent is page)].join("|")
++
++  # (7) OFF A TURNED PAGE AND BACK. The Slides window turned 20 degrees by the call a program turns one with; R, on its
++  # page, dragged to the desktop at (300, 640), where it shows turned as it did. Cmd+Z takes it back into the turned
++  # page with its corners on the screen where they showed; Shift+Cmd+Z brings it to the desktop again with its corners
++  # where the drop left them.
++  slides.setRotationDegrees 20
++  yield "waitNoInputsOngoing"
++  park()
++  yield "waitNoInputsOngoing"
++  cornersOnScreen = (w) -> ((w.localPointToScreen corner).round() for corner in [w.topLeft(), w.topRight(), w.bottomLeft()]).join()
++  onTheDesktop = (w) -> world.desktopWidgets().indexOf(w) >= 0
++  cornersInThePage = cornersOnScreen r
++  yield from dragTo.call @, r, new Point 300, 640
++  cornersOnTheDesktop = cornersOnScreen r
++  @assertValuesEqual "(7) R carried off the turned page stands on the desktop, elsewhere on the screen, a step of the desktop and of the page [on the desktop, in the page, its corners moved, the desktop, the page can undo]",
++    "true|false|true|true,false|true", [onTheDesktop(r), page.isAncestorOf(r), (cornersOnTheDesktop isnt cornersInThePage), answers(world), page.canUndo()].join("|")
++  yield from press "Meta+z"
++  @assertValuesEqual "(7) Cmd+Z takes R back into the turned page, its corners on the screen where they showed [R's corners, in the page, on the desktop]",
++    cornersInThePage + "|true|false", [cornersOnScreen(r), page.isAncestorOf(r), onTheDesktop(r)].join("|")
++  yield from press "Shift+Meta+z"
++  @assertValuesEqual "(7) Shift+Cmd+Z brings it to the desktop again, its corners where the drop left them [R's corners, on the desktop, in the page]",
++    cornersOnTheDesktop + "|true|false", [cornersOnScreen(r), onTheDesktop(r), page.isAncestorOf(r)].join("|")
++
++  # the world as the test found it: the person's tool given back; the window with all it holds, R, C and the bin's link
++  # destroyed
++  world.user.holdDrawingChoice "tool", toolAsFound
++  each.fullDestroy() for each in [slides, c, binLink]
++  each.fullDestroy() for each in world.desktopWidgets() when each is r
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the world holds no window, no rectangle and no link to the bin, and the bin nothing [windows, rectangles, bin links, the bin's widgets]",
++    "0|0|0|0", [world.windows().length, (world.children.filter (w) -> w.constructor is RectangleWdgt).length, (world.children.filter (w) -> w instanceof BinOpenerWdgt).length, world.binContents().length].join("|")
++`
++};
+diff --git a/tests/SystemTest_macroAMadeWidgetIsAStepOnlyWhereItIsKept/SystemTest_macroAMadeWidgetIsAStepOnlyWhereItIsKept.js b/tests/SystemTest_macroAMadeWidgetIsAStepOnlyWhereItIsKept/SystemTest_macroAMadeWidgetIsAStepOnlyWhereItIsKept.js
+index e8afc0b143..bf42736f2a 100644
+--- a/tests/SystemTest_macroAMadeWidgetIsAStepOnlyWhereItIsKept/SystemTest_macroAMadeWidgetIsAStepOnlyWhereItIsKept.js
++++ b/tests/SystemTest_macroAMadeWidgetIsAStepOnlyWhereItIsKept/SystemTest_macroAMadeWidgetIsAStepOnlyWhereItIsKept.js
+@@ -8,8 +8,8 @@ SystemTest_macroAMadeWidgetIsAStepOnlyWhereItIsKept = {
+     "description": "Macro test: on a slide turned 20 degrees a new rectangle is taken back and put back as it showed, while one that stood there and is only dragged is a move of the page's, and nothing the desktop made; a rectangle put back follows its page through a resize; a new rectangle dropped on a drawing is the drawing's stamp and the desktop's step; one dropped in a document's flow is no step.",
+     "intent": "Verify where a newly made widget is recorded and that what is recorded is the widget itself. The surface is told once the drop is over (ActivePointerWdgt.drop), so a widget a drawing stamps and hands on is a step of the desktop it comes to stand on, beside the drawing's own step, the stamp; a surface that takes no marks keeps no step (PanelWdgt.noteWidgetMadeOnMe). On a turned page the widget stands in an island: the hand asks whether what it lifts, seen through any island it rides, stood in nothing (ActivePointerWdgt.grab), so a part picked out of a turned page, riding a fresh island, is a move and not a making; and the widget, never the island, is what the history holds, so a redo wraps it again as it showed.",
+     "scenario": "Open a Slides window (700 x 520 at (300, 160)), embed a rectangle (120 x 80) on its page by a program and turn the window 20 degrees. Drag that rectangle to 60% across and 45% down the page, then to the desktop at (1500, 200). Drag a rectangle out of the toolbar's cell to 55% across and 50% down the page; press Cmd+Z, then Shift+Cmd+Z; take image_0; destroy the window and the first rectangle. Open an upright Slides window (700 x 520 at (20, 40)); drag two rectangles out of its cell to page points (160, 110) and (440, 300); press Cmd+Z, then Shift+Cmd+Z; make the window 188 wider and 172 taller. Open a Draw window at (1100, 40), drag a rectangle out of the cell onto the middle of its drawing, press Cmd+Z, click the rectangle, press Cmd+Z; destroy the Draw window. Open a Docs window (460 x 500 at (1100, 40)), drag a rectangle out of the cell into its flow, press Cmd+Z. Destroy everything the test made and give the held tool back.",
+-    "assertions": "Fixture: the page is in edit mode and turned, holding the program's rectangle, with no step on it nor on the desktop. (1) That rectangle dragged within the turned page is a step of the page, a move; carried to the desktop, it leaves neither with a step to take back. (2) The new rectangle stands in the page upright on the screen at 200 x 130, a step of the page; Cmd+Z sends it to the bin and leaves the page the focus; Shift+Cmd+Z puts it back with three corners at the screen points read before; image_0 shows it. (3) After the resize the page and both rectangles are wider and each edge of both, the one taken back and put back like the one never taken back, stands within a pixel of the fraction of the page it stood at. (4) The drop on the drawing changes its painting and gives it a step, and the rectangle stands on the desktop as the desktop's step; Cmd+Z gives back the painting read before the drop, every pixel, and leaves the rectangle; clicked, the rectangle goes to the bin at the next Cmd+Z. (5) The rectangle dropped in the document's flow is the focus and a step of nothing: an undo has nothing to act on, Cmd+Z is left to the browser (the bridge's own verdict) and the rectangle stands after it.",
+-    "provenance": "Authored 2026-12-24 for unit U3 of the plan that a surface's undo takes back any widget newly made on it (Fizzygum/docs/plans/undo-of-made-widgets/undo-of-made-widgets-plan.md, §7.2, claims 7 to 10, split from SystemTest_macroUndoTakesBackAWidgetMadeOnASurface). Claim (1) tells the hand's rule from the reading that asks the lifted figure's own parent, which records a move within a turned page as a making. Every expected value is derived from the test's own acts: corners, a painting and fractions read before the act they must survive. High-level: the windows' spots, the angle and the drop points are authored, not significant; the page is found by the window's workpiece, the cell by the tool it holds, the drawing by DrawingViewportWdgt.drawingCanvas.",
++    "assertions": "Fixture: the page is in edit mode and turned, holding the program's rectangle, with no step on it nor on the desktop. (1) That rectangle dragged within the turned page is a step of the page, a move; carried to the desktop, it is a step of both, a move and nowhere a making: the page keeps its placing and the move, the desktop the move (an oracle, the kinds of the steps each history keeps of it); the new rectangle of (2) is a step of the page, made there, and no step of the desktop. (2) The new rectangle stands in the page upright on the screen at 200 x 130, a step of the page; Cmd+Z sends it to the bin and leaves the page the focus; Shift+Cmd+Z puts it back with three corners at the screen points read before; image_0 shows it. (3) After the resize the page and both rectangles are wider and each edge of both, the one taken back and put back like the one never taken back, stands within a pixel of the fraction of the page it stood at. (4) The drop on the drawing changes its painting and gives it a step, and the rectangle stands on the desktop as the desktop's step; Cmd+Z gives back the painting read before the drop, every pixel, and leaves the rectangle; clicked, the rectangle goes to the bin at the next Cmd+Z. (5) The rectangle dropped in the document's flow is the focus and a step of nothing: an undo has nothing to act on, Cmd+Z is left to the browser (the bridge's own verdict) and the rectangle stands after it.",
++    "provenance": "Authored 2026-12-24 for unit U3 of the plan that a surface's undo takes back any widget newly made on it (Fizzygum/docs/plans/undo-of-made-widgets/undo-of-made-widgets-plan.md, §7.2, claims 7 to 10, split from SystemTest_macroUndoTakesBackAWidgetMadeOnASurface). Claim (1) tells the hand's rule from the reading that asks the lifted figure's own parent, which records a move within a turned page as a making. Every expected value is derived from the test's own acts: corners, a painting and fractions read before the act they must survive. Restated 2026-12-29 for the one-order-of-undo plan's unit U3 (Fizzygum docs, one-order-of-undo-plan.md): a widget a person carries from one surface to another is one step of both, where it was a step of neither. High-level: the windows' spots, the angle and the drop points are authored, not significant; the page is found by the window's workpiece, the cell by the tool it holds, the drawing by DrawingViewportWdgt.drawingCanvas.",
+     "tags": [
+         "macro",
+         "PanelWdgt",
+diff --git a/tests/SystemTest_macroAMadeWidgetIsAStepOnlyWhereItIsKept/SystemTest_macroAMadeWidgetIsAStepOnlyWhereItIsKept_automationCommands.js b/tests/SystemTest_macroAMadeWidgetIsAStepOnlyWhereItIsKept/SystemTest_macroAMadeWidgetIsAStepOnlyWhereItIsKept_automationCommands.js
+index e15e2c0e15..7182b5c377 100644
+--- a/tests/SystemTest_macroAMadeWidgetIsAStepOnlyWhereItIsKept/SystemTest_macroAMadeWidgetIsAStepOnlyWhereItIsKept_automationCommands.js
++++ b/tests/SystemTest_macroAMadeWidgetIsAStepOnlyWhereItIsKept/SystemTest_macroAMadeWidgetIsAStepOnlyWhereItIsKept_automationCommands.js
+@@ -61,6 +61,9 @@ SystemTest_macroAMadeWidgetIsAStepOnlyWhereItIsKept_automationCommands = {
+     fake = {key: "z", code: "KeyZ", shiftKey: false, ctrlKey: false, altKey: false, metaKey: true, target: world.worldCanvas}
+     world.browserInput._keydownDefaultIsPrevented fake   # macro-private-call-sanctioned: oracle -- the bridge's own verdict, which no headless browser can show
+ 
++  # macro-private-call-sanctioned: an ORACLE -- the kinds of the steps a surface's history keeps to undo of a widget, in the order recorded (read off its list), which no public query answers
++  stepsOf = (surface, w) -> ((surface._history?.undoSteps ? []).filter (step) -> step.widget is w).map((step) -> step.kind).join ","
++
+   # FIXTURE: a Slides window, 700 x 520 at (300, 160), opened as a program opens one round a slide, its Slides toolbar
+   # docked on it; a rectangle, 120 x 80, put on its page by a program; then the window turned 20 degrees by the call a
+   # program turns one with. The person holds no tool.
+@@ -78,15 +81,16 @@ SystemTest_macroAMadeWidgetIsAStepOnlyWhereItIsKept_automationCommands = {
+     "true|true|1|false|false", [turned.isInEditMode(), ((turnedPage.localPointToScreen turnedPage.topRight()).y > (turnedPage.localPointToScreen turnedPage.topLeft()).y + 100), rectanglesIn(turnedPage).length, turnedPage.canUndo(), world.canUndo()].join("|")
+ 
+   # (1) A RECTANGLE THAT STOOD ON THE TURNED PAGE IS NOT MADE BY ITS DROP: dragged by the person to 60% across and 45%
+-  # down the page as it shows, a move the page keeps a step of, then carried to the bare desktop at (1500, 200), where
+-  # the page passes that step over. The reading that asks the lifted figure's own parent records a making on the desktop.
++  # down the page as it shows, a placing the page keeps a step of, then carried to the bare desktop at (1500, 200), a
++  # move the page and the desktop each keep. The reading that asks the lifted figure's own parent records a making,
++  # on the page at the first drop and on the desktop at the second.
+   cornersAtFirst = cornersOnScreen(stood).join()
+   yield from dragTo.call @, stood, (@screenPointAtFractionOf turnedPage, [0.6, 0.45]).round()
+   @assertValuesEqual "(1) a rectangle that stood on the turned page, dragged within it, has moved and is a step of the page [in the page, where it stood at first, the page can undo, the desktop can undo]",
+     "true|false|true|false", [turnedPage.isAncestorOf(stood), (cornersOnScreen(stood).join() is cornersAtFirst), turnedPage.canUndo(), world.canUndo()].join("|")
+   yield from dragTo.call @, stood, new Point 1500, 200
+-  @assertValuesEqual "(1) carried to the desktop, it leaves neither with a step to take back [in the page, the page can undo, the desktop can undo]",
+-    "false|false|false", [turnedPage.isAncestorOf(stood), turnedPage.canUndo(), world.canUndo()].join("|")
++  @assertValuesEqual "(1) carried to the desktop, it is a step of both, a move and nowhere a making: the page keeps its placing and the move, the desktop the move [in the page, the page's steps of it, the desktop's]",
++    "false|placed,moved|moved", [turnedPage.isAncestorOf(stood), (stepsOf turnedPage, stood), (stepsOf world, stood)].join("|")
+ 
+   # (2) A NEW RECTANGLE ON THE TURNED PAGE, dragged out of the toolbar's cell to 55% across and 50% down the page, is a
+   # step of the page. It shows upright, as the hand carried it, in an island the turned page wraps it in, and that
+@@ -96,8 +100,8 @@ SystemTest_macroAMadeWidgetIsAStepOnlyWhereItIsKept_automationCommands = {
+   [made] = rectanglesIn turnedPage
+   cornersMade = cornersOnScreen made
+   focusHoldsIt = turnedPage.isAncestorOf(world.editorFocusWdgt) and world.editorFocusWdgt isnt turnedPage and world.editorFocusWdgt.isAncestorOf(made)
+-  @assertValuesEqual "(2) a new rectangle dropped on the turned page stands in it, upright on the screen at 200 x 130, and is a step of the page, which is what an undo acts on [in the page, upright, the focus is what the drop dropped, the page can undo, the undo subject is the page, the desktop can undo]",
+-    "true|true|true|true|true|false", [turnedPage.isAncestorOf(made), (showsUpright200x130 cornersMade), focusHoldsIt, turnedPage.canUndo(), (world.undoSubject() is turnedPage), world.canUndo()].join("|")
++  @assertValuesEqual "(2) a new rectangle dropped on the turned page stands in it, upright on the screen at 200 x 130, and is a step of the page, made there, which is what an undo acts on, and no step of the desktop [in the page, upright, the focus is what the drop dropped, the page's steps of it, the undo subject is the page, the desktop's steps of it]",
++    "true|true|true|made|true|", [turnedPage.isAncestorOf(made), (showsUpright200x130 cornersMade), focusHoldsIt, (stepsOf turnedPage, made), (world.undoSubject() is turnedPage), (stepsOf world, made)].join("|")
+   key "Meta+z"
+   yield "waitNoInputsOngoing"
+   @assertValuesEqual "(2) Cmd+Z sends it to the bin, the page then the focus, holding no rectangle [it rests, the page's rectangles, the focus is the page]",
+diff --git a/tests/SystemTest_macroAMoveIsAStepOnlyWhereItsWidgetStays/SystemTest_macroAMoveIsAStepOnlyWhereItsWidgetStays.js b/tests/SystemTest_macroAMoveIsAStepOnlyWhereItsWidgetStays/SystemTest_macroAMoveIsAStepOnlyWhereItsWidgetStays.js
+deleted file mode 100644
+index 8263168190..0000000000
+--- a/tests/SystemTest_macroAMoveIsAStepOnlyWhereItsWidgetStays/SystemTest_macroAMoveIsAStepOnlyWhereItsWidgetStays.js
++++ /dev/null
+@@ -1,34 +0,0 @@
+-// HIGH-LEVEL "macro" SystemTest (the new style). Its per-test semantics are the mandatory
+-// `intent` / `scenario` / `assertions` / `provenance` string fields below; HOW macro tests
+-// work in general is documented on AutomatorPlayer._startTheTestsMacro.
+-var SystemTest_macroAMoveIsAStepOnlyWhereItsWidgetStays;
+-
+-SystemTest_macroAMoveIsAStepOnlyWhereItsWidgetStays = {
+-    "timeRecorded": "2026-12-24T00:00:00.000Z",
+-    "description": "Macro test: a rectangle dragged within a plain panel, or on the desktop, and an icon dragged on the desktop go back at Cmd+Z; a window dragged by its bar is no step; a rectangle carried from a slide to the desktop is a step of neither, and Cmd+Z on the slide takes its newest other step; on a slide turned 20 degrees a dragged rectangle goes back where it showed; a widget moved within a document or a folder is no step.",
+-    "intent": "Verify where a person's move of a widget is recorded: on the surface the widget stood on when it was lifted, and only if it stands on that surface again once the drop is over (PanelWdgt.standingOf, notePlacedAgain). A plain panel, the desktop and a slide's page keep such a step (PanelWdgt.noteWidgetPlacedOnMe); a surface that takes no marks, a document's flow and a folder's panel, keeps none, and no step is made of a window standing on the desktop. The desktop keeps a widget's box and grants its place back from the record it keeps (PanelWdgt._boxMyRecordGrants). On a turned page the hand carries a part in an island made for it, so where the part stood is read before that island is made (ActivePointerWdgt.noteAboutToLift).",
+-    "scenario": "Hold no tool. Open a window round a plain panel (460 x 340 at (20, 480)) with a rectangle on it; drag the rectangle within the panel; press Cmd+Z. Put a blue rectangle on the desktop at (620, 100) and a red one at (720, 160), over its corner; drag the blue one to (1100, 300); press Cmd+Z. Make a folder, drag its icon to (1300, 600); press Cmd+Z. Drag the panel's window by its bar 90 right and 60 up. Destroy these. Open a Slides window (700 x 520 at (20, 40)); drag two rectangles out of its cell to page points (200, 150) and (420, 270); drag the second to the desktop at (1100, 500); click the bare page; press Cmd+Z. Destroy these. Open a Slides window (700 x 520 at (300, 160)), put a rectangle (120 x 80) on its page, turn the window 20 degrees; drag the rectangle to 60% across and 45% down the page; press Cmd+Z; take image_0; press Shift+Cmd+Z. Destroy these. Open a Docs window (460 x 500 at (1100, 40)) and drag two rectangles from the desktop into its flow, then the lower one by its grip above the upper; press Cmd+Z. Open a folder window at (100, 100) with an icon in it, drag the icon within it and press Cmd+Z. Destroy everything the test made and give the held tool back.",
+-    "assertions": "(1) The panel's rectangle, moved by the drag, is back in its first box at Cmd+Z, the panel being what an undo acts on. (2) The desktop's blue rectangle, moved and in front, is back in its first box at Cmd+Z, still in front of the red one: the press raised it, not the drag. (3) The icon is back at its slot at Cmd+Z. (4) With the desktop holding nothing to undo and steps to redo, the window dragged by its bar has moved and changes neither: a step recorded would drop the redo. (5) The rectangle carried off the page leaves the desktop with nothing to undo; with the bare page clicked, Cmd+Z sends the page's other rectangle to the bin, leaves the carried one where it was put, and the page then has nothing to undo. (6) On the turned page the rectangle dragged shows elsewhere; Cmd+Z brings three of its corners back to the screen points they showed at, and Shift+Cmd+Z to the ones the drag left; image_0 shows it after the undo. (7) The document's lower rectangle stands above the other after its drag, and still after Cmd+Z; the desktop has no step. (8) The icon moved within the folder leaves the folder's panel and the desktop with no step, and stays where it was put after Cmd+Z.",
+-    "provenance": "Authored 2026-12-24 for unit U2 of the plan that a surface's undo takes back a move and a resize (Fizzygum/docs/archive/undo-of-moves-and-resizes/undo-of-moves-and-resizes-plan.md, §8, its rows D1, D2 and D4, and §4.10 for a move between two surfaces): before it no move was a step anywhere. Every expected value is derived from the test's own acts: a box, an order or corners read before the gesture the undo must take back. High-level: the windows' spots, the angle and the drop points are authored, not significant; the page is found by the window's workpiece, the cell by the tool it holds, the folder's icon by the folder it refers to.",
+-    "tags": [
+-        "macro",
+-        "PanelWdgt",
+-        "UndoHistory",
+-        "ActivePointerWdgt",
+-        "WorldWdgt",
+-        "StretchablePanelWdgt",
+-        "SlideWdgt",
+-        "DocumentWdgt",
+-        "FolderWindowWdgt",
+-        "FolderShortcutWdgt",
+-        "FrameWdgt",
+-        "TrackingTransformFrameWdgt",
+-        "RectangleWdgt",
+-        "drag",
+-        "rotation",
+-        "keyboard",
+-        "undo",
+-        "assertion"
+-    ],
+-    "testDuration": 90000
+-};
+diff --git a/tests/SystemTest_macroAMoveIsAStepOnlyWhereItsWidgetStays/SystemTest_macroAMoveIsAStepOnlyWhereItsWidgetStays_automationCommands.js b/tests/SystemTest_macroAMoveIsAStepOnlyWhereItsWidgetStays/SystemTest_macroAMoveIsAStepOnlyWhereItsWidgetStays_automationCommands.js
+deleted file mode 100644
+index 786ede8694..0000000000
+--- a/tests/SystemTest_macroAMoveIsAStepOnlyWhereItsWidgetStays/SystemTest_macroAMoveIsAStepOnlyWhereItsWidgetStays_automationCommands.js
++++ /dev/null
+@@ -1,227 +0,0 @@
+-// A HIGH-LEVEL "macro" test: the test IS its macro, which the harness compiles and starts once the world is reset.
+-// What THIS test does is the mandatory `intent`, `scenario`, `assertions` and `provenance` string fields on its
+-// metadata file (SystemTest_macroAMoveIsAStepOnlyWhereItsWidgetStays.js); HOW macro tests work in general is
+-// documented on AutomatorPlayer._startTheTestsMacro.
+-var SystemTest_macroAMoveIsAStepOnlyWhereItsWidgetStays_automationCommands;
+-
+-SystemTest_macroAMoveIsAStepOnlyWhereItsWidgetStays_automationCommands = {
+-    "mainMacroSource":
+-`theTest_InputEvents_Macro = ->
+-  # A MOVE IS A STEP ONLY WHERE ITS WIDGET STAYS. A person's drag is recorded by the surface the widget stood on when it
+-  # was lifted, if it stands on that surface again once the drop is over (PanelWdgt.standingOf, notePlacedAgain),
+-  # and only by a surface that keeps steps (PanelWdgt.noteWidgetPlacedOnMe). So:
+-  #   - a plain panel and the desktop put back a widget dragged on them, an icon too; a window dragged on the desktop is
+-  #     no step;
+-  #   - a widget carried from one surface to another is a step of neither;
+-  #   - on a turned slide a widget goes back where it showed;
+-  #   - a document's flow and a folder, which arrange or file what they hold, keep no step.
+-  #   Every expected value is derived here from the test's own acts: a box, an order or corners read before the gesture
+-  # the undo must take back.
+-  key = (k) => @syntheticEventsShortcutsAndSpecialKeys_InputEvents k
+-  toolAsFound = world.user.heldDrawingChoice "tool"
+-  bareDesktop = new Point 1880, 840
+-  park = => @syntheticEventsMouseMove_InputEvents bareDesktop, "no button"
+-  # does a widget rest in the bin (as a program reads it, WorldWdgt.binContents)
+-  rests = (w) -> world.binContents().indexOf(w) >= 0
+-  boxOn = (surface, w) -> (w.position().subtract surface.position()).toString() + " " + w.extent().toString()
+-  blue = Color.create 120, 160, 230
+-  red = Color.create 230, 130, 120
+-  # a widget, or a new one out of a cell, dragged by its middle to a screen point, then the pointer parked; run as
+-  # dragTo.call @, ..., so @ is the toolkit
+-  dragTo = (dragged, at) ->
+-    @dragWidgetTo_InputEvents dragged, at
+-    yield "waitNoInputsOngoing"
+-    park()
+-    yield "waitNoInputsOngoing"
+-  # the cell of a Slides window's docked toolbar holding a rectangle, 200 x 130
+-  rectangleCellOf = (win) ->
+-    slidesBar = (win.dockedPayloads().filter (p) -> p instanceof SlidesToolbarWdgt)[0]
+-    slidesBar.contents.childrenNotHandlesNorCarets().find (c) -> (c instanceof GlassBoxBottomWdgt) and c.glassBoxItem()?.constructor is RectangleWdgt
+-  world.user.holdDrawingChoice "tool", undefined
+-
+-  # (1) A PLAIN PANEL, in a window of 460 x 340 at (20, 480): a rectangle, 100 x 70, put on it by a program at panel point
+-  # (40, 40), dragged by the person to panel point (320, 200). Cmd+Z puts it back in its first box.
+-  panelWindow = world.openFrameWith new PanelWdgt(), (new Point 460, 340), (new Point 20, 480)
+-  yield "waitNoInputsOngoing"
+-  panel = panelWindow.contents
+-  onPanel = new RectangleWdgt (new Point 100, 70), blue
+-  panel.embed onPanel, at: panel.position().add new Point 40, 40
+-  yield "waitNoInputsOngoing"
+-  boxAtFirst = boxOn panel, onPanel
+-  yield from dragTo.call @, onPanel, panel.position().add new Point 320, 200
+-  @assertValuesEqual "the premise of (1): the rectangle dragged within the panel stands on it elsewhere, and an undo acts on the panel [on the panel, where it stood, the undo subject is the panel]",
+-    "true|false|true", [(onPanel.parent is panel), (boxOn(panel, onPanel) is boxAtFirst), (world.undoSubject() is panel)].join("|")
+-  key "Meta+z"
+-  yield "waitNoInputsOngoing"
+-  @assertValuesEqual "(1) Cmd+Z puts it back in its first box on the panel [its box, on the panel]",
+-    boxAtFirst + "|true", [(boxOn panel, onPanel), (onPanel.parent is panel)].join("|")
+-
+-  # (2) THE DESKTOP: a blue rectangle, 160 x 110, put on it at (620, 100) by a program, and a red one at (720, 160), over
+-  # its corner; the blue one dragged to (1100, 300). Its press raises it, so Cmd+Z puts it back in front of the red one.
+-  under = new RectangleWdgt (new Point 160, 110), blue
+-  world.embed under, at: new Point 620, 100
+-  over = new RectangleWdgt (new Point 160, 110), red
+-  world.embed over, at: new Point 720, 160
+-  yield "waitNoInputsOngoing"
+-  backToFront = ->
+-    names = world.children.map (w) -> if w is under then "blue" else if w is over then "red" else ""
+-    (names.filter (name) -> name isnt "").join " "
+-  boxAtFirst = boxOn world, under
+-  orderAtFirst = backToFront()
+-  yield from dragTo.call @, under, new Point 1100, 300
+-  @assertValuesEqual "the premise of (2): the blue rectangle stood behind the red one, and dragged stands on the desktop elsewhere [the order at first, on the desktop, where it stood]",
+-    "blue red|true|false", [orderAtFirst, (under.parent is world), (boxOn(world, under) is boxAtFirst)].join("|")
+-  key "Meta+z"
+-  yield "waitNoInputsOngoing"
+-  @assertValuesEqual "(2) Cmd+Z puts it back in its first box, in front of the red one, over which its press raised it [its box, back to front]",
+-    boxAtFirst + "|red blue", [(boxOn world, under), backToFront()].join("|")
+-
+-  # (3) AN ICON: a folder made by a program, whose icon stands at its slot of the desktop's grid; the icon dragged to
+-  # (1300, 600). Cmd+Z puts it back at its slot.
+-  folder = world.makeFolder "kept"
+-  yield "waitNoInputsOngoing"
+-  [icon] = world.children.filter (c) -> c instanceof FolderShortcutWdgt and c.referencedWidget is folder
+-  boxAtFirst = boxOn world, icon
+-  yield from dragTo.call @, icon, new Point 1300, 600
+-  movedBy = boxOn(world, icon) isnt boxAtFirst
+-  key "Meta+z"
+-  yield "waitNoInputsOngoing"
+-  @assertValuesEqual "(3) the icon dragged has moved, and Cmd+Z puts it back at its slot [moved, its box, on the desktop]",
+-    "true|" + boxAtFirst + "|true", [movedBy, (boxOn world, icon), (icon.parent is world)].join("|")
+-
+-  # (4) A WINDOW DRAGGED IS NO STEP: the blue rectangle clicked, so the focus is on the desktop's own widget; the desktop
+-  # has nothing left to undo and the steps above to redo; the panel's window
+-  # dragged by its bar 90 right and 60 up has moved, and both answers stand. A step recorded would be one to undo, and
+-  # would drop the ones to redo.
+-  @moveToAndClick_InputEvents under
+-  yield "waitNoInputsOngoing"
+-  answers = -> [world.canUndo(), world.canRedo()].join()
+-  answersBefore = answers()
+-  placeBefore = panelWindow.position()
+-  @dragWindowByTitleBy_InputEvents panelWindow, new Point 90, -60
+-  yield "waitNoInputsOngoing"
+-  park()
+-  yield "waitNoInputsOngoing"
+-  @assertValuesEqual "(4) the window dragged by its bar stands 90 right and 60 up, and the desktop can undo and redo what it could before [the answers before, moved by, the answers after]",
+-    ["false,true", (new Point 90, -60).toString(), "false,true"].join("|"), [answersBefore, (panelWindow.position().subtract placeBefore).toString(), answers()].join("|")
+-  each.fullDestroy() for each in [panelWindow, under, over, icon, folder]
+-  yield "waitNoInputsOngoing"
+-
+-  # (5) FROM ONE SURFACE TO ANOTHER: an upright Slides window, 700 x 520 at (20, 40); two rectangles dragged out of its
+-  # cell to page points (200, 150) and (420, 270), the second carried to the desktop at (1100, 500). The desktop has
+-  # nothing to undo. The bare page clicked, Cmd+Z takes the page's newest step whose widget stands on it: the first
+-  # rectangle goes to the bin, and the second stays where the person put it.
+-  slides = world.openFrameWith (new SlideWdgt), (new Point 700, 520), (new Point 20, 40)
+-  yield "waitNoInputsOngoing"
+-  page = slides.workpiece()
+-  rectanglesOnPage = -> page.children.filter (w) -> w.constructor is RectangleWdgt
+-  yield from dragTo.call @, (rectangleCellOf slides), page.position().add new Point 200, 150
+-  [stays] = rectanglesOnPage()
+-  yield from dragTo.call @, (rectangleCellOf slides), page.position().add new Point 420, 270
+-  [leaves] = rectanglesOnPage().filter (w) -> w isnt stays
+-  yield from dragTo.call @, leaves, new Point 1100, 500
+-  boxOnDesktop = boxOn world, leaves
+-  @assertValuesEqual "(5) a rectangle carried from the page to the desktop stands there, and the desktop has nothing to undo [on the desktop, the desktop can undo, the page can undo]",
+-    "true|false|true", [(leaves.parent is world), world.canUndo(), page.canUndo()].join("|")
+-  @pressMustLandOn page
+-  @moveToAndClick_InputEvents page.position().add new Point 30, 380
+-  yield "waitNoInputsOngoing"
+-  park()
+-  yield "waitNoInputsOngoing"
+-  key "Meta+z"
+-  yield "waitNoInputsOngoing"
+-  @assertValuesEqual "(5) with the page clicked, Cmd+Z sends the page's other rectangle to the bin, leaves the carried one where it was put, and the page has nothing more to undo [the other rests, the carried one's box, on the desktop, the page can undo]",
+-    "true|" + boxOnDesktop + "|true|false", [rests(stays), (boxOn world, leaves), (leaves.parent is world), page.canUndo()].join("|")
+-  each.fullDestroy() for each in [stays, leaves, slides]
+-  yield "waitNoInputsOngoing"
+-
+-  # (6) ON A TURNED PAGE: a Slides window, 700 x 520 at (300, 160), a rectangle, 120 x 80, put on its page by a program,
+-  # the window turned 20 degrees by the call a program turns one with. The rectangle dragged to 60% across and 45% down
+-  # the page as it shows; Cmd+Z brings its corners back where they showed, Shift+Cmd+Z where the drag left them.
+-  turned = world.openFrameWith (new SlideWdgt), (new Point 700, 520), (new Point 300, 160)
+-  yield "waitNoInputsOngoing"
+-  turnedPage = turned.workpiece()
+-  onTurned = new RectangleWdgt (new Point 120, 80), blue
+-  turnedPage.embed onTurned, at: turnedPage.position().add new Point 80, 60
+-  yield "waitNoInputsOngoing"
+-  turned.setRotationDegrees 20
+-  park()
+-  yield "waitNoInputsOngoing"
+-  # a widget as it shows on the screen: its top left, top right and bottom left corners, rounded
+-  cornersOnScreen = (w) ->
+-    ((w.localPointToScreen corner).round() for corner in [w.topLeft(), w.topRight(), w.bottomLeft()]).join()
+-  cornersAtFirst = cornersOnScreen onTurned
+-  yield from dragTo.call @, onTurned, (@screenPointAtFractionOf turnedPage, [0.6, 0.45]).round()
+-  cornersDragged = cornersOnScreen onTurned
+-  @assertValuesEqual "the premise of (6): dragged on the turned page, the rectangle stands on it and shows elsewhere [on the page, where it showed]",
+-    "true|false", [turnedPage.isAncestorOf(onTurned), (cornersDragged is cornersAtFirst)].join("|")
+-  key "Meta+z"
+-  yield "waitNoInputsOngoing"
+-  @assertValuesEqual "(6) Cmd+Z brings its corners back to the screen points they showed at [its corners, on the page]",
+-    cornersAtFirst + "|true", [cornersOnScreen(onTurned), turnedPage.isAncestorOf(onTurned)].join("|")
+-  yield "waitForScreenshotReady"
+-  # image_0: the Slides window turned 20 degrees; on its page, near the top left as the page shows, the blue rectangle,
+-  # turned with it, put back by the undo and still the focus, in the selection ring.
+-  takeScreenshot_InputEvents_Macro "SystemTest_macroAMoveIsAStepOnlyWhereItsWidgetStays_image_0"
+-  key "Shift+Meta+z"
+-  yield "waitNoInputsOngoing"
+-  @assertValuesEqual "(6) Shift+Cmd+Z brings them to the ones the drag left [its corners, on the page]",
+-    cornersDragged + "|true", [cornersOnScreen(onTurned), turnedPage.isAncestorOf(onTurned)].join("|")
+-  turned.fullDestroy()
+-  yield "waitNoInputsOngoing"
+-
+-  # (7) IN A DOCUMENT'S FLOW, which arranges what it holds: a Docs window, 460 x 500 at (1100, 40); two rectangles
+-  # carried from the desktop into its flow, the second under the first; then the second dragged by its grip above the
+-  # first. The document has moved it and keeps no step, nor does the desktop: Cmd+Z leaves it where the person put it.
+-  docs = world.openFrameWith (new DocumentWdgt), (new Point 460, 500), (new Point 1100, 40)
+-  yield "waitNoInputsOngoing"
+-  flow = docs.contents.contents
+-  first = new RectangleWdgt (new Point 140, 80), blue
+-  world.embed first, at: new Point 300, 200
+-  second = new RectangleWdgt (new Point 140, 80), red
+-  world.embed second, at: new Point 300, 400
+-  yield "waitNoInputsOngoing"
+-  yield from dragTo.call @, first, @contentPointOf docs
+-  yield from dragTo.call @, second, (first.localPointToScreen first.bottomCenter()).add new Point 0, 60
+-  inOrder = -> [first, second].map((w) -> flow.children.indexOf w)
+-  [firstAt, secondAt] = inOrder()
+-  dragItemByItsGripTo_InputEvents_Macro second, (first.localPointToScreen first.topCenter()).add new Point 0, 4
+-  park()
+-  yield "waitNoInputsOngoing"
+-  above = ->
+-    [firstNow, secondNow] = inOrder()
+-    secondNow >= 0 and secondNow < firstNow
+-  aboveOnceDragged = above()
+-  key "Meta+z"
+-  yield "waitNoInputsOngoing"
+-  @assertValuesEqual "(7) the second rectangle, below the first in the document's flow, dragged by its grip stands above it, and still does after Cmd+Z, the desktop having no step [below at first, above once dragged, above after Cmd+Z, the desktop can undo]",
+-    "true|true|true|false", [(firstAt >= 0 and secondAt > firstAt), aboveOnceDragged, above(), world.canUndo()].join("|")
+-  docs.fullDestroy()
+-  yield "waitNoInputsOngoing"
+-
+-  # (8) IN A FOLDER: a folder window at (100, 100) holding another folder's icon, which the person drags within it; Cmd+Z
+-  # leaves it there.
+-  folderWindow = new FolderWindowWdgt
+-  world.add folderWindow
+-  folderWindow.moveTo new Point 100, 100
+-  folderPanel = folderWindow.contents.contents
+-  filed = world.makeFolder "filed"
+-  [filedIcon] = world.children.filter (c) -> c instanceof FolderShortcutWdgt and c.referencedWidget is filed
+-  folderPanel.add filedIcon
+-  yield "waitNoInputsOngoing"
+-  boxAtFirst = boxOn folderPanel, filedIcon
+-  yield from dragTo.call @, filedIcon, (@screenPointAtFractionOf folderWindow.contents, [0.7, 0.65]).round()
+-  boxDragged = boxOn folderPanel, filedIcon
+-  key "Meta+z"
+-  yield "waitNoInputsOngoing"
+-  @assertValuesEqual "(8) an icon dragged within the folder has moved, neither the folder nor the desktop has a step, and Cmd+Z leaves it where it was put [where it stood, the folder can undo, the desktop can undo, its box, in the folder]",
+-    "false|false|false|" + boxDragged + "|true", [(boxDragged is boxAtFirst), folderPanel.canUndo(), world.canUndo(), (boxOn folderPanel, filedIcon), (filedIcon.parent is folderPanel)].join("|")
+-
+-  # the world as the test found it: the person's tool given back; the folders destroyed
+-  world.user.holdDrawingChoice "tool", toolAsFound
+-  each.fullDestroy() for each in [filedIcon, filed, folderWindow]
+-  yield "waitNoInputsOngoing"
+-  @assertValuesEqual "the world holds no window, no rectangle and no folder's icon, and the bin no rectangle [windows, rectangles, folder icons, rectangles in the bin]",
+-    "0|0|0|0", [world.windows().length, (world.children.filter (w) -> w.constructor is RectangleWdgt).length, (world.children.filter (w) -> w instanceof FolderShortcutWdgt).length, (world.binContents().filter (w) -> w instanceof RectangleWdgt).length].join("|")
+-`
+-};
+diff --git a/tests/SystemTest_macroAMoveIsAStepOnlyWhereStepsAreKept/SystemTest_macroAMoveIsAStepOnlyWhereStepsAreKept.js b/tests/SystemTest_macroAMoveIsAStepOnlyWhereStepsAreKept/SystemTest_macroAMoveIsAStepOnlyWhereStepsAreKept.js
+new file mode 100644
+index 0000000000..ae3813a54d
+--- /dev/null
++++ b/tests/SystemTest_macroAMoveIsAStepOnlyWhereStepsAreKept/SystemTest_macroAMoveIsAStepOnlyWhereStepsAreKept.js
+@@ -0,0 +1,34 @@
++// HIGH-LEVEL "macro" SystemTest (the new style). Its per-test semantics are the mandatory
++// `intent` / `scenario` / `assertions` / `provenance` string fields below; HOW macro tests
++// work in general is documented on AutomatorPlayer._startTheTestsMacro.
++var SystemTest_macroAMoveIsAStepOnlyWhereStepsAreKept;
++
++SystemTest_macroAMoveIsAStepOnlyWhereStepsAreKept = {
++    "timeRecorded": "2026-12-24T00:00:00.000Z",
++    "description": "Macro test: a rectangle dragged within a plain panel, or on the desktop, and an icon dragged on the desktop go back at Cmd+Z; a window dragged by its bar is no step; a rectangle carried from a slide to the desktop is one step of both, and Cmd+Z on the slide takes it back; on a slide turned 20 degrees a dragged rectangle goes back where it showed; a widget moved within a document or a folder is no step.",
++    "intent": "Verify where a person's move of a widget is recorded: on the surface the widget stood on when it was lifted and on the one it stands on once the drop is over, each only where it keeps steps (PanelWdgt.standingOf, noteGestureEnded). A plain panel, the desktop and a slide's page keep such a step (PanelWdgt.noteWidgetPlacedOnMe; from one to another, noteWidgetMovedBetween); a surface that takes no marks, a document's flow and a folder's panel, keeps none, and no step is made of a window standing on the desktop. The desktop keeps a widget's box and grants its place back from the record it keeps (PanelWdgt._boxMyRecordGrants). On a turned page the hand carries a part in an island made for it, so where the part stood is read before that island is made (ActivePointerWdgt.noteAboutToLift).",
++    "scenario": "Hold no tool. Open a window round a plain panel (460 x 340 at (20, 480)) with a rectangle on it; drag the rectangle within the panel; press Cmd+Z. Put a blue rectangle on the desktop at (620, 100) and a red one at (720, 160), over its corner; drag the blue one to (1100, 300); press Cmd+Z. Make a folder, drag its icon to (1300, 600); press Cmd+Z. Drag the panel's window by its bar 90 right and 60 up. Destroy these. Open a Slides window (700 x 520 at (20, 40)); drag two rectangles out of its cell to page points (200, 150) and (420, 270); drag the second to the desktop at (1100, 500); click the bare page; press Cmd+Z. Destroy these. Open a Slides window (700 x 520 at (300, 160)), put a rectangle (120 x 80) on its page, turn the window 20 degrees; drag the rectangle to 60% across and 45% down the page; press Cmd+Z; take image_0; press Shift+Cmd+Z. Destroy these. Open a Docs window (460 x 500 at (1100, 40)) and drag two rectangles from the desktop into its flow, then the lower one by its grip above the upper; press Cmd+Z. Open a folder window at (100, 100) with an icon in it, drag the icon within it and press Cmd+Z. Destroy everything the test made and give the held tool back.",
++    "assertions": "(1) The panel's rectangle, moved by the drag, is back in its first box at Cmd+Z, the panel being what an undo acts on. (2) The desktop's blue rectangle, moved and in front, is back in its first box at Cmd+Z, still in front of the red one: the press raised it, not the drag. (3) The icon is back at its slot at Cmd+Z. (4) With the desktop holding nothing to undo and steps to redo, the window dragged by its bar has moved and changes neither: a step recorded would drop the redo. (5) The rectangle carried off the page is a step of the desktop and of the page; with the bare page clicked, Cmd+Z takes it back to the page in the box it stood in, leaves the page's other rectangle, and the desktop then has nothing to undo. (6) On the turned page the rectangle dragged shows elsewhere; Cmd+Z brings three of its corners back to the screen points they showed at, and Shift+Cmd+Z to the ones the drag left; image_0 shows it after the undo. (7) The document's lower rectangle stands above the other after its drag, and still after Cmd+Z; the desktop has no step. (8) The icon moved within the folder leaves the folder's panel and the desktop with no step, and stays where it was put after Cmd+Z.",
++    "provenance": "Authored 2026-12-24 for unit U2 of the plan that a surface's undo takes back a move and a resize (Fizzygum/docs/archive/undo-of-moves-and-resizes/undo-of-moves-and-resizes-plan.md, §8, its rows D1, D2 and D4, and §4.10 for a move between two surfaces): before it no move was a step anywhere. Every expected value is derived from the test's own acts: a box, an order or corners read before the gesture the undo must take back. Restated 2026-12-29 for the one-order-of-undo plan's unit U3 (Fizzygum docs, one-order-of-undo-plan.md): a widget carried from one surface to another is one step of both, where it was a step of neither, and the test is named for the rule it holds (before: SystemTest_macroAMoveIsAStepOnlyWhereItsWidgetStays). High-level: the windows' spots, the angle and the drop points are authored, not significant; the page is found by the window's workpiece, the cell by the tool it holds, the folder's icon by the folder it refers to.",
++    "tags": [
++        "macro",
++        "PanelWdgt",
++        "UndoHistory",
++        "ActivePointerWdgt",
++        "WorldWdgt",
++        "StretchablePanelWdgt",
++        "SlideWdgt",
++        "DocumentWdgt",
++        "FolderWindowWdgt",
++        "FolderShortcutWdgt",
++        "FrameWdgt",
++        "TrackingTransformFrameWdgt",
++        "RectangleWdgt",
++        "drag",
++        "rotation",
++        "keyboard",
++        "undo",
++        "assertion"
++    ],
++    "testDuration": 90000
++};
+diff --git a/tests/SystemTest_macroAMoveIsAStepOnlyWhereStepsAreKept/SystemTest_macroAMoveIsAStepOnlyWhereStepsAreKept_automationCommands.js b/tests/SystemTest_macroAMoveIsAStepOnlyWhereStepsAreKept/SystemTest_macroAMoveIsAStepOnlyWhereStepsAreKept_automationCommands.js
+new file mode 100644
+index 0000000000..7ca8fd5a6f
+--- /dev/null
++++ b/tests/SystemTest_macroAMoveIsAStepOnlyWhereStepsAreKept/SystemTest_macroAMoveIsAStepOnlyWhereStepsAreKept_automationCommands.js
+@@ -0,0 +1,228 @@
++// A HIGH-LEVEL "macro" test: the test IS its macro, which the harness compiles and starts once the world is reset.
++// What THIS test does is the mandatory `intent`, `scenario`, `assertions` and `provenance` string fields on its
++// metadata file (SystemTest_macroAMoveIsAStepOnlyWhereStepsAreKept.js); HOW macro tests work in general is
++// documented on AutomatorPlayer._startTheTestsMacro.
++var SystemTest_macroAMoveIsAStepOnlyWhereStepsAreKept_automationCommands;
++
++SystemTest_macroAMoveIsAStepOnlyWhereStepsAreKept_automationCommands = {
++    "mainMacroSource":
++`theTest_InputEvents_Macro = ->
++  # A MOVE IS A STEP ONLY WHERE STEPS ARE KEPT. A person's drag is recorded by the surface the widget stood on when it
++  # was lifted and by the one it stands on once the drop is over (PanelWdgt.standingOf, noteGestureEnded), each only
++  # if it keeps steps (PanelWdgt.noteWidgetPlacedOnMe, noteWidgetMovedBetween). So:
++  #   - a plain panel and the desktop put back a widget dragged on them, an icon too; a window dragged on the desktop is
++  #     no step;
++  #   - a widget carried from one surface to another is one step of both (the whole of that rule:
++  #     SystemTest_macroACarriedWidgetIsOneStepOfBothItsSurfaces);
++  #   - on a turned slide a widget goes back where it showed;
++  #   - a document's flow and a folder, which arrange or file what they hold, keep no step.
++  #   Every expected value is derived here from the test's own acts: a box, an order or corners read before the gesture
++  # the undo must take back.
++  key = (k) => @syntheticEventsShortcutsAndSpecialKeys_InputEvents k
++  toolAsFound = world.user.heldDrawingChoice "tool"
++  bareDesktop = new Point 1880, 840
++  park = => @syntheticEventsMouseMove_InputEvents bareDesktop, "no button"
++  # does a widget rest in the bin (as a program reads it, WorldWdgt.binContents)
++  rests = (w) -> world.binContents().indexOf(w) >= 0
++  boxOn = (surface, w) -> (w.position().subtract surface.position()).toString() + " " + w.extent().toString()
++  blue = Color.create 120, 160, 230
++  red = Color.create 230, 130, 120
++  # a widget, or a new one out of a cell, dragged by its middle to a screen point, then the pointer parked; run as
++  # dragTo.call @, ..., so @ is the toolkit
++  dragTo = (dragged, at) ->
++    @dragWidgetTo_InputEvents dragged, at
++    yield "waitNoInputsOngoing"
++    park()
++    yield "waitNoInputsOngoing"
++  # the cell of a Slides window's docked toolbar holding a rectangle, 200 x 130
++  rectangleCellOf = (win) ->
++    slidesBar = (win.dockedPayloads().filter (p) -> p instanceof SlidesToolbarWdgt)[0]
++    slidesBar.contents.childrenNotHandlesNorCarets().find (c) -> (c instanceof GlassBoxBottomWdgt) and c.glassBoxItem()?.constructor is RectangleWdgt
++  world.user.holdDrawingChoice "tool", undefined
++
++  # (1) A PLAIN PANEL, in a window of 460 x 340 at (20, 480): a rectangle, 100 x 70, put on it by a program at panel point
++  # (40, 40), dragged by the person to panel point (320, 200). Cmd+Z puts it back in its first box.
++  panelWindow = world.openFrameWith new PanelWdgt(), (new Point 460, 340), (new Point 20, 480)
++  yield "waitNoInputsOngoing"
++  panel = panelWindow.contents
++  onPanel = new RectangleWdgt (new Point 100, 70), blue
++  panel.embed onPanel, at: panel.position().add new Point 40, 40
++  yield "waitNoInputsOngoing"
++  boxAtFirst = boxOn panel, onPanel
++  yield from dragTo.call @, onPanel, panel.position().add new Point 320, 200
++  @assertValuesEqual "the premise of (1): the rectangle dragged within the panel stands on it elsewhere, and an undo acts on the panel [on the panel, where it stood, the undo subject is the panel]",
++    "true|false|true", [(onPanel.parent is panel), (boxOn(panel, onPanel) is boxAtFirst), (world.undoSubject() is panel)].join("|")
++  key "Meta+z"
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "(1) Cmd+Z puts it back in its first box on the panel [its box, on the panel]",
++    boxAtFirst + "|true", [(boxOn panel, onPanel), (onPanel.parent is panel)].join("|")
++
++  # (2) THE DESKTOP: a blue rectangle, 160 x 110, put on it at (620, 100) by a program, and a red one at (720, 160), over
++  # its corner; the blue one dragged to (1100, 300). Its press raises it, so Cmd+Z puts it back in front of the red one.
++  under = new RectangleWdgt (new Point 160, 110), blue
++  world.embed under, at: new Point 620, 100
++  over = new RectangleWdgt (new Point 160, 110), red
++  world.embed over, at: new Point 720, 160
++  yield "waitNoInputsOngoing"
++  backToFront = ->
++    names = world.children.map (w) -> if w is under then "blue" else if w is over then "red" else ""
++    (names.filter (name) -> name isnt "").join " "
++  boxAtFirst = boxOn world, under
++  orderAtFirst = backToFront()
++  yield from dragTo.call @, under, new Point 1100, 300
++  @assertValuesEqual "the premise of (2): the blue rectangle stood behind the red one, and dragged stands on the desktop elsewhere [the order at first, on the desktop, where it stood]",
++    "blue red|true|false", [orderAtFirst, (under.parent is world), (boxOn(world, under) is boxAtFirst)].join("|")
++  key "Meta+z"
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "(2) Cmd+Z puts it back in its first box, in front of the red one, over which its press raised it [its box, back to front]",
++    boxAtFirst + "|red blue", [(boxOn world, under), backToFront()].join("|")
++
++  # (3) AN ICON: a folder made by a program, whose icon stands at its slot of the desktop's grid; the icon dragged to
++  # (1300, 600). Cmd+Z puts it back at its slot.
++  folder = world.makeFolder "kept"
++  yield "waitNoInputsOngoing"
++  [icon] = world.children.filter (c) -> c instanceof FolderShortcutWdgt and c.referencedWidget is folder
++  boxAtFirst = boxOn world, icon
++  yield from dragTo.call @, icon, new Point 1300, 600
++  movedBy = boxOn(world, icon) isnt boxAtFirst
++  key "Meta+z"
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "(3) the icon dragged has moved, and Cmd+Z puts it back at its slot [moved, its box, on the desktop]",
++    "true|" + boxAtFirst + "|true", [movedBy, (boxOn world, icon), (icon.parent is world)].join("|")
++
++  # (4) A WINDOW DRAGGED IS NO STEP: the blue rectangle clicked, so the focus is on the desktop's own widget; the desktop
++  # has nothing left to undo and the steps above to redo; the panel's window
++  # dragged by its bar 90 right and 60 up has moved, and both answers stand. A step recorded would be one to undo, and
++  # would drop the ones to redo.
++  @moveToAndClick_InputEvents under
++  yield "waitNoInputsOngoing"
++  answers = -> [world.canUndo(), world.canRedo()].join()
++  answersBefore = answers()
++  placeBefore = panelWindow.position()
++  @dragWindowByTitleBy_InputEvents panelWindow, new Point 90, -60
++  yield "waitNoInputsOngoing"
++  park()
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "(4) the window dragged by its bar stands 90 right and 60 up, and the desktop can undo and redo what it could before [the answers before, moved by, the answers after]",
++    ["false,true", (new Point 90, -60).toString(), "false,true"].join("|"), [answersBefore, (panelWindow.position().subtract placeBefore).toString(), answers()].join("|")
++  each.fullDestroy() for each in [panelWindow, under, over, icon, folder]
++  yield "waitNoInputsOngoing"
++
++  # (5) FROM ONE SURFACE TO ANOTHER: an upright Slides window, 700 x 520 at (20, 40); two rectangles dragged out of its
++  # cell to page points (200, 150) and (420, 270), the second carried to the desktop at (1100, 500): one step of the
++  # page and of the desktop. The bare page clicked, Cmd+Z takes the page's newest step, the carry: the second
++  # rectangle is back on the page in the box it stood in, the first stays, and the desktop has nothing to undo.
++  slides = world.openFrameWith (new SlideWdgt), (new Point 700, 520), (new Point 20, 40)
++  yield "waitNoInputsOngoing"
++  page = slides.workpiece()
++  rectanglesOnPage = -> page.children.filter (w) -> w.constructor is RectangleWdgt
++  yield from dragTo.call @, (rectangleCellOf slides), page.position().add new Point 200, 150
++  [stays] = rectanglesOnPage()
++  yield from dragTo.call @, (rectangleCellOf slides), page.position().add new Point 420, 270
++  [leaves] = rectanglesOnPage().filter (w) -> w isnt stays
++  boxOnPage = boxOn page, leaves
++  yield from dragTo.call @, leaves, new Point 1100, 500
++  @assertValuesEqual "(5) a rectangle carried from the page to the desktop stands there, a step of the desktop and of the page [on the desktop, the desktop can undo, the page can undo]",
++    "true|true|true", [(leaves.parent is world), world.canUndo(), page.canUndo()].join("|")
++  @pressMustLandOn page
++  @moveToAndClick_InputEvents page.position().add new Point 30, 380
++  yield "waitNoInputsOngoing"
++  park()
++  yield "waitNoInputsOngoing"
++  key "Meta+z"
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "(5) with the page clicked, Cmd+Z takes the carried rectangle back to the page, in the box it stood in, and leaves the other; the desktop then has nothing to undo [the carried one's box on the page, on the page, the other rests, the desktop can undo]",
++    boxOnPage + "|true|false|false", [(boxOn page, leaves), (leaves.parent is page), rests(stays), world.canUndo()].join("|")
++  each.fullDestroy() for each in [stays, leaves, slides]
++  yield "waitNoInputsOngoing"
++
++  # (6) ON A TURNED PAGE: a Slides window, 700 x 520 at (300, 160), a rectangle, 120 x 80, put on its page by a program,
++  # the window turned 20 degrees by the call a program turns one with. The rectangle dragged to 60% across and 45% down
++  # the page as it shows; Cmd+Z brings its corners back where they showed, Shift+Cmd+Z where the drag left them.
++  turned = world.openFrameWith (new SlideWdgt), (new Point 700, 520), (new Point 300, 160)
++  yield "waitNoInputsOngoing"
++  turnedPage = turned.workpiece()
++  onTurned = new RectangleWdgt (new Point 120, 80), blue
++  turnedPage.embed onTurned, at: turnedPage.position().add new Point 80, 60
++  yield "waitNoInputsOngoing"
++  turned.setRotationDegrees 20
++  park()
++  yield "waitNoInputsOngoing"
++  # a widget as it shows on the screen: its top left, top right and bottom left corners, rounded
++  cornersOnScreen = (w) ->
++    ((w.localPointToScreen corner).round() for corner in [w.topLeft(), w.topRight(), w.bottomLeft()]).join()
++  cornersAtFirst = cornersOnScreen onTurned
++  yield from dragTo.call @, onTurned, (@screenPointAtFractionOf turnedPage, [0.6, 0.45]).round()
++  cornersDragged = cornersOnScreen onTurned
++  @assertValuesEqual "the premise of (6): dragged on the turned page, the rectangle stands on it and shows elsewhere [on the page, where it showed]",
++    "true|false", [turnedPage.isAncestorOf(onTurned), (cornersDragged is cornersAtFirst)].join("|")
++  key "Meta+z"
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "(6) Cmd+Z brings its corners back to the screen points they showed at [its corners, on the page]",
++    cornersAtFirst + "|true", [cornersOnScreen(onTurned), turnedPage.isAncestorOf(onTurned)].join("|")
++  yield "waitForScreenshotReady"
++  # image_0: the Slides window turned 20 degrees; on its page, near the top left as the page shows, the blue rectangle,
++  # turned with it, put back by the undo and still the focus, in the selection ring.
++  takeScreenshot_InputEvents_Macro "SystemTest_macroAMoveIsAStepOnlyWhereStepsAreKept_image_0"
++  key "Shift+Meta+z"
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "(6) Shift+Cmd+Z brings them to the ones the drag left [its corners, on the page]",
++    cornersDragged + "|true", [cornersOnScreen(onTurned), turnedPage.isAncestorOf(onTurned)].join("|")
++  turned.fullDestroy()
++  yield "waitNoInputsOngoing"
++
++  # (7) IN A DOCUMENT'S FLOW, which arranges what it holds: a Docs window, 460 x 500 at (1100, 40); two rectangles
++  # carried from the desktop into its flow, the second under the first; then the second dragged by its grip above the
++  # first. The document has moved it and keeps no step, nor does the desktop: Cmd+Z leaves it where the person put it.
++  docs = world.openFrameWith (new DocumentWdgt), (new Point 460, 500), (new Point 1100, 40)
++  yield "waitNoInputsOngoing"
++  flow = docs.contents.contents
++  first = new RectangleWdgt (new Point 140, 80), blue
++  world.embed first, at: new Point 300, 200
++  second = new RectangleWdgt (new Point 140, 80), red
++  world.embed second, at: new Point 300, 400
++  yield "waitNoInputsOngoing"
++  yield from dragTo.call @, first, @contentPointOf docs
++  yield from dragTo.call @, second, (first.localPointToScreen first.bottomCenter()).add new Point 0, 60
++  inOrder = -> [first, second].map((w) -> flow.children.indexOf w)
++  [firstAt, secondAt] = inOrder()
++  dragItemByItsGripTo_InputEvents_Macro second, (first.localPointToScreen first.topCenter()).add new Point 0, 4
++  park()
++  yield "waitNoInputsOngoing"
++  above = ->
++    [firstNow, secondNow] = inOrder()
++    secondNow >= 0 and secondNow < firstNow
++  aboveOnceDragged = above()
++  key "Meta+z"
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "(7) the second rectangle, below the first in the document's flow, dragged by its grip stands above it, and still does after Cmd+Z, the desktop having no step [below at first, above once dragged, above after Cmd+Z, the desktop can undo]",
++    "true|true|true|false", [(firstAt >= 0 and secondAt > firstAt), aboveOnceDragged, above(), world.canUndo()].join("|")
++  docs.fullDestroy()
++  yield "waitNoInputsOngoing"
++
++  # (8) IN A FOLDER: a folder window at (100, 100) holding another folder's icon, which the person drags within it; Cmd+Z
++  # leaves it there.
++  folderWindow = new FolderWindowWdgt
++  world.add folderWindow
++  folderWindow.moveTo new Point 100, 100
++  folderPanel = folderWindow.contents.contents
++  filed = world.makeFolder "filed"
++  [filedIcon] = world.children.filter (c) -> c instanceof FolderShortcutWdgt and c.referencedWidget is filed
++  folderPanel.add filedIcon
++  yield "waitNoInputsOngoing"
++  boxAtFirst = boxOn folderPanel, filedIcon
++  yield from dragTo.call @, filedIcon, (@screenPointAtFractionOf folderWindow.contents, [0.7, 0.65]).round()
++  boxDragged = boxOn folderPanel, filedIcon
++  key "Meta+z"
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "(8) an icon dragged within the folder has moved, neither the folder nor the desktop has a step, and Cmd+Z leaves it where it was put [where it stood, the folder can undo, the desktop can undo, its box, in the folder]",
++    "false|false|false|" + boxDragged + "|true", [(boxDragged is boxAtFirst), folderPanel.canUndo(), world.canUndo(), (boxOn folderPanel, filedIcon), (filedIcon.parent is folderPanel)].join("|")
++
++  # the world as the test found it: the person's tool given back; the folders destroyed
++  world.user.holdDrawingChoice "tool", toolAsFound
++  each.fullDestroy() for each in [filedIcon, filed, folderWindow]
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the world holds no window, no rectangle and no folder's icon, and the bin no rectangle [windows, rectangles, folder icons, rectangles in the bin]",
++    "0|0|0|0", [world.windows().length, (world.children.filter (w) -> w.constructor is RectangleWdgt).length, (world.children.filter (w) -> w instanceof FolderShortcutWdgt).length, (world.binContents().filter (w) -> w instanceof RectangleWdgt).length].join("|")
++`
++};
+diff --git a/tests/SystemTest_macroRedoPutsAWidgetBackAsItsSurfaceKeptIt/SystemTest_macroRedoPutsAWidgetBackAsItsSurfaceKeptIt.js b/tests/SystemTest_macroRedoPutsAWidgetBackAsItsSurfaceKeptIt/SystemTest_macroRedoPutsAWidgetBackAsItsSurfaceKeptIt.js
+index 661399f32e..acde3b4f17 100644
+--- a/tests/SystemTest_macroRedoPutsAWidgetBackAsItsSurfaceKeptIt/SystemTest_macroRedoPutsAWidgetBackAsItsSurfaceKeptIt.js
++++ b/tests/SystemTest_macroRedoPutsAWidgetBackAsItsSurfaceKeptIt/SystemTest_macroRedoPutsAWidgetBackAsItsSurfaceKeptIt.js
+@@ -7,9 +7,9 @@ SystemTest_macroRedoPutsAWidgetBackAsItsSurfaceKeptIt = {
+     "timeRecorded": "2026-12-24T00:00:00.000Z",
+     "description": "Macro test: a rectangle made on a slide and taken back comes back, after the window was made larger, at the place and size its page's record of it grants on the larger page; two rectangles redone stand in the order they stood; one taken back from behind another comes back behind it; a turned one comes back turned; on the desktop one comes back in its box.",
+     "intent": "Verify that the redo of a widget made on a surface puts it back as the surface kept it (PanelWdgt._redoNoSettle, _putBackAtNoSettle). At the undo the step keeps the whole place the widget stood at (PanelWdgt.placeOf): its offset and extent, the record a slide's page keeps of its box in fractions of the page (StretchLayoutSpec.edges), its turn and the sibling right behind it. A page grants a child's box from its record, so the redo states the record again (StretchLayoutSpec.restate) and takes the box the page grants from it at its size then, never the pixels the widget had; and it puts the widget's figure back in front of the sibling it stood in front of (TreeNode.moveToStandInFrontOf), so one that stood behind another comes back behind it.",
+-    "scenario": "Open a Slides window (700 x 520 at (20, 40)) with its toolbar docked; hold no tool. Drag a rectangle out of the toolbar's cell to page point (200, 150); press Cmd+Z; make the window 280 wider and 208 taller by its grip; press Shift+Cmd+Z; take image_0. Destroy the rectangle. Drag rectangle A (blue) out to page point (260, 200) and B (red) to (380, 270), over A's corner; click the bare page; press Cmd+Z twice, then Shift+Cmd+Z twice; press Cmd+Z once and drag a third rectangle out to page point (640, 420). Destroy the three. Drag A and B out again as before; drag B to the desktop at (1500, 300); click the bare page; press Cmd+Z; drag B back to page point (380, 270); click the bare page; press Shift+Cmd+Z; take image_1. Destroy both. Drag a rectangle out to page point (400, 260), turn it 30 degrees by a program, press Cmd+Z and Shift+Cmd+Z. Drag a rectangle out onto the bare desktop at (1500, 560), press Cmd+Z and Shift+Cmd+Z. Destroy everything the test made and give the held tool back.",
++    "scenario": "Open a Slides window (700 x 520 at (20, 40)) with its toolbar docked; hold no tool. Drag a rectangle out of the toolbar's cell to page point (200, 150); press Cmd+Z; make the window 280 wider and 208 taller by its grip; press Shift+Cmd+Z; take image_0. Destroy the rectangle. Drag rectangle A (blue) out to page point (260, 200) and B (red) to (380, 270), over A's corner; click the bare page; press Cmd+Z twice, then Shift+Cmd+Z twice; press Cmd+Z once and drag a third rectangle out to page point (640, 420). Destroy the three. Drag A and B out again as before; put B on the desktop at (1420, 235) by a program (world.embed: no step); click the bare page; press Cmd+Z; put B back on the page by a program (page.embed), its middle at page point (380, 270); click the bare page; press Shift+Cmd+Z; take image_1. Destroy both. Drag a rectangle out to page point (400, 260), turn it 30 degrees by a program, press Cmd+Z and Shift+Cmd+Z. Drag a rectangle out onto the bare desktop at (1500, 560), press Cmd+Z and Shift+Cmd+Z. Destroy everything the test made and give the held tool back.",
+     "assertions": "Fixture: the page is in edit mode, empty, with no step. (1) After the redo on the larger page the rectangle's record is the one read before the undo, to 6 places of a fraction, and its box is the one that record grants on the page as it is now, larger than the box it had: a redo by pixels leaves it at its old offset and size. image_0 shows it. (2) GUARD (the order was so before the redo put it back): two undos and two redos leave the page holding, back to front, A then B; with B taken back again and a third rectangle made, there is nothing to redo. (3) A, taken back while B stood on the desktop, comes back behind B, which was put on the page meanwhile and stands over A's corner: a redo that adds in front leaves A in front. image_1 shows A under B. (4) GUARD: the turned rectangle comes back turned 30 degrees, three corners where they showed. (5) GUARD: the rectangle made on the desktop comes back in the box it had.",
+-    "provenance": "Authored 2026-12-24 for unit U1 of the plan that a surface's undo takes back a move and a resize (Fizzygum/docs/archive/undo-of-moves-and-resizes/undo-of-moves-and-resizes-plan.md, §8), whose put-back of a kept place the redo of a made widget uses first. Claims (1) and (3) were seen failing on the product before it. Every expected value is derived from the test's own acts: a record, a box, an order and corners read before the undo they must survive, and the box a record grants computed here, each edge rounded alone. High-level: the window's spot, the page points and the desktop spots are authored, not significant; the page is found by the window's workpiece, the cell by the tool it holds.",
++    "provenance": "Authored 2026-12-24 for unit U1 of the plan that a surface's undo takes back a move and a resize (Fizzygum/docs/archive/undo-of-moves-and-resizes/undo-of-moves-and-resizes-plan.md, §8), whose put-back of a kept place the redo of a made widget uses first. Claims (1) and (3) were seen failing on the product before it. Every expected value is derived from the test's own acts: a record, a box, an order and corners read before the undo they must survive, and the box a record grants computed here, each edge rounded alone. Restated 2026-12-29 for the one-order-of-undo plan's unit U3 (Fizzygum docs, one-order-of-undo-plan.md): in (3) B leaves the page and comes back by a program's embed, since a person's carry is a step of its own under that plan, which an undo would take back first. High-level: the window's spot, the page points and the desktop spots are authored, not significant; the page is found by the window's workpiece, the cell by the tool it holds.",
+     "tags": [
+         "macro",
+         "PanelWdgt",
+diff --git a/tests/SystemTest_macroRedoPutsAWidgetBackAsItsSurfaceKeptIt/SystemTest_macroRedoPutsAWidgetBackAsItsSurfaceKeptIt_automationCommands.js b/tests/SystemTest_macroRedoPutsAWidgetBackAsItsSurfaceKeptIt/SystemTest_macroRedoPutsAWidgetBackAsItsSurfaceKeptIt_automationCommands.js
+index 0d586a28f7..4ee00ad88c 100644
+--- a/tests/SystemTest_macroRedoPutsAWidgetBackAsItsSurfaceKeptIt/SystemTest_macroRedoPutsAWidgetBackAsItsSurfaceKeptIt_automationCommands.js
++++ b/tests/SystemTest_macroRedoPutsAWidgetBackAsItsSurfaceKeptIt/SystemTest_macroRedoPutsAWidgetBackAsItsSurfaceKeptIt_automationCommands.js
+@@ -134,20 +134,21 @@ SystemTest_macroRedoPutsAWidgetBackAsItsSurfaceKeptIt_automationCommands = {
+   each.fullDestroy() for each in [a, b, third]
+   yield "waitNoInputsOngoing"
+ 
+-  # (3) BACK BEHIND WHAT STOOD IN FRONT: A and B made as in (2); B carried off to the desktop; the bare page clicked and
+-  # A, the newest step whose widget stands on the page, taken back; B carried back over A's place; the bare page clicked
+-  # and A put back. A stood at the very back, so it comes back behind B.
++  # (3) BACK BEHIND WHAT STOOD IN FRONT: A and B made as in (2); B put on the desktop by a program (embed, which is no
++  # step: a person's carry is one, which an undo would take back first); the bare page clicked and A, the newest step
++  # whose widget stands on the page, taken back; B put back by a program, its middle at page point (380, 270), over
++  # A's place; the bare page clicked and A put back. A stood at the very back, so it comes back behind B.
+   a = yield from rectangleOnto.call @, page, (pagePoint 260, 200), blue
+   b = yield from rectangleOnto.call @, page, (pagePoint 380, 270), red
+   boxOfA = boxOn page, a
+-  @dragWidgetTo_InputEvents b, new Point 1500, 300
++  world.embed b, at: new Point 1420, 235
+   yield "waitNoInputsOngoing"
+   yield from clickTheBarePage.call @
+   key "Meta+z"
+   yield "waitNoInputsOngoing"
+   @assertValuesEqual "the premise of (3): with B on the desktop, Cmd+Z took back A [B on the desktop, A rests, the page's rectangles]",
+     "true|true|0", [(b.parent is world), rests(a), rectanglesOn(page).length].join("|")
+-  @dragWidgetTo_InputEvents b, pagePoint 380, 270
++  page.embed b, at: (pagePoint 380, 270).subtract b.extent().floorDivideBy 2
+   yield "waitNoInputsOngoing"
+   yield from clickTheBarePage.call @
+   key "Shift+Meta+z"
+diff --git a/tests/SystemTest_macroUndoPutsBackAWidgetAHandleChanged/SystemTest_macroUndoPutsBackAWidgetAHandleChanged.js b/tests/SystemTest_macroUndoPutsBackAWidgetAHandleChanged/SystemTest_macroUndoPutsBackAWidgetAHandleChanged.js
+index de749ac532..4d5b973908 100644
+--- a/tests/SystemTest_macroUndoPutsBackAWidgetAHandleChanged/SystemTest_macroUndoPutsBackAWidgetAHandleChanged.js
++++ b/tests/SystemTest_macroUndoPutsBackAWidgetAHandleChanged/SystemTest_macroUndoPutsBackAWidgetAHandleChanged.js
+@@ -6,10 +6,10 @@ var SystemTest_macroUndoPutsBackAWidgetAHandleChanged;
+ SystemTest_macroUndoPutsBackAWidgetAHandleChanged = {
+     "timeRecorded": "2026-12-24T00:00:00.000Z",
+     "description": "Macro test: a rectangle on a slide resized, moved and turned by its handles gets its size, place and turn back at Cmd+Z and loses them again at Shift+Cmd+Z; a press on a handle that does not travel is no step; a pencil mark, a text box and a window on the slide go back too, and so does a rectangle whose slide was resized since; a window on the desktop resized by its grip is no step.",
+-    "intent": "Verify that a handle's drag of a widget standing on a surface is one step of that surface: where the target stands is read at the drag's first sample (HandleWdgt.noteDragOfMyTargetBegins), never at the press, and the surface is told at the drag's end (HandleWdgt.endOfNonFloatDrag, PanelWdgt.notePlacedAgain), so its undo gives back what the drag changed and nothing else: the size, the place, or the turn, with the island a turn made gone again (PanelWdgt._putBackAtNoSettle). The undo of a drag whose writes are still waiting for the cycle's end supersedes them. A window's own grip is such a handle: a step of a page the window is nested on, none of the desktop (PanelWdgt.noteWidgetPlacedOnMe).",
++    "intent": "Verify that a handle's drag of a widget standing on a surface is one step of that surface: where the target stands is read at the drag's first sample (HandleWdgt.noteDragOfMyTargetBegins), never at the press, and the surface is told at the drag's end (HandleWdgt.endOfNonFloatDrag, PanelWdgt.noteGestureEnded), so its undo gives back what the drag changed and nothing else: the size, the place, or the turn, with the island a turn made gone again (PanelWdgt._putBackAtNoSettle). The undo of a drag whose writes are still waiting for the cycle's end supersedes them. A window's own grip is such a handle: a step of a page the window is nested on, none of the desktop (PanelWdgt.noteWidgetPlacedOnMe).",
+     "scenario": "Hold no tool. Open a Slides window (1040 x 800 at (20, 40)); drag a rectangle out of its cell to page point (240, 180) and choose its Resize/move… Drag its corner handle by (70, 40); press Cmd+Z, Shift+Cmd+Z. Drag its move handle by (60, 90), then its right side's handle by 50; press Cmd+Z twice and Shift+Cmd+Z twice, then Cmd+Z. Press its corner handle without moving. Drag its rotate handle 40 degrees; press Cmd+Z, Shift+Cmd+Z; click the page; take image_0. Show its handles, drag its corner handle by (40, 30); press Cmd+Z, Shift+Cmd+Z; destroy it. Draw a pencil line on the page; take image_1; drag its corner handle by (60, 40); press Cmd+Z; click the page; take image_1 again; destroy it. Put a text box on the page, type in it, end its edit, drag its corner handle by (120, 60), press Cmd+Z; destroy it. Put a small grey square and a red rectangle on the page, drag the red one its corner handle by (80, 50), make the window 200 narrower and 120 shorter by its grip, press Cmd+Z; then drag its corner handle, its move handle and the rectangle itself by the hand, pressing Cmd+Z after each. Put a window on the page, resize it by its grip, press Cmd+Z. Put a rectangle on the desktop, drag its move handle, press Cmd+Z; resize the Slides window by its grip. Begin, write, end and undo a drag of the red rectangle's corner handle in one step of the macro, then of its move handle. Drag its corner handle and have the browser cancel the drag, the button held; press Cmd+Z. Drag the grey square and press Cmd+Z; lift the rectangle off the page and have the browser cancel the drag. Destroy everything and give the person's choices back.",
+-    "assertions": "(1) After the corner handle's drag the rectangle is 70 wider and 40 taller, and what an undo acts on is the page; Cmd+Z gives it its first box, still on the page, and Shift+Cmd+Z the box the drag gave it. (2) A move by the move handle and a width by the side handle are two steps, taken back and taken again in order. (3) A press on the corner handle that does not travel leaves the box, and the step there was to redo. (4) Turned 40 degrees by its handle, the rectangle stands upright on the page itself, with no island round it, after Cmd+Z, and turned again after Shift+Cmd+Z; image_0 shows it turned. Turned, a resize by its corner handle is taken back and taken again. (5) A pencil mark resized and undone has its extent back, and the page shows the pixels it showed before the resize: image_1 is taken before it and after the undo. (6) A text box resized and undone has its box, the size its letters show at and its letters back. (7) With the page made smaller since, Cmd+Z gives the rectangle the record it had before the handle's drag, to 6 places; on that page, whose size leaves the record's edges between pixels, a corner handle's drag, a move handle's and the hand's, each undone, leave its box to the pixel and its record to 6 places. (8) A window on the page resized by its grip has its box back at Cmd+Z; a rectangle on the desktop moved by its move handle too; the Slides window resized by its grip leaves the desktop with nothing to undo and that step to redo. (9) A handle's drag undone in the same turn, before its write is applied, leaves the rectangle in its box, with its record. (10) A corner handle's drag the browser cancels keeps what it did and is a step, taken back by Cmd+Z; a rectangle lifted off the page when the browser cancels the drag stands on the desktop, and is a step of neither surface.",
+-    "provenance": "Authored 2026-12-24 for unit U3 of the plan that a surface's undo takes back a move, a resize and a turn (Fizzygum/docs/archive/undo-of-moves-and-resizes/undo-of-moves-and-resizes-plan.md, §8, its rows D1 and D3): before it no handle's drag was a step, and Cmd+Z after one sent the newest made widget to the bin. Every expected value is derived from the test's own acts: a box, a record or an angle read before the drag, or the displacement the drag was given. High-level: the window's spot, the drop points and the displacements are authored, not significant; the page is found by the window's workpiece, the cell by the tool it holds, a handle by its type and its target.",
++    "assertions": "(1) After the corner handle's drag the rectangle is 70 wider and 40 taller, and what an undo acts on is the page; Cmd+Z gives it its first box, still on the page, and Shift+Cmd+Z the box the drag gave it. (2) A move by the move handle and a width by the side handle are two steps, taken back and taken again in order. (3) A press on the corner handle that does not travel leaves the box, and the step there was to redo. (4) Turned 40 degrees by its handle, the rectangle stands upright on the page itself, with no island round it, after Cmd+Z, and turned again after Shift+Cmd+Z; image_0 shows it turned. Turned, a resize by its corner handle is taken back and taken again. (5) A pencil mark resized and undone has its extent back, and the page shows the pixels it showed before the resize: image_1 is taken before it and after the undo. (6) A text box resized and undone has its box, the size its letters show at and its letters back. (7) With the page made smaller since, Cmd+Z gives the rectangle the record it had before the handle's drag, to 6 places; on that page, whose size leaves the record's edges between pixels, a corner handle's drag, a move handle's and the hand's, each undone, leave its box to the pixel and its record to 6 places. (8) A window on the page resized by its grip has its box back at Cmd+Z; a rectangle on the desktop moved by its move handle too; the Slides window resized by its grip leaves the desktop with nothing to undo and that step to redo. (9) A handle's drag undone in the same turn, before its write is applied, leaves the rectangle in its box, with its record. (10) A corner handle's drag the browser cancels keeps what it did and is a step, taken back by Cmd+Z; a rectangle lifted off the page when the browser cancels the drag stands on the desktop, a step of both surfaces as a carry there is: the page's step to redo is gone, and Cmd+Z takes the rectangle back to the page, in its box and with its record.",
++    "provenance": "Authored 2026-12-24 for unit U3 of the plan that a surface's undo takes back a move, a resize and a turn (Fizzygum/docs/archive/undo-of-moves-and-resizes/undo-of-moves-and-resizes-plan.md, §8, its rows D1 and D3): before it no handle's drag was a step, and Cmd+Z after one sent the newest made widget to the bin. Every expected value is derived from the test's own acts: a box, a record or an angle read before the drag, or the displacement the drag was given. Restated 2026-12-29 for the one-order-of-undo plan's unit U3 (Fizzygum docs, one-order-of-undo-plan.md): a widget a person carries from one surface to another is one step of both, where it was a step of neither. High-level: the window's spot, the drop points and the displacements are authored, not significant; the page is found by the window's workpiece, the cell by the tool it holds, a handle by its type and its target.",
+     "tags": [
+         "macro",
+         "HandleWdgt",
+diff --git a/tests/SystemTest_macroUndoPutsBackAWidgetAHandleChanged/SystemTest_macroUndoPutsBackAWidgetAHandleChanged_automationCommands.js b/tests/SystemTest_macroUndoPutsBackAWidgetAHandleChanged/SystemTest_macroUndoPutsBackAWidgetAHandleChanged_automationCommands.js
+index d214a3195c..67b6c91e11 100644
+--- a/tests/SystemTest_macroUndoPutsBackAWidgetAHandleChanged/SystemTest_macroUndoPutsBackAWidgetAHandleChanged_automationCommands.js
++++ b/tests/SystemTest_macroUndoPutsBackAWidgetAHandleChanged/SystemTest_macroUndoPutsBackAWidgetAHandleChanged_automationCommands.js
+@@ -334,8 +334,9 @@ SystemTest_macroUndoPutsBackAWidgetAHandleChanged_automationCommands = {
+ 
+   # (10) A DRAG THE BROWSER TAKES AWAY. The corner handle's drag, cancelled with the button held, reaches its end all the
+   # same: what it did stands, and is a step. The rectangle lifted off the page and cancelled lands on the desktop, where
+-  # it visibly is: it left the page and stood on no desktop before, so neither has a step of it. The grey square, which
+-  # stays, was dragged and taken back first, so the page has a step to redo that a step recorded would drop.
++  # it visibly is, as a carry there leaves it: one step of the page and of the desktop, which Cmd+Z takes back. The
++  # grey square, which stays, was dragged and taken back first, so the page has a step to redo, which the step
++  # recorded drops.
+   secondBefore = stateOfSecond()
+   takenAway = (w, delta) ->
+     from = w.localPointToScreen w.center()
+@@ -371,8 +372,12 @@ SystemTest_macroUndoPutsBackAWidgetAHandleChanged_automationCommands = {
+   carriedAtCancel = world.hand.isThisPointerFloatDraggingSomething()
+   @syntheticEventsPointerCancel_InputEvents()
+   yield "waitNoInputsOngoing"
+-  @assertValuesEqual "(10) a rectangle lifted off the page and cancelled stands on the desktop, a step of neither: the page still has the step to redo [carried at the cancel, on the desktop, the page could redo before and can now, the desktop can undo and redo what it could]",
+-    "true|true|true|true|" + desktopBefore, [carriedAtCancel, (second.parent is world), redoableBefore, page.canRedo(), desktopSteps()].join("|")
++  @assertValuesEqual "(10) a rectangle lifted off the page and cancelled stands on the desktop, a step of both, as a carry there is: the page's step to redo is gone, and the desktop, which had nothing, has a step to undo [carried at the cancel, on the desktop, the page could redo before and can now, the desktop's steps before, and now]",
++    "true|true|true|false|false,false|true,false", [carriedAtCancel, (second.parent is world), redoableBefore, page.canRedo(), desktopBefore, desktopSteps()].join("|")
++  key "Meta+z"
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "(10) Cmd+Z takes it back to the page, in its box and with its record [on the page, its state]",
++    "true|" + secondBefore, [(second.parent is page), stateOfSecond()].join("|")
+   second.fullDestroy()
+   yield "waitNoInputsOngoing"
+ 
+diff --git a/tests/SystemTest_macroUndoPutsBackAWidgetMovedOnASlide/SystemTest_macroUndoPutsBackAWidgetMovedOnASlide.js b/tests/SystemTest_macroUndoPutsBackAWidgetMovedOnASlide/SystemTest_macroUndoPutsBackAWidgetMovedOnASlide.js
+index fd55b8eb38..8822a37055 100644
+--- a/tests/SystemTest_macroUndoPutsBackAWidgetMovedOnASlide/SystemTest_macroUndoPutsBackAWidgetMovedOnASlide.js
++++ b/tests/SystemTest_macroUndoPutsBackAWidgetMovedOnASlide/SystemTest_macroUndoPutsBackAWidgetMovedOnASlide.js
+@@ -6,7 +6,7 @@ var SystemTest_macroUndoPutsBackAWidgetMovedOnASlide;
+ SystemTest_macroUndoPutsBackAWidgetMovedOnASlide = {
+     "timeRecorded": "2026-12-24T00:00:00.000Z",
+     "description": "Macro test: a rectangle dragged across a slide goes back where it stood, behind what it stood behind, at Cmd+Z, and comes forward again at Shift+Cmd+Z; two drags are two steps; a drag back to the very place is none; moves and makings are undone in one order; an undo after a resize of the window follows the page; the menu's Pick up is a move like a drag; a text box typed in and dragged goes back with its letters whole.",
+-    "intent": "Verify that a widget a person moves within a slide's page is a step of the page. The hand reads where a widget stands as a person lifts it, before the lift resolves what comes onto it (ActivePointerWdgt.noteAboutToLift, PanelWdgt.standingOf), and once the drop is over tells the surface the widget stands on again (PanelWdgt.notePlacedAgain, PanelWdgt.noteWidgetPlacedOnMe). The page keeps, of where the widget stood, only the aspects the gesture changed: its place and, since a drop on a page brings a widget forward, its order; a gesture that changed neither is no step. The page's undo puts those back and its redo the ones the gesture left (PanelWdgt._swapPlaceOfNoSettle), on a resized page by the record it keeps of the widget's box, and neither moves the editor focus. What an undo acts on is the page, while it has a step, though a text box with typing of its own is selected (WorldWdgt.undoSubject).",
++    "intent": "Verify that a widget a person moves within a slide's page is a step of the page. The hand reads where a widget stands as a person lifts it, before the lift resolves what comes onto it (ActivePointerWdgt.noteAboutToLift, PanelWdgt.standingOf), and once the drop is over tells the surface the widget stands on again (PanelWdgt.noteGestureEnded, PanelWdgt.noteWidgetPlacedOnMe). The page keeps, of where the widget stood, only the aspects the gesture changed: its place and, since a drop on a page brings a widget forward, its order; a gesture that changed neither is no step. The page's undo puts those back and its redo the ones the gesture left (PanelWdgt._swapPlaceOfNoSettle), on a resized page by the record it keeps of the widget's box, and neither moves the editor focus. What an undo acts on is the page, while it has a step, though a text box with typing of its own is selected (WorldWdgt.undoSubject).",
+     "scenario": "Open a Slides window (1040 x 800 at (20, 40)) with its toolbar docked; hold no tool. Drag R1 (blue) out of the toolbar's cell to page point (240, 180) and R2 (red) to (360, 260), over R1's corner. Drag R1 to (700, 480); press Cmd+Z, take image_0; press Shift+Cmd+Z, take image_1. Drag R2 to (200, 560), then to (520, 150); press Cmd+Z twice. Press R1, carry it 160 left and 120 up and back to the press point, let go; press Cmd+Z. Drag R3 (green) out of the cell to (820, 120), drag R1 to (700, 480), press Cmd+Z twice. Drag R1 to (700, 480), make the window 200 narrower and 160 shorter by its grip, press Cmd+Z; make the window as it was. Pick R1 up by its menu's row and click page point (640, 420) to put it down; press Cmd+Z. Drag R1 to (700, 480), click the bare page, press Cmd+Z. Put a text box reading Hello on the page, type !? at its end, press Escape, drag it by its body, press Cmd+Z; click after its last letter, press Cmd+Z, then Escape. Destroy everything the test made and give the held tool back.",
+     "assertions": "Fixture: R1 and R2 stand on the page, R2 over R1's corner and in front. (1) After the drag R1 stands elsewhere, in front; Cmd+Z puts it in its first box behind R2, the bin holds neither, and the page can redo; image_0 shows R1 under R2 again. (2) Shift+Cmd+Z puts R1 in the box the drag left it in, in front, with nothing more to redo; image_1 shows it. (3) Through both the focus is R1 and an undo acts on the page. (4) After two drags of R2, Cmd+Z puts it where the first drag left it, and a second Cmd+Z in its first box, behind R1. (5) R1, in front, carried away and back to its very place in one stroke, stands as it stood and is no step: the page can still redo what (4) took back, which any recorded step drops, and the next Cmd+Z puts back R1's drag of (1). (6) With R3 made and then R1 dragged, one Cmd+Z puts R1 back and the next sends R3 to the bin. (7) With the window made smaller after R1's drag, Cmd+Z gives R1's record the one it had before the drag, to 6 places of a fraction, and the box that record grants on the page as it is then. (8) R1 picked up by its menu and put down by a click has moved; Cmd+Z puts it back. (9) With the bare page clicked after R1's drag, Cmd+Z puts R1 back and the focus is still the page. (10) The text box dragged after typing goes back to its first box at Cmd+Z with every letter, the undo acting on the page; opened for editing, Cmd+Z takes one letter.",
+     "provenance": "Authored 2026-12-24 for unit U2 of the plan that a surface's undo takes back a move and a resize (Fizzygum/docs/archive/undo-of-moves-and-resizes/undo-of-moves-and-resizes-plan.md, §8, and its rows D4, D5, D9 and D10): before it a move was no step, so Cmd+Z after a drag sent the newest widget made to the bin and left the dragged one where it was dropped. Every expected value is derived from the test's own acts: a box, a record or an order read before the gesture the undo must take back. High-level: the window's spot, the page points and the text's box are authored, not significant; the page is found by the window's workpiece, the cell by the tool it holds.",
+diff --git a/tests/SystemTest_macroUndoSkipsAMarkThatStandsElsewhere/SystemTest_macroUndoSkipsAMarkThatStandsElsewhere.js b/tests/SystemTest_macroUndoSkipsAMarkThatStandsElsewhere/SystemTest_macroUndoSkipsAMarkThatStandsElsewhere.js
+new file mode 100644
+index 0000000000..c9aa076228
+--- /dev/null
++++ b/tests/SystemTest_macroUndoSkipsAMarkThatStandsElsewhere/SystemTest_macroUndoSkipsAMarkThatStandsElsewhere.js
+@@ -0,0 +1,29 @@
++// HIGH-LEVEL "macro" SystemTest (the new style). Its per-test semantics are the mandatory
++// `intent` / `scenario` / `assertions` / `provenance` string fields below; HOW macro tests
++// work in general is documented on AutomatorPlayer._startTheTestsMacro.
++var SystemTest_macroUndoSkipsAMarkThatStandsElsewhere;
++
++SystemTest_macroUndoSkipsAMarkThatStandsElsewhere = {
++    "timeRecorded": "2026-12-22T00:00:00.000Z",
++    "description": "Macro test: an undo on a slide's page passes over a mark a program moved off the page and takes it again once it is put back; a mark carried within the page is put back where it was drawn, then taken back; a destroyed mark is let go of and the Undo cell dims; a redo passes over a mark taken out of the bin; and a floating paint toolbox's cells follow a program's move that no history announces.",
++    "intent": "Verify what a surface's history of marks counts as standing and resting (UndoHistory, held by PanelWdgt): an undo takes back the newest recorded mark still standing on the surface, seen through islands; a mark that left it with no step of its leaving (a program's embed elsewhere; a person's carry is a step of its own, SystemTest_macroACarriedWidgetIsOneStepOfBothItsSurfaces) is passed over and kept, so it counts again once back; one moved within it still stands, its move a step of its own (PanelWdgt.noteWidgetPlacedOnMe); a destroyed one is let go of as it dies (PanelWdgt._reactToChildRemoved). A redo puts back the newest undone mark still resting in the bin or on the shelf; one taken out of the bin is passed over. A death or a move nobody announces (a program's destroy, a program's embed, a program's restoreFromStorage) still reaches the Undo and Redo cells within a cycle: the surface tells no one, and the world compares what the undo subject answers once a cycle (WorldWdgt._keepEditingOnScreenNoSettle) and tells the toolbars when it differs.",
++    "scenario": "Open a Slides window by a program (world.openFrameWith, 600 x 480 at (60, 40)) and float a paint toolbox at (760, 60); the person holds black, the size step 2 and the pencil. Three pencil lines on the page from page column 60 to 300 along rows 60, 140 and 220 (A, B, C); the hand put down. Put C on the desktop at (1300, 500) by a program (world.embed); click the page near its bottom right corner; Cmd+Z. Destroy A by a program. Take the pencil, a line D along row 300, put the hand down; drag D by its middle to page point (180, 360); click the page; Cmd+Z twice. Put C back on the page by a program (page.embed) at the page point it was drawn at; click the page; Cmd+Z. Shift+Cmd+Z; carry C onto the desktop at (1300, 500) by a program (world.embed). Bring D out of the bin by a program (restoreFromStorage, at (1300, 650)); Shift+Cmd+Z. Give the person back the choices; destroy the marks on the desktop and in the bin, the Slides window and the toolbox.",
++    "assertions": "Every expected value is derived from the test's own strokes and moves. A cell's look on the screen is read over its box inset by 4 px: lit where pixels of theme.toolbarGlyph show and none of theme.toolbarGlyphDimmed, dimmed the other way round. A rests means WorldWdgt.binContents lists it. Fixture: three pencil marks on the page, the hand empty; C on the desktop, A and B on the page, the page focused. (1) Cmd+Z: B rests, off the page; C on the desktop where it was put; A on the page. (2) Before A's destroy Undo lit and the page's history names A (an oracle, read off its history's two lists); after it the history no longer names A and canUndo is false. (2b) After A's destroy, which no focus write and no history announces, Undo dimmed. (3) D kept, carried within the page and standing there moved; Cmd+Z: D on the page where it was drawn; Cmd+Z again: D rests, off the page. (4) C put back stands on the page, canUndo true, Undo lit; Cmd+Z: C rests. (5) Fixture: Shift+Cmd+Z puts C back, D rests, the focus on the page, Undo and Redo lit; after the program's embed of C onto the desktop: C on the desktop, the focus on the page, canUndo false, Undo dimmed and Redo lit. (6) D brought out of the bin stands on the desktop, canRedo false, Undo and Redo dimmed; Shift+Cmd+Z leaves D on the desktop where it was put. Last, no window, no mark in the world and none in the bin. No screenshot: every claim is a value or a cell's look.",
++    "provenance": "Authored 2026-12-22 for unit P11 of Fizzygum docs/plans/marks-as-widgets/marks-as-widgets-plan.md (§4.10 undo off a drawing; the unit's research, Fizzygum-tests/.scratch/marks-as-widgets/p11/RESEARCH.md §7.2, claims 1 to 6; claim 2's look read apart as (2b), so that a rule of the history and the cells' following of it each fail their own claim; claim 6 by the program's way, restoreFromStorage, since the harness page shows no bin window to drag out of). Its plants, one per rule, under Fizzygum-tests/.scratch/marks-as-widgets/p11/plants/, each header naming the claim it fails first. Restated 2026-12-29 for the one-order-of-undo plan's unit U3 (Fizzygum docs, one-order-of-undo-plan.md), under which a person's carry of a widget off its surface is a step of its own: C leaves the page and comes back by a program's embed, the leaving that is still no step, and the test is named for the rule it holds (before: SystemTest_macroUndoSkipsAMarkThePersonMoved). High-level: the windows' spots, the lines' rows and columns, the drop points and the parking spot are authored, not significant.",
++    "tags": [
++        "macro",
++        "SlideWdgt",
++        "StretchablePanelWdgt",
++        "PanelWdgt",
++        "MarkWdgt",
++        "PencilMarkWdgt",
++        "PaintToolbarWdgt",
++        "CommandButtonWdgt",
++        "WorldWdgt",
++        "keyboard",
++        "undo",
++        "assertion",
++        "no-screenshot"
++    ],
++    "testDuration": 60000
++};
+diff --git a/tests/SystemTest_macroUndoSkipsAMarkThatStandsElsewhere/SystemTest_macroUndoSkipsAMarkThatStandsElsewhere_automationCommands.js b/tests/SystemTest_macroUndoSkipsAMarkThatStandsElsewhere/SystemTest_macroUndoSkipsAMarkThatStandsElsewhere_automationCommands.js
+new file mode 100644
+index 0000000000..80a7457392
+--- /dev/null
++++ b/tests/SystemTest_macroUndoSkipsAMarkThatStandsElsewhere/SystemTest_macroUndoSkipsAMarkThatStandsElsewhere_automationCommands.js
+@@ -0,0 +1,227 @@
++// A HIGH-LEVEL "macro" test: the test IS its macro, which the harness compiles and starts once the world is reset.
++// What THIS test does is the mandatory `intent`, `scenario`, `assertions` and `provenance` string fields on its
++// metadata file (SystemTest_macroUndoSkipsAMarkThatStandsElsewhere.js); HOW macro tests work in general is documented on
++// AutomatorPlayer._startTheTestsMacro.
++var SystemTest_macroUndoSkipsAMarkThatStandsElsewhere_automationCommands;
++
++SystemTest_macroUndoSkipsAMarkThatStandsElsewhere_automationCommands = {
++    "mainMacroSource":
++`theTest_InputEvents_Macro = ->
++  # UNDO SKIPS A MARK THAT STANDS ELSEWHERE. A surface's history of marks (PanelWdgt's, UndoHistory) names the marks
++  # kept on it, and an undo takes back the newest one that still STANDS on it: a mark that left the surface with no
++  # step of its leaving (a program moved it off; a person's carry is a step, which an undo takes back first:
++  # SystemTest_macroACarriedWidgetIsOneStepOfBothItsSurfaces) is passed over and kept, so it counts again once it is
++  # back; a mark moved within the surface still stands, its move a step taken back before its making; a destroyed
++  # mark is let go of as it dies (PanelWdgt._reactToChildRemoved). A redo puts back the newest undone mark that still RESTS in the bin
++  # or on the shelf: one taken out of the bin is passed over. A death or a move nobody announces -- a program
++  # destroying a mark, moving one off the surface, or out of the bin -- still shows on the Undo and Redo cells within
++  # a cycle: the surface tells no one, and the world looks at what the undo subject answers once a cycle
++  # (WorldWdgt._keepEditingOnScreenNoSettle) and tells the toolbars when it differs.
++  #   Every expected value is derived here from the test's own strokes and moves, never read off the product's rule.
++  key = (k) => @syntheticEventsShortcutsAndSpecialKeys_InputEvents k
++  toolAsFound = world.user.heldDrawingChoice "tool"
++  inkAsFound = world.user.heldDrawingChoice "ink"
++  stepAsFound = world.user.heldDrawingChoice "sizeStep"
++  bareDesktop = new Point 1880, 840
++  park = => @syntheticEventsMouseMove_InputEvents bareDesktop, "no button"
++  # the marks standing on a surface, in the order they stand (the front one last); every mark standing in the world
++  marksOn = (surface) -> surface.children.filter (w) -> w instanceof MarkWdgt
++  marksInTheWorld = -> world.collectAllChildrenBottomToTopSuchThat (w) -> w instanceof MarkWdgt
++  # does a mark rest in the bin (as a program reads it, WorldWdgt.binContents)
++  rests = (mark) -> world.binContents().indexOf(mark) >= 0
++
++  # FIXTURE: a Slides window, 600 x 480 at (60, 40), opened as a program opens one round a slide, and its page; a
++  # paint toolbox floating on the desktop at (760, 60), working for the person; the person holds black, the size step
++  # 2 and the pencil, each by the person's own write.
++  slides = world.openFrameWith (new SlideWdgt), (new Point 600, 480), (new Point 60, 40)
++  yield "waitNoInputsOngoing"
++  page = slides.workpiece()
++  pagePoint = (dx, dy) -> page.position().add new Point dx, dy
++  bar = new PaintToolbarWdgt
++  barFrame = world.openFrameHuggingPayload bar, new Point 760, 60
++  world.user.holdDrawingChoice "ink", Color.BLACK
++  world.user.holdDrawingChoice "sizeStep", 2
++  world.user.holdDrawingChoice "tool", "PencilMarkWdgt"
++  park()
++  yield "waitNoInputsOngoing"
++  # the toolbox's cells, and the one holding the cell of the command named
++  cellsOf = (toolbar) -> toolbar.contents.childrenNotHandlesNorCarets().filter (c) -> c instanceof GlassBoxBottomWdgt
++  cellHolding = (commandName) -> cellsOf(bar).find (c) -> c.glassBoxItem()?.commandName is commandName
++  undoCell = cellHolding "undo"
++  redoCell = cellHolding "redo"
++  # THE SCREEN, read on the world's canvas in device pixels: a cell's LOOK as it is painted -- "lit" where its glyph
++  # shows in the theme's toolbar glyph ink and nowhere in the dimmed ink, "dimmed" the other way round. The box read
++  # is the cell's inset by 4 on every side, clear of any line along a band's edge; a colour is its three channels.
++  ratio = world.worldCanvas.width / world.width()
++  worldContext = world.worldCanvasContext
++  inkOnScreen = (color) -> (color.toString().match(/[0-9]+/g)[0...3]).join ","
++  glyphInk = inkOnScreen WorldWdgt.theme.toolbarGlyph
++  dimmedInk = inkOnScreen WorldWdgt.theme.toolbarGlyphDimmed
++  lookOnScreen = (cell) ->
++    topLeft = cell.localPointToScreen cell.topLeft()
++    left = Math.round (topLeft.x + 4) * ratio
++    top = Math.round (topLeft.y + 4) * ratio
++    width = Math.round (cell.width() - 8) * ratio
++    height = Math.round (cell.height() - 8) * ratio
++    data = (worldContext.getImageData left, top, width, height).data
++    inGlyphInk = 0
++    inDimmedInk = 0
++    for i in [0...data.length] by 4
++      colour = [data[i], data[i + 1], data[i + 2]].join ","
++      inGlyphInk += 1 if colour is glyphInk
++      inDimmedInk += 1 if colour is dimmedInk
++    return "lit" if inGlyphInk > 0 and inDimmedInk is 0
++    return "dimmed" if inDimmedInk > 0 and inGlyphInk is 0
++    "neither (" + inGlyphInk + " pixels in the glyph ink, " + inDimmedInk + " in the dimmed ink)"
++  looks = -> [(lookOnScreen undoCell), (lookOnScreen redoCell)].join "|"
++  # a pencil line on the page along page row y, from page column 60 to 300, the press declared on the page, the
++  # pointer parked after it; answers the mark it kept. Run as lineOnPage.call @, y, so @ is the toolkit.
++  lineOnPage = (y) ->
++    before = marksOn(page).slice()
++    @pressMustLandOn page
++    @strokeOnDrawing_InputEvents (pagePoint 60, y), (pagePoint 300, y)
++    yield "waitNoInputsOngoing"
++    park()
++    yield "waitNoInputsOngoing"
++    (marksOn(page).filter (m) -> m not in before)[0]
++  # a mark carried by a person's drag, its middle taken (on its ink: a horizontal line runs through its box's middle
++  # row) and dropped at the screen point given, the pointer parked after it; run as carry.call @, mark, to
++  carry = (mark, to) ->
++    @dragWidgetTo_InputEvents mark, to
++    yield "waitNoInputsOngoing"
++    park()
++    yield "waitNoInputsOngoing"
++  # the page given the editor focus by a person's click near its bottom right corner, where no mark stands, the hand
++  # empty; run as focusThePage.call @
++  focusThePage = ->
++    @moveToAndClickAtFractionOf_InputEvents page, [0.9, 0.9]
++    yield "waitNoInputsOngoing"
++    park()
++    yield "waitNoInputsOngoing"
++  # macro-private-call-sanctioned: an ORACLE -- whether the page's history still names a mark (read off its two lists), which no public query answers
++  remembered = (mark) -> (page._history?.undoSteps.concat(page._history.redoSteps) ? []).some (step) -> step.widget is mark
++
++  @assertValuesEqual "the fixture: the Slides window in edit mode, its page a stretchable panel; the paint toolbox floats, working for the person, holding an Undo cell and a Redo cell, whose two glyph inks differ; no mark anywhere [edit mode, the page's class, the toolbox's window, an Undo cell, a Redo cell, the inks differ, the world's marks]",
++    "true|StretchablePanelWdgt|none|true|true|true|0", [slides.isInEditMode(), page.constructor.name, (if bar.hostWindow()? then "a window" else "none"), undoCell?, redoCell?, glyphInk isnt dimmedInk, marksInTheWorld().length].join("|")
++
++  # THREE MARKS, A, B and C, pencil lines along page rows 60, 140 and 220; then the hand put down by the person's own
++  # write, so a press on a mark takes the mark (with a tool in hand it would be a stroke on the page).
++  a = yield from lineOnPage.call @, 60
++  b = yield from lineOnPage.call @, 140
++  c = yield from lineOnPage.call @, 220
++  world.user.holdDrawingChoice "tool", undefined
++  park()
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the fixture: three pencil marks A, B and C stand on the page, and the person's hand is empty [the page's marks, their classes, the person's tool]",
++    "3|PencilMarkWdgt,PencilMarkWdgt,PencilMarkWdgt|none", [marksOn(page).length, ([a, b, c].map (m) -> m?.constructor.name).join(","), (world.user.heldDrawingChoice("tool") ? "none")].join("|")
++
++  # (1) A MARK MOVED OFF IS PASSED OVER: C put on the desktop at (1300, 500) by a program (embed, which is no step);
++  # the page given the focus by a click; Cmd+Z takes back B, the newest mark still standing on the page, and leaves C
++  # where it was put. A history that took C wherever it stands would send C to the bin.
++  cDrawnAt = c.position().subtract page.position()
++  world.embed c, at: new Point 1300, 500
++  yield "waitNoInputsOngoing"
++  cPlace = c.position().toString()
++  yield from focusThePage.call @
++  @assertValuesEqual "the fixture: C stands on the desktop, A and B on the page, and the page has the focus [C on the desktop, A on the page, B on the page, the focus is the page]",
++    "true|true|true|true", [(c.parent is world), page.isAncestorOf(a), page.isAncestorOf(b), (world.editorFocusWdgt is page)].join("|")
++  key "Meta+z"
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "(1) Cmd+Z takes back B, the newest mark still on the page, and leaves C on the desktop where it was put [B rests, B on the page, C on the desktop, C's place, A on the page]",
++    ["true", "false", "true", cPlace, "true"].join("|"), [rests(b), page.isAncestorOf(b), (c.parent is world), c.position().toString(), page.isAncestorOf(a)].join("|")
++
++  # (2) A DESTROYED MARK IS LET GO OF: A destroyed by a program. Nothing the page recorded stands on it now (C stands
++  # on the desktop), so the page has nothing to undo; the page's history no longer names A. A history that kept the
++  # dead mark would still name it. (2b) THE CELLS FOLLOW A DEATH NOBODY ANNOUNCES: the focus stays where it is and
++  # the page tells no one of the death, yet the Undo cell shows dimmed in the cycles after (the world reads what the
++  # subject of an undo answers every cycle).
++  yield "waitForScreenshotReady"
++  @assertValuesEqual "the fixture: before A is destroyed, Undo shows lit on the screen (A stands), and the page's history names A [Undo's look, A named]", "lit|true", [lookOnScreen(undoCell), remembered(a)].join("|")
++  a.fullDestroy()
++  yield "waitNoInputsOngoing"
++  yield "waitForScreenshotReady"
++  @assertValuesEqual "(2) once A is destroyed the page's history no longer names it, and the page has nothing to undo [A named, canUndo]",
++    "false|false", [remembered(a), page.canUndo()].join("|")
++  @assertValuesEqual "(2b) the cells follow a death nobody announces: Undo shows dimmed on the screen [Undo's look]",
++    "dimmed", lookOnScreen(undoCell)
++
++  # (3) A MARK MOVED WITHIN STILL STANDS: a fourth mark, D, a pencil line along page row 300 (the pencil taken again,
++  # then put down); D carried within the page, its middle dropped at page point (180, 360); the page given the focus
++  # again; Cmd+Z puts D back where it was drawn, and a second Cmd+Z takes it back. A history that let go of a mark as
++  # it left the page, even to come back, would have nothing to undo here and leave D where it was carried.
++  world.user.holdDrawingChoice "tool", "PencilMarkWdgt"
++  d = yield from lineOnPage.call @, 300
++  world.user.holdDrawingChoice "tool", undefined
++  park()
++  yield "waitNoInputsOngoing"
++  dDrawnAt = d.position().toString()
++  yield from carry.call @, d, pagePoint 180, 360
++  @assertValuesEqual "the fixture: D was kept, and carried within the page it stands on the page still, moved [kept, D on the page, moved]",
++    "true|true|true", [d?, page.isAncestorOf(d), (d.center().y - page.top()) > 330].join("|")
++  yield from focusThePage.call @
++  key "Meta+z"
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "(3) Cmd+Z puts back D, moved within the page, where it was drawn [D rests, D on the page, D's place]",
++    ["false", "true", dDrawnAt].join("|"), [rests(d), page.isAncestorOf(d), d.position().toString()].join("|")
++  key "Meta+z"
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "(3) a second Cmd+Z takes back D [D rests, D on the page]",
++    "true|false", [rests(d), page.isAncestorOf(d)].join("|")
++
++  # (4) A MARK MOVED BACK COUNTS AGAIN: C put back on the page by a program, at the page point it was drawn at; it
++  # stands on the page again, so the page has a mark to undo and Undo shows lit; the page given the focus again,
++  # Cmd+Z takes C back. A history that dropped C when an undo passed it over would have nothing to undo here.
++  page.embed c, at: page.position().add cDrawnAt
++  yield "waitNoInputsOngoing"
++  yield from focusThePage.call @
++  yield "waitForScreenshotReady"
++  @assertValuesEqual "(4) C put back stands on the page, the page has a mark to undo, and Undo shows lit on the screen [C on the page, canUndo, Undo's look]",
++    "true|true|lit", [page.isAncestorOf(c), page.canUndo(), lookOnScreen(undoCell)].join("|")
++  key "Meta+z"
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "(4) Cmd+Z takes back C [C rests, C on the page]", "true|false", [rests(c), page.isAncestorOf(c)].join("|")
++
++  # (5) THE CELLS FOLLOW A MOVE NOBODY ANNOUNCES: Shift+Cmd+Z puts C back on the page (C undone last; D still rests,
++  # to redo after it): Undo and Redo show lit. Then a program carries C onto the desktop (embed), the focus left on the
++  # page: no history changes, so nothing tells the cells; the page has nothing left standing to undo, and the Undo
++  # cell shows dimmed in the cycles after, the Redo cell lit still (D rests).
++  key "Shift+Meta+z"
++  yield "waitNoInputsOngoing"
++  yield "waitForScreenshotReady"
++  @assertValuesEqual "the fixture: Shift+Cmd+Z puts C back on the page, the focus is the page, and Undo and Redo show lit on the screen [C on the page, D rests, the focus is the page, Undo's look, Redo's look]",
++    "true|true|true|lit|lit", [page.isAncestorOf(c), rests(d), (world.editorFocusWdgt is page), looks()].join("|")
++  world.embed c, at: new Point 1300, 500
++  yield "waitNoInputsOngoing"
++  yield "waitForScreenshotReady"
++  @assertValuesEqual "(5) a program carries C onto the desktop, the focus left on the page: the page has nothing to undo, and Undo shows dimmed while Redo shows lit on the screen [C on the desktop, the focus is the page, canUndo, Undo's look, Redo's look]",
++    "true|true|false|dimmed|lit", [(c.parent is world), (world.editorFocusWdgt is page), page.canUndo(), looks()].join("|")
++
++  # (6) A REDO PASSES OVER A MARK TAKEN OUT OF THE BIN: D, the one left to redo, brought out of the bin onto the
++  # desktop by a program (restoreFromStorage, at (1300, 650)): the page has nothing to redo, the Redo cell shows
++  # dimmed, and Shift+Cmd+Z leaves D on the desktop where it was put. A history that took a mark back wherever it
++  # rests would put D back on the page.
++  d.restoreFromStorage at: new Point 1300, 650
++  yield "waitNoInputsOngoing"
++  yield "waitForScreenshotReady"
++  dPlace = d.position().toString()
++  @assertValuesEqual "(6) D brought out of the bin stands on the desktop, the page has nothing to redo, and Undo and Redo show dimmed on the screen [D on the desktop, canRedo, Undo's look, Redo's look]",
++    "true|false|dimmed|dimmed", [(d.parent is world), page.canRedo(), looks()].join("|")
++  key "Shift+Meta+z"
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "(6) Shift+Cmd+Z leaves D on the desktop where it was put [D on the desktop, D's place, D on the page]",
++    ["true", dPlace, "false"].join("|"), [(d.parent is world), d.position().toString(), page.isAncestorOf(d)].join("|")
++
++  # the world as the test found it: the person's choices given back; the marks on the desktop and resting in the bin
++  # destroyed, then the Slides window and the toolbox
++  world.user.holdDrawingChoice "tool", toolAsFound
++  world.user.holdDrawingChoice "ink", inkAsFound
++  world.user.holdDrawingChoice "sizeStep", stepAsFound
++  each.fullDestroy() for each in world.desktopWidgets() when each instanceof MarkWdgt
++  each.fullDestroy() for each in world.binContents() when each instanceof MarkWdgt
++  slides.fullDestroy()
++  barFrame.fullDestroy()
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the world holds no window, no mark, and the bin no mark again [windows, marks in the world, marks in the bin]",
++    "0|0|0", [world.windows().length, marksInTheWorld().length, (world.binContents().filter (w) -> w instanceof MarkWdgt).length].join("|")
++`
++};
+diff --git a/tests/SystemTest_macroUndoSkipsAMarkThePersonMoved/SystemTest_macroUndoSkipsAMarkThePersonMoved.js b/tests/SystemTest_macroUndoSkipsAMarkThePersonMoved/SystemTest_macroUndoSkipsAMarkThePersonMoved.js
+deleted file mode 100644
+index 899c9f61bb..0000000000
+--- a/tests/SystemTest_macroUndoSkipsAMarkThePersonMoved/SystemTest_macroUndoSkipsAMarkThePersonMoved.js
++++ /dev/null
+@@ -1,29 +0,0 @@
+-// HIGH-LEVEL "macro" SystemTest (the new style). Its per-test semantics are the mandatory
+-// `intent` / `scenario` / `assertions` / `provenance` string fields below; HOW macro tests
+-// work in general is documented on AutomatorPlayer._startTheTestsMacro.
+-var SystemTest_macroUndoSkipsAMarkThePersonMoved;
+-
+-SystemTest_macroUndoSkipsAMarkThePersonMoved = {
+-    "timeRecorded": "2026-12-22T00:00:00.000Z",
+-    "description": "Macro test: an undo on a slide's page passes over a mark the person carried off the page and takes it again once carried back; a mark carried within the page is put back where it was drawn, then taken back; a destroyed mark is let go of and the Undo cell dims; a redo passes over a mark taken out of the bin; and a floating paint toolbox's cells follow a program's move that no history announces.",
+-    "intent": "Verify what a surface's history of marks counts as standing and resting (UndoHistory, held by PanelWdgt): an undo takes back the newest recorded mark still standing on the surface, seen through islands; a mark moved off it is passed over and kept, so it counts again once back; one moved within it still stands, its move a step of its own (PanelWdgt.noteWidgetPlacedOnMe); a destroyed one is let go of as it dies (PanelWdgt._reactToChildRemoved). A redo puts back the newest undone mark still resting in the bin or on the shelf; one taken out of the bin is passed over. A death or a move nobody announces (a program's destroy, a program's embed, a program's restoreFromStorage) still reaches the Undo and Redo cells within a cycle: the surface tells no one, and the world compares what the undo subject answers once a cycle (WorldWdgt._keepEditingOnScreenNoSettle) and tells the toolbars when it differs.",
+-    "scenario": "Open a Slides window by a program (world.openFrameWith, 600 x 480 at (60, 40)) and float a paint toolbox at (760, 60); the person holds black, the size step 2 and the pencil. Three pencil lines on the page from page column 60 to 300 along rows 60, 140 and 220 (A, B, C); the hand put down. Drag C by its middle to the desktop at (1300, 500); click the page near its bottom right corner; Cmd+Z. Destroy A by a program. Take the pencil, a line D along row 300, put the hand down; drag D by its middle to page point (180, 360); click the page; Cmd+Z twice. Drag C back by its middle to page point (180, 220); click the page; Cmd+Z. Shift+Cmd+Z; carry C onto the desktop at (1300, 500) by a program (world.embed). Bring D out of the bin by a program (restoreFromStorage, at (1300, 650)); Shift+Cmd+Z. Give the person back the choices; destroy the marks on the desktop and in the bin, the Slides window and the toolbox.",
+-    "assertions": "Every expected value is derived from the test's own strokes and moves. A cell's look on the screen is read over its box inset by 4 px: lit where pixels of theme.toolbarGlyph show and none of theme.toolbarGlyphDimmed, dimmed the other way round. A rests means WorldWdgt.binContents lists it. Fixture: three pencil marks on the page, the hand empty; C on the desktop, A and B on the page, the page focused. (1) Cmd+Z: B rests, off the page; C on the desktop where it was dropped; A on the page. (2) Before A's destroy Undo lit and the page's history names A (an oracle, read off its history's two lists); after it the history no longer names A and canUndo is false. (2b) After A's destroy, which no focus write and no history announces, Undo dimmed. (3) D kept, carried within the page and standing there moved; Cmd+Z: D on the page where it was drawn; Cmd+Z again: D rests, off the page. (4) C carried back stands on the page, canUndo true, Undo lit; Cmd+Z: C rests. (5) Fixture: Shift+Cmd+Z puts C back, D rests, the focus on the page, Undo and Redo lit; after the program's embed of C onto the desktop: C on the desktop, the focus on the page, canUndo false, Undo dimmed and Redo lit. (6) D brought out of the bin stands on the desktop, canRedo false, Undo and Redo dimmed; Shift+Cmd+Z leaves D on the desktop where it was put. Last, no window, no mark in the world and none in the bin. No screenshot: every claim is a value or a cell's look.",
+-    "provenance": "Authored 2026-12-22 for unit P11 of Fizzygum docs/plans/marks-as-widgets/marks-as-widgets-plan.md (§4.10 undo off a drawing; the unit's research, Fizzygum-tests/.scratch/marks-as-widgets/p11/RESEARCH.md §7.2, claims 1 to 6; claim 2's look read apart as (2b), so that a rule of the history and the cells' following of it each fail their own claim; claim 6 by the program's way, restoreFromStorage, since the harness page shows no bin window to drag out of). Its plants, one per rule, under Fizzygum-tests/.scratch/marks-as-widgets/p11/plants/, each header naming the claim it fails first. High-level: the windows' spots, the lines' rows and columns, the drop points and the parking spot are authored, not significant.",
+-    "tags": [
+-        "macro",
+-        "SlideWdgt",
+-        "StretchablePanelWdgt",
+-        "PanelWdgt",
+-        "MarkWdgt",
+-        "PencilMarkWdgt",
+-        "PaintToolbarWdgt",
+-        "CommandButtonWdgt",
+-        "WorldWdgt",
+-        "keyboard",
+-        "undo",
+-        "assertion",
+-        "no-screenshot"
+-    ],
+-    "testDuration": 60000
+-};
+diff --git a/tests/SystemTest_macroUndoSkipsAMarkThePersonMoved/SystemTest_macroUndoSkipsAMarkThePersonMoved_automationCommands.js b/tests/SystemTest_macroUndoSkipsAMarkThePersonMoved/SystemTest_macroUndoSkipsAMarkThePersonMoved_automationCommands.js
+deleted file mode 100644
+index a766867bae..0000000000
+--- a/tests/SystemTest_macroUndoSkipsAMarkThePersonMoved/SystemTest_macroUndoSkipsAMarkThePersonMoved_automationCommands.js
++++ /dev/null
+@@ -1,224 +0,0 @@
+-// A HIGH-LEVEL "macro" test: the test IS its macro, which the harness compiles and starts once the world is reset.
+-// What THIS test does is the mandatory `intent`, `scenario`, `assertions` and `provenance` string fields on its
+-// metadata file (SystemTest_macroUndoSkipsAMarkThePersonMoved.js); HOW macro tests work in general is documented on
+-// AutomatorPlayer._startTheTestsMacro.
+-var SystemTest_macroUndoSkipsAMarkThePersonMoved_automationCommands;
+-
+-SystemTest_macroUndoSkipsAMarkThePersonMoved_automationCommands = {
+-    "mainMacroSource":
+-`theTest_InputEvents_Macro = ->
+-  # UNDO SKIPS A MARK THE PERSON MOVED. A surface's history of marks (PanelWdgt's, UndoHistory) names the marks kept on
+-  # it, and an undo takes back the newest one that still STANDS on it: a mark moved off the surface is passed over and
+-  # kept, so it counts again once it is back; a mark moved within the surface still stands, its move a step taken back
+-  # before its making; a destroyed mark is let go
+-  # of as it dies (PanelWdgt._reactToChildRemoved). A redo puts back the newest undone mark that still RESTS in the bin
+-  # or on the shelf: one taken out of the bin is passed over. A death or a move nobody announces -- a program
+-  # destroying a mark, moving one off the surface, or out of the bin -- still shows on the Undo and Redo cells within
+-  # a cycle: the surface tells no one, and the world looks at what the undo subject answers once a cycle
+-  # (WorldWdgt._keepEditingOnScreenNoSettle) and tells the toolbars when it differs.
+-  #   Every expected value is derived here from the test's own strokes and moves, never read off the product's rule.
+-  key = (k) => @syntheticEventsShortcutsAndSpecialKeys_InputEvents k
+-  toolAsFound = world.user.heldDrawingChoice "tool"
+-  inkAsFound = world.user.heldDrawingChoice "ink"
+-  stepAsFound = world.user.heldDrawingChoice "sizeStep"
+-  bareDesktop = new Point 1880, 840
+-  park = => @syntheticEventsMouseMove_InputEvents bareDesktop, "no button"
+-  # the marks standing on a surface, in the order they stand (the front one last); every mark standing in the world
+-  marksOn = (surface) -> surface.children.filter (w) -> w instanceof MarkWdgt
+-  marksInTheWorld = -> world.collectAllChildrenBottomToTopSuchThat (w) -> w instanceof MarkWdgt
+-  # does a mark rest in the bin (as a program reads it, WorldWdgt.binContents)
+-  rests = (mark) -> world.binContents().indexOf(mark) >= 0
+-
+-  # FIXTURE: a Slides window, 600 x 480 at (60, 40), opened as a program opens one round a slide, and its page; a
+-  # paint toolbox floating on the desktop at (760, 60), working for the person; the person holds black, the size step
+-  # 2 and the pencil, each by the person's own write.
+-  slides = world.openFrameWith (new SlideWdgt), (new Point 600, 480), (new Point 60, 40)
+-  yield "waitNoInputsOngoing"
+-  page = slides.workpiece()
+-  pagePoint = (dx, dy) -> page.position().add new Point dx, dy
+-  bar = new PaintToolbarWdgt
+-  barFrame = world.openFrameHuggingPayload bar, new Point 760, 60
+-  world.user.holdDrawingChoice "ink", Color.BLACK
+-  world.user.holdDrawingChoice "sizeStep", 2
+-  world.user.holdDrawingChoice "tool", "PencilMarkWdgt"
+-  park()
+-  yield "waitNoInputsOngoing"
+-  # the toolbox's cells, and the one holding the cell of the command named
+-  cellsOf = (toolbar) -> toolbar.contents.childrenNotHandlesNorCarets().filter (c) -> c instanceof GlassBoxBottomWdgt
+-  cellHolding = (commandName) -> cellsOf(bar).find (c) -> c.glassBoxItem()?.commandName is commandName
+-  undoCell = cellHolding "undo"
+-  redoCell = cellHolding "redo"
+-  # THE SCREEN, read on the world's canvas in device pixels: a cell's LOOK as it is painted -- "lit" where its glyph
+-  # shows in the theme's toolbar glyph ink and nowhere in the dimmed ink, "dimmed" the other way round. The box read
+-  # is the cell's inset by 4 on every side, clear of any line along a band's edge; a colour is its three channels.
+-  ratio = world.worldCanvas.width / world.width()
+-  worldContext = world.worldCanvasContext
+-  inkOnScreen = (color) -> (color.toString().match(/[0-9]+/g)[0...3]).join ","
+-  glyphInk = inkOnScreen WorldWdgt.theme.toolbarGlyph
+-  dimmedInk = inkOnScreen WorldWdgt.theme.toolbarGlyphDimmed
+-  lookOnScreen = (cell) ->
+-    topLeft = cell.localPointToScreen cell.topLeft()
+-    left = Math.round (topLeft.x + 4) * ratio
+-    top = Math.round (topLeft.y + 4) * ratio
+-    width = Math.round (cell.width() - 8) * ratio
+-    height = Math.round (cell.height() - 8) * ratio
+-    data = (worldContext.getImageData left, top, width, height).data
+-    inGlyphInk = 0
+-    inDimmedInk = 0
+-    for i in [0...data.length] by 4
+-      colour = [data[i], data[i + 1], data[i + 2]].join ","
+-      inGlyphInk += 1 if colour is glyphInk
+-      inDimmedInk += 1 if colour is dimmedInk
+-    return "lit" if inGlyphInk > 0 and inDimmedInk is 0
+-    return "dimmed" if inDimmedInk > 0 and inGlyphInk is 0
+-    "neither (" + inGlyphInk + " pixels in the glyph ink, " + inDimmedInk + " in the dimmed ink)"
+-  looks = -> [(lookOnScreen undoCell), (lookOnScreen redoCell)].join "|"
+-  # a pencil line on the page along page row y, from page column 60 to 300, the press declared on the page, the
+-  # pointer parked after it; answers the mark it kept. Run as lineOnPage.call @, y, so @ is the toolkit.
+-  lineOnPage = (y) ->
+-    before = marksOn(page).slice()
+-    @pressMustLandOn page
+-    @strokeOnDrawing_InputEvents (pagePoint 60, y), (pagePoint 300, y)
+-    yield "waitNoInputsOngoing"
+-    park()
+-    yield "waitNoInputsOngoing"
+-    (marksOn(page).filter (m) -> m not in before)[0]
+-  # a mark carried by a person's drag, its middle taken (on its ink: a horizontal line runs through its box's middle
+-  # row) and dropped at the screen point given, the pointer parked after it; run as carry.call @, mark, to
+-  carry = (mark, to) ->
+-    @dragWidgetTo_InputEvents mark, to
+-    yield "waitNoInputsOngoing"
+-    park()
+-    yield "waitNoInputsOngoing"
+-  # the page given the editor focus by a person's click near its bottom right corner, where no mark stands, the hand
+-  # empty; run as focusThePage.call @
+-  focusThePage = ->
+-    @moveToAndClickAtFractionOf_InputEvents page, [0.9, 0.9]
+-    yield "waitNoInputsOngoing"
+-    park()
+-    yield "waitNoInputsOngoing"
+-  # macro-private-call-sanctioned: an ORACLE -- whether the page's history still names a mark (read off its two lists), which no public query answers
+-  remembered = (mark) -> (page._history?.undoSteps.concat(page._history.redoSteps) ? []).some (step) -> step.widget is mark
+-
+-  @assertValuesEqual "the fixture: the Slides window in edit mode, its page a stretchable panel; the paint toolbox floats, working for the person, holding an Undo cell and a Redo cell, whose two glyph inks differ; no mark anywhere [edit mode, the page's class, the toolbox's window, an Undo cell, a Redo cell, the inks differ, the world's marks]",
+-    "true|StretchablePanelWdgt|none|true|true|true|0", [slides.isInEditMode(), page.constructor.name, (if bar.hostWindow()? then "a window" else "none"), undoCell?, redoCell?, glyphInk isnt dimmedInk, marksInTheWorld().length].join("|")
+-
+-  # THREE MARKS, A, B and C, pencil lines along page rows 60, 140 and 220; then the hand put down by the person's own
+-  # write, so a press on a mark takes the mark (with a tool in hand it would be a stroke on the page).
+-  a = yield from lineOnPage.call @, 60
+-  b = yield from lineOnPage.call @, 140
+-  c = yield from lineOnPage.call @, 220
+-  world.user.holdDrawingChoice "tool", undefined
+-  park()
+-  yield "waitNoInputsOngoing"
+-  @assertValuesEqual "the fixture: three pencil marks A, B and C stand on the page, and the person's hand is empty [the page's marks, their classes, the person's tool]",
+-    "3|PencilMarkWdgt,PencilMarkWdgt,PencilMarkWdgt|none", [marksOn(page).length, ([a, b, c].map (m) -> m?.constructor.name).join(","), (world.user.heldDrawingChoice("tool") ? "none")].join("|")
+-
+-  # (1) A MARK MOVED OFF IS PASSED OVER: C carried off the page onto the desktop, its middle dropped at (1300, 500);
+-  # the page given the focus again by a click; Cmd+Z takes back B, the newest mark still standing on the page, and
+-  # leaves C where the person put it. A history that took C wherever it stands would send C to the bin.
+-  yield from carry.call @, c, new Point 1300, 500
+-  cPlace = c.position().toString()
+-  yield from focusThePage.call @
+-  @assertValuesEqual "the fixture: C stands on the desktop, A and B on the page, and the page has the focus [C on the desktop, A on the page, B on the page, the focus is the page]",
+-    "true|true|true|true", [(c.parent is world), page.isAncestorOf(a), page.isAncestorOf(b), (world.editorFocusWdgt is page)].join("|")
+-  key "Meta+z"
+-  yield "waitNoInputsOngoing"
+-  @assertValuesEqual "(1) Cmd+Z takes back B, the newest mark still on the page, and leaves C on the desktop where the person put it [B rests, B on the page, C on the desktop, C's place, A on the page]",
+-    ["true", "false", "true", cPlace, "true"].join("|"), [rests(b), page.isAncestorOf(b), (c.parent is world), c.position().toString(), page.isAncestorOf(a)].join("|")
+-
+-  # (2) A DESTROYED MARK IS LET GO OF: A destroyed by a program. Nothing the page recorded stands on it now (C stands
+-  # on the desktop), so the page has nothing to undo; the page's history no longer names A. A history that kept the
+-  # dead mark would still name it. (2b) THE CELLS FOLLOW A DEATH NOBODY ANNOUNCES: the focus stays where it is and
+-  # the page tells no one of the death, yet the Undo cell shows dimmed in the cycles after (the world reads what the
+-  # subject of an undo answers every cycle).
+-  yield "waitForScreenshotReady"
+-  @assertValuesEqual "the fixture: before A is destroyed, Undo shows lit on the screen (A stands), and the page's history names A [Undo's look, A named]", "lit|true", [lookOnScreen(undoCell), remembered(a)].join("|")
+-  a.fullDestroy()
+-  yield "waitNoInputsOngoing"
+-  yield "waitForScreenshotReady"
+-  @assertValuesEqual "(2) once A is destroyed the page's history no longer names it, and the page has nothing to undo [A named, canUndo]",
+-    "false|false", [remembered(a), page.canUndo()].join("|")
+-  @assertValuesEqual "(2b) the cells follow a death nobody announces: Undo shows dimmed on the screen [Undo's look]",
+-    "dimmed", lookOnScreen(undoCell)
+-
+-  # (3) A MARK MOVED WITHIN STILL STANDS: a fourth mark, D, a pencil line along page row 300 (the pencil taken again,
+-  # then put down); D carried within the page, its middle dropped at page point (180, 360); the page given the focus
+-  # again; Cmd+Z puts D back where it was drawn, and a second Cmd+Z takes it back. A history that let go of a mark as
+-  # it left the page, even to come back, would have nothing to undo here and leave D where it was carried.
+-  world.user.holdDrawingChoice "tool", "PencilMarkWdgt"
+-  d = yield from lineOnPage.call @, 300
+-  world.user.holdDrawingChoice "tool", undefined
+-  park()
+-  yield "waitNoInputsOngoing"
+-  dDrawnAt = d.position().toString()
+-  yield from carry.call @, d, pagePoint 180, 360
+-  @assertValuesEqual "the fixture: D was kept, and carried within the page it stands on the page still, moved [kept, D on the page, moved]",
+-    "true|true|true", [d?, page.isAncestorOf(d), (d.center().y - page.top()) > 330].join("|")
+-  yield from focusThePage.call @
+-  key "Meta+z"
+-  yield "waitNoInputsOngoing"
+-  @assertValuesEqual "(3) Cmd+Z puts back D, moved within the page, where it was drawn [D rests, D on the page, D's place]",
+-    ["false", "true", dDrawnAt].join("|"), [rests(d), page.isAncestorOf(d), d.position().toString()].join("|")
+-  key "Meta+z"
+-  yield "waitNoInputsOngoing"
+-  @assertValuesEqual "(3) a second Cmd+Z takes back D [D rests, D on the page]",
+-    "true|false", [rests(d), page.isAncestorOf(d)].join("|")
+-
+-  # (4) A MARK MOVED BACK COUNTS AGAIN: C carried back from the desktop onto the page, its middle dropped at page
+-  # point (180, 220), where it was made; it stands on the page again, so the page has a mark to undo and Undo shows
+-  # lit; the page given the focus again, Cmd+Z takes C back. A history that dropped C when an undo passed it over
+-  # would have nothing to undo here.
+-  yield from carry.call @, c, pagePoint 180, 220
+-  yield from focusThePage.call @
+-  yield "waitForScreenshotReady"
+-  @assertValuesEqual "(4) C carried back stands on the page, the page has a mark to undo, and Undo shows lit on the screen [C on the page, canUndo, Undo's look]",
+-    "true|true|lit", [page.isAncestorOf(c), page.canUndo(), lookOnScreen(undoCell)].join("|")
+-  key "Meta+z"
+-  yield "waitNoInputsOngoing"
+-  @assertValuesEqual "(4) Cmd+Z takes back C [C rests, C on the page]", "true|false", [rests(c), page.isAncestorOf(c)].join("|")
+-
+-  # (5) THE CELLS FOLLOW A MOVE NOBODY ANNOUNCES: Shift+Cmd+Z puts C back on the page (C undone last; D still rests,
+-  # to redo after it): Undo and Redo show lit. Then a program carries C onto the desktop (embed), the focus left on the
+-  # page: no history changes, so nothing tells the cells; the page has nothing left standing to undo, and the Undo
+-  # cell shows dimmed in the cycles after, the Redo cell lit still (D rests).
+-  key "Shift+Meta+z"
+-  yield "waitNoInputsOngoing"
+-  yield "waitForScreenshotReady"
+-  @assertValuesEqual "the fixture: Shift+Cmd+Z puts C back on the page, the focus is the page, and Undo and Redo show lit on the screen [C on the page, D rests, the focus is the page, Undo's look, Redo's look]",
+-    "true|true|true|lit|lit", [page.isAncestorOf(c), rests(d), (world.editorFocusWdgt is page), looks()].join("|")
+-  world.embed c, at: new Point 1300, 500
+-  yield "waitNoInputsOngoing"
+-  yield "waitForScreenshotReady"
+-  @assertValuesEqual "(5) a program carries C onto the desktop, the focus left on the page: the page has nothing to undo, and Undo shows dimmed while Redo shows lit on the screen [C on the desktop, the focus is the page, canUndo, Undo's look, Redo's look]",
+-    "true|true|false|dimmed|lit", [(c.parent is world), (world.editorFocusWdgt is page), page.canUndo(), looks()].join("|")
+-
+-  # (6) A REDO PASSES OVER A MARK TAKEN OUT OF THE BIN: D, the one left to redo, brought out of the bin onto the
+-  # desktop by a program (restoreFromStorage, at (1300, 650)): the page has nothing to redo, the Redo cell shows
+-  # dimmed, and Shift+Cmd+Z leaves D on the desktop where it was put. A history that took a mark back wherever it
+-  # rests would put D back on the page.
+-  d.restoreFromStorage at: new Point 1300, 650
+-  yield "waitNoInputsOngoing"
+-  yield "waitForScreenshotReady"
+-  dPlace = d.position().toString()
+-  @assertValuesEqual "(6) D brought out of the bin stands on the desktop, the page has nothing to redo, and Undo and Redo show dimmed on the screen [D on the desktop, canRedo, Undo's look, Redo's look]",
+-    "true|false|dimmed|dimmed", [(d.parent is world), page.canRedo(), looks()].join("|")
+-  key "Shift+Meta+z"
+-  yield "waitNoInputsOngoing"
+-  @assertValuesEqual "(6) Shift+Cmd+Z leaves D on the desktop where it was put [D on the desktop, D's place, D on the page]",
+-    ["true", dPlace, "false"].join("|"), [(d.parent is world), d.position().toString(), page.isAncestorOf(d)].join("|")
+-
+-  # the world as the test found it: the person's choices given back; the marks on the desktop and resting in the bin
+-  # destroyed, then the Slides window and the toolbox
+-  world.user.holdDrawingChoice "tool", toolAsFound
+-  world.user.holdDrawingChoice "ink", inkAsFound
+-  world.user.holdDrawingChoice "sizeStep", stepAsFound
+-  each.fullDestroy() for each in world.desktopWidgets() when each instanceof MarkWdgt
+-  each.fullDestroy() for each in world.binContents() when each instanceof MarkWdgt
+-  slides.fullDestroy()
+-  barFrame.fullDestroy()
+-  yield "waitNoInputsOngoing"
+-  @assertValuesEqual "the world holds no window, no mark, and the bin no mark again [windows, marks in the world, marks in the bin]",
+-    "0|0|0", [world.windows().length, marksInTheWorld().length, (world.binContents().filter (w) -> w instanceof MarkWdgt).length].join("|")
+-`
+-};
+diff --git a/tests/SystemTest_macroUndoTakesBackAWidgetMadeOnASurface/SystemTest_macroUndoTakesBackAWidgetMadeOnASurface.js b/tests/SystemTest_macroUndoTakesBackAWidgetMadeOnASurface/SystemTest_macroUndoTakesBackAWidgetMadeOnASurface.js
+index 879d6db028..33cb664071 100644
+--- a/tests/SystemTest_macroUndoTakesBackAWidgetMadeOnASurface/SystemTest_macroUndoTakesBackAWidgetMadeOnASurface.js
++++ b/tests/SystemTest_macroUndoTakesBackAWidgetMadeOnASurface/SystemTest_macroUndoTakesBackAWidgetMadeOnASurface.js
+@@ -5,11 +5,11 @@ var SystemTest_macroUndoTakesBackAWidgetMadeOnASurface;
+ 
+ SystemTest_macroUndoTakesBackAWidgetMadeOnASurface = {
+     "timeRecorded": "2026-12-24T00:00:00.000Z",
+-    "description": "Macro test: a rectangle dragged out of a Slides toolbar's cell onto the page, or onto the desktop, is a step of that surface: Cmd+Z sends it to the bin and leaves the surface the focus, Shift+Cmd+Z puts it back in the box it had; marks and widgets are taken back in one order; a rectangle that stood before is a step of the page it is moved within, and of neither once carried to the desktop; a made widget destroyed is forgotten.",
++    "description": "Macro test: a rectangle dragged out of a Slides toolbar's cell onto the page, or onto the desktop, is a step of that surface: Cmd+Z sends it to the bin and leaves the surface the focus, Shift+Cmd+Z puts it back in the box it had; marks and widgets are taken back in one order; a rectangle that stood before is placed again on the page it is moved within and moved once carried to the desktop, a step of both and nowhere a making; a made widget destroyed is forgotten.",
+     "intent": "Verify that a widget a person's drag newly makes is a step of the surface it is dropped on. The hand keeps, from the grab on, that what it carries stood in nothing (ActivePointerWdgt.grab) and tells the surface the widget comes to stand on once the drop is over (ActivePointerWdgt.drop, PanelWdgt.noteWidgetMadeOnMe), which records it beside the marks kept on it (UndoHistory). The surface's undo sends the newest to the bin and, where that widget held the editor focus, takes the focus itself (PanelWdgt._undoNoSettle), so the keys go on acting there; its redo puts it back at the offset it had. A drop of a widget that stood somewhere is a move: a step where it stays on its surface (PanelWdgt.noteWidgetPlacedOnMe), never a making where it lands.",
+     "scenario": "Open a Slides window (1040 x 800 at (20, 40)) with its Slides toolbar docked; hold no tool. Embed a rectangle (120 x 80) on the page by a program, drag it to page point (400, 200), then to the desktop at (1700, 200). Drag a rectangle out of the toolbar's cell to page point (250, 180); press Cmd+Z and take image_0; press Shift+Cmd+Z twice. Draw a pencil line along page row 40, drag a second rectangle out of the cell to page point (560, 420), press Cmd+Z twice and Shift+Cmd+Z twice, and take image_1. Drag a rectangle out of the cell onto the bare desktop at (1400, 560); press Cmd+Z, then Shift+Cmd+Z. Destroy the line, then the page's two rectangles. Destroy everything the test made and give the held choices back.",
+-    "assertions": "Fixture: the page is in edit mode and empty of rectangles, and neither it nor the desktop has a step. (1) The rectangle that stood on the page, dragged within it, has moved and is a step of the page; carried to the desktop, it leaves neither with a step to take back. (2) The rectangle dragged out of the cell stands on the page, is the focus and a step of the page, which is what an undo acts on. (3) Cmd+Z sends it to the bin; the page holds no rectangle, is the focus and has a step to redo; image_0 shows the page empty again. (4) Shift+Cmd+Z puts it back in the box read before the undo; a second one changes nothing. (5) With a line and a second rectangle made after it, two undos take the second rectangle, then the line, and two redos put back the line, then the rectangle, in its box and in front; image_1 shows the page after them. (6) A rectangle dropped on the bare desktop is the desktop's step: Cmd+Z sends it to the bin and leaves the desktop the focus, the page's steps and the rectangle that only moved untouched; Shift+Cmd+Z puts it back in its box. (7) With the line destroyed the page still has its rectangles to take back; with them destroyed it has nothing to undo or redo.",
+-    "provenance": "Authored 2026-12-24 for unit U3 of the plan that a surface's undo takes back any widget newly made on it (Fizzygum/docs/plans/undo-of-made-widgets/undo-of-made-widgets-plan.md, §7.2, claims 1 to 6 and 11): before it only a kept mark was a step, so a rectangle dropped on a slide could not be taken back. Every expected value is derived from the test's own drags, strokes and keys, a box from the one read before the undo it must survive. High-level: the window's spot, the page points and the desktop spots are authored, not significant; the page is found by the window's workpiece, the cell by the tool it holds.",
++    "assertions": "Fixture: the page is in edit mode and empty of rectangles, and neither it nor the desktop has a step. (1) The rectangle that stood on the page, dragged within it, has moved and is a step of the page; carried to the desktop, it is a step of both, a move and nowhere a making: the page keeps its placing and the move, the desktop the move (an oracle, the kinds of the steps each history keeps of it); the rectangle of (2) is a step of the page, made there, and none of the desktop, and after its undo the page keeps no step of it to undo. (2) The rectangle dragged out of the cell stands on the page, is the focus and a step of the page, which is what an undo acts on. (3) Cmd+Z sends it to the bin; the page holds no rectangle, is the focus and has a step to redo; image_0 shows the page empty again. (4) Shift+Cmd+Z puts it back in the box read before the undo; a second one changes nothing. (5) With a line and a second rectangle made after it, two undos take the second rectangle, then the line, and two redos put back the line, then the rectangle, in its box and in front; image_1 shows the page after them. (6) A rectangle dropped on the bare desktop is the desktop's step: Cmd+Z sends it to the bin and leaves the desktop the focus, the page's steps and the rectangle that only moved untouched; Shift+Cmd+Z puts it back in its box. (7) With the line destroyed the page still has its rectangles to take back; with them destroyed it still has the carry of the rectangle that stood before, and with that one destroyed too it has nothing to undo or redo.",
++    "provenance": "Authored 2026-12-24 for unit U3 of the plan that a surface's undo takes back any widget newly made on it (Fizzygum/docs/plans/undo-of-made-widgets/undo-of-made-widgets-plan.md, §7.2, claims 1 to 6 and 11): before it only a kept mark was a step, so a rectangle dropped on a slide could not be taken back. Every expected value is derived from the test's own drags, strokes and keys, a box from the one read before the undo it must survive. Restated 2026-12-29 for the one-order-of-undo plan's unit U3 (Fizzygum docs, one-order-of-undo-plan.md): a widget a person carries from one surface to another is one step of both, where it was a step of neither. High-level: the window's spot, the page points and the desktop spots are authored, not significant; the page is found by the window's workpiece, the cell by the tool it holds.",
+     "tags": [
+         "macro",
+         "PanelWdgt",
+diff --git a/tests/SystemTest_macroUndoTakesBackAWidgetMadeOnASurface/SystemTest_macroUndoTakesBackAWidgetMadeOnASurface_automationCommands.js b/tests/SystemTest_macroUndoTakesBackAWidgetMadeOnASurface/SystemTest_macroUndoTakesBackAWidgetMadeOnASurface_automationCommands.js
+index 0a0fb09a97..71d6021fd1 100644
+--- a/tests/SystemTest_macroUndoTakesBackAWidgetMadeOnASurface/SystemTest_macroUndoTakesBackAWidgetMadeOnASurface_automationCommands.js
++++ b/tests/SystemTest_macroUndoTakesBackAWidgetMadeOnASurface/SystemTest_macroUndoTakesBackAWidgetMadeOnASurface_automationCommands.js
+@@ -12,8 +12,8 @@ SystemTest_macroUndoTakesBackAWidgetMadeOnASurface_automationCommands = {
+   # kept mark is: the hand knows, from the grab on, that what it carries stood in nothing (ActivePointerWdgt.grab),
+   # and tells the surface it comes to stand on (PanelWdgt.noteWidgetMadeOnMe). An undo sends it to the bin and leaves
+   # the surface the editor focus, so the undo keys go on acting there; a redo puts it back in the box it had. The
+-  # steps are one list, marks and widgets in the order made. A widget that stood somewhere before the drag was moved,
+-  # not made: no step. A made widget destroyed is forgotten.
++  # steps are one list, marks and widgets in the order made. A widget that stood somewhere before the drag was placed
++  # again or moved, not made. A made widget destroyed is forgotten.
+   #   Every expected value is derived here from the test's own drags, strokes and keys, a box from the one read before
+   # the undo it must survive.
+   key = (k) => @syntheticEventsShortcutsAndSpecialKeys_InputEvents k
+@@ -29,6 +29,8 @@ SystemTest_macroUndoTakesBackAWidgetMadeOnASurface_automationCommands = {
+   rests = (w) -> world.binContents().indexOf(w) >= 0
+   # a widget's box on the surface it stands on: its place on it and its size
+   boxOn = (surface, w) -> (w.position().subtract surface.position()).toString() + " " + w.extent().toString()
++  # macro-private-call-sanctioned: an ORACLE -- the kinds of the steps a surface's history keeps to undo of a widget, in the order recorded (read off its list), which no public query answers
++  stepsOf = (surface, w) -> ((surface._history?.undoSteps ? []).filter (step) -> step.widget is w).map((step) -> step.kind).join ","
+ 
+   # FIXTURE: a Slides window, 1040 x 800 at (20, 40), opened as a program opens one round a slide, its Slides toolbar
+   # docked on it; its page; and the toolbar's cell holding a rectangle, 200 x 130. The person holds no tool, black and
+@@ -75,21 +77,22 @@ SystemTest_macroUndoTakesBackAWidgetMadeOnASurface_automationCommands = {
+   yield "waitNoInputsOngoing"
+   park()
+   yield "waitNoInputsOngoing"
+-  @assertValuesEqual "(1) carried from the page to the desktop, it leaves neither with a step to take back [on the desktop, the page can undo, the desktop can undo]",
+-    "true|false|false", [(stood.parent is world), page.canUndo(), world.canUndo()].join("|")
++  @assertValuesEqual "(1) carried from the page to the desktop, it is a step of both, a move and nowhere a making: the page keeps its placing and the move, the desktop the move [on the desktop, the page's steps of it, the desktop's]",
++    "true|placed,moved|moved", [(stood.parent is world), (stepsOf page, stood), (stepsOf world, stood)].join("|")
+ 
+   # (2) A RECTANGLE DRAGGED OUT OF ITS CELL ONTO THE PAGE, dropped at page point (250, 180), is a step of the page: it
+   # is the focus, as a drop leaves what it drops, and what an undo acts on is the page under it.
+   first = yield from rectangleOnto.call @, page, (pagePoint 250, 180)
+-  @assertValuesEqual "(2) a rectangle dragged out of its cell onto the page stands on it, is the focus, and is a step of the page, which is what an undo acts on [on the page, the focus is the rectangle, the page can undo, the undo subject is the page, the desktop can undo]",
+-    "true|true|true|true|false", [(first?.parent is page), (world.editorFocusWdgt is first), page.canUndo(), (world.undoSubject() is page), world.canUndo()].join("|")
++  @assertValuesEqual "(2) a rectangle dragged out of its cell onto the page stands on it, is the focus, and is a step of the page, made there, which is what an undo acts on, and no step of the desktop [on the page, the focus is the rectangle, the page's steps of it, the undo subject is the page, the desktop's steps of it]",
++    "true|true|made|true|", [(first?.parent is page), (world.editorFocusWdgt is first), (stepsOf page, first), (world.undoSubject() is page), (stepsOf world, first)].join("|")
+ 
+-  # (3) CMD+Z sends it to the bin; the page holds no rectangle and is the focus, with a step to redo.
++  # (3) CMD+Z sends it to the bin; the page holds no rectangle and is the focus, with that step to redo and no step
++  # of the rectangle left to undo.
+   firstBox = boxOn page, first
+   key "Meta+z"
+   yield "waitNoInputsOngoing"
+-  @assertValuesEqual "(3) Cmd+Z sends the rectangle to the bin, and the page, holding no rectangle, is the focus, with a step to redo and none to undo [it rests, the page's rectangles, the focus is the page, the page can redo, the page can undo]",
+-    "true|0|true|true|false", [rests(first), rectanglesOn(page).length, (world.editorFocusWdgt is page), page.canRedo(), page.canUndo()].join("|")
++  @assertValuesEqual "(3) Cmd+Z sends the rectangle to the bin, and the page, holding no rectangle, is the focus, with a step to redo and none of the rectangle to undo [it rests, the page's rectangles, the focus is the page, the page can redo, the page's steps of it]",
++    "true|0|true|true|", [rests(first), rectanglesOn(page).length, (world.editorFocusWdgt is page), page.canRedo(), (stepsOf page, first)].join("|")
+   yield "waitForScreenshotReady"
+   # image_0: the Slides window, its page empty again after the undo, the page in the selection ring the focus wears;
+   # the rectangle that stood before, on the desktop at the right.
+@@ -160,23 +163,25 @@ SystemTest_macroUndoTakesBackAWidgetMadeOnASurface_automationCommands = {
+   @assertValuesEqual "(6) Shift+Cmd+Z puts it back on the desktop in the box it had [it rests, on the desktop, its box]",
+     "false|true|" + desktopBox, [rests(onDesktop), (onDesktop.parent is world), (boxOn world, onDesktop)].join("|")
+ 
+-  # (7) A MADE WIDGET DESTROYED IS FORGOTTEN: the line destroyed leaves the page its two rectangles to take back; both
+-  # destroyed too, the page has nothing to undo and nothing to redo.
++  # (7) A WIDGET DESTROYED IS FORGOTTEN: the line destroyed leaves the page its two rectangles to take back; both
++  # destroyed too, and the rectangle carried to the desktop in (1), the page has nothing to undo and nothing to redo.
+   line.fullDestroy()
+   yield "waitNoInputsOngoing"
+   withTheRectangles = page.canUndo()
+   first.fullDestroy()
+   second.fullDestroy()
+   yield "waitNoInputsOngoing"
+-  @assertValuesEqual "(7) with the line destroyed the page still has its rectangles to take back; with them destroyed too it has nothing to undo or redo [can undo with the rectangles, can undo with none, can redo]",
+-    "true|false|false", [withTheRectangles, page.canUndo(), page.canRedo()].join("|")
++  withTheCarriedOne = page.canUndo()
++  stood.fullDestroy()
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "(7) with the line destroyed the page still has its rectangles to take back; with them destroyed it still has the carry of the one that stood before; with that one destroyed too it has nothing to undo or redo [can undo with the rectangles, with the carried one, with none, can redo]",
++    "true|true|false|false", [withTheRectangles, withTheCarriedOne, page.canUndo(), page.canRedo()].join("|")
+ 
+   # the world as the test found it: the person's choices given back, the rectangles on the desktop and the window with
+   # all it holds destroyed
+   world.user.holdDrawingChoice "tool", toolAsFound
+   world.user.holdDrawingChoice "ink", inkAsFound
+   world.user.holdDrawingChoice "sizeStep", stepAsFound
+-  stood.fullDestroy()
+   onDesktop.fullDestroy()
+   slides.fullDestroy()
+   yield "waitNoInputsOngoing"

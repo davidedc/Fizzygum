@@ -1,0 +1,9 @@
+One order of undo, U3: tests of a carried widget as one step of both its surfaces
+
+New: SystemTest_macroACarriedWidgetIsOneStepOfBothItsSurfaces (a carry between
+a slide's page and the desktop, and between a panel and its page; the bin both
+ways; a step whose other surface is collapsed; off a turned page and back).
+Restated for the rule: six tests that held "a carried widget is a step of
+neither", two of them renamed for what they prove
+(UndoSkipsAMarkThatStandsElsewhere, AMoveIsAStepOnlyWhereStepsAreKept; the
+second's picture captured again under its name, the same pixels).

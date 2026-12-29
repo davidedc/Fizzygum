@@ -1,0 +1,16 @@
+One class behind every undo (UndoHistory); a text's history stays out of a save and a copy
+
+A surface's steps, a drawing's and a text's are kept by one class,
+UndoHistory: two lists of steps, each step stamped with the world's count of
+steps when it last changed sides, linear, capped by a budget its keeper states
+in the unit its steps weigh in, and taking the newest step its keeper says can
+be taken. A step is its keeper's own record, and taking one swaps what it
+holds with what stands. SurfaceHistory and DrawingHistory are gone; the three
+gesture questions they answered are PanelWdgt's.
+
+A text keeps its history in memory only, as a surface and a drawing do: a
+copied or a loaded text starts with nothing to undo. Its history is capped at
+32 MB of letters, as a drawing's is of pixels.
+
+WorldWdgt's method ceiling goes 165 to 166 for stampForAStep, with its dated
+reason beside the number.

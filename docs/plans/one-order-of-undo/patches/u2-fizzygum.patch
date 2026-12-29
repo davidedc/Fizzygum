@@ -1,0 +1,554 @@
+diff --git a/buildSystem/check-complexity-ratchets.js b/buildSystem/check-complexity-ratchets.js
+index 3fb419b0..61a83841 100644
+--- a/buildSystem/check-complexity-ratchets.js
++++ b/buildSystem/check-complexity-ratchets.js
+@@ -227,7 +227,10 @@ const METHOD_CEILINGS = {
+   // Raised 165 -> 166 on 2026-12-29 under the same ruling (the one-order-of-undo plan, U1): stampForAStep, the one
+   // count every history stamps its steps by -- the world holds every history, so the count that says which of two
+   // steps is the newer is its.
+-  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 166 },
++  // Raised 166 -> 168 on 2026-12-29 under the same ruling (the one-order-of-undo plan, U2): redoSubject, what a redo
++  // acts on, which can be another keeper than the undo's once an undo takes the newest step in a reach whoever keeps
++  // it; and _historySubject, the one core the two subjects share.
++  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 168 },
+   // raised 74 -> 77 on 2026-11-27 under the owner's standing ruling of 2026-11-16 (the right shape over the count; the
+   // inspector-browser plan's U4): a gesture whose first click opened a thing apart consumes its later clicks, and the hand
+   // is where presses and releases are decided — noteClickActsForItsGesture (a button's opening click tells the hand),
+diff --git a/src/CoreCommands.coffee b/src/CoreCommands.coffee
+index c2c06ff0..7586cf17 100644
+--- a/src/CoreCommands.coffee
++++ b/src/CoreCommands.coffee
+@@ -20,7 +20,7 @@ class CoreCommands
+     "align center": {does: "alignCenter", lit: {field: "horizontalAlignment", is: AlignmentSpecHorizontal.CENTER}, orInAStack: "CENTER"}
+     "align right": {does: "alignRight", lit: {field: "horizontalAlignment", is: AlignmentSpecHorizontal.RIGHT}, orInAStack: "RIGHT"}
+     "undo": {does: "undo", subject: "undoSubject", onlyWhile: "canUndo"}
+-    "redo": {does: "redo", subject: "undoSubject", onlyWhile: "canRedo"}
++    "redo": {does: "redo", subject: "redoSubject", onlyWhile: "canRedo"}
+ 
+   # THE FONT SIZE ONE STEP UP THE LADDER from `size`: by ones below 12, by twos to 28, then 36, 48, 72 and 80,
+   # then by tens
+diff --git a/src/UndoHistory.coffee b/src/UndoHistory.coffee
+index edf6b16f..ea819aad 100644
+--- a/src/UndoHistory.coffee
++++ b/src/UndoHistory.coffee
+@@ -23,6 +23,12 @@
+ #   A STEP MAY STAY OPEN (openStep): the newest step, which its keeper may go on joining acts to in place of recording
+ # a step for each (a surface: the nudges of one widget are one step). The next step recorded closes it, and so does a
+ # step taken back.
++#   ONE ORDER IN A REACH. A person's undo takes the newest step in its REACH, whichever keeper holds it, and a redo the
++# step taken back last there (WorldWdgt.undoSubject, redoSubject, by the stamps). The reach of a widget is the PAGE it
++# stands on -- the outermost surface taking marks at or above it, short of a window's edge: a slide's page, the desktop
++# -- with every keeper standing on that page at any depth, short of the windows nested on it and of what the hand
++# carries (keepersInReachOf). And a step recorded by one keeper drops what every OTHER keeper in its reach kept for
++# redo (endRedosAround), as it drops its own: within a reach the steps are one line, whoever holds each.
+ #   I TELL THE WORLD WHEN MY ANSWERS FLIP (_changing): whenever my undo list, or my redo list, comes to hold a step or
+ # to hold none, so the Undo and Redo cells read their subject again (WorldWdgt.noteUndoAnswersChanged).
+ #   In memory only: every keeper leaves me out of its copies and its saves (its transient lists), so a copied or a
+@@ -57,6 +63,31 @@ class UndoHistory
+   stepToRedo: (canBeTaken) ->
+     @_newestOf @redoSteps, canBeTaken
+ 
++  # THE KEEPERS IN THE REACH OF `aWdgt` (my header): the page it stands on (pageOf), then every widget standing on that
++  # page, at any depth short of a window nested there, that keeps steps (it answers undoStamp). Where `aWdgt` stands on
++  # no page (in a document's flow, in a folder, a window's own content), `aWdgt` alone if it keeps steps. The walk
++  # passes over what the hand carries. Asked every cycle for the editor focus
++  # (WorldWdgt._keepEditingOnScreenNoSettle), and at each step recorded (endRedosAround): one walk of the page's
++  # widgets, which reads no place.
++  @keepersInReachOf: (aWdgt) ->
++    page = UndoHistory.pageOf aWdgt
++    return (if aWdgt.undoStamp? then [aWdgt] else [])  unless page?
++    keepers = [page]
++    holders = [page]
++    while (holder = holders.pop())?
++      for child in holder.children when child isnt world.hand and not child.isFrame?()
++        keepers.push child  if child.undoStamp?
++        holders.push child
++    keepers
++
++  # THE PAGE `aWdgt` STANDS ON, or undefined: the outermost surface taking marks at or above it, short of a window's
++  # edge (Widget.surfaceTakingMarksOnMe finds the first, and each one's holder is asked for the next) -- a slide's
++  # page, a plain panel in a window of its own, the desktop for what stands on it outside every window.
++  @pageOf: (aWdgt) ->
++    page = aWdgt.surfaceTakingMarksOnMe()
++    page = outer  while (outer = page?.parent?.surfaceTakingMarksOnMe())?
++    page
++
+   #: recording
+ 
+   # KEEP `step`, the newest, weighing `weight`, and answer it: every step kept for redo goes, then the oldest steps
+@@ -88,6 +119,13 @@ class UndoHistory
+       @redoSteps = []
+       return
+ 
++  # A STEP WAS RECORDED BY `keeper`: every other keeper in its reach lets go of what it kept for redo (my header).
++  # Told by each keeper where it records (PanelWdgt._recordStep, StringWdgt.pushUndoState).
++  @endRedosAround: (keeper) ->
++    for each in UndoHistory.keepersInReachOf keeper when each isnt keeper
++      each.forgetRedo()
++    return
++
+   #: undoing
+ 
+   # THE STEP TO UNDO: my newest step that can be taken back (stepToUndo), moved to my redo list, stamped and answered,
+diff --git a/src/WorldWdgt.coffee b/src/WorldWdgt.coffee
+index 1948c17c..15d29997 100644
+--- a/src/WorldWdgt.coffee
++++ b/src/WorldWdgt.coffee
+@@ -2267,10 +2267,10 @@ class WorldWdgt extends IconGridPanelWdgt
+   #     follow where the widgets of its history stand (noteUndoAnswersChanged says why), and they leave
+   #     it and come back through generic writes only I see -- the bin emptied (a yes in its "Empty
+   #     bin…" menu), a program's add of one to another widget. So every cycle I read what the
+-  #     subject of an undo with no window (undoSubject: the one the undo keys and a floating toolbar's
+-  #     cells act on, the focus or the surface under it) answers to canUndo and canRedo
+-  #     (_undoAnswersSeen), and announce a flip, as for the focus: an Undo or Redo cell that would
+-  #     refuse its press never shows lit. A toolbar docked
++  #     subject of an undo with no window answers to canUndo, and the subject of a redo to canRedo
++  #     (undoSubject, redoSubject: the ones the undo keys and a floating toolbar's cells act on, by the
++  #     newest step in the focus's reach; _undoAnswersSeen), and announce a flip, as for the focus: an
++  #     Undo or Redo cell that would refuse its press never shows lit. A toolbar docked
+   #     on a window that names its own subject (subjectForToolsWithNoFocusInReach) reads that subject
+   #     while the focus is out of the window's reach, and I do not: it hears only the tells, which
+   #     today reach it from the Draw window's drawing.
+@@ -2278,16 +2278,15 @@ class WorldWdgt extends IconGridPanelWdgt
+   # ahead of layout and paint; the ended edit's caret leaves a layout for this cycle's flush, a
+   # deferral DECLARED as such (_deferredSettleDeclare), as the focused-frame station declares its own.
+   # What I read each cycle: whether the caret's text shows, one walk up from the focus, whether the
+-  # tools may act on the focus (editableEditorFocus), and the undo subject's two answers (undoSubject,
+-  # which with no caret live asks editableEditorFocus once more, the focus's own two answers, and one
+-  # more walk up from it where it keeps no step).
++  # tools may act on the focus (editableEditorFocus), and the answers of the undo's subject and of the
++  # redo's (undoSubject, redoSubject: each, with no caret live, asks editableEditorFocus once more and
++  # walks the widgets standing on the focus's page once, UndoHistory.keepersInReachOf).
+   _keepEditingOnScreenNoSettle: ->
+     if @caret?.target.surelyNotShowingUpOnScreenBasedOnVisibilityCollapseAndOrphanage()
+       @_deferredSettleDeclare => @_stopEditingNoSettle()
+     chain = @editorFocusWdgt?.allParentsBottomToTop() ? []
+     editable = @editableEditorFocus()?
+-    subject = @undoSubject()
+-    undoAnswers = "#{subject?.canUndo() is true} #{subject?.canRedo() is true}"
++    undoAnswers = "#{@undoSubject()?.canUndo() is true} #{@redoSubject()?.canRedo() is true}"
+     seen = @_focusChainSeen ? []
+     return if editable is @_focusEditableSeen and undoAnswers is @_undoAnswersSeen and chain.length is seen.length and chain.every (each, i) -> each is seen[i]
+     @_focusChainSeen = chain
+@@ -4167,38 +4166,48 @@ class WorldWdgt extends IconGridPanelWdgt
+ 
+   #: undo
+ 
+-  # WHAT AN UNDO ACTS ON -- the undo protocol's subject (undo, redo, canUndo, canRedo), for the Undo and Redo cells
+-  # of a toolbar and the undo keys (focusVerbForKey). In this order:
+-  #   - the live caret, while the text it edits stands in `hostWindow`'s reach or no window is given: a caret's text
+-  #     has its own history, whatever the focus;
+-  #   - the surface a mark drawn on the editor focus is laid on (Widget.surfaceTakingMarksOnMe), WHILE IT KEEPS A STEP
+-  #     to take back or put back: with a shape, a mark or a text box selected on a slide, the slide's page, whose
+-  #     history holds what was made on it, moved there or deleted from it. The focus is the one the editing tools
+-  #     may act on
++  # WHAT AN UNDO ACTS ON -- the subject of the undo protocol's undo and canUndo, for the Undo cell of a toolbar and
++  # the undo key (focusVerbForKey):
++  #   - the live caret, while the text it edits stands in `hostWindow`'s reach or no window is given: inside a text
++  #     the keys are the text's, a letter or so at a time, whatever else was done since;
++  #   - else, of the keepers in the REACH of the editor focus (UndoHistory.keepersInReachOf: the page the focus stands on
++  #     and every surface and text standing on that page; off any page, the focus alone), THE ONE WHOSE STEP IS THE
++  #     NEWEST (undoStamp). So an undo takes back the last thing done on the page a person works on, whatever is
++  #     selected there: a widget made, moved, resized or removed on it, or on a panel standing on it, or the typing of
++  #     a text box on it, a whole edit at a time (StringWdgt.undo). The focus is the one the editing tools may act on
+   #     (editableEditorFocus: within `hostWindow`'s reach, else the window's own subject, never content in view mode
+-  #     nor anything on no screen); a drawing, a page or the desktop selected is its own surface;
+-  #   - else that focus while IT keeps a step: a text's typing with no caret live, where no surface under it has one;
+-  #   - else that surface, else that focus where it answers the protocol, each with nothing to take back or put back;
+-  #     else undefined.
+-  # So inside a text the keys are the text's, and anywhere else on a surface they are the surface's, in its one order:
+-  # the newest step there can be the move of the very text selected. Each is asked for a step, not for the protocol
+-  # alone, because a text box answers the protocol from its making, and a page before anything is done on it.
++  #     nor anything on no screen);
++  #   - else, with no step in the reach, its first keeper (the page, or the focus alone), which answers that it
++  #     cannot; undefined with no focus, or none that keeps steps.
+   # PUBLIC query: what moves its answer is announced (noteUndoAnswersChanged, the focus's own announcements, and my
+-  # once-per-cycle look at a surface's, _keepEditingOnScreenNoSettle), so a cell's look follows it.
++  # once-per-cycle look, _keepEditingOnScreenNoSettle), so a cell's look follows it.
+   undoSubject: (hostWindow) ->
++    @_historySubject hostWindow, true
++
++  # WHAT A REDO ACTS ON -- the subject of the undo protocol's redo and canRedo, for the Redo cell of a toolbar and
++  # the redo key: as undoSubject, by the step taken back last in the reach (redoStamp). It can be another keeper than
++  # the undo's: with a text's typing taken back and a shape's move still to take back, the redo is the text's and
++  # the undo the page's. PUBLIC query, announced as undoSubject is.
++  redoSubject: (hostWindow) ->
++    @_historySubject hostWindow, false
++
++  # The core of the two: the subject of an undo (`back` true) or of a redo.
++  _historySubject: (hostWindow, back) ->
+     return @caret if @caret? and (!hostWindow? or hostWindow.contents?.isAncestorOf @caret.target)
+     focus = @editableEditorFocus hostWindow
+     return undefined  unless focus?
+-    surface = focus.surfaceTakingMarksOnMe()
+-    return surface  if surface?.undo? and (surface.canUndo() or surface.canRedo())
+-    return focus  if focus.undo? and (focus.canUndo() or focus.canRedo())
+-    return surface  if surface?.undo?
+-    focus if focus.undo?
++    keepers = UndoHistory.keepersInReachOf focus
++    subject = keepers[0]
++    newest = 0
++    for keeper in keepers
++      stamp = (if back then keeper.undoStamp() else keeper.redoStamp()) ? 0
++      [subject, newest] = [keeper, stamp]  if stamp > newest
++    subject
+ 
+   # THE VERB I TAKE A KEY FOR, or undefined:
+   #   - a HISTORY verb, "undo" or "redo", when the key pressed with these modifiers is that chord on the person's
+   #     keyboard (CaretWdgt.historyVerbFor, the one reading of a chord and Shift, with the family a caret reads) and
+-  #     what an undo acts on (undoSubject) answers it;
++  #     the verb has a subject (undoSubject, redoSubject);
+   #   - an ITEM verb, on the selected item the keys act on (_itemTakingKeys), with none of Ctrl, Alt and Meta held:
+   #     "delete" for Delete and Backspace; "nudge" for an arrow (WorldWdgt.arrowDirectionOf), with Shift or
+   #     without, where no layout places the item's figure (Widget.isFreeFloating).
+@@ -4209,7 +4218,7 @@ class WorldWdgt extends IconGridPanelWdgt
+   focusVerbForKey: (key, code, shiftKey, ctrlKey, altKey, metaKey) ->
+     return undefined if @caret?
+     verb = CaretWdgt.historyVerbFor key, code, shiftKey, ctrlKey, altKey, metaKey, @user.keyboardFamily
+-    return (verb if @undoSubject()?[verb]?)  if verb?
++    return (verb if @_historySubject(undefined, verb is "undo")?)  if verb?
+     return undefined  if ctrlKey or altKey or metaKey
+     item = @_itemTakingKeys()
+     return undefined  unless item?
+@@ -4245,7 +4254,7 @@ class WorldWdgt extends IconGridPanelWdgt
+   #     for the keys of its grid; a text, for Shift with a movement key while a drag's selection stands in it) and
+   #     answers true, that this key was one of them;
+   #   - else I, by the verb I take the key for (focusVerbForKey, none while a caret is live):
+-  #       - a history verb is sent to what an undo acts on (undoSubject), as it stands, while its query (canUndo /
++  #       - a history verb is sent to its subject (undoSubject, redoSubject), as it stands, while its query (canUndo /
+   #         canRedo, as the Undo and Redo cells ask: their rows' onlyWhile, CoreCommands) says the verb has something to act
+   #         on: a key with nothing to undo does nothing, where a drawing asked to undo nothing refuses a program in
+   #         words (StretchableCanvasWdgt._undoNoSettle). A verb that refuses all the same -- a drawing in the middle
+@@ -4273,7 +4282,7 @@ class WorldWdgt extends IconGridPanelWdgt
+       verb = @focusVerbForKey key, code, shiftKey, ctrlKey, altKey, metaKey
+       switch verb
+         when "undo", "redo"
+-          subject = @undoSubject()
++          subject = @_historySubject undefined, verb is "undo"
+           Refusal.saidBy subject, (=> subject[verb]())  if subject[if verb is "undo" then "canUndo" else "canRedo"]()
+         when "delete" then @_itemTakingKeys().closeAsAStep()
+         when "nudge"
+diff --git a/src/authoring/CommandButtonWdgt.coffee b/src/authoring/CommandButtonWdgt.coffee
+index ecf287b0..1a3f962d 100644
+--- a/src/authoring/CommandButtonWdgt.coffee
++++ b/src/authoring/CommandButtonWdgt.coffee
+@@ -6,7 +6,8 @@
+ #
+ # WHAT I ACT ON is the LAST widget the user clicked or dropped (world.editorFocusWdgt) -- or the style it hands
+ # over (a spreadsheet hands over its selected cell's) -- or, for a command whose row names another of the
+-# world's subjects, that one (the undo pair: what an undo acts on, WorldWdgt.undoSubject). Which focus is mine
++# world's subjects, that one (the undo pair: what an undo and what a redo act on, WorldWdgt.undoSubject and
++# redoSubject). Which focus is mine
+ # to act on follows who my toolbar works for (ToolbarWdgt.hostWindowOf): a toolbar docked on a window works for
+ # that window, so I act on the focus only while it is in that window's reach; a floating toolbar works for the
+ # person, so I act on the focus wherever it is. Content in view mode hands over nothing
+@@ -156,8 +157,8 @@ class CommandButtonWdgt extends IconWdgt
+     CommandCatalog.rowOf @commandName
+ 
+   # WHAT I AM HANDED, within the window I work for (ToolbarWdgt.hostWindowOf): the world's subject my command's
+-  # row names (the undo pair's: what an undo acts on, WorldWdgt.undoSubject -- the text a live caret edits, else
+-  # the surface the editor focus stands on while it keeps a step, else that focus while it keeps one of its own),
++  # row names (the undo pair's: what an undo and what a redo act on, WorldWdgt.undoSubject and redoSubject -- the
++  # text a live caret edits, else whichever keeps the newest step on the page the editor focus stands on),
+   # and for a row naming none the style the editor focus hands over (WorldWdgt.editorStyleSubject -- a
+   # spreadsheet's selected cell's style, SheetCellStyle, or a text itself). While my toolbar is docked on a
+   # window, only a focus in that window's reach hands me anything, and a focus anywhere else hands me nothing;
+diff --git a/src/authoring/PaintToolbarWdgt.coffee b/src/authoring/PaintToolbarWdgt.coffee
+index 1f30f0ee..7a3c12e5 100644
+--- a/src/authoring/PaintToolbarWdgt.coffee
++++ b/src/authoring/PaintToolbarWdgt.coffee
+@@ -11,7 +11,7 @@
+ # number.
+ # My roster is KEYED (_rosterKeys), so my cells follow the tool classes as they come and go
+ # (ToolbarWdgt._reconcileRosterNoSettle, run as code changes: ToolbarWdgt._codeChangedNoSettle). Undo and Redo are
+-# property tools of the editor's family: they act on what an undo acts on (WorldWdgt.undoSubject),
++# property tools of the editor's family: they act on what an undo or a redo acts on (WorldWdgt.undoSubject, redoSubject),
+ # the text a live caret edits or the drawing in focus -- docked, my window's own drawing while the
+ # focus stands elsewhere -- and show dimmed while there is nothing to take back or bring again.
+ # What makes it a palette rather than a rack of drag-out thumbnails is SELECTION -- and the tool
+diff --git a/src/basic-widgets/CaretWdgt.coffee b/src/basic-widgets/CaretWdgt.coffee
+index d4ef64ab..e103d090 100644
+--- a/src/basic-widgets/CaretWdgt.coffee
++++ b/src/basic-widgets/CaretWdgt.coffee
+@@ -30,7 +30,7 @@ class CaretWdgt extends BlinkerWdgt
+     # if the only thing in the undo history is the first positioning of the caret via click, we
+     # clear it because we are going to set our own with the first click. The text widget owns its
+     # undo history, so it does the check. (Phase 7a)
+-    @target.clearUndoHistoryIfOnlyFirstClickPositioning()
++    @target.noteEditBegins()
+ 
+     # font could be really small I guess?
+     @minimumExtent = new Point 1,1
+diff --git a/src/basic-widgets/PanelWdgt.coffee b/src/basic-widgets/PanelWdgt.coffee
+index 91d09285..6002c222 100644
+--- a/src/basic-widgets/PanelWdgt.coffee
++++ b/src/basic-widgets/PanelWdgt.coffee
+@@ -254,7 +254,7 @@ class PanelWdgt extends ClippingWdgt
+   #: undo
+ 
+   # THE UNDO PROTOCOL (canUndo, canRedo, undo, redo): every widget that answers it is a subject of the Undo and Redo
+-  # cells and keys (WorldWdgt.undoSubject). The two verbs settle around my own cores (_undoNoSettle, _redoNoSettle),
++  # cells and keys (WorldWdgt.undoSubject, redoSubject). The two verbs settle around my own cores (_undoNoSettle, _redoNoSettle),
+   # and a subclass keeping steps of another kind in the history I keep (UndoHistory) answers the two cores, and which of
+   # its steps can be taken (_stepCanBeTaken), in my place: a drawing, for its pixels (StretchableCanvasWdgt).
+   #   MINE ARE THE STEPS A PERSON TOOK ON ME (a slide's page, a plain panel, the desktop), each a record
+@@ -281,15 +281,32 @@ class PanelWdgt extends ClippingWdgt
+   # recorded after an undo drops the redo.
+   # Neither acts while a stroke is open on me (aStrokeIsOpenOnMe): the mark being laid is the newest at its release.
+ 
+-  # Have I a step to undo? Asked every cycle (WorldWdgt._keepEditingOnScreenNoSettle).
++  # Have I a step to undo?
+   # scripting API
+   canUndo: ->
+-    @_history?.stepToUndo((step) => @_stepCanBeTaken step, true)?
++    @undoStamp()?
+ 
+-  # Have I a step to redo? Asked every cycle, as canUndo is.
++  # Have I a step to redo?
+   # scripting API
+   canRedo: ->
+-    @_history?.stepToRedo((step) => @_stepCanBeTaken step, false)?
++    @redoStamp()?
++
++  # THE STAMP OF THE STEP MY UNDO WOULD TAKE (UndoHistory: the greater, the newer), or undefined with none. Whoever
++  # answers it keeps steps (UndoHistory.keepersInReachOf), and the newest stamp in a reach says whose undo a person's undo
++  # is (WorldWdgt.undoSubject). Asked every cycle (WorldWdgt._keepEditingOnScreenNoSettle). PUBLIC query.
++  undoStamp: ->
++    @_history?.stepToUndo((step) => @_stepCanBeTaken step, true)?.at
++
++  # THE STAMP OF THE STEP MY REDO WOULD TAKE, or undefined with none: the newest in a reach says whose redo a
++  # person's redo is (WorldWdgt.redoSubject). Asked every cycle, as undoStamp is. PUBLIC query.
++  redoStamp: ->
++    @_history?.stepToRedo((step) => @_stepCanBeTaken step, false)?.at
++
++  # LET GO OF WHAT I KEPT FOR REDO: a step was recorded by another keeper in my reach (UndoHistory.endRedosAround).
++  # PUBLIC notification.
++  forgetRedo: ->
++    @_history?.forgetRedo()
++    return
+ 
+   # CAN `step` OF MY HISTORY BE TAKEN -- back, for an undo (`back` true), or again, for a redo: is its widget where
+   # the act finds it (my undo section)? The act that puts the widget back on me (a removed step taken back, a made
+@@ -608,10 +625,13 @@ class PanelWdgt extends ClippingWdgt
+     @_recordStep {widget: aWdgt, kind: kind, kept: kept}, staysOpen
+ 
+   # KEEP `step` IN MY HISTORY, the newest, and answer it; my history is made with the first step kept, with my budget
+-  # (_historyBudget), and the step weighs what I say it does (_weightOfStep).
++  # (_historyBudget), and the step weighs what I say it does (_weightOfStep). What the other keepers in my reach kept
++  # for redo goes, as mine does (UndoHistory.endRedosAround).
+   _recordStep: (step, staysOpen) ->
+     @_history ?= new UndoHistory @_historyBudget()
+     @_history.record step, @_weightOfStep(step), staysOpen
++    UndoHistory.endRedosAround @
++    step
+ 
+   # THE MOST MY HISTORY KEEPS (UndoHistory's budget), in the unit my steps weigh in (_weightOfStep): mine, a hundred steps
+   _historyBudget: ->
+diff --git a/src/basic-widgets/StringWdgt.coffee b/src/basic-widgets/StringWdgt.coffee
+index d5054ac2..916d6342 100644
+--- a/src/basic-widgets/StringWdgt.coffee
++++ b/src/basic-widgets/StringWdgt.coffee
+@@ -302,8 +302,12 @@ class StringWdgt extends ControllerWdgt
+   # A subclass's transient lists add to these (classStaticListMergedUpTheChain).
+   _history: undefined
+   _stateKept: undefined
+-  @serializationTransients: ["_history", "_stateKept"]
+-  @copyTransients: ["_history", "_stateKept"]
++  # THE EDIT MY NEXT STEP IS RECORDED IN, a count: one more as each edit of me begins (noteEditBegins), and at each
++  # step recorded with no caret editing me, which is an edit of its own (pushUndoState). A step keeps the count it
++  # was recorded at, so the steps of one edit are told from the next one's.
++  _edit: 0
++  @serializationTransients: ["_history", "_stateKept", "_edit"]
++  @copyTransients: ["_history", "_stateKept", "_edit"]
+ 
+   # the most bytes of step letters my history keeps (its budget, UndoHistory): 32 MB, as a drawing's of its pixels
+   @MAXIMUM_STEP_BYTES: 32 * 1024 * 1024
+@@ -565,28 +569,51 @@ class StringWdgt extends ControllerWdgt
+   #: undo
+ 
+   # WHAT MY HISTORY KEEPS, stated here and nowhere else: THE STATE IT STANDS AT is mine to hold (_stateKept), and each
+-  # STEP of it (UndoHistory) is a record {state}, the state I stood at before the push that recorded it. An undo SWAPS:
+-  # the step taken gives me its state to stand at and keeps the one I stood at, so the redo takes that back, and the
+-  # two are one act (_swapStateWith). A step weighs its state's letters, two bytes each. I answer the undo protocol
+-  # from it (canUndo, canRedo, undo, redo) to a program, and to the caret editing me, which a person's undo keys and
+-  # Undo and Redo cells act on while it is live (WorldWdgt.undoSubject) and which asks me in turn (CaretWdgt.canUndo,
+-  # canRedo); my history tells the world when either answer flips (UndoHistory._changing).
++  # STEP of it (UndoHistory) is a record {state, edit}: the state I stood at before the push that recorded it, and the
++  # edit it was recorded in (_edit). An undo SWAPS: the step taken gives me its state to stand at and keeps the one I
++  # stood at, so the redo takes that back, and the two are one act (_swapStateWith). A step weighs its state's
++  # letters, two bytes each. I answer the undo protocol from it (canUndo, canRedo, undo, redo) to a program and to a
++  # person's undo keys and Undo and Redo cells (WorldWdgt.undoSubject, redoSubject), and to the caret editing me,
++  # which they act on while it is live and which asks me in turn (CaretWdgt.canUndo, canRedo); my history tells the
++  # world when either answer flips (UndoHistory._changing).
++  #   INSIDE ME, A STEP AT A TIME; FROM OUTSIDE, AN EDIT AT A TIME. While a caret edits me an undo takes back one
++  # step, a letter or so (CaretWdgt.undo). With no caret in me -- I am selected, or something on my page is, or a
++  # program asks -- an undo takes back the whole of my newest edit, from the click that began it to the one that
++  # ended it, and a redo takes a whole edit again: the letters of one edit are one step of the page they stand on
++  # (UndoHistory), as the nudges of one widget are.
+ 
+   # Have I a state before the one I stand at, to go back to?
+   # scripting API
+   canUndo: ->
+-    @_history?.stepToUndo()?
++    @undoStamp()?
+ 
+   # Have I a state undone, to bring back?
+   # scripting API
+   canRedo: ->
+-    @_history?.stepToRedo()?
++    @redoStamp()?
++
++  # THE STAMP OF THE STEP MY UNDO WOULD TAKE (UndoHistory: the greater, the newer), or undefined with none. Whoever
++  # answers it keeps steps (UndoHistory.keepersInReachOf), and the newest stamp in a reach says whose undo a person's undo
++  # is (WorldWdgt.undoSubject). Asked every cycle (WorldWdgt._keepEditingOnScreenNoSettle). PUBLIC query.
++  undoStamp: ->
++    @_history?.stepToUndo()?.at
++
++  # THE STAMP OF THE STEP MY REDO WOULD TAKE, or undefined with none: the newest in a reach says whose redo a
++  # person's redo is (WorldWdgt.redoSubject). Asked every cycle, as undoStamp is. PUBLIC query.
++  redoStamp: ->
++    @_history?.stepToRedo()?.at
++
++  # LET GO OF WHAT I KEPT FOR REDO: a step was recorded by another keeper in my reach (UndoHistory.endRedosAround).
++  # PUBLIC notification.
++  forgetRedo: ->
++    @_history?.forgetRedo()
++    return
+ 
+-  # GO BACK A STATE: a program's undo of my text, as the undo key's while a caret edits me. With a caret editing me
+-  # it is the caret's undo, which brings back my text, its own slot and my selection (CaretWdgt.undo); with none, my
+-  # text alone, through my public setter (setText), as a program's replaceRange sets it. Refuses with nothing to undo,
+-  # a thrown Refusal: the keys and the cells ask canUndo first, so only a program's call meets it. Read back by canUndo
+-  # and canRedo.
++  # GO BACK: a program's undo of my text, and a person's. With a caret editing me it is the caret's undo, which takes
++  # back one step and brings back my text, its own slot and my selection (CaretWdgt.undo); with none, my newest edit
++  # whole (_takeAnEdit), and my text alone through my public setter (setText), as a program's replaceRange sets it.
++  # Refuses with nothing to undo, a thrown Refusal: the keys and the cells ask canUndo first, so only a program's
++  # call meets it. Read back by canUndo and canRedo.
+   # scripting API
+   undo: ->
+     throw new Refusal "Nothing\nto undo"  unless @canUndo()
+@@ -594,11 +621,12 @@ class StringWdgt extends ControllerWdgt
+     if caret?
+       caret.undo()
+     else
+-      @setText @takeStateBack().textContent
++      @setText @_takeAnEdit(true).textContent
+     return
+ 
+-  # BRING BACK THE STATE UNDONE LAST: a program's redo of my text, as the redo key's, the caret's while one edits me
+-  # (CaretWdgt.redo), else my text alone. Refuses with nothing to redo. Read back by canRedo and canUndo.
++  # BRING BACK WHAT WAS UNDONE LAST: a program's redo of my text, and a person's, the caret's while one edits me
++  # (CaretWdgt.redo: one step), else the edit taken back last, whole, my text alone. Refuses with nothing to redo.
++  # Read back by canRedo and canUndo.
+   # scripting API
+   redo: ->
+     throw new Refusal "Nothing\nto redo"  unless @canRedo()
+@@ -606,9 +634,23 @@ class StringWdgt extends ControllerWdgt
+     if caret?
+       caret.redo()
+     else
+-      @setText @takeStateAgain().textContent
++      @setText @_takeAnEdit(false).textContent
+     return
+ 
++  # MY HISTORY GOES BACK A WHOLE EDIT (`back` true), or takes one again: every step of the edit its newest step to
++  # take was recorded in, and on through the edits beyond it while my letters still read as they do now (an edit
++  # that moved the caret and left the letters alone shows nothing, with no caret in me). Answers the state my
++  # history then stands at. Asked only while there is a step to take.
++  _takeAnEdit: (back) ->
++    letters = @text
++    newest = => if back then @_history.stepToUndo() else @_history.stepToRedo()
++    loop
++      edit = newest().edit
++      while newest()?.edit is edit
++        if back then @takeStateBack() else @takeStateAgain()
++      break  unless newest()? and @_stateKept.textContent is letters
++    @_stateKept
++
+   # MY HISTORY GOES BACK A STEP, and I answer the state it then stands at, for whoever shows it: my undo, with my
+   # text alone, and the caret editing me, with its slot and my selection too (CaretWdgt.undo). Asked only while I can
+   # undo.
+@@ -627,7 +669,7 @@ class StringWdgt extends ControllerWdgt
+     @_stateKept
+ 
+   # MY HISTORY'S WRITERS are these: a push (pushUndoState), an undo and a redo (takeStateBack, takeStateAgain) and
+-  # the two that forget (clearUndoHistoryIfOnlyFirstClickPositioning, forgetUndoHistory).
++  # the two that forget (noteEditBegins, forgetUndoHistory).
+ 
+   # MY STATE AS IT STANDS, the caret at `slot`, IS THE ONE MY HISTORY STANDS AT FROM NOW, and the one it stood at is
+   # the newest step, to go back to: pushed before and after each change of my letters (CaretWdgt.insert says why
+@@ -668,12 +710,20 @@ class StringWdgt extends ControllerWdgt
+        before.textContent == kept.textContent == @text
+         @_history.forgetRedo()
+       else
++        # a step recorded with no caret editing me (a program's push) is an edit of its own
++        @_edit++  unless world.caret?.target is @
+         @_history ?= new UndoHistory StringWdgt.MAXIMUM_STEP_BYTES
+-        @_history.record {state: kept}, 2 * kept.textContent.length
++        @_history.record {state: kept, edit: @_edit}, 2 * kept.textContent.length
++        UndoHistory.endRedosAround @
+ 
+     @_stateKept = new TextEditingState @startMark, @endMark, slot, @text, justFirstClickToPositionCursor
+     return
+ 
++  # Does my history lead back to no letters: is the oldest state it keeps an empty text? Asked by a text that goes
++  # when left empty, as an edit of it ends (TextWdgt.noteEditEnded).
++  undoLeadsBackToNoLetters: ->
++    @_history?.undoSteps[0]?.state.textContent is ""
++
+   # Does my history stand at no state yet: has nothing been pushed since it was made, or since it last forgot? Asked
+   # by the caret a click places in me, which pushes the click's state only then (CaretWdgt._gotoSlotNoSettle).
+   keepsNoUndoState: ->
+@@ -683,10 +733,12 @@ class StringWdgt extends ControllerWdgt
+   # docs/archive/oo-smells-refactoring-backlog.md (Phase 7a). The column an Up or Down keeps is no state of mine:
+   # the caret derives it from its own vertical run (CaretWdgt._columnForVerticalMove).
+ 
+-  # When a caret first attaches via a positioning click, the only state kept is that click's, with no step to go
+-  # back to: it is discarded, so the user's first real edit becomes the first undo step (CaretWdgt's constructor).
+-  # What could be redone goes with it: it led away from the state discarded.
+-  clearUndoHistoryIfOnlyFirstClickPositioning: ->
++  # AN EDIT OF ME BEGINS: a caret is built to edit me (CaretWdgt's constructor tells me). The steps recorded from
++  # here to its end are one edit (_edit). And when the only state kept is a positioning click's, with no step to go
++  # back to, it is discarded, so the user's first real edit becomes the first undo step; what could be redone goes
++  # with it: it led away from the state discarded. PUBLIC notification.
++  noteEditBegins: ->
++    @_edit++
+     @forgetUndoHistory()  if @_stateKept?.isJustFirstClickToPositionCursor and not @canUndo()
+     return
+ 
+diff --git a/src/basic-widgets/TextWdgt.coffee b/src/basic-widgets/TextWdgt.coffee
+index 2fadf8a9..3f881b60 100644
+--- a/src/basic-widgets/TextWdgt.coffee
++++ b/src/basic-widgets/TextWdgt.coffee
+@@ -947,8 +947,15 @@ class TextWdgt extends StringWdgt
+   # teardown -- Escape, a tap elsewhere, a stroke of another tool on me, my being put away -- never at a press back
+   # in me, which keeps my edit): my box stops following my letters (boxFollowsItsLetters), and from here on I am the
+   # text box I am made as, my letters fitting my box. Every other text is told too, and takes no field of its own by it.
++  #   MY TYPING FROM NO LETTERS BELONGS TO MY MAKING. Where I go when an edit leaves me empty (goesWhenLeftEmpty: a
++  # text the text tool opened, a page's note or a drawing's pending text) and the history of my typing leads back to no
++  # letters (StringWdgt.undoLeadsBackToNoLetters: my first edit's does), I forget it: an undo from outside me, which
++  # takes back a whole edit, would leave me standing empty. What takes back that typing is what takes back my making,
++  # the step of the page I was made on (PanelWdgt.noteWidgetMadeOnMe), and I go with my letters. A later edit of me
++  # starts from letters, and its typing is kept.
+   noteEditEnded: ->
+     @boxFollowsItsLetters = false  if @boxFollowsItsLetters
++    @forgetUndoHistory()  if @goesWhenLeftEmpty and @undoLeadsBackToNoLetters()
+     return
+ 
+   #: evaluating code
+diff --git a/src/basic-widgets/Widget.coffee b/src/basic-widgets/Widget.coffee
+index 1c80fc1f..0ae28687 100644
+--- a/src/basic-widgets/Widget.coffee
++++ b/src/basic-widgets/Widget.coffee
+@@ -5197,8 +5197,8 @@ class Widget extends TreeNode
+   # THE SURFACE A MARK DRAWN ON ME IS LAID ON: the first of me and my holders that takes marks (takesMarks), or
+   # undefined where a window's edge comes first (isFrame) or nothing above me takes any: what stands in a window is
+   # on the window's own paper, never on the desktop behind it. Two ask it, and must agree: the hand, for the
+-  # surface a press's stroke lays on (ActivePointerWdgt.strokeHostOf), and the world, for the surface whose history
+-  # an undo acts on with me selected (WorldWdgt.undoSubject). PUBLIC query, and it changes nothing.
++  # surface a press's stroke lays on (ActivePointerWdgt.strokeHostOf), and a history, for the page I stand on, whose
++  # steps an undo reaches with me selected (UndoHistory.keepersInReachOf). PUBLIC query, and it changes nothing.
+   surfaceTakingMarksOnMe: ->
+     each = @
+     while each?

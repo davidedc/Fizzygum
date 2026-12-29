@@ -1,0 +1,574 @@
+diff --git a/scripts/serialization-roundtrip-headless.js b/scripts/serialization-roundtrip-headless.js
+index c991a04c13..d45d312340 100644
+--- a/scripts/serialization-roundtrip-headless.js
++++ b/scripts/serialization-roundtrip-headless.js
+@@ -5000,7 +5000,7 @@ async function inPageWorldTeardownHygiene(backend) {
+     InfoDocs.createNextTo('DashboardsApp', world);              // a one-shot infoDoc_* flag
+     new DegreesConverterApp().launch();                         // a window in world.appWindows
+     const feedbackFrame = world.openFrameWith(new ImageWdgt(), R.P(260, 220), R.P(560, 320)); // a drawing, for the tool's feedback below
+-    // A MARK KEPT ON THE DESKTOP AND UNDONE: the desktop's history (PanelWdgt._surfaceHistory, a transient the
++    // A MARK KEPT ON THE DESKTOP AND UNDONE: the desktop's history (PanelWdgt._history, a transient the
+     // inventory's walk and the slot scans above do not enter) then names a mark resting in the bin, which the load
+     // destroys with the bin, and which only the teardown's own line lets go of (a mark dying ON the desktop is let go
+     // of as it dies: PanelWdgt._reactToChildRemoved). Laid by a call through the person's pencil
+@@ -5015,10 +5015,10 @@ async function inPageWorldTeardownHygiene(backend) {
+     const undoneDeskMark = MarkWdgt.strokeThrough(world, [R.P(760, 660), R.P(880, 700)]);
+     world.user.holdDrawingChoice('tool', toolFound);
+     if (undoneDeskMark) world.undo();
+-    // the widgets a surface's history names (the steps of SurfaceHistory's two lists), read off its fields
++    // the widgets a surface's history names (the steps of its UndoHistory's two lists), read off its fields
+     const widgetsNamedBy = (history) => !history ? [] : history.undoSteps.concat(history.redoSteps).map((step) => step.widget);
+     const deskHistoryPremise = !!undoneDeskMark && world.canRedo() === true && world.binWdgt.holds(undoneDeskMark) &&
+-      widgetsNamedBy(world._surfaceHistory).indexOf(undoneDeskMark) >= 0;
++      widgetsNamedBy(world._history).indexOf(undoneDeskMark) >= 0;
+     await R.settle(14);
+ 
+     // The drag-embed affordances go in LAST, and deliberately NOT before a settle: the hand rewrites
+@@ -5148,7 +5148,7 @@ async function inPageWorldTeardownHygiene(backend) {
+     const inventoryAtLoad = inventoryIds(new WorldInventory().takeInventory());
+     const placeholdersAtLoad = placeholderAudit();
+     // the corpses the desktop's history of marks names when the load returns (see the undone desktop mark above)
+-    const historyCorpsesAtLoad = widgetsNamedBy(world._surfaceHistory).filter(isDead);
++    const historyCorpsesAtLoad = widgetsNamedBy(world._history).filter(isDead);
+     const deskMarkDiedWithTheBin = !!undoneDeskMark && undoneDeskMark.destroyed === true;
+     await R.settle(24);
+ 
+diff --git a/tests/SystemTest_macroACancelledStrokeIsNoUndoStep/SystemTest_macroACancelledStrokeIsNoUndoStep.js b/tests/SystemTest_macroACancelledStrokeIsNoUndoStep/SystemTest_macroACancelledStrokeIsNoUndoStep.js
+index cc412b84f8..9b251748b8 100644
+--- a/tests/SystemTest_macroACancelledStrokeIsNoUndoStep/SystemTest_macroACancelledStrokeIsNoUndoStep.js
++++ b/tests/SystemTest_macroACancelledStrokeIsNoUndoStep/SystemTest_macroACancelledStrokeIsNoUndoStep.js
+@@ -6,7 +6,7 @@ var SystemTest_macroACancelledStrokeIsNoUndoStep;
+ SystemTest_macroACancelledStrokeIsNoUndoStep = {
+     "timeRecorded": "2026-12-03T00:00:00.000Z",
+     "description": "Macro test: on a Drawings Maker, after a released stroke and a cancelled one, a single press on Undo takes back the released stroke and leaves nothing to undo; and a stroke cancelled after an undo leaves the undone stroke to redo, which a press on Redo brings back.",
+-    "intent": "Verify that a cancelled stroke is no step of its drawing's history, and leaves the history as it was, its redo included. A stroke lays on its mark's own raster, and its release lays that into the drawing as one step an undo takes back (StretchableCanvasWdgt.takeAsPaint, which opens and closes the step round the taking: beginStep, endStep, DrawingHistory.record). A press the browser cancels -- a system gesture, a palm rejected -- never reaches the drawing (ActivePointerWdgt.processPointerCancel, which forgets the press and abandons the stroke's mark with it, what it laid gone with it: _letMarksGo, MarkWdgt._abandonNoSettle) and records nothing; and since recording a step is what drops the steps undone, a cancel after an undo keeps the redo. So after a released stroke and a cancelled one, one press on Undo takes back the released stroke and nothing is left to undo; and after a second stroke taken back by Undo, a cancelled stroke leaves Redo with the undone stroke to bring back. That a cancelled stroke leaves no paint, and that a cancelled first stroke leaves the drawing as never painted, are judged by SystemTest_macroACancelledStrokeLeavesNoPaint; here that the cancel leaves the drawing as it was is a fixture.",
++    "intent": "Verify that a cancelled stroke is no step of its drawing's history, and leaves the history as it was, its redo included. A stroke lays on its mark's own raster, and its release lays that into the drawing as one step an undo takes back (StretchableCanvasWdgt.takeAsPaint, which opens and closes the step round the taking: beginStep, endStep, UndoHistory.record). A press the browser cancels -- a system gesture, a palm rejected -- never reaches the drawing (ActivePointerWdgt.processPointerCancel, which forgets the press and abandons the stroke's mark with it, what it laid gone with it: _letMarksGo, MarkWdgt._abandonNoSettle) and records nothing; and since recording a step is what drops the steps undone, a cancel after an undo keeps the redo. So after a released stroke and a cancelled one, one press on Undo takes back the released stroke and nothing is left to undo; and after a second stroke taken back by Undo, a cancelled stroke leaves Redo with the undone stroke to bring back. That a cancelled stroke leaves no paint, and that a cancelled first stroke leaves the drawing as never painted, are judged by SystemTest_macroACancelledStrokeLeavesNoPaint; here that the cancel leaves the drawing as it was is a fixture.",
+     "scenario": "Open a Drawings Maker through its funnel at (40, 40); park the pointer. Read the drawing's pixels over the rectangle from (60, 60) to (340, 290). Stroke along drawing row 100 from column 100 to 300 with the window's pencil (a mouse's press-drag-release, a finger's plain touch drag); park; read the rectangle. A cancelled stroke: bring the pointer to drawing pixel (100, 250) (a mouse walks there with no button), read the rectangle, press there and, in the same step, drag in three pressed moves to (300, 250); read the rectangle; then the browser's cancel of the press, and once it has drained, the marks of the pencil's class standing; park. Tap (click) the toolbox's Undo cell; read the rectangle and Undo's answer. Tap Redo; read the rectangle. Stroke along row 200; read it. Tap Undo; read it. Another cancelled stroke along row 250, as before; read Redo's answer; tap Redo; read the rectangle. Every tap reaches its cell from straight above (up the desktop's right edge, along an aisle 12 px above the window, down onto the cell) and leaves the same way before the pointer parks. Destroy the window.",
+     "assertions": "This is a non-screenshot assertion test; the drawing's pixels are read in its canvas's painting buffer (a drawing pixel is ceilPixelRatio device pixels across), and two readings of the rectangle are compared byte for byte. Fixture: the toolbox shows an Undo and a Redo cell, none behind its chevron, and the window holds the pencil; the released stroke changed the rectangle; the cancelled stroke had laid ink when its cancel came, on its mark (a device pixel of its own raster, MarkWdgt.strokeRaster, not transparent), while the rectangle still equalled its reading at the press; after the cancel it equals its reading after the released stroke; Undo has something to act on, Redo nothing. (c) Once the first cancel has drained, in its step, no mark of the pencil's class stands: PencilMarkWdgt's instances less the mark the hand keeps for its hovers (ActivePointerWdgt.keepsAHoverMarkOf), as PackageRef._instancesStanding counts them -- the cancel destroyed the stroke's mark. (a) After one press on Undo the rectangle equals its reading before the released stroke, and Undo has nothing to act on. Fixture: after the press on Redo the rectangle equals its reading after the released stroke; the second stroke changed it; after the press on Undo it equals its reading after the first stroke again, and Redo has something to act on; the second cancelled stroke had laid ink on its mark when its cancel came, the rectangle then equal to its reading at the press, and after the cancel it equals its reading after the first stroke. (d) Once that second cancel has drained, no mark of the pencil's class stands, by the same count. (b) After the cancel Redo has something to act on, and after a press on it the rectangle equals its reading after the second stroke.",
+     "provenance": "Authored 2026-12-03 for the paint-app plan's unit U4, where a drawing keeps a history of steps and the toolbox's first row became the Undo and Redo cells (Fizzygum/docs/plans/paint-app-plan.md; the U4 research report's §(5) test 10, with the ruling R-f of the U4 prep: its first rule kept, and its second -- a cancelled first stroke leaves the window reading unchanged, which SystemTest_macroACancelledStrokeLeavesNoPaint already judges -- replaced by a cancel after an undo keeping the redo). The cancelled stroke is made as that test makes it: a press and a leg of three pressed moves queued in one step, then the browser's cancel. Every expected value is derived from the rules -- pixels read off the same drawing before each change, the cells' answers from the steps taken -- never read off the product's own rule. Its plants, one per rule, under Fizzygum-tests/.scratch/paint-app/u4/plants/: macroACancelledStrokeIsNoUndoStep-a-cancel-records-a-step.js (a) and -a-cancel-drops-the-redo.js (b). High-level: the window's spot, the strokes, the aisle and the parking spot are authored, not significant; the toolbox is found by meaning (the window's left slot), its cells by their tools' classes, the canvas by DrawingViewportWdgt.drawingCanvas, the glass as the one whose underlyingCanvasWdgt is the canvas. Ported 2026-12-20 for unit P6 of Fizzygum docs/plans/marks-as-widgets/marks-as-widgets-plan.md, where a held stroke lays on its mark's own raster, the mark standing on the drawing as its front child, and the drawing takes it as paint at the release: whether a cancelled stroke had laid ink when its cancel came is read on that raster (the hand's open mark, a sanctioned field read), and each of the two fixtures adds that the painting was then as the press found it; what (a) and (b) judge is unchanged. Reworded 2026-12-20 for the same unit, where a stroke opens no step and the drawing's give-back at a cancel is deleted, a cancelled stroke never reaching the drawing: the intent and the macro's opening comment say that the release's taking is the stroke's one step; no line changed. Claims (c) and (d) read that each cancel destroys the stroke's mark: no instance of the tool's class stands once it has drained, counted as a class removal counts them, the hand's hover mark left out; every earlier line is unchanged.",
+@@ -16,7 +16,7 @@ SystemTest_macroACancelledStrokeIsNoUndoStep = {
+         "PaintToolbarWdgt",
+         "CommandButtonWdgt",
+         "StretchableCanvasWdgt",
+-        "DrawingHistory",
++        "UndoHistory",
+         "assertion",
+         "no-screenshot"
+     ],
+diff --git a/tests/SystemTest_macroACopiedOrLoadedTextHasNothingToUndo/SystemTest_macroACopiedOrLoadedTextHasNothingToUndo.js b/tests/SystemTest_macroACopiedOrLoadedTextHasNothingToUndo/SystemTest_macroACopiedOrLoadedTextHasNothingToUndo.js
+new file mode 100644
+index 0000000000..76e2cc40c5
+--- /dev/null
++++ b/tests/SystemTest_macroACopiedOrLoadedTextHasNothingToUndo/SystemTest_macroACopiedOrLoadedTextHasNothingToUndo.js
+@@ -0,0 +1,25 @@
++// HIGH-LEVEL "macro" SystemTest (the new style). Its per-test semantics are the mandatory
++// `intent` / `scenario` / `assertions` / `provenance` string fields below; HOW macro tests
++// work in general is documented on AutomatorPlayer._startTheTestsMacro.
++var SystemTest_macroACopiedOrLoadedTextHasNothingToUndo;
++
++SystemTest_macroACopiedOrLoadedTextHasNothingToUndo = {
++    "timeRecorded": "2026-12-29T00:00:00.000Z",
++    "description": "Macro test: a text's typing history is kept in memory only. A text typed in saves, and the text loaded from that save reads the same and has nothing to undo; a copy of it reads the same and has nothing to undo, and typing in the copy and undoing there leaves the original as it is, with its own history.",
++    "intent": "Verify that a text's history -- the steps of its typing an undo takes back (StringWdgt._history, a UndoHistory) and the state that history stands at (StringWdgt._stateKept) -- rides neither a save nor a copy: the text declares both among the fields a save leaves out and a copy rebuilds (@serializationTransients, @copyTransients), as a drawing and a surface declare theirs, so a text loaded or copied starts with no history, while the text it came from keeps its own. A history that rode a copy would be SHARED: the copy's undo would take back typing done in the original.",
++    "scenario": "Build a text reading 'start' on the desktop, editable, at (150, 120). Click at its end, type ' one', press Escape. Save the text (serialize) and load the save (Deserializer.deserialize), a refusal at either read as its message; destroy what was loaded. Copy the text (fullCopy) and stand the copy on the desktop at (150, 320). Click at the copy's end, type '!', press Cmd+Z, press Escape. Destroy the copy and the text.",
++    "assertions": "This is a non-screenshot assertion test. Fixture: the typing left the text reading 'start one' with something to undo and nothing to redo, no caret live. (a) The save is not refused ('none'), the text loaded from it reads 'start one' and has nothing to undo and nothing to redo (false, false), and the original still has something to undo (true). (b) The copy reads 'start one' and has nothing to undo and nothing to redo (false, false), while the original has something to undo (true). (c) After '!' typed in the copy and one Cmd+Z there, the copy reads 'start one' again and the original reads 'start one' still, with something to undo and nothing to redo: the copy's undo took back the copy's own typing and nothing of the original's.",
++    "provenance": "Authored 2026-12-29 for the one-order-of-undo plan's unit U1 (Fizzygum docs, one-order-of-undo-plan.md), under the owner's ruling of that day that a copy of a text and a text loaded from a file start with nothing to undo. Before it a text's two history lists were plain fields that rode both: MEASURED on the build before the unit, a copy's undo took back the original's typing ('start one' to 'start on') and a loaded text answered canUndo true with six states. A refusal is caught and read as the rule's value, as SystemTest_macroAReloadedDrawingHasNothingToUndo reads a drawing's. Every expected value is derived from the rules: a fresh history is empty; the original's is its typing's. Its plants, one per rule, under the plan's folder: text-history-rides-the-save.js (a) and text-history-rides-the-copy.js (b, c). High-level: the spots are authored, not significant; the slots are the texts' own ends.",
++    "tags": [
++        "macro",
++        "TextWdgt",
++        "StringWdgt",
++        "UndoHistory",
++        "serialization",
++        "duplication",
++        "undo",
++        "assertion",
++        "no-screenshot"
++    ],
++    "testDuration": 30000
++};
+diff --git a/tests/SystemTest_macroACopiedOrLoadedTextHasNothingToUndo/SystemTest_macroACopiedOrLoadedTextHasNothingToUndo_automationCommands.js b/tests/SystemTest_macroACopiedOrLoadedTextHasNothingToUndo/SystemTest_macroACopiedOrLoadedTextHasNothingToUndo_automationCommands.js
+new file mode 100644
+index 0000000000..8da16d5b62
+--- /dev/null
++++ b/tests/SystemTest_macroACopiedOrLoadedTextHasNothingToUndo/SystemTest_macroACopiedOrLoadedTextHasNothingToUndo_automationCommands.js
+@@ -0,0 +1,97 @@
++// A HIGH-LEVEL "macro" test: the test IS its macro, which the harness compiles and starts once the world is reset.
++// What THIS test does is the mandatory `intent`, `scenario`, `assertions` and `provenance` string fields on its
++// metadata file (SystemTest_macroACopiedOrLoadedTextHasNothingToUndo.js); HOW macro tests work in general is documented
++// on AutomatorPlayer._startTheTestsMacro.
++var SystemTest_macroACopiedOrLoadedTextHasNothingToUndo_automationCommands;
++
++SystemTest_macroACopiedOrLoadedTextHasNothingToUndo_automationCommands = {
++    "mainMacroSource":
++`theTest_InputEvents_Macro = ->
++  # A TEXT'S HISTORY IS KEPT IN MEMORY ONLY. The steps of its typing and the state they stand at are among the
++  # fields a text's save leaves out and its copy rebuilds (@serializationTransients, @copyTransients), as a drawing
++  # and a surface leave out theirs: a text loaded from a save, or copied, starts with no history, and the text it
++  # came from keeps its own. Each save and copy below is read as a value, its refusal by its message.
++  key = (k) => @syntheticEventsShortcutsAndSpecialKeys_InputEvents k
++  type = (t) => @syntheticEventsStringKeys_InputEvents t
++  park = => @syntheticEventsMouseMove_InputEvents (new Point 1880, 840), "no button"
++  # an answer that may be missing, as it reads
++  shown = (value) -> if value? then String value else "none"
++  park()
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the fixture: the suite's keyboard is a Mac's", "mac", world.user.keyboardFamily
++
++  txt = new TextWdgt "start", fontSize: 24
++  txt.backgroundColor = Color.create 230, 230, 130
++  txt.setExtent new Point 300, 60
++  txt.moveTo new Point 150, 120
++  # a directly-built text is not editable; the demo texts set this on creation
++  txt.isEditable = true
++  world.add txt
++  yield "waitNoInputsOngoing"
++  @clickOnTextSlot_InputEvents txt, 5
++  yield "waitNoInputsOngoing"
++  type " one"
++  yield "waitNoInputsOngoing"
++  key "Escape"
++  yield "waitNoInputsOngoing"
++  park()
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the fixture: the typing left the text reading 'start one', with something to undo and nothing to redo, no caret live [the text, can undo, can redo, a caret live]",
++    "start one|true|false|false", [txt.text, txt.canUndo(), txt.canRedo(), world.caret?].join("|")
++
++  # (a) A SAVE CARRIES NO HISTORY: the text saved (its own save, as a file holds it) and the save loaded; the text
++  # loaded reads the same and has nothing to undo, the original keeps its typing's steps.
++  saveRefusal = "none"
++  saved = undefined
++  try
++    saved = txt.serialize()
++  catch error
++    saveRefusal = "refused: " + error.message
++  loaded = undefined
++  loadedReads = "nothing loaded"
++  loadedCanUndo = "nothing loaded"
++  loadedCanRedo = "nothing loaded"
++  if saved?
++    try
++      loaded = Deserializer.deserialize(saved).widget
++      loadedReads = loaded.text
++      loadedCanUndo = loaded.canUndo()
++      loadedCanRedo = loaded.canRedo()
++    catch error
++      saveRefusal = "the load refused: " + error.message
++  @assertValuesEqual "(a) a saved text carries no history: it saves, the text loaded from the save reads the same and has nothing to undo nor to redo, and the original still has its typing to undo [the save's refusal, the loaded text, it can undo, it can redo, the original can undo]",
++    "none|start one|false|false|true", [saveRefusal, loadedReads, shown(loadedCanUndo), shown(loadedCanRedo), txt.canUndo()].join("|")
++  loaded?.fullDestroy()
++  yield "waitNoInputsOngoing"
++
++  # (b) A COPY CARRIES NO HISTORY: the text copied and the copy stood on the desktop under it.
++  copy = txt.fullCopy()
++  copy.moveTo new Point 150, 320
++  world.add copy
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "(b) a copied text carries no history: the copy reads the same and has nothing to undo nor to redo, while the original has its typing to undo [the copy, it can undo, it can redo, the original can undo]",
++    "start one|false|false|true", [copy.text, copy.canUndo(), copy.canRedo(), txt.canUndo()].join("|")
++
++  # (c) THE COPY'S HISTORY IS ITS OWN: a letter typed in the copy and taken back there by one Cmd+Z leaves the
++  # original as it stands, its text and its history. A history that rode the copy would be the original's own
++  # lists, and the copy's typing and undo would write them.
++  @clickOnTextSlot_InputEvents copy, 9
++  yield "waitNoInputsOngoing"
++  type "!"
++  yield "waitNoInputsOngoing"
++  copyTyped = copy.text
++  key "Meta+z"
++  yield "waitNoInputsOngoing"
++  key "Escape"
++  yield "waitNoInputsOngoing"
++  park()
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "(c) the copy's history is its own: '!' typed in the copy and taken back there, the copy reads as before and the original is as it stood, its text, its typing to undo and nothing to redo [the copy as typed, the copy after its undo, the original, it can undo, it can redo]",
++    "start one!|start one|start one|true|false", [copyTyped, copy.text, txt.text, txt.canUndo(), txt.canRedo()].join("|")
++
++  # the world as the test found it: the copy and the text destroyed
++  copy.fullDestroy()
++  txt.fullDestroy()
++  yield "waitNoInputsOngoing"
++`
++};
+diff --git a/tests/SystemTest_macroACreatorsClickIsAStepOfItsSurface/SystemTest_macroACreatorsClickIsAStepOfItsSurface.js b/tests/SystemTest_macroACreatorsClickIsAStepOfItsSurface/SystemTest_macroACreatorsClickIsAStepOfItsSurface.js
+index ad15096f1c..523bed18ca 100644
+--- a/tests/SystemTest_macroACreatorsClickIsAStepOfItsSurface/SystemTest_macroACreatorsClickIsAStepOfItsSurface.js
++++ b/tests/SystemTest_macroACreatorsClickIsAStepOfItsSurface/SystemTest_macroACreatorsClickIsAStepOfItsSurface.js
+@@ -17,7 +17,7 @@ SystemTest_macroACreatorsClickIsAStepOfItsSurface = {
+         "CreatorButtonWdgt",
+         "SlidesToolbarWdgt",
+         "PanelWdgt",
+-        "SurfaceHistory",
++        "UndoHistory",
+         "SlideWdgt",
+         "DocumentWdgt",
+         "RectangleWdgt",
+diff --git a/tests/SystemTest_macroADrawingShowsEachChangeOfItsPainting/SystemTest_macroADrawingShowsEachChangeOfItsPainting.js b/tests/SystemTest_macroADrawingShowsEachChangeOfItsPainting/SystemTest_macroADrawingShowsEachChangeOfItsPainting.js
+index 8ea0a12315..3e8e97b86e 100644
+--- a/tests/SystemTest_macroADrawingShowsEachChangeOfItsPainting/SystemTest_macroADrawingShowsEachChangeOfItsPainting.js
++++ b/tests/SystemTest_macroADrawingShowsEachChangeOfItsPainting/SystemTest_macroADrawingShowsEachChangeOfItsPainting.js
+@@ -14,7 +14,7 @@ SystemTest_macroADrawingShowsEachChangeOfItsPainting = {
+         "macro",
+         "StretchableCanvasWdgt",
+         "BackBuffer",
+-        "DrawingHistory",
++        "UndoHistory",
+         "CommandButtonWdgt",
+         "assertion"
+     ],
+diff --git a/tests/SystemTest_macroAMadeWidgetIsAStepOnlyWhereItIsKept/SystemTest_macroAMadeWidgetIsAStepOnlyWhereItIsKept.js b/tests/SystemTest_macroAMadeWidgetIsAStepOnlyWhereItIsKept/SystemTest_macroAMadeWidgetIsAStepOnlyWhereItIsKept.js
+index f4a235ea5c..e8afc0b143 100644
+--- a/tests/SystemTest_macroAMadeWidgetIsAStepOnlyWhereItIsKept/SystemTest_macroAMadeWidgetIsAStepOnlyWhereItIsKept.js
++++ b/tests/SystemTest_macroAMadeWidgetIsAStepOnlyWhereItIsKept/SystemTest_macroAMadeWidgetIsAStepOnlyWhereItIsKept.js
+@@ -13,7 +13,7 @@ SystemTest_macroAMadeWidgetIsAStepOnlyWhereItIsKept = {
+     "tags": [
+         "macro",
+         "PanelWdgt",
+-        "SurfaceHistory",
++        "UndoHistory",
+         "ActivePointerWdgt",
+         "TrackingTransformFrameWdgt",
+         "StretchablePanelWdgt",
+diff --git a/tests/SystemTest_macroAMoveIsAStepOnlyWhereItsWidgetStays/SystemTest_macroAMoveIsAStepOnlyWhereItsWidgetStays.js b/tests/SystemTest_macroAMoveIsAStepOnlyWhereItsWidgetStays/SystemTest_macroAMoveIsAStepOnlyWhereItsWidgetStays.js
+index 73918b990b..8263168190 100644
+--- a/tests/SystemTest_macroAMoveIsAStepOnlyWhereItsWidgetStays/SystemTest_macroAMoveIsAStepOnlyWhereItsWidgetStays.js
++++ b/tests/SystemTest_macroAMoveIsAStepOnlyWhereItsWidgetStays/SystemTest_macroAMoveIsAStepOnlyWhereItsWidgetStays.js
+@@ -6,14 +6,14 @@ var SystemTest_macroAMoveIsAStepOnlyWhereItsWidgetStays;
+ SystemTest_macroAMoveIsAStepOnlyWhereItsWidgetStays = {
+     "timeRecorded": "2026-12-24T00:00:00.000Z",
+     "description": "Macro test: a rectangle dragged within a plain panel, or on the desktop, and an icon dragged on the desktop go back at Cmd+Z; a window dragged by its bar is no step; a rectangle carried from a slide to the desktop is a step of neither, and Cmd+Z on the slide takes its newest other step; on a slide turned 20 degrees a dragged rectangle goes back where it showed; a widget moved within a document or a folder is no step.",
+-    "intent": "Verify where a person's move of a widget is recorded: on the surface the widget stood on when it was lifted, and only if it stands on that surface again once the drop is over (SurfaceHistory.standingOf, notePlacedAgain). A plain panel, the desktop and a slide's page keep such a step (PanelWdgt.noteWidgetPlacedOnMe); a surface that takes no marks, a document's flow and a folder's panel, keeps none, and no step is made of a window standing on the desktop. The desktop keeps a widget's box and grants its place back from the record it keeps (PanelWdgt._boxMyRecordGrants). On a turned page the hand carries a part in an island made for it, so where the part stood is read before that island is made (ActivePointerWdgt.noteAboutToLift).",
++    "intent": "Verify where a person's move of a widget is recorded: on the surface the widget stood on when it was lifted, and only if it stands on that surface again once the drop is over (PanelWdgt.standingOf, notePlacedAgain). A plain panel, the desktop and a slide's page keep such a step (PanelWdgt.noteWidgetPlacedOnMe); a surface that takes no marks, a document's flow and a folder's panel, keeps none, and no step is made of a window standing on the desktop. The desktop keeps a widget's box and grants its place back from the record it keeps (PanelWdgt._boxMyRecordGrants). On a turned page the hand carries a part in an island made for it, so where the part stood is read before that island is made (ActivePointerWdgt.noteAboutToLift).",
+     "scenario": "Hold no tool. Open a window round a plain panel (460 x 340 at (20, 480)) with a rectangle on it; drag the rectangle within the panel; press Cmd+Z. Put a blue rectangle on the desktop at (620, 100) and a red one at (720, 160), over its corner; drag the blue one to (1100, 300); press Cmd+Z. Make a folder, drag its icon to (1300, 600); press Cmd+Z. Drag the panel's window by its bar 90 right and 60 up. Destroy these. Open a Slides window (700 x 520 at (20, 40)); drag two rectangles out of its cell to page points (200, 150) and (420, 270); drag the second to the desktop at (1100, 500); click the bare page; press Cmd+Z. Destroy these. Open a Slides window (700 x 520 at (300, 160)), put a rectangle (120 x 80) on its page, turn the window 20 degrees; drag the rectangle to 60% across and 45% down the page; press Cmd+Z; take image_0; press Shift+Cmd+Z. Destroy these. Open a Docs window (460 x 500 at (1100, 40)) and drag two rectangles from the desktop into its flow, then the lower one by its grip above the upper; press Cmd+Z. Open a folder window at (100, 100) with an icon in it, drag the icon within it and press Cmd+Z. Destroy everything the test made and give the held tool back.",
+     "assertions": "(1) The panel's rectangle, moved by the drag, is back in its first box at Cmd+Z, the panel being what an undo acts on. (2) The desktop's blue rectangle, moved and in front, is back in its first box at Cmd+Z, still in front of the red one: the press raised it, not the drag. (3) The icon is back at its slot at Cmd+Z. (4) With the desktop holding nothing to undo and steps to redo, the window dragged by its bar has moved and changes neither: a step recorded would drop the redo. (5) The rectangle carried off the page leaves the desktop with nothing to undo; with the bare page clicked, Cmd+Z sends the page's other rectangle to the bin, leaves the carried one where it was put, and the page then has nothing to undo. (6) On the turned page the rectangle dragged shows elsewhere; Cmd+Z brings three of its corners back to the screen points they showed at, and Shift+Cmd+Z to the ones the drag left; image_0 shows it after the undo. (7) The document's lower rectangle stands above the other after its drag, and still after Cmd+Z; the desktop has no step. (8) The icon moved within the folder leaves the folder's panel and the desktop with no step, and stays where it was put after Cmd+Z.",
+     "provenance": "Authored 2026-12-24 for unit U2 of the plan that a surface's undo takes back a move and a resize (Fizzygum/docs/archive/undo-of-moves-and-resizes/undo-of-moves-and-resizes-plan.md, §8, its rows D1, D2 and D4, and §4.10 for a move between two surfaces): before it no move was a step anywhere. Every expected value is derived from the test's own acts: a box, an order or corners read before the gesture the undo must take back. High-level: the windows' spots, the angle and the drop points are authored, not significant; the page is found by the window's workpiece, the cell by the tool it holds, the folder's icon by the folder it refers to.",
+     "tags": [
+         "macro",
+         "PanelWdgt",
+-        "SurfaceHistory",
++        "UndoHistory",
+         "ActivePointerWdgt",
+         "WorldWdgt",
+         "StretchablePanelWdgt",
+diff --git a/tests/SystemTest_macroAMoveIsAStepOnlyWhereItsWidgetStays/SystemTest_macroAMoveIsAStepOnlyWhereItsWidgetStays_automationCommands.js b/tests/SystemTest_macroAMoveIsAStepOnlyWhereItsWidgetStays/SystemTest_macroAMoveIsAStepOnlyWhereItsWidgetStays_automationCommands.js
+index 1b17cf4c3c..786ede8694 100644
+--- a/tests/SystemTest_macroAMoveIsAStepOnlyWhereItsWidgetStays/SystemTest_macroAMoveIsAStepOnlyWhereItsWidgetStays_automationCommands.js
++++ b/tests/SystemTest_macroAMoveIsAStepOnlyWhereItsWidgetStays/SystemTest_macroAMoveIsAStepOnlyWhereItsWidgetStays_automationCommands.js
+@@ -8,7 +8,7 @@ SystemTest_macroAMoveIsAStepOnlyWhereItsWidgetStays_automationCommands = {
+     "mainMacroSource":
+ `theTest_InputEvents_Macro = ->
+   # A MOVE IS A STEP ONLY WHERE ITS WIDGET STAYS. A person's drag is recorded by the surface the widget stood on when it
+-  # was lifted, if it stands on that surface again once the drop is over (SurfaceHistory.standingOf, notePlacedAgain),
++  # was lifted, if it stands on that surface again once the drop is over (PanelWdgt.standingOf, notePlacedAgain),
+   # and only by a surface that keeps steps (PanelWdgt.noteWidgetPlacedOnMe). So:
+   #   - a plain panel and the desktop put back a widget dragged on them, an icon too; a window dragged on the desktop is
+   #     no step;
+diff --git a/tests/SystemTest_macroANewStrokeDropsTheRedo/SystemTest_macroANewStrokeDropsTheRedo.js b/tests/SystemTest_macroANewStrokeDropsTheRedo/SystemTest_macroANewStrokeDropsTheRedo.js
+index 3b8eb491e2..7747a164ef 100644
+--- a/tests/SystemTest_macroANewStrokeDropsTheRedo/SystemTest_macroANewStrokeDropsTheRedo.js
++++ b/tests/SystemTest_macroANewStrokeDropsTheRedo/SystemTest_macroANewStrokeDropsTheRedo.js
+@@ -6,7 +6,7 @@ var SystemTest_macroANewStrokeDropsTheRedo;
+ SystemTest_macroANewStrokeDropsTheRedo = {
+     "timeRecorded": "2026-12-03T00:00:00.000Z",
+     "description": "Macro test: on a Drawings Maker, strokes A and B, a press on Undo (B taken back), then stroke C: right after C the Redo cell has nothing to act on and shows dimmed, and two presses on Undo give back the drawing as it stood after A, then as it stood before A, with nothing left to undo.",
+-    "intent": "Verify that a step recorded after an undo drops the steps undone. A drawing's history keeps the steps an undo can take back and, once taken back, the steps a redo can bring again (DrawingHistory undoSteps, redoSteps); recording a new step starts a new line of history, so the redo steps are dropped (DrawingHistory.record). So after A, B, an undo of B and a new stroke C, Redo has nothing to act on -- B is gone for good -- and Undo walks back over C to A. The Redo cell's look is judged on the screen right after C: the flip is caused by the stroke alone, because the editor focus already stands on the drawing's canvas (a whole focus), so the stroke's release writes no new focus and the history's own announcement (StretchableCanvasWdgt._changingMyHistory, WorldWdgt.noteUndoAnswersChanged) is the only one that repaints the cell.",
++    "intent": "Verify that a step recorded after an undo drops the steps undone. A drawing's history keeps the steps an undo can take back and, once taken back, the steps a redo can bring again (UndoHistory undoSteps, redoSteps); recording a new step starts a new line of history, so the redo steps are dropped (UndoHistory.record). So after A, B, an undo of B and a new stroke C, Redo has nothing to act on -- B is gone for good -- and Undo walks back over C to A. The Redo cell's look is judged on the screen right after C: the flip is caused by the stroke alone, because the editor focus already stands on the drawing's canvas (a whole focus), so the stroke's release writes no new focus and the history's own announcement (StretchableCanvasWdgt._changingMyHistory, WorldWdgt.noteUndoAnswersChanged) is the only one that repaints the cell.",
+     "scenario": "Open a Drawings Maker through its funnel at (40, 40); park the pointer. Read the drawing's pixels over the rectangle from (60, 60) to (340, 340). Stroke A along drawing row 100, from column 100 to 300, with the window's pencil (a mouse's press-drag-release, a finger's plain touch drag); park; read the rectangle. Stroke B along row 200; read it. Tap (click) the toolbox's Undo cell, reached from straight above (up the desktop's right edge, along an aisle 12 px above the window, down onto the cell) and left the same way before the pointer parks. Stroke C along row 300; read the rectangle; read Redo's answer, and its look on the screen once the world is painted. Tap Undo; read the rectangle. Tap Undo again; read the rectangle and Undo's answer. Destroy the window.",
+     "assertions": "This is a non-screenshot assertion test; the drawing's pixels are read in its canvas's painting buffer (a drawing pixel is ceilPixelRatio device pixels across), the screen on the world's canvas in device pixels. A cell's look on the screen is read over its box inset by 4 px: lit where pixels of theme.toolbarGlyph show and none of theme.toolbarGlyphDimmed, dimmed the other way round. Fixture: the toolbox shows an Undo and a Redo cell, none behind its chevron, and the window holds the pencil; A and B each changed the rectangle; after the press on Undo it equals its reading after A, Redo has something to act on and the editor focus is the drawing's canvas; C changed the rectangle. (a) Right after C, Redo has nothing to act on and shows dimmed; after one press on Undo the rectangle equals its reading after A; after a second, its reading before A, and Undo has nothing to act on.",
+     "provenance": "Authored 2026-12-03 for the paint-app plan's unit U4, where a drawing keeps a history of steps and the toolbox's first row became the Undo and Redo cells (Fizzygum/docs/plans/paint-app-plan.md; the U4 research report's §(5) test 3, with the refresh's amendment: the Redo cell's look judged on a stroke made after an undo, where the focus already stands on the canvas). Every expected value is derived from the rules -- pixels read off the same drawing before each change, the cells' answers from the steps taken -- never read off the product's own rule. Its plant, one for its rule, under Fizzygum-tests/.scratch/paint-app/u4/plants/: macroANewStrokeDropsTheRedo-a-step-keeps-the-redo.js (a). High-level: the window's spot, the strokes, the aisle and the parking spot are authored, not significant; the toolbox is found by meaning (the window's left slot), its cells by their tools' classes, the canvas by DrawingViewportWdgt.drawingCanvas, the glass as the one whose underlyingCanvasWdgt is the canvas.",
+@@ -16,7 +16,7 @@ SystemTest_macroANewStrokeDropsTheRedo = {
+         "PaintToolbarWdgt",
+         "CommandButtonWdgt",
+         "StretchableCanvasWdgt",
+-        "DrawingHistory",
++        "UndoHistory",
+         "assertion",
+         "no-screenshot"
+     ],
+diff --git a/tests/SystemTest_macroANewStrokeDropsTheRedo/SystemTest_macroANewStrokeDropsTheRedo_automationCommands.js b/tests/SystemTest_macroANewStrokeDropsTheRedo/SystemTest_macroANewStrokeDropsTheRedo_automationCommands.js
+index 2662026312..ef0ea72fe9 100644
+--- a/tests/SystemTest_macroANewStrokeDropsTheRedo/SystemTest_macroANewStrokeDropsTheRedo_automationCommands.js
++++ b/tests/SystemTest_macroANewStrokeDropsTheRedo/SystemTest_macroANewStrokeDropsTheRedo_automationCommands.js
+@@ -8,8 +8,8 @@ SystemTest_macroANewStrokeDropsTheRedo_automationCommands = {
+     "mainMacroSource":
+ `theTest_InputEvents_Macro = ->
+   # A NEW STROKE DROPS THE REDO. A drawing's history keeps the steps an undo can take back and, once taken back,
+-  # the steps a redo can bring again (DrawingHistory: undoSteps, redoSteps); a new step recorded after an undo
+-  # starts a new line of history, so the steps undone are dropped (DrawingHistory.record): Redo has nothing to act
++  # the steps a redo can bring again (UndoHistory: undoSteps, redoSteps); a new step recorded after an undo
++  # starts a new line of history, so the steps undone are dropped (UndoHistory.record): Redo has nothing to act
+   # on, and Undo walks back over the new step to the steps before the undo. Strokes A, B and C, along drawing rows
+   # 100, 200 and 300: A and B, an undo of B, then C. Right after C, Redo has nothing to act on and shows dimmed --
+   # the flip judged on the SCREEN, where a cell's look is painted, and caused by the stroke alone: the focus already
+diff --git a/tests/SystemTest_macroAPageKeepsItsProportionsWhileItsLastWidgetIsCarried/SystemTest_macroAPageKeepsItsProportionsWhileItsLastWidgetIsCarried.js b/tests/SystemTest_macroAPageKeepsItsProportionsWhileItsLastWidgetIsCarried/SystemTest_macroAPageKeepsItsProportionsWhileItsLastWidgetIsCarried.js
+index 2c04784867..c48b3b292d 100644
+--- a/tests/SystemTest_macroAPageKeepsItsProportionsWhileItsLastWidgetIsCarried/SystemTest_macroAPageKeepsItsProportionsWhileItsLastWidgetIsCarried.js
++++ b/tests/SystemTest_macroAPageKeepsItsProportionsWhileItsLastWidgetIsCarried/SystemTest_macroAPageKeepsItsProportionsWhileItsLastWidgetIsCarried.js
+@@ -16,7 +16,7 @@ SystemTest_macroAPageKeepsItsProportionsWhileItsLastWidgetIsCarried = {
+         "StretchableWidgetContainerWdgt",
+         "ActivePointerWdgt",
+         "PanelWdgt",
+-        "SurfaceHistory",
++        "UndoHistory",
+         "SlideWdgt",
+         "FrameWdgt",
+         "RectangleWdgt",
+diff --git a/tests/SystemTest_macroAReloadedDrawingHasNothingToUndo/SystemTest_macroAReloadedDrawingHasNothingToUndo.js b/tests/SystemTest_macroAReloadedDrawingHasNothingToUndo/SystemTest_macroAReloadedDrawingHasNothingToUndo.js
+index 383f0d9fce..851c2ba627 100644
+--- a/tests/SystemTest_macroAReloadedDrawingHasNothingToUndo/SystemTest_macroAReloadedDrawingHasNothingToUndo.js
++++ b/tests/SystemTest_macroAReloadedDrawingHasNothingToUndo/SystemTest_macroAReloadedDrawingHasNothingToUndo.js
+@@ -6,7 +6,7 @@ var SystemTest_macroAReloadedDrawingHasNothingToUndo;
+ SystemTest_macroAReloadedDrawingHasNothingToUndo = {
+     "timeRecorded": "2026-12-03T00:00:00.000Z",
+     "description": "Macro test: a drawing's history is kept in memory only. A stroked Drawings Maker's drawing saves, and the drawing loaded from that save has nothing to undo; a copy of the window has nothing to undo, its toolbox's Undo dimmed, while the original keeps its history and its Undo stays live.",
+-    "intent": "Verify that a drawing's history -- the steps its toolbox's Undo and Redo cells and the undo keys act on (StretchableCanvasWdgt._history, a DrawingHistory) -- rides neither a save nor a copy: the canvas declares it among the fields a save leaves out and a copy rebuilds (@serializationTransients, @copyTransients), so a drawing loaded or copied starts with no history and its Undo has nothing to act on, while the drawing it came from keeps its own. Its steps hold the drawing's own pixels, which a file cannot carry (on SWCanvas a step's pixels are a typed array, the kind a save refuses), so a save that took the history along would be refused: the drawing would not save at all. A copy's Undo acts on the copy's own drawing (WorldWdgt.undoSubject: the copy's window names its drawing as its own subject while the focus stands elsewhere, ImageWdgt.subjectForToolsWithNoFocusInReach).",
++    "intent": "Verify that a drawing's history -- the steps its toolbox's Undo and Redo cells and the undo keys act on (StretchableCanvasWdgt._history, a UndoHistory) -- rides neither a save nor a copy: the canvas declares it among the fields a save leaves out and a copy rebuilds (@serializationTransients, @copyTransients), so a drawing loaded or copied starts with no history and its Undo has nothing to act on, while the drawing it came from keeps its own. Its steps hold the drawing's own pixels, which a file cannot carry (on SWCanvas a step's pixels are a typed array, the kind a save refuses), so a save that took the history along would be refused: the drawing would not save at all. A copy's Undo acts on the copy's own drawing (WorldWdgt.undoSubject: the copy's window names its drawing as its own subject while the focus stands elsewhere, ImageWdgt.subjectForToolsWithNoFocusInReach).",
+     "scenario": "Open a Drawings Maker through its funnel at (40, 40), its window holding the pencil; park the pointer. Stroke along drawing row 100 from column 100 to 300 (a mouse's press-drag-release, a finger's plain touch drag); park. Save the drawing's canvas (serialize) and load the save (Deserializer.deserialize), a refusal at either read as its message; destroy what was loaded. Copy the window (fullCopy), a refusal read as its message, and stand the copy on the desktop at (760, 40). Destroy the copy and the window.",
+     "assertions": "This is a non-screenshot assertion test. Fixture: the stroke is a step of the drawing's history: its canvas has something to undo, and the window's Undo has something to act on. (a) The canvas's save is not refused ('none'), the drawing loaded from it has nothing to undo (false), and the original still has something to undo (true). (b) The window's copy is not refused ('none'), the copy's drawing has nothing to undo (false) and the copy's Undo has nothing to act on (false), while the original's drawing has something to undo (true) and the original's Undo has something to act on (true).",
+     "provenance": "Authored 2026-12-03 for the paint-app plan's unit U4, where a drawing came to keep a history of steps in memory only (Fizzygum/docs/plans/paint-app-plan.md §4.6; the U4 PREP's §5 test 11, the research report's §(5) test 11, its refresh's §5). The save is the canvas's own, as the serialization rig makes it and as SystemTest_macroDragScrolledPaneStillSaves makes a pane's (a Drawings Maker's own window save is refused for another reason). A refusal is caught and read as the rule's value, so a history riding the save fails the rule's own line instead of throwing. The copy stands on the desktop, as a person's Duplicate puts it, since a window on no screen shows nothing to act on. Every expected value is derived from the rules: a fresh history is empty; the original's is the stroke's one step. Its plants, one per rule, under Fizzygum-tests/.scratch/paint-app/u4/plants/: macroAReloadedDrawingHasNothingToUndo-history-rides-the-save.js (a) and -history-rides-the-copy.js (b). High-level: the window's spot, the stroke, the copy's spot and the parking spot are authored, not significant; the canvas is found by DrawingViewportWdgt.drawingCanvas, the glass as the one whose underlyingCanvasWdgt is the canvas, each Undo as its window's toolbox's tool of its class.",
+@@ -15,7 +15,7 @@ SystemTest_macroAReloadedDrawingHasNothingToUndo = {
+         "ImageWdgt",
+         "StretchableCanvasWdgt",
+         "CommandButtonWdgt",
+-        "DrawingHistory",
++        "UndoHistory",
+         "serialization",
+         "duplication",
+         "undo",
+diff --git a/tests/SystemTest_macroATextToolsNoteIsAStepOfItsSurface/SystemTest_macroATextToolsNoteIsAStepOfItsSurface.js b/tests/SystemTest_macroATextToolsNoteIsAStepOfItsSurface/SystemTest_macroATextToolsNoteIsAStepOfItsSurface.js
+index 993089949a..6b6c2a7ff6 100644
+--- a/tests/SystemTest_macroATextToolsNoteIsAStepOfItsSurface/SystemTest_macroATextToolsNoteIsAStepOfItsSurface.js
++++ b/tests/SystemTest_macroATextToolsNoteIsAStepOfItsSurface/SystemTest_macroATextToolsNoteIsAStepOfItsSurface.js
+@@ -13,7 +13,7 @@ SystemTest_macroATextToolsNoteIsAStepOfItsSurface = {
+     "tags": [
+         "macro",
+         "PanelWdgt",
+-        "SurfaceHistory",
++        "UndoHistory",
+         "TextWdgt",
+         "TextMarkWdgt",
+         "StretchablePanelWdgt",
+diff --git a/tests/SystemTest_macroATurnedIconComesBackUnselected/SystemTest_macroATurnedIconComesBackUnselected.js b/tests/SystemTest_macroATurnedIconComesBackUnselected/SystemTest_macroATurnedIconComesBackUnselected.js
+index 51b4114214..6e5cf27454 100644
+--- a/tests/SystemTest_macroATurnedIconComesBackUnselected/SystemTest_macroATurnedIconComesBackUnselected.js
++++ b/tests/SystemTest_macroATurnedIconComesBackUnselected/SystemTest_macroATurnedIconComesBackUnselected.js
+@@ -16,7 +16,7 @@ SystemTest_macroATurnedIconComesBackUnselected = {
+         "WidgetHolderWithCaptionWdgt",
+         "DesktopIconAppearance",
+         "TrackingTransformFrameWdgt",
+-        "SurfaceHistory",
++        "UndoHistory",
+         "rotation",
+         "selection",
+         "keyboard",
+diff --git a/tests/SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem/SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem.js b/tests/SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem/SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem.js
+index 18f793602d..841e760ac7 100644
+--- a/tests/SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem/SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem.js
++++ b/tests/SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem/SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem.js
+@@ -6,7 +6,7 @@ var SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem;
+ SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem = {
+     "timeRecorded": "2026-12-26T00:00:00.000Z",
+     "description": "Macro test: with a shape selected on a slide, the arrow keys nudge it (one pixel, ten with Shift) and Delete or Backspace send it to the bin; Cmd+Z takes back a whole run of nudges, or the delete; the keys do nothing on the page itself, with Cmd or Alt held, in view mode, on a shape on the desktop, on a window's content and in a document, and while a text is edited they are the text's.",
+-    "intent": "Verify that Delete and the arrow keys act on the selected item. With no caret live and a key the editor focus leaves, the world acts (WorldWdgt.pressKey, reading WorldWdgt.focusVerbForKey) on the widget wearing the selection ring where the surface that widget itself stands on keeps as a step what a person does to it (WorldWdgt._itemTakingKeys, through SurfaceHistory.surfaceKeepingStepsOf: a slide's page being edited, a plain panel, the desktop), with none of Ctrl, Alt and Cmd held. An arrow nudges it one pixel its way, ten with Shift (WorldWdgt.arrowDirectionOf), by the surface's verb PanelWdgt.nudgeAsAStep, which places the figure showing it as a program's moveTo does and records a placing in a run: the nudges of one widget are ONE step while their run stays open (SurfaceHistory.recordPlaced, openRun), closed by any other step of the surface and by an undo, so one undo chord takes a whole run back. Delete and Backspace close it as its menu's Delete does (Widget.closeAsAStep): it rests in the bin, a step of its surface, which is the focus then, so the undo chord puts it back. The browser's default stays off exactly the keys acted on (WorldWdgt.keyIsACommand). The keys act nowhere a step would not be kept: not on a page ringed in its window, a window's content, an item in a document's flow, a shape on the desktop (the focus, but wearing no ring), nor in view mode; and while a caret is live they are the caret's. Before this, Delete, Backspace and the arrows did nothing outside a text or a sheet, and the browser kept its default on the arrows.",
++    "intent": "Verify that Delete and the arrow keys act on the selected item. With no caret live and a key the editor focus leaves, the world acts (WorldWdgt.pressKey, reading WorldWdgt.focusVerbForKey) on the widget wearing the selection ring where the surface that widget itself stands on keeps as a step what a person does to it (WorldWdgt._itemTakingKeys, through PanelWdgt.surfaceKeepingStepsOf: a slide's page being edited, a plain panel, the desktop), with none of Ctrl, Alt and Cmd held. An arrow nudges it one pixel its way, ten with Shift (WorldWdgt.arrowDirectionOf), by the surface's verb PanelWdgt.nudgeAsAStep, which places the figure showing it as a program's moveTo does and records a placing in a run: the nudges of one widget are ONE step while their run stays open (PanelWdgt.noteWidgetPlacedOnMe, UndoHistory.openStep), closed by any other step of the surface and by an undo, so one undo chord takes a whole run back. Delete and Backspace close it as its menu's Delete does (Widget.closeAsAStep): it rests in the bin, a step of its surface, which is the focus then, so the undo chord puts it back. The browser's default stays off exactly the keys acted on (WorldWdgt.keyIsACommand). The keys act nowhere a step would not be kept: not on a page ringed in its window, a window's content, an item in a document's flow, a shape on the desktop (the focus, but wearing no ring), nor in view mode; and while a caret is live they are the caret's. Before this, Delete, Backspace and the arrows did nothing outside a text or a sheet, and the browser kept its default on the arrows.",
+     "scenario": "A Slides window (840 x 640 at 20, 40) is opened as a program opens one, the person holding no tool. (1) Rectangle A, blue, is dragged out of the Slides toolbar's cell to page point (260, 200), then B, red, to (560, 360), which its drop leaves in the selection ring. Ten keys are pressed, the box read after each: the four arrows, the four with Shift, ArrowRight and Shift+ArrowDown; keyIsACommand is asked for each first. A screenshot is taken. (2) Cmd+Z twice, then Shift+Cmd+Z twice. (3) B is clicked and nudged right once, A clicked and nudged down twice, B clicked and nudged right once, then Cmd+Z three times; then ArrowRight on B, B dragged by the hand to page point (400, 400), ArrowDown, and Cmd+Z three times. (4) Backspace with B in the ring; Backspace, Delete and ArrowRight with the page in the ring; Cmd+Z; A is clicked, Delete, Cmd+Z. (5) B is turned 20 degrees by a program and clicked; ArrowRight and Shift+ArrowDown; a screenshot; Cmd+Z. (6) With B in the ring: Cmd+ArrowRight, Alt+ArrowRight, Cmd+Backspace, Alt+Delete. An editable text 'note' is embedded on the page and clicked at its end; Backspace and ArrowLeft; Escape; ArrowRight. A small window holding a rectangle is embedded on the page and its content clicked; Backspace, Delete, ArrowRight. The Slides window is put in view mode, A clicked, Backspace and ArrowRight pressed, and edit mode restored. Rectangle D is dragged out onto the bare desktop at (1700, 700); Backspace and ArrowRight. A plain panel is embedded on the desktop and clicked; Shift+ArrowDown, Backspace, Cmd+Z. A Docs window is opened and a rectangle dragged into its flow; Backspace, Delete, ArrowRight. Everything built is destroyed.",
+     "assertions": "21 value assertions and 2 screenshots, every expected value derived in the test from a box, a record or corners read before the keys plus what the keys add. The fixture: the page a stretchable panel in edit mode, empty, nothing to undo. (1) premise: B is the focus and selected, no caret; each of the ten arrows is a command; B's box after each key is the box before moved by 1 or by 10 its way; the page's record of B grants B's box, A never moved, B still selected. (2) one Cmd+Z puts B back in its box before the run (and B stands, the page can still undo), the next sends B to the bin (its making taken back); the two redos bring it back and then to where the run left it. (3) three runs (B, A, B) are three steps, each taken back alone; then a nudge after an undo, a drag by the hand and a nudge after the drag are three steps, each taken back alone. (4) Backspace is a command and sends B to the bin, a step of the page, which is the focus and the undo subject; with the page in the ring Backspace, Delete and ArrowRight are no command and change nothing (the window stands); Cmd+Z puts B back in its box in front of A; the Delete key sends A, selected, to the bin and Cmd+Z puts it back behind B in its box. (5) B turned: its three corners on the screen move by (1, 10) and Cmd+Z puts them back. (6) with Cmd or Alt held the keys are no command and B stays; with a caret in a text Backspace deletes a letter and ArrowLeft moves the caret, the text box staying, and after Escape the text is selected and ArrowRight nudges it; a window's content, selected, takes no key and its window stays; in view mode A wears no ring and takes no key; D on the desktop is the focus, wears no ring and takes no key; a panel on the desktop, selected, is nudged ten down, sent to the bin with the desktop the focus, and put back by Cmd+Z; a rectangle in a document's flow is selected and takes no key. Last: the world holds no window and no rectangle and the bin is empty. image_0: the Slides window with A, blue, and B, red, in the selection ring one pixel right of and ten below where it was dropped. image_1: B turned 20 degrees in its ring, one pixel right of and ten below where it stood when turned.",
+     "provenance": "Authored 2026-12-26 for unit U3 of the plan that keys go to the focus and an undo takes back a delete (Fizzygum/docs/archive/keys-to-the-focus/keys-to-the-focus-plan.md), which is where its proof is recorded: on the unit's edits it passes by events and by script, under a mouse and a finger, at dpr 1 and 2, and with a follower; under a plant equal to the behaviour before the unit for each key (no delete key; no nudge) it fails at (4) and at (1); and under eleven more plants, one per rule (Shift reaching one pixel; each nudge its own step; a run joining any widget's; an undo leaving the run open; another step leaving it open; the keys acting on a focus with no ring, where no step is kept, with Cmd or Alt held; a turned item moved along its own axes; an arrow always a command; an item's key left to the browser), it fails first at that rule's own assertion. The plants are in the plan's prototype directory.",
+@@ -14,7 +14,7 @@ SystemTest_macroDeleteAndArrowKeysActOnTheSelectedItem = {
+         "macro",
+         "WorldWdgt",
+         "PanelWdgt",
+-        "SurfaceHistory",
++        "UndoHistory",
+         "Widget",
+         "FrameWdgt",
+         "StretchablePanelWdgt",
+diff --git a/tests/SystemTest_macroRedoPutsAWidgetBackAsItsSurfaceKeptIt/SystemTest_macroRedoPutsAWidgetBackAsItsSurfaceKeptIt.js b/tests/SystemTest_macroRedoPutsAWidgetBackAsItsSurfaceKeptIt/SystemTest_macroRedoPutsAWidgetBackAsItsSurfaceKeptIt.js
+index e2d1d9d596..661399f32e 100644
+--- a/tests/SystemTest_macroRedoPutsAWidgetBackAsItsSurfaceKeptIt/SystemTest_macroRedoPutsAWidgetBackAsItsSurfaceKeptIt.js
++++ b/tests/SystemTest_macroRedoPutsAWidgetBackAsItsSurfaceKeptIt/SystemTest_macroRedoPutsAWidgetBackAsItsSurfaceKeptIt.js
+@@ -13,7 +13,7 @@ SystemTest_macroRedoPutsAWidgetBackAsItsSurfaceKeptIt = {
+     "tags": [
+         "macro",
+         "PanelWdgt",
+-        "SurfaceHistory",
++        "UndoHistory",
+         "StretchLayoutSpec",
+         "StretchablePanelWdgt",
+         "SlideWdgt",
+diff --git a/tests/SystemTest_macroUndoOfACanvasSizeChange/SystemTest_macroUndoOfACanvasSizeChange.js b/tests/SystemTest_macroUndoOfACanvasSizeChange/SystemTest_macroUndoOfACanvasSizeChange.js
+index 26c4d43510..21d6fbc79f 100644
+--- a/tests/SystemTest_macroUndoOfACanvasSizeChange/SystemTest_macroUndoOfACanvasSizeChange.js
++++ b/tests/SystemTest_macroUndoOfACanvasSizeChange/SystemTest_macroUndoOfACanvasSizeChange.js
+@@ -16,7 +16,7 @@ SystemTest_macroUndoOfACanvasSizeChange = {
+         "DrawingViewportWdgt",
+         "StretchableCanvasWdgt",
+         "CommandButtonWdgt",
+-        "DrawingHistory",
++        "UndoHistory",
+         "drawing-size",
+         "PromptWdgt",
+         "undo",
+diff --git a/tests/SystemTest_macroUndoOfAStampedWidget/SystemTest_macroUndoOfAStampedWidget.js b/tests/SystemTest_macroUndoOfAStampedWidget/SystemTest_macroUndoOfAStampedWidget.js
+index 7dbc472efd..81aef86a0d 100644
+--- a/tests/SystemTest_macroUndoOfAStampedWidget/SystemTest_macroUndoOfAStampedWidget.js
++++ b/tests/SystemTest_macroUndoOfAStampedWidget/SystemTest_macroUndoOfAStampedWidget.js
+@@ -15,7 +15,7 @@ SystemTest_macroUndoOfAStampedWidget = {
+         "ImageWdgt",
+         "StretchableCanvasWdgt",
+         "CommandButtonWdgt",
+-        "DrawingHistory",
++        "UndoHistory",
+         "stamp",
+         "undo",
+         "assertion",
+diff --git a/tests/SystemTest_macroUndoPutsBackAWidgetAHandleChanged/SystemTest_macroUndoPutsBackAWidgetAHandleChanged.js b/tests/SystemTest_macroUndoPutsBackAWidgetAHandleChanged/SystemTest_macroUndoPutsBackAWidgetAHandleChanged.js
+index 1ca4ee7c46..de749ac532 100644
+--- a/tests/SystemTest_macroUndoPutsBackAWidgetAHandleChanged/SystemTest_macroUndoPutsBackAWidgetAHandleChanged.js
++++ b/tests/SystemTest_macroUndoPutsBackAWidgetAHandleChanged/SystemTest_macroUndoPutsBackAWidgetAHandleChanged.js
+@@ -6,7 +6,7 @@ var SystemTest_macroUndoPutsBackAWidgetAHandleChanged;
+ SystemTest_macroUndoPutsBackAWidgetAHandleChanged = {
+     "timeRecorded": "2026-12-24T00:00:00.000Z",
+     "description": "Macro test: a rectangle on a slide resized, moved and turned by its handles gets its size, place and turn back at Cmd+Z and loses them again at Shift+Cmd+Z; a press on a handle that does not travel is no step; a pencil mark, a text box and a window on the slide go back too, and so does a rectangle whose slide was resized since; a window on the desktop resized by its grip is no step.",
+-    "intent": "Verify that a handle's drag of a widget standing on a surface is one step of that surface: where the target stands is read at the drag's first sample (HandleWdgt.noteDragOfMyTargetBegins), never at the press, and the surface is told at the drag's end (HandleWdgt.endOfNonFloatDrag, SurfaceHistory.notePlacedAgain), so its undo gives back what the drag changed and nothing else: the size, the place, or the turn, with the island a turn made gone again (PanelWdgt._putBackAtNoSettle). The undo of a drag whose writes are still waiting for the cycle's end supersedes them. A window's own grip is such a handle: a step of a page the window is nested on, none of the desktop (PanelWdgt.noteWidgetPlacedOnMe).",
++    "intent": "Verify that a handle's drag of a widget standing on a surface is one step of that surface: where the target stands is read at the drag's first sample (HandleWdgt.noteDragOfMyTargetBegins), never at the press, and the surface is told at the drag's end (HandleWdgt.endOfNonFloatDrag, PanelWdgt.notePlacedAgain), so its undo gives back what the drag changed and nothing else: the size, the place, or the turn, with the island a turn made gone again (PanelWdgt._putBackAtNoSettle). The undo of a drag whose writes are still waiting for the cycle's end supersedes them. A window's own grip is such a handle: a step of a page the window is nested on, none of the desktop (PanelWdgt.noteWidgetPlacedOnMe).",
+     "scenario": "Hold no tool. Open a Slides window (1040 x 800 at (20, 40)); drag a rectangle out of its cell to page point (240, 180) and choose its Resize/move… Drag its corner handle by (70, 40); press Cmd+Z, Shift+Cmd+Z. Drag its move handle by (60, 90), then its right side's handle by 50; press Cmd+Z twice and Shift+Cmd+Z twice, then Cmd+Z. Press its corner handle without moving. Drag its rotate handle 40 degrees; press Cmd+Z, Shift+Cmd+Z; click the page; take image_0. Show its handles, drag its corner handle by (40, 30); press Cmd+Z, Shift+Cmd+Z; destroy it. Draw a pencil line on the page; take image_1; drag its corner handle by (60, 40); press Cmd+Z; click the page; take image_1 again; destroy it. Put a text box on the page, type in it, end its edit, drag its corner handle by (120, 60), press Cmd+Z; destroy it. Put a small grey square and a red rectangle on the page, drag the red one its corner handle by (80, 50), make the window 200 narrower and 120 shorter by its grip, press Cmd+Z; then drag its corner handle, its move handle and the rectangle itself by the hand, pressing Cmd+Z after each. Put a window on the page, resize it by its grip, press Cmd+Z. Put a rectangle on the desktop, drag its move handle, press Cmd+Z; resize the Slides window by its grip. Begin, write, end and undo a drag of the red rectangle's corner handle in one step of the macro, then of its move handle. Drag its corner handle and have the browser cancel the drag, the button held; press Cmd+Z. Drag the grey square and press Cmd+Z; lift the rectangle off the page and have the browser cancel the drag. Destroy everything and give the person's choices back.",
+     "assertions": "(1) After the corner handle's drag the rectangle is 70 wider and 40 taller, and what an undo acts on is the page; Cmd+Z gives it its first box, still on the page, and Shift+Cmd+Z the box the drag gave it. (2) A move by the move handle and a width by the side handle are two steps, taken back and taken again in order. (3) A press on the corner handle that does not travel leaves the box, and the step there was to redo. (4) Turned 40 degrees by its handle, the rectangle stands upright on the page itself, with no island round it, after Cmd+Z, and turned again after Shift+Cmd+Z; image_0 shows it turned. Turned, a resize by its corner handle is taken back and taken again. (5) A pencil mark resized and undone has its extent back, and the page shows the pixels it showed before the resize: image_1 is taken before it and after the undo. (6) A text box resized and undone has its box, the size its letters show at and its letters back. (7) With the page made smaller since, Cmd+Z gives the rectangle the record it had before the handle's drag, to 6 places; on that page, whose size leaves the record's edges between pixels, a corner handle's drag, a move handle's and the hand's, each undone, leave its box to the pixel and its record to 6 places. (8) A window on the page resized by its grip has its box back at Cmd+Z; a rectangle on the desktop moved by its move handle too; the Slides window resized by its grip leaves the desktop with nothing to undo and that step to redo. (9) A handle's drag undone in the same turn, before its write is applied, leaves the rectangle in its box, with its record. (10) A corner handle's drag the browser cancels keeps what it did and is a step, taken back by Cmd+Z; a rectangle lifted off the page when the browser cancels the drag stands on the desktop, and is a step of neither surface.",
+     "provenance": "Authored 2026-12-24 for unit U3 of the plan that a surface's undo takes back a move, a resize and a turn (Fizzygum/docs/archive/undo-of-moves-and-resizes/undo-of-moves-and-resizes-plan.md, §8, its rows D1 and D3): before it no handle's drag was a step, and Cmd+Z after one sent the newest made widget to the bin. Every expected value is derived from the test's own acts: a box, a record or an angle read before the drag, or the displacement the drag was given. High-level: the window's spot, the drop points and the displacements are authored, not significant; the page is found by the window's workpiece, the cell by the tool it holds, a handle by its type and its target.",
+@@ -14,7 +14,7 @@ SystemTest_macroUndoPutsBackAWidgetAHandleChanged = {
+         "macro",
+         "HandleWdgt",
+         "FrameGripWdgt",
+-        "SurfaceHistory",
++        "UndoHistory",
+         "PanelWdgt",
+         "StretchablePanelWdgt",
+         "SlideWdgt",
+diff --git a/tests/SystemTest_macroUndoPutsBackAWidgetAPersonDeleted/SystemTest_macroUndoPutsBackAWidgetAPersonDeleted.js b/tests/SystemTest_macroUndoPutsBackAWidgetAPersonDeleted/SystemTest_macroUndoPutsBackAWidgetAPersonDeleted.js
+index 1f0f8149f2..61d782896e 100644
+--- a/tests/SystemTest_macroUndoPutsBackAWidgetAPersonDeleted/SystemTest_macroUndoPutsBackAWidgetAPersonDeleted.js
++++ b/tests/SystemTest_macroUndoPutsBackAWidgetAPersonDeleted/SystemTest_macroUndoPutsBackAWidgetAPersonDeleted.js
+@@ -6,14 +6,14 @@ var SystemTest_macroUndoPutsBackAWidgetAPersonDeleted;
+ SystemTest_macroUndoPutsBackAWidgetAPersonDeleted = {
+     "timeRecorded": "2026-12-26T00:00:00.000Z",
+     "description": "Macro test: a widget a person deletes from a slide comes back at Cmd+Z where it stood, behind what it stood behind, and goes again at Shift+Cmd+Z; on a page resized since, it comes back where its record says; a turned one comes back turned; a window standing on the page comes back whether its menu, its content's menu or its bar's button closed it; a program's close, a window on the desktop and a document's flow make no step; a deleted widget that is destroyed is a step no more.",
+-    "intent": "Verify that a person's close of a widget is a step of the surface the widget stood on. The widget menu's Delete, Close on a window and a window's bar's close button all end in Widget.closeAsAStep (a menu or a prompt still mid-gesture excepted, which its close destroys), which asks the surface that keeps the widget's steps (SurfaceHistory.surfaceKeepingStepsOf, PanelWdgt.keepsStepsOf) to take it off (PanelWdgt._removeAsAStepNoSettle): the removal is the newest step of that surface's history (SurfaceHistory.recordRemoved), keeping the whole place the widget stood at, and the surface becomes the editor focus, so the undo keys act on it next. The undo puts the widget back as the surface kept it (its box, the record a slide's page keeps of it, its turn, its depth), and the redo sends it to the bin again: the made step's mirror. Where no surface keeps the step (a document's flow, a window standing on the desktop) the close is a program's close, the focus stays, and a program's own close records nothing anywhere.",
++    "intent": "Verify that a person's close of a widget is a step of the surface the widget stood on. The widget menu's Delete, Close on a window and a window's bar's close button all end in Widget.closeAsAStep (a menu or a prompt still mid-gesture excepted, which its close destroys), which asks the surface that keeps the widget's steps (PanelWdgt.surfaceKeepingStepsOf, PanelWdgt.keepsStepsOf) to take it off (PanelWdgt._removeAsAStepNoSettle): the removal is the newest step of that surface's history (PanelWdgt._recordStepOf), keeping the whole place the widget stood at, and the surface becomes the editor focus, so the undo keys act on it next. The undo puts the widget back as the surface kept it (its box, the record a slide's page keeps of it, its turn, its depth), and the redo sends it to the bin again: the made step's mirror. Where no surface keeps the step (a document's flow, a window standing on the desktop) the close is a program's close, the focus stays, and a program's own close records nothing anywhere.",
+     "scenario": "Open a Slides window (840 x 640 at (20, 40)) with its toolbar docked; hold no tool. Drag A (blue) out of the toolbar's cell to page point (260, 200) and B (red) to (380, 270), over A's corner. Choose Delete from A's own menu; press Cmd+Z, take image_0; press Shift+Cmd+Z, then Cmd+Z. Delete A again, make the window 200 wider and 160 taller by its grip, press Cmd+Z. Delete B, press Cmd+Z. Drag C (green) to page point (760, 180), turn it 20 degrees by a program, delete it by its menu, press Cmd+Z. Put a small window on the page by a program; close it by its menu's Close, by its content's Delete and, after a click on the bare desktop, by its bar's button, pressing Cmd+Z after each; take image_1. Close B by a program. Open a window on the desktop and close it by its menu. Open a Docs window, drop a rectangle in its flow and delete it by its menu. Drag D out of the cell onto the bare desktop, delete it by its menu, press Cmd+Z; open the desktop's own menu and close it as a person's close does; delete D again and destroy it.",
+     "assertions": "Fixture: the page is empty, in edit mode, with nothing to undo. (1) After Delete, A rests in the bin, B stands, the page is the focus and what an undo acts on; Cmd+Z puts A back in its box with its record, behind B, and B never left; image_0 shows A under B's corner again; Shift+Cmd+Z sends A to the bin and Cmd+Z brings it back. (2) Deleted before a resize of the window, A comes back with the record it had, in the box the larger page grants from it; B, deleted after the resize, comes back with the box and record read before its delete, in front of A. (3) C, turned, comes back with its corners on the screen where they were, in front of A and B. (4) The window on the page rests in the bin after each of the three closes, the page the focus (after the bar's button too, pressed while the desktop was the focus), and Cmd+Z puts it back in its box in front of all; image_1 shows the page with all four. (5) A program's close of B leaves the page's step to redo standing; a window on the desktop closed by its menu is no step of the desktop, which is not the focus; a rectangle deleted from a document's flow rests in the bin with nothing for an undo to act on and Cmd+Z left to the browser. (6) D deleted from the desktop is a step of the desktop, which is the focus; Cmd+Z puts it back in its box, its delete left to redo; the desktop's menu closed as a person closes is destroyed, rests nowhere and is no step (the redo still stands); D deleted again and destroyed leaves the desktop nothing to undo or redo. At the end the world holds no window and no rectangle, and the bin nothing.",
+     "provenance": "Authored 2026-12-26 for unit U2 of the plan that keys go to the focus and an undo takes back a delete (Fizzygum/docs/archive/keys-to-the-focus/keys-to-the-focus-plan.md): before it a delete was no step, so Cmd+Z after the menu's Delete took back the newest widget made and left the deleted one in the bin. Every expected value is derived from the test's own acts: a box, a record, an order or corners read before the delete the undo must take back. High-level: the windows' spots and the page points are authored, not significant; the page is found by the window's workpiece, the cell by the tool it holds, each menu row by its label.",
+     "tags": [
+         "macro",
+         "PanelWdgt",
+-        "SurfaceHistory",
++        "UndoHistory",
+         "Widget",
+         "FrameWdgt",
+         "StretchablePanelWdgt",
+diff --git a/tests/SystemTest_macroUndoPutsBackAWidgetAPersonDeleted/SystemTest_macroUndoPutsBackAWidgetAPersonDeleted_automationCommands.js b/tests/SystemTest_macroUndoPutsBackAWidgetAPersonDeleted/SystemTest_macroUndoPutsBackAWidgetAPersonDeleted_automationCommands.js
+index 56304cd2cf..db5e820663 100644
+--- a/tests/SystemTest_macroUndoPutsBackAWidgetAPersonDeleted/SystemTest_macroUndoPutsBackAWidgetAPersonDeleted_automationCommands.js
++++ b/tests/SystemTest_macroUndoPutsBackAWidgetAPersonDeleted/SystemTest_macroUndoPutsBackAWidgetAPersonDeleted_automationCommands.js
+@@ -9,7 +9,7 @@ SystemTest_macroUndoPutsBackAWidgetAPersonDeleted_automationCommands = {
+ `theTest_InputEvents_Macro = ->
+   # A WIDGET A PERSON DELETES IS A STEP OF THE SURFACE IT STOOD ON. The widget menu's Delete, and Close on a window
+   # standing on a page, by its menu or by its bar's button, are a person's close (Widget.closeAsAStep): the surface
+-  # the widget stood on takes it off as a step of its history (PanelWdgt._removeAsAStepNoSettle, SurfaceHistory.recordRemoved)
++  # the widget stood on takes it off as a step of its history (PanelWdgt._removeAsAStepNoSettle, PanelWdgt._recordStepOf)
+   # and becomes the focus, so the undo keys act on it next. So:
+   #   - Cmd+Z right after a delete puts the widget back as the surface kept it: its box, the record a slide's page
+   #     keeps of it, its turn, and its depth among what stands there; Shift+Cmd+Z sends it to the bin again;
+diff --git a/tests/SystemTest_macroUndoPutsBackAWidgetMovedOnASlide/SystemTest_macroUndoPutsBackAWidgetMovedOnASlide.js b/tests/SystemTest_macroUndoPutsBackAWidgetMovedOnASlide/SystemTest_macroUndoPutsBackAWidgetMovedOnASlide.js
+index 8642a6b783..fd55b8eb38 100644
+--- a/tests/SystemTest_macroUndoPutsBackAWidgetMovedOnASlide/SystemTest_macroUndoPutsBackAWidgetMovedOnASlide.js
++++ b/tests/SystemTest_macroUndoPutsBackAWidgetMovedOnASlide/SystemTest_macroUndoPutsBackAWidgetMovedOnASlide.js
+@@ -6,14 +6,14 @@ var SystemTest_macroUndoPutsBackAWidgetMovedOnASlide;
+ SystemTest_macroUndoPutsBackAWidgetMovedOnASlide = {
+     "timeRecorded": "2026-12-24T00:00:00.000Z",
+     "description": "Macro test: a rectangle dragged across a slide goes back where it stood, behind what it stood behind, at Cmd+Z, and comes forward again at Shift+Cmd+Z; two drags are two steps; a drag back to the very place is none; moves and makings are undone in one order; an undo after a resize of the window follows the page; the menu's Pick up is a move like a drag; a text box typed in and dragged goes back with its letters whole.",
+-    "intent": "Verify that a widget a person moves within a slide's page is a step of the page. The hand reads where a widget stands as a person lifts it, before the lift resolves what comes onto it (ActivePointerWdgt.noteAboutToLift, SurfaceHistory.standingOf), and once the drop is over tells the surface the widget stands on again (SurfaceHistory.notePlacedAgain, PanelWdgt.noteWidgetPlacedOnMe). The page keeps, of where the widget stood, only the aspects the gesture changed: its place and, since a drop on a page brings a widget forward, its order; a gesture that changed neither is no step. The page's undo puts those back and its redo the ones the gesture left (PanelWdgt._swapPlaceOfNoSettle), on a resized page by the record it keeps of the widget's box, and neither moves the editor focus. What an undo acts on is the page, while it has a step, though a text box with typing of its own is selected (WorldWdgt.undoSubject).",
++    "intent": "Verify that a widget a person moves within a slide's page is a step of the page. The hand reads where a widget stands as a person lifts it, before the lift resolves what comes onto it (ActivePointerWdgt.noteAboutToLift, PanelWdgt.standingOf), and once the drop is over tells the surface the widget stands on again (PanelWdgt.notePlacedAgain, PanelWdgt.noteWidgetPlacedOnMe). The page keeps, of where the widget stood, only the aspects the gesture changed: its place and, since a drop on a page brings a widget forward, its order; a gesture that changed neither is no step. The page's undo puts those back and its redo the ones the gesture left (PanelWdgt._swapPlaceOfNoSettle), on a resized page by the record it keeps of the widget's box, and neither moves the editor focus. What an undo acts on is the page, while it has a step, though a text box with typing of its own is selected (WorldWdgt.undoSubject).",
+     "scenario": "Open a Slides window (1040 x 800 at (20, 40)) with its toolbar docked; hold no tool. Drag R1 (blue) out of the toolbar's cell to page point (240, 180) and R2 (red) to (360, 260), over R1's corner. Drag R1 to (700, 480); press Cmd+Z, take image_0; press Shift+Cmd+Z, take image_1. Drag R2 to (200, 560), then to (520, 150); press Cmd+Z twice. Press R1, carry it 160 left and 120 up and back to the press point, let go; press Cmd+Z. Drag R3 (green) out of the cell to (820, 120), drag R1 to (700, 480), press Cmd+Z twice. Drag R1 to (700, 480), make the window 200 narrower and 160 shorter by its grip, press Cmd+Z; make the window as it was. Pick R1 up by its menu's row and click page point (640, 420) to put it down; press Cmd+Z. Drag R1 to (700, 480), click the bare page, press Cmd+Z. Put a text box reading Hello on the page, type !? at its end, press Escape, drag it by its body, press Cmd+Z; click after its last letter, press Cmd+Z, then Escape. Destroy everything the test made and give the held tool back.",
+     "assertions": "Fixture: R1 and R2 stand on the page, R2 over R1's corner and in front. (1) After the drag R1 stands elsewhere, in front; Cmd+Z puts it in its first box behind R2, the bin holds neither, and the page can redo; image_0 shows R1 under R2 again. (2) Shift+Cmd+Z puts R1 in the box the drag left it in, in front, with nothing more to redo; image_1 shows it. (3) Through both the focus is R1 and an undo acts on the page. (4) After two drags of R2, Cmd+Z puts it where the first drag left it, and a second Cmd+Z in its first box, behind R1. (5) R1, in front, carried away and back to its very place in one stroke, stands as it stood and is no step: the page can still redo what (4) took back, which any recorded step drops, and the next Cmd+Z puts back R1's drag of (1). (6) With R3 made and then R1 dragged, one Cmd+Z puts R1 back and the next sends R3 to the bin. (7) With the window made smaller after R1's drag, Cmd+Z gives R1's record the one it had before the drag, to 6 places of a fraction, and the box that record grants on the page as it is then. (8) R1 picked up by its menu and put down by a click has moved; Cmd+Z puts it back. (9) With the bare page clicked after R1's drag, Cmd+Z puts R1 back and the focus is still the page. (10) The text box dragged after typing goes back to its first box at Cmd+Z with every letter, the undo acting on the page; opened for editing, Cmd+Z takes one letter.",
+     "provenance": "Authored 2026-12-24 for unit U2 of the plan that a surface's undo takes back a move and a resize (Fizzygum/docs/archive/undo-of-moves-and-resizes/undo-of-moves-and-resizes-plan.md, §8, and its rows D4, D5, D9 and D10): before it a move was no step, so Cmd+Z after a drag sent the newest widget made to the bin and left the dragged one where it was dropped. Every expected value is derived from the test's own acts: a box, a record or an order read before the gesture the undo must take back. High-level: the window's spot, the page points and the text's box are authored, not significant; the page is found by the window's workpiece, the cell by the tool it holds.",
+     "tags": [
+         "macro",
+         "PanelWdgt",
+-        "SurfaceHistory",
++        "UndoHistory",
+         "ActivePointerWdgt",
+         "StretchLayoutSpec",
+         "StretchablePanelWdgt",
+diff --git a/tests/SystemTest_macroUndoRemovesTheLastStrokeAndRedoBringsItBack/SystemTest_macroUndoRemovesTheLastStrokeAndRedoBringsItBack.js b/tests/SystemTest_macroUndoRemovesTheLastStrokeAndRedoBringsItBack/SystemTest_macroUndoRemovesTheLastStrokeAndRedoBringsItBack.js
+index ddf455da47..34dc6f8bcb 100644
+--- a/tests/SystemTest_macroUndoRemovesTheLastStrokeAndRedoBringsItBack/SystemTest_macroUndoRemovesTheLastStrokeAndRedoBringsItBack.js
++++ b/tests/SystemTest_macroUndoRemovesTheLastStrokeAndRedoBringsItBack/SystemTest_macroUndoRemovesTheLastStrokeAndRedoBringsItBack.js
+@@ -16,7 +16,7 @@ SystemTest_macroUndoRemovesTheLastStrokeAndRedoBringsItBack = {
+         "PaintToolbarWdgt",
+         "CommandButtonWdgt",
+         "StretchableCanvasWdgt",
+-        "DrawingHistory",
++        "UndoHistory",
+         "GlassBoxBottomWdgt",
+         "assertion",
+         "no-screenshot"
+diff --git a/tests/SystemTest_macroUndoSkipsAMarkThePersonMoved/SystemTest_macroUndoSkipsAMarkThePersonMoved.js b/tests/SystemTest_macroUndoSkipsAMarkThePersonMoved/SystemTest_macroUndoSkipsAMarkThePersonMoved.js
+index a46716c2de..899c9f61bb 100644
+--- a/tests/SystemTest_macroUndoSkipsAMarkThePersonMoved/SystemTest_macroUndoSkipsAMarkThePersonMoved.js
++++ b/tests/SystemTest_macroUndoSkipsAMarkThePersonMoved/SystemTest_macroUndoSkipsAMarkThePersonMoved.js
+@@ -6,9 +6,9 @@ var SystemTest_macroUndoSkipsAMarkThePersonMoved;
+ SystemTest_macroUndoSkipsAMarkThePersonMoved = {
+     "timeRecorded": "2026-12-22T00:00:00.000Z",
+     "description": "Macro test: an undo on a slide's page passes over a mark the person carried off the page and takes it again once carried back; a mark carried within the page is put back where it was drawn, then taken back; a destroyed mark is let go of and the Undo cell dims; a redo passes over a mark taken out of the bin; and a floating paint toolbox's cells follow a program's move that no history announces.",
+-    "intent": "Verify what a surface's history of marks counts as standing and resting (SurfaceHistory, held by PanelWdgt): an undo takes back the newest recorded mark still standing on the surface, seen through islands; a mark moved off it is passed over and kept, so it counts again once back; one moved within it still stands, its move a step of its own (PanelWdgt.noteWidgetPlacedOnMe); a destroyed one is let go of as it dies (PanelWdgt._reactToChildRemoved). A redo puts back the newest undone mark still resting in the bin or on the shelf; one taken out of the bin is passed over. A death or a move nobody announces (a program's destroy, a program's embed, a program's restoreFromStorage) still reaches the Undo and Redo cells within a cycle: the surface tells no one, and the world compares what the undo subject answers once a cycle (WorldWdgt._keepEditingOnScreenNoSettle) and tells the toolbars when it differs.",
++    "intent": "Verify what a surface's history of marks counts as standing and resting (UndoHistory, held by PanelWdgt): an undo takes back the newest recorded mark still standing on the surface, seen through islands; a mark moved off it is passed over and kept, so it counts again once back; one moved within it still stands, its move a step of its own (PanelWdgt.noteWidgetPlacedOnMe); a destroyed one is let go of as it dies (PanelWdgt._reactToChildRemoved). A redo puts back the newest undone mark still resting in the bin or on the shelf; one taken out of the bin is passed over. A death or a move nobody announces (a program's destroy, a program's embed, a program's restoreFromStorage) still reaches the Undo and Redo cells within a cycle: the surface tells no one, and the world compares what the undo subject answers once a cycle (WorldWdgt._keepEditingOnScreenNoSettle) and tells the toolbars when it differs.",
+     "scenario": "Open a Slides window by a program (world.openFrameWith, 600 x 480 at (60, 40)) and float a paint toolbox at (760, 60); the person holds black, the size step 2 and the pencil. Three pencil lines on the page from page column 60 to 300 along rows 60, 140 and 220 (A, B, C); the hand put down. Drag C by its middle to the desktop at (1300, 500); click the page near its bottom right corner; Cmd+Z. Destroy A by a program. Take the pencil, a line D along row 300, put the hand down; drag D by its middle to page point (180, 360); click the page; Cmd+Z twice. Drag C back by its middle to page point (180, 220); click the page; Cmd+Z. Shift+Cmd+Z; carry C onto the desktop at (1300, 500) by a program (world.embed). Bring D out of the bin by a program (restoreFromStorage, at (1300, 650)); Shift+Cmd+Z. Give the person back the choices; destroy the marks on the desktop and in the bin, the Slides window and the toolbox.",
+-    "assertions": "Every expected value is derived from the test's own strokes and moves. A cell's look on the screen is read over its box inset by 4 px: lit where pixels of theme.toolbarGlyph show and none of theme.toolbarGlyphDimmed, dimmed the other way round. A rests means WorldWdgt.binContents lists it. Fixture: three pencil marks on the page, the hand empty; C on the desktop, A and B on the page, the page focused. (1) Cmd+Z: B rests, off the page; C on the desktop where it was dropped; A on the page. (2) Before A's destroy Undo lit and the page's history names A (an oracle, SurfaceHistory.remembers); after it the history no longer names A and canUndo is false. (2b) After A's destroy, which no focus write and no history announces, Undo dimmed. (3) D kept, carried within the page and standing there moved; Cmd+Z: D on the page where it was drawn; Cmd+Z again: D rests, off the page. (4) C carried back stands on the page, canUndo true, Undo lit; Cmd+Z: C rests. (5) Fixture: Shift+Cmd+Z puts C back, D rests, the focus on the page, Undo and Redo lit; after the program's embed of C onto the desktop: C on the desktop, the focus on the page, canUndo false, Undo dimmed and Redo lit. (6) D brought out of the bin stands on the desktop, canRedo false, Undo and Redo dimmed; Shift+Cmd+Z leaves D on the desktop where it was put. Last, no window, no mark in the world and none in the bin. No screenshot: every claim is a value or a cell's look.",
++    "assertions": "Every expected value is derived from the test's own strokes and moves. A cell's look on the screen is read over its box inset by 4 px: lit where pixels of theme.toolbarGlyph show and none of theme.toolbarGlyphDimmed, dimmed the other way round. A rests means WorldWdgt.binContents lists it. Fixture: three pencil marks on the page, the hand empty; C on the desktop, A and B on the page, the page focused. (1) Cmd+Z: B rests, off the page; C on the desktop where it was dropped; A on the page. (2) Before A's destroy Undo lit and the page's history names A (an oracle, read off its history's two lists); after it the history no longer names A and canUndo is false. (2b) After A's destroy, which no focus write and no history announces, Undo dimmed. (3) D kept, carried within the page and standing there moved; Cmd+Z: D on the page where it was drawn; Cmd+Z again: D rests, off the page. (4) C carried back stands on the page, canUndo true, Undo lit; Cmd+Z: C rests. (5) Fixture: Shift+Cmd+Z puts C back, D rests, the focus on the page, Undo and Redo lit; after the program's embed of C onto the desktop: C on the desktop, the focus on the page, canUndo false, Undo dimmed and Redo lit. (6) D brought out of the bin stands on the desktop, canRedo false, Undo and Redo dimmed; Shift+Cmd+Z leaves D on the desktop where it was put. Last, no window, no mark in the world and none in the bin. No screenshot: every claim is a value or a cell's look.",
+     "provenance": "Authored 2026-12-22 for unit P11 of Fizzygum docs/plans/marks-as-widgets/marks-as-widgets-plan.md (§4.10 undo off a drawing; the unit's research, Fizzygum-tests/.scratch/marks-as-widgets/p11/RESEARCH.md §7.2, claims 1 to 6; claim 2's look read apart as (2b), so that a rule of the history and the cells' following of it each fail their own claim; claim 6 by the program's way, restoreFromStorage, since the harness page shows no bin window to drag out of). Its plants, one per rule, under Fizzygum-tests/.scratch/marks-as-widgets/p11/plants/, each header naming the claim it fails first. High-level: the windows' spots, the lines' rows and columns, the drop points and the parking spot are authored, not significant.",
+     "tags": [
+         "macro",
+diff --git a/tests/SystemTest_macroUndoSkipsAMarkThePersonMoved/SystemTest_macroUndoSkipsAMarkThePersonMoved_automationCommands.js b/tests/SystemTest_macroUndoSkipsAMarkThePersonMoved/SystemTest_macroUndoSkipsAMarkThePersonMoved_automationCommands.js
+index 11f12d87c1..a766867bae 100644
+--- a/tests/SystemTest_macroUndoSkipsAMarkThePersonMoved/SystemTest_macroUndoSkipsAMarkThePersonMoved_automationCommands.js
++++ b/tests/SystemTest_macroUndoSkipsAMarkThePersonMoved/SystemTest_macroUndoSkipsAMarkThePersonMoved_automationCommands.js
+@@ -7,7 +7,7 @@ var SystemTest_macroUndoSkipsAMarkThePersonMoved_automationCommands;
+ SystemTest_macroUndoSkipsAMarkThePersonMoved_automationCommands = {
+     "mainMacroSource":
+ `theTest_InputEvents_Macro = ->
+-  # UNDO SKIPS A MARK THE PERSON MOVED. A surface's history of marks (PanelWdgt's, SurfaceHistory) names the marks kept on
++  # UNDO SKIPS A MARK THE PERSON MOVED. A surface's history of marks (PanelWdgt's, UndoHistory) names the marks kept on
+   # it, and an undo takes back the newest one that still STANDS on it: a mark moved off the surface is passed over and
+   # kept, so it counts again once it is back; a mark moved within the surface still stands, its move a step taken back
+   # before its making; a destroyed mark is let go
+@@ -97,8 +97,8 @@ SystemTest_macroUndoSkipsAMarkThePersonMoved_automationCommands = {
+     yield "waitNoInputsOngoing"
+     park()
+     yield "waitNoInputsOngoing"
+-  # macro-private-call-sanctioned: an ORACLE -- whether the page's history still names a mark (SurfaceHistory.remembers), which no public query answers
+-  remembered = (mark) -> page._surfaceHistory?.remembers(mark) is true
++  # macro-private-call-sanctioned: an ORACLE -- whether the page's history still names a mark (read off its two lists), which no public query answers
++  remembered = (mark) -> (page._history?.undoSteps.concat(page._history.redoSteps) ? []).some (step) -> step.widget is mark
+ 
+   @assertValuesEqual "the fixture: the Slides window in edit mode, its page a stretchable panel; the paint toolbox floats, working for the person, holding an Undo cell and a Redo cell, whose two glyph inks differ; no mark anywhere [edit mode, the page's class, the toolbox's window, an Undo cell, a Redo cell, the inks differ, the world's marks]",
+     "true|StretchablePanelWdgt|none|true|true|true|0", [slides.isInEditMode(), page.constructor.name, (if bar.hostWindow()? then "a window" else "none"), undoCell?, redoCell?, glyphInk isnt dimmedInk, marksInTheWorld().length].join("|")
+diff --git a/tests/SystemTest_macroUndoTakesBackAWidgetMadeOnASurface/SystemTest_macroUndoTakesBackAWidgetMadeOnASurface.js b/tests/SystemTest_macroUndoTakesBackAWidgetMadeOnASurface/SystemTest_macroUndoTakesBackAWidgetMadeOnASurface.js
+index fcafa1790f..879d6db028 100644
+--- a/tests/SystemTest_macroUndoTakesBackAWidgetMadeOnASurface/SystemTest_macroUndoTakesBackAWidgetMadeOnASurface.js
++++ b/tests/SystemTest_macroUndoTakesBackAWidgetMadeOnASurface/SystemTest_macroUndoTakesBackAWidgetMadeOnASurface.js
+@@ -6,14 +6,14 @@ var SystemTest_macroUndoTakesBackAWidgetMadeOnASurface;
+ SystemTest_macroUndoTakesBackAWidgetMadeOnASurface = {
+     "timeRecorded": "2026-12-24T00:00:00.000Z",
+     "description": "Macro test: a rectangle dragged out of a Slides toolbar's cell onto the page, or onto the desktop, is a step of that surface: Cmd+Z sends it to the bin and leaves the surface the focus, Shift+Cmd+Z puts it back in the box it had; marks and widgets are taken back in one order; a rectangle that stood before is a step of the page it is moved within, and of neither once carried to the desktop; a made widget destroyed is forgotten.",
+-    "intent": "Verify that a widget a person's drag newly makes is a step of the surface it is dropped on. The hand keeps, from the grab on, that what it carries stood in nothing (ActivePointerWdgt.grab) and tells the surface the widget comes to stand on once the drop is over (ActivePointerWdgt.drop, PanelWdgt.noteWidgetMadeOnMe), which records it beside the marks kept on it (SurfaceHistory). The surface's undo sends the newest to the bin and, where that widget held the editor focus, takes the focus itself (PanelWdgt._undoNoSettle), so the keys go on acting there; its redo puts it back at the offset it had. A drop of a widget that stood somewhere is a move: a step where it stays on its surface (PanelWdgt.noteWidgetPlacedOnMe), never a making where it lands.",
++    "intent": "Verify that a widget a person's drag newly makes is a step of the surface it is dropped on. The hand keeps, from the grab on, that what it carries stood in nothing (ActivePointerWdgt.grab) and tells the surface the widget comes to stand on once the drop is over (ActivePointerWdgt.drop, PanelWdgt.noteWidgetMadeOnMe), which records it beside the marks kept on it (UndoHistory). The surface's undo sends the newest to the bin and, where that widget held the editor focus, takes the focus itself (PanelWdgt._undoNoSettle), so the keys go on acting there; its redo puts it back at the offset it had. A drop of a widget that stood somewhere is a move: a step where it stays on its surface (PanelWdgt.noteWidgetPlacedOnMe), never a making where it lands.",
+     "scenario": "Open a Slides window (1040 x 800 at (20, 40)) with its Slides toolbar docked; hold no tool. Embed a rectangle (120 x 80) on the page by a program, drag it to page point (400, 200), then to the desktop at (1700, 200). Drag a rectangle out of the toolbar's cell to page point (250, 180); press Cmd+Z and take image_0; press Shift+Cmd+Z twice. Draw a pencil line along page row 40, drag a second rectangle out of the cell to page point (560, 420), press Cmd+Z twice and Shift+Cmd+Z twice, and take image_1. Drag a rectangle out of the cell onto the bare desktop at (1400, 560); press Cmd+Z, then Shift+Cmd+Z. Destroy the line, then the page's two rectangles. Destroy everything the test made and give the held choices back.",
+     "assertions": "Fixture: the page is in edit mode and empty of rectangles, and neither it nor the desktop has a step. (1) The rectangle that stood on the page, dragged within it, has moved and is a step of the page; carried to the desktop, it leaves neither with a step to take back. (2) The rectangle dragged out of the cell stands on the page, is the focus and a step of the page, which is what an undo acts on. (3) Cmd+Z sends it to the bin; the page holds no rectangle, is the focus and has a step to redo; image_0 shows the page empty again. (4) Shift+Cmd+Z puts it back in the box read before the undo; a second one changes nothing. (5) With a line and a second rectangle made after it, two undos take the second rectangle, then the line, and two redos put back the line, then the rectangle, in its box and in front; image_1 shows the page after them. (6) A rectangle dropped on the bare desktop is the desktop's step: Cmd+Z sends it to the bin and leaves the desktop the focus, the page's steps and the rectangle that only moved untouched; Shift+Cmd+Z puts it back in its box. (7) With the line destroyed the page still has its rectangles to take back; with them destroyed it has nothing to undo or redo.",
+     "provenance": "Authored 2026-12-24 for unit U3 of the plan that a surface's undo takes back any widget newly made on it (Fizzygum/docs/plans/undo-of-made-widgets/undo-of-made-widgets-plan.md, §7.2, claims 1 to 6 and 11): before it only a kept mark was a step, so a rectangle dropped on a slide could not be taken back. Every expected value is derived from the test's own drags, strokes and keys, a box from the one read before the undo it must survive. High-level: the window's spot, the page points and the desktop spots are authored, not significant; the page is found by the window's workpiece, the cell by the tool it holds.",
+     "tags": [
+         "macro",
+         "PanelWdgt",
+-        "SurfaceHistory",
++        "UndoHistory",
+         "ActivePointerWdgt",
+         "StretchablePanelWdgt",
+         "SlideWdgt",

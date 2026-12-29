@@ -1,0 +1,39 @@
+MODE: away (today's build)
+0. R1 and R2 stand on the page; a document window stands beside it
+     focus=nothing | the keys act on: nothing
+     R1: on the page at 60@60
+     R2: on the page at 300@200
+1. R1 dragged off the page into the document's flow
+     focus=R1 | the keys act on: nothing
+     R1: in the document's flow (child 2)
+     R2: on the page at 300@200
+2. Cmd+Z right after
+     focus=R1 | the keys act on: nothing
+     R1: in the document's flow (child 2)
+     R2: on the page at 300@200
+3. Shift+Cmd+Z
+     focus=R1 | the keys act on: nothing
+     R1: in the document's flow (child 2)
+     R2: on the page at 300@200
+4. a click on the bare page, then Cmd+Z
+     focus=the page | the keys act on: the page canUndo=false canRedo=false
+     R1: in the document's flow (child 2)
+     R2: on the page at 300@200
+   the bin's icon at [1352,735]
+5. R2 dragged off the page onto the bin's icon
+     focus=R2 | the keys act on: nothing
+     R1: in the document's flow (child 2)
+     R2: in the bin
+6. Cmd+Z right after
+     focus=R2 | the keys act on: nothing
+     R1: in the document's flow (child 2)
+     R2: in the bin
+7. a click on the bare page, then Cmd+Z
+     focus=the page | the keys act on: the page canUndo=false canRedo=false
+     R1: in the document's flow (child 2)
+     R2: in the bin
+8. Shift+Cmd+Z
+     focus=the page | the keys act on: the page canUndo=false canRedo=false
+     R1: in the document's flow (child 2)
+     R2: in the bin
+errors: 0

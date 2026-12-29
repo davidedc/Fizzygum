@@ -1,0 +1,23 @@
+MODE: bin (today's build)
+0. R1 (red) and R2 (blue) stand on the page
+     focus=nothing | the keys act on: nothing
+     R1: on the page at 60@60
+     R2: on the page at 300@200
+   the bin's icon at [1352,735]
+1. R2 dragged off the page onto the bin's icon
+     focus=R2 | the keys act on: nothing
+     R1: on the page at 60@60
+     R2: in the bin
+2. Cmd+Z right after
+     focus=R2 | the keys act on: nothing
+     R1: on the page at 60@60
+     R2: in the bin
+3. Shift+Cmd+Z
+     focus=R2 | the keys act on: nothing
+     R1: on the page at 60@60
+     R2: in the bin
+4. Cmd+Z
+     focus=R2 | the keys act on: nothing
+     R1: on the page at 60@60
+     R2: in the bin
+errors: 0

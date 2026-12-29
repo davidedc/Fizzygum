@@ -1,0 +1,13 @@
+Docs: one order of undo
+
+The living docs say how an undo finds what it acts on: one history class
+behind every keeper (UndoHistory), the newest step in the reach of the focus
+(the page it stands on, with every surface and text on it), a redo's own
+subject, a text taken back a whole edit from outside it, a widget carried
+between two surfaces as one step of both, and a history left out of every
+save and copy, a text's included.
+
+The production tree boots, the audits are clean on every test the run
+touched and the gauntlet is green. The plan moves to the archive with its
+ledger; the backlog and the unification survey's section 1 say what is done
+and what is left of it.

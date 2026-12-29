@@ -1,0 +1,365 @@
+diff --git a/tests/SystemTest_macroUndoKeysReachTheSurfaceUnderASelectedWidget/SystemTest_macroUndoKeysReachTheSurfaceUnderASelectedWidget.js b/tests/SystemTest_macroUndoKeysReachTheSurfaceUnderASelectedWidget/SystemTest_macroUndoKeysReachTheSurfaceUnderASelectedWidget.js
+index 307013592e..286a735210 100644
+--- a/tests/SystemTest_macroUndoKeysReachTheSurfaceUnderASelectedWidget/SystemTest_macroUndoKeysReachTheSurfaceUnderASelectedWidget.js
++++ b/tests/SystemTest_macroUndoKeysReachTheSurfaceUnderASelectedWidget/SystemTest_macroUndoKeysReachTheSurfaceUnderASelectedWidget.js
+@@ -5,11 +5,11 @@ var SystemTest_macroUndoKeysReachTheSurfaceUnderASelectedWidget;
+ 
+ SystemTest_macroUndoKeysReachTheSurfaceUnderASelectedWidget = {
+     "timeRecorded": "2026-12-24T00:00:00.000Z",
+-    "description": "Macro test: with a rectangle, an older mark or a text box, typed in or not, selected on a slide, Cmd+Z takes back the newest mark made on the slide and the selection stands; a text opened for editing takes back its own typing; with a rectangle selected in a document's flow, or on a slide in view mode, there is nothing to undo and the marks stand.",
+-    "intent": "Verify what an undo acts on when a widget is selected on a surface that takes marks (WorldWdgt.undoSubject). It is the live caret; else the surface a mark drawn on the editor focus would be kept on (Widget.surfaceTakingMarksOnMe: the first of the focus and its holders that takes marks, a window's edge ending the climb, the climb a stroke's press makes too, ActivePointerWdgt.strokeHostOf) while it keeps a step to take back or put back (canUndo or canRedo); else the focus while it keeps one; else that surface; and content in view mode is never the subject. The undo and redo keys (WorldWdgt.pressKey) and a floating toolbox's Undo and Redo cells act on that one subject.",
+-    "scenario": "Open a Slides window (1040 x 800 at (20, 40)) and float a paint toolbox at (1100, 60); embed a rectangle (160 x 110) on the page at page point (440, 260); hold black, the size step 2 and the pencil, the pencil put down after each line. Draw a line A along page row 60, click the rectangle, press Cmd+Z, then Shift+Cmd+Z, and take image_0. Draw a line B along page row 140, click A, press Cmd+Z. Embed a text box reading Hello, click after its last letter, type !?, press Escape, then Cmd+Z; click after its last letter, press Cmd+Z, then Escape. Embed a text box reading World, click it, press Escape, then Shift+Cmd+Z and Cmd+Z. Draw a line D on the bare desktop, open a Docs window (460 x 420 at (1380, 60)), drag a rectangle from the desktop into its flow, click it, press Cmd+Z. Draw a line C along page row 220, turn the Slides window to view mode by its bar's toggle, click the page's rectangle, press Cmd+Z. Destroy everything the test made and give the held choices back.",
+-    "assertions": "Fixture: the window is in edit mode, its page a stretchable panel holding the rectangle, which answers no undo; the toolbox floats with an Undo and a Redo cell; the program's embed is no step and moved no focus. (1) With A drawn and the rectangle clicked the focus is the rectangle and the undo subject is the page. (2) Cmd+Z sends A to the bin and the rectangle stands, still the focus; Shift+Cmd+Z puts A back. (3) With A to take back, the floating Undo cell shows lit and Redo dimmed, read off the canvas's pixels; image_0 shows the page with A and the ringed rectangle, and the toolbox. (4) With A, the older mark, selected, Cmd+Z takes back B and leaves A. (5) With a text holding typing selected, its edit ended, the page, which has a step, is the subject: Cmd+Z takes back A and no letter; the text opened for editing, its caret is the subject and Cmd+Z takes back its last letter. (6) A text with nothing typed answers the protocol but can neither undo nor redo, so the page is the subject: Shift+Cmd+Z puts A back and Cmd+Z takes it back. (7) With a rectangle selected in the document's flow, and a mark on the desktop round the window to take back, the subject is nothing, Cmd+Z is left to the browser (the bridge's own verdict) and the desktop's mark stands. (8) In view mode, with the page's rectangle selected and a mark to take back, the subject is nothing and Cmd+Z leaves the mark.",
+-    "provenance": "Authored 2026-12-24 for unit U2 of the plan that a surface's undo takes back any widget newly made on it (Fizzygum/docs/plans/undo-of-made-widgets/undo-of-made-widgets-plan.md, §7.1): before it, with a widget that keeps no history selected on a slide, the undo keys did nothing. Claims (5) and (6) state the order the plan that a surface's undo takes back a move gave the question (Fizzygum/docs/archive/undo-of-moves-and-resizes/undo-of-moves-and-resizes-plan.md, §4.11): the surface is asked before a selected text, whose own newest step there can be its move. Every expected value is derived from the test's own strokes, clicks and typing and from the rule stated above, never read off a run. High-level: the windows' spots, the page points and the strokes are authored, not significant; the page is found by the window's workpiece, the cells by the tool each holds, the edit toggle as the window's editButton; the bridge's verdict is read through its own question, as SystemTest_macroUndoKeysActOnTheFocusedDrawing reads it.",
++    "description": "Macro test: with a rectangle, an older mark or a text box selected on a slide, Cmd+Z takes back the newest step on the slide and the selection stands: the newest mark made there, or a text box's typing when that is the newer, a whole edit at once; a text opened for editing takes back its own typing a letter at a time; with a rectangle selected in a document's flow, or on a slide in view mode, there is nothing to undo and the marks stand.",
++    "intent": "Verify what an undo acts on when a widget is selected on a surface that takes marks (WorldWdgt.undoSubject). It is the live caret; else, of the keepers in the reach of the editor focus (UndoHistory.keepersInReachOf: the page the focus stands on -- UndoHistory.pageOf, the outermost surface taking marks at or above it, a window's edge ending the climb, as it ends the climb a stroke's press makes, ActivePointerWdgt.strokeHostOf -- and every surface and text standing on that page), the one whose step is the newest; with no step there, the page; and content in view mode is never the subject. A text asked from outside it takes back a whole edit (StringWdgt.undo), its caret a letter. The undo and redo keys (WorldWdgt.pressKey) and a floating toolbox's Undo and Redo cells act on the subject of each (undoSubject, redoSubject).",
++    "scenario": "Open a Slides window (1040 x 800 at (20, 40)) and float a paint toolbox at (1100, 60); embed a rectangle (160 x 110) on the page at page point (440, 260); hold black, the size step 2 and the pencil, the pencil put down after each line. Draw a line A along page row 60, click the rectangle, press Cmd+Z, then Shift+Cmd+Z, and take image_0. Draw a line B along page row 140, click A, press Cmd+Z. Embed a text box reading Hello, click after its last letter, type !?, press Escape; click after its last letter, press Cmd+Z, then Escape; press Cmd+Z twice. Embed a text box reading World, click it, press Escape, then Shift+Cmd+Z and Cmd+Z. Draw a line D on the bare desktop, open a Docs window (460 x 420 at (1380, 60)), drag a rectangle from the desktop into its flow, click it, press Cmd+Z. Draw a line C along page row 220, turn the Slides window to view mode by its bar's toggle, click the page's rectangle, press Cmd+Z. Destroy everything the test made and give the held choices back.",
++    "assertions": "Fixture: the window is in edit mode, its page a stretchable panel holding the rectangle, which answers no undo; the toolbox floats with an Undo and a Redo cell; the program's embed is no step and moved no focus. (1) With A drawn and the rectangle clicked the focus is the rectangle and the undo subject is the page. (2) Cmd+Z sends A to the bin and the rectangle stands, still the focus; Shift+Cmd+Z puts A back. (3) With A to take back, the floating Undo cell shows lit and Redo dimmed, read off the canvas's pixels; image_0 shows the page with A and the ringed rectangle, and the toolbox. (4) With A, the older mark, selected, Cmd+Z takes back B and leaves A. (5) With a text holding typing selected, its edit ended, the text is the subject, its typing the newest step on the page, though the page has a step too; the text opened for editing, its caret is the subject and Cmd+Z takes back its last letter; the edit ended, Cmd+Z takes back what is left of the typing and leaves A, and the subject is then the page; the next Cmd+Z takes back A. (6) A text with nothing typed answers the protocol but can neither undo nor redo, and nothing on the page has a step to take back, so the page is the subject: Shift+Cmd+Z puts A back, the step taken back last on the page, and Cmd+Z takes it back. (7) With a rectangle selected in the document's flow, and a mark on the desktop round the window to take back, the subject is nothing, Cmd+Z is left to the browser (the bridge's own verdict) and the desktop's mark stands. (8) In view mode, with the page's rectangle selected and a mark to take back, the subject is nothing and Cmd+Z leaves the mark.",
++    "provenance": "Authored 2026-12-24 for unit U2 of the plan that a surface's undo takes back any widget newly made on it (Fizzygum/docs/plans/undo-of-made-widgets/undo-of-made-widgets-plan.md, §7.1): before it, with a widget that keeps no history selected on a slide, the undo keys did nothing. Claims (5) and (6) state the order the one-order-of-undo plan gave the question on 2026-12-29 (Fizzygum docs, one-order-of-undo-plan.md, its unit U2, by the owner's ruling of that day): an undo takes the newest step on the page whoever keeps it, a text's typing included, where the plan before it asked the surface ahead of a selected text (Fizzygum/docs/archive/undo-of-moves-and-resizes/undo-of-moves-and-resizes-plan.md, §4.11). Every expected value is derived from the test's own strokes, clicks and typing and from the rule stated above, never read off a run. High-level: the windows' spots, the page points and the strokes are authored, not significant; the page is found by the window's workpiece, the cells by the tool each holds, the edit toggle as the window's editButton; the bridge's verdict is read through its own question, as SystemTest_macroUndoKeysActOnTheFocusedDrawing reads it.",
+     "tags": [
+         "macro",
+         "WorldWdgt",
+@@ -21,6 +21,7 @@ SystemTest_macroUndoKeysReachTheSurfaceUnderASelectedWidget = {
+         "CommandButtonWdgt",
+         "RectangleWdgt",
+         "TextWdgt",
++        "UndoHistory",
+         "DocumentWdgt",
+         "BrowserInputBridge",
+         "keyboard",
+diff --git a/tests/SystemTest_macroUndoKeysReachTheSurfaceUnderASelectedWidget/SystemTest_macroUndoKeysReachTheSurfaceUnderASelectedWidget_automationCommands.js b/tests/SystemTest_macroUndoKeysReachTheSurfaceUnderASelectedWidget/SystemTest_macroUndoKeysReachTheSurfaceUnderASelectedWidget_automationCommands.js
+index b6160241b8..2c473ae665 100644
+--- a/tests/SystemTest_macroUndoKeysReachTheSurfaceUnderASelectedWidget/SystemTest_macroUndoKeysReachTheSurfaceUnderASelectedWidget_automationCommands.js
++++ b/tests/SystemTest_macroUndoKeysReachTheSurfaceUnderASelectedWidget/SystemTest_macroUndoKeysReachTheSurfaceUnderASelectedWidget_automationCommands.js
+@@ -7,14 +7,15 @@ var SystemTest_macroUndoKeysReachTheSurfaceUnderASelectedWidget_automationComman
+ SystemTest_macroUndoKeysReachTheSurfaceUnderASelectedWidget_automationCommands = {
+     "mainMacroSource":
+ `theTest_InputEvents_Macro = ->
+-  # THE UNDO KEYS REACH THE SURFACE UNDER A SELECTED WIDGET. What an undo acts on (WorldWdgt.undoSubject) is the live
+-  # caret; else the surface a mark drawn on the editor focus would be kept on (Widget.surfaceTakingMarksOnMe: the
+-  # first of the focus and its holders that takes marks, a window's edge ending the climb) while it keeps a step to
+-  # take back or put back; else the focus while it keeps one; else that surface. So with any widget of a slide
+-  # selected -- a plain shape, a mark, a text box, typed in or not -- Cmd+Z takes back the newest mark made on the
+-  # slide, and the selection stands; a text opened for editing takes back its own typing. The climb never leaves the focus's window: with a shape selected in a document's flow, which takes no
+-  # marks, there is nothing to act on, the key is left to the browser, and a mark on the desktop round the window
+-  # stands. Content in view mode hands nothing over either.
++  # THE UNDO KEYS REACH THE PAGE UNDER A SELECTED WIDGET. What an undo acts on (WorldWdgt.undoSubject) is the live
++  # caret; else, of the keepers in the reach of the editor focus -- the page it stands on (UndoHistory.pageOf: the
++  # outermost surface taking marks at or above it, a window's edge ending the climb) and every surface and text
++  # standing on that page -- the one whose step is the newest. So with any widget of a slide selected -- a plain
++  # shape, a mark, a text box -- Cmd+Z takes back the newest step on the slide, and the selection stands: the newest
++  # mark made there, or the typing of a text box, a whole edit at once, when that is the newer. A text opened for
++  # editing takes back its own typing, a letter at a time. The climb never leaves the focus's window: with a shape
++  # selected in a document's flow, which takes no marks, there is nothing to act on, the key is left to the browser,
++  # and a mark on the desktop round the window stands. Content in view mode hands nothing over either.
+   #   Every expected value is derived here from the test's own strokes, clicks and typing.
+   key = (k) => @syntheticEventsShortcutsAndSpecialKeys_InputEvents k
+   toolAsFound = world.user.heldDrawingChoice "tool"
+@@ -145,11 +146,13 @@ SystemTest_macroUndoKeysReachTheSurfaceUnderASelectedWidget_automationCommands =
+   @assertValuesEqual "(4) Cmd+Z with A selected takes back B, made last, and leaves A, still selected [B rests, A on the page, the focus is A]",
+     "true|true|true", [rests(b), (a.parent is page), (world.editorFocusWdgt is a)].join("|")
+ 
+-  # (5) A TEXT HOLDING TYPING, SELECTED, LEAVES THE KEYS TO THE PAGE, AND OPENED FOR EDITING TAKES THEM: a text box
+-  # reading Hello, put on the page at page point (60, 440) by a program, clicked after its last letter, two marks of
+-  # punctuation typed, its edit ended by Escape. The text keeps the focus and a history of its typing, a step a letter,
+-  # but the page has a step, A, so Cmd+Z takes back A and no letter. Then the text clicked after its last letter again,
+-  # which opens it for editing: its caret is what an undo acts on, and Cmd+Z takes back the last letter typed.
++  # (5) THE NEWEST STEP ON THE PAGE CAN BE A TEXT'S TYPING, TAKEN A LETTER AT A TIME INSIDE THE TEXT AND AN EDIT AT A
++  # TIME FROM OUTSIDE: a text box reading Hello, put on the page at page point (60, 440) by a program, clicked after
++  # its last letter, two marks of punctuation typed, its edit ended by Escape. The text keeps the focus and a history
++  # of its typing, a step a letter; the page has a step, A, the older, so the text is what an undo acts on. The text
++  # clicked after its last letter again, which opens it for editing: its caret is what an undo acts on, and Cmd+Z
++  # takes back the last letter typed. The edit ended, Cmd+Z takes back what is left of that typing, and A stands;
++  # the next Cmd+Z takes back A, the newest step left on the page.
+   typed = TextWdgt.textBox "Hello"
+   page.embed typed, at: pagePoint 60, 440
+   typed.setBounds (pagePoint 60, 440), new Point 200, 60
+@@ -162,28 +165,33 @@ SystemTest_macroUndoKeysReachTheSurfaceUnderASelectedWidget_automationCommands =
+   yield "waitNoInputsOngoing"
+   park()
+   yield "waitNoInputsOngoing"
+-  @assertValuesEqual "(5) a text on the page holding typing, its edit ended, is the focus, and what an undo acts on is the page, which has a step [its text, a caret live, the focus is the text, the text has a step, the page has a step, the undo subject]",
+-    "Hello!?|false|true|true|true|the page", [typed.text, world.caret?, (world.editorFocusWdgt is typed), typed.canUndo(), page.canUndo(), (subjectNamed {"the page": page, "the text": typed})].join("|")
+-  key "Meta+z"
+-  yield "waitNoInputsOngoing"
+-  @assertValuesEqual "(5) Cmd+Z takes back A and leaves the text as it was typed [A rests, the text]",
+-    "true|Hello!?", [rests(a), typed.text].join("|")
++  @assertValuesEqual "(5) a text on the page holding typing, its edit ended, is the focus, and what an undo acts on is the text, whose typing is the newest step on the page, though the page has a step too [its text, a caret live, the focus is the text, the text has a step, the page has a step, the undo subject]",
++    "Hello!?|false|true|true|true|the text", [typed.text, world.caret?, (world.editorFocusWdgt is typed), typed.canUndo(), page.canUndo(), (subjectNamed {"the page": page, "the text": typed})].join("|")
+   @clickOnTextSlot_InputEvents typed, 7
+   yield "waitNoInputsOngoing"
+-  @assertValuesEqual "the premise of (5)'s second undo: the text open for editing, its caret is what an undo acts on [a caret live, in the text, the undo subject is the caret]",
++  @assertValuesEqual "the premise of (5)'s first undo: the text open for editing, its caret is what an undo acts on [a caret live, in the text, the undo subject is the caret]",
+     "true|true|true", [world.caret?, (world.caret?.target is typed), (world.undoSubject() is world.caret)].join("|")
+   key "Meta+z"
+   yield "waitNoInputsOngoing"
+   @assertValuesEqual "(5) in the text, Cmd+Z takes back the last letter typed and leaves the page as it was [the text, A rests]",
+-    "Hello!|true", [typed.text, rests(a)].join("|")
++    "Hello!|false", [typed.text, rests(a)].join("|")
+   key "Escape"
+   yield "waitNoInputsOngoing"
+   park()
+   yield "waitNoInputsOngoing"
++  key "Meta+z"
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "(5) the edit ended and the text selected, Cmd+Z takes back what is left of its typing and leaves A; what an undo acts on is then the page [the text, A rests, the focus is the text, the undo subject]",
++    "Hello|false|true|the page", [typed.text, rests(a), (world.editorFocusWdgt is typed), (subjectNamed {"the page": page, "the text": typed})].join("|")
++  key "Meta+z"
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "(5) the next Cmd+Z takes back A and leaves the text [A rests, the text]",
++    "true|Hello", [rests(a), typed.text].join("|")
+ 
+   # (6) A TEXT WITH NO STEP: another text box, reading World, put on the page at page point (60, 540), clicked and its
+-  # edit ended by Escape with nothing typed. It answers the undo protocol with nothing to take back or put back, so the
+-  # page is what an undo acts on: Shift+Cmd+Z puts A back, and Cmd+Z takes it back again.
++  # edit ended by Escape with nothing typed. It answers the undo protocol with nothing to take back or put back, and
++  # nothing on the page has a step to take back, so the page answers for an undo; what was taken back last on the page
++  # is A, so Shift+Cmd+Z puts A back, and Cmd+Z takes it back again.
+   untouched = TextWdgt.textBox "World"
+   page.embed untouched, at: pagePoint 60, 540
+   untouched.setBounds (pagePoint 60, 540), new Point 200, 60
+@@ -194,7 +202,7 @@ SystemTest_macroUndoKeysReachTheSurfaceUnderASelectedWidget_automationCommands =
+   yield "waitNoInputsOngoing"
+   park()
+   yield "waitNoInputsOngoing"
+-  @assertValuesEqual "(6) a text with nothing typed answers the protocol and has no step, so with it selected the page is what an undo acts on [a caret live, the focus is the text, it answers undo, it can undo, it can redo, the undo subject]",
++  @assertValuesEqual "(6) a text with nothing typed answers the protocol and has no step, and with it selected, nothing on the page to take back, the page is what an undo acts on [a caret live, the focus is the text, it answers undo, it can undo, it can redo, the undo subject]",
+     "false|true|true|false|false|the page", [world.caret?, (world.editorFocusWdgt is untouched), untouched.undo?, untouched.canUndo(), untouched.canRedo(), (subjectNamed {"the page": page, "the text": untouched})].join("|")
+   key "Shift+Meta+z"
+   yield "waitNoInputsOngoing"
+diff --git a/tests/SystemTest_macroUndoTakesTheNewestStepOnThePage/SystemTest_macroUndoTakesTheNewestStepOnThePage.js b/tests/SystemTest_macroUndoTakesTheNewestStepOnThePage/SystemTest_macroUndoTakesTheNewestStepOnThePage.js
+new file mode 100644
+index 0000000000..d85794e301
+--- /dev/null
++++ b/tests/SystemTest_macroUndoTakesTheNewestStepOnThePage/SystemTest_macroUndoTakesTheNewestStepOnThePage.js
+@@ -0,0 +1,27 @@
++// HIGH-LEVEL "macro" SystemTest (the new style). Its per-test semantics are the mandatory
++// `intent` / `scenario` / `assertions` / `provenance` string fields below; HOW macro tests
++// work in general is documented on AutomatorPlayer._startTheTestsMacro.
++var SystemTest_macroUndoTakesTheNewestStepOnThePage;
++
++SystemTest_macroUndoTakesTheNewestStepOnThePage = {
++    "timeRecorded": "2026-12-29T00:00:00.000Z",
++    "description": "Macro test: an undo takes the newest step on the page a person works on, whoever keeps it. On a slide with a rectangle moved, a text box typed in and a rectangle moved inside a plain panel, Cmd+Z with the rectangle selected takes back the typing (a whole edit), then the move; the redo brings back what was taken back last; inside the text a press takes a letter; a new step on the page ends what a text could redo; the panel's step is reached from the page; and the reach ends at the window's edge from both sides: a step of the desktop is not reached from the window, nor a step of the window's page from the desktop.",
++    "intent": "Verify ONE ORDER OF UNDO IN A REACH (WorldWdgt.undoSubject, redoSubject; UndoHistory.keepersInReachOf). The subject of an undo, with no caret live, is the keeper whose step is the NEWEST (UndoHistory's stamp, read through undoStamp) among the keepers in the reach of the editor focus: the page the focus stands on -- the outermost surface taking marks at or above it, short of a window's edge -- and every surface and text standing on that page, short of the windows nested there. The subject of a redo is the keeper whose step was taken back last there (redoStamp), which can be another keeper than the undo's. A text asked from outside it takes back, and takes again, a whole edit (StringWdgt.undo, _takeAnEdit), where the caret inside it takes a letter. A step recorded by one keeper drops what every other keeper in its reach kept for redo (UndoHistory.endRedosAround). The reach ends at the window's edge, so a window's page and the desktop each keep an order of their own.",
++    "scenario": "Open a Slides window, 1040 x 800 at (20, 40). Put on its page, by a program (no step): a rectangle R at page point (440, 60); a text box T reading Hello at (60, 60); a plain panel P, 300 x 220, at (60, 300), holding a rectangle Q at its point (20, 20). Put a rectangle C on the desktop at (1300, 300). (1) Drag R to page point (760, 115); click after T's last letter, type '!?', press Escape; click R; press Cmd+Z twice, then Shift+Cmd+Z twice. (2) Click after T's last letter, press Cmd+Z, press Escape; click R; press Cmd+Z. (3) Press ArrowRight; press Shift+Cmd+Z. (4) Drag Q to P's point (220, 150); drag R to page point (600, 250); press Cmd+Z twice. (4b) Drag Q to P's point (220, 150) again; drag P, taken by a bare spot near its bottom left, 140 px right and 40 px down; press Cmd+Z twice. (5) Drag C to (1500, 600); click R; press Cmd+Z; click C; read the two subjects; press Cmd+Z. Destroy the window and C.",
++    "assertions": "This is a non-screenshot assertion test. Fixture: the page, the text and the panel answer the undo protocol with nothing to undo; the panel takes marks. (1) With the typing the newest step and R selected, the undo's subject is the text; Cmd+Z leaves T reading Hello, both letters gone at once, and R where it was dragged; then the undo's subject is the page and the redo's the text; the second Cmd+Z puts R back; then the redo's subject is the page, Shift+Cmd+Z moves R again, the redo's subject is the text, and Shift+Cmd+Z brings both letters back. (2) With the caret in T, Cmd+Z takes back one letter (Hello!); from outside, Cmd+Z takes back what is left of that edit (Hello). (3) T has typing to redo; ArrowRight nudges R, a step of the page, and T has nothing to redo; Shift+Cmd+Z changes nothing. (4) With Q moved in P and then R moved on the page, R selected, the first Cmd+Z puts R back and the undo's subject is then the panel; the second puts Q back in P. (4b) With Q moved in P and then P itself moved on the page, P the focus and holding a step of its own, the undo's subject is the page: the first Cmd+Z puts P back and leaves Q where it was dragged on it, the undo's subject is then the panel, and the second puts Q back. (5) With C moved on the desktop, the newest step of all, and R selected, the undo's subject is the page: Cmd+Z takes back the page's own newest step (the nudge) and C stays; with C selected the page in the window has that step to redo, the one taken back last anywhere, yet the redo's subject is the desktop, which has nothing to redo, and the undo's subject is the desktop: Cmd+Z puts C back.",
++    "provenance": "Authored 2026-12-29 for the one-order-of-undo plan's unit U2 (Fizzygum docs, one-order-of-undo-plan.md), under the owner's rulings of that day: Cmd+Z reaches everything on the page a person works on and takes the newest, whatever is selected (which replaces the ruling of 2026-12-24 that a selected text box yields to the page's step before its letters); from outside a text one press takes back one whole edit. Every expected value is derived here from the test's own acts: a box read before the gesture the undo must take back, the letters typed. Its plants, one per rule, are in the plan's folder (plants/u2-*.js): the reach as the surface under the focus alone (1, 4); a text taking one step from outside (1, 2); the redo's subject read as the undo's (1); a record that ends no other keeper's redo (3, 5); a reach that climbs past the window's edge (1 to 5: from inside the window it is then the desktop's); a reach that walks into the windows nested on a page (5 alone: from the desktop it then holds the window's page). The note rule of the same unit is held by SystemTest_macroATextToolsNoteIsAStepOfItsSurface (plant u2-a-notes-first-typing-is-kept). High-level: every spot is authored, not significant; the cells and widgets are found by what they are.",
++    "tags": [
++        "macro",
++        "WorldWdgt",
++        "UndoHistory",
++        "PanelWdgt",
++        "StringWdgt",
++        "TextWdgt",
++        "SlideWdgt",
++        "keyboard",
++        "undo",
++        "assertion",
++        "no-screenshot"
++    ],
++    "testDuration": 60000
++};
+diff --git a/tests/SystemTest_macroUndoTakesTheNewestStepOnThePage/SystemTest_macroUndoTakesTheNewestStepOnThePage_automationCommands.js b/tests/SystemTest_macroUndoTakesTheNewestStepOnThePage/SystemTest_macroUndoTakesTheNewestStepOnThePage_automationCommands.js
+new file mode 100644
+index 0000000000..9a06b64353
+--- /dev/null
++++ b/tests/SystemTest_macroUndoTakesTheNewestStepOnThePage/SystemTest_macroUndoTakesTheNewestStepOnThePage_automationCommands.js
+@@ -0,0 +1,197 @@
++// A HIGH-LEVEL "macro" test: the test IS its macro, which the harness compiles and starts once the world is reset.
++// What THIS test does is the mandatory `intent`, `scenario`, `assertions` and `provenance` string fields on its
++// metadata file (SystemTest_macroUndoTakesTheNewestStepOnThePage.js); HOW macro tests work in general is documented
++// on AutomatorPlayer._startTheTestsMacro.
++var SystemTest_macroUndoTakesTheNewestStepOnThePage_automationCommands;
++
++SystemTest_macroUndoTakesTheNewestStepOnThePage_automationCommands = {
++    "mainMacroSource":
++`theTest_InputEvents_Macro = ->
++  # AN UNDO TAKES THE NEWEST STEP ON THE PAGE A PERSON WORKS ON, WHOEVER KEEPS IT. With no caret live, the subject of an
++  # undo is the keeper whose step is the newest among those in the reach of the editor focus (WorldWdgt.undoSubject,
++  # UndoHistory.keepersInReachOf): the page the focus stands on, and every surface and text standing on it, short of a
++  # window's edge. The subject of a redo is the keeper whose step was taken back last there (redoSubject). A text asked
++  # from outside takes back a whole edit; a new step ends what the others in the reach could redo.
++  #   Every expected value is derived here from the test's own acts.
++  key = (k) => @syntheticEventsShortcutsAndSpecialKeys_InputEvents k
++  type = (t) => @syntheticEventsStringKeys_InputEvents t
++  toolAsFound = world.user.heldDrawingChoice "tool"
++  world.user.holdDrawingChoice "tool", undefined
++  bareDesktop = new Point 1880, 840
++  park = => @syntheticEventsMouseMove_InputEvents bareDesktop, "no button"
++  boxOn = (surface, w) -> (w.position().subtract surface.position()).toString() + " " + w.extent().toString()
++  # a widget dragged by its middle to a screen point, then the pointer parked; run as dragTo.call @, ..., so @ is the
++  # toolkit
++  dragTo = (dragged, at) ->
++    @dragWidgetTo_InputEvents dragged, at
++    yield "waitNoInputsOngoing"
++    park()
++    yield "waitNoInputsOngoing"
++  # a click on a widget with an empty hand, which selects it, then the pointer parked
++  select = (w) ->
++    @moveToAndClick_InputEvents w
++    yield "waitNoInputsOngoing"
++    park()
++    yield "waitNoInputsOngoing"
++  # a key or a chord pressed, then a cycle
++  press = (chord) ->
++    key chord
++    yield "waitNoInputsOngoing"
++  park()
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the fixture: the suite's keyboard is a Mac's", "mac", world.user.keyboardFamily
++
++  # FIXTURE: a Slides window and its page; on the page, each put there by a program (embed, which is no step and moves
++  # no focus): a rectangle R; a text box T reading Hello; a plain panel P holding a rectangle Q. On the desktop a
++  # rectangle C.
++  slides = world.openFrameWith (new SlideWdgt), (new Point 1040, 800), (new Point 20, 40)
++  yield "waitNoInputsOngoing"
++  page = slides.workpiece()
++  pagePoint = (dx, dy) -> page.position().add new Point dx, dy
++  r = new RectangleWdgt (new Point 160, 110), (Color.create 200, 200, 230)
++  page.embed r, at: pagePoint 440, 60
++  t = TextWdgt.textBox "Hello"
++  page.embed t, at: pagePoint 60, 60
++  t.setBounds (pagePoint 60, 60), new Point 200, 60
++  p = new PanelWdgt
++  page.embed p, at: pagePoint 60, 300
++  p.setBounds (pagePoint 60, 300), new Point 300, 220
++  yield "waitNoInputsOngoing"
++  q = new RectangleWdgt (new Point 80, 60), (Color.create 230, 200, 200)
++  p.embed q, at: p.position().add new Point 20, 20
++  c = new RectangleWdgt (new Point 120, 80), (Color.create 200, 230, 200)
++  world.embed c, at: new Point 1300, 300
++  yield "waitNoInputsOngoing"
++  park()
++  yield "waitNoInputsOngoing"
++  # a keeper, or anything else an undo acts on, by the test's own name for it
++  named = (w) ->
++    return "nothing"  unless w?
++    (name for name, each of {"the page": page, "the text": t, "the panel": p, "the desktop": world} when each is w)[0] ? "another"
++  undoOn = -> named world.undoSubject()
++  redoOn = -> named world.redoSubject()
++  @assertValuesEqual "the fixture: the window in edit mode; R, T and P stand on the page and Q on P, which takes marks; the page, the text and the panel answer the undo protocol with nothing to undo; the embeds moved no focus [edit mode, R on the page, T on the page, P on the page, Q on P, P takes marks, the page can undo, T can undo, P can undo, a focus]",
++    "true|true|true|true|true|true|false|false|false|false", [slides.isInEditMode(), (r.parent is page), (t.parent is page), (p.parent is page), (q.parent is p), p.takesMarks(), page.canUndo(), t.canUndo(), p.canUndo(), world.editorFocusWdgt?].join("|")
++
++  # (1) THE NEWEST STEP, WHOEVER KEEPS IT, AND THE REDO OF WHAT WAS TAKEN BACK LAST. R dragged on the page (a step of
++  # the page); then '!?' typed at T's end and the edit ended by Escape (two steps of the text, one edit); then R
++  # clicked, so the focus is a rectangle, which keeps nothing. The typing is the newest: the first Cmd+Z takes it back
++  # whole and leaves R; the second puts R back. Each redo brings back what was taken back last.
++  rAtFirst = boxOn page, r
++  yield from dragTo.call @, r, pagePoint 760, 115
++  rDragged = boxOn page, r
++  @clickOnTextSlot_InputEvents t, 5
++  yield "waitNoInputsOngoing"
++  type "!?"
++  yield "waitNoInputsOngoing"
++  yield from press "Escape"
++  yield from select.call @, r
++  @assertValuesEqual "the premise of (1): R dragged stands elsewhere on the page, T reads Hello!?, no caret is live, the focus is R, both the page and the text have a step, and the undo's subject is the text, whose step is the newest [R moved, T, a caret live, the focus is R, the page can undo, T can undo, the undo's subject]",
++    "true|Hello!?|false|true|true|true|the text", [(rDragged isnt rAtFirst), t.text, world.caret?, (world.editorFocusWdgt is r), page.canUndo(), t.canUndo(), undoOn()].join("|")
++  yield from press "Meta+z"
++  @assertValuesEqual "(1) Cmd+Z with R selected takes back the typing, the whole edit at once, and leaves R where it was dragged, still the focus; the undo's subject is then the page, and the redo's the text [T, R's box, the focus is R, the undo's subject, the redo's subject]",
++    "Hello|" + rDragged + "|true|the page|the text", [t.text, (boxOn page, r), (world.editorFocusWdgt is r), undoOn(), redoOn()].join("|")
++  yield from press "Meta+z"
++  @assertValuesEqual "(1) the second Cmd+Z puts R back where it stood; the redo's subject is then the page, whose step was taken back last [R's box, T, the redo's subject]",
++    rAtFirst + "|Hello|the page", [(boxOn page, r), t.text, redoOn()].join("|")
++  yield from press "Shift+Meta+z"
++  @assertValuesEqual "(1) Shift+Cmd+Z moves R again and leaves the text; the redo's subject is then the text [R's box, T, the redo's subject]",
++    rDragged + "|Hello|the text", [(boxOn page, r), t.text, redoOn()].join("|")
++  yield from press "Shift+Meta+z"
++  @assertValuesEqual "(1) the second Shift+Cmd+Z brings the typing back, the whole edit at once [T, R's box, the page can redo, T can redo]",
++    "Hello!?|" + rDragged + "|false|false", [t.text, (boxOn page, r), page.canRedo(), t.canRedo()].join("|")
++
++  # (2) INSIDE THE TEXT A PRESS TAKES A LETTER, AND FROM OUTSIDE WHAT IS LEFT OF THE EDIT. T clicked after its last
++  # letter, which opens it for editing: its caret is what an undo acts on, and Cmd+Z takes back the '?' alone. The
++  # edit ended and R clicked, Cmd+Z takes back the '!', the rest of the edit those letters were typed in.
++  @clickOnTextSlot_InputEvents t, 7
++  yield "waitNoInputsOngoing"
++  caretIsTheSubject = world.undoSubject() is world.caret
++  yield from press "Meta+z"
++  @assertValuesEqual "(2) with the caret in T, the undo's subject is the caret, and Cmd+Z takes back one letter [the subject is the caret, T]",
++    "true|Hello!", [caretIsTheSubject, t.text].join("|")
++  yield from press "Escape"
++  yield from select.call @, r
++  yield from press "Meta+z"
++  @assertValuesEqual "(2) from outside, Cmd+Z takes back what is left of that edit, and R stays [T, R's box]",
++    "Hello|" + rDragged, [t.text, (boxOn page, r)].join("|")
++
++  # (3) A NEW STEP ENDS WHAT COULD BE REDONE ON THE PAGE. T has its typing to redo. ArrowRight nudges R, the selected
++  # item, one pixel: a step of the page, after which nothing taken back before it can be taken again, the text's
++  # typing included.
++  couldRedo = [t.canRedo(), redoOn()].join()
++  rBeforeTheNudge = boxOn page, r
++  yield from press "ArrowRight"
++  rNudged = boxOn page, r
++  yield from press "Shift+Meta+z"
++  @assertValuesEqual "(3) T had its typing to redo, the redo's subject; R nudged a pixel right is a step of the page, and then T has nothing to redo, nor has the redo's subject, and Shift+Cmd+Z changes nothing [T could redo and the redo's subject, R nudged, T can redo, the redo's subject can redo, T, R's box]",
++    "true,the text|true|false|false|Hello|" + rNudged, [couldRedo, (rNudged isnt rBeforeTheNudge), t.canRedo(), (world.redoSubject()?.canRedo() is true), t.text, (boxOn page, r)].join("|")
++
++  # (4) A PANEL STANDING ON THE PAGE IS IN THE PAGE'S REACH. Q dragged inside P is a step of P, which keeps the steps
++  # of what stands on it; then R dragged on the page is a step of the page, the newer. With R selected the first Cmd+Z
++  # puts R back; the panel's step is then the newest on the page (the nudge is older), so the second puts Q back,
++  # though the focus is R, on the page, and nothing of P is selected.
++  qAtFirst = boxOn p, q
++  yield from dragTo.call @, q, p.position().add new Point 220, 150
++  qDragged = boxOn p, q
++  yield from dragTo.call @, r, pagePoint 600, 250
++  rDraggedAgain = boxOn page, r
++  @assertValuesEqual "the premise of (4): Q dragged stands elsewhere on P, R dragged elsewhere on the page and is the focus, and the undo's subject is the page [Q on P, Q moved, R moved, the focus is R, P can undo, the undo's subject]",
++    "true|true|true|true|true|the page", [(q.parent is p), (qDragged isnt qAtFirst), (rDraggedAgain isnt rNudged), (world.editorFocusWdgt is r), p.canUndo(), undoOn()].join("|")
++  yield from press "Meta+z"
++  @assertValuesEqual "(4) Cmd+Z puts R back where it was nudged to, and the undo's subject is then the panel [R's box, Q's box, the undo's subject]",
++    rNudged + "|" + qDragged + "|the panel", [(boxOn page, r), (boxOn p, q), undoOn()].join("|")
++  yield from press "Meta+z"
++  @assertValuesEqual "(4) the second Cmd+Z, R still the focus, puts Q back where it stood on P [Q's box, on P, the focus is R, R's box]",
++    qAtFirst + "|true|true|" + rNudged, [(boxOn p, q), (q.parent is p), (world.editorFocusWdgt is r), (boxOn page, r)].join("|")
++
++  # (4b) THE PANEL ITSELF DRAGGED IS A STEP OF THE PAGE, THE NEWEST, THOUGH THE PANEL IS THE FOCUS AND KEEPS STEPS OF
++  # ITS OWN. Q dragged inside P again is a step of P; then P, taken by a bare spot of it, dragged on the page is a
++  # step of the page, and P is the focus. The first Cmd+Z puts P back and leaves Q where it was dragged on it; the
++  # panel's own step is then the newest on the page, and the second puts Q back.
++  yield from dragTo.call @, q, p.position().add new Point 220, 150
++  qDraggedAgain = boxOn p, q
++  pAtFirst = boxOn page, p
++  bareSpotOfP = @screenPointAtFractionOf p, [0.1, 0.9]
++  @dragWidgetTo_InputEvents p, (bareSpotOfP.add new Point 140, 40), grabbedAt: [0.1, 0.9]
++  yield "waitNoInputsOngoing"
++  park()
++  yield "waitNoInputsOngoing"
++  pDragged = boxOn page, p
++  @assertValuesEqual "the premise of (4b): Q dragged stands elsewhere on P; P dragged stands elsewhere on the page with Q on it as it was, and is the focus; P has a step of its own, and the undo's subject is the page [Q moved, P moved, Q's box on P, the focus is P, P can undo, the undo's subject]",
++    "true|true|" + qDraggedAgain + "|true|true|the page", [(qDraggedAgain isnt qAtFirst), (pDragged isnt pAtFirst), (boxOn p, q), (world.editorFocusWdgt is p), p.canUndo(), undoOn()].join("|")
++  yield from press "Meta+z"
++  @assertValuesEqual "(4b) Cmd+Z with the panel selected puts the panel back and leaves Q where it was dragged on it; the undo's subject is then the panel [P's box, Q's box on P, the undo's subject]",
++    pAtFirst + "|" + qDraggedAgain + "|the panel", [(boxOn page, p), (boxOn p, q), undoOn()].join("|")
++  yield from press "Meta+z"
++  @assertValuesEqual "(4b) the second Cmd+Z puts Q back where it stood on P [Q's box on P, P's box]",
++    qAtFirst + "|" + pAtFirst, [(boxOn p, q), (boxOn page, p)].join("|")
++
++  # (5) THE REACH ENDS AT THE WINDOW'S EDGE, FROM EITHER SIDE. C dragged on the desktop is a step of the desktop, the
++  # newest of all. With R selected in the window, the undo's subject is the page: Cmd+Z takes back the page's own
++  # newest step, the nudge, and C stays. The page then has the nudge to redo, the step taken back last anywhere; with C
++  # selected the redo's subject is the desktop all the same, which has nothing to redo, and the undo's subject is the
++  # desktop: Cmd+Z puts C back.
++  cAtFirst = boxOn world, c
++  yield from dragTo.call @, c, new Point 1500, 600
++  cDragged = boxOn world, c
++  onTheDesktop = undoOn()
++  yield from select.call @, r
++  inTheWindow = undoOn()
++  yield from press "Meta+z"
++  @assertValuesEqual "(5) with C dragged the undo's subject is the desktop; with R selected it is the page, and Cmd+Z takes back the nudge and leaves C where it was dragged [the subject with C dragged, with R selected, R's box, C moved, C's box]",
++    "the desktop|the page|" + rBeforeTheNudge + "|true|" + cDragged, [onTheDesktop, inTheWindow, (boxOn page, r), (cDragged isnt cAtFirst), (boxOn world, c)].join("|")
++  yield from select.call @, c
++  fromTheDesktop = [page.canRedo(), redoOn(), world.redoSubject().canRedo(), undoOn()].join ","
++  yield from press "Meta+z"
++  @assertValuesEqual "(5) with C selected the page in the window has a step to redo, yet the redo's subject is the desktop, which has none, and the undo's subject is the desktop; Cmd+Z puts C back [the page can redo and the redo's subject and it can redo and the undo's subject, C's box, on the desktop]",
++    "true,the desktop,false,the desktop|" + cAtFirst + "|true", [fromTheDesktop, (boxOn world, c), (c.parent is world)].join("|")
++
++  # the world as the test found it: the person's tool given back, the window with all it holds and C destroyed
++  world.user.holdDrawingChoice "tool", toolAsFound
++  slides.fullDestroy()
++  c.fullDestroy()
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the world holds no window again [windows]", "0", String world.windows().length
++`
++};

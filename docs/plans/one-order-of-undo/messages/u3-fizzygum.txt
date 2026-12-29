@@ -1,0 +1,15 @@
+One order of undo, U3: a widget carried from one surface to another is one step of both
+
+The end of a person's carry is read off where the widget came to stand
+(PanelWdgt.noteGestureEnded, which takes the place of notePlacedAgain): put
+down on the surface it left, it was placed again; in the bin, it was removed
+from that surface, the step a Delete makes; out of the bin, it was made where
+it lands; on another holder that keeps places, it was MOVED, one record
+{widget, kind, on, kept: {surface, place}} told to each of the two that keeps
+its steps. An undo or a redo of it on either takes the widget to the other
+holder, placed as kept, the other history hears the step was taken and has it
+change sides too, and the focus follows the widget through the island that
+comes or goes with its plane. The step waits while its other surface shows on
+no screen.
+
+The living docs name the two tests renamed for the rule they hold.
