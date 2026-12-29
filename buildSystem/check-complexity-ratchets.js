@@ -224,7 +224,10 @@ const METHOD_CEILINGS = {
   // selected item Delete and the arrow keys act on, read by the verb the world takes a key for and by the act; and
   // arrowDirectionOf, the one reading of an arrow key as a direction, the spreadsheet's too; while
   // processKeyDownAsFocusVerb went, its act standing in pressKey, the public funnel a key comes through.
-  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 165 },
+  // Raised 165 -> 166 on 2026-12-29 under the same ruling (the one-order-of-undo plan, U1): stampForAStep, the one
+  // count every history stamps its steps by -- the world holds every history, so the count that says which of two
+  // steps is the newer is its.
+  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 166 },
   // raised 74 -> 77 on 2026-11-27 under the owner's standing ruling of 2026-11-16 (the right shape over the count; the
   // inspector-browser plan's U4): a gesture whose first click opened a thing apart consumes its later clicks, and the hand
   // is where presses and releases are decided — noteClickActsForItsGesture (a button's opening click tells the hand),

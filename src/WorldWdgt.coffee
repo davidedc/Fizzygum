@@ -557,6 +557,8 @@ class WorldWdgt extends IconGridPanelWdgt
   _focusChainSeen: undefined
   _focusEditableSeen: false
   _undoAnswersSeen: "false false"
+  # THE COUNT OF STEPS STAMPED (stampForAStep), none yet
+  _stepsStamped: 0
 
   # the world's input and text-editing state, all established in the constructor.
   #   @hand — the ONE ActivePointerWdgt: the pointer, and the carrier of whatever is being dragged.
@@ -2170,15 +2172,15 @@ class WorldWdgt extends IconGridPanelWdgt
     @dataflow?.markNonValueChange @
     return
 
-  # WHAT AN UNDO WOULD DO HAS CHANGED: told by a history whose answers are its own when what it answers to canUndo
-  # or canRedo flips (a text, StringWdgt._changingUndoHistory; a drawing, StretchableCanvasWdgt._changingMyHistory),
+  # WHAT AN UNDO WOULD DO HAS CHANGED: told by a history when its undo list, or its redo list, comes to hold a step or
+  # to hold none (UndoHistory._changing: a text's, a drawing's, a surface's),
   # by a window whose own subject is replaced (ImageWdgt, as its page or its payload is rebuilt; the holder of its
   # page, StretchableWidgetContainerWdgt._reactToChildRemoved, as a fresh page takes the page's place), and by me
   # where a caret is built or torn down (_editTearingAndAddingCaretWith, _stopEditingTearingCaretDownWith): the
   # subject of the undo cells and keys (undoSubject) changes there while the focus stands. A surface whose answers
-  # follow where the widgets made on it stand (PanelWdgt, SurfaceHistory) tells nothing, whether it is the subject as
-  # the focus or as the surface under it: they leave it and come back through generic writes no teller could list,
-  # so my station derives its answers instead (_keepEditingOnScreenNoSettle).
+  # follow where the widgets of its steps stand too (PanelWdgt._stepCanBeTaken) tells nothing of that, whether it is
+  # the subject as the focus or as the surface under it: they leave it and come back through generic writes no teller
+  # could list, so my station derives its answers instead (_keepEditingOnScreenNoSettle).
   # Nothing the focus announces carries a history's answers: I announce, as I announce a new focus, and every
   # toolbar re-reads (ToolbarWdgt.noteToolStatesChanged), so an Undo or Redo cell shows lit exactly while its
   # subject answers that it can (its row's onlyWhile: CoreCommands). A drawing in the middle of a stroke
@@ -2188,6 +2190,12 @@ class WorldWdgt extends IconGridPanelWdgt
   noteUndoAnswersChanged: ->
     @dataflow?.markNonValueChange @
     return
+
+  # A STAMP FOR A STEP of a history: my count of steps, one more at each asking, so a later stamp is the greater,
+  # whichever history asks (UndoHistory: a step is stamped as it is recorded, taken back and taken again). It says which
+  # of two steps is the newer, and nothing else. Started again where my histories go (my teardown).
+  stampForAStep: ->
+    ++@_stepsStamped
 
   #: focus and selection
 
@@ -3748,14 +3756,15 @@ class WorldWdgt extends IconGridPanelWdgt
     # the last text the user edited (used by the document editor's align ops) -- a bare ref to a
     # widget fullDestroyChildren just destroyed.
     @lastEditedText = undefined
-    # MY HISTORY (PanelWdgt._surfaceHistory, the desktop's undo) names widgets made on the desktop, moved there or
+    # MY HISTORY (PanelWdgt._history, the desktop's undo) names widgets made on the desktop, moved there or
     # deleted from it. One that dies as my child lets itself go as it dies (PanelWdgt._reactToChildRemoved); every
     # one that does not -- resting in the
     # bin or on the shelf, which die whole below, or standing anywhere off the desktop -- dies in this teardown
     # unheard, and my history would go on naming it. The load keeps me, and the file carries no history (a
     # transient), so the restored desktop starts with nothing to undo, as a fresh world does; the next widget made on
     # me makes a new one.
-    @_surfaceHistory = undefined
+    @_history = undefined
+    @_stepsStamped = 0
     # EPHEMERAL WORLD-LEVEL COLLECTIONS, same shape as the highlights and the pinout sets above: none is
     # emptied by fullDestroyChildren (they are world state, not tree state) and none is emptied by
     # Widget._destroyNoSettle (which unregisters the dying widget from the registries of LIVE widgets --
@@ -4219,14 +4228,14 @@ class WorldWdgt extends IconGridPanelWdgt
 
   # THE SELECTED ITEM THE KEYS ACT ON, or undefined: the widget wearing the selection ring (_widgetBeingEdited: what
   # an op acts on, never content in view mode), where the surface it stands on keeps as a step what a person does to
-  # it (SurfaceHistory.surfaceKeepingStepsOf: a slide's page being edited, a plain panel, the desktop). So a key acts
+  # it (PanelWdgt.surfaceKeepingStepsOf: a slide's page being edited, a plain panel, the desktop). So a key acts
   # only where an undo takes it back. Never in a document's flow nor in a folder, which keep no such step; never on a
   # window's content, which stands on its window (a page ringed while nothing on it is selected, the widget a plain
   # window shows: the window itself, selected, is the item, and its content's menu still deletes it); never on a
   # widget with no ring, a shape selected on the desktop among them.
   _itemTakingKeys: ->
     ringed = @_widgetBeingEdited()
-    ringed  if ringed? and SurfaceHistory.surfaceKeepingStepsOf(ringed)?
+    ringed  if ringed? and PanelWdgt.surfaceKeepingStepsOf(ringed)?
 
   # A KEY GOES DOWN: the keyboard's one funnel, through which a keydown event (KeydownInputEvent.processEvent) and a
   # program typing (the macro toolkit's script mode: src/macros/CLAUDE.md, "Drive mode") both hand me a key, with the
@@ -4271,7 +4280,7 @@ class WorldWdgt extends IconGridPanelWdgt
           item = @_itemTakingKeys()
           [dx, dy] = WorldWdgt.arrowDirectionOf key
           reach = if shiftKey then 10 else 1
-          SurfaceHistory.surfaceKeepingStepsOf(item).nudgeAsAStep item, new Point dx * reach, dy * reach
+          PanelWdgt.surfaceKeepingStepsOf(item).nudgeAsAStep item, new Point dx * reach, dy * reach
     return
 
   # WHETHER A KEY IS ACTED ON AS A COMMAND, so that the browser's own default must stay off it (the arrows, Home and

@@ -40,7 +40,7 @@
 # one funnel to my painting (getContextForPainting) is framed in
 # those pixels. A painter can hold its changes as one STEP
 # (beginStep, endStep), which, closed, is kept in my HISTORY
-# (DrawingHistory), as a stamp and a size change are, and I answer
+# (UndoHistory), as a stamp and a size change are, and I answer
 # the undo protocol for it (undo, redo, canUndo, canRedo): an undo
 # takes the newest step back, a redo brings it again. I am a WHOLE
 # FOCUS (focusesAsAWhole): a press anywhere on me makes me the
@@ -115,13 +115,14 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # which neither a copy nor a save carries (an ImageData is neither copied nor saved).
   _openStep: undefined
   _openStepDamage: undefined
-  # MY HISTORY (DrawingHistory): the steps an undo takes back and a redo brings again, made with the
-  # first step I record (_recordStep). Pixels only, kept in memory only: a copy and a save carry my
-  # picture as it stands and nothing to undo (a save refuses an ImageData), so a copied or a loaded
-  # drawing starts with no history.
-  _history: undefined
-  @serializationTransients: ["_openStep", "_openStepDamage", "_history", "_shownIsStale", "_shownCodeVersion", "_paintingMayStillArrive"]
-  @copyTransients: ["_openStep", "_openStepDamage", "_history", "_shownIsStale", "_shownCodeVersion", "_paintingMayStillArrive"]
+  # MY HISTORY is the one every surface keeps (PanelWdgt._history, a UndoHistory), and my steps in it are of my own
+  # kinds, pixels only (my undo section): a copy and a save carry my picture as it stands and nothing to undo (a
+  # save refuses an ImageData), so a copied or a loaded drawing starts with no history.
+  @serializationTransients: ["_openStep", "_openStepDamage", "_shownIsStale", "_shownCodeVersion", "_paintingMayStillArrive"]
+  @copyTransients: ["_openStep", "_openStepDamage", "_shownIsStale", "_shownCodeVersion", "_paintingMayStillArrive"]
+
+  # the most bytes of step pixels my history keeps (its budget, UndoHistory): 32 MB
+  @MAXIMUM_STEP_BYTES: 32 * 1024 * 1024
 
   # A CHILD LEAVES ME. When it is my PENDING STAMP -- committed, cancelled, destroyed with me, or re-homed
   # elsewhere -- I hold none from here on: the ONE place my field is cleared (a destroy and a reparent both
@@ -856,15 +857,30 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # funnel, while the open step keeps as its "before" my painting from before that swap -- closed, it would keep,
   # wherever its painters and the swap met, the undone step's pixels as what an undo of it puts back.
 
-  # Have I a step to undo?
-  # scripting API
-  canUndo: ->
-    !!@_history?.canUndo()
+  #   MY STEPS are plain records of two kinds. A PAINT step holds a rectangle of the painting, its top left (`x`,
+  # `y`, in the painting's own pixels) and its `pixels` (an ImageData of the rectangle's size); a SIZE step holds the
+  # drawing's `painting` as it was (a canvas, or none for a drawing never painted), its `grid` and its page's
+  # `extent`. A step weighs its pixels' bytes (_weightOfStep), and my history keeps 32 MB of them
+  # (MAXIMUM_STEP_BYTES), the newest step always, however large. Between records it may hold more: an undo or a redo
+  # of a size step leaves in the step the painting the drawing stood in, which may be larger than the one it gave
+  # back, until the next record trims. That swap moves a painting between the drawing and its step and adds none to
+  # the memory they hold.
+  #   Whether I have a step to undo or to redo is the answer every surface gives (PanelWdgt.canUndo, canRedo), and
+  # every step of mine can be taken (_stepCanBeTaken).
 
-  # Have I a step to redo?
-  # scripting API
-  canRedo: ->
-    !!@_history?.canRedo()
+  # every step of mine can be taken, back or again: it names no widget that could be elsewhere
+  _stepCanBeTaken: (step, back) ->
+    true
+
+  # THE MOST MY HISTORY KEEPS, in bytes of step pixels
+  _historyBudget: ->
+    StretchableCanvasWdgt.MAXIMUM_STEP_BYTES
+
+  # A STEP'S WEIGHT, its pixels' bytes: four bytes a pixel of a paint step's rectangle or of a size step's painting;
+  # none for a size step of a drawing never painted
+  _weightOfStep: (step) ->
+    pixels = step.pixels ? step.painting
+    if pixels? then pixels.width * pixels.height * 4 else 0
 
   # TAKE MY NEWEST STEP BACK: a program's undo of a drawing, the Undo cell's and the undo key's, through the undo
   # every surface answers (PanelWdgt.undo, which settles around this core). Read back by canUndo / canRedo.
@@ -872,7 +888,7 @@ class StretchableCanvasWdgt extends CanvasWdgt
     throw new Refusal "Nothing\nto undo"  unless @canUndo()
     throw new Refusal "A stroke is\nunder way"  if @aStrokeIsOpenOnMe()
     throw new Refusal "A step is\nunder way"  if @_openStep?
-    @_swapWithDrawingNoSettle @_changingMyHistory => @_history.takeForUndo()
+    @_swapWithDrawingNoSettle @_history.takeForUndo()
 
   # BRING THE STEP UNDONE LAST AGAIN: a program's redo of a drawing, the Redo cell's and the redo key's, through the
   # redo every surface answers (PanelWdgt.redo, which settles around this core). Read back by canRedo / canUndo.
@@ -880,7 +896,7 @@ class StretchableCanvasWdgt extends CanvasWdgt
     throw new Refusal "Nothing\nto redo"  unless @canRedo()
     throw new Refusal "A stroke is\nunder way"  if @aStrokeIsOpenOnMe()
     throw new Refusal "A step is\nunder way"  if @_openStep?
-    @_swapWithDrawingNoSettle @_changingMyHistory => @_history.takeForRedo()
+    @_swapWithDrawingNoSettle @_history.takeForRedo()
 
   # SWAP `step` WITH THE DRAWING: a paint step's pixels (it holds `pixels`), else a size step's size
   _swapWithDrawingNoSettle: (step) ->
@@ -904,22 +920,6 @@ class StretchableCanvasWdgt extends CanvasWdgt
     step.painting = replaced.painting
     step.grid = replaced.grid
     step.extent = replaced.extent
-
-  # KEEP `step` in my history (DrawingHistory.record), the history made with the first step kept
-  _recordStep: (step) ->
-    @_changingMyHistory =>
-      @_history ?= new DrawingHistory
-      @_history.record step
-
-  # RUN `change`, a change of my history, and answer what it answers; where it flips what I answer to
-  # canUndo or canRedo, the world hears of it (WorldWdgt.noteUndoAnswersChanged), so the Undo and Redo
-  # cells read me again. A step that leaves both answers as they were tells no one.
-  _changingMyHistory: (change) ->
-    couldUndo = @canUndo()
-    couldRedo = @canRedo()
-    answer = change()
-    world.noteUndoAnswersChanged()  if @canUndo() isnt couldUndo or @canRedo() isnt couldRedo
-    answer
 
   # ===== the drawing's size =====
 
@@ -989,7 +989,7 @@ class StretchableCanvasWdgt extends CanvasWdgt
     @_recordStep step
     return
 
-  # THE DRAWING'S SIZE AS IT STANDS, as a size step keeps it (DrawingHistory): my painting while
+  # THE DRAWING'S SIZE AS IT STANDS, as a size step keeps it (my undo section): my painting while
   # anything is painted (none for a drawing never painted, whose painting my re-lay remakes at my
   # extent: _reLayoutSelf), the grid it lives on, and my page's extent.
   _drawingSizeAsItStands: ->

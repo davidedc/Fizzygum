@@ -701,7 +701,7 @@ class Widget extends TreeNode
   # closeButtonInBarPressed and closeFromFrameBar, closeFromContainerFrame below and its overriders, the Makers' and
   # the folders' _closeFromFrameBarWhenSaveOrAsk). What leaves is what a close of me closes (windowClosedInMyPlace: my
   # window, where I am its content, else I), and where it stands on a surface that keeps what a person does to it
-  # (SurfaceHistory.surfaceKeepingStepsOf: a page being edited, a plain panel, the desktop), that surface removes it
+  # (PanelWdgt.surfaceKeepingStepsOf: a page being edited, a plain panel, the desktop), that surface removes it
   # (PanelWdgt._removeAsAStepNoSettle): its removal is a step there, which an undo takes back, the widget put back as it
   # stood, and the surface is the focus. Anywhere else -- in a document's flow or a folder, which keep no steps, or a
   # window standing on the desktop -- it is closed as a program closes it (close): nothing takes that back but the
@@ -711,7 +711,7 @@ class Widget extends TreeNode
 
   _closeAsAStepNoSettle: ->
     leaving = @windowClosedInMyPlace() ? @
-    surface = SurfaceHistory.surfaceKeepingStepsOf leaving
+    surface = PanelWdgt.surfaceKeepingStepsOf leaving
     if surface? then surface._removeAsAStepNoSettle leaving else @_closeNoSettle()
     return
 

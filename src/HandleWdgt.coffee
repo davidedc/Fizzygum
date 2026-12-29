@@ -26,7 +26,7 @@ class HandleWdgt extends Widget
   _rotateGrabStartPointerAngleDegrees: undefined
 
   # A DRAG OF MINE IS UNDER WAY, from its first sample to its end, and WHERE MY TARGET STOOD as it began
-  # (SurfaceHistory.standingOf). Both at rest between drags (false, undefined), so nothing to serialize, and no
+  # (PanelWdgt.standingOf). Both at rest between drags (false, undefined), so nothing to serialize, and no
   # reference outlives the drag: every drag that begins reaches its end (endOfNonFloatDrag).
   _dragUnderWay: false
   _targetStoodAtDragStart: undefined
@@ -232,7 +232,7 @@ class HandleWdgt extends Widget
   # my drag does says it too, before its change (the macro toolkit's script mode, src/macros/CLAUDE.md "Drive mode").
   noteDragOfMyTargetBegins: ->
     @_dragUnderWay = true
-    @_targetStoodAtDragStart = SurfaceHistory.standingOf @target  if @target?
+    @_targetStoodAtDragStart = PanelWdgt.standingOf @target  if @target?
     return
 
   # A STEP OF MY DRAG (ActivePointerWdgt._stepNonFloatDragTo): `point` is the pointer in my plane, which is my
@@ -298,7 +298,7 @@ class HandleWdgt extends Widget
     world.pendingFractionalReRecords.add @target  if @target?
     # ... and the surface my target stands on hears what the drag changed, so its undo can put it back; told after
     # the re-record is asked for, so the place read is the one about to stand
-    SurfaceHistory.notePlacedAgain stood
+    PanelWdgt.notePlacedAgain stood
 
   # my plate's fill and border for the pointer state I show now, which my appearance reads as it
   # paints: the press look while the hand presses me, else the hover look while the pointer rests on

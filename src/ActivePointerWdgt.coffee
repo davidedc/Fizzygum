@@ -21,7 +21,7 @@ class ActivePointerWdgt extends Widget
   # Is what I carry a NEW widget, one that stood nowhere when I lifted it? Set by the grab, read and cleared by the
   # drop, which tells the surface the widget comes to stand on, so that surface's undo can take it back.
   carryingANewWidget: false
-  # WHERE WHAT I CARRY STOOD when a person lifted it (SurfaceHistory.standingOf: its surface, the widget, its place
+  # WHERE WHAT I CARRY STOOD when a person lifted it (PanelWdgt.standingOf: its surface, the widget, its place
   # there), or undefined: read before the lift resolves the figure that comes onto me (noteAboutToLift), kept by the
   # grab only if it is of the very widget grabbed, read and cleared by the drop, which tells that surface if the
   # widget stands on it again, so its undo can put the widget back, and that the lift is over wherever the widget
@@ -1045,7 +1045,7 @@ class ActivePointerWdgt extends Widget
       # A WIDGET THAT STOOD ON A SURFACE WHEN A PERSON LIFTED IT, AND STANDS ON THAT SURFACE AGAIN, was placed again
       # there, which hears of it so that its undo can put it back (PanelWdgt.noteWidgetPlacedOnMe). Asked once the
       # reactions above are over, as the made tell is: one that landed elsewhere, or died, is no step.
-      SurfaceHistory.notePlacedAgain stood
+      PanelWdgt.notePlacedAgain stood
       return
 
 
@@ -2306,7 +2306,7 @@ class ActivePointerWdgt extends Widget
   # (liftAsADragLifts) and the menu's "Pick up" (Widget.pickUpMenuAction). A program's pickUp tells nothing, and its
   # move is no step. PUBLIC notification.
   noteAboutToLift: (aWdgt) ->
-    @liftedFrom = SurfaceHistory.standingOf aWdgt  unless @isThisPointerFloatDraggingSomething()
+    @liftedFrom = PanelWdgt.standingOf aWdgt  unless @isThisPointerFloatDraggingSomething()
     return
 
   # IS A PERSON'S LIFT TAKING `aWdgt` OFF `surface`, the lift not over: from the moment it reads where the widget

@@ -29,7 +29,7 @@ class CaretWdgt extends BlinkerWdgt
 
     # if the only thing in the undo history is the first positioning of the caret via click, we
     # clear it because we are going to set our own with the first click. The text widget owns its
-    # undo history, so it does the check (was an @target.undoHistory = [] reach-in here). (Phase 7a)
+    # undo history, so it does the check. (Phase 7a)
     @target.clearUndoHistoryIfOnlyFirstClickPositioning()
 
     # font could be really small I guess?
@@ -372,8 +372,8 @@ class CaretWdgt extends BlinkerWdgt
     # follow -- the viewport chases the caret only when the caret MOVES.
     @_requestScrollFollow()
 
-    if becauseOfMouseClick and @target.undoHistory?.length == 0
-      @target.pushUndoState? @slot, true
+    if becauseOfMouseClick and @target.keepsNoUndoState?()
+      @target.pushUndoState @slot, true
 
   # WHERE I STAND at my slot, in my target's plane: my target's caretTopLeftAt answers the slot's
   # boundary on its line, at the top of the caret box in that line, and I stand the theme's caretGap to
@@ -699,14 +699,13 @@ class CaretWdgt extends BlinkerWdgt
   # (StringWdgt.undo): my text goes back a state
   undo: ->
     return unless @canUndo()
-    @target.popUndoState()
-    @_bringTextAndCaretToState @target.undoHistory[@target.undoHistory.length - 1]
+    @_bringTextAndCaretToState @target.takeStateBack()
 
   # The undo chord with Shift, or Ctrl+Y on a PC (historyVerbFor), a Redo cell, or a program's redo of my text
   # (StringWdgt.redo): the state undone last comes back
   redo: ->
     return unless @canRedo()
-    @_bringTextAndCaretToState @target.popRedoState()
+    @_bringTextAndCaretToState @target.takeStateAgain()
 
   # AN UNDO OR REDO RESTORE (undo, redo), at event time or a program's call, outside any pass: two settles in turn. My target's own
   # text setter first -- a subclass extends it (FizzytilesCodeWdgt recompiles its pane after it) -- then my move,
