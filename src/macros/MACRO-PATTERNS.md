@@ -1074,8 +1074,8 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   window's own `bar.height()`), never against a theme dial. A cell's two roles are read off the cell: what a tap reaches is
   `cell.thumbnailClickReceiver()` (its box must be the cell's), the tool is `cell.glassBoxItem()`, a lidded cell answers
   `cell.lid?`; a tool that is its own target and draws a picture carries the side it is drawn at as `glyphSize` (a paint
-  tool's `faceWidget` box shows it), a glyph-faced tool carries none. Read the tools by class within a bar
-  (`bar.topWdgtSuchThat (w) -> w instanceof BoldButtonWdgt`). A one-row band carries no collapse piece (collapsing it
+  tool's `faceWidget` box shows it), a glyph-faced tool carries none. Read a property tool by its command within a bar
+  (`bar.topWdgtSuchThat (w) -> w.commandName is "bold"`: every command's cell is one class, `CommandButtonWdgt`). A one-row band carries no collapse piece (collapsing it
   would free nothing): assert `!band.collapseUncollapseSwitchButton?` and its grip mark, `band.bar.gripMarkShows`. No
   new verb.
 - **A band's strip offers its collapse piece only where it gives room back; a bare strip shows a field of dots**
@@ -3053,7 +3053,7 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   the selection as `sheet.model.addressFor sheet.selectedCol, sheet.selectedRow` and a value as
   `sheet.model.cellAt(address)?.value`. A click elsewhere commits without moving.
 - **The toolbar on the selection** (`macroSpreadsheetToolbarActsOnSelection`): a click in a sheet makes the SHEET
-  `world.editorFocusWdgt`, so the sheet window's own docked tool (`@findTopWidgetByClassNameOrClass BoldButtonWdgt`
+  `world.editorFocusWdgt`, so the sheet window's own docked tool (`world.topWdgtSuchThat (w) -> w.commandName is "bold"`
   finds it while that Maker is the only one open) acts on the selected cell however the selection moved; assert the
   cell's `format` (document state) and the tool's `isActiveTool()`. ⚠ A tool acts on the focus only within the
   window its toolbar works for: a tool on a bar DOCKED on window A does nothing while the focus is in window B
@@ -3096,7 +3096,7 @@ What a drawing is and how it is painted: `docs/architecture/paint.md`; whom a to
   what stands on it for a while: an open stroke's mark, a pending text it holds and the tool's feedback), the toolbox `win.dockedFrames.left[0]?.contents`. Read the toolbox's tools as
   `toolbox.contents.childrenNotHandlesNorCarets().map (cell) -> cell.glassBoxItem?()` (the overflow chevron holds
   none); a paint tool is the one whose `drawingPiece is "tool"` and `drawingChoice` its class's name (`"PencilMarkWdgt"`), Undo and Redo by their
-  own class (`tool.constructor is UndoButtonWdgt`: Redo's class extends Undo's). Give the drawing a size with the
+  command (`tool.commandName is "undo"`). Give the drawing a size with the
   prompt's own answer, `canvas.setDrawingExtentFromText "1000 x 900"`.
 - **Arming a tool, an ink, a size** (`macroInkCellSetsTheInk`, `macroCanvasSizeGrowsAndCropsADrawing`): a tap on a
   tool's cell (`@moveToAndClick_InputEvents tool`) has its HOLDER hold it — the window the toolbox is docked on, the

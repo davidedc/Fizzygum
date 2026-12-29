@@ -6610,7 +6610,7 @@ class Widget extends TreeNode
 
   # PUBLIC: I stand aligned `alignment` ("LEFT", "CENTER" or "RIGHT": AlignmentSpecHorizontal.isAlignmentName) in
   # the column of the vertical stack I am an element of -- a document's, where a widget dropped in it stands --
-  # as the alignment tools set it on a widget in a document (AlignButtonWdgt) and as my "Layout in stack" menu's
+  # as the alignment tools set it on a widget in a document (their rows' orInAStack: CoreCommands) and as my "Layout in stack" menu's
   # rows set it (VerticalStackLayoutSpec.setAlignment). Refused in words while I stand in no stack (no
   # stack-element layout spec is active on me: on the desktop, or as a window's content); a name no alignment has
   # is a mistake in the call, an Error. Answers nothing: alignmentInStack reads it back.

@@ -27,7 +27,7 @@ class Serializer
   # REFERENCE TRACKER's consumers read destroyed + referencedWidget, both serialized (ShortcutWdgt
   # declares no transients); the OPENPOPUPS consumers read isOrphan()/instanceNumericID (re-derived /
   # serialized) and an opener's search for its own open menu its widgetOpeningThePopUp and title (both
-  # serialized: ChangeFontButtonWdgt._myOpenFontsMenu), and the dropped closure mark restores false --
+  # serialized: CommandButtonWdgt._myOpenChoiceMenu), and the dropped closure mark restores false --
   # the correct state for a pinned pop-up (a serialized pop-up is a PINNED one: transient pop-ups
   # never reach a world snapshot, and the membership must ride along or the restored world loses track
   # of it -- mostRecentlyCreatedPopUp and the lazy orphan pruning consult the set). A NEW marker must

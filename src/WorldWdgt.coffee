@@ -2181,7 +2181,7 @@ class WorldWdgt extends IconGridPanelWdgt
   # so my station derives its answers instead (_keepEditingOnScreenNoSettle).
   # Nothing the focus announces carries a history's answers: I announce, as I announce a new focus, and every
   # toolbar re-reads (ToolbarWdgt.noteToolStatesChanged), so an Undo or Redo cell shows lit exactly while its
-  # subject answers that it can (UndoButtonWdgt). A drawing in the middle of a stroke
+  # subject answers that it can (its row's onlyWhile: CoreCommands). A drawing in the middle of a stroke
   # answers as its history stands and refuses the press until the stroke ends (StretchableCanvasWdgt._undoNoSettle,
   # _redoNoSettle), so there a lit cell's press does nothing. A step that leaves both answers as they were tells no
   # one: the announcement is per flip, never per step.
@@ -2196,8 +2196,8 @@ class WorldWdgt extends IconGridPanelWdgt
   # offers its editing rows) -- a paragraph of a document whose window shows the eye, a sheet inside
   # such a document, a text in a stack whose editing is off. Content in view mode refuses restyling
   # whatever toolbar asks, docked or floating: the text and cell tools
-  # (EditorContentPropertyChangerButtonWdgt's family) take their subject from here, through
-  # editorStyleSubject and AlignButtonWdgt's stack-alignment branch, so they do nothing there and
+  # (the commands' cells: CommandButtonWdgt) take their subject from here, through
+  # editorStyleSubject and an alignment's stack branch (_activeStackSpecOfMyFocus), so they do nothing there and
   # show inactive. The focus itself stands: a click in view mode still sets it, and the selection
   # reads it as it is.
   #   WITHIN A WINDOW: a tool standing in a toolbar docked on `hostWindow` works for that window
@@ -4237,7 +4237,7 @@ class WorldWdgt extends IconGridPanelWdgt
   #     answers true, that this key was one of them;
   #   - else I, by the verb I take the key for (focusVerbForKey, none while a caret is live):
   #       - a history verb is sent to what an undo acts on (undoSubject), as it stands, while its query (canUndo /
-  #         canRedo, as the Undo and Redo cells ask: UndoButtonWdgt.canReader) says the verb has something to act
+  #         canRedo, as the Undo and Redo cells ask: their rows' onlyWhile, CoreCommands) says the verb has something to act
   #         on: a key with nothing to undo does nothing, where a drawing asked to undo nothing refuses a program in
   #         words (StretchableCanvasWdgt._undoNoSettle). A verb that refuses all the same -- a drawing in the middle
   #         of a stroke -- is said by its subject in a bubble beside the hand (Refusal.saidBy), as the Undo cell's

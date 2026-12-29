@@ -82,7 +82,7 @@ class DrawingSizeButtonWdgt extends HolderChoiceButtonWdgt
   # A PRESS ON ME -- a tap on my cell, or an overflow row standing for me -- holds my step on my holder,
   # and gives the mark in my reach, if any, its box at my step's size (MarkWdgt.setPenSizeAtStep); it is
   # refused while I have nothing to act on (hasSomethingToActOn): a dimmed tool takes no press, whatever
-  # its family (EditorContentPropertyChangerButtonWdgt.activated).
+  # its family (CommandButtonWdgt.activated).
   activated: ->
     return unless @hasSomethingToActOn()
     super

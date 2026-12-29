@@ -1,6 +1,6 @@
 # The TEXT-editing toolbar -- ONE variant serving every text widget, an ITEM LIST on the shared
 # toolbar construction (ToolbarWdgt): its tools act on the style the editor focus hands over (see
-# EditorContentPropertyChangerButtonWdgt), so the same list serves the docked home (a Docs frame's
+# CommandButtonWdgt), so the same list serves the docked home (a Docs frame's
 # toolbar-slot) and the floating home (the window the Super toolbar's "text toolbar" creator opens) alike.
 #
 # WHOM IT WORKS FOR decides which focus its tools act on (ToolbarWdgt.hostWindow): docked on a
@@ -9,7 +9,7 @@
 # wherever it is, a paragraph of a Maker wearing its own bar included.
 #
 # B, I, </> and the alignment trio each answer whether they are the active tool from that same
-# subject (BoldButtonWdgt.isActiveTool and its siblings), and their cells show it
+# subject (CommandButtonWdgt.isActiveTool), and their cells show it
 # (GlassBoxBottomWdgt); content in view mode hands them nothing, so none is active there
 # (WorldWdgt.editableEditorFocus). Every toolbar hears the same announcements -- the focus moving,
 # its style moving, the mode of the content holding it flipping -- through the edges the shared
@@ -23,18 +23,7 @@ class TextToolbarWdgt extends ToolbarWdgt
   # depth derives from the standard grid metrics rather than from a private pair.
   dockSide: 'top'
 
-  _toolbarItems: -> [
-    # the font tool: I announce what its Fonts menu's rows show (ChangeFontButtonWdgt._fontsMenuAnnouncer)
-    new ChangeFontButtonWdgt
-    new BoldButtonWdgt
-    new ItalicButtonWdgt
-    new FormatAsCodeButtonWdgt
-    new IncreaseFontSizeButtonWdgt
-    new DecreaseFontSizeButtonWdgt
-
-    new AlignLeftButtonWdgt
-    new AlignCenterButtonWdgt
-    new AlignRightButtonWdgt
-
-    new TemplatesButtonWdgt
-  ]
+  # my cells, by the names of their commands (CommandCatalog). I announce what the font cell's menu of fonts
+  # shows (CommandButtonWdgt._choiceMenuAnnouncer).
+  _toolbarItems: ->
+    CommandButtonWdgt.cellsFor ["change font", "bold", "italic", "format as code", "increase font size", "decrease font size", "align left", "align center", "align right", "useful snippets"]

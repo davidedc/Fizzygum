@@ -512,7 +512,7 @@ class Theme
     # overflow chevron -- the same in every pointer state (the cell under a glyph shows the state) ...
     @toolbarGlyph = @ink
     # ... and of a toolbar glyph whose tool has nothing to act on (a property tool in a DIMMED cell:
-    # EditorContentPropertyChangerButtonWdgt._fillForMyState): the disabled ink of buttons
+    # CommandButtonWdgt._fillForMyState): the disabled ink of buttons
     # (buttonDisabledText).
     @toolbarGlyphDimmed = @disabledText
 

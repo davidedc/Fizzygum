@@ -2,7 +2,7 @@
 # toolbar-slot (docked left), or floats like any toolbar. It is the PALETTE VARIANT of the ONE
 # toolbar construction (ToolbarWdgt), and like every variant it is an ITEM LIST -- a toolbox of
 # cells in the shared tool grid, each holding a tool that answers its own tap: Undo and Redo
-# first (UndoButtonWdgt, RedoButtonWdgt), then the POINTER, the choice of no tool (PointerButtonWdgt), then
+# first (the cells of those two commands: CommandButtonWdgt), then the POINTER, the choice of no tool (PointerButtonWdgt), then
 # the paint tools of my ROSTER, each a cell named by its tool class's NAME: the twelve stock tools
 # (_toolFaces: PencilMarkWdgt, ToothpasteMarkWdgt, SprayMarkWdgt, EraserMarkWdgt, FillMarkWdgt,
 # ColorPickerMarkWdgt, LineMarkWdgt, TextMarkWdgt, RectangleMarkWdgt, EllipseMarkWdgt,
@@ -50,7 +50,7 @@ class PaintToolbarWdgt extends ToolbarWdgt
   # what the dispatch law asks of a cell (CommandSpec's header). Undo, Redo and the pointer read the
   # toolbar glyph ink as they paint, as every property tool does.
   _toolbarItems: ->
-    [new UndoButtonWdgt, new RedoButtonWdgt, new PointerButtonWdgt].concat (@_toolbarItemFor key for key in @_rosterKeys())
+    [(new CommandButtonWdgt "undo"), (new CommandButtonWdgt "redo"), new PointerButtonWdgt].concat (@_toolbarItemFor key for key in @_rosterKeys())
 
   # MY ROSTER: the names of the tool classes I show a cell for, in strip order, read anew at every ask
   # (my keyed roster: ToolbarWdgt._reconcileRosterNoSettle): my one table's (_toolFaces), then each tool

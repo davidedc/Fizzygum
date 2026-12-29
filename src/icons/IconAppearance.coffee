@@ -20,7 +20,7 @@ class IconAppearance extends Appearance
   # host widget's STATE shows, for a widget whose ink is a function of its state (an icon
   # button's glyph by its pointer state, IconButtonWdgt._fillForMyState; a toolbar property
   # tool's by whether it has something to act on,
-  # EditorContentPropertyChangerButtonWdgt._fillForMyState), read as I paint, otherwise the
+  # CommandButtonWdgt._fillForMyState), read as I paint, otherwise the
   # host widget's color. The one precedence: my paint reads it as a string
   # (_iconColorString), a live picture of me takes it as a colour (livePictureOn).
   _iconColor: ->

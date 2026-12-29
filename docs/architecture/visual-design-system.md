@@ -358,9 +358,9 @@ text), so no tool leaves a stale colour on it. The text tools MIRROR the edited 
 `world.editorFocusWdgt`, or the style it hands over: a spreadsheet hands over its selected cell's, `SheetCellStyle`):
 B is active while it is bold, I while it is italic, `</>` while it is monospaced, an align tool
 while it has that alignment. A text or sheet tool with NOTHING TO ACT ON is DIMMED. It has nothing to act on when no
-subject offering its verb is handed over: within its window for a docked bar, anywhere for a floating one, and never by
-content in view mode (`EditorContentPropertyChangerButtonWdgt.hasSomethingToActOn`); the paint toolbox's Undo and Redo dim the same
-way, while what an undo acts on has nothing to take back or bring again (`UndoButtonWdgt.canReader`), and the colour band's
+subject offering what its command needs is handed over: within its window for a docked bar, anywhere for a floating one, and never by
+content in view mode (`CommandButtonWdgt.hasSomethingToActOn`); the paint toolbox's Undo and Redo dim the same
+way, while what an undo acts on has nothing to take back or bring again (their rows' `onlyWhile`, `CoreCommands`), and the colour band's
 size dots while the tool in hand takes no size ([`toolbars.md`](toolbars.md) §4.1). Its cell keeps the rest fill in every
 pointer state (`GlassBoxBottomWdgt.holdsToolWithNothingToActOn`), the active fill instead while its tool is active, which
 only a dimmed size dot whose step is held is, so the step a sized tool will take shows through; and its glyph takes `toolbarGlyphDimmed`

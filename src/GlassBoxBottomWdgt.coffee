@@ -28,7 +28,7 @@
 # fill -- the disabled look every control wears -- the active plate kept while my tool is the active one
 # (a pen size's step stays shown; a property tool with nothing to act on is never active), and my
 # tool's glyph re-inks itself in toolbarGlyphDimmed,
-# asking me (EditorContentPropertyChangerButtonWdgt._fillForMyState), so my fill and its ink come
+# asking me (CommandButtonWdgt._fillForMyState), so my fill and its ink come
 # from one answer. The pointer state is the hand's answer about the widget a press on me reaches
 # (thumbnailClickReceiver: the lid, or the tool itself), when that widget is a tool that lights its
 # cell (lightsAToolCell); whether my tool is active, and whether it has something to act on, are its
@@ -122,7 +122,7 @@ class GlassBoxBottomWdgt extends BoxWdgt
   # ===== my look =====
 
   # MY TOOL'S STATE MOVED: the hand's answers about the widget a press on me reaches moved (that
-  # widget's notePointerStateChanged tells me: CreatorWdgt, EditorContentPropertyChangerButtonWdgt,
+  # widget's notePointerStateChanged tells me: CreatorWdgt, CommandButtonWdgt,
   # HolderChoiceButtonWdgt), or my tool may have become or stopped being the active
   # one, or gained or lost something to act on (told by my toolbar, ToolbarWdgt.noteToolStatesChanged:
   # the edited text, its style or its mode moved, a holder of a drawing choice changed it, the toolbar
@@ -142,7 +142,7 @@ class GlassBoxBottomWdgt extends BoxWdgt
 
   # Has my tool NOTHING TO ACT ON, by its own answer (hasSomethingToActOn answering false; a tool that
   # answers nothing is never dimmed)? Read by my look and by my tool's ink
-  # (EditorContentPropertyChangerButtonWdgt._fillForMyState).
+  # (CommandButtonWdgt._fillForMyState).
   holdsToolWithNothingToActOn: ->
     @glassBoxItem()?.hasSomethingToActOn?() is false
 

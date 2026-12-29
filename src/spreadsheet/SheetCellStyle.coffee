@@ -1,6 +1,6 @@
 # SheetCellStyle — what the editing tools act on while a spreadsheet is the editor focus: the STYLE of
 # its selected cell (docs/archive/spreadsheet-ux-plan.md R4/R5). The text tools duck-type their target
-# (EditorContentPropertyChangerButtonWdgt._styleSubject asks the focus for textStyleSubject, else uses
+# (CommandButtonWdgt._handedSubject asks the focus for textStyleSubject, else uses
 # the focus itself), so this answers the same small protocol a StringWdgt does — the FIELDS they read
 # (isBold, isItalic, fontName, originallySetFontSize, horizontalAlignment, and the font stacks a font
 # tool picks from) and the METHODS they call (setBold, setItalic, setFontName, setFontSize, the three
@@ -28,7 +28,7 @@ class SheetCellStyle
     # the rest left — SimpleSpreadsheetWdgt._textLookFor), and no alignment tool reads as active
     # for it, so the tools hold still as the selection crosses numbers, text and empty cells
     @horizontalAlignment = if format?.align? then AlignmentSpecHorizontal[format.align] else undefined
-    # the font stacks a font tool sets by name (ChangeFontButtonWdgt, FormatAsCodeButtonWdgt): the
+    # the font stacks a font tool sets by name (the font and format-as-code commands: CoreCommands): the
     # text widget's, so a cell and a text agree on what "mono" is
     for own key, value of StringWdgt.prototype when /FontStack$/.test key
       @[key] = value

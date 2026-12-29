@@ -301,10 +301,10 @@ proveGate({
       label: 'a second call on a marked line',
       plants: topUp ? { 'BiteProofAGTopUpWdgt.coffee': cls('BiteProofAGTopUpWdgt', ...Array.from({ length: topUp }, (_, i) =>
         [`  _biteProofTopUp${i}: (w) ->`, '    w.setText "j"   # settling-call-sanctioned: the bite-proof fixture, a top-up']).flat()) } : {},
-      edits: [['authoring/FormatAsCodeButtonWdgt.coffee', /(\n    subject\.setFontName fontName)(?=\n)/, '$1; subject.setFontSize 12']],
-      expect: { AG_MARKER_COUNT_ABOVE_CEILING: /^  \[A\]\[G\] \d+ settling calls excused by # settling-call-sanctioned \(ceiling \d+\) — .*src\/authoring\/FormatAsCodeButtonWdgt\.coffee:(\d+), src\/authoring\/FormatAsCodeButtonWdgt\.coffee:\1\b/m },
+      edits: [['basic-widgets/CaretWdgt.coffee', /(\n    @target\.setText state\.textContent)(?=\n)/, '$1; @target.setFontSize 12']],
+      expect: { AG_MARKER_COUNT_ABOVE_CEILING: /^  \[A\]\[G\] \d+ settling calls excused by # settling-call-sanctioned \(ceiling \d+\) — .*src\/basic-widgets\/CaretWdgt\.coffee:(\d+), src\/basic-widgets\/CaretWdgt\.coffee:\1\b/m },
       advised: ['AG_MARKER_COUNT_ABOVE_CEILING'],
-      absent: [/\[A\] low-level _actOn\(\) calls self-settling text setter/],
+      absent: [/\[A\] low-level _bringTextAndCaretToState\(\) calls self-settling text setter/],
     };
   })()],
 });

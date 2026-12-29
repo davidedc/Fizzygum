@@ -2,7 +2,7 @@
 # window (TemplatesWindowWdgt) is a page of useful ready-made pieces to drag
 # into a document. Drawn as a SIZE-AWARE icon in the text toolbar's
 # style (docs/architecture/visual-design-system.md §4.6), worn by the Docs
-# Maker's TemplatesButtonWdgt (the whole 44 x 44 tool cell, its 24 px
+# Maker's snippets cell (CommandButtonWdgt.faces: the whole 44 x 44 tool cell, its 24 px
 # picture on the toolbar's overflow menu, and the info doc's 50 px cell),
 # the Super toolbar's "text snippets" creator (AuthoringProducts) and the
 # demo TemplatesIconWdgt.

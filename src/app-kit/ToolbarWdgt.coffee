@@ -9,7 +9,7 @@
 # am docked, the person while I float (or stand inside a window as its content, which is no dock).
 # Each tool resolves its own subject from that answer (hostWindowOf), by its own kind, so a toolbar
 # mixing kinds is right by construction:
-#   - a PROPERTY tool (bold, an alignment, a font: EditorContentPropertyChangerButtonWdgt) acts on
+#   - a PROPERTY tool (bold, an alignment, a font: a command's cell, CommandButtonWdgt) acts on
 #     the style the editor focus hands over -- within my host's reach while I am docked, anywhere
 #     while I work for the person (WorldWdgt.editorStyleSubject);
 #   - a CREATOR (CreatorWdgt) places what its click makes into my host's content, or nowhere when that
@@ -202,7 +202,7 @@ class ToolbarWdgt extends ViewportWdgt
   # that answers whom it works for (hostWindow) -- a capability, so no tool names a toolbar class.
   # undefined when it stands in no toolbar. The one climb: who a tool works for is asked through it
   # (hostWindowOf), and so is who announces what a tool shows through a menu of its own
-  # (ChangeFontButtonWdgt._fontsMenuAnnouncer).
+  # (CommandButtonWdgt._choiceMenuAnnouncer).
   @toolbarOf: (aWidget) ->
     each = aWidget
     while each?
@@ -242,8 +242,8 @@ class ToolbarWdgt extends ViewportWdgt
   # nothing and stays at rest), the hidden ones too, so a cell my strip shows later is already right;
   # each cell passes the news on to what shows it through it (a toolbar overflow menu's row). And I
   # pass it on myself, so what shows my tools' subject THROUGH me re-reads it: the rows of my font
-  # tool's Fonts menu, which name me as their announcer (ChangeFontButtonWdgt._fontsMenuAnnouncer),
-  # ticked by the tool's currentFontName and enabled while it has something to act on.
+  # tool's Fonts menu, which name me as their announcer (CommandButtonWdgt._choiceMenuAnnouncer),
+  # ticked by the tool's currentChoice and enabled while it has something to act on.
   # markNonValueChange: what moved is not my value (I have none to deliver).
   noteToolStatesChanged: ->
     for cell in @contents.childrenNotHandlesNorCarets()

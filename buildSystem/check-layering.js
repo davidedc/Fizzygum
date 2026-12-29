@@ -408,7 +408,11 @@ const SETTLING_CALL_SANCTION = /#\s*settling-call-sanctioned:\s*\S/;
 // methods went with the classes they stood in, and what they did is done by public methods, which need no marker:
 // ElasticWindowCreatorButtonWdgt._createWidgetToBeHandled's title is AuthoringProducts.elasticPanel's, and
 // ToolbarCreatorButtonWdgt._buildToolWindow's hug is ToolbarWdgt.inAWindowOfMyOwn's.
-const SETTLING_CALL_MARKER_CEILING = 36;
+// Lowered 36 -> 30 on 2026-12-28 (the commands-as-rows plan's U1: a property tool is a row of a command table). Six
+// low-level methods went with the classes they stood in -- the _actOn of the bold, italic, format-as-code, two
+// font-size and slider-in-cell tools -- and what they did is done by a public method, which needs no marker:
+// CommandCatalog.perform, called by a cell's press (CommandButtonWdgt.activated).
+const SETTLING_CALL_MARKER_CEILING = 30;
 // [H] a GUARD return: a bare `return`, or a postfix `return if … / return unless …`. NOT `return <value>`
 // (that is a legit return-the-result, e.g. `return @_settleLayoutsAfter => …` — what follows `return` is an
 // expression, not if/unless/end-of-line). This is the early-return guard that should live INSIDE the

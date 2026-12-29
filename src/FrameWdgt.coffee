@@ -120,7 +120,7 @@ class FrameWdgt extends ClippingWdgt
   @serializationTransients: ["isPopUpMarkedForClosure", "_liftedAsTheOwnBandOf"]
   isPopUpMarkedForClosure: false
   # the widgetOpeningThePopUp gets the "parent" pop-up, and tells an
-  # opener which open pop-up is its own (ChangeFontButtonWdgt._myOpenFontsMenu
+  # opener which open pop-up is its own (CommandButtonWdgt._myOpenChoiceMenu
   # finds its open Fonts menu by it, at every press).
   # the "parent" pop-up is the menu that this menu is attached to,
   # but we need this extra property because it's not the

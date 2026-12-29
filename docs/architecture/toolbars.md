@@ -181,9 +181,9 @@ The kind belongs to the TOOL, never to the toolbar.
 | Kind | Classes | Docked on host H | Floating (or in no toolbar) | Dimmed |
 |---|---|---|---|---|
 | **Mode** (a drawing choice) | the choice cells, `HolderChoiceButtonWdgt` (§4.1): the paint tool cell, the ink, the size step, More colors | sets its choice of its piece on H, drawings inside or not; a swatch, and More colors' answer, also colour the text in H's reach (§5.5) | sets the person's choice of its piece; a swatch, and More colors' answer, also colour the text in focus (§5.5) | a size step's dot, while the tool in hand takes no size (§4.1); the rest never |
-| **Property** | the `EditorContentPropertyChangerButtonWdgt` family (Undo and Redo among them) | acts on the editor focus while it is in H's reach, else on H's own subject where H names one (§5.1) | acts on the editor focus wherever it is | while nothing offers its verb (Undo and Redo: while their subject's `canUndo` or `canRedo` answers false, §5.4) |
+| **Property** | a command's cell, `CommandButtonWdgt` (§5.2; Undo and Redo among them) | acts on the editor focus while it is in H's reach, else on H's own subject where H names one (§5.1) | acts on the editor focus wherever it is | while nothing offers what its command needs (Undo and Redo: while their subject's `canUndo` or `canRedo` answers false, §5.4) |
 | **Creator** | `CreatorWdgt`: `CreatorButtonWdgt`, the lid `GlassBoxTopWdgt` | places into H's content when it takes a placed widget, else makes nothing | places into the topmost window that takes it, else beside the tool on the desktop | never |
-| **Subject-less** | a `CreatorButtonWdgt` whose product is a tool window (its row says `opensOnTheDesktop`), `TemplatesButtonWdgt` | unaffected | unaffected | never |
+| **Subject-less** | a `CreatorButtonWdgt` whose product is a tool window (its row says `opensOnTheDesktop`), the cell of a command that `launches` (the snippets window) | unaffected | unaffected | never |
 
 **Why modes and properties differ.** A property tool is applied when the TOOL is pressed, so "the last thing
 the person touched" is a usable subject. A mode tool is applied when the CONTENT is pressed, so its answer must
@@ -451,48 +451,67 @@ ONE query decides what every property tool is handed, in core (`WorldWdgt`):
 The editor focus itself stands: a click in view mode still sets it, and putting the focus away (a close to the
 bin, a hide, a collapse) does not clear it, so once it shows again the tools act on it again. Every reader of the
 subject goes through this
-funnel: the family's `_styleSubject` (which passes `ToolbarWdgt.hostWindowOf @`), `AlignButtonWdgt`'s second
-subject, `ChangeFontButtonWdgt.currentFontName` (its `_styleSubject()?.fontName`), which its Fonts menu's rows read
+funnel: a command cell's `_handedSubject` (which passes `ToolbarWdgt.hostWindowOf @`), an alignment's second
+subject, the font cell's `currentChoice` (the handed subject's `fontName`), which its Fonts menu's rows read
 to decide which is ticked, and what an undo acts on (`WorldWdgt.undoSubject`, §5.4).
 
-### 5.2 The contract (`EditorContentPropertyChangerButtonWdgt`)
+### 5.2 The contract (a command's row, read by `CommandButtonWdgt`)
 
-- **A verb, named once, as data** (`verb`): the one method or field a subject must offer for the tool to act on
-  it (`BoldButtonWdgt`: `"setBold"`; a font size: `"originallySetFontSize"`, the size it steps from).
-- **A subject** (`_subjectOfferingMyVerb`): what the funnel hands over, when it offers the verb (`_offersMyVerb`).
-  A tool with a second kind of subject resolves it there too (`AlignButtonWdgt`: a stack element's layout spec,
-  whose widget its press aligns by the widget's own `alignInStack`).
+A property tool is no class of its own. WHAT IT IS stands in one ROW of a COMMAND TABLE, keyed by the command's
+name, which is also its cell's hover words: `CoreCommands` (core: what a text's style is asked, and the undo pair)
+and `AuthoringCommands` (the authoring part: a sheet cell's tools and the snippets window, whose app class core
+cannot name). `CommandCatalog` (core) is the one reader of the tables, as `ProductCatalog` is of the product tables
+(§6). `CommandButtonWdgt` (authoring) is the one class of every command's cell: it holds its command's name, draws
+the face its own table states for that name (`CommandButtonWdgt.faces`: an icon is the authoring part's, so a
+core row holds none), finds its subject at each press and asks the catalog. A toolbar lists its commands by name
+(`CommandButtonWdgt.cellsFor`, as it lists its creators through `ToolbarWdgt._creatorsOf`).
+
+- **A row states ONE ACT**: `does` (the subject's method, `with` its arguments: an alignment, an undo, a cell's
+  fill), `flag` (a field flipped between two values through its setter: bold, italic, the mono font), `steps` (a
+  field read, the next value computed, a setter handed it: a font size, a cell's decimals), `choice` (one value of a
+  list: the font) or `launches` (an app's class: a command with no subject, the snippets window). Beside the act:
+  `lit` (the state a `does` shows: an alignment), `subject` (whose the subject is, where it is not the style the
+  focus hands over: `"undoSubject"`, §5.4), `onlyWhile` (a query of the subject that must answer true: `"canUndo"`)
+  and `orInAStack` (an alignment's second kind of subject).
+- **What a subject must offer** is read off the act (`CommandCatalog.needOf`): the method called, the setter of the
+  flag or the choice, the field a step is taken from (`"originallySetFontSize"`, the size it steps from). A sheet's
+  cell and a text are told apart by what each offers, never by class.
+- **A subject** (`CommandButtonWdgt._subjectNow`): what the funnel hands over (`_handedSubject`), when the command can
+  be asked of it (`CommandCatalog.canBeAskedOf`: it offers what the act needs, and answers true to the row's
+  `onlyWhile`). An alignment resolves its second kind of subject there too: a stack element's layout spec, whose
+  widget its press aligns by the widget's own `alignInStack`.
 - **Whether it has something to act on** (`hasSomethingToActOn`): the same answer, asked without pressing.
-- **One refusal** (`activated`): act on the subject, or do nothing when there is none. A tap on the cell and a
-  toolbar overflow row (`OverflowChevronButtonWdgt.triggerToolFromMenu`) both arrive here. The refusal holds
+- **One refusal** (`activated`): ask the command of the subject, or do nothing when there is none. A tap on the cell
+  and a toolbar overflow row (`OverflowChevronButtonWdgt.triggerToolFromMenu`) both arrive here. The refusal holds
   wherever the tool stands, in a cell or not: the font tool with nothing selected opens no menu. A refusal the act
   itself meets, thrown by the subject (a sheet's cell asked for decimals past ten, a drawing asked to undo in the
   middle of a stroke), is said in a bubble beside the hand (`Refusal.saidBy`).
 - **The program's call** for the act: the setter on the content that the press reaches too, naming the target and
-  the result, so there is one path. A text: `setBold`, `setItalic` (the toggle is the tool's, which flips what the
-  subject draws now), `setFontName`, `setFontSize`, `alignLeft`/`alignCenter`/`alignRight`, each read back
+  the result, so there is one path. A text: `setBold`, `setItalic` (the toggle is the row's `flag`, which flips what
+  the subject holds now), `setFontName`, `setFontSize`, `alignLeft`/`alignCenter`/`alignRight`, each read back
   (`drawsBold`, `drawsItalic`, `currentFontName`, `currentFontSize`, `currentHorizontalAlignment`); a font no fonts
   menu offers and a size off 4 to 500 refused in words. A sheet's cell: `SimpleSpreadsheetWdgt.setCellStyle address,
   style`, the scripting API's one writer of a cell's format (every style tool's act on a cell, the fill tool's
   colour, the decimals tools' count; a value no cell is set in refused in words, the same words as the text's), read
   back by `cellStyleAt`; the slider tool's act is `enterSource`. A widget standing in a document's column:
   `Widget.alignInStack "LEFT"|"CENTER"|"RIGHT"`, read back by `alignmentInStack`, refused where it stands in no stack.
-- **The act** (`_actOn`): by default the verb called on the subject; an override does more (the size tools step a
-  ladder, the font tool opens its Fonts menu instead). It is the family's private act hook, reached only by
-  `activated`, so at event time and outside any pass: an act that sets a property of the subject calls the subject's
-  own public setter, whose settle is the point (a text's settles the text, a `SheetCellStyle`'s its cell through its
-  sheet), and an override that names such a call marks it `# settling-call-sanctioned:` (`check-layering` [A] [G];
-  lint §5).
-- **Whether it is the active tool** (`isActiveTool`), for a tool that toggles a state of the text (bold, italic,
-  the mono font, an alignment): true while its subject has that state, so its cell MIRRORS the edited text.
-- `TemplatesButtonWdgt` is the family's subject-less member: it keeps its own `activated` and always has
-  something to act on.
+  The one cell class states them all (its `# scripting API calls:` line, lint §3).
+- **The act** (`CommandCatalog.perform`): the row's act done on the subject. A public method, called by a cell's
+  press, so at event time and outside any pass: an act that sets a property of the subject calls the subject's own
+  public setter, whose settle is the point (a text's settles the text, a `SheetCellStyle`'s its cell through its
+  sheet). A `choice` is not done there: the cell opens the values in a menu of its own (§5.3).
+- **Whether it is the active tool** (`isActiveTool`, by `CommandCatalog.isOnFor`), for a command that shows a state
+  of the text (a `flag`, or a `lit`: bold, italic, the mono font, an alignment): true while its subject has that
+  state, so its cell MIRRORS the edited text. One class holds the commands that show a state and those that show
+  none, so the cell says which its command is (`showsAState`): a toolbar overflow row ticks for the first kind
+  and reserves no tick for the second.
+- A command that `launches` has no subject: its cell always has something to act on.
 
 ### 5.3 Dimming
 
 A tool with nothing to act on shows DIMMED. The CELL derives it: `GlassBoxBottomWdgt.holdsToolWithNothingToActOn`
 (its tool answers `hasSomethingToActOn` false; a tool answering nothing never dims) drives both the cell's fill
-and the tool's ink (`EditorContentPropertyChangerButtonWdgt._fillForMyState`), so the two cannot disagree. A tool in
+and the tool's ink (`CommandButtonWdgt._fillForMyState`), so the two cannot disagree. A tool in
 no cell (the detached copy an overflow row photographs) wears the plain ink. The look itself (the glyph re-inked
 `toolbarGlyphDimmed`, no hover or pressed fill, the active fill only while the tool is active, which a property tool
 never is without a subject and a size dot is while its step is held) is in [`visual-design-system.md`](visual-design-system.md),
@@ -504,7 +523,7 @@ row of a dimmed tool is DISABLED exactly while its cell dims the tool: its row c
 whenever the cell announces, as its tick does. The tool's own refusal stays behind it. The font tool's Fonts menu
 follows its tool the same way: each row is enabled while the tool has something to act on
 (`MenuRowReflectionSpec.enabledWhile tool, "hasSomethingToActOn", true`, announced by the toolbar the tool stands in,
-`ToolbarWdgt.noteToolStatesChanged`, else by the world: `ChangeFontButtonWdgt._fontsMenuAnnouncer`, decided as the
+`ToolbarWdgt.noteToolStatesChanged`, else by the world: `CommandButtonWdgt._choiceMenuAnnouncer`, decided as the
 menu is built), so a pinned copy greys while the tool's cell dims; a destroyed tool has nothing
 to act on, so a copy left open past its window's end greys and refuses. The tool keeps nothing about its menu: a
 press re-pops the open Fonts menu it opened, found among `world.openPopUps`, else builds one, so a COPIED tool (its
@@ -544,13 +563,14 @@ person's leave the same text, slot and selection. A panel and a canvas also refu
   it (a stroke's release), so the undo keys act on that surface next. So an Undo docked on a Draw window acts on its
   drawing while the focus is in another window (the window's own subject), and on the typing while a caret is live in
   its reach.
-- **The cells**: `UndoButtonWdgt` and its subclass `RedoButtonWdgt` (`authoring/`), the first row of a Drawings
-  Maker's toolbox, are property tools: their verb is `undo` or `redo`, and their subject is their window's
-  `undoSubject`, handed over only while its `canUndo` or `canRedo` (the cell's `canReader`) answers true. So a cell
+- **The cells**: the cells of the `undo` and `redo` commands (`CoreCommands`), the first row of a Drawings
+  Maker's toolbox, are property tools: their act is the subject's `undo` or `redo`, and their subject is their
+  window's `undoSubject` (the rows' `subject`), asked only while its `canUndo` or `canRedo` (the rows' `onlyWhile`)
+  answers true. So a cell
   dims while its subject has nothing to take back or bring again (§5.3), and its overflow row greys with it; a
   surface in the middle of a stroke, a drawing or a panel, answers as its history stands and still refuses until the
   stroke ends, its words said beside the
-  hand (the family's press says a subject's refusal: `EditorContentPropertyChangerButtonWdgt.activated`).
+  hand (a command cell's press says a subject's refusal: `CommandButtonWdgt.activated`).
 - **The announce**: a keeper of a history whose answers are its own tells the world when what it answers to
   `canUndo` or `canRedo` FLIPS (`WorldWdgt.noteUndoAnswersChanged`, one `markNonValueChange`), never per step: a text
   through `StringWdgt._changingUndoHistory`, the one wrapper of its history's writes; a canvas through
@@ -665,10 +685,12 @@ event stream, with no timer.
 
 ## 8. Writing a tool
 
-- **A property tool.** Subclass `EditorContentPropertyChangerButtonWdgt`. Name the `verb`; give
-  `createAppearance` no colour of its own (the ink comes from `_fillForMyState`); set `toolTipMessage`. Override
-  `_actOn` only when the act is more than calling the verb (marking any subject setter call it names), and answer
-  `isActiveTool` only when the tool toggles a state. Never read `world.editorFocusWdgt` directly: a reader that bypasses the funnel acts across windows and in
+- **A property tool.** No class: write the command's ROW in the command table of the part that can name what the
+  row names (`CoreCommands`, `AuthoringCommands`: its name, which its cell's hover says, and its one act, §5.2),
+  its face in `CommandButtonWdgt.faces` (an icon appearance given no colour of its own: the ink comes from
+  `_fillForMyState`), and its name in the item list of each toolbar that offers it. A subject's method the row
+  names is a public one, marked `# scripting API`, and stated in `CommandButtonWdgt`'s calls line. Never read
+  `world.editorFocusWdgt` directly: a reader that bypasses the funnel acts across windows and in
   view mode. The subject's setters must announce while it is the focus (`noteStyleChanged`), or no toolbar refreshes.
 - **A paint tool.** A widget class, a subclass of `MarkWdgt`, and a row of the toolbox's table: [`paint.md`](paint.md)
   §9.

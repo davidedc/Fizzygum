@@ -82,7 +82,7 @@ class InfoDocs
         sdspw.addNormalParagraph "A basic text editor. But you can drop anything inside it.\n\nNote that the Docs Maker works 'by paragraph': you can drag/drop paragraphs, and when you change the style the whole paragraph is affected.\n\nQuickest way to compose a document is to drag/drop snippets, which you can find by clicking the button that looks like this:"
 
         startingContent = new GlassBoxBottomWdgt
-        startingContent.add new TemplatesButtonWdgt
+        startingContent.add new CommandButtonWdgt "useful snippets"
         startingContent._applyExtent new Point 50, 50
         sdspw.add startingContent
         startingContent._contentStackSpec.setAlignmentToCenter()

@@ -1,5 +1,5 @@
 # TemplatesApp -- the Docs Maker's "useful snippets" window, as an app that opens ONE window
-# (opensOneWindow). TemplatesButtonWdgt launches it, so the window lives in world.appWindows beside
+# (opensOneWindow). The snippets command launches it (AuthoringCommands), so the window lives in world.appWindows beside
 # the Examples' and "How to save?"'s, and everything that must know it -- the bring-forward on a
 # later click, the storage sort (a closed one stays reachable, so it is shelved, not binned), the
 # liveness roots, a snapshot, the teardown -- reads the registry like any other app window, with no

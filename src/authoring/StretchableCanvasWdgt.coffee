@@ -847,9 +847,9 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # my painting as my newest step, over the painting it found (takeAsPaint) -- and each refuses in words
   # then, "A stroke is under way": canUndo answers as my history stands, so the
   # Undo cell and the undo keys meet that refusal too, and say it in a bubble beside the hand
-  # (EditorContentPropertyChangerButtonWdgt.activated, WorldWdgt.pressKey). With nothing to
+  # (CommandButtonWdgt.activated, WorldWdgt.pressKey). With nothing to
   # take back, or to bring again, each refuses in words too, "Nothing to undo": the cells and the keys ask
-  # canUndo / canRedo first (UndoButtonWdgt.canReader), so only a program's call meets that one. Nor does either
+  # canUndo / canRedo first (their rows' onlyWhile: CoreCommands), so only a program's call meets that one. Nor does either
   # act while a step of mine stands open (_openStep), refusing in words of its own, "A step is under way": only a
   # program's beginStep ... endStep holds one open across calls (a mark taken as paint, a stamp and a clear open
   # theirs and close them in the one call), and an undo swaps a step's pixels straight into my painting, past my

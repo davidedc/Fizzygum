@@ -8,20 +8,5 @@
 
 class SheetToolbarWdgt extends TextToolbarWdgt
 
-  _toolbarItems: -> [
-    new BoldButtonWdgt
-    new ItalicButtonWdgt
-    new FillColorButtonWdgt
-    new FewerDecimalsButtonWdgt
-    new MoreDecimalsButtonWdgt
-
-    new AlignLeftButtonWdgt
-    new AlignCenterButtonWdgt
-    new AlignRightButtonWdgt
-
-    new SliderInCellButtonWdgt
-    # the font tool: I announce what its Fonts menu's rows show (ChangeFontButtonWdgt._fontsMenuAnnouncer)
-    new ChangeFontButtonWdgt
-    new IncreaseFontSizeButtonWdgt
-    new DecreaseFontSizeButtonWdgt
-  ]
+  _toolbarItems: ->
+    CommandButtonWdgt.cellsFor ["bold", "italic", "fill color", "fewer decimals", "more decimals", "align left", "align center", "align right", "slider in cell", "change font", "increase font size", "decrease font size"]

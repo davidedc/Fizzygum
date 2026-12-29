@@ -65,7 +65,7 @@ class MenuRowReflectionSpec
   # THE TICK'S FUNNEL: one row per choice, ticked while that choice is the current one, saying
   # theLabel; opts.readerArguments, when the source's reader answers for one of several things it
   # holds; opts.announcedBy, when the source cannot announce the value itself (a font tool's value
-  # moves with the focus, which its toolbar announces: ChangeFontButtonWdgt._fontsMenuAnnouncer).
+  # moves with the focus, which its toolbar announces: CommandButtonWdgt._choiceMenuAnnouncer).
   @tickWhen: (source, readerName, theValue, theLabel, opts = {}) ->
     new MenuRowReflectionSpec source, readerName,
       whenValue: theValue

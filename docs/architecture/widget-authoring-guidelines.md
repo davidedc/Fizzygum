@@ -391,7 +391,7 @@ the layer that owns the fact:
   `isPointerTargetAt`. Defaults to `false` (a widget's box is its substance). Three classes answer it:
   `StringWdgt` off its one line, `TextWdgt` off its wrapped rows (both hold their whole box while empty,
   shaped, filled or edited), and `IconWdgt` off its picture (`IconAppearance.pictureContainsPoint`);
-  the two icon-classed controls, `EditorContentPropertyChangerButtonWdgt` and `ExternalLinkButtonWdgt`,
+  the two icon-classed controls, `CommandButtonWdgt` and `ExternalLinkButtonWdgt`,
   answer `false` (ruling G3). The rule lives in `ActivePointerWdgt.topWdgtUnderPointer`: the press goes
   to the frontmost FIRM claim, unless the frontmost loose claim lies inside it. So a loose claim gives
   way only to a widget behind it that is not its ancestor; over the bare page, and over its own panel or
@@ -813,7 +813,7 @@ mark after `add` + `setExtent` adds nothing.
   ⚠ **When WHOSE state a row shows changes, the source is the stable thing that follows it** — never
   the object it points at this moment. The text toolbar's font menu shows the font of whatever is
   being edited, and that changes with every click: its rows reflect the font TOOL
-  (`ChangeFontButtonWdgt.currentFontName`, reading `world.editorStyleSubject` within the window its
+  (the font cell's `CommandButtonWdgt.currentChoice`, reading `world.editorStyleSubject` within the window its
   toolbar works for) and name an ANNOUNCER (`tickWhen …, announcedBy:`): the toolbar the tool stands in,
   which, like every toolbar, already hears every move of the focus, of its style or of the edit mode of
   the content holding it (content in view mode hands over no style) and re-announces it

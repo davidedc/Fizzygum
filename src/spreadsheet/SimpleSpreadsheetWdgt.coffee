@@ -1323,7 +1323,7 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
   # ── the selected cell's STYLE, for the editing tools (R4/R5 of docs/archive/spreadsheet-ux-plan.md) ──
 
   # PUBLIC: what the editing tools act on while I am the editor focus — my selected cell's style
-  # (EditorContentPropertyChangerButtonWdgt._styleSubject asks it). A fresh SheetCellStyle each time,
+  # (CommandButtonWdgt._handedSubject asks it). A fresh SheetCellStyle each time,
   # its fields read from the cell's format as it stands.
   textStyleSubject: ->
     new SheetCellStyle @, @model.addressFor @selectedCol, @selectedRow

@@ -57,8 +57,9 @@ class OverflowChevronButtonWdgt extends IconButtonWdgt
       # a tool that can be the ACTIVE one (isActiveTool: the armed paint tool, a text tool
       # mirroring the edited text) says so with its row's tick, as its cell does with its plate:
       # the row reflects the cell. A tool that is never active, or a cell that is no tool cell,
-      # gives a row with no tick.
-      reflection = if tool.isActiveTool? and cell.holdsActiveTool?
+      # gives a row with no tick. A command's cell is one class for the commands that show a state and for those
+      # that show none, so it says which its command is (showsAState).
+      reflection = if tool.isActiveTool? and (tool.showsAState?() ? true) and cell.holdsActiveTool?
         MenuRowReflectionSpec.tickWhen cell, "holdsActiveTool", true, label
       # a tool that can have NOTHING TO ACT ON (hasSomethingToActOn, the capability its cell dims it by)
       # is refused while it has none, and its row says so as its cell does: disabled exactly while the
@@ -116,6 +117,6 @@ class OverflowChevronButtonWdgt extends IconButtonWdgt
   # tool is there to be COPIED and carries no click at all. Capability via ?() throughout, so a
   # cell with nothing clickable in it is simply inert. A tool with nothing to act on never gets here:
   # its row is disabled and refuses the tap itself (MenuItemWdgt.activated), and the tool would
-  # refuse it anyway, as it refuses a tap on its cell (EditorContentPropertyChangerButtonWdgt.activated).
+  # refuse it anyway, as it refuses a tap on its cell (CommandButtonWdgt.activated).
   triggerToolFromMenu: (ignored, ignored2, cell) ->
     (cell.thumbnailClickReceiver?() ? cell).activated?()

@@ -1615,7 +1615,7 @@ class StringWdgt extends ControllerWdgt
   currentFittingWhenBoundsTooSmall: -> @fittingSpecWhenBoundsTooSmall
 
   # THE FONTS A FONTS MENU OFFERS, in menu order, each stack paired with the label it shows — ONE list
-  # for every fonts menu (mine, and the text toolbar's font tool, ChangeFontButtonWdgt), so the
+  # for every fonts menu (mine, and the text toolbar's font cell's, whose command names me: CoreCommands), so the
   # menus are built by iterating it rather than by hand-numbered rows.
   # NB the "Treby" label intentionally differs from its trebuFontStack property name.
   @fontStackMenuEntries: ->

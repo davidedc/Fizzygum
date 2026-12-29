@@ -1,4 +1,4 @@
-# THE PAINT BUCKET: the face of the sheet toolbar's fill-colour tool (FillColorButtonWdgt) and of the
+# THE PAINT BUCKET: the face of the sheet toolbar's fill-colour cell (CommandButtonWdgt.faces) and of the
 # demo menu's "Paint bucket icon" -- an upright pail seen a little from above, its bail standing over
 # it, and one drop of paint beside it. Drawn as a SIZE-AWARE icon in the text toolbar's style
 # (docs/architecture/visual-design-system.md §4.6), beside the ragged lines and the A with its sign:
