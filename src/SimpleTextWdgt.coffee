@@ -67,14 +67,14 @@ class SimpleTextWdgt extends TextWdgt
     # go too.
     menu.removeMenuItem "Soft wrap" unless @_isMyViewportsLoneText()
 
-    menu.removeMenuItem "←→ Expand to fill"
-    menu.removeMenuItem "→← Shrink to fit"
+    menu.removeMenuItem "Expand to fill"
+    menu.removeMenuItem "Shrink to fit"
 
     menu.removeMenuItem "Header line"
 
-    menu.removeMenuItem "↑ Align top"
-    menu.removeMenuItem "⍿ Align middle"
-    menu.removeMenuItem "↓ Align bottom"
+    menu.removeMenuItem "Align top"
+    menu.removeMenuItem "Align middle"
+    menu.removeMenuItem "Align bottom"
 
     menu.removeConsecutiveLines()
 

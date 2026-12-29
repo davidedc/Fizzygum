@@ -1685,22 +1685,22 @@ class StringWdgt extends ControllerWdgt
     CommandCatalog.addRowTo menu, "align right", @, enablement: editable
 
     menu.addLine()
-    menu.addMenuItem "↑ Align top", @, "alignTop",
-      reflection: MenuRowReflectionSpec.tickWhen @, "currentVerticalAlignment", AlignmentSpecVertical.TOP, "↑ Align top"
+    menu.addMenuItem "Align top", @, "alignTop",
+      reflection: MenuRowReflectionSpec.tickWhen @, "currentVerticalAlignment", AlignmentSpecVertical.TOP, "Align top"
       enablement: editable
-    menu.addMenuItem "⍿ Align middle", @, "alignMiddle",
-      reflection: MenuRowReflectionSpec.tickWhen @, "currentVerticalAlignment", AlignmentSpecVertical.MIDDLE, "⍿ Align middle"
+    menu.addMenuItem "Align middle", @, "alignMiddle",
+      reflection: MenuRowReflectionSpec.tickWhen @, "currentVerticalAlignment", AlignmentSpecVertical.MIDDLE, "Align middle"
       enablement: editable
-    menu.addMenuItem "↓ Align bottom", @, "alignBottom",
-      reflection: MenuRowReflectionSpec.tickWhen @, "currentVerticalAlignment", AlignmentSpecVertical.BOTTOM, "↓ Align bottom"
+    menu.addMenuItem "Align bottom", @, "alignBottom",
+      reflection: MenuRowReflectionSpec.tickWhen @, "currentVerticalAlignment", AlignmentSpecVertical.BOTTOM, "Align bottom"
       enablement: editable
 
     menu.addLine()
-    menu.addMenuItem "←→ Expand to fill", @, "togglefittingSpecWhenBoundsTooLarge",
-      reflection: MenuRowReflectionSpec.tickWhen @, "currentFittingWhenBoundsTooLarge", FittingSpecTextInLargerBounds.SCALEUP, "←→ Expand to fill"
+    menu.addMenuItem "Expand to fill", @, "togglefittingSpecWhenBoundsTooLarge",
+      reflection: MenuRowReflectionSpec.tickWhen @, "currentFittingWhenBoundsTooLarge", FittingSpecTextInLargerBounds.SCALEUP, "Expand to fill"
       enablement: editable
-    menu.addMenuItem "→← Shrink to fit", @, "togglefittingSpecWhenBoundsTooSmall",
-      reflection: MenuRowReflectionSpec.tickWhen @, "currentFittingWhenBoundsTooSmall", FittingSpecTextInSmallerBounds.SCALEDOWN, "→← Shrink to fit"
+    menu.addMenuItem "Shrink to fit", @, "togglefittingSpecWhenBoundsTooSmall",
+      reflection: MenuRowReflectionSpec.tickWhen @, "currentFittingWhenBoundsTooSmall", FittingSpecTextInSmallerBounds.SCALEDOWN, "Shrink to fit"
       enablement: editable
 
   # WHEN MY EDITING ROWS ACT: the enablement every menu row that edits me carries (my text rows, my

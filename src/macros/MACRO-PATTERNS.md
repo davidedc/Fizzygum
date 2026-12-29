@@ -209,7 +209,7 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
 - **The caret resizes with the auto-fit font (SCALEUP)** (`macroTextWdgtCaretResizing`): the forward sibling of the
   Undo entry above, and the SCALEUP counterpart of the SCALEDOWN shrink-to-fit entry below. A TextWdgt made via the
   demo menu EXPANDS its font to fill its bounds — the ctor overrides the inherited FLOAT default to SCALEUP
-  (`TextWdgt.coffee:52` vs `StringWdgt.coffee:73`; the `"←→ Expand to fill"` menu
+  (`TextWdgt.coffee:52` vs `StringWdgt.coffee:73`; the `"Expand to fill"` menu
   row, ticked while SCALEUP, is ONE toggle, `togglefittingSpecWhenBoundsTooLarge`) — so whenever the text
   fits at its set size, `_fitToExtent` returns `searchLargestFittingFont` (`StringWdgt.coffee:286`, a deterministic
   binary search bounded at 200px and, under SWCanvas, at the largest shipped atlas size so the painted glyphs and the
@@ -278,7 +278,7 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
 - **Fill-mode SWITCHING mid-session, bold round-trip, paste-over-selection**
   (`macroTextWdgtFillModesWeightAndPasteOverSelection`): the residue laws of the retired endurance recording, in one
   9-shot fixture (a 320×360 editable TextWdgt, three short words — SCALEUP fits one giant word per line, so every
-  transition is unmistakable). (1) `txt.togglefittingSpecWhenBoundsTooLarge()` (the "←→ Expand to fill" row's
+  transition is unmistakable). (1) `txt.togglefittingSpecWhenBoundsTooLarge()` (the "Expand to fill" row's
   method, ticked while SCALEUP) flips SCALEUP→FLOAT with content in place: the auto-grown font SNAPS back to
   the natural set size (the entries above assert each MODE; this asserts the live SWITCH). NB both fitting toggles call
   `world.stopEditing()` — the caret is gone after them, which is exactly what makes the next law shootable: (2)
@@ -563,7 +563,7 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   `@popUpIsShown menu` — in the world's tree, the product's own `isOrphan` test — and fail on one that is not; a step that
   reads the menu DIRECTLY (its `title`, a row's flag) asserts `@popUpIsShown menu` first
   (`SystemTest_macroHandleAttachShowsNoTargetsMessage`, whose plant, a message built and dropped, passed its title checks).
-- **Finding a row: by its EXACT label, or by the WIDGET it stands for.** A WORDING row ("Duplicate", "→← Shrink to fit",
+- **Finding a row: by its EXACT label, or by the WIDGET it stands for.** A WORDING row ("Duplicate", "Shrink to fit",
   "Layout in stack") is named by its exact label, any leading glyph included — `moveToItemOfMenuAndClick_InputEvents` /
   `getTextMenuItemFromMenu` (the row itself, where it is — it scrolls nothing, so a row past the fold of an over-tall
   menu is brought into view before its press, see "Reach a row in an OVER-TALL menu"; it throws a named error, listing
@@ -2771,7 +2771,7 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   horizontal stack that FITS to its cells when small and SPLITS its width between them when grown. Resizing through the real
   resize/move handles re-wraps the TextWdgt's paragraphs to its CELL width (and re-fits the font SMALLER when the cell
   narrows); the StringWdgt cell honours its own menu (reached through the cell's row of its hierarchy menu, by the widget) —
-  "Align center" (`StringWdgt.alignCenter:342`), "⍿ Align middle" (`.alignMiddle:351`), "→← Shrink to fit"
+  "Align center" (`StringWdgt.alignCenter:342`), "Align middle" (`.alignMiddle:351`), "Shrink to fit"
   (`.togglefittingSpecWhenBoundsTooSmall:1155`, inherited by TextWdgt) — the leading glyph decorations are part of each EXACT
   label, so click via `@moveToItemOfMenuAndClick_InputEvents menu, "Align center"` once
   `bringMenuRowIntoView_InputEvents_Macro (@getTextMenuItemFromMenu menu, "Align center")` has brought it into view
