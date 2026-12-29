@@ -1,0 +1,21 @@
+A text's menu builds its command rows from the command tables
+
+A text's own menu showed bold, italic, the three horizontal alignments and
+the font by six rows of its own, each with its own action on the text class
+and its own tick. They are now the rows of the command tables that the
+toolbar's cells read: CommandCatalog.addRowTo builds a menu's row for a
+command over one subject. The row dispatches to the catalog (performFromMenu;
+the font's row opens its values beside it, openChoiceFromMenu, and a value's
+row is chooseFromMenu), ticks by the catalog's readers, announced by the
+subject, and is enabled by the menu's own answer.
+
+StringWdgt loses toggleWeight, toggleItalic, fontsMenu and
+setFontNameFromMenu: the toggle, the Fonts menu and its ticks are stated once,
+in the row. The menu adapter's note moves to CommandCatalog.performFromMenu,
+and the comments that pointed at StringWdgt.setFontNameFromMenu follow it.
+
+Nothing a person sees changes: the menu still says its own words where they
+differ from a command's name. An inspector on a text lists four fewer methods.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01AUPvwXoN11PVtgwLXZDyrf

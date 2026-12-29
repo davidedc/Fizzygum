@@ -1,0 +1,3 @@
+SystemTest_macroCodeBrowserWalksPackageClassCategoryMethod
+SystemTest_macroFindInCodeFromASelectedName
+SystemTest_macroFindInCodeInUserModeAndWithNoReceiver

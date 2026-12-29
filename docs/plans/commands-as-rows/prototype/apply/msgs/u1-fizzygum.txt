@@ -1,0 +1,24 @@
+A property tool is a row of a command table, shown by one cell class
+
+The seventeen property-tool classes are gone. What each one said -- its hover
+words, what its subject must offer, its act, the state it shows -- is one row
+of a command table: CoreCommands (a text's style, the undo pair) in core,
+AuthoringCommands (a sheet cell's tools, the snippets window) in the authoring
+part. CommandCatalog is their one reader. The one cell class left,
+CommandButtonWdgt (was EditorContentPropertyChangerButtonWdgt), is made for a
+command by its name; its face stands in a table of faces of its own, in the
+authoring part, since core cannot name an icon of a part.
+
+A toolbar names its commands in a list; the font-size ladder, the code-font
+flip and decimals one fewer or one more are rows, not buttons.
+
+Nothing a person sees changes. A toolbar overflow row ticks only for a command
+that shows a state, as before: the cell says which its command is.
+
+Gates: the scripting-API statements gate loses its `verb:` clause (no class
+declares one any more; the cell states the calls of all its commands' acts),
+its unstated-classes budget 41 to 40; the layering gate's settling-call marker
+ceiling 36 to 30 (six `_actOn`s gone: the act is CommandCatalog.perform, public).
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01AUPvwXoN11PVtgwLXZDyrf

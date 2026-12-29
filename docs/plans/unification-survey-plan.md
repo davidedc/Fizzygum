@@ -4,7 +4,8 @@
 > This is a SURVEY of thirteen candidate arcs and a list of small tidy-ups, authored 2026-12-22
 > on the owner's request and ordered by win against effort. Each item is a proposal with its
 > evidence. Four items are done, and one step of another and part of its next; a fifth is done
-> within today's click and drag; one the owner declined; the rest are unruled (STATUS, below).
+> within today's click and drag; one the owner declined; one is ruled, its first slice planned;
+> the rest are unruled (STATUS, below).
 >
 > **Relation to the earlier surveys.** The four cleanup surveys
 > (`docs/archive/top-10-cleanups-plan.md` and its rounds 2 to 4, 2026-11-11 to 2026-11-15) asked
@@ -24,6 +25,9 @@
 > `docs/archive/stock-cells-as-product-rows/stock-cells-as-product-rows-plan.md`;
 > §8 the owner declined on 2026-12-28, from pictures of it and before any plan (its section has
 > what was measured);
+> §6 the owner ruled on 2026-12-28 as a table of commands, and its first slice (the text's
+> commands and the toolbars' property tools) has its plan, not executed:
+> `docs/plans/commands-as-rows/commands-as-rows-plan.md`;
 > no other item is ruled or started. The owner asked for a survey of opportunities "organised by win / effort"; which items are taken, and in
 > what order, is the owner's to say. §19 has the order this survey suggests.
 >
@@ -572,6 +576,16 @@ and `grep -n 'isTemplate' Fizzygum/src/ActivePointerWdgt.coffee`.
 ## §6. A command is declared once
 
 **Win** High. **Effort** Large. **Owner ruling first:** it is an arc of its own.
+**Owner ruling:** a TABLE of commands (2026-12-28), taken as an arc of its own, slice by slice.
+**STATUS: the first slice is PLANNED, not executed (2026-12-28):**
+`docs/plans/commands-as-rows/commands-as-rows-plan.md`, the authority where the two differ.
+Where the ruling differs from the shape below: a command's row stands in a table of commands
+(the shape of the creators' product table), not on its subject's class, since one command acts
+on several kinds of subject; and `CommandSpec` stays a menu row's bundle, made from a command's
+row for one subject. The slice is the text's commands and the toolbars' property tools: the
+property-tool classes become rows read by one cell class, and a text's menu builds its command
+rows from the same rows. The keyboard's chord table is already data and is left as it is; the
+other menus are not touched (the plan's §11 has what a second slice would start from).
 
 **In plain words.** "Bold" is written three times: as a row of the text's menu, as a toolbar
 button class, and (for the commands that have one) as a keyboard chord. Each is a separate

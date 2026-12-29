@@ -1,0 +1,437 @@
+diff --git a/buildSystem/check-layering.js b/buildSystem/check-layering.js
+index 386d1daa..655896b9 100644
+--- a/buildSystem/check-layering.js
++++ b/buildSystem/check-layering.js
+@@ -8,7 +8,7 @@
+  *   A) A LOW-LEVEL method (name starting raw / _ / __ , ending NoSettle, or one of
+  *      _reLayout / _positionAndResizeChildren / _reLayoutScrollbars) must NOT call a public
+  *      geometry setter, a SINGLE-settling text setter (setText / setFontSize / setFontName /
+- *      toggleWeight / toggleItalic / toggleIsPassword), or recalculateLayouts.
++ *      setBold / setItalic / toggleIsPassword), or recalculateLayouts.
+  *      Low-level code mutates immediately (raw pixels / the _ and __ private tiers) and must never reach UP into the
+  *      public, self-flushing layer. (The text setters self-settle via the single _settleLayoutsAfter,
+  *      so reaching one from a layout pass throws the flow-violation — AxisWdgt._reLayout once called
+@@ -111,7 +111,7 @@ const PUB_CALL = new RegExp('[@.]\\s*(' + PUBLIC_SETTERS.join('|') + ')\\b');
+ const CANVAS_MOVETO = /\b(context|pctx|backBufferContext|aContext|ctx)\s*\.\s*moveTo\b/;
+ const CANVAS_EXT_FILE = /boot[\/\\]extensions[\/\\].*[Cc]anvas/;
+ // The SINGLE-settling text setters: StringWdgt's self-settling `set<X>`/`toggle<X>` methods (setText,
+-// setFontSize, setFontName, toggleWeight, toggleItalic, toggleIsPassword — lib/settling-setters.js). Each
++// setFontSize, setFontName, setBold, setItalic, toggleIsPassword — lib/settling-setters.js). Each
+ // self-settles via _settleLayoutsAfter, so being reached from a layout pass / another settle throws the
+ // flow-violation. Low-level code that must set text uses the NON-settling core (_setTextNoSettle) or a raw
+ // setter. NB sizeToTextAndDisableFitting is not in THIS list (it sets no text property) but it is NOT a free
+diff --git a/buildSystem/check-menu-actions.js b/buildSystem/check-menu-actions.js
+index d6de95be..2c09b047 100644
+--- a/buildSystem/check-menu-actions.js
++++ b/buildSystem/check-menu-actions.js
+@@ -110,7 +110,7 @@ rules.declare(Object.values(HARD_RULE_IDS));
+ const RULE3_BASELINE = 0;
+ 
+ // A parameter name that DECLARES itself unread. `ignored`/`ignored2`/`unused` are the tree's
+-// existing spelling (PanelWdgt.makeFolderFromMenu, StringWdgt.setFontNameFromMenu).
++// existing spelling (PanelWdgt.makeFolderFromMenu, CommandCatalog.performFromMenu).
+ const DECLARED_UNREAD = /^(ignored|unused)\d*$/;
+ 
+ // Every file is read once through lib/coffee-mask.js: the rules read each line's code (its comment blanked, strings
+diff --git a/buildSystem/lib/settling-setters.js b/buildSystem/lib/settling-setters.js
+index dd520c06..7f188236 100644
+--- a/buildSystem/lib/settling-setters.js
++++ b/buildSystem/lib/settling-setters.js
+@@ -20,7 +20,7 @@
+ //     `_moveWithinNoSettle` core), setMaxDim, setRotationDegrees, setScaleFactor — face no apply corner,
+ //     so they are not here: the [G] wrapper discovery covers them as it covers any settling wrapper.
+ //   TEXT — a StringWdgt instance method named `set<X>` or `toggle<X>` whose body settles. Today: setFontName,
+-//     toggleWeight, toggleItalic, toggleIsPassword, setText, setFontSize. sizeToTextAndDisableFitting
++//     setBold, setItalic, toggleIsPassword, setText, setFontSize. sizeToTextAndDisableFitting
+ //     settles too but sets no text property, so [G] covers it.
+ // "Settles" = a line of the body (the part after the header's arrow included) calls `@_settleLayoutsAfter`
+ // — the single-mutation tier, spelled as check-layering's SETTLE_CALL spells it (`\b` keeps the
+@@ -31,8 +31,8 @@
+ // forward to `super`: SimpleTextWdgt and FizzytilesCodeWdgt override setText with `super theTextContent`,
+ // which settles through StringWdgt's. An override that does neither THROWS here — on that subtree the name
+ // the gates read as settling does not settle. (A same-named method on a class OUTSIDE the definer's
+-// subtree is a different method the name match cannot tell apart — SheetCellStyle's toggleWeight /
+-// toggleItalic / setFontName / setFontSize restyle a sheet cell — and is not held: every name match in
++// subtree is a different method the name match cannot tell apart — SheetCellStyle's setBold /
++// setItalic / setFontName / setFontSize restyle a sheet cell — and is not held: every name match in
+ // these gates is receiver-blind.)
+ //
+ // ⚠ VACUITY GUARD. This THROWS — and a gate calling it then exits 2 naming the cause — when Widget.coffee or
+diff --git a/docs/architecture/constructor-and-parameter-conventions.md b/docs/architecture/constructor-and-parameter-conventions.md
+index b4cbe79b..8c32e791 100644
+--- a/docs/architecture/constructor-and-parameter-conventions.md
++++ b/docs/architecture/constructor-and-parameter-conventions.md
+@@ -151,7 +151,7 @@ into the `Widget` core *and* both overrides — three copies of a runtime type t
+ to undo the dispatcher — and the sniff also pinned the parameter order, so the two drop recipients
+ kept punching `undefined` through to reach the place they cared about. One line of indirection fixes
+ all of it: a `…FromMenu` / `…MenuAction` adapter (the shape `PanelWdgt.makeFolderFromMenu` and
+-`StringWdgt.setFontNameFromMenu` already use) translating the click into the call the verb actually
++`CommandCatalog.performFromMenu` already use) translating the click into the call the verb actually
+ wants — for a menu, usually the NO-argument call. The three sniffs then delete and the verb is free
+ to take the parameters it should have had. ⚠ It applies in reverse too: never give an adapter the
+ verb's own name — an arity-0 `createReferenceAndClose` menu action on a prompt class SHADOWS
+diff --git a/docs/architecture/lint-and-static-checks.md b/docs/architecture/lint-and-static-checks.md
+index b48586dc..d15eab7f 100644
+--- a/docs/architecture/lint-and-static-checks.md
++++ b/docs/architecture/lint-and-static-checks.md
+@@ -1041,7 +1041,7 @@ lint works at all (§6).
+ 
+ | Rule | Subject | Forbids | Why | Runtime twin | Marker |
+ |---|---|---|---|---|---|
+-| **[A]** | `isLowLevel` method | calling a public geometry setter (`setExtent`/`moveTo`/`setBounds`/`setWidth`/`setHeight`), a single-settling text setter (`setText`/`setFontSize`/`setFontName`/`toggleWeight`/`toggleItalic`/`toggleIsPassword`), or `recalculateLayouts` | low-level code mutates immediately and must never reach UP into the self-flushing layer | the one-flush throw | **`# settling-call-sanctioned: <why>`** for a setter call (per LINE, shared with [G], each excused call counted against `SETTLING_CALL_MARKER_CEILING`; a marker marking no settling call fails, `AG_STALE_MARKER`); never for `recalculateLayouts` |
++| **[A]** | `isLowLevel` method | calling a public geometry setter (`setExtent`/`moveTo`/`setBounds`/`setWidth`/`setHeight`), a single-settling text setter (`setText`/`setFontSize`/`setFontName`/`setBold`/`setItalic`/`toggleIsPassword`), or `recalculateLayouts` | low-level code mutates immediately and must never reach UP into the self-flushing layer | the one-flush throw | **`# settling-call-sanctioned: <why>`** for a setter call (per LINE, shared with [G], each excused call counted against `SETTLING_CALL_MARKER_CEILING`; a marker marking no settling call fails, `AG_STALE_MARKER`); never for `recalculateLayouts` |
+ | **[B]** | any method not in `RECALC_WHITELIST` = `{doOneCycle, _settleLayoutsAfter, _settleLayoutsAfterOrJoinEnclosingPass}` + `RECALC_ORACLES` (`_checkPaintTruthfulness`, the harness's paint audit) | calling `recalculateLayouts()` | only the frame and the two settle tiers — the single-mutation tier and the reactive-connection lane (rule [P]) — may drive a flush, and an ORACLE outside the world completing the frame it observes | `RECALC_ORACLES` (an entry that drives no flush fails, `B_STALE_RECALC_ORACLE`) | — |
+ | **[C]** | a public geometry setter | calling another public geometry setter | would flush more than once per logical mutation | — | — |
+ | **[D]** | every macro source (`lib/macro-sources.js`): each test's (its command file's sources) and each verb's (a `Macro.fromString` literal anywhere in src) | calling a `_private` method or a `raw*` (pixel) accessor | macros must drive only the public surface (the gate that would have caught the original 16-macro mess) | — | — (HARD ban; the construction measure-and-size carve-out is now CLOSED — attach the widget first, then public setters, see §7) |
+diff --git a/docs/architecture/toolbars.md b/docs/architecture/toolbars.md
+index 16a5505a..a2c17f93 100644
+--- a/docs/architecture/toolbars.md
++++ b/docs/architecture/toolbars.md
+@@ -506,6 +506,15 @@ core row holds none), finds its subject at each press and asks the catalog. A to
+   none, so the cell says which its command is (`showsAState`): a toolbar overflow row ticks for the first kind
+   and reserves no tick for the second.
+ - A command that `launches` has no subject: its cell always has something to act on.
++- **A command's row in a widget's own menu** (`CommandCatalog.addRowTo menu, name, subject`): a text's menu shows
++  bold, italic, the three horizontal alignments and the font from the rows its toolbar's cells read. The menu's row
++  dispatches to the catalog (`performFromMenu`, the gesture's adapter; the font's row opens its values beside it,
++  `openChoiceFromMenu`, and a value's row is `chooseFromMenu`), its subject the widget the menu is about, bound as
++  an argument where a cell finds its subject at each press. It is ticked by the catalog's own readers (`isOnFor`,
++  `chosenFor`), announced by the subject's changes, and enabled by the menu's own answer (a text's
++  `_editingRowEnablement`: an edit, so greyed in view-mode content). A text holds no menu action of its own for a
++  command: the act, the tick and the font's values are stated once, in the row. The menu still says its own words
++  for a row where they differ from the command's name (`opts.label`, `opts.toolTip`).
+ 
+ ### 5.3 Dimming
+ 
+diff --git a/src/CommandCatalog.coffee b/src/CommandCatalog.coffee
+index 58a98db0..0d695741 100644
+--- a/src/CommandCatalog.coffee
++++ b/src/CommandCatalog.coffee
+@@ -1,10 +1,12 @@
+ # CommandCatalog -- THE ONE READER OF THE COMMAND TABLES. A COMMAND is one thing a person asks of what they are
+ # working on: make it bold, align it left, take the last step back. What each one is stands in ONE row of a table:
+ # its act, and the state it shows. A toolbar's cell reads its command's row through me (CommandButtonWdgt, which
+-# finds what to act on at each press).
++# finds what to act on at each press), and a widget's own menu builds its rows of the same commands from them
++# (addRowTo: a text's menu, over the text).
+ #
+ # A ROW IS NOT A MENU ROW'S RECORD (CommandSpec): a row here says what a command IS, whatever it is asked of, and
+-# holds no subject; a CommandSpec is one row of one menu, bound to its target.
++# holds no subject; a CommandSpec is one row of one menu, bound to its target. A menu's row for a command is a
++# CommandSpec all the same, made from the command's row for one subject (addRowTo), so nothing is stated twice.
+ #
+ # ⚠ A TABLE LIVES IN THE PART OF WHAT ITS ROWS NAME, as a product table does (ProductCatalog). CoreCommands is
+ # core's: what a text's style is asked, and the undo pair. AuthoringCommands is the authoring part's: what only
+@@ -118,6 +120,47 @@ class CommandCatalog
+   @_offValueOf: (flag, subject) ->
+     if flag.offValue? then subject[flag.offValue] else false
+ 
++  # A MENU'S ROW FOR A COMMAND OVER ONE SUBJECT, added to `menu`: what a widget's own menu shows of the commands a
++  # toolbar's cells show (a text's menu, over the text). The row says the command's name as a row words it
++  # (CommandPanelWdgt.rowLabelOfValue; opts.label where the menu words it otherwise, opts.toolTip its hover words),
++  # is ticked while the command's state is on for the subject, and acts as a press on the command's cell acts
++  # (performFromMenu; a choice opens its values beside the row, openChoiceFromMenu). opts.enablement is the menu's
++  # own answer to when its rows act (a text's: StringWdgt._editingRowEnablement).
++  #   The tick reads me, asked with the command and the subject, and the SUBJECT announces it: the state is the
++  # subject's, and every setter of it announces where it changes.
++  @addRowTo: (menu, commandName, subject, opts = {}) ->
++    label = opts.label ? CommandPanelWdgt.rowLabelOfValue commandName
++    if @rowOf(commandName).choice?
++      menu.addMenuItem label, CommandCatalog, "openChoiceFromMenu", arg1: commandName, arg2: subject, closesUnpinnedPopUps: false, opensSubmenu: true, toolTip: opts.toolTip, enablement: opts.enablement
++    else
++      reflection = if @showsAState commandName then MenuRowReflectionSpec.tickWhen CommandCatalog, "isOnFor", true, label, readerArguments: [commandName, subject], announcedBy: subject
++      menu.addMenuItem label, CommandCatalog, "performFromMenu", arg1: commandName, arg2: subject, toolTip: opts.toolTip, reflection: reflection, enablement: opts.enablement
++
++  # THE MENU ADAPTER. A menu/button action is dispatched as
++  #   target[action].call target, theButton, subject, arg1, arg2   (ButtonWdgt)
++  # so what a row carries necessarily rides slots 3 and 4, and the menu item arrives in slot 1. That fixed
++  # foreign convention is the only reason for the ignored slots -- code asking a command of a subject wants the
++  # plain perform above, because passing `undefined, undefined` to reach past a dispatcher's slots is the hole
++  # R3 names (docs/architecture/constructor-and-parameter-conventions.md). Here the command rides slot 3 and
++  # its subject slot 4.
++  @performFromMenu: (ignored, ignored2, commandName, subject) ->
++    @perform commandName, subject
++
++  # A CHOICE'S VALUES, opened beside the row that offers them (slot 1, the row: MenuWdgt.popUpAtHand): a row per
++  # value, ticked while it is the subject's (announced by the subject, where its setter changes it), and enabled as
++  # the row that opened them is (that row's own enablement record, which rows may share: it is immutable). The
++  # menu's target is the SUBJECT, which is how each row is handed it (chooseFromMenu).
++  @openChoiceFromMenu: (menuItem, ignored, commandName, subject) ->
++    menu = new MenuWdgt menuItem, target: subject, title: @rowOf(commandName).choice.title
++    for [ value, valueLabel ] in @choicesOf commandName
++      menu.addMenuItem valueLabel, CommandCatalog, "chooseFromMenu", arg1: value, arg2: commandName, reflection: (MenuRowReflectionSpec.tickWhen CommandCatalog, "chosenFor", value, valueLabel, readerArguments: [commandName, subject], announcedBy: subject), enablement: menuItem.rowEnablement
++    menu.popUpAtHand()
++
++  # the menu adapter of a choice's value row (performFromMenu has the shape): the menu's subject, which is the
++  # choice's, arrives in slot 2, the value rides slot 3 and the command slot 4
++  @chooseFromMenu: (ignored, subject, value, commandName) ->
++    @choose commandName, subject, value
++
+   # A CHOICE'S VALUES, each a [value, label] pair, in the order a menu shows them
+   @choicesOf: (commandName) ->
+     @rowOf(commandName).choice.of()
+diff --git a/src/SaveShortcutPromptWdgt.coffee b/src/SaveShortcutPromptWdgt.coffee
+index 828e0d3b..9515a3bc 100644
+--- a/src/SaveShortcutPromptWdgt.coffee
++++ b/src/SaveShortcutPromptWdgt.coffee
+@@ -58,7 +58,7 @@ class SaveShortcutPromptWdgt extends PromptWdgt
+     @okButton = new SimpleButtonWdgt target: @, action: "createReferenceAndCloseFromMenu", face: "OK", primary: true
+     @_addButtonsRowInto panel, [@dontSaveButton, @cancelButton, @okButton]
+ 
+-  # THE MENU ADAPTER for my own OK button (the shape StringWdgt.setFontNameFromMenu describes: a
++  # THE MENU ADAPTER for my own OK button (the shape CommandCatalog.performFromMenu describes: a
+   # menu/button action is dispatched through ButtonWdgt's four slots): it takes the name the user
+   # typed and the place the opener chose, so it has nothing to take from those slots. The name is
+   # deliberately NOT the family verb's — an arity-0 method called createReferenceAndClose would
+diff --git a/src/SimpleTextWdgt.coffee b/src/SimpleTextWdgt.coffee
+index 852fc390..5e334c63 100644
+--- a/src/SimpleTextWdgt.coffee
++++ b/src/SimpleTextWdgt.coffee
+@@ -150,7 +150,7 @@ class SimpleTextWdgt extends TextWdgt
+   # pin above, because `bang` is the one controller verb that IS specific to it.
+ 
+   # setText (above) + the inherited setFontSize / setFontName /
+-  # toggleWeight / toggleItalic / toggleIsPassword all re-flow the box AND nudge the
++  # setBold / setItalic / toggleIsPassword all re-flow the box AND nudge the
+   # container via StringWdgt::_reflowContainedTextThenInvalidateLayout (gated by FIT_BOX_TO_TEXT).
+   # setSoftWrap (above) re-lays the box itself, and flips my viewport's isTextLineWrapping while I
+   # am its lone text.
+diff --git a/src/Wallpaper.coffee b/src/Wallpaper.coffee
+index f65f2253..2b13e023 100644
+--- a/src/Wallpaper.coffee
++++ b/src/Wallpaper.coffee
+@@ -179,7 +179,7 @@ class Wallpaper
+     # follow, because they are views of this value rather than a redraw somebody remembered to do.
+     world.dataflow.markStale @
+ 
+-  # THE MENU ADAPTER (see StringWdgt.setFontNameFromMenu for the shape): a menu action is
++  # THE MENU ADAPTER (see CommandCatalog.performFromMenu for the shape): a menu action is
+   # dispatched as `target[action].call target, theButton, subject, arg1, arg2`, so the
+   # picked pattern rides slot 3 and the item itself slot 1.
+   setPatternFromMenu: (menuItem, ignored2, thePatternName) ->
+diff --git a/src/app-kit/OverflowChevronButtonWdgt.coffee b/src/app-kit/OverflowChevronButtonWdgt.coffee
+index bb68acb9..9b7ab56e 100644
+--- a/src/app-kit/OverflowChevronButtonWdgt.coffee
++++ b/src/app-kit/OverflowChevronButtonWdgt.coffee
+@@ -107,7 +107,7 @@ class OverflowChevronButtonWdgt extends IconButtonWdgt
+     toolCopy._fullDestroyNoSettle()
+     icon
+ 
+-  # THE MENU ADAPTER (see StringWdgt.setFontNameFromMenu for the shape): dispatch fills the
++  # THE MENU ADAPTER (see CommandCatalog.performFromMenu for the shape): dispatch fills the
+   # leading slots with the menu item + the menu's subject, so the cell this row stands for rides
+   # slot 3.
+   #   ONE DISPATCH CONTRACT, no per-family case: a row does what a TAP on its grid cell does, and
+diff --git a/src/basic-widgets/PanelWdgt.coffee b/src/basic-widgets/PanelWdgt.coffee
+index 8abebb8a..ebc9c1ed 100644
+--- a/src/basic-widgets/PanelWdgt.coffee
++++ b/src/basic-widgets/PanelWdgt.coffee
+@@ -55,7 +55,7 @@ class PanelWdgt extends ClippingWdgt
+   # ritual below (close to the shelf, make a shortcut, count the name). WorldWdgt.createDesktop is
+   # the one such caller: the Examples folder is an ExamplesFolderWindowWdgt, which fills itself on
+   # first open. Menu callers pass three arguments and get the plain folder, as before.
+-  # THE MENU ADAPTER (see StringWdgt.setFontNameFromMenu for the shape): the menu items
++  # THE MENU ADAPTER (see CommandCatalog.performFromMenu for the shape): the menu items
+   # carry no arguments at all, so both slots arrive empty and everything defaults.
+   makeFolderFromMenu: (ignored, ignored2, name, folderWindow) ->
+     @makeFolder name, folderWindow
+diff --git a/src/basic-widgets/StringWdgt.coffee b/src/basic-widgets/StringWdgt.coffee
+index 07a85364..746d11ed 100644
+--- a/src/basic-widgets/StringWdgt.coffee
++++ b/src/basic-widgets/StringWdgt.coffee
+@@ -1579,15 +1579,6 @@ class StringWdgt extends ControllerWdgt
+       world.noteStyleChanged @   # ... and my font is my style (see setHorizontalAlignment)
+     @_reflowContainedTextThenInvalidateLayout()
+ 
+-  # THE MENU ADAPTER. A menu/button action is dispatched as
+-  #   target[action].call target, theButton, subject, arg1, arg2   (ButtonWdgt)
+-  # so the picked font necessarily rides slot 3 and the menu item arrives in slot 1. That fixed
+-  # foreign convention is the only reason for the ignored slots — code setting a font wants the
+-  # plain setFontName above, because passing `undefined, undefined` to reach past a dispatcher's
+-  # slots is the hole R3 names (docs/architecture/constructor-and-parameter-conventions.md).
+-  setFontNameFromMenu: (ignored, ignored2, theNewFontName) ->
+-    @setFontName theNewFontName
+-
+   #: menus
+ 
+   # what a reflecting menu row reads to decide whether it is the ticked one
+@@ -1595,11 +1586,13 @@ class StringWdgt extends ControllerWdgt
+   # scripting API
+   currentFontName: -> @fontName
+ 
+-  # ONE READER PER STATE my text menu's rows tick on (_addTextMenuEntries), each announced where it changes: the
++  # ONE READER PER STATE: what a program reads my weight, my slant, my font and my alignment back by, and what
++  # my text menu's own rows tick on (_addTextMenuEntries: my header line, my mask, my vertical alignment and my
++  # fitting; the rows of a text COMMAND -- bold, italic, the font, a horizontal alignment -- are built from the
++  # command's row and tick on what it reads, CommandCatalog.addRowTo). Each is announced where it changes: the
+   # three rows of an alignment axis share their axis's reader, each ticked at its own value. A weight, slant,
+-  # header line or mask never set answers false, not undefined, so a row's comparison to true holds. Of
+-  # them, a program reads my weight, my slant and my alignment back by the same readers. Here: am I drawn
+-  # bold (setBold)?
++  # header line or mask never set answers false, not undefined, so a row's comparison to true holds. Here: am I
++  # drawn bold (setBold)?
+   # scripting API
+   drawsBold: -> !!@isBold
+   # am I drawn italic (setItalic)?
+@@ -1615,8 +1608,9 @@ class StringWdgt extends ControllerWdgt
+   currentFittingWhenBoundsTooSmall: -> @fittingSpecWhenBoundsTooSmall
+ 
+   # THE FONTS A FONTS MENU OFFERS, in menu order, each stack paired with the label it shows — ONE list
+-  # for every fonts menu (mine, and the text toolbar's font cell's, whose command names me: CoreCommands), so the
+-  # menus are built by iterating it rather than by hand-numbered rows.
++  # for every fonts menu (the one my menu's font row opens and the one the text toolbar's font cell opens, both
++  # built from the font command's row, which names me: CoreCommands), so the menus are built by iterating it
++  # rather than by hand-numbered rows.
+   # NB the "Treby" label intentionally differs from its trebuFontStack property name.
+   @fontStackMenuEntries: ->
+     [
+@@ -1636,26 +1630,6 @@ class StringWdgt extends ControllerWdgt
+   @isOfferedFont: (fontName) ->
+     fontName in (fontStack for [ fontStack ] in @fontStackMenuEntries())
+ 
+-  # My text menu's "Font" submenu, opened by that row (slot 1), beside which it stands
+-  # (MenuWdgt.popUpAtHand).
+-  fontsMenu: (menuItem, targetWidget)->
+-    menu = new MenuWdgt menuItem, target: targetWidget, title: "Fonts"
+-
+-    # Each row DECLARES that it shows my current font; it is born with the right tick and re-derives
+-    # it whenever I announce a change, here and in every other open copy of this menu. Nothing
+-    # indexes rows[1..9] any more — that hand-numbering broke the day anyone added a divider, and it
+-    # could only ever fix up the ONE menu whose item had just been clicked. A font is an edit, so
+-    # each row is enabled while I may be edited (_editingRowEnablement), its tick greyed with it.
+-    editable = @_editingRowEnablement()
+-    for [ fontStack, menuLabel ] in StringWdgt.fontStackMenuEntries()
+-      menu.addMenuItem menuLabel, @, "setFontNameFromMenu",
+-        arg1: fontStack
+-        reflection: MenuRowReflectionSpec.tickWhen @, "currentFontName", fontStack, menuLabel
+-        enablement: editable
+-
+-    menu.popUpAtHand()
+-
+-
+   # My menu: the base's entries, my text rows, then the ONE connection block every controller ends
+   # its menu with (ControllerWdgt._addTargetConnectionMenuEntries) — on every page, since what a
+   # text can connect to does not depend on which HTML file booted the world.
+@@ -1671,6 +1645,10 @@ class StringWdgt extends ControllerWdgt
+   # me, so content in VIEW mode (sitsInViewModeContent) offers none of them: it refuses restyling
+   # from my menu as it does from the editing tools (WorldWdgt.editableEditorFocus). A menu built in
+   # edit mode and left open across a flip greys them instead (_editingRowEnablement).
++  #   THE ROWS OF A TEXT COMMAND -- the font, bold, italic, and below the three alignments -- ARE THE COMMAND'S
++  # ROW, asked of me (CommandCatalog.addRowTo): the act, the tick and the font's menu of values are the ones the
++  # toolbar's cell of that command has, read from the one row that states the command (CoreCommands). Where my
++  # menu words a command otherwise than its name, the row is handed my words.
+   _addTextMenuEntries: (menu) ->
+     return if @sitsInViewModeContent()
+     editable = @_editingRowEnablement()
+@@ -1678,17 +1656,14 @@ class StringWdgt extends ControllerWdgt
+     menu.addMenuItem "Edit…", @, "editPopout", toolTip: "set this String's\ncontent", enablement: editable
+     menu.addMenuItem "Font size…", @, "fontSizePopout", toolTip: "set this String's\nfont point size", enablement: editable
+ 
+-    menu.addMenuItem "Font", @, "fontsMenu", closesUnpinnedPopUps: false, opensSubmenu: true, toolTip: "pick a font", enablement: editable
++    CommandCatalog.addRowTo menu, "change font", @, label: "Font", toolTip: "pick a font", enablement: editable
+ 
+     # a STATE is drawn as a TICK, never typed into a label (owner ruling 2026-11-18): each row keeps ONE label
+-    # whatever my state, and SHOWS the state through its reflection (MenuRowReflectionSpec.tickWhen over one reader
+-    # per state), so a menu left open re-ticks as the state changes by any route
+-    menu.addMenuItem "Bold", @, "toggleWeight",
+-      reflection: MenuRowReflectionSpec.tickWhen @, "drawsBold", true, "Bold"
+-      enablement: editable
+-    menu.addMenuItem "Italic", @, "toggleItalic",
+-      reflection: MenuRowReflectionSpec.tickWhen @, "drawsItalic", true, "Italic"
+-      enablement: editable
++    # whatever my state, and SHOWS the state through its reflection (a command's row through the command's own
++    # state; a row of mine through MenuRowReflectionSpec.tickWhen over one reader per state), so a menu left open
++    # re-ticks as the state changes by any route
++    CommandCatalog.addRowTo menu, "bold", @, enablement: editable
++    CommandCatalog.addRowTo menu, "italic", @, enablement: editable
+     menu.addMenuItem "Header line", @, "toggleHeaderLine",
+       reflection: MenuRowReflectionSpec.tickWhen @, "drawsHeaderLine", true, "Header line"
+       enablement: editable
+@@ -1700,20 +1675,15 @@ class StringWdgt extends ControllerWdgt
+ 
+   # my rows placing my text in my box -- alignment, then fitting -- the rest of my text rows
+   # (_addTextMenuEntries), and so offered only where I may be edited, and enabled only while I may
+-  # (_editingRowEnablement). Every alignment is offered, the current one ticked: the three rows of an axis read
+-  # that axis's ONE reader, each ticked at its own value.
++  # (_editingRowEnablement). Every alignment is offered, the current one ticked: the three rows of the horizontal
++  # axis are the three alignment commands' (each lit at its own value of my one alignment), the three of the
++  # vertical axis read that axis's ONE reader, each ticked at its own value.
+   _addAlignmentAndFittingMenuEntries: (menu) ->
+     editable = @_editingRowEnablement()
+     menu.addLine()
+-    menu.addMenuItem "← Align left", @, "alignLeft",
+-      reflection: MenuRowReflectionSpec.tickWhen @, "currentHorizontalAlignment", AlignmentSpecHorizontal.LEFT, "← Align left"
+-      enablement: editable
+-    menu.addMenuItem "∸ Align center", @, "alignCenter",
+-      reflection: MenuRowReflectionSpec.tickWhen @, "currentHorizontalAlignment", AlignmentSpecHorizontal.CENTER, "∸ Align center"
+-      enablement: editable
+-    menu.addMenuItem "→ Align right", @, "alignRight",
+-      reflection: MenuRowReflectionSpec.tickWhen @, "currentHorizontalAlignment", AlignmentSpecHorizontal.RIGHT, "→ Align right"
+-      enablement: editable
++    CommandCatalog.addRowTo menu, "align left", @, label: "← Align left", enablement: editable
++    CommandCatalog.addRowTo menu, "align center", @, label: "∸ Align center", enablement: editable
++    CommandCatalog.addRowTo menu, "align right", @, label: "→ Align right", enablement: editable
+ 
+     menu.addLine()
+     menu.addMenuItem "↑ Align top", @, "alignTop",
+@@ -1781,10 +1751,6 @@ class StringWdgt extends ControllerWdgt
+       @_setBoldNoSettle bold, @fitBold
+       world.noteStyleChanged @
+ 
+-  # my text menu's "Bold" row: the weight I draw in flipped
+-  toggleWeight: ->
+-    @setBold not @isBold
+-
+   # The NON-settling core of a weight change: my two weights set -- `bold` the one I draw in,
+   # `fitBold` the one my fit is measured in (fitBold; undefined measures me in `bold`) -- my repaint
+   # (my canvas font and, while it differs from it, my fit's weight are keys of my back buffer) and
+@@ -1821,10 +1787,6 @@ class StringWdgt extends ControllerWdgt
+       world.dataflow?.markNonValueChange @
+       @_reflowContainedTextThenInvalidateLayout()
+ 
+-  # my text menu's "Italic" row: my slant flipped
+-  toggleItalic: ->
+-    @setItalic not @isItalic
+-
+   # THE COLOUR I AM WRITTEN IN becomes `color` (a Color; none changes nothing): the verb a colour swatch
+   # calls on the text in its reach (DrawingInkButtonWdgt). My colour is my style, as my font and my
+   # weight are, but nothing mirrors it, so no one is told.
+diff --git a/src/basic-widgets/ViewportWdgt.coffee b/src/basic-widgets/ViewportWdgt.coffee
+index d9f379f9..a11548e1 100644
+--- a/src/basic-widgets/ViewportWdgt.coffee
++++ b/src/basic-widgets/ViewportWdgt.coffee
+@@ -665,7 +665,7 @@ class ViewportWdgt extends ScrollIndicatorHostWdgt
+     @_settleLayoutsAfter => @_invalidateLayout()
+     return policy
+ 
+-  # THE MENU ADAPTER (see StringWdgt.setFontNameFromMenu for the shape): the
++  # THE MENU ADAPTER (see CommandCatalog.performFromMenu for the shape): the
+   # menu items carry no arguments, and dispatch fills the leading slots with
+   # the menu item + the enclosing panel's target, so the real setter must not
+   # be wired directly.
+diff --git a/src/basic-widgets/Widget.coffee b/src/basic-widgets/Widget.coffee
+index 5ed49cba..f4d3ad50 100644
+--- a/src/basic-widgets/Widget.coffee
++++ b/src/basic-widgets/Widget.coffee
+@@ -3929,7 +3929,7 @@ class Widget extends TreeNode
+     @removeFromTree() if @parent?
+ 
+   # THE MENU ADAPTER for the "Create shortcut" item — the shape shared with
+-  # PanelWdgt.makeFolderFromMenu and StringWdgt.setFontNameFromMenu. ButtonWdgt dispatches a FIXED
++  # PanelWdgt.makeFolderFromMenu and CommandCatalog.performFromMenu. ButtonWdgt dispatches a FIXED
+   # 4-slot convention (`@target[@action].call @target, theButton, subject, arg1, arg2`), so a menu item
+   # carrying no arguments of its own still arrives with WIDGETS in the leading slots. Keeping the
+   # adapter separate from the verb is what lets createReference take the parameters IT wants: a menu
+diff --git a/src/macros/MACRO-PATTERNS.md b/src/macros/MACRO-PATTERNS.md
+index d479ae54..c35f31e7 100644
+--- a/src/macros/MACRO-PATTERNS.md
++++ b/src/macros/MACRO-PATTERNS.md
+@@ -282,7 +282,7 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
+   method, ticked while SCALEUP) flips SCALEUP→FLOAT with content in place: the auto-grown font SNAPS back to
+   the natural set size (the entries above assert each MODE; this asserts the live SWITCH). NB both fitting toggles call
+   `world.stopEditing()` — the caret is gone after them, which is exactly what makes the next law shootable: (2)
+-  `txt.toggleWeight()` twice (bold → normal weight, `:1034-1036`) is a perfect round-trip — the pre-bold and post-normal
++  `txt.setBold true` then `txt.setBold false` (bold → normal weight) is a perfect round-trip — the pre-bold and post-normal
+   shots share ONE reference dataHash (the no-op pixel-identical idiom; also the suite's only asserted BOLD pixels —
+   italic is the caret-glued entry's). (3) a paste with a LIVE selection REPLACES it (`CaretWdgt.processPaste` →
+   `insert` → `@target.deleteSelection()` first): dblClick a word, `clip = @copySelection_InputEvents()`,

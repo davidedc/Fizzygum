@@ -1,0 +1,24 @@
+Tests find a property tool by its command; each command's cell is pressed
+
+A property tool is found and made by its command's name
+(`w.commandName is "bold"`, `new CommandButtonWdgt "bold"`), not by a class
+per tool: the seventeen classes are one. The menu sweep finds the font cell
+the same way.
+
+New: macroEachCommandCellDoesItsOwnAct presses each text command's cell on a
+paragraph, on a sheet's selected cell and (an alignment) on a widget standing
+in a document's column, the expected style written out press by press. No
+test pressed the italic, format-as-code, font-size or fewer-decimals cells
+before, or read one of them as lit. It also writes out the tables' roster,
+so a row added later fails there until a test presses it.
+
+macroOverflowRowOfADimmedToolIsDisabled also holds that an overflow row
+carries a tick only where its command shows a state.
+
+Recaptured: three tests' pictures of the code browser and of a find's
+listing (the class lists lose the seventeen tool classes and gain the three
+tables' classes; fifteen fewer classes declare createAppearance), on both
+pointers and both densities.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01AUPvwXoN11PVtgwLXZDyrf

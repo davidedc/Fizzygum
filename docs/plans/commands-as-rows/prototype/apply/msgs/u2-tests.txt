@@ -1,0 +1,20 @@
+A text menu's command rows are held to the toolbar's cells, and to a saved world
+
+New: macroTextMenuRowsAreTheToolbarsCommands presses each command row of a
+paragraph's pinned menu and holds, press by press, the paragraph's style, the
+menu's ticked rows and the toolbar's lit cells; then presses the cells and
+reads the menu's ticks; then presses a row of a copy of the menu. No test
+pressed the menu's Align left row before.
+
+The serialization rig gains world.pinnedTextMenu.commandRowsActAfterSnapshot:
+a pinned text menu's Bold row, saved ticked, is ticked in the loaded world,
+its target the command catalog, and its press unbolds the loaded text.
+
+Three tests call the text's setters where they called its menu's toggles
+(setBold where toggleWeight, setItalic where toggleItalic).
+
+Recaptured: ten tests' pictures of an inspector on a text (its method list
+is four names shorter), on both pointers and both densities.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01AUPvwXoN11PVtgwLXZDyrf

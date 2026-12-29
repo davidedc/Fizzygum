@@ -1,0 +1,14 @@
+the build: /Users/davidedellacasa/code/Fizzygum-all/Fizzygum-tests/.scratch/commands-as-data/proof/Fizzygum-all/Fizzygum-builds/latest
+ok    two pinned menus stand: the text's own and its Fonts: 2
+ok    the copy's Bold row bolds the text; both menus' Bold rows tick: true,true,true
+ok    the copy's Align right row aligns it right; both tick: true,true,true
+ok    the Fonts copy's Georgia row sets the font; both tick: true,true,true
+ok    a copied row's target and its tick's source are the catalog itself: true,true
+ok    the snapshot names the catalog as a class: true
+ok    the loaded world has the text and both menus, none the old ones: true,true,true,true
+ok    as loaded: bold, right, Georgia, each ticked: true,true,true
+ok    the loaded Bold row unbolds the LOADED text and loses its tick: false,false
+ok    the loaded Italic row slants it and ticks: true,true
+ok    the loaded Fonts menu's Times row sets the font; Times ticked, Georgia not: true,true,false
+ok    the loaded font row opens a Fonts menu of nine, Times ticked: 9,true
+errors: none

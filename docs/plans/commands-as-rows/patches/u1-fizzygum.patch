@@ -1,0 +1,2324 @@
+diff --git a/buildSystem/check-layering-selftest.js b/buildSystem/check-layering-selftest.js
+index 0d48dca3..ac865a93 100644
+--- a/buildSystem/check-layering-selftest.js
++++ b/buildSystem/check-layering-selftest.js
+@@ -301,10 +301,10 @@ proveGate({
+       label: 'a second call on a marked line',
+       plants: topUp ? { 'BiteProofAGTopUpWdgt.coffee': cls('BiteProofAGTopUpWdgt', ...Array.from({ length: topUp }, (_, i) =>
+         [`  _biteProofTopUp${i}: (w) ->`, '    w.setText "j"   # settling-call-sanctioned: the bite-proof fixture, a top-up']).flat()) } : {},
+-      edits: [['authoring/FormatAsCodeButtonWdgt.coffee', /(\n    subject\.setFontName fontName)(?=\n)/, '$1; subject.setFontSize 12']],
+-      expect: { AG_MARKER_COUNT_ABOVE_CEILING: /^  \[A\]\[G\] \d+ settling calls excused by # settling-call-sanctioned \(ceiling \d+\) — .*src\/authoring\/FormatAsCodeButtonWdgt\.coffee:(\d+), src\/authoring\/FormatAsCodeButtonWdgt\.coffee:\1\b/m },
++      edits: [['basic-widgets/CaretWdgt.coffee', /(\n    @target\.setText state\.textContent)(?=\n)/, '$1; @target.setFontSize 12']],
++      expect: { AG_MARKER_COUNT_ABOVE_CEILING: /^  \[A\]\[G\] \d+ settling calls excused by # settling-call-sanctioned \(ceiling \d+\) — .*src\/basic-widgets\/CaretWdgt\.coffee:(\d+), src\/basic-widgets\/CaretWdgt\.coffee:\1\b/m },
+       advised: ['AG_MARKER_COUNT_ABOVE_CEILING'],
+-      absent: [/\[A\] low-level _actOn\(\) calls self-settling text setter/],
++      absent: [/\[A\] low-level _bringTextAndCaretToState\(\) calls self-settling text setter/],
+     };
+   })()],
+ });
+diff --git a/buildSystem/check-layering.js b/buildSystem/check-layering.js
+index 40642c5e..386d1daa 100644
+--- a/buildSystem/check-layering.js
++++ b/buildSystem/check-layering.js
+@@ -408,7 +408,11 @@ const SETTLING_CALL_SANCTION = /#\s*settling-call-sanctioned:\s*\S/;
+ // methods went with the classes they stood in, and what they did is done by public methods, which need no marker:
+ // ElasticWindowCreatorButtonWdgt._createWidgetToBeHandled's title is AuthoringProducts.elasticPanel's, and
+ // ToolbarCreatorButtonWdgt._buildToolWindow's hug is ToolbarWdgt.inAWindowOfMyOwn's.
+-const SETTLING_CALL_MARKER_CEILING = 36;
++// Lowered 36 -> 30 on 2026-12-28 (the commands-as-rows plan's U1: a property tool is a row of a command table). Six
++// low-level methods went with the classes they stood in -- the _actOn of the bold, italic, format-as-code, two
++// font-size and slider-in-cell tools -- and what they did is done by a public method, which needs no marker:
++// CommandCatalog.perform, called by a cell's press (CommandButtonWdgt.activated).
++const SETTLING_CALL_MARKER_CEILING = 30;
+ // [H] a GUARD return: a bare `return`, or a postfix `return if … / return unless …`. NOT `return <value>`
+ // (that is a legit return-the-result, e.g. `return @_settleLayoutsAfter => …` — what follows `return` is an
+ // expression, not if/unless/end-of-line). This is the early-return guard that should live INSIDE the
+diff --git a/buildSystem/check-scripting-api-statements-selftest.js b/buildSystem/check-scripting-api-statements-selftest.js
+index 03b46ebc..5012e038 100644
+--- a/buildSystem/check-scripting-api-statements-selftest.js
++++ b/buildSystem/check-scripting-api-statements-selftest.js
+@@ -2,11 +2,10 @@
+ // check-scripting-api-statements-selftest.js — check-scripting-api-statements.js proved able to BITE, by running the
+ // REAL gate on a planted copy of src/ (lib/planted-src.js). The control carries both statements the gate passes: a class
+ // with a click of its own naming the marked call that does it, and a class with a press of its own saying why it has
+-// none, and a tool owning no gesture hook whose act is a verb of its own naming the call; it passes at its budget (the
+-// three counted as stated, not as unstated: a verb counts as owning its act). Then every statement rule, each in a file
++// none; it passes at its budget (the two counted as stated, not as unstated). Then every statement rule, each in a file
+ // of its own: a statement naming a member that carries no marker, a class no file declares, a static its class lacks; a
+ // statement naming no call, a reason left empty, two statements in one class, a name that is no <Class>.<member>; a
+-// statement in a class owning no gesture hook and declaring no verb; a verb of its own stated nowhere. The budget, with as many unstated classes as take it one over. And a run
++// statement in a class owning no gesture hook. The budget, with as many unstated classes as take it one over. And a run
+ // reads INVALID (exit 2): the one call of a hook taken out of the copy (CaretWdgt's escalated reactToKeystroke), so the
+ // table names a gesture the product no longer dispatches. Run by buildSystem/run-selftests.js on every build.
+ 
+@@ -14,7 +13,7 @@ const path = require('path');
+ const { proveGate } = require('./lib/planted-src');
+ 
+ const GATE = path.join(__dirname, 'check-scripting-api-statements.js');
+-const PASSING_SUMMARY = /^\[scripting-api-statements\] \d+ classes own a gesture hook and \d+ declare a verb: \d+ state their calls, \d+ say why they have none, \d+ state neither \(budget \d+\) -- OK$/m;
++const PASSING_SUMMARY = /^\[scripting-api-statements\] \d+ classes own a gesture hook: \d+ state their calls, \d+ say why they have none, \d+ state neither \(budget \d+\) -- OK$/m;
+ 
+ const text = (lines) => lines.join('\n') + '\n';
+ 
+@@ -36,14 +35,6 @@ const REASONED = text([
+   '',
+   '  pressBegan: -> false',
+ ]);
+-const VERB_STATED = text([
+-  '# BiteProofVerbStated: a tool whose act is its verb, the call a program makes for it stated',
+-  '# scripting API calls: BiteProofStated.doIt',
+-  'class BiteProofVerbStated extends Widget',
+-  '',
+-  '  verb: "doIt"',
+-]);
+-const VERB_UNSTATED = text(['class BiteProofVerbUnstated extends Widget', '', '  verb: "doIt"']);
+ const UNMARKED_CALL = text([
+   '# scripting API calls: BiteProofUnmarkedCall.plain, NoSuchClassAnywhere.thing, BiteProofUnmarkedCall.@nothing',
+   'class BiteProofUnmarkedCall extends Widget',
+@@ -67,7 +58,7 @@ proveGate({
+   gate: GATE,
+   pass: /^\[scripting-api-statements\] OK/m,
+   control: {
+-    plants: { 'BiteProofStated.coffee': STATED, 'BiteProofReasoned.coffee': REASONED, 'BiteProofVerbStated.coffee': VERB_STATED },
++    plants: { 'BiteProofStated.coffee': STATED, 'BiteProofReasoned.coffee': REASONED },
+     absent: [/BiteProof/],
+     lines: [PASSING_SUMMARY],
+   },
+@@ -80,12 +71,11 @@ proveGate({
+       label: 'every statement rule, each file planting one',
+       plants: { 'BiteProofStated.coffee': STATED, 'BiteProofUnmarkedCall.coffee': UNMARKED_CALL, 'BiteProofNoCall.coffee': NO_CALL,
+         'BiteProofNoReason.coffee': NO_REASON, 'BiteProofTwoStatements.coffee': TWO, 'BiteProofBadName.coffee': BAD_NAME,
+-        'BiteProofNoGesture.coffee': NO_GESTURE, 'BiteProofVerbUnstated.coffee': VERB_UNSTATED },
++        'BiteProofNoGesture.coffee': NO_GESTURE },
+       expect: {
+         STATEMENT_NAMES_AN_UNMARKED_CALL: /^ {2}STATEMENT_NAMES_AN_UNMARKED_CALL {2}BiteProofUnmarkedCall\.coffee:1 {2}BiteProofUnmarkedCall names BiteProofUnmarkedCall\.plain: its own comment does not end in the `# scripting API` line$/m,
+         STATEMENT_MALFORMED: /^ {2}STATEMENT_MALFORMED {2}BiteProofNoCall\.coffee:1 {2}BiteProofNoCall's `# scripting API calls:` names no call$/m,
+-        STATEMENT_WITHOUT_A_GESTURE: /^ {2}STATEMENT_WITHOUT_A_GESTURE {2}BiteProofNoGesture\.coffee:1 {2}BiteProofNoGesture owns none of the gesture hooks \(.*\) and declares no verb: its statement states nothing$/m,
+-        VERB_UNSTATED: /^ {2}VERB_UNSTATED {2}BiteProofVerbUnstated\.coffee:3 {2}BiteProofVerbUnstated declares the verb "doIt", the act its press performs, and states neither the calls a program makes for it nor why it has none$/m,
++        STATEMENT_WITHOUT_A_GESTURE: /^ {2}STATEMENT_WITHOUT_A_GESTURE {2}BiteProofNoGesture\.coffee:1 {2}BiteProofNoGesture owns none of the gesture hooks \(.*\): its statement states nothing$/m,
+       },
+       lines: [
+         /^ {2}STATEMENT_NAMES_AN_UNMARKED_CALL {2}BiteProofUnmarkedCall\.coffee:1 {2}BiteProofUnmarkedCall names NoSuchClassAnywhere\.thing: no class NoSuchClassAnywhere$/m,
+@@ -93,13 +83,12 @@ proveGate({
+         /^ {2}STATEMENT_MALFORMED {2}BiteProofNoReason\.coffee:1 {2}BiteProofNoReason's `# no-scripting-api:` gives no reason$/m,
+         /^ {2}STATEMENT_MALFORMED {2}BiteProofTwoStatements\.coffee:2 {2}BiteProofTwoStatements's comment holds 2 statements: one says it$/m,
+         /^ {2}STATEMENT_MALFORMED {2}BiteProofBadName\.coffee:1 {2}"just a phrase" is no <Class>\.<member> or <Class>\.@<member>$/m,
+-        // every line above, and no other: 3 unmarked calls, 4 malformed, 1 without a gesture, 1 verb unstated
+-        /^\[scripting-api-statements\] FAIL — 9 problem\(s\):$/m,
++        // every line above, and no other: 3 unmarked calls, 4 malformed, 1 without a gesture
++        /^\[scripting-api-statements\] FAIL — 8 problem\(s\):$/m,
+       ],
+       absent: [otherRuleOn('STATEMENT_NAMES_AN_UNMARKED_CALL', 'BiteProofUnmarkedCall'), otherRuleOn('STATEMENT_MALFORMED', 'BiteProofNoCall'),
+         otherRuleOn('STATEMENT_MALFORMED', 'BiteProofNoReason'), otherRuleOn('STATEMENT_MALFORMED', 'BiteProofTwoStatements'),
+         otherRuleOn('STATEMENT_MALFORMED', 'BiteProofBadName'), otherRuleOn('STATEMENT_WITHOUT_A_GESTURE', 'BiteProofNoGesture'),
+-        otherRuleOn('VERB_UNSTATED', 'BiteProofVerbUnstated'),
+         /BiteProofStated/, /^ {2}UNSTATED_CLASSES_ABOVE_BUDGET/m],
+     }, {
+       label: 'the unstated classes over the budget',
+diff --git a/buildSystem/check-scripting-api-statements.js b/buildSystem/check-scripting-api-statements.js
+index 65628c2e..38df8062 100644
+--- a/buildSystem/check-scripting-api-statements.js
++++ b/buildSystem/check-scripting-api-statements.js
+@@ -14,10 +14,8 @@
+ // as check-method-categories.js reads it); what it inherits is stated where it is declared. A right click is not among
+ // them: it opens a menu, whose rows have one generic call (a row by its label) and a sweep (menusweep), as a pin has
+ // (`wirePinTo`, pinsweep).
+-//   A tool whose act is DATA -- a `verb:` its own class declares, a method's name as a string
+-// (EditorContentPropertyChangerButtonWdgt's family: the press calls it on the subject the tool acts on) -- owns that
+-// act as a class owning a hook owns its gesture, wherever the press itself is handled: it states, in the same one line,
+-// the marked calls a program makes for the act, or why it has none.
++//   A tool whose act is DATA states its calls where its press is handled: the one cell class of the command tables
++// (CommandButtonWdgt) owns the press of every command, and names the marked calls a program makes for their acts.
+ //
+ // THE PRODUCT'S OWN READING: the tree's Class.coffee, loaded by lib/meta-compiler.js, parses every class file
+ // (`_parsedSource`), so a member, its comment and the class's comment are what the page reads. Only src/ is judged: a
+@@ -29,10 +27,8 @@
+ //                                               page's one reader of it, Class.marksAScriptingApiCall)
+ //   STATEMENT_MALFORMED (B, zero)               a statement naming no call or giving no reason, a name that is not
+ //                                               `<Class>.<member>` or `<Class>.@<member>`, or two statements in one class
+-//   STATEMENT_WITHOUT_A_GESTURE (B, zero)       a statement in a class that owns no gesture hook and declares no verb: there
+-//                                               is nothing to state
+-//   VERB_UNSTATED (B, zero)                     a class declaring a `verb:` of its own that states neither the calls a
+-//                                               program makes for its act nor why it has none
++//   STATEMENT_WITHOUT_A_GESTURE (B, zero)       a statement in a class that owns no gesture hook: there is nothing to
++//                                               state
+ //   UNSTATED_CLASSES_ABOVE_BUDGET (C)           the classes owning a gesture hook and stating neither are more than
+ //                                               UNSTATED_CLASSES_BUDGET
+ //
+@@ -75,11 +71,14 @@ const GESTURE_HOOKS = ['pressBegan', 'pressMoved', 'pressEnded', 'pressCancelled
+ // the classes owning a gesture hook and stating neither — recorded 2026-12-12, the day this gate first read the tree:
+ // 50 own one, and 7 were stated with it (Widget, PanelWdgt, VerticalStackPanelWdgt, CellWdgt and CanvasGlassTopWdgt their
+ // calls; WorldWdgt and MenuItemWdgt why none); lowered whenever fewer remain, and raised only in the change that needs
+-// it, its dated reason beside the number. Lowered 43 -> 42 on 2026-12-12 (the words-and-api follow-up's Q9c): the tool
+-// family's base, EditorContentPropertyChangerButtonWdgt, says why its press owes none -- each tool states its verb's.
++// it, its dated reason beside the number. Lowered 43 -> 42 on 2026-12-12 (the words-and-api follow-up's Q9c): the
++// property tools' base class said why its press owed none, each tool stating the call of its own act.
+ // Lowered 42 -> 41 on 2026-12-20 (the marks-as-widgets plan's P5): a drawing, StretchableCanvasWdgt, states its calls
+ // (a stroke on it, strokeThrough; a drop on it, Widget.embed), the stroke's call the drawing's own.
+-const UNSTATED_CLASSES_BUDGET = 41;
++// Lowered 41 -> 40 on 2026-12-28 (the commands-as-rows plan's U1): the property tools are rows of the command tables,
++// shown by one cell class that states the calls of all their acts (CommandButtonWdgt); the snippets tool, a class
++// that owned a press and stated nothing, is one of the rows.
++const UNSTATED_CLASSES_BUDGET = 40;
+ 
+ const MARK = '# scripting API';
+ const CALLS = /^#\s*scripting API calls:(.*)$/;
+@@ -137,13 +136,6 @@ const isMethodOf = (rec, member, isStatic) => {
+   const source = rec[isStatic ? 'staticPropertiesSources' : 'nonStaticPropertiesSources'][member];
+   return typeof source === 'string' && isAFunction(source) !== undefined;
+ };
+-// the verb a class declares of its own -- `verb: "setBold"`, a method's name as a string -- or undefined
+-const VERB = /^\s*(["'])([A-Za-z_$][\w$]*)\1\s*$/;
+-const ownVerbOf = (rec) => {
+-  const source = rec.nonStaticPropertiesSources.verb;
+-  const m = typeof source === 'string' ? VERB.exec(source) : null;
+-  return m ? m[2] : undefined;
+-};
+ 
+ // every hook still dispatched: some src code names it, as a member called (`.hook`) or a name handed on (`"hook"`),
+ // other than its own definitions
+@@ -158,7 +150,7 @@ if (uncalled.length) {
+ 
+ // ---- judge
+ const failures = [];
+-let owning = 0, verbs = 0, stating = 0, reasoned = 0, unstated = 0;
++let owning = 0, stating = 0, reasoned = 0, unstated = 0;
+ const unstatedNames = [];
+ for (const f of files) {
+   if (f.harness || !f.rec) continue;
+@@ -170,23 +162,18 @@ for (const f of files) {
+     return `${f.name}:${i + 1}`;
+   };
+   const statements = rec.classComment.split('\n').map((l) => l.trim()).filter((l) => CALLS.test(l) || NONE.test(l));
+-  const verb = ownVerbOf(rec);
+   if (hooks.length) owning++;
+-  if (verb) verbs++;
+   if (statements.length > 1) {
+     failures.push(rules.fired('STATEMENT_MALFORMED', `  STATEMENT_MALFORMED  ${lineOf(statements[1])}  ${rec.name}'s comment holds ${statements.length} statements: one says it`));
+     continue;
+   }
+   if (!statements.length) {
+-    if (verb) {
+-      const at = f.lines.findIndex((l) => /^ {2}verb:/.test(l));
+-      failures.push(rules.fired('VERB_UNSTATED', `  VERB_UNSTATED  ${f.name}:${at + 1}  ${rec.name} declares the verb "${verb}", the act its press performs, and states neither the calls a program makes for it nor why it has none`));
+-    } else if (hooks.length) { unstated++; unstatedNames.push(rec.name); }
++    if (hooks.length) { unstated++; unstatedNames.push(rec.name); }
+     continue;
+   }
+   const s = statements[0];
+-  if (!hooks.length && !verb) {
+-    failures.push(rules.fired('STATEMENT_WITHOUT_A_GESTURE', `  STATEMENT_WITHOUT_A_GESTURE  ${lineOf(s)}  ${rec.name} owns none of the gesture hooks (${GESTURE_HOOKS.join(', ')}) and declares no verb: its statement states nothing`));
++  if (!hooks.length) {
++    failures.push(rules.fired('STATEMENT_WITHOUT_A_GESTURE', `  STATEMENT_WITHOUT_A_GESTURE  ${lineOf(s)}  ${rec.name} owns none of the gesture hooks (${GESTURE_HOOKS.join(', ')}): its statement states nothing`));
+     continue;
+   }
+   const none = NONE.exec(s);
+@@ -231,7 +218,7 @@ if (unstated > UNSTATED_CLASSES_BUDGET) {
+   notes.push(`  NOTE ${unstated} classes own a gesture hook and state nothing: lower UNSTATED_CLASSES_BUDGET to ${unstated} here, to lock the gain in`);
+ }
+ 
+-console.log(`${TAG} ${owning} classes own a gesture hook and ${verbs} declare a verb: ${stating} state their calls, ${reasoned} say why they have none, ` +
++console.log(`${TAG} ${owning} classes own a gesture hook: ${stating} state their calls, ${reasoned} say why they have none, ` +
+   `${unstated} state neither (budget ${UNSTATED_CLASSES_BUDGET}) -- ${notes.length ? 'UNDER' : 'OK'}`);
+ for (const n of notes) console.log(n);
+ if (ARGV.includes('--list')) for (const n of unstatedNames.sort()) console.log(`  unstated: ${n}`);
+@@ -240,5 +227,5 @@ if (failures.length) {
+   for (const l of failures) console.error(l);
+   process.exit(1);
+ }
+-console.log(`${TAG} OK -- every statement names marked calls or a reason, in a class with a gesture or a verb of its own; every verb stated; the unstated classes at or under their budget.`);
++console.log(`${TAG} OK -- every statement names marked calls or a reason, in a class with a gesture of its own; the unstated classes at or under their budget.`);
+ process.exit(0);
+diff --git a/docs/architecture/lint-and-static-checks.md b/docs/architecture/lint-and-static-checks.md
+index 5de79549..b48586dc 100644
+--- a/docs/architecture/lint-and-static-checks.md
++++ b/docs/architecture/lint-and-static-checks.md
+@@ -199,7 +199,7 @@ Arcs: `docs/archive/bite-proofs-plan.md`, `docs/archive/every-gate-bites-plan.md
+ | widget-conformance `--gate` | `buildSystem/census-widget-conformance.js --gate` | row 23 | the two OBJECTIVE facets of the widget-practices survey: **instance fields written but never DECLARED at class level** (until declared, a lazily-initialised field is invisible to duplication, serialization and the inspector) and **`_reLayout` prologue copies** (classes not taking `Widget._reLayoutWithOwnContents`). It reads a class's CODE only — comments and block strings out: a block string is data even when it holds CoffeeScript (code a string carries runs where it is compiled, so an `@<field> =` in one is no field of the class whose file holds it). Its default, gate-less run is the advisory census (§3c) | inline `BASELINE_UNDECLARED_CLASSES`/`_FIELDS` = **0/0** and `BASELINE_PROLOGUE_COPIES` = **7**. ⚠ **A BASELINE HERE IS A FLOOR, NOT A ZERO** — undeclared fields reached a true 0/0, so that one IS an inventory; prologue copies stay at 7 (two deliberate non-conversions plus five genuinely different shapes), each named in the script |
+ | identical-override `--gate` | `buildSystem/census-hierarchy-duplication.js --gate` | row 34 | an override whose signature (its parameter list, read to the balanced parenthesis, and its arrow) and body equal the NEAREST definition of its name up the chain (a nearer FIELD of the name is what the class inherits, so no finding), with no `super` in its body (read on the bare view: a `super` in a string or a comment is none), is the same code with nothing bound to its class — a member compiles on its own, so a free name binds the same wherever the text stands, and `@` is the same receiver — so deleting it cannot change what a call does; two empty bodies count. It is a second place to edit that does nothing (the round-4 sweep that first cleared them: [`../archive/duplication-triage-2026-07-15-hierarchy-round4.md`](../archive/duplication-triage-2026-07-15-hierarchy-round4.md)). Rule `IDENTICAL_OVERRIDE`. An identical body that holds `super` is NOT judged (a `super` binds to the class it is written in) and stays advisory with the rest of the census (§3c). Reads source definitions: a harness `installOnto` that replaced a member its target defines would escape it (none does) | hard ZERO; `# identical-override-sanctioned: <why>` on the header line or in the comment block directly above, for a copy kept because its prototype must OWN the member (currently ZERO sites) |
+ | method categories | `buildSystem/check-method-categories.js` | row 35 | the `#:` category marker ([`method-categories.md`](method-categories.md)), read through the product's own parse (`src/meta/Class.coffee`, loaded by `lib/meta-compiler.js`) and its own method reading (`Widget.functionLiteralReading`): a `#:` line the parse does not read as a marker — inside a member's code, above the `class` line, in a file with no class (`MARKER_MISPLACED`) or a name that is not lower-case words with one space between two, holds a word opening with `extends`, which the boot dependency scan reads as an edge, or is `all`, the code browser's row of every member (`CATEGORY_NAME_MALFORMED`); a line the parse DROPS that is code, never compiled (`STASH_HOLDS_CODE`, class A); a marker with no instance method under it (`EMPTY_CATEGORY`); in a class that names a category, an instance method above its first marker (`MARKED_CLASS_UNMARKED_METHOD`); the classes holding an instance method and naming no category above their repo's budget (`UNMARKED_CLASSES_ABOVE_BUDGET`, class C). Exit 2 when a reading it needs is gone or the lines and the parse disagree | inline `UNMARKED_CLASSES_BUDGET`, one number per repo (Fizzygum's src, the tests repo's harness), each with its dated reason, falling as classes are marked; the other rules hard ZERO, no marker |
+-| scripting-API statements | `buildSystem/check-scripting-api-statements.js` | row 36 | a class with gestures of its own — it declares a press hook, a click's or a double click's handler, a key hook or a drop hook (`GESTURE_HOOKS`: the names the pointer and the key route dispatch; a right click is a menu's, held by menusweep) — says in its CLASS COMMENT which calls marked `# scripting API` do what its gestures do (`# scripting API calls: <Class>.<member>, …`) or why it owes none (`# no-scripting-api: <why>`), read through the product's own parse as check-method-categories reads it: a named call that is no marked method (`STATEMENT_NAMES_AN_UNMARKED_CALL`), a statement with no call or no reason, two statements, a name that is no `<Class>.<member>` (`STATEMENT_MALFORMED`), a statement in a class with no gesture hook and no verb (`STATEMENT_WITHOUT_A_GESTURE`); a tool whose act is DATA — a `verb:` its own class declares, which the family's press calls on its subject — states the calls a program makes for that act as a gesture's owner does, and one stating nothing fails (`VERB_UNSTATED`); the classes stating neither held to a budget that falls (`UNSTATED_CLASSES_ABOVE_BUDGET`). A hook in its table that no src code calls any more is INVALID (the table names a gesture the product no longer dispatches). Blind to whether the named calls do what the gestures do and whether a reason is a good one (a review question), to a gesture under a name the table does not hold (a wheel is its scroller's `scrolledBy`; a hover is no act), and to the harness | inline `UNSTATED_CLASSES_BUDGET` |
++| scripting-API statements | `buildSystem/check-scripting-api-statements.js` | row 36 | a class with gestures of its own — it declares a press hook, a click's or a double click's handler, a key hook or a drop hook (`GESTURE_HOOKS`: the names the pointer and the key route dispatch; a right click is a menu's, held by menusweep) — says in its CLASS COMMENT which calls marked `# scripting API` do what its gestures do (`# scripting API calls: <Class>.<member>, …`) or why it owes none (`# no-scripting-api: <why>`), read through the product's own parse as check-method-categories reads it: a named call that is no marked method (`STATEMENT_NAMES_AN_UNMARKED_CALL`), a statement with no call or no reason, two statements, a name that is no `<Class>.<member>` (`STATEMENT_MALFORMED`), a statement in a class with no gesture hook (`STATEMENT_WITHOUT_A_GESTURE`); a tool whose act is DATA — a command's row — states its calls where its press is handled, the one cell class of every command (`CommandButtonWdgt`) naming the calls of all their acts; the classes stating neither held to a budget that falls (`UNSTATED_CLASSES_ABOVE_BUDGET`). A hook in its table that no src code calls any more is INVALID (the table names a gesture the product no longer dispatches). Blind to whether the named calls do what the gestures do and whether a reason is a good one (a review question), to a gesture under a name the table does not hold (a wheel is its scroller's `scrolledBy`; a hover is no act), and to the harness | inline `UNSTATED_CLASSES_BUDGET` |
+ | code-stamped-caches | `buildSystem/check-code-stamped-caches.js` | row 37 | a cache of what running code computed is stamped with the code's version, so an edit of that code reaches it ([`widget-authoring-guidelines.md`](widget-authoring-guidelines.md) §4.5). It reads every NEVER-SAVED store (a field in the class chain's `@serializationTransients`, or a class's own) that is FILLED WHERE EMPTY (`?=`, under a guard asking `!@x?`, below `return @x if @x?`, a keyed `.set` beside a `.has`/`.get`) with a computed value; `new X`, a literal, a function and a value the method was handed pass. Each must be an `LRUCache` (it stamps itself), be filled by a method reading a version `WorldWdgt.noteCodeStepped` steps (the versions are read from that method, never listed), say `falls-with: <store>` (CHECKED: the store is stamped, and a method letting it go lets the field go), or say `not-a-cache: <what it is>`. ⚠ Blind to a store emptied and filled in two methods, the filler never asking (a mark's raster); to a field its class does not declare never-saved (`BackBuffer`'s, on a class no save reaches); to a memo refilled when a key beside it moves; to a write through an alias or from another class through an instance | — (HARD, 0) |
+ | back-buffer-memos | `buildSystem/check-back-buffer-memos.js` | row 24 | a widget keeps no memo of its back buffer: every `@field` a back-buffer builder (`_createRefreshOrGetBackBuffer`, plus the same-file methods it reaches through `@name`, transitively) ASSIGNS must be a serialization transient of the class chain (merged up `extends` the way `classStaticListMergedUpTheChain` merges at runtime — each class's OWN list) or a field declared saved content. The back buffer is itself a transient, so a memo of it that rides a save outlives the raster it describes and the restored widget skips the paint it needs. Reads ALL of `src/`, every part shipped or not (the two measured cases, a bitmap restored BLACK and a letterbox restored in its paper colour, lived in the video player, deleted 2026-11-13). A KEYED builder (it answers from `world.cacheForImmutableBackBuffers`: StringWdgt, TextWdgt, PaletteWdgt — no per-instance raster to describe) is read for its own body only. ⚠ Blind to a memo written outside the builder's reach (an onload or step handler), to cross-file and dynamic calls, and to writes through an alias; refuses LOUDLY a builder whose header the shared matcher cannot see; exit 2 when it found no builder at all | `# saved-content: <what makes it content>` on or directly above the field declaration (ONE site: `CanvasWdgt.drawnRaster`) |
+ | page-loaded-elements | `buildSystem/check-page-loaded-elements.js` | row 25 | an element the page loads is a PAGE FACT derived from its holder's own path: every `@field` a class ASSIGNS an element (`new Image`/`new Audio`, `document.createElement` of an img, video or audio — any call spelling) must be (a) a serialization transient of the class chain (the same `extends` merge as back-buffer-memos) and (b) re-made by the chain, which defines BOTH `_afterDeserialization` and `_reactToBeingCopied` — because neither walker carries an element (the Serializer has no encoder and refuses one, the Duplicator leaves the field `undefined`; `serialization-duplication-reference.md` §5). Reads ALL of `src/`, every part; no class holds such an element today (its two holders went with the video player, 2026-11-13), and the gate stands for the next. An element constructed into no field is refused as unattributed unless marked. ⚠ Blind to an element reached without construction syntax on the line (handed in, returned by a helper in another file — the helper's own line is refused), to one stored INTO a field's contents (`@a.b = …`), and to a hook that exists but does not re-make the element ((b) asks that both hooks are DEFINED); refuses LOUDLY a hook header the shared matcher cannot see; exit 2 when it found no element construction at all | `# page-element-not-held: <reason>` on or directly above the constructing line (ONE site: the Deserializer's `$Canvas` decoder image) |
+@@ -738,7 +738,7 @@ Every gate, rule and token, by class:
+ | every token of `GATE_TOKENS` (`Fizzygum-tests/scripts/lib/gate-tokens.js`), and the runners' `UNTOKENIZED_CONSOLE_ERROR` and `UNCAUGHT_PAGE_ERROR` | A | the world is wrong: geometry, layout, paint, step, input, storage, lifetime, boot (a stale allowlist entry's one answer is to delete it). `PAINT_ERROR`, `STEP_ERROR` and `INPUT_ERROR` are excused only in a test whose subject throws on purpose (`expectsCaughtErrors`, with its reason) |
+ | `NOT_GATED` (`DATAFLOW_ERROR`, `FIZZYGUM_USE_SWCANVAS`) | none | not a gate: a green run emits it, or the word is too common to match |
+ | the macro discipline: `AIM MISSED`, `MENU ROW OUT OF VIEW`, the `pointerKinds` declaration | B | an aim that names no meaning; a press aimed at a menu row its pop-up does not show (bring it in first: `bringMenuRowIntoView_InputEvents_Macro`); a test declared mouse-only whose subject is no mouse mechanism |
+-| `buildSystem/check-scripting-api-statements.js` `STATEMENT_NAMES_AN_UNMARKED_CALL`, `STATEMENT_MALFORMED`, `STATEMENT_WITHOUT_A_GESTURE`, `VERB_UNSTATED` | B | a class's statement of its scripting-API calls that names no marked call, says nothing, or stands in a class with no gesture and no verb, or a tool's verb stated nowhere: name the marked call that does the gesture's act (marking a call is a promise: its values test comes with it), give the reason, or take the statement off |
++| `buildSystem/check-scripting-api-statements.js` `STATEMENT_NAMES_AN_UNMARKED_CALL`, `STATEMENT_MALFORMED`, `STATEMENT_WITHOUT_A_GESTURE` | B | a class's statement of its scripting-API calls that names no marked call, says nothing, or stands in a class with no gesture: name the marked call that does the gesture's act (marking a call is a promise: its values test comes with it), give the reason, or take the statement off |
+ | `buildSystem/check-scripting-api-statements.js` `UNSTATED_CLASSES_ABOVE_BUDGET` (`UNSTATED_CLASSES_BUDGET`) | C | one more class with gestures of its own that states neither its calls nor why it has none: a new widget states it as it is written; a raise only with its dated reason |
+ | `Fizzygum-tests/scripts/scripting-api-gate.js` `SCRIPT_BODY_CALL_UNMARKED` (the `script` leg's second step) | B | a two-mode step's script body doing its act through a method that is no scripting-API call: call the marked one, or the toolkit verb its events body uses; a call that should be the API is marked with its values test, never to silence the line |
+ | `Fizzygum-tests/scripts/scripting-api-gate.js` `SCRIPTING_API_TEST_CALLS_ABOVE_BUDGET` (`UNMARKED_TEST_CALLS_BUDGET`) | C | one more unmarked call a `scriptingApi` test makes straight: read and act through the API's calls, a toolkit verb or an assertion helper; a reader a program needs and lacks is marked with its values test where it meets the API's properties, never a property read swapped in for the count |
+diff --git a/docs/architecture/toolbars.md b/docs/architecture/toolbars.md
+index e908398f..16a5505a 100644
+--- a/docs/architecture/toolbars.md
++++ b/docs/architecture/toolbars.md
+@@ -181,9 +181,9 @@ The kind belongs to the TOOL, never to the toolbar.
+ | Kind | Classes | Docked on host H | Floating (or in no toolbar) | Dimmed |
+ |---|---|---|---|---|
+ | **Mode** (a drawing choice) | the choice cells, `HolderChoiceButtonWdgt` (§4.1): the paint tool cell, the ink, the size step, More colors | sets its choice of its piece on H, drawings inside or not; a swatch, and More colors' answer, also colour the text in H's reach (§5.5) | sets the person's choice of its piece; a swatch, and More colors' answer, also colour the text in focus (§5.5) | a size step's dot, while the tool in hand takes no size (§4.1); the rest never |
+-| **Property** | the `EditorContentPropertyChangerButtonWdgt` family (Undo and Redo among them) | acts on the editor focus while it is in H's reach, else on H's own subject where H names one (§5.1) | acts on the editor focus wherever it is | while nothing offers its verb (Undo and Redo: while their subject's `canUndo` or `canRedo` answers false, §5.4) |
++| **Property** | a command's cell, `CommandButtonWdgt` (§5.2; Undo and Redo among them) | acts on the editor focus while it is in H's reach, else on H's own subject where H names one (§5.1) | acts on the editor focus wherever it is | while nothing offers what its command needs (Undo and Redo: while their subject's `canUndo` or `canRedo` answers false, §5.4) |
+ | **Creator** | `CreatorWdgt`: `CreatorButtonWdgt`, the lid `GlassBoxTopWdgt` | places into H's content when it takes a placed widget, else makes nothing | places into the topmost window that takes it, else beside the tool on the desktop | never |
+-| **Subject-less** | a `CreatorButtonWdgt` whose product is a tool window (its row says `opensOnTheDesktop`), `TemplatesButtonWdgt` | unaffected | unaffected | never |
++| **Subject-less** | a `CreatorButtonWdgt` whose product is a tool window (its row says `opensOnTheDesktop`), the cell of a command that `launches` (the snippets window) | unaffected | unaffected | never |
+ 
+ **Why modes and properties differ.** A property tool is applied when the TOOL is pressed, so "the last thing
+ the person touched" is a usable subject. A mode tool is applied when the CONTENT is pressed, so its answer must
+@@ -451,48 +451,67 @@ ONE query decides what every property tool is handed, in core (`WorldWdgt`):
+ The editor focus itself stands: a click in view mode still sets it, and putting the focus away (a close to the
+ bin, a hide, a collapse) does not clear it, so once it shows again the tools act on it again. Every reader of the
+ subject goes through this
+-funnel: the family's `_styleSubject` (which passes `ToolbarWdgt.hostWindowOf @`), `AlignButtonWdgt`'s second
+-subject, `ChangeFontButtonWdgt.currentFontName` (its `_styleSubject()?.fontName`), which its Fonts menu's rows read
++funnel: a command cell's `_handedSubject` (which passes `ToolbarWdgt.hostWindowOf @`), an alignment's second
++subject, the font cell's `currentChoice` (the handed subject's `fontName`), which its Fonts menu's rows read
+ to decide which is ticked, and what an undo acts on (`WorldWdgt.undoSubject`, §5.4).
+ 
+-### 5.2 The contract (`EditorContentPropertyChangerButtonWdgt`)
+-
+-- **A verb, named once, as data** (`verb`): the one method or field a subject must offer for the tool to act on
+-  it (`BoldButtonWdgt`: `"setBold"`; a font size: `"originallySetFontSize"`, the size it steps from).
+-- **A subject** (`_subjectOfferingMyVerb`): what the funnel hands over, when it offers the verb (`_offersMyVerb`).
+-  A tool with a second kind of subject resolves it there too (`AlignButtonWdgt`: a stack element's layout spec,
+-  whose widget its press aligns by the widget's own `alignInStack`).
++### 5.2 The contract (a command's row, read by `CommandButtonWdgt`)
++
++A property tool is no class of its own. WHAT IT IS stands in one ROW of a COMMAND TABLE, keyed by the command's
++name, which is also its cell's hover words: `CoreCommands` (core: what a text's style is asked, and the undo pair)
++and `AuthoringCommands` (the authoring part: a sheet cell's tools and the snippets window, whose app class core
++cannot name). `CommandCatalog` (core) is the one reader of the tables, as `ProductCatalog` is of the product tables
++(§6). `CommandButtonWdgt` (authoring) is the one class of every command's cell: it holds its command's name, draws
++the face its own table states for that name (`CommandButtonWdgt.faces`: an icon is the authoring part's, so a
++core row holds none), finds its subject at each press and asks the catalog. A toolbar lists its commands by name
++(`CommandButtonWdgt.cellsFor`, as it lists its creators through `ToolbarWdgt._creatorsOf`).
++
++- **A row states ONE ACT**: `does` (the subject's method, `with` its arguments: an alignment, an undo, a cell's
++  fill), `flag` (a field flipped between two values through its setter: bold, italic, the mono font), `steps` (a
++  field read, the next value computed, a setter handed it: a font size, a cell's decimals), `choice` (one value of a
++  list: the font) or `launches` (an app's class: a command with no subject, the snippets window). Beside the act:
++  `lit` (the state a `does` shows: an alignment), `subject` (whose the subject is, where it is not the style the
++  focus hands over: `"undoSubject"`, §5.4), `onlyWhile` (a query of the subject that must answer true: `"canUndo"`)
++  and `orInAStack` (an alignment's second kind of subject).
++- **What a subject must offer** is read off the act (`CommandCatalog.needOf`): the method called, the setter of the
++  flag or the choice, the field a step is taken from (`"originallySetFontSize"`, the size it steps from). A sheet's
++  cell and a text are told apart by what each offers, never by class.
++- **A subject** (`CommandButtonWdgt._subjectNow`): what the funnel hands over (`_handedSubject`), when the command can
++  be asked of it (`CommandCatalog.canBeAskedOf`: it offers what the act needs, and answers true to the row's
++  `onlyWhile`). An alignment resolves its second kind of subject there too: a stack element's layout spec, whose
++  widget its press aligns by the widget's own `alignInStack`.
+ - **Whether it has something to act on** (`hasSomethingToActOn`): the same answer, asked without pressing.
+-- **One refusal** (`activated`): act on the subject, or do nothing when there is none. A tap on the cell and a
+-  toolbar overflow row (`OverflowChevronButtonWdgt.triggerToolFromMenu`) both arrive here. The refusal holds
++- **One refusal** (`activated`): ask the command of the subject, or do nothing when there is none. A tap on the cell
++  and a toolbar overflow row (`OverflowChevronButtonWdgt.triggerToolFromMenu`) both arrive here. The refusal holds
+   wherever the tool stands, in a cell or not: the font tool with nothing selected opens no menu. A refusal the act
+   itself meets, thrown by the subject (a sheet's cell asked for decimals past ten, a drawing asked to undo in the
+   middle of a stroke), is said in a bubble beside the hand (`Refusal.saidBy`).
+ - **The program's call** for the act: the setter on the content that the press reaches too, naming the target and
+-  the result, so there is one path. A text: `setBold`, `setItalic` (the toggle is the tool's, which flips what the
+-  subject draws now), `setFontName`, `setFontSize`, `alignLeft`/`alignCenter`/`alignRight`, each read back
++  the result, so there is one path. A text: `setBold`, `setItalic` (the toggle is the row's `flag`, which flips what
++  the subject holds now), `setFontName`, `setFontSize`, `alignLeft`/`alignCenter`/`alignRight`, each read back
+   (`drawsBold`, `drawsItalic`, `currentFontName`, `currentFontSize`, `currentHorizontalAlignment`); a font no fonts
+   menu offers and a size off 4 to 500 refused in words. A sheet's cell: `SimpleSpreadsheetWdgt.setCellStyle address,
+   style`, the scripting API's one writer of a cell's format (every style tool's act on a cell, the fill tool's
+   colour, the decimals tools' count; a value no cell is set in refused in words, the same words as the text's), read
+   back by `cellStyleAt`; the slider tool's act is `enterSource`. A widget standing in a document's column:
+   `Widget.alignInStack "LEFT"|"CENTER"|"RIGHT"`, read back by `alignmentInStack`, refused where it stands in no stack.
+-- **The act** (`_actOn`): by default the verb called on the subject; an override does more (the size tools step a
+-  ladder, the font tool opens its Fonts menu instead). It is the family's private act hook, reached only by
+-  `activated`, so at event time and outside any pass: an act that sets a property of the subject calls the subject's
+-  own public setter, whose settle is the point (a text's settles the text, a `SheetCellStyle`'s its cell through its
+-  sheet), and an override that names such a call marks it `# settling-call-sanctioned:` (`check-layering` [A] [G];
+-  lint §5).
+-- **Whether it is the active tool** (`isActiveTool`), for a tool that toggles a state of the text (bold, italic,
+-  the mono font, an alignment): true while its subject has that state, so its cell MIRRORS the edited text.
+-- `TemplatesButtonWdgt` is the family's subject-less member: it keeps its own `activated` and always has
+-  something to act on.
++  The one cell class states them all (its `# scripting API calls:` line, lint §3).
++- **The act** (`CommandCatalog.perform`): the row's act done on the subject. A public method, called by a cell's
++  press, so at event time and outside any pass: an act that sets a property of the subject calls the subject's own
++  public setter, whose settle is the point (a text's settles the text, a `SheetCellStyle`'s its cell through its
++  sheet). A `choice` is not done there: the cell opens the values in a menu of its own (§5.3).
++- **Whether it is the active tool** (`isActiveTool`, by `CommandCatalog.isOnFor`), for a command that shows a state
++  of the text (a `flag`, or a `lit`: bold, italic, the mono font, an alignment): true while its subject has that
++  state, so its cell MIRRORS the edited text. One class holds the commands that show a state and those that show
++  none, so the cell says which its command is (`showsAState`): a toolbar overflow row ticks for the first kind
++  and reserves no tick for the second.
++- A command that `launches` has no subject: its cell always has something to act on.
+ 
+ ### 5.3 Dimming
+ 
+ A tool with nothing to act on shows DIMMED. The CELL derives it: `GlassBoxBottomWdgt.holdsToolWithNothingToActOn`
+ (its tool answers `hasSomethingToActOn` false; a tool answering nothing never dims) drives both the cell's fill
+-and the tool's ink (`EditorContentPropertyChangerButtonWdgt._fillForMyState`), so the two cannot disagree. A tool in
++and the tool's ink (`CommandButtonWdgt._fillForMyState`), so the two cannot disagree. A tool in
+ no cell (the detached copy an overflow row photographs) wears the plain ink. The look itself (the glyph re-inked
+ `toolbarGlyphDimmed`, no hover or pressed fill, the active fill only while the tool is active, which a property tool
+ never is without a subject and a size dot is while its step is held) is in [`visual-design-system.md`](visual-design-system.md),
+@@ -504,7 +523,7 @@ row of a dimmed tool is DISABLED exactly while its cell dims the tool: its row c
+ whenever the cell announces, as its tick does. The tool's own refusal stays behind it. The font tool's Fonts menu
+ follows its tool the same way: each row is enabled while the tool has something to act on
+ (`MenuRowReflectionSpec.enabledWhile tool, "hasSomethingToActOn", true`, announced by the toolbar the tool stands in,
+-`ToolbarWdgt.noteToolStatesChanged`, else by the world: `ChangeFontButtonWdgt._fontsMenuAnnouncer`, decided as the
++`ToolbarWdgt.noteToolStatesChanged`, else by the world: `CommandButtonWdgt._choiceMenuAnnouncer`, decided as the
+ menu is built), so a pinned copy greys while the tool's cell dims; a destroyed tool has nothing
+ to act on, so a copy left open past its window's end greys and refuses. The tool keeps nothing about its menu: a
+ press re-pops the open Fonts menu it opened, found among `world.openPopUps`, else builds one, so a COPIED tool (its
+@@ -544,13 +563,14 @@ person's leave the same text, slot and selection. A panel and a canvas also refu
+   it (a stroke's release), so the undo keys act on that surface next. So an Undo docked on a Draw window acts on its
+   drawing while the focus is in another window (the window's own subject), and on the typing while a caret is live in
+   its reach.
+-- **The cells**: `UndoButtonWdgt` and its subclass `RedoButtonWdgt` (`authoring/`), the first row of a Drawings
+-  Maker's toolbox, are property tools: their verb is `undo` or `redo`, and their subject is their window's
+-  `undoSubject`, handed over only while its `canUndo` or `canRedo` (the cell's `canReader`) answers true. So a cell
++- **The cells**: the cells of the `undo` and `redo` commands (`CoreCommands`), the first row of a Drawings
++  Maker's toolbox, are property tools: their act is the subject's `undo` or `redo`, and their subject is their
++  window's `undoSubject` (the rows' `subject`), asked only while its `canUndo` or `canRedo` (the rows' `onlyWhile`)
++  answers true. So a cell
+   dims while its subject has nothing to take back or bring again (§5.3), and its overflow row greys with it; a
+   surface in the middle of a stroke, a drawing or a panel, answers as its history stands and still refuses until the
+   stroke ends, its words said beside the
+-  hand (the family's press says a subject's refusal: `EditorContentPropertyChangerButtonWdgt.activated`).
++  hand (a command cell's press says a subject's refusal: `CommandButtonWdgt.activated`).
+ - **The announce**: a keeper of a history whose answers are its own tells the world when what it answers to
+   `canUndo` or `canRedo` FLIPS (`WorldWdgt.noteUndoAnswersChanged`, one `markNonValueChange`), never per step: a text
+   through `StringWdgt._changingUndoHistory`, the one wrapper of its history's writes; a canvas through
+@@ -665,10 +685,12 @@ event stream, with no timer.
+ 
+ ## 8. Writing a tool
+ 
+-- **A property tool.** Subclass `EditorContentPropertyChangerButtonWdgt`. Name the `verb`; give
+-  `createAppearance` no colour of its own (the ink comes from `_fillForMyState`); set `toolTipMessage`. Override
+-  `_actOn` only when the act is more than calling the verb (marking any subject setter call it names), and answer
+-  `isActiveTool` only when the tool toggles a state. Never read `world.editorFocusWdgt` directly: a reader that bypasses the funnel acts across windows and in
++- **A property tool.** No class: write the command's ROW in the command table of the part that can name what the
++  row names (`CoreCommands`, `AuthoringCommands`: its name, which its cell's hover says, and its one act, §5.2),
++  its face in `CommandButtonWdgt.faces` (an icon appearance given no colour of its own: the ink comes from
++  `_fillForMyState`), and its name in the item list of each toolbar that offers it. A subject's method the row
++  names is a public one, marked `# scripting API`, and stated in `CommandButtonWdgt`'s calls line. Never read
++  `world.editorFocusWdgt` directly: a reader that bypasses the funnel acts across windows and in
+   view mode. The subject's setters must announce while it is the focus (`noteStyleChanged`), or no toolbar refreshes.
+ - **A paint tool.** A widget class, a subclass of `MarkWdgt`, and a row of the toolbox's table: [`paint.md`](paint.md)
+   §9.
+diff --git a/docs/architecture/visual-design-system.md b/docs/architecture/visual-design-system.md
+index 9d26ef7f..afd01879 100644
+--- a/docs/architecture/visual-design-system.md
++++ b/docs/architecture/visual-design-system.md
+@@ -358,9 +358,9 @@ text), so no tool leaves a stale colour on it. The text tools MIRROR the edited
+ `world.editorFocusWdgt`, or the style it hands over: a spreadsheet hands over its selected cell's, `SheetCellStyle`):
+ B is active while it is bold, I while it is italic, `</>` while it is monospaced, an align tool
+ while it has that alignment. A text or sheet tool with NOTHING TO ACT ON is DIMMED. It has nothing to act on when no
+-subject offering its verb is handed over: within its window for a docked bar, anywhere for a floating one, and never by
+-content in view mode (`EditorContentPropertyChangerButtonWdgt.hasSomethingToActOn`); the paint toolbox's Undo and Redo dim the same
+-way, while what an undo acts on has nothing to take back or bring again (`UndoButtonWdgt.canReader`), and the colour band's
++subject offering what its command needs is handed over: within its window for a docked bar, anywhere for a floating one, and never by
++content in view mode (`CommandButtonWdgt.hasSomethingToActOn`); the paint toolbox's Undo and Redo dim the same
++way, while what an undo acts on has nothing to take back or bring again (their rows' `onlyWhile`, `CoreCommands`), and the colour band's
+ size dots while the tool in hand takes no size ([`toolbars.md`](toolbars.md) §4.1). Its cell keeps the rest fill in every
+ pointer state (`GlassBoxBottomWdgt.holdsToolWithNothingToActOn`), the active fill instead while its tool is active, which
+ only a dimmed size dot whose step is held is, so the step a sized tool will take shows through; and its glyph takes `toolbarGlyphDimmed`
+diff --git a/docs/architecture/widget-authoring-guidelines.md b/docs/architecture/widget-authoring-guidelines.md
+index b3319bc4..2fc5138f 100644
+--- a/docs/architecture/widget-authoring-guidelines.md
++++ b/docs/architecture/widget-authoring-guidelines.md
+@@ -391,7 +391,7 @@ the layer that owns the fact:
+   `isPointerTargetAt`. Defaults to `false` (a widget's box is its substance). Three classes answer it:
+   `StringWdgt` off its one line, `TextWdgt` off its wrapped rows (both hold their whole box while empty,
+   shaped, filled or edited), and `IconWdgt` off its picture (`IconAppearance.pictureContainsPoint`);
+-  the two icon-classed controls, `EditorContentPropertyChangerButtonWdgt` and `ExternalLinkButtonWdgt`,
++  the two icon-classed controls, `CommandButtonWdgt` and `ExternalLinkButtonWdgt`,
+   answer `false` (ruling G3). The rule lives in `ActivePointerWdgt.topWdgtUnderPointer`: the press goes
+   to the frontmost FIRM claim, unless the frontmost loose claim lies inside it. So a loose claim gives
+   way only to a widget behind it that is not its ancestor; over the bare page, and over its own panel or
+@@ -813,7 +813,7 @@ mark after `add` + `setExtent` adds nothing.
+   ⚠ **When WHOSE state a row shows changes, the source is the stable thing that follows it** — never
+   the object it points at this moment. The text toolbar's font menu shows the font of whatever is
+   being edited, and that changes with every click: its rows reflect the font TOOL
+-  (`ChangeFontButtonWdgt.currentFontName`, reading `world.editorStyleSubject` within the window its
++  (the font cell's `CommandButtonWdgt.currentChoice`, reading `world.editorStyleSubject` within the window its
+   toolbar works for) and name an ANNOUNCER (`tickWhen …, announcedBy:`): the toolbar the tool stands in,
+   which, like every toolbar, already hears every move of the focus, of its style or of the edit mode of
+   the content holding it (content in view mode hands over no style) and re-announces it
+diff --git a/src/CommandCatalog.coffee b/src/CommandCatalog.coffee
+new file mode 100644
+index 00000000..58a98db0
+--- /dev/null
++++ b/src/CommandCatalog.coffee
+@@ -0,0 +1,133 @@
++# CommandCatalog -- THE ONE READER OF THE COMMAND TABLES. A COMMAND is one thing a person asks of what they are
++# working on: make it bold, align it left, take the last step back. What each one is stands in ONE row of a table:
++# its act, and the state it shows. A toolbar's cell reads its command's row through me (CommandButtonWdgt, which
++# finds what to act on at each press).
++#
++# A ROW IS NOT A MENU ROW'S RECORD (CommandSpec): a row here says what a command IS, whatever it is asked of, and
++# holds no subject; a CommandSpec is one row of one menu, bound to its target.
++#
++# ⚠ A TABLE LIVES IN THE PART OF WHAT ITS ROWS NAME, as a product table does (ProductCatalog). CoreCommands is
++# core's: what a text's style is asked, and the undo pair. AuthoringCommands is the authoring part's: what only
++# its toolbars offer (a sheet cell's tools, the snippets window, whose app class its row names bare). I am the one
++# place that knows which tables there are; each part's is asked for behind its own existence test, so a command
++# of a part that is absent, or not fetched yet, is simply not on offer. A command's NAME is its key across the
++# tables: rowOf answers the first table that has it, so no two tables offer one name.
++#   A command's FACE is not in its row: a face is an icon class of the authoring part, which core cannot name, and
++# only a toolbar draws it (CommandButtonWdgt.faces).
++#
++# A ROW is a plain object, and its key in its table is the command's NAME, which is what a person reads of it: a
++# cell's hover words. It states ONE ACT, of:
++#     does (+ with)  the subject's method the command calls, with these arguments
++#     flag           {field, set, onValue, offValue}: the field flipped between two values through its setter --
++#                    set to the on value unless it holds it already, then to the off value. `onValue` and
++#                    `offValue` name the members of the subject that hold the two; neither stated, they are true
++#                    and false
++#     steps          {from, by, to}: the field read, the next value computed from it, the setter handed it
++#     choice         {title, of, field, set}: one value picked from a list, each a [value, label] pair that `of`
++#                    answers; the subject's field holds the current one
++#     launches       an app's class: a command with no subject
++#   lit          {field, is}: for a `does` that sets one of several values (an alignment), the state it shows --
++#                on while the subject's field is this value. A flag shows its own.
++#   subject      WHOSE the subject is, where it is not the style the editor focus hands over: the name of the
++#                world's query answering it ("undoSubject"), asked by a cell with the window its toolbar works
++#                for (WorldWdgt.editorStyleSubject is what a row naming none is asked of)
++#   onlyWhile    a query of the subject that must answer true for the command to act ("canUndo")
++#   orInAStack   for an alignment: where its subject offers no such method, the alignment a widget standing in
++#                a document's column takes in its stack (Widget.alignInStack)
++#
++# WHAT A SUBJECT MUST OFFER for a command to act on it is read off the act (needOf): the method it calls, the
++# setter of the flag or the choice, the field a step is taken from. A subject that does not offer it is no
++# subject, so a cell dims and refuses (CommandButtonWdgt) and a sheet's cell and a text are told apart by what
++# each offers, never by class.
++#
++# ⚠ A row is written on ONE LINE, and `rows` is a method (AppCatalog.entries says why: the meta-system compiles
++# each member's body alone, and a continuation line or a field starting on the next line does not survive that).
++# A recipe that is more than one expression is a method of its table, named by the row through the class.
++
++class CommandCatalog
++
++  # THE TABLES THAT ARE IN THE PAGE, in the order a command is looked for
++  @tables: ->
++    tables = [CoreCommands]
++    tables.push AuthoringCommands if AuthoringCommands?
++    tables
++
++  # A COMMAND'S ROW, by its name; undefined when no table in the page has one (an own row only: a name is data,
++  # and `constructor` is no command)
++  @rowOf: (commandName) ->
++    for table in @tables()
++      rows = table.rows()
++      return rows[commandName] if Object::hasOwnProperty.call rows, commandName
++    undefined
++
++  # WHAT A SUBJECT MUST OFFER for a row's act: the method it calls, the setter of its flag or its choice, or the
++  # field its step is taken from (a cell showing no number has no decimals to step from). A launch needs none.
++  @needOf: (row) ->
++    row.does ? row.flag?.set ? row.steps?.from ? row.choice?.set
++
++  # CAN THIS COMMAND BE ASKED OF `subject` NOW? It offers what the act needs, and answers true to the row's
++  # `onlyWhile` where it has one. A command with no subject can always be asked.
++  @canBeAskedOf: (commandName, subject) ->
++    row = @rowOf commandName
++    return true if row.launches?
++    return false unless subject?[@needOf row]?
++    not row.onlyWhile? or subject[row.onlyWhile]?() is true
++
++  # THE COMMAND, DONE on `subject`, which can be asked it (canBeAskedOf: whoever calls has asked). An act that
++  # sets a property calls the subject's own public setter (setBold, setFontSize, ...), whose settle is the point:
++  # a text's settles the text, a SheetCellStyle's re-styles its cell through its sheet's settle. So this is
++  # called at event time and outside any pass: by a press on a cell (CommandButtonWdgt.activated). A choice is
++  # not done here: a cell shows its values in a menu of its own, and a row of it calls choose.
++  @perform: (commandName, subject) ->
++    row = @rowOf commandName
++    if row.launches?
++      (new row.launches).launch()
++    else if row.flag?
++      subject[row.flag.set] (if @isOnFor commandName, subject then @_offValueOf row.flag, subject else @_onValueOf row.flag, subject)
++    else if row.steps?
++      subject[row.steps.to] row.steps.by subject[row.steps.from]
++    else if row.orInAStack? and not subject[row.does]?
++      subject.element.alignInStack row.orInAStack
++    else
++      subject[row.does] (row.with ? [])...
++    return
++
++  # DOES THIS COMMAND SHOW A STATE of its subject -- a flag, or one value it sets among several? One that does can
++  # be ON (isOnFor); one that does not (a step, a choice, a launch, an undo) never is.
++  @showsAState: (commandName) ->
++    row = @rowOf commandName
++    row.flag? or row.lit?
++
++  # IS THE STATE THIS COMMAND SHOWS ON for `subject`: its flag at its on value, or its `lit` field at its
++  # value. False for a command that shows none, for no subject, and for a subject the command cannot be asked of
++  # (a widget in a document's column is aligned by an alignment's cell, and lights none).
++  @isOnFor: (commandName, subject) ->
++    row = @rowOf commandName
++    return false unless subject? and @canBeAskedOf commandName, subject
++    if row.flag?
++      onValue = @_onValueOf row.flag, subject
++      onValue? and subject[row.flag.field] is onValue
++    else if row.lit?
++      subject[row.lit.field] is row.lit.is
++    else
++      false
++
++  @_onValueOf: (flag, subject) ->
++    if flag.onValue? then subject[flag.onValue] else true
++
++  @_offValueOf: (flag, subject) ->
++    if flag.offValue? then subject[flag.offValue] else false
++
++  # A CHOICE'S VALUES, each a [value, label] pair, in the order a menu shows them
++  @choicesOf: (commandName) ->
++    @rowOf(commandName).choice.of()
++
++  # THE VALUE A CHOICE HOLDS NOW for `subject`; undefined for none
++  @chosenFor: (commandName, subject) ->
++    subject?[@rowOf(commandName).choice.field]
++
++  # A CHOICE MADE: `value` set on `subject` by the choice's setter. A subject that does not offer the setter is
++  # left alone: the defence for a row pressed by other means than a person's press, which its enablement refuses.
++  @choose: (commandName, subject, value) ->
++    subject?[@rowOf(commandName).choice.set]? value
++    return
+diff --git a/src/CoreCommands.coffee b/src/CoreCommands.coffee
+new file mode 100644
+index 00000000..c2c06ff0
+--- /dev/null
++++ b/src/CoreCommands.coffee
+@@ -0,0 +1,60 @@
++# CoreCommands -- the command table of core: what a text's style is asked (its font, weight, slant, size and
++# alignment) and the undo pair. What a row is, and why this table stands in core: CommandCatalog, the tables'
++# one reader. A command's name is what a person reads of it: a toolbar cell's hover words, a menu row's label.
++#
++# A recipe that is more than one expression is a method below, named by the row through the class: inside a row's
++# function `@` is the row.
++
++class CoreCommands
++
++  # The text's commands in the text toolbar's order, then the undo pair. ONE LINE PER ROW, no blank line and no
++  # comment inside the object (CommandCatalog).
++  @rows: ->
++    "change font": {choice: {title: "Fonts", of: (-> StringWdgt.fontStackMenuEntries()), field: "fontName", set: "setFontName"}}
++    "bold": {flag: {field: "isBold", set: "setBold"}}
++    "italic": {flag: {field: "isItalic", set: "setItalic"}}
++    "format as code": {flag: {field: "fontName", set: "setFontName", onValue: "monoFontStack", offValue: "justArialFontStack"}}
++    "increase font size": {steps: {from: "originallySetFontSize", by: ((size) -> CoreCommands.fontSizeAbove size), to: "setFontSize"}}
++    "decrease font size": {steps: {from: "originallySetFontSize", by: ((size) -> CoreCommands.fontSizeBelow size), to: "setFontSize"}}
++    "align left": {does: "alignLeft", lit: {field: "horizontalAlignment", is: AlignmentSpecHorizontal.LEFT}, orInAStack: "LEFT"}
++    "align center": {does: "alignCenter", lit: {field: "horizontalAlignment", is: AlignmentSpecHorizontal.CENTER}, orInAStack: "CENTER"}
++    "align right": {does: "alignRight", lit: {field: "horizontalAlignment", is: AlignmentSpecHorizontal.RIGHT}, orInAStack: "RIGHT"}
++    "undo": {does: "undo", subject: "undoSubject", onlyWhile: "canUndo"}
++    "redo": {does: "redo", subject: "undoSubject", onlyWhile: "canRedo"}
++
++  # THE FONT SIZE ONE STEP UP THE LADDER from `size`: by ones below 12, by twos to 28, then 36, 48, 72 and 80,
++  # then by tens
++  @fontSizeAbove: (size) ->
++    if size < 12
++      size + 1
++    else if size < 28
++      size + 2
++    else if size < 36
++      36
++    else if size < 48
++      48
++    else if size < 72
++      72
++    else if size < 80
++      80
++    else
++      size + 10
++
++  # THE FONT SIZE ONE STEP DOWN THE LADDER from `size`: the same rungs, taken downwards
++  @fontSizeBelow: (size) ->
++    if size > 90
++      size - 10
++    else if size > 80
++      80
++    else if size > 72
++      72
++    else if size > 48
++      48
++    else if size > 36
++      36
++    else if size > 28
++      28
++    else if size > 12
++      size - 2
++    else
++      size - 1
+diff --git a/src/FrameWdgt.coffee b/src/FrameWdgt.coffee
+index 152d7e08..332f72fa 100644
+--- a/src/FrameWdgt.coffee
++++ b/src/FrameWdgt.coffee
+@@ -120,7 +120,7 @@ class FrameWdgt extends ClippingWdgt
+   @serializationTransients: ["isPopUpMarkedForClosure", "_liftedAsTheOwnBandOf"]
+   isPopUpMarkedForClosure: false
+   # the widgetOpeningThePopUp gets the "parent" pop-up, and tells an
+-  # opener which open pop-up is its own (ChangeFontButtonWdgt._myOpenFontsMenu
++  # opener which open pop-up is its own (CommandButtonWdgt._myOpenChoiceMenu
+   # finds its open Fonts menu by it, at every press).
+   # the "parent" pop-up is the menu that this menu is attached to,
+   # but we need this extra property because it's not the
+diff --git a/src/GlassBoxBottomWdgt.coffee b/src/GlassBoxBottomWdgt.coffee
+index 23b24361..b8bc920b 100644
+--- a/src/GlassBoxBottomWdgt.coffee
++++ b/src/GlassBoxBottomWdgt.coffee
+@@ -28,7 +28,7 @@
+ # fill -- the disabled look every control wears -- the active plate kept while my tool is the active one
+ # (a pen size's step stays shown; a property tool with nothing to act on is never active), and my
+ # tool's glyph re-inks itself in toolbarGlyphDimmed,
+-# asking me (EditorContentPropertyChangerButtonWdgt._fillForMyState), so my fill and its ink come
++# asking me (CommandButtonWdgt._fillForMyState), so my fill and its ink come
+ # from one answer. The pointer state is the hand's answer about the widget a press on me reaches
+ # (thumbnailClickReceiver: the lid, or the tool itself), when that widget is a tool that lights its
+ # cell (lightsAToolCell); whether my tool is active, and whether it has something to act on, are its
+@@ -122,7 +122,7 @@ class GlassBoxBottomWdgt extends BoxWdgt
+   # ===== my look =====
+ 
+   # MY TOOL'S STATE MOVED: the hand's answers about the widget a press on me reaches moved (that
+-  # widget's notePointerStateChanged tells me: CreatorWdgt, EditorContentPropertyChangerButtonWdgt,
++  # widget's notePointerStateChanged tells me: CreatorWdgt, CommandButtonWdgt,
+   # HolderChoiceButtonWdgt), or my tool may have become or stopped being the active
+   # one, or gained or lost something to act on (told by my toolbar, ToolbarWdgt.noteToolStatesChanged:
+   # the edited text, its style or its mode moved, a holder of a drawing choice changed it, the toolbar
+@@ -142,7 +142,7 @@ class GlassBoxBottomWdgt extends BoxWdgt
+ 
+   # Has my tool NOTHING TO ACT ON, by its own answer (hasSomethingToActOn answering false; a tool that
+   # answers nothing is never dimmed)? Read by my look and by my tool's ink
+-  # (EditorContentPropertyChangerButtonWdgt._fillForMyState).
++  # (CommandButtonWdgt._fillForMyState).
+   holdsToolWithNothingToActOn: ->
+     @glassBoxItem()?.hasSomethingToActOn?() is false
+ 
+diff --git a/src/Theme.coffee b/src/Theme.coffee
+index 66981f31..a842a7e1 100644
+--- a/src/Theme.coffee
++++ b/src/Theme.coffee
+@@ -512,7 +512,7 @@ class Theme
+     # overflow chevron -- the same in every pointer state (the cell under a glyph shows the state) ...
+     @toolbarGlyph = @ink
+     # ... and of a toolbar glyph whose tool has nothing to act on (a property tool in a DIMMED cell:
+-    # EditorContentPropertyChangerButtonWdgt._fillForMyState): the disabled ink of buttons
++    # CommandButtonWdgt._fillForMyState): the disabled ink of buttons
+     # (buttonDisabledText).
+     @toolbarGlyphDimmed = @disabledText
+ 
+diff --git a/src/WorldWdgt.coffee b/src/WorldWdgt.coffee
+index cad9dc3a..f3372cbd 100644
+--- a/src/WorldWdgt.coffee
++++ b/src/WorldWdgt.coffee
+@@ -2181,7 +2181,7 @@ class WorldWdgt extends IconGridPanelWdgt
+   # so my station derives its answers instead (_keepEditingOnScreenNoSettle).
+   # Nothing the focus announces carries a history's answers: I announce, as I announce a new focus, and every
+   # toolbar re-reads (ToolbarWdgt.noteToolStatesChanged), so an Undo or Redo cell shows lit exactly while its
+-  # subject answers that it can (UndoButtonWdgt). A drawing in the middle of a stroke
++  # subject answers that it can (its row's onlyWhile: CoreCommands). A drawing in the middle of a stroke
+   # answers as its history stands and refuses the press until the stroke ends (StretchableCanvasWdgt._undoNoSettle,
+   # _redoNoSettle), so there a lit cell's press does nothing. A step that leaves both answers as they were tells no
+   # one: the announcement is per flip, never per step.
+@@ -2196,8 +2196,8 @@ class WorldWdgt extends IconGridPanelWdgt
+   # offers its editing rows) -- a paragraph of a document whose window shows the eye, a sheet inside
+   # such a document, a text in a stack whose editing is off. Content in view mode refuses restyling
+   # whatever toolbar asks, docked or floating: the text and cell tools
+-  # (EditorContentPropertyChangerButtonWdgt's family) take their subject from here, through
+-  # editorStyleSubject and AlignButtonWdgt's stack-alignment branch, so they do nothing there and
++  # (the commands' cells: CommandButtonWdgt) take their subject from here, through
++  # editorStyleSubject and an alignment's stack branch (_activeStackSpecOfMyFocus), so they do nothing there and
+   # show inactive. The focus itself stands: a click in view mode still sets it, and the selection
+   # reads it as it is.
+   #   WITHIN A WINDOW: a tool standing in a toolbar docked on `hostWindow` works for that window
+@@ -4237,7 +4237,7 @@ class WorldWdgt extends IconGridPanelWdgt
+   #     answers true, that this key was one of them;
+   #   - else I, by the verb I take the key for (focusVerbForKey, none while a caret is live):
+   #       - a history verb is sent to what an undo acts on (undoSubject), as it stands, while its query (canUndo /
+-  #         canRedo, as the Undo and Redo cells ask: UndoButtonWdgt.canReader) says the verb has something to act
++  #         canRedo, as the Undo and Redo cells ask: their rows' onlyWhile, CoreCommands) says the verb has something to act
+   #         on: a key with nothing to undo does nothing, where a drawing asked to undo nothing refuses a program in
+   #         words (StretchableCanvasWdgt._undoNoSettle). A verb that refuses all the same -- a drawing in the middle
+   #         of a stroke -- is said by its subject in a bubble beside the hand (Refusal.saidBy), as the Undo cell's
+diff --git a/src/app-kit/OverflowChevronButtonWdgt.coffee b/src/app-kit/OverflowChevronButtonWdgt.coffee
+index 55bf45be..bb68acb9 100644
+--- a/src/app-kit/OverflowChevronButtonWdgt.coffee
++++ b/src/app-kit/OverflowChevronButtonWdgt.coffee
+@@ -57,8 +57,9 @@ class OverflowChevronButtonWdgt extends IconButtonWdgt
+       # a tool that can be the ACTIVE one (isActiveTool: the armed paint tool, a text tool
+       # mirroring the edited text) says so with its row's tick, as its cell does with its plate:
+       # the row reflects the cell. A tool that is never active, or a cell that is no tool cell,
+-      # gives a row with no tick.
+-      reflection = if tool.isActiveTool? and cell.holdsActiveTool?
++      # gives a row with no tick. A command's cell is one class for the commands that show a state and for those
++      # that show none, so it says which its command is (showsAState).
++      reflection = if tool.isActiveTool? and (tool.showsAState?() ? true) and cell.holdsActiveTool?
+         MenuRowReflectionSpec.tickWhen cell, "holdsActiveTool", true, label
+       # a tool that can have NOTHING TO ACT ON (hasSomethingToActOn, the capability its cell dims it by)
+       # is refused while it has none, and its row says so as its cell does: disabled exactly while the
+@@ -116,6 +117,6 @@ class OverflowChevronButtonWdgt extends IconButtonWdgt
+   # tool is there to be COPIED and carries no click at all. Capability via ?() throughout, so a
+   # cell with nothing clickable in it is simply inert. A tool with nothing to act on never gets here:
+   # its row is disabled and refuses the tap itself (MenuItemWdgt.activated), and the tool would
+-  # refuse it anyway, as it refuses a tap on its cell (EditorContentPropertyChangerButtonWdgt.activated).
++  # refuse it anyway, as it refuses a tap on its cell (CommandButtonWdgt.activated).
+   triggerToolFromMenu: (ignored, ignored2, cell) ->
+     (cell.thumbnailClickReceiver?() ? cell).activated?()
+diff --git a/src/app-kit/ToolbarWdgt.coffee b/src/app-kit/ToolbarWdgt.coffee
+index 6bb071af..9824e345 100644
+--- a/src/app-kit/ToolbarWdgt.coffee
++++ b/src/app-kit/ToolbarWdgt.coffee
+@@ -9,7 +9,7 @@
+ # am docked, the person while I float (or stand inside a window as its content, which is no dock).
+ # Each tool resolves its own subject from that answer (hostWindowOf), by its own kind, so a toolbar
+ # mixing kinds is right by construction:
+-#   - a PROPERTY tool (bold, an alignment, a font: EditorContentPropertyChangerButtonWdgt) acts on
++#   - a PROPERTY tool (bold, an alignment, a font: a command's cell, CommandButtonWdgt) acts on
+ #     the style the editor focus hands over -- within my host's reach while I am docked, anywhere
+ #     while I work for the person (WorldWdgt.editorStyleSubject);
+ #   - a CREATOR (CreatorWdgt) places what its click makes into my host's content, or nowhere when that
+@@ -202,7 +202,7 @@ class ToolbarWdgt extends ViewportWdgt
+   # that answers whom it works for (hostWindow) -- a capability, so no tool names a toolbar class.
+   # undefined when it stands in no toolbar. The one climb: who a tool works for is asked through it
+   # (hostWindowOf), and so is who announces what a tool shows through a menu of its own
+-  # (ChangeFontButtonWdgt._fontsMenuAnnouncer).
++  # (CommandButtonWdgt._choiceMenuAnnouncer).
+   @toolbarOf: (aWidget) ->
+     each = aWidget
+     while each?
+@@ -242,8 +242,8 @@ class ToolbarWdgt extends ViewportWdgt
+   # nothing and stays at rest), the hidden ones too, so a cell my strip shows later is already right;
+   # each cell passes the news on to what shows it through it (a toolbar overflow menu's row). And I
+   # pass it on myself, so what shows my tools' subject THROUGH me re-reads it: the rows of my font
+-  # tool's Fonts menu, which name me as their announcer (ChangeFontButtonWdgt._fontsMenuAnnouncer),
+-  # ticked by the tool's currentFontName and enabled while it has something to act on.
++  # tool's Fonts menu, which name me as their announcer (CommandButtonWdgt._choiceMenuAnnouncer),
++  # ticked by the tool's currentChoice and enabled while it has something to act on.
+   # markNonValueChange: what moved is not my value (I have none to deliver).
+   noteToolStatesChanged: ->
+     for cell in @contents.childrenNotHandlesNorCarets()
+diff --git a/src/authoring-icons/AlignCenterIconAppearance.coffee b/src/authoring-icons/AlignCenterIconAppearance.coffee
+index de6fb3ed..e172c970 100644
+--- a/src/authoring-icons/AlignCenterIconAppearance.coffee
++++ b/src/authoring-icons/AlignCenterIconAppearance.coffee
+@@ -1,7 +1,7 @@
+ # The ALIGN CENTRE tool's face: the ragged lines (RaggedLinesIconAppearance)
+ # with every bar centred in the long bars' span, on the square's centre
+ # column, so the face is its own mirror. Worn by the text toolbar's
+-# AlignCenterButtonWdgt and the demo AlignCenterIconWdgt.
++# align-center cell (CommandButtonWdgt.faces) and the demo AlignCenterIconWdgt.
+ 
+ class AlignCenterIconAppearance extends RaggedLinesIconAppearance
+ 
+diff --git a/src/authoring-icons/AlignLeftIconAppearance.coffee b/src/authoring-icons/AlignLeftIconAppearance.coffee
+index ecf8ae4b..0e49893f 100644
+--- a/src/authoring-icons/AlignLeftIconAppearance.coffee
++++ b/src/authoring-icons/AlignLeftIconAppearance.coffee
+@@ -1,6 +1,6 @@
+ # The ALIGN LEFT tool's face: the ragged lines (RaggedLinesIconAppearance)
+ # with every bar standing at the left end of the long bars' span. Worn by
+-# the text toolbar's AlignLeftButtonWdgt and the demo AlignLeftIconWdgt.
++# the text toolbar's align-left cell (CommandButtonWdgt.faces) and the demo AlignLeftIconWdgt.
+ 
+ class AlignLeftIconAppearance extends RaggedLinesIconAppearance
+ 
+diff --git a/src/authoring-icons/AlignRightIconAppearance.coffee b/src/authoring-icons/AlignRightIconAppearance.coffee
+index 828858af..6d8dc1a4 100644
+--- a/src/authoring-icons/AlignRightIconAppearance.coffee
++++ b/src/authoring-icons/AlignRightIconAppearance.coffee
+@@ -1,7 +1,7 @@
+ # The ALIGN RIGHT tool's face: the ragged lines (RaggedLinesIconAppearance)
+ # with every bar standing at the right end of the long bars' span -- the
+ # exact mirror of the align left face. Worn by the text toolbar's
+-# AlignRightButtonWdgt and the demo AlignRightIconWdgt.
++# align-right cell (CommandButtonWdgt.faces) and the demo AlignRightIconWdgt.
+ 
+ class AlignRightIconAppearance extends RaggedLinesIconAppearance
+ 
+diff --git a/src/authoring-icons/BoldIconAppearance.coffee b/src/authoring-icons/BoldIconAppearance.coffee
+index c1cebd86..ccc20bb6 100644
+--- a/src/authoring-icons/BoldIconAppearance.coffee
++++ b/src/authoring-icons/BoldIconAppearance.coffee
+@@ -1,5 +1,5 @@
+ # The BOLD FACE: a "B" typed in the theme's boldToolFace role (Times New Roman bold, 20 in a tool
+-# cell). Worn by the text toolbar's bold tool (BoldButtonWdgt) and its demo icon (BoldIconWdgt). How
++# cell). Worn by the text toolbar's bold cell (CommandButtonWdgt.faces) and its demo icon (BoldIconWdgt). How
+ # a typed face sizes, centres and paints: TypedFaceIconAppearance.
+ 
+ class BoldIconAppearance extends TypedFaceIconAppearance
+diff --git a/src/authoring-icons/ChangeFontIconAppearance.coffee b/src/authoring-icons/ChangeFontIconAppearance.coffee
+index a74eb8f3..da56739a 100644
+--- a/src/authoring-icons/ChangeFontIconAppearance.coffee
++++ b/src/authoring-icons/ChangeFontIconAppearance.coffee
+@@ -3,7 +3,7 @@
+ # draft's Snell Roundhand "A" (docs/archive/redesign/desktop-canvas.html
+ # drawDocsMaker: italic, 30 units of the 44-unit cell at 34 px) -- drawn, not
+ # typed: no atlas carries the face, and the letter is the tool's mark. Worn by
+-# the text toolbar's font tool (ChangeFontButtonWdgt, the whole 44 x 44 tool
++# the text toolbar's font cell (CommandButtonWdgt.faces, the whole 44 x 44 tool
+ # cell) and its demo icon (ChangeFontIconWdgt); the toolbar's overflow menu
+ # shows it as a 24 px picture.
+ #   THE LETTER is the draft's three strokes, in ink only (a letter has no
+diff --git a/src/authoring-icons/DecreaseFontSizeIconAppearance.coffee b/src/authoring-icons/DecreaseFontSizeIconAppearance.coffee
+index 02bf38dc..dfa71210 100644
+--- a/src/authoring-icons/DecreaseFontSizeIconAppearance.coffee
++++ b/src/authoring-icons/DecreaseFontSizeIconAppearance.coffee
+@@ -1,6 +1,6 @@
+ # The DECREASE FONT SIZE tool's face: the letter A with a small MINUS at its
+ # top right (LetterAWithSignIconAppearance), the very letter the increase
+-# tool draws. Worn by the text toolbar's DecreaseFontSizeButtonWdgt and the
++# tool draws. Worn by the text toolbar's decrease-font-size cell (CommandButtonWdgt.faces) and the
+ # demo DecreaseFontSizeIconWdgt.
+ 
+ class DecreaseFontSizeIconAppearance extends LetterAWithSignIconAppearance
+diff --git a/src/authoring-icons/FewerDecimalsIconAppearance.coffee b/src/authoring-icons/FewerDecimalsIconAppearance.coffee
+index 30a238c1..156adb78 100644
+--- a/src/authoring-icons/FewerDecimalsIconAppearance.coffee
++++ b/src/authoring-icons/FewerDecimalsIconAppearance.coffee
+@@ -1,5 +1,5 @@
+ # The FEWER-DECIMALS FACE: ".0" typed in the theme's decimalsToolFace role. Worn by the sheet toolbar's
+-# fewer-decimals tool (FewerDecimalsButtonWdgt). How a typed face sizes, centres and paints:
++# fewer-decimals cell (CommandButtonWdgt.faces). How a typed face sizes, centres and paints:
+ # TypedFaceIconAppearance.
+ 
+ class FewerDecimalsIconAppearance extends TypedFaceIconAppearance
+diff --git a/src/authoring-icons/FormatAsCodeIconAppearance.coffee b/src/authoring-icons/FormatAsCodeIconAppearance.coffee
+index bbc71df0..d3fcdab4 100644
+--- a/src/authoring-icons/FormatAsCodeIconAppearance.coffee
++++ b/src/authoring-icons/FormatAsCodeIconAppearance.coffee
+@@ -1,5 +1,5 @@
+ # The CODE FACE: "</>" typed in the theme's codeToolFace role (Courier New, 15 in a tool cell). Worn
+-# by the text toolbar's format-as-code tool (FormatAsCodeButtonWdgt) and its demo icon
++# by the text toolbar's format-as-code cell (CommandButtonWdgt.faces) and its demo icon
+ # (FormatAsCodeIconWdgt). How a typed face sizes, centres and paints: TypedFaceIconAppearance.
+ 
+ class FormatAsCodeIconAppearance extends TypedFaceIconAppearance
+diff --git a/src/authoring-icons/IncreaseFontSizeIconAppearance.coffee b/src/authoring-icons/IncreaseFontSizeIconAppearance.coffee
+index 6b8dbb7b..cd48c44a 100644
+--- a/src/authoring-icons/IncreaseFontSizeIconAppearance.coffee
++++ b/src/authoring-icons/IncreaseFontSizeIconAppearance.coffee
+@@ -1,6 +1,6 @@
+ # The INCREASE FONT SIZE tool's face: the letter A with a small PLUS at its
+ # top right (LetterAWithSignIconAppearance). Worn by the text toolbar's
+-# IncreaseFontSizeButtonWdgt and the demo IncreaseFontSizeIconWdgt.
++# increase-font-size cell (CommandButtonWdgt.faces) and the demo IncreaseFontSizeIconWdgt.
+ 
+ class IncreaseFontSizeIconAppearance extends LetterAWithSignIconAppearance
+ 
+diff --git a/src/authoring-icons/ItalicIconAppearance.coffee b/src/authoring-icons/ItalicIconAppearance.coffee
+index 38ed5bf6..8f45f13a 100644
+--- a/src/authoring-icons/ItalicIconAppearance.coffee
++++ b/src/authoring-icons/ItalicIconAppearance.coffee
+@@ -1,5 +1,5 @@
+ # The ITALIC FACE: an "I" typed in the theme's italicToolFace role (Times New Roman italic, 20 in a
+-# tool cell). Worn by the text toolbar's italic tool (ItalicButtonWdgt) and its demo icon
++# tool cell). Worn by the text toolbar's italic cell (CommandButtonWdgt.faces) and its demo icon
+ # (ItalicIconWdgt). How a typed face sizes, centres and paints: TypedFaceIconAppearance.
+ 
+ class ItalicIconAppearance extends TypedFaceIconAppearance
+diff --git a/src/authoring-icons/MoreDecimalsIconAppearance.coffee b/src/authoring-icons/MoreDecimalsIconAppearance.coffee
+index 48e1c610..e56e96a6 100644
+--- a/src/authoring-icons/MoreDecimalsIconAppearance.coffee
++++ b/src/authoring-icons/MoreDecimalsIconAppearance.coffee
+@@ -1,5 +1,5 @@
+ # The MORE-DECIMALS FACE: ".00" typed in the theme's decimalsToolFace role. Worn by the sheet toolbar's
+-# more-decimals tool (MoreDecimalsButtonWdgt). How a typed face sizes, centres and paints:
++# more-decimals cell (CommandButtonWdgt.faces). How a typed face sizes, centres and paints:
+ # TypedFaceIconAppearance.
+ 
+ class MoreDecimalsIconAppearance extends TypedFaceIconAppearance
+diff --git a/src/authoring-icons/PaintBucketIconAppearance.coffee b/src/authoring-icons/PaintBucketIconAppearance.coffee
+index 69c7d085..36a894dc 100644
+--- a/src/authoring-icons/PaintBucketIconAppearance.coffee
++++ b/src/authoring-icons/PaintBucketIconAppearance.coffee
+@@ -1,4 +1,4 @@
+-# THE PAINT BUCKET: the face of the sheet toolbar's fill-colour tool (FillColorButtonWdgt) and of the
++# THE PAINT BUCKET: the face of the sheet toolbar's fill-colour cell (CommandButtonWdgt.faces) and of the
+ # demo menu's "Paint bucket icon" -- an upright pail seen a little from above, its bail standing over
+ # it, and one drop of paint beside it. Drawn as a SIZE-AWARE icon in the text toolbar's style
+ # (docs/architecture/visual-design-system.md §4.6), beside the ragged lines and the A with its sign:
+diff --git a/src/authoring-icons/TemplatesIconAppearance.coffee b/src/authoring-icons/TemplatesIconAppearance.coffee
+index 5de074fb..05a703e0 100644
+--- a/src/authoring-icons/TemplatesIconAppearance.coffee
++++ b/src/authoring-icons/TemplatesIconAppearance.coffee
+@@ -2,7 +2,7 @@
+ # window (TemplatesWindowWdgt) is a page of useful ready-made pieces to drag
+ # into a document. Drawn as a SIZE-AWARE icon in the text toolbar's
+ # style (docs/architecture/visual-design-system.md §4.6), worn by the Docs
+-# Maker's TemplatesButtonWdgt (the whole 44 x 44 tool cell, its 24 px
++# Maker's snippets cell (CommandButtonWdgt.faces: the whole 44 x 44 tool cell, its 24 px
+ # picture on the toolbar's overflow menu, and the info doc's 50 px cell),
+ # the Super toolbar's "text snippets" creator (AuthoringProducts) and the
+ # demo TemplatesIconWdgt.
+diff --git a/src/authoring/AlignButtonWdgt.coffee b/src/authoring/AlignButtonWdgt.coffee
+deleted file mode 100644
+index d18abc56..00000000
+--- a/src/authoring/AlignButtonWdgt.coffee
++++ /dev/null
+@@ -1,48 +0,0 @@
+-# Shared behaviour of the three alignment buttons (left / center / right). I
+-# have TWO kinds of subject, tried in this order: the style the focus hands over,
+-# when it aligns itself directly (my verb, the direct method: a text, a sheet's
+-# selected cell), else the layout spec of the focus's grab root, when that root
+-# is an active vertical-stack element (a widget dropped into a document), whose
+-# widget I align in its stack by the widget's own call (Widget.alignInStack, a
+-# program's call too). Each subject is acted on by its own method, and I
+-# have something to act on exactly while one of the two is there
+-# (_subjectOfferingMyVerb). Subclasses supply the direct method's name (verb)
+-# and the alignment they set (and the icon + tooltip via the base). A button shows active while the style it aligns directly has
+-# its alignment (the family's mirror of the edited text); the layout-spec
+-# subject is not mirrored. Both
+-# subjects come from the world's editable focus within the window the button
+-# works for (WorldWdgt.editableEditorFocus, asked with ToolbarWdgt.hostWindowOf):
+-# content in view mode hands over neither, and neither does a widget outside
+-# the window the button's toolbar is docked on -- the button has nothing to act
+-# on there. A floating toolbar works for the person, so its buttons align the
+-# focus wherever it is.
+-
+-class AlignButtonWdgt extends EditorContentPropertyChangerButtonWdgt
+-
+-  # verb (the family's): my DIRECT method, which a style that aligns itself offers, e.g. "alignLeft"
+-  horizontalAlignmentName: undefined  # e.g. "LEFT": the AlignmentSpecHorizontal my direct method sets, and the name a stack element is aligned by
+-
+-  # ACTIVE while the style I would align directly already has my alignment
+-  isActiveTool: ->
+-    subject = @_styleSubject()
+-    @_offersMyVerb(subject) and subject.horizontalAlignment is AlignmentSpecHorizontal[@horizontalAlignmentName]
+-
+-  # MY SUBJECT: the style I am handed, when it aligns itself directly (the family's answer), else the
+-  # layout spec my alignment is set on (_activeStackSpecOfMyFocus)
+-  _subjectOfferingMyVerb: ->
+-    super() ? @_activeStackSpecOfMyFocus()
+-
+-  # The layout spec of the editable focus's grab root, when that root is an active vertical-stack
+-  # element, else undefined: the same focus my handed style comes from, within the window I work for.
+-  _activeStackSpecOfMyFocus: ->
+-    spec = world.editableEditorFocus(ToolbarWdgt.hostWindowOf @)?.findRootForGrab()?.layoutSpec
+-    if spec?.isStackElementActive?() then spec else undefined
+-
+-  # each subject by its own call: a style aligns itself (my verb), and the widget a stack element's layout
+-  # spec stands for is aligned in its stack by its own call, a program's too (Widget.alignInStack)
+-  _actOn: (subject) ->
+-    if @_offersMyVerb subject
+-      subject[@verb]()
+-    else
+-      subject.element.alignInStack @horizontalAlignmentName
+-    return
+diff --git a/src/authoring/AlignCenterButtonWdgt.coffee b/src/authoring/AlignCenterButtonWdgt.coffee
+deleted file mode 100644
+index e6bcefb9..00000000
+--- a/src/authoring/AlignCenterButtonWdgt.coffee
++++ /dev/null
+@@ -1,11 +0,0 @@
+-# Center-aligns the last-clicked widget (or its vertical-stack layout spec).
+-# See AlignButtonWdgt / EditorContentPropertyChangerButtonWdgt.
+-# scripting API calls: StringWdgt.alignCenter, SimpleSpreadsheetWdgt.setCellStyle, Widget.alignInStack
+-
+-class AlignCenterButtonWdgt extends AlignButtonWdgt
+-
+-  toolTipMessage: "align center"
+-  verb: "alignCenter"
+-  horizontalAlignmentName: "CENTER"
+-
+-  createAppearance: -> new AlignCenterIconAppearance @
+diff --git a/src/authoring/AlignLeftButtonWdgt.coffee b/src/authoring/AlignLeftButtonWdgt.coffee
+deleted file mode 100644
+index fa64778b..00000000
+--- a/src/authoring/AlignLeftButtonWdgt.coffee
++++ /dev/null
+@@ -1,11 +0,0 @@
+-# Left-aligns the last-clicked widget (or its vertical-stack layout spec).
+-# See AlignButtonWdgt / EditorContentPropertyChangerButtonWdgt.
+-# scripting API calls: StringWdgt.alignLeft, SimpleSpreadsheetWdgt.setCellStyle, Widget.alignInStack
+-
+-class AlignLeftButtonWdgt extends AlignButtonWdgt
+-
+-  toolTipMessage: "align left"
+-  verb: "alignLeft"
+-  horizontalAlignmentName: "LEFT"
+-
+-  createAppearance: -> new AlignLeftIconAppearance @
+diff --git a/src/authoring/AlignRightButtonWdgt.coffee b/src/authoring/AlignRightButtonWdgt.coffee
+deleted file mode 100644
+index 518f0deb..00000000
+--- a/src/authoring/AlignRightButtonWdgt.coffee
++++ /dev/null
+@@ -1,11 +0,0 @@
+-# Right-aligns the last-clicked widget (or its vertical-stack layout spec).
+-# See AlignButtonWdgt / EditorContentPropertyChangerButtonWdgt.
+-# scripting API calls: StringWdgt.alignRight, SimpleSpreadsheetWdgt.setCellStyle, Widget.alignInStack
+-
+-class AlignRightButtonWdgt extends AlignButtonWdgt
+-
+-  toolTipMessage: "align right"
+-  verb: "alignRight"
+-  horizontalAlignmentName: "RIGHT"
+-
+-  createAppearance: -> new AlignRightIconAppearance @
+diff --git a/src/authoring/AuthoringCommands.coffee b/src/authoring/AuthoringCommands.coffee
+new file mode 100644
+index 00000000..0a30285f
+--- /dev/null
++++ b/src/authoring/AuthoringCommands.coffee
+@@ -0,0 +1,15 @@
++# AuthoringCommands -- the command table of the authoring part: what only its toolbars offer. The four commands
++# of a sheet's selected cell (its fill, its decimals shown, a slider entered in it), which a sheet's cell style
++# offers and a text does not, and the snippets window, whose app class its row names. What a row is, and why this
++# table stands in this part: CommandCatalog, the tables' one reader.
++
++class AuthoringCommands
++
++  # The sheet toolbar's own commands in its order, then the snippets window. ONE LINE PER ROW, no blank line
++  # and no comment inside the object (CommandCatalog).
++  @rows: ->
++    "fill color": {does: "pickFillColor"}
++    "fewer decimals": {steps: {from: "decimalsShown", by: ((places) -> places - 1), to: "setDecimals"}}
++    "more decimals": {steps: {from: "decimalsShown", by: ((places) -> places + 1), to: "setDecimals"}}
++    "slider in cell": {does: "enterSource", with: ["new SliderWdgt 1, 100, 50, 1"]}
++    "useful snippets": {launches: TemplatesApp}
+diff --git a/src/authoring/BoldButtonWdgt.coffee b/src/authoring/BoldButtonWdgt.coffee
+deleted file mode 100644
+index 1ac2f2d9..00000000
+--- a/src/authoring/BoldButtonWdgt.coffee
++++ /dev/null
+@@ -1,23 +0,0 @@
+-# Toggles bold on the last-clicked widget, and shows active while that text is bold.
+-# See EditorContentPropertyChangerButtonWdgt for the shared family contract.
+-# scripting API calls: StringWdgt.setBold, SimpleSpreadsheetWdgt.setCellStyle
+-
+-class BoldButtonWdgt extends EditorContentPropertyChangerButtonWdgt
+-
+-  toolTipMessage: "bold"
+-
+-  # a weight stated, the one the text I act on is not drawn in now
+-  verb: "setBold"
+-
+-  # the weight flipped: the toggle is mine, the subject's setter states the result
+-  _actOn: (subject) ->
+-    # settling-call-sanctioned: a press at event time, outside any pass (activated, my one caller): my
+-    #   subject's own public setter settles it, a text's the text, a SheetCellStyle's its cell through its sheet
+-    subject.setBold not subject.isBold
+-    return
+-
+-  createAppearance: -> new BoldIconAppearance @
+-
+-  # ACTIVE while the text I act on is bold: what I would undo if pressed (the family's mirror)
+-  isActiveTool: ->
+-    @_subjectOfferingMyVerb()?.isBold is true
+diff --git a/src/authoring/ChangeFontButtonWdgt.coffee b/src/authoring/ChangeFontButtonWdgt.coffee
+deleted file mode 100644
+index 462984f3..00000000
+--- a/src/authoring/ChangeFontButtonWdgt.coffee
++++ /dev/null
+@@ -1,92 +0,0 @@
+-# Opens my Fonts menu (or re-focuses it while it is open), whose rows apply the
+-# chosen font to the last-clicked widget. My verb is setting a font by name: while
+-# I am handed nothing that sets one, I have nothing to act on, and a press on me
+-# opens no menu.
+-# See EditorContentPropertyChangerButtonWdgt for the shared family contract.
+-#
+-# I KEEP NOTHING ABOUT MY MENU: which menu is mine is found at the press (the open
+-# Fonts menu I opened, _myOpenFontsMenu), the font its rows tick is read off me
+-# (currentFontName) and who announces a move of either is picked as the menu is
+-# built (_fontsMenuAnnouncer). So a copy of me -- my own "Duplicate", or a copy of
+-# the window I stand in -- is a tool of its own and opens a menu of its own.
+-# scripting API calls: StringWdgt.setFontName, SimpleSpreadsheetWdgt.setCellStyle
+-
+-class ChangeFontButtonWdgt extends EditorContentPropertyChangerButtonWdgt
+-
+-  # MY FONTS MENU'S TITLE, which _newFontsMenu gives it and _myOpenFontsMenu finds it by: the title is
+-  # what tells my own Fonts menu from the other pop-ups I open (the prompts and the hierarchy menu my
+-  # context gesture opens name me as their opener too)
+-  @FONTS_MENU_TITLE: "Fonts"
+-
+-  toolTipMessage: "change font"
+-
+-  # a font set by name: what my menu's rows apply
+-  verb: "setFontName"
+-
+-  createAppearance: -> new ChangeFontIconAppearance @
+-
+-  # the font of what I am handed (_styleSubject: the edited text within the window my toolbar works
+-  # for; the person's focus wherever it is while I stand in no toolbar or my toolbar floats), undefined
+-  # while I am handed nothing: what my menu's rows read to decide which is ticked
+-  # (MenuRowReflectionSpec.readerName), as a text's own fonts menu reads StringWdgt.currentFontName
+-  currentFontName: ->
+-    @_styleSubject()?.fontName
+-
+-  # the menu is a WORLD child, so it opens at my on-SCREEN position — my own @position()
+-  # is plane-local and lands offset-pixels away when I sit in a scrolled pane (or inside an
+-  # island); mapped + rounded because the screen family can be fractional under tilt and
+-  # popUp commits integer bounds (same shape as ToolTipWdgt's bubble).
+-  _menuPopUpPoint: ->
+-    (@localPointToScreen @position()).round().subtract new Point 80, 0
+-
+-  # My act is the MENU, not the font: a row of it applies its font to whatever subject I am handed
+-  # when the row is chosen (setFontNameFromMenu), so the subject a press found is not kept. A press
+-  # brings up my open Fonts menu, pinned or not, at me, rather than stacking a second one; with none
+-  # open it opens a fresh one.
+-  _actOn: (ignoredSubject) ->
+-    (@_myOpenFontsMenu() ? @_newFontsMenu()).popUp @_menuPopUpPoint(), world
+-
+-  # MY OPEN FONTS MENU, asked at every press of the set of open pop-ups (world.openPopUps: transient
+-  # and pinned alike; a close or a destroy takes a pop-up out of it): the one with my Fonts menu's title
+-  # (FONTS_MENU_TITLE) whose opener is me (widgetOpeningThePopUp) and that still stands in the world or
+-  # on the hand (isOrphan, as the world's own sweep reads "open"). undefined when there is none: a copy
+-  # of me opened nothing, and a pinned menu closed to the bin is not open, so a press opens a fresh one.
+-  # A copy of a pinned Fonts menu never joins the set (FrameWdgt.fullCopy), so a press never brings it up.
+-  _myOpenFontsMenu: ->
+-    title = ChangeFontButtonWdgt.FONTS_MENU_TITLE
+-    for each from world.openPopUps
+-      return each if each.widgetOpeningThePopUp is @ and each.title is title and not each.destroyed and not each.isOrphan()
+-    undefined
+-
+-  # A FRESH FONTS MENU, opened by me (its widgetOpeningThePopUp, what _myOpenFontsMenu finds it by) and
+-  # targeting me: the fonts every fonts menu offers (StringWdgt.fontStackMenuEntries), each row ticked
+-  # while it is the font of what I am handed (currentFontName) -- a VIEW, so the tick follows a new
+-  # selection and a new font, in this menu and in any pinned copy -- and enabled while I have something
+-  # to act on, which is what my cell dims by and a press on me refuses by. Both are re-read whenever
+-  # the announcer _fontsMenuAnnouncer picks (the toolbar I stand in, else the world) announces, so a
+-  # pinned copy greys with me.
+-  _newFontsMenu: ->
+-    announcer = @_fontsMenuAnnouncer()
+-    menu = new MenuWdgt @, target: @, title: ChangeFontButtonWdgt.FONTS_MENU_TITLE
+-    enabled = MenuRowReflectionSpec.enabledWhile @, "hasSomethingToActOn", true, announcedBy: announcer
+-    for [ fontStack, menuLabel ] in StringWdgt.fontStackMenuEntries()
+-      menu.addMenuItem menuLabel, @, "setFontNameFromMenu",
+-        arg1: fontStack
+-        reflection: MenuRowReflectionSpec.tickWhen @, "currentFontName", fontStack, menuLabel, announcedBy: announcer
+-        enablement: enabled
+-    menu
+-
+-  # WHO ANNOUNCES what my menu's rows show: I only PICK it here, and the one picked announces (I
+-  # announce nothing myself). The toolbar I stand in (ToolbarWdgt.toolbarOf), which passes on every
+-  # move of the focus, its style or the mode holding it, and also announces when it docks or leaves,
+-  # which changes whom I work for (ToolbarWdgt.noteToolStatesChanged); standing in no toolbar, the
+-  # world, which announces those moves itself. Picked as each menu is built, from where I stand then.
+-  _fontsMenuAnnouncer: ->
+-    ToolbarWdgt.toolbarOf(@) ? world
+-
+-  # THE MENU ADAPTER (see StringWdgt.setFontNameFromMenu): my items carry the font stack in arg1,
+-  # which slot 3 of the dispatcher's fixed convention delivers here. A row refuses its press first,
+-  # while I have nothing to act on (its enablement); the style funnel's `?` stays the defence for
+-  # an action delivered by other means.
+-  setFontNameFromMenu: (ignored1, ignored2, theFontStack) ->
+-    @_styleSubject()?.setFontName? theFontStack
+diff --git a/src/authoring/CommandButtonWdgt.coffee b/src/authoring/CommandButtonWdgt.coffee
+new file mode 100644
+index 00000000..ecf287b0
+--- /dev/null
++++ b/src/authoring/CommandButtonWdgt.coffee
+@@ -0,0 +1,312 @@
++# THE CELL OF A COMMAND: a toolbar tool whose press asks one command of what the person is working on -- bold,
++# italic, an alignment, a font, a font size, the undo pair, a sheet cell's fill, decimals and slider, the
++# snippets window. Which command is DATA: I hold its name, and everything that tells me from another command's
++# cell is read off its row (CommandCatalog says what a row holds): my hover words, what I act on, my act and the
++# state I mirror. My face is the one thing its row does not hold (faces, below).
++#
++# WHAT I ACT ON is the LAST widget the user clicked or dropped (world.editorFocusWdgt) -- or the style it hands
++# over (a spreadsheet hands over its selected cell's) -- or, for a command whose row names another of the
++# world's subjects, that one (the undo pair: what an undo acts on, WorldWdgt.undoSubject). Which focus is mine
++# to act on follows who my toolbar works for (ToolbarWdgt.hostWindowOf): a toolbar docked on a window works for
++# that window, so I act on the focus only while it is in that window's reach; a floating toolbar works for the
++# person, so I act on the focus wherever it is. Content in view mode hands over nothing
++# (WorldWdgt.editableEditorFocus).
++#
++# THE CONTRACT: a SUBJECT, a NEED, ONE REFUSAL.
++#   - My NEED is the one method or field my command's act needs a subject to offer, read off its row
++#     (CommandCatalog.needOf: bold's "setBold"; a font size's "originallySetFontSize", the size it steps from).
++#   - My SUBJECT is what I would act on now (_subjectNow): what I am handed, when my command can be asked of
++#     it. An alignment has a second kind of subject, resolved there too: a widget standing in a document's
++#     column, which it aligns in its stack.
++#   - A PRESS on me (activated) asks my command of that subject, and with no subject it is REFUSED, here and
++#     nowhere else: a tap on the cell I stand in and a toolbar overflow row standing for me
++#     (OverflowChevronButtonWdgt.triggerToolFromMenu) both reach this activated.
++#   - Whether I HAVE SOMETHING TO ACT ON (hasSomethingToActOn) is that same answer, asked without pressing.
++#     The cell I stand in reads it for its look (GlassBoxBottomWdgt.holdsToolWithNothingToActOn), so in a
++#     toolbar I show dimmed exactly while a press on me would be refused. The refusal does not wait for a cell
++#     to show it: standing in none (every real home of mine is a toolbar), I refuse a press with nothing to act
++#     on all the same -- the font cell opens no menu.
++#   A command with no subject (the snippets window) always has something to act on.
++#
++# A CHOICE IS SHOWN AS A MENU OF MINE: a press on the cell of a command that picks one value from a list (a
++# font) opens the values (or brings up the menu of them I already opened), and a row of it sets its value on
++# whatever subject I am handed WHEN THE ROW IS CHOSEN, so the subject a press found is not kept. I KEEP NOTHING
++# ABOUT MY MENU: which menu is mine is found at the press (_myOpenChoiceMenu), the value its rows tick is read
++# off me (currentChoice) and who announces a move of either is picked as the menu is built
++# (_choiceMenuAnnouncer). So a copy of me -- my own "Duplicate", or a copy of the window I stand in -- is a tool
++# of its own and opens a menu of its own.
++#
++# MY LOOK: my hover, my press and whether I am the active tool show on the tool cell I stand in, never on me
++# (the cell asks the hand about me as it paints, GlassBoxBottomWdgt, and I tell the cell when the hand's answers
++# move). My glyph's INK is read as I paint (_fillForMyState, which my icon appearance asks:
++# IconAppearance._iconColorString): the toolbar glyph ink, dimmed while the cell I stand in holds me with
++# nothing to act on. A command that toggles or sets a state of what it acts on (bold, italic, the mono font, an
++# alignment) makes me the ACTIVE tool while that state is on (isActiveTool, CommandCatalog.isOnFor), so my cell
++# MIRRORS the edited text. The cell re-derives both answers whenever the world announces the focus, its style
++# or the mode of the content holding it moved, or that what an undo would do changed
++# (WorldWdgt.noteUndoAnswersChanged, which the undo pair's looks follow), and whenever my toolbar docks or
++# leaves (ToolbarWdgt.noteToolStatesChanged). A command that shows no state (a font, a font size, the snippets
++# window, the undo pair) never makes me the active tool.
++#
++# I am icon-shaped, hence the IconWdgt base: I paint through an icon appearance, like every other glyph-faced
++# tool. Bold, italic and format-as-code TYPE their face (a "B", an "I", a "</>") from the glyph atlases in a
++# theme font role (TypedFaceIconAppearance); the others draw theirs.
++# scripting API calls: StringWdgt.setBold, StringWdgt.setItalic, StringWdgt.setFontName, StringWdgt.setFontSize, StringWdgt.alignLeft, StringWdgt.alignCenter, StringWdgt.alignRight, Widget.alignInStack, StringWdgt.undo, StringWdgt.redo, PanelWdgt.undo, PanelWdgt.redo, SimpleSpreadsheetWdgt.setCellStyle, SimpleSpreadsheetWdgt.enterSource
++
++class CommandButtonWdgt extends IconWdgt
++
++  actionableAsThumbnail: true
++
++  # Most faces are GLYPHS drawn for the whole tool cell, carrying their own white space (the script A, B, I,
++  # `</>`, the align trio, ...), so the cell I stand in names me no smaller side to draw at. A command whose
++  # face is a PICTURE that fills its box says true, set as I am made (the paint bucket, the slider node: faces'
++  # inTheMarkBox), and the cell then names it the mark box's side (GlassBoxBottomWdgt._reLayoutSelf).
++  drawsFaceInToolMarkBox: false
++
++  # THE SIDE MY FACE IS DRAWN AT inside my box, read by my icon appearance: the tool cell I stand in writes it
++  # as it seats me, when my face is a picture (drawsFaceInToolMarkBox), my box staying the cell's whole target;
++  # unset, my face fills my box.
++  glyphSize: undefined
++
++  # MY COMMAND: its name in the command tables (CommandCatalog), which is also my hover words
++  commandName: undefined
++
++  # THE FACES: the icon appearance class each command's cell is drawn by, in the toolbar's glyph ink, keyed by
++  # the command's name. They stand here and not in the commands' rows because a face is an icon of this part,
++  # which core's table cannot name, and only a cell draws it: a menu's row for the same command shows its
++  # words. inTheMarkBox: the face is a picture that fills its box. ONE LINE PER FACE, no blank line and no
++  # comment inside the object (CommandCatalog).
++  @faces: ->
++    "change font": {face: ChangeFontIconAppearance}
++    "bold": {face: BoldIconAppearance}
++    "italic": {face: ItalicIconAppearance}
++    "format as code": {face: FormatAsCodeIconAppearance}
++    "increase font size": {face: IncreaseFontSizeIconAppearance}
++    "decrease font size": {face: DecreaseFontSizeIconAppearance}
++    "align left": {face: AlignLeftIconAppearance}
++    "align center": {face: AlignCenterIconAppearance}
++    "align right": {face: AlignRightIconAppearance}
++    "undo": {face: UndoIconAppearance}
++    "redo": {face: RedoIconAppearance}
++    "fill color": {face: PaintBucketIconAppearance, inTheMarkBox: true}
++    "fewer decimals": {face: FewerDecimalsIconAppearance}
++    "more decimals": {face: MoreDecimalsIconAppearance}
++    "slider in cell": {face: SliderNodeIconAppearance, inTheMarkBox: true}
++    "useful snippets": {face: TemplatesIconAppearance}
++
++  # A CELL FOR EACH OF THESE COMMANDS, named as their tables name them and in the order given (a toolbar's item
++  # list asks, as it asks ToolbarWdgt._creatorsOf for its creators)
++  @cellsFor: (commandNames) ->
++    (new CommandButtonWdgt each for each in commandNames)
++
++  #: initialization
++
++  # A cell is made for ONE command, by its name: a name no table and no face has is refused here, in words, before
++  # anything is built on it (my icon base asks for my appearance, which is my command's face).
++  constructor: (@commandName) ->
++    throw new Error "CommandButtonWdgt: no command is named " + @commandName  unless @_row()? and @_faceRow()?
++    super()
++    @toolTipMessage = @commandName
++    @drawsFaceInToolMarkBox = true if @_faceRow().inTheMarkBox
++
++  _faceRow: ->
++    CommandButtonWdgt.faces()[@commandName]
++
++  # my command's face, given no colour of its own, so that my ink reaches it (_fillForMyState)
++  createAppearance: ->
++    Face = @_faceRow().face
++    new Face @
++
++  #: printing
++
++  # stated, not derived: one class shows every command, so my class's name says nothing of mine
++  colloquialName: ->
++    @commandName + " button"
++
++  #: drawing
++
++  # MY HOVER AND PRESS show on the tool cell I stand in, never on me (GlassBoxBottomWdgt.fillForToolState
++  # asks this of the widget whose state a cell shows).
++  lightsAToolCell: ->
++    true
++
++  # MY INK, read by my icon appearance as it paints me (IconAppearance._iconColorString): the toolbar
++  # glyph ink, or its dimmed twin while the cell I stand in holds me with nothing to act on
++  # (GlassBoxBottomWdgt.holdsToolWithNothingToActOn). The cell answers for its own fill and for my ink
++  # alike, so the two never disagree. Standing in no cell -- the detached copy a toolbar overflow row
++  # takes its picture of (OverflowChevronButtonWdgt._miniatureOf) -- I wear the plain ink, which the
++  # row greys while it is disabled.
++  _fillForMyState: ->
++    if @parent?.holdsToolWithNothingToActOn?()
++      WorldWdgt.theme.toolbarGlyphDimmed
++    else
++      WorldWdgt.theme.toolbarGlyph
++
++  #: notifications
++
++  # The hand's answers about me may have moved (ActivePointerWdgt._tellPointerStateChanged): my glyph's
++  # ink does not follow the pointer (_fillForMyState), so I tell the cell I stand in, which repaints over
++  # me. A parent that is no cell answers nothing.
++  notePointerStateChanged: ->
++    @parent?.noteItemStateChanged?()
++
++  #: accessing
++
++  _row: ->
++    CommandCatalog.rowOf @commandName
++
++  # WHAT I AM HANDED, within the window I work for (ToolbarWdgt.hostWindowOf): the world's subject my command's
++  # row names (the undo pair's: what an undo acts on, WorldWdgt.undoSubject -- the text a live caret edits, else
++  # the surface the editor focus stands on while it keeps a step, else that focus while it keeps one of its own),
++  # and for a row naming none the style the editor focus hands over (WorldWdgt.editorStyleSubject -- a
++  # spreadsheet's selected cell's style, SheetCellStyle, or a text itself). While my toolbar is docked on a
++  # window, only a focus in that window's reach hands me anything, and a focus anywhere else hands me nothing;
++  # while it floats (or I stand in no toolbar) I work for the person, and the focus anywhere does. So a cell
++  # works the same on a text and on a sheet's selected cell, and the focus decides what that is. A focus
++  # sitting in content in view mode hands over nothing (WorldWdgt.editableEditorFocus), whatever toolbar I
++  # stand in, docked or floating.
++  _handedSubject: ->
++    world[@_row().subject ? "editorStyleSubject"] ToolbarWdgt.hostWindowOf @
++
++  # MY SUBJECT NOW: what I am handed, when my command can be asked of it (CommandCatalog.canBeAskedOf: it offers
++  # what the act needs, and for the undo pair it answers that it can), else undefined. An alignment's second
++  # kind of subject is answered here too: the layout spec of the focus's grab root, when that root is an active
++  # vertical-stack element (a widget dropped into a document), whose widget the alignment's act aligns in its
++  # stack (the row's orInAStack). Read by a press on me (activated) and by whether I have something to act on.
++  _subjectNow: ->
++    handed = @_handedSubject()
++    if CommandCatalog.canBeAskedOf @commandName, handed
++      handed
++    else if @_row().orInAStack?
++      @_activeStackSpecOfMyFocus()
++
++  # The layout spec of the editable focus's grab root, when that root is an active vertical-stack
++  # element, else undefined: the same focus my handed style comes from, within the window I work for.
++  _activeStackSpecOfMyFocus: ->
++    spec = world.editableEditorFocus(ToolbarWdgt.hostWindowOf @)?.findRootForGrab()?.layoutSpec
++    if spec?.isStackElementActive?() then spec else undefined
++
++  #: testing
++
++  # Editor CHROME (Frame-model plan §5.D D2a): pressing me acts ON the editor
++  # focus, so the press must neither steal the focus pointer nor end the
++  # ongoing edit (the caret reads the selection my action needs). Honored BY
++  # ANCESTRY at ActivePointerWdgt's focus-set sites and its caret-survival
++  # policy — one capability for both, declared here for buttons standing
++  # outside a toolbar (inside one, the toolbar's own declaration covers them).
++  excludedFromEditorFocusTracking: ->
++    true
++
++  # HAVE I SOMETHING TO ACT ON now -- a subject my command can be asked of? A capability query, read by the
++  # cell I stand in for its look and for my ink (GlassBoxBottomWdgt.holdsToolWithNothingToActOn), and
++  # by the rows of a menu of mine for their enablement (a choice's values). It answers what a
++  # press on me would do: act (true), or be refused (false). A command with no subject always acts (the
++  # snippets window). Destroyed, I have nothing: a menu of mine left open past my window's end greys and
++  # refuses, rather than act for whoever holds the focus.
++  hasSomethingToActOn: ->
++    return true if @_row().launches?
++    not @destroyed and @_subjectNow()?
++
++  # CAN I BE THE ACTIVE TOOL at all? Only a command that shows a state can (bold, an alignment: its row's flag
++  # or `lit`); a step, a choice, a launch and an undo never light. My one class holds both kinds, so a reader that
++  # tells a tool that can be active by its having the query (isActiveTool) asks me this as well: a toolbar
++  # overflow row, which ticks for the first kind and reserves no tick for the second (OverflowChevronButtonWdgt).
++  showsAState: ->
++    CommandCatalog.showsAState @commandName
++
++  # ACTIVE while the state my command shows is on for what I am handed (CommandCatalog.isOnFor): what a press
++  # would undo -- a text that is bold, in its mono stack, at my alignment. A widget in a document's column,
++  # which an alignment's cell aligns in its stack, is not mirrored.
++  isActiveTool: ->
++    CommandCatalog.isOnFor @commandName, @_handedSubject()
++
++  # A CONTROL'S BOX IS ITS TARGET (ruling G3): I am an icon by class and a button by role, so no
++  # part of my box is loose, whatever my picture leaves empty.
++  yieldsPointerAt: (aPoint) -> false
++
++  #: event handling
++
++  # A PRESS ON ME -- a tap on the cell I stand in, or a toolbar overflow row standing for me
++  # (OverflowChevronButtonWdgt.triggerToolFromMenu) -- and THE ONE REFUSAL: I ask my command of my subject
++  # (CommandCatalog.perform; a choice opens its values instead, _openChoiceMenu), and with none I do nothing,
++  # whatever delivered the press. A subject that refuses the act in words (a drawing asked to undo in the middle
++  # of a stroke) is heard as any gesture hears a refusal: I say its words in a bubble beside the hand
++  # (Refusal.saidBy). I am reached at event time and outside any pass, which is what the act needs: it calls its
++  # subject's own public setter, whose settle is the point.
++  activated: ->
++    row = @_row()
++    subject = @_subjectNow()
++    return unless subject? or row.launches?
++    if row.choice?
++      @_openChoiceMenu()
++    else
++      Refusal.saidBy @, (=> CommandCatalog.perform @commandName, subject)
++    return
++
++  #: menus
++
++  # MY CHOICE'S MENU, BROUGHT UP AT ME: my open one, pinned or not, rather than a second one stacked on it;
++  # with none open, a fresh one.
++  _openChoiceMenu: ->
++    (@_myOpenChoiceMenu() ? @_newChoiceMenu()).popUp @_menuPopUpPoint(), world
++
++  # the menu is a WORLD child, so it opens at my on-SCREEN position — my own @position()
++  # is plane-local and lands offset-pixels away when I sit in a scrolled pane (or inside an
++  # island); mapped + rounded because the screen family can be fractional under tilt and
++  # popUp commits integer bounds (same shape as ToolTipWdgt's bubble).
++  _menuPopUpPoint: ->
++    (@localPointToScreen @position()).round().subtract new Point 80, 0
++
++  # MY OPEN CHOICE MENU, asked at every press of the set of open pop-ups (world.openPopUps: transient
++  # and pinned alike; a close or a destroy takes a pop-up out of it): the one with my choice's title (its
++  # row's: "Fonts"), which is what tells it from the other pop-ups I open (the prompts and the hierarchy menu
++  # my context gesture opens name me as their opener too), whose opener is me (widgetOpeningThePopUp) and that
++  # still stands in the world or on the hand (isOrphan, as the world's own sweep reads "open"). undefined when
++  # there is none: a copy of me opened nothing, and a pinned menu closed to the bin is not open, so a press
++  # opens a fresh one. A copy of a pinned menu never joins the set (FrameWdgt.fullCopy), so a press never
++  # brings it up.
++  _myOpenChoiceMenu: ->
++    title = @_row().choice.title
++    for each from world.openPopUps
++      return each if each.widgetOpeningThePopUp is @ and each.title is title and not each.destroyed and not each.isOrphan()
++    undefined
++
++  # A FRESH MENU OF MY CHOICE'S VALUES, opened by me (its widgetOpeningThePopUp, what _myOpenChoiceMenu finds it
++  # by) and targeting me: the values the choice offers (CommandCatalog.choicesOf: the fonts every fonts menu
++  # offers), each row ticked while it is the value of what I am handed (currentChoice) -- a VIEW, so the tick
++  # follows a new selection and a new font, in this menu and in any pinned copy -- and enabled while I have
++  # something to act on, which is what my cell dims by and a press on me refuses by. Both are re-read whenever
++  # the announcer _choiceMenuAnnouncer picks (the toolbar I stand in, else the world) announces, so a pinned
++  # copy greys with me.
++  _newChoiceMenu: ->
++    announcer = @_choiceMenuAnnouncer()
++    menu = new MenuWdgt @, target: @, title: @_row().choice.title
++    enabled = MenuRowReflectionSpec.enabledWhile @, "hasSomethingToActOn", true, announcedBy: announcer
++    for [ value, valueLabel ] in CommandCatalog.choicesOf @commandName
++      menu.addMenuItem valueLabel, @, "chooseFromMenu",
++        arg1: value
++        reflection: MenuRowReflectionSpec.tickWhen @, "currentChoice", value, valueLabel, announcedBy: announcer
++        enablement: enabled
++    menu
++
++  # WHO ANNOUNCES what my menu's rows show: I only PICK it here, and the one picked announces (I
++  # announce nothing myself). The toolbar I stand in (ToolbarWdgt.toolbarOf), which passes on every
++  # move of the focus, its style or the mode holding it, and also announces when it docks or leaves,
++  # which changes whom I work for (ToolbarWdgt.noteToolStatesChanged); standing in no toolbar, the
++  # world, which announces those moves itself. Picked as each menu is built, from where I stand then.
++  _choiceMenuAnnouncer: ->
++    ToolbarWdgt.toolbarOf(@) ? world
++
++  # the value my choice holds for what I am handed (the font of the edited text within the window my toolbar
++  # works for; the person's focus wherever it is while I stand in no toolbar or my toolbar floats), undefined
++  # while I am handed nothing: what my menu's rows read to decide which is ticked
++  # (MenuRowReflectionSpec.readerName)
++  currentChoice: ->
++    CommandCatalog.chosenFor @commandName, @_handedSubject()
++
++  # THE MENU ADAPTER (see StringWdgt's note on the dispatch's slots): my rows carry their value in arg1,
++  # which slot 3 of the dispatcher's fixed convention delivers here. A row refuses its press first,
++  # while I have nothing to act on (its enablement); the choice's own `?` stays the defence for
++  # an action delivered by other means (CommandCatalog.choose).
++  chooseFromMenu: (ignored1, ignored2, value) ->
++    CommandCatalog.choose @commandName, @_handedSubject(), value
+diff --git a/src/authoring/DecreaseFontSizeButtonWdgt.coffee b/src/authoring/DecreaseFontSizeButtonWdgt.coffee
+deleted file mode 100644
+index 569d177d..00000000
+--- a/src/authoring/DecreaseFontSizeButtonWdgt.coffee
++++ /dev/null
+@@ -1,35 +0,0 @@
+-# Steps the last-clicked widget's font size down through a fixed ladder.
+-# See EditorContentPropertyChangerButtonWdgt for the shared family contract.
+-# scripting API calls: StringWdgt.setFontSize, SimpleSpreadsheetWdgt.setCellStyle
+-
+-class DecreaseFontSizeButtonWdgt extends EditorContentPropertyChangerButtonWdgt
+-
+-  toolTipMessage: "decrease font size"
+-
+-  # a stated font size, the one I step down from (setFontSize sets the next)
+-  verb: "originallySetFontSize"
+-
+-  createAppearance: -> new DecreaseFontSizeIconAppearance @
+-
+-  # the next size down the ladder from the stated one, then that size set
+-  _actOn: (subject) ->
+-    size = subject.originallySetFontSize
+-    if size > 90
+-      nextSize = size - 10
+-    else if size > 80
+-      nextSize = 80
+-    else if size > 72
+-      nextSize = 72
+-    else if size > 48
+-      nextSize = 48
+-    else if size > 36
+-      nextSize = 36
+-    else if size > 28
+-      nextSize = 28
+-    else if size > 12
+-      nextSize = size - 2
+-    else
+-      nextSize = size - 1
+-    # settling-call-sanctioned: a press at event time, outside any pass (activated, my one caller): my
+-    #   subject's own public size setter settles it, a text's the text, a SheetCellStyle's its cell through its sheet
+-    subject.setFontSize nextSize
+diff --git a/src/authoring/DrawingSizeButtonWdgt.coffee b/src/authoring/DrawingSizeButtonWdgt.coffee
+index 7979ea3e..4a093d01 100644
+--- a/src/authoring/DrawingSizeButtonWdgt.coffee
++++ b/src/authoring/DrawingSizeButtonWdgt.coffee
+@@ -82,7 +82,7 @@ class DrawingSizeButtonWdgt extends HolderChoiceButtonWdgt
+   # A PRESS ON ME -- a tap on my cell, or an overflow row standing for me -- holds my step on my holder,
+   # and gives the mark in my reach, if any, its box at my step's size (MarkWdgt.setPenSizeAtStep); it is
+   # refused while I have nothing to act on (hasSomethingToActOn): a dimmed tool takes no press, whatever
+-  # its family (EditorContentPropertyChangerButtonWdgt.activated).
++  # its family (CommandButtonWdgt.activated).
+   activated: ->
+     return unless @hasSomethingToActOn()
+     super
+diff --git a/src/authoring/EditorContentPropertyChangerButtonWdgt.coffee b/src/authoring/EditorContentPropertyChangerButtonWdgt.coffee
+deleted file mode 100644
+index 32bdd25d..00000000
+--- a/src/authoring/EditorContentPropertyChangerButtonWdgt.coffee
++++ /dev/null
+@@ -1,172 +0,0 @@
+-# Base for the editor's "content property changer" buttons — the little icon
+-# buttons of the text and sheet toolbars (bold, italic, the alignment trio,
+-# font, font-size, format-as-code, the sheet's fill, decimals and slider tools,
+-# templates) that act on the LAST widget the user clicked or dropped
+-# (world.editorFocusWdgt) — or on the style it hands over (_styleSubject: a
+-# spreadsheet hands over its selected cell's). Which focus is mine to act on
+-# follows who my toolbar works for (ToolbarWdgt.hostWindowOf): a toolbar docked
+-# on a window works for that window, so I act on the focus only while it is in
+-# that window's reach; a floating toolbar works for the person, so I act on the
+-# focus wherever it is. Content in view mode hands over nothing
+-# (WorldWdgt.editableEditorFocus).
+-#
+-# THE FAMILY CONTRACT: a SUBJECT, a VERB, ONE REFUSAL.
+-#   - My VERB is the one method or field my act needs a subject to offer, which
+-#     a subclass names once, as data (verb: bold "setBold"; a font size
+-#     "originallySetFontSize", the size it steps from).
+-#   - My SUBJECT is what I would act on now (_subjectOfferingMyVerb): the style
+-#     the focus hands over, when it offers my verb. A tool with a second kind of
+-#     subject resolves it there too (AlignButtonWdgt), and the undo pair, whose
+-#     subject is what an undo acts on rather than a style, resolves its own
+-#     there (UndoButtonWdgt, the paint toolbox's first two cells).
+-#   - A PRESS on me (activated) acts on that subject (_actOn: by default my verb,
+-#     called on it), and with no subject it is REFUSED, here and nowhere else: a
+-#     tap on the cell I stand in and a toolbar overflow row standing for me
+-#     (OverflowChevronButtonWdgt.triggerToolFromMenu) both reach this activated.
+-#   - Whether I HAVE SOMETHING TO ACT ON (hasSomethingToActOn) is that same
+-#     answer, asked without pressing. The cell I stand in reads it for its look
+-#     (GlassBoxBottomWdgt.holdsToolWithNothingToActOn), so in a toolbar I show
+-#     dimmed exactly while a press on me would be refused. The refusal does not
+-#     wait for a cell to show it: standing in none (every real home of mine is a
+-#     toolbar), I refuse a press with nothing to act on all the same -- the font
+-#     tool opens no menu.
+-#   A subject-less tool (TemplatesButtonWdgt) keeps its own activated and always
+-#   has something to act on.
+-#
+-# MY LOOK: my hover, my press and whether I am the active tool show on the tool
+-# cell I stand in, never on me (the cell asks the hand about me as it paints,
+-# GlassBoxBottomWdgt, and I tell the cell when the hand's answers move). My
+-# glyph's INK is read as I paint (_fillForMyState, which my icon appearance asks:
+-# IconAppearance._iconColorString): the toolbar glyph ink, dimmed while the cell I
+-# stand in holds me with nothing to act on. A subclass supplies its icon
+-# (createAppearance, given no colour of its own, so that ink reaches it), its
+-# tooltip (toolTipMessage), its verb, and its act where that is more than
+-# calling its verb -- and, when it toggles a state of the text it acts on (bold,
+-# italic, the mono font, an alignment), whether it is the ACTIVE tool:
+-# isActiveTool, true while that text has the state, so its cell MIRRORS the
+-# edited text. The cell re-derives both answers whenever the
+-# world announces the focus, its style or the mode of the content holding it
+-# moved, or that what an undo would do changed (WorldWdgt.noteUndoAnswersChanged,
+-# which the Undo and Redo cells' looks follow), and whenever my toolbar docks or
+-# leaves (ToolbarWdgt.noteToolStatesChanged).
+-# A tool with no state (the font, font-size and templates buttons) answers
+-# nothing about being active and is never active.
+-#
+-# All of them are icon-shaped, hence the IconWdgt base: they paint through icon
+-# appearances, like every other glyph-faced tool. Bold, italic and format-as-code
+-# TYPE their face (a "B", an "I", a "</>") from the glyph atlases in a theme font
+-# role (TypedFaceIconAppearance); the others draw theirs.
+-# no-scripting-api: my press acts by my verb, and each tool naming one states the call a program makes for its act
+-
+-class EditorContentPropertyChangerButtonWdgt extends IconWdgt
+-
+-  actionableAsThumbnail: true
+-
+-  # The family's faces are GLYPHS drawn for the whole tool cell, carrying their own white space (the
+-  # script A, B, I, `</>`, the align trio, ...), so the cell I stand in names me no smaller side to
+-  # draw at. A tool whose face is a PICTURE that fills its box says true (the paint bucket, the slider
+-  # node), and the cell then names it the mark box's side (GlassBoxBottomWdgt._reLayoutSelf).
+-  drawsFaceInToolMarkBox: false
+-
+-  # THE SIDE MY FACE IS DRAWN AT inside my box, read by my icon appearance: the tool cell I stand in
+-  # writes it as it seats me, when I declare my face a picture (drawsFaceInToolMarkBox), my box staying
+-  # the cell's whole target; unset, my face fills my box.
+-  glyphSize: undefined
+-
+-  # MY VERB: the name of the one method -- or field -- a subject must offer for me to act on it: the
+-  # method my press calls on it (the default act, _actOn), or what my own act reads. Named once, here,
+-  # by each subclass. (subclass responsibility)
+-  verb: undefined
+-
+-  # MY HOVER AND PRESS show on the tool cell I stand in, never on me (GlassBoxBottomWdgt.fillForToolState
+-  # asks this of the widget whose state a cell shows).
+-  lightsAToolCell: ->
+-    true
+-
+-  # The hand's answers about me may have moved (ActivePointerWdgt._tellPointerStateChanged): my glyph's
+-  # ink does not follow the pointer (_fillForMyState), so I tell the cell I stand in, which repaints over
+-  # me. A parent that is no cell answers nothing.
+-  notePointerStateChanged: ->
+-    @parent?.noteItemStateChanged?()
+-
+-  # MY INK, read by my icon appearance as it paints me (IconAppearance._iconColorString): the toolbar
+-  # glyph ink, or its dimmed twin while the cell I stand in holds me with nothing to act on
+-  # (GlassBoxBottomWdgt.holdsToolWithNothingToActOn). The cell answers for its own fill and for my ink
+-  # alike, so the two never disagree. Standing in no cell -- the detached copy a toolbar overflow row
+-  # takes its picture of (OverflowChevronButtonWdgt._miniatureOf) -- I wear the plain ink, which the
+-  # row greys while it is disabled.
+-  _fillForMyState: ->
+-    if @parent?.holdsToolWithNothingToActOn?()
+-      WorldWdgt.theme.toolbarGlyphDimmed
+-    else
+-      WorldWdgt.theme.toolbarGlyph
+-
+-  # Editor CHROME (Frame-model plan §5.D D2a): pressing me acts ON the editor
+-  # focus, so the press must neither steal the focus pointer nor end the
+-  # ongoing edit (the caret reads the selection my action needs). Honored BY
+-  # ANCESTRY at ActivePointerWdgt's focus-set sites and its caret-survival
+-  # policy — one capability for both, declared here for buttons standing
+-  # outside a toolbar (inside one, the toolbar's own declaration covers them).
+-  excludedFromEditorFocusTracking: ->
+-    true
+-
+-  # WHAT I AM HANDED: the style the editor focus hands over (WorldWdgt.editorStyleSubject — a
+-  # spreadsheet's selected cell's style, SheetCellStyle, or a text itself), within the window I work
+-  # for (ToolbarWdgt.hostWindowOf): while my toolbar is docked on a window, only a focus in that
+-  # window's reach hands me anything, and a focus anywhere else hands me nothing; while it floats (or
+-  # I stand in no toolbar) I work for the person, and the focus anywhere does. Every tool of the
+-  # family reads and writes through this, so a tool works the same on a text and on a sheet's
+-  # selected cell, and the focus decides what that is. A focus sitting in content in view mode hands
+-  # over nothing (WorldWdgt.editableEditorFocus), whatever toolbar I stand in, docked or floating: a
+-  # tool acting through this has nothing to act on there.
+-  _styleSubject: ->
+-    world.editorStyleSubject ToolbarWdgt.hostWindowOf @
+-
+-  # MY SUBJECT NOW: what I am handed (_styleSubject) when it offers my verb, else undefined. Read by a
+-  # press on me (activated), by whether I have something to act on (hasSomethingToActOn) and by a
+-  # subclass's isActiveTool. A subclass with a second kind of subject answers it here too
+-  # (AlignButtonWdgt).
+-  _subjectOfferingMyVerb: ->
+-    subject = @_styleSubject()
+-    if @_offersMyVerb subject then subject else undefined
+-
+-  # Does `subject` (undefined when I am handed nothing) offer MY VERB?
+-  _offersMyVerb: (subject) ->
+-    subject?[@verb]?
+-
+-  # HAVE I SOMETHING TO ACT ON now -- a subject that offers my verb? A capability query, read by the
+-  # cell I stand in for its look and for my ink (GlassBoxBottomWdgt.holdsToolWithNothingToActOn), and
+-  # by the rows of a menu of mine for their enablement (the font tool's Fonts menu). It answers what a
+-  # press on me would do: act (true), or be refused (false). Destroyed, I have nothing: a menu of mine
+-  # left open past my window's end greys and refuses, rather than act for whoever holds the focus.
+-  hasSomethingToActOn: ->
+-    not @destroyed and @_subjectOfferingMyVerb()?
+-
+-  # A PRESS ON ME -- a tap on the cell I stand in, or a toolbar overflow row standing for me
+-  # (OverflowChevronButtonWdgt.triggerToolFromMenu) -- and THE ONE REFUSAL of the family: I act on my
+-  # subject, and with none I do nothing, whatever delivered the press. A subject that refuses my act in words (a
+-  # drawing asked to undo in the middle of a stroke) is heard as any gesture hears a refusal: I say its words in a
+-  # bubble beside the hand (Refusal.saidBy).
+-  activated: ->
+-    subject = @_subjectOfferingMyVerb()
+-    Refusal.saidBy @, (=> @_actOn subject)  if subject?
+-    return
+-
+-  # MY ACT on `subject`, which offers my verb (activated found it): by default, my verb called on it; a
+-  # subclass whose act is more than that names its own (a size stepped along a ladder, an alignment
+-  # chosen by the subject's kind, a menu opened instead: ChangeFontButtonWdgt). Reached only through
+-  # activated, so at event time and outside any pass: an act that sets a property of the subject calls
+-  # the subject's own public setter (setBold, setFontSize, ...), whose settle is the point -- a
+-  # text's settles the text, a SheetCellStyle's re-styles its cell through its sheet's settle -- and an
+-  # override that names such a call marks it there.
+-  _actOn: (subject) ->
+-    subject[@verb]()
+-    return
+-
+-  constructor: (@color) ->
+-    super @color
+-    @appearance = @createAppearance()
+-
+-  # A CONTROL'S BOX IS ITS TARGET (ruling G3): I am an icon by class and a button by role, so no
+-  # part of my box is loose, whatever my picture leaves empty.
+-  yieldsPointerAt: (aPoint) -> false
+diff --git a/src/authoring/FewerDecimalsButtonWdgt.coffee b/src/authoring/FewerDecimalsButtonWdgt.coffee
+deleted file mode 100644
+index 63248e73..00000000
+--- a/src/authoring/FewerDecimalsButtonWdgt.coffee
++++ /dev/null
+@@ -1,21 +0,0 @@
+-# Shows the selected spreadsheet cell's number with one decimal place fewer: the places it shows now, one
+-# fewer, set by the sheet's one style writer (SheetCellStyle.setDecimals, SimpleSpreadsheetWdgt.setCellStyle),
+-# which refuses a count below 0 in words, said beside the hand. A display format, the value itself
+-# unchanged; a cell showing no number has nothing to step from, so on it I show dimmed and a press is refused. See
+-# EditorContentPropertyChangerButtonWdgt for the shared family contract.
+-# scripting API calls: SimpleSpreadsheetWdgt.setCellStyle
+-
+-class FewerDecimalsButtonWdgt extends EditorContentPropertyChangerButtonWdgt
+-
+-  toolTipMessage: "fewer decimals"
+-
+-  # the decimal places the cell shows (SheetCellStyle.decimalsShown), which I step one fewer than: a cell showing no
+-  # number has none, so it offers me nothing to act on (EditorContentPropertyChangerButtonWdgt: I show dimmed there,
+-  # and a press is refused), as a font size tool steps from the size a text has
+-  verb: "decimalsShown"
+-
+-  _actOn: (subject) ->
+-    subject.setDecimals subject.decimalsShown - 1
+-    return
+-
+-  createAppearance: -> new FewerDecimalsIconAppearance @
+diff --git a/src/authoring/FillColorButtonWdgt.coffee b/src/authoring/FillColorButtonWdgt.coffee
+deleted file mode 100644
+index 0e9c95a8..00000000
+--- a/src/authoring/FillColorButtonWdgt.coffee
++++ /dev/null
+@@ -1,17 +0,0 @@
+-# Fills the selected spreadsheet cell with a colour: the sheet toolbar's fill tool. It asks the colour
+-# prompt for the colour (SheetCellStyle.pickFillColor), and has nothing to act on while the editor
+-# focus hands over no fill (a text, say). See EditorContentPropertyChangerButtonWdgt for the shared
+-# family contract.
+-# scripting API calls: SimpleSpreadsheetWdgt.setCellStyle
+-
+-class FillColorButtonWdgt extends EditorContentPropertyChangerButtonWdgt
+-
+-  toolTipMessage: "fill color"
+-
+-  # my face, the paint bucket, is a PICTURE that fills its box, unlike my family's glyphs: the tool
+-  # cell I stand in names it the mark box's side
+-  drawsFaceInToolMarkBox: true
+-
+-  verb: "pickFillColor"
+-
+-  createAppearance: -> new PaintBucketIconAppearance @
+diff --git a/src/authoring/FormatAsCodeButtonWdgt.coffee b/src/authoring/FormatAsCodeButtonWdgt.coffee
+deleted file mode 100644
+index f2022ee1..00000000
+--- a/src/authoring/FormatAsCodeButtonWdgt.coffee
++++ /dev/null
+@@ -1,26 +0,0 @@
+-# Toggles the last-clicked widget's font between monospace and Arial, and shows active while that
+-# text is monospaced.
+-# See EditorContentPropertyChangerButtonWdgt for the shared family contract.
+-# scripting API calls: StringWdgt.setFontName, SimpleSpreadsheetWdgt.setCellStyle
+-
+-class FormatAsCodeButtonWdgt extends EditorContentPropertyChangerButtonWdgt
+-
+-  toolTipMessage: "format as code"
+-
+-  # a font set by name: the mono stack, or Arial back from it
+-  verb: "setFontName"
+-
+-  createAppearance: -> new FormatAsCodeIconAppearance @
+-
+-  # the mono stack, or Arial back from it, then that font set
+-  _actOn: (subject) ->
+-    fontName = if subject.fontName != subject.monoFontStack then subject.monoFontStack else subject.justArialFontStack
+-    # settling-call-sanctioned: a press at event time, outside any pass (activated, my one caller): my
+-    #   subject's own public font setter settles it, a text's the text, a SheetCellStyle's its cell through its sheet
+-    subject.setFontName fontName
+-
+-  # ACTIVE while the text I act on is in its mono stack -- the very test my toggle above makes, so I
+-  # show active exactly when a press would set it back to Arial (the family's mirror)
+-  isActiveTool: ->
+-    subject = @_subjectOfferingMyVerb()
+-    subject?.monoFontStack? and subject.fontName is subject.monoFontStack
+diff --git a/src/authoring/IncreaseFontSizeButtonWdgt.coffee b/src/authoring/IncreaseFontSizeButtonWdgt.coffee
+deleted file mode 100644
+index 190bf1f5..00000000
+--- a/src/authoring/IncreaseFontSizeButtonWdgt.coffee
++++ /dev/null
+@@ -1,33 +0,0 @@
+-# Steps the last-clicked widget's font size up through a fixed ladder.
+-# See EditorContentPropertyChangerButtonWdgt for the shared family contract.
+-# scripting API calls: StringWdgt.setFontSize, SimpleSpreadsheetWdgt.setCellStyle
+-
+-class IncreaseFontSizeButtonWdgt extends EditorContentPropertyChangerButtonWdgt
+-
+-  toolTipMessage: "increase font size"
+-
+-  # a stated font size, the one I step up from (setFontSize sets the next)
+-  verb: "originallySetFontSize"
+-
+-  createAppearance: -> new IncreaseFontSizeIconAppearance @
+-
+-  # the next size up the ladder from the stated one, then that size set
+-  _actOn: (subject) ->
+-    size = subject.originallySetFontSize
+-    if size < 12
+-      nextSize = size + 1
+-    else if size < 28
+-      nextSize = size + 2
+-    else if size < 36
+-      nextSize = 36
+-    else if size < 48
+-      nextSize = 48
+-    else if size < 72
+-      nextSize = 72
+-    else if size < 80
+-      nextSize = 80
+-    else
+-      nextSize = size + 10
+-    # settling-call-sanctioned: a press at event time, outside any pass (activated, my one caller): my
+-    #   subject's own public size setter settles it, a text's the text, a SheetCellStyle's its cell through its sheet
+-    subject.setFontSize nextSize
+diff --git a/src/authoring/InfoDocs.coffee b/src/authoring/InfoDocs.coffee
+index a996e4c6..125e9f52 100644
+--- a/src/authoring/InfoDocs.coffee
++++ b/src/authoring/InfoDocs.coffee
+@@ -82,7 +82,7 @@ class InfoDocs
+         sdspw.addNormalParagraph "A basic text editor. But you can drop anything inside it.\n\nNote that the Docs Maker works 'by paragraph': you can drag/drop paragraphs, and when you change the style the whole paragraph is affected.\n\nQuickest way to compose a document is to drag/drop snippets, which you can find by clicking the button that looks like this:"
+ 
+         startingContent = new GlassBoxBottomWdgt
+-        startingContent.add new TemplatesButtonWdgt
++        startingContent.add new CommandButtonWdgt "useful snippets"
+         startingContent._applyExtent new Point 50, 50
+         sdspw.add startingContent
+         startingContent._contentStackSpec.setAlignmentToCenter()
+diff --git a/src/authoring/ItalicButtonWdgt.coffee b/src/authoring/ItalicButtonWdgt.coffee
+deleted file mode 100644
+index 6d166ec3..00000000
+--- a/src/authoring/ItalicButtonWdgt.coffee
++++ /dev/null
+@@ -1,23 +0,0 @@
+-# Toggles italic on the last-clicked widget, and shows active while that text is italic.
+-# See EditorContentPropertyChangerButtonWdgt for the shared family contract.
+-# scripting API calls: StringWdgt.setItalic, SimpleSpreadsheetWdgt.setCellStyle
+-
+-class ItalicButtonWdgt extends EditorContentPropertyChangerButtonWdgt
+-
+-  toolTipMessage: "italic"
+-
+-  # a slant stated, the one the text I act on is not drawn in now
+-  verb: "setItalic"
+-
+-  # the slant flipped: the toggle is mine, the subject's setter states the result
+-  _actOn: (subject) ->
+-    # settling-call-sanctioned: a press at event time, outside any pass (activated, my one caller): my
+-    #   subject's own public setter settles it, a text's the text, a SheetCellStyle's its cell through its sheet
+-    subject.setItalic not subject.isItalic
+-    return
+-
+-  createAppearance: -> new ItalicIconAppearance @
+-
+-  # ACTIVE while the text I act on is italic: what I would undo if pressed (the family's mirror)
+-  isActiveTool: ->
+-    @_subjectOfferingMyVerb()?.isItalic is true
+diff --git a/src/authoring/MoreDecimalsButtonWdgt.coffee b/src/authoring/MoreDecimalsButtonWdgt.coffee
+deleted file mode 100644
+index ddcf4bc6..00000000
+--- a/src/authoring/MoreDecimalsButtonWdgt.coffee
++++ /dev/null
+@@ -1,21 +0,0 @@
+-# Shows the selected spreadsheet cell's number with one decimal place more: the places it shows now, one
+-# more, set by the sheet's one style writer (SheetCellStyle.setDecimals, SimpleSpreadsheetWdgt.setCellStyle),
+-# which refuses a count above 10 in words, said beside the hand. A display format, the value itself
+-# unchanged; a cell showing no number has nothing to step from, so on it I show dimmed and a press is refused. See
+-# EditorContentPropertyChangerButtonWdgt for the shared family contract.
+-# scripting API calls: SimpleSpreadsheetWdgt.setCellStyle
+-
+-class MoreDecimalsButtonWdgt extends EditorContentPropertyChangerButtonWdgt
+-
+-  toolTipMessage: "more decimals"
+-
+-  # the decimal places the cell shows (SheetCellStyle.decimalsShown), which I step one more than: a cell showing no
+-  # number has none, so it offers me nothing to act on (EditorContentPropertyChangerButtonWdgt: I show dimmed there,
+-  # and a press is refused), as a font size tool steps from the size a text has
+-  verb: "decimalsShown"
+-
+-  _actOn: (subject) ->
+-    subject.setDecimals subject.decimalsShown + 1
+-    return
+-
+-  createAppearance: -> new MoreDecimalsIconAppearance @
+diff --git a/src/authoring/PaintToolbarWdgt.coffee b/src/authoring/PaintToolbarWdgt.coffee
+index 847a9088..1f30f0ee 100644
+--- a/src/authoring/PaintToolbarWdgt.coffee
++++ b/src/authoring/PaintToolbarWdgt.coffee
+@@ -2,7 +2,7 @@
+ # toolbar-slot (docked left), or floats like any toolbar. It is the PALETTE VARIANT of the ONE
+ # toolbar construction (ToolbarWdgt), and like every variant it is an ITEM LIST -- a toolbox of
+ # cells in the shared tool grid, each holding a tool that answers its own tap: Undo and Redo
+-# first (UndoButtonWdgt, RedoButtonWdgt), then the POINTER, the choice of no tool (PointerButtonWdgt), then
++# first (the cells of those two commands: CommandButtonWdgt), then the POINTER, the choice of no tool (PointerButtonWdgt), then
+ # the paint tools of my ROSTER, each a cell named by its tool class's NAME: the twelve stock tools
+ # (_toolFaces: PencilMarkWdgt, ToothpasteMarkWdgt, SprayMarkWdgt, EraserMarkWdgt, FillMarkWdgt,
+ # ColorPickerMarkWdgt, LineMarkWdgt, TextMarkWdgt, RectangleMarkWdgt, EllipseMarkWdgt,
+@@ -50,7 +50,7 @@ class PaintToolbarWdgt extends ToolbarWdgt
+   # what the dispatch law asks of a cell (CommandSpec's header). Undo, Redo and the pointer read the
+   # toolbar glyph ink as they paint, as every property tool does.
+   _toolbarItems: ->
+-    [new UndoButtonWdgt, new RedoButtonWdgt, new PointerButtonWdgt].concat (@_toolbarItemFor key for key in @_rosterKeys())
++    [(new CommandButtonWdgt "undo"), (new CommandButtonWdgt "redo"), new PointerButtonWdgt].concat (@_toolbarItemFor key for key in @_rosterKeys())
+ 
+   # MY ROSTER: the names of the tool classes I show a cell for, in strip order, read anew at every ask
+   # (my keyed roster: ToolbarWdgt._reconcileRosterNoSettle): my one table's (_toolFaces), then each tool
+diff --git a/src/authoring/RedoButtonWdgt.coffee b/src/authoring/RedoButtonWdgt.coffee
+deleted file mode 100644
+index e3a019cd..00000000
+--- a/src/authoring/RedoButtonWdgt.coffee
++++ /dev/null
+@@ -1,17 +0,0 @@
+-# THE REDO CELL of a toolbar: a press brings back the step undone last of what an undo acts on
+-# (WorldWdgt.undoSubject). The undo cell (UndoButtonWdgt) resolving its subject the same way, with the undo
+-# protocol's "redo" as its verb and "canRedo" as its can-reader, and the redo arrow as its face
+-# (RedoIconAppearance): I am dimmed exactly while there is nothing to redo.
+-# scripting API calls: PanelWdgt.redo, StringWdgt.redo
+-
+-class RedoButtonWdgt extends UndoButtonWdgt
+-
+-  toolTipMessage: "redo"
+-
+-  verb: "redo"
+-
+-  canReader: "canRedo"
+-
+-  #: initialization
+-
+-  createAppearance: -> new RedoIconAppearance @
+diff --git a/src/authoring/SheetToolbarWdgt.coffee b/src/authoring/SheetToolbarWdgt.coffee
+index 1dc7aff8..7db71254 100644
+--- a/src/authoring/SheetToolbarWdgt.coffee
++++ b/src/authoring/SheetToolbarWdgt.coffee
+@@ -8,20 +8,5 @@
+ 
+ class SheetToolbarWdgt extends TextToolbarWdgt
+ 
+-  _toolbarItems: -> [
+-    new BoldButtonWdgt
+-    new ItalicButtonWdgt
+-    new FillColorButtonWdgt
+-    new FewerDecimalsButtonWdgt
+-    new MoreDecimalsButtonWdgt
+-
+-    new AlignLeftButtonWdgt
+-    new AlignCenterButtonWdgt
+-    new AlignRightButtonWdgt
+-
+-    new SliderInCellButtonWdgt
+-    # the font tool: I announce what its Fonts menu's rows show (ChangeFontButtonWdgt._fontsMenuAnnouncer)
+-    new ChangeFontButtonWdgt
+-    new IncreaseFontSizeButtonWdgt
+-    new DecreaseFontSizeButtonWdgt
+-  ]
++  _toolbarItems: ->
++    CommandButtonWdgt.cellsFor ["bold", "italic", "fill color", "fewer decimals", "more decimals", "align left", "align center", "align right", "slider in cell", "change font", "increase font size", "decrease font size"]
+diff --git a/src/authoring/SliderInCellButtonWdgt.coffee b/src/authoring/SliderInCellButtonWdgt.coffee
+deleted file mode 100644
+index 0620fef4..00000000
+--- a/src/authoring/SliderInCellButtonWdgt.coffee
++++ /dev/null
+@@ -1,29 +0,0 @@
+-# Puts a slider in the selected spreadsheet cell: it enters the formula below in the cell, as if typed
+-# (SheetCellStyle.enterSource), so the formula bar shows where the slider came from and its range can be
+-# edited there. A slider-valued cell exports the slider's number to the formulas that read it. See
+-# EditorContentPropertyChangerButtonWdgt for the shared family contract.
+-# scripting API calls: SimpleSpreadsheetWdgt.enterSource
+-
+-class SliderInCellButtonWdgt extends EditorContentPropertyChangerButtonWdgt
+-
+-  toolTipMessage: "slider in cell"
+-
+-  # my face, the slider node, is a PICTURE that fills its box, unlike my family's glyphs: the tool cell
+-  # I stand in names it the mark box's side, the side the Patch programming toolbar's slider node is
+-  # drawn at too
+-  drawsFaceInToolMarkBox: true
+-
+-  # the formula a cell gets: from 1 to 100, at 50, in steps of 1
+-  sliderSource: "new SliderWdgt 1, 100, 50, 1"
+-
+-  # a source entered in the cell, as if typed: my slider's formula
+-  verb: "enterSource"
+-
+-  createAppearance: -> new SliderNodeIconAppearance @
+-
+-  _actOn: (subject) ->
+-    # settling-call-sanctioned: a press at event time, outside any pass (activated, my one caller), and the
+-    #   receiver is a SheetCellStyle (only a sheet hands over a subject offering my verb), whose plain
+-    #   enterSource hands the source to its sheet, which settles it
+-    subject.enterSource @sliderSource
+-    return
+diff --git a/src/authoring/StretchableCanvasWdgt.coffee b/src/authoring/StretchableCanvasWdgt.coffee
+index 3cd8aefb..3a9260e1 100644
+--- a/src/authoring/StretchableCanvasWdgt.coffee
++++ b/src/authoring/StretchableCanvasWdgt.coffee
+@@ -847,9 +847,9 @@ class StretchableCanvasWdgt extends CanvasWdgt
+   # my painting as my newest step, over the painting it found (takeAsPaint) -- and each refuses in words
+   # then, "A stroke is under way": canUndo answers as my history stands, so the
+   # Undo cell and the undo keys meet that refusal too, and say it in a bubble beside the hand
+-  # (EditorContentPropertyChangerButtonWdgt.activated, WorldWdgt.pressKey). With nothing to
++  # (CommandButtonWdgt.activated, WorldWdgt.pressKey). With nothing to
+   # take back, or to bring again, each refuses in words too, "Nothing to undo": the cells and the keys ask
+-  # canUndo / canRedo first (UndoButtonWdgt.canReader), so only a program's call meets that one. Nor does either
++  # canUndo / canRedo first (their rows' onlyWhile: CoreCommands), so only a program's call meets that one. Nor does either
+   # act while a step of mine stands open (_openStep), refusing in words of its own, "A step is under way": only a
+   # program's beginStep ... endStep holds one open across calls (a mark taken as paint, a stamp and a clear open
+   # theirs and close them in the one call), and an undo swaps a step's pixels straight into my painting, past my
+diff --git a/src/authoring/TemplatesApp.coffee b/src/authoring/TemplatesApp.coffee
+index 70208d59..d8491de6 100644
+--- a/src/authoring/TemplatesApp.coffee
++++ b/src/authoring/TemplatesApp.coffee
+@@ -1,5 +1,5 @@
+ # TemplatesApp -- the Docs Maker's "useful snippets" window, as an app that opens ONE window
+-# (opensOneWindow). TemplatesButtonWdgt launches it, so the window lives in world.appWindows beside
++# (opensOneWindow). The snippets command launches it (AuthoringCommands), so the window lives in world.appWindows beside
+ # the Examples' and "How to save?"'s, and everything that must know it -- the bring-forward on a
+ # later click, the storage sort (a closed one stays reachable, so it is shelved, not binned), the
+ # liveness roots, a snapshot, the teardown -- reads the registry like any other app window, with no
+diff --git a/src/authoring/TemplatesButtonWdgt.coffee b/src/authoring/TemplatesButtonWdgt.coffee
+deleted file mode 100644
+index 3b94ae6e..00000000
+--- a/src/authoring/TemplatesButtonWdgt.coffee
++++ /dev/null
+@@ -1,18 +0,0 @@
+-# Opens / re-focuses the editor's "useful snippets" templates window -- the one window of
+-# TemplatesApp, which keeps it in world.appWindows (see there). I am the family's SUBJECT-LESS
+-# tool: the window is what I open, whatever the editor focus is, so I keep my own activated (no
+-# subject, no verb, no refusal) and always have something to act on.
+-# See EditorContentPropertyChangerButtonWdgt for the shared family contract.
+-
+-class TemplatesButtonWdgt extends EditorContentPropertyChangerButtonWdgt
+-
+-  toolTipMessage: "useful snippets"
+-
+-  createAppearance: -> new TemplatesIconAppearance @
+-
+-  # opening the snippets window needs no subject, so a press on me always acts and I never show dimmed
+-  hasSomethingToActOn: ->
+-    true
+-
+-  activated: ->
+-    (new TemplatesApp).launch()
+diff --git a/src/authoring/TextToolbarWdgt.coffee b/src/authoring/TextToolbarWdgt.coffee
+index 36d5f5d9..1cd99b69 100644
+--- a/src/authoring/TextToolbarWdgt.coffee
++++ b/src/authoring/TextToolbarWdgt.coffee
+@@ -1,6 +1,6 @@
+ # The TEXT-editing toolbar -- ONE variant serving every text widget, an ITEM LIST on the shared
+ # toolbar construction (ToolbarWdgt): its tools act on the style the editor focus hands over (see
+-# EditorContentPropertyChangerButtonWdgt), so the same list serves the docked home (a Docs frame's
++# CommandButtonWdgt), so the same list serves the docked home (a Docs frame's
+ # toolbar-slot) and the floating home (the window the Super toolbar's "text toolbar" creator opens) alike.
+ #
+ # WHOM IT WORKS FOR decides which focus its tools act on (ToolbarWdgt.hostWindow): docked on a
+@@ -9,7 +9,7 @@
+ # wherever it is, a paragraph of a Maker wearing its own bar included.
+ #
+ # B, I, </> and the alignment trio each answer whether they are the active tool from that same
+-# subject (BoldButtonWdgt.isActiveTool and its siblings), and their cells show it
++# subject (CommandButtonWdgt.isActiveTool), and their cells show it
+ # (GlassBoxBottomWdgt); content in view mode hands them nothing, so none is active there
+ # (WorldWdgt.editableEditorFocus). Every toolbar hears the same announcements -- the focus moving,
+ # its style moving, the mode of the content holding it flipping -- through the edges the shared
+@@ -23,18 +23,7 @@ class TextToolbarWdgt extends ToolbarWdgt
+   # depth derives from the standard grid metrics rather than from a private pair.
+   dockSide: 'top'
+ 
+-  _toolbarItems: -> [
+-    # the font tool: I announce what its Fonts menu's rows show (ChangeFontButtonWdgt._fontsMenuAnnouncer)
+-    new ChangeFontButtonWdgt
+-    new BoldButtonWdgt
+-    new ItalicButtonWdgt
+-    new FormatAsCodeButtonWdgt
+-    new IncreaseFontSizeButtonWdgt
+-    new DecreaseFontSizeButtonWdgt
+-
+-    new AlignLeftButtonWdgt
+-    new AlignCenterButtonWdgt
+-    new AlignRightButtonWdgt
+-
+-    new TemplatesButtonWdgt
+-  ]
++  # my cells, by the names of their commands (CommandCatalog). I announce what the font cell's menu of fonts
++  # shows (CommandButtonWdgt._choiceMenuAnnouncer).
++  _toolbarItems: ->
++    CommandButtonWdgt.cellsFor ["change font", "bold", "italic", "format as code", "increase font size", "decrease font size", "align left", "align center", "align right", "useful snippets"]
+diff --git a/src/authoring/UndoButtonWdgt.coffee b/src/authoring/UndoButtonWdgt.coffee
+deleted file mode 100644
+index 28186088..00000000
+--- a/src/authoring/UndoButtonWdgt.coffee
++++ /dev/null
+@@ -1,41 +0,0 @@
+-# THE UNDO CELL of a toolbar: a press takes back the last step of what an undo acts on (WorldWdgt.undoSubject) --
+-# the text a live caret edits, else the surface the editor focus stands on while it keeps a step (what was made or
+-# moved on a slide's page, a plain panel or the desktop; a drawing's paint), else that focus while it keeps one of its
+-# own (a text's typing) -- within the window my toolbar works for (ToolbarWdgt.hostWindowOf), or wherever while it
+-# floats.
+-#   A tool of the editor's property family (EditorContentPropertyChangerButtonWdgt), under the family's contract: my VERB
+-# is the undo protocol's "undo", which a press calls on my subject; my SUBJECT is what an undo acts on, while its
+-# CAN-READER (canReader, "canUndo") answers true. So I have something to act on while my subject keeps a step to
+-# take back: the cell I stand in shows me dimmed otherwise, and a press then is refused, as any property tool's is.
+-# A drawing in the middle of a stroke answers as its history stands, so I show lit while it keeps a step, and it
+-# refuses to take one back until the stroke ends (StretchableCanvasWdgt._undoNoSettle): a press then says so in a
+-# bubble beside the hand, "A stroke is under way" (the family's press: EditorContentPropertyChangerButtonWdgt.activated).
+-# What flips that answer -- a step recorded or taken, a caret built or torn down, a mark of a surface's history moved
+-# off it or back -- is announced (WorldWdgt.noteUndoAnswersChanged, and the world's once-per-cycle look,
+-# WorldWdgt._keepEditingOnScreenNoSettle), and my toolbar re-reads me. I mirror no state of my subject, so I am never
+-# the active tool.
+-#   My face is the undo arrow (UndoIconAppearance). The redo cell (RedoButtonWdgt) is me with another verb,
+-# can-reader and face.
+-# scripting API calls: PanelWdgt.undo, StringWdgt.undo
+-
+-class UndoButtonWdgt extends EditorContentPropertyChangerButtonWdgt
+-
+-  toolTipMessage: "undo"
+-
+-  verb: "undo"
+-
+-  # MY CAN-READER: the name of the undo protocol's query my subject answers true while my verb would act on it
+-  canReader: "canUndo"
+-
+-  #: initialization
+-
+-  createAppearance: -> new UndoIconAppearance @
+-
+-  #: editing
+-
+-  # MY SUBJECT NOW: what an undo acts on within the window I work for (WorldWdgt.undoSubject), while its
+-  # can-reader answers true; else undefined. In place of the style the family is handed: an undo acts on a
+-  # history, which a text keeps behind its live caret and a drawing in its canvas, and a style never keeps.
+-  _subjectOfferingMyVerb: ->
+-    subject = world.undoSubject ToolbarWdgt.hostWindowOf @
+-    subject if subject?[@canReader]?() is true
+diff --git a/src/basic-widgets/StringWdgt.coffee b/src/basic-widgets/StringWdgt.coffee
+index 769014cf..07a85364 100644
+--- a/src/basic-widgets/StringWdgt.coffee
++++ b/src/basic-widgets/StringWdgt.coffee
+@@ -1615,7 +1615,7 @@ class StringWdgt extends ControllerWdgt
+   currentFittingWhenBoundsTooSmall: -> @fittingSpecWhenBoundsTooSmall
+ 
+   # THE FONTS A FONTS MENU OFFERS, in menu order, each stack paired with the label it shows — ONE list
+-  # for every fonts menu (mine, and the text toolbar's font tool, ChangeFontButtonWdgt), so the
++  # for every fonts menu (mine, and the text toolbar's font cell's, whose command names me: CoreCommands), so the
+   # menus are built by iterating it rather than by hand-numbered rows.
+   # NB the "Treby" label intentionally differs from its trebuFontStack property name.
+   @fontStackMenuEntries: ->
+diff --git a/src/basic-widgets/Widget.coffee b/src/basic-widgets/Widget.coffee
+index 001229a0..5ed49cba 100644
+--- a/src/basic-widgets/Widget.coffee
++++ b/src/basic-widgets/Widget.coffee
+@@ -6610,7 +6610,7 @@ class Widget extends TreeNode
+ 
+   # PUBLIC: I stand aligned `alignment` ("LEFT", "CENTER" or "RIGHT": AlignmentSpecHorizontal.isAlignmentName) in
+   # the column of the vertical stack I am an element of -- a document's, where a widget dropped in it stands --
+-  # as the alignment tools set it on a widget in a document (AlignButtonWdgt) and as my "Layout in stack" menu's
++  # as the alignment tools set it on a widget in a document (their rows' orInAStack: CoreCommands) and as my "Layout in stack" menu's
+   # rows set it (VerticalStackLayoutSpec.setAlignment). Refused in words while I stand in no stack (no
+   # stack-element layout spec is active on me: on the desktop, or as a window's content); a name no alignment has
+   # is a mistake in the call, an Error. Answers nothing: alignmentInStack reads it back.
+diff --git a/src/basic-widgets/menu-system/MenuRowReflectionSpec.coffee b/src/basic-widgets/menu-system/MenuRowReflectionSpec.coffee
+index 1eb8439e..7730973f 100644
+--- a/src/basic-widgets/menu-system/MenuRowReflectionSpec.coffee
++++ b/src/basic-widgets/menu-system/MenuRowReflectionSpec.coffee
+@@ -65,7 +65,7 @@ class MenuRowReflectionSpec
+   # THE TICK'S FUNNEL: one row per choice, ticked while that choice is the current one, saying
+   # theLabel; opts.readerArguments, when the source's reader answers for one of several things it
+   # holds; opts.announcedBy, when the source cannot announce the value itself (a font tool's value
+-  # moves with the focus, which its toolbar announces: ChangeFontButtonWdgt._fontsMenuAnnouncer).
++  # moves with the focus, which its toolbar announces: CommandButtonWdgt._choiceMenuAnnouncer).
+   @tickWhen: (source, readerName, theValue, theLabel, opts = {}) ->
+     new MenuRowReflectionSpec source, readerName,
+       whenValue: theValue
+diff --git a/src/icons/IconAppearance.coffee b/src/icons/IconAppearance.coffee
+index e0266eb2..a23c928c 100644
+--- a/src/icons/IconAppearance.coffee
++++ b/src/icons/IconAppearance.coffee
+@@ -20,7 +20,7 @@ class IconAppearance extends Appearance
+   # host widget's STATE shows, for a widget whose ink is a function of its state (an icon
+   # button's glyph by its pointer state, IconButtonWdgt._fillForMyState; a toolbar property
+   # tool's by whether it has something to act on,
+-  # EditorContentPropertyChangerButtonWdgt._fillForMyState), read as I paint, otherwise the
++  # CommandButtonWdgt._fillForMyState), read as I paint, otherwise the
+   # host widget's color. The one precedence: my paint reads it as a string
+   # (_iconColorString), a live picture of me takes it as a colour (livePictureOn).
+   _iconColor: ->
+diff --git a/src/macros/MACRO-PATTERNS.md b/src/macros/MACRO-PATTERNS.md
+index 5867538a..d479ae54 100644
+--- a/src/macros/MACRO-PATTERNS.md
++++ b/src/macros/MACRO-PATTERNS.md
+@@ -1074,8 +1074,8 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
+   window's own `bar.height()`), never against a theme dial. A cell's two roles are read off the cell: what a tap reaches is
+   `cell.thumbnailClickReceiver()` (its box must be the cell's), the tool is `cell.glassBoxItem()`, a lidded cell answers
+   `cell.lid?`; a tool that is its own target and draws a picture carries the side it is drawn at as `glyphSize` (a paint
+-  tool's `faceWidget` box shows it), a glyph-faced tool carries none. Read the tools by class within a bar
+-  (`bar.topWdgtSuchThat (w) -> w instanceof BoldButtonWdgt`). A one-row band carries no collapse piece (collapsing it
++  tool's `faceWidget` box shows it), a glyph-faced tool carries none. Read a property tool by its command within a bar
++  (`bar.topWdgtSuchThat (w) -> w.commandName is "bold"`: every command's cell is one class, `CommandButtonWdgt`). A one-row band carries no collapse piece (collapsing it
+   would free nothing): assert `!band.collapseUncollapseSwitchButton?` and its grip mark, `band.bar.gripMarkShows`. No
+   new verb.
+ - **A band's strip offers its collapse piece only where it gives room back; a bare strip shows a field of dots**
+@@ -3053,7 +3053,7 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
+   the selection as `sheet.model.addressFor sheet.selectedCol, sheet.selectedRow` and a value as
+   `sheet.model.cellAt(address)?.value`. A click elsewhere commits without moving.
+ - **The toolbar on the selection** (`macroSpreadsheetToolbarActsOnSelection`): a click in a sheet makes the SHEET
+-  `world.editorFocusWdgt`, so the sheet window's own docked tool (`@findTopWidgetByClassNameOrClass BoldButtonWdgt`
++  `world.editorFocusWdgt`, so the sheet window's own docked tool (`world.topWdgtSuchThat (w) -> w.commandName is "bold"`
+   finds it while that Maker is the only one open) acts on the selected cell however the selection moved; assert the
+   cell's `format` (document state) and the tool's `isActiveTool()`. ⚠ A tool acts on the focus only within the
+   window its toolbar works for: a tool on a bar DOCKED on window A does nothing while the focus is in window B
+@@ -3096,7 +3096,7 @@ What a drawing is and how it is painted: `docs/architecture/paint.md`; whom a to
+   what stands on it for a while: an open stroke's mark, a pending text it holds and the tool's feedback), the toolbox `win.dockedFrames.left[0]?.contents`. Read the toolbox's tools as
+   `toolbox.contents.childrenNotHandlesNorCarets().map (cell) -> cell.glassBoxItem?()` (the overflow chevron holds
+   none); a paint tool is the one whose `drawingPiece is "tool"` and `drawingChoice` its class's name (`"PencilMarkWdgt"`), Undo and Redo by their
+-  own class (`tool.constructor is UndoButtonWdgt`: Redo's class extends Undo's). Give the drawing a size with the
++  command (`tool.commandName is "undo"`). Give the drawing a size with the
+   prompt's own answer, `canvas.setDrawingExtentFromText "1000 x 900"`.
+ - **Arming a tool, an ink, a size** (`macroInkCellSetsTheInk`, `macroCanvasSizeGrowsAndCropsADrawing`): a tap on a
+   tool's cell (`@moveToAndClick_InputEvents tool`) has its HOLDER hold it — the window the toolbox is docked on, the
+diff --git a/src/serialization/Serializer.coffee b/src/serialization/Serializer.coffee
+index 8d6f3f70..12adc7e1 100644
+--- a/src/serialization/Serializer.coffee
++++ b/src/serialization/Serializer.coffee
+@@ -27,7 +27,7 @@ class Serializer
+   # REFERENCE TRACKER's consumers read destroyed + referencedWidget, both serialized (ShortcutWdgt
+   # declares no transients); the OPENPOPUPS consumers read isOrphan()/instanceNumericID (re-derived /
+   # serialized) and an opener's search for its own open menu its widgetOpeningThePopUp and title (both
+-  # serialized: ChangeFontButtonWdgt._myOpenFontsMenu), and the dropped closure mark restores false --
++  # serialized: CommandButtonWdgt._myOpenChoiceMenu), and the dropped closure mark restores false --
+   # the correct state for a pinned pop-up (a serialized pop-up is a PINNED one: transient pop-ups
+   # never reach a world snapshot, and the membership must ride along or the restored world loses track
+   # of it -- mostRecentlyCreatedPopUp and the lazy orphan pruning consult the set). A NEW marker must
+diff --git a/src/spreadsheet/SheetCellStyle.coffee b/src/spreadsheet/SheetCellStyle.coffee
+index c79a5dd0..06536eab 100644
+--- a/src/spreadsheet/SheetCellStyle.coffee
++++ b/src/spreadsheet/SheetCellStyle.coffee
+@@ -1,6 +1,6 @@
+ # SheetCellStyle — what the editing tools act on while a spreadsheet is the editor focus: the STYLE of
+ # its selected cell (docs/archive/spreadsheet-ux-plan.md R4/R5). The text tools duck-type their target
+-# (EditorContentPropertyChangerButtonWdgt._styleSubject asks the focus for textStyleSubject, else uses
++# (CommandButtonWdgt._handedSubject asks the focus for textStyleSubject, else uses
+ # the focus itself), so this answers the same small protocol a StringWdgt does — the FIELDS they read
+ # (isBold, isItalic, fontName, originallySetFontSize, horizontalAlignment, and the font stacks a font
+ # tool picks from) and the METHODS they call (setBold, setItalic, setFontName, setFontSize, the three
+@@ -28,7 +28,7 @@ class SheetCellStyle
+     # the rest left — SimpleSpreadsheetWdgt._textLookFor), and no alignment tool reads as active
+     # for it, so the tools hold still as the selection crosses numbers, text and empty cells
+     @horizontalAlignment = if format?.align? then AlignmentSpecHorizontal[format.align] else undefined
+-    # the font stacks a font tool sets by name (ChangeFontButtonWdgt, FormatAsCodeButtonWdgt): the
++    # the font stacks a font tool sets by name (the font and format-as-code commands: CoreCommands): the
+     # text widget's, so a cell and a text agree on what "mono" is
+     for own key, value of StringWdgt.prototype when /FontStack$/.test key
+       @[key] = value
+diff --git a/src/spreadsheet/SimpleSpreadsheetWdgt.coffee b/src/spreadsheet/SimpleSpreadsheetWdgt.coffee
+index 80c5631e..f393f82d 100644
+--- a/src/spreadsheet/SimpleSpreadsheetWdgt.coffee
++++ b/src/spreadsheet/SimpleSpreadsheetWdgt.coffee
+@@ -1323,7 +1323,7 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
+   # ── the selected cell's STYLE, for the editing tools (R4/R5 of docs/archive/spreadsheet-ux-plan.md) ──
+ 
+   # PUBLIC: what the editing tools act on while I am the editor focus — my selected cell's style
+-  # (EditorContentPropertyChangerButtonWdgt._styleSubject asks it). A fresh SheetCellStyle each time,
++  # (CommandButtonWdgt._handedSubject asks it). A fresh SheetCellStyle each time,
+   # its fields read from the cell's format as it stands.
+   textStyleSubject: ->
+     new SheetCellStyle @, @model.addressFor @selectedCol, @selectedRow

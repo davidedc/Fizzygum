@@ -1,0 +1,126 @@
+diff --git a/docs/architecture/toolbars.md b/docs/architecture/toolbars.md
+index a2c17f93..b2dd68b6 100644
+--- a/docs/architecture/toolbars.md
++++ b/docs/architecture/toolbars.md
+@@ -513,8 +513,9 @@ core row holds none), finds its subject at each press and asks the catalog. A to
+   an argument where a cell finds its subject at each press. It is ticked by the catalog's own readers (`isOnFor`,
+   `chosenFor`), announced by the subject's changes, and enabled by the menu's own answer (a text's
+   `_editingRowEnablement`: an edit, so greyed in view-mode content). A text holds no menu action of its own for a
+-  command: the act, the tick and the font's values are stated once, in the row. The menu still says its own words
+-  for a row where they differ from the command's name (`opts.label`, `opts.toolTip`).
++  command: the words, the act, the tick and the font's values are stated once, in the row. The row says the
++  command's name as a row words it (`CommandPanelWdgt.rowLabelOfValue`: "Change font", "Align left"), the words
++  its cell says on hover.
+ 
+ ### 5.3 Dimming
+ 
+diff --git a/src/CommandCatalog.coffee b/src/CommandCatalog.coffee
+index 0d695741..1c6c8b5f 100644
+--- a/src/CommandCatalog.coffee
++++ b/src/CommandCatalog.coffee
+@@ -18,7 +18,7 @@
+ # only a toolbar draws it (CommandButtonWdgt.faces).
+ #
+ # A ROW is a plain object, and its key in its table is the command's NAME, which is what a person reads of it: a
+-# cell's hover words. It states ONE ACT, of:
++# cell's hover words, and a menu's row of it (capitalised as a row is). It states ONE ACT, of:
+ #     does (+ with)  the subject's method the command calls, with these arguments
+ #     flag           {field, set, onValue, offValue}: the field flipped between two values through its setter --
+ #                    set to the on value unless it holds it already, then to the off value. `onValue` and
+@@ -122,19 +122,19 @@ class CommandCatalog
+ 
+   # A MENU'S ROW FOR A COMMAND OVER ONE SUBJECT, added to `menu`: what a widget's own menu shows of the commands a
+   # toolbar's cells show (a text's menu, over the text). The row says the command's name as a row words it
+-  # (CommandPanelWdgt.rowLabelOfValue; opts.label where the menu words it otherwise, opts.toolTip its hover words),
+-  # is ticked while the command's state is on for the subject, and acts as a press on the command's cell acts
+-  # (performFromMenu; a choice opens its values beside the row, openChoiceFromMenu). opts.enablement is the menu's
+-  # own answer to when its rows act (a text's: StringWdgt._editingRowEnablement).
++  # (CommandPanelWdgt.rowLabelOfValue: "Change font"), is ticked while the command's state is on for the subject,
++  # and acts as a press on the command's cell acts (performFromMenu; a choice opens its values beside the row,
++  # openChoiceFromMenu). opts.enablement is the menu's own answer to when its rows act (a text's:
++  # StringWdgt._editingRowEnablement).
+   #   The tick reads me, asked with the command and the subject, and the SUBJECT announces it: the state is the
+   # subject's, and every setter of it announces where it changes.
+   @addRowTo: (menu, commandName, subject, opts = {}) ->
+-    label = opts.label ? CommandPanelWdgt.rowLabelOfValue commandName
++    label = CommandPanelWdgt.rowLabelOfValue commandName
+     if @rowOf(commandName).choice?
+-      menu.addMenuItem label, CommandCatalog, "openChoiceFromMenu", arg1: commandName, arg2: subject, closesUnpinnedPopUps: false, opensSubmenu: true, toolTip: opts.toolTip, enablement: opts.enablement
++      menu.addMenuItem label, CommandCatalog, "openChoiceFromMenu", arg1: commandName, arg2: subject, closesUnpinnedPopUps: false, opensSubmenu: true, enablement: opts.enablement
+     else
+       reflection = if @showsAState commandName then MenuRowReflectionSpec.tickWhen CommandCatalog, "isOnFor", true, label, readerArguments: [commandName, subject], announcedBy: subject
+-      menu.addMenuItem label, CommandCatalog, "performFromMenu", arg1: commandName, arg2: subject, toolTip: opts.toolTip, reflection: reflection, enablement: opts.enablement
++      menu.addMenuItem label, CommandCatalog, "performFromMenu", arg1: commandName, arg2: subject, reflection: reflection, enablement: opts.enablement
+ 
+   # THE MENU ADAPTER. A menu/button action is dispatched as
+   #   target[action].call target, theButton, subject, arg1, arg2   (ButtonWdgt)
+diff --git a/src/basic-widgets/StringWdgt.coffee b/src/basic-widgets/StringWdgt.coffee
+index 746d11ed..039c9f40 100644
+--- a/src/basic-widgets/StringWdgt.coffee
++++ b/src/basic-widgets/StringWdgt.coffee
+@@ -1646,9 +1646,8 @@ class StringWdgt extends ControllerWdgt
+   # from my menu as it does from the editing tools (WorldWdgt.editableEditorFocus). A menu built in
+   # edit mode and left open across a flip greys them instead (_editingRowEnablement).
+   #   THE ROWS OF A TEXT COMMAND -- the font, bold, italic, and below the three alignments -- ARE THE COMMAND'S
+-  # ROW, asked of me (CommandCatalog.addRowTo): the act, the tick and the font's menu of values are the ones the
+-  # toolbar's cell of that command has, read from the one row that states the command (CoreCommands). Where my
+-  # menu words a command otherwise than its name, the row is handed my words.
++  # ROW, asked of me (CommandCatalog.addRowTo): the words, the act, the tick and the font's menu of values are the
++  # ones the toolbar's cell of that command has, read from the one row that states the command (CoreCommands).
+   _addTextMenuEntries: (menu) ->
+     return if @sitsInViewModeContent()
+     editable = @_editingRowEnablement()
+@@ -1656,7 +1655,7 @@ class StringWdgt extends ControllerWdgt
+     menu.addMenuItem "Edit…", @, "editPopout", toolTip: "set this String's\ncontent", enablement: editable
+     menu.addMenuItem "Font size…", @, "fontSizePopout", toolTip: "set this String's\nfont point size", enablement: editable
+ 
+-    CommandCatalog.addRowTo menu, "change font", @, label: "Font", toolTip: "pick a font", enablement: editable
++    CommandCatalog.addRowTo menu, "change font", @, enablement: editable
+ 
+     # a STATE is drawn as a TICK, never typed into a label (owner ruling 2026-11-18): each row keeps ONE label
+     # whatever my state, and SHOWS the state through its reflection (a command's row through the command's own
+@@ -1681,9 +1680,9 @@ class StringWdgt extends ControllerWdgt
+   _addAlignmentAndFittingMenuEntries: (menu) ->
+     editable = @_editingRowEnablement()
+     menu.addLine()
+-    CommandCatalog.addRowTo menu, "align left", @, label: "← Align left", enablement: editable
+-    CommandCatalog.addRowTo menu, "align center", @, label: "∸ Align center", enablement: editable
+-    CommandCatalog.addRowTo menu, "align right", @, label: "→ Align right", enablement: editable
++    CommandCatalog.addRowTo menu, "align left", @, enablement: editable
++    CommandCatalog.addRowTo menu, "align center", @, enablement: editable
++    CommandCatalog.addRowTo menu, "align right", @, enablement: editable
+ 
+     menu.addLine()
+     menu.addMenuItem "↑ Align top", @, "alignTop",
+diff --git a/src/macros/MACRO-PATTERNS.md b/src/macros/MACRO-PATTERNS.md
+index c35f31e7..a3f5b6dc 100644
+--- a/src/macros/MACRO-PATTERNS.md
++++ b/src/macros/MACRO-PATTERNS.md
+@@ -85,10 +85,10 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
+   SUBTRACTS the shift before resolving the slot (`:791`) — re-click the same `[0.40,0.5]` under right vs the original left placement
+   (image_4). Set alignment through the REAL context menu — for a `world.add`-ed widget in dev mode the morph menu is TOP-LEVEL (no
+   hierarchy-menu step, `Widget.buildContextMenu`); items carry a leading glyph, which is part of the EXACT label
+-  (`"∸ Align center"` / `"→ Align right"`): `@openMenuOf_InputEvents txt` → `menu = @getMostRecentlyOpenedMenu()` →
+-  `bringMenuRowIntoView_InputEvents_Macro (@getTextMenuItemFromMenu menu, "∸ Align center")` (a TextWdgt's menu is taller
++  (`"Align center"` / `"Align right"`): `@openMenuOf_InputEvents txt` → `menu = @getMostRecentlyOpenedMenu()` →
++  `bringMenuRowIntoView_InputEvents_Macro (@getTextMenuItemFromMenu menu, "Align center")` (a TextWdgt's menu is taller
+   than the world and its alignment rows lie past the fold: see "Reach a row in an OVER-TALL menu") →
+-  `@moveToItemOfMenuAndClick_InputEvents menu, "∸ Align center"`. Build an editable multi-line TextWdgt (`\n` via `String.fromCharCode 10`)
++  `@moveToItemOfMenuAndClick_InputEvents menu, "Align center"`. Build an editable multi-line TextWdgt (`\n` via `String.fromCharCode 10`)
+   with DISTINCT per-line widths so the shift is obvious. GOTCHAS: `isEditable = true`; extent WIDE enough that the longest line
+   FITS (else a click opens the "edit:" prompt, not an inline caret); settle (`yield "waitNoInputsOngoing"`) after each alignment
+   change before the screenshot (the caret re-shows on the next paint via `gotoSlot`, blink frozen in playback). (Beware: TextWdgt
+@@ -2771,10 +2771,10 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
+   horizontal stack that FITS to its cells when small and SPLITS its width between them when grown. Resizing through the real
+   resize/move handles re-wraps the TextWdgt's paragraphs to its CELL width (and re-fits the font SMALLER when the cell
+   narrows); the StringWdgt cell honours its own menu (reached through the cell's row of its hierarchy menu, by the widget) —
+-  "∸ Align center" (`StringWdgt.alignCenter:342`), "⍿ Align middle" (`.alignMiddle:351`), "→← Shrink to fit"
++  "Align center" (`StringWdgt.alignCenter:342`), "⍿ Align middle" (`.alignMiddle:351`), "→← Shrink to fit"
+   (`.togglefittingSpecWhenBoundsTooSmall:1155`, inherited by TextWdgt) — the leading glyph decorations are part of each EXACT
+-  label, so click via `@moveToItemOfMenuAndClick_InputEvents menu, "∸ Align center"` once
+-  `bringMenuRowIntoView_InputEvents_Macro (@getTextMenuItemFromMenu menu, "∸ Align center")` has brought it into view
++  label, so click via `@moveToItemOfMenuAndClick_InputEvents menu, "Align center"` once
++  `bringMenuRowIntoView_InputEvents_Macro (@getTextMenuItemFromMenu menu, "Align center")` has brought it into view
+   (the string's own menu is taller than the world, its alignment rows past the fold); and caret editing keeps working in a
+   cell (`@moveToAndClickAtFractionOf_InputEvents` → `@repeatSpecialKey_InputEvents "Shift+ArrowRight", 3` → overtype). FIXTURE
+   GOTCHAS: create the widgets through the REAL demo/test menus (`world.create` floats them on the hand, a mouse-down drops them;

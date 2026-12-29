@@ -1,0 +1,278 @@
+diff --git a/scripts/lib/serialization-expectations.js b/scripts/lib/serialization-expectations.js
+index 0ae12abfaa..41d239cb94 100644
+--- a/scripts/lib/serialization-expectations.js
++++ b/scripts/lib/serialization-expectations.js
+@@ -224,6 +224,7 @@ const EXPECTATIONS = {
+   'world.snapshot.noDamageBookkeepingFields':  true, // paintBoundsMaybeChanged & co. never reach an envelope
+   'world.pinnedPopUp.survivesSnapshot':        true, // a pinned menu round-trips + rejoins world.openPopUps
+   'world.pinnedPopUp.repaintsAfterRestore':    true, // restored pinned menu's fullChanged() still registers damage
++  'world.pinnedTextMenu.commandRowsActAfterSnapshot': true, // a pinned text menu's Bold row, saved ticked: in the loaded world it is ticked, its target the command catalog, and its press unbolds the LOADED text
+   'pinnedMenu.sameRatioMatchesFresh':          true, // a restored pinned menu with picture rows is pixel-identical to one built afresh at the same ratio, both shot while focused
+   'pinnedMenu.sameRatioMatchesFresh.longTitle': true, // ditto under a title wider than the rows: both pinned at the rows' width, whatever width each had as a pop-up
+ 
+@@ -330,6 +331,7 @@ const SWCANVAS_ONLY_CHECKS = new Set([
+   'world.transientPopUp.clickedForReal',
+   'world.transientPopUp.excludedFromSnapshot', 'world.snapshot.noDamageBookkeepingFields',
+   'world.pinnedPopUp.survivesSnapshot', 'world.pinnedPopUp.repaintsAfterRestore', 'pinnedMenu.sameRatioMatchesFresh',
++  'world.pinnedTextMenu.commandRowsActAfterSnapshot',
+   'pinnedMenu.sameRatioMatchesFresh.longTitle',
+   'canvas.duplicateDrawsAtPixelRatio', 'stretchable.paintableAfterRestore', 'world.drawnCanvasSurvives',
+   'canvas.crossRatio.2to1', 'canvas.crossRatio.1to2', 'stretchable.crossRatio.2to1', 'stretchable.crossRatio.1to2',
+diff --git a/scripts/serialization-roundtrip-headless.js b/scripts/serialization-roundtrip-headless.js
+index 4510b64173..c991a04c13 100644
+--- a/scripts/serialization-roundtrip-headless.js
++++ b/scripts/serialization-roundtrip-headless.js
+@@ -4446,6 +4446,43 @@ async function inPageWorldPopUpSnapshot(backend) {
+     add('world.pinnedPopUp.survivesSnapshot', false, 'threw: ' + e.message);
+     add('world.pinnedPopUp.repaintsAfterRestore', false, 'threw: ' + e.message);
+   }
++
++  // --- a pinned TEXT menu's rows of a COMMAND still act in the loaded world: such a row dispatches to a class
++  //     (CommandCatalog), its subject an argument, and its tick reads the class, so the file holds the class by
++  //     name and the text by reference. Saved bold; the loaded Bold row must be ticked, unbold the LOADED text at
++  //     a press, and lose its tick. The text and its menu are this check's own, destroyed as it ends ---
++  let boxed, own, boxed2, own2;
++  try {
++    const rowNamed = (menu, label) => menu.rowsPanel.children.filter((c) => c instanceof MenuItemWdgt && c.labelString === label)[0];
++    const press = (row) => row.target[row.action].call(row.target, row, row.subjectOfAction, row.argumentToAction1, row.argumentToAction2);
++    boxed = new TextWdgt('a text box with a menu');
++    world.add(boxed);
++    boxed.moveTo(R.P(900, 300));
++    own = boxed.buildWidgetContextMenu();
++    own.popUp(R.P(1200, 100), world);
++    own._setLifetimeNoSettle('persistent');
++    await R.settle(12);
++    press(rowNamed(own, 'Bold'));
++    await R.settle(6);
++    const savedBold = boxed.isBold === true && rowNamed(own, 'Bold').rowReflection.holds();
++    await world.loadWorldSnapshot(world.serializeWorldSnapshot(), { skipConfirm: true });
++    await R.settle(24);
++    boxed2 = world.children.filter((c) => c instanceof TextWdgt && c.text === 'a text box with a menu')[0];
++    own2 = world.children.filter((c) => c instanceof MenuWdgt && c !== own && rowNamed(c, 'Bold'))[0];
++    const bold2 = own2 ? rowNamed(own2, 'Bold') : undefined;
++    const loadedTicked = !!bold2 && bold2.target === CommandCatalog && bold2.rowReflection.holds();
++    if (bold2) press(bold2);
++    await R.settle(6);
++    const actedOnTheLoadedText = !!boxed2 && boxed2 !== boxed && boxed2.isBold === false && !!bold2 && !bold2.rowReflection.holds();
++    add('world.pinnedTextMenu.commandRowsActAfterSnapshot', savedBold && loadedTicked && actedOnTheLoadedText,
++      'saved bold and ticked=' + savedBold + ' loaded row ticked, its target the catalog=' + loadedTicked +
++      ' its press unbolds the loaded text and unticks=' + actedOnTheLoadedText);
++  } catch (e) {
++    add('world.pinnedTextMenu.commandRowsActAfterSnapshot', false, 'threw: ' + e.message);
++  } finally {
++    for (const w of [own2, boxed2, own, boxed]) if (w && !w.destroyed) w.fullDestroy();
++    await R.settle(6);
++  }
+   return results;
+ }
+ 
+diff --git a/tests/SystemTest_macroColdPendingTextStampsItsLetters/SystemTest_macroColdPendingTextStampsItsLetters_automationCommands.js b/tests/SystemTest_macroColdPendingTextStampsItsLetters/SystemTest_macroColdPendingTextStampsItsLetters_automationCommands.js
+index afd1c94894..ae2aef6b92 100644
+--- a/tests/SystemTest_macroColdPendingTextStampsItsLetters/SystemTest_macroColdPendingTextStampsItsLetters_automationCommands.js
++++ b/tests/SystemTest_macroColdPendingTextStampsItsLetters/SystemTest_macroColdPendingTextStampsItsLetters_automationCommands.js
+@@ -65,8 +65,8 @@ SystemTest_macroColdPendingTextStampsItsLetters_automationCommands = {
+   # and the press drain in this cycle, before the text is ever painted
+   pending?.setFontName StringWdgt::monoFontStack
+   pending?.setFontSize 43
+-  pending?.toggleWeight()
+-  pending?.toggleItalic()
++  pending?.setBold true
++  pending?.setItalic true
+   dueAtOnce = @stepTimeNow() - 60000
+   @syntheticEventsStringKeys_InputEvents "cold", 35, dueAtOnce
+   @pressMustLandOn canvas
+diff --git a/tests/SystemTest_macroMixedToolbarKeepsEveryLookCurrent/SystemTest_macroMixedToolbarKeepsEveryLookCurrent_automationCommands.js b/tests/SystemTest_macroMixedToolbarKeepsEveryLookCurrent/SystemTest_macroMixedToolbarKeepsEveryLookCurrent_automationCommands.js
+index fb1fcd0e3e..5fd8f6dc49 100644
+--- a/tests/SystemTest_macroMixedToolbarKeepsEveryLookCurrent/SystemTest_macroMixedToolbarKeepsEveryLookCurrent_automationCommands.js
++++ b/tests/SystemTest_macroMixedToolbarKeepsEveryLookCurrent/SystemTest_macroMixedToolbarKeepsEveryLookCurrent_automationCommands.js
+@@ -42,7 +42,7 @@ SystemTest_macroMixedToolbarKeepsEveryLookCurrent_automationCommands = {
+   mixedWin = world.openFrameHuggingPayload mixed, new Point 760, 40
+   yield "waitNoInputsOngoing"
+   para = (docs.contents.contents.children.filter (c) -> c instanceof SimpleTextWdgt)[0]
+-  para.toggleWeight()
++  para.setBold true
+   yield "waitNoInputsOngoing"
+   @assertValuesEqual "the fixture: the paragraph is bold and is not the editor focus, the hand holds the pencil", "true,false,PencilMarkWdgt", [para.isBold is true, world.editorFocusWdgt is para, world.user.armedDrawingTool].join()
+   @assertValuesEqual "the fixture: the mixed bar and the palette float, working for the person", "true,true", [!mixed.hostWindow()?, !palette.hostWindow()?].join()
+diff --git a/tests/SystemTest_macroTextMenuRowsAreTheToolbarsCommands/SystemTest_macroTextMenuRowsAreTheToolbarsCommands.js b/tests/SystemTest_macroTextMenuRowsAreTheToolbarsCommands/SystemTest_macroTextMenuRowsAreTheToolbarsCommands.js
+new file mode 100644
+index 0000000000..6b19f40022
+--- /dev/null
++++ b/tests/SystemTest_macroTextMenuRowsAreTheToolbarsCommands/SystemTest_macroTextMenuRowsAreTheToolbarsCommands.js
+@@ -0,0 +1,22 @@
++// HIGH-LEVEL "macro" SystemTest (the new style). Its per-test semantics are the mandatory
++// `intent` / `scenario` / `assertions` / `provenance` string fields below; HOW macro tests
++// work in general is documented on AutomatorPlayer._startTheTestsMacro.
++var SystemTest_macroTextMenuRowsAreTheToolbarsCommands;
++
++SystemTest_macroTextMenuRowsAreTheToolbarsCommands = {
++    "timeRecorded": "2026-12-28T00:00:00.000Z",
++    "description": "Macro test: a paragraph's own menu and its window's text toolbar show the same commands, so a press on either moves the other's state, and a copy of the pinned menu acts on the same paragraph.",
++    "intent": "Hold the menu half of the command tables. A text's menu builds its rows for bold, italic, the three horizontal alignments and the font from the rows a toolbar's cells read (CommandCatalog.addRowTo), and those rows dispatch to the catalog with the text as an argument. So each of those menu rows is pressed here and held to three things at once, written out press by press: what the paragraph becomes, which menu rows are ticked, and which toolbar cells are lit. Then the cells are pressed and the menu's ticks must follow, and a copy of the pinned menu must act on the same paragraph, since a copied row's target is a class and its subject an argument.",
++    "scenario": "Open a 700-wide Docs Maker. Open its paragraph's own menu (a right-click, the hierarchy row standing for it), pin it by its header and drag it clear of the window. Press, in the pinned menu: Italic twice, Align center, Align right, Align left, Bold. Press its font row and, in the Fonts menu that opens, Georgia; press the font row again, read which font is ticked, and destroy that Fonts menu. Press the toolbar's bold cell, then its align center cell. Duplicate the pinned menu (Widget.duplicate), drag the copy clear, and press the copy's Italic. Destroy both menus and the Docs Maker.",
++    "assertions": "Values only. The fixture: the paragraph is the editor focus, the pinned menu stands clear of the window, every cell of the text bar is in view, and as born the paragraph is plain Arial at the left with the menu's Align left row ticked and the align left cell lit. After each press in the menu: the paragraph's weight, slant, font and alignment, exactly which of the menu's five state rows are ticked, and exactly which of the bar's cells are lit (the row and the cell of one command always agree). The font's row opens a Fonts menu of nine; its Georgia sets the paragraph's font, and the menu opened again ticks Georgia alone. After a press on the bar's bold cell and then its align center cell: the same three readings, the menu's ticks following the cells. The copy stands clear of the window and of the original; its Italic row slants the paragraph, and the Italic row is ticked in both menus.",
++    "provenance": "Authored 2026-12-28 for the commands-as-rows arc (unification survey §6), unit 2: a text's menu rows for its commands are built from the command tables, and the text's own toggleWeight, toggleItalic, fontsMenu and setFontNameFromMenu went. A reach instrument over the suite showed that no test pressed the menu's Align left row: a plant making that row do nothing passed every test that reaches it. This test is where that plant fails, and it holds a menu row and a toolbar cell of one command to each other in both directions.",
++    "tags": [
++        "macro",
++        "menu",
++        "toolbar",
++        "commands",
++        "CommandCatalog",
++        "StringWdgt"
++    ],
++    "testDuration": 40000
++};
+diff --git a/tests/SystemTest_macroTextMenuRowsAreTheToolbarsCommands/SystemTest_macroTextMenuRowsAreTheToolbarsCommands_automationCommands.js b/tests/SystemTest_macroTextMenuRowsAreTheToolbarsCommands/SystemTest_macroTextMenuRowsAreTheToolbarsCommands_automationCommands.js
+new file mode 100644
+index 0000000000..16a99e48a7
+--- /dev/null
++++ b/tests/SystemTest_macroTextMenuRowsAreTheToolbarsCommands/SystemTest_macroTextMenuRowsAreTheToolbarsCommands_automationCommands.js
+@@ -0,0 +1,111 @@
++// A HIGH-LEVEL "macro" test: the test IS its macro, which the harness compiles and starts once the world is reset.
++// What THIS test does is the mandatory `intent`, `scenario`, `assertions` and `provenance` string fields on its
++// metadata file (SystemTest_macroTextMenuRowsAreTheToolbarsCommands.js); HOW macro tests work in general is documented on
++// AutomatorPlayer._startTheTestsMacro.
++var SystemTest_macroTextMenuRowsAreTheToolbarsCommands_automationCommands;
++
++SystemTest_macroTextMenuRowsAreTheToolbarsCommands_automationCommands = {
++    "mainMacroSource":
++`theTest_InputEvents_Macro = ->
++  # A TEXT'S MENU AND ITS TOOLBAR SHOW THE SAME COMMANDS. The menu's rows for bold, italic, the three horizontal
++  # alignments and the font are built from the rows of the command tables that the toolbar's cells read
++  # (CommandCatalog.addRowTo), and each dispatches to the catalog with the text as an argument. So a press on a
++  # menu row must do what a press on that command's cell does, the row's tick and the cell's light must agree
++  # after every press on either, and a copy of the menu must act on the same text. What each press must do is
++  # WRITTEN OUT below, press by press: never read off the tables, which are what is being held.
++  parkingSpot = new Point 1900, 860
++  park = => @syntheticEventsMouseMove_InputEvents parkingSpot, "no button"
++  fontOf = (stack) -> (label for [ offered, label ] in StringWdgt.fontStackMenuEntries() when offered is stack)[0] ? "no offered font"
++  alignOf = (alignment) -> (name for name in ["LEFT", "CENTER", "RIGHT"] when AlignmentSpecHorizontal[name] is alignment)[0] ? "none"
++  showingAState = ["bold", "italic", "format as code", "align left", "align center", "align right"]
++  # the menu's rows of the commands that show a state, by the words the menu says
++  stateRows = ["Bold", "Italic", "← Align left", "∸ Align center", "→ Align right"]
++
++  # ---- the fixture: a Docs Maker, its paragraph's own menu pinned and set clear of the window ----
++  docs = world.openFrameWith (new DocumentWdgt), (new Point 700, 330), (new Point 60, 60)
++  yield "waitNoInputsOngoing"
++  para = (docs.contents.contents.children.filter (c) -> c instanceof SimpleTextWdgt)[0]
++  bar = (docs.dockedPayloads().filter (p) -> p instanceof TextToolbarWdgt)[0]
++  cellOf = (commandName) -> bar.topWdgtSuchThat (w) -> w.commandName is commandName
++  lit = -> (name for name in showingAState when (cellOf name).isActiveTool()).join ","
++  tickedIn = (menu) => (label for label in stateRows when (@getTextMenuItemFromMenu menu, label).isTicked()).join ","
++  styleOfPara = -> [para.isBold is true, para.isItalic is true, (fontOf para.fontName), (alignOf para.horizontalAlignment)].join "|"
++  openOwnMenuAtFractionOf_InputEvents_Macro para
++  pinned = @getMostRecentlyOpenedMenu()
++  @clickMenuHeaderToPin_InputEvents pinned
++  yield "waitNoInputsOngoing"
++  @dragWindowByTitleTo_InputEvents pinned, (new Point 1100, 0)
++  yield "waitNoInputsOngoing"
++  park()
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the fixture: the pinned menu is the paragraph's, clear of the window, and the paragraph is the editor focus", "true,false,true", [pinned.target is para, (pinned.fullBounds().isIntersecting docs.fullBounds()), world.editorFocusWdgt is para].join()
++  @assertValuesEqual "the fixture: every cell of the bar is in view", 0, bar.contents.cellsBehindTheOverflowChevron().length
++  @assertValuesEqual "as born: the paragraph / the menu's ticked rows / the bar's lit cells", "false|false|Arial|LEFT / ← Align left / align left", styleOfPara() + " / " + (tickedIn pinned) + " / " + lit()
++
++  # ---- 1) EACH MENU ROW DOES ITS COMMAND: the paragraph, the menu's ticks and the bar's lights after each press ----
++  # (the menu is as tall as the screen and scrolls its rows: a row is brought into view before its press)
++  pressesInTheMenu = [
++    ["Italic",         "false|true|Arial|LEFT",    "Italic,← Align left",  "italic,align left"]
++    ["Italic",         "false|false|Arial|LEFT",   "← Align left",         "align left"]
++    ["∸ Align center", "false|false|Arial|CENTER", "∸ Align center",       "align center"]
++    ["→ Align right",  "false|false|Arial|RIGHT",  "→ Align right",        "align right"]
++    ["← Align left",   "false|false|Arial|LEFT",   "← Align left",         "align left"]
++    ["Bold",           "true|false|Arial|LEFT",    "Bold,← Align left",    "bold,align left"]
++  ]
++  for [ label, style, ticked, lights ], n in pressesInTheMenu
++    bringMenuRowIntoView_InputEvents_Macro (@getTextMenuItemFromMenu pinned, label)
++    @moveToItemOfMenuAndClick_InputEvents pinned, label
++    yield "waitNoInputsOngoing"
++    @assertValuesEqual "the menu, press " + (n + 1) + " (" + label + "): the paragraph / the menu's ticked rows / the bar's lit cells", style + " / " + ticked + " / " + lights, styleOfPara() + " / " + (tickedIn pinned) + " / " + lit()
++  @assertValuesEqual "the presses in the menu leave the paragraph the editor focus", true, world.editorFocusWdgt is para
++
++  # ---- 2) THE FONT ROW opens the font's values beside it; a value's row sets the font, and is the one ticked ----
++  # (a menu that did not open has no rows: the claim below is what fails then, never a reading of nothing)
++  rowsOfMenu = (menu) -> (menu?.rowsPanel?.children ? []).filter (c) -> c instanceof MenuItemWdgt
++  fontTickedIn = (menu) -> (((rowsOfMenu menu).filter (r) -> r.isTicked()).map (r) -> r.labelString).join ","
++  bringMenuRowIntoView_InputEvents_Macro (@getTextMenuItemFromMenu pinned, "Font")
++  @moveToItemOfMenuAndClick_InputEvents pinned, "Font"
++  yield "waitNoInputsOngoing"
++  fonts = @getMostRecentlyOpenedMenu()
++  @assertValuesEqual "the font's row opens a Fonts menu of nine, Arial ticked", "true,9,Arial", [fonts? and fonts isnt pinned and (@popUpIsShown fonts), (rowsOfMenu fonts).length, fontTickedIn fonts].join()
++  return unless fonts? and fonts isnt pinned
++  @moveToItemOfMenuAndClick_InputEvents fonts, "Georgia"
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "its Georgia row sets the paragraph's font: the paragraph / the menu's ticked rows / the bar's lit cells", "true|false|Georgia|LEFT / Bold,← Align left / bold,align left", styleOfPara() + " / " + (tickedIn pinned) + " / " + lit()
++  bringMenuRowIntoView_InputEvents_Macro (@getTextMenuItemFromMenu pinned, "Font")
++  @moveToItemOfMenuAndClick_InputEvents pinned, "Font"
++  yield "waitNoInputsOngoing"
++  fontsAgain = @getMostRecentlyOpenedMenu()
++  @assertValuesEqual "the Fonts menu opened again ticks Georgia alone", "true,Georgia", [fontsAgain? and fontsAgain isnt pinned and fontsAgain isnt fonts, fontTickedIn fontsAgain].join()
++  return unless fontsAgain? and fontsAgain isnt pinned
++  fontsAgain.fullDestroy()
++  yield "waitNoInputsOngoing"
++
++  # ---- 3) THE CELLS MOVE THE MENU'S TICKS: a press on a cell of the bar, read in the menu ----
++  pressesOnTheBar = [
++    ["bold",         "false|false|Georgia|LEFT",   "← Align left",   "align left"]
++    ["align center", "false|false|Georgia|CENTER", "∸ Align center", "align center"]
++  ]
++  for [ commandName, style, ticked, lights ], n in pressesOnTheBar
++    @moveToAndClick_InputEvents cellOf commandName
++    yield "waitNoInputsOngoing"
++    @assertValuesEqual "the bar, press " + (n + 1) + " (" + commandName + "): the paragraph / the menu's ticked rows / the bar's lit cells", style + " / " + ticked + " / " + lights, styleOfPara() + " / " + (tickedIn pinned) + " / " + lit()
++
++  # ---- 4) A COPY OF THE PINNED MENU acts on the same paragraph: a copied row's target is the catalog, its subject
++  #         the paragraph it was built over ----
++  copy = pinned.duplicate()
++  yield "waitNoInputsOngoing"
++  @dragWindowByTitleTo_InputEvents copy, (new Point 1500, 0)
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the copy stands clear of the window and of the menu it copies, and shows the same ticks", "false,false,∸ Align center", [(copy.fullBounds().isIntersecting docs.fullBounds()), (copy.fullBounds().isIntersecting pinned.fullBounds()), tickedIn copy].join()
++  bringMenuRowIntoView_InputEvents_Macro (@getTextMenuItemFromMenu copy, "Italic")
++  @moveToItemOfMenuAndClick_InputEvents copy, "Italic"
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the copy's Italic row slants the paragraph: the paragraph / the menu's ticked rows / the copy's / the bar's lit cells", "false|true|Georgia|CENTER / Italic,∸ Align center / Italic,∸ Align center / italic,align center", styleOfPara() + " / " + (tickedIn pinned) + " / " + (tickedIn copy) + " / " + lit()
++
++  copy.fullDestroy()
++  pinned.fullDestroy()
++  docs.fullDestroy()
++  yield "waitNoInputsOngoing"
++`
++};
+diff --git a/tests/SystemTest_macroTextWdgtFillModesWeightAndPasteOverSelection/SystemTest_macroTextWdgtFillModesWeightAndPasteOverSelection.js b/tests/SystemTest_macroTextWdgtFillModesWeightAndPasteOverSelection/SystemTest_macroTextWdgtFillModesWeightAndPasteOverSelection.js
+index e2fa97e25d..a5f7ce130a 100644
+--- a/tests/SystemTest_macroTextWdgtFillModesWeightAndPasteOverSelection/SystemTest_macroTextWdgtFillModesWeightAndPasteOverSelection.js
++++ b/tests/SystemTest_macroTextWdgtFillModesWeightAndPasteOverSelection/SystemTest_macroTextWdgtFillModesWeightAndPasteOverSelection.js
+@@ -6,7 +6,7 @@ var SystemTest_macroTextWdgtFillModesWeightAndPasteOverSelection;
+ SystemTest_macroTextWdgtFillModesWeightAndPasteOverSelection = {
+     "timeRecorded": "2026-06-12T00:00:00.000Z",
+     "description": "Macro test: the four text-editing laws nothing else asserts -- mid-session fill-mode SWITCHING on a populated TextWdgt (expand-to-fill OFF, shrink-to-fit ON over a vertical overflow), the bold/normal-weight round-trip, paste REPLACING a live selection, and a TextWdgt block bottom-aligned vertically.",
+-    "intent": "Mop up the residue laws of the retired endurance recording (see provenance), each previously asserted nowhere: (1) FILL-MODE SWITCHING mid-session -- a TextWdgt defaults to FittingSpecTextInLargerBounds.SCALEUP (TextWdgt.coffee:52); togglefittingSpecWhenBoundsTooLarge (StringWdgt.coffee:1024-1027, the exact method behind the '<-x-> don't expand to fill' menu item at :1002) flips it to FLOAT, so the auto-grown font must SNAP back to the natural set size with content in place (macroTextWdgtCaretResizing asserts SCALEUP itself, macroStringWdgtAlignments asserts FLOAT as a static default on a StringWdgt -- neither asserts the live transition); (2) the SCALEDOWN branch on the VERTICAL-overflow axis -- togglefittingSpecWhenBoundsTooSmall (StringWdgt.coffee:1019-1022, the '->-<- shrink to fit' item at :1007) arms FittingSpecTextInSmallerBounds.SCALEDOWN so too-much-text-for-the-box-HEIGHT shrinks the whole text uniformly instead of cropping (macroTextWdgtShrinksToFitLongToken asserts SCALEDOWN only on the WIDTH/long-token axis); (3) BOLD -- toggleWeight (StringWdgt.coffee:1034-1036, the 'Bold' row, ticked while bold) renders the suite's only asserted bold pixels, and the bold->normal round-trip must leave zero residue (macroTextWdgtCaretKeepsCorrectAlignment asserts only ITALIC, treating weight as the same metrics rule); (4) PASTE-OVER-SELECTION -- a paste with a live selection REPLACES it, because CaretWdgt.processPaste (CaretWdgt.coffee:118-119) routes into insert, which deleteSelection()s first (macroTextWdgtCutCopyPasteBasic pastes only at a bare caret). Folded in: TextWdgt block BOTTOM vertical alignment via alignBottom (StringWdgt.coffee:236-238) -- the TextWdgt macros otherwise assert only LEFT/CENTER/RIGHT and MIDDLE.",
++    "intent": "Mop up the residue laws of the retired endurance recording (see provenance), each previously asserted nowhere: (1) FILL-MODE SWITCHING mid-session -- a TextWdgt defaults to FittingSpecTextInLargerBounds.SCALEUP (TextWdgt.coffee:52); togglefittingSpecWhenBoundsTooLarge (StringWdgt.coffee:1024-1027, the exact method behind the '<-x-> don't expand to fill' menu item at :1002) flips it to FLOAT, so the auto-grown font must SNAP back to the natural set size with content in place (macroTextWdgtCaretResizing asserts SCALEUP itself, macroStringWdgtAlignments asserts FLOAT as a static default on a StringWdgt -- neither asserts the live transition); (2) the SCALEDOWN branch on the VERTICAL-overflow axis -- togglefittingSpecWhenBoundsTooSmall (StringWdgt.coffee:1019-1022, the '->-<- shrink to fit' item at :1007) arms FittingSpecTextInSmallerBounds.SCALEDOWN so too-much-text-for-the-box-HEIGHT shrinks the whole text uniformly instead of cropping (macroTextWdgtShrinksToFitLongToken asserts SCALEDOWN only on the WIDTH/long-token axis); (3) BOLD -- setBold (the setter the 'Bold' row and the bold tool call; the row is ticked while bold) renders the suite's only asserted bold pixels, and the bold->normal round-trip must leave zero residue (macroTextWdgtCaretKeepsCorrectAlignment asserts only ITALIC, treating weight as the same metrics rule); (4) PASTE-OVER-SELECTION -- a paste with a live selection REPLACES it, because CaretWdgt.processPaste (CaretWdgt.coffee:118-119) routes into insert, which deleteSelection()s first (macroTextWdgtCutCopyPasteBasic pastes only at a bare caret). Folded in: TextWdgt block BOTTOM vertical alignment via alignBottom (StringWdgt.coffee:236-238) -- the TextWdgt macros otherwise assert only LEFT/CENTER/RIGHT and MIDDLE.",
+     "scenario": "Build a 320x360 editable yellow-background TextWdgt holding 'alpha beta gamma' at natural size 24 -- SCALEUP fits one giant word per line; shoot. Double-click 'beta' (shoot the word selection), copy it and paste it OVER itself (shoot: text unchanged, caret after the word), paste again (shoot: 'betabeta', font refitted smaller). Toggle expand-to-fill OFF (shoot the snap to 24px), toggle bold (shoot), toggle back to normal weight (shoot -- byte-identical to the pre-bold shot), align bottom (shoot). Arm shrink-to-fit, double-click 'betabeta' and paste a ~650-char lorem over it; shoot the whole text uniformly shrunk, bottom-aligned, nothing cropped.",
+     "assertions": "image_1: 'alpha' / 'beta' / 'gamma' one giant auto-fitted word per line filling the yellow box (SCALEUP baseline), no caret. image_2: 'beta' highlighted in paper on an accent plate at the giant font. image_3: the same three words at the same giant font -- the paste REPLACED the selection (no fourth word appeared), highlight gone, caret after 'beta'. image_4: 'alpha betabeta gamma' -- the duplicate paste landed at the caret and the SCALEUP search refitted the wider text to a visibly smaller font. image_5: the font snapped to the natural 24px -- one small line at the TOP-left of the unchanged box, no caret (the toggle stops editing). image_6: the same small line in BOLD. image_7: byte-IDENTICAL to image_5 (same dataHash) -- the weight round-trip leaves zero pixel residue. image_8: the small line moved to the BOTTOM-left (verticalAlignment BOTTOM on a TextWdgt). image_9: the pasted lorem replaced 'betabeta' -- the text starts 'alpha Lorem ipsum' and ends 'consectetur. gamma', ALL of it visible at a uniformly smaller font (SCALEDOWN on vertical overflow, no ellipsis/crop), the multi-line block sitting flush at the box BOTTOM.",
+     "provenance": "Distilled from the deep-dive of the recorded SystemTest_textMorph2LongEditingSession (6578 cmds, 262 steps, 41 shots -- the endurance omnibus, retired per the plan's owner call: every other beat mapped to shipped macros' assertions). The walk: typing/typo-backspaces, caret-by-click, copy/paste-at-caret, double/triple-click, shift-click and keyboard selections incl. backward, mass delete + SCALEUP regrow, caret arrow navigation, alignment L/C/R + MIDDLE, italic and soft-wrap behaviours all land on macroTextWdgtCaretResizing, macroTextWdgtCutCopyPasteBasic, macroDoubleClickSelectsWord, macroTripleClickSelection, macroShiftClickExtendsSelection, macroStringWdgtImprovedSelection, macroCaretArrowKeyNavigation, macroStringWdgtAlignments, macroTextWdgtCaretPlacementUnderAlignments, macroTextWdgtCaretKeepsCorrectAlignment, macroCaretResizesOKOnUndo and macroTextWdgtShrinksToFitLongToken; the four laws asserted NOWHERE (fill-mode switching incl. vertical-axis SCALEDOWN, bold + its round-trip, paste-over-selection, TextWdgt bottom alignment) are this macro. Authored FRESH per the plan ('author from scratch rather than translating'): the recording's 41 shots compress to 9 intent-level ones; the fill/weight beats call the menu items' methods directly (the established toggleSoftWrap idiom; the menu->method dispatch is asserted by dozens of macros). The recording's stray 'edit:' PromptWdgt at its image_21 is explained, not reproduced: its 18th paste overflowed the box under default CROP, and a click on a cropped TextWdgt opens the edit prompt instead of an inline caret -- this macro arms SCALEDOWN before overflowing, so the box never crops. The recording shipped only 4 native reference families (no SWCanvas -- it sat in SWCanvasBrokenTests at BOTH densities; both entries removed with its retirement), so grounding used the native dpr-1 references. Laws verified in src: TextWdgt.coffee:52-53 defaults, StringWdgt.coffee:1019-1027 toggles + :1034-1036 toggleWeight + :236-238 alignBottom, FittingSpecTextInLargerBounds/FittingSpecTextInSmallerBounds boolean enums, CaretWdgt insert's deleteSelection-first rule. The double-click verb's consecutive-click recognition is proximity + the real 300ms window only (the verb spaces its clicks inside that window), so the test carries no speed metadata and works at every global speed level. No new verb. Deterministic at dpr 1 and 2.",
+diff --git a/tests/SystemTest_macroTextWdgtFillModesWeightAndPasteOverSelection/SystemTest_macroTextWdgtFillModesWeightAndPasteOverSelection_automationCommands.js b/tests/SystemTest_macroTextWdgtFillModesWeightAndPasteOverSelection/SystemTest_macroTextWdgtFillModesWeightAndPasteOverSelection_automationCommands.js
+index 5d62b10013..1040d5a642 100644
+--- a/tests/SystemTest_macroTextWdgtFillModesWeightAndPasteOverSelection/SystemTest_macroTextWdgtFillModesWeightAndPasteOverSelection_automationCommands.js
++++ b/tests/SystemTest_macroTextWdgtFillModesWeightAndPasteOverSelection/SystemTest_macroTextWdgtFillModesWeightAndPasteOverSelection_automationCommands.js
+@@ -56,14 +56,15 @@ SystemTest_macroTextWdgtFillModesWeightAndPasteOverSelection_automationCommands
+   # image_5: the font SNAPPED back to its natural 24px -- a single small line at the top-left of
+   # the unchanged big box, no caret.
+   takeScreenshot_InputEvents_Macro "SystemTest_macroTextWdgtFillModesWeightAndPasteOverSelection_image_5"
+-  # "Bold" (StringWdgt.coffee:965, toggleWeight) -- the suite's only asserted bold pixels.
+-  txt.toggleWeight()
++  # Bold, by the setter the "Bold" row and the bold tool call (StringWdgt.setBold) -- the suite's only asserted
++  # bold pixels.
++  txt.setBold true
+   yield "waitNoInputsOngoing"
+   # image_6: the same line rendered BOLD (wider glyphs, same size and position).
+   takeScreenshot_InputEvents_Macro "SystemTest_macroTextWdgtFillModesWeightAndPasteOverSelection_image_6"
+-  # "Bold" again (its tick cleared) -- the same toggle back. Nothing else changed in between, so this must be a
++  # Normal weight again (the row's tick cleared). Nothing else changed in between, so this must be a
+   # perfect round-trip.
+-  txt.toggleWeight()
++  txt.setBold false
+   yield "waitNoInputsOngoing"
+   # image_7: byte-IDENTICAL to image_5 (same reference dataHash) -- the bold/normal-weight
+   # round-trip leaves zero pixel residue.

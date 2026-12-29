@@ -1,0 +1,15 @@
+Tests find a text menu's command rows by the command's name
+
+A text's menu words four of its command rows by the command's name: "Change
+font" where it read "Font", and "Align left", "Align center" and "Align
+right" with no typed arrow before them. Ten tests found those rows by the
+old words, in a press, a list of rows or a sentence of their metadata; they
+name them by the new ones.
+
+Recaptured: twelve tests' pictures of a text's menu holding those rows, on
+both pointers and both densities. In each the four rows' words are what
+moved, and in one the "pick a font" hover words over the font's row are
+gone with them (macroInspectorCodePaneRunsAgainstItsSubject, image_3).
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01AUPvwXoN11PVtgwLXZDyrf

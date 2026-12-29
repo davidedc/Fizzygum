@@ -1,0 +1,14 @@
+the build: /Users/davidedellacasa/code/Fizzygum-all/Fizzygum-tests/.scratch/commands-as-data/proof/Fizzygum-all/Fizzygum-builds/latest
+OPENED the widget file of a Docs Maker: no error; said to the person: Cannot load this file: it uses ChangeFontButtonWdgt, BoldButtonWdgt, ItalicButtonWdgt, FormatAsCodeButtonWdgt, IncreaseFontSizeButtonWdgt, DecreaseFontSizeButtonWdgt, AlignLeftButtonWdgt, AlignCenterButtonWdgt, AlignRightButtonWdgt, TemplatesButtonWdgt, which this build does not have
+  desktop children before 13, after 13; the tools in cells: {}
+  errors: none
+OPENED the widget file of a sheet's window: no error; said to the person: Cannot load this file: it uses BoldButtonWdgt, ItalicButtonWdgt, FillColorButtonWdgt, FewerDecimalsButtonWdgt, MoreDecimalsButtonWdgt, AlignLeftButtonWdgt, AlignCenterButtonWdgt, AlignRightButtonWdgt, SliderInCellButtonWdgt, ChangeFontButtonWdgt, IncreaseFontSizeButtonWdgt, DecreaseFontSizeButtonWdgt, which this build does not have
+  desktop children before 13, after 13; the tools in cells: {}
+  errors: none
+OPENED the widget file of a paint window: no error; said to the person: Cannot load this file: it uses UndoButtonWdgt, RedoButtonWdgt, which this build does not have
+  desktop children before 13, after 13; the tools in cells: {}
+  errors: none
+OPENED the world snapshot showing the three: THREW: This world snapshot cannot be loaded here: it uses ChangeFontButtonWdgt, BoldButtonWdgt, ItalicButtonWdgt, FormatAsCodeButtonWdgt, IncreaseFontSizeButtonWdgt, DecreaseFontSizeButtonWdgt, AlignLeftButtonWdgt, AlignCenterButtonWdgt, AlignRightButtonWdgt, TemplatesButtonWdgt, FillColorButtonWdgt, FewerDecimalsButtonWdgt, MoreDecimalsButtonWdgt, SliderInCellButtonWdgt, UndoButtonWdgt, RedoButtonWdgt, which this build does not have.
+Your desktop has been left as it was.; said to the person: nothing
+  desktop children before 13, after 13; the tools in cells: {}
+  errors: none

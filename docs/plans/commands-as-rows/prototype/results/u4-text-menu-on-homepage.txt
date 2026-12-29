@@ -1,0 +1,13 @@
+the build: /Users/davidedellacasa/code/Fizzygum-all/Fizzygum-tests/.scratch/commands-as-data/proof/Fizzygum-all/Fizzygum-builds/latest
+the tree: booted from the pre-compiled image = true; sources = "lazy"; ships a harness page = false
+ok    the authoring part's command table is in the page: undefined
+ok    the catalog and core's table are: function,function
+ok    the menu has the six rows of the text commands: 6
+ok    the Bold row bolds the text, and ticks: true,true
+ok    ... and a second press takes it back: false,false
+ok    the Italic row slants it, and ticks: true,true
+ok    the Align right row aligns it right, and ticks: true,true
+ok    the font row opens a menu of the nine fonts: 9
+ok    its Georgia row sets the font, and ticks: true,true
+ok    nothing fetched the authoring part: undefined
+errors: none

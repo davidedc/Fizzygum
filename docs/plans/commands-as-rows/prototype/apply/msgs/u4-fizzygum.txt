@@ -1,0 +1,12 @@
+A text menu's alignment and fitting rows read alike, with no typed arrow
+
+Five rows of a text's menu still started with a typed arrow after its command
+rows lost theirs: the three vertical alignments, "Expand to fill" and "Shrink
+to fit". They read "Align top", "Align middle", "Align bottom", "Expand to
+fill" and "Shrink to fit": the eight rows of that group now read alike. The
+rows a paragraph leaves out are found by the same words
+(SimpleTextWdgt.addWidgetSpecificMenuEntries), and the macro patterns'
+examples name them so.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01AUPvwXoN11PVtgwLXZDyrf

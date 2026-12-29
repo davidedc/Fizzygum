@@ -1,0 +1,15 @@
+A text menu's command rows say the command's name
+
+A text's menu handed four of its command rows words of its own: "Font" (with
+the hover words "pick a font") for the command "change font", and a typed
+arrow before each horizontal alignment's name. A command now has one wording:
+its name, which its toolbar cell says on hover and its menu row says as a row
+words it (CommandPanelWdgt.rowLabelOfValue). The rows read "Change font",
+"Align left", "Align center" and "Align right".
+
+CommandCatalog.addRowTo loses opts.label and opts.toolTip, which nothing
+passes any more. The macro patterns' examples name the rows by their new
+words.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01AUPvwXoN11PVtgwLXZDyrf

@@ -1,0 +1,3 @@
+the build: /Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest
+SAVED a Docs Maker, a sheet's window and a paint window, each with its docked toolbar; the tools in their cells: {"ChangeFontButtonWdgt":3,"BoldButtonWdgt":3,"ItalicButtonWdgt":3,"FormatAsCodeButtonWdgt":2,"IncreaseFontSizeButtonWdgt":3,"DecreaseFontSizeButtonWdgt":3,"AlignLeftButtonWdgt":3,"AlignCenterButtonWdgt":3,"AlignRightButtonWdgt":3,"TemplatesButtonWdgt":2,"FillColorButtonWdgt":1,"FewerDecimalsButtonWdgt":1,"MoreDecimalsButtonWdgt":1,"SliderInCellButtonWdgt":1,"UndoButtonWdgt":1,"RedoButtonWdgt":1,"PointerButtonWdgt":1,"PaintToolButtonWdgt":12,"DrawingInkButtonWdgt":12,"DrawingSizeButtonWdgt":3,"MoreColorsButtonWdgt":1}
+  errors: none

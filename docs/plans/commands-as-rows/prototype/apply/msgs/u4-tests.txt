@@ -1,0 +1,15 @@
+Tests find a text menu's alignment and fitting rows by their plain words
+
+Five rows of a text's menu lose the typed arrow they started with: they read
+"Align top", "Align middle", "Align bottom", "Expand to fill" and "Shrink to
+fit". Eleven tests found those rows by the old words, in a press, a list of
+rows or a sentence of their metadata; they name them by the new ones.
+
+Recaptured: seven tests' pictures of a text box's menu, on both pointers and
+both densities. In each the five rows' words are what moved, and the menu is
+two or three pixels narrower, its widest row having been an arrowed one: its
+right edge, its scroll thumb, its chevrons and a menu opened beside it sit
+that much to the left.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01AUPvwXoN11PVtgwLXZDyrf
