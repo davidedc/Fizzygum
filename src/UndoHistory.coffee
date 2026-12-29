@@ -23,6 +23,12 @@
 #   A STEP MAY STAY OPEN (openStep): the newest step, which its keeper may go on joining acts to in place of recording
 # a step for each (a surface: the nudges of one widget are one step). The next step recorded closes it, and so does a
 # step taken back.
+#   ONE ORDER IN A REACH. A person's undo takes the newest step in its REACH, whichever keeper holds it, and a redo the
+# step taken back last there (WorldWdgt.undoSubject, redoSubject, by the stamps). The reach of a widget is the PAGE it
+# stands on -- the outermost surface taking marks at or above it, short of a window's edge: a slide's page, the desktop
+# -- with every keeper standing on that page at any depth, short of the windows nested on it and of what the hand
+# carries (keepersInReachOf). And a step recorded by one keeper drops what every OTHER keeper in its reach kept for
+# redo (endRedosAround), as it drops its own: within a reach the steps are one line, whoever holds each.
 #   I TELL THE WORLD WHEN MY ANSWERS FLIP (_changing): whenever my undo list, or my redo list, comes to hold a step or
 # to hold none, so the Undo and Redo cells read their subject again (WorldWdgt.noteUndoAnswersChanged).
 #   In memory only: every keeper leaves me out of its copies and its saves (its transient lists), so a copied or a
@@ -57,6 +63,31 @@ class UndoHistory
   stepToRedo: (canBeTaken) ->
     @_newestOf @redoSteps, canBeTaken
 
+  # THE KEEPERS IN THE REACH OF `aWdgt` (my header): the page it stands on (pageOf), then every widget standing on that
+  # page, at any depth short of a window nested there, that keeps steps (it answers undoStamp). Where `aWdgt` stands on
+  # no page (in a document's flow, in a folder, a window's own content), `aWdgt` alone if it keeps steps. The walk
+  # passes over what the hand carries. Asked every cycle for the editor focus
+  # (WorldWdgt._keepEditingOnScreenNoSettle), and at each step recorded (endRedosAround): one walk of the page's
+  # widgets, which reads no place.
+  @keepersInReachOf: (aWdgt) ->
+    page = UndoHistory.pageOf aWdgt
+    return (if aWdgt.undoStamp? then [aWdgt] else [])  unless page?
+    keepers = [page]
+    holders = [page]
+    while (holder = holders.pop())?
+      for child in holder.children when child isnt world.hand and not child.isFrame?()
+        keepers.push child  if child.undoStamp?
+        holders.push child
+    keepers
+
+  # THE PAGE `aWdgt` STANDS ON, or undefined: the outermost surface taking marks at or above it, short of a window's
+  # edge (Widget.surfaceTakingMarksOnMe finds the first, and each one's holder is asked for the next) -- a slide's
+  # page, a plain panel in a window of its own, the desktop for what stands on it outside every window.
+  @pageOf: (aWdgt) ->
+    page = aWdgt.surfaceTakingMarksOnMe()
+    page = outer  while (outer = page?.parent?.surfaceTakingMarksOnMe())?
+    page
+
   #: recording
 
   # KEEP `step`, the newest, weighing `weight`, and answer it: every step kept for redo goes, then the oldest steps
@@ -87,6 +118,13 @@ class UndoHistory
     @_changing =>
       @redoSteps = []
       return
+
+  # A STEP WAS RECORDED BY `keeper`: every other keeper in its reach lets go of what it kept for redo (my header).
+  # Told by each keeper where it records (PanelWdgt._recordStep, StringWdgt.pushUndoState).
+  @endRedosAround: (keeper) ->
+    for each in UndoHistory.keepersInReachOf keeper when each isnt keeper
+      each.forgetRedo()
+    return
 
   #: undoing
 

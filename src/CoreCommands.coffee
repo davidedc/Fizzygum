@@ -20,7 +20,7 @@ class CoreCommands
     "align center": {does: "alignCenter", lit: {field: "horizontalAlignment", is: AlignmentSpecHorizontal.CENTER}, orInAStack: "CENTER"}
     "align right": {does: "alignRight", lit: {field: "horizontalAlignment", is: AlignmentSpecHorizontal.RIGHT}, orInAStack: "RIGHT"}
     "undo": {does: "undo", subject: "undoSubject", onlyWhile: "canUndo"}
-    "redo": {does: "redo", subject: "undoSubject", onlyWhile: "canRedo"}
+    "redo": {does: "redo", subject: "redoSubject", onlyWhile: "canRedo"}
 
   # THE FONT SIZE ONE STEP UP THE LADDER from `size`: by ones below 12, by twos to 28, then 36, 48, 72 and 80,
   # then by tens

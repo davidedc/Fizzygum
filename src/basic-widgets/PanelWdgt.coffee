@@ -254,7 +254,7 @@ class PanelWdgt extends ClippingWdgt
   #: undo
 
   # THE UNDO PROTOCOL (canUndo, canRedo, undo, redo): every widget that answers it is a subject of the Undo and Redo
-  # cells and keys (WorldWdgt.undoSubject). The two verbs settle around my own cores (_undoNoSettle, _redoNoSettle),
+  # cells and keys (WorldWdgt.undoSubject, redoSubject). The two verbs settle around my own cores (_undoNoSettle, _redoNoSettle),
   # and a subclass keeping steps of another kind in the history I keep (UndoHistory) answers the two cores, and which of
   # its steps can be taken (_stepCanBeTaken), in my place: a drawing, for its pixels (StretchableCanvasWdgt).
   #   MINE ARE THE STEPS A PERSON TOOK ON ME (a slide's page, a plain panel, the desktop), each a record
@@ -281,15 +281,32 @@ class PanelWdgt extends ClippingWdgt
   # recorded after an undo drops the redo.
   # Neither acts while a stroke is open on me (aStrokeIsOpenOnMe): the mark being laid is the newest at its release.
 
-  # Have I a step to undo? Asked every cycle (WorldWdgt._keepEditingOnScreenNoSettle).
+  # Have I a step to undo?
   # scripting API
   canUndo: ->
-    @_history?.stepToUndo((step) => @_stepCanBeTaken step, true)?
+    @undoStamp()?
 
-  # Have I a step to redo? Asked every cycle, as canUndo is.
+  # Have I a step to redo?
   # scripting API
   canRedo: ->
-    @_history?.stepToRedo((step) => @_stepCanBeTaken step, false)?
+    @redoStamp()?
+
+  # THE STAMP OF THE STEP MY UNDO WOULD TAKE (UndoHistory: the greater, the newer), or undefined with none. Whoever
+  # answers it keeps steps (UndoHistory.keepersInReachOf), and the newest stamp in a reach says whose undo a person's undo
+  # is (WorldWdgt.undoSubject). Asked every cycle (WorldWdgt._keepEditingOnScreenNoSettle). PUBLIC query.
+  undoStamp: ->
+    @_history?.stepToUndo((step) => @_stepCanBeTaken step, true)?.at
+
+  # THE STAMP OF THE STEP MY REDO WOULD TAKE, or undefined with none: the newest in a reach says whose redo a
+  # person's redo is (WorldWdgt.redoSubject). Asked every cycle, as undoStamp is. PUBLIC query.
+  redoStamp: ->
+    @_history?.stepToRedo((step) => @_stepCanBeTaken step, false)?.at
+
+  # LET GO OF WHAT I KEPT FOR REDO: a step was recorded by another keeper in my reach (UndoHistory.endRedosAround).
+  # PUBLIC notification.
+  forgetRedo: ->
+    @_history?.forgetRedo()
+    return
 
   # CAN `step` OF MY HISTORY BE TAKEN -- back, for an undo (`back` true), or again, for a redo: is its widget where
   # the act finds it (my undo section)? The act that puts the widget back on me (a removed step taken back, a made
@@ -608,10 +625,13 @@ class PanelWdgt extends ClippingWdgt
     @_recordStep {widget: aWdgt, kind: kind, kept: kept}, staysOpen
 
   # KEEP `step` IN MY HISTORY, the newest, and answer it; my history is made with the first step kept, with my budget
-  # (_historyBudget), and the step weighs what I say it does (_weightOfStep).
+  # (_historyBudget), and the step weighs what I say it does (_weightOfStep). What the other keepers in my reach kept
+  # for redo goes, as mine does (UndoHistory.endRedosAround).
   _recordStep: (step, staysOpen) ->
     @_history ?= new UndoHistory @_historyBudget()
     @_history.record step, @_weightOfStep(step), staysOpen
+    UndoHistory.endRedosAround @
+    step
 
   # THE MOST MY HISTORY KEEPS (UndoHistory's budget), in the unit my steps weigh in (_weightOfStep): mine, a hundred steps
   _historyBudget: ->

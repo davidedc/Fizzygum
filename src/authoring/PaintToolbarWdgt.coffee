@@ -11,7 +11,7 @@
 # number.
 # My roster is KEYED (_rosterKeys), so my cells follow the tool classes as they come and go
 # (ToolbarWdgt._reconcileRosterNoSettle, run as code changes: ToolbarWdgt._codeChangedNoSettle). Undo and Redo are
-# property tools of the editor's family: they act on what an undo acts on (WorldWdgt.undoSubject),
+# property tools of the editor's family: they act on what an undo or a redo acts on (WorldWdgt.undoSubject, redoSubject),
 # the text a live caret edits or the drawing in focus -- docked, my window's own drawing while the
 # focus stands elsewhere -- and show dimmed while there is nothing to take back or bring again.
 # What makes it a palette rather than a rack of drag-out thumbnails is SELECTION -- and the tool

@@ -2267,10 +2267,10 @@ class WorldWdgt extends IconGridPanelWdgt
   #     follow where the widgets of its history stand (noteUndoAnswersChanged says why), and they leave
   #     it and come back through generic writes only I see -- the bin emptied (a yes in its "Empty
   #     bin…" menu), a program's add of one to another widget. So every cycle I read what the
-  #     subject of an undo with no window (undoSubject: the one the undo keys and a floating toolbar's
-  #     cells act on, the focus or the surface under it) answers to canUndo and canRedo
-  #     (_undoAnswersSeen), and announce a flip, as for the focus: an Undo or Redo cell that would
-  #     refuse its press never shows lit. A toolbar docked
+  #     subject of an undo with no window answers to canUndo, and the subject of a redo to canRedo
+  #     (undoSubject, redoSubject: the ones the undo keys and a floating toolbar's cells act on, by the
+  #     newest step in the focus's reach; _undoAnswersSeen), and announce a flip, as for the focus: an
+  #     Undo or Redo cell that would refuse its press never shows lit. A toolbar docked
   #     on a window that names its own subject (subjectForToolsWithNoFocusInReach) reads that subject
   #     while the focus is out of the window's reach, and I do not: it hears only the tells, which
   #     today reach it from the Draw window's drawing.
@@ -2278,16 +2278,15 @@ class WorldWdgt extends IconGridPanelWdgt
   # ahead of layout and paint; the ended edit's caret leaves a layout for this cycle's flush, a
   # deferral DECLARED as such (_deferredSettleDeclare), as the focused-frame station declares its own.
   # What I read each cycle: whether the caret's text shows, one walk up from the focus, whether the
-  # tools may act on the focus (editableEditorFocus), and the undo subject's two answers (undoSubject,
-  # which with no caret live asks editableEditorFocus once more, the focus's own two answers, and one
-  # more walk up from it where it keeps no step).
+  # tools may act on the focus (editableEditorFocus), and the answers of the undo's subject and of the
+  # redo's (undoSubject, redoSubject: each, with no caret live, asks editableEditorFocus once more and
+  # walks the widgets standing on the focus's page once, UndoHistory.keepersInReachOf).
   _keepEditingOnScreenNoSettle: ->
     if @caret?.target.surelyNotShowingUpOnScreenBasedOnVisibilityCollapseAndOrphanage()
       @_deferredSettleDeclare => @_stopEditingNoSettle()
     chain = @editorFocusWdgt?.allParentsBottomToTop() ? []
     editable = @editableEditorFocus()?
-    subject = @undoSubject()
-    undoAnswers = "#{subject?.canUndo() is true} #{subject?.canRedo() is true}"
+    undoAnswers = "#{@undoSubject()?.canUndo() is true} #{@redoSubject()?.canRedo() is true}"
     seen = @_focusChainSeen ? []
     return if editable is @_focusEditableSeen and undoAnswers is @_undoAnswersSeen and chain.length is seen.length and chain.every (each, i) -> each is seen[i]
     @_focusChainSeen = chain
@@ -4167,38 +4166,48 @@ class WorldWdgt extends IconGridPanelWdgt
 
   #: undo
 
-  # WHAT AN UNDO ACTS ON -- the undo protocol's subject (undo, redo, canUndo, canRedo), for the Undo and Redo cells
-  # of a toolbar and the undo keys (focusVerbForKey). In this order:
-  #   - the live caret, while the text it edits stands in `hostWindow`'s reach or no window is given: a caret's text
-  #     has its own history, whatever the focus;
-  #   - the surface a mark drawn on the editor focus is laid on (Widget.surfaceTakingMarksOnMe), WHILE IT KEEPS A STEP
-  #     to take back or put back: with a shape, a mark or a text box selected on a slide, the slide's page, whose
-  #     history holds what was made on it, moved there or deleted from it. The focus is the one the editing tools
-  #     may act on
+  # WHAT AN UNDO ACTS ON -- the subject of the undo protocol's undo and canUndo, for the Undo cell of a toolbar and
+  # the undo key (focusVerbForKey):
+  #   - the live caret, while the text it edits stands in `hostWindow`'s reach or no window is given: inside a text
+  #     the keys are the text's, a letter or so at a time, whatever else was done since;
+  #   - else, of the keepers in the REACH of the editor focus (UndoHistory.keepersInReachOf: the page the focus stands on
+  #     and every surface and text standing on that page; off any page, the focus alone), THE ONE WHOSE STEP IS THE
+  #     NEWEST (undoStamp). So an undo takes back the last thing done on the page a person works on, whatever is
+  #     selected there: a widget made, moved, resized or removed on it, or on a panel standing on it, or the typing of
+  #     a text box on it, a whole edit at a time (StringWdgt.undo). The focus is the one the editing tools may act on
   #     (editableEditorFocus: within `hostWindow`'s reach, else the window's own subject, never content in view mode
-  #     nor anything on no screen); a drawing, a page or the desktop selected is its own surface;
-  #   - else that focus while IT keeps a step: a text's typing with no caret live, where no surface under it has one;
-  #   - else that surface, else that focus where it answers the protocol, each with nothing to take back or put back;
-  #     else undefined.
-  # So inside a text the keys are the text's, and anywhere else on a surface they are the surface's, in its one order:
-  # the newest step there can be the move of the very text selected. Each is asked for a step, not for the protocol
-  # alone, because a text box answers the protocol from its making, and a page before anything is done on it.
+  #     nor anything on no screen);
+  #   - else, with no step in the reach, its first keeper (the page, or the focus alone), which answers that it
+  #     cannot; undefined with no focus, or none that keeps steps.
   # PUBLIC query: what moves its answer is announced (noteUndoAnswersChanged, the focus's own announcements, and my
-  # once-per-cycle look at a surface's, _keepEditingOnScreenNoSettle), so a cell's look follows it.
+  # once-per-cycle look, _keepEditingOnScreenNoSettle), so a cell's look follows it.
   undoSubject: (hostWindow) ->
+    @_historySubject hostWindow, true
+
+  # WHAT A REDO ACTS ON -- the subject of the undo protocol's redo and canRedo, for the Redo cell of a toolbar and
+  # the redo key: as undoSubject, by the step taken back last in the reach (redoStamp). It can be another keeper than
+  # the undo's: with a text's typing taken back and a shape's move still to take back, the redo is the text's and
+  # the undo the page's. PUBLIC query, announced as undoSubject is.
+  redoSubject: (hostWindow) ->
+    @_historySubject hostWindow, false
+
+  # The core of the two: the subject of an undo (`back` true) or of a redo.
+  _historySubject: (hostWindow, back) ->
     return @caret if @caret? and (!hostWindow? or hostWindow.contents?.isAncestorOf @caret.target)
     focus = @editableEditorFocus hostWindow
     return undefined  unless focus?
-    surface = focus.surfaceTakingMarksOnMe()
-    return surface  if surface?.undo? and (surface.canUndo() or surface.canRedo())
-    return focus  if focus.undo? and (focus.canUndo() or focus.canRedo())
-    return surface  if surface?.undo?
-    focus if focus.undo?
+    keepers = UndoHistory.keepersInReachOf focus
+    subject = keepers[0]
+    newest = 0
+    for keeper in keepers
+      stamp = (if back then keeper.undoStamp() else keeper.redoStamp()) ? 0
+      [subject, newest] = [keeper, stamp]  if stamp > newest
+    subject
 
   # THE VERB I TAKE A KEY FOR, or undefined:
   #   - a HISTORY verb, "undo" or "redo", when the key pressed with these modifiers is that chord on the person's
   #     keyboard (CaretWdgt.historyVerbFor, the one reading of a chord and Shift, with the family a caret reads) and
-  #     what an undo acts on (undoSubject) answers it;
+  #     the verb has a subject (undoSubject, redoSubject);
   #   - an ITEM verb, on the selected item the keys act on (_itemTakingKeys), with none of Ctrl, Alt and Meta held:
   #     "delete" for Delete and Backspace; "nudge" for an arrow (WorldWdgt.arrowDirectionOf), with Shift or
   #     without, where no layout places the item's figure (Widget.isFreeFloating).
@@ -4209,7 +4218,7 @@ class WorldWdgt extends IconGridPanelWdgt
   focusVerbForKey: (key, code, shiftKey, ctrlKey, altKey, metaKey) ->
     return undefined if @caret?
     verb = CaretWdgt.historyVerbFor key, code, shiftKey, ctrlKey, altKey, metaKey, @user.keyboardFamily
-    return (verb if @undoSubject()?[verb]?)  if verb?
+    return (verb if @_historySubject(undefined, verb is "undo")?)  if verb?
     return undefined  if ctrlKey or altKey or metaKey
     item = @_itemTakingKeys()
     return undefined  unless item?
@@ -4245,7 +4254,7 @@ class WorldWdgt extends IconGridPanelWdgt
   #     for the keys of its grid; a text, for Shift with a movement key while a drag's selection stands in it) and
   #     answers true, that this key was one of them;
   #   - else I, by the verb I take the key for (focusVerbForKey, none while a caret is live):
-  #       - a history verb is sent to what an undo acts on (undoSubject), as it stands, while its query (canUndo /
+  #       - a history verb is sent to its subject (undoSubject, redoSubject), as it stands, while its query (canUndo /
   #         canRedo, as the Undo and Redo cells ask: their rows' onlyWhile, CoreCommands) says the verb has something to act
   #         on: a key with nothing to undo does nothing, where a drawing asked to undo nothing refuses a program in
   #         words (StretchableCanvasWdgt._undoNoSettle). A verb that refuses all the same -- a drawing in the middle
@@ -4273,7 +4282,7 @@ class WorldWdgt extends IconGridPanelWdgt
       verb = @focusVerbForKey key, code, shiftKey, ctrlKey, altKey, metaKey
       switch verb
         when "undo", "redo"
-          subject = @undoSubject()
+          subject = @_historySubject undefined, verb is "undo"
           Refusal.saidBy subject, (=> subject[verb]())  if subject[if verb is "undo" then "canUndo" else "canRedo"]()
         when "delete" then @_itemTakingKeys().closeAsAStep()
         when "nudge"

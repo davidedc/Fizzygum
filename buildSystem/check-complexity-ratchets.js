@@ -227,7 +227,10 @@ const METHOD_CEILINGS = {
   // Raised 165 -> 166 on 2026-12-29 under the same ruling (the one-order-of-undo plan, U1): stampForAStep, the one
   // count every history stamps its steps by -- the world holds every history, so the count that says which of two
   // steps is the newer is its.
-  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 166 },
+  // Raised 166 -> 168 on 2026-12-29 under the same ruling (the one-order-of-undo plan, U2): redoSubject, what a redo
+  // acts on, which can be another keeper than the undo's once an undo takes the newest step in a reach whoever keeps
+  // it; and _historySubject, the one core the two subjects share.
+  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 168 },
   // raised 74 -> 77 on 2026-11-27 under the owner's standing ruling of 2026-11-16 (the right shape over the count; the
   // inspector-browser plan's U4): a gesture whose first click opened a thing apart consumes its later clicks, and the hand
   // is where presses and releases are decided — noteClickActsForItsGesture (a button's opening click tells the hand),

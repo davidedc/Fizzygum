@@ -947,8 +947,15 @@ class TextWdgt extends StringWdgt
   # teardown -- Escape, a tap elsewhere, a stroke of another tool on me, my being put away -- never at a press back
   # in me, which keeps my edit): my box stops following my letters (boxFollowsItsLetters), and from here on I am the
   # text box I am made as, my letters fitting my box. Every other text is told too, and takes no field of its own by it.
+  #   MY TYPING FROM NO LETTERS BELONGS TO MY MAKING. Where I go when an edit leaves me empty (goesWhenLeftEmpty: a
+  # text the text tool opened, a page's note or a drawing's pending text) and the history of my typing leads back to no
+  # letters (StringWdgt.undoLeadsBackToNoLetters: my first edit's does), I forget it: an undo from outside me, which
+  # takes back a whole edit, would leave me standing empty. What takes back that typing is what takes back my making,
+  # the step of the page I was made on (PanelWdgt.noteWidgetMadeOnMe), and I go with my letters. A later edit of me
+  # starts from letters, and its typing is kept.
   noteEditEnded: ->
     @boxFollowsItsLetters = false  if @boxFollowsItsLetters
+    @forgetUndoHistory()  if @goesWhenLeftEmpty and @undoLeadsBackToNoLetters()
     return
 
   #: evaluating code

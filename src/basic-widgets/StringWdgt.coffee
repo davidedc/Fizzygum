@@ -302,8 +302,12 @@ class StringWdgt extends ControllerWdgt
   # A subclass's transient lists add to these (classStaticListMergedUpTheChain).
   _history: undefined
   _stateKept: undefined
-  @serializationTransients: ["_history", "_stateKept"]
-  @copyTransients: ["_history", "_stateKept"]
+  # THE EDIT MY NEXT STEP IS RECORDED IN, a count: one more as each edit of me begins (noteEditBegins), and at each
+  # step recorded with no caret editing me, which is an edit of its own (pushUndoState). A step keeps the count it
+  # was recorded at, so the steps of one edit are told from the next one's.
+  _edit: 0
+  @serializationTransients: ["_history", "_stateKept", "_edit"]
+  @copyTransients: ["_history", "_stateKept", "_edit"]
 
   # the most bytes of step letters my history keeps (its budget, UndoHistory): 32 MB, as a drawing's of its pixels
   @MAXIMUM_STEP_BYTES: 32 * 1024 * 1024
@@ -565,28 +569,51 @@ class StringWdgt extends ControllerWdgt
   #: undo
 
   # WHAT MY HISTORY KEEPS, stated here and nowhere else: THE STATE IT STANDS AT is mine to hold (_stateKept), and each
-  # STEP of it (UndoHistory) is a record {state}, the state I stood at before the push that recorded it. An undo SWAPS:
-  # the step taken gives me its state to stand at and keeps the one I stood at, so the redo takes that back, and the
-  # two are one act (_swapStateWith). A step weighs its state's letters, two bytes each. I answer the undo protocol
-  # from it (canUndo, canRedo, undo, redo) to a program, and to the caret editing me, which a person's undo keys and
-  # Undo and Redo cells act on while it is live (WorldWdgt.undoSubject) and which asks me in turn (CaretWdgt.canUndo,
-  # canRedo); my history tells the world when either answer flips (UndoHistory._changing).
+  # STEP of it (UndoHistory) is a record {state, edit}: the state I stood at before the push that recorded it, and the
+  # edit it was recorded in (_edit). An undo SWAPS: the step taken gives me its state to stand at and keeps the one I
+  # stood at, so the redo takes that back, and the two are one act (_swapStateWith). A step weighs its state's
+  # letters, two bytes each. I answer the undo protocol from it (canUndo, canRedo, undo, redo) to a program and to a
+  # person's undo keys and Undo and Redo cells (WorldWdgt.undoSubject, redoSubject), and to the caret editing me,
+  # which they act on while it is live and which asks me in turn (CaretWdgt.canUndo, canRedo); my history tells the
+  # world when either answer flips (UndoHistory._changing).
+  #   INSIDE ME, A STEP AT A TIME; FROM OUTSIDE, AN EDIT AT A TIME. While a caret edits me an undo takes back one
+  # step, a letter or so (CaretWdgt.undo). With no caret in me -- I am selected, or something on my page is, or a
+  # program asks -- an undo takes back the whole of my newest edit, from the click that began it to the one that
+  # ended it, and a redo takes a whole edit again: the letters of one edit are one step of the page they stand on
+  # (UndoHistory), as the nudges of one widget are.
 
   # Have I a state before the one I stand at, to go back to?
   # scripting API
   canUndo: ->
-    @_history?.stepToUndo()?
+    @undoStamp()?
 
   # Have I a state undone, to bring back?
   # scripting API
   canRedo: ->
-    @_history?.stepToRedo()?
+    @redoStamp()?
 
-  # GO BACK A STATE: a program's undo of my text, as the undo key's while a caret edits me. With a caret editing me
-  # it is the caret's undo, which brings back my text, its own slot and my selection (CaretWdgt.undo); with none, my
-  # text alone, through my public setter (setText), as a program's replaceRange sets it. Refuses with nothing to undo,
-  # a thrown Refusal: the keys and the cells ask canUndo first, so only a program's call meets it. Read back by canUndo
-  # and canRedo.
+  # THE STAMP OF THE STEP MY UNDO WOULD TAKE (UndoHistory: the greater, the newer), or undefined with none. Whoever
+  # answers it keeps steps (UndoHistory.keepersInReachOf), and the newest stamp in a reach says whose undo a person's undo
+  # is (WorldWdgt.undoSubject). Asked every cycle (WorldWdgt._keepEditingOnScreenNoSettle). PUBLIC query.
+  undoStamp: ->
+    @_history?.stepToUndo()?.at
+
+  # THE STAMP OF THE STEP MY REDO WOULD TAKE, or undefined with none: the newest in a reach says whose redo a
+  # person's redo is (WorldWdgt.redoSubject). Asked every cycle, as undoStamp is. PUBLIC query.
+  redoStamp: ->
+    @_history?.stepToRedo()?.at
+
+  # LET GO OF WHAT I KEPT FOR REDO: a step was recorded by another keeper in my reach (UndoHistory.endRedosAround).
+  # PUBLIC notification.
+  forgetRedo: ->
+    @_history?.forgetRedo()
+    return
+
+  # GO BACK: a program's undo of my text, and a person's. With a caret editing me it is the caret's undo, which takes
+  # back one step and brings back my text, its own slot and my selection (CaretWdgt.undo); with none, my newest edit
+  # whole (_takeAnEdit), and my text alone through my public setter (setText), as a program's replaceRange sets it.
+  # Refuses with nothing to undo, a thrown Refusal: the keys and the cells ask canUndo first, so only a program's
+  # call meets it. Read back by canUndo and canRedo.
   # scripting API
   undo: ->
     throw new Refusal "Nothing\nto undo"  unless @canUndo()
@@ -594,11 +621,12 @@ class StringWdgt extends ControllerWdgt
     if caret?
       caret.undo()
     else
-      @setText @takeStateBack().textContent
+      @setText @_takeAnEdit(true).textContent
     return
 
-  # BRING BACK THE STATE UNDONE LAST: a program's redo of my text, as the redo key's, the caret's while one edits me
-  # (CaretWdgt.redo), else my text alone. Refuses with nothing to redo. Read back by canRedo and canUndo.
+  # BRING BACK WHAT WAS UNDONE LAST: a program's redo of my text, and a person's, the caret's while one edits me
+  # (CaretWdgt.redo: one step), else the edit taken back last, whole, my text alone. Refuses with nothing to redo.
+  # Read back by canRedo and canUndo.
   # scripting API
   redo: ->
     throw new Refusal "Nothing\nto redo"  unless @canRedo()
@@ -606,8 +634,22 @@ class StringWdgt extends ControllerWdgt
     if caret?
       caret.redo()
     else
-      @setText @takeStateAgain().textContent
+      @setText @_takeAnEdit(false).textContent
     return
+
+  # MY HISTORY GOES BACK A WHOLE EDIT (`back` true), or takes one again: every step of the edit its newest step to
+  # take was recorded in, and on through the edits beyond it while my letters still read as they do now (an edit
+  # that moved the caret and left the letters alone shows nothing, with no caret in me). Answers the state my
+  # history then stands at. Asked only while there is a step to take.
+  _takeAnEdit: (back) ->
+    letters = @text
+    newest = => if back then @_history.stepToUndo() else @_history.stepToRedo()
+    loop
+      edit = newest().edit
+      while newest()?.edit is edit
+        if back then @takeStateBack() else @takeStateAgain()
+      break  unless newest()? and @_stateKept.textContent is letters
+    @_stateKept
 
   # MY HISTORY GOES BACK A STEP, and I answer the state it then stands at, for whoever shows it: my undo, with my
   # text alone, and the caret editing me, with its slot and my selection too (CaretWdgt.undo). Asked only while I can
@@ -627,7 +669,7 @@ class StringWdgt extends ControllerWdgt
     @_stateKept
 
   # MY HISTORY'S WRITERS are these: a push (pushUndoState), an undo and a redo (takeStateBack, takeStateAgain) and
-  # the two that forget (clearUndoHistoryIfOnlyFirstClickPositioning, forgetUndoHistory).
+  # the two that forget (noteEditBegins, forgetUndoHistory).
 
   # MY STATE AS IT STANDS, the caret at `slot`, IS THE ONE MY HISTORY STANDS AT FROM NOW, and the one it stood at is
   # the newest step, to go back to: pushed before and after each change of my letters (CaretWdgt.insert says why
@@ -668,11 +710,19 @@ class StringWdgt extends ControllerWdgt
        before.textContent == kept.textContent == @text
         @_history.forgetRedo()
       else
+        # a step recorded with no caret editing me (a program's push) is an edit of its own
+        @_edit++  unless world.caret?.target is @
         @_history ?= new UndoHistory StringWdgt.MAXIMUM_STEP_BYTES
-        @_history.record {state: kept}, 2 * kept.textContent.length
+        @_history.record {state: kept, edit: @_edit}, 2 * kept.textContent.length
+        UndoHistory.endRedosAround @
 
     @_stateKept = new TextEditingState @startMark, @endMark, slot, @text, justFirstClickToPositionCursor
     return
+
+  # Does my history lead back to no letters: is the oldest state it keeps an empty text? Asked by a text that goes
+  # when left empty, as an edit of it ends (TextWdgt.noteEditEnded).
+  undoLeadsBackToNoLetters: ->
+    @_history?.undoSteps[0]?.state.textContent is ""
 
   # Does my history stand at no state yet: has nothing been pushed since it was made, or since it last forgot? Asked
   # by the caret a click places in me, which pushes the click's state only then (CaretWdgt._gotoSlotNoSettle).
@@ -683,10 +733,12 @@ class StringWdgt extends ControllerWdgt
   # docs/archive/oo-smells-refactoring-backlog.md (Phase 7a). The column an Up or Down keeps is no state of mine:
   # the caret derives it from its own vertical run (CaretWdgt._columnForVerticalMove).
 
-  # When a caret first attaches via a positioning click, the only state kept is that click's, with no step to go
-  # back to: it is discarded, so the user's first real edit becomes the first undo step (CaretWdgt's constructor).
-  # What could be redone goes with it: it led away from the state discarded.
-  clearUndoHistoryIfOnlyFirstClickPositioning: ->
+  # AN EDIT OF ME BEGINS: a caret is built to edit me (CaretWdgt's constructor tells me). The steps recorded from
+  # here to its end are one edit (_edit). And when the only state kept is a positioning click's, with no step to go
+  # back to, it is discarded, so the user's first real edit becomes the first undo step; what could be redone goes
+  # with it: it led away from the state discarded. PUBLIC notification.
+  noteEditBegins: ->
+    @_edit++
     @forgetUndoHistory()  if @_stateKept?.isJustFirstClickToPositionCursor and not @canUndo()
     return
 

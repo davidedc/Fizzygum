@@ -6,7 +6,8 @@
 #
 # WHAT I ACT ON is the LAST widget the user clicked or dropped (world.editorFocusWdgt) -- or the style it hands
 # over (a spreadsheet hands over its selected cell's) -- or, for a command whose row names another of the
-# world's subjects, that one (the undo pair: what an undo acts on, WorldWdgt.undoSubject). Which focus is mine
+# world's subjects, that one (the undo pair: what an undo and what a redo act on, WorldWdgt.undoSubject and
+# redoSubject). Which focus is mine
 # to act on follows who my toolbar works for (ToolbarWdgt.hostWindowOf): a toolbar docked on a window works for
 # that window, so I act on the focus only while it is in that window's reach; a floating toolbar works for the
 # person, so I act on the focus wherever it is. Content in view mode hands over nothing
@@ -156,8 +157,8 @@ class CommandButtonWdgt extends IconWdgt
     CommandCatalog.rowOf @commandName
 
   # WHAT I AM HANDED, within the window I work for (ToolbarWdgt.hostWindowOf): the world's subject my command's
-  # row names (the undo pair's: what an undo acts on, WorldWdgt.undoSubject -- the text a live caret edits, else
-  # the surface the editor focus stands on while it keeps a step, else that focus while it keeps one of its own),
+  # row names (the undo pair's: what an undo and what a redo act on, WorldWdgt.undoSubject and redoSubject -- the
+  # text a live caret edits, else whichever keeps the newest step on the page the editor focus stands on),
   # and for a row naming none the style the editor focus hands over (WorldWdgt.editorStyleSubject -- a
   # spreadsheet's selected cell's style, SheetCellStyle, or a text itself). While my toolbar is docked on a
   # window, only a focus in that window's reach hands me anything, and a focus anywhere else hands me nothing;

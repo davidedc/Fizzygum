@@ -30,7 +30,7 @@ class CaretWdgt extends BlinkerWdgt
     # if the only thing in the undo history is the first positioning of the caret via click, we
     # clear it because we are going to set our own with the first click. The text widget owns its
     # undo history, so it does the check. (Phase 7a)
-    @target.clearUndoHistoryIfOnlyFirstClickPositioning()
+    @target.noteEditBegins()
 
     # font could be really small I guess?
     @minimumExtent = new Point 1,1

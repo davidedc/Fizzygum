@@ -5197,8 +5197,8 @@ class Widget extends TreeNode
   # THE SURFACE A MARK DRAWN ON ME IS LAID ON: the first of me and my holders that takes marks (takesMarks), or
   # undefined where a window's edge comes first (isFrame) or nothing above me takes any: what stands in a window is
   # on the window's own paper, never on the desktop behind it. Two ask it, and must agree: the hand, for the
-  # surface a press's stroke lays on (ActivePointerWdgt.strokeHostOf), and the world, for the surface whose history
-  # an undo acts on with me selected (WorldWdgt.undoSubject). PUBLIC query, and it changes nothing.
+  # surface a press's stroke lays on (ActivePointerWdgt.strokeHostOf), and a history, for the page I stand on, whose
+  # steps an undo reaches with me selected (UndoHistory.keepersInReachOf). PUBLIC query, and it changes nothing.
   surfaceTakingMarksOnMe: ->
     each = @
     while each?
