@@ -637,30 +637,39 @@ mark after `add` + `setExtent` adds nothing.
   the mode follows the widget's OWN mode, heard at its own flip, never the content around it, whose flips it does
   not hear (a sheet's headers and gridlines: `showsHeaders`). A widget focused as a whole (`focusesAsAWhole`)
   shows its own selection, so the editor-focus outline never frames it, whatever it declares.
-- **A widget that keeps a history ANSWERS THE UNDO PROTOCOL: `undo`, `redo`, `canUndo` and `canRedo`.**
-  [convention] The Undo and Redo cells and the undo keys find what they act on through one query,
-  `WorldWdgt.undoSubject`: the live caret, else the surface the editor focus stands on
-  (`Widget.surfaceTakingMarksOnMe`) while it keeps a step, else that focus while it keeps one of its own. So a
-  widget with a history joins them by answering the four messages, and no toolbar or key table names it; a widget
-  with NONE does nothing to be
-  undoable: newly made on a slide's page, a plain panel or the desktop by a person's drag or click, or moved,
-  resized or turned there by a person's drag, it is a step of that surface's history, told by the gesture. `canUndo`
+- **A widget that keeps a history ANSWERS THE UNDO PROTOCOL: `undo`, `redo`, `canUndo` and `canRedo`, and keeps its
+  steps in an `UndoHistory`.**
+  [convention] The Undo and Redo cells and the undo keys find what they act on through one query each,
+  `WorldWdgt.undoSubject` and `redoSubject`: the live caret, else the keeper whose step is the newest in the REACH of
+  the editor focus (`UndoHistory.keepersInReachOf`: the page the focus stands on and every keeper standing on that
+  page, short of a window nested there). So a
+  widget with a history joins them by answering the four messages and the three a keeper adds: `undoStamp` and
+  `redoStamp` (the stamp of the step its undo or its redo would take, read off its history: `stepToUndo()?.at`) and
+  `forgetRedo`; no toolbar or key table names it, and the walk of a reach finds it by `undoStamp`. A widget
+  with NO history does nothing to be
+  undoable: newly made on a slide's page, a plain panel or the desktop by a person's drag or click, moved,
+  resized or turned there by a person's drag, or carried from one of them to another, it is a step of that
+  surface's history, told by the gesture. `canUndo`
   and `canRedo` answer whether the verb would act; `undo` and `redo` are public and settle their own change, and with
   nothing to take back or bring again a program's call is refused in words (a thrown `Refusal`), while the cells and
   the keys ask `canUndo` or `canRedo` first (`WorldWdgt.pressKey`), so a key with nothing to act on
-  does nothing. Every panel answers already, for the widgets made, placed again and deleted on it (`PanelWdgt`, over a
-  `SurfaceHistory`): a panel subclass keeping a history of another kind answers `canUndo`, `canRedo` and the two cores,
-  `_undoNoSettle` and `_redoNoSettle`, and inherits the verbs that settle round them, as a drawing does
-  (`StretchableCanvasWdgt`). A history whose answers are its own tells the world: every write of it goes through ONE
-  wrapper that compares both answers before and after and calls `world.noteUndoAnswersChanged()` only when one flips,
-  never per step (`StretchableCanvasWdgt._changingMyHistory`, `StringWdgt._changingUndoHistory`), the one way a cell
-  docked on a window that names its own subject hears its look changed. A history whose answers follow where other
-  widgets stand (what was made or moved on a panel, which leaves it and comes back through generic writes) tells
-  nothing: the world reads the undo subject's answers once a cycle instead (`WorldWdgt._keepEditingOnScreenNoSettle`).
-  A history of derived state is in both `@serializationTransients` and `@copyTransients`, so a loaded or a copied
-  widget has nothing to undo and the original keeps its own (a drawing's `StretchableCanvasWdgt._history`, a panel's
-  `PanelWdgt._surfaceHistory`); a text's (`StringWdgt.undoHistory`, `redoHistory`) is not, and rides its saves and
-  copies. A widget whose parts take the press answers `focusesAsAWhole: -> true`, so a press anywhere on it makes it
+  does nothing. Every panel answers already, for the widgets made, placed again, moved and deleted on it
+  (`PanelWdgt`): a panel subclass keeping steps of another kind keeps them in the history it inherits
+  (`PanelWdgt._history`, written through `_recordStep`) and answers the two cores, `_undoNoSettle` and
+  `_redoNoSettle`, with its budget, what a step weighs and which step can be taken (`_historyBudget`,
+  `_weightOfStep`, `_stepCanBeTaken`), inheriting the verbs that settle round them, as a drawing does
+  (`StretchableCanvasWdgt`). A keeper that is no panel makes its own history (`new UndoHistory budget`), records
+  through it (`record`, with the step's weight) and tells its reach at each step recorded
+  (`UndoHistory.endRedosAround`), so a step ends every redo on its page (`StringWdgt.pushUndoState`). The history
+  tells the world itself: every write of its lists goes through ONE wrapper (`UndoHistory._changing`) that calls
+  `world.noteUndoAnswersChanged()` only where a list comes to hold a step or to hold none, never per step, the one
+  way a cell docked on a window that names its own subject hears its look changed. What follows where other
+  widgets stand (what was made or moved on a panel, which leaves it and comes back through generic writes) no
+  history can tell: the world reads the two subjects' answers once a cycle instead
+  (`WorldWdgt._keepEditingOnScreenNoSettle`), so `undoStamp` and `redoStamp` read no place and cannot throw.
+  A history is in both `@serializationTransients` and `@copyTransients`, so a loaded or a copied
+  widget has nothing to undo and the original keeps its own (`PanelWdgt._history`, a drawing's with it; a text's
+  `StringWdgt._history`, with the state it stands at). A widget whose parts take the press answers `focusesAsAWhole: -> true`, so a press anywhere on it makes it
   the focus the cells act on. The protocol and its keepers: [`toolbars.md`](toolbars.md) §5.4; the keys:
   [`input-and-gestures.md`](input-and-gestures.md), "The keyboard family".
 - **A Maker whose docked tools act on its document while the focus stands elsewhere NAMES ITS OWN SUBJECT.**

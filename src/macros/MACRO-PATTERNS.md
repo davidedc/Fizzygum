@@ -3162,22 +3162,25 @@ What a drawing is and how it is painted: `docs/architecture/paint.md`; whom a to
   desktop act on a slide's page or the desktop after a stroke there. Read `surface.canUndo()` / `canRedo()`; by call,
   `surface.undo()` / `redo()`. An undo sends the newest mark still standing on the surface to the bin
   (`world.binContents()`), a redo puts the newest one still resting there back at its offset from the surface's top
-  left, in front; a mark moved off the surface is passed over until it is back. Each is refused in words ("Nothing to
+  left, in front; a mark a program put elsewhere is passed over until it is back (`world.embed mark, at:`, then
+  `page.embed`: a PERSON's carry of it is a step of its own, below). Each is refused in words ("Nothing to
   undo", "Nothing to redo", and "A stroke is under way" while a stroke is open on the surface): a value step catches
-  the `Refusal`. A surface tells no one when its answers flip, and the world reads them once a cycle, so read a cell's
-  look after a settle, never in the step that changed them. A copied or loaded surface has nothing to undo.
+  the `Refusal`. What a surface answers follows where its widgets stand, and the world reads it once a cycle, so read a
+  cell's look after a settle, never in the step that changed it. A copied or loaded surface has nothing to undo.
 - **Undo and redo of a widget made on a surface** (`macroUndoTakesBackAWidgetMadeOnASurface`,
   `macroAMadeWidgetIsAStepOnlyWhereItIsKept`, `macroACreatorsClickIsAStepOfItsSurface`,
   `macroATextToolsNoteIsAStepOfItsSurface`, `macroUndoKeysReachTheSurfaceUnderASelectedWidget`): a drag out of a tool
   cell, a creator's click and the text tool's note are each a step of the slide's page, plain panel or desktop the
   widget comes to stand on, in one order with its marks; one a program added and one in a document's flow are none. The
-  widget made is the focus, and the undo keys reach the surface under it. In a turned window the focus after a drop is
+  widget made is the focus, and the undo keys reach the page under it. A note the text tool made goes with its
+  letters: its first typing is no step of the text, so one undo after the edit takes the note away. In a turned window the focus after a drop is
   the island the plane wrapped the widget in, not the widget: ask whether the focus is an ancestor of it. A test that
   empties a surface by hand reads `surface.canUndo()` first, since a widget its fixture dropped there new is a step
   too.
 - **Undo and redo of a widget moved, resized or turned on a surface** (`macroUndoPutsBackAWidgetMovedOnASlide`,
   `macroAMoveIsAStepOnlyWhereStepsAreKept`, `macroUndoPutsBackAWidgetAHandleChanged`): every drag of a widget that
-  stays on its surface is a step, so count it wherever a test counts undos; a window moved on the desktop, a drag that
+  stays on its surface is a step, so count it wherever a test counts undos (one that ends on another surface is a
+  step too, of both: the next entry); a window moved on the desktop, a drag that
   changes nothing and a program's `moveTo` are none. A page's drop brings the widget to the front and the undo puts it
   back behind what it stood behind; on the desktop the PRESS raised it, so there the undo leaves it in front. Say
   "back in its box" by the box read before the drag, and on a page resized since by its record
@@ -3186,6 +3189,23 @@ What a drawing is and how it is painted: `docs/architecture/paint.md`; whom a to
   window's own grip. Keep a second widget on a page whose record is asserted: lifting its only one empties the page,
   which then gives up its proportions. To prove a gesture was NO step, have a step undone first and assert `canRedo()`
   still true: a step recorded drops it.
+- **A widget carried from one surface to another** (`macroACarriedWidgetIsOneStepOfBothItsSurfaces`): a person's
+  drag from a slide's page to the desktop, or from a panel to the page under it, is ONE step kept by both, so an
+  undo on either takes the widget back and a redo on either brings it over again: count it on both, and to take a
+  widget off a surface with NO step use a program's `world.embed w, at:` and `page.embed w, at:`. A drop on the bin
+  is the step a Delete makes (the surface left is the focus then); a drag out of the bin's window is a making where
+  it lands. The step waits while its other surface shows on no screen (a collapsed window). Tell the kinds of the
+  steps a surface keeps of a widget by an oracle of its history's list (`surface._history.undoSteps`, each `kind`),
+  under a `macro-private-call-sanctioned` line. Off a turned page the widget rides an island on the desktop, and
+  the focus is that island: assert a put-back by the widget's corners on the screen (`localPointToScreen`).
+- **One order of undo on a page** (`macroUndoTakesTheNewestStepOnThePage`,
+  `macroUndoKeysReachTheSurfaceUnderASelectedWidget`, `macroACopiedOrLoadedTextHasNothingToUndo`): with no caret
+  live, Cmd+Z takes the NEWEST step on the page the focus stands on, whoever keeps it: the page, a panel standing on
+  it, or a text box on it, whatever is selected there. Read whose it is by `world.undoSubject()` and
+  `world.redoSubject()`, which can be two keepers. From outside a text one undo takes back a whole EDIT (click in
+  to click out), inside it a letter or so: count undos of typing by edits once the caret is gone. A step recorded
+  anywhere on the page ends every redo there, a text's too. A window's edge ends the reach from both sides: the
+  desktop's steps and a slide's are two orders. A copied or a loaded text has nothing to undo.
 - **Undo of a widget a person deleted** (`macroUndoPutsBackAWidgetAPersonDeleted`): the widget menu's Delete (Close, on
   a window), an inspector's Remove and a nested window's bar's close button are a person's close,
   `Widget.closeAsAStep`: a step of the surface the widget stood on, which becomes the focus, so the undo keys act

@@ -724,9 +724,13 @@ editor focus, as a drop leaves what it drops. Which surfaces record: [`paint.md`
 made, moved and deleted on a surface". Pinned by `SystemTest_macroUndoTakesBackAWidgetMadeOnASurface`,
 `SystemTest_macroAMadeWidgetIsAStepOnlyWhereItIsKept` and `SystemTest_macroACreatorsClickIsAStepOfItsSurface`.
 
-THE HAND KNOWS WHERE WHAT IT CARRIES STOOD (`liftedFrom`: the surface, the widget and its place there, or undefined),
-and at the drop, after the same reactions, tells that surface if the widget stands on it again
-(`SurfaceHistory.notePlacedAgain`), so an undo there puts it back. It is read as a person is about to lift
+THE HAND KNOWS WHERE WHAT IT CARRIES STOOD (`liftedFrom`, what `PanelWdgt.standingOf` answers: the surface, the
+widget and its place there, whether that surface keeps its steps and whether it rests in the bin or on the shelf; or
+undefined), and at the drop, after the same reactions, says the gesture is over (`PanelWdgt.noteGestureEnded`), which
+reads what the gesture is off where the widget stands by then: on the surface it left, a placing again there; in the
+bin, a removal from that surface, the step a Delete makes; out of the bin, a making where it lands; on another
+holder, a move, ONE step kept by both surfaces ([`paint.md`](paint.md) §3, the table of a gesture's end). So an undo
+puts it back. It is read as a person is about to lift
 (`noteAboutToLift`), BEFORE the lift resolves the figure it carries, since a part picked out of a turned holder rides a
 fresh island that stands nowhere; the grab keeps it only if it is of the very widget grabbed, and the drop lets go of
 it. Two lifts tell it, a drag's (`liftAsADragLifts`) and the menu's "Pick up" (`Widget.pickUpMenuAction`); a program's
@@ -739,7 +743,7 @@ two moments with nothing on the hand
 (`HandleWdgt.noteDragOfMyTargetBegins`, `endOfNonFloatDrag`): where its target stands is read at the drag's FIRST
 SAMPLE, never at the press, since a press that drags nothing reaches no end. Pinned by
 `SystemTest_macroUndoPutsBackAWidgetMovedOnASlide`, `SystemTest_macroAMoveIsAStepOnlyWhereStepsAreKept`,
-`SystemTest_macroUndoPutsBackAWidgetAHandleChanged` and
+`SystemTest_macroACarriedWidgetIsOneStepOfBothItsSurfaces`, `SystemTest_macroUndoPutsBackAWidgetAHandleChanged` and
 `SystemTest_macroAPageKeepsItsProportionsWhileItsLastWidgetIsCarried`.
 
 `checkDraggingThreshold` (reached from `determineGrabs`) carries two touch-specific rules ahead
@@ -805,13 +809,14 @@ own (`User.keyboardFamilyOfThisPage`: a Mac, an iPhone or an iPad is "mac", ever
   (`StringWdgt.pushUndoState`), so the undo chord brings back the typing the reload replaced.
 - ONE place turns a chord into a HISTORY verb, `CaretWdgt.historyVerbFor`: the family's undo chord is `"undo"`,
   with Shift `"redo"`, and a PC's Ctrl+Y `"redo"`; the caret's own keystroke handling reads it before `verbFor`.
-  While NO caret is live, the WORLD takes those chords for what an undo acts on (`WorldWdgt.undoSubject`: the surface
-  the editor focus stands on while it keeps a step, else that focus while it keeps one of its own; `toolbars.md` §5.4).
+  While NO caret is live, the WORLD takes those chords for what an undo or a redo acts on (`WorldWdgt.undoSubject`,
+  `redoSubject`: the keeper whose step is the newest on the page the editor focus stands on, whatever is selected
+  there; `toolbars.md` §5.4).
   ONE route, `WorldWdgt.pressKey`, which a keydown event (`KeydownInputEvent.processEvent`) and a program typing
   both call: a key goes to the live caret; with none, to the editor focus where it takes keys of its own (it
   answers `processKeyDown`, and answers true for a key that was one of them: a spreadsheet, for the keys of its
   grid; a text, for Shift with a movement key while a drag's selection stands in it); and a key the focus leaves the world reads as a verb of its own (`WorldWdgt.focusVerbForKey`) and acts on
-  there, in `pressKey`: an undo chord's verb is sent to what an undo acts on while its `canUndo` or `canRedo`
+  there, in `pressKey`: an undo chord's verb is sent to the subject of that verb while its `canUndo` or `canRedo`
   answers yes (a key with nothing to take back or bring again does nothing; a drawing or a panel would refuse it in
   words), and Delete and the arrows act on the selected item (the next point). No widget is registered to hear the
   keyboard: who takes a key is read off the caret and the focus as it arrives. The rule that while a caret is live the keys are
@@ -823,14 +828,14 @@ own (`User.keyboardFamilyOfThisPage`: a Mac, an iPhone or an iPad is "mac", ever
 - THE SELECTED ITEM takes Delete and the arrows. With no caret live, none of Ctrl, Alt and Cmd held and a key the
   focus leaves, the world acts on the widget wearing the selection ring (`WorldWdgt._widgetBeingEdited`) where the
   surface that widget itself stands on keeps as a step what a person does to it (`WorldWdgt._itemTakingKeys`, through
-  `SurfaceHistory.surfaceKeepingStepsOf`: a slide's page being edited, a plain panel, the desktop). Delete and
+  `PanelWdgt.surfaceKeepingStepsOf`: a slide's page being edited, a plain panel, the desktop). Delete and
   Backspace close it as its menu's Delete does (`Widget.closeAsAStep`): it rests in the bin, a step of its surface,
   which is the focus then, so the undo chord puts it back. An arrow nudges it one pixel its way, ten with Shift
   (`WorldWdgt.arrowDirectionOf`, the one reading of an arrow, a spreadsheet's move of its selection too), where no
   layout places the figure that shows it (`Widget.isFreeFloating`), by the surface's own verb,
   `PanelWdgt.nudgeAsAStep`: the figure is placed as a program's `moveTo` places it, and the surface records a
-  placing IN A RUN. The nudges of one widget are ONE step of the surface while their run stays open
-  (`SurfaceHistory.recordPlaced`, `openRun`): any other step recorded there closes it, and so does an undo, so one
+  placing IN A RUN. The nudges of one widget are ONE step of the surface while that step stays open
+  (`PanelWdgt.noteWidgetPlacedOnMe`, `UndoHistory.openStep`): any other step recorded there closes it, and so does an undo, so one
   undo chord takes a whole run back and a nudge after it starts another. One condition serves both verbs, so a key
   acts nowhere a step would not be kept: not on a page ringed in its own window, which stands on that window, nor on
   a window's content, nor in a document's flow, nor on a shape standing on the desktop, which wears no ring, nor in

@@ -1,5 +1,12 @@
 # One order of undo
 
+> **ARCHIVED 2026-12-29 — CLOSED, COMPLETE, on one green gauntlet, 34 legs of 34.** U1 to U4 in one unattended session
+> (Opus), by Appendix D's prompt: this plan committed (Fizzygum `d34abce8`), U1 (Fizzygum `1d2811c0`, Fizzygum-tests
+> `3650caa671`), U2 (Fizzygum `305cf11b`, Fizzygum-tests `f7bf52249b`), U3 (Fizzygum `16c71af9`, Fizzygum-tests
+> `200597ec65`), then this close. The living rules are `docs/architecture/paint.md` §3, `toolbars.md` §5.4 and
+> `input-and-gestures.md`. What the plan did not foresee is under "As built", before the ledger. The verdict line:
+> `GAUNTLET EXIT=0 OK — static:PASS(93s) dpr1:PASS(542s) script:PASS(416s) apihold:PASS(464s) dpr2:PASS(527s) webkit:PASS(535s) apps:PASS(175s) parts:PASS(169s) menusweep:PASS(48s) pinsweep:PASS(13s) graph:PASS(20s) selftests:PASS(1776s) paint:PASS(489s) tiernaming:PASS(439s) settle:PASS(855s) capstone:PASS(470s) refs:PASS(267s) revisits:PASS(541s) census:PASS(17s) serialization:PASS(235s) storage:PASS(476s) islandtruth:PASS(539s) vmtruth:PASS(488s) finger:PASS(773s) dpr2-script:PASS(369s) webkit-script:PASS(559s) paint-script:PASS(329s) tiernaming-script:PASS(349s) settle-script:PASS(795s) capstone-script:PASS(368s) revisits-script:PASS(348s) storage-script:PASS(364s) islandtruth-script:PASS(396s) vmtruth-script:PASS(376s) total=3557s (2026-12-29 22:39:26)`
+
 > **STATUS: PLAN ONLY. Written to be executed COLD by an LLM/engineer with ZERO prior
 > context.** Authored 2026-12-29 on Fable (investigated, prototyped with no source change,
 > shown to the owner as a page to try, then built and proven on a scratch copy of both
@@ -1220,6 +1227,58 @@ has ONE subject, chosen by a stamp); a climb to the first holder that answers th
 - "An undo subject whose canUndo or canRedo throws freezes the world" (backlog). The per-cycle
   read now asks two subjects; the fault and its fix are unchanged, and the line stays.
 - The two owner-pending lines about a Draw window's margin and a drawing read as painted.
+
+---
+
+## As built (2026-12-29): what the plan did not foresee
+
+**The code landed as planned.** Every patch applied unedited, with the file counts §7 states, and every figure a unit
+asks to compare was the one given: the pictures by their hashes (120, 108 and 4 of them), the plants, each failing by
+its claim (3, then 11, then 18), the axis matrices (39 plays; 39 and 26; 39 and 156), four followers a unit with no
+`WORLD_INVENTORY_` line, the finger suite of each unit (666 tests, 667, 668, no failure), the one ceiling raised twice
+(`WorldWdgt`'s methods, 166 and 168), the three audits of U4 across the 24 touched tests, the production tree. No
+other picture moved. Every replaced picture was looked at, at density 1; the finger's were the mouse's, byte for byte.
+Nothing was stopped on. What follows is the rest.
+
+**Two suggested commit messages said more than the run did**, and were corrected in the commits; the files under
+`messages/` stand as they were written. `u1-tests.txt` says thirteen tests' pictures move: eleven do, the number §7
+and the hash list have. `u2-tests.txt` says the two tests that list the classes were captured again: none was, U2
+adding no class; the ten captured are those that list a text's members.
+
+**One picture of U1 is not a member list.** `macroFindInCodeInUserModeAndWithNoReceiver`'s fourth is the thumb of the
+code browser's list of the authoring part's classes, one class shorter without `DrawingHistory`. Its hash is the one
+listed.
+
+**Which way a list moves in U2** depends on where it stands: most member lists shift up by the names added above the
+ones in view, while the shots that show the underscore-named end of the list shift down.
+
+**Side by side, where §7 plays one after another.** The new test's axis matrix ran beside the four followers. The
+presuites and the gauntlet ran with nothing beside them.
+
+**The gauntlet.** Taken once, green at once: 34 legs of 34 in 3557 s. Nothing under `src/`, `buildSystem/`, the tests
+or the harness changed after it. The presuites closed U1 in 371 s, U2 in 347 and U3 in 343.
+
+---
+
+## BACKLOG ledger (closed items, moved from docs/BACKLOG.md)
+
+- [x] **A text's typing history rides a save and a copy; a drawing's does not** — a drawing's history is kept in memory only (U4, the plan's §4.6) — OWNER-PENDING: keep the two apart, or make them agree? — reachable, low.
+  CLOSED 2026-12-29: the owner's ruling 4 (2026-12-29), U1: no keeper's history rides a save or a copy (`SystemTest_macroACopiedOrLoadedTextHasNothingToUndo`).
+- [x] **Typing and a surface's steps are two orders** — "typed, moved, typed" does not undo in the order it happened: the keys reach the text while it is edited and the page's steps once its edit ends; the survey's §1, step 3 — reachable, low.
+  CLOSED 2026-12-29: ruling 1, U2: one order on a page, by each step's stamp (`SystemTest_macroUndoTakesTheNewestStepOnThePage`, its claims 1 to 3).
+- [x] **After a panel or a drawing holding steps of its own is dragged, Undo takes back its own newest step** — the thing dragged comes to be the focus and is a surface itself, asked before the one it stands on; one order across histories is the survey's §1, step 3 — reachable, low.
+  CLOSED 2026-12-29: U2: the keys take the newest step in the reach, whichever keeper is the focus (the same test, its claim 4b, asserted on a panel).
+- [x] **After a move between two surfaces, Undo takes back another step** — a widget dragged from a slide to the desktop is a step of neither, so an undo on either takes back what came before; a step that names two surfaces, whose owner the survey's §1, step 2, leaves to the owner — reachable, medium.
+  CLOSED 2026-12-29: ruling 3, U3: the move is ONE step kept by both surfaces (`SystemTest_macroACarriedWidgetIsOneStepOfBothItsSurfaces`, its claims 1 to 3).
+- [x] **A widget an undo took back, dragged out of the bin by hand, is stuck** — a mark or any widget made on a surface: it no longer rests, so it is no redo, and the undo moved it off the undo list: neither key reaches it until the next one made there. Low
+  CLOSED 2026-12-29: U3: a widget dragged out of the bin is MADE where it lands, a step of that surface (the same test, its claim 5).
+- [x] Execute it, U1 to U4: one class keeps a surface's, a drawing's and a text's steps, and a text's history stays out of a save and a copy; the undo keys take the newest step on the page, whoever keeps it; a widget carried between two surfaces, into the bin or out of it is a step.
+  CLOSED 2026-12-29: this run.
+
+Noted, not queued (a limit by design, or one nobody reaches through the product):
+
+- A moved step's redo, dropped on one page by a new step there, can still be taken from the other page's
+  side: each page is one line of undo and the two are not one line (§11).
 
 ---
 

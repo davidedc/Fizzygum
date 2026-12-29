@@ -187,8 +187,9 @@ Keeping this in one doc is what stops the two walkers from drifting silently.
   (`world.stopEditing` ends only `world.caret`), a caret the world hands no key. The rule is asked of the CHILDREN a walk meets: a copy or a save whose ROOT
   is such a widget carries it (no gesture makes one: the pointer never lands on a caret or an
   overlay), and a field holding one would meet the external-widget rule above (none does). The
-  edited TEXT travels as it stands, with the text typed so far, its undo history and its
-  selection marks (`docs/BACKLOG.md` files the marks: a copy shows a selection no edit owns).
+  edited TEXT travels as it stands, with the text typed so far and its
+  selection marks (`docs/BACKLOG.md` files the marks: a copy shows a selection no edit owns), and
+  without its undo history ("A history is left out", below).
   ⚠ The halo's temporary handles (`world.temporaryHandlesAndLayoutAdjusters`) are a third kind
   the world keeps under a widget, and they answer false: a press anywhere but on one destroys
   them (`ActivePointerWdgt.destroyTemporaryHandlesAndLayoutAdjustersIfHandHasNotActionedThem`),
@@ -426,8 +427,8 @@ NAMED like one.
   nothing; a restored canvas takes it back as its back buffer at its first paint. FizzyPaint's
   `StretchableCanvasWdgt` keeps its painting in a separate content field
   (`behindTheScenesBackBuffer`) and rebuilds that painting's context in `_afterDeserialization`; its open step
-  (`_openStep`, `_openStepDamage`), its undo history (`_history`, a `DrawingHistory` of pixels:
-  [`paint.md`](paint.md) §9) and the two flags on what it
+  (`_openStep`, `_openStepDamage`), its undo history (`_history`, the `UndoHistory` every panel keeps, here of
+  steps of pixels: [`paint.md`](paint.md) §9) and the two flags on what it
   shows (`_shownIsStale`, and `_paintingMayStillArrive`, which its `_afterDeserialization` sets because the
   painting's `$Canvas` decode lands after the restore and tells it nothing: [`paint.md`](paint.md) §1) are in both
   its `@serializationTransients` and its `@copyTransients`, so a loaded or copied drawing has no step open and
@@ -452,13 +453,17 @@ NAMED like one.
   loaded or copied mark lays its stroke again at its first paint or hit test, at its box as it stands
   and with the paper of what holds it then. Rig check: `mark.strokeKeptAfterSaveAndCopy`
   (`serialization-roundtrip-headless.js`); test `SystemTest_macroAMarkSurvivesASaveAndACopy`.
-- **A surface's history is left out.** `PanelWdgt._surfaceHistory` (a `SurfaceHistory`: the steps a
-  person took on the surface, each naming a widget made, placed again or deleted there and the place an undo
-  or a redo gives it, [`paint.md`](paint.md) §3, "The undo of what is made, moved and deleted on a surface")
-  is in both its `@serializationTransients` and its
-  `@copyTransients`, so a loaded or copied surface has nothing to undo and the original keeps its own;
+- **A history is left out.** Every keeper of an `UndoHistory` names it in both its `@serializationTransients` and
+  its `@copyTransients`, so a loaded or a copied keeper has nothing to undo and the original keeps its own. A
+  surface's, `PanelWdgt._history` (the steps a
+  person took on the surface, each naming a widget made, placed again, moved or deleted there and the place an undo
+  or a redo gives it, [`paint.md`](paint.md) §3, "The undo of what is made, moved and deleted on a surface";
+  a drawing's steps of pixels are in the same field):
   the widgets themselves ride the save and the copy as the surface's children. Rig check:
-  `panel.markHistoryLeftOutOfSaveAndCopy` (`serialization-roundtrip-headless.js`).
+  `panel.markHistoryLeftOutOfSaveAndCopy` (`serialization-roundtrip-headless.js`). A text's,
+  `StringWdgt._history`, with the state it stands at (`_stateKept`) and its count of edits (`_edit`): a copied or a
+  loaded text reads as the original and starts with nothing to undo. Test:
+  `SystemTest_macroACopiedOrLoadedTextHasNothingToUndo`.
 - **A widget keeps no memo of its back buffer.** The back buffer is a `Widget` transient, so a field
   recording what was painted INTO it — the size an image was last painted at, a background already laid —
   rides a save that the raster it describes does not, and the restored widget meets a fresh, unpainted raster
@@ -1043,7 +1048,7 @@ page's code are the registry's, its confirm's clause and its notice side by side
    containers `binWdgt`/`shelfWdgt`, DESTROYED WHOLE and let go of (they are snapshot roots that
    neither caller keeps, so emptying them would leak the shells on every load — and they die
    before the core's paint-queue filter, since a dying widget re-marks damage); the app-window registry,
-   the desktop's history of what was made, moved and deleted on it (`_surfaceHistory`: a widget of it resting in the bin or on the
+   the desktop's history of what was made, moved and deleted on it (`_history`: a widget of it resting in the bin or on the
    shelf, which die whole, or standing off the desktop dies in the teardown unheard, so the restored desktop starts with nothing to undo),
    the highlight tracking structures, `errorConsole` /
    `lastEditedText` / `_editorSelectedWidget`, the tooltip's two slots, the pop-up / clicked-hierarchy /
