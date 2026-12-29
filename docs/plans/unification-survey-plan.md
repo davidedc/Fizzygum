@@ -4,7 +4,7 @@
 > This is a SURVEY of thirteen candidate arcs and a list of small tidy-ups, authored 2026-12-22
 > on the owner's request and ordered by win against effort. Each item is a proposal with its
 > evidence. Four items are done, and one step of another and part of its next; a fifth is done
-> within today's click and drag; one the owner declined; one is ruled, its first slice planned;
+> within today's click and drag; one the owner declined; one is ruled, its first slice done;
 > the rest are unruled (STATUS, below).
 >
 > **Relation to the earlier surveys.** The four cleanup surveys
@@ -16,7 +16,7 @@
 > four. Nine items take up, or bear on, something already filed in `docs/BACKLOG.md` or in an
 > open plan, and each says which (§1, §5, §6, §7, §8, §9, §10, §11, §12).
 >
-> **STATUS (2026-12-28).** Authored and filed 2026-12-22. §1's step 1 is done, and of its
+> **STATUS (2026-12-29).** Authored and filed 2026-12-22. §1's step 1 is done, and of its
 > step 2 a move, a resize and a turn within one surface, and a delete; §2, §3, §4 and §9 are
 > done, and §5's first run (5a), by
 > `docs/archive/toolbar-rosters-as-data/toolbar-rosters-as-data-plan.md`; of its second run
@@ -26,8 +26,8 @@
 > §8 the owner declined on 2026-12-28, from pictures of it and before any plan (its section has
 > what was measured);
 > §6 the owner ruled on 2026-12-28 as a table of commands, and its first slice (the text's
-> commands and the toolbars' property tools) has its plan, not executed:
-> `docs/plans/commands-as-rows/commands-as-rows-plan.md`;
+> commands and the toolbars' property tools) is done (2026-12-29), by
+> `docs/archive/commands-as-rows/commands-as-rows-plan.md`;
 > no other item is ruled or started. The owner asked for a survey of opportunities "organised by win / effort"; which items are taken, and in
 > what order, is the owner's to say. §19 has the order this survey suggests.
 >
@@ -577,8 +577,8 @@ and `grep -n 'isTemplate' Fizzygum/src/ActivePointerWdgt.coffee`.
 
 **Win** High. **Effort** Large. **Owner ruling first:** it is an arc of its own.
 **Owner ruling:** a TABLE of commands (2026-12-28), taken as an arc of its own, slice by slice.
-**STATUS: the first slice is PLANNED, not executed (2026-12-28):**
-`docs/plans/commands-as-rows/commands-as-rows-plan.md`, the authority where the two differ.
+**STATUS: the first slice is DONE (2026-12-29), by its own plan,**
+`docs/archive/commands-as-rows/commands-as-rows-plan.md`, the authority where the two differ.
 Where the ruling differs from the shape below: a command's row stands in a table of commands
 (the shape of the creators' product table), not on its subject's class, since one command acts
 on several kinds of subject; and `CommandSpec` stays a menu row's bundle, made from a command's

@@ -1,5 +1,14 @@
 # A command is a row of a command table
 
+> **ARCHIVED 2026-12-29 — CLOSED, COMPLETE, on one green gauntlet, 34 legs of 34.** U1 to U5 in one unattended session
+> (Opus), by Appendix D's prompt with D1 = B (U4 ran: the menu's eight alignment and fitting rows read in plain words)
+> and D2 = A (a window saved by an older build is refused in words, no loader map): this plan committed (Fizzygum
+> `faf3930e`), U1 (Fizzygum `e00d0206`, Fizzygum-tests `8b885534b4`), U2 (Fizzygum `56b8815c`, Fizzygum-tests
+> `f8dfd6e9a2`), U3 (Fizzygum `da92b63d`, Fizzygum-tests `8b9c65ff5f`), U4 (Fizzygum `da42d18f`, Fizzygum-tests
+> `b78bd2a8b6`), then this close. The living rules are `docs/architecture/toolbars.md` (its property-tool rows, §8 for
+> writing one). What the plan did not foresee is under "As built", before the ledger. The verdict line:
+> `GAUNTLET EXIT=0 OK — static:PASS(100s) dpr1:PASS(486s) script:PASS(380s) apihold:PASS(672s) dpr2:PASS(510s) webkit:PASS(601s) apps:PASS(117s) parts:PASS(93s) menusweep:PASS(31s) pinsweep:PASS(9s) graph:PASS(16s) selftests:PASS(1802s) paint:PASS(468s) tiernaming:PASS(549s) settle:PASS(861s) capstone:PASS(540s) refs:PASS(120s) revisits:PASS(496s) census:PASS(13s) serialization:PASS(146s) storage:PASS(536s) islandtruth:PASS(471s) vmtruth:PASS(537s) finger:PASS(793s) dpr2-script:PASS(347s) webkit-script:PASS(414s) paint-script:PASS(391s) tiernaming-script:PASS(389s) settle-script:PASS(790s) capstone-script:PASS(371s) revisits-script:PASS(377s) storage-script:PASS(327s) islandtruth-script:PASS(357s) vmtruth-script:PASS(340s) total=3609s (2026-12-29 11:09:24)`
+
 **STATUS: PLAN ONLY. Written to be executed COLD by an LLM/engineer with ZERO prior context.**
 Authored 2026-12-28 on Fizzygum `6384c0c0` and Fizzygum-tests `91c4678d07` (682 SystemTests).
 No source, test or gate of the working trees was changed to write it. What it claims was
@@ -1531,6 +1540,48 @@ the authoring ran on the last unit's tree (§5.11) and the run repeats as its cl
   category under a budget of 424 today; 382 after unit 1, the tool classes having been among
   them) and `call-separation` (`[U] QUERY: 94 < baseline 95`, the same before and after).
   Neither is this arc's to lower: each is that gate's ratchet, in a commit of its own.
+
+---
+
+## As built (2026-12-29): what the plan did not foresee
+
+**The code landed as planned.** Each unit's two patches applied unedited from its repository's root with the file counts
+§7 states, and every figure a unit asks to compare was the one given: the pictures by their hashes (20, 116, 80 and 44
+of them), the plants, each failing by its claim (62, then 81 on each later tree), the axis matrices (39, 39, 130 and 143
+plays), the eight followers with no `WORLD_INVENTORY_` line, the serialization rig with and without its plant, the finger
+suite of each unit (664 tests, then 665, no failure), the two gate numbers (30 settling calls sanctioned, a budget of 40),
+the three audits of U5 on the 60 touched tests. No other picture moved and no test failed. Every shot that moved was
+looked at, at density 1 under the mouse. Nothing was stopped on. What follows is the rest.
+
+**Side by side, where §7 plays one after another.** To shorten the waits, a unit's captures ran in lanes, its axis matrix beside its plants, its finger suite beside what was left of them, its followers together, and
+the three audits of U5 at once with 5 shards each. The commands, the tests and the number of plays are §7's. The
+presuites and the gauntlet ran with nothing beside them.
+
+**Two sentences of §7 are looser than their pictures.** U1's step 6 says the find shots' thumb stands three pixels away:
+that is so in `macroFindInCodeInUserMode…`, and in `macroFindInCodeFromASelectedName` it moves by about one. U2's step 6
+says the inspector's rows stand around the same selected member: where the test drags the list's own scrollbar
+(`macroInspectorScrollbarUnplugged`, `macroMovingSlidersSideways…`) the names in view shift by up to a row instead. The
+hashes are the measured ones.
+
+**One wording U5 gives was too long for its line.** "a command row's setter dispatched by string
+(`CommandCatalog.perform`)" took a BACKLOG item to 340 characters where `check-doc-narration` holds 325, so the item says
+"`CommandCatalog.perform`'s setter dispatch by string".
+
+**The gauntlet.** Taken once, green at once: 34 legs of 34 in 3609 s. Its PRE-FLIGHT warned of a load of 20.21 on 16 cores: the
+tail of the three audits, which had ended just before. Nothing under `src/`, `buildSystem/`, the tests or the harness
+changed after it. The presuites closed U1 in 338 s, U2 in 360, U3 in 377 and U4 in 410.
+
+---
+
+## BACKLOG ledger (closed items, moved from docs/BACKLOG.md)
+
+The section's own paragraph, as it stood there: AUTHORED 2026-12-28, plan only, written to run cold; its edits are proven on a scratch copy of both repositories and stand beside it as patches. It is the first slice of the survey's §6 (above), in the shape the owner ruled: the text's commands and the toolbars' property tools. Its open decisions are its §6.2; what it leaves of the survey's §6 is its §11.
+
+- [x] Execute it, U1 to U5, once the owner has answered its two open decisions (§6.2: the menu's other arrowed rows; files saved before): the property-tool classes become rows of two command tables read by one cell class; a text's menu builds its command rows from the same rows; each command gets one wording. — CLOSED 2026-12-29, the owner having answered D1 = B and D2 = A: U1 is Fizzygum `e00d0206` with Fizzygum-tests `8b885534b4`, U2 is Fizzygum `56b8815c` with Fizzygum-tests `f8dfd6e9a2`, U3 is Fizzygum `da92b63d` with Fizzygum-tests `8b9c65ff5f`, U4 is Fizzygum `da42d18f` with Fizzygum-tests `b78bd2a8b6`, and U5 is the commit that archives this plan.
+
+Under `plans/unification-survey-plan.md` the `§6` line stays open, reworded: this slice is done, and the other menus are left (§11).
+
+Noted, not queued: two gates print a NOTE that invites a tighter number, on the tree before this arc and after it: `method-categories` (398 classes with no category under a budget of 424 before, 382 after unit 1, the tool classes having been among them) and `call-separation` (`[U] QUERY: 94 < baseline 95`, the same before and after). Each is that gate's own ratchet to lower, in a commit of its own.
 
 ---
 
