@@ -18,6 +18,8 @@
 # the payload's cross extent as it arrived. Either way it is a PURE number the host's chrome
 # measures read (never a laid-out extent), which is why what the payload arrived with -- a count
 # of cells, or an extent -- is recorded here rather than measured off the band each pass.
+# `extentAtArrival` is the whole extent my carrier itself had as it arrived from somewhere, which
+# it takes back the day it leaves: a window docked is, lifted out again, the window it was.
 # `engaged` is the HOST's mode switch, per band (`engagedUnder`): a host showing its content in view
 # mode puts away a band whose payload is there for editing (a toolbar), which takes that band's
 # layout contribution to zero, and any other band (a docked document, a band whose payload left)
@@ -61,6 +63,18 @@ class EdgeDockLayoutSpec extends LayoutSpec
   # at its own depth. Written by the host's docks as they build me (EdgeDocks._specFor); a re-side
   # keeps it, since it edits this spec, and a copy and a save carry it.
   depthInCells: undefined
+
+  # a RECORD of the extent my carrier had as it arrived from somewhere (a window on the desktop, a
+  # frame on the hand): the extent it takes back as it leaves the band, by its strip or by its
+  # "Float" row (FrameWdgt._reactToBeingGrabbed, floatOutOfDock), so a window a person docked comes out the size it
+  # went in, however long the edge it stood along. A carrier that arrives collapsed records the
+  # extent it keeps to open at. undefined for a carrier that arrived with no shape of its own (a
+  # frame fresh from its constructor: a band its host builds in place), which leaves wrapped round
+  # its payload as the band shaped it. The carrier's own extent, never its payload's: a toolbar's
+  # window wears its bar across its run, so which window wraps a payload turns on the window's own
+  # shape. Written by the host's docks as they build me (EdgeDocks._specFor); a re-side keeps it,
+  # since it edits this spec, and a save carries it.
+  extentAtArrival: undefined
 
   # the host's mode switch, as engagedUnder answers it: a disengaged dock takes no layout space
   engaged: true

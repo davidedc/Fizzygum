@@ -258,7 +258,8 @@ class EdgeDocks
 
   # The edge spec `aFrame` carries once docked at `side`: WHERE, its RANK there (past every band the side holds),
   # HOW MUCH (the cross extent its payload arrives with, recorded only for a payload that declares no dockThickness
-  # of its own; for one that measures itself in cells, a toolbar, the depth in cells it stands at), and whether the
+  # of its own; for one that measures itself in cells, a toolbar, the depth in cells it stands at), the extent the
+  # frame arrives with, which it leaves at, and whether the
   # dock stands engaged, which the spec answers from my host's mode now and from what the payload is
   # (EdgeDockLayoutSpec.engagedUnder). Built here for the dock (dockNoSettle) and for the picture of it before the
   # release (boxIfDocked), so the band the hand washes is measured under the very spec the dock would hand over --
@@ -277,6 +278,10 @@ class EdgeDocks
     # carries no depth at all.
     depthInCells = payload.depthInCellsAsIStand?() if aFrame.parent?
     dockSpec.depthInCells = depthInCells if depthInCells?
+    # and the extent the frame itself STANDS at, on the same terms: what it takes back as it leaves
+    # (EdgeDockLayoutSpec.extentAtArrival). Collapsed, that is the extent it keeps to open at.
+    if aFrame.parent?
+      dockSpec.extentAtArrival = if payload.collapsed then aFrame.extentWhenCollapsed else aFrame.extent()
     dockSpec
 
   # Dock a frame in my slot at `side`. The spec is the whole act: it says WHERE and HOW MUCH of the body the band

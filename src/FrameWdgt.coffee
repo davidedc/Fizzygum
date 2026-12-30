@@ -124,9 +124,11 @@ class FrameWdgt extends ClippingWdgt
   # leave each other alone: it does not change the width I come back at, and resizing me does not change it.
   barsOwnWidth: undefined
 
-  # the extent my payload had in a dock band, carried across the grab that lifts me out of it:
-  # read in _beforeBeingGrabbed, applied (and cleared) in _reactToBeingGrabbed
+  # carried across the grab that lifts me out of a dock band, read in _beforeBeingGrabbed, applied
+  # (and cleared) in _reactToBeingGrabbed: the extent my payload had in the band, and the extent I
+  # arrived at the band with, where my spec recorded one
   _payloadExtentInTheBand: undefined
+  _extentBeforeTheBand: undefined
 
   # the host whose content brought me, the band, carried across the grab that lifts me out of its
   # slot: read in _beforeBeingGrabbed, and at the drop that ends that gesture (_reactToBeingDropped),
@@ -1852,7 +1854,8 @@ class FrameWdgt extends ClippingWdgt
   # LEAVE THE SLOT for the desktop, AS I AM. There is nothing to convert -- I am already a frame,
   # and everything that made me look docked was my edge spec, which the desktop does not give me:
   # I land wearing a window's skin, close piece, resize handle and top bar. I pop out IN PLACE (my
-  # payload keeps its own top-left) and my payload, docked in nothing, works for the person, like
+  # payload keeps its own top-left), the window I was where I arrived as one
+  # (EdgeDockLayoutSpec.extentAtArrival), and my payload, docked in nothing, works for the person, like
   # every summoned toolbar (ToolbarWdgt.hostWindow). Only while my host lets me go
   # (EdgeDocks.letsLeave): a viewing host keeps me where I am, and a "Float" row pinned while it
   # edited does nothing then.
@@ -1861,13 +1864,15 @@ class FrameWdgt extends ClippingWdgt
     payload = @contents
     payloadPosition = payload.position()
     payloadExtent = payload.extent()
+    extentBeforeTheBand = @_myEdgeDockSpec().extentAtArrival
     # the add re-homes me out of my host (my edge spec goes with it, and with the spec my slot;
     # Widget._addNoSettle notifies the host's _reactToChildRemoved, which re-fits its chrome over
     # the freed region)
     world.add @
-    # the desktop gives me a window's chrome where the band gave me a grip, so re-wrap my payload
-    # at the extent it had
-    @setExtent @extentWrappingPayloadAt payloadExtent
+    # the desktop gives me a window's chrome where the band gave me a grip, so I take a window's
+    # extent: the one I arrived with, else the one that wraps my payload as it stood (the same two
+    # terms a grab of my grip reads: _reactToBeingGrabbed)
+    @setExtent extentBeforeTheBand ? @extentWrappingPayloadAt payloadExtent
     # the arrange seats my payload inside my chrome: past my body's edges (my border, my bar), a
     # band of my OWN docked at my left or top (a Docs frame's text toolbar, with its inset) and my
     # body margin, so I land that far up-left of it
@@ -1878,17 +1883,24 @@ class FrameWdgt extends ClippingWdgt
 
   # LIFTED OUT OF A DOCK SLOT by my grip: the band's look goes (Widget._beforeBeingGrabbed drops my
   # edge spec) and a window's comes, whose bar runs across my top where the band's ran down my side.
-  # Kept at my outer size, a top or bottom band would hand its payload the bar's height out of its
-  # own and squeeze it; so, as floatOutOfDock does, I re-wrap my payload at the extent it had in the
-  # band. That extent is read HERE, while the band still grants it, and applied once I am on the
-  # hand (_reactToBeingGrabbed): resized while still my host's child, I would make the host re-fit
+  # Kept at my outer size I would be a window as long as the edge I stood along, and a top or bottom
+  # band would hand its payload the bar's height out of its own and squeeze it; so, as floatOutOfDock
+  # does, I take a window's extent: the one I arrived at the band with, where my spec recorded one
+  # (EdgeDockLayoutSpec.extentAtArrival: a window a person docked is, out again, the window it was),
+  # else my payload wrapped, in the chrome I wear then, at the extent the band gave it. The two terms
+  # are read HERE, while my spec still records the one and the band still grants the other, and the
+  # extent is applied once I am on
+  # the hand (_reactToBeingGrabbed): resized while still my host's child, I would make the host re-fit
   # around a band I am leaving, in the very pass that lays it out. My top-left stays, so I do not
-  # jump under the pointer that holds me. A collapsed band is just its bar, with no extent to keep.
+  # jump under the pointer that holds me: it holds me by my strip, which stands at my top-left corner
+  # as a band's and as a window's. A collapsed band is just its bar, and leaves as the bar it is.
   #   Leaving as the band my host's content brought, I carry that host across the gesture, read
   # while the spec still records it (_liftedAsTheOwnBandOf, settled at the drop that ends it).
   _beforeBeingGrabbed: ->
     dockSpec = @_myEdgeDockSpec()
-    @_payloadExtentInTheBand = @contents.extent()  if dockSpec? and @contents? and !@contents.collapsed
+    if dockSpec? and @contents? and !@contents.collapsed
+      @_payloadExtentInTheBand = @contents.extent()
+      @_extentBeforeTheBand = dockSpec.extentAtArrival
     @_liftedAsTheOwnBandOf = @parent  if dockSpec?.broughtByContent
     super()
 
@@ -1956,11 +1968,11 @@ class FrameWdgt extends ClippingWdgt
   _reactToBeingGrabbed: (whereFrom) ->
     @contents?._reactToHolderFrameGrabbed? whereFrom
     @_setLifetimeNoSettle 'persistent' if @isTransientPopUp()
-    # lifted out of a dock slot: re-wrap my payload at the extent it had in the band (see
-    # _beforeBeingGrabbed, which read it while the band still granted it)
+    # lifted out of a dock slot: I take a window's extent (see _beforeBeingGrabbed, which read its
+    # two terms while my spec and the band still held them)
     if @_payloadExtentInTheBand?
-      @_setExtentNoSettle @extentWrappingPayloadAt @_payloadExtentInTheBand
-      @_payloadExtentInTheBand = undefined
+      @_setExtentNoSettle @_extentBeforeTheBand ? @extentWrappingPayloadAt @_payloadExtentInTheBand
+      @_payloadExtentInTheBand = @_extentBeforeTheBand = undefined
 
   #: menus
 
