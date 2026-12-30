@@ -1270,7 +1270,8 @@ Filed in `docs/BACKLOG.md` at the close (U4's step 5), under the archived plan's
 - **A taskbar strip.** The backlog's "T5" named one beside desktop-edge docking; this plan
   makes the docking and builds no strip. Filed on its own.
 
-Noted in the plan's ledger, no backlog line (unreached, low):
+Noted in the plan's ledger at the close, and filed in `docs/BACKLOG.md` the same day, at the
+owner's word (2026-12-30):
 
 - **A plain panel as a third dock host.** `EdgeDocks`' defaults are a plain box's; a panel
   that answered `edgeDocks()`, routed an add's `dockSide`, and placed `placements` in its
@@ -1330,7 +1331,7 @@ or the harness changed after it. The presuites closed U1 in 327 s, U2 in 353 and
 - [x] Execute it, U1 to U4: a host's docks are an object it answers, and a side's bands are its children by rank; the desktop is a dock host, and it makes room for a band at a screen edge; a window docked comes back out as the window it was.
   CLOSED 2026-12-30: this run.
 
-Noted, not queued (a limit by design, or one nobody reaches through the product):
+Noted at the close and not queued then; filed in `docs/BACKLOG.md` the same day, at the owner's word (2026-12-30):
 
 - A plain panel as a dock host: any widget that answers `edgeDocks()` and places what `placements()` answers
   in its arrange is one; nobody has asked for a third host (§11).
