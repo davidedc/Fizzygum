@@ -1,0 +1,34 @@
+'use strict';
+const L = require('../lib.js');
+(async () => {
+  const browser = await L.launch();
+  const { page, errors } = await L.protoPage(browser, { width: 1600, height: 880 });
+  await page.evaluate(() => {
+    window.SL = world.openFrameWith(new SlideWdgt, new Point(560, 500), new Point(160, 20));
+    window.TWO = world.openFrameHuggingPayload(new DashboardsToolbarWdgt, new Point(1250, 20));
+  });
+  await L.frames(page, 6);
+  const rd = () => page.evaluate(() => ({ box: [TWO.left(), TWO.top(), TWO.width(), TWO.height()].join(), payload: TWO.contents.width() + 'x' + TWO.contents.height(), bar: [TWO.bar.left(), TWO.bar.top(), TWO.bar.width(), TWO.bar.height()].join(), host: TWO.dockHost() ? TWO.layoutSpec.side : 'free', arrival: TWO.layoutSpec && TWO.layoutSpec.extentAtArrival ? TWO.layoutSpec.extentAtArrival.toString() : 'none', depth: TWO.layoutSpec && TWO.layoutSpec.depthInCells }));
+  const out = {};
+  out.fresh = await rd();
+  await page.evaluate(() => { TWO.setExtent(new Point(TWO.width() + 68, 300)); });
+  await L.frames(page, 6);
+  out.shaped = await rd();
+  const grab = () => page.evaluate(() => { const g = world.macroToolkit ? null : null; const b = TWO.bar.titlebarBackground; return [Math.round(b.left() + 6), Math.round(b.top() + 6)]; });
+  const offer = (side) => page.evaluate((s) => { const c = SL.edgeDocks().offerBoxAt(s).center().round(); return [c.x, c.y]; }, side);
+  let g = await grab(), o = await offer('left');
+  await L.drag(page, g, o, { dwell: 700 }); await L.frames(page, 8);
+  out.dockedLeft = await rd();
+  g = await grab();
+  await L.drag(page, g, [1250, 60], {}); await L.frames(page, 8);
+  out.liftedFromLeft = await rd();
+  g = await grab(); o = await offer('top');
+  await L.drag(page, g, o, { dwell: 700 }); await L.frames(page, 8);
+  out.dockedTop = await rd();
+  g = await grab();
+  await L.drag(page, g, [1150, 500], {}); await L.frames(page, 8);
+  out.liftedFromTop = await rd();
+  out.errors = errors;
+  for (const k of Object.keys(out)) console.log(k, JSON.stringify(out[k]));
+  await browser.close();
+})().catch((e) => { console.error('PROBE FAILED', e); process.exit(1); });

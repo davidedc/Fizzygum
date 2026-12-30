@@ -1,0 +1,831 @@
+diff --git a/scripts/menu-click-sweep-headless.js b/scripts/menu-click-sweep-headless.js
+index 2cf7fb2140..3c1d3f3531 100644
+--- a/scripts/menu-click-sweep-headless.js
++++ b/scripts/menu-click-sweep-headless.js
+@@ -1250,6 +1250,15 @@ const ROOT_MARK = '[menusweep-root] ';
+       // widget's own rows, so the walk kills the receiver and skips everything after it as stale.
+       return ownRowsMenuOf(maker);
+     });
++    // The DESKTOP is a dock host too (WorldWdgt.edgeDocks): a band at a screen edge offers a band's rows
++    // with the desktop for its host, so "Dock" and "Float" run there against a host that is no window.
++    // A toolbar window as the product opens one, docked by the add that names the side.
++    sweepRoot('FrameWdgt[band at a screen edge]', () => {
++      const band = world.openFrameHuggingPayload(new PaintToolbarWdgt(), new Point(600, 100));
++      world.add(band, { dockSide: 'left' });
++      if (!world.edgeDocks().holds(band)) throw new Error('the desktop did not dock a toolbar window at its left edge');
++      return ownRowsMenuOf(band);
++    });
+ 
+     // THE OVERFLOW ROOT — a toolbar strip too short for its tools pops the REST as a menu from its
+     // trailing chevron (OverflowChevronButtonWdgt.actOnClick), one row per hidden tool, each doing
+diff --git a/scripts/serialization-roundtrip-headless.js b/scripts/serialization-roundtrip-headless.js
+index 31345b6668..26ab2a7ad1 100644
+--- a/scripts/serialization-roundtrip-headless.js
++++ b/scripts/serialization-roundtrip-headless.js
+@@ -5026,11 +5026,13 @@ async function inPageWorldTeardownHygiene(backend) {
+     // here would wipe the fixture (measured: not one drag slot survived). Declare them raw -- the
+     // only product path is a live dwell-to-arm drag, which this rig cannot stage -- then drive the
+     // REAL reconciler once, by hand, to spawn each overlay widget as a tree child. Nothing may
+-    // settle between here and the load below.
++    // settle between here and the load below. The ring and the label each name the box the hand carries, which
++    // they stand by (WorldWdgt.dragAffordancePlaceBy).
++    const carriedBox = new Rectangle(118, 60, 318, 113);
+     world.dragEmbedChargeRingDeclared = {
+-      centerPoint: R.P(130, 130), lingerOriginEventTime: 0, lingerOriginWallTime: 0,
++      carriedBox: carriedBox, lingerOriginEventTime: 0, lingerOriginWallTime: 0,
+     };
+-    world.dragEmbedLabelDeclared = { point: R.P(140, 140), text: 'hygiene' };
++    world.dragEmbedLabelDeclared = { carriedBox: carriedBox, text: 'hygiene' };
+     world.dragEmbedLockBadgeDeclared = { target: panel };
+     // the dock band names a live, attached FRAME and a box in its plane (the world's derive files it
+     // under the frame's painter, following the frame's corners); the converter's window launched above is one.
+diff --git a/tests/SystemTest_macroADesktopWithBandsIsSavedAndLoaded/SystemTest_macroADesktopWithBandsIsSavedAndLoaded.js b/tests/SystemTest_macroADesktopWithBandsIsSavedAndLoaded/SystemTest_macroADesktopWithBandsIsSavedAndLoaded.js
+new file mode 100644
+index 0000000000..b8cfaa8556
+--- /dev/null
++++ b/tests/SystemTest_macroADesktopWithBandsIsSavedAndLoaded/SystemTest_macroADesktopWithBandsIsSavedAndLoaded.js
+@@ -0,0 +1,22 @@
++// HIGH-LEVEL "macro" SystemTest (the new style). Its per-test semantics are the mandatory
++// `intent` / `scenario` / `assertions` / `provenance` string fields below; HOW macro tests
++// work in general is documented on AutomatorPlayer._startTheTestsMacro.
++var SystemTest_macroADesktopWithBandsIsSavedAndLoaded;
++
++SystemTest_macroADesktopWithBandsIsSavedAndLoaded = {
++    "timeRecorded": "2026-12-30T00:00:00.000Z",
++    "description": "Macro test: a desktop holding a band across the screen's top and one down its left is saved to a world file and loaded back: the bands return as bands at the same sides in the same boxes, the icons and windows stand exactly where they stood, and when the loaded bands are floated out the loaded desktop gives the room back.",
++    "intent": "Guard that a screen-edge band needs nothing of its own to be saved: it is the desktop's child wearing an EdgeDockLayoutSpec, the docks are derived from the children at every asking (EdgeDocks), so the restored children ARE the restored docks. And guard the one fact the desktop keeps beside them: the room it is laid out by (WorldWdgt._workAreaLaidOut), which the load records for the desktop it restores (_attachSnapshotChildrenNoSettle). Were it left unset, the first arrange after a load would read the bands' room as a change from the whole desktop and move every icon over a second time and re-place every window, so a saved desktop would drift at each load. The last step proves the restored bands are live members of the loaded desktop's docks: their leaving returns the room and everything in it.",
++    "scenario": "Serialise the world as found. Build two icons and two plain windows (one flush against the screen's left edge) and read where they stand. Dock a text bar at the top and a paint toolbox at the left, as a program docks a frame, and read the desktop by what stands on it. Serialise it. Float the toolbox out so the desktop differs from the file. Load the file; screenshot. Float both loaded bands out. Load the file of the world as found.",
++    "assertions": "Values: the fixture has the text bar as top band and the toolbox as left band, two icons, two windows, and the room's corner at the toolbox's right edge and the text bar's bottom edge. After the float the desktop no longer reads as saved, holds no left band and the room starts at x 0. After the load the desktop reads exactly as saved (each band's side, payload class and box; each icon's place; each window's box; the room); the two bands are new frames, each the desktop's child with no close piece, a hidden resize handle and absent from the desktop's windows; the frames the test made are destroyed. After both loaded bands are floated: no band, the room is the whole desktop, and the icons and the two plain windows stand where they stood before any band came. After the last load: no window, no icon, no band. image_0: the loaded desktop with its two bands.",
++    "provenance": "Authored 2026-12-30 for the screen-edge docks plan (Fizzygum docs, screen-edge-docks-plan.md), unit 2. The desktop is read by what stands on it (classes, boxes, places) because a load replaces every widget; the world as found is restored by loading its own file, as SystemTest_macroVariantsAreSavedWithTheWorld does. The frames are docked by program (add, naming the side): the gesture is SystemTest_macroAWindowDocksAtAScreenEdge's subject. No support for a world file saved before the desktop took docks is tested: none is given. High-level: the windows' extents and positions and the park are authored; every expected value is read off the desktop before the save or before the bands came.",
++    "tags": [
++        "macro",
++        "WorldWdgt",
++        "EdgeDocks",
++        "Serializer",
++        "docking",
++        "serialization"
++    ],
++    "testDuration": 30000
++};
+diff --git a/tests/SystemTest_macroADesktopWithBandsIsSavedAndLoaded/SystemTest_macroADesktopWithBandsIsSavedAndLoaded_automationCommands.js b/tests/SystemTest_macroADesktopWithBandsIsSavedAndLoaded/SystemTest_macroADesktopWithBandsIsSavedAndLoaded_automationCommands.js
+new file mode 100644
+index 0000000000..00640314b8
+--- /dev/null
++++ b/tests/SystemTest_macroADesktopWithBandsIsSavedAndLoaded/SystemTest_macroADesktopWithBandsIsSavedAndLoaded_automationCommands.js
+@@ -0,0 +1,85 @@
++// A HIGH-LEVEL "macro" test: the test IS its macro, which the harness compiles and starts once the world is reset.
++// What THIS test does is the mandatory `intent`, `scenario`, `assertions` and `provenance` string fields on its
++// metadata file (SystemTest_macroADesktopWithBandsIsSavedAndLoaded.js); HOW macro tests work in general is documented on
++// AutomatorPlayer._startTheTestsMacro.
++var SystemTest_macroADesktopWithBandsIsSavedAndLoaded_automationCommands;
++
++SystemTest_macroADesktopWithBandsIsSavedAndLoaded_automationCommands = {
++    "mainMacroSource":
++`theTest_InputEvents_Macro = ->
++  # A DESKTOP WITH BANDS IS SAVED AND LOADED AS IT STANDS. A band at a screen edge is the desktop's child wearing
++  # an edge spec, so a world file carries it as it carries any child and its spec (Serializer), and the loaded
++  # desktop holds its bands again: the same sides, the same boxes, the same room left. What stood in that room is
++  # restored where it stood, never moved over a second time: the load records the room the desktop it restores is
++  # laid out by (WorldWdgt._attachSnapshotChildrenNoSettle), so the first arrange after it finds the room unchanged.
++  # And the loaded bands are live: when they leave, the loaded desktop gives the room back.
++  parkingSpot = new Point 1500, 600
++  park = => @syntheticEventsMouseMove_InputEvents parkingSpot, "no button"
++  boxText = (aRectangle) -> [aRectangle.left(), aRectangle.top(), aRectangle.width(), aRectangle.height()].join()
++  # the world as the test found it, as a file: loaded last, it takes everything the test and its loads made
++  bareFile = world.serializeWorldSnapshot()
++
++  # THE DESKTOP READ BY WHAT STANDS ON IT, since a load replaces every widget: its bands side by side (each its
++  # payload's class and its box), its icons' places, its windows' boxes (the leftmost first) and the room left.
++  bandsText = -> ((side + ":" + (each.contents.constructor.name + "@" + boxText(each.bounds) for each in world.edgeDocks().framesAt(side)).join("+")) for side in ["top", "bottom", "left", "right"] when world.edgeDocks().framesAt(side).length > 0).join " "
++  icons = -> world.desktopWidgets().filter((w) -> w instanceof AppLauncherWdgt).sort (a, b) -> a.top() - b.top()
++  iconsText = -> (each.left() + "@" + each.top() for each in icons()).join " "
++  windowsText = -> (boxText(each.bounds) for each in world.windows().sort (a, b) -> a.left() - b.left()).join " "
++  standing = -> [bandsText(), iconsText(), windowsText(), boxText(world.workArea())].join " | "
++  # the plain windows alone, the ones holding a bare panel: a floating toolbar's window is a window too
++  plainWindowsText = -> (boxText(each.bounds) for each in world.windows().filter((w) -> w.contents.constructor is PanelWdgt).sort (a, b) -> a.left() - b.left()).join " "
++
++  # FIXTURE: two icons, a plain window flush against the screen's left edge and one in the middle, built as the
++  # product builds them; a text bar and a paint toolbox, each in the window that hugs it, docked as a program docks
++  # a frame (add, naming the side): the text bar across the top, the toolbox down the left.
++  AppLauncherWdgt.addToDesktop "SimpleDocumentApp"
++  AppLauncherWdgt.addToDesktop "SpreadsheetApp"
++  world.openFrameWith (new PanelWdgt), (new Point 220, 140), (new Point 0, 640)
++  world.openFrameWith (new PanelWdgt), (new Point 400, 300), (new Point 900, 300)
++  textBar = world.openFrameHuggingPayload (new TextToolbarWdgt), new Point 640, 740
++  toolbox = world.openFrameHuggingPayload (new PaintToolbarWdgt), new Point 420, 200
++  yield "waitNoInputsOngoing"
++  bare = [iconsText(), plainWindowsText()].join " | "
++  world.add textBar, dockSide: "top"
++  world.add toolbox, dockSide: "left"
++  yield "waitNoInputsOngoing"
++  park()
++  yield "waitNoInputsOngoing"
++  saved = standing()
++  @assertValuesEqual "the fixture: the text bar is the top band and the toolbox the left one; two icons and two windows stand in the room they leave, which starts at the toolbox's right edge and the text bar's bottom edge [the top band, the left band, icons, windows, the room's corner]", "true|true|2|2|" + toolbox.right() + "," + textBar.bottom(), [world.edgeDocks().framesAt("top")[0] is textBar, world.edgeDocks().framesAt("left")[0] is toolbox, icons().length, world.windows().length, world.workArea().left() + "," + world.workArea().top()].join "|"
++
++  # THE SAVE, then the desktop changed so that the load has something to restore: the toolbox floated out of its
++  # slot (FrameWdgt.floatOutOfDock, as its "Float" row does).
++  file = world.serializeWorldSnapshot()
++  toolbox.floatOutOfDock()
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the toolbox floated, the desktop stands otherwise than it was saved: no left band, the room back at the screen's left edge", "false|0|0", [standing() is saved, world.edgeDocks().framesAt("left").length, world.workArea().left()].join "|"
++
++  # THE LOAD of the file as saved.
++  world.loadWorldSnapshot file, skipConfirm: true
++  yield "waitNoInputsOngoing"
++  park()
++  yield "waitNoInputsOngoing"
++  loadedTop = world.edgeDocks().framesAt("top")[0]
++  loadedLeft = world.edgeDocks().framesAt("left")[0]
++  @assertValuesEqual "the loaded desktop stands as it was saved: the bands at their sides in their boxes, the icons and the windows where they stood, the room the same", saved, standing()
++  @assertValuesEqual "its bands are new frames, bands as any: the desktop's children, no close piece, no resize handle, not among its windows; the frames the test made are destroyed", "true|true,true,true,true|true,true,true,true|true", [(loadedTop isnt textBar and loadedLeft isnt toolbox), (for each in [loadedTop, loadedLeft] then [each.parent is world, !each.closeButton?, !each.resizer.isVisible, each not in world.windows()].join()).join("|"), (!!textBar.destroyed and !!toolbox.destroyed)].join "|"
++  yield "waitForScreenshotReady"
++  # image_0: the loaded desktop -- the text bar across the top, the toolbox down the left below it, the two icons
++  # and the two windows clear of both.
++  takeScreenshot_InputEvents_Macro "SystemTest_macroADesktopWithBandsIsSavedAndLoaded_image_0"
++
++  # THE LOADED BANDS LEAVE, each floated out of its slot, and the loaded desktop gives the room back: the icons
++  # and the two windows stand where they stood before any band came.
++  loadedLeft.floatOutOfDock()
++  loadedTop.floatOutOfDock()
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "both floated, no band stands, the room is the whole desktop, and the icons and the two plain windows stand where they stood before any band came", ["0", "0,0,1920,880", bare].join(" | "), [world.edgeDocks().frames().length, boxText(world.workArea()), [iconsText(), plainWindowsText()].join(" | ")].join " | "
++
++  # the world as the test found it: its file loaded
++  world.loadWorldSnapshot bareFile, skipConfirm: true
++  yield "waitNoInputsOngoing"
++  park()
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the world holds no window, no icon and no band again", "0|0|0", [world.windows().length, icons().length, world.edgeDocks().frames().length].join "|"`
++};
+diff --git a/tests/SystemTest_macroAToolboxAtAScreenEdgeWorksForThePerson/SystemTest_macroAToolboxAtAScreenEdgeWorksForThePerson.js b/tests/SystemTest_macroAToolboxAtAScreenEdgeWorksForThePerson/SystemTest_macroAToolboxAtAScreenEdgeWorksForThePerson.js
+new file mode 100644
+index 0000000000..4832f9c11c
+--- /dev/null
++++ b/tests/SystemTest_macroAToolboxAtAScreenEdgeWorksForThePerson/SystemTest_macroAToolboxAtAScreenEdgeWorksForThePerson.js
+@@ -0,0 +1,23 @@
++// HIGH-LEVEL "macro" SystemTest (the new style). Its per-test semantics are the mandatory
++// `intent` / `scenario` / `assertions` / `provenance` string fields below; HOW macro tests
++// work in general is documented on AutomatorPlayer._startTheTestsMacro.
++var SystemTest_macroAToolboxAtAScreenEdgeWorksForThePerson;
++
++SystemTest_macroAToolboxAtAScreenEdgeWorksForThePerson = {
++    "timeRecorded": "2026-12-30T00:00:00.000Z",
++    "description": "Macro test: a paint toolbox docked at the screen's left edge works for the person, as a floating one does -- a tap on its toothpaste sets the tool the person holds, a stroke on a slide's page and one on the bare desktop each leave a toothpaste mark -- and docking it there or lifting it out hands no tool over.",
++    "intent": "Guard WHO a toolbox at the desktop's edge works for. A toolbar's window is the one whose edge slot its frame occupies (ToolbarWdgt.hostWindow, off FrameWdgt.dockHost); the desktop is a dock host and no window, so hostWindow answers none there and every reader that asks it (a tool cell's holder, the roster's subject, the property tools) finds the person, exactly as for a floating toolbox. A hostWindow that answered the desktop would make a tap write a tool onto the desktop object, which no stroke reads: the person's tool would stay the pencil and both marks would be pencil marks. And the desktop takes no part in the hand-over a window does (FrameWdgt.noteBandDocked / noteBandLeft tell a palette it arrived or left, and the palette then moves the tool between the window and the person): the desktop answers neither, so the person's tool is untouched by the dock and by the lift.",
++    "scenario": "Give the person black ink, size step 2 and the pencil. Open a Slides window and a floating paint toolbox. Dwell-drag the toolbox by its title strip onto the centre of the desktop's left offer strip. Tap the toothpaste cell on the docked toolbox. Stroke across the slide's page, then across bare desktop below the Slides window; screenshot. Lift the toolbox out by its strip with a plain drag to the desktop. Give the person's choices back and destroy everything.",
++    "assertions": "Values: as found the toolbox works for no window, shows the pencil, the person holds the pencil, and neither the page nor the desktop holds a mark. Docked: its frame's dock host is the desktop, it works for no window, it shows the pencil and the person holds the pencil. After the tap: the person holds the toothpaste and the toolbox shows the toothpaste active. After the strokes: the page holds one ToothpasteMarkWdgt and the desktop one. After the lift: the frame is in no dock slot, the toolbox works for no window, shows the toothpaste, and the person holds the toothpaste. At the end the world holds no window and no mark on the desktop. image_0: the toolbox docked at the screen's left edge with the toothpaste cell lit, a toothpaste line on the slide and one on the desktop.",
++    "provenance": "Authored 2026-12-30 for the screen-edge docks plan (Fizzygum docs, screen-edge-docks-plan.md), unit 2, modelled on SystemTest_macroPaletteDockUndockKeepsTheTool (whose subject is the hand-over at a WINDOW's edge). The toothpaste is the tool tapped because it is not the tool the fixture gives the person, so a tap that reached the wrong holder shows. High-level: the windows' extents and positions, the two strokes and the park are authored; the hold point is the centre of the desktop's own offer strip; the cells are found by the tool each holds.",
++    "tags": [
++        "macro",
++        "WorldWdgt",
++        "ToolbarWdgt",
++        "PaintToolbarWdgt",
++        "EdgeDocks",
++        "docking",
++        "paint"
++    ],
++    "testDuration": 30000
++};
+diff --git a/tests/SystemTest_macroAToolboxAtAScreenEdgeWorksForThePerson/SystemTest_macroAToolboxAtAScreenEdgeWorksForThePerson_automationCommands.js b/tests/SystemTest_macroAToolboxAtAScreenEdgeWorksForThePerson/SystemTest_macroAToolboxAtAScreenEdgeWorksForThePerson_automationCommands.js
+new file mode 100644
+index 0000000000..cdc40d7c6e
+--- /dev/null
++++ b/tests/SystemTest_macroAToolboxAtAScreenEdgeWorksForThePerson/SystemTest_macroAToolboxAtAScreenEdgeWorksForThePerson_automationCommands.js
+@@ -0,0 +1,98 @@
++// A HIGH-LEVEL "macro" test: the test IS its macro, which the harness compiles and starts once the world is reset.
++// What THIS test does is the mandatory `intent`, `scenario`, `assertions` and `provenance` string fields on its
++// metadata file (SystemTest_macroAToolboxAtAScreenEdgeWorksForThePerson.js); HOW macro tests work in general is documented on
++// AutomatorPlayer._startTheTestsMacro.
++var SystemTest_macroAToolboxAtAScreenEdgeWorksForThePerson_automationCommands;
++
++SystemTest_macroAToolboxAtAScreenEdgeWorksForThePerson_automationCommands = {
++    "mainMacroSource":
++`theTest_InputEvents_Macro = ->
++  # A TOOLBOX AT A SCREEN EDGE WORKS FOR THE PERSON. A toolbox docked in a WINDOW's edge slot works for that
++  # window: a tap on one of its tools sets the window's tool, and only that window paints with it. A toolbox docked
++  # at the DESKTOP's edge is tied to no window (ToolbarWdgt.hostWindow answers a window, and the desktop is none),
++  # so it works for the person, as a floating one does: a tap on a tool sets the tool the person holds, and
++  # whatever they then press on takes it -- a slide's page, the desktop itself. Docking it there and lifting it
++  # out again hand nothing over: the person's tool is the person's throughout.
++  parkingSpot = new Point 1880, 840
++  park = => @syntheticEventsMouseMove_InputEvents parkingSpot, "no button"
++  # a toolbox's drawing-tool cells, each found by what it is: the tool its cell holds choosing the drawing tool,
++  # named by its class's name
++  toolCellsOf = (toolbar) -> toolbar.contents.childrenNotHandlesNorCarets().map((cell) -> cell.glassBoxItem?()).filter (tool) -> tool?.drawingPiece is "tool" and tool.drawingChoice?
++  toolCellOf = (toolbar, key) -> toolCellsOf(toolbar).find (tool) -> tool.drawingChoice is key
++  # what a toolbox SHOWS: the class names of its tool cells that show active
++  shows = (toolbar) ->
++    active = (each.drawingChoice for each in toolCellsOf(toolbar) when each.isActiveTool())
++    if active.length is 0 then "none" else active.join "+"
++  marksOn = (surface) -> surface.children.filter (w) -> w instanceof MarkWdgt
++
++  # FIXTURE: the person holds black, the size step 2 and the pencil, each by the person's own write (their choices
++  # as found given back at the end); a Slides window, opened as a program opens one round a slide, and its page;
++  # a paint toolbox floating in the window that hugs it. Building them is not user input.
++  toolAsFound = world.user.heldDrawingChoice "tool"
++  inkAsFound = world.user.heldDrawingChoice "ink"
++  stepAsFound = world.user.heldDrawingChoice "sizeStep"
++  world.user.holdDrawingChoice "ink", Color.BLACK
++  world.user.holdDrawingChoice "sizeStep", 2
++  world.user.holdDrawingChoice "tool", "PencilMarkWdgt"
++  slides = world.openFrameWith (new SlideWdgt), (new Point 760, 600), (new Point 500, 120)
++  bar = new PaintToolbarWdgt
++  barFrame = world.openFrameHuggingPayload bar, new Point 1400, 100
++  yield "waitNoInputsOngoing"
++  park()
++  yield "waitNoInputsOngoing"
++  page = slides.workpiece()
++  @assertValuesEqual "the fixture: the toolbox floats, working for the person, and shows the pencil the person holds; no mark stands on the page or on the desktop [the window it works for, what it shows, the person's tool, the page's marks, the desktop's]", "none|PencilMarkWdgt|PencilMarkWdgt|0|0", [(if bar.hostWindow()? then "a window" else "none"), shows(bar), world.user.heldDrawingChoice("tool"), marksOn(page).length, marksOn(world).length].join "|"
++
++  # 1) DOCKED AT THE SCREEN'S LEFT EDGE by a held drag of its title strip. It is the desktop's band, tied to no
++  #    window, and it shows the person's pencil still.
++  holdPoint = world.edgeDocks().offerBoxAt("left").center().round()
++  dwellDragWindowByTitleToEmbed_InputEvents_Macro barFrame, holdPoint
++  yield "waitNoInputsOngoing"
++  park()
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "docked at the screen's left edge, the toolbox is the desktop's band and works for no window; it shows the pencil, the person's tool still [its dock host is the desktop, the window it works for, what it shows, the person's tool]", "true|none|PencilMarkWdgt|PencilMarkWdgt", [barFrame.dockHost() is world, (if bar.hostWindow()? then "a window" else "none"), shows(bar), world.user.heldDrawingChoice("tool")].join "|"
++
++  # 2) THE TOOTHPASTE TAPPED on the docked toolbox sets the tool the PERSON holds.
++  @moveToAndClick_InputEvents toolCellOf(bar, "ToothpasteMarkWdgt")
++  yield "waitNoInputsOngoing"
++  park()
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "a tap on the toothpaste sets the person's tool, and the toolbox shows it [the person's tool, what the toolbox shows]", "ToothpasteMarkWdgt|ToothpasteMarkWdgt", [world.user.heldDrawingChoice("tool"), shows(bar)].join "|"
++
++  # 3) A STROKE ON THE SLIDE'S PAGE, then one on the bare desktop below the Slides window: each surface keeps a
++  #    mark of the person's tool.
++  pagePoint = (dx, dy) -> page.position().add new Point dx, dy
++  @pressMustLandOn page
++  @strokeOnDrawing_InputEvents (pagePoint 80, 80), (pagePoint 320, 80)
++  yield "waitNoInputsOngoing"
++  park()
++  yield "waitNoInputsOngoing"
++  @pressMustLandOn world
++  @strokeOnDrawing_InputEvents (new Point 700, 800), (new Point 1000, 800)
++  yield "waitNoInputsOngoing"
++  park()
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the page keeps a toothpaste mark and so does the desktop [the page's marks by class, the desktop's]", "ToothpasteMarkWdgt|ToothpasteMarkWdgt", [(each.constructor.name for each in marksOn page).join(), (each.constructor.name for each in marksOn world).join()].join "|"
++  yield "waitForScreenshotReady"
++  # image_0: the toolbox a band down the screen's left edge, the toothpaste cell lit; a line of toothpaste on the
++  # slide's page and one on the desktop below the window.
++  takeScreenshot_InputEvents_Macro "SystemTest_macroAToolboxAtAScreenEdgeWorksForThePerson_image_0"
++
++  # 4) LIFTED OUT by its strip, it floats again and nothing was handed over: the person holds the toothpaste.
++  @dragWindowByTitleTo_InputEvents barFrame, new Point 1400, 100
++  yield "waitNoInputsOngoing"
++  park()
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "lifted out, the toolbox floats and shows the toothpaste, the person's tool still [in no dock slot, the window it works for, what it shows, the person's tool]", "true|none|ToothpasteMarkWdgt|ToothpasteMarkWdgt", [!barFrame.dockHost()?, (if bar.hostWindow()? then "a window" else "none"), shows(bar), world.user.heldDrawingChoice("tool")].join "|"
++
++  # the world as the test found it: the person's choices given back, the desktop's mark, the Slides window with
++  # its page's mark, and the toolbox destroyed
++  world.user.holdDrawingChoice "tool", toolAsFound
++  world.user.holdDrawingChoice "ink", inkAsFound
++  world.user.holdDrawingChoice "sizeStep", stepAsFound
++  each.fullDestroy() for each in marksOn(world)
++  slides.fullDestroy()
++  barFrame.fullDestroy()
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the world holds no window and no mark again [windows, marks on the desktop]", "0|0", [world.windows().length, marksOn(world).length].join "|"`
++};
+diff --git a/tests/SystemTest_macroAWindowDocksAtAScreenEdge/SystemTest_macroAWindowDocksAtAScreenEdge.js b/tests/SystemTest_macroAWindowDocksAtAScreenEdge/SystemTest_macroAWindowDocksAtAScreenEdge.js
+new file mode 100644
+index 0000000000..da14645372
+--- /dev/null
++++ b/tests/SystemTest_macroAWindowDocksAtAScreenEdge/SystemTest_macroAWindowDocksAtAScreenEdge.js
+@@ -0,0 +1,22 @@
++// HIGH-LEVEL "macro" SystemTest (the new style). Its per-test semantics are the mandatory
++// `intent` / `scenario` / `assertions` / `provenance` string fields below; HOW macro tests
++// work in general is documented on AutomatorPlayer._startTheTestsMacro.
++var SystemTest_macroAWindowDocksAtAScreenEdge;
++
++SystemTest_macroAWindowDocksAtAScreenEdge = {
++    "timeRecorded": "2026-12-30T00:00:00.000Z",
++    "description": "Macro test: a floating toolbox held at the screen's right edge, then at its left, is offered each edge with the wash and the words whole on the screen, docks at the left on the release as a band a gap in from the edge, and the desktop makes room -- icons, windows, a window opened and an icon added all stand clear of it -- a move made beside the band is undone and redone exactly, and the desktop gives the room back when the band is lifted out by its strip, with no undo step left by the dock or the lift.",
++    "intent": "Guard the desktop as a dock HOST (docks at the screen's edge, rulings 1, 2 and 4): the hand's climb for a dock offer ends at the desktop (ActivePointerWdgt._dockBandUnderPointerFor), which answers its docks as a window does (WorldWdgt.edgeDocks, a plain box to EdgeDocks, so the band stands the theme's band inset in from the screen's edge); and what stands on the desktop stands in the room its bands leave (WorldWdgt.workArea), read by every placement the desktop makes -- the fractional reflow of windows (StretchLayoutSpec, Widget._moveInDesktopToFractionalPosition), the keep-inside clamp (Widget._clampedPositionWithin), the icon grid's origin (IconGridPanelWdgt._iconSlotTopLeft) and the translation of the icons by the shift of the room's corner (WorldWdgt._reLayoutDesktop). The gesture's affordances stand by what the hand carries where they SHOW (WorldWdgt.dragAffordancePlaceBy: the row below it, the row above it where below is past the screen's bottom, inside the screen sideways), since a frame carried to a screen edge by its strip hangs off the screen. The return is exact because nothing is remembered per widget: the windows' records are fractions of the room, and the icons shift by the corner's change, there and back. The place a step of the desktop's undo keeps is a place in the same room (PanelWdgt._edgesIKeepOf, _boxMyRecordGrants), so a move made beside a band is put back and redone exactly and leaves a record the room's return reads right. A band is a band on either host (FrameWdgt.isInternal, isTopLevelWindow), and a dock or a lift is no step of any surface's undo (PanelWdgt.standingOf, noteGestureEnded).",
++    "scenario": "Build the desktop's furniture as createDesktop builds it (clock, bin opener, two icons), a Slides window, a plain window flush against the screen's left edge, a blue card standing free on the desktop and a floating paint toolbox; screenshot. Carry the toolbox by its title strip to the centre of the desktop's right offer strip and hold it still past the dwell; read the hand's state and the label; carry it on, in the same drag, to the centre of the left offer strip and hold it there; read the hand's state, the label and the washed band; screenshot; release. Read where everything stands. Open a window at the screen's edge and add an icon, as a program does; screenshot. Drag the card by its middle to (700, 700), press the undo keys, the redo keys, the undo keys. Lift the band out by its strip with a plain drag to the desktop and read where everything stands again. Destroy everything.",
++    "assertions": "Values: as found the room is the whole desktop and nothing is to undo; the desktop offers its left and right edges at the two hold points and none at its middle; held at the right the dock is armed at the right, the label reads \"Drop to dock at the right of 'Desktop'\", lies whole on the screen and above the toolbox, its right edge at the screen's; held at the left the same with the left, its left edge at the screen's; the toolbox rides the hand and the desktop paints a wash; after the release the toolbox is the desktop's child carrying the left side, first of that side's bands, its box equal to the wash seen, standing the band inset in from the screen's left, top and bottom; it has no close piece, a hidden resize handle, is not the focused window, is not among the desktop's windows and works for the person; the room starts at the band's right edge; the icons moved right by exactly that much; the Slides window moved right by less than that and kept its height on the desktop; the flush window stands at the room's left edge; the clock and the bin stand where they stood; nothing to undo; a window opened at x 0 lands at the room's left edge and an added icon in the icons' column. The card dragged has moved; the undo leaves it in the box it had beside the band, the redo in the box it was dragged to, the second undo in the first again. After the lift: the toolbox is a free window in no slot, no band stands, everything read as found reads the same again, the window opened beside the band stands at x 0, and nothing is to undo. image_0: the desktop as found. image_1: the hold at the left, the wash down the screen's left edge and the label naming the desktop's left above the toolbox. image_2: the band docked, everything clear of it.",
++    "provenance": "Authored 2026-12-30 for the screen-edge docks plan (Fizzygum docs, screen-edge-docks-plan.md), unit 2: before it the hand's climb stopped below the desktop, so a frame held at a screen edge was offered nothing and its release left it a window hanging off the edge. The furniture is built as WorldWdgt.createDesktop builds it because the harness world starts bare. The hold keeps its gesture (its mid-drag state is the subject) and visits two edges because the label's two rules show at different ones: above the carried frame at both, clamped at the screen's right edge at the right and at its left edge at the left; each hold point is the centre of the desktop's own offer strip, pre-asserted; the lift is the toolkit's plain strip drag. High-level: the windows' extents and positions, the lift's destination and the park are authored; every expected place is read off the fixture as found or off the band's own box.",
++    "tags": [
++        "macro",
++        "WorldWdgt",
++        "FrameWdgt",
++        "EdgeDocks",
++        "docking",
++        "drag-embed"
++    ],
++    "testDuration": 30000
++};
+diff --git a/tests/SystemTest_macroAWindowDocksAtAScreenEdge/SystemTest_macroAWindowDocksAtAScreenEdge_automationCommands.js b/tests/SystemTest_macroAWindowDocksAtAScreenEdge/SystemTest_macroAWindowDocksAtAScreenEdge_automationCommands.js
+new file mode 100644
+index 0000000000..297bbc3599
+--- /dev/null
++++ b/tests/SystemTest_macroAWindowDocksAtAScreenEdge/SystemTest_macroAWindowDocksAtAScreenEdge_automationCommands.js
+@@ -0,0 +1,174 @@
++// A HIGH-LEVEL "macro" test: the test IS its macro, which the harness compiles and starts once the world is reset.
++// What THIS test does is the mandatory `intent`, `scenario`, `assertions` and `provenance` string fields on its
++// metadata file (SystemTest_macroAWindowDocksAtAScreenEdge.js); HOW macro tests work in general is documented on
++// AutomatorPlayer._startTheTestsMacro.
++var SystemTest_macroAWindowDocksAtAScreenEdge_automationCommands;
++
++SystemTest_macroAWindowDocksAtAScreenEdge_automationCommands = {
++    "mainMacroSource":
++`theTest_InputEvents_Macro = ->
++  # A WINDOW DOCKS AT A SCREEN EDGE, AND THE DESKTOP MAKES ROOM. The desktop takes frames in at the screen's four
++  # edges as a window takes them in at its own (WorldWdgt.edgeDocks): a frame held still over the strip along an
++  # edge is offered that edge, the band it would make washed there and the gesture's words shown whole on the
++  # screen, and its release docks it, a band standing the band inset in from the screen's edge. What stands on the desktop then stands in the room the bands leave
++  # (WorldWdgt.workArea): the icons move over by the shift of that room's corner, a window keeps its place in
++  # proportion, a window flush against the edge follows it, and a window opened or an icon added lands clear of
++  # the band. A move made beside the band is undone and redone exactly: the place a step keeps is a place in that
++  # room. The band's leaving gives the room back, everything where it stood. Neither the dock nor the lift is a
++  # step of the desktop's undo: a band stands at no place a surface keeps.
++  parkingSpot = new Point 1700, 600
++  park = => @syntheticEventsMouseMove_InputEvents parkingSpot, "no button"
++  boxText = (aRectangle) -> [aRectangle.left(), aRectangle.top(), aRectangle.width(), aRectangle.height()].join()
++  key = (k) => @syntheticEventsShortcutsAndSpecialKeys_InputEvents k
++  placeText = (widgets) -> (each.left() + "@" + each.top() for each in widgets).join " "
++
++  # FIXTURE: the desktop's furniture, each built as WorldWdgt.createDesktop builds it (the clock in the top right
++  # corner, the bin's opener in the bottom right one, two icons down the grid's first column); a Slides window in
++  # the middle of the desktop, a plain window flush against the screen's left edge, a blue card standing free on
++  # the desktop (a rectangle put there by a program), and a paint toolbox floating in the window that hugs it.
++  # Building them is not user input.
++  clock = new AnalogClockWdgt
++  clock.setExtent new Point 88, 88
++  world.add clock, layoutSpec: clock.cornerSpec
++  binOpener = new BinOpenerWdgt
++  world.add binOpener, layoutSpec: binOpener.cornerSpec
++  docsIcon = AppLauncherWdgt.addToDesktop "SimpleDocumentApp"
++  sheetsIcon = AppLauncherWdgt.addToDesktop "SpreadsheetApp"
++  slides = world.openFrameWith (new SlideWdgt), (new Point 520, 400), (new Point 900, 220)
++  flush = world.openFrameWith (new PanelWdgt), (new Point 220, 140), (new Point 0, 640)
++  card = new RectangleWdgt (new Point 160, 110), Color.create 120, 160, 230
++  world.embed card, at: new Point 1300, 660
++  toolbox = world.openFrameHuggingPayload (new PaintToolbarWdgt), new Point 500, 150
++  built = [clock, binOpener, docsIcon, sheetsIcon, slides, flush, card, toolbox]
++  yield "waitNoInputsOngoing"
++  park()
++  yield "waitNoInputsOngoing"
++  inset = world.edgeDocks().bandInset()
++  # where everything on the desktop stands, and the room it stands in
++  standing = -> [placeText([docsIcon, sheetsIcon]), boxText(slides.bounds), boxText(flush.bounds), boxText(clock.bounds), boxText(binOpener.bounds), boxText(world.workArea()), boxText(card.bounds)].join " | "
++  asFound = standing()
++  iconsAsFound = ([each.left(), each.top()] for each in [docsIcon, sheetsIcon])
++  slidesLeftAsFound = slides.left()
++  @assertValuesEqual "the fixture: no band stands, so the room is the whole desktop; the flush window stands at the screen's left edge; nothing to undo", "0,0,1920,880|0|0|false", [boxText(world.workArea()), world.edgeDocks().frames().length, flush.left(), world.canUndo()].join "|"
++  yield "waitForScreenshotReady"
++  # image_0: the desktop as found -- two icons, the clock, the bin, the Slides window, the flush window, the
++  # blue card, the floating toolbox.
++  takeScreenshot_InputEvents_Macro "SystemTest_macroAWindowDocksAtAScreenEdge_image_0"
++
++  # 1) THE HOLD, at two edges in one drag: the toolbox carried by its title strip to the middle of the strip along
++  #    the screen's RIGHT edge and held still there past the dwell, then across to the middle of the strip along its
++  #    LEFT edge and held there. At each the desktop offers that edge, the hand arms the dock, the desktop washes the
++  #    band the release would make, and the gesture's words stand whole on the screen: carried by its strip to a
++  #    screen edge the toolbox hangs past the screen's bottom, so the label stands above it, and it is kept inside
++  #    the screen sideways (WorldWdgt.dragAffordancePlaceBy).
++  holdPoint = world.edgeDocks().offerBoxAt("left").center().round()
++  rightPoint = world.edgeDocks().offerBoxAt("right").center().round()
++  @assertValuesEqual "the desktop offers its left and its right edge at the two hold points, and no edge at its middle", "left|right|undefined", [world.edgeDocks().sideOfferedAt(holdPoint), world.edgeDocks().sideOfferedAt(rightPoint), String(world.edgeDocks().sideOfferedAt world.center())].join "|"
++  # the hold as it stands: the dock armed, the side offered, the label's words, the label whole on the screen and
++  # above the toolbox the hand carries
++  holdAsItStands = ->
++    label = world.dragEmbedLabelWdgt
++    [world.hand.dragEmbedArmed, world.hand.dragEmbedDockBand?.side, label?.contents, (label? and world.bounds.containsRectangle label.bounds), (label? and label.bottom() <= toolbox.top())].join "|"
++  seenAtRight = undefined
++  labelRightAtRight = undefined
++  grab = @titleGrabPoint toolbox
++  step_Macro "carry the toolbox by its title strip to the screen's right edge and hold it there past the dwell, then across to its left edge and hold it there",
++    why: "the subject is the dock a held drag arms at a screen edge: the hand's state over the desktop's offer (the frame on the hand, the dock armed, the band it would make washed, the label standing on the screen), read at each edge and pictured before the release, a state of the drag in progress"
++    events: ->
++      @pressMustLandOn grab.piece
++      @moveToAndMouseDown_InputEvents grab.point, "left button", 200
++      yield "waitNoInputsOngoing"
++      @syntheticEventsMouseMove_InputEvents rightPoint, "left button", 400
++      yield "waitNoInputsOngoing"
++      yield 600
++      @syntheticEventsMouseMove_InputEvents (rightPoint.add new Point -3, 0), "left button", 200
++      yield "waitNoInputsOngoing"
++      yield "waitForScreenshotReady"
++      seenAtRight = holdAsItStands()
++      labelRightAtRight = world.dragEmbedLabelWdgt?.right()
++      @syntheticEventsMouseMove_InputEvents holdPoint, "left button", 600
++      yield "waitNoInputsOngoing"
++      yield 600
++      @syntheticEventsMouseMove_InputEvents (holdPoint.add new Point 3, 0), "left button", 200
++      yield "waitNoInputsOngoing"
++  yield "waitNoInputsOngoing"
++  yield "waitForScreenshotReady"
++  @assertValuesEqual "held over the right edge: the dock armed at the desktop's right, the label naming it, whole on the screen and above the toolbox, its right edge the screen's [armed, the side, the words, whole on the screen, above the toolbox | the label's right edge]", "true|right|Drop to dock at the right of 'Desktop'|true|true | " + world.right(), [seenAtRight, labelRightAtRight].join " | "
++  @assertValuesEqual "held over the left edge: the dock armed at the desktop's left, the label naming it, whole on the screen and above the toolbox, its left edge the screen's [armed, the side, the words, whole on the screen, above the toolbox | the label's left edge]", "true|left|Drop to dock at the left of 'Desktop'|true|true | " + world.left(), [holdAsItStands(), world.dragEmbedLabelWdgt?.left()].join " | "
++  # the band previewed: the record the desktop paints over the band box the hand declares (Highlight)
++  preview = (record for record in (world.highlightRecordsPaintedBy(world) ? []) when record.box.equals world.dragEmbedDockBandDeclared?.box)[0]
++  @assertValuesEqual "held over the left edge: the hand carries the toolbox, the dock is armed and the desktop washes a band", "true,true,true", [toolbox.parent is world.hand, world.hand.dragEmbedArmed, preview?].join()
++  outlineSeen = boxText preview.box
++  # image_1: the hold -- the toolbox on the hand at the screen's left edge, the wash down that edge where the
++  # band would stand, the label naming the desktop's left above the toolbox, at the screen's edge.
++  takeScreenshot_InputEvents_Macro "SystemTest_macroAWindowDocksAtAScreenEdge_image_1"
++
++  # 2) THE RELEASE docks it: a band of the desktop's left edge, where the wash showed it, in a band's look.
++  @syntheticEventsMouseUp_InputEvents "left button"
++  yield "waitNoInputsOngoing"
++  park()
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "released there, the toolbox is a band of the desktop's left edge: the desktop's child, carrying that side, the first of its bands", "true,left,true", [toolbox.parent is world, toolbox.layoutSpec.side, world.edgeDocks().framesAt("left")[0] is toolbox].join()
++  @assertValuesEqual "the wash was the band the release made", (boxText toolbox.screenBounds()), outlineSeen
++  @assertValuesEqual "the band stands the band inset in from the screen's edges, down the whole edge", [inset, inset, toolbox.width(), world.height() - 2 * inset].join(), boxText toolbox.bounds
++  @assertValuesEqual "it wears a band's look and is no window of the desktop's: no close piece, no resize handle, never the window in front, not among the desktop's windows, working for the person", "true,false,false,false,true", [!toolbox.closeButton?, toolbox.resizer.isVisible, world.isFocusedFrame(toolbox), toolbox in world.windows(), !toolbox.contents.hostWindow()?].join()
++
++  # 3) THE DESKTOP MAKES ROOM: the room left starts where the band's slot ends, and what stands on the desktop
++  #    stands in it.
++  room = world.workArea()
++  @assertValuesEqual "the room left starts at the band's right edge and keeps the desktop's other three", [toolbox.right(), 0, world.right() - toolbox.right(), world.height()].join(), boxText room
++  @assertValuesEqual "the icons moved over by the shift of the room's corner", ((each[0] + room.left()) + "@" + each[1] for each in iconsAsFound).join(" "), placeText [docsIcon, sheetsIcon]
++  @assertValuesEqual "the Slides window keeps its place in proportion: it moved over, by less than the room's corner did, at its height on the desktop", "true,true," + (asFound.split(" | ")[1].split(",")[1]), [slides.left() > slidesLeftAsFound, slides.left() - slidesLeftAsFound < room.left(), slides.top()].join()
++  @assertValuesEqual "the window flush against the screen's edge follows the room's edge", room.left(), flush.left()
++  @assertValuesEqual "the clock and the bin stand in the corners no band took, where they stood", [asFound.split(" | ")[3], asFound.split(" | ")[4]].join(" | "), [boxText(clock.bounds), boxText(binOpener.bounds)].join(" | ")
++  @assertValuesEqual "docking at the desktop's edge is no step to undo", false, world.canUndo()
++  # a window opened at the screen's edge and an icon added, as a program opens and adds them
++  fresh = world.openFrameWith (new PanelWdgt), (new Point 200, 120), (new Point 0, 460)
++  drawIcon = AppLauncherWdgt.addToDesktop "FizzyPaintApp"
++  built.push fresh
++  built.push drawIcon
++  yield "waitNoInputsOngoing"
++  park()
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "a window opened at the screen's edge is kept clear of the band, and an icon added takes the grid's next slot, in the column the others stand in", [room.left(), docsIcon.left()].join(), [fresh.left(), drawIcon.left()].join()
++  yield "waitForScreenshotReady"
++  # image_2: the toolbox a band down the screen's left edge, a gap from it; the icons, the flush window and the
++  # window opened beside it clear of the band; the Slides window moved over a little; the clock and the bin where
++  # they stood.
++  takeScreenshot_InputEvents_Macro "SystemTest_macroAWindowDocksAtAScreenEdge_image_2"
++
++  # 3b) A MOVE BESIDE THE BAND IS A STEP TAKEN BACK AND REDONE EXACTLY: the card dragged by its middle to (700, 700);
++  #     the undo keys put it back, the redo keys move it again, the undo keys put it back once more. The desktop
++  #     keeps a free widget's place as fractions of its room, the band's slot taken out, in the place a step holds
++  #     as in the record a reflow reads (PanelWdgt._edgesIKeepOf, _boxMyRecordGrants; StretchLayoutSpec), so no step
++  #     shifts the card by the band, and the room's return (4) finds it where it stood.
++  cardBesideTheBand = boxText card.bounds
++  @dragWidgetTo_InputEvents card, new Point 700, 700
++  yield "waitNoInputsOngoing"
++  park()
++  yield "waitNoInputsOngoing"
++  cardMoved = boxText card.bounds
++  key "Meta+z"
++  yield "waitNoInputsOngoing"
++  cardUndone = boxText card.bounds
++  key "Shift+Meta+z"
++  yield "waitNoInputsOngoing"
++  cardRedone = boxText card.bounds
++  key "Meta+z"
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the card dragged beside the band moved; the undo keys put it back in its box, the redo keys in the box it was dragged to, the undo keys back again [moved | after the undo | after the redo | after the second undo]", ["true", cardBesideTheBand, cardMoved, cardBesideTheBand].join(" | "), [cardMoved isnt cardBesideTheBand, cardUndone, cardRedone, boxText(card.bounds)].join " | "
++
++  # 4) THE WAY OUT: the band lifted out by its strip, a plain drag to the desktop. It is a window again, and the
++  #    desktop gives the room back.
++  @dragWindowByTitleTo_InputEvents toolbox, new Point 1300, 60
++  yield "waitNoInputsOngoing"
++  park()
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "lifted out by its strip, the toolbox is a window on the desktop again, in no slot", "true,true,true,0", [toolbox.parent is world, !toolbox.dockHost()?, toolbox in world.windows(), world.edgeDocks().frames().length].join()
++  @assertValuesEqual "and the desktop gives the room back: the icons, the Slides window, the flush window, the clock, the bin, the room and the card, each where it stood", asFound, standing()
++  @assertValuesEqual "the window opened beside the band follows the room's edge back, and the icon added stands in its column still", [0, docsIcon.left()].join(), [fresh.left(), drawIcon.left()].join()
++  @assertValuesEqual "neither the dock nor the lift left a step to undo: the one step, the card's move, stands undone", false, world.canUndo()
++
++  each.fullDestroy() for each in built when !each.destroyed
++  yield "waitNoInputsOngoing"`
++};
+diff --git a/tests/SystemTest_macroAWindowsOwnEdgeWinsOverTheScreens/SystemTest_macroAWindowsOwnEdgeWinsOverTheScreens.js b/tests/SystemTest_macroAWindowsOwnEdgeWinsOverTheScreens/SystemTest_macroAWindowsOwnEdgeWinsOverTheScreens.js
+new file mode 100644
+index 0000000000..1b18c139a8
+--- /dev/null
++++ b/tests/SystemTest_macroAWindowsOwnEdgeWinsOverTheScreens/SystemTest_macroAWindowsOwnEdgeWinsOverTheScreens.js
+@@ -0,0 +1,23 @@
++// HIGH-LEVEL "macro" SystemTest (the new style). Its per-test semantics are the mandatory
++// `intent` / `scenario` / `assertions` / `provenance` string fields below; HOW macro tests
++// work in general is documented on AutomatorPlayer._startTheTestsMacro.
++var SystemTest_macroAWindowsOwnEdgeWinsOverTheScreens;
++
++SystemTest_macroAWindowsOwnEdgeWinsOverTheScreens = {
++    "timeRecorded": "2026-12-30T00:00:00.000Z",
++    "description": "Macro test: with a window lying flush against the screen's left edge, a toolbox held over the strip along that window's own edge docks on the window, and held over the window's title strip at the same screen edge it docks on the desktop, the window then moving over to make room.",
++    "intent": "Guard the ORDER of the hand's climb for a dock offer (ActivePointerWdgt._dockBandUnderPointerFor): every host under the pointer is asked from the nearest up, and the desktop last, so making the desktop a host takes nothing from a window whose own edge lies along the screen's -- the window's offer strip is asked first and wins -- while everywhere else along the screen's edge the desktop's offer holds, over a window's title strip (which is not the body whose edges a window offers) as much as over bare desktop. A climb that asked the desktop first would dock on the desktop at step 1; a climb that never reached it would leave the toolbox a window at step 2.",
++    "scenario": "Open a plain window with a panel body at the screen's left edge and a floating paint toolbox. Read what the window and the desktop offer at two points 16 px in from the screen's left edge: level with the middle of the window's body, and level with the middle of its title strip. Dwell-drag the toolbox by its title strip onto the first point; screenshot. Lift it out by its strip with a plain drag back to the desktop. Dwell-drag it onto the second point; screenshot. Destroy everything.",
++    "assertions": "Values: the window stands at x 0; at the first point both the window and the desktop offer left, at the second the window offers nothing and the desktop offers left. After the first drop the toolbox is the window's child carrying the left side, the desktop holds no band, the room is the whole desktop and the window still stands at x 0. After the lift the toolbox floats in no slot and the window wears no band. After the second drop the toolbox is the desktop's child carrying the left side, first of that side's bands, the window wears none, and the room's left edge and the window's left edge both equal the band's right edge. image_0: the toolbox docked inside the window. image_1: the toolbox docked at the screen's edge, the window moved over.",
++    "provenance": "Authored 2026-12-30 for the screen-edge docks plan (Fizzygum docs, screen-edge-docks-plan.md), unit 2, for the one cost of asking the desktop at all: a frame held within the offer strip of a screen edge over part of a window that offers nothing is docked on the desktop. The two points share their x so only what lies under them differs. High-level: the window's extent and position, the toolbox's spots and the park are authored; the points are derived from the window's live content and strip, and what each host offers there is pre-asserted.",
++    "tags": [
++        "macro",
++        "WorldWdgt",
++        "FrameWdgt",
++        "EdgeDocks",
++        "ActivePointerWdgt",
++        "docking",
++        "drag-embed"
++    ],
++    "testDuration": 30000
++};
+diff --git a/tests/SystemTest_macroAWindowsOwnEdgeWinsOverTheScreens/SystemTest_macroAWindowsOwnEdgeWinsOverTheScreens_automationCommands.js b/tests/SystemTest_macroAWindowsOwnEdgeWinsOverTheScreens/SystemTest_macroAWindowsOwnEdgeWinsOverTheScreens_automationCommands.js
+new file mode 100644
+index 0000000000..259c6ccb4c
+--- /dev/null
++++ b/tests/SystemTest_macroAWindowsOwnEdgeWinsOverTheScreens/SystemTest_macroAWindowsOwnEdgeWinsOverTheScreens_automationCommands.js
+@@ -0,0 +1,62 @@
++// A HIGH-LEVEL "macro" test: the test IS its macro, which the harness compiles and starts once the world is reset.
++// What THIS test does is the mandatory `intent`, `scenario`, `assertions` and `provenance` string fields on its
++// metadata file (SystemTest_macroAWindowsOwnEdgeWinsOverTheScreens.js); HOW macro tests work in general is documented on
++// AutomatorPlayer._startTheTestsMacro.
++var SystemTest_macroAWindowsOwnEdgeWinsOverTheScreens_automationCommands;
++
++SystemTest_macroAWindowsOwnEdgeWinsOverTheScreens_automationCommands = {
++    "mainMacroSource":
++`theTest_InputEvents_Macro = ->
++  # WHOSE EDGE. The hand asks every host under the pointer for a dock offer, the nearest first, and the desktop
++  # last (ActivePointerWdgt._dockBandUnderPointerFor). So where a window lies against the screen's edge, a frame
++  # held over the strip along THAT WINDOW's own edge docks on the window, as it always did; and held anywhere
++  # else along the screen's edge -- over the window's title strip, which offers nothing, or over bare desktop --
++  # it docks on the desktop, whatever lies there, and the window then makes room like everything else.
++  parkingSpot = new Point 1300, 640
++  park = => @syntheticEventsMouseMove_InputEvents parkingSpot, "no button"
++  boxText = (aRectangle) -> [aRectangle.left(), aRectangle.top(), aRectangle.width(), aRectangle.height()].join()
++
++  # FIXTURE: a plain window with a panel body, flush against the screen's left edge, and a paint toolbox floating
++  # in the window that hugs it. Building them is not user input.
++  host = world.openFrameWith (new PanelWdgt), (new Point 430, 380), (new Point 0, 200)
++  toolbox = world.openFrameHuggingPayload (new PaintToolbarWdgt), new Point 800, 150
++  built = [host, toolbox]
++  yield "waitNoInputsOngoing"
++  park()
++  yield "waitNoInputsOngoing"
++  # two points along the screen's left edge, both inside the desktop's offer strip: one over the strip along the
++  # window's own left edge, one over the window's title strip
++  overTheWindowsEdge = new Point 16, host.contents.center().y
++  overItsTitle = new Point 16, host.bar.center().y
++  offers = (point) -> [String(host.edgeDocks().sideOfferedAt point), String(world.edgeDocks().sideOfferedAt point)].join()
++  @assertValuesEqual "the fixture: the window stands flush against the screen's left edge; over its own left edge both the window and the desktop offer their left; over its title strip only the desktop does [the window's left; the window's offer, the desktop's, at each point]", "0|left,left|undefined,left", [host.left(), offers(overTheWindowsEdge), offers(overItsTitle)].join "|"
++
++  # 1) HELD OVER THE WINDOW'S OWN EDGE, the toolbox docks on the WINDOW: the nearest host is asked first.
++  dwellDragWindowByTitleToEmbed_InputEvents_Macro toolbox, overTheWindowsEdge
++  yield "waitNoInputsOngoing"
++  park()
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the toolbox is the window's band, at its left; the desktop holds none and the room is the whole desktop; the window stands where it stood", "true,left,0,0,0,1920,880,0", [toolbox.parent is host, toolbox.layoutSpec.side, world.edgeDocks().frames().length, boxText(world.workArea()), host.left()].join()
++  yield "waitForScreenshotReady"
++  # image_0: the toolbox a band down the window's own left edge, inside the window; the window flush against the
++  # screen's edge still.
++  takeScreenshot_InputEvents_Macro "SystemTest_macroAWindowsOwnEdgeWinsOverTheScreens_image_0"
++
++  # 2) LIFTED OUT AND HELD OVER THE WINDOW'S TITLE STRIP, at the screen's edge still, it docks on the DESKTOP: the
++  #    window offers nothing there, and the desktop is asked last.
++  @dragWindowByTitleTo_InputEvents toolbox, new Point 800, 150
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "lifted out, the toolbox floats and the window wears no band", "true,0", [toolbox.parent is world and !toolbox.dockHost()?, host.edgeDocks().frames().length].join()
++  dwellDragWindowByTitleToEmbed_InputEvents_Macro toolbox, overItsTitle
++  yield "waitNoInputsOngoing"
++  park()
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the toolbox is the desktop's band, at its left; the window wears none", "true,left,true,0", [toolbox.parent is world, toolbox.layoutSpec.side, world.edgeDocks().framesAt("left")[0] is toolbox, host.edgeDocks().frames().length].join()
++  @assertValuesEqual "and the window made room: it stands at the room's left edge, the band's right one", [toolbox.right(), toolbox.right()].join(), [world.workArea().left(), host.left()].join()
++  yield "waitForScreenshotReady"
++  # image_1: the toolbox a band down the screen's left edge; the window moved over, clear of it.
++  takeScreenshot_InputEvents_Macro "SystemTest_macroAWindowsOwnEdgeWinsOverTheScreens_image_1"
++
++  each.fullDestroy() for each in built when !each.destroyed
++  yield "waitNoInputsOngoing"`
++};
+diff --git a/tests/SystemTest_macroBandsShareTheScreenEdges/SystemTest_macroBandsShareTheScreenEdges.js b/tests/SystemTest_macroBandsShareTheScreenEdges/SystemTest_macroBandsShareTheScreenEdges.js
+new file mode 100644
+index 0000000000..a9637037f4
+--- /dev/null
++++ b/tests/SystemTest_macroBandsShareTheScreenEdges/SystemTest_macroBandsShareTheScreenEdges.js
+@@ -0,0 +1,23 @@
++// HIGH-LEVEL "macro" SystemTest (the new style). Its per-test semantics are the mandatory
++// `intent` / `scenario` / `assertions` / `provenance` string fields below; HOW macro tests
++// work in general is documented on AutomatorPlayer._startTheTestsMacro.
++var SystemTest_macroBandsShareTheScreenEdges;
++
++SystemTest_macroBandsShareTheScreenEdges = {
++    "timeRecorded": "2026-12-30T00:00:00.000Z",
++    "description": "Macro test: a text bar docked across the screen's top and a toolbox down its left share the edges as bands share a window's; each changes side by its own \"Dock\" row; a document window docks at the right edge beside the toolbox, which stays, and collapsed by its strip's piece gives its room up; each leaves by its \"Float\" row -- and at every change the icons, the clock and the bin follow the corners of the room the bands leave, back to where they stood when the last has left.",
++    "intent": "Guard that the desktop's docks are the ONE docks mechanism (EdgeDocks, asked of WorldWdgt.edgeDocks exactly as of a window's): the corners go to the top and bottom bands and the side bands stand between them (EdgeDocks.placements, applied by WorldWdgt._reLayoutEdgeBands); a band's own rows work at the desktop's edge because they ask its dock host, whatever it is (FrameWdgt.dockHost, EdgeDocks.letsLeave, reSideNoSettle); a second frame joins its side by rank and displaces nothing; and the slot accepts ANY frame (ruling 3), a document as a toolbar. And guard the three anchors of the room (WorldWdgt.workArea): the icons translate with its top-left corner, the corner furniture is placed against it (the corner branch of Widget._reLayout reads the holder's work area), so the clock follows the top-right corner and the bin the bottom-right one, and a change of the room with no band arriving or leaving -- a re-side, a band collapsed to its strip -- still lays the desktop out again (WorldWdgt._reLayout compares the room with the one it laid out by).",
++    "scenario": "Build the desktop's furniture as createDesktop builds it, a Slides window, and three floating windows: a paint toolbox, a text bar and a small document. Dwell-drag the text bar by its title strip onto the centre of the desktop's top offer, then the toolbox onto the centre of its left offer; screenshot. Through each band's own menu (a right click on its strip, then the row standing for the band) press \"Dock\" then \"Right\" on the toolbox and \"Dock\" then \"Bottom\" on the text bar; screenshot. Dwell-drag the document onto the centre of the desktop's right offer, which the toolbox band covers; screenshot. Click the document band's collapse piece, then click it again. Press \"Float\" on the document, the toolbox and the text bar in turn. Destroy everything.",
++    "assertions": "Values: the desktop offers top and left at the hold points; each frame is the band of the side its release named; the top band's box is the screen's width less the band inset each side; the left band stands a band inset below it down to a band inset above the screen's bottom; the room starts at the left band's right edge and the top band's bottom edge; the icons moved by exactly the room's corner, the clock moved down by the room's top, the bin did not move. After the rows: the same frames stand at right and bottom and the first two sides are empty; the bottom band spans the screen, the right band stands from the screen's top to a band inset above it; the room ends at the two bands' inner edges; the icons are back, the clock moved left by the right slot, the bin left and up by both. After the document's dock: the right side holds the toolbox then the document, the document's rank greater, the toolbox's box unchanged; the document stands a band inset left of the toolbox between the same top and bottom, with no close piece and a hidden resize handle; the room ends at the document's left edge. Collapsed, the document band is narrower, still a band inset left of the toolbox, and the room's right edge, the clock's left and the bin's left each moved right by exactly the width it gave up; pressed again, the band's width, the room, the clock, the bin and the toolbox's box read as before the collapse. After its Float it is a free window and the room ends at the toolbox again; after all three no band stands, everything read as found reads the same, and nothing is to undo. image_0: top and left bands. image_1: right and bottom bands. image_2: the document beside the toolbox at the right.",
++    "provenance": "Authored 2026-12-30 for the screen-edge docks plan (Fizzygum docs, screen-edge-docks-plan.md), unit 2. The document is a plain DocumentWdgt window, nothing toolbar-like about it, as in SystemTest_macroDockAnyFrame: ruling 3 is that the screen's edge takes any window. A band's rows are reached as at a window's edge: a right click on its strip, the row standing for the band, then the row. High-level: the windows' extents and positions and the park are authored; the hold points are the centres of the desktop's offer strips, pre-asserted; every expected box is built from the bands' own extents, the band inset the docks answer and the furniture's places as found.",
++    "tags": [
++        "macro",
++        "WorldWdgt",
++        "FrameWdgt",
++        "EdgeDocks",
++        "DocumentWdgt",
++        "docking",
++        "drag-embed"
++    ],
++    "testDuration": 40000
++};
+diff --git a/tests/SystemTest_macroBandsShareTheScreenEdges/SystemTest_macroBandsShareTheScreenEdges_automationCommands.js b/tests/SystemTest_macroBandsShareTheScreenEdges/SystemTest_macroBandsShareTheScreenEdges_automationCommands.js
+new file mode 100644
+index 0000000000..2c586b4669
+--- /dev/null
++++ b/tests/SystemTest_macroBandsShareTheScreenEdges/SystemTest_macroBandsShareTheScreenEdges_automationCommands.js
+@@ -0,0 +1,145 @@
++// A HIGH-LEVEL "macro" test: the test IS its macro, which the harness compiles and starts once the world is reset.
++// What THIS test does is the mandatory `intent`, `scenario`, `assertions` and `provenance` string fields on its
++// metadata file (SystemTest_macroBandsShareTheScreenEdges.js); HOW macro tests work in general is documented on
++// AutomatorPlayer._startTheTestsMacro.
++var SystemTest_macroBandsShareTheScreenEdges_automationCommands;
++
++SystemTest_macroBandsShareTheScreenEdges_automationCommands = {
++    "mainMacroSource":
++`theTest_InputEvents_Macro = ->
++  # BANDS SHARE THE SCREEN'S EDGES AS THEY SHARE A WINDOW'S. The desktop's docks are the docks every host has
++  # (EdgeDocks), so what holds at a window's edge holds at the screen's: the top and bottom bands run across the
++  # whole screen and the side ones stand between them; a band changes side by its own "Dock" row and leaves by its
++  # "Float" row; a second frame docked at a side joins it nearer the desktop's middle and the first stays; ANY
++  # window docks, a document as much as a toolbar; and a band collapsed by its strip's piece gives its room up. At every change the room the bands leave is the room what
++  # stands on the desktop stands in (WorldWdgt.workArea): the icons follow its top-left corner, the clock its
++  # top-right one and the bin its bottom-right one, and when the last band has left everything is where it stood.
++  parkingSpot = new Point 1300, 640
++  park = => @syntheticEventsMouseMove_InputEvents parkingSpot, "no button"
++  boxText = (aRectangle) -> [aRectangle.left(), aRectangle.top(), aRectangle.width(), aRectangle.height()].join()
++  placeText = (widgets) -> (each.left() + "@" + each.top() for each in widgets).join " "
++
++  # FIXTURE: the desktop's furniture, each built as WorldWdgt.createDesktop builds it (the clock, the bin's opener,
++  # two icons); a Slides window; three floating windows to dock: a paint toolbox and a text bar, each in the window
++  # that hugs it, and a small document window. Building them is not user input.
++  clock = new AnalogClockWdgt
++  clock.setExtent new Point 88, 88
++  world.add clock, layoutSpec: clock.cornerSpec
++  binOpener = new BinOpenerWdgt
++  world.add binOpener, layoutSpec: binOpener.cornerSpec
++  docsIcon = AppLauncherWdgt.addToDesktop "SimpleDocumentApp"
++  sheetsIcon = AppLauncherWdgt.addToDesktop "SpreadsheetApp"
++  slides = world.openFrameWith (new SlideWdgt), (new Point 520, 400), (new Point 640, 300)
++  toolbox = world.openFrameHuggingPayload (new PaintToolbarWdgt), new Point 420, 200
++  textBar = world.openFrameHuggingPayload (new TextToolbarWdgt), new Point 640, 740
++  note = world.openFrameWith (new DocumentWdgt), (new Point 300, 210), (new Point 1300, 260)
++  built = [clock, binOpener, docsIcon, sheetsIcon, slides, toolbox, textBar, note]
++  yield "waitNoInputsOngoing"
++  park()
++  yield "waitNoInputsOngoing"
++  docks = -> world.edgeDocks()
++  inset = docks().bandInset()
++  standing = -> [placeText([docsIcon, sheetsIcon]), boxText(slides.bounds), boxText(clock.bounds), boxText(binOpener.bounds), boxText(world.workArea())].join " | "
++  asFound = standing()
++  iconsAsFound = ([each.left(), each.top()] for each in [docsIcon, sheetsIcon])
++  clockAsFound = clock.bounds
++  binAsFound = binOpener.bounds
++  iconsMovedBy = (dx, dy) -> ((each[0] + dx) + "@" + (each[1] + dy) for each in iconsAsFound).join " "
++  # a band's own row pressed: a right click on its strip opens the menu of what stands there, one row per widget,
++  # the row standing for the band opens the band's own menu, then each row named, in turn
++  pressBandRows_InputEvents_Macro = (band, rows) ->
++    @openMenuOf_InputEvents band.bar
++    yield "waitNoInputsOngoing"
++    @moveToRowOfMenuStandingForAndClick_InputEvents @getMostRecentlyOpenedMenu(), band
++    yield "waitNoInputsOngoing"
++    for row in rows
++      @moveToItemOfMenuAndClick_InputEvents @getMostRecentlyOpenedMenu(), row
++      yield "waitNoInputsOngoing"
++    park()
++    yield "waitNoInputsOngoing"
++
++  # 1) THE TEXT BAR TO THE TOP EDGE, THEN THE TOOLBOX TO THE LEFT ONE, each carried by its title strip and held
++  #    still over the middle of the desktop's offer strip past the dwell, then released.
++  topPoint = docks().offerBoxAt("top").center().round()
++  leftPoint = docks().offerBoxAt("left").center().round()
++  @assertValuesEqual "the desktop offers its top and its left edge at the two hold points", "top,left", [docks().sideOfferedAt(topPoint), docks().sideOfferedAt(leftPoint)].join()
++  dwellDragWindowByTitleToEmbed_InputEvents_Macro textBar, topPoint
++  yield "waitNoInputsOngoing"
++  dwellDragWindowByTitleToEmbed_InputEvents_Macro toolbox, leftPoint
++  yield "waitNoInputsOngoing"
++  park()
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "each is a band of the side its release named", "true,top,true,left", [docks().framesAt("top")[0] is textBar, textBar.layoutSpec.side, docks().framesAt("left")[0] is toolbox, toolbox.layoutSpec.side].join()
++  @assertValuesEqual "the top band runs across the whole screen, the band inset in from its edges", [inset, inset, world.width() - 2 * inset, textBar.height()].join(), boxText textBar.bounds
++  @assertValuesEqual "the left band stands below it, a band inset apart, down to the screen's bottom edge", [inset, textBar.bottom() + inset, toolbox.width(), world.bottom() - inset - (textBar.bottom() + inset)].join(), boxText toolbox.bounds
++  room = world.workArea()
++  @assertValuesEqual "the room left starts at the left band's right edge and the top band's bottom edge", [toolbox.right(), textBar.bottom(), world.right() - toolbox.right(), world.bottom() - textBar.bottom()].join(), boxText room
++  @assertValuesEqual "the icons moved over and down with the room's top-left corner; the clock moved down with its top-right one; the bin stands where it stood", [iconsMovedBy(room.left(), room.top()), boxText(clockAsFound.translateBy new Point 0, room.top()), boxText(binAsFound)].join(" | "), [placeText([docsIcon, sheetsIcon]), boxText(clock.bounds), boxText(binOpener.bounds)].join(" | ")
++  yield "waitForScreenshotReady"
++  # image_0: the text bar a band across the screen's top, the toolbox a band down its left below it; the icons
++  # and the clock moved in from the two bands.
++  takeScreenshot_InputEvents_Macro "SystemTest_macroBandsShareTheScreenEdges_image_0"
++
++  # 2) EACH CHANGES SIDE BY ITS OWN ROW: the toolbox "Dock", "Right"; the text bar "Dock", "Bottom". The same
++  #    frames, in the other slots; the room follows.
++  pressBandRows_InputEvents_Macro toolbox, ["Dock", "Right"]
++  pressBandRows_InputEvents_Macro textBar, ["Dock", "Bottom"]
++  @assertValuesEqual "the same frames stand at the other sides, and the first two sides hold none", "true,true,0,0", [docks().framesAt("right")[0] is toolbox, docks().framesAt("bottom")[0] is textBar, docks().framesAt("left").length, docks().framesAt("top").length].join()
++  @assertValuesEqual "the bottom band runs across the whole screen; the right band stands above it, from the screen's top edge", [boxText(new Rectangle inset, world.bottom() - inset - textBar.height(), world.right() - inset, world.bottom() - inset), boxText(new Rectangle world.right() - inset - toolbox.width(), inset, world.right() - inset, textBar.top() - inset)].join(" | "), [boxText(textBar.bounds), boxText(toolbox.bounds)].join(" | ")
++  room = world.workArea()
++  @assertValuesEqual "the room left ends at the right band's left edge and the bottom band's top edge", [0, 0, toolbox.left(), textBar.top()].join(), boxText room
++  @assertValuesEqual "the icons are back where they stood; the clock moved in from the right band; the bin moved in from both", [iconsMovedBy(0, 0), boxText(clockAsFound.translateBy new Point room.right() - world.right(), 0), boxText(binAsFound.translateBy new Point room.right() - world.right(), room.bottom() - world.bottom())].join(" | "), [placeText([docsIcon, sheetsIcon]), boxText(clock.bounds), boxText(binOpener.bounds)].join(" | ")
++  yield "waitForScreenshotReady"
++  # image_1: the toolbox a band down the screen's right edge, the text bar a band across its bottom; the clock
++  # and the bin moved in from them, the icons back at the top left.
++  takeScreenshot_InputEvents_Macro "SystemTest_macroBandsShareTheScreenEdges_image_1"
++
++  # 3) ANY WINDOW DOCKS, AND A SECOND BAND JOINS ITS SIDE: the document window, carried by its title strip and
++  #    held over the desktop's right offer, which the toolbox holds. It joins nearer the desktop's middle, and
++  #    the toolbox stays where it stood.
++  toolboxDocked = boxText toolbox.bounds
++  rightPoint = docks().offerBoxAt("right").center().round()
++  @assertValuesEqual "the desktop offers its right edge at the hold point, over the band that side holds", "right", docks().sideOfferedAt rightPoint
++  dwellDragWindowByTitleToEmbed_InputEvents_Macro note, rightPoint
++  yield "waitNoInputsOngoing"
++  park()
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the document is the right side's second band, after the toolbox, which stands where it stood", ["true,true,true", toolboxDocked].join(" | "), [[docks().framesAt("right")[0] is toolbox, docks().framesAt("right")[1] is note, note.layoutSpec.rank > toolbox.layoutSpec.rank].join(), boxText(toolbox.bounds)].join(" | ")
++  @assertValuesEqual "it stands beside the toolbox, a band inset nearer the middle, between the same two edges, a band as any: no close piece, no resize handle", [toolbox.left() - inset, toolbox.top(), toolbox.bottom(), true, false].join(), [note.right(), note.top(), note.bottom(), !note.closeButton?, note.resizer.isVisible].join()
++  @assertValuesEqual "the room left ends at the document's left edge now", note.left(), world.workArea().right()
++  yield "waitForScreenshotReady"
++  # image_2: the document a band beside the toolbox at the screen's right edge, the text bar across the bottom;
++  # the clock and the bin moved in further.
++  takeScreenshot_InputEvents_Macro "SystemTest_macroBandsShareTheScreenEdges_image_2"
++
++  # 3b) A BAND COLLAPSED BY ITS STRIP'S PIECE GIVES ITS ROOM TO THE DESKTOP, as at a window's edge it gives it to
++  #     the window's content: the document band collapses to its strip, the room's right edge moves out by what the
++  #     band gave up, and the clock and the bin with it. Pressed again, all is as it was.
++  roomBeforeCollapse = world.workArea()
++  clockLeftBefore = clock.left()
++  binLeftBefore = binOpener.left()
++  noteWidthBefore = note.width()
++  toolboxBeforeCollapse = boxText toolbox.bounds
++  @moveToAndClick_InputEvents note.collapseUncollapseSwitchButton
++  yield "waitNoInputsOngoing"
++  park()
++  yield "waitNoInputsOngoing"
++  gave = noteWidthBefore - note.width()
++  @assertValuesEqual "collapsed, the document band is narrower and stands beside the toolbox still; the room's right edge, the clock and the bin each moved out by what the band gave up [collapsed, gave room, beside the toolbox | the room's right edge, the clock, the bin, each moved by]", ["true,true,true", [gave, gave, gave].join()].join(" | "), [[!!note.contents.collapsed, gave > 0, note.right() is toolbox.left() - inset].join(), [world.workArea().right() - roomBeforeCollapse.right(), clock.left() - clockLeftBefore, binOpener.left() - binLeftBefore].join()].join " | "
++  @moveToAndClick_InputEvents note.collapseUncollapseSwitchButton
++  yield "waitNoInputsOngoing"
++  park()
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "pressed again, the band, the room, the clock and the bin are as they were, and the toolbox never moved", [false, noteWidthBefore, boxText(roomBeforeCollapse), clockLeftBefore, binLeftBefore, toolboxBeforeCollapse].join("|"), [!!note.contents.collapsed, note.width(), boxText(world.workArea()), clock.left(), binOpener.left(), boxText(toolbox.bounds)].join "|"
++
++  # 4) EACH LEAVES BY ITS "Float" ROW, and when the last has left the desktop is as it was found.
++  pressBandRows_InputEvents_Macro note, ["Float"]
++  @assertValuesEqual "floated, the document is a window on the desktop again and the room ends at the toolbox", "true,true," + toolbox.left(), [note.parent is world, !note.dockHost()?, world.workArea().right()].join()
++  pressBandRows_InputEvents_Macro toolbox, ["Float"]
++  pressBandRows_InputEvents_Macro textBar, ["Float"]
++  @assertValuesEqual "all three floated, no band stands, and the icons, the Slides window, the clock, the bin and the room are as found", [0, asFound].join(" | "), [docks().frames().length, standing()].join(" | ")
++  @assertValuesEqual "none of it left a step to undo", false, world.canUndo()
++
++  each.fullDestroy() for each in built when !each.destroyed
++  yield "waitNoInputsOngoing"`
++};
+diff --git a/tests/SystemTest_macroSubMenuDroppedIntoPanelPinsItself/SystemTest_macroSubMenuDroppedIntoPanelPinsItself.js b/tests/SystemTest_macroSubMenuDroppedIntoPanelPinsItself/SystemTest_macroSubMenuDroppedIntoPanelPinsItself.js
+index d625ebce2f..481183aa17 100644
+--- a/tests/SystemTest_macroSubMenuDroppedIntoPanelPinsItself/SystemTest_macroSubMenuDroppedIntoPanelPinsItself.js
++++ b/tests/SystemTest_macroSubMenuDroppedIntoPanelPinsItself/SystemTest_macroSubMenuDroppedIntoPanelPinsItself.js
+@@ -8,7 +8,7 @@ SystemTest_macroSubMenuDroppedIntoPanelPinsItself = {
+     "description": "Macro test: a cascading sub-menu that is float-dragged out of its parent menu and carried into a PanelWdgt becomes furniture at the GRAB and, after the deliberate-embed dwell, a CARD inside that panel -- so it survives the later dismissal of the parent menu, wearing the card manifestation instead of the menu one.",
+     "intent": "Verify the two rules a menu carried into a container now obeys. (1) GRAB PINS (program ruling C8): FrameWdgt._reactToBeingGrabbed takes a transient frame's lifetime to 'persistent' the moment the hand lifts it, so it leaves the world's click-outside watchers there and then -- what the drop decides is no longer WHETHER it survives. (2) A frame is the DELIBERATE-EMBED payload class (drag-embed spec \u00a74/\u00a76), which now holds for every frame, menus included: the release embeds only after a dwell over the candidate, and an unarmed release would land the menu on the WORLD at the release point. What the container then decides is the MANIFESTATION: skin is f(lifetime, parentage) (program ruling C4), so persistent-and-nested is a CARD -- flat body, internal-window strip, no shadow -- where persistent-on-the-desktop would be a window. The contrast that makes this non-trivial: the same carry released without the dwell keeps the menu, but on the desktop and as a window.",
+     "scenario": "Put an empty PanelWdgt on the right of the desktop as a drop target. Open the world (desktop) menu at the top-left, then its 'Demo' item to cascade the 'make a widget' sub-menu, and screenshot it beside the waiting panel. Press-and-hold the sub-menu's header and carry it on top of the panel WITHOUT releasing, screenshotting it mid-drag (floating, unclipped, overflowing the panel, already wearing the window manifestation it took at the grab). Linger past the arming dwell, then release to embed it in the panel, and screenshot it as a card inside (now clipped by the panel), the world menu still open. Then dismiss the world menu with a click on the bare desktop and screenshot -- the carried menu is still there.",
+-    "assertions": "image_1: the world menu is open with its 'make a widget' sub-menu cascading to the right, and an empty panel waits further right -- the starting arrangement. image_2: the menu is captured MID-DRAG (mouse button held) on top of the panel -- persistent since the grab, so it already wears the window bar and body; while floating it is a hand-child drawn UNCLIPPED, so it overflows the panel's bottom edge, and the dwell charge ring below it is empty because the move that brought it here just re-anchored the linger. image_3: after the arming dwell the release EMBEDDED it: it is a child of the panel, CLIPPED at the panel's edge (no longer overflowing, unlike image_2) and wearing the CARD manifestation (flat skin, internal strip, no shadow), while the world menu is STILL open at the left. image_4: after a click on the bare desktop dismissed the world menu, the 'make a widget' menu SURVIVES inside the panel -- a still-transient menu would have died with its parent, so its survival proves the grab made it furniture.",
++    "assertions": "image_1: the world menu is open with its 'make a widget' sub-menu cascading to the right, and an empty panel waits further right -- the starting arrangement. image_2: the menu is captured MID-DRAG (mouse button held) on top of the panel -- persistent since the grab, so it already wears the window bar and body; while floating it is a hand-child drawn UNCLIPPED, so it overflows the panel's bottom edge, and, held past the dwell, the drop is armed: its label stands above the menu, which hangs past the screen's bottom edge. image_3: after the arming dwell the release EMBEDDED it: it is a child of the panel, CLIPPED at the panel's edge (no longer overflowing, unlike image_2) and wearing the CARD manifestation (flat skin, internal strip, no shadow), while the world menu is STILL open at the left. image_4: after a click on the bare desktop dismissed the world menu, the 'make a widget' menu SURVIVES inside the panel -- a still-transient menu would have died with its parent, so its survival proves the grab made it furniture.",
+     "provenance": "Migrated from the recorded SystemTest_subMenuDroppedIntoPanelImmediatelyPinsItself (553 cmds, 4 screenshots -> kept as 4, faithfully following the original's beats). Reworked at Plan 1 P4 of docs/plans/frame-lifetime-and-docking-plan.md, which moved the pin from the drop to the GRAB (C8) and made every frame a deliberate-embed payload (\u00a72.4): the drag gained the arming linger the window-drop family already uses, and the four references were recaptured for the window/card manifestations C4 derives. Mechanic in src/: WorldWdgt world menu -> the 'Demo' item opens popUpDemoMenu, the sub-menu titled 'make a widget'; pressing-and-dragging it by its title strip float-grabs the whole frame (a press on its body would hit a menu item instead) and FrameWdgt._reactToBeingGrabbed takes it persistent; ActivePointerWdgt._updateDragEmbedStateMachine arms on the frozen hold and drop then embeds it under the PanelWdgt (_acceptsDrops true). The four-beat arc is reproduced exactly, including the MID-DRAG shot (floating, unclipped) vs the DROP shot (clipped, card skin) -- that transition is the visible tell that it went from being-carried to contained. The mid-drag frame uses the held-button capture idiom (moveToAndMouseDown -> move-while-held -> screenshot -> linger -> mouse-up). Distinct from macroMenuPinnedByHeaderClick (pins via an explicit header CLICK, stays on the desktop) and from macroGrabbedMenuStaysOnDesktop (the same grab, released on the bare desktop). No new verb.",
+     "tags": [
+         "macro",
+diff --git a/tests/SystemTest_macroSubMenuDroppedIntoPanelPinsItself/SystemTest_macroSubMenuDroppedIntoPanelPinsItself_automationCommands.js b/tests/SystemTest_macroSubMenuDroppedIntoPanelPinsItself/SystemTest_macroSubMenuDroppedIntoPanelPinsItself_automationCommands.js
+index 54f60c1b62..dc6552351d 100644
+--- a/tests/SystemTest_macroSubMenuDroppedIntoPanelPinsItself/SystemTest_macroSubMenuDroppedIntoPanelPinsItself_automationCommands.js
++++ b/tests/SystemTest_macroSubMenuDroppedIntoPanelPinsItself/SystemTest_macroSubMenuDroppedIntoPanelPinsItself_automationCommands.js
+@@ -36,22 +36,26 @@ SystemTest_macroSubMenuDroppedIntoPanelPinsItself_automationCommands = {
+   # PIN it in place); while floating it is a hand-child drawn UNCLIPPED.
+   headerGrab = @titleGrabPoint subMenu
+   step_Macro "press the sub-menu's header strip and carry it over the panel, the button held, then linger and release",
+-    why: "the subject is the sub-menu floating unclipped over the panel mid-drag, screenshot before the dwell-armed release embeds it"
++    why: "the subject is the sub-menu floating unclipped over the panel mid-drag, screenshot once the dwell has armed the drop and before the release embeds it"
+     events: ->
+       @pressMustLandOn headerGrab.piece
+       @moveToAndMouseDown_InputEvents headerGrab.point
+       yield "waitNoInputsOngoing"
+-      @syntheticEventsMouseMove_InputEvents (@screenPointAtFractionOf panel, [0.5, 0.1]), "left button", 700
++      carriedTo = @screenPointAtFractionOf panel, [0.5, 0.1]
++      @syntheticEventsMouseMove_InputEvents (carriedTo.subtract new Point 3, 0), "left button", 700
++      yield "waitNoInputsOngoing"
++      # LINGER past dwellToArmMs, then a nudge inside the grab threshold: the event the dwell arms at. A frame is a
++      # deliberate-embed payload: without the dwell the release would land it on the WORLD at the release point instead
++      # of embedding it. The linger is a NON-SCALED numeric yield (real wall-clock) so it arms at every replay speed.
++      yield 600
++      @syntheticEventsMouseMove_InputEvents carriedTo, "left button", 200
+       yield "waitNoInputsOngoing"
+       # image_2: the sub-menu MID-DRAG on top of the panel (button STILL held), floating and UNCLIPPED -- it overflows the
+-      # panel's bottom edge because it is not yet contained -- before the drop. The move just re-anchored the dwell, so the
+-      # charge ring beneath it is empty.
++      # panel's bottom edge because it is not yet contained -- before the drop. Held past the dwell, the drop is armed:
++      # its label stands above the menu, which hangs past the screen's bottom edge. (Armed is the state to picture:
++      # before it the charge ring shows how long the hold has lasted, which no two playback speeds picture alike.)
+       takeScreenshot_InputEvents_Macro "SystemTest_macroSubMenuDroppedIntoPanelPinsItself_image_2"
+-      # LINGER past dwellToArmMs, then release. A frame is a deliberate-embed payload: without the dwell the release would
+-      # land it on the WORLD at the release point instead of embedding it. The linger is a NON-SCALED numeric yield (real
+-      # wall-clock) so it arms at every replay speed, and the release itself is the evaluation point that arms it ->
+-      # ActivePointerWdgt.drop re-parents it under the panel, which now CLIPS it.
+-      yield 600
++      # the release: ActivePointerWdgt.drop re-parents it under the panel, which now CLIPS it.
+       @syntheticEventsMouseUp_InputEvents()
+       yield "waitNoInputsOngoing"
+   # the pointer rests where it stands, long enough for the tooltip of what is under it (a mouse; a finger rests nowhere)

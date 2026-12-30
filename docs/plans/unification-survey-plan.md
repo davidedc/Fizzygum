@@ -5,7 +5,7 @@
 > on the owner's request and ordered by win against effort. Each item is a proposal with its
 > evidence. Four items are done, and one step of another and part of its next; a fifth is done
 > within today's click and drag; one the owner declined; one is ruled, its first slice done;
-> what §1 left is done; the rest are unruled (STATUS, below).
+> what §1 left is done; §7 is ruled and planned; the rest are unruled (STATUS, below).
 >
 > **Relation to the earlier surveys.** The four cleanup surveys
 > (`docs/archive/top-10-cleanups-plan.md` and its rounds 2 to 4, 2026-11-11 to 2026-11-15) asked
@@ -16,7 +16,7 @@
 > four. Nine items take up, or bear on, something already filed in `docs/BACKLOG.md` or in an
 > open plan, and each says which (§1, §5, §6, §7, §8, §9, §10, §11, §12).
 >
-> **STATUS (2026-12-29).** Authored and filed 2026-12-22. §1's step 1 is done, and of its
+> **STATUS (2026-12-30).** Authored and filed 2026-12-22. §1's step 1 is done, and of its
 > step 2 a move, a resize and a turn within one surface, and a delete; §2, §3, §4 and §9 are
 > done, and §5's first run (5a), by
 > `docs/archive/toolbar-rosters-as-data/toolbar-rosters-as-data-plan.md`; of its second run
@@ -30,6 +30,9 @@
 > `docs/archive/commands-as-rows/commands-as-rows-plan.md`;
 > what §1 left (a move between surfaces, one history class) the owner ruled on 2026-12-29, and
 > it is done (2026-12-29), by `docs/archive/one-order-of-undo/one-order-of-undo-plan.md`;
+> §7 the owner ruled on 2026-12-30 (the screen's edges take docks, the desktop makes room, any
+> window docks there, 8 px in from the edge), and it is PLANNED, not executed:
+> `docs/plans/screen-edge-docks/screen-edge-docks-plan.md`;
 > no other item is ruled or started. The owner asked for a survey of opportunities "organised by win / effort"; which items are taken, and in
 > what order, is the owner's to say. §19 has the order this survey suggests.
 >
@@ -657,6 +660,13 @@ and `grep -rn 'new CommandSpec' Fizzygum/src --include='*.coffee'`.
 
 **Win** Medium to High. **Effort** Medium to Large.
 **Owner ruling first:** the world's arrange precedence.
+**Owner ruling:** RULED (2026-12-30), from pictures and three pages to try. The screen's edges take
+docks; the desktop makes room for a band, and gives the room back; any window docks there, as on a
+window's edge; a band stands 8 px in from the screen's edge.
+**STATUS: RULED and PLANNED, not executed (2026-12-30):**
+`docs/plans/screen-edge-docks/screen-edge-docks-plan.md`, the authority where the two differ (the
+seam is an object a host answers, its bands derived from the host's children; and a docked window
+comes back out as the window it was, at a window's edge too). What follows is the item as surveyed.
 
 **In plain words.** A toolbar can dock on the side of a window, and all the code that makes
 that work lives inside the window class. The layout rule a docked toolbar carries already says

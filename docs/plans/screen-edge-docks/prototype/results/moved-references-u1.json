@@ -1,0 +1,6 @@
+[
+  {"test":"SystemTest_macroCodeBrowserWalksPackageClassCategoryMethod","shot":"image_1","pointer":"finger","dpr":1,"before":"df8f842fbf36203bdb861604910b7c5f715a492a4f873606fe83922e6ca4b05b","after":"0697e0cc190d8c83057cf5788cee5c1d8ce382dc7d51c02ecc02fcc9ce2bbc43"},
+  {"test":"SystemTest_macroCodeBrowserWalksPackageClassCategoryMethod","shot":"image_1","pointer":"finger","dpr":2,"before":"92dead85b577272996d8772ddeb7b9425e002f96ed56ffb4d781e50b81f0a935","after":"343f720408089f798b247d8a2aee5118a1d57a3f05eb29ae947068180342ae1b"},
+  {"test":"SystemTest_macroCodeBrowserWalksPackageClassCategoryMethod","shot":"image_1","pointer":"mouse","dpr":1,"before":"df8f842fbf36203bdb861604910b7c5f715a492a4f873606fe83922e6ca4b05b","after":"0697e0cc190d8c83057cf5788cee5c1d8ce382dc7d51c02ecc02fcc9ce2bbc43"},
+  {"test":"SystemTest_macroCodeBrowserWalksPackageClassCategoryMethod","shot":"image_1","pointer":"mouse","dpr":2,"before":"92dead85b577272996d8772ddeb7b9425e002f96ed56ffb4d781e50b81f0a935","after":"343f720408089f798b247d8a2aee5118a1d57a3f05eb29ae947068180342ae1b"}
+]

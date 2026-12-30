@@ -1,0 +1,16 @@
+A window docked comes back out as the window it was
+
+A frame that arrives at a dock from somewhere (a window on the desktop,
+a frame on the hand) has its extent recorded on its spec
+(EdgeDockLayoutSpec.extentAtArrival, written by EdgeDocks._specFor;
+arriving collapsed, the extent it keeps to open at), and takes it back
+as it leaves the slot, by its strip or by its "Float" row. Until now it
+left wrapped round its payload as the band had shaped it: as tall as
+the screen from a screen edge, as tall as the host from a window's.
+
+A re-side keeps the record and a save carries it. A band its host
+builds in place has none and leaves as before, and so does a band
+lifted out while collapsed, which leaves as the bar it is.
+
+This holds at a window's edge as at the screen's. No gate's number
+moves.

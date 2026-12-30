@@ -1,0 +1,24 @@
+Tests: a window docks at a screen edge and the desktop makes room
+
+Five new tests. AWindowDocksAtAScreenEdge: the offer at two edges with
+its wash and its words whole on the screen, the band a gap in from the
+edge, the room made for it, a move beside it undone and redone, the
+room given back at the lift, and no step of undo left by the dock or
+the lift. BandsShareTheScreenEdges: bands at several edges and two at
+one, a change of side, a band collapsed and opened, each leaving by its
+"Float" row. AWindowsOwnEdgeWinsOverTheScreens: a window lying along
+the screen edge, its own edge and the screen's.
+ADesktopWithBandsIsSavedAndLoaded: the bands, the room and what stands
+in it come back, and nothing is moved over twice.
+AToolboxAtAScreenEdgeWorksForThePerson: a tool taken there is the
+person's, and no tool is handed over.
+
+DockPreviewIsTheBandItMakes' first picture shows the armed label inside
+the screen. SubMenuDroppedIntoPanelPinsItself pictures the carried menu
+armed, its label above it, where it pictured the menu mid-charge: the
+ring stands on the screen now, and how far it has filled follows the
+playing speed.
+
+The serialization rig's teardown fixture declares the drag affordances
+by the carried box. The menu sweep gains a root, a band at a screen
+edge: the band's own rows are fired with the desktop for host.

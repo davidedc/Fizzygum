@@ -1,0 +1,743 @@
+diff --git a/buildSystem/check-complexity-ratchets.js b/buildSystem/check-complexity-ratchets.js
+index 835eab68..54948475 100644
+--- a/buildSystem/check-complexity-ratchets.js
++++ b/buildSystem/check-complexity-ratchets.js
+@@ -230,7 +230,14 @@ const METHOD_CEILINGS = {
+   // Raised 166 -> 168 on 2026-12-29 under the same ruling (the one-order-of-undo plan, U2): redoSubject, what a redo
+   // acts on, which can be another keeper than the undo's once an undo takes the newest step in a reach whoever keeps
+   // it; and _historySubject, the one core the two subjects share.
+-  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 168 },
++  // Raised 168 -> 175 on 2026-12-30 under the same ruling (docks at the screen's edge, U2): the desktop is a dock
++  // host. edgeDocks, the one answer that makes it one; workArea, the room its bands leave, which everything placed
++  // by the desktop's box reads; its arrange (_reLayout) and _reLayoutEdgeBands, which place the bands and lay the
++  // desktop out again where that room changed; the two structural seats a host has, _addNoSettle (the add's
++  // dockSide option) and _reactToChildRemoved (a band's leaving, seen by the room it leaves behind); and
++  // dragAffordancePlaceBy, where the charging ring and the armed label stand by what the hand carries so that they
++  // show at a screen edge too, the one place of a rule the ring and the label's reconciler both ask.
++  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 175 },
+   // raised 74 -> 77 on 2026-11-27 under the owner's standing ruling of 2026-11-16 (the right shape over the count; the
+   // inspector-browser plan's U4): a gesture whose first click opened a thing apart consumes its later clicks, and the hand
+   // is where presses and releases are decided — noteClickActsForItsGesture (a button's opening click tells the hand),
+diff --git a/src/ActivePointerWdgt.coffee b/src/ActivePointerWdgt.coffee
+index 0abcc5ae..a3886b5d 100644
+--- a/src/ActivePointerWdgt.coffee
++++ b/src/ActivePointerWdgt.coffee
+@@ -635,12 +635,14 @@ class ActivePointerWdgt extends Widget
+   # consulted BEFORE the ordinary drop climb below. Only a FRAME is ever offered a band (a band
+   # holds chrome, not loose content), and a host never offers one to something it lives inside.
+   # The point is handed to each host in ITS OWN plane, so a host inside a rotated island answers
+-  # about the band the user is actually pointing at.
++  # about the band the user is actually pointing at. The climb ends at the DESKTOP, a host too
++  # (WorldWdgt.edgeDocks), asked last: a window's own edge under the pointer wins over the
++  # screen's, and a frame held at a screen edge is offered that edge whatever lies there.
+   _dockBandUnderPointerFor: (payload) ->
+     payloadPolicy = payload._dropPolicyProxy()
+     return undefined unless payloadPolicy.isFrame?()
+     wdgt = @topWdgtUnderPointer()
+-    while wdgt? and wdgt isnt world
++    while wdgt?
+       if wdgt.edgeDocks? and not payloadPolicy.isAncestorOf wdgt
+         side = wdgt.edgeDocks().sideOfferedAt wdgt.screenPointToMyPlane @position()
+         return {host: wdgt, side: side} if side?
+@@ -744,15 +746,16 @@ class ActivePointerWdgt extends Widget
+       style = if @dragEmbedCandidate? then Highlight.candidateOutlineStyle() else Highlight.reluctantOutlineStyle()
+       world.widgetsToBeHighlighted.set outlineTarget, style
+ 
+-    # Affordance anchor: just BELOW the carried payload's bottom edge. The payload hangs from / around
+-    # the cursor, and the hand paints OVER the world's ephemeral overlays, so a cursor-anchored ring/label
+-    # would be hidden behind it — anchor them below the payload so they stay visible and follow the drag.
+-    affordanceTop = payload.bottom() + 6
++    # Affordance anchor: WHAT I CARRY. The payload hangs from / around the cursor, and the hand paints OVER
++    # the world's ephemeral overlays, so a cursor-anchored ring/label would be hidden behind it: the ring and
++    # the label each declare the payload's box, and stand by it where the world says they show
++    # (WorldWdgt.dragAffordancePlaceBy: just below it, and on the screen), following the drag.
++    carriedBox = payload.bounds
+ 
+     # 2. charging ring — window payload, over a candidate, not yet armed
+     if isFrame and @dragEmbedCandidate? and not @dragEmbedArmed
+       world.dragEmbedChargeRingDeclared =
+-        centerPoint: new Point(payload.left() + 12, affordanceTop + 11)
++        carriedBox: carriedBox
+         lingerOriginEventTime: @dragEmbedLingerOriginEventTime
+         lingerOriginWallTime: @dragEmbedLingerOriginWallTime
+     else
+@@ -763,7 +766,7 @@ class ActivePointerWdgt extends Widget
+       candidateTitle = @_dragEmbedCandidateTitle()   # hoisted out of the string so the ref is visible
+       bandSide = @dragEmbedDockBand?.side            # ditto
+       world.dragEmbedLabelDeclared =
+-        point: new Point(payload.left(), affordanceTop)
++        carriedBox: carriedBox
+         text: if bandSide? then "Drop to dock at the #{bandSide} of '#{candidateTitle}'" else "Drop to insert into '#{candidateTitle}'"
+     else
+       world.dragEmbedLabelDeclared = undefined
+diff --git a/src/DragChargingRingWdgt.coffee b/src/DragChargingRingWdgt.coffee
+index 313fa54a..30192e02 100644
+--- a/src/DragChargingRingWdgt.coffee
++++ b/src/DragChargingRingWdgt.coffee
+@@ -31,13 +31,15 @@ class DragChargingRingWdgt extends Widget
+     @appearance = new DragChargingRingAppearance @
+     @ringSteps = WorldWdgt.preferencesAndSettings.dwellRingSteps
+ 
+-  # Reposition at the cursor and recompute the fill from ELAPSED time. Called every cycle the ring is
+-  # declared. @_changed() only on a quantised step change (paint stays read-only); bounds re-applied
+-  # only when the cursor actually moved (no spurious dirties during a still hold).
++  # Reposition by what the hand carries (the box it declares; where by it, the world says:
++  # WorldWdgt.dragAffordancePlaceBy, asked for the cell I stand in, my 22 across and a pixel each side) and
++  # recompute the fill from ELAPSED time. Called every cycle the ring is declared. @_changed() only on a
++  # quantised step change (paint stays read-only); bounds re-applied only when my place actually moved (no
++  # spurious dirties during a still hold).
+   updateChargeDeclaration: (decl) ->
+     @lingerOriginEventTime = decl.lingerOriginEventTime
+     @lingerOriginWallTime = decl.lingerOriginWallTime
+-    c = decl.centerPoint
++    c = (world.dragAffordancePlaceBy decl.carriedBox, new Point 24, 22).add new Point 12, 11
+     unless @_lastRingCenter? and @_lastRingCenter.equals c
+       @_applyGrantedBounds new Rectangle(c.x - 11, c.y - 11, c.x + 11, c.y + 11)
+       @_lastRingCenter = c
+diff --git a/src/EdgeDocks.coffee b/src/EdgeDocks.coffee
+index eaf16428..ba409f5f 100644
+--- a/src/EdgeDocks.coffee
++++ b/src/EdgeDocks.coffee
+@@ -1,7 +1,9 @@
+ # THE DOCKS ALONG A HOST'S EDGES: what a widget that takes frames in at its four edges does about them. Whoever
+ # wants a host's docks asks it for me (its edgeDocks()), and answering that is the whole of being a host: the host
+ # makes one of me at each ask, since I hold nothing but the host and read its children, so there is nothing of me to
+-# keep, to save or to copy. A WINDOW is a host (FrameWdgt): its bands stand in its body, around its content.
++# keep, to save or to copy. A WINDOW is a host (FrameWdgt): its bands stand in its body, around its content. The
++# DESKTOP is a host (WorldWdgt): its bands stand at the screen's edges, and what stands on it stands in the room they
++# leave (WorldWdgt.workArea). It answers none of the questions below, a plain box.
+ #   A BAND is a frame that is a child of my host and carries an EdgeDockLayoutSpec, and that is the whole of what
+ # docked means: I keep no list of bands, I read my host's children. The spec says WHERE (the side), HOW MUCH of the
+ # host's body the band gets, whether the dock stands ENGAGED, and the band's RANK among the bands of its side: a
+diff --git a/src/FrameWdgt.coffee b/src/FrameWdgt.coffee
+index ca4ed7fb..b9a5c4bb 100644
+--- a/src/FrameWdgt.coffee
++++ b/src/FrameWdgt.coffee
+@@ -341,9 +341,9 @@ class FrameWdgt extends ClippingWdgt
+     return @layoutSpec if @layoutSpec?.isEdgeDock?()
+     undefined
+ 
+-  # The window whose edge slot I occupy, or undefined when I am docked in none (a desktop window, a
+-  # window nested in another's content, a pop-up). PUBLIC, built on the private question above: my
+-  # payload asks it to learn whom it works for (ToolbarWdgt.hostWindow).
++  # The host whose edge slot I occupy -- a window, or the desktop -- or undefined when I am docked in
++  # none (a desktop window, a window nested in another's content, a pop-up). PUBLIC, built on the
++  # private question above: my payload asks it to learn whom it works for (ToolbarWdgt.hostWindow).
+   dockHost: ->
+     @parent if @_myEdgeDockSpec()?
+ 
+@@ -947,20 +947,25 @@ class FrameWdgt extends ClippingWdgt
+     # BinWdgt.holds (§7.5 Bug A/B) -- one _parentThroughIslands, not a bespoke check per site.
+     # Option B (latent 2): the look-through also climbs EXPLICIT sole-content islands, so an
+     # explicitly-islanded window on the desktop reads EXTERNAL (its real home is the world).
++    #   A BAND is internal on whichever host it stands: docked at the desktop's edge my parent is the
++    # world, and I am a band there as much as at a window's edge, so I wear the same look.
++    return true if @_myEdgeDockSpec()?
+     p = @_parentThroughIslands()
+     p? and p isnt world and p isnt world?.hand
+ 
+   # Am I a TOP-LEVEL WINDOW -- furniture standing on the desktop? Persistent (a transient menu or
+   # prompt is mid-gesture UI), and my real home is the world: my parent seen through any transform
+   # island I ride as its sole content (_parentThroughIslands, isInternal's look-through), so a tilted
+-  # window is one. A card and a docked band live in a real container, a frame riding the hand or
++  # window is one. A card lives in a real container, a docked band stands in a host's slot (the
++  # desktop's own included: a band at a screen edge is the desktop's furnishing, never a window on
++  # it), a frame riding the hand or
+   # parked off the tree (in the bin) stands on no desktop, and none of them is one. Visibility is not
+   # part of it: the hidden error console is a top-level window nobody sees. The world's FOCUS asks it
+   # of each frame on its desktop (WorldWdgt._deriveFocusedFrame): the frontmost visible one is the
+   # focused frame. Its SELECTION asks it too, and never names one (WorldWdgt._setEditorFocusNoSettle):
+   # a top-level window is focused, never selected.
+   isTopLevelWindow: ->
+-    @isPersistent() and @_parentThroughIslands() is world
++    @isPersistent() and @_parentThroughIslands() is world and not @_myEdgeDockSpec()?
+ 
+   #: title
+ 
+@@ -1623,8 +1628,8 @@ class FrameWdgt extends ClippingWdgt
+   # solid under a drag: my bar, my pieces, my resizer. Only while my mode engages every dock
+   # (engagesEveryEdgeDock): while I view, a band's own gestures leave it where it is, a docked
+   # document's as much as a put-away toolbar's, so a drag on a band's strip is a drag on me, and the
+-  # band's own "Dock" and "Float" rows, which ask me this, are not offered (the generic rows that
+-  # move any widget, a dev menu's "Pick up", do not ask me). While I stand in content in view
++  # band's own "Dock" and "Float" rows, which ask my docks the same, are not offered (the generic rows that
++  # move any widget, a dev menu's "Pick up", do not ask). While I stand in content in view
+   # mode the band stays docked whatever I answer: the grab funnel asks first whether I sit in
+   # view-mode content, and a drag on the band takes that content as a whole.
+   wantsDetachOfChild: (aWdgt) ->
+@@ -1768,8 +1773,8 @@ class FrameWdgt extends ClippingWdgt
+     # A BAND's own rows: where it sits, and how to stop being a band at all. They are the band's
+     # because a docked frame owns its own placement question -- the host owns only whether there is
+     # a slot to sit in (program ruling C12) and whether its band may leave the one it sits in
+-    # (wantsDetachOfChild: a viewing host keeps its bands where they are, so they are not offered).
+-    if @_myEdgeDockSpec()? and @parent?.wantsDetachOfChild? @
++    # (EdgeDocks.letsLeave: a viewing host keeps its bands where they are, so they are not offered).
++    if @dockHost()?.edgeDocks().letsLeave @
+       menu.addLine()
+       menu.addMenuItem "Dock", @, "dockSideMenu", closesUnpinnedPopUps: false, opensSubmenu: true, toolTip: ""
+       menu.addMenuItem "Float", @, "floatOutOfDock", toolTip: "leave the slot for a window on the desktop"
+@@ -1849,10 +1854,10 @@ class FrameWdgt extends ClippingWdgt
+   # I land wearing a window's skin, close piece, resize handle and top bar. I pop out IN PLACE (my
+   # payload keeps its own top-left) and my payload, docked in nothing, works for the person, like
+   # every summoned toolbar (ToolbarWdgt.hostWindow). Only while my host lets me go
+-  # (wantsDetachOfChild): a viewing host keeps me where I am, and a "Float" row pinned while it
++  # (EdgeDocks.letsLeave): a viewing host keeps me where I am, and a "Float" row pinned while it
+   # edited does nothing then.
+   floatOutOfDock: ->
+-    return unless @_myEdgeDockSpec()? and @parent?.wantsDetachOfChild? @
++    return unless @dockHost()?.edgeDocks().letsLeave @
+     payload = @contents
+     payloadPosition = payload.position()
+     payloadExtent = payload.extent()
+diff --git a/src/IconGridPanelWdgt.coffee b/src/IconGridPanelWdgt.coffee
+index 72a584f8..d01cb7b0 100644
+--- a/src/IconGridPanelWdgt.coffee
++++ b/src/IconGridPanelWdgt.coffee
+@@ -59,7 +59,9 @@ class IconGridPanelWdgt extends PanelWdgt
+   # panel), else column by column, that many to a column (the desktop). The place: the theme's grid
+   # origin, then one PITCH per column across and per row down -- the standard desktop-icon extent
+   # (the theme's cell by its two-line height) plus the gap between two columns, or two rows. The
+-  # pitch reads the theme, never an icon's extent.
++  # pitch reads the theme, never an icon's extent. The grid starts at the corner of my work area
++  # (PanelWdgt.workArea: my own corner, but for the desktop while a band stands at its left or its
++  # top edge), so a new icon never lands behind a band.
+   _iconSlotTopLeft: (slot) ->
+     if @laysIconsHorizontallyInGrid
+       column = slot % @iconsLayingInGridWrapCount
+@@ -69,7 +71,7 @@ class IconGridPanelWdgt extends PanelWdgt
+       row = slot % @iconsLayingInGridWrapCount
+     theme = WorldWdgt.theme
+     pitch = new Point theme.desktopIconCellWidth + theme.desktopIconColumnGap, theme.desktopIconHeight + theme.desktopIconRowGap
+-    @position().add(theme.desktopIconGridOrigin).add new Point column * pitch.x, row * pitch.y
++    @workArea().origin.add(theme.desktopIconGridOrigin).add new Point column * pitch.x, row * pitch.y
+ 
+   # The extent that shows `columns` x `rows` of my grid's slots whole, with no scroll bar: the
+   # grid origin's margin before the first slot and again past the last one on each axis, the icons
+diff --git a/src/StretchLayoutSpec.coffee b/src/StretchLayoutSpec.coffee
+index 30ea435b..ef6588c0 100644
+--- a/src/StretchLayoutSpec.coffee
++++ b/src/StretchLayoutSpec.coffee
+@@ -65,7 +65,7 @@ class StretchLayoutSpec extends LayoutSpec
+   # never from feature code, which states only half of a record, by the two re-takes below, or states again edges
+   # it read from one (restate).
+   recordFor: (fig, provisional = false) ->
+-    holder = fig.parent.bounds
++    holder = @_holderBoxOf fig
+     @leftFraction = (fig.left() - holder.left()) / holder.width()
+     @topFraction = (fig.top() - holder.top()) / holder.height()
+     @rightFraction = (fig.right() - holder.left()) / holder.width()
+@@ -82,7 +82,7 @@ class StretchLayoutSpec extends LayoutSpec
+   # provisional record is re-taken too, and stays provisional: letters typed before the fill drain records me
+   # need the holder to grant their box meanwhile, and the drain still re-derives the record from it.
+   reTakeExtentFor: (fig) ->
+-    holder = fig.parent.bounds
++    holder = @_holderBoxOf fig
+     @rightFraction = @leftFraction + fig.width() / holder.width()
+     @bottomFraction = @topFraction + fig.height() / holder.height()
+     return
+@@ -95,13 +95,20 @@ class StretchLayoutSpec extends LayoutSpec
+   # pulls a longer line back in nor leaves out one that slid inside. A provisional record is moved too, and stays
+   # provisional, as above.
+   reTakePlaceFor: (fig, dx) ->
+-    holder = fig.parent.bounds
++    holder = @_holderBoxOf fig
+     slide = dx / holder.width()
+     @leftFraction += slide
+     @rightFraction += slide
+     @wasPositionedSlightlyOutsidePanel = !holder.containsRectangle fig.bounds
+     return
+ 
++  # THE BOX `fig`'S EDGES ARE FRACTIONS OF: the room its holder keeps for what stands on it, where the holder says
++  # what that is (PanelWdgt.workArea: a surface's bounds; the desktop's, what the bands at its edges leave of it),
++  # else the holder's bounds. The one box every record of mine is taken in, so a record and the grant made from it
++  # (the desktop's reflow, a surface's put-back) cannot be of two boxes.
++  _holderBoxOf: (fig) ->
++    fig.parent.workArea?() ? fig.parent.bounds
++
+   # MY FOUR EDGES as one record {left, top, right, bottom}: what a surface keeps of a widget's place where it keeps
+   # a record of it (PanelWdgt.placeOf), read as recorded, never re-derived from the box I granted.
+   edges: ->
+diff --git a/src/WorldWdgt.coffee b/src/WorldWdgt.coffee
+index 15d29997..a252b5c9 100644
+--- a/src/WorldWdgt.coffee
++++ b/src/WorldWdgt.coffee
+@@ -651,6 +651,13 @@ class WorldWdgt extends IconGridPanelWdgt
+   _inLayoutMutation: false
+   _recalculatingLayouts: false
+ 
++  # THE WORK AREA WHAT STANDS ON ME WAS LAST LAID OUT BY (workArea): undefined until a reflow has run, which reads
++  # as my bounds -- no band. My arrange and a child's leaving compare it with the work area as my bands now leave
++  # it, and where the two differ the desktop is laid out again (_reLayoutDesktop, which also moves my icons by the
++  # shift of its corner). Derived state, in no file: a loaded desktop's children stand as its bands placed them,
++  # so the load states it from the bands it has just attached (_attachSnapshotChildrenNoSettle).
++  _workAreaLaidOut: undefined
++
+   macroToolkit: undefined
+ 
+   #: initialization
+@@ -1981,6 +1988,18 @@ class WorldWdgt extends IconGridPanelWdgt
+   highlightRecordsPaintedBy: (aWidget) ->
+     @_highlightRecordsByPainter.get aWidget
+ 
++  # WHERE A DRAG AFFORDANCE OF `extent` STANDS BY WHAT THE HAND CARRIES (the charging ring, the armed label; the
++  # hand declares the carried box with each): in the row just BELOW the box, from its left edge, and ON ME. A frame
++  # carried to one of my edges by its strip (my edges take docks: edgeDocks) hangs past my bottom edge or starts
++  # left of me, and its affordances with it. So where the row below would fall past my bottom edge it is the row
++  # just ABOVE the box, and the affordance is kept inside me (the one clamp, against my box): at each of my four
++  # edges the label shows whole. PURE, and PUBLIC: the ring asks it for itself
++  # (DragChargingRingWdgt.updateChargeDeclaration).
++  dragAffordancePlaceBy: (carriedBox, extent) ->
++    below = new Point carriedBox.left(), carriedBox.bottom() + 6
++    above = new Point carriedBox.left(), carriedBox.top() - 6 - extent.y
++    @_clampedPositionWithin @bounds, (if below.y + extent.y > @bottom() then above else below), extent
++
+   # Reconcile the drag-embed AFFORDANCE overlays (charging ring / armed label / lock badge) to the
+   # hand's declarative *Declared slots — created/moved/destroyed once per cycle just before paint, never
+   # recreated while they stand. All are EPHEMERALS (isEphemeral -> hit-test-excluded, snapshot-excluded).
+@@ -1998,7 +2017,7 @@ class WorldWdgt extends IconGridPanelWdgt
+       @dragEmbedChargeRingWdgt.fullDestroy()
+       @dragEmbedChargeRingWdgt = undefined
+ 
+-    # armed label — a plate below what the hand carries
++    # armed label — a plate by what the hand carries, where it shows (dragAffordancePlaceBy)
+     if @dragEmbedLabelDeclared?
+       if @dragEmbedLabelWdgt? and @dragEmbedLabelWdgt.contents isnt @dragEmbedLabelDeclared.text
+         @dragEmbedLabelWdgt.fullDestroy()
+@@ -2007,7 +2026,7 @@ class WorldWdgt extends IconGridPanelWdgt
+         @dragEmbedLabelWdgt = new ToolTipWdgt @dragEmbedLabelDeclared.text
+         @dragEmbedLabelWdgt._ephemeralOverlay = true
+         @dragEmbedLabelWdgt.openOnTheWorld()
+-      @dragEmbedLabelWdgt._applyMoveTo @dragEmbedLabelDeclared.point
++      @dragEmbedLabelWdgt._applyMoveTo @dragAffordancePlaceBy @dragEmbedLabelDeclared.carriedBox, @dragEmbedLabelWdgt.extent()
+     else if @dragEmbedLabelWdgt?
+       @dragEmbedLabelWdgt.fullDestroy()
+       @dragEmbedLabelWdgt = undefined
+@@ -2970,6 +2989,46 @@ class WorldWdgt extends IconGridPanelWdgt
+ 
+   #: layout
+ 
++  # MY DOCKS: I take frames in at the screen's four edges as a window takes them in at its own (EdgeDocks, whose
++  # header says what a host is). I answer none of the questions my docks may ask a host, so I am a plain box to
++  # them: my bounds are the body my bands share with what stands on me, I keep no margin of my own (each band
++  # stands the theme's band inset in from the screen's edge), I offer my edges always, and I have no mode that puts
++  # a band away. A frame docks by the add every arrival is (_addNoSettle below, its dockSide option), and what
++  # stands on me makes room (workArea).
++  edgeDocks: ->
++    new EdgeDocks @
++
++  # MY WORK AREA: what the bands at my edges leave of me (EdgeDocks.thicknessAt: a side with no band that counts
++  # takes nothing), so my bounds while no band stands. It is THE ROOM WHAT STANDS ON ME STANDS IN, and every reader
++  # of that room asks it (PanelWdgt.workArea lists them): the windows and loose widgets whose places I keep as
++  # fractions are placed in it and kept inside it, my icon grid starts at its corner, and the clock and the bin
++  # opener stand in its corners. So docking a band at an edge is all it takes for the desktop to make room, and
++  # the band's leaving for it to give the room back. PURE: read off my bands' specs, never off a laid-out box.
++  workArea: ->
++    docks = @edgeDocks()
++    new Rectangle @left() + docks.thicknessAt("left"), @top() + docks.thicknessAt("top"),
++      @right() - docks.thicknessAt("right"), @bottom() - docks.thicknessAt("bottom")
++
++  # MY ARRANGE: the base pass (my box, and the furniture in my work area's corners), then my bands. Where the work
++  # area is the one what stands on me was laid out by, only the bands are placed (two bands of one side may have
++  # changed places with the room unchanged). Where it differs -- a band docked, left, or changed how thick it
++  # stands, each of which marks my layout -- the whole desktop is laid out again in it (_reLayoutDesktop). Not at
++  # every pass: a reflow grants each window the place its record states and keeps it inside, which a builder still
++  # placing what it added must not meet.
++  _reLayout: (newBoundsForThisLayout) ->
++    super
++    if @workArea().equals @_workAreaLaidOut ? @bounds
++      @_reLayoutEdgeBands()
++    else
++      @_reLayoutDesktop()
++
++  # Each band that counts, driven to the box my docks answer for it (EdgeDocks.placements, which places nothing
++  # itself: laying a band out is an arrange's act), my content as tall as my work area. No band, nothing to do.
++  _reLayoutEdgeBands: ->
++    for each in @edgeDocks().placements @workArea().height()
++      each.band._reLayout each.box
++    return
++
+   # The desktop consumes its children's proportional records (position-only, in
+   # _reLayoutDesktop below) -- my COMPLETE child rule, asked by the __add seed, both drain
+   # stations, and _reLayoutDesktop itself (see Widget.consumesFractionalGeometryOf):
+@@ -3020,23 +3079,52 @@ class WorldWdgt extends IconGridPanelWdgt
+         w._rememberFractionalSituationInHoldingPanel()
+     @pendingFractionalReRecords.clear()
+ 
++  # THE DESKTOP LAID OUT IN ITS WORK AREA, whenever that area changed: the browser was resized (its handler calls
++  # this directly) or the room my bands leave changed (my arrange calls it). My bands first, against my box as it
++  # is now; then what stands on me, in the room they leave.
+   _reLayoutDesktop: ->
++    @_reLayoutEdgeBands()
++    room = @workArea()
++    # my icons stand where a person put them, in pixels, with no record: they move by the shift of the work
++    # area's corner (a band at my left or my top edge moves them over, its leaving moves them back) and stay put
++    # under any other change of the room, a smaller browser among them
++    cornerShift = room.origin.subtract (@_workAreaLaidOut ? @bounds).origin
++    @_workAreaLaidOut = room
+     @children.forEach (child) =>
+       # reposition the consumed desktop children -- membership is the SAME
+       # consumesFractionalGeometryOf rule the seed and the drains ask, so read-side and
+       # seed-side exclusions (icons, chrome, the hand) cannot drift. A corner-ARMED child
+       # (the clock) is not consumed (its spec owns its placement): only the corner pass
+-      # below places it; the bin opener is an icon, outside the rule entirely.
++      # below places it, and a band is placed by my docks, above.
+       if @consumesFractionalGeometryOf child
+         if child.layoutSpec?.isStretchElement?()
+-          child._moveInDesktopToFractionalPosition()
++          child._moveInDesktopToFractionalPosition room
+         if !child.layoutSpec?.wasPositionedSlightlyOutsidePanel
+           child._moveWithin @
++      else if child.isDesktopIcon?() and child.isFreeFloating() and not cornerShift.isZero()
++        child._applyMoveTo child.position().add cornerShift
+     # the desktop furniture (bin opener bottom-right, clock top-right) rides the standard
+     # corner pass; this reflow runs OUTSIDE the settle's base _reLayout (the browser-resize
+     # handler calls it directly), so run the pass here too
+     @_reLayoutCornerInternalChildren()
+   
++  #: structure
++
++  # opts.dockSide -- the incoming frame takes one of my EDGE SLOTS, not a place on me: the hand's drop-to-dock
++  # names the side the release resolved to (a program states it), and my docks arm the edge spec that places it
++  # (EdgeDocks.dockNoSettle), exactly as a window's do (FrameWdgt._addNoSettle). Every other add is the base one.
++  _addNoSettle: (aWdgt, opts = {}) ->
++    return @edgeDocks().dockNoSettle aWdgt, opts.dockSide if opts.dockSide?
++    super
++
++  # A CHILD LEFT ME. Where it took room at an edge, the work area differs from the one I am laid out by, and my
++  # layout is marked: the arrange gives the room back (_reLayout). A band's leaving is seen HERE, by the room it
++  # leaves behind, because by the time I hear of it the frame is no band: its edge spec went as it was lifted, or
++  # the frame went with it.
++  _reactToChildRemoved: (child) ->
++    super
++    @_invalidateLayout()  unless @workArea().equals @_workAreaLaidOut ? @bounds
++
+   #: event handling
+ 
+   # the top of every press's climb: nothing raises me, and there is nothing above me to pass it to
+@@ -3476,6 +3564,9 @@ class WorldWdgt extends IconGridPanelWdgt
+       if child?
+         child.parent = undefined
+         @_addNoSettle child, layoutSpec: child.layoutSpec
++    # a band comes back as a band (its edge spec is its attachment), and what the file holds stands where the
++    # file's bands placed it: the work area they leave is the one the desktop is laid out by
++    @_workAreaLaidOut = @workArea()
+     return
+ 
+   #: lifecycle
+diff --git a/src/app-kit/ToolbarWdgt.coffee b/src/app-kit/ToolbarWdgt.coffee
+index 12819b65..2039ac23 100644
+--- a/src/app-kit/ToolbarWdgt.coffee
++++ b/src/app-kit/ToolbarWdgt.coffee
+@@ -6,7 +6,8 @@
+ # what lets one construction serve every home.
+ #
+ # I ANSWER ONE QUESTION -- WHO I WORK FOR (hostWindow): the window whose edge slot I occupy while I
+-# am docked, the person while I float (or stand inside a window as its content, which is no dock).
++# am docked on one; the person while I float, while I stand at the desktop's edge (docked, on no
++# window), or while I stand inside a window as its content, which is no dock.
+ # Each tool resolves its own subject from that answer (hostWindowOf), by its own kind, so a toolbar
+ # mixing kinds is right by construction:
+ #   - a PROPERTY tool (bold, an alignment, a font: a command's cell, CommandButtonWdgt) acts on
+@@ -193,10 +194,13 @@ class ToolbarWdgt extends ViewportWdgt
+   # ===== who I work for =====
+ 
+   # The window I work for: the one whose edge slot my frame occupies (FrameWdgt.dockHost), asked of my
+-  # frame at every asking. undefined: I work for the person -- I float, or my frame is another
+-  # window's content, which is no dock. Every edge-slot dock ties me, whatever the host holds.
++  # frame at every asking. undefined: I work for the person -- I float, my frame is another window's
++  # content, which is no dock, or my frame is docked at the DESKTOP's edge, which is no window: a
++  # toolbox at a screen edge serves whatever the person works in, as a floating one does. Every dock
++  # in a window's edge slot ties me, whatever that window holds.
+   hostWindow: ->
+-    @parent?.dockHost?()
++    host = @parent?.dockHost?()
++    host  if host?.isFrame?()
+ 
+   # THE TOOLBAR A WIDGET STANDS IN: found by climbing from it, itself first, to its nearest ancestor
+   # that answers whom it works for (hostWindow) -- a capability, so no tool names a toolbar class.
+@@ -270,7 +274,8 @@ class ToolbarWdgt extends ViewportWdgt
+   # acting on it: a pinned copy of my overflow chevron's menu acts on a tool's cell wherever my strip
+   # now shows it (OverflowChevronButtonWdgt) -- and a key that came gets a cell at its place among them
+   # (_keepTheCellsOfStayingKeysNoSettle, _addRosterCellsNoSettle), so my cells end in the keys' order
+-  # and the next reconcile finds them equal. Then, while I float, the window that hugs me re-hugs me AS
++  # and the next reconcile finds them equal. Then, while I float (my frame in no dock slot, a window's
++  # or the desktop's: FrameWdgt.dockHost), the window that hugs me re-hugs me AS
+   # I STAND: at my depth (depthInCellsAsIStand: a person who made me deeper keeps that) and running the
+   # way I run (ToolPanelWdgt.runsVerticallyIn: a person who laid me wider than tall keeps that), through
+   # FrameWdgt._sizeToPayloadNaturalExtentNoSettle, which sizes only a free-floating window, so a cell
+@@ -288,7 +293,7 @@ class ToolbarWdgt extends ViewportWdgt
+     kept = @_keepTheCellsOfStayingKeysNoSettle held, keys
+     @_addRosterCellsNoSettle keys, kept, start
+     depth = @depthInCellsAsIStand()
+-    if depth? and !@hostWindow()?
++    if depth? and not @parent?.dockHost?()?
+       @parent?._sizeToPayloadNaturalExtentNoSettle? depth, (@contents.runsVerticallyIn @width(), @height())
+     return
+ 
+diff --git a/src/authoring/PaintColorsToolbarWdgt.coffee b/src/authoring/PaintColorsToolbarWdgt.coffee
+index c48bd6ea..5cf0d733 100644
+--- a/src/authoring/PaintColorsToolbarWdgt.coffee
++++ b/src/authoring/PaintColorsToolbarWdgt.coffee
+@@ -4,7 +4,8 @@
+ # palette (paletteInks, each a swatch: DrawingInkButtonWdgt), the pen's size steps (each a dot in the
+ # ink in hand: DrawingSizeButtonWdgt), then "More colors…" (MoreColorsButtonWdgt), colours first.
+ #   The choices I show are not MINE, as no toolbar's are: each is my HOLDER's -- the window whose edge
+-# slot I occupy while I am docked, the person while I float (ToolbarWdgt.hostWindow) -- piece by
++# slot I occupy while I am docked on one, the person while I float or stand at the desktop's edge
++# (ToolbarWdgt.hostWindow) -- piece by
+ # piece, so a window wearing me holds its own ink and size step (FrameWdgt.heldDrawingChoice), which
+ # the drawings in its content paint with, while a toolbox beside me, or floating, holds the tool.
+ #   Nothing of mine reaches a drawing: a stroke's mark reads its ink and its size step, when it is
+diff --git a/src/authoring/PaintToolbarWdgt.coffee b/src/authoring/PaintToolbarWdgt.coffee
+index 7a3c12e5..64edc46e 100644
+--- a/src/authoring/PaintToolbarWdgt.coffee
++++ b/src/authoring/PaintToolbarWdgt.coffee
+@@ -15,8 +15,9 @@
+ # the text a live caret edits or the drawing in focus -- docked, my window's own drawing while the
+ # focus stands elsewhere -- and show dimmed while there is nothing to take back or bring again.
+ # What makes it a palette rather than a rack of drag-out thumbnails is SELECTION -- and the tool
+-# chosen is not MINE. It is my HOLDER's: the window whose edge slot I occupy while I am docked (its
+-# choice of the piece "tool", FrameWdgt.heldDrawingChoice), the person while I float (User) -- the
++# chosen is not MINE. It is my HOLDER's: the window whose edge slot I occupy while I am docked on one
++# (its choice of the piece "tool", FrameWdgt.heldDrawingChoice), the person while I float or stand at
++# the desktop's edge (User) -- the
+ # one question every toolbar answers, who I work for (ToolbarWdgt.hostWindow). Each of my tools asks
+ # it itself, so I am only where the tools stand: a tap on one sets that tool on the holder, and each
+ # cell shows whether its tool is the one the holder holds, re-derived by the refresh every toolbar
+diff --git a/src/authoring/TextToolbarWdgt.coffee b/src/authoring/TextToolbarWdgt.coffee
+index 1cd99b69..f24bdcf8 100644
+--- a/src/authoring/TextToolbarWdgt.coffee
++++ b/src/authoring/TextToolbarWdgt.coffee
+@@ -5,8 +5,8 @@
+ #
+ # WHOM IT WORKS FOR decides which focus its tools act on (ToolbarWdgt.hostWindow): docked on a
+ # window, the focus only while it is in that window's reach -- a paragraph of another document, or
+-# any text while the bar is docked on a window holding none, is nothing to them; floating, the focus
+-# wherever it is, a paragraph of a Maker wearing its own bar included.
++# any text while the bar is docked on a window holding none, is nothing to them; floating, or docked
++# at the desktop's edge, the focus wherever it is, a paragraph of a Maker wearing its own bar included.
+ #
+ # B, I, </> and the alignment trio each answer whether they are the active tool from that same
+ # subject (CommandButtonWdgt.isActiveTool), and their cells show it
+diff --git a/src/basic-widgets/PanelWdgt.coffee b/src/basic-widgets/PanelWdgt.coffee
+index a97ead77..dce9fd2f 100644
+--- a/src/basic-widgets/PanelWdgt.coffee
++++ b/src/basic-widgets/PanelWdgt.coffee
+@@ -103,6 +103,14 @@ class PanelWdgt extends ClippingWdgt
+   scrolledContentMeasure: (widthHint) ->
+     @subWidgetsMergedPreferredBounds widthHint
+ 
++  # THE ROOM I KEEP FOR WHAT STANDS ON ME: the box a widget standing free on me is placed in, kept inside and
++  # recorded in fractions of (StretchLayoutSpec._holderBoxOf, Widget._clampedPositionWithin, the corner branch of
++  # Widget._reLayout, my icon grid's origin where I keep one). Mine is my bounds. The desktop's is what the bands
++  # docked at its edges leave of it (WorldWdgt.workArea), which is the whole of how it makes room for a band.
++  # PUBLIC query: a spec and a clamp ask it of the holder they work for.
++  workArea: ->
++    @bounds
++
+   #: structure
+ 
+   # The panel-side scroll-topology chokepoint (mirror of Widget._amIDirectlyInsideViewport,
+@@ -485,15 +493,16 @@ class PanelWdgt extends ClippingWdgt
+   # the edges are the ones the next drain will take: the box about to stand, in my box, by the arithmetic of
+   # StretchLayoutSpec.recordFor.
+   _edgesIKeepOf: (aWdgt, figure, position, extent) ->
+-    return undefined  unless @consumesFractionalGeometryOf(figure) and @width() > 0 and @height() > 0
++    room = @workArea()
++    return undefined  unless @consumesFractionalGeometryOf(figure) and room.width() > 0 and room.height() > 0
+     spec = figure.layoutSpec
+     reRecords = world.pendingFractionalReRecords
+     waiting = figure.desiredPosition? or figure.desiredExtent? or reRecords.has(aWdgt) or reRecords.has(figure)
+     return spec.edges()  if spec?.isStretchElement?() and not spec.provisional and not waiting
+-    left: (position.x - @left()) / @width()
+-    top: (position.y - @top()) / @height()
+-    right: (position.x + extent.x - @left()) / @width()
+-    bottom: (position.y + extent.y - @top()) / @height()
++    left: (position.x - room.left()) / room.width()
++    top: (position.y - room.top()) / room.height()
++    right: (position.x + extent.x - room.left()) / room.width()
++    bottom: (position.y + extent.y - room.top()) / room.height()
+ 
+   # Do places `a` and `b` of one widget differ in `aspect`?
+   _placesDifferIn: (aspect, a, b) ->
+@@ -565,12 +574,13 @@ class PanelWdgt extends ClippingWdgt
+     @_boxMyRecordGrants spec, box
+ 
+   # THE BOX MY RECORD `spec` GRANTS a child about to stand at `box`: its PLACE alone, along each axis whose near
+-  # edge is recorded inside me (a positive fraction), its extent kept -- what the desktop grants from a record
+-  # (Widget._moveInDesktopToFractionalPosition says why an edge recorded outside is left alone). A surface that
+-  # scales what it holds grants the whole box (StretchablePanelWdgt).
++  # edge is recorded inside my work area (a fraction of zero or more), its extent kept -- what the desktop grants
++  # from a record (Widget._moveInDesktopToFractionalPosition says why an edge recorded outside is left alone). A
++  # surface that scales what it holds grants the whole box (StretchablePanelWdgt).
+   _boxMyRecordGrants: (spec, box) ->
+-    x = if spec.leftFraction > 0 then @left() + Math.round(spec.leftFraction * @width()) else box.left()
+-    y = if spec.topFraction > 0 then @top() + Math.round(spec.topFraction * @height()) else box.top()
++    room = @workArea()
++    x = if spec.leftFraction >= 0 then room.left() + Math.round(spec.leftFraction * room.width()) else box.left()
++    y = if spec.topFraction >= 0 then room.top() + Math.round(spec.topFraction * room.height()) else box.top()
+     new Point(x, y).extent box.extent()
+ 
+   #: drawing
+@@ -746,6 +756,9 @@ class PanelWdgt extends ClippingWdgt
+   @standingOf: (aWdgt) ->
+     widget = aWdgt._dropPolicyProxy()
+     surface = widget._parentThroughIslands()
++    # a band stands in its host's slot, at no place a surface keeps: the docks place it (EdgeDocks). So lifting
++    # one off a screen edge is no step, as lifting one off a window's edge is none
++    return undefined  if surface?.edgeDocks?().holds widget
+     place = surface?.placeOf? widget
+     return undefined  unless place?
+     {surface, widget, place, keepsSteps: surface.keepsStepsOf(widget), rested: PanelWdgt.restsInStorage(widget)}
+@@ -767,11 +780,15 @@ class PanelWdgt extends ClippingWdgt
+   #     (noteWidgetMovedBetween), each where it keeps the widget's steps -- the surface it left as it kept them when
+   #     the gesture began, the holder reached as it keeps them now. So an undo on either takes the widget back, and
+   #     a redo on either brings it over again. A holder that keeps no place (a document's flow, a window taking it
+-  #     as its content) ends no step.
++  #     as its content) ends no step;
++  #   - in a host's edge slot (a window's, the desktop's): docked, which is no step of any surface.
+   @noteGestureEnded: (stood) ->
+     return  unless stood? and not stood.widget.destroyed
+     {surface, widget, place} = stood
+     holder = widget._parentThroughIslands()
++    # it came to stand in a host's slot (a window's, the desktop's): a dock is no step of any surface, the
++    # desktop's own included -- the band is lifted back out by its strip, and stands at no place to put back
++    return  if holder?.edgeDocks?().holds widget
+     if holder is surface
+       surface.noteWidgetPlacedOnMe widget, place
+     else if PanelWdgt.restsInStorage widget
+diff --git a/src/basic-widgets/Widget.coffee b/src/basic-widgets/Widget.coffee
+index 64e52010..083ee0d9 100644
+--- a/src/basic-widgets/Widget.coffee
++++ b/src/basic-widgets/Widget.coffee
+@@ -2541,18 +2541,19 @@ class Widget extends TreeNode
+   # The desktop's position-only imposition from the child's StretchLayoutSpec (the panel
+   # consumer instead GRANTS whole boxes through the child's _reLayout — see
+   # StretchablePanelWdgt._reLayout; the desktop moves without sizing, so it keeps this
+-  # imposer).
+-  _moveInDesktopToFractionalPosition: (boundsOfParent) ->
+-    if !boundsOfParent?
+-      boundsOfParent = @parent.bounds
+-
++  # imposer). `holderBox` is the box the record's fractions are of: the desktop's work area
++  # (WorldWdgt.workArea, handed in by its reflow), the box the record was taken in
++  # (StretchLayoutSpec._holderBoxOf).
++  _moveInDesktopToFractionalPosition: (holderBox) ->
+     # we do one dimension at a time here for a subtle reason: if
+     # say a window has the left side beyond the left side of the desktop
+     # then its recorded left-edge fraction is NEGATIVE
+     # and as one shrinks the browser the window comes TO THE RIGHT.
+     # This might make some mathematical sense but is very unintuitive so
+     # we just don't move widgets along the dimensions that have a negative
+-    # edge fraction
++    # edge fraction. An edge recorded AT the box's own edge (a fraction of zero) is inside
++    # it, and follows that edge as it moves: a window standing flush against the screen's left
++    # edge moves in with it when a band docks there, and back out with it when the band leaves.
+     # ⚠ Fractional IMPOSITION — here and on the panel's granted path — MUST ride the
+     # polymorphic PLAIN twins (_applyMoveTo / _applyExtent), never the Base twins:
+     # FALSIFIED BOTH WAYS (auto-bookkeeping arc P1, 2026-08-05): a TransformFrameWdgt
+@@ -2565,10 +2566,10 @@ class Widget extends TreeNode
+     # Widget._reLayout's granted path routes through exactly these twins, which is what
+     # sanctions the panel's grant shape).
+     spec = @layoutSpec
+-    if spec.leftFraction > 0
+-      @_applyMoveTo new Point boundsOfParent.left() + Math.round(spec.leftFraction * boundsOfParent.width()), @top()
+-    if spec.topFraction > 0
+-      @_applyMoveTo new Point @left(), boundsOfParent.top() + Math.round(spec.topFraction * boundsOfParent.height())
++    if spec.leftFraction >= 0
++      @_applyMoveTo new Point holderBox.left() + Math.round(spec.leftFraction * holderBox.width()), @top()
++    if spec.topFraction >= 0
++      @_applyMoveTo new Point @left(), holderBox.top() + Math.round(spec.topFraction * holderBox.height())
+ 
+   
+   #: geometry
+@@ -2729,15 +2730,20 @@ class Widget extends TreeNode
+   # _moveWithin bake AND the deferred _moveWithinNoSettle core): clamp right/bottom FIRST,
+   # left/top LAST (last-wins), so a too-big widget pins its top-left and window-bar
+   # controls stay reachable. Pure -- no reads of @, no mutation.
++  #   INSIDE aWdgt is inside the room it keeps for what stands on it, where it says what that is
++  # (PanelWdgt.workArea: the desktop's is what the bands at its edges leave of it), so whatever is
++  # kept inside the desktop -- a window an opener places, a tooltip, a widget fresh on the hand --
++  # is kept clear of its bands by this one clamp. A box (a Rectangle) is its own room.
+   _clampedPositionWithin: (aWdgt, pos, ext) ->
++    room = aWdgt.workArea?() ? aWdgt
+     newX = pos.x
+     newY = pos.y
+-    rightOff = (newX + ext.x) - aWdgt.right()
++    rightOff = (newX + ext.x) - room.right()
+     if rightOff > 0 then newX = newX - rightOff
+-    if newX < aWdgt.left() then newX = aWdgt.left()
+-    bottomOff = (newY + ext.y) - aWdgt.bottom()
++    if newX < room.left() then newX = room.left()
++    bottomOff = (newY + ext.y) - room.bottom()
+     if bottomOff > 0 then newY = newY - bottomOff
+-    if newY < aWdgt.top() then newY = aWdgt.top()
++    if newY < room.top() then newY = room.top()
+     new Point newX, newY
+ 
+   # Deferred core of the public moveWithin (the _moveToNoSettle lattice pattern): clamp me
+@@ -6965,6 +6971,10 @@ class Widget extends TreeNode
+     if @layoutSpec?.isCornerInternal?()
+       if @parent
+         spec = @layoutSpec
++        # the box whose corner I stand in: my parent's bounds, or the room it keeps for what stands on it
++        # where it says what that is (PanelWdgt.workArea) -- the desktop's furniture stands in the corners
++        # of what its bands leave of it, so a band at a screen edge moves the clock and the bin opener in
++        holder = @parent.workArea?() ? @parent.bounds
+         if spec.proportionOfParent == 0 and spec.fixedSize == 0
+           # a spec that declares NO size (both terms zero) does not size its carrier: the
+           # anchor formulas place me by my OWN per-axis extent instead (the desktop
+@@ -6973,8 +6983,8 @@ class Widget extends TreeNode
+           wDim = @width()
+           hDim = @height()
+         else
+-          xDim = @parent.width()
+-          yDim = @parent.height()
++          xDim = holder.width()
++          yDim = holder.height()
+           # Integer placement (Layer A): minDim is a proportional (fractional) size used for BOTH this widget's
+           # extent AND its right/bottom-anchored position below (parent.right() - minDim); round it once so both
+           # commit integer @bounds. docs/archive/fractional-widget-bounds-investigation-plan.md (Path 2).
+@@ -6985,15 +6995,15 @@ class Widget extends TreeNode
+         inset = spec.inset
+ 
+         if spec.anchor == 'topLeft'
+-          @_applyMoveTo new Point @parent.left() + inset.x, @parent.top() + inset.y
++          @_applyMoveTo new Point holder.left() + inset.x, holder.top() + inset.y
+         else if spec.anchor == 'topRight'
+-          @_applyMoveTo new Point @parent.right() - wDim - inset.x, @parent.top() + inset.y
++          @_applyMoveTo new Point holder.right() - wDim - inset.x, holder.top() + inset.y
+         else if spec.anchor == 'bottomRight'
+-          @_applyMoveTo new Point @parent.right() - wDim - inset.x, @parent.bottom() - hDim - inset.y
++          @_applyMoveTo new Point holder.right() - wDim - inset.x, holder.bottom() - hDim - inset.y
+         else if spec.anchor == 'rightMiddle'
+-          @_applyMoveTo new Point @parent.right() - wDim - inset.x, Math.floor(@parent.top() + (@parent.extent().y - hDim)/2)
++          @_applyMoveTo new Point holder.right() - wDim - inset.x, Math.floor(holder.top() + (holder.height() - hDim)/2)
+         else if spec.anchor == 'bottomMiddle'
+-          @_applyMoveTo new Point Math.floor(@parent.left() + (@parent.extent().x - wDim)/2), @parent.bottom() - hDim - inset.y
++          @_applyMoveTo new Point Math.floor(holder.left() + (holder.width() - wDim)/2), holder.bottom() - hDim - inset.y
+ 
+     else if (divisionAxis = @_divisionChildrenAxis())?
+       # my division children jointly divide my main axis — the three-regime solve + the
+diff --git a/src/macros/MacroToolkit.coffee b/src/macros/MacroToolkit.coffee
+index 01e5608b..4a8ab780 100644
+--- a/src/macros/MacroToolkit.coffee
++++ b/src/macros/MacroToolkit.coffee
+@@ -3032,7 +3032,8 @@ class MacroToolkit
+   # dwellDragWindowByTitleToEmbed_InputEvents_Macro's gesture.
+   #   In script mode a frame standing on the desktop moves by moveTo, with what the drag does around it
+   # (_dragWindowByScript); a frame in a container keeps the gesture, since a drag out of a container EJECTS the
+-  # frame, another intent.
++  # frame, another intent, and so does a band in a dock slot, the desktop's own included: a drag of its strip
++  # LIFTS it out of the slot, and no moveTo moves what its host's docks place.
+   dragWindowByTitleBy_InputEvents: (frame, screenDelta, milliseconds = 1000, startTime = @stepTimeNow()) ->
+     grab = @titleGrabPoint frame
+     gesture = =>
+@@ -3040,6 +3041,7 @@ class MacroToolkit
+         @_dragChromeFromTo_InputEvents grab.point, (grab.point.add screenDelta), milliseconds, startTime
+     return gesture()  unless @_drivesByScript()
+     return @_keepingTheGesture "the window stands in a container: a drag out of it ejects the window", gesture  unless frame.parent is world
++    return @_keepingTheGesture "the window stands in a dock slot: a drag of its strip lifts it out", gesture  if frame.dockHost()?
+     @_dragWindowByScript frame, grab, screenDelta
+ 
+   # A WINDOW'S DRAG BY ITS STRIP, BY SCRIPT, for a frame standing on the desktop: the pointer rests at the release

@@ -1,0 +1,32 @@
+The desktop is a dock host: a window docks at a screen edge
+
+The desktop answers edgeDocks() as a window does, and none of a host's
+optional questions. Any window carried by its strip and held over a
+screen edge past the dwell docks there (the owner's rulings of
+2026-12-30). The hand's climb for an offer asks the desktop last: a
+window's own edge wins over the screen's where the two meet.
+
+What the desktop lays out stands in its work area (WorldWdgt.workArea:
+its box less what its bands take at each side; PanelWdgt.workArea, a
+surface's whole box, is every other surface's answer). Each reader of
+that room asks for it by name: a window's place kept as fractions, the
+keep-within clamp, a corner-anchored piece, the icon grid's origin, and
+the record an undo of a move restores. When the room changes the
+desktop is laid out as at a browser resize, and its icons move by the
+shift of the room's corner. A load records the room of the desktop it
+restores, which is then not moved over a second time.
+
+A band at a screen edge wears a band's look, is no window of the
+desktop's and never the window in front. A toolbar there works for the
+person, and no tool is handed over. A dock and a lift are no steps of
+the desktop's undo.
+
+The charging ring and the armed label stand below what the hand
+carries, or above it where below would fall past the screen's bottom,
+and inside the screen (WorldWdgt.dragAffordancePlaceBy, from the
+carried box the hand declares): a window held at a screen edge hangs
+past it. The label moves so wherever a carried window's foot is past
+the screen.
+
+In script mode the toolkit keeps the gesture for a band in a slot.
+WorldWdgt's method ceiling goes 168 to 175, with its dated reason.

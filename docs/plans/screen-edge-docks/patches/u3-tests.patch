@@ -1,0 +1,420 @@
+diff --git a/tests/SystemTest_macroADesktopWithBandsIsSavedAndLoaded/SystemTest_macroADesktopWithBandsIsSavedAndLoaded.js b/tests/SystemTest_macroADesktopWithBandsIsSavedAndLoaded/SystemTest_macroADesktopWithBandsIsSavedAndLoaded.js
+index b8cfaa8556..0e52fad0fe 100644
+--- a/tests/SystemTest_macroADesktopWithBandsIsSavedAndLoaded/SystemTest_macroADesktopWithBandsIsSavedAndLoaded.js
++++ b/tests/SystemTest_macroADesktopWithBandsIsSavedAndLoaded/SystemTest_macroADesktopWithBandsIsSavedAndLoaded.js
+@@ -5,11 +5,11 @@ var SystemTest_macroADesktopWithBandsIsSavedAndLoaded;
+ 
+ SystemTest_macroADesktopWithBandsIsSavedAndLoaded = {
+     "timeRecorded": "2026-12-30T00:00:00.000Z",
+-    "description": "Macro test: a desktop holding a band across the screen's top and one down its left is saved to a world file and loaded back: the bands return as bands at the same sides in the same boxes, the icons and windows stand exactly where they stood, and when the loaded bands are floated out the loaded desktop gives the room back.",
+-    "intent": "Guard that a screen-edge band needs nothing of its own to be saved: it is the desktop's child wearing an EdgeDockLayoutSpec, the docks are derived from the children at every asking (EdgeDocks), so the restored children ARE the restored docks. And guard the one fact the desktop keeps beside them: the room it is laid out by (WorldWdgt._workAreaLaidOut), which the load records for the desktop it restores (_attachSnapshotChildrenNoSettle). Were it left unset, the first arrange after a load would read the bands' room as a change from the whole desktop and move every icon over a second time and re-place every window, so a saved desktop would drift at each load. The last step proves the restored bands are live members of the loaded desktop's docks: their leaving returns the room and everything in it.",
+-    "scenario": "Serialise the world as found. Build two icons and two plain windows (one flush against the screen's left edge) and read where they stand. Dock a text bar at the top and a paint toolbox at the left, as a program docks a frame, and read the desktop by what stands on it. Serialise it. Float the toolbox out so the desktop differs from the file. Load the file; screenshot. Float both loaded bands out. Load the file of the world as found.",
+-    "assertions": "Values: the fixture has the text bar as top band and the toolbox as left band, two icons, two windows, and the room's corner at the toolbox's right edge and the text bar's bottom edge. After the float the desktop no longer reads as saved, holds no left band and the room starts at x 0. After the load the desktop reads exactly as saved (each band's side, payload class and box; each icon's place; each window's box; the room); the two bands are new frames, each the desktop's child with no close piece, a hidden resize handle and absent from the desktop's windows; the frames the test made are destroyed. After both loaded bands are floated: no band, the room is the whole desktop, and the icons and the two plain windows stand where they stood before any band came. After the last load: no window, no icon, no band. image_0: the loaded desktop with its two bands.",
+-    "provenance": "Authored 2026-12-30 for the screen-edge docks plan (Fizzygum docs, screen-edge-docks-plan.md), unit 2. The desktop is read by what stands on it (classes, boxes, places) because a load replaces every widget; the world as found is restored by loading its own file, as SystemTest_macroVariantsAreSavedWithTheWorld does. The frames are docked by program (add, naming the side): the gesture is SystemTest_macroAWindowDocksAtAScreenEdge's subject. No support for a world file saved before the desktop took docks is tested: none is given. High-level: the windows' extents and positions and the park are authored; every expected value is read off the desktop before the save or before the bands came.",
++    "description": "Macro test: a desktop holding a band across the screen's top and one down its left is saved to a world file and loaded back: the bands return as bands at the same sides in the same boxes, the icons and windows stand exactly where they stood, and when the loaded bands are floated out the loaded desktop gives the room back and each is the window it was before it docked.",
++    "intent": "Guard that a screen-edge band needs nothing of its own to be saved: it is the desktop's child wearing an EdgeDockLayoutSpec, the docks are derived from the children at every asking (EdgeDocks), so the restored children ARE the restored docks. And guard the one fact the desktop keeps beside them: the room it is laid out by (WorldWdgt._workAreaLaidOut), which the load records for the desktop it restores (_attachSnapshotChildrenNoSettle). Were it left unset, the first arrange after a load would read the bands' room as a change from the whole desktop and move every icon over a second time and re-place every window, so a saved desktop would drift at each load. The last step proves the restored bands are live members of the loaded desktop's docks: their leaving returns the room and everything in it. And it proves the file carries the extent each band arrived with (EdgeDockLayoutSpec.extentAtArrival, a field of the spec a child is saved with): floated out, a loaded band is the window the person docked, never a window as long as the screen edge it stood along.",
++    "scenario": "Serialise the world as found. Build two icons and two plain windows (one flush against the screen's left edge) and read where they stand, and the extents of the text bar's and the paint toolbox's windows. Dock a text bar at the top and a paint toolbox at the left, as a program docks a frame, and read the desktop by what stands on it. Serialise it. Float the toolbox out so the desktop differs from the file. Load the file; screenshot. Float both loaded bands out. Load the file of the world as found.",
++    "assertions": "Values: the fixture has the text bar as top band and the toolbox as left band, two icons, two windows, and the room's corner at the toolbox's right edge and the text bar's bottom edge. After the float the desktop no longer reads as saved, holds no left band and the room starts at x 0. After the load the desktop reads exactly as saved (each band's side, payload class and box; each icon's place; each window's box; the room); the two bands are new frames, each the desktop's child with no close piece, a hidden resize handle and absent from the desktop's windows; the frames the test made are destroyed. In their slots the loaded bands stand longer than their windows floated (the text bar wider, the toolbox taller). After both loaded bands are floated: no band, the room is the whole desktop, the icons and the two plain windows stand where they stood before any band came, and each band has the extent its window had before it docked. After the last load: no window, no icon, no band. image_0: the loaded desktop with its two bands.",
++    "provenance": "Authored 2026-12-30 for the screen-edge docks plan (Fizzygum docs, screen-edge-docks-plan.md), unit 2; the extent a loaded band leaves at is unit 3's. The desktop is read by what stands on it (classes, boxes, places) because a load replaces every widget; the world as found is restored by loading its own file, as SystemTest_macroVariantsAreSavedWithTheWorld does. The frames are docked by program (add, naming the side): the gesture is SystemTest_macroAWindowDocksAtAScreenEdge's subject. No support for a world file saved before the desktop took docks is tested: none is given. High-level: the windows' extents and positions and the park are authored; every expected value is read off the desktop before the save or before the bands came.",
+     "tags": [
+         "macro",
+         "WorldWdgt",
+diff --git a/tests/SystemTest_macroADesktopWithBandsIsSavedAndLoaded/SystemTest_macroADesktopWithBandsIsSavedAndLoaded_automationCommands.js b/tests/SystemTest_macroADesktopWithBandsIsSavedAndLoaded/SystemTest_macroADesktopWithBandsIsSavedAndLoaded_automationCommands.js
+index 00640314b8..1e960f9ddc 100644
+--- a/tests/SystemTest_macroADesktopWithBandsIsSavedAndLoaded/SystemTest_macroADesktopWithBandsIsSavedAndLoaded_automationCommands.js
++++ b/tests/SystemTest_macroADesktopWithBandsIsSavedAndLoaded/SystemTest_macroADesktopWithBandsIsSavedAndLoaded_automationCommands.js
+@@ -12,7 +12,8 @@ SystemTest_macroADesktopWithBandsIsSavedAndLoaded_automationCommands = {
+   # desktop holds its bands again: the same sides, the same boxes, the same room left. What stood in that room is
+   # restored where it stood, never moved over a second time: the load records the room the desktop it restores is
+   # laid out by (WorldWdgt._attachSnapshotChildrenNoSettle), so the first arrange after it finds the room unchanged.
+-  # And the loaded bands are live: when they leave, the loaded desktop gives the room back.
++  # And the loaded bands are live: when they leave, the loaded desktop gives the room back, and each is the window
++  # it was before it docked, since the file carries the extent it arrived with (EdgeDockLayoutSpec.extentAtArrival).
+   parkingSpot = new Point 1500, 600
+   park = => @syntheticEventsMouseMove_InputEvents parkingSpot, "no button"
+   boxText = (aRectangle) -> [aRectangle.left(), aRectangle.top(), aRectangle.width(), aRectangle.height()].join()
+@@ -40,6 +41,8 @@ SystemTest_macroADesktopWithBandsIsSavedAndLoaded_automationCommands = {
+   toolbox = world.openFrameHuggingPayload (new PaintToolbarWdgt), new Point 420, 200
+   yield "waitNoInputsOngoing"
+   bare = [iconsText(), plainWindowsText()].join " | "
++  floated = [textBar.extent().toString(), toolbox.extent().toString()].join " | "
++  floatedRuns = [textBar.width(), toolbox.height()]
+   world.add textBar, dockSide: "top"
+   world.add toolbox, dockSide: "left"
+   yield "waitNoInputsOngoing"
+@@ -70,11 +73,14 @@ SystemTest_macroADesktopWithBandsIsSavedAndLoaded_automationCommands = {
+   takeScreenshot_InputEvents_Macro "SystemTest_macroADesktopWithBandsIsSavedAndLoaded_image_0"
+ 
+   # THE LOADED BANDS LEAVE, each floated out of its slot, and the loaded desktop gives the room back: the icons
+-  # and the two windows stand where they stood before any band came.
++  # and the two windows stand where they stood before any band came. Each is the window the test made, by its
++  # extent: the band across the top stood as wide as the room and the one down the left as tall.
++  @assertValuesEqual "in their slots the loaded bands stand longer than their windows floated: the text bar wider, the toolbox taller", "true,true", [loadedTop.width() > floatedRuns[0], loadedLeft.height() > floatedRuns[1]].join()
+   loadedLeft.floatOutOfDock()
+   loadedTop.floatOutOfDock()
+   yield "waitNoInputsOngoing"
+   @assertValuesEqual "both floated, no band stands, the room is the whole desktop, and the icons and the two plain windows stand where they stood before any band came", ["0", "0,0,1920,880", bare].join(" | "), [world.edgeDocks().frames().length, boxText(world.workArea()), [iconsText(), plainWindowsText()].join(" | ")].join " | "
++  @assertValuesEqual "each loaded band floats at the extent its window had before it docked [the text bar, the toolbox]", floated, [loadedTop.extent().toString(), loadedLeft.extent().toString()].join " | "
+ 
+   # the world as the test found it: its file loaded
+   world.loadWorldSnapshot bareFile, skipConfirm: true
+diff --git a/tests/SystemTest_macroADockedWindowLeavesAtTheSizeItCameWith/SystemTest_macroADockedWindowLeavesAtTheSizeItCameWith.js b/tests/SystemTest_macroADockedWindowLeavesAtTheSizeItCameWith/SystemTest_macroADockedWindowLeavesAtTheSizeItCameWith.js
+new file mode 100644
+index 0000000000..48c83670e7
+--- /dev/null
++++ b/tests/SystemTest_macroADockedWindowLeavesAtTheSizeItCameWith/SystemTest_macroADockedWindowLeavesAtTheSizeItCameWith.js
+@@ -0,0 +1,23 @@
++// HIGH-LEVEL "macro" SystemTest (the new style). Its per-test semantics are the mandatory
++// `intent` / `scenario` / `assertions` / `provenance` string fields below; HOW macro tests
++// work in general is documented on AutomatorPlayer._startTheTestsMacro.
++var SystemTest_macroADockedWindowLeavesAtTheSizeItCameWith;
++
++SystemTest_macroADockedWindowLeavesAtTheSizeItCameWith = {
++    "timeRecorded": "2026-12-30T00:00:00.000Z",
++    "description": "Macro test: a window docked on a window's edge or on the screen's, then lifted out by its strip or floated by its row, is the window it was, at the extent it arrived with, after a change of side and after arriving collapsed too; a band its host built in place leaves at the extent it has in the band.",
++    "intent": "Guard the RECORD a band's spec keeps of the extent its frame arrived with (EdgeDockLayoutSpec.extentAtArrival, written by EdgeDocks._specFor for a frame that stands somewhere) and the one rule both ways out of a slot follow (the lift by the strip, FrameWdgt._beforeBeingGrabbed and _reactToBeingGrabbed; the \"Float\" row, floatOutOfDock): the frame takes the recorded extent, else it wraps its payload at the extent the band gave it. A band is as long as the edge it stands along, so a frame leaving at its band's extent is a window that long: as tall as the screen off a screen edge. A way out that read the band's extent fails the two lifts of step 2, the row of step 3 or the lift of step 5; a change of side that built a fresh spec fails step 4; a record refused to a collapsed arrival fails step 6; a record taken for a frame fresh from its constructor fails step 7.",
++    "scenario": "Open a short plain window, a wide plain window, a Slides Maker, a floating paint toolbox and a document window; read the toolbox's and the document's boxes and their payloads' extents. Dwell-drag the toolbox by its strip onto the short window's left offer and the document onto the wide window's top offer; screenshot. Drag each out by its strip back to where it stood; screenshot. Dwell-drag the document onto the wide window's top again and press its \"Float\" row, then drag it back to where it stood. Dwell-drag the toolbox onto the wide window's left, press its \"Dock\", \"Right\" rows, drag it out by its strip. Dwell-drag the toolbox onto the desktop's left offer and drag it out by its strip. Collapse the document by its collapse piece, dwell-drag the bar onto the wide window's top, open it by its collapse piece, drag it out by its strip. Drag the Slides Maker's own toolbar band out by its strip. Destroy everything.",
++    "assertions": "Values: docked, the toolbox is shorter than it floated and the document wider than it floated. After the two lifts each box and each payload's extent reads exactly as found, both float in no slot, and the three host windows stand as found. After the Float row the document is a free window of the extent it had, its payload of the extent it had, the payload's top-left where it stood in the band. After the change of side and the lift, and after the lift off the screen's edge (where the band was taller than the toolbox floated), the toolbox's box and its payload's extent read as found. The document docked collapsed, opened in the band (wider than it floated) and lifted out has the extent, and its payload the extent, it had before it collapsed. The Slides Maker's own band records no arrival and, lifted out, its payload has the extent it had in the band. image_0: the toolbox a short band down the short window's left, the document a band across the wide window's top. image_1: both floating again at the sizes they had, the two windows empty of bands.",
++    "provenance": "Authored 2026-12-30 for the screen-edge docks plan (Fizzygum docs, screen-edge-docks-plan.md), unit 3. Measured before the unit on the plan's proving copy: a toolbox lifted off the screen's left edge was a window the screen's height. High-level: the windows' extents and positions, the spots a lifted window is put down at and the park are authored; every offer point is asked of the host's docks, and every expected box is read off the windows as found.",
++    "tags": [
++        "macro",
++        "FrameWdgt",
++        "EdgeDocks",
++        "EdgeDockLayoutSpec",
++        "WorldWdgt",
++        "docking",
++        "drag-embed"
++    ],
++    "testDuration": 60000
++};
+diff --git a/tests/SystemTest_macroADockedWindowLeavesAtTheSizeItCameWith/SystemTest_macroADockedWindowLeavesAtTheSizeItCameWith_automationCommands.js b/tests/SystemTest_macroADockedWindowLeavesAtTheSizeItCameWith/SystemTest_macroADockedWindowLeavesAtTheSizeItCameWith_automationCommands.js
+new file mode 100644
+index 0000000000..92f8f43ef7
+--- /dev/null
++++ b/tests/SystemTest_macroADockedWindowLeavesAtTheSizeItCameWith/SystemTest_macroADockedWindowLeavesAtTheSizeItCameWith_automationCommands.js
+@@ -0,0 +1,145 @@
++// A HIGH-LEVEL "macro" test: the test IS its macro, which the harness compiles and starts once the world is reset.
++// What THIS test does is the mandatory `intent`, `scenario`, `assertions` and `provenance` string fields on its
++// metadata file (SystemTest_macroADockedWindowLeavesAtTheSizeItCameWith.js); HOW macro tests work in general is documented on
++// AutomatorPlayer._startTheTestsMacro.
++var SystemTest_macroADockedWindowLeavesAtTheSizeItCameWith_automationCommands;
++
++SystemTest_macroADockedWindowLeavesAtTheSizeItCameWith_automationCommands = {
++    "mainMacroSource":
++`theTest_InputEvents_Macro = ->
++  # A WINDOW A PERSON DOCKS COMES BACK OUT AS THE WINDOW IT WAS. In a slot a band is as long as the edge it stands
++  # along: lifted out at that shape it would be a window as long as its host's edge, as tall as the screen off a
++  # screen edge. So the spec a band carries records the extent its frame arrived with
++  # (EdgeDockLayoutSpec.extentAtArrival, written by EdgeDocks._specFor), and both ways out give the frame that
++  # extent again (the lift by the strip, FrameWdgt._beforeBeingGrabbed and _reactToBeingGrabbed; the "Float" row,
++  # floatOutOfDock). A change of side edits the spec, so the record stays. A window that arrives collapsed
++  # records the extent it keeps to open at. A band its host built in place arrived from nowhere: it records nothing
++  # and leaves wrapped round its payload at the extent the band gave it.
++  parkingSpot = new Point 1900, 860
++  park = => @syntheticEventsMouseMove_InputEvents parkingSpot, "no button"
++  boxText = (aRectangle) -> [aRectangle.left(), aRectangle.top(), aRectangle.width(), aRectangle.height()].join()
++  extentText = (aWidget) -> aWidget.width() + "x" + aWidget.height()
++  settle_InputEvents_Macro = ->
++    yield "waitNoInputsOngoing"
++    park()
++    yield "waitNoInputsOngoing"
++  # press the rows of a band's own menu, reached through its strip's menu
++  pressBandRows_InputEvents_Macro = (band, rows) ->
++    @openMenuOf_InputEvents band.bar
++    yield "waitNoInputsOngoing"
++    @moveToRowOfMenuStandingForAndClick_InputEvents @getMostRecentlyOpenedMenu(), band
++    yield "waitNoInputsOngoing"
++    for row in rows
++      @moveToItemOfMenuAndClick_InputEvents @getMostRecentlyOpenedMenu(), row
++      yield "waitNoInputsOngoing"
++    settle_InputEvents_Macro()
++
++  # FIXTURE: a short plain window and a wide one, a Slides Maker (it builds its own toolbar band in place), a paint
++  # toolbox floating in the window that hugs it and a document window. Building them is not user input.
++  short = world.openFrameWith (new PanelWdgt), (new Point 420, 240), (new Point 60, 60)
++  wide = world.openFrameWith (new PanelWdgt), (new Point 900, 300), (new Point 60, 540)
++  slides = world.openFrameWith (new SlideWdgt), (new Point 560, 420), (new Point 560, 60)
++  toolbox = world.openFrameHuggingPayload (new PaintToolbarWdgt), new Point 1300, 60
++  note = world.openFrameWith (new DocumentWdgt), (new Point 300, 210), (new Point 1500, 60)
++  built = [short, wide, slides, toolbox, note]
++  settle_InputEvents_Macro()
++  toolboxAsFound = boxText toolbox.bounds
++  toolboxPayloadAsFound = extentText toolbox.contents
++  toolboxHeightAsFound = toolbox.height()
++  noteAsFound = boxText note.bounds
++  notePayloadAsFound = extentText note.contents
++  noteWidthAsFound = note.width()
++  noteExtentAsFound = extentText note
++  standing = -> [boxText(short.bounds), boxText(wide.bounds), boxText(slides.bounds)].join " | "
++  asFound = standing()
++  offerPoint = (host, side) -> host.edgeDocks().offerBoxAt(side).center().round()
++
++  # 1) DOCKED ON A WINDOW'S EDGE, A WINDOW TAKES THE EDGE'S LENGTH: the toolbox down the short window's left is
++  #    shorter than it floated, the document across the wide window's top is wider than it floated.
++  dwellDragWindowByTitleToEmbed_InputEvents_Macro toolbox, offerPoint short, "left"
++  settle_InputEvents_Macro()
++  dwellDragWindowByTitleToEmbed_InputEvents_Macro note, offerPoint wide, "top"
++  settle_InputEvents_Macro()
++  @assertValuesEqual "the premise: the toolbox is the short window's band at its left, shorter than it floated; the document is the wide window's band at its top, wider than it floated", "true,left,true|true,top,true", [[toolbox.dockHost() is short, toolbox.layoutSpec.side, toolbox.height() < toolboxHeightAsFound].join(), [note.dockHost() is wide, note.layoutSpec.side, note.width() > noteWidthAsFound].join()].join "|"
++  yield "waitForScreenshotReady"
++  # image_0: the toolbox a short band down the short window's left edge, its lower tools behind its overflow
++  # chevron; the document a band right across the wide window's top; the Slides Maker beside them, wearing its
++  # own toolbar.
++  takeScreenshot_InputEvents_Macro "SystemTest_macroADockedWindowLeavesAtTheSizeItCameWith_image_0"
++
++  # 2) LIFTED OUT BY ITS STRIP, EACH IS THE WINDOW IT WAS: put down where it stood, its box and its payload's
++  #    extent read as found.
++  @dragWindowByTitleTo_InputEvents toolbox, new Point 1300, 60
++  settle_InputEvents_Macro()
++  @dragWindowByTitleTo_InputEvents note, new Point 1500, 60
++  settle_InputEvents_Macro()
++  @assertValuesEqual "lifted out by its strip and put down where it stood, the toolbox is the window it was [its box | its payload's extent]", [toolboxAsFound, toolboxPayloadAsFound].join(" | "), [boxText(toolbox.bounds), extentText(toolbox.contents)].join " | "
++  @assertValuesEqual "... and so is the document", [noteAsFound, notePayloadAsFound].join(" | "), [boxText(note.bounds), extentText(note.contents)].join " | "
++  @assertValuesEqual "both float in no slot, and the windows they left stand as found", ["true,true", asFound].join(" | "), [[!toolbox.dockHost()? and toolbox.parent is world, !note.dockHost()? and note.parent is world].join(), standing()].join " | "
++  yield "waitForScreenshotReady"
++  # image_1: the toolbox and the document floating again at the sizes they had, top right; the short and the
++  # wide windows empty of bands.
++  takeScreenshot_InputEvents_Macro "SystemTest_macroADockedWindowLeavesAtTheSizeItCameWith_image_1"
++
++  # 3) BY ITS "Float" ROW TOO: the document docked across the wide window's top again leaves by the row, at the
++  #    extent it had as a window, its payload's top-left where it stood in the band.
++  dwellDragWindowByTitleToEmbed_InputEvents_Macro note, offerPoint wide, "top"
++  settle_InputEvents_Macro()
++  payloadCornerInTheBand = note.contents.position().toString()
++  @assertValuesEqual "the premise: the document is the wide window's band again, wider than it floated", "true,true", [note.dockHost() is wide, note.width() > noteWidthAsFound].join()
++  pressBandRows_InputEvents_Macro note, ["Float"]
++  @assertValuesEqual "floated by its row, the document is a window of the extent it had, its payload of the extent it had, the payload's top-left where it stood in the band", [true, noteExtentAsFound, notePayloadAsFound, payloadCornerInTheBand].join(" | "), [!note.dockHost()? and note.parent is world, extentText(note), extentText(note.contents), note.contents.position().toString()].join " | "
++
++  # (the document floated where its band stood, over the wide window: put back where it was found, clear of it)
++  @dragWindowByTitleTo_InputEvents note, new Point 1500, 60
++  settle_InputEvents_Macro()
++  @assertValuesEqual "put back where it stood, the document's box reads as found", noteAsFound, boxText note.bounds
++
++  # 4) A CHANGE OF SIDE KEEPS THE RECORD: the toolbox docked at the wide window's left, sent to its right by its
++  #    "Dock" row, lifted out by its strip, is the window it was.
++  dwellDragWindowByTitleToEmbed_InputEvents_Macro toolbox, offerPoint wide, "left"
++  settle_InputEvents_Macro()
++  pressBandRows_InputEvents_Macro toolbox, ["Dock", "Right"]
++  @assertValuesEqual "the premise: the toolbox is the wide window's band at its right, shorter than it floated", "true,right,true", [toolbox.dockHost() is wide, toolbox.layoutSpec.side, toolbox.height() < toolboxHeightAsFound].join()
++  @dragWindowByTitleTo_InputEvents toolbox, new Point 1300, 60
++  settle_InputEvents_Macro()
++  @assertValuesEqual "lifted out after the change of side, the toolbox is the window it was", [toolboxAsFound, toolboxPayloadAsFound].join(" | "), [boxText(toolbox.bounds), extentText(toolbox.contents)].join " | "
++
++  # 5) OFF THE SCREEN'S EDGE, where a band is as tall as the screen: the toolbox docked at the desktop's left and
++  #    lifted out is the window it was, not one the screen's height.
++  dwellDragWindowByTitleToEmbed_InputEvents_Macro toolbox, offerPoint world, "left"
++  settle_InputEvents_Macro()
++  @assertValuesEqual "the premise: the toolbox is the desktop's band at its left, taller than it floated", "true,left,true", [toolbox.dockHost() is world, toolbox.layoutSpec.side, toolbox.height() > toolboxHeightAsFound].join()
++  @dragWindowByTitleTo_InputEvents toolbox, new Point 1300, 60
++  settle_InputEvents_Macro()
++  @assertValuesEqual "lifted off the screen's edge, the toolbox is the window it was", [toolboxAsFound, toolboxPayloadAsFound].join(" | "), [boxText(toolbox.bounds), extentText(toolbox.contents)].join " | "
++
++  # 6) A WINDOW THAT ARRIVES COLLAPSED records the extent it last showed at: the document collapsed to its bar on
++  #    the desktop, docked across the wide window's top as that bar, opened there by its collapse piece and lifted
++  #    out, is the window it was before it collapsed.
++  @moveToAndClick_InputEvents note.collapseUncollapseSwitchButton
++  settle_InputEvents_Macro()
++  @assertValuesEqual "the premise: the document is collapsed to its bar on the desktop", "true,true", [!!note.contents.collapsed, note.parent is world].join()
++  dwellDragWindowByTitleToEmbed_InputEvents_Macro note, offerPoint wide, "top"
++  settle_InputEvents_Macro()
++  @assertValuesEqual "the premise: collapsed, it is the wide window's band at its top", "true,top,true", [note.dockHost() is wide, note.layoutSpec.side, !!note.contents.collapsed].join()
++  @moveToAndClick_InputEvents note.collapseUncollapseSwitchButton
++  settle_InputEvents_Macro()
++  @assertValuesEqual "the premise: opened in the band, it is wider than it floated", "false,true", [!!note.contents.collapsed, note.width() > noteWidthAsFound].join()
++  @dragWindowByTitleTo_InputEvents note, new Point 1500, 60
++  settle_InputEvents_Macro()
++  @assertValuesEqual "lifted out, the document that arrived collapsed is the window it was before it collapsed [its extent | its payload's]", [noteExtentAsFound, notePayloadAsFound].join(" | "), [extentText(note), extentText(note.contents)].join " | "
++
++  # 7) A BAND ITS HOST BUILT IN PLACE ARRIVED FROM NOWHERE: the Slides Maker's own toolbar band, lifted out by its
++  #    strip, floats at the extent its payload has in the band.
++  slidesOwn = slides.edgeDocks().framesAt("left")[0]
++  payloadInTheBand = extentText slidesOwn.contents
++  @assertValuesEqual "the premise: the Slides Maker wears its own toolbar band, which records no arrival", "true,true", [slidesOwn.contents instanceof SlidesToolbarWdgt, !slidesOwn.layoutSpec.extentAtArrival?].join()
++  @dragWindowByTitleTo_InputEvents slidesOwn, new Point 1180, 560
++  settle_InputEvents_Macro()
++  built.push slidesOwn
++  @assertValuesEqual "lifted out, the Maker's own toolbar floats with its payload at the extent it had in the band", [true, payloadInTheBand].join(), [!slidesOwn.dockHost()? and slidesOwn.parent is world, extentText(slidesOwn.contents)].join()
++
++  each.fullDestroy() for each in built when !each.destroyed
++  yield "waitNoInputsOngoing"`
++};
+diff --git a/tests/SystemTest_macroBandStripOffersCollapseOnlyWhereItGivesRoom/SystemTest_macroBandStripOffersCollapseOnlyWhereItGivesRoom.js b/tests/SystemTest_macroBandStripOffersCollapseOnlyWhereItGivesRoom/SystemTest_macroBandStripOffersCollapseOnlyWhereItGivesRoom.js
+index e0cec56ecb..9eef6f75cd 100644
+--- a/tests/SystemTest_macroBandStripOffersCollapseOnlyWhereItGivesRoom/SystemTest_macroBandStripOffersCollapseOnlyWhereItGivesRoom.js
++++ b/tests/SystemTest_macroBandStripOffersCollapseOnlyWhereItGivesRoom/SystemTest_macroBandStripOffersCollapseOnlyWhereItGivesRoom.js
+@@ -8,7 +8,7 @@ SystemTest_macroBandStripOffersCollapseOnlyWhereItGivesRoom = {
+     "description": "Macro test: a docked band's strip offers its collapse piece only where collapsing gives room back. A one-row toolbar band, as deep as its strip, carries none and its strip shows a grip mark, a field of dots, and a drag from one of its dots lifts the band; a docked note and the two-cell paint toolbox carry theirs, and collapsing either gives its room back to the page; a one-row band collapsed by its menu shows the piece as the way back, on its uncollapse glyph, and loses it once expanded.",
+     "intent": "Verify the several-bands plan's R10 and R11 (owner decision D6). R10: a band's strip offers its collapse piece only where collapsing gives room back (FrameWdgt._offersCollapse) -- where the band, expanded, is thicker than its strip (theme.barStripThickness), or while it is collapsed, when the piece is the way back; a frame no host's slot holds always offers it. A collapsed band IS its strip, so a one-row toolbar band, as deep as its strip by construction, would hide its tools and free nothing. R11: a strip that shows no piece and no title shows a GRIP MARK, a field of square dots centred on its plate (FrameStripAppearance, shown while the strip's arrange records gripMarkShows), because a bare strip reads as a grey square and the strip is the band's handle; it is paint, not a control, so a press on a dot takes hold of the band by its strip. And the piece a strip builds on a band that is already collapsed shows the uncollapse glyph (FrameBarWdgt._addCollapseSwitchNoSettle), so its first press expands the band rather than collapsing a collapsed one.",
+     "scenario": "Open a Docs Maker at 620x600 (its text bar docked at its top), the slides toolbar in the window that hugs it, a window holding a four-line note and a Drawings Maker at 440x400 (its paint toolbox docked at its left, two cells deep); dock the slides toolbar at the Docs Maker's left and the note window at its bottom, by code. 1) Read the text bar's and the slides band's strips, on the canvas too; screenshot. 2) Press a dot of the slides band's strip and drag the band from there to the desktop. 3) Tap the toolbox's collapse piece, then tap it again. 4) Tap the note band's collapse piece, then tap it again; screenshot. 5) Open the text toolbar's own menu (a right-click on it, its row of the hierarchy menu), its Test menu, and press Collapse; screenshot. Press the text bar's collapse piece; screenshot. Destroy the three windows.",
+-    "assertions": "Values: the fixture holds the text bar at the Docs Maker's top, the slides toolbar alone at its left, the note window alone at its bottom and the paint toolbox at the Drawings Maker's left. 1) The text bar and the slides band are each as deep as their strips (an equality between the band and its own strip); neither carries a collapse piece, and each strip shows the grip mark (its bar's gripMarkShows). On the canvas, inside each strip's background kept 6 px clear of every side, the pixels that are not the strip's fill (read at the background's centre, between dots) number 64 logical pixels, span a 20 x 20 box 12 px in from the background's left and top, and come in one colour: four by four dots, 2 px a side. 2) A press on a dot of the slides band's strip (the centre of the field's first dot, read off the canvas) takes hold of the band by its strip's background: titleGrabPoint keeps that point, which it does only where a press takes hold of the band by its strip. Dragged from that dot, the band leaves the Docs Maker's left side for the desktop, its top-left where the drag put it, where its strip offers its collapse piece again (a window always does; its 46-wide strip has room for one piece, and shows its close piece, the last a strip gives up) and shows no mark. 3) The toolbox stands two columns of cells across, deeper than its strip, and carries its piece; collapsed, it is a strip exactly as deep as the text bar (a one-row band), the depth it gave back is the pitch of its two columns (one cell's depth), and the drawing's page widens by exactly that; tapped again, both return. 4) The note band, deeper than its strip, carries its piece and shows no mark; collapsed by it, the band is its strip, thinner than it was, and the page grows by exactly the depth it gave back; tapped again, the band and the page return to their depths and the piece is still there. 5) Collapsed by its menu, the text bar is its strip and carries its collapse piece, the button it shows an UncollapseIconButtonWdgt, and shows no mark; the piece's press expands it, as deep as its strip again, with no piece and the grip mark, and the canvas shows the whole mark again (the reading of step 1). image_0: the Docs Maker with the dots on its text bar's strip (down the left end of the top band) and on the slides band's (across the top end of the left band), the note band across its bottom carrying its minus, and the Drawings Maker's toolbox carrying its own. image_1: the slides toolbar free on the desktop, its strip showing its close piece; the toolbox and the note band back as they stood; the text bar's strip a field of dots; the Docs Maker focused, the last window pressed. image_2: the text bar collapsed into a full-width strip across the Maker's top, carrying its plus. image_3: as image_1, asserted byte-identical to it (@assertScreenshotsIdentical): the collapse piece built on the collapsed band was retired on its expansion and the mark painted again.",
++    "assertions": "Values: the fixture holds the text bar at the Docs Maker's top, the slides toolbar alone at its left, the note window alone at its bottom and the paint toolbox at the Drawings Maker's left. 1) The text bar and the slides band are each as deep as their strips (an equality between the band and its own strip); neither carries a collapse piece, and each strip shows the grip mark (its bar's gripMarkShows). On the canvas, inside each strip's background kept 6 px clear of every side, the pixels that are not the strip's fill (read at the background's centre, between dots) number 64 logical pixels, span a 20 x 20 box 12 px in from the background's left and top, and come in one colour: four by four dots, 2 px a side. 2) A press on a dot of the slides band's strip (the centre of the field's first dot, read off the canvas) takes hold of the band by its strip's background: titleGrabPoint keeps that point, which it does only where a press takes hold of the band by its strip. Dragged from that dot, the band leaves the Docs Maker's left side for the desktop, the window it was (the extent it floated at), its top-left where the drag put it, where its strip offers its collapse piece again (a window always does; its 46-wide strip has room for one piece, and shows its close piece, the last a strip gives up) and shows no mark. 3) The toolbox stands two columns of cells across, deeper than its strip, and carries its piece; collapsed, it is a strip exactly as deep as the text bar (a one-row band), the depth it gave back is the pitch of its two columns (one cell's depth), and the drawing's page widens by exactly that; tapped again, both return. 4) The note band, deeper than its strip, carries its piece and shows no mark; collapsed by it, the band is its strip, thinner than it was, and the page grows by exactly the depth it gave back; tapped again, the band and the page return to their depths and the piece is still there. 5) Collapsed by its menu, the text bar is its strip and carries its collapse piece, the button it shows an UncollapseIconButtonWdgt, and shows no mark; the piece's press expands it, as deep as its strip again, with no piece and the grip mark, and the canvas shows the whole mark again (the reading of step 1). image_0: the Docs Maker with the dots on its text bar's strip (down the left end of the top band) and on the slides band's (across the top end of the left band), the note band across its bottom carrying its minus, and the Drawings Maker's toolbox carrying its own. image_1: the slides toolbar free on the desktop, as tall as it floated, its strip showing its close piece; the toolbox and the note band back as they stood; the text bar's strip a field of dots; the Docs Maker focused, the last window pressed. image_2: the text bar collapsed into a full-width strip across the Maker's top, carrying its plus. image_3: as image_1, asserted byte-identical to it (@assertScreenshotsIdentical): the collapse piece built on the collapsed band was retired on its expansion and the mark painted again.",
+     "provenance": "Authored 2026-11-24 for the several-bands plan (docs/archive/several-bands-per-side-plan.md), Phase 4 test 4 (R10, R11), after the owner ruled D6: of the three looks on the review page, a field of dots. The docks are made by code (FrameWdgt.dockFrame); the docking is not this test's subject (SystemTest_macroSecondBandJoinsItsSide docks by hand). The band dragged out by its strip is a person's (the slides toolbar), not the Maker's own text bar, because a Maker's own toolbar moved by its strip stops being its own (a filed defect, not this test's subject). A one-row band has no product way to collapse it, its strip offering no piece, so step 5 collapses one through the dev Test menu of its toolbar (the harness world is in dev mode); the piece the strip builds there is the subject. The grip mark is read on the canvas by meaning -- the pixels of a bare strip that are not its fill -- and its expected shape is the owner's approved render (4 x 4 dots, 2 px, 12 px in), never a theme dial. Every count of cells is read off the grid, every depth is an equality between widgets laid out independently. Bitten under both pointers by --prelude plants (Fizzygum-tests/.scratch/several-bands-loop/u4/plants/): the collapse piece offered on every band, the mark never painted, the piece built on a collapsed band showing the collapse glyph, and the mark catching a press on a dot. High-level: the windows' extents and positions, the note's text, the drag's destination and the park are authored.",
+     "tags": [
+         "macro",
+diff --git a/tests/SystemTest_macroBandStripOffersCollapseOnlyWhereItGivesRoom/SystemTest_macroBandStripOffersCollapseOnlyWhereItGivesRoom_automationCommands.js b/tests/SystemTest_macroBandStripOffersCollapseOnlyWhereItGivesRoom/SystemTest_macroBandStripOffersCollapseOnlyWhereItGivesRoom_automationCommands.js
+index 0b0a090650..ebceaa5dde 100644
+--- a/tests/SystemTest_macroBandStripOffersCollapseOnlyWhereItGivesRoom/SystemTest_macroBandStripOffersCollapseOnlyWhereItGivesRoom_automationCommands.js
++++ b/tests/SystemTest_macroBandStripOffersCollapseOnlyWhereItGivesRoom/SystemTest_macroBandStripOffersCollapseOnlyWhereItGivesRoom_automationCommands.js
+@@ -26,6 +26,7 @@ SystemTest_macroBandStripOffersCollapseOnlyWhereItGivesRoom_automationCommands =
+   noteWindow = world.openFrameWith note, (new Point 300, 120), (new Point 760, 420)
+   drawing = world.openFrameWith (new ImageWdgt), (new Point 440, 400), (new Point 720, 40)
+   yield "waitNoInputsOngoing"
++  slidesFloated = slides.extent().toString()
+   host.add slides, dockSide: "left"
+   host.add noteWindow, dockSide: "bottom"
+   yield "waitNoInputsOngoing"
+@@ -94,7 +95,7 @@ SystemTest_macroBandStripOffersCollapseOnlyWhereItGivesRoom_automationCommands =
+   takeScreenshot_InputEvents_Macro "SystemTest_macroBandStripOffersCollapseOnlyWhereItGivesRoom_image_0"
+ 
+   # 2) THE MARK IS NO TARGET: a press ON A DOT of the slides band's bare strip takes hold of the band by its strip, and
+-  #    the drag lifts it out. Set free on the desktop it is a window again, and a window always offers its collapse
++  #    the drag lifts it out. Set free on the desktop it is the window it was, and a window always offers its collapse
+   #    piece. The press is aimed by point (titleGrabPoint keeps a preferred point only where a press there takes hold
+   #    of the band by its strip, so the dot must answer for the strip), and a strip is chrome, so a finger takes it
+   #    with a plain drag and no hold.
+@@ -114,6 +115,7 @@ SystemTest_macroBandStripOffersCollapseOnlyWhereItGivesRoom_automationCommands =
+         @syntheticEventsMouseMovePressDragRelease_InputEvents grab.point, grab.point.add delta
+   park()
+   yield "waitNoInputsOngoing"
++  @assertValuesEqual "dragged from that dot, the slides band is the window it was, at the extent it floated at", slidesFloated, slides.extent().toString()
+   # (its strip, 46 across its top, has room for one piece, and the close piece is the last a strip gives up)
+   @assertValuesEqual "dragged from that dot, the slides band left the Maker's left side for the desktop, its top-left where the drag put it, where its strip offers its collapse piece again and shows no mark", "0,true,1250@60,true,false", [host.edgeDocks().framesAt("left").length, slides.parent is world, (@screenTopLeftOf slides).toString(), slides.collapseUncollapseSwitchButton?, slides.bar.gripMarkShows].join()
+ 
+@@ -146,7 +148,7 @@ SystemTest_macroBandStripOffersCollapseOnlyWhereItGivesRoom_automationCommands =
+   park()
+   yield "waitNoInputsOngoing"
+   yield "waitForScreenshotReady"
+-  # image_1: the slides toolbar free on the desktop, its strip showing its close piece; the toolbox and the note band
++  # image_1: the slides toolbar free on the desktop, as tall as it floated, its strip showing its close piece; the toolbox and the note band
+   # back as they stood; the text bar's strip a field of dots.
+   takeScreenshot_InputEvents_Macro "SystemTest_macroBandStripOffersCollapseOnlyWhereItGivesRoom_image_1"
+ 
+diff --git a/tests/SystemTest_macroSecondBandJoinsItsSide/SystemTest_macroSecondBandJoinsItsSide.js b/tests/SystemTest_macroSecondBandJoinsItsSide/SystemTest_macroSecondBandJoinsItsSide.js
+index f0a037ebc2..8ed8ce623a 100644
+--- a/tests/SystemTest_macroSecondBandJoinsItsSide/SystemTest_macroSecondBandJoinsItsSide.js
++++ b/tests/SystemTest_macroSecondBandJoinsItsSide/SystemTest_macroSecondBandJoinsItsSide.js
+@@ -8,7 +8,7 @@ SystemTest_macroSecondBandJoinsItsSide = {
+     "description": "Macro test: a second band docked on a side of a window joins that side nearest the content, the band already there staying where it is; two bands of a side stand as far apart as bands of different sides; a band that leaves lets the others close up, a re-sided band joins its new side last, and a copy of the window holds bands of its own.",
+     "intent": "Verify that a side of a window holds a LIST of docked bands, outermost first (EdgeDocks.framesAt), and that no path destroys a band to make room for another: a frame docked at a side (EdgeDocks.dockNoSettle) or re-sided to it by its \"Dock\" row (_reSideMyDockNoSettle) joins the list at its end, nearest the content, and the bands there stay. A side's bands measure together as one band would and stand side by side from the body's edge inward, each a slot past the one before (EdgeDocks._boxesAt), so two bands of one side stand as far apart as bands of different sides keep where they meet. The outline the hand shows over the offer of a side a band already holds is the band the release makes (boxIfDocked). A band lifted out leaves its list and the others close up; a copy of the window copies its lists as lists of its own bands. Every gap is an equality between widgets the host lays out independently, never a theme dial.",
+     "scenario": "Open a Docs Maker (its text bar docked at its top) and three floating one-row toolbars in the windows that hug them: Slides (A), Text (B) and Sheet (C). Dock A onto the empty left by taking it by its title strip and holding it still over the left offer past the dwell, then releasing. Hold B the same way over the top offer, where the text bar is docked, screenshot, release. Hold C over the left offer, where A is docked, release, screenshot. Lift A out of the left side by its strip with a plain drag to the desktop. Re-side C to the top by its band menu's Dock, Top rows; screenshot. Send B to the left and back to the top by its Dock rows, then C. Collapse the Docs Maker by its title bar's piece and open it again. Click the bare desktop, duplicate the Docs Maker by its title's menu (the hierarchy row for it, Duplicate), drag the copy clear, screenshot. Destroy everything.",
+-    "assertions": "Values: the fixture's text bar is the Docs Maker's only band. After each dock, the side's list holds the bands it held and then the newcomer (left [A], top [text bar, B], left [A, C]), every band that was there alive, and the outline read during the hold equals the newcomer's screen box. B's top less the text bar's bottom equals A's top less B's bottom, a positive gap, and C's left less A's right equals it too, A and C starting at one height. After the lift, the left side holds C alone, C's left is where A's left was, and A is a free-floating window on the desktop. After the re-side, the top holds [text bar, B, C], all alive, C as far below B as B below the text bar, and the left side is empty. Sent to the left and back, B joins the top after C though it stands before C among the window's children; C sent the same way joins after B, and each band stands in the box it had. Collapsed, the window counts no band at its top and draws none, all three still docked; opened again, the three count and are drawn, each in the box it had. The copy holds as many bands per side as the original; its three top bands are its own children and none of them is in the original's list; the original still holds its three; the copy's top bands stand the same gap apart. image_0: B held over the top, the accent outline a band just under the text bar, A docked at the left. image_1: two bands across the top and two columns down the left. image_2: three bands across the top, none at the left, A on the desktop. image_3: the original and its copy side by side, each with three top bands.",
++    "assertions": "Values: the fixture's text bar is the Docs Maker's only band. After each dock, the side's list holds the bands it held and then the newcomer (left [A], top [text bar, B], left [A, C]), every band that was there alive, and the outline read during the hold equals the newcomer's screen box. B's top less the text bar's bottom equals A's top less B's bottom, a positive gap, and C's left less A's right equals it too, A and C starting at one height. After the lift, the left side holds C alone, C's left is where A's left was, and A is a free-floating window on the desktop, at the extent it floated at. After the re-side, the top holds [text bar, B, C], all alive, C as far below B as B below the text bar, and the left side is empty. Sent to the left and back, B joins the top after C though it stands before C among the window's children; C sent the same way joins after B, and each band stands in the box it had. Collapsed, the window counts no band at its top and draws none, all three still docked; opened again, the three count and are drawn, each in the box it had. The copy holds as many bands per side as the original; its three top bands are its own children and none of them is in the original's list; the original still holds its three; the copy's top bands stand the same gap apart. image_0: B held over the top, the accent outline a band just under the text bar, A docked at the left. image_1: two bands across the top and two columns down the left. image_2: three bands across the top, none at the left, A on the desktop, as tall as it floated. image_3: the original and its copy side by side, each with three top bands.",
+     "provenance": "Authored 2026-11-23 for the several-bands plan (docs/archive/several-bands-per-side-plan.md), Phase 4 test 1: before it a second dock on a side destroyed the band already there (FrameWdgt._dockFrameNoSettle and _reSideMyDockNoSettle each destroyed the side's holder first), and a toolbar dropped on the top of a Docs Maker took its text bar with no warning. The guests are one-row toolbars in hugged windows, as the product opens them, so a later rule that docks a toolbar at the depth it floats at leaves them one cell deep. Bitten by five plants: the dock path destroying the side's bands, the re-side path destroying the target side's bands, a copy sharing the original's lists, the outline keeping the one-band swap, and a side's bands standing flush. High-level: the window's extent and position, the toolbars' starting spots, the lift and copy destinations and the parks are authored; the hold points are the centres of the offer strips, pre-asserted with dockSideAt.",
+     "tags": [
+         "macro",
+diff --git a/tests/SystemTest_macroSecondBandJoinsItsSide/SystemTest_macroSecondBandJoinsItsSide_automationCommands.js b/tests/SystemTest_macroSecondBandJoinsItsSide/SystemTest_macroSecondBandJoinsItsSide_automationCommands.js
+index 0e33128f75..00fa127f40 100644
+--- a/tests/SystemTest_macroSecondBandJoinsItsSide/SystemTest_macroSecondBandJoinsItsSide_automationCommands.js
++++ b/tests/SystemTest_macroSecondBandJoinsItsSide/SystemTest_macroSecondBandJoinsItsSide_automationCommands.js
+@@ -28,6 +28,7 @@ SystemTest_macroSecondBandJoinsItsSide_automationCommands = {
+   park()
+   yield "waitNoInputsOngoing"
+   boxText = (aRectangle) -> [aRectangle.left(), aRectangle.top(), aRectangle.width(), aRectangle.height()].join()
++  aFloated = a.extent().toString()
+   sideCounts = (frame) -> (frame.edgeDocks().framesAt(side).length for side in EdgeDocks.SIDES).join()
+   @assertValuesEqual "the fixture: the Docs Maker wears its text bar alone at its top, and nothing on its other sides", "1,0,0,0,true", [sideCounts(host), textBar.contents instanceof TextToolbarWdgt].join()
+ 
+@@ -97,7 +98,7 @@ SystemTest_macroSecondBandJoinsItsSide_automationCommands = {
+   takeScreenshot_InputEvents_Macro "SystemTest_macroSecondBandJoinsItsSide_image_1"
+ 
+   # 4) A, THE OUTER LEFT BAND, LIFTED OUT BY ITS STRIP (a plain drag, no dwell): C closes up to where A stood,
+-  #    and A is a window on the desktop.
++  #    and A is the window it was, on the desktop.
+   aLeft = a.left()
+   @dragWindowByTitleTo_InputEvents a, new Point 1500, 60
+   yield "waitNoInputsOngoing"
+@@ -107,6 +108,7 @@ SystemTest_macroSecondBandJoinsItsSide_automationCommands = {
+   @assertValuesEqual "A leaves the left side, C stays its only band", "1,true", [left.length, left[0] is c].join()
+   @assertValuesEqual "C closes up to where A stood", aLeft, c.left()
+   @assertValuesEqual "A is a window on the desktop", "true,true", [a.parent is world, a.isFreeFloating()].join()
++  @assertValuesEqual "... the window it was, at the extent it floated at", aFloated, a.extent().toString()
+ 
+   # 5) C RE-SIDED TO THE TOP by its own band menu's "Dock" row: it joins the top nearest the page, after the
+   #    text bar and B, which both stay; the left side is empty.
+@@ -126,7 +128,8 @@ SystemTest_macroSecondBandJoinsItsSide_automationCommands = {
+   @assertValuesEqual "C stands as far below B as B below the text bar", gap, c.top() - b.bottom()
+   yield "waitForScreenshotReady"
+   # image_2: the Docs Maker wearing three bands across its top (the text bar, the text toolbar, the sheet
+-  # toolbar) and none down its left; the slides toolbar's window stands on the desktop at the right.
++  # toolbar) and none down its left; the slides toolbar's window stands on the desktop at the right, as tall as
++  # it floated.
+   takeScreenshot_InputEvents_Macro "SystemTest_macroSecondBandJoinsItsSide_image_2"
+ 
+   # 5b) A BAND'S PLACE IN ITS SIDE IS THE RANK IT TOOK THERE (EdgeDocks.framesAt), never its place among the
+diff --git a/tests/SystemTest_macroToolbarDocksAtTheDepthItFloatsAt/SystemTest_macroToolbarDocksAtTheDepthItFloatsAt.js b/tests/SystemTest_macroToolbarDocksAtTheDepthItFloatsAt/SystemTest_macroToolbarDocksAtTheDepthItFloatsAt.js
+index d936b044db..2aeadfad84 100644
+--- a/tests/SystemTest_macroToolbarDocksAtTheDepthItFloatsAt/SystemTest_macroToolbarDocksAtTheDepthItFloatsAt.js
++++ b/tests/SystemTest_macroToolbarDocksAtTheDepthItFloatsAt/SystemTest_macroToolbarDocksAtTheDepthItFloatsAt.js
+@@ -5,10 +5,10 @@ var SystemTest_macroToolbarDocksAtTheDepthItFloatsAt;
+ 
+ SystemTest_macroToolbarDocksAtTheDepthItFloatsAt = {
+     "timeRecorded": "2026-11-24T00:00:00.000Z",
+-    "description": "Macro test: a floating toolbar docks at the depth it floats at -- one shaped two cells across by its grip docks two cells deep, outlined so over the offer, floats two cells across again when lifted out, docks two rows deep on a top edge and, lifted out of it wider than deep, two cells deep at a side again -- while a toolbar its Maker frames fresh docks at its own depth (a text bar one cell, the paint toolbox two), and a band down a side squashed shorter than it is deep still runs down it.",
+-    "intent": "Verify that a toolbar keeps the depth it STANDS at when it docks (R7 of docs/archive/several-bands-per-side-plan.md): the band records a COUNT of cells (EdgeDockLayoutSpec.depthInCells, written by EdgeDocks._specFor for a frame that stands somewhere, a window on the desktop or a frame on the hand), the whole cells the toolbar's shorter side holds (ToolbarWdgt.depthInCellsAsIStand), and grants the toolbar that many cells at every measure (thicknessGrantedTo -> ToolbarWdgt.dockThickness). So a shape some pixels past two whole cells docks exactly two cells deep, the outline the hand shows over the offer is that band (boxIfDocked builds the same spec), a band lifted out floats at the shape it had docked, and on a top edge the same count is two rows; the count is the SHORTER side's, so a band lifted out of the top, wider than deep, docks two cells deep at a side again. A toolbar framed fresh by its Maker has no shape of its own and docks at its own depth (ToolbarWdgt.depthInCells, the theme's toolRows unless its class states one: the paint toolbox states two). A docked band's grid runs along the band's edge, never along its box's longer side (ToolbarWdgt.stripRunsVertically, read by ToolPanelWdgt._layOutOwnContents): the paint toolbox down a Drawings Maker squashed to its grip floor, shorter than it is deep, still stands its two cells across. Counts of cells are read off the grids (distinct column lefts or row tops), widths and depths are equalities between widgets laid out independently, never a theme dial.",
+-    "scenario": "Open a Slides Maker (its slides toolbar docked down its left), a Docs Maker (its text bar on its top), a Drawings Maker (its paint toolbox down its left), and two floating toolbars in the windows that hug them: a Super toolbar (the first guest) and a Dashboards toolbar (the second). Read the cell pitch off the first guest's floating cells. Take the first guest by its title strip, hold it still over the Docs Maker's left offer past the dwell, release. Resize the second guest by its window's grip one pitch and 20 px wider (and shorter, to stand clear). Hold it over the Slides Maker's left offer, which the Maker's own band holds; screenshot; release. Lift it out by its strip with a plain drag to the desktop. Hold it over the Slides Maker's top offer and release. Read the Makers' own toolbars; screenshot. Lift the guest out of the top by its strip with a plain drag, hold it over the Docs Maker's left offer, which the first guest holds, and release. Resize the Drawings Maker by its grip toward a 20 px height, which stops at its floor; screenshot. Destroy everything.",
+-    "assertions": "Values: the fixture's Makers wear their own toolbars (the Slides Maker its slides toolbar alone at its left and nothing on its top, the Docs Maker its text bar on its top, the Drawings Maker its paint toolbox at its left), both guests float one column across, and the first guest's cells stand one pitch apart, more than a cell. Every hold: the host offers that side at the hold point, and the hand carries the frame, armed, with an outline; after every release the outline read during the hold equals the docked frame's screen box. The first guest docks alone at the Docs Maker's left one cell deep: one column, its payload as wide as it floated, its band as deep as the text bar. Shaped by its grip, the second guest floats two columns across, its payload one cell, one pitch and 20 px wide. Docked at the Slides Maker's left it joins after the Maker's own band, which stays first, stands beside it at one height, shows two columns and its payload is exactly their span, 20 px narrower than it floated. Lifted out, the Slides Maker's left holds its own band alone and the guest is a free-floating window on the desktop, two columns across, as wide as it stood docked. Dropped on the Slides Maker's top it is that side's band, two rows of cells, its payload exactly their span down and as deep as it stood wide at the left. The Docs Maker's own text bar shows one row, its payload one cell deep; the Drawings Maker's own paint toolbox shows two columns, its payload as wide as the guest's two-cell band. Lifted out of the top, the guest floats on the desktop wider than deep, two rows of cells, as deep as it stood wide at the left; dropped on the Docs Maker's left it joins after the first guest, which stays first, and docks two cells deep: two columns, its payload as wide as its first two-cell band. Squashed by its grip, the Drawings Maker's toolbox stands at its shortest docked run, shorter than it is deep, and still shows a tool, its slots (its cells and its overflow chevron) standing in two columns. image_0: the shaped toolbar held over the Slides Maker's left edge, the accent outline a column two tool cells wide beside the Maker's own band, the carried window, two columns across, hanging beside the Maker with the label \"Drop to dock at the left of 'Slides Maker'\" whole under it, and no tooltip of the band's tool under the pointer, which carries; the first guest docked one cell deep at the Docs Maker's left; the Drawings Maker's two-column toolbox. image_1: the Slides Maker with its own band down its left and the guest two rows deep across its top, the Docs Maker with its text bar and the first guest, the Drawings Maker with its toolbox. image_2: the Docs Maker with the first guest one cell deep and the shaped guest two cells deep down its left; the Drawings Maker squashed to its floor, its toolbox showing a tool beside its overflow chevron; the Slides Maker with its own band alone.",
++    "description": "Macro test: a floating toolbar docks at the depth it floats at -- one shaped two cells across by its grip docks two cells deep, outlined so over the offer, is the window it was when lifted out, docks two rows deep on a top edge and, shaped by its grip wider than deep, two cells deep at a side again -- while a toolbar its Maker frames fresh docks at its own depth (a text bar one cell, the paint toolbox two), and a band down a side squashed shorter than it is deep still runs down it.",
++    "intent": "Verify that a toolbar keeps the depth it STANDS at when it docks (R7 of docs/archive/several-bands-per-side-plan.md): the band records a COUNT of cells (EdgeDockLayoutSpec.depthInCells, written by EdgeDocks._specFor for a frame that stands somewhere, a window on the desktop or a frame on the hand), the whole cells the toolbar's shorter side holds (ToolbarWdgt.depthInCellsAsIStand), and grants the toolbar that many cells at every measure (thicknessGrantedTo -> ToolbarWdgt.dockThickness). So a shape some pixels past two whole cells docks exactly two cells deep, the outline the hand shows over the offer is that band (boxIfDocked builds the same spec), a band lifted out is the window it was (EdgeDockLayoutSpec.extentAtArrival), and on a top edge the same count is two rows; the count is the SHORTER side's, so a toolbar shaped wider than deep, two rows of cells, docks two cells deep at a side. A toolbar framed fresh by its Maker has no shape of its own and docks at its own depth (ToolbarWdgt.depthInCells, the theme's toolRows unless its class states one: the paint toolbox states two). A docked band's grid runs along the band's edge, never along its box's longer side (ToolbarWdgt.stripRunsVertically, read by ToolPanelWdgt._layOutOwnContents): the paint toolbox down a Drawings Maker squashed to its grip floor, shorter than it is deep, still stands its two cells across. Counts of cells are read off the grids (distinct column lefts or row tops), widths and depths are equalities between widgets laid out independently, never a theme dial.",
++    "scenario": "Open a Slides Maker (its slides toolbar docked down its left), a Docs Maker (its text bar on its top), a Drawings Maker (its paint toolbox down its left), and two floating toolbars in the windows that hug them: a Super toolbar (the first guest) and a Dashboards toolbar (the second). Read the cell pitch off the first guest's floating cells. Take the first guest by its title strip, hold it still over the Docs Maker's left offer past the dwell, release. Resize the second guest by its window's grip one pitch and 20 px wider (and shorter, to stand clear). Hold it over the Slides Maker's left offer, which the Maker's own band holds; screenshot; release. Lift it out by its strip with a plain drag to the desktop. Hold it over the Slides Maker's top offer and release. Read the Makers' own toolbars; screenshot. Lift the guest out of the top by its strip with a plain drag, resize it by its grip to 420 by 130, hold it over the Docs Maker's left offer, which the first guest holds, and release. Resize the Drawings Maker by its grip toward a 20 px height, which stops at its floor; screenshot. Destroy everything.",
++    "assertions": "Values: the fixture's Makers wear their own toolbars (the Slides Maker its slides toolbar alone at its left and nothing on its top, the Docs Maker its text bar on its top, the Drawings Maker its paint toolbox at its left), both guests float one column across, and the first guest's cells stand one pitch apart, more than a cell. Every hold: the host offers that side at the hold point, and the hand carries the frame, armed, with an outline; after every release the outline read during the hold equals the docked frame's screen box. The first guest docks alone at the Docs Maker's left one cell deep: one column, its payload as wide as it floated, its band as deep as the text bar. Shaped by its grip, the second guest floats two columns across, its payload one cell, one pitch and 20 px wide. Docked at the Slides Maker's left it joins after the Maker's own band, which stays first, stands beside it at one height, shows two columns and its payload is exactly their span, 20 px narrower than it floated. Lifted out, the Slides Maker's left holds its own band alone and the guest is a free-floating window on the desktop, two columns across, its payload as wide as it floated. Dropped on the Slides Maker's top it is that side's band, two rows of cells, its payload exactly their span down and as deep as it stood wide at the left. The Docs Maker's own text bar shows one row, its payload one cell deep; the Drawings Maker's own paint toolbox shows two columns, its payload as wide as the guest's two-cell band. Lifted out of the top, the guest is on the desktop two columns across, its payload as wide as it floated; shaped by its grip it floats wider than deep, more than two columns of cells in two rows; dropped on the Docs Maker's left it joins after the first guest, which stays first, and docks two cells deep: two columns, its payload as wide as its first two-cell band. Squashed by its grip, the Drawings Maker's toolbox stands at its shortest docked run, shorter than it is deep, and still shows a tool, its slots (its cells and its overflow chevron) standing in two columns. image_0: the shaped toolbar held over the Slides Maker's left edge, the accent outline a column two tool cells wide beside the Maker's own band, the carried window, two columns across, hanging beside the Maker with the label \"Drop to dock at the left of 'Slides Maker'\" whole under it, and no tooltip of the band's tool under the pointer, which carries; the first guest docked one cell deep at the Docs Maker's left; the Drawings Maker's two-column toolbox. image_1: the Slides Maker with its own band down its left and the guest two rows deep across its top, the Docs Maker with its text bar and the first guest, the Drawings Maker with its toolbox. image_2: the Docs Maker with the first guest one cell deep and the shaped guest two cells deep down its left; the Drawings Maker squashed to its floor, its toolbox showing a tool beside its overflow chevron; the Slides Maker with its own band alone.",
+     "provenance": "Authored 2026-11-24 for the several-bands plan (docs/archive/several-bands-per-side-plan.md), Phase 4 test 3 (R7, R8, R9): before it a toolbar docked at its class's depth whatever shape it floated at, so a toolbar a person had shaped into a two-cell column by its grip lost that shape at the dock, and the paint toolbox was one cell deep. The guests are a Super toolbar and a Dashboards toolbar, which carry enough tools to fill two rows of the Slides Maker's top band. Bitten by six plants, each under both pointers: the spec's depth left unset (the shaped guest docks one cell deep), the paint toolbox's own depth deleted (the Drawings Maker's toolbox is one column), the depth measured off the toolbar's LONGER side (the first guest docks many cells deep), the spec's depth written for a frame fresh from its constructor too (the Makers' own toolbars dock four cells deep), the depth measured off the toolbar's WIDTH (the guest lifted out of the top docks many cells deep at the side), and the grid's direction read off its box's aspect alone (the squashed toolbox shows its chevron alone). The fixture stands clear of the world's left edge so the hold's label shows whole. High-level: the windows' extents and positions, the guests' starting spots, the 20 px past the pitch, the second guest's height, the lift destinations, the squash's 20 px and the parks are authored; the hold points are the centres of the offer strips, pre-asserted with dockSideAt; the pitch is read off the grid.",
+     "tags": [
+         "macro",
+diff --git a/tests/SystemTest_macroToolbarDocksAtTheDepthItFloatsAt/SystemTest_macroToolbarDocksAtTheDepthItFloatsAt_automationCommands.js b/tests/SystemTest_macroToolbarDocksAtTheDepthItFloatsAt/SystemTest_macroToolbarDocksAtTheDepthItFloatsAt_automationCommands.js
+index d5b2e27893..03fe701f4d 100644
+--- a/tests/SystemTest_macroToolbarDocksAtTheDepthItFloatsAt/SystemTest_macroToolbarDocksAtTheDepthItFloatsAt_automationCommands.js
++++ b/tests/SystemTest_macroToolbarDocksAtTheDepthItFloatsAt/SystemTest_macroToolbarDocksAtTheDepthItFloatsAt_automationCommands.js
+@@ -11,8 +11,9 @@ SystemTest_macroToolbarDocksAtTheDepthItFloatsAt_automationCommands = {
+   # records how many cells deep it stood as it arrived from somewhere (EdgeDockLayoutSpec.depthInCells): the
+   # whole cells its shorter side held (ToolbarWdgt.depthInCellsAsIStand). So a toolbar a person shapes two cells
+   # across by its grip docks two cells deep, the outline the hand shows over the offer is that band, lifted out
+-  # it floats two cells across again, and docked on a top edge the same count is two ROWS -- the cells its
+-  # SHORTER side holds, so lifted out of the top, wider than deep, it docks two cells deep at a side again. A
++  # it is the window it was (EdgeDockLayoutSpec.extentAtArrival), and docked on a top edge the same count is two
++  # ROWS -- the cells its SHORTER side holds, so shaped by its grip wider than deep, two rows of cells, it docks
++  # two cells deep at a side again. A
+   # COUNT is recorded, never the pixels: a shape some pixels past two whole cells docks exactly two cells deep. A
+   # toolbar its Maker frames fresh has no shape of its own and docks at its own depth
+   # (ToolbarWdgt.depthInCells): a text bar one cell, the paint toolbox two. A band down a side runs down it
+@@ -132,14 +133,14 @@ SystemTest_macroToolbarDocksAtTheDepthItFloatsAt_automationCommands = {
+   @assertValuesEqual "it docks two cells deep: two columns, its payload exactly their span", [2, spanAcrossOf(two.contents)].join(), [columnsOf(two.contents), dockedLeftWidth].join()
+   @assertValuesEqual "... a count of cells recorded, not the pixels: docked, its payload is the leftover narrower than it floated", leftover, twoFloatWidth - dockedLeftWidth
+ 
+-  # 4) LIFTED OUT BY ITS STRIP (a plain drag, no dwell): a window on the desktop again, two columns across, its
+-  #    payload as wide as it stood docked.
++  # 4) LIFTED OUT BY ITS STRIP (a plain drag, no dwell): the window it was, on the desktop again, two columns
++  #    across, its payload as wide as it floated, the leftover back.
+   @dragWindowByTitleTo_InputEvents two, new Point 1350, 40
+   yield "waitNoInputsOngoing"
+   park()
+   yield "waitNoInputsOngoing"
+   @assertValuesEqual "lifted out by its strip, it leaves the Slides Maker's left, whose own band stays alone", "1,true", [slides.edgeDocks().framesAt("left").length, slides.edgeDocks().framesAt("left")[0] is slidesOwn].join()
+-  @assertValuesEqual "... a window on the desktop, two columns across, its payload as wide as it stood docked", [true, true, 2, dockedLeftWidth].join(), [two.parent is world, two.isFreeFloating(), columnsOf(two.contents), two.contents.width()].join()
++  @assertValuesEqual "... the window it was: on the desktop, two columns across, its payload as wide as it floated", [true, true, 2, twoFloatWidth].join(), [two.parent is world, two.isFreeFloating(), columnsOf(two.contents), two.contents.width()].join()
+ 
+   # 5) DROPPED ON THE SLIDES MAKER'S EMPTY TOP: the same count of cells, two ROWS, its payload as deep as it stood
+   #    docked at the left.
+@@ -160,14 +161,19 @@ SystemTest_macroToolbarDocksAtTheDepthItFloatsAt_automationCommands = {
+   # Maker its paint toolbox two columns wide at its left.
+   takeScreenshot_InputEvents_Macro "SystemTest_macroToolbarDocksAtTheDepthItFloatsAt_image_1"
+ 
+-  # 7) LIFTED OUT OF THE TOP BY ITS STRIP, the guest floats as it stood there, wider than deep; dropped on the
+-  #    Docs Maker's left, beside the first guest, it docks two cells deep -- the cells its SHORTER side holds,
+-  #    not the many its width holds.
++  # 7) LIFTED OUT OF THE TOP BY ITS STRIP, the guest is the window it was, two columns across; SHAPED BY ITS GRIP
++  #    wider than deep, two rows of cells, and dropped on the Docs Maker's left, beside the first guest, it docks
++  #    two cells deep -- the cells its SHORTER side holds, not the many its width holds.
+   @dragWindowByTitleTo_InputEvents two, new Point 1250, 480
+   yield "waitNoInputsOngoing"
+   park()
+   yield "waitNoInputsOngoing"
+-  @assertValuesEqual "lifted out of the top, it floats as it stood there: wider than deep, two rows of cells, as deep as it stood wide at the left", [true, true, 2, dockedLeftWidth].join(), [two.parent is world, two.contents.width() > two.contents.height(), rowsOf(two.contents), two.contents.height()].join()
++  @assertValuesEqual "lifted out of the top, it is the window it was: on the desktop, two columns across, its payload as wide as it floated", [true, 2, twoFloatWidth].join(), [two.parent is world, columnsOf(two.contents), two.contents.width()].join()
++  @resizeWindowTo_InputEvents two, new Point 420, 130
++  yield "waitNoInputsOngoing"
++  park()
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "shaped by its grip, it floats wider than deep: more than two columns of cells, in two rows", "true,true,2", [two.contents.width() > two.contents.height(), columnsOf(two.contents) > 2, rowsOf(two.contents)].join()
+   holdOverOffer_InputEvents_Macro docs, two, "left"
+   releaseAndPark_InputEvents_Macro()
+   docsLeft = docs.edgeDocks().framesAt("left")

@@ -1,0 +1,16 @@
+Docs: docks at the screen's edge, closed
+
+The living documents say what stands: toolbars.md §2 (a host's docks
+are an object it answers; the one dock; a side's bands by rank; a
+band leaves as the window it was) and its new §2.1 (the desktop as a
+dock host: the room it makes, a band's look there, undo, the words of
+the gesture); layout.md (the desktop's work area);
+drag-embed-interaction-spec.md (the desktop asked last, the homes of
+the offer and the preview, where the ring and the label stand);
+visual-design-system.md, method-categories.md, regularity-principles.md
+and MACRO-PATTERNS.md (two patterns: a dock at a screen edge, a band's
+leaving size).
+
+The plan is archived with its patches, its prototype and its plants;
+the survey's §7 and the two backlog lines it joined are closed, and
+what the plan files for later stands in docs/BACKLOG.md.

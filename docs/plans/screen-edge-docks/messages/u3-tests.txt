@@ -1,0 +1,18 @@
+Tests: a docked window leaves at the size it came with
+
+A new test, ADockedWindowLeavesAtTheSizeItCameWith: a toolbox and a
+document docked on windows' edges and on the screen's, each lifted out
+by its strip or floated by its row at the extent it arrived with, after
+a change of side and after arriving collapsed too; a Maker's own band
+leaves at the extent it has in the band.
+
+ADesktopWithBandsIsSavedAndLoaded also holds that a save carries the
+record: a loaded band floats at the extent its window had.
+
+ToolbarDocksAtTheDepthItFloatsAt states the new rule in its steps 4 and
+7: lifted out, the toolbar is the window it was, and it is shaped wider
+than deep by its grip before it docks at a side again.
+SecondBandJoinsItsSide and BandStripOffersCollapseOnlyWhereItGivesRoom
+each picture a toolbar lifted out of a window's band: it is as tall as
+it floated, and each test says so. Their five pictures are captured
+again, on both pointers.

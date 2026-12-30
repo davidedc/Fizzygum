@@ -1,0 +1,396 @@
+diff --git a/docs/architecture/layout.md b/docs/architecture/layout.md
+index 2ce37e5e..20edbb59 100644
+--- a/docs/architecture/layout.md
++++ b/docs/architecture/layout.md
+@@ -368,7 +368,10 @@ not style. The family (`src/LayoutSpec.coffee` is the abstract base):
+   re-arms it, the membership rule takes over — the opener is a desktop icon outside the desktop's
+   consumption, the clock is consumed and proportionally tracks). The desktop's browser-resize
+   reflow (`WorldWdgt._reLayoutDesktop`) is just the generic consumed-children loop + this corner
+-  pass — the last `instanceof` placement dispatch died with the corner-spec dissolution arc. A
++  pass — the last `instanceof` placement dispatch died with the corner-spec dissolution arc. It
++  runs inside the desktop's WORK AREA (`WorldWdgt.workArea`: its box less what the bands docked at
++  the screen's edges take), and again whenever that room changes, moving the icons by the shift of
++  the room's corner (`architecture/toolbars.md` §2.1). A
+   consuming holder (the desktop, a stretchable page) consumes only FREE-FLOATING children
+   (`consumesFractionalGeometryOf` asks `isFreeFloating`), so a child whose spec owns its placement
+   (a corner-armed piece, a division cell attached "with horizontal layout") is never given a stretch
+@@ -494,7 +497,7 @@ claims nothing (`TrackingTransformFrameWdgt._claimsSpaceFromMyContainer`).
+ 
+ A window's FIRST placement of its content is a negotiation (the content's starting-size sentinels,
+ `FrameContentLayoutSpec.preferredStartingHeight`), but for a docked band, which is dictated: its host lays it out by
+-`_bandBoxesAt` and its edge spec owns its placement, so its payload's first placement negotiates nothing, in the arrange
++`EdgeDocks.placements` and its edge spec owns its placement, so its payload's first placement negotiates nothing, in the arrange
+ and in the measure alike
+ (`FrameWdgt._positionAndResizeChildren`, `preferredExtentForWidth`): it gets from its first arrange what every later
+ arrange gives it. A band built inside the settle that docks it is laid out once, by its host, and that one arrange is
+diff --git a/docs/architecture/method-categories.md b/docs/architecture/method-categories.md
+index 9d22a95f..d9179312 100644
+--- a/docs/architecture/method-categories.md
++++ b/docs/architecture/method-categories.md
+@@ -243,7 +243,7 @@ and what belongs there. A name is never bent to fit the list, and the list never
+ | event handling | what pointer, keyboard and wheel input does to it: presses, clicks, hovers, keys |
+ | drag and drop | being grabbed, carried and dropped, and taking drops (`grabsToParentWhenDragged`, `_reactToBeingDropped`) |
+ | scrolling | a scroll offset and how it moves: the scroll policy, a stroke's or a wheel's scroll, scrolling near an edge while dragging, bringing a part into view (`ViewportWdgt.scrollTo`, `ListWdgt.scrollRowIntoView`, `InspectorRowViewportWdgt.revealColumn`) |
+-| docking | a window's edges holding bands and toolbars: the slots, the band thicknesses and boxes, docking and floating out (`FrameWdgt.dockFrame`, `floatOutOfDock`, `ToolbarWdgt.dockThickness`), a document's docked toolbar |
++| docking | a window as a dock host and as a band: what it answers its docks (`FrameWdgt.edgeDocks`, `edgeDockBodyBox`) and is told by them (`noteBandDocked`), re-siding and floating out (`dockAtSide`, `floatOutOfDock`), a toolbar's thickness in a slot (`ToolbarWdgt.dockThickness`), a document's docked toolbar |
+ | handles | the resize and move handles, a window's resize grip and what keeps them usable (`Widget.showResizeAndMoveHandlesAndLayoutAdjusters`, `FrameWdgt.offersAResizeHandle`) |
+ | visibility | a widget's own showing, hiding and collapsing, and the queries that ask whether it shows (`show`, `hide`, `collapse`, `isInCollapsedSubtree`): these stand here, never in lifecycle |
+ | edit mode | the edit/view switch and what it turns on and off (`isInEditMode`, `enableDragsDropsAndEditing` / `disableDragsDropsAndEditing`, a window's edit toggle) |
+diff --git a/docs/architecture/regularity-principles.md b/docs/architecture/regularity-principles.md
+index a048b579..49fcf880 100644
+--- a/docs/architecture/regularity-principles.md
++++ b/docs/architecture/regularity-principles.md
+@@ -108,9 +108,12 @@ vocabulary below is the convention for all new code:
+     rule, the drop climb's reluctant tier, the edit toggle of a window nested as another's content) asks
+     `isInEditMode()`, never the field.
+   - **Docking is a placement, not a rebuild**: a docked frame is a card under a host-owned
+-    `EdgeDockLayoutSpec` (`side` / `thickness` / `depthInCells` / `engaged` / `broughtByContent`) — the same widget that sits in the
++    `EdgeDockLayoutSpec` (`side` / `rank` / `thickness` / `depthInCells` / `extentAtArrival` / `engaged` /
++    `broughtByContent`) — the same widget that sits in the
+     slot floats free the moment it is dragged out, because leaving the slot is exactly
+-    dropping the spec. The payload receives what the spec grants it, exactly
++    dropping the spec, and it floats at the extent it arrived with. The host is any widget that answers its
++    docks (`edgeDocks()`, an `EdgeDocks`): a window, and the desktop at the screen's edges
++    (`architecture/toolbars.md` §2). The payload receives what the spec grants it, exactly
+     (`EdgeDockLayoutSpec.thicknessGrantedTo`: its own `dockThickness`, asked at every measure, if it
+     declares one, at the depth in cells the spec records for a toolbar that arrived with a shape of its own;
+     else the cross extent it arrived with, which the spec records); the band contributes
+diff --git a/docs/architecture/toolbars.md b/docs/architecture/toolbars.md
+index c7f81180..6568bb86 100644
+--- a/docs/architecture/toolbars.md
++++ b/docs/architecture/toolbars.md
+@@ -64,9 +64,10 @@ nothing: a docked toolbar never falls back to working for the person.
+   toolbar whose keyed roster grows or shrinks (§4.3) is hugged again at the depth it stands at. A toolbar that
+   arrives from somewhere (a window on the desktop, a frame on the hand) docks at the depth it STANDS at: the band's
+   spec records how many whole cells its shorter side holds (`EdgeDockLayoutSpec.depthInCells`, written by
+-  `FrameWdgt._edgeDockSpecFor`; `ToolbarWdgt.depthInCellsAsIStand`), a count, so the pixels follow the theme at every
++  `EdgeDocks._specFor`; `ToolbarWdgt.depthInCellsAsIStand`), a count, so the pixels follow the theme at every
+   measure; a frame fresh from its constructor has no shape of its own and docks at the toolbar's own depth. A person
+-  who shapes a floating toolbar into a two-cell column by its grip keeps that shape docked, and lifted out again. The
++  who shapes a floating toolbar into a two-cell column by its grip keeps that depth docked, and lifted out again has
++  the window they shaped (§2, "A band leaves as the window it was"). The
+   toolbar hands its depth to its grid (`ToolbarWdgt.dockThickness`, the floating hug): the grid reads none.
+ - **A subclass is an item list.** `_toolbarItems` returns the items, each made afresh as it is asked (a `new X`
+   inside a method makes no load-order edge and needs none), and `dockSide` names the edge slot it takes by default (`'left'`; the text
+@@ -79,11 +80,11 @@ nothing: a docked toolbar never falls back to working for the person.
+   window (a tool window's creator makes one, `ToolbarWdgt.inAWindowOfMyOwn`; the Super toolbar's app
+   another, `world.openFrameHuggingPayload`; the colour band has no creator: it floats only when lifted off its window,
+   and a Drawings Maker missing it docks it again from its "Toolbar" row). DOCKED, it is a
+-  band in a host window's edge slot. A Maker declares its toolbars with `_toolbarClasses` (a list of toolbar
++  band in a host's edge slot: a window's, or the desktop's at a screen edge (§2.1). A Maker declares its toolbars with `_toolbarClasses` (a list of toolbar
+   classes), and `FrameWdgt._buildDockedToolbarsNoSettle` frames each and docks it at its `dockSide`
+-  (`FrameWdgt._dockFrameNoSettle`). The same object moves between the homes: a band's grip dragged onto the
+-  desktop makes it a window, and a toolbar window dropped on a window's edge, after the drag-embed dwell,
+-  makes it a band.
++  (an add naming the side, `host.add frame, dockSide: side`: `EdgeDocks.dockNoSettle`). The same object moves
++  between the homes: a band's grip dragged onto the desktop makes it a window, and a toolbar window dropped on a
++  window's edge or a screen edge, after the drag-embed dwell, makes it a band.
+ - **Hidden tools.** Tools the strip cannot show are reached through its overflow chevron
+   (`OverflowChevronButtonWdgt`). Each row clicks the widget a tap on that cell reaches
+   (`GlassBoxBottomWdgt.thumbnailClickReceiver`, `triggerToolFromMenu`), so a row and a tap obey one dispatch
+@@ -108,16 +109,41 @@ others but the colour band, which comes with its window).
+ 
+ ## 2. Docked means one thing
+ 
+-- **Docked = a band in a window's EDGE SLOT** (`FrameWdgt.dockHost`: my parent, when my layout spec is an
+-  edge dock; else undefined). A toolbar standing inside a window as its CONTENT is not docked and works for
+-  the person, exactly like a floating one.
+-- **A side holds a list of bands** (`FrameWdgt.dockedFrames`, a side to its bands, outermost first). A frame docked
+-  on a side joins its list at the end, nearest the content, and nothing is destroyed to make room: a side's bands
++- **Docked = a band in a host's EDGE SLOT** (`FrameWdgt.dockHost`: my parent, when my layout spec is an
++  edge dock; else undefined). The host is a window, or the desktop (§2.1). A toolbar standing inside a window as
++  its CONTENT is not docked and works for the person, exactly like a floating one.
++- **A host's docks are an object it answers** (`edgeDocks()`, an `EdgeDocks`: a view of the host built at each
++  asking, which keeps nothing). That one answer is what makes a widget a dock host; `FrameWdgt` and `WorldWdgt`
++  give it. The object holds what docking IS, once for every host: which frames stand at a side, what they take of
++  the host's body, where each stands, the offer made to a frame held over an edge, the band a dock would make,
++  and the dock itself. A host says only what is its own, each an optional answer with a plain box's for default
++  (`EdgeDocks`'s header lists them): the box its bands stand in and its margin (`edgeDockBodyBox`,
++  `edgeDockBodyMargin`), the box whose edges it offers (`edgeDockOfferBox`), whether it offers them and holds
++  bands now (`offersEdgeDocksNow`, `holdsEdgeBandsNow`), whether its mode engages every dock
++  (`engagesEveryEdgeDock`), and how tall its content stands with one more slot (`contentHeightWithEdgeSlot`). A
++  window answers every one; the desktop none. And a host is told, each a capability too: `noteBandDocked`,
++  `noteBandLeft`.
++- **There is one dock** (`EdgeDocks.dockNoSettle`). From outside it is an add naming the side
++  (`host.add frame, dockSide: side`): the hand's release docks so, and so does a test. A window building its
++  content's own toolbars, a settle already running, calls it itself (`FrameWdgt._buildDockedToolbarsNoSettle`).
++- **A side's bands are the host's children carrying an edge spec of that side, by rank** (`EdgeDocks.framesAt`,
++  outermost first; `EdgeDockLayoutSpec.rank`). No list is kept beside the children: a copy, a save and a load
++  carry the docks because they carry the children and their specs. A frame docked on a side takes the rank past
++  every band there, so it joins nearest the content, and nothing is destroyed to make room: a side's bands
+   measure together as one band would and stand side by side, as far apart as bands of different sides stand where
+-  they meet (`FrameWdgt._bandBoxesAt`, the one home of each band's place). A band that leaves its side (lifted out,
+-  floated, re-sided, destroyed) leaves the list and the others close up; one re-sided by its "Dock ▸ side" row
+-  joins the new side nearest the content. The corners are fixed: top and bottom bands span the body, left and right
+-  columns stand between them.
++  they meet (`EdgeDocks.placements`, the one home of each band's place). A band that leaves its side (lifted out,
++  floated, re-sided, destroyed) drops its spec, or its spec's side, and the others close up; one re-sided by its
++  "Dock ▸ side" row joins the new side nearest the content, wherever it stands among the host's children. The
++  corners are fixed: top and bottom bands span the body, left and right columns stand between them. A collapsed
++  window is its title bar, with no body to hold a band: none counts and none is drawn until it opens
++  (`holdsEdgeBandsNow`).
++- **A band leaves as the window it was.** A frame that arrives from somewhere (a window on the desktop, a frame
++  on the hand) has its extent recorded on its spec (`EdgeDockLayoutSpec.extentAtArrival`, written by
++  `EdgeDocks._specFor`; arriving collapsed, the extent it keeps to open at), and takes it back as it leaves the
++  slot, by its strip or by its "Float" row (`FrameWdgt._beforeBeingGrabbed`, `floatOutOfDock`): however long the
++  edge it stood along, a window a person docked comes out the size it went in. A re-side keeps the record and a
++  save carries it. A band its host builds in place has none, and leaves wrapped round its payload as the band
++  shaped it. A band lifted out while collapsed leaves as the bar it is.
+ - **Every edge-slot dock ties**, whatever the host holds: no content, or content that is itself a toolbar. A band
+   never asks its host's content whom it works for.
+ - **A window docks only the toolbars its own KIND declares.** A Maker answers `_toolbarClasses` (a Drawings Maker
+@@ -143,27 +169,29 @@ others but the colour band, which comes with its window).
+ - **View mode puts away only what is there for editing.** A host that holds an edit mode and is viewing disengages
+   a band exactly when its payload answers `isAnAmenityForEditing` (a toolbar: `ToolbarWdgt`); any other band, a
+   docked document, a band whose payload left, stands in both modes (`EdgeDockLayoutSpec.engagedUnder`,
+-  the one home of the rule, read when the mode flips, `FrameWdgt._engageDocksNoSettle`, and by a fresh dock's spec). A
++  the one home of the rule, read when the mode flips, `EdgeDocks.engageNoSettle`, and by a fresh dock's spec). A
+   disengaged band is still docked: hidden, taking no room, and still listed among the host's payloads
+-  (`FrameWdgt.dockedPayloads`). While the host views, the gestures that compose it refuse: a drag on a band's strip
+-  moves the host (`FrameWdgt.wantsDetachOfChild` answers only while the host's mode engages every dock), a band's
++  (`EdgeDocks.payloads`). While the host views, the gestures that compose it refuse: a drag on a band's strip
++  moves the host (`FrameWdgt.wantsDetachOfChild` asks `EdgeDocks.letsLeave`, which answers only while the host's
++  mode engages every dock), a band's
+   "Dock" and "Float" rows are not offered and their verbs refuse, and no band is offered a slot (below); the dev menu's
+   generic rows ("Pick up", "Attach", "Close") act on a band as on any widget. A Maker's view mode reaches the content of a document docked
+   on it (its text refuses typing: the Maker holds the mode, `providesAmenitiesForEditing`); a plain window whose mode
+   lives in its content does not reach a band, which is no content of it.
+-- **A window in view mode offers no slot.** `FrameWdgt.dockSideAt`, the dock offer the hand asks, answers
+-  nothing while the window's mode disengages its tool docks (`_myModeEngagesMyDocks`: it holds an edit mode and is
+-  viewing) or while it stands in view-mode content: the gestures that compose a viewing window refuse, and a tool
++- **A window in view mode offers no slot.** `EdgeDocks.sideOfferedAt`, the dock offer the hand asks, answers
++  nothing while its host says it offers none (`FrameWdgt.offersEdgeDocksNow`): while the window's mode disengages
++  its tool docks (`engagesEveryEdgeDock`: it holds an edit mode and is viewing) or while it stands in view-mode
++  content: the gestures that compose a viewing window refuse, and a tool
+   band would land hidden. A frame dragged over it meets the reluctant cue of any view-mode content and lands on the
+   desktop. A toolbar is born locked, so its own frame offers no slot either, docked or floating: a frame released over
+   a docked band is offered the HOST's slot.
+ - **The preview of a dock is the band it would make.** While a frame hovers over an offer the hand washes
+-  `FrameWdgt.bandBoxIfDocked(frame, side)`: where the band would stand and how big, derived from the terms
++  `EdgeDocks.boxIfDocked(frame, side)`: where the band would stand and how big, derived from the terms
+   the dock itself would produce (the spec, the frame's thickness under it, the host's arrange), with nothing
+   docked. A wash, never a ring: the band is a place nothing stands in yet, and a ring marks a thing
+   (`Highlight.landingAreaStyle`). The host's window paints it, in the host's plane (a turned host's wash
+-  turns with it) and only inside itself. `dockBandBoxAt(side)` is the strip the offer is made from, a place to
+-  aim at.
++  turns with it) and only inside itself; the desktop paints its own, under whatever stands there.
++  `EdgeDocks.offerBoxAt(side)` is the strip the offer is made from, a place to aim at.
+ - **A frame docks from any figure into any plane.** A frame released on an offer takes its host's turn
+   (`Widget._shedFigureForDockNoSettle`): the turn and scale it carried are shed, since a band lies along its
+   host's edge and turns only with its host. Every other drop keeps the figure it carries.
+@@ -174,6 +202,43 @@ others but the colour band, which comes with its window).
+ - **Reach.** "In reach of host H" means inside H's CONTENT subtree (`H.contents` is the widget or an ancestor
+   of it). A band is not its host's content.
+ 
++### 2.1 The desktop is a dock host
++
++The screen's edges take docks as a window's edges do, through the same object (`WorldWdgt.edgeDocks`). The desktop
++answers none of a host's optional questions: its bands stand in its whole box with no margin of its own, it always
++offers and always holds, and no mode of its puts a band away.
++
++- **Any window docks there**, by the gesture a window's edge takes: carried by its strip, held past the dwell over
++  the strip `dockBandDepth` deep along a screen edge, released. The hand's climb for an offer goes up from what
++  lies under the pointer and asks the desktop LAST (`ActivePointerWdgt._dockBandUnderPointerFor`): a window's own
++  edge wins over the screen's where the two meet, and elsewhere along a screen edge the desktop's offer holds
++  whatever lies there.
++- **The desktop makes room.** What it lays out stands in its WORK AREA (`WorldWdgt.workArea`: its box less what
++  its bands take at each side; `PanelWdgt.workArea`, a surface's whole box, is every other surface's answer).
++  Each reader of that room asks for it by name: a window's place kept as fractions
++  (`StretchLayoutSpec._holderBoxOf`, `Widget._moveInDesktopToFractionalPosition`), the keep-within clamp
++  (`Widget._clampedPositionWithin`), a corner-anchored piece (the clock, the bin: the corner branch of
++  `Widget._reLayout`), the icon grid's origin (`IconGridPanelWdgt._iconSlotTopLeft`) and the record an undo of a
++  move restores (`PanelWdgt._edgesIKeepOf`, `_boxMyRecordGrants`). When the room changes (a band docks, leaves,
++  collapses or changes side) the desktop is laid out as at a browser resize (`WorldWdgt._reLayoutDesktop`):
++  windows keep their fractions of the room, corner pieces their corners, and the icons move by the shift of the
++  room's corner. The desktop remembers the room it last laid out by (`_workAreaLaidOut`), so an arrange that
++  finds the room unchanged only places the bands (`_reLayoutEdgeBands`), and a load records the room of the
++  desktop it restores, which is then not moved over a second time.
++- **A band at a screen edge is a band**: the card look, no close piece, no resize handle, its strip down its side
++  or across its top. It is no window of the desktop's (`FrameWdgt.isTopLevelWindow`), so it is never the window
++  in front. It stands as far from the screen's edge as a band stands inside a window's body
++  (`dockedBandInset`). A band and a window stack as two windows do, and a window can be dragged over a band.
++- **A toolbar there works for the person**, as a floating one does (`ToolbarWdgt.hostWindow` answers a window
++  only), and the desktop is told nothing of its arrival or its leaving: no tool is handed over.
++- **A dock and a lift are no steps of the desktop's undo** (`PanelWdgt.standingOf` and `noteGestureEnded` pass a
++  band over): a band is not a widget standing in the room. A move made beside a band is undone to where the
++  widget stood.
++- **The words of the gesture show at every edge.** The charging ring and the armed label stand below what the
++  hand carries, or above it where below would fall past the screen's bottom, and inside the screen
++  (`WorldWdgt.dragAffordancePlaceBy`, from the carried box the hand declares): a window held at a screen edge
++  hangs past it, and its label still shows whole.
++
+ ## 3. Who a tool works for, per kind
+ 
+ The kind belongs to the TOOL, never to the toolbar.
+@@ -401,7 +466,8 @@ One invariant: **moving a toolbar changes neither what it shows nor what the dra
+ with.** The frame tells its payload of its own arrival and departure, as guarded capability calls, so core stays
+ paint-agnostic; the logic lives on `ToolbarWdgt`, so a mixed bar transfers too.
+ 
+-- **Arrival** (`FrameWdgt._dockFrameNoSettle` ends with `payload.noteDockedOn? @`): for each piece the toolbar
++- **Arrival** (`EdgeDocks.dockNoSettle` tells the host, `FrameWdgt.noteBandDocked`, which tells the payload:
++  `noteDockedOn`): for each piece the toolbar
+   chooses that no other payload the host wears chooses, the host adopts the person's choice of it as it stands (an
+   empty hand included). A piece the host already wears it keeps, and the arriving toolbar shows its choice. A
+   toolbox dropped onto a side another toolbox holds joins it, so the host keeps its own tool.
+diff --git a/docs/architecture/visual-design-system.md b/docs/architecture/visual-design-system.md
+index afd01879..6d5bb04f 100644
+--- a/docs/architecture/visual-design-system.md
++++ b/docs/architecture/visual-design-system.md
+@@ -724,9 +724,9 @@ exactly one owning widget:
+ | Focused window | The frontmost top-level window (`WorldWdgt.isFocusedFrame`): `FrameWdgt._frameLook` answers the `focusedWindow*` roles — strip `chromeDark` with no rule, glyphs `chrome` lighting to `paper`, title `paper` bold, frame `chromeDark`, shadow 16 % (a tilted window's transform island casts it) |
+ | Edit-mode toggle | `EditIconButtonWdgt` + `EditModeToggleAppearance`, the strip's trailing piece, `barToggleBoxLength` (80) along the strip: a pill-shaped track with the eye at its leading end and the pencil at the other, and a knob under the current mode's icon. It lies along its box's longer side, left to right in a strip across the top, top to bottom in one down a side, by one along/across mapping (`EditModeToggleAppearance._inMyBox`) that never turns its glyphs. Inks from the frame's look: track `barToggleTrack` (`line`), knob `barToggleKnob` (`paper`), icon on the knob `barToggleKnobGlyph` (`ink`); on the focused window's strip `focusedWindowBarToggleTrack` (`code`) and `focusedWindowBarToggleKnob` (`desk`). The icon off the knob rests in the strip's glyph ink (`focusedWindowBarToggleGlyph`, `frame`, when focused) and takes the active glyph ink while hovered or pressed. A press anywhere flips the mode and the knob slides over `barToggleSlideMs` (160); a mode change from anywhere else lands at once. It is not the design's fixed-label TOGGLE (§4.8), because it names two modes rather than saying one thing is on. Decision record: `docs/archive/edit-mode-sliding-toggle.md` |
+ | Resize grip | `FrameGripWdgt` (a `HandleWdgt`, child of the frame, bottom-right, `frameGripInset` in from the content area) and `GripIconAppearance`, in `frameGripInk` at rest; its hit area is its whole `frameGripSize` square. While the pointer rests on it or a press on it stands, its strokes take `frameGripActiveInk`, the cursor is the resize cursor and the frame is outlined in `resizeTargetOutline`; a finger never rests, so it is shown this only while its press stands. A window in a window in view mode offers no grip (`FrameWdgt.offersAResizeHandle`: the nearest window's mode). On a collapsed frame it stands on the title bar, at the same place relative to the corner, while the bar has room for it beside its pieces (`FrameWdgt.shortestBarKeepingMyGrip`, 129 px for a window's close and collapse: they lead from the strip's start and the grip's reach is free after them), and takes nothing from them. There it wears the bar's glyph inks (`barGlyph`, `barGlyphActive`), the cursor is `ew-resize`, its drag sizes the bar's own width (`FrameWdgt.barsOwnWidth`: it does not change the width the window comes back at, and resizing the window does not change it) and stops at that narrowest bar, and a press that does not travel the grab threshold is a tap on the bar, which expands the frame. On an expanded frame a person's drag stops where its titled strip keeps every piece whole and its docked bars' chevrons stay usable (`FrameWdgt.smallestExtentKeepingMyControlsUsable`; code still sets any extent). A halo's handles are plain `HandleWdgt`s on a plate (below) |
+-| Grip strip | part of the frame's body (`FrameBodyAppearance`), `frameGripStripThickness` thick inside its border along the edge opposite the bar: its bottom, or its right beside a bar down its left (`FrameWdgt._gripStripSide`), so the grip keeps its corner either way. In `frameGripStripFill` whatever the frame's focus, with a `barRuleWidth` rule in `frameGripStripRule` along the edge facing the content. It exists exactly while the grip would show on an expanded frame (asking `HandleWdgt.wouldShow`; a collapsed frame has no body to keep it in), and the frame's body gives up that room (`_bodyEdgeBottom`, `_bodyEdgeRight`), so the payload's margin to it is the margin to the title strip's rule and no grip lies over a window's content or a nested window's grip. Being body, a press on it moves the window and a right-click on it is the window's; it offers no dock band (`_dockBandsBox`) |
++| Grip strip | part of the frame's body (`FrameBodyAppearance`), `frameGripStripThickness` thick inside its border along the edge opposite the bar: its bottom, or its right beside a bar down its left (`FrameWdgt._gripStripSide`), so the grip keeps its corner either way. In `frameGripStripFill` whatever the frame's focus, with a `barRuleWidth` rule in `frameGripStripRule` along the edge facing the content. It exists exactly while the grip would show on an expanded frame (asking `HandleWdgt.wouldShow`; a collapsed frame has no body to keep it in), and the frame's body gives up that room (`_bodyEdgeBottom`, `_bodyEdgeRight`), so the payload's margin to it is the margin to the title strip's rule and no grip lies over a window's content or a nested window's grip. Being body, a press on it moves the window and a right-click on it is the window's; it offers no dock band (`FrameWdgt.edgeDockOfferBox`) |
+ | Halo handles | `HandleWdgt` + `HandleAppearance`: each handle a `handlePlateFill` (`paper`) plate over its whole `handleSize` (44) box at `handlePlateRadius` (6) inside a 1 px `handlePlateStroke` (`line`) border, `handlePlateHoverFill` (`desk`) hovered, `handlePlatePressFill` (`chrome`) inside `handlePlatePressStroke` (`frame`) pressed (pressed and hovered are two flags, so a release over the handle shows it hovered); its glyph `handleGlyph` (`ink`), drawn as fills through `SizeAwareIconAppearance.paintAsMarkInSquare`: move `FourWayArrowIconAppearance` and resize `DoubleArrowIconAppearance` / `VerticalDoubleArrowIconAppearance` at `handleArrowGlyphSize` (24), rotate `CurledArrowsSquareIconAppearance` (the four-swirlies square) at `handleRotateGlyphSize` (28), the corner `GripIconAppearance` at `handleCornerGlyphSize` (28); every type hits its whole box; the plate casts the shared desktop shadow (its silhouette, never the glyph's). A frame's grip opts out of that shadow |
+-| Drag feedback | Around a THING, a highlight's outline form (`Highlight.candidateOutlineStyle`, `reluctantOutlineStyle`): a `dropOutlineWidth` (2) ring inside the box the target presents to an overlay (`boxPresentedToOverlays`: its `clippedThroughBounds`; a document presents its plane box, §4.10), `dropCandidateOutline` (`accent`) for a candidate, `dropReluctantOutline` (`line`) for a target that declines; its corners those the target shows (`Widget.cornerRadiiFollowingMyOutline`: its own rounded outline and its ancestors' rounded clips, concentric); its ring painted by `Highlight.paintRing`, shared with the selection outline. Over a PLACE, a window's dock offer, the fill form instead (`Highlight.landingAreaStyle`): the box of the band the release would make (`FrameWdgt.bandBoxIfDocked`: its place and its size once docked, never the strip the offer is made from), in the host's plane and turned with it, washed once in `dropLandingWash` (`accentWash`, translucent by its own alpha), its corners the host's where the band meets them, the host's own ring standing down; the dwell ring `dragArmRingFilled` (`accent`) segments over an opaque `dragArmRingEmpty` (`line`) track; the armed label and the view-only badge each words on the tooltip's plate (`ToolTipWdgt`: `tooltipFill`, `tooltipText`), the one look of every floating label, a pin-out's name included, the badge `dragBadgeInset` (6) inside the top right corner of the box the target presents; the lift keeps `dragLift*` |
++| Drag feedback | Around a THING, a highlight's outline form (`Highlight.candidateOutlineStyle`, `reluctantOutlineStyle`): a `dropOutlineWidth` (2) ring inside the box the target presents to an overlay (`boxPresentedToOverlays`: its `clippedThroughBounds`; a document presents its plane box, §4.10), `dropCandidateOutline` (`accent`) for a candidate, `dropReluctantOutline` (`line`) for a target that declines; its corners those the target shows (`Widget.cornerRadiiFollowingMyOutline`: its own rounded outline and its ancestors' rounded clips, concentric); its ring painted by `Highlight.paintRing`, shared with the selection outline. Over a PLACE, a host's dock offer (a window's edge, a screen edge), the fill form instead (`Highlight.landingAreaStyle`): the box of the band the release would make (`EdgeDocks.boxIfDocked`: its place and its size once docked, never the strip the offer is made from), in the host's plane and turned with it, washed once in `dropLandingWash` (`accentWash`, translucent by its own alpha), its corners the host's where the band meets them, the host's own ring standing down; the dwell ring `dragArmRingFilled` (`accent`) segments over an opaque `dragArmRingEmpty` (`line`) track; the armed label and the view-only badge each words on the tooltip's plate (`ToolTipWdgt`: `tooltipFill`, `tooltipText`), the one look of every floating label, a pin-out's name included, the badge `dragBadgeInset` (6) inside the top right corner of the box the target presents; the lift keeps `dragLift*` |
+ | Layout chrome | `LayoutChromeWdgt` (division adders, content drop slots, spacers — the "Edit layout" scaffold) + `LayoutChromeAppearance`: the halo's plate at today's sizes (`Appearance._paintPlate`, radius `layoutChromePlateRadius` clamped to the box: `layoutChromePlate*` roles — `paper` in a `line` border, `desk` hovered, `chrome` in `frame` pressed; a spacer shows no press), its glyph in `layoutChromeGlyph` (`ink`): an adder's `PlusIconAppearance` at `layoutAdderGlyphSize` (9) in a division strip and `layoutDropSlotGlyphSize` (14) in a drop slot, a spacer's double arrow at `layoutSpacerGlyphSize` (24) along its axis. A `LayoutChromeWdgt` takes its look from `createAppearance`, which a split's two controls override (next row) |
+ | A split's piece | A division stack's divider, its split adjuster (`StackElementsSizeAdjustingWdgt`: a halo's adjuster; and its kind `InspectorDividerWdgt`, an inspector browser's divider, across between two columns of its set or down between its set and its body below), and an inspector's split button (`SplitGripWdgt`), both `LayoutChromeWdgt`s wearing `SplitPieceAppearance`: ONE flat plate with no outline (`Appearance._paintPlate` with no stroke), `splitPieceFill` (`chrome`) at rest, `splitPieceHoverFill` (`chip`) while the pointer rests on either part of the piece, `splitPiecePressFill` (`line`) while either is pressed or dragged — a tone step of the WHOLE piece, both parts lit together. Its corners and its dots are what its widget declares (`_plateCornerRadii`, `_gripDotFieldOnMyPlate`), its dots the house's grip dots (`Appearance._paintGripDots`) in `layoutAdjusterGripMark` (`muted`). The ADJUSTER is `layoutAdjusterThickness` (12) across, square-ended, its dots as many as fit across (two), kept `layoutChromeGripDotsInset` (2) in from its edges, at most `layoutAdjusterGripDotsAlong` (4) along its long side, the field centred; a shorter adjuster shows fewer, a squeezed one a single column, and one too thin for a dot none. The dots are paint: every pixel of its box drags. The SPLIT BUTTON is a TAB on the divider before the inspector whose header it leads, along that divider's axis (`SplitGripWdgt.axis`, its one parameter): beside a column divider `splitButtonWidth` (32) wide and `minimumTargetSize` (44) tall, flush right of the divider; under the divider above a browser's body TURNED a quarter, 44 wide and 32 tall, flush under the divider, hanging from the top of the body's header (`crossAlignInABand`); so the piece the two make is 44 along the axis at the header (§4.2), with no line and no step between them: its corners against the divider square, its two free corners (beside, its right side's; turned, its bottom side's) rounded at `layoutChromePlateRadius`; its face a field of the adjuster's own dots, at most `splitButtonGripDots` (4) each way, centred along the axis on the WHOLE piece — from the divider's leading edge (its division box's thickness, a field, never the size it was laid out at) to the tab's far edge, so at these sizes it starts exactly at the tab's near edge and the tab paints all of it — and across the tab. A button standing anywhere else (taken out of its header) is alone: four rounded corners, the field centred on it. THE JOIN: the two parts hold each other (`LayoutChromeWdgt.joinedPiece`, never saved nor copied, its rule stated once there): introduced only by the reconcile of the inspector whose header the button leads (`InspectorWdgt._reconcileSplitGripNoSettle` → `noteJoinedBy`, which also joins them again in a copy or a restore), and parted on both sides by either part's going — the button's teardown (`SplitGripWdgt._destroyNoSettle` → `notePartedFrom`) and the divider's leaving the stack it divides, which the set or the browser hears (`InspectorRowWdgt._reactToChildRemoved`, `InspectorBrowserWdgt._reactToChildRemoved` → `noteLeftMyStack`) — so no reference of either outlives the other. Each part answers the other only while they hold each other and the button's inspector says that divider is the one it moves (`_myJoinedPiece`), so both agree: a button a person takes out of its header is painted alone. A widget repaints only itself, so each part tells the other when the hand's answers about it move (`noteMyPieceChanged`). A drag on either sizes the cell before the divider — the column on its left, or the strip of lists above it — (the divider's solve, which both handlers ask); a press on either is KEPT where it lands (`LayoutChromeWdgt.pressBegan`, for a piece that owns its drags), so the pane the set scrolls in never scrolls under the drag; while hovered or dragged, both show the resize cursor of their axis (`_resizeCursor`) |
+ | Slider | `SliderWdgt` (a content slider, a number prompt's) + `SliderButtonWdgt` (its thumb), both drawn by `CircleBoxyAppearance` as stadiums read at paint: the track an opaque borderless `sliderTrack` (`chrome`) groove unless the slider holds a colour of its own; the thumb in the button's look (§4.3), `sliderThumbFill` (`paper`) inside a 1 px `sliderThumbStroke` (`line`) wall (a filled stadium-border, concentric at the round ends), `sliderThumbHoverFill` (`desk`) hovered, `sliderThumbPressFill` (`chrome`) inside `sliderThumbPressStroke` (`frame`) pressed; a fill override the thumb holds for a state (`normalColor`, `highlightColor`, `pressColor`) is that state's fill. A viewport's scroll bars are the same class in an indicator presentation: their track `scrollIndicatorTrack`, their thumb `scrollIndicator*`, no border; a bar picked up off its viewport is a plain slider |
+@@ -735,7 +735,7 @@ exactly one owning widget:
+ | Text selection | `StringWdgt.drawSelection` (every text, so every `TextWdgt` and paragraph): per selected character, a `textSelectionFill` (`accent`) plate over its whole line box, the character re-typed on it in `textSelectionText` (`paper`), read at paint; the plate is opaque, because neighbouring characters' plates overlap by a pixel |
+ | Hover wash | A highlight's fill form (`Highlight.namedByARowStyle`, from `Widget.turnOnHighlight`: a menu row that stands for a widget — a hierarchy menu's, a chooser's — washes it while hovered; a wash on a thing, the one there is, since a ring there would double the selection ring): the box the target presents to an overlay (`boxPresentedToOverlays`: its `clippedThroughBounds`; a document presents its plane box) filled once in `hoverHighlightWash` (`accentTint`, translucent by its own alpha) at full widget alpha, its corners those the target shows (`cornerRadiiFollowingMyOutline`, as for the drop outline); no stroke, no shadow |
+ | An icon holder's empty slot | `SimpleDropletWdgt` + `SimpleDropletAppearance`: a placeholder, not a button: a borderless `dropletWellFill` (`desk`) well at `dropletWellRadius` (6) with a `PlusIconAppearance` in `dropletGlyph` (`muted3`) at `dropletGlyphSize` (half the desktop glyph) |
+-| Embedded toolbar with its title strip | a docked `FrameWdgt` (a card under an `EdgeDockLayoutSpec`) holding a toolbar; its bar runs vertically. The band stands `dockedBandInset` in from the host's body on its three outer sides (the host's body margin, when wider) and the host's body margin from the payload on the fourth (the room round a page or a Maker's scrolling pane, §4.10; another pane's 0). Several bands of one side stand side by side, the newest nearest the payload, as far apart as bands of different sides stand where they meet: the band inset past the body margin, plus the body margin (8 on a Maker; `FrameWdgt._bandBoxesAt`); its thickness is the toolbar's `dockThickness`, derived from the theme's grid dials at every measure (`EdgeDockLayoutSpec.thicknessGrantedTo`), at a depth counted in cells: the toolbar's own (one, the theme's `toolRows`; the paint toolbox and the colour band two, so each band is 96 deep: the toolbox's tools two abreast down a side column, the colour band's cells in two rows along the bottom) or the depth it stood at as it arrived (`EdgeDockLayoutSpec.depthInCells`). The toolbar and its grid paint nothing (`SeamRulesAppearance`): the band's card is the one line around them. Its cells (44, least 6 apart) form a grid that fills the toolbar's box, in reading order, `toolAlongPadding` from the ends of the box's longer side and with no padding along the other, so a one-row strip is one cell deep, 44, and its band 46 with the card's two border lines: a strip's thickness (`FrameWdgt._barSpec`), so one-row bands of every kind line up on every side, and a collapsed one-row band, which is its strip, is as deep as the band it was. The grid runs along its band (the band's run axis) whatever its box's shape. A box one cell deep is a strip. While every cell fits they are PACKED from the start and the leftover lies past the last, so a tool keeps its place however long the strip grows; a box too small for every cell shows the prefix that fits and a trailing `»`, and only then is its leftover (always under one cell) shared space-between along each axis, putting the `»` at the far end. A floating toolbar wears a window's bar across its run ("Which side the bar takes") |
++| Embedded toolbar with its title strip | a docked `FrameWdgt` (a card under an `EdgeDockLayoutSpec`) holding a toolbar; its bar runs vertically. The band stands `dockedBandInset` in from the host's body on its three outer sides (the host's body margin, when wider) and the host's body margin from the payload on the fourth (the room round a page or a Maker's scrolling pane, §4.10; another pane's 0). Several bands of one side stand side by side, the newest nearest the payload, as far apart as bands of different sides stand where they meet: the band inset past the body margin, plus the body margin (8 on a Maker; `EdgeDocks.placements`); its thickness is the toolbar's `dockThickness`, derived from the theme's grid dials at every measure (`EdgeDockLayoutSpec.thicknessGrantedTo`), at a depth counted in cells: the toolbar's own (one, the theme's `toolRows`; the paint toolbox and the colour band two, so each band is 96 deep: the toolbox's tools two abreast down a side column, the colour band's cells in two rows along the bottom) or the depth it stood at as it arrived (`EdgeDockLayoutSpec.depthInCells`). The toolbar and its grid paint nothing (`SeamRulesAppearance`): the band's card is the one line around them. Its cells (44, least 6 apart) form a grid that fills the toolbar's box, in reading order, `toolAlongPadding` from the ends of the box's longer side and with no padding along the other, so a one-row strip is one cell deep, 44, and its band 46 with the card's two border lines: a strip's thickness (`FrameWdgt._barSpec`), so one-row bands of every kind line up on every side, and a collapsed one-row band, which is its strip, is as deep as the band it was. The grid runs along its band (the band's run axis) whatever its box's shape. A box one cell deep is a strip. While every cell fits they are PACKED from the start and the leftover lies past the last, so a tool keeps its place however long the strip grows; a box too small for every cell shows the prefix that fits and a trailing `»`, and only then is its leftover (always under one cell) shared space-between along each axis, putting the `»` at the far end. A floating toolbar wears a window's bar across its run ("Which side the bar takes") |
+ | Document paragraph items | `SimpleTextWdgt` paragraphs in `DocumentViewportWdgt`, a borderless page, `documentPageFill` in view mode and `contentEditingFill` while its window is edited, whose stack keeps `documentItemSpacing` between items (asked through the plane, `interElementGapOfPlane`) and from its viewport's edges, its viewport keeping that spacing as its plane margin (§4.10), windowed or bare, read at every arrange. Every paragraph a document builds comes from `getNormalParagraph`: `fonts.document` (15 px on 22 px lines; a title at its own size keeps that line height scaled with its em box) in `documentText`, on `editableItemFill` (= `item`); in view mode an item melts into the page it sits on (`blendInWithPanelColor`, both colours read live, the page's its view-mode fill), and a background the user set stays. Every text standing on the page (a template excepted) wears the ITEM SHAPE, asked at every measure, paint and point mapping and never stored (`StringWdgt._itemShape` → its stack → `DocumentViewportWdgt.itemShapeOfTextOnPlane`): its fill rounded at `documentItemCornerRadius`, its text inset `documentItemHorizontalPadding` from the sides and `documentItemVerticalPadding` from top and bottom, so a one-line paragraph is 34 tall and wraps at its width less 20; a press in the padding picks the nearest slot of the nearest line, and the hit shape is the rounded fill. Off the page (dragged to the desk, in the hand) the same text is plain. A widget dropped into the stack goes before the first item whose middle is below the drop point |
+ | Menu container, header, rows, group rules | `MenuWdgt` (a transient `FrameWdgt`) → bar (header) → `PopUpRowsViewportWdgt` → `CommandPanelWdgt` → `MenuItemWdgt` rows + `DividerWdgt` |
+ | An inspector browser | `InspectorBrowserWdgt` (a `ClippingWdgt`, in a window or with none) paints the body under all its parts (`inspectorBodyFill`); top to bottom its trail (§4.3, "The trail"), its set's viewport and, with its body below (`bodyPlace`, the default), a divider and the body at its full width, the viewport then the STRIP OF LISTS above them (with the body beside, the body is the set's last column). The viewport (`InspectorRowViewportWdgt`) adds no look of its own (no border, no fill, a thin scroll bar while the set overflows), and its set (`InspectorRowWdgt`, that viewport's plane) paints nothing; the inspectors (`InspectorWdgt`) paint nothing, their views' panes wear the inspector's pane roles (`inspectorPaneFill`, `inspectorPaneStroke`: none), and a divider (layout chrome, above) stands between two columns and between the strip and a body below it. While nothing shown as one text is chosen the body is an EMPTY one, an inspector on no subject whose header reads "(nothing chosen)" over a view that paints nothing. A part of the tool standing anywhere else (an inspector picked out of its set, a view taken out of its inspector) paints that body itself, its box filled in `inspectorBodyFill` under its seam rules, and casts one box of shadow, its parts' silhouettes left out (`InspectorBodyAppearance`, which asks at paint whether its holder answers `laysTheInspectorBodyUnderItsParts`) |
+diff --git a/docs/plans/unification-survey-plan.md b/docs/plans/unification-survey-plan.md
+index f86e8dbc..98f67af6 100644
+--- a/docs/plans/unification-survey-plan.md
++++ b/docs/plans/unification-survey-plan.md
+@@ -699,8 +699,8 @@ docking.
+ colour band; every other Maker keeps the bands it has; a Maker kind stays a small class.
+ **STATUS: CLOSED with no change to the product (2026-12-28).** The item was put to the owner as
+ pictures and two pages to try before any plan: today's build, with the extra bands docked by a
+-script through the product's own dock (`FrameWdgt.dockFrame`, where a drop of a toolbar window
+-on a window's edge lands). The ruling: the Slides, Dashboards, Patch programming and Generic panel
++script through the product's own dock (the one a drop of a toolbar window on a window's edge
++reaches). The ruling: the Slides, Dashboards, Patch programming and Generic panel
+ Makers stay as they are. A person paints or styles a text there from a toolbar they open,
+ floating or docked on the window by hand, and a test that needs a tool on a slide brings it
+ itself, by hand or by script, as the tests do (READ: `world.user.holdDrawingChoice`, or a
+diff --git a/docs/specs/drag-embed-interaction-spec.md b/docs/specs/drag-embed-interaction-spec.md
+index 765c27b6..e6c13190 100644
+--- a/docs/specs/drag-embed-interaction-spec.md
++++ b/docs/specs/drag-embed-interaction-spec.md
+@@ -147,7 +147,9 @@ above changed; no app's default editing state changed as part of this arc.
+ 
+ ### §4.1 — Dock bands: a receptivity tier ahead of the four (`frame-lifetime-and-docking-plan.md` §2.4/§2.5)
+ 
+-A host `FrameWdgt`'s four edge **bands** — strips `dockBandDepth` deep in from its body's edges (the
++A dock host's four edge **bands** (a host is any widget that answers `edgeDocks()`, an `EdgeDocks`: a window, and
++the desktop, whose edges are the screen's) — strips `dockBandDepth` deep in from the edges of the box it offers,
++a window's body or the desktop's whole box (the
+ preference is deliberately ≥ the strip's thickness, `frameBorderWidth + barIconSize + barRuleWidth`, so a
+ band is never thinner than the grip a drop produces) — are drop candidates `ActivePointerWdgt._dockBandUnderPointerFor`
+ checks **before** the tier climb of §4/§5 even starts, and the climb never runs at all once a band answers: a
+@@ -161,16 +163,19 @@ that content is in. Three gates keep the offer narrow:
+   ancestors (`not payloadPolicy.isAncestorOf wdgt`) — a frame never offers a slot to something it currently
+   lives inside.
+ - **Never in view mode.** A host that holds an edit mode and is viewing offers no band, and neither does one
+-  standing in view-mode content (`FrameWdgt.dockSideAt` asks `_myModeEngagesMyDocks` and
++  standing in view-mode content (`EdgeDocks.sideOfferedAt` asks its host, `FrameWdgt.offersEdgeDocksNow`: `engagesEveryEdgeDock` and
+   `sitsInViewModeContent`): the gestures that compose a viewing window refuse (a drag on a band's strip moves the
+   window, and a tool band landing there would land hidden), and content in view mode takes nothing. The climb of §5 then runs as over any point of that host, finds its
+   content the reluctant target (§7's `LOCKED_CUE`: the neutral outline and the view-only badge), and the
+   release leaves the frame on the desktop. A toolbar is born locked, so a frame holding one, in a slot or
+   floating, offers no band either: a frame released over a docked band docks at the HOST's side, when the
+   point is in the host's own offer.
+-- Each host answers `dockSideAt(pointInItsOwnPlane)` with the point already mapped into ITS plane
++- Each host's docks answer `sideOfferedAt(pointInItsOwnPlane)` with the point already mapped into ITS plane
+   (`screenPointToMyPlane`), so a host inside a rotated/scaled island offers the band the user is actually
+   pointing at, not the unmapped screen point.
++- **The desktop is asked last.** The climb goes up from the widget under the pointer and ends at the desktop, a
++  host too: a window's own edge under the pointer wins over the screen's where the two meet, and elsewhere along
++  a screen edge the desktop's offer holds whatever lies there (`architecture/toolbars.md` §2.1).
+ 
+ **Arming reuses §6 verbatim — no new timing constant.** A band candidate is `payload._dropPolicyProxy()
+ .requiresDeliberateEmbedding()` exactly like any other frame candidate, so the SAME per-candidate dwell/arm
+@@ -184,8 +189,8 @@ menu makes it furniture at the grab, not the drop), so whatever actually lands i
+ furniture, never mid-gesture UI.
+ 
+ **Candidate highlight = the band the release would MAKE**, not the host's outline and not the strip the offer
+-is made from: the hand declares `world.dragEmbedDockBandDeclared {host, box}` with the host's answer to
+-`bandBoxIfDocked(theFrame, side)`, and the hand stands the host's own outline down while the band is
++is made from: the hand declares `world.dragEmbedDockBandDeclared {host, box}` with the answer of the host's docks to
++`boxIfDocked(theFrame, side)`, and the hand stands the host's own outline down while the band is
+ offered (it declares no ring on the host), the host's window painting a wash over that box instead — a WASH, not
+ the candidate's ring (`Highlight.landingAreaStyle`: the box filled once in `dropLandingWash`, the accent at 20 %, its corners
+ following the host's where they meet them): the candidate's ring marks a thing, the receiver, and the band is a
+@@ -194,17 +199,19 @@ of the host's body rather than to a widget, in the host's plane, so it turns wit
+ reaches past it (§11). The box is the band's
+ place and size once docked: a toolbar's is its `dockThickness` thick at the depth in cells it stands at as it
+ arrives (`EdgeDockLayoutSpec.depthInCells`), a window's as thick as its payload arrives, a side column starts below a top band, and a side a band already holds previews the band that would join
+-it, nearest the content. `bandBoxIfDocked` docks nothing and writes nothing. It derives the box from the terms the dock
++it, nearest the content. `boxIfDocked` docks nothing and writes nothing. It derives the box from the terms the dock
+ itself would produce, each with one home the host's arrange and measure share: the spec the dock would hand
+-over (`_edgeDockSpecFor`), the thickness the frame measures under it (`_bandThicknessUnder`), the host's
+-content height with its chrome so changed (`_steadyContentHeight`), the placement of each band of a side
+-(`_bandBoxesAt`), and what the frame takes of the box it is granted (`_bandBoxTakenOf`).
++over (`EdgeDocks._specFor`), the thickness the frame measures under it (`FrameWdgt.bandThicknessUnder`), the
++host's content height with one more slot (its `contentHeightWithEdgeSlot`; a window's `_steadyContentHeight`), the
++placement of each band of a side (`EdgeDocks._boxesAt`), and what the frame takes of the box it is granted
++(`FrameWdgt.bandBoxTakenOf`). Over a screen edge the host is the desktop, which paints the wash itself, under
++whatever stands there.
+ 
+ **Release outcome (§7): docks, not embeds.** An ARMED release resolved to a band skips the ordinary
+ `_beforeChildDropped` content hand-off (a dock takes a slot BESIDE the host's content, never instead of it)
+ and instead calls `target.add wdgtToDrop, dockSide: <the band's side>`, which arms a fresh
+-`EdgeDockLayoutSpec` at that side (`FrameWdgt._dockFrameNoSettle`; it records the payload's arrival thickness unless the payload declares its own `dockThickness`, and, for a toolbar
+-standing somewhere as it arrives, its depth in cells as it stood) — the side is always the
++`EdgeDockLayoutSpec` at that side (`EdgeDocks.dockNoSettle`; it records the payload's arrival thickness unless the payload declares its own `dockThickness`, for a toolbar
++standing somewhere as it arrives its depth in cells as it stood, and the extent the frame arrives with, which it takes back as it leaves) — the side is always the
+ DROP's, never any default the payload might otherwise declare for itself.
+ 
+ ## §5 — Candidate resolution (owner decisions 1 + 3)
+@@ -321,7 +328,7 @@ edge-auto-scroll OFF for them (explicit intent replaces implicit surprise). Rule
+ |---|---|
+ | `FREE` (no candidate / over world) | Lands on world at release point. Today's move-over, byte-for-byte the goal. |
+ | `CANDIDATE`/`CHARGING` (not yet armed) | Lands on world at release point (it IS the common move-over — no bounce, no scold). **EXCEPTION — sticky re-embed (owner-approved 2026-07-06, plan Phase 3.5):** if the resolved container IS the payload's CURRENT parent (a nested window merely being repositioned within its own container), it STAYS nested with no dwell — only embedding into a NEW container requires arming. |
+-| `ARMED` | **Over ordinary content:** embeds — same call sequence as today's accepted drop (`_beforeChildDropped` → `add` → settle → `_reactToChildDropped`/`_reactToBeingDropped`, `ActivePointerWdgt.drop`). **Over a dock band instead (§4.1, frame payloads only):** docks — `_beforeChildDropped` is skipped (a dock takes a slot BESIDE the host's content, not instead of it) and `target.add wdgtToDrop, dockSide: <the band's side>` arms a fresh `EdgeDockLayoutSpec` there (`FrameWdgt._dockFrameNoSettle`). |
++| `ARMED` | **Over ordinary content:** embeds — same call sequence as today's accepted drop (`_beforeChildDropped` → `add` → settle → `_reactToChildDropped`/`_reactToBeingDropped`, `ActivePointerWdgt.drop`). **Over a dock band instead (§4.1, frame payloads only):** docks — `_beforeChildDropped` is skipped (a dock takes a slot BESIDE the host's content, not instead of it) and `target.add wdgtToDrop, dockSide: <the band's side>` arms a fresh `EdgeDockLayoutSpec` there (`EdgeDocks.dockNoSettle`). |
+ | `LOCKED_CUE` (over reluctant only) | Lands on world at the release point — a plain move-over, NO offset. (An earlier draft offset the landing + offered a pill, §8; both were DROPPED 2026-07-06 — the payload just lands normally where released.) |
+ 
+ Plain payloads: unchanged accept behavior (instant embed over eager/willing); over a reluctant (view-mode)
+@@ -405,9 +412,9 @@ highlighted/decorated carries any state about its own decoration. Per element:
+ | Element | Mechanism | Spec |
+ |---|---|---|
+ | Candidate highlight | **A HIGHLIGHT RECORD — declared like an ephemeral** (`widgetsToBeHighlighted.set candidate, style` on resolution, delete on candidate change), painted by the outermost widget of the candidate's plane (`Highlight`) | 2px (logical) rounded outline just inside the box the candidate presents to an overlay (`boxPresentedToOverlays`: its `clippedThroughBounds`; a viewport keeping a margin presents its plane box); the accent (`dropCandidateOutline`), 2 px (`dropOutlineWidth`), its corners following the target's own (`Widget.cornerRadiiFollowingMyOutline`). The style rides the declaration (a Map target → style: `Highlight.candidateOutlineStyle`) |
+-| Dock band highlight (§4.1) | **A HIGHLIGHT RECORD keyed to a BOX, not a widget** (`world.dragEmbedDockBandDeclared {host, box}`): a band is a region of its host's body, not a widget, so it rides its own declaration slot instead of the `widgetsToBeHighlighted` channel above — the host's own candidate outline stands down for as long as a band is offered | A WASH, not the row above's ring (`Highlight.landingAreaStyle`, `dropLandingWash`: the accent at 20 %): the band is a place nothing stands in yet, where the candidate is a thing; laid over the box of the band the release would make (`FrameWdgt.bandBoxIfDocked`: its place and size once docked) rather than a widget's bounds; in the host's plane, painted by the host's window, so it turns with a rotated/scaled host and never reaches past it |
+-| Charging ring (the radial timeout) | **EPHEMERAL — new cursor-anchored type, and a STEPPING one** (the analog-clock pattern, `AnalogClockWdgt.coffee:99-108`): fills over wall time from the linger origin in production; while a test plays (`aTestIsPlaying()`) follows the harness's virtual pacing like the clocks already do in byte-exact tests. Reconciler positions it at hand + (16,16); repaints only on quantized step change | Radius ~9px; RING_STEPS discrete segments; PRESENTATION ONLY — the armed decision is §6's event-time elapsed check and never reads ring state |
+-| Armed label | **EPHEMERAL — text type**: words on the plate every floating label wears (`ToolTipWdgt`) | Below what the hand carries: "Drop to insert into '<title>'" (title truncated ~24 chars) |
++| Dock band highlight (§4.1) | **A HIGHLIGHT RECORD keyed to a BOX, not a widget** (`world.dragEmbedDockBandDeclared {host, box}`): a band is a region of its host's body, not a widget, so it rides its own declaration slot instead of the `widgetsToBeHighlighted` channel above — the host's own candidate outline stands down for as long as a band is offered | A WASH, not the row above's ring (`Highlight.landingAreaStyle`, `dropLandingWash`: the accent at 20 %): the band is a place nothing stands in yet, where the candidate is a thing; laid over the box of the band the release would make (`EdgeDocks.boxIfDocked`: its place and size once docked) rather than a widget's bounds; in the host's plane, painted by the host's window (the desktop paints its own), so it turns with a rotated/scaled host and never reaches past it |
++| Charging ring (the radial timeout) | **EPHEMERAL — new cursor-anchored type, and a STEPPING one** (the analog-clock pattern, `AnalogClockWdgt.coffee:99-108`): fills over wall time from the linger origin in production; while a test plays (`aTestIsPlaying()`) follows the harness's virtual pacing like the clocks already do in byte-exact tests. Reconciler positions it where the armed label stands (the row below: `WorldWdgt.dragAffordancePlaceBy`); repaints only on quantized step change | Radius ~9px; RING_STEPS discrete segments; PRESENTATION ONLY — the armed decision is §6's event-time elapsed check and never reads ring state |
++| Armed label | **EPHEMERAL — text type**: words on the plate every floating label wears (`ToolTipWdgt`) | Below what the hand carries, or above it where below would fall past the screen's bottom, and inside the screen (`WorldWdgt.dragAffordancePlaceBy`, from the carried box the hand declares): "Drop to insert into '<title>'" (title truncated ~24 chars); over a dock offer, "Drop to dock at the <side> of '<title>'" |
+ | Lock badge (reluctant) | **EPHEMERAL anchored to the destination's title bar** — deliberately NOT a state change of the real edit toggle: it never leaks state into `FrameWdgt`/button rendering, and vanishes by undeclaration | A `line`-coloured outline (`dropReluctantOutline`, the candidate's width) on the destination + a "view-only" badge on the same plate as the armed label, inside the top right corner of the box the destination presents (`dragBadgeInset`) |
+ | §9 teaching hint | **EPHEMERAL — text type.** Non-interactability is exactly right here: it is click-THROUGH (the next click acts on the world AND dismisses it — the pointer-down handler drops the declaration) | One line near the landing; no buttons, no timeout |
+ | §8 land-and-offer pill | **NOT an ephemeral — it has buttons.** Interactability violates the ephemeral definition; it is a real transient widget of the menu family (menus already own dismiss-on-outside-click) | See §8 |
+diff --git a/src/macros/MACRO-PATTERNS.md b/src/macros/MACRO-PATTERNS.md
+index c4b66d12..891b079a 100644
+--- a/src/macros/MACRO-PATTERNS.md
++++ b/src/macros/MACRO-PATTERNS.md
+@@ -1021,6 +1021,21 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
+   `leftColumn.top() - b.bottom()`), never a theme dial and never a private term (rule [D]). Guests that should stay
+   one cell deep are toolbar windows HUGGED as the product opens them (`world.openFrameHuggingPayload`). A copy's
+   bands are its own: `band.parent is copy` and `band not in host.edgeDocks().framesAt(side)`. No new verb.
++- **Dock at a SCREEN edge** (`macroAWindowDocksAtAScreenEdge`, `macroBandsShareTheScreenEdges`): the desktop is a dock
++  host too, read exactly as a window is (`world.edgeDocks().framesAt(side)`, `offerBoxAt(side)`), and the same dwell
++  verb docks there. What a screen-edge test adds is the ROOM (`world.workArea()`): everything the desktop lays out
++  moves when it changes, so read each icon's, each window's, the clock's and the bin's place before the dock and
++  assert them again after the lift, exactly. A band there is no window (`band not in world.windows()`). A window
++  lying along the edge does not hide the offer, and its own edge wins where the two meet
++  (`macroAWindowsOwnEdgeWinsOverTheScreens`). In script mode a band at the desktop's edge is still moved by its strip
++  (`dragWindowByTitleBy_InputEvents` keeps the gesture for a band in a slot: a `moveTo` would move what its host
++  places). A frame held at a screen edge hangs past it and its armed label stands above it, inside the screen:
++  picture the ARMED state (the label), never the ring mid-charge, which shows more segments at a slower speed
++  (`macroSubMenuDroppedIntoPanelPinsItself` pictures it so).
++- **A band leaves as the window it was** (`macroADockedWindowLeavesAtTheSizeItCameWith`): read the frame's and its
++  payload's extents BEFORE the dock and assert them after the lift and after "Float", never against a number. A band
++  its host built in place carries no record (`!band.layoutSpec.extentAtArrival?`). "Float" pops a band out IN
++  PLACE, over its former host: drag it clear before the next press there.
+ - **Undock by dragging the grip — a PLAIN drag, NO dwell** (`macroDocsToolbarDockSidesAndFloat`): the inverse
+   gesture is not a mirror of the drop above. Leaving a slot is the HOST's own opt-in
+   (`FrameWdgt.wantsDetachOfChild` grants it to every band its docks hold, `EdgeDocks.letsLeave`, while the host's mode engages

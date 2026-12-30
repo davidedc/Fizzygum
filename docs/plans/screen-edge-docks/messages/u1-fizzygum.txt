@@ -1,0 +1,25 @@
+A host's docks are an object it answers; a side's bands are its children
+
+What a window does about the frames docked along its edges stood inside
+the window class: a list of bands a side, and the methods that kept,
+measured, placed, offered and made them. It is now a class of its own,
+EdgeDocks, which a host answers edgeDocks() with: a view of the host
+built at each asking, which keeps nothing. It says which frames stand at
+a side, what they take of the host's body, where each stands, the offer
+made to a frame held over an edge and the band a dock would make, and it
+makes the dock. A host says only what is its own, each an optional
+answer with a plain box's for default (its body box and margin, its
+offer box, whether it offers, holds and engages, its content height
+with one more slot), and is told when a band docks and when one leaves.
+
+A side's bands are the host's children carrying an edge spec of that
+side, in the order of the rank the spec carries
+(EdgeDockLayoutSpec.rank). No list stands beside the children, so a
+copy, a save and a load carry the docks as they carry the children.
+There is one dock (EdgeDocks.dockNoSettle), reached from outside by
+an add naming the side.
+
+Nothing a person can meet changes. FrameWdgt's method ceiling goes down
+194 to 178 and the complexity ceiling of its arrange 47 to 45, each
+with its dated reason; the pointer-read gate's table names the offer's
+query by its new name.

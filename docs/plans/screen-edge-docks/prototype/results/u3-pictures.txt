@@ -1,0 +1,3 @@
+SystemTest_macroADockedWindowLeavesAtTheSizeItCameWith
+SystemTest_macroBandStripOffersCollapseOnlyWhereItGivesRoom
+SystemTest_macroSecondBandJoinsItsSide

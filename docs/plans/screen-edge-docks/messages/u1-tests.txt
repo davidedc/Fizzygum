@@ -1,0 +1,13 @@
+Tests: a window's docks are asked through the object it answers
+
+The tests and the two rigs that read a window's docks ask its EdgeDocks
+(framesAt, payloads, sideOfferedAt, offerBoxAt) and dock by an add
+naming the side; their words name the new homes.
+
+SecondBandJoinsItsSide also holds two rules no test held: a band's
+place in its side is the rank it took there, wherever it stands among
+the window's children (two bands sent to another side and back), and a
+collapsed window counts no band and draws none.
+
+The code browser's list of core classes shows EdgeDocks: one picture,
+captured again on both pointers.
