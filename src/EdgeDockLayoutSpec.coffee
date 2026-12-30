@@ -7,8 +7,9 @@
 # slot is exactly dropping this spec.
 #
 # `side` is which edge I take — 'top' | 'left' | 'right' | 'bottom'. An edge holds every frame
-# docked at it, side by side from the host's edge inward, the latest nearest the content (the host
-# keeps each side's list, FrameWdgt.dockedFrames, and places the bands by it); a dock never
+# docked at it, side by side from the host's edge inward, the latest nearest the content: `rank` is
+# my carrier's place among its side's bands, a greater one nearer the content, and the host's docks
+# read the side's order off it and place the bands by it (EdgeDocks.framesAt, placements); a dock never
 # displaces a band already there. What the band grants my PAYLOAD across the edge (the band adds
 # its own chrome on top of it, so the payload gets the extent it asked for) is
 # `thicknessGrantedTo`: the payload's own `dockThickness` when it declares one (a toolbar's,
@@ -32,12 +33,19 @@
 # piece and no resize handle (ruling C6: a host that owns placement owns membership, and you
 # leave by dragging out), and a bar laid out for the band's shape (ruling C13).
 #
-# I name no host type. Any container whose arrange drives its slots can hold docked frames; today
+# I name no host type. Any widget that answers its docks (edgeDocks(), an EdgeDocks), and whose arrange
+# drives each band to the box they answer (EdgeDocks.placements), can hold docked frames; today
 # FrameWdgt is the one that does.
 class EdgeDockLayoutSpec extends LayoutSpec
 
   # 'top' | 'left' | 'right' | 'bottom'
   side: undefined
+
+  # my carrier's place among the bands of my side: a greater rank stands nearer the host's content.
+  # Written by the host's docks as they build me, one past the side's greatest (EdgeDocks._specFor),
+  # and again at a re-side, which joins the new side the same way (EdgeDocks.reSideNoSettle). A copy
+  # and a save carry it, so a host's bands keep their order with no list kept beside them.
+  rank: 0
 
   # the payload's cross extent as it arrived (width for left/right, height for top/bottom), which
   # the band grants a payload that declares no dockThickness of its own; undefined for one that does,
@@ -50,7 +58,7 @@ class EdgeDockLayoutSpec extends LayoutSpec
   # band grants it again (thicknessGrantedTo). A COUNT, so the pixels it means are derived at every
   # measure, in the theme of the world that lays the band out. undefined for any other payload, and
   # for one that arrived with no shape of its own (a frame fresh from its constructor), which docks
-  # at its own depth. Written by the host as it builds me (FrameWdgt._edgeDockSpecFor); a re-side
+  # at its own depth. Written by the host's docks as they build me (EdgeDocks._specFor); a re-side
   # keeps it, since it edits this spec, and a copy and a save carry it.
   depthInCells: undefined
 
@@ -81,7 +89,7 @@ class EdgeDockLayoutSpec extends LayoutSpec
   # or not (`hostEngagesEveryDock`: editing, or holding no mode at all). A viewing host puts away
   # only a payload that is there for editing (isAnAmenityForEditing, a capability: a toolbar
   # answers it), and every other band stands. Pure: the host writes the answer, at a fresh dock and
-  # at a mode flip (FrameWdgt._edgeDockSpecFor, _engageDocksNoSettle), so the rule has this one
+  # at a mode flip (EdgeDocks._specFor, engageNoSettle), so the rule has this one
   # home.
   engagedUnder: (hostEngagesEveryDock, payload) ->
     hostEngagesEveryDock or not payload?.isAnAmenityForEditing?()

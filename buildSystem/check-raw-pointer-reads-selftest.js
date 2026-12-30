@@ -62,7 +62,7 @@ proveGate({
     label: 'the handler table disagreeing with the dispatcher, every way',
     edits: [
       [APW, /\bscrolledBy\b/g, 'scrolledByBiteProofRenamed'],
-      [APW, /wdgt\.dockSideAt wdgt\.screenPointToMyPlane @position\(\)/, 'wdgt.dockSideAt @position()'],
+      [APW, /wdgt\.edgeDocks\(\)\.sideOfferedAt wdgt\.screenPointToMyPlane @position\(\)/, 'wdgt.edgeDocks().sideOfferedAt @position()'],
       [APW, /w\.tripleActivated @_pointerPositionInPlaneOf\(w\)/, 'w.tripleActivated()'],
       [APW, /\s*$/, '\n\n  bpTableProbe: (w) ->\n    w.bpUnlistedHandler @_pointerPositionInPlaneOf w\n    w.hoverEntered @_pointerPositionInPlaneOf w\n'],
       // a drag's step handing its point on SECOND: the table's row for it says first
@@ -72,7 +72,7 @@ proveGate({
       TABLE_UNKNOWN_NAME: /^  'scrolledBy' is in the handler table but ActivePointerWdgt never names it/m,
       TABLE_UNLISTED_DISPATCH: /^  ActivePointerWdgt hands a pointer position to 'bpUnlistedHandler', which the handler table does not know/m,
       TABLE_POS_MISMATCH: /^  ActivePointerWdgt hands 'hoverEntered' a plane-mapped position, but the table says pos=none$/m,
-      TABLE_STALE_POSITION_QUERY: /^  POSITION_QUERIES lists 'dockSideAt', which ActivePointerWdgt no longer hands a position/m,
+      TABLE_STALE_POSITION_QUERY: /^  POSITION_QUERIES lists 'sideOfferedAt', which ActivePointerWdgt no longer hands a position/m,
       TABLE_UNMAPPED_PLANE_HANDLER: /^  the table says 'tripleActivated' is handed a plane-mapped position, but no dispatch of it/m,
     },
     lines: [/^  the table says 'nonFloatDragging' is handed a plane-mapped position, but no dispatch of it/m],

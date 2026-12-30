@@ -995,35 +995,35 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   (`extWin.label.center()` + press-drag-release) so taller re-wrapped states stay on-canvas. No new verb.
 - **Drop-to-dock: a frame docks into a host's edge BAND** (`macroDockAnyFrame` — spec
   `docs/specs/drag-embed-interaction-spec.md` §4.1): a host frame's four edge bands are drop candidates
-  consulted BEFORE its ordinary content, for a FRAME payload only (`FrameWdgt.dockSideAt`), so docking reuses
+  consulted BEFORE its ordinary content, for a FRAME payload only (`EdgeDocks.sideOfferedAt`), so docking reuses
   the exact same dwell-to-arm gesture as nesting a window (the DWELL-TO-ARM entries above) — grab the guest by
   its bar, hold over the band past `dwellToArmMs`, release. Drive it with the SAME verb:
   `dwellDragWindowByGrabToEmbed_InputEvents_Macro (@pointAtFractionOf guest.bar, [0.5,0.5]), bandPoint` — its
   `yield 600` non-scaled-linger idiom is unchanged (a scaled `yield` would arm at one speed only). `bandPoint`
   is an AUTHORED point inside the band: a band is a region of the host's body, not a widget to locate, so
   derive it from the host's own live bounds (e.g. `new Point (host.left()+12), (host.top()+200)` for the left
-  band) and pre-assert the offer with `host.dockSideAt bandPoint` — it answers the side string over a band,
+  band) and pre-assert the offer with `host.edgeDocks().sideOfferedAt bandPoint` — it answers the side string over a band,
   `undefined` over the host's own content (`macroDockAnyFrame` asserts both at the same host), and
   `undefined` everywhere on a host in VIEW mode, which offers no slot (`macroViewModeWindowOffersNoDockSlot`).
-  `host.dockBandBoxAt(side).center().round()` is the middle of the offer's strip at a side: a place to
+  `host.edgeDocks().offerBoxAt(side).center().round()` is the middle of the offer's strip at a side: a place to
   aim, not the picture of the dock. The preview the hand shows during the hold (a wash its host paints:
   `world.highlightRecordsPaintedBy host`, the record over `world.dragEmbedDockBandDeclared.box`) is the band the release makes; assert it against the docked frame's box read
-  AFTER the release, never against `bandBoxIfDocked` itself (`macroDockPreviewIsTheBandItMakes`). After the drop
+  AFTER the release, never against `boxIfDocked` itself (`macroDockPreviewIsTheBandItMakes`). After the drop
   the docked frame is an ordinary `EdgeDockLayoutSpec` occupant, assertable by MEANING, not pixels:
-  `guest.layoutSpec.side`, `guest in host.dockedFrames[side]` (a side's list, outermost first: a frame that joins a side
+  `guest.layoutSpec.side`, `guest in host.edgeDocks().framesAt(side)` (a side's list, outermost first: a frame that joins a side
   stands last, nearest the content), no close piece (`!guest.closeButton?`), resizer
   hidden (`guest.resizer.isVisible == false`) — C12's roster-follows-the-spec rule, provable on ANY frame
   regardless of what it started life as (`macroDockAnyFrame` docks a plain `DocumentWdgt` window into a bare
   `PanelWdgt` host — no toolbar involved, proving the mechanism has no toolbar-only special case).
 - **A second band joins its side** (`macroSecondBandJoinsItsSide`): a side's bands are a list, outermost first, so
-  assert a dock by the list's ORDER (`host.dockedFrames.top` is `[textBar, guest]`, the first still alive) and the
+  assert a dock by the list's ORDER (`host.edgeDocks().framesAt("top")` is `[textBar, guest]`, the first still alive) and the
   gap between two bands of a side by an EQUALITY with the gap where sides meet (`b.top() - textBar.bottom()` against
   `leftColumn.top() - b.bottom()`), never a theme dial and never a private term (rule [D]). Guests that should stay
   one cell deep are toolbar windows HUGGED as the product opens them (`world.openFrameHuggingPayload`). A copy's
-  bands are its own: `band.parent is copy` and `band not in host.dockedFrames[side]`. No new verb.
+  bands are its own: `band.parent is copy` and `band not in host.edgeDocks().framesAt(side)`. No new verb.
 - **Undock by dragging the grip — a PLAIN drag, NO dwell** (`macroDocsToolbarDockSidesAndFloat`): the inverse
   gesture is not a mirror of the drop above. Leaving a slot is the HOST's own opt-in
-  (`FrameWdgt.wantsDetachOfChild` grants it to every band in the lists of `@dockedFrames` while the host's mode engages
+  (`FrameWdgt.wantsDetachOfChild` grants it to every band its docks hold, `EdgeDocks.letsLeave`, while the host's mode engages
   every dock — the spreadsheet-cell mechanism; a VIEWING host keeps its bands, and a drag on a strip moves the host), so
   an ordinary `@syntheticEventsMouseMovePressDragRelease_InputEvents (@pointAtFractionOf band.bar, [0.5,0.5]),
   destPoint` — no `yield`, no dwell verb — lifts the docked frame straight to the desktop, landing it as an
@@ -1090,7 +1090,7 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   (`@moveToAndClick_InputEvents win.editButton`) sets `dockedFrame.layoutSpec.engaged` for every band whose payload is
   there for editing (a toolbar, `isAnAmenityForEditing`); a docked document stays engaged and shown, where it stood, in
   both modes. A tool band is disengaged in view mode (zero layout contribution,
-  content starts higher, `band.isVisible == false`, but the frame STAYS in its slot: `band in host.dockedFrames[side]`
+  content starts higher, `band.isVisible == false`, but the frame STAYS in its slot: `band in host.edgeDocks().framesAt(side)`
   throughout), re-engaged back in edit mode. `engaged` (the host's mode) and `collapsed` (the user's
   own choice) are different questions that survive each other: collapse a band that offers its piece (the Drawings
   Maker's two-cell toolbox), flip to view then back to edit,
@@ -1834,7 +1834,7 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   drill (a member, its editor in the body below the set; the first column's class button; the second column's class button: three
   columns) in a window on the desktop, a window
   dwell-dropped into a Docs document, the browser standing with no window, a window dwell-dropped into a plain panel,
-  and a window docked on another window's band (found by `dockSideAt`); in each, nothing resizes the holder, no column
+  and a window docked on another window's band (found by `sideOfferedAt`); in each, nothing resizes the holder, no column
   is narrower than its natural width, and the new column stands whole in view at the same offset (the columns 365, 383
   and 383 — the rectangle's member list, then two class columns on their categories —, lefts 0, 377, 772: for any
   viewport 778 to 1154 wide the 1155 of content passes it by at most 377, so the reveal rests at 377; the drill throws
@@ -2009,7 +2009,7 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   division element of its own (`isnt` the original's, its `element` the copy) and the three boxes from the engine's
   arithmetic. Read a Remove off the copy's parent, `world.binWdgt.holds copy` and `copy.destroyed` (filed, alive), and the list
   read again (`labelsOf`, `list.objects`, nothing chosen). A window's PARTS and its docked band: a second window docked along the
-  first's bottom by code (`FrameWdgt.dockFrame`), the band's row label read off the list by the object it stands for
+  first's bottom by code (`add`, with its `dockSide` option), the band's row label read off the list by the object it stands for
   (`list.labels[list.objects.indexOf band]`: a frame's row names its kind and its title), the title bar's row "Title bar".
   Switch the mode through the DESKTOP'S rows by real input (a right-click, a hold under a finger, at a bare desktop point,
   `@getMostRecentlyOpenedMenu()`, the row brought into view, `moveToItemOfMenuAndClick_InputEvents menu, words`) and read the
@@ -3093,7 +3093,7 @@ What a drawing is and how it is painted: `docs/architecture/paint.md`; whom a to
   open it through its one funnel, `win = ImageWdgt.openInWindowAt new Point 40, 40` (680 × 666, its fresh drawing
   542 × 441 shown one to one, the toolbox docked left, the colour band along the bottom). The drawing is
   `canvas = win.contents.drawingCanvas()` (a press on it with a tool in reach is the hand's stroke; its children are only
-  what stands on it for a while: an open stroke's mark, a pending text it holds and the tool's feedback), the toolbox `win.dockedFrames.left[0]?.contents`. Read the toolbox's tools as
+  what stands on it for a while: an open stroke's mark, a pending text it holds and the tool's feedback), the toolbox `win.edgeDocks().framesAt("left")[0]?.contents`. Read the toolbox's tools as
   `toolbox.contents.childrenNotHandlesNorCarets().map (cell) -> cell.glassBoxItem?()` (the overflow chevron holds
   none); a paint tool is the one whose `drawingPiece is "tool"` and `drawingChoice` its class's name (`"PencilMarkWdgt"`), Undo and Redo by their
   command (`tool.commandName is "undo"`). Give the drawing a size with the

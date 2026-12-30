@@ -641,8 +641,8 @@ class ActivePointerWdgt extends Widget
     return undefined unless payloadPolicy.isFrame?()
     wdgt = @topWdgtUnderPointer()
     while wdgt? and wdgt isnt world
-      if wdgt.dockSideAt? and not payloadPolicy.isAncestorOf wdgt
-        side = wdgt.dockSideAt wdgt.screenPointToMyPlane @position()
+      if wdgt.edgeDocks? and not payloadPolicy.isAncestorOf wdgt
+        side = wdgt.edgeDocks().sideOfferedAt wdgt.screenPointToMyPlane @position()
         return {host: wdgt, side: side} if side?
       wdgt = wdgt.parent
     undefined
@@ -725,13 +725,13 @@ class ActivePointerWdgt extends Widget
     # 0. the DOCK BAND, previewed as the dock would MAKE it: over a band the offer is a slot of the
     # host, not the host, so the host's own ring stands down and the box of the band this payload
     # would be there takes its place -- its place and its size once docked, the host's answer
-    # (FrameWdgt.bandBoxIfDocked, asked of the payload's real frame as the offer was), never the strip
+    # (EdgeDocks.boxIfDocked, asked of the payload's real frame as the offer was), never the strip
     # the offer is made from. Declared in the host's plane, where the painter of the host's highlights
     # washes it, a place nothing stands in yet (Highlight.landingAreaStyle, WorldWdgt._deriveHighlightRecords).
     if @dragEmbedDockBand?
       world.dragEmbedDockBandDeclared =
         host: @dragEmbedDockBand.host
-        box: @dragEmbedDockBand.host.bandBoxIfDocked payload._dropPolicyProxy(), @dragEmbedDockBand.side
+        box: @dragEmbedDockBand.host.edgeDocks().boxIfDocked payload._dropPolicyProxy(), @dragEmbedDockBand.side
     else
       world.dragEmbedDockBandDeclared = undefined
 

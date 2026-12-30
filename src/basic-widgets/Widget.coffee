@@ -2413,7 +2413,7 @@ class Widget extends TreeNode
   # for a release on a dock offer: a docked band is laid out by its host along the host's edge and
   # stands in the host's plane, turned with a turned host and straight in a straight one, so it keeps
   # no look of its own from the hand. The figure the frame rides in is shed and none is made for it,
-  # since the dock takes the frame itself (FrameWdgt._dockFrameNoSettle reads its contents). A bare
+  # since the dock takes the frame itself (EdgeDocks.dockNoSettle reads its contents). A bare
   # payload is already that frame: me. A tilt's figure is TransformFrameWdgt's half. NoSettle -- the
   # drop's target.add carries the settle.
   _shedFigureForDockNoSettle: ->

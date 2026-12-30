@@ -59,7 +59,7 @@ const POINTER_HANDLERS = {
 
 // Methods the dispatcher hands a pointer position that are QUERIES, not handlers, each with why.
 const POSITION_QUERIES = {
-  dockSideAt:    'a dock host is asked which edge band a point falls in, to arm a dock — no event is delivered',
+  sideOfferedAt: 'a dock host\'s docks are asked which edge a point falls at, to arm a dock — no event is delivered',
   containsPoint: 'a hit test of a point against a widget\'s shape — no event is delivered',
 };
 

@@ -930,7 +930,7 @@ class Theme
     @windowPageGutter = 8
     # how far a DOCKED BAND (a frame in one of a host's four edge slots) stands in from the host's
     # body on its three OUTER sides -- past the border's inner edge or the strip's rule -- unless the
-    # host's body margin is wider, which then sets it (FrameWdgt._dockedBandInset), while its fourth
+    # host's body margin is wider, which then sets it (EdgeDocks.bandInset), while its fourth
     # side, the one toward the payload, keeps the body margin alone. A left or right band spans the
     # payload's height less what this adds past the margin at each end, so where it meets a top or
     # bottom band the two stand as far apart as a band stands in from the body. Every docked band

@@ -101,7 +101,7 @@ class ToolbarWdgt extends ViewportWdgt
 
   # THE DEPTH I STAND AT NOW, in cells: the whole cells my shorter side holds, which is what my grid
   # lays across it (ToolPanelWdgt.cellsAcross). A host asks it as I arrive from somewhere, and my
-  # band's edge spec records it, so I dock at the depth I floated at (FrameWdgt._edgeDockSpecFor).
+  # band's edge spec records it, so I dock at the depth I floated at (EdgeDocks._specFor).
   # Asked only while I am docked in no band -- floating, or on the hand: a band lifted out stands at
   # its band's extent and is measured afresh, and a re-side keeps its spec -- so my grid's run is my
   # longer side, never my band's edge (stripRunsVertically). Collapsed I show no grid and answer
@@ -401,7 +401,7 @@ class ToolbarWdgt extends ViewportWdgt
 
   #: docking
 
-  # I ARRIVED in `host`'s edge slot (told by FrameWdgt._dockFrameNoSettle, my slot already mine), so
+  # I ARRIVED in `host`'s edge slot (told by FrameWdgt.noteBandDocked, my slot already mine), so
   # I work for `host` from now on and every tool of mine re-derives its look. Moving a toolbar changes
   # neither what it shows nor what the drawing it joins paints with: so for each piece I choose
   # (drawingPiecesHeld) that no other payload `host` wears chooses, the host adopts the person's
@@ -409,12 +409,12 @@ class ToolbarWdgt extends ViewportWdgt
   # show its choice from now on.
   noteDockedOn: (host) ->
     for piece in @drawingPiecesHeld()
-      othersChooseIt = host.dockedPayloads().some (each) => each isnt @ and piece in (each.drawingPiecesHeld?() ? [])
+      othersChooseIt = host.edgeDocks().payloads().some (each) => each isnt @ and piece in (each.drawingPiecesHeld?() ? [])
       host.holdDrawingChoice piece, world.user?.heldDrawingChoice(piece) unless othersChooseIt
     @noteToolStatesChanged()
     return
 
-  # I LEFT `host`'s edge slot by being re-homed (told by FrameWdgt._reactToChildRemoved, my slot
+  # I LEFT `host`'s edge slot by being re-homed (told by FrameWdgt.noteBandLeft, my slot
   # already free; never for a destroy, a re-side, a disengage or a collapse), so I work for the person
   # from now on and every tool of mine re-derives its look. The same invariant, piece by piece: for
   # each piece I choose that `host` wears no more, the person takes the host's choice of it, which I

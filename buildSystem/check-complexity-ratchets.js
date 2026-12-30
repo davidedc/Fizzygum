@@ -380,7 +380,12 @@ const METHOD_CEILINGS = {
   // choice, the window's own question, asked by the one climb to a widget's holder of a piece
   // (User.holderOfDrawingPieceFor) and by a toolbar leaving the window, so the climb lives in core and names no
   // toolbar class.
-  FrameWdgt: { file: 'FrameWdgt.coffee', ceiling: 194 },
+  // Lowered 194 -> 178 on 2026-12-30 (docks at the screen's edge, U1): what a host does about the frames docked along
+  // its edges is EdgeDocks', which a host answers edgeDocks() with, so the window keeps only what is a window's: its
+  // answers to that object (its body box and margin, its offer box, whether it offers, holds and engages, its content
+  // height with a slot added), what it is told (noteBandDocked, noteBandLeft), and a band's own half. Its lists of
+  // bands went with the methods that kept them: a band is a child carrying an edge spec.
+  FrameWdgt: { file: 'FrameWdgt.coffee', ceiling: 178 },
 };
 
 const COMPLEXITY_CEILING = 15;
@@ -445,7 +450,9 @@ const RECORDED = {
   // band's first arrange takes the steady path, its host dictating its box -- a frame built inside the settle that
   // docks it took the first-placement negotiation's height (its payload's 50x40 construction extent: a 40 px viewport
   // in a 44 grant, a 46x87 stub in a side column) and no later pass corrected it (several-bands plan, U1b)
-  'FrameWdgt#_positionAndResizeChildren': 47,
+  // lowered 47 -> 45 on 2026-12-30 (docks at the screen's edge, U1): the arrange applies the placements its docks
+  // answer (EdgeDocks.placements), one loop where it walked sides and bands
+  'FrameWdgt#_positionAndResizeChildren': 45,
   // raised 17 -> 18 on 2026-11-24, the same ruling, the measure's twin of the condition above: a band measures as its
   // arrange takes it, the steady way (several-bands plan, U1b)
   'FrameWdgt#preferredExtentForWidth': 18,

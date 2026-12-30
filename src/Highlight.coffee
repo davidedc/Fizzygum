@@ -3,7 +3,7 @@
 #   - a RING marks a thing that is there to see and plays a part in the gesture: the receiver a release
 #     reaches, a receiver that declines it, the window a grip resizes.
 #   - a WASH marks a PLACE where nothing stands yet: where a release would put what the hand carries -- the
-#     band a dock would make (FrameWdgt.bandBoxIfDocked). A ring there would read as a strip of what lies
+#     band a dock would make (EdgeDocks.boxIfDocked). A ring there would read as a strip of what lies
 #     under it, selected.
 #   One thing is washed, and why: the widget a hovered menu row NAMES (a hierarchy menu's, a chooser's).
 # The widget a person right-clicks is usually the selected one, already wearing the selection ring, so a

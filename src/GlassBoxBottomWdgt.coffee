@@ -112,9 +112,8 @@ class GlassBoxBottomWdgt extends BoxWdgt
     @lid ? @glassBoxItem()
 
   # MY LID LEFT ME, wherever it went (destroyed, or re-parented by "Attach"): I forget it, so a tap on
-  # me reaches my tool again and I never name a widget standing elsewhere, or a destroyed one (the dock
-  # slots' rule, FrameWdgt._freeDockSlotOf). A lid re-added to me is still mine. The frame that shows my
-  # tool small, the same.
+  # me reaches my tool again and I never name a widget standing elsewhere, or a destroyed one. A lid
+  # re-added to me is still mine. The frame that shows my tool small, the same.
   _reactToChildRemoved: (child) ->
     @lid = undefined if child is @lid and child.parent isnt @
     @miniature = undefined if child is @miniature and child.parent isnt @

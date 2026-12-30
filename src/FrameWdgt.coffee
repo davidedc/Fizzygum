@@ -22,13 +22,6 @@ class FrameWdgt extends ClippingWdgt
   # carries the _applyMoveBy whole-subtree move override -- the repaint path a parent stack
   # takes when it moves this frame as a tracking-container child.
 
-  # my four edge slots, in the order my arrange places them: the two full-width sides first, so
-  # the flank columns share the vertical span left between their bands
-  # hand-list-sanctioned: SystemTest_macroDocsToolbarDockSidesAndFloat (the top band offer, and the "Right"
-  # and "Bottom" rows of the Dock submenu, built from this list) and SystemTest_macroDockAnyFrame (the left
-  # band offer) fail on a side missing here or spelled apart from my slots' keys
-  @DOCK_SIDES: ["top", "bottom", "left", "right"]
-
   # TODO we already have the concept of "droplet" widget
   # so probably we should re-use that. The current drop
   # area management seems a little byzantine...
@@ -62,30 +55,14 @@ class FrameWdgt extends ClippingWdgt
   # world inventory meet it as an ordinary child or not at all. A placeholder that LEAVES me,
   # by any route, stops being mine: the next one is built fresh.
   defaultContents: undefined
-  # MY FOUR EDGE SLOTS (program ruling C12): a `side -> [FrameWdgt, …]` map, each side's docked
-  # frames in a list OUTERMOST FIRST. A frame docked at a side joins its list at the END, nearest my
-  # content, and the bands already there stay: no dock destroys a band. Each is an ordinary frame
-  # carrying an EdgeDockLayoutSpec of mine — no type test, no docked SKIN: the spec owns its
-  # placement, and its card skin, its grip and its missing close/resizer all derive from that. A
-  # framed citizen whose kind declares its toolbars (_toolbarClasses) gets each docked here at
-  # construction, recorded as a band my content BROUGHT (EdgeDockLayoutSpec.broughtByContent): each
-  # docked again while no such band holds its kind, and offered on my "Toolbar" row then; a plain
-  # window docks none for what it holds, so a content change retires no band. A band is STABLE
-  # across mode flips: view mode DISENGAGES the dock of a band whose payload is there for editing (a
-  # toolbar: zero layout contribution, hidden) instead of churning the tree, and every other band
-  # stands where it is (EdgeDockLayoutSpec.engagedUnder). Built per instance in the constructor, one
-  # list per side of DOCK_SIDES -- a class-level object literal would be ONE map shared by every
-  # frame.
-  dockedFrames: undefined
-
   # THE DRAWING CHOICES I HOLD, one field per PIECE (User.DRAWING_CHOICE_FIELDS), each while I wear,
   # in an edge slot, a toolbar whose cells choose that piece: the tool (a class's NAME), the ink (a Color), the
   # pen's size step (a number from 1); undefined for a piece I do not hold. I am one of the two holders
   # of a choice (the person, User, is the other) and answer the same keyed pair, heldDrawingChoice /
   # holdDrawingChoice, so what reads a holder never asks which kind it found. I hold only the value:
   # what a tool's name means is its class's business (MarkWdgt.named), and the payloads I dock tell me when to adopt or
-  # give up a piece (they are told of their own arrival and departure: _dockFrameNoSettle,
-  # _reactToChildRemoved). Ordinary fields -- a string, a value-class Color, a number -- so they ride
+  # give up a piece (they are told of their own arrival and departure: noteBandDocked,
+  # noteBandLeft). Ordinary fields -- a string, a value-class Color, a number -- so they ride
   # my save and my copy as they stand.
   armedDrawingTool: undefined
   drawingInk: undefined
@@ -272,7 +249,7 @@ class FrameWdgt extends ClippingWdgt
     titleStyle: "windowBar"
 
   # DO I OFFER MY COLLAPSE PIECE? A frame no host's slot holds always does. A docked band does where
-  # collapsing gives room back: collapsed, a band IS its strip (_bandThicknessUnder), so a band no
+  # collapsing gives room back: collapsed, a band IS its strip (bandThicknessUnder), so a band no
   # thicker than its strip -- a one-row toolbar, as deep as a strip by construction -- would hide what
   # it holds and free nothing; and while I am collapsed, the piece is the way back. Pure: theme dials
   # and my band's own measure, never a laid-out extent. What my window strip's "collapse" piece reads
@@ -280,7 +257,7 @@ class FrameWdgt extends ClippingWdgt
   _offersCollapse: ->
     dockSpec = @_myEdgeDockSpec()
     return true if !dockSpec? or @contents?.collapsed
-    (@_bandThicknessUnder dockSpec) > WorldWdgt.theme.barStripThickness
+    (@bandThicknessUnder dockSpec) > WorldWdgt.theme.barStripThickness
 
   #: edit mode
 
@@ -444,7 +421,7 @@ class FrameWdgt extends ClippingWdgt
   # those edges my payload keeps my BODY MARGIN, and the same margin
   # parts a band from my payload. A band stands in from those edges, on every side but the one it
   # faces my payload across, by the larger of my body margin and the theme's band inset
-  # (_dockedBandInset is what the band inset adds past my margin). My body margin depends on what
+  # (EdgeDocks.bandInset is what the band inset adds past my margin). My body margin depends on what
   # my payload's class asks of me: a payload I keep ROOM round -- every PAGE (a surface you work on,
   # which declares wantsWindowPageGutter) and every Maker's scrolling pane (Docs' document, Draw's
   # drawing area, which declare wantsWindowRoom) -- keeps the theme's page gutter; any other payload,
@@ -596,8 +573,9 @@ class FrameWdgt extends ClippingWdgt
   # arrange seats it there, and a frame re-wrapping a payload in place reads the same offset
   # (floatOutOfDock).
   _payloadOffset: ->
-    new Point (@_bodyEdgeLeft() + @_leftDockThickness() + @_bodyMargin()),
-      (@_bodyEdgeTop() + @_topDockThickness() + @_bodyMargin())
+    docks = @edgeDocks()
+    new Point (@_bodyEdgeLeft() + docks.thicknessAt("left") + @_bodyMargin()),
+      (@_bodyEdgeTop() + docks.thicknessAt("top") + @_bodyMargin())
 
   # Window chrome height -- everything that is NOT content: my body's top and bottom edges (my grip
   # strip is in the bottom one), my body margin past each, and the bands docked at my top and bottom
@@ -613,78 +591,89 @@ class FrameWdgt extends ClippingWdgt
   # My chrome across `crossAxis` ("vertical": of my height; "horizontal": of my width) that is NO
   # strip's: my border inset and my body margin on both sides, and the bands docked on those two
   # sides with their insets. No term of it turns on where I stand, so it is what I measure across
-  # myself as a BAND, in a slot or about to take one (_bandThicknessUnder), besides what the band
+  # myself as a BAND, in a slot or about to take one (bandThicknessUnder), besides what the band
   # grants my payload: a band's strip runs across its run and a band keeps no grip strip, so no
   # strip of mine lies across it.
   _chromeBesidesStripsAcross: (crossAxis) ->
-    docks = if crossAxis is "vertical" then @_topDockThickness() + @_bottomDockThickness() else @_leftDockThickness() + @_rightDockThickness()
-    2 * (@_borderInset() + @_bodyMargin()) + docks
+    docks = @edgeDocks()
+    bands = if crossAxis is "vertical" then docks.thicknessAt("top") + docks.thicknessAt("bottom") else docks.thicknessAt("left") + docks.thicknessAt("right")
+    2 * (@_borderInset() + @_bodyMargin()) + bands
 
   #: docking
 
-  # ===== the four edge slots' layout terms =====
-  # The frames docked at one of my edges THAT COUNT, outermost first: each still my child, its
-  # dock engaged (view mode disengages a tool band's, EdgeDockLayoutSpec.engagedUnder), and my body
-  # actually there to hold them -- a collapsed frame is just its titlebar, so it has no body and no
-  # bands. Pure reads: the measures consume these, so they never touch a laid-out extent (a band's
-  # thickness is recorded on its spec).
-  _bandsAt: (side) ->
-    return [] if @contents?.collapsed
-    (band for band in (@dockedFrames?[side] ? []) when band.parent == @ and band._myEdgeDockSpec()?.engaged)
+  # MY DOCKS (program ruling C12): the frames docked along my four edges, each a BAND in my body
+  # around my content, are EdgeDocks' to answer about (its header says what a band, a slot and a
+  # rank are), and this is the one that answers for me. Whoever wants my docks asks me for it -- the
+  # hand its offer and the picture of a dock not yet made, my measures what my bands take of my
+  # body, my arrange their places -- and answering it is the whole of being a dock host. Made at
+  # each ask: it holds nothing but me and reads my children, so there is nothing of it to keep, to
+  # save or to copy.
+  #   A band is an ordinary frame, a child of mine carrying an EdgeDockLayoutSpec -- no type test,
+  # no docked SKIN: the spec owns its placement, and its card skin, its grip and its missing
+  # close/resizer all derive from that. A framed citizen whose kind declares its toolbars
+  # (_toolbarClasses) gets each docked here at construction, recorded as a band my content BROUGHT
+  # (EdgeDockLayoutSpec.broughtByContent): each docked again while no such band holds its kind, and
+  # offered on my "Toolbar" row then; a plain window docks none for what it holds, so a content
+  # change retires no band.
+  edgeDocks: ->
+    new EdgeDocks @
 
-  # The thickness each band that counts at `side` measures under the spec it carries
-  # (_bandThicknessUnder), outermost first: what the measure sums (_dockThicknessAt) and the
-  # placement cuts its box by (_bandBoxesAt).
-  _bandThicknessesAt: (side) ->
-    (band._bandThicknessUnder band.layoutSpec for band in @_bandsAt side)
+  # ===== what my docks ask me, where I differ from a plain box (EdgeDocks' header) =====
 
-  # Every frame in my slots, counting or not, in my slots' order: DOCK_SIDES, then each side's
-  # outermost first. What asks after my bands as a whole reads it: whether a widget is one of them,
-  # what I wear, which of them my content brought (_bandsMyContentBrought).
-  _framesInMySlots: ->
-    frames = []
-    for side in FrameWdgt.DOCK_SIDES
-      frames = frames.concat (@dockedFrames?[side] ? [])
-    frames
+  # The box my bands and my content share: inside my body's edges (my border, my strips) and my body
+  # margin past each.
+  edgeDockBodyBox: ->
+    bodyMargin = @_bodyMargin()
+    new Rectangle (new Point @left() + @_bodyEdgeLeft() + bodyMargin, @top() + @_bodyEdgeTop() + bodyMargin),
+      new Point @right() - @_bodyEdgeRight() - bodyMargin, @bottom() - @_bodyEdgeBottom() - bodyMargin
 
-  # What the bands docked at `side` take out of my body, past the body margin my payload offset and
-  # my chrome already count at that edge: the slots of the bands that count there (_sideThicknessFor
-  # of their thicknesses, _bandThicknessesAt). 0 for a side with no band that counts: none docked,
-  # disengaged, or collapsed away.
-  _dockThicknessAt: (side) ->
-    @_sideThicknessFor @_bandThicknessesAt side
+  # The gap I keep between that box's edge, or a band, and what stands inward of it.
+  edgeDockBodyMargin: ->
+    @_bodyMargin()
 
-  # What bands of these `thicknesses` take out of my body at one side: each one's slot
-  # (_slotThicknessFor), summed; 0 for none. The one home of a side's total: the measure reads it
-  # (_dockThicknessAt) and the placement cuts the box of a side's bands out of it (_bandBoxesAt).
-  _sideThicknessFor: (thicknesses) ->
-    thickness = 0
-    for bandThickness in thicknesses
-      thickness += @_slotThicknessFor bandThickness
-    thickness
+  # The region whose edges I offer: everything inside me that is not one of my own strips (my title
+  # strip, my grip strip). Pure geometry the hand's hit resolution and the strip to aim at both
+  # read (EdgeDocks.sideOfferedAt, offerBoxAt), so the offer and the place to aim cannot disagree.
+  edgeDockOfferBox: ->
+    new Rectangle (new Point @left() + @_titlebarWidth(), @top() + @_titlebarHeight()),
+      new Point @right() - (@_gripStripThicknessAt "right"), @bottom() - (@_gripStripThicknessAt "bottom")
 
-  # What a band `bandThickness` thick takes out of my body, at whichever side: the band's inset, the
-  # band, and my body margin between it and what stands inward of it (my content, or the side's next
-  # band, whose own inset follows). One term for each slot of a side's total (_sideThicknessFor), for
-  # where each band of a side stands past the one before (_bandBoxesAt), and for the slot a frame
-  # about to dock would add (bandBoxIfDocked).
-  _slotThicknessFor: (bandThickness) ->
-    @_dockedBandInset() + bandThickness + @_bodyMargin()
+  # DO I OFFER MY EDGES NOW to a frame held over them (EdgeDocks.sideOfferedAt)? Mid-gesture UI
+  # offers none (a menu is not furniture to dock into), and neither does a collapsed frame -- it has
+  # no body to give away.
+  #   Nor does a frame in VIEW mode, or one standing in view-mode content: while a window views, the
+  # gestures that compose it refuse (engagesEveryEdgeDock) -- this offer, a drag on a band's strip
+  # (it moves the window, wantsDetachOfChild), a band's "Dock" and "Float" rows and their verbs --
+  # and a tool band landing there would land hidden; and content in view mode takes nothing (the
+  # drop funnel's rule, Widget.wantsDropOfChild, for the one arrival that does not pass that funnel).
+  # The hand's climb then goes on as over any point of my body, and finds my content reluctant: the
+  # neutral outline and the view-only badge, and a release that leaves the frame on the desktop. So a
+  # toolbar, born locked, offers no band either, in a slot or floating.
+  offersEdgeDocksNow: ->
+    return false if @isTransientPopUp() or @contents?.collapsed
+    @engagesEveryEdgeDock() and !@sitsInViewModeContent()
 
-  # How much further a band docked in one of my slots stands in, on its three outer sides, past my
-  # body margin: what the theme's dockedBandInset asks beyond that margin, and nothing once my margin
-  # reaches it. So every band stands the larger of my body margin and the band inset in from my
-  # body's inner edges, whatever my payload is -- a page's gutter no wider than the band inset moves
-  # no band, it only parts the band from the page (its fourth side, toward my payload, keeps my body
-  # margin alone). Read at every measure and arrange, never copied into me, so a saved or duplicated
-  # host places its bands in the current theme. A pure dial, as the slot terms above must be.
-  _dockedBandInset: ->
-    Math.max 0, WorldWdgt.theme.dockedBandInset - @_bodyMargin()
+  # Is my body there to hold bands? Collapsed, I am just my titlebar: no body, so no band counts.
+  holdsEdgeBandsNow: ->
+    !@contents?.collapsed
+
+  # How tall my content would stand with one more slot, `slotThickness` thick, at `side`: my steady
+  # content height (_steadyContentHeight, the measure's own rule) at my width, my chrome grown by
+  # that slot across the side it takes. What the picture of a dock not yet made is derived from
+  # (EdgeDocks.boxIfDocked).
+  contentHeightWithEdgeSlot: (side, slotThickness) ->
+    chromeHeight = @_chromeHeight()
+    chromeWidth = @_chromeWidth()
+    if side is "top" or side is "bottom"
+      chromeHeight += slotThickness
+    else
+      chromeWidth += slotThickness
+    @_steadyContentHeight @width(), chromeWidth, chromeHeight
 
   # MY OWN cross extent as a band (program ruling C13) under `dockSpec`: the spec I carry in a
-  # host's slot (a host asks it of each band that counts, _bandThicknessesAt, with the band's own
-  # layoutSpec), or the one a host would hand me, asked before I dock so the hand can outline the
-  # band a release would make (bandBoxIfDocked). Expanded, what the band grants my payload
+  # host's slot (a host's docks ask it of each band that counts, EdgeDocks._bandThicknessesAt, with
+  # the band's own layoutSpec), or the one a host would hand me, asked before I dock so the hand can
+  # outline the band a release would make (EdgeDocks.boxIfDocked). Expanded, what the band grants my payload
   # (EdgeDockLayoutSpec.thicknessGrantedTo: a toolbar's own dockThickness, asked now at the depth in
   # cells the spec records, or the extent my payload arrived with) plus my chrome across the band
   # that is no strip's (my border and body margin on both sides, and my own bands there:
@@ -693,25 +682,11 @@ class FrameWdgt extends ClippingWdgt
   # thickness, the theme's one home of it (never 0 -- there has to be something left to tap). A pure
   # measure: no term reads where I stand, so the answer is the same before the dock and after it,
   # and none reads my strip's spec, which asks this measure whether I offer my collapse piece
-  # (_offersCollapse).
-  _bandThicknessUnder: (dockSpec) ->
+  # (_offersCollapse). PUBLIC: a host's docks ask it of me.
+  bandThicknessUnder: (dockSpec) ->
     return WorldWdgt.theme.barStripThickness if @contents?.collapsed
     crossAxis = if dockSpec.runAxis() is "horizontal" then "vertical" else "horizontal"
     (dockSpec.thicknessGrantedTo @contents) + @_chromeBesidesStripsAcross crossAxis
-
-  # The four named terms my chrome accounting reads (one home each side, so _chromeHeight and
-  # _chromeWidth stay readable).
-  _topDockThickness: ->
-    @_dockThicknessAt "top"
-
-  _bottomDockThickness: ->
-    @_dockThicknessAt "bottom"
-
-  _leftDockThickness: ->
-    @_dockThicknessAt "left"
-
-  _rightDockThickness: ->
-    @_dockThicknessAt "right"
 
   #: layout
 
@@ -820,7 +795,7 @@ class FrameWdgt extends ClippingWdgt
   # taking `chromeWidth` and `chromeHeight` of me: the room my height leaves, when the content sets
   # its height freely; else its own height at the width my chrome leaves it. The steady-state rule
   # of the measure above, with my chrome as PARAMETERS, so the same rule answers for the chrome I
-  # have and for the chrome a dock about to be made would give me (bandBoxIfDocked).
+  # have and for the chrome a dock about to be made would give me (contentHeightWithEdgeSlot).
   _steadyContentHeight: (availW, chromeWidth, chromeHeight) ->
     return Math.round @height() - chromeHeight if @contentsRecursivelyCanSetHeightFreely()
     recommendedElementWidth = @contents.contentStackSpec().getWidthInStack availW - chromeWidth
@@ -842,9 +817,6 @@ class FrameWdgt extends ClippingWdgt
       @defaultContents = new FrameContentsPlaceholderText
       @contents = @defaultContents
 
-    @dockedFrames = {}
-    for side in FrameWdgt.DOCK_SIDES
-      @dockedFrames[side] = []
     @padding = @_chromePadding()
     # TODO this looks better:
     #@padding = 10
@@ -1344,10 +1316,10 @@ class FrameWdgt extends ClippingWdgt
   # The frame is the only receiver in the add family that acts on it.
   _addNoSettle: (aWdgt, opts = {}) ->
     # opts.dockSide -- the incoming widget takes one of my EDGE SLOTS, not my content slot: the
-    # hand's drop-to-dock names the side the release resolved to, and the dock core arms the edge
-    # spec that places it. One structural entry, one option, so a docked arrival is the same add
-    # every other arrival is.
-    return @_dockFrameNoSettle aWdgt, opts.dockSide if opts.dockSide?
+    # hand's drop-to-dock names the side the release resolved to, and my docks arm the edge spec
+    # that places it (EdgeDocks.dockNoSettle). One structural entry, one option, so a docked arrival
+    # is the same add every other arrival is, and the one way to dock a frame on me.
+    return @edgeDocks().dockNoSettle aWdgt, opts.dockSide if opts.dockSide?
     notContent = opts.notContent
     # the polymorphic strip-spacing hook (a base no-op; some widget types override
     # it) runs on every add, mirroring the stack's add core.
@@ -1411,16 +1383,9 @@ class FrameWdgt extends ClippingWdgt
 
   # (A2a, was inherited from the stack) membership-change re-fit -- same
   # absorb-or-refit contract as the inline in _reactToChildDropped below.
-  #   A departing BAND frees its slot here, leaving its side's list (the bands inward of it close
-  # up): the grab that lifts a docked frame out re-homes it and notifies me, and a list still
-  # holding a child that lives somewhere else would reserve a band for it forever. Any other child
-  # leaving has no slot to free.
-  #   And its payload is told it LEFT me (noteUndockedFrom, a capability: a payload with nothing to
-  # do about it answers nothing), once its slot is free, so what it reads of me no longer counts it.
-  # Only a departure by re-homing is one: this hook is also a destroy's notification (the dying child
-  # is already marked destroyed), and a destroy is no departure. (A re-side by the band's "Dock" row
-  # never reaches this hook: the band stays my child. One by its strip does, twice: the grab lifts it
-  # out, and the drop docks it again.)
+  #   A departing BAND needs nothing here but that re-fit: a band is a child of mine carrying an
+  # edge spec, so one that left is no band of mine already, and the bands inward of it close up at
+  # my next arrange. Its payload was told it left me as its spec went (noteBandLeft).
   #   MY CONTENT LEAVING ME is heard here too, and here alone: this is the one seat for every way out.
   # Whatever takes it away -- the hand (a "Pick up", a drag of a tilted content), another parent
   # ("Attach"), the bin (a nested window's "Close") or its own destroy -- re-homes it through
@@ -1442,24 +1407,11 @@ class FrameWdgt extends ClippingWdgt
   # a bar the destroy-until-empty iteration has already destroyed and detached, and mount content
   # that iteration can never reach -- alive, unowned, and pinned forever by the instances registry.
   _reactToChildRemoved: (child) ->
-    wasDocked = @_isMyDockedFrame child
-    @_freeDockSlotOf child if wasDocked
-    child.contents?.noteUndockedFrom? @ if wasDocked and !child.destroyed
     if child is @contents and !@isAncestorOf(child) and !@isBeingEmptied()
       @_myEdgeDockSpec()?.notePayloadLeft child
       @_resetToDefaultContents()
     return if @parent?._reLayOutAfterContainedPanelChange?()
     @_reFitContainer()
-
-  #: docking
-
-  # Forget a band, wherever it went (dragged out, destroyed, re-docked elsewhere): it leaves the list
-  # of the side that held it, and the others keep their order.
-  _freeDockSlotOf: (child) ->
-    return unless @dockedFrames?
-    for side in FrameWdgt.DOCK_SIDES
-      @dockedFrames[side] = (each for each in @dockedFrames[side] when each isnt child)
-    return
 
   #: visibility
 
@@ -1525,7 +1477,7 @@ class FrameWdgt extends ClippingWdgt
   #     side -- is not floored): along it, every piece of its roster
   #     (FrameBarWdgt.shortestStripKeepingEveryPiece); across it, my chrome, so the strip and my grip
   #     never overlap;
-  #   - for my BANDS: every band that counts, on every side (_bandsAt: engaged, my body there), by the
+  #   - for my BANDS: every band that counts, on every side (EdgeDocks.bandsAt: engaged, my body there), by the
   #     floor it asks (_floorKeepingBandUsable), along its run and across it.
   # My content is EMPTY at my chrome plus what it keeps as a margin of its own (a document's,
   # ViewportWdgt.planeMargin, its left side planeLeftMargin), at both ends: a pane with a margin shows
@@ -1538,8 +1490,8 @@ class FrameWdgt extends ClippingWdgt
     emptyHeight = @_chromeHeight() + 2 * margin
     emptyWidth = @_chromeWidth() + margin + (@contents?.planeLeftMargin ? margin)
     floor = (new Point @bar.shortestStripKeepingEveryPiece(), emptyHeight) if @_barSpec().showsText
-    for side in FrameWdgt.DOCK_SIDES
-      for band in @_bandsAt side
+    for side in EdgeDocks.SIDES
+      for band in @edgeDocks().bandsAt side
         bandFloor = @_floorKeepingBandUsable band, side, emptyWidth, emptyHeight
         continue unless bandFloor?
         floor = if floor? then floor.max bandFloor else bandFloor
@@ -1560,11 +1512,12 @@ class FrameWdgt extends ClippingWdgt
     return undefined if band.contents?.collapsed
     run = band.contents?.shortestDockedRun?()
     return undefined unless run?
+    bandInset = @edgeDocks().bandInset()
     if side is "top" or side is "bottom"
-      along = @_bodyEdgeLeft() + @_bodyEdgeRight() + 2 * (@_bodyMargin() + @_dockedBandInset()) + band._chromeWidth() + run
+      along = @_bodyEdgeLeft() + @_bodyEdgeRight() + 2 * (@_bodyMargin() + bandInset) + band._chromeWidth() + run
       new Point along, emptyHeight
     else
-      along = @_chromeHeight() + 2 * @_dockedBandInset() + band._chromeHeight() + run
+      along = @_chromeHeight() + 2 * bandInset + band._chromeHeight() + run
       new Point emptyWidth, along
 
   # Is the nearest window around me in view mode? The climb ends at the first frame it meets
@@ -1613,8 +1566,8 @@ class FrameWdgt extends ClippingWdgt
       # my bar's collapse switch shows the state, whatever collapsed my content
       @bar._showMyFramesCollapseNoSettle()
       # a collapsed window is JUST its titlebar, so its bands are gone with its body
-      # (_bandsAt already reads them out of the layout; the pixels follow here)
-      @_reflectDockVisibilityNoSettle()
+      # (EdgeDocks.bandsAt already reads them out of the layout; the pixels follow here)
+      @edgeDocks().reflectVisibilityNoSettle()
       # (my grip re-asks in the arrange below: _positionAndResizeChildren). A host that owns my placement
       # owns my bar's width too.
       if @barsOwnWidth? and @isFreeFloating()
@@ -1629,7 +1582,7 @@ class FrameWdgt extends ClippingWdgt
       # my bar's collapse switch shows the state, whatever expanded my content
       @bar._showMyFramesCollapseNoSettle()
       # my body is back, so the bands engaged in it are back with it -- and the grip that sizes it
-      @_reflectDockVisibilityNoSettle()
+      @edgeDocks().reflectVisibilityNoSettle()
       @resizer?.updateVisibility()
       @_applyExtent @extentWhenCollapsed
       @contents._applyExtent @contentsExtentWhenCollapsed
@@ -1647,148 +1600,7 @@ class FrameWdgt extends ClippingWdgt
 
   #: docking
 
-  # ===== the slots' occupants =====
-
-  # THE DOCK OFFER. WHICH edge band, if any, is at this point of my body — 'top' | 'bottom' |
-  # 'left' | 'right', or undefined for a point that belongs to my content. My bands are the strips
-  # `dockBandDepth` deep along the four edges of the region my content otherwise fills; releasing a
-  # dragged FRAME in one docks it there instead of dropping it into that content, which is the whole
-  # of what a band is (program ruling C12 — no type test on WHAT docks, only on where it lands).
-  #   PUBLIC because the asker is the hand: its drop resolution consults every frame on the climb
-  # from the pointer, handing each the point IN THAT FRAME'S OWN PLANE. Mid-gesture UI offers no
-  # bands (a menu is not furniture to dock into), and neither does a collapsed frame — it has no
-  # body to give away.
-  #   Nor does a frame in VIEW mode, or one standing in view-mode content: while a window views, the
-  # gestures that compose it refuse (_myModeEngagesMyDocks) -- this offer, a drag on a band's strip
-  # (it moves the window, wantsDetachOfChild), a band's "Dock" and "Float" rows and their verbs --
-  # and a tool band landing there would land hidden; and content in view mode takes nothing (the
-  # drop funnel's rule, Widget.wantsDropOfChild, for the one arrival that does not pass that funnel).
-  # The hand's climb then goes on as over any point of my body, and finds my content reluctant: the
-  # neutral outline and the view-only badge, and a release that leaves the frame on the desktop. So a
-  # toolbar, born locked, offers no band either, in a slot or floating.
-  dockSideAt: (aPointInMyPlane) ->
-    return undefined if @isTransientPopUp()
-    return undefined if @contents?.collapsed
-    return undefined if !@_myModeEngagesMyDocks() or @sitsInViewModeContent()
-    body = @_dockBandsBox()
-    return undefined unless body.containsPoint aPointInMyPlane
-    depth = WorldWdgt.preferencesAndSettings.dockBandDepth
-    # the NEAREST edge wins, so the corners belong to the band whose edge they are closest to and
-    # every point of the body has exactly one answer
-    distances =
-      top: aPointInMyPlane.y - body.top()
-      bottom: body.bottom() - aPointInMyPlane.y
-      left: aPointInMyPlane.x - body.left()
-      right: body.right() - aPointInMyPlane.x
-    nearestSide = undefined
-    for side in FrameWdgt.DOCK_SIDES
-      continue if distances[side] > depth
-      nearestSide = side if !nearestSide? or distances[side] < distances[nearestSide]
-    nearestSide
-
-  # The region my bands divide up: everything inside me that is not one of my own strips (my title
-  # strip, my grip strip). Pure geometry the hand's hit resolution and the band highlight both read,
-  # so the offer and the picture of it cannot disagree.
-  _dockBandsBox: ->
-    new Rectangle (new Point @left() + @_titlebarWidth(), @top() + @_titlebarHeight()),
-      new Point @right() - (@_gripStripThicknessAt "right"), @bottom() - (@_gripStripThicknessAt "bottom")
-
-  # The strip of the offer at `side`, in my own plane: the points a release docks at that side
-  # from, the corners aside (those go to the nearer edge, as dockSideAt answers). Same box, same
-  # depth, as the answer above. It is where to AIM, never the picture of the dock: the hand
-  # washes the band the release would make (bandBoxIfDocked).
-  dockBandBoxAt: (side) ->
-    body = @_dockBandsBox()
-    depth = WorldWdgt.preferencesAndSettings.dockBandDepth
-    switch side
-      when 'top' then new Rectangle body.origin, new Point body.right(), Math.min(body.top() + depth, body.bottom())
-      when 'bottom' then new Rectangle (new Point body.left(), Math.max(body.bottom() - depth, body.top())), body.corner
-      when 'right' then new Rectangle (new Point Math.max(body.right() - depth, body.left()), body.top()), body.corner
-      else new Rectangle body.origin, new Point Math.min(body.left() + depth, body.right()), body.bottom()
-
-  # WHERE A SIDE'S BANDS STAND, TOGETHER, in my body, in my own plane: the box `bandThickness`
-  # thick at `side` that they take as one (for a lone band, that band's own box), my top slots
-  # taking `topDockThickness` of my body and my content `stackHeight` tall. Past my body's inner
-  # edges (my border or my bar) and my body margin, the box stands my band inset (_dockedBandInset:
-  # what the theme's band inset adds past that margin) further in on its three OUTER sides, its
-  # fourth side facing the content across my body margin -- TOP/BOTTOM: a box across my whole body
-  # less the inset at each end, the content starting a body margin below it (top) or ending a body
-  # margin above it (bottom: the box's top lands a body margin below the content, and its bottom
-  # stands the band inset above where the content region's bottom sits, my bottom edge and body
-  # margin, and the grip strip above them when I keep one -- _chromeHeight carries the matching
-  # reservation); LEFT/RIGHT: a column on that flank spanning the content's vertical span less the
-  # inset at each end, so a column and a top or bottom band stand as far apart where they meet as a
-  # band stands in from my body's edges.
-  #   PURE. Each band's own place is cut out of this box by _bandBoxesAt, the one home of where a
-  # band stands.
-  _bandBoundsAt: (side, bandThickness, topDockThickness, stackHeight) ->
-    bodyMargin = @_bodyMargin()
-    bandInset = @_dockedBandInset()
-    bodyLeft = @left() + @_bodyEdgeLeft() + bodyMargin
-    bodyTop = @top() + @_bodyEdgeTop() + bodyMargin
-    bodyWidth = @width() - @_bodyEdgeLeft() - @_bodyEdgeRight() - 2 * bodyMargin
-    bandRun = Math.max 0, bodyWidth - 2 * bandInset
-    columnTop = bodyTop + topDockThickness + bandInset
-    columnRun = Math.max 0, stackHeight - 2 * bandInset
-    switch side
-      when 'top'
-        (new Rectangle new Point bodyLeft + bandInset, bodyTop + bandInset).setBoundsWidthAndHeight bandRun, bandThickness
-      when 'bottom'
-        (new Rectangle new Point bodyLeft + bandInset, bodyTop + topDockThickness + stackHeight + bodyMargin).setBoundsWidthAndHeight bandRun, bandThickness
-      when 'right'
-        (new Rectangle new Point @right() - @_bodyEdgeRight() - bodyMargin - bandInset - bandThickness, columnTop).setBoundsWidthAndHeight bandThickness, columnRun
-      else # 'left'
-        (new Rectangle new Point bodyLeft + bandInset, columnTop).setBoundsWidthAndHeight bandThickness, columnRun
-
-  # WHERE EACH BAND OF ONE SIDE STANDS, outermost first, given each one's thickness (`thicknesses`,
-  # in the same order), my top slots taking `topDockThickness` of my body and my content
-  # `stackHeight` tall. The side's bands measure together as one band would -- the side's total
-  # (_sideThicknessFor, the very sum my measure reads), less the band inset and the body margin
-  # _bandBoundsAt itself adds around the whole -- and stand side by side inside that box from its
-  # OUTER edge inward, each a slot (_slotThicknessFor) past the one before, so two bands of a side
-  # stand as far apart (my body margin and my band inset) as bands of different sides do where they
-  # meet. A lone band's box is the whole box.
-  #   PURE, and the one home of where a band stands: my arrange places the bands I hold by it, with
-  # the content height its pass derived, and the picture of a dock not yet made asks it the terms
-  # that dock would give (bandBoxIfDocked), so the two cannot disagree.
-  _bandBoxesAt: (side, thicknesses, topDockThickness, stackHeight) ->
-    return [] if thicknesses.length is 0
-    together = (@_sideThicknessFor thicknesses) - (@_dockedBandInset() + @_bodyMargin())
-    whole = @_bandBoundsAt side, together, topDockThickness, stackHeight
-    offset = 0
-    for thickness in thicknesses
-      box = switch side
-        when 'top' then (new Rectangle new Point whole.left(), whole.top() + offset).setBoundsWidthAndHeight whole.width(), thickness
-        when 'bottom' then (new Rectangle new Point whole.left(), whole.bottom() - offset - thickness).setBoundsWidthAndHeight whole.width(), thickness
-        when 'right' then (new Rectangle new Point whole.right() - offset - thickness, whole.top()).setBoundsWidthAndHeight thickness, whole.height()
-        else (new Rectangle new Point whole.left() + offset, whole.top()).setBoundsWidthAndHeight thickness, whole.height()
-      offset += @_slotThicknessFor thickness
-      box
-
-  # THE BAND `aFrame` WOULD BE, docked at `side`: its box in my own plane, as my arrange would
-  # place it once the dock is made -- what the hand washes while a frame hovers over the offer,
-  # so the preview is the place and the size of what the release makes. Derived, with nothing
-  # docked and nothing written, from the terms the dock itself would produce: the spec it would
-  # hand the frame (_edgeDockSpecFor), the thickness the frame measures under it
-  # (_bandThicknessUnder), the slot that band ADDS at `side` (_slotThicknessFor, the term each slot
-  # of a side's total is) -- the frame would stand nearest my content on its side, inward of every
-  # band the side holds, which all stay -- my content's height with my chrome so changed
-  # (_steadyContentHeight, the measure's own rule), and the placement my arrange uses (_bandBoxesAt,
-  # the frame's box being the side's last); then the frame says what it takes of the box I would
-  # grant it (_bandBoxTakenOf). PUBLIC: the hand asks it of the host an offer names.
-  bandBoxIfDocked: (aFrame, side) ->
-    dockSpec = @_edgeDockSpecFor aFrame, side
-    bandThickness = aFrame._bandThicknessUnder dockSpec
-    slotThickness = @_slotThicknessFor bandThickness
-    topDockThickness = @_topDockThickness() + (if side is "top" then slotThickness else 0)
-    chromeHeight = @_chromeHeight()
-    chromeWidth = @_chromeWidth()
-    if side is "top" or side is "bottom"
-      chromeHeight += slotThickness
-    else
-      chromeWidth += slotThickness
-    boxes = @_bandBoxesAt side, ((@_bandThicknessesAt side).concat [bandThickness]), topDockThickness, (@_steadyContentHeight @width(), chromeWidth, chromeHeight)
-    aFrame._bandBoxTakenOf boxes[boxes.length - 1], dockSpec
+  # ===== a band and its host =====
 
   # WHAT I TAKE OF THE BOX A HOST GRANTS ME as a band under `dockSpec`: all of it, but for my height
   # in a side column when my payload keeps a height of its own (a text, which does not set its
@@ -1798,31 +1610,25 @@ class FrameWdgt extends ClippingWdgt
   # is no strip's. Everywhere else a band is exactly the box its host reserved: a strip down my
   # side takes my height as given, a payload that sets its height freely fills what it is given,
   # and collapsed I am my bar, which runs along the slot. Pure, like the thickness above, and for
-  # the same asker: the picture of a dock before it is made.
-  _bandBoxTakenOf: (grantedBox, dockSpec) ->
+  # the same asker: the picture of a dock before it is made (EdgeDocks.boxIfDocked).
+  bandBoxTakenOf: (grantedBox, dockSpec) ->
     return grantedBox if dockSpec.runAxis() is "horizontal" or @contents.collapsed or @contentsRecursivelyCanSetHeightFreely()
     myHeight = @contents.height() + @_barSpec().thickness - @_borderInset() + @_chromeBesidesStripsAcross "vertical"
     grantedBox.setBoundsWidthAndHeight grantedBox.width(), myHeight
-
-  # Am I holding this widget in one of my slots, as one of the bands a side's list holds? (asked by
-  # the content hooks, which must let a band through: a band is a payload I HOLD, never the payload
-  # I WRAP)
-  _isMyDockedFrame: (aWdgt) ->
-    aWdgt in @_framesInMySlots()
 
   # THE UNDOCK GESTURE, as one declaration (the container gate of the notification grid): a band
   # in one of my slots is a payload I HOLD, not a part of me, so a drag on its grip lifts THE BAND
   # out instead of moving me -- the same parent-side opt-in the spreadsheet's widget-entry cell
   # uses (Widget.grabsToParentWhenDragged asks its parent this). Everything else about me stays
   # solid under a drag: my bar, my pieces, my resizer. Only while my mode engages every dock
-  # (_myModeEngagesMyDocks): while I view, a band's own gestures leave it where it is, a docked
+  # (engagesEveryEdgeDock): while I view, a band's own gestures leave it where it is, a docked
   # document's as much as a put-away toolbar's, so a drag on a band's strip is a drag on me, and the
   # band's own "Dock" and "Float" rows, which ask me this, are not offered (the generic rows that
   # move any widget, a dev menu's "Pick up", do not ask me). While I stand in content in view
   # mode the band stays docked whatever I answer: the grab funnel asks first whether I sit in
   # view-mode content, and a drag on the band takes that content as a whole.
   wantsDetachOfChild: (aWdgt) ->
-    @_isMyDockedFrame(aWdgt) and @_myModeEngagesMyDocks()
+    @edgeDocks().letsLeave aWdgt
 
   # MY STRIP MOVES ME, MY CONTENT DOES NOT. A drag that starts in my content and climbs to me finds
   # nothing to lift (Widget.findFirstLooseWidget asks me this of the child the climb came through), so
@@ -1833,102 +1639,34 @@ class FrameWdgt extends ClippingWdgt
   takesNoDragThrough: (aWdgt) ->
     aWdgt is @contents and @_barSpec().thickness > 0
 
-  # The public, self-settling dock: the hand's drop lands here (through the add's dockSide option),
-  # and so does the toolbar row on my own menu. A top-level gesture declares its own flush.
-  dockFrame: (aFrame, side) ->
-    @_settleLayoutsAfter => @_dockFrameNoSettle aFrame, side
+  # ===== what my docks, and a band of mine, tell me =====
 
-  # Dock a frame in my slot at `side`. The spec is the whole act: it says WHERE and HOW MUCH of my
-  # body the band gets -- and everything else about the docked manifestation (card skin, a grip
-  # across the band, no close, no resizer) derives from the frame's no-longer-free-floating
-  # attachment. What the band grants the PAYLOAD is the thickness the payload declares for itself
-  # if it declares one (dockThickness, which the spec asks at every measure, at the depth in cells
-  # the payload stood at as it arrived, a count the spec records, or else at its own depth), else
-  # the extent it arrives with, which the spec records. The frame joins the side's list at its END,
-  # nearest my content, and the bands the side already holds stay as they are, outward of it: a
-  # dock destroys nothing. Last, the payload is told it ARRIVED (noteDockedOn, a capability: a
-  # payload with nothing to do about it answers nothing), with its place in the list already taken,
-  # so what it reads of me counts it.
-  _dockFrameNoSettle: (aFrame, side) ->
-    payload = aFrame.contents
-    # armed BEFORE the add, so the band's own roster derive already sees the mode it lands in
-    dockSpec = @_edgeDockSpecFor aFrame, side
-    @_addNoSettle aFrame, notContent: true, layoutSpec: dockSpec
-    # after the add: a re-dock's own departure notification would otherwise take back out of the
-    # list the frame I just put in it
-    @dockedFrames[side].push aFrame
-    @_reflectDockVisibilityNoSettle()
-    @_invalidateLayout()
-    payload.noteDockedOn? @
+  # A BAND ARRIVED in one of my slots (EdgeDocks.dockNoSettle, the band my child already, so what its
+  # payload reads of me counts it): its payload is told (noteDockedOn, a capability: a payload with
+  # nothing to do about it answers nothing).
+  noteBandDocked: (aBand) ->
+    aBand.contents.noteDockedOn? @
 
-  # The edge spec `aFrame` carries once docked at `side`: WHERE, HOW MUCH (the cross extent its
-  # payload arrives with, recorded only for a payload that declares no dockThickness of its own; for
-  # one that measures itself in cells, a toolbar, the depth in cells it stands at), and whether the
-  # dock stands engaged, which the spec answers from my mode now and from what the payload is
-  # (EdgeDockLayoutSpec.engagedUnder). Built here for the dock (_dockFrameNoSettle) and for the
-  # picture of it before the release (bandBoxIfDocked), so the band the hand washes is measured
-  # under the very spec the dock would hand over -- which is why it stays pure: it builds a spec
-  # and writes nothing else, neither on `aFrame` nor on its payload, since the hand asks it at
-  # every pointer move of a hold.
-  _edgeDockSpecFor: (aFrame, side) ->
-    payload = aFrame.contents
-    unless payload.dockThickness?
-      arrivalThickness = if side is "top" or side is "bottom" then payload.height() else payload.width()
-    dockSpec = new EdgeDockLayoutSpec side, arrivalThickness
-    dockSpec.engaged = dockSpec.engagedUnder @_myModeEngagesMyDocks(), payload
-    # a payload that measures itself in cells keeps the depth it STANDS at where its frame stands
-    # somewhere (a window on the desktop, a frame on the hand); a frame fresh from its constructor
-    # has no shape of its own yet, and its payload docks at its own depth. Written only where there
-    # is a count, so any other payload's spec carries no depth at all.
-    depthInCells = payload.depthInCellsAsIStand?() if aFrame.parent?
-    dockSpec.depthInCells = depthInCells if depthInCells?
-    dockSpec
+  # A BAND LEFT my slots, told by the band itself as its edge spec goes (_setLayoutSpec), so what its
+  # payload reads of me no longer counts it: its payload is told it left me (noteUndockedFrom, a
+  # capability too). Only a departure by re-homing is one: a destroy drops no spec, and neither does
+  # a re-side by the band's "Dock" row. One by its strip is told here and then above: the grab lifts
+  # the band out, and the drop docks it again.
+  noteBandLeft: (aBand) ->
+    aBand.contents?.noteUndockedFrom? @
 
   # DOES MY MODE ENGAGE EVERY DOCK? Editing does, and so does holding no mode at all (a clock's
   # window, an empty one); viewing engages only the bands whose payload is not there for editing
-  # (EdgeDockLayoutSpec.engagedUnder, re-asked at every flip by _engageDocksNoSettle). So: yes,
-  # unless I hold an edit mode and am viewing. Asked by the spec a fresh dock lands with
-  # (_edgeDockSpecFor) and by the gestures that compose me, which refuse while I view: the offer
-  # (dockSideAt), and a band's leaving by its strip or by its "Dock" and "Float" rows
+  # (EdgeDockLayoutSpec.engagedUnder, re-asked at every flip by EdgeDocks.engageNoSettle). So: yes,
+  # unless I hold an edit mode and am viewing. Asked by my docks for the spec a fresh dock lands
+  # with (EdgeDocks._specFor) and for the gestures that compose me, which refuse while I view: the
+  # offer (offersEdgeDocksNow), and a band's leaving by its strip or by its "Dock" and "Float" rows
   # (wantsDetachOfChild).
-  _myModeEngagesMyDocks: ->
+  engagesEveryEdgeDock: ->
     !@_holdsAnEditMode() or @isInEditMode()
 
-  # Whether a band is DRAWN follows its dock's engagement -- never the other way round, because
-  # visibility is never a layout input (the layout reads the spec, in _bandsAt). One place,
-  # re-driven wherever engagement can change: the mode flip, my own collapse, a fresh dock. Per
-  # side, a band still mine shows exactly while it counts there, and every other one is hidden.
-  _reflectDockVisibilityNoSettle: ->
-    for side in FrameWdgt.DOCK_SIDES
-      counting = @_bandsAt side
-      for dockedFrame in (@dockedFrames?[side] ? [])
-        continue unless dockedFrame.parent == @
-        # public-call-sanctioned: show/hide are the public visibility pair (driven cross-object all
-        # over the system) -- they settle nothing and touch no geometry, so reaching them from a
-        # NoSettle core is settle-neutral.
-        if dockedFrame in counting then dockedFrame.show() else dockedFrame.hide()
-    return
-
-  # My mode's half of the same question, handed in by the flip (`engaged`: whether my mode now
-  # engages every dock, showEditModeInBar / showViewModeInBar): editing ENGAGES every dock, viewing
-  # puts away each band whose payload is there for editing and leaves every other band standing
-  # (EdgeDockLayoutSpec.engagedUnder, the one home of that rule, asked per band). The user's own
-  # collapse of a band is the band's business and survives the round trip.
-  _engageDocksNoSettle: (engaged) ->
-    changed = false
-    for dockedFrame in @_framesInMySlots()
-      dockSpec = dockedFrame._myEdgeDockSpec()
-      continue unless dockSpec?
-      wanted = dockSpec.engagedUnder engaged, dockedFrame.contents
-      continue if dockSpec.engaged is wanted
-      dockSpec.engaged = wanted
-      changed = true
-    return unless changed
-    @_reflectDockVisibilityNoSettle()
-    @_invalidateLayout()
-
-  # The bands in my slots that my content BROUGHT, in my slots' order: each still my child, its edge
-  # spec carrying the record my toolbar build writes (EdgeDockLayoutSpec.broughtByContent). Counting
+  # The bands in my slots that my content BROUGHT, in my slots' order: each one's edge spec carrying
+  # the record my toolbar build writes (EdgeDockLayoutSpec.broughtByContent). Counting
   # or not: a band my view mode disengaged, or one I hold while collapsed, is still my content's,
   # and so is one moved to another side, by its "Dock" row or by its strip. A band a person docked
   # is none of them, whatever it holds -- a second copy of my content's own toolbar included. A
@@ -1936,26 +1674,16 @@ class FrameWdgt extends ClippingWdgt
   # docks the missing ones (_buildAndConnectChildrenNoSettle), and my "Toolbar" row is offered, and
   # acts, only while one is.
   _bandsMyContentBrought: ->
-    (band for band in @_framesInMySlots() when band.parent is @ and band._myEdgeDockSpec()?.broughtByContent)
+    (band for band in @edgeDocks().frames() when band.layoutSpec.broughtByContent)
 
-  # WHAT I WEAR: the payloads of the frames in my edge slots, in my slots' order (DOCK_SIDES, each
-  # side's outermost first), each one still mine (a band on its way out is not). A band my view mode
-  # disengaged is hidden and still docked, so its payload is still listed. PUBLIC and paint-agnostic:
-  # whoever needs to know what a window wears asks it (ToolbarWdgt.noteDockedOn; wearsDrawingPiece),
-  # and I tell these payloads when a drawing choice of mine changes (holdDrawingChoice).
-  dockedPayloads: ->
-    payloads = []
-    for dockedFrame in @_framesInMySlots()
-      payloads.push dockedFrame.contents if dockedFrame.parent is @ and dockedFrame.contents?
-    payloads
-
-  # DO I WEAR `piece` (User.DRAWING_CHOICE_FIELDS): does a payload I wear (dockedPayloads) choose it,
+  # DO I WEAR `piece` (User.DRAWING_CHOICE_FIELDS): does a payload I wear, one of a frame in my edge
+  # slots (EdgeDocks.payloads: hidden by my view mode or not, never one on its way out), choose it,
   # among the pieces its cells choose (drawingPiecesHeld, a toolbar's: a payload with no answer chooses
   # none)? My choice of a piece counts only while I wear it: the one climb to a widget's holder of a
   # piece asks it of each window whose content it comes up through (User.holderOfDrawingPieceFor), and
   # a toolbar leaving me asks it of each piece it chooses (ToolbarWdgt.noteUndockedFrom).
   wearsDrawingPiece: (piece) ->
-    @dockedPayloads().some (each) -> piece in (each.drawingPiecesHeld?() ? [])
+    @edgeDocks().payloads().some (each) -> piece in (each.drawingPiecesHeld?() ? [])
 
   #: accessing
 
@@ -1994,7 +1722,7 @@ class FrameWdgt extends ClippingWdgt
   # scripting API
   holdDrawingChoice: (piece, value) ->
     return unless User.writeDrawingChoice @, piece, value
-    for eachPayload in @dockedPayloads()
+    for eachPayload in @edgeDocks().payloads()
       eachPayload.noteToolStatesChanged?()
     return
 
@@ -2021,10 +1749,10 @@ class FrameWdgt extends ClippingWdgt
     for toolbarClass in @_missingToolbarClasses()
       toolbar = new toolbarClass
       band = new FrameWdgt toolbar
-      @_dockFrameNoSettle band, (side ? toolbar.dockSide)
+      @edgeDocks().dockNoSettle band, (side ? toolbar.dockSide)
       # the record, written once the dock has armed the spec: the dock builds the spec
-      # (_edgeDockSpecFor), which stays pure because the picture of a dock not yet made
-      # (bandBoxIfDocked) builds one too
+      # (EdgeDocks._specFor), which stays pure because the picture of a dock not yet made
+      # (EdgeDocks.boxIfDocked) builds one too
       band.layoutSpec.broughtByContent = true
     return
 
@@ -2074,41 +1802,33 @@ class FrameWdgt extends ClippingWdgt
   dockSideMenu: (widgetOpeningThePopUp, targetWidget) ->
     menu = new MenuWdgt widgetOpeningThePopUp, target: targetWidget
     currentSide = @_myEdgeDockSpec()?.side
-    for side in FrameWdgt.DOCK_SIDES
+    for side in EdgeDocks.SIDES
       menu.addMenuItem (CommandPanelWdgt.rowLabelOfValue side), @, "dockAtSide", arg1: side  if side isnt currentSide
     menu.popUpAtHand()
 
   # The HOST's side chooser (the "Toolbar" submenu): all four, since every side takes one more band
-  # (it joins the side's list nearest my content, and the bands there stay); its rows are labelled
+  # (it joins the side nearest my content, and the bands there stay); its rows are labelled
   # like the "Dock" submenu's.
   toolbarSideMenu: (widgetOpeningThePopUp, targetWidget) ->
     menu = new MenuWdgt widgetOpeningThePopUp, target: targetWidget
-    for side in FrameWdgt.DOCK_SIDES
+    for side in EdgeDocks.SIDES
       menu.addMenuItem (CommandPanelWdgt.rowLabelOfValue side), @, "addToolbarAtSide", arg1: side
     menu.popUpAtHand()
 
   #: docking
 
   # Move me to another of my host's slots. A dock IS a placement, so re-siding is an edit to the
-  # spec that places me -- the same frame, the same payload, a different edge. I leave my side's
-  # list and join the new side's at its end, nearest the content, as a fresh dock does, and the
-  # bands there stay. Only while my host lets me leave my slot (wantsDetachOfChild): a viewing host
-  # keeps me where I am, and a row of mine pinned while it edited does nothing then.
+  # spec that places me -- the same frame, the same payload, a different edge -- and my host's docks
+  # make it (EdgeDocks.reSideNoSettle): I join the new side nearest the content, as a fresh dock
+  # does, and the bands there stay. Only while my host lets me leave my slot: a viewing host keeps
+  # me where I am, and a row of mine pinned while it edited does nothing then.
   # (Menu-dispatched: the first two slots of the four-slot convention are the row and the menu's
   # subject, and this verb wants neither.)
   dockAtSide: (ignored, ignored2, side) ->
     @_settleLayoutsAfter => @_reSideMyDockNoSettle side
 
   _reSideMyDockNoSettle: (side) ->
-    dockSpec = @_myEdgeDockSpec()
-    return unless dockSpec?
-    return if dockSpec.side == side
-    host = @parent
-    return unless host?.wantsDetachOfChild? @
-    host._freeDockSlotOf @
-    dockSpec.side = side
-    host.dockedFrames[side].push @
-    host._invalidateLayout()
+    @dockHost()?.edgeDocks().reSideNoSettle @, side
 
   # Dock my content's MISSING toolbars, each framed, at `side`, joining the bands that side holds,
   # each recorded as a band my content brought (_buildDockedToolbarsNoSettle). Only while the row
@@ -2136,8 +1856,9 @@ class FrameWdgt extends ClippingWdgt
     payload = @contents
     payloadPosition = payload.position()
     payloadExtent = payload.extent()
-    # the add re-homes me out of my host (Widget._addNoSettle notifies its _reactToChildRemoved,
-    # which frees the slot and re-fits its chrome over the freed region)
+    # the add re-homes me out of my host (my edge spec goes with it, and with the spec my slot;
+    # Widget._addNoSettle notifies the host's _reactToChildRemoved, which re-fits its chrome over
+    # the freed region)
     world.add @
     # the desktop gives me a window's chrome where the band gave me a grip, so re-wrap my payload
     # at the extent it had
@@ -2180,7 +1901,7 @@ class FrameWdgt extends ClippingWdgt
   #: structure
 
   # SHOW MY DEFAULT CONTENT AGAIN, my contents having left me: the placeholder, titled as an empty
-  # window, drops accepted again. Every band I wear stays, in its list, alive: a plain window docks
+  # window, drops accepted again. Every band I wear stays, in its slot, alive: a plain window docks
   # no toolbar for what it holds (_buildDockedToolbarsNoSettle), so whatever it wears a person
   # docked, and the placeholder brings none. (A Maker shows a fresh page of its kind instead,
   # keeping its bands too: MakerDocumentWdgt._resetToDefaultContents.) I keep my size: the
@@ -2563,8 +2284,8 @@ class FrameWdgt extends ClippingWdgt
 
   _reactToChildDropped: (theWidget) ->
     # a band that just landed in one of my slots is a payload I HOLD: it does not become my content
-    # (the slot registration is the add's own work)
-    return if @_isMyDockedFrame theWidget
+    # (the edge spec that makes it a band is the add's own work)
+    return if @edgeDocks().holds theWidget
     # Anything else dropped on me becomes my content, and every band I hold stays: only an EMPTY
     # window takes such a drop (an occupied one accepts none, below), and a plain window docks no
     # toolbar for what it holds, a Maker dropped in included, which wears its own
@@ -3032,8 +2753,15 @@ class FrameWdgt extends ClippingWdgt
   # callback owns no settle (layering rule [J]), and my arrange derives at its top on the flush the
   # gesture's own settle supplies. The mark is worth making only when the strip actually disagrees
   # with the spec, which is what the bar's query answers.
+  #   AND A SPEC CHANGE IS WHERE I LEAVE A DOCK: leaving a slot is exactly dropping the edge spec
+  # that put me there, whoever drops it -- a grab of my strip (Widget._beforeBeingGrabbed), my
+  # "Float" row, an add anywhere else. So the host I leave hears it here, once the spec is gone and
+  # its docks count me no more (noteBandLeft, a capability). Never at my destroy, which drops no
+  # spec, nor at a re-side, which edits the one I carry.
   _setLayoutSpec: (newLayoutSpec) ->
+    hostILeave = @dockHost()  unless newLayoutSpec is @layoutSpec
     super
+    hostILeave?.noteBandLeft? @
     if world?._recalculatingLayouts
       @_reDeriveBarRosterNoSettle()
       return
@@ -3051,12 +2779,12 @@ class FrameWdgt extends ClippingWdgt
       # my slots follow the mode: editing ENGAGES every dock (the band takes its space back and
       # is drawn again). NoSettle core -- this protocol is driven from inside the content's
       # enable/disable settle; the engagement invalidates, and that flush covers it.
-      @_engageDocksNoSettle true
+      @edgeDocks().engageNoSettle true
       @_noteMyModeToWindowsInMe()
 
   showViewModeInBar: ->
       @editButton?.showViewMode()
-      @_engageDocksNoSettle false
+      @edgeDocks().engageNoSettle false
       @_noteMyModeToWindowsInMe()
 
   # Frame-level edit-mode switch (§5.B), the cores Widget's two settling wrappers
@@ -3176,7 +2904,7 @@ class FrameWdgt extends ClippingWdgt
       # this re-layouts each widget to fit the width.
       # Docked, I am a band: my host dictates my box (my EdgeDockLayoutSpec owns my placement), so
       # my payload's first placement negotiates nothing -- it gets, from my first arrange, what
-      # every later arrange gives it, the grant _bandBoxTakenOf pictures.
+      # every later arrange gives it, the grant bandBoxTakenOf pictures.
       if firstPlacement and !@_myEdgeDockSpec()?
         if @contents.contentStackSpec().preferredStartingHeight == FrameContentLayoutSpec.THIS_ONE_I_HAVE_NOW
           # (U3-C) through preferredExtent, not raw height() -- see _negotiatedContentWidth
@@ -3255,7 +2983,7 @@ class FrameWdgt extends ClippingWdgt
         barBounds = barBounds.setBoundsWidthAndHeight @width(), @_titlebarHeight()
       @bar._reLayout barBounds
 
-    # the four slots: place each side's bands in my body (_bandBoxesAt, with
+    # the four slots: place each band where my docks say it stands (EdgeDocks.placements, with
     # the content height this pass just derived, so every placement is
     # pass-local -- no applied-bounds read-back). Driven SYNCHRONOUSLY via _reLayout bounds,
     # the same drive as @bar above -- a band's _reLayout applies its own
@@ -3266,11 +2994,8 @@ class FrameWdgt extends ClippingWdgt
     # nothing, leaving the inner panel at a stale wrap height -- fg census
     # caught exactly that: ToolPanel 75 tall inside the 40 strip after a
     # narrow->wide window resize.)
-    topDockThickness = @_topDockThickness()
-    for side in FrameWdgt.DOCK_SIDES
-      boxes = @_bandBoxesAt side, (@_bandThicknessesAt side), topDockThickness, stackHeight
-      for band, i in @_bandsAt side
-        band._reLayout boxes[i]
+    for each in @edgeDocks().placements stackHeight
+      each.band._reLayout each.box
 
     # (the resizer needs no placement here: it is corner-attached — its CornerInternalLayoutSpec,
     # bottom-right at the grip's own inset past my border (FrameGripWdgt._cornerInsetFrom), which puts
