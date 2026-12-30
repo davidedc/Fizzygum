@@ -1306,7 +1306,8 @@ listed.
 
 **One phrase of the drag-embed spec is behind the code.** The charging ring's row in its table of affordances still
 opens "new cursor-anchored type"; the same row, as U4 leaves it, says where the ring stands: by what the hand carries
-(`WorldWdgt.dragAffordancePlaceBy`). The phrase is in no patch and was left.
+(`WorldWdgt.dragAffordancePlaceBy`). The phrase is in no patch and was left; it was corrected after the close, the same
+day, and the same words in two source comments are filed in `docs/BACKLOG.md`.
 
 **The removed names stand in dated records.** The `provenance` of thirteen older tests and the dated reasons in
 `buildSystem/check-complexity-ratchets.js` name methods U1 removed (`dockSideAt`, `dockFrame`, …). They say what was
