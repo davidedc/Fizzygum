@@ -2541,18 +2541,19 @@ class Widget extends TreeNode
   # The desktop's position-only imposition from the child's StretchLayoutSpec (the panel
   # consumer instead GRANTS whole boxes through the child's _reLayout — see
   # StretchablePanelWdgt._reLayout; the desktop moves without sizing, so it keeps this
-  # imposer).
-  _moveInDesktopToFractionalPosition: (boundsOfParent) ->
-    if !boundsOfParent?
-      boundsOfParent = @parent.bounds
-
+  # imposer). `holderBox` is the box the record's fractions are of: the desktop's work area
+  # (WorldWdgt.workArea, handed in by its reflow), the box the record was taken in
+  # (StretchLayoutSpec._holderBoxOf).
+  _moveInDesktopToFractionalPosition: (holderBox) ->
     # we do one dimension at a time here for a subtle reason: if
     # say a window has the left side beyond the left side of the desktop
     # then its recorded left-edge fraction is NEGATIVE
     # and as one shrinks the browser the window comes TO THE RIGHT.
     # This might make some mathematical sense but is very unintuitive so
     # we just don't move widgets along the dimensions that have a negative
-    # edge fraction
+    # edge fraction. An edge recorded AT the box's own edge (a fraction of zero) is inside
+    # it, and follows that edge as it moves: a window standing flush against the screen's left
+    # edge moves in with it when a band docks there, and back out with it when the band leaves.
     # ⚠ Fractional IMPOSITION — here and on the panel's granted path — MUST ride the
     # polymorphic PLAIN twins (_applyMoveTo / _applyExtent), never the Base twins:
     # FALSIFIED BOTH WAYS (auto-bookkeeping arc P1, 2026-08-05): a TransformFrameWdgt
@@ -2565,10 +2566,10 @@ class Widget extends TreeNode
     # Widget._reLayout's granted path routes through exactly these twins, which is what
     # sanctions the panel's grant shape).
     spec = @layoutSpec
-    if spec.leftFraction > 0
-      @_applyMoveTo new Point boundsOfParent.left() + Math.round(spec.leftFraction * boundsOfParent.width()), @top()
-    if spec.topFraction > 0
-      @_applyMoveTo new Point @left(), boundsOfParent.top() + Math.round(spec.topFraction * boundsOfParent.height())
+    if spec.leftFraction >= 0
+      @_applyMoveTo new Point holderBox.left() + Math.round(spec.leftFraction * holderBox.width()), @top()
+    if spec.topFraction >= 0
+      @_applyMoveTo new Point @left(), holderBox.top() + Math.round(spec.topFraction * holderBox.height())
 
   
   #: geometry
@@ -2729,15 +2730,20 @@ class Widget extends TreeNode
   # _moveWithin bake AND the deferred _moveWithinNoSettle core): clamp right/bottom FIRST,
   # left/top LAST (last-wins), so a too-big widget pins its top-left and window-bar
   # controls stay reachable. Pure -- no reads of @, no mutation.
+  #   INSIDE aWdgt is inside the room it keeps for what stands on it, where it says what that is
+  # (PanelWdgt.workArea: the desktop's is what the bands at its edges leave of it), so whatever is
+  # kept inside the desktop -- a window an opener places, a tooltip, a widget fresh on the hand --
+  # is kept clear of its bands by this one clamp. A box (a Rectangle) is its own room.
   _clampedPositionWithin: (aWdgt, pos, ext) ->
+    room = aWdgt.workArea?() ? aWdgt
     newX = pos.x
     newY = pos.y
-    rightOff = (newX + ext.x) - aWdgt.right()
+    rightOff = (newX + ext.x) - room.right()
     if rightOff > 0 then newX = newX - rightOff
-    if newX < aWdgt.left() then newX = aWdgt.left()
-    bottomOff = (newY + ext.y) - aWdgt.bottom()
+    if newX < room.left() then newX = room.left()
+    bottomOff = (newY + ext.y) - room.bottom()
     if bottomOff > 0 then newY = newY - bottomOff
-    if newY < aWdgt.top() then newY = aWdgt.top()
+    if newY < room.top() then newY = room.top()
     new Point newX, newY
 
   # Deferred core of the public moveWithin (the _moveToNoSettle lattice pattern): clamp me
@@ -6965,6 +6971,10 @@ class Widget extends TreeNode
     if @layoutSpec?.isCornerInternal?()
       if @parent
         spec = @layoutSpec
+        # the box whose corner I stand in: my parent's bounds, or the room it keeps for what stands on it
+        # where it says what that is (PanelWdgt.workArea) -- the desktop's furniture stands in the corners
+        # of what its bands leave of it, so a band at a screen edge moves the clock and the bin opener in
+        holder = @parent.workArea?() ? @parent.bounds
         if spec.proportionOfParent == 0 and spec.fixedSize == 0
           # a spec that declares NO size (both terms zero) does not size its carrier: the
           # anchor formulas place me by my OWN per-axis extent instead (the desktop
@@ -6973,8 +6983,8 @@ class Widget extends TreeNode
           wDim = @width()
           hDim = @height()
         else
-          xDim = @parent.width()
-          yDim = @parent.height()
+          xDim = holder.width()
+          yDim = holder.height()
           # Integer placement (Layer A): minDim is a proportional (fractional) size used for BOTH this widget's
           # extent AND its right/bottom-anchored position below (parent.right() - minDim); round it once so both
           # commit integer @bounds. docs/archive/fractional-widget-bounds-investigation-plan.md (Path 2).
@@ -6985,15 +6995,15 @@ class Widget extends TreeNode
         inset = spec.inset
 
         if spec.anchor == 'topLeft'
-          @_applyMoveTo new Point @parent.left() + inset.x, @parent.top() + inset.y
+          @_applyMoveTo new Point holder.left() + inset.x, holder.top() + inset.y
         else if spec.anchor == 'topRight'
-          @_applyMoveTo new Point @parent.right() - wDim - inset.x, @parent.top() + inset.y
+          @_applyMoveTo new Point holder.right() - wDim - inset.x, holder.top() + inset.y
         else if spec.anchor == 'bottomRight'
-          @_applyMoveTo new Point @parent.right() - wDim - inset.x, @parent.bottom() - hDim - inset.y
+          @_applyMoveTo new Point holder.right() - wDim - inset.x, holder.bottom() - hDim - inset.y
         else if spec.anchor == 'rightMiddle'
-          @_applyMoveTo new Point @parent.right() - wDim - inset.x, Math.floor(@parent.top() + (@parent.extent().y - hDim)/2)
+          @_applyMoveTo new Point holder.right() - wDim - inset.x, Math.floor(holder.top() + (holder.height() - hDim)/2)
         else if spec.anchor == 'bottomMiddle'
-          @_applyMoveTo new Point Math.floor(@parent.left() + (@parent.extent().x - wDim)/2), @parent.bottom() - hDim - inset.y
+          @_applyMoveTo new Point Math.floor(holder.left() + (holder.width() - wDim)/2), holder.bottom() - hDim - inset.y
 
     else if (divisionAxis = @_divisionChildrenAxis())?
       # my division children jointly divide my main axis — the three-regime solve + the

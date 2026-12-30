@@ -65,7 +65,7 @@ class StretchLayoutSpec extends LayoutSpec
   # never from feature code, which states only half of a record, by the two re-takes below, or states again edges
   # it read from one (restate).
   recordFor: (fig, provisional = false) ->
-    holder = fig.parent.bounds
+    holder = @_holderBoxOf fig
     @leftFraction = (fig.left() - holder.left()) / holder.width()
     @topFraction = (fig.top() - holder.top()) / holder.height()
     @rightFraction = (fig.right() - holder.left()) / holder.width()
@@ -82,7 +82,7 @@ class StretchLayoutSpec extends LayoutSpec
   # provisional record is re-taken too, and stays provisional: letters typed before the fill drain records me
   # need the holder to grant their box meanwhile, and the drain still re-derives the record from it.
   reTakeExtentFor: (fig) ->
-    holder = fig.parent.bounds
+    holder = @_holderBoxOf fig
     @rightFraction = @leftFraction + fig.width() / holder.width()
     @bottomFraction = @topFraction + fig.height() / holder.height()
     return
@@ -95,12 +95,19 @@ class StretchLayoutSpec extends LayoutSpec
   # pulls a longer line back in nor leaves out one that slid inside. A provisional record is moved too, and stays
   # provisional, as above.
   reTakePlaceFor: (fig, dx) ->
-    holder = fig.parent.bounds
+    holder = @_holderBoxOf fig
     slide = dx / holder.width()
     @leftFraction += slide
     @rightFraction += slide
     @wasPositionedSlightlyOutsidePanel = !holder.containsRectangle fig.bounds
     return
+
+  # THE BOX `fig`'S EDGES ARE FRACTIONS OF: the room its holder keeps for what stands on it, where the holder says
+  # what that is (PanelWdgt.workArea: a surface's bounds; the desktop's, what the bands at its edges leave of it),
+  # else the holder's bounds. The one box every record of mine is taken in, so a record and the grant made from it
+  # (the desktop's reflow, a surface's put-back) cannot be of two boxes.
+  _holderBoxOf: (fig) ->
+    fig.parent.workArea?() ? fig.parent.bounds
 
   # MY FOUR EDGES as one record {left, top, right, bottom}: what a surface keeps of a widget's place where it keeps
   # a record of it (PanelWdgt.placeOf), read as recorded, never re-derived from the box I granted.

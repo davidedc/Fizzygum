@@ -6,7 +6,8 @@
 # what lets one construction serve every home.
 #
 # I ANSWER ONE QUESTION -- WHO I WORK FOR (hostWindow): the window whose edge slot I occupy while I
-# am docked, the person while I float (or stand inside a window as its content, which is no dock).
+# am docked on one; the person while I float, while I stand at the desktop's edge (docked, on no
+# window), or while I stand inside a window as its content, which is no dock.
 # Each tool resolves its own subject from that answer (hostWindowOf), by its own kind, so a toolbar
 # mixing kinds is right by construction:
 #   - a PROPERTY tool (bold, an alignment, a font: a command's cell, CommandButtonWdgt) acts on
@@ -193,10 +194,13 @@ class ToolbarWdgt extends ViewportWdgt
   # ===== who I work for =====
 
   # The window I work for: the one whose edge slot my frame occupies (FrameWdgt.dockHost), asked of my
-  # frame at every asking. undefined: I work for the person -- I float, or my frame is another
-  # window's content, which is no dock. Every edge-slot dock ties me, whatever the host holds.
+  # frame at every asking. undefined: I work for the person -- I float, my frame is another window's
+  # content, which is no dock, or my frame is docked at the DESKTOP's edge, which is no window: a
+  # toolbox at a screen edge serves whatever the person works in, as a floating one does. Every dock
+  # in a window's edge slot ties me, whatever that window holds.
   hostWindow: ->
-    @parent?.dockHost?()
+    host = @parent?.dockHost?()
+    host  if host?.isFrame?()
 
   # THE TOOLBAR A WIDGET STANDS IN: found by climbing from it, itself first, to its nearest ancestor
   # that answers whom it works for (hostWindow) -- a capability, so no tool names a toolbar class.
@@ -270,7 +274,8 @@ class ToolbarWdgt extends ViewportWdgt
   # acting on it: a pinned copy of my overflow chevron's menu acts on a tool's cell wherever my strip
   # now shows it (OverflowChevronButtonWdgt) -- and a key that came gets a cell at its place among them
   # (_keepTheCellsOfStayingKeysNoSettle, _addRosterCellsNoSettle), so my cells end in the keys' order
-  # and the next reconcile finds them equal. Then, while I float, the window that hugs me re-hugs me AS
+  # and the next reconcile finds them equal. Then, while I float (my frame in no dock slot, a window's
+  # or the desktop's: FrameWdgt.dockHost), the window that hugs me re-hugs me AS
   # I STAND: at my depth (depthInCellsAsIStand: a person who made me deeper keeps that) and running the
   # way I run (ToolPanelWdgt.runsVerticallyIn: a person who laid me wider than tall keeps that), through
   # FrameWdgt._sizeToPayloadNaturalExtentNoSettle, which sizes only a free-floating window, so a cell
@@ -288,7 +293,7 @@ class ToolbarWdgt extends ViewportWdgt
     kept = @_keepTheCellsOfStayingKeysNoSettle held, keys
     @_addRosterCellsNoSettle keys, kept, start
     depth = @depthInCellsAsIStand()
-    if depth? and !@hostWindow()?
+    if depth? and not @parent?.dockHost?()?
       @parent?._sizeToPayloadNaturalExtentNoSettle? depth, (@contents.runsVerticallyIn @width(), @height())
     return
 

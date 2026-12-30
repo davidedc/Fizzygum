@@ -31,13 +31,15 @@ class DragChargingRingWdgt extends Widget
     @appearance = new DragChargingRingAppearance @
     @ringSteps = WorldWdgt.preferencesAndSettings.dwellRingSteps
 
-  # Reposition at the cursor and recompute the fill from ELAPSED time. Called every cycle the ring is
-  # declared. @_changed() only on a quantised step change (paint stays read-only); bounds re-applied
-  # only when the cursor actually moved (no spurious dirties during a still hold).
+  # Reposition by what the hand carries (the box it declares; where by it, the world says:
+  # WorldWdgt.dragAffordancePlaceBy, asked for the cell I stand in, my 22 across and a pixel each side) and
+  # recompute the fill from ELAPSED time. Called every cycle the ring is declared. @_changed() only on a
+  # quantised step change (paint stays read-only); bounds re-applied only when my place actually moved (no
+  # spurious dirties during a still hold).
   updateChargeDeclaration: (decl) ->
     @lingerOriginEventTime = decl.lingerOriginEventTime
     @lingerOriginWallTime = decl.lingerOriginWallTime
-    c = decl.centerPoint
+    c = (world.dragAffordancePlaceBy decl.carriedBox, new Point 24, 22).add new Point 12, 11
     unless @_lastRingCenter? and @_lastRingCenter.equals c
       @_applyGrantedBounds new Rectangle(c.x - 11, c.y - 11, c.x + 11, c.y + 11)
       @_lastRingCenter = c

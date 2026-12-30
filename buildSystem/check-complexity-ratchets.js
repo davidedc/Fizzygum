@@ -230,7 +230,14 @@ const METHOD_CEILINGS = {
   // Raised 166 -> 168 on 2026-12-29 under the same ruling (the one-order-of-undo plan, U2): redoSubject, what a redo
   // acts on, which can be another keeper than the undo's once an undo takes the newest step in a reach whoever keeps
   // it; and _historySubject, the one core the two subjects share.
-  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 168 },
+  // Raised 168 -> 175 on 2026-12-30 under the same ruling (docks at the screen's edge, U2): the desktop is a dock
+  // host. edgeDocks, the one answer that makes it one; workArea, the room its bands leave, which everything placed
+  // by the desktop's box reads; its arrange (_reLayout) and _reLayoutEdgeBands, which place the bands and lay the
+  // desktop out again where that room changed; the two structural seats a host has, _addNoSettle (the add's
+  // dockSide option) and _reactToChildRemoved (a band's leaving, seen by the room it leaves behind); and
+  // dragAffordancePlaceBy, where the charging ring and the armed label stand by what the hand carries so that they
+  // show at a screen edge too, the one place of a rule the ring and the label's reconciler both ask.
+  WorldWdgt: { file: 'WorldWdgt.coffee', ceiling: 175 },
   // raised 74 -> 77 on 2026-11-27 under the owner's standing ruling of 2026-11-16 (the right shape over the count; the
   // inspector-browser plan's U4): a gesture whose first click opened a thing apart consumes its later clicks, and the hand
   // is where presses and releases are decided — noteClickActsForItsGesture (a button's opening click tells the hand),

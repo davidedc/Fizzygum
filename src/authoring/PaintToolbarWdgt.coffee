@@ -15,8 +15,9 @@
 # the text a live caret edits or the drawing in focus -- docked, my window's own drawing while the
 # focus stands elsewhere -- and show dimmed while there is nothing to take back or bring again.
 # What makes it a palette rather than a rack of drag-out thumbnails is SELECTION -- and the tool
-# chosen is not MINE. It is my HOLDER's: the window whose edge slot I occupy while I am docked (its
-# choice of the piece "tool", FrameWdgt.heldDrawingChoice), the person while I float (User) -- the
+# chosen is not MINE. It is my HOLDER's: the window whose edge slot I occupy while I am docked on one
+# (its choice of the piece "tool", FrameWdgt.heldDrawingChoice), the person while I float or stand at
+# the desktop's edge (User) -- the
 # one question every toolbar answers, who I work for (ToolbarWdgt.hostWindow). Each of my tools asks
 # it itself, so I am only where the tools stand: a tap on one sets that tool on the holder, and each
 # cell shows whether its tool is the one the holder holds, re-derived by the refresh every toolbar

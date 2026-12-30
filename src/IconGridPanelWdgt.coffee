@@ -59,7 +59,9 @@ class IconGridPanelWdgt extends PanelWdgt
   # panel), else column by column, that many to a column (the desktop). The place: the theme's grid
   # origin, then one PITCH per column across and per row down -- the standard desktop-icon extent
   # (the theme's cell by its two-line height) plus the gap between two columns, or two rows. The
-  # pitch reads the theme, never an icon's extent.
+  # pitch reads the theme, never an icon's extent. The grid starts at the corner of my work area
+  # (PanelWdgt.workArea: my own corner, but for the desktop while a band stands at its left or its
+  # top edge), so a new icon never lands behind a band.
   _iconSlotTopLeft: (slot) ->
     if @laysIconsHorizontallyInGrid
       column = slot % @iconsLayingInGridWrapCount
@@ -69,7 +71,7 @@ class IconGridPanelWdgt extends PanelWdgt
       row = slot % @iconsLayingInGridWrapCount
     theme = WorldWdgt.theme
     pitch = new Point theme.desktopIconCellWidth + theme.desktopIconColumnGap, theme.desktopIconHeight + theme.desktopIconRowGap
-    @position().add(theme.desktopIconGridOrigin).add new Point column * pitch.x, row * pitch.y
+    @workArea().origin.add(theme.desktopIconGridOrigin).add new Point column * pitch.x, row * pitch.y
 
   # The extent that shows `columns` x `rows` of my grid's slots whole, with no scroll bar: the
   # grid origin's margin before the first slot and again past the last one on each axis, the icons

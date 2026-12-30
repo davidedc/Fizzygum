@@ -3032,7 +3032,8 @@ class MacroToolkit
   # dwellDragWindowByTitleToEmbed_InputEvents_Macro's gesture.
   #   In script mode a frame standing on the desktop moves by moveTo, with what the drag does around it
   # (_dragWindowByScript); a frame in a container keeps the gesture, since a drag out of a container EJECTS the
-  # frame, another intent.
+  # frame, another intent, and so does a band in a dock slot, the desktop's own included: a drag of its strip
+  # LIFTS it out of the slot, and no moveTo moves what its host's docks place.
   dragWindowByTitleBy_InputEvents: (frame, screenDelta, milliseconds = 1000, startTime = @stepTimeNow()) ->
     grab = @titleGrabPoint frame
     gesture = =>
@@ -3040,6 +3041,7 @@ class MacroToolkit
         @_dragChromeFromTo_InputEvents grab.point, (grab.point.add screenDelta), milliseconds, startTime
     return gesture()  unless @_drivesByScript()
     return @_keepingTheGesture "the window stands in a container: a drag out of it ejects the window", gesture  unless frame.parent is world
+    return @_keepingTheGesture "the window stands in a dock slot: a drag of its strip lifts it out", gesture  if frame.dockHost()?
     @_dragWindowByScript frame, grab, screenDelta
 
   # A WINDOW'S DRAG BY ITS STRIP, BY SCRIPT, for a frame standing on the desktop: the pointer rests at the release

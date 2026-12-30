@@ -341,9 +341,9 @@ class FrameWdgt extends ClippingWdgt
     return @layoutSpec if @layoutSpec?.isEdgeDock?()
     undefined
 
-  # The window whose edge slot I occupy, or undefined when I am docked in none (a desktop window, a
-  # window nested in another's content, a pop-up). PUBLIC, built on the private question above: my
-  # payload asks it to learn whom it works for (ToolbarWdgt.hostWindow).
+  # The host whose edge slot I occupy -- a window, or the desktop -- or undefined when I am docked in
+  # none (a desktop window, a window nested in another's content, a pop-up). PUBLIC, built on the
+  # private question above: my payload asks it to learn whom it works for (ToolbarWdgt.hostWindow).
   dockHost: ->
     @parent if @_myEdgeDockSpec()?
 
@@ -947,20 +947,25 @@ class FrameWdgt extends ClippingWdgt
     # BinWdgt.holds (§7.5 Bug A/B) -- one _parentThroughIslands, not a bespoke check per site.
     # Option B (latent 2): the look-through also climbs EXPLICIT sole-content islands, so an
     # explicitly-islanded window on the desktop reads EXTERNAL (its real home is the world).
+    #   A BAND is internal on whichever host it stands: docked at the desktop's edge my parent is the
+    # world, and I am a band there as much as at a window's edge, so I wear the same look.
+    return true if @_myEdgeDockSpec()?
     p = @_parentThroughIslands()
     p? and p isnt world and p isnt world?.hand
 
   # Am I a TOP-LEVEL WINDOW -- furniture standing on the desktop? Persistent (a transient menu or
   # prompt is mid-gesture UI), and my real home is the world: my parent seen through any transform
   # island I ride as its sole content (_parentThroughIslands, isInternal's look-through), so a tilted
-  # window is one. A card and a docked band live in a real container, a frame riding the hand or
+  # window is one. A card lives in a real container, a docked band stands in a host's slot (the
+  # desktop's own included: a band at a screen edge is the desktop's furnishing, never a window on
+  # it), a frame riding the hand or
   # parked off the tree (in the bin) stands on no desktop, and none of them is one. Visibility is not
   # part of it: the hidden error console is a top-level window nobody sees. The world's FOCUS asks it
   # of each frame on its desktop (WorldWdgt._deriveFocusedFrame): the frontmost visible one is the
   # focused frame. Its SELECTION asks it too, and never names one (WorldWdgt._setEditorFocusNoSettle):
   # a top-level window is focused, never selected.
   isTopLevelWindow: ->
-    @isPersistent() and @_parentThroughIslands() is world
+    @isPersistent() and @_parentThroughIslands() is world and not @_myEdgeDockSpec()?
 
   #: title
 
@@ -1623,8 +1628,8 @@ class FrameWdgt extends ClippingWdgt
   # solid under a drag: my bar, my pieces, my resizer. Only while my mode engages every dock
   # (engagesEveryEdgeDock): while I view, a band's own gestures leave it where it is, a docked
   # document's as much as a put-away toolbar's, so a drag on a band's strip is a drag on me, and the
-  # band's own "Dock" and "Float" rows, which ask me this, are not offered (the generic rows that
-  # move any widget, a dev menu's "Pick up", do not ask me). While I stand in content in view
+  # band's own "Dock" and "Float" rows, which ask my docks the same, are not offered (the generic rows that
+  # move any widget, a dev menu's "Pick up", do not ask). While I stand in content in view
   # mode the band stays docked whatever I answer: the grab funnel asks first whether I sit in
   # view-mode content, and a drag on the band takes that content as a whole.
   wantsDetachOfChild: (aWdgt) ->
@@ -1768,8 +1773,8 @@ class FrameWdgt extends ClippingWdgt
     # A BAND's own rows: where it sits, and how to stop being a band at all. They are the band's
     # because a docked frame owns its own placement question -- the host owns only whether there is
     # a slot to sit in (program ruling C12) and whether its band may leave the one it sits in
-    # (wantsDetachOfChild: a viewing host keeps its bands where they are, so they are not offered).
-    if @_myEdgeDockSpec()? and @parent?.wantsDetachOfChild? @
+    # (EdgeDocks.letsLeave: a viewing host keeps its bands where they are, so they are not offered).
+    if @dockHost()?.edgeDocks().letsLeave @
       menu.addLine()
       menu.addMenuItem "Dock", @, "dockSideMenu", closesUnpinnedPopUps: false, opensSubmenu: true, toolTip: ""
       menu.addMenuItem "Float", @, "floatOutOfDock", toolTip: "leave the slot for a window on the desktop"
@@ -1849,10 +1854,10 @@ class FrameWdgt extends ClippingWdgt
   # I land wearing a window's skin, close piece, resize handle and top bar. I pop out IN PLACE (my
   # payload keeps its own top-left) and my payload, docked in nothing, works for the person, like
   # every summoned toolbar (ToolbarWdgt.hostWindow). Only while my host lets me go
-  # (wantsDetachOfChild): a viewing host keeps me where I am, and a "Float" row pinned while it
+  # (EdgeDocks.letsLeave): a viewing host keeps me where I am, and a "Float" row pinned while it
   # edited does nothing then.
   floatOutOfDock: ->
-    return unless @_myEdgeDockSpec()? and @parent?.wantsDetachOfChild? @
+    return unless @dockHost()?.edgeDocks().letsLeave @
     payload = @contents
     payloadPosition = payload.position()
     payloadExtent = payload.extent()

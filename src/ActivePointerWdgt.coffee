@@ -635,12 +635,14 @@ class ActivePointerWdgt extends Widget
   # consulted BEFORE the ordinary drop climb below. Only a FRAME is ever offered a band (a band
   # holds chrome, not loose content), and a host never offers one to something it lives inside.
   # The point is handed to each host in ITS OWN plane, so a host inside a rotated island answers
-  # about the band the user is actually pointing at.
+  # about the band the user is actually pointing at. The climb ends at the DESKTOP, a host too
+  # (WorldWdgt.edgeDocks), asked last: a window's own edge under the pointer wins over the
+  # screen's, and a frame held at a screen edge is offered that edge whatever lies there.
   _dockBandUnderPointerFor: (payload) ->
     payloadPolicy = payload._dropPolicyProxy()
     return undefined unless payloadPolicy.isFrame?()
     wdgt = @topWdgtUnderPointer()
-    while wdgt? and wdgt isnt world
+    while wdgt?
       if wdgt.edgeDocks? and not payloadPolicy.isAncestorOf wdgt
         side = wdgt.edgeDocks().sideOfferedAt wdgt.screenPointToMyPlane @position()
         return {host: wdgt, side: side} if side?
@@ -744,15 +746,16 @@ class ActivePointerWdgt extends Widget
       style = if @dragEmbedCandidate? then Highlight.candidateOutlineStyle() else Highlight.reluctantOutlineStyle()
       world.widgetsToBeHighlighted.set outlineTarget, style
 
-    # Affordance anchor: just BELOW the carried payload's bottom edge. The payload hangs from / around
-    # the cursor, and the hand paints OVER the world's ephemeral overlays, so a cursor-anchored ring/label
-    # would be hidden behind it — anchor them below the payload so they stay visible and follow the drag.
-    affordanceTop = payload.bottom() + 6
+    # Affordance anchor: WHAT I CARRY. The payload hangs from / around the cursor, and the hand paints OVER
+    # the world's ephemeral overlays, so a cursor-anchored ring/label would be hidden behind it: the ring and
+    # the label each declare the payload's box, and stand by it where the world says they show
+    # (WorldWdgt.dragAffordancePlaceBy: just below it, and on the screen), following the drag.
+    carriedBox = payload.bounds
 
     # 2. charging ring — window payload, over a candidate, not yet armed
     if isFrame and @dragEmbedCandidate? and not @dragEmbedArmed
       world.dragEmbedChargeRingDeclared =
-        centerPoint: new Point(payload.left() + 12, affordanceTop + 11)
+        carriedBox: carriedBox
         lingerOriginEventTime: @dragEmbedLingerOriginEventTime
         lingerOriginWallTime: @dragEmbedLingerOriginWallTime
     else
@@ -763,7 +766,7 @@ class ActivePointerWdgt extends Widget
       candidateTitle = @_dragEmbedCandidateTitle()   # hoisted out of the string so the ref is visible
       bandSide = @dragEmbedDockBand?.side            # ditto
       world.dragEmbedLabelDeclared =
-        point: new Point(payload.left(), affordanceTop)
+        carriedBox: carriedBox
         text: if bandSide? then "Drop to dock at the #{bandSide} of '#{candidateTitle}'" else "Drop to insert into '#{candidateTitle}'"
     else
       world.dragEmbedLabelDeclared = undefined

@@ -1,7 +1,9 @@
 # THE DOCKS ALONG A HOST'S EDGES: what a widget that takes frames in at its four edges does about them. Whoever
 # wants a host's docks asks it for me (its edgeDocks()), and answering that is the whole of being a host: the host
 # makes one of me at each ask, since I hold nothing but the host and read its children, so there is nothing of me to
-# keep, to save or to copy. A WINDOW is a host (FrameWdgt): its bands stand in its body, around its content.
+# keep, to save or to copy. A WINDOW is a host (FrameWdgt): its bands stand in its body, around its content. The
+# DESKTOP is a host (WorldWdgt): its bands stand at the screen's edges, and what stands on it stands in the room they
+# leave (WorldWdgt.workArea). It answers none of the questions below, a plain box.
 #   A BAND is a frame that is a child of my host and carries an EdgeDockLayoutSpec, and that is the whole of what
 # docked means: I keep no list of bands, I read my host's children. The spec says WHERE (the side), HOW MUCH of the
 # host's body the band gets, whether the dock stands ENGAGED, and the band's RANK among the bands of its side: a

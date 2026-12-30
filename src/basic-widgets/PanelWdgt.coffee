@@ -103,6 +103,14 @@ class PanelWdgt extends ClippingWdgt
   scrolledContentMeasure: (widthHint) ->
     @subWidgetsMergedPreferredBounds widthHint
 
+  # THE ROOM I KEEP FOR WHAT STANDS ON ME: the box a widget standing free on me is placed in, kept inside and
+  # recorded in fractions of (StretchLayoutSpec._holderBoxOf, Widget._clampedPositionWithin, the corner branch of
+  # Widget._reLayout, my icon grid's origin where I keep one). Mine is my bounds. The desktop's is what the bands
+  # docked at its edges leave of it (WorldWdgt.workArea), which is the whole of how it makes room for a band.
+  # PUBLIC query: a spec and a clamp ask it of the holder they work for.
+  workArea: ->
+    @bounds
+
   #: structure
 
   # The panel-side scroll-topology chokepoint (mirror of Widget._amIDirectlyInsideViewport,
@@ -485,15 +493,16 @@ class PanelWdgt extends ClippingWdgt
   # the edges are the ones the next drain will take: the box about to stand, in my box, by the arithmetic of
   # StretchLayoutSpec.recordFor.
   _edgesIKeepOf: (aWdgt, figure, position, extent) ->
-    return undefined  unless @consumesFractionalGeometryOf(figure) and @width() > 0 and @height() > 0
+    room = @workArea()
+    return undefined  unless @consumesFractionalGeometryOf(figure) and room.width() > 0 and room.height() > 0
     spec = figure.layoutSpec
     reRecords = world.pendingFractionalReRecords
     waiting = figure.desiredPosition? or figure.desiredExtent? or reRecords.has(aWdgt) or reRecords.has(figure)
     return spec.edges()  if spec?.isStretchElement?() and not spec.provisional and not waiting
-    left: (position.x - @left()) / @width()
-    top: (position.y - @top()) / @height()
-    right: (position.x + extent.x - @left()) / @width()
-    bottom: (position.y + extent.y - @top()) / @height()
+    left: (position.x - room.left()) / room.width()
+    top: (position.y - room.top()) / room.height()
+    right: (position.x + extent.x - room.left()) / room.width()
+    bottom: (position.y + extent.y - room.top()) / room.height()
 
   # Do places `a` and `b` of one widget differ in `aspect`?
   _placesDifferIn: (aspect, a, b) ->
@@ -565,12 +574,13 @@ class PanelWdgt extends ClippingWdgt
     @_boxMyRecordGrants spec, box
 
   # THE BOX MY RECORD `spec` GRANTS a child about to stand at `box`: its PLACE alone, along each axis whose near
-  # edge is recorded inside me (a positive fraction), its extent kept -- what the desktop grants from a record
-  # (Widget._moveInDesktopToFractionalPosition says why an edge recorded outside is left alone). A surface that
-  # scales what it holds grants the whole box (StretchablePanelWdgt).
+  # edge is recorded inside my work area (a fraction of zero or more), its extent kept -- what the desktop grants
+  # from a record (Widget._moveInDesktopToFractionalPosition says why an edge recorded outside is left alone). A
+  # surface that scales what it holds grants the whole box (StretchablePanelWdgt).
   _boxMyRecordGrants: (spec, box) ->
-    x = if spec.leftFraction > 0 then @left() + Math.round(spec.leftFraction * @width()) else box.left()
-    y = if spec.topFraction > 0 then @top() + Math.round(spec.topFraction * @height()) else box.top()
+    room = @workArea()
+    x = if spec.leftFraction >= 0 then room.left() + Math.round(spec.leftFraction * room.width()) else box.left()
+    y = if spec.topFraction >= 0 then room.top() + Math.round(spec.topFraction * room.height()) else box.top()
     new Point(x, y).extent box.extent()
 
   #: drawing
@@ -746,6 +756,9 @@ class PanelWdgt extends ClippingWdgt
   @standingOf: (aWdgt) ->
     widget = aWdgt._dropPolicyProxy()
     surface = widget._parentThroughIslands()
+    # a band stands in its host's slot, at no place a surface keeps: the docks place it (EdgeDocks). So lifting
+    # one off a screen edge is no step, as lifting one off a window's edge is none
+    return undefined  if surface?.edgeDocks?().holds widget
     place = surface?.placeOf? widget
     return undefined  unless place?
     {surface, widget, place, keepsSteps: surface.keepsStepsOf(widget), rested: PanelWdgt.restsInStorage(widget)}
@@ -767,11 +780,15 @@ class PanelWdgt extends ClippingWdgt
   #     (noteWidgetMovedBetween), each where it keeps the widget's steps -- the surface it left as it kept them when
   #     the gesture began, the holder reached as it keeps them now. So an undo on either takes the widget back, and
   #     a redo on either brings it over again. A holder that keeps no place (a document's flow, a window taking it
-  #     as its content) ends no step.
+  #     as its content) ends no step;
+  #   - in a host's edge slot (a window's, the desktop's): docked, which is no step of any surface.
   @noteGestureEnded: (stood) ->
     return  unless stood? and not stood.widget.destroyed
     {surface, widget, place} = stood
     holder = widget._parentThroughIslands()
+    # it came to stand in a host's slot (a window's, the desktop's): a dock is no step of any surface, the
+    # desktop's own included -- the band is lifted back out by its strip, and stands at no place to put back
+    return  if holder?.edgeDocks?().holds widget
     if holder is surface
       surface.noteWidgetPlacedOnMe widget, place
     else if PanelWdgt.restsInStorage widget

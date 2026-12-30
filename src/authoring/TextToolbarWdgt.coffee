@@ -5,8 +5,8 @@
 #
 # WHOM IT WORKS FOR decides which focus its tools act on (ToolbarWdgt.hostWindow): docked on a
 # window, the focus only while it is in that window's reach -- a paragraph of another document, or
-# any text while the bar is docked on a window holding none, is nothing to them; floating, the focus
-# wherever it is, a paragraph of a Maker wearing its own bar included.
+# any text while the bar is docked on a window holding none, is nothing to them; floating, or docked
+# at the desktop's edge, the focus wherever it is, a paragraph of a Maker wearing its own bar included.
 #
 # B, I, </> and the alignment trio each answer whether they are the active tool from that same
 # subject (CommandButtonWdgt.isActiveTool), and their cells show it

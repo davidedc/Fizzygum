@@ -4,7 +4,8 @@
 # palette (paletteInks, each a swatch: DrawingInkButtonWdgt), the pen's size steps (each a dot in the
 # ink in hand: DrawingSizeButtonWdgt), then "More colors…" (MoreColorsButtonWdgt), colours first.
 #   The choices I show are not MINE, as no toolbar's are: each is my HOLDER's -- the window whose edge
-# slot I occupy while I am docked, the person while I float (ToolbarWdgt.hostWindow) -- piece by
+# slot I occupy while I am docked on one, the person while I float or stand at the desktop's edge
+# (ToolbarWdgt.hostWindow) -- piece by
 # piece, so a window wearing me holds its own ink and size step (FrameWdgt.heldDrawingChoice), which
 # the drawings in its content paint with, while a toolbox beside me, or floating, holds the tool.
 #   Nothing of mine reaches a drawing: a stroke's mark reads its ink and its size step, when it is

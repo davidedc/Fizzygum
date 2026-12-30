@@ -651,6 +651,13 @@ class WorldWdgt extends IconGridPanelWdgt
   _inLayoutMutation: false
   _recalculatingLayouts: false
 
+  # THE WORK AREA WHAT STANDS ON ME WAS LAST LAID OUT BY (workArea): undefined until a reflow has run, which reads
+  # as my bounds -- no band. My arrange and a child's leaving compare it with the work area as my bands now leave
+  # it, and where the two differ the desktop is laid out again (_reLayoutDesktop, which also moves my icons by the
+  # shift of its corner). Derived state, in no file: a loaded desktop's children stand as its bands placed them,
+  # so the load states it from the bands it has just attached (_attachSnapshotChildrenNoSettle).
+  _workAreaLaidOut: undefined
+
   macroToolkit: undefined
 
   #: initialization
@@ -1981,6 +1988,18 @@ class WorldWdgt extends IconGridPanelWdgt
   highlightRecordsPaintedBy: (aWidget) ->
     @_highlightRecordsByPainter.get aWidget
 
+  # WHERE A DRAG AFFORDANCE OF `extent` STANDS BY WHAT THE HAND CARRIES (the charging ring, the armed label; the
+  # hand declares the carried box with each): in the row just BELOW the box, from its left edge, and ON ME. A frame
+  # carried to one of my edges by its strip (my edges take docks: edgeDocks) hangs past my bottom edge or starts
+  # left of me, and its affordances with it. So where the row below would fall past my bottom edge it is the row
+  # just ABOVE the box, and the affordance is kept inside me (the one clamp, against my box): at each of my four
+  # edges the label shows whole. PURE, and PUBLIC: the ring asks it for itself
+  # (DragChargingRingWdgt.updateChargeDeclaration).
+  dragAffordancePlaceBy: (carriedBox, extent) ->
+    below = new Point carriedBox.left(), carriedBox.bottom() + 6
+    above = new Point carriedBox.left(), carriedBox.top() - 6 - extent.y
+    @_clampedPositionWithin @bounds, (if below.y + extent.y > @bottom() then above else below), extent
+
   # Reconcile the drag-embed AFFORDANCE overlays (charging ring / armed label / lock badge) to the
   # hand's declarative *Declared slots — created/moved/destroyed once per cycle just before paint, never
   # recreated while they stand. All are EPHEMERALS (isEphemeral -> hit-test-excluded, snapshot-excluded).
@@ -1998,7 +2017,7 @@ class WorldWdgt extends IconGridPanelWdgt
       @dragEmbedChargeRingWdgt.fullDestroy()
       @dragEmbedChargeRingWdgt = undefined
 
-    # armed label — a plate below what the hand carries
+    # armed label — a plate by what the hand carries, where it shows (dragAffordancePlaceBy)
     if @dragEmbedLabelDeclared?
       if @dragEmbedLabelWdgt? and @dragEmbedLabelWdgt.contents isnt @dragEmbedLabelDeclared.text
         @dragEmbedLabelWdgt.fullDestroy()
@@ -2007,7 +2026,7 @@ class WorldWdgt extends IconGridPanelWdgt
         @dragEmbedLabelWdgt = new ToolTipWdgt @dragEmbedLabelDeclared.text
         @dragEmbedLabelWdgt._ephemeralOverlay = true
         @dragEmbedLabelWdgt.openOnTheWorld()
-      @dragEmbedLabelWdgt._applyMoveTo @dragEmbedLabelDeclared.point
+      @dragEmbedLabelWdgt._applyMoveTo @dragAffordancePlaceBy @dragEmbedLabelDeclared.carriedBox, @dragEmbedLabelWdgt.extent()
     else if @dragEmbedLabelWdgt?
       @dragEmbedLabelWdgt.fullDestroy()
       @dragEmbedLabelWdgt = undefined
@@ -2970,6 +2989,46 @@ class WorldWdgt extends IconGridPanelWdgt
 
   #: layout
 
+  # MY DOCKS: I take frames in at the screen's four edges as a window takes them in at its own (EdgeDocks, whose
+  # header says what a host is). I answer none of the questions my docks may ask a host, so I am a plain box to
+  # them: my bounds are the body my bands share with what stands on me, I keep no margin of my own (each band
+  # stands the theme's band inset in from the screen's edge), I offer my edges always, and I have no mode that puts
+  # a band away. A frame docks by the add every arrival is (_addNoSettle below, its dockSide option), and what
+  # stands on me makes room (workArea).
+  edgeDocks: ->
+    new EdgeDocks @
+
+  # MY WORK AREA: what the bands at my edges leave of me (EdgeDocks.thicknessAt: a side with no band that counts
+  # takes nothing), so my bounds while no band stands. It is THE ROOM WHAT STANDS ON ME STANDS IN, and every reader
+  # of that room asks it (PanelWdgt.workArea lists them): the windows and loose widgets whose places I keep as
+  # fractions are placed in it and kept inside it, my icon grid starts at its corner, and the clock and the bin
+  # opener stand in its corners. So docking a band at an edge is all it takes for the desktop to make room, and
+  # the band's leaving for it to give the room back. PURE: read off my bands' specs, never off a laid-out box.
+  workArea: ->
+    docks = @edgeDocks()
+    new Rectangle @left() + docks.thicknessAt("left"), @top() + docks.thicknessAt("top"),
+      @right() - docks.thicknessAt("right"), @bottom() - docks.thicknessAt("bottom")
+
+  # MY ARRANGE: the base pass (my box, and the furniture in my work area's corners), then my bands. Where the work
+  # area is the one what stands on me was laid out by, only the bands are placed (two bands of one side may have
+  # changed places with the room unchanged). Where it differs -- a band docked, left, or changed how thick it
+  # stands, each of which marks my layout -- the whole desktop is laid out again in it (_reLayoutDesktop). Not at
+  # every pass: a reflow grants each window the place its record states and keeps it inside, which a builder still
+  # placing what it added must not meet.
+  _reLayout: (newBoundsForThisLayout) ->
+    super
+    if @workArea().equals @_workAreaLaidOut ? @bounds
+      @_reLayoutEdgeBands()
+    else
+      @_reLayoutDesktop()
+
+  # Each band that counts, driven to the box my docks answer for it (EdgeDocks.placements, which places nothing
+  # itself: laying a band out is an arrange's act), my content as tall as my work area. No band, nothing to do.
+  _reLayoutEdgeBands: ->
+    for each in @edgeDocks().placements @workArea().height()
+      each.band._reLayout each.box
+    return
+
   # The desktop consumes its children's proportional records (position-only, in
   # _reLayoutDesktop below) -- my COMPLETE child rule, asked by the __add seed, both drain
   # stations, and _reLayoutDesktop itself (see Widget.consumesFractionalGeometryOf):
@@ -3020,23 +3079,52 @@ class WorldWdgt extends IconGridPanelWdgt
         w._rememberFractionalSituationInHoldingPanel()
     @pendingFractionalReRecords.clear()
 
+  # THE DESKTOP LAID OUT IN ITS WORK AREA, whenever that area changed: the browser was resized (its handler calls
+  # this directly) or the room my bands leave changed (my arrange calls it). My bands first, against my box as it
+  # is now; then what stands on me, in the room they leave.
   _reLayoutDesktop: ->
+    @_reLayoutEdgeBands()
+    room = @workArea()
+    # my icons stand where a person put them, in pixels, with no record: they move by the shift of the work
+    # area's corner (a band at my left or my top edge moves them over, its leaving moves them back) and stay put
+    # under any other change of the room, a smaller browser among them
+    cornerShift = room.origin.subtract (@_workAreaLaidOut ? @bounds).origin
+    @_workAreaLaidOut = room
     @children.forEach (child) =>
       # reposition the consumed desktop children -- membership is the SAME
       # consumesFractionalGeometryOf rule the seed and the drains ask, so read-side and
       # seed-side exclusions (icons, chrome, the hand) cannot drift. A corner-ARMED child
       # (the clock) is not consumed (its spec owns its placement): only the corner pass
-      # below places it; the bin opener is an icon, outside the rule entirely.
+      # below places it, and a band is placed by my docks, above.
       if @consumesFractionalGeometryOf child
         if child.layoutSpec?.isStretchElement?()
-          child._moveInDesktopToFractionalPosition()
+          child._moveInDesktopToFractionalPosition room
         if !child.layoutSpec?.wasPositionedSlightlyOutsidePanel
           child._moveWithin @
+      else if child.isDesktopIcon?() and child.isFreeFloating() and not cornerShift.isZero()
+        child._applyMoveTo child.position().add cornerShift
     # the desktop furniture (bin opener bottom-right, clock top-right) rides the standard
     # corner pass; this reflow runs OUTSIDE the settle's base _reLayout (the browser-resize
     # handler calls it directly), so run the pass here too
     @_reLayoutCornerInternalChildren()
   
+  #: structure
+
+  # opts.dockSide -- the incoming frame takes one of my EDGE SLOTS, not a place on me: the hand's drop-to-dock
+  # names the side the release resolved to (a program states it), and my docks arm the edge spec that places it
+  # (EdgeDocks.dockNoSettle), exactly as a window's do (FrameWdgt._addNoSettle). Every other add is the base one.
+  _addNoSettle: (aWdgt, opts = {}) ->
+    return @edgeDocks().dockNoSettle aWdgt, opts.dockSide if opts.dockSide?
+    super
+
+  # A CHILD LEFT ME. Where it took room at an edge, the work area differs from the one I am laid out by, and my
+  # layout is marked: the arrange gives the room back (_reLayout). A band's leaving is seen HERE, by the room it
+  # leaves behind, because by the time I hear of it the frame is no band: its edge spec went as it was lifted, or
+  # the frame went with it.
+  _reactToChildRemoved: (child) ->
+    super
+    @_invalidateLayout()  unless @workArea().equals @_workAreaLaidOut ? @bounds
+
   #: event handling
 
   # the top of every press's climb: nothing raises me, and there is nothing above me to pass it to
@@ -3476,6 +3564,9 @@ class WorldWdgt extends IconGridPanelWdgt
       if child?
         child.parent = undefined
         @_addNoSettle child, layoutSpec: child.layoutSpec
+    # a band comes back as a band (its edge spec is its attachment), and what the file holds stands where the
+    # file's bands placed it: the work area they leave is the one the desktop is laid out by
+    @_workAreaLaidOut = @workArea()
     return
 
   #: lifecycle
