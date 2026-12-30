@@ -243,7 +243,7 @@ and what belongs there. A name is never bent to fit the list, and the list never
 | event handling | what pointer, keyboard and wheel input does to it: presses, clicks, hovers, keys |
 | drag and drop | being grabbed, carried and dropped, and taking drops (`grabsToParentWhenDragged`, `_reactToBeingDropped`) |
 | scrolling | a scroll offset and how it moves: the scroll policy, a stroke's or a wheel's scroll, scrolling near an edge while dragging, bringing a part into view (`ViewportWdgt.scrollTo`, `ListWdgt.scrollRowIntoView`, `InspectorRowViewportWdgt.revealColumn`) |
-| docking | a window's edges holding bands and toolbars: the slots, the band thicknesses and boxes, docking and floating out (`FrameWdgt.dockFrame`, `floatOutOfDock`, `ToolbarWdgt.dockThickness`), a document's docked toolbar |
+| docking | a window as a dock host and as a band: what it answers its docks (`FrameWdgt.edgeDocks`, `edgeDockBodyBox`) and is told by them (`noteBandDocked`), re-siding and floating out (`dockAtSide`, `floatOutOfDock`), a toolbar's thickness in a slot (`ToolbarWdgt.dockThickness`), a document's docked toolbar |
 | handles | the resize and move handles, a window's resize grip and what keeps them usable (`Widget.showResizeAndMoveHandlesAndLayoutAdjusters`, `FrameWdgt.offersAResizeHandle`) |
 | visibility | a widget's own showing, hiding and collapsing, and the queries that ask whether it shows (`show`, `hide`, `collapse`, `isInCollapsedSubtree`): these stand here, never in lifecycle |
 | edit mode | the edit/view switch and what it turns on and off (`isInEditMode`, `enableDragsDropsAndEditing` / `disableDragsDropsAndEditing`, a window's edit toggle) |

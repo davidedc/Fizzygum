@@ -64,9 +64,10 @@ nothing: a docked toolbar never falls back to working for the person.
   toolbar whose keyed roster grows or shrinks (§4.3) is hugged again at the depth it stands at. A toolbar that
   arrives from somewhere (a window on the desktop, a frame on the hand) docks at the depth it STANDS at: the band's
   spec records how many whole cells its shorter side holds (`EdgeDockLayoutSpec.depthInCells`, written by
-  `FrameWdgt._edgeDockSpecFor`; `ToolbarWdgt.depthInCellsAsIStand`), a count, so the pixels follow the theme at every
+  `EdgeDocks._specFor`; `ToolbarWdgt.depthInCellsAsIStand`), a count, so the pixels follow the theme at every
   measure; a frame fresh from its constructor has no shape of its own and docks at the toolbar's own depth. A person
-  who shapes a floating toolbar into a two-cell column by its grip keeps that shape docked, and lifted out again. The
+  who shapes a floating toolbar into a two-cell column by its grip keeps that depth docked, and lifted out again has
+  the window they shaped (§2, "A band leaves as the window it was"). The
   toolbar hands its depth to its grid (`ToolbarWdgt.dockThickness`, the floating hug): the grid reads none.
 - **A subclass is an item list.** `_toolbarItems` returns the items, each made afresh as it is asked (a `new X`
   inside a method makes no load-order edge and needs none), and `dockSide` names the edge slot it takes by default (`'left'`; the text
@@ -79,11 +80,11 @@ nothing: a docked toolbar never falls back to working for the person.
   window (a tool window's creator makes one, `ToolbarWdgt.inAWindowOfMyOwn`; the Super toolbar's app
   another, `world.openFrameHuggingPayload`; the colour band has no creator: it floats only when lifted off its window,
   and a Drawings Maker missing it docks it again from its "Toolbar" row). DOCKED, it is a
-  band in a host window's edge slot. A Maker declares its toolbars with `_toolbarClasses` (a list of toolbar
+  band in a host's edge slot: a window's, or the desktop's at a screen edge (§2.1). A Maker declares its toolbars with `_toolbarClasses` (a list of toolbar
   classes), and `FrameWdgt._buildDockedToolbarsNoSettle` frames each and docks it at its `dockSide`
-  (`FrameWdgt._dockFrameNoSettle`). The same object moves between the homes: a band's grip dragged onto the
-  desktop makes it a window, and a toolbar window dropped on a window's edge, after the drag-embed dwell,
-  makes it a band.
+  (an add naming the side, `host.add frame, dockSide: side`: `EdgeDocks.dockNoSettle`). The same object moves
+  between the homes: a band's grip dragged onto the desktop makes it a window, and a toolbar window dropped on a
+  window's edge or a screen edge, after the drag-embed dwell, makes it a band.
 - **Hidden tools.** Tools the strip cannot show are reached through its overflow chevron
   (`OverflowChevronButtonWdgt`). Each row clicks the widget a tap on that cell reaches
   (`GlassBoxBottomWdgt.thumbnailClickReceiver`, `triggerToolFromMenu`), so a row and a tap obey one dispatch
@@ -108,16 +109,41 @@ others but the colour band, which comes with its window).
 
 ## 2. Docked means one thing
 
-- **Docked = a band in a window's EDGE SLOT** (`FrameWdgt.dockHost`: my parent, when my layout spec is an
-  edge dock; else undefined). A toolbar standing inside a window as its CONTENT is not docked and works for
-  the person, exactly like a floating one.
-- **A side holds a list of bands** (`FrameWdgt.dockedFrames`, a side to its bands, outermost first). A frame docked
-  on a side joins its list at the end, nearest the content, and nothing is destroyed to make room: a side's bands
+- **Docked = a band in a host's EDGE SLOT** (`FrameWdgt.dockHost`: my parent, when my layout spec is an
+  edge dock; else undefined). The host is a window, or the desktop (§2.1). A toolbar standing inside a window as
+  its CONTENT is not docked and works for the person, exactly like a floating one.
+- **A host's docks are an object it answers** (`edgeDocks()`, an `EdgeDocks`: a view of the host built at each
+  asking, which keeps nothing). That one answer is what makes a widget a dock host; `FrameWdgt` and `WorldWdgt`
+  give it. The object holds what docking IS, once for every host: which frames stand at a side, what they take of
+  the host's body, where each stands, the offer made to a frame held over an edge, the band a dock would make,
+  and the dock itself. A host says only what is its own, each an optional answer with a plain box's for default
+  (`EdgeDocks`'s header lists them): the box its bands stand in and its margin (`edgeDockBodyBox`,
+  `edgeDockBodyMargin`), the box whose edges it offers (`edgeDockOfferBox`), whether it offers them and holds
+  bands now (`offersEdgeDocksNow`, `holdsEdgeBandsNow`), whether its mode engages every dock
+  (`engagesEveryEdgeDock`), and how tall its content stands with one more slot (`contentHeightWithEdgeSlot`). A
+  window answers every one; the desktop none. And a host is told, each a capability too: `noteBandDocked`,
+  `noteBandLeft`.
+- **There is one dock** (`EdgeDocks.dockNoSettle`). From outside it is an add naming the side
+  (`host.add frame, dockSide: side`): the hand's release docks so, and so does a test. A window building its
+  content's own toolbars, a settle already running, calls it itself (`FrameWdgt._buildDockedToolbarsNoSettle`).
+- **A side's bands are the host's children carrying an edge spec of that side, by rank** (`EdgeDocks.framesAt`,
+  outermost first; `EdgeDockLayoutSpec.rank`). No list is kept beside the children: a copy, a save and a load
+  carry the docks because they carry the children and their specs. A frame docked on a side takes the rank past
+  every band there, so it joins nearest the content, and nothing is destroyed to make room: a side's bands
   measure together as one band would and stand side by side, as far apart as bands of different sides stand where
-  they meet (`FrameWdgt._bandBoxesAt`, the one home of each band's place). A band that leaves its side (lifted out,
-  floated, re-sided, destroyed) leaves the list and the others close up; one re-sided by its "Dock ▸ side" row
-  joins the new side nearest the content. The corners are fixed: top and bottom bands span the body, left and right
-  columns stand between them.
+  they meet (`EdgeDocks.placements`, the one home of each band's place). A band that leaves its side (lifted out,
+  floated, re-sided, destroyed) drops its spec, or its spec's side, and the others close up; one re-sided by its
+  "Dock ▸ side" row joins the new side nearest the content, wherever it stands among the host's children. The
+  corners are fixed: top and bottom bands span the body, left and right columns stand between them. A collapsed
+  window is its title bar, with no body to hold a band: none counts and none is drawn until it opens
+  (`holdsEdgeBandsNow`).
+- **A band leaves as the window it was.** A frame that arrives from somewhere (a window on the desktop, a frame
+  on the hand) has its extent recorded on its spec (`EdgeDockLayoutSpec.extentAtArrival`, written by
+  `EdgeDocks._specFor`; arriving collapsed, the extent it keeps to open at), and takes it back as it leaves the
+  slot, by its strip or by its "Float" row (`FrameWdgt._beforeBeingGrabbed`, `floatOutOfDock`): however long the
+  edge it stood along, a window a person docked comes out the size it went in. A re-side keeps the record and a
+  save carries it. A band its host builds in place has none, and leaves wrapped round its payload as the band
+  shaped it. A band lifted out while collapsed leaves as the bar it is.
 - **Every edge-slot dock ties**, whatever the host holds: no content, or content that is itself a toolbar. A band
   never asks its host's content whom it works for.
 - **A window docks only the toolbars its own KIND declares.** A Maker answers `_toolbarClasses` (a Drawings Maker
@@ -143,27 +169,29 @@ others but the colour band, which comes with its window).
 - **View mode puts away only what is there for editing.** A host that holds an edit mode and is viewing disengages
   a band exactly when its payload answers `isAnAmenityForEditing` (a toolbar: `ToolbarWdgt`); any other band, a
   docked document, a band whose payload left, stands in both modes (`EdgeDockLayoutSpec.engagedUnder`,
-  the one home of the rule, read when the mode flips, `FrameWdgt._engageDocksNoSettle`, and by a fresh dock's spec). A
+  the one home of the rule, read when the mode flips, `EdgeDocks.engageNoSettle`, and by a fresh dock's spec). A
   disengaged band is still docked: hidden, taking no room, and still listed among the host's payloads
-  (`FrameWdgt.dockedPayloads`). While the host views, the gestures that compose it refuse: a drag on a band's strip
-  moves the host (`FrameWdgt.wantsDetachOfChild` answers only while the host's mode engages every dock), a band's
+  (`EdgeDocks.payloads`). While the host views, the gestures that compose it refuse: a drag on a band's strip
+  moves the host (`FrameWdgt.wantsDetachOfChild` asks `EdgeDocks.letsLeave`, which answers only while the host's
+  mode engages every dock), a band's
   "Dock" and "Float" rows are not offered and their verbs refuse, and no band is offered a slot (below); the dev menu's
   generic rows ("Pick up", "Attach", "Close") act on a band as on any widget. A Maker's view mode reaches the content of a document docked
   on it (its text refuses typing: the Maker holds the mode, `providesAmenitiesForEditing`); a plain window whose mode
   lives in its content does not reach a band, which is no content of it.
-- **A window in view mode offers no slot.** `FrameWdgt.dockSideAt`, the dock offer the hand asks, answers
-  nothing while the window's mode disengages its tool docks (`_myModeEngagesMyDocks`: it holds an edit mode and is
-  viewing) or while it stands in view-mode content: the gestures that compose a viewing window refuse, and a tool
+- **A window in view mode offers no slot.** `EdgeDocks.sideOfferedAt`, the dock offer the hand asks, answers
+  nothing while its host says it offers none (`FrameWdgt.offersEdgeDocksNow`): while the window's mode disengages
+  its tool docks (`engagesEveryEdgeDock`: it holds an edit mode and is viewing) or while it stands in view-mode
+  content: the gestures that compose a viewing window refuse, and a tool
   band would land hidden. A frame dragged over it meets the reluctant cue of any view-mode content and lands on the
   desktop. A toolbar is born locked, so its own frame offers no slot either, docked or floating: a frame released over
   a docked band is offered the HOST's slot.
 - **The preview of a dock is the band it would make.** While a frame hovers over an offer the hand washes
-  `FrameWdgt.bandBoxIfDocked(frame, side)`: where the band would stand and how big, derived from the terms
+  `EdgeDocks.boxIfDocked(frame, side)`: where the band would stand and how big, derived from the terms
   the dock itself would produce (the spec, the frame's thickness under it, the host's arrange), with nothing
   docked. A wash, never a ring: the band is a place nothing stands in yet, and a ring marks a thing
   (`Highlight.landingAreaStyle`). The host's window paints it, in the host's plane (a turned host's wash
-  turns with it) and only inside itself. `dockBandBoxAt(side)` is the strip the offer is made from, a place to
-  aim at.
+  turns with it) and only inside itself; the desktop paints its own, under whatever stands there.
+  `EdgeDocks.offerBoxAt(side)` is the strip the offer is made from, a place to aim at.
 - **A frame docks from any figure into any plane.** A frame released on an offer takes its host's turn
   (`Widget._shedFigureForDockNoSettle`): the turn and scale it carried are shed, since a band lies along its
   host's edge and turns only with its host. Every other drop keeps the figure it carries.
@@ -173,6 +201,43 @@ others but the colour band, which comes with its window).
   (`hostWindow?`), never a class, so a tool stands in any toolbar. A tool standing in no toolbar works for the person.
 - **Reach.** "In reach of host H" means inside H's CONTENT subtree (`H.contents` is the widget or an ancestor
   of it). A band is not its host's content.
+
+### 2.1 The desktop is a dock host
+
+The screen's edges take docks as a window's edges do, through the same object (`WorldWdgt.edgeDocks`). The desktop
+answers none of a host's optional questions: its bands stand in its whole box with no margin of its own, it always
+offers and always holds, and no mode of its puts a band away.
+
+- **Any window docks there**, by the gesture a window's edge takes: carried by its strip, held past the dwell over
+  the strip `dockBandDepth` deep along a screen edge, released. The hand's climb for an offer goes up from what
+  lies under the pointer and asks the desktop LAST (`ActivePointerWdgt._dockBandUnderPointerFor`): a window's own
+  edge wins over the screen's where the two meet, and elsewhere along a screen edge the desktop's offer holds
+  whatever lies there.
+- **The desktop makes room.** What it lays out stands in its WORK AREA (`WorldWdgt.workArea`: its box less what
+  its bands take at each side; `PanelWdgt.workArea`, a surface's whole box, is every other surface's answer).
+  Each reader of that room asks for it by name: a window's place kept as fractions
+  (`StretchLayoutSpec._holderBoxOf`, `Widget._moveInDesktopToFractionalPosition`), the keep-within clamp
+  (`Widget._clampedPositionWithin`), a corner-anchored piece (the clock, the bin: the corner branch of
+  `Widget._reLayout`), the icon grid's origin (`IconGridPanelWdgt._iconSlotTopLeft`) and the record an undo of a
+  move restores (`PanelWdgt._edgesIKeepOf`, `_boxMyRecordGrants`). When the room changes (a band docks, leaves,
+  collapses or changes side) the desktop is laid out as at a browser resize (`WorldWdgt._reLayoutDesktop`):
+  windows keep their fractions of the room, corner pieces their corners, and the icons move by the shift of the
+  room's corner. The desktop remembers the room it last laid out by (`_workAreaLaidOut`), so an arrange that
+  finds the room unchanged only places the bands (`_reLayoutEdgeBands`), and a load records the room of the
+  desktop it restores, which is then not moved over a second time.
+- **A band at a screen edge is a band**: the card look, no close piece, no resize handle, its strip down its side
+  or across its top. It is no window of the desktop's (`FrameWdgt.isTopLevelWindow`), so it is never the window
+  in front. It stands as far from the screen's edge as a band stands inside a window's body
+  (`dockedBandInset`). A band and a window stack as two windows do, and a window can be dragged over a band.
+- **A toolbar there works for the person**, as a floating one does (`ToolbarWdgt.hostWindow` answers a window
+  only), and the desktop is told nothing of its arrival or its leaving: no tool is handed over.
+- **A dock and a lift are no steps of the desktop's undo** (`PanelWdgt.standingOf` and `noteGestureEnded` pass a
+  band over): a band is not a widget standing in the room. A move made beside a band is undone to where the
+  widget stood.
+- **The words of the gesture show at every edge.** The charging ring and the armed label stand below what the
+  hand carries, or above it where below would fall past the screen's bottom, and inside the screen
+  (`WorldWdgt.dragAffordancePlaceBy`, from the carried box the hand declares): a window held at a screen edge
+  hangs past it, and its label still shows whole.
 
 ## 3. Who a tool works for, per kind
 
@@ -401,7 +466,8 @@ One invariant: **moving a toolbar changes neither what it shows nor what the dra
 with.** The frame tells its payload of its own arrival and departure, as guarded capability calls, so core stays
 paint-agnostic; the logic lives on `ToolbarWdgt`, so a mixed bar transfers too.
 
-- **Arrival** (`FrameWdgt._dockFrameNoSettle` ends with `payload.noteDockedOn? @`): for each piece the toolbar
+- **Arrival** (`EdgeDocks.dockNoSettle` tells the host, `FrameWdgt.noteBandDocked`, which tells the payload:
+  `noteDockedOn`): for each piece the toolbar
   chooses that no other payload the host wears chooses, the host adopts the person's choice of it as it stands (an
   empty hand included). A piece the host already wears it keeps, and the arriving toolbar shows its choice. A
   toolbox dropped onto a side another toolbox holds joins it, so the host keeps its own tool.

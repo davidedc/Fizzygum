@@ -1,5 +1,13 @@
 # Docks at the screen's edge
 
+> **ARCHIVED 2026-12-30 — CLOSED, COMPLETE, on one green gauntlet, 34 legs of 34.** U1 to U4 in one unattended session
+> (Opus), by Appendix D's prompt: this plan committed (Fizzygum `06e40f8e`), U1 (Fizzygum `f44e3c42`, Fizzygum-tests
+> `f100eb3282`), U2 (Fizzygum `83ff2956`, Fizzygum-tests `6b319d40fb`), U3 (Fizzygum `619afbf1`, Fizzygum-tests
+> `68f30a0794`), then this close. The living rules are `docs/architecture/toolbars.md` §2 and §2.1 and
+> `docs/specs/drag-embed-interaction-spec.md` §4.1. What the plan did not foresee is under "As built", before the
+> ledger. The verdict line:
+> `GAUNTLET EXIT=0 OK — static:PASS(99s) dpr1:PASS(456s) script:PASS(387s) apihold:PASS(718s) dpr2:PASS(487s) webkit:PASS(567s) apps:PASS(156s) parts:PASS(148s) menusweep:PASS(38s) pinsweep:PASS(15s) graph:PASS(23s) selftests:PASS(1907s) paint:PASS(508s) tiernaming:PASS(483s) settle:PASS(875s) capstone:PASS(531s) refs:PASS(227s) revisits:PASS(462s) census:PASS(20s) serialization:PASS(206s) storage:PASS(529s) islandtruth:PASS(451s) vmtruth:PASS(521s) finger:PASS(788s) dpr2-script:PASS(363s) webkit-script:PASS(455s) paint-script:PASS(356s) tiernaming-script:PASS(391s) settle-script:PASS(821s) capstone-script:PASS(379s) revisits-script:PASS(386s) storage-script:PASS(404s) islandtruth-script:PASS(337s) vmtruth-script:PASS(351s) total=3642s (2026-12-30 17:37:23)`
+
 > **STATUS: PLAN ONLY. Written to be executed COLD by an LLM/engineer with ZERO prior
 > context.** Authored 2026-12-30 on Fable (investigated, prototyped with no source change,
 > shown to the owner as pictures and three pages to try, then built and proven on a scratch
@@ -1277,6 +1285,60 @@ The limits that stay as they are: a window in view mode offers no slot and puts 
 bands away (the desktop has no mode); the dwell, the offer's depth (50) and the band's inset
 (8) are the dials they were; a Maker's own bands are built in place and leave wrapped round
 their payload.
+
+---
+
+## As built (2026-12-30): what the plan did not foresee
+
+**The code landed as planned.** Every patch applied unedited, with the file counts §7 states, and every figure a unit
+asks to compare was the one given: the pictures by their hashes (4 added and 4 replaced, 48 and 8, 28 and 20), the
+plants, each failing by its claim (17, 33, 40), the axis matrices (78 plays, 273, 195), the followers (4 runs, 20, 4)
+with no `WORLD_INVENTORY_` line, the presuites (687 tests, 692, 693) and the suites by finger (668, 673, 674) with no
+failure, the two ceilings of U1 and the one of U2, the commits' file counts, the three audits of U4 across the 122
+touched tests, the production tree. No other picture moved. The crops of the replaced pictures were looked at for both
+pointers, and each new test's pictures at density 1. Nothing was stopped on. What follows is the rest.
+
+**Two figures of this plan are a line or a few pixels out**, and nothing turned on either. Appendix B.4 counts 143
+lines added by `u4-fizzygum.patch`, 90 of them in `toolbars.md`: the patch holds 144, 91 of them there. §7.1 says U1's
+crop shows the same rows "a row lower": they stand 16 px lower, less than a row, in the picture whose hash is the one
+listed.
+
+**One phrase of the drag-embed spec is behind the code.** The charging ring's row in its table of affordances still
+opens "new cursor-anchored type"; the same row, as U4 leaves it, says where the ring stands: by what the hand carries
+(`WorldWdgt.dragAffordancePlaceBy`). The phrase is in no patch and was left.
+
+**The removed names stand in dated records.** The `provenance` of thirteen older tests and the dated reasons in
+`buildSystem/check-complexity-ratchets.js` name methods U1 removed (`dockSideAt`, `dockFrame`, …). They say what was
+true on their date. No living document names one.
+
+**The mouse and the finger differ in one replaced picture** (`SystemTest_macroSecondBandJoinsItsSide`, `image_2`):
+the lifted window's border is a focused window's under the mouse and not under the finger. It was so before U3 too.
+
+**The gauntlet.** Taken once, green at once: 34 legs of 34 in 3642 s. Nothing under `src/`, `buildSystem/`, the tests
+or the harness changed after it. The presuites closed U1 in 327 s, U2 in 353 and U3 in 374.
+
+---
+
+## BACKLOG ledger (closed items, moved from docs/BACKLOG.md)
+
+- [x] **T5 — desktop-edge docking** — the world's edges as dock slots, a taskbar strip; needs a dock loop in the world's arrange, a fill gesture and a precedence against its `StretchLayoutSpec`s, all unruled.
+  CLOSED 2026-12-30: the owner's rulings 1 to 4 (2026-12-30), U2: the desktop is a dock host and makes room (`SystemTest_macroAWindowDocksAtAScreenEdge`, `SystemTest_macroBandsShareTheScreenEdges`); the arrange precedence is the work area, which a kept place is a fraction of; no fill gesture was needed (a band fills its edge); the taskbar strip is filed again, on its own.
+- [x] §5's second candidate (unexamined): `FrameWdgt`'s docking family (`dockSideAt` to `floatOutOfDock`) as a seam of its own — assess before assuming it
+  CLOSED 2026-12-30: assessed and done, U1: what a host does about its docks is `EdgeDocks`, an object a host answers; the window keeps its answers to it and a band's own half.
+- [x] §7 (Medium to Large): docking as a host's ability, and the desktop a dock host; ruled 2026-12-30, planned (section below); joins "T5 — desktop-edge docking" and the docking family line above
+  CLOSED 2026-12-30: this run, U1 to U3.
+- [x] Execute it, U1 to U4: a host's docks are an object it answers, and a side's bands are its children by rank; the desktop is a dock host, and it makes room for a band at a screen edge; a window docked comes back out as the window it was.
+  CLOSED 2026-12-30: this run.
+
+Noted, not queued (a limit by design, or one nobody reaches through the product):
+
+- A plain panel as a dock host: any widget that answers `edgeDocks()` and places what `placements()` answers
+  in its arrange is one; nobody has asked for a third host (§11).
+- The dev menu's generic rows on a band at a screen edge are tried by no test and no rig: the menu sweep
+  fires the band's own rows there, with the desktop for host (§11).
+- Whether a copy of a band carries its arrival extent is asserted nowhere (§5.6).
+- A dock nobody meant, most likely at the top edge where a window is often parked: the half-second hold
+  guards it and the band's strip takes it back out; told to the owner with the ruling (§6.1).
 
 ---
 

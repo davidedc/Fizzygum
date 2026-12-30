@@ -5,7 +5,7 @@
 > on the owner's request and ordered by win against effort. Each item is a proposal with its
 > evidence. Four items are done, and one step of another and part of its next; a fifth is done
 > within today's click and drag; one the owner declined; one is ruled, its first slice done;
-> what §1 left is done; §7 is ruled and planned; the rest are unruled (STATUS, below).
+> what §1 left is done; §7 is done; the rest are unruled (STATUS, below).
 >
 > **Relation to the earlier surveys.** The four cleanup surveys
 > (`docs/archive/top-10-cleanups-plan.md` and its rounds 2 to 4, 2026-11-11 to 2026-11-15) asked
@@ -31,8 +31,8 @@
 > what §1 left (a move between surfaces, one history class) the owner ruled on 2026-12-29, and
 > it is done (2026-12-29), by `docs/archive/one-order-of-undo/one-order-of-undo-plan.md`;
 > §7 the owner ruled on 2026-12-30 (the screen's edges take docks, the desktop makes room, any
-> window docks there, 8 px in from the edge), and it is PLANNED, not executed:
-> `docs/plans/screen-edge-docks/screen-edge-docks-plan.md`;
+> window docks there, 8 px in from the edge), and it is done (2026-12-30), by
+> `docs/archive/screen-edge-docks/screen-edge-docks-plan.md`;
 > no other item is ruled or started. The owner asked for a survey of opportunities "organised by win / effort"; which items are taken, and in
 > what order, is the owner's to say. §19 has the order this survey suggests.
 >
@@ -663,8 +663,8 @@ and `grep -rn 'new CommandSpec' Fizzygum/src --include='*.coffee'`.
 **Owner ruling:** RULED (2026-12-30), from pictures and three pages to try. The screen's edges take
 docks; the desktop makes room for a band, and gives the room back; any window docks there, as on a
 window's edge; a band stands 8 px in from the screen's edge.
-**STATUS: RULED and PLANNED, not executed (2026-12-30):**
-`docs/plans/screen-edge-docks/screen-edge-docks-plan.md`, the authority where the two differ (the
+**STATUS: DONE (2026-12-30), by its own plan,**
+`docs/archive/screen-edge-docks/screen-edge-docks-plan.md`, the authority where the two differ (the
 seam is an object a host answers, its bands derived from the host's children; and a docked window
 comes back out as the window it was, at a window's edge too). What follows is the item as surveyed.
 
@@ -709,8 +709,8 @@ docking.
 colour band; every other Maker keeps the bands it has; a Maker kind stays a small class.
 **STATUS: CLOSED with no change to the product (2026-12-28).** The item was put to the owner as
 pictures and two pages to try before any plan: today's build, with the extra bands docked by a
-script through the product's own dock (`FrameWdgt.dockFrame`, where a drop of a toolbar window
-on a window's edge lands). The ruling: the Slides, Dashboards, Patch programming and Generic panel
+script through the product's own dock (the one a drop of a toolbar window on a window's edge
+reaches). The ruling: the Slides, Dashboards, Patch programming and Generic panel
 Makers stay as they are. A person paints or styles a text there from a toolbar they open,
 floating or docked on the window by hand, and a test that needs a tool on a slide brings it
 itself, by hand or by script, as the tests do (READ: `world.user.holdDrawingChoice`, or a

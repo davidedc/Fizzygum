@@ -368,7 +368,10 @@ not style. The family (`src/LayoutSpec.coffee` is the abstract base):
   re-arms it, the membership rule takes over — the opener is a desktop icon outside the desktop's
   consumption, the clock is consumed and proportionally tracks). The desktop's browser-resize
   reflow (`WorldWdgt._reLayoutDesktop`) is just the generic consumed-children loop + this corner
-  pass — the last `instanceof` placement dispatch died with the corner-spec dissolution arc. A
+  pass — the last `instanceof` placement dispatch died with the corner-spec dissolution arc. It
+  runs inside the desktop's WORK AREA (`WorldWdgt.workArea`: its box less what the bands docked at
+  the screen's edges take), and again whenever that room changes, moving the icons by the shift of
+  the room's corner (`architecture/toolbars.md` §2.1). A
   consuming holder (the desktop, a stretchable page) consumes only FREE-FLOATING children
   (`consumesFractionalGeometryOf` asks `isFreeFloating`), so a child whose spec owns its placement
   (a corner-armed piece, a division cell attached "with horizontal layout") is never given a stretch
@@ -494,7 +497,7 @@ claims nothing (`TrackingTransformFrameWdgt._claimsSpaceFromMyContainer`).
 
 A window's FIRST placement of its content is a negotiation (the content's starting-size sentinels,
 `FrameContentLayoutSpec.preferredStartingHeight`), but for a docked band, which is dictated: its host lays it out by
-`_bandBoxesAt` and its edge spec owns its placement, so its payload's first placement negotiates nothing, in the arrange
+`EdgeDocks.placements` and its edge spec owns its placement, so its payload's first placement negotiates nothing, in the arrange
 and in the measure alike
 (`FrameWdgt._positionAndResizeChildren`, `preferredExtentForWidth`): it gets from its first arrange what every later
 arrange gives it. A band built inside the settle that docks it is laid out once, by its host, and that one arrange is

@@ -147,7 +147,9 @@ above changed; no app's default editing state changed as part of this arc.
 
 ### §4.1 — Dock bands: a receptivity tier ahead of the four (`frame-lifetime-and-docking-plan.md` §2.4/§2.5)
 
-A host `FrameWdgt`'s four edge **bands** — strips `dockBandDepth` deep in from its body's edges (the
+A dock host's four edge **bands** (a host is any widget that answers `edgeDocks()`, an `EdgeDocks`: a window, and
+the desktop, whose edges are the screen's) — strips `dockBandDepth` deep in from the edges of the box it offers,
+a window's body or the desktop's whole box (the
 preference is deliberately ≥ the strip's thickness, `frameBorderWidth + barIconSize + barRuleWidth`, so a
 band is never thinner than the grip a drop produces) — are drop candidates `ActivePointerWdgt._dockBandUnderPointerFor`
 checks **before** the tier climb of §4/§5 even starts, and the climb never runs at all once a band answers: a
@@ -161,16 +163,19 @@ that content is in. Three gates keep the offer narrow:
   ancestors (`not payloadPolicy.isAncestorOf wdgt`) — a frame never offers a slot to something it currently
   lives inside.
 - **Never in view mode.** A host that holds an edit mode and is viewing offers no band, and neither does one
-  standing in view-mode content (`FrameWdgt.dockSideAt` asks `_myModeEngagesMyDocks` and
+  standing in view-mode content (`EdgeDocks.sideOfferedAt` asks its host, `FrameWdgt.offersEdgeDocksNow`: `engagesEveryEdgeDock` and
   `sitsInViewModeContent`): the gestures that compose a viewing window refuse (a drag on a band's strip moves the
   window, and a tool band landing there would land hidden), and content in view mode takes nothing. The climb of §5 then runs as over any point of that host, finds its
   content the reluctant target (§7's `LOCKED_CUE`: the neutral outline and the view-only badge), and the
   release leaves the frame on the desktop. A toolbar is born locked, so a frame holding one, in a slot or
   floating, offers no band either: a frame released over a docked band docks at the HOST's side, when the
   point is in the host's own offer.
-- Each host answers `dockSideAt(pointInItsOwnPlane)` with the point already mapped into ITS plane
+- Each host's docks answer `sideOfferedAt(pointInItsOwnPlane)` with the point already mapped into ITS plane
   (`screenPointToMyPlane`), so a host inside a rotated/scaled island offers the band the user is actually
   pointing at, not the unmapped screen point.
+- **The desktop is asked last.** The climb goes up from the widget under the pointer and ends at the desktop, a
+  host too: a window's own edge under the pointer wins over the screen's where the two meet, and elsewhere along
+  a screen edge the desktop's offer holds whatever lies there (`architecture/toolbars.md` §2.1).
 
 **Arming reuses §6 verbatim — no new timing constant.** A band candidate is `payload._dropPolicyProxy()
 .requiresDeliberateEmbedding()` exactly like any other frame candidate, so the SAME per-candidate dwell/arm
@@ -184,8 +189,8 @@ menu makes it furniture at the grab, not the drop), so whatever actually lands i
 furniture, never mid-gesture UI.
 
 **Candidate highlight = the band the release would MAKE**, not the host's outline and not the strip the offer
-is made from: the hand declares `world.dragEmbedDockBandDeclared {host, box}` with the host's answer to
-`bandBoxIfDocked(theFrame, side)`, and the hand stands the host's own outline down while the band is
+is made from: the hand declares `world.dragEmbedDockBandDeclared {host, box}` with the answer of the host's docks to
+`boxIfDocked(theFrame, side)`, and the hand stands the host's own outline down while the band is
 offered (it declares no ring on the host), the host's window painting a wash over that box instead — a WASH, not
 the candidate's ring (`Highlight.landingAreaStyle`: the box filled once in `dropLandingWash`, the accent at 20 %, its corners
 following the host's where they meet them): the candidate's ring marks a thing, the receiver, and the band is a
@@ -194,17 +199,19 @@ of the host's body rather than to a widget, in the host's plane, so it turns wit
 reaches past it (§11). The box is the band's
 place and size once docked: a toolbar's is its `dockThickness` thick at the depth in cells it stands at as it
 arrives (`EdgeDockLayoutSpec.depthInCells`), a window's as thick as its payload arrives, a side column starts below a top band, and a side a band already holds previews the band that would join
-it, nearest the content. `bandBoxIfDocked` docks nothing and writes nothing. It derives the box from the terms the dock
+it, nearest the content. `boxIfDocked` docks nothing and writes nothing. It derives the box from the terms the dock
 itself would produce, each with one home the host's arrange and measure share: the spec the dock would hand
-over (`_edgeDockSpecFor`), the thickness the frame measures under it (`_bandThicknessUnder`), the host's
-content height with its chrome so changed (`_steadyContentHeight`), the placement of each band of a side
-(`_bandBoxesAt`), and what the frame takes of the box it is granted (`_bandBoxTakenOf`).
+over (`EdgeDocks._specFor`), the thickness the frame measures under it (`FrameWdgt.bandThicknessUnder`), the
+host's content height with one more slot (its `contentHeightWithEdgeSlot`; a window's `_steadyContentHeight`), the
+placement of each band of a side (`EdgeDocks._boxesAt`), and what the frame takes of the box it is granted
+(`FrameWdgt.bandBoxTakenOf`). Over a screen edge the host is the desktop, which paints the wash itself, under
+whatever stands there.
 
 **Release outcome (§7): docks, not embeds.** An ARMED release resolved to a band skips the ordinary
 `_beforeChildDropped` content hand-off (a dock takes a slot BESIDE the host's content, never instead of it)
 and instead calls `target.add wdgtToDrop, dockSide: <the band's side>`, which arms a fresh
-`EdgeDockLayoutSpec` at that side (`FrameWdgt._dockFrameNoSettle`; it records the payload's arrival thickness unless the payload declares its own `dockThickness`, and, for a toolbar
-standing somewhere as it arrives, its depth in cells as it stood) — the side is always the
+`EdgeDockLayoutSpec` at that side (`EdgeDocks.dockNoSettle`; it records the payload's arrival thickness unless the payload declares its own `dockThickness`, for a toolbar
+standing somewhere as it arrives its depth in cells as it stood, and the extent the frame arrives with, which it takes back as it leaves) — the side is always the
 DROP's, never any default the payload might otherwise declare for itself.
 
 ## §5 — Candidate resolution (owner decisions 1 + 3)
@@ -321,7 +328,7 @@ edge-auto-scroll OFF for them (explicit intent replaces implicit surprise). Rule
 |---|---|
 | `FREE` (no candidate / over world) | Lands on world at release point. Today's move-over, byte-for-byte the goal. |
 | `CANDIDATE`/`CHARGING` (not yet armed) | Lands on world at release point (it IS the common move-over — no bounce, no scold). **EXCEPTION — sticky re-embed (owner-approved 2026-07-06, plan Phase 3.5):** if the resolved container IS the payload's CURRENT parent (a nested window merely being repositioned within its own container), it STAYS nested with no dwell — only embedding into a NEW container requires arming. |
-| `ARMED` | **Over ordinary content:** embeds — same call sequence as today's accepted drop (`_beforeChildDropped` → `add` → settle → `_reactToChildDropped`/`_reactToBeingDropped`, `ActivePointerWdgt.drop`). **Over a dock band instead (§4.1, frame payloads only):** docks — `_beforeChildDropped` is skipped (a dock takes a slot BESIDE the host's content, not instead of it) and `target.add wdgtToDrop, dockSide: <the band's side>` arms a fresh `EdgeDockLayoutSpec` there (`FrameWdgt._dockFrameNoSettle`). |
+| `ARMED` | **Over ordinary content:** embeds — same call sequence as today's accepted drop (`_beforeChildDropped` → `add` → settle → `_reactToChildDropped`/`_reactToBeingDropped`, `ActivePointerWdgt.drop`). **Over a dock band instead (§4.1, frame payloads only):** docks — `_beforeChildDropped` is skipped (a dock takes a slot BESIDE the host's content, not instead of it) and `target.add wdgtToDrop, dockSide: <the band's side>` arms a fresh `EdgeDockLayoutSpec` there (`EdgeDocks.dockNoSettle`). |
 | `LOCKED_CUE` (over reluctant only) | Lands on world at the release point — a plain move-over, NO offset. (An earlier draft offset the landing + offered a pill, §8; both were DROPPED 2026-07-06 — the payload just lands normally where released.) |
 
 Plain payloads: unchanged accept behavior (instant embed over eager/willing); over a reluctant (view-mode)
@@ -405,9 +412,9 @@ highlighted/decorated carries any state about its own decoration. Per element:
 | Element | Mechanism | Spec |
 |---|---|---|
 | Candidate highlight | **A HIGHLIGHT RECORD — declared like an ephemeral** (`widgetsToBeHighlighted.set candidate, style` on resolution, delete on candidate change), painted by the outermost widget of the candidate's plane (`Highlight`) | 2px (logical) rounded outline just inside the box the candidate presents to an overlay (`boxPresentedToOverlays`: its `clippedThroughBounds`; a viewport keeping a margin presents its plane box); the accent (`dropCandidateOutline`), 2 px (`dropOutlineWidth`), its corners following the target's own (`Widget.cornerRadiiFollowingMyOutline`). The style rides the declaration (a Map target → style: `Highlight.candidateOutlineStyle`) |
-| Dock band highlight (§4.1) | **A HIGHLIGHT RECORD keyed to a BOX, not a widget** (`world.dragEmbedDockBandDeclared {host, box}`): a band is a region of its host's body, not a widget, so it rides its own declaration slot instead of the `widgetsToBeHighlighted` channel above — the host's own candidate outline stands down for as long as a band is offered | A WASH, not the row above's ring (`Highlight.landingAreaStyle`, `dropLandingWash`: the accent at 20 %): the band is a place nothing stands in yet, where the candidate is a thing; laid over the box of the band the release would make (`FrameWdgt.bandBoxIfDocked`: its place and size once docked) rather than a widget's bounds; in the host's plane, painted by the host's window, so it turns with a rotated/scaled host and never reaches past it |
-| Charging ring (the radial timeout) | **EPHEMERAL — new cursor-anchored type, and a STEPPING one** (the analog-clock pattern, `AnalogClockWdgt.coffee:99-108`): fills over wall time from the linger origin in production; while a test plays (`aTestIsPlaying()`) follows the harness's virtual pacing like the clocks already do in byte-exact tests. Reconciler positions it at hand + (16,16); repaints only on quantized step change | Radius ~9px; RING_STEPS discrete segments; PRESENTATION ONLY — the armed decision is §6's event-time elapsed check and never reads ring state |
-| Armed label | **EPHEMERAL — text type**: words on the plate every floating label wears (`ToolTipWdgt`) | Below what the hand carries: "Drop to insert into '<title>'" (title truncated ~24 chars) |
+| Dock band highlight (§4.1) | **A HIGHLIGHT RECORD keyed to a BOX, not a widget** (`world.dragEmbedDockBandDeclared {host, box}`): a band is a region of its host's body, not a widget, so it rides its own declaration slot instead of the `widgetsToBeHighlighted` channel above — the host's own candidate outline stands down for as long as a band is offered | A WASH, not the row above's ring (`Highlight.landingAreaStyle`, `dropLandingWash`: the accent at 20 %): the band is a place nothing stands in yet, where the candidate is a thing; laid over the box of the band the release would make (`EdgeDocks.boxIfDocked`: its place and size once docked) rather than a widget's bounds; in the host's plane, painted by the host's window (the desktop paints its own), so it turns with a rotated/scaled host and never reaches past it |
+| Charging ring (the radial timeout) | **EPHEMERAL — new cursor-anchored type, and a STEPPING one** (the analog-clock pattern, `AnalogClockWdgt.coffee:99-108`): fills over wall time from the linger origin in production; while a test plays (`aTestIsPlaying()`) follows the harness's virtual pacing like the clocks already do in byte-exact tests. Reconciler positions it where the armed label stands (the row below: `WorldWdgt.dragAffordancePlaceBy`); repaints only on quantized step change | Radius ~9px; RING_STEPS discrete segments; PRESENTATION ONLY — the armed decision is §6's event-time elapsed check and never reads ring state |
+| Armed label | **EPHEMERAL — text type**: words on the plate every floating label wears (`ToolTipWdgt`) | Below what the hand carries, or above it where below would fall past the screen's bottom, and inside the screen (`WorldWdgt.dragAffordancePlaceBy`, from the carried box the hand declares): "Drop to insert into '<title>'" (title truncated ~24 chars); over a dock offer, "Drop to dock at the <side> of '<title>'" |
 | Lock badge (reluctant) | **EPHEMERAL anchored to the destination's title bar** — deliberately NOT a state change of the real edit toggle: it never leaks state into `FrameWdgt`/button rendering, and vanishes by undeclaration | A `line`-coloured outline (`dropReluctantOutline`, the candidate's width) on the destination + a "view-only" badge on the same plate as the armed label, inside the top right corner of the box the destination presents (`dragBadgeInset`) |
 | §9 teaching hint | **EPHEMERAL — text type.** Non-interactability is exactly right here: it is click-THROUGH (the next click acts on the world AND dismisses it — the pointer-down handler drops the declaration) | One line near the landing; no buttons, no timeout |
 | §8 land-and-offer pill | **NOT an ephemeral — it has buttons.** Interactability violates the ephemeral definition; it is a real transient widget of the menu family (menus already own dismiss-on-outside-click) | See §8 |

@@ -1021,6 +1021,21 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   `leftColumn.top() - b.bottom()`), never a theme dial and never a private term (rule [D]). Guests that should stay
   one cell deep are toolbar windows HUGGED as the product opens them (`world.openFrameHuggingPayload`). A copy's
   bands are its own: `band.parent is copy` and `band not in host.edgeDocks().framesAt(side)`. No new verb.
+- **Dock at a SCREEN edge** (`macroAWindowDocksAtAScreenEdge`, `macroBandsShareTheScreenEdges`): the desktop is a dock
+  host too, read exactly as a window is (`world.edgeDocks().framesAt(side)`, `offerBoxAt(side)`), and the same dwell
+  verb docks there. What a screen-edge test adds is the ROOM (`world.workArea()`): everything the desktop lays out
+  moves when it changes, so read each icon's, each window's, the clock's and the bin's place before the dock and
+  assert them again after the lift, exactly. A band there is no window (`band not in world.windows()`). A window
+  lying along the edge does not hide the offer, and its own edge wins where the two meet
+  (`macroAWindowsOwnEdgeWinsOverTheScreens`). In script mode a band at the desktop's edge is still moved by its strip
+  (`dragWindowByTitleBy_InputEvents` keeps the gesture for a band in a slot: a `moveTo` would move what its host
+  places). A frame held at a screen edge hangs past it and its armed label stands above it, inside the screen:
+  picture the ARMED state (the label), never the ring mid-charge, which shows more segments at a slower speed
+  (`macroSubMenuDroppedIntoPanelPinsItself` pictures it so).
+- **A band leaves as the window it was** (`macroADockedWindowLeavesAtTheSizeItCameWith`): read the frame's and its
+  payload's extents BEFORE the dock and assert them after the lift and after "Float", never against a number. A band
+  its host built in place carries no record (`!band.layoutSpec.extentAtArrival?`). "Float" pops a band out IN
+  PLACE, over its former host: drag it clear before the next press there.
 - **Undock by dragging the grip — a PLAIN drag, NO dwell** (`macroDocsToolbarDockSidesAndFloat`): the inverse
   gesture is not a mirror of the drop above. Leaving a slot is the HOST's own opt-in
   (`FrameWdgt.wantsDetachOfChild` grants it to every band its docks hold, `EdgeDocks.letsLeave`, while the host's mode engages

@@ -108,9 +108,12 @@ vocabulary below is the convention for all new code:
     rule, the drop climb's reluctant tier, the edit toggle of a window nested as another's content) asks
     `isInEditMode()`, never the field.
   - **Docking is a placement, not a rebuild**: a docked frame is a card under a host-owned
-    `EdgeDockLayoutSpec` (`side` / `thickness` / `depthInCells` / `engaged` / `broughtByContent`) — the same widget that sits in the
+    `EdgeDockLayoutSpec` (`side` / `rank` / `thickness` / `depthInCells` / `extentAtArrival` / `engaged` /
+    `broughtByContent`) — the same widget that sits in the
     slot floats free the moment it is dragged out, because leaving the slot is exactly
-    dropping the spec. The payload receives what the spec grants it, exactly
+    dropping the spec, and it floats at the extent it arrived with. The host is any widget that answers its
+    docks (`edgeDocks()`, an `EdgeDocks`): a window, and the desktop at the screen's edges
+    (`architecture/toolbars.md` §2). The payload receives what the spec grants it, exactly
     (`EdgeDockLayoutSpec.thicknessGrantedTo`: its own `dockThickness`, asked at every measure, if it
     declares one, at the depth in cells the spec records for a toolbar that arrived with a shape of its own;
     else the cross extent it arrived with, which the spec records); the band contributes
